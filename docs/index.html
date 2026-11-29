@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.title">Laser Studio Pro — Logiciel gratuit de pilotage laser/CNC GRBL & Stencil Studio</title>
-<meta name="description" content="Laser Studio Pro : logiciel gratuit et open source pour piloter un laser ou une CNC GRBL. Stencil Studio, trames, Low Poly, boîtes LED, nesting, générateurs, caméra, séparation couleur/verre. Windows, Linux et macOS." data-i18n-content="meta.description">
+<meta name="description" content="Laser Studio Pro 3 : logiciel gratuit et open source pour piloter un laser ou une CNC GRBL. Interface VS Code, thème New Dusk, axe rotatif, arrêt d’urgence, cadrage précis, générateurs (porte-clés, boules de Noël…), Stencil Studio. Windows, Linux et macOS." data-i18n-content="meta.description">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Laser Studio Pro — pilotage laser/CNC GRBL & Stencil Studio" data-i18n-content="meta.og_title">
-<meta property="og:description" content="Du fichier SVG/DXF, pochoirs, trames et Low Poly jusqu'à l'envoi du G-Code, avec nesting, caméra et générateurs, dans un seul logiciel gratuit." data-i18n-content="meta.og_description">
+<meta property="og:title" content="Laser Studio Pro 3 — pilotage laser/CNC GRBL & Stencil Studio" data-i18n-content="meta.og_title">
+<meta property="og:description" content="Version 3.0.0 : interface refondue, sécurité renforcée, axe rotatif, nouveaux générateurs et simulation de parcours. Logiciel gratuit et open source." data-i18n-content="meta.og_description">
 <meta property="og:image" content="laser_studio_pro_banner.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -267,13 +267,13 @@
 
 <section class="hero">
   <div class="wrap">
-    <a class="version-pill mono" href="#news" data-i18n="hero.01"><b>Version 2.5.0</b> — Stencil Studio, générateurs & caméra</a>
+    <a class="version-pill mono" href="#news" data-i18n="hero.01"><b>Version 3.0.0</b> — interface VS Code, axe rotatif, sécurité &amp; générateurs</a>
     <div class="kicker mono" data-i18n="hero.02">LOGICIEL LIBRE — PILOTAGE LASER / CNC GRBL & STENCIL STUDIO</div>
     <h1 data-i18n="hero.03">Pilote ton laser, crée tes pochoirs et génère ton G-Code dans un seul logiciel.</h1>
     <p class="lead" data-i18n="hero.04">
-      Laser Studio Pro regroupe tout le flux de travail : Stencil Studio (trames, Low Poly, boîtes LED),
-      éditeur vectoriel avec nesting et générateurs, séparation couleur/verre, caméra de calibration,
-      et pilotage GRBL direct — gratuit et open source.
+      Laser Studio Pro 3 refond l’interface (onglets façon VS Code, thème New Dusk), sécurise la gravure
+      (arrêt d’urgence, cadrage précis, reprise), ajoute l’axe rotatif, de nouveaux générateurs
+      et un pilotage GRBL plus fiable — gratuit et open source.
     </p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="https://github.com/Jgood3d/laser-studio-pro/releases" target="_blank" rel="noopener" data-i18n="hero.05">Télécharger la dernière version</a>
@@ -285,46 +285,46 @@
 
 <section id="news">
   <div class="wrap">
-    <h2 data-i18n="news.01">Nouveautés de la version 2.5.0</h2>
+    <h2 data-i18n="news.01">Nouveautés de la version 3.0.0</h2>
     <p class="section-lead" data-i18n="news.02">
-      Publiée en novembre 2026. Cette version majeure intègre Stencil Studio, enrichit les générateurs
-      (boîte 3D, puzzle, ornements…), ajoute le module caméra et affine l’ensemble du flux de travail.
+      Publiée le 26 novembre 2026. Version majeure : refonte de l’interface (onglets façon VS Code, thème New Dusk),
+      sécurité renforcée, axe rotatif, nouveaux générateurs et architecture MVC couverte par plus de 1&nbsp;500 tests.
     </p>
     <div class="grid">
       <div class="feature">
         <span class="badge badge-new" data-i18n="news.03">Nouveau</span>
-        <h3 data-i18n="news.04">Stencil Studio intégré</h3>
-        <p data-i18n="news.05">Accès direct depuis le menu : trames point/ligne, effet Low Poly, génération de pochoirs et export vers l’éditeur vectoriel.</p>
+        <h3 data-i18n="news.04">Interface refondue</h3>
+        <p data-i18n="news.05">Onglets et panneau du bas inspirés de VS Code, éditeur vectoriel épuré, menu Job avec raccourcis, barre d’état et thème New Dusk.</p>
       </div>
       <div class="feature">
         <span class="badge badge-new" data-i18n="news.03">Nouveau</span>
-        <h3 data-i18n="news.06">Boîtes lumineuses LED</h3>
-        <p data-i18n="news.09">Création automatisée de caissons complets avec passages de câbles, rainures et assemblage par encoches.</p>
+        <h3 data-i18n="news.06">Sécurité &amp; pilotage</h3>
+        <p data-i18n="news.09">Arrêt d’urgence toujours visible (F9), cadrage laser au plus près des pièces, reprise d’un travail interrompu et compte à rebours avant gravure.</p>
       </div>
       <div class="feature">
         <span class="badge badge-new" data-i18n="news.03">Nouveau</span>
-        <h3 data-i18n="news.08">Module caméra</h3>
-        <p data-i18n="news.18">Capture, calibration d’objectif et alignement du plateau (homographie) pour placer précisément les pièces.</p>
+        <h3 data-i18n="news.08">Axe rotatif</h3>
+        <p data-i18n="news.18">Gobelets, bouteilles, stylos… conversion Y → rotatif, vitesse surface corrigée et réglages dans le profil machine.</p>
       </div>
       <div class="feature">
-        <span class="badge" data-i18n="news.10">Création</span>
-        <h3 data-i18n="news.11">Générateurs enrichis</h3>
-        <p data-i18n="news.12">Boîte à encoches avec aperçu 3D, puzzle jigsaw, ornements, porte-clés et gabarit de placement (jig).</p>
+        <span class="badge badge-new" data-i18n="news.10">Nouveau</span>
+        <h3 data-i18n="news.11">Générateurs &amp; outils</h3>
+        <p data-i18n="news.12">Porte-clés (classique / 2 couches / lettres), boules de Noël, boîte, puzzle, bibliothèque de modèles, macros et historique des gravures.</p>
       </div>
       <div class="feature">
-        <span class="badge" data-i18n="news.13">Sécurité</span>
-        <h3 data-i18n="news.14">Ordre de découpe sûr</h3>
-        <p data-i18n="news.15">Gravure avant découpe, intérieurs avant contours : la pièce ne bouge pas avant que ses détails soient terminés.</p>
+        <span class="badge" data-i18n="news.13">Découpe</span>
+        <h3 data-i18n="news.14">Calques &amp; précision</h3>
+        <p data-i18n="news.15">Air assist par calque, rampe de puissance par passe, mode perforation, kerf, ponts de maintien et arcs d’entrée/sortie.</p>
       </div>
       <div class="feature">
-        <span class="badge" data-i18n="news.16">Productivité</span>
-        <h3 data-i18n="news.17">Nesting & bibliothèque</h3>
-        <p data-i18n="news.07">Imbrication automatique (rotations, trous, écart) et bibliothèque de modèles prêts à personnaliser.</p>
+        <span class="badge" data-i18n="news.16">Visualisation</span>
+        <h3 data-i18n="news.17">Simulation &amp; estimation</h3>
+        <p data-i18n="news.07">Simulation du parcours dans l’aperçu 2D, durée estimée recalée sur l’historique réel, aperçu plus rapide sur les gros G-Code.</p>
       </div>
     </div>
     <p class="news-more" data-i18n="news.19">
       Le détail complet et les versions précédentes sont dans le
-      <a href="https://github.com/Jgood3d/laser-studio-pro/blob/Dev/CHANGELOG.md" target="_blank" rel="noopener">journal des modifications</a>.
+      <a href="https://github.com/Jgood3d/laser-studio-pro/blob/v3.0.0/CHANGELOG.md" target="_blank" rel="noopener">journal des modifications</a>.
     </p>
   </div>
 </section>
@@ -540,10 +540,120 @@
       Les écrans qui comptent, avec ce qu'il faut retenir de chacun. Clique sur une capture pour l'agrandir.
     </p>
 
+    <!-- Nouveautés 3.0.0 : Interface New Dusk / VS Code -->
+    <article class="spot">
+      <figure class="frame">
+        <div class="frame-bar"><span>Interface</span><span class="badge badge-new">Nouveau v3.0.0</span></div>
+        <div class="frame-img">
+          <img src="shot-ui-new-dusk.png" alt="Interface Laser Studio Pro 3 avec thème New Dusk, onglets et panneau du bas" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.ui_new_dusk">
+        </div>
+      </figure>
+      <div class="spot-text">
+        <h3>Interface refondue — thème New Dusk</h3>
+        <p>Onglets et panneau du bas inspirés de VS Code, éditeur vectoriel épuré et libellés harmonisés FR / EN / DE / ES.</p>
+        <ul class="points">
+          <li><b>Menu Job</b> : F5 générer, F6 / Maj+F6 cadrer, Ctrl+Entrée envoyer, F7 pause, F8 reprise, F9 arrêt d’urgence.</li>
+          <li><b>Barre d’état</b> et états machine traduits (« Prêt », « En marche », « Alarme »…).</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- Nouveautés 3.0.0 : Arrêt d'urgence & cadrage -->
+    <article class="spot reverse">
+      <figure class="frame">
+        <div class="frame-bar"><span>Sécurité</span><span class="badge badge-new">Nouveau v3.0.0</span></div>
+        <div class="frame-img">
+          <img src="shot-emergency-stop.png" alt="Bouton d’arrêt d’urgence toujours visible dans la barre d’outils" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.emergency_stop">
+        </div>
+      </figure>
+      <div class="spot-text">
+        <h3>Arrêt d’urgence &amp; cadrage précis</h3>
+        <p>Contrôle total pendant la gravure, même avec le panneau graveur replié.</p>
+        <ul class="points">
+          <li><b>Arrêt d’urgence</b> : gros bouton rouge + touche F9, toujours accessible.</li>
+          <li><b>Cadrage laser allumé</b> : rectangle (F6) ou tour au plus près des pièces (Maj+F6), puissance ~0,5 % réglable.</li>
+          <li><b>Reprise</b> d’un travail interrompu au point exact après alarme ou coupure.</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- Nouveautés 3.0.0 : Axe rotatif -->
+    <article class="spot">
+      <figure class="frame">
+        <div class="frame-bar"><span>Axe rotatif</span><span class="badge badge-new">Nouveau v3.0.0</span></div>
+        <div class="frame-img">
+          <img src="shot-rotary-axis.png" alt="Réglages de l’axe rotatif pour gobelets, bouteilles et stylos" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.rotary_axis">
+        </div>
+      </figure>
+      <div class="spot-text">
+        <h3>Axe rotatif — objets cylindriques</h3>
+        <p>Gobelets, bouteilles, stylos… conversion Y → rotatif avec vitesse surface corrigée.</p>
+        <ul class="points">
+          <li><b>Profil machine</b> : réglages dédiés (axe Y ou A), confirmation au lancement.</li>
+          <li><b>Case désactivée</b> au démarrage pour éviter les erreurs involontaires.</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- Nouveautés 3.0.0 : Générateurs (porte-clés, boule de Noël…) -->
+    <article class="spot reverse">
+      <figure class="frame">
+        <div class="frame-bar"><span>Générateurs</span><span class="badge badge-new">Nouveau v3.0.0</span></div>
+        <div class="frame-img">
+          <img src="shot-keychain-generator.png" alt="Générateur de porte-clés : modes classique, 2 couches et lettres à coller" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.keychain">
+        </div>
+      </figure>
+      <div class="spot-text">
+        <h3>Porte-clés, boules de Noël &amp; co.</h3>
+        <p>Nouveaux générateurs prêts à personnaliser et exporter vers l’éditeur vectoriel.</p>
+        <ul class="points">
+          <li><b>Porte-clés</b> : modes classique / 2 couches / lettres à coller.</li>
+          <li><b>Boules de Noël</b>, boîte, puzzle — avec bibliothèque de modèles et macros utilisateur.</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- Nouveautés 3.0.0 : Simulation parcours -->
+    <article class="spot">
+      <figure class="frame">
+        <div class="frame-bar"><span>Aperçu 2D</span><span class="badge badge-new">Nouveau v3.0.0</span></div>
+        <div class="frame-img">
+          <img src="shot-path-simulation.png" alt="Simulation du parcours G-Code dans l’aperçu 2D" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.path_simulation">
+        </div>
+      </figure>
+      <div class="spot-text">
+        <h3>Simulation du parcours</h3>
+        <p>Visualise le trajet avant d’envoyer, et estime mieux la durée.</p>
+        <ul class="points">
+          <li><b>Simulation</b> du parcours dans l’aperçu 2D (bouton ▶).</li>
+          <li><b>Durée estimée</b> recalée sur les gravures réelles (historique).</li>
+          <li><b>Aperçu plus rapide</b> même sur les gros G-Code.</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- Nouveautés 3.0.0 : Découpe avancée (kerf, ponts, perforation) -->
+    <article class="spot reverse">
+      <figure class="frame">
+        <div class="frame-bar"><span>Découpe</span><span class="badge badge-new">Nouveau v3.0.0</span></div>
+        <div class="frame-img">
+          <img src="shot-cut-kerf-tabs.png" alt="Paramètres de découpe : kerf, ponts de maintien et mode perforation" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.cut_kerf">
+        </div>
+      </figure>
+      <div class="spot-text">
+        <h3>Découpe plus précise</h3>
+        <p>Air assist par calque, rampe de puissance, kerf, ponts et perforation.</p>
+        <ul class="points">
+          <li><b>Air assist par calque</b> (M8/M9) et <b>rampe de puissance</b> par passe.</li>
+          <li><b>Kerf</b>, ponts de maintien, arcs d’entrée/sortie et mode perforation (traits/vides réglables).</li>
+        </ul>
+      </div>
+    </article>
+
     <!-- Nouveautés 2.5.0 : Stencil Studio — Trames -->
     <article class="spot">
       <figure class="frame">
-        <div class="frame-bar"><span>Stencil Studio</span><span class="badge badge-new" data-i18n="gallery.stencil_badge">Nouveau v2.5.0 : Trames</span></div>
+        <div class="frame-bar"><span>Stencil Studio</span><span class="badge" data-i18n="gallery.stencil_badge">Trames &amp; Low Poly</span></div>
         <div class="frame-img">
           <img src="shot-stencil-dot-line.png" alt="Trame par point et par ligne dans Stencil Studio" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.stencil_dot">
         </div>
@@ -561,7 +671,7 @@
     <!-- Nouveautés 2.5.0 : Low Poly -->
     <article class="spot reverse">
       <figure class="frame">
-        <div class="frame-bar"><span>Stencil Studio</span><span class="badge badge-new" data-i18n="gallery.lowpoly_badge">Nouveau v2.5.0 : Low Poly</span></div>
+        <div class="frame-bar"><span>Stencil Studio</span><span class="badge" data-i18n="gallery.lowpoly_badge">Low Poly</span></div>
         <div class="frame-img">
           <img src="shot-stencil-lowpoly.png" alt="Effet Low Poly : vectorisation polygonale artistique dans Stencil Studio" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.stencil_lowpoly">
         </div>
@@ -579,7 +689,7 @@
     <!-- Nouveautés 2.5.0 : Boîte lumineuse -->
     <article class="spot">
       <figure class="frame">
-        <div class="frame-bar"><span>Stencil Studio</span><span class="badge badge-new" data-i18n="gallery.lightbox_badge">Nouveau v2.5.0 : Boîte lumineuse</span></div>
+        <div class="frame-bar"><span>Stencil Studio</span><span class="badge" data-i18n="gallery.lightbox_badge">Boîte lumineuse</span></div>
         <div class="frame-img">
           <img src="shot-stencil-lightbox.png" alt="Générateur de boîte complète avec éclairage LED intégré" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.stencil_box">
         </div>
@@ -597,7 +707,7 @@
     <!-- Caméra (P1) -->
     <article class="spot reverse">
       <figure class="frame">
-        <div class="frame-bar"><span data-i18n="gallery.camera_bar">Module caméra</span><span class="badge badge-new" data-i18n="gallery.camera_badge">Nouveau v2.5.0</span></div>
+        <div class="frame-bar"><span data-i18n="gallery.camera_bar">Module caméra</span><span class="badge" data-i18n="gallery.camera_badge">Caméra</span></div>
         <div class="frame-img">
           <img src="shot-camera-align.png" alt="Calibration et alignement du plateau via la caméra" loading="lazy" onerror="this.closest('.frame').classList.add('no-img')" data-i18n-alt="alt.camera">
         </div>
