@@ -50,9 +50,12 @@ class GeneratorsTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def make(self, **answers):
+    def setUp(self):
+        # Calques créés avant make() : les tests y lisent self.cut / self.layers pour préparer leur réponse.
         self.layers = LayersModel()
         self.cut = self.layers.layers[0].id
+
+    def make(self, **answers):
         self.document = VectorDocument()
         self.canvas = VectorCanvasView(self.layers, document=self.document)
         self.addCleanup(self.canvas.deleteLater)
