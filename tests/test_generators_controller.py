@@ -56,6 +56,9 @@ class GeneratorsTests(unittest.TestCase):
         self.cut = self.layers.layers[0].id
 
     def make(self, **answers):
+        if getattr(self, "layers", None) is None:      # LayoutTests emprunte make() sans passer par setUp
+            self.layers = LayersModel()
+            self.cut = self.layers.layers[0].id
         self.document = VectorDocument()
         self.canvas = VectorCanvasView(self.layers, document=self.document)
         self.addCleanup(self.canvas.deleteLater)
