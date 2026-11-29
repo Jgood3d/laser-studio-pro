@@ -25,3 +25,7 @@ scikit-image>=0.22
 # Si numba pose problème à l'installation (versions Python très récentes
 # parfois non supportées), l'appli fonctionne sans — juste plus lentement.
 numba>=0.59
+
+# Optionnel : détourage IA du sujet (Stencil Studio, porte-clés d'après une image,
+# modèle U2-Net léger). Sans lui, ces fonctions sont grisées et le reste marche.
+onnxruntime>=1.17
