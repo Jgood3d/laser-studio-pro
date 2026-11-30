@@ -1,9 +1,11 @@
 ## [3.0.1] — 2026-11-30
 
-Version corrective de Laser Studio Pro 3, avec deux nouveautés pour les porte-clés.
+Version corrective de Laser Studio Pro 3, avec de nouvelles fonctions pour les porte-clés.
 
 ### Nouveautés
 - **Porte-clés d'après une image** (photo, logo, dessin) : contour de découpe automatique (silhouette, enveloppe ou cadre), gravure en vectoriel ou en raster, aperçu 2D et 3D.
+- **Planche de porte-clés** : plusieurs modèles (prénoms, images) rangés ensemble par l'imbrication, en un seul travail.
+- **Détourage IA + texte** : le détourage d'un logo garde aussi son texte fin.
 - **Décalage du job** (X / Y) directement dans la fenêtre du générateur de porte-clés.
 
 ### Corrections
