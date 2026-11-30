@@ -276,8 +276,10 @@ class MainWindowTests(unittest.TestCase):
     def test_stale_gcode_notice_in_the_status_bar(self):
         w = self.win
         label = w.statusBar().stale_label
+        # Fenêtre partagée par la classe : un test précédent peut avoir laissé le G-code périmé.
+        w.job.gcode_stale_changed.emit(False)
         self.assertFalse(label.isVisibleTo(w))
-        w.job.gcode_stale_changed.emit(True)                         # un réglage a changé après la génération
+        w.job.gcode_stale_changed.emit(True)                        # un réglage a changé après la génération
         self.assertTrue(label.isVisibleTo(w))
         w.job.gcode_stale_changed.emit(False)
         self.assertFalse(label.isVisibleTo(w))
