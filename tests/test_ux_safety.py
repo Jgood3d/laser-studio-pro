@@ -107,7 +107,14 @@ class WheelGuardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
-        install_wheel_guard(cls.app)
+        cls.guard = install_wheel_guard(cls.app)
+
+    @classmethod
+    def tearDownClass(cls):
+        # Le filtre est installé sur toute l'application : retiré après ces tests, pour ne pas intercepter les
+        # événements de toute la suite (plantage de Python 3.14 sur Copr, juste après cette classe).
+        cls.app.removeEventFilter(cls.guard)
+        cls.guard.deleteLater()
 
     def wheel(self, widget):
         event = QWheelEvent(QPointF(5, 5), QPointF(widget.mapToGlobal(QPoint(5, 5))), QPoint(0, 0), QPoint(0, -120),

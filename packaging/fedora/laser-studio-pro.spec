@@ -109,7 +109,11 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %if %{with tests}
 export QT_QPA_PLATFORM=offscreen
 export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
-%{py3_test_envvars} %{python3} -m unittest discover -s tests
+# Un processus par fichier de tests : un minuteur Qt laissé par un fichier ne peut pas se déclencher pendant le
+# suivant (Python 3.14 plantait ainsi sur Copr). faulthandler nomme la ligne en cas de plantage.
+for t in tests/test_*.py; do
+    %{py3_test_envvars} %{python3} -X faulthandler -m unittest discover -s tests -p "${t#tests/}" || exit 1
+done
 %endif
 
 

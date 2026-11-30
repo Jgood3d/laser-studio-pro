@@ -36,6 +36,9 @@ class AppMenusTests(unittest.TestCase):
         cls.actions = AppActions()
         cls.menu_bar = AppMenuBar(cls.actions)
         cls.toolbar = AppToolBar(cls.actions)
+        # Barre par défaut, pas celle personnalisée dans les préférences de la machine qui lance les tests.
+        from laser_studio.ui.app.menu.toolbar_config import DEFAULT_ACTIONS
+        cls.toolbar.rebuild(list(DEFAULT_ACTIONS))
 
     @staticmethod
     def texts(widget):
