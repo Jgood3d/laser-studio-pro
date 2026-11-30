@@ -18,7 +18,7 @@
 %endif
 
 Name:           laser-studio-pro
-Version:        3.0.0
+Version:        3.0.1
 Release:        1%{?snapinfo}%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
@@ -131,6 +131,9 @@ done
 
 
 %changelog
+* Mon Nov 30 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.1-1
+- Version 3.0.1
+
 * Thu Nov 26 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.0-1
 - Version 3.0.0
 

@@ -141,6 +141,16 @@ Interface en anglais et en allemand (aussi en espagnol) :
 
 Toutes les captures, onglet par onglet, sont à la fin de ce document ([Captures de chaque onglet et page](#captures-de-chaque-onglet-et-page)).
 
+## Nouveautés de la version 3.0.1
+
+Version corrective, avec de nouvelles fonctions pour les porte-clés :
+
+- **Porte-clés d'après une image** (photo, logo, dessin) : contour de découpe automatique, gravure en vectoriel ou en raster, aperçu 2D et 3D ; **décalage du job** (X / Y) dans la fenêtre du générateur.
+- **Planche de porte-clés** : plusieurs modèles (prénoms, images) rangés ensemble par l'imbrication.
+- **Graveur débranché** détecté en moins de 2 secondes, même hors gravure.
+- Corrections : porte-clés en raster gravé seulement dans la découpe, fenêtre des générateurs qui ne dépasse plus de l'écran.
+- Modèles sportifs de la bibliothèque sous licence libre CC BY-SA 4.0.
+
 ## Nouveautés de la version 3.0.0
 
 Une nouvelle version majeure : presque tout a changé.
