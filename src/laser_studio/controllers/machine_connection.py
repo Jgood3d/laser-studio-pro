@@ -55,7 +55,11 @@ class MachineConnection(QObject):
       stream_lines_acked(nombre) : avancement du job en cours ;
     - reconnecting() / reconnected(réussi) : coupure USB pendant un job et
       tentative de réouverture du port (le job, lui, n'est jamais relancé) ;
-    - state_changed(état) : l'état du graveur a changé (voir models/machine_state.py).
+    - state_changed(état) : l'état du graveur a changé (voir models/machine_state.py) ;
+    - port_lost() : port perdu hors job (câble débranché) : il est fermé, on repasse en « non connecté » ;
+    - unresponsive_changed(muet) : hors job, le graveur ne répond plus (éteint, carte bloquée), puis de
+      nouveau.
+    Après une perte (port ou réponses), le homing est oublié : GRBL a pu redémarrer.
     """
 
     connection_changed = pyqtSignal(bool)
@@ -68,6 +72,8 @@ class MachineConnection(QObject):
     reconnecting = pyqtSignal()
     reconnected = pyqtSignal(bool)
     state_changed = pyqtSignal(str)
+    port_lost = pyqtSignal()
+    unresponsive_changed = pyqtSignal(bool)
 
     def __init__(self, usb=None, parent=None):
         super().__init__(parent)
@@ -83,6 +89,7 @@ class MachineConnection(QObject):
         self._reconnect_thread = None
         self._activity = None             # ms.ACTIVITY_* en cours, ou None
         self._reconnecting = False
+        self._unresponsive = False        # le sondage n'obtient plus de réponse
         self._state = self.state
         # Un changement de connexion ou d'état GRBL (alarme) peut changer l'état du graveur.
         self.connection_changed.connect(self._refresh_state)
@@ -114,7 +121,8 @@ class MachineConnection(QObject):
     @property
     def state(self):
         """État du graveur (ms.READY, ms.ALARM, ms.STREAMING…)."""
-        return ms.machine_state(self.is_connected(), self._activity, self.last_state, self._reconnecting)
+        return ms.machine_state(self.is_connected(), self._activity, self.last_state, self._reconnecting,
+                                self._unresponsive)
 
     def can(self, action):
         """Vrai si `action` (ms.JOG, ms.SEND_JOB…) est permise dans l'état actuel."""
@@ -156,6 +164,7 @@ class MachineConnection(QObject):
         self.stop_status_poll()
         self.usb.disconnect()
         self.homed = False
+        self._unresponsive = False
         self.connection_changed.emit(False)
 
     # -- commandes
@@ -243,12 +252,35 @@ class MachineConnection(QObject):
     def start_status_poll(self):
         """Interroge l'état du graveur (« ? ») à intervalles réguliers."""
         self.stop_status_poll()
-        self._status_poll = StatusPollThread(self.usb)
-        self._status_poll.status_updated.connect(self.status_updated)
-        # Port perdu hors job (câble débranché...).
-        self._status_poll.connection_lost.connect(
-            lambda: self.connection_changed.emit(self.is_connected()))
-        self._status_poll.start()
+        self._unresponsive = False
+        poll = self._status_poll = StatusPollThread(self.usb)
+        poll.status_updated.connect(self.status_updated)
+        # `poll` retenu : un signal en file d'un ancien sondage (déconnexion puis reconnexion) est ignoré.
+        poll.connection_lost.connect(lambda: self._on_port_lost(poll))
+        poll.unresponsive.connect(lambda silent: self._on_unresponsive(poll, silent))
+        poll.start()
+
+    def _on_port_lost(self, poll):
+        """Port perdu hors job (câble débranché, pilote qui décroche) : on le ferme. Le point de reprise d'un
+        job interrompu (EngraverController.resume_point) est gardé."""
+        if poll is not self._status_poll:
+            return
+        log.warning("Connexion : port %s perdu hors job", self.port)
+        self.disconnect()
+        self._forget_homing()
+        self.port_lost.emit()
+
+    def _on_unresponsive(self, poll, silent):
+        """Port ouvert mais graveur muet (éteint, carte bloquée), puis de nouveau là : GRBL a redémarré, la
+        position est à refaire."""
+        if poll is not self._status_poll:
+            return
+        log.warning("Connexion : le graveur %s", "ne répond plus" if silent else "répond de nouveau")
+        self._unresponsive = silent
+        if silent:
+            self._forget_homing()
+        self._refresh_state()
+        self.unresponsive_changed.emit(silent)
 
     def stop_status_poll(self):
         if self._status_poll is not None:

@@ -11,6 +11,8 @@ sa machine, se connecter, faire un homing, essayer un cadrage), sans lire l'aide
 """
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from laser_studio.models import machine_state as ms
+
 STEPS = ("machine", "connect", "home", "frame")
 SHOW_KEY = "first_steps/show_at_launch"
 
@@ -49,7 +51,8 @@ class FirstStepsController(QObject):
 
     def done(self):
         """État de chaque étape : {clé: fait}."""
-        connected = self.connection.is_connected()
+        # Graveur muet : la connexion est à refaire (rallumer le graveur), comme débranché.
+        connected = self.connection.is_connected() and self.connection.state != ms.UNRESPONSIVE
         return {
             "machine": "machine" in self._launched,
             "connect": connected,

@@ -16,6 +16,7 @@ from laser_studio.gcode import MATRIX_ENGRAVE
 from laser_studio.i18n import tr
 from laser_studio.i18n.durations import duration_text
 from laser_studio.models import machine_state as ms
+from laser_studio.ui.machine.status.state import UNRESPONSIVE_STATE
 
 
 # États où le graveur bouge ou travaille : l'arrêt d'urgence s'affiche dans la barre d'outils.
@@ -171,6 +172,8 @@ class JobDisplay(QObject):
         c.stream_lines_sent.connect(panel.sent_gcode_log.append_lines)
         c.stream_lines_acked.connect(lambda acked: self.preview.set_lines_acked(acked + self._acked_offset))
         c.reconnecting.connect(lambda: self._log(tr("laser.reconnecting")))
+        c.port_lost.connect(self._port_lost)
+        c.unresponsive_changed.connect(self._unresponsive_changed)
         e = engraver
         e.log.connect(self._log)
         e.ports_changed.connect(panel.connection_panel.set_ports)
@@ -191,6 +194,16 @@ class JobDisplay(QObject):
         connection = self.connection
         self.machine_panel.set_machine_state(connection.is_connected(), connection.can)
         self.actions.set_machine_state(connection.can(ms.REALTIME), connection.state in RUNNING_STATES)
+
+    def _port_lost(self):
+        self._log(tr("laser.port_lost"))
+        self.show_machine_state(None, None, None, None)
+
+    def _unresponsive_changed(self, silent):
+        """Graveur muet : « Ne répond pas » à la place de l'état GRBL ; au retour, le sondage réaffiche l'état."""
+        self._log(tr("laser.unresponsive_log" if silent else "laser.responding_again_log"))
+        if silent:
+            self.show_machine_state(UNRESPONSIVE_STATE, None, None, None)
 
     def status_updated(self, state, x, y, z):
         """État et position du graveur (sondage hors job, thread d'envoi
