@@ -1,9 +1,9 @@
-# Paquet RPM de Laser Studio Pro pour Fedora (Copr). Voir packaging/fedora/README.md.
+# Laser Studio Pro RPM package for Fedora. See packaging/fedora/README.md.
 #
-# Version publiée : l'archive du tag v%%{version} sur GitHub.
-# Version de développement : `make -f .copr/Makefile srpm` construit l'archive
-# depuis le dépôt git et définit `commit`, `snapdate` et `commitcount`
-# (Release 1.AAAAMMJJ.<nombre de commits>git<commit>).
+# Released version: the archive of the v%%{version} tag on GitHub.
+# Development snapshot: `make -f .copr/Makefile srpm` builds the archive from
+# the git repository and defines `commit`, `snapdate` and `commitcount`
+# (Release 1.YYYYMMDD.<commit count>git<commit>).
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 %global app_id io.github.jgood3d.LaserStudioPro
@@ -12,20 +12,20 @@
 
 %if %{defined commit}
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-# Le nombre de commits départage les versions d'un même jour : le hash seul les
-# classerait au hasard, et dnf ne proposerait pas toujours la plus récente.
+# The commit count orders snapshots made on the same day: the hash alone would
+# sort them randomly, and dnf would not always offer the latest one.
 %global snapinfo .%{snapdate}.%{commitcount}git%{shortcommit}
 %endif
 
 Name:           laser-studio-pro
 Version:        3.0.1
-Release:        1%{?snapinfo}%{?dist}
+Release:        2%{?snapinfo}%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
-# Code : GPL-3.0-or-later. Icônes Breeze et Cortex (recoloration de Breeze, resources/icons/) : LGPL-3.0-or-later.
-# Modèles sportifs de la bibliothèque (resources/library/*/*-modele-[12]/) : CC-BY-SA-4.0, avec des
-# pictogrammes Material Symbols de Google (modèles 1) sous Apache-2.0.
-# Polices embarquées (OFL-1.1) : retirées, remplacées par celles du système (voir %%prep).
+# Code: GPL-3.0-or-later. Breeze and Cortex icons (Cortex is a recolored Breeze, resources/icons/): LGPL-3.0-or-later.
+# Sports models of the design library (resources/library/*/*-modele-[12]/): CC-BY-SA-4.0, with
+# Material Symbols pictograms from Google (models 1) under Apache-2.0.
+# Bundled fonts (OFL-1.1): removed, replaced by the system ones (see %%prep).
 License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0
 URL:            %{forgeurl}
 Source:         %{forgeurl}/archive/v%{version}/%{name}-%{version}.tar.gz
@@ -36,22 +36,22 @@ BuildRequires:  python3-devel
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
 %if %{with tests}
-# Polices vérifiées par les tests (tests/test_bundled_fonts.py, Stencil Studio).
+# Fonts checked by the tests (tests/test_bundled_fonts.py, Stencil Studio).
 BuildRequires:  dejavu-sans-fonts
 BuildRequires:  google-rubik-fonts
 BuildRequires:  impallari-dancing-script-fonts
 BuildRequires:  appstream
 %endif
 
-# Polices des modèles de la bibliothèque et de Stencil Studio : celles du système,
-# pas des copies (voir %%prep et %%install). Qt les trouve sous le même nom.
+# Fonts of the design library and Stencil Studio: the system ones, not copies
+# (see %%prep and %%install). Qt finds them under the same name.
 Requires:       dejavu-sans-fonts
 Requires:       google-rubik-fonts
 Requires:       impallari-dancing-script-fonts
 Requires:       hicolor-icon-theme
-# Détection du sujet par IA dans Stencil Studio : facultative. Suggests et non
-# Recommends : onnxruntime exige sympy, qui recommande LaTeX et matplotlib
-# (plus de 200 paquets, environ 1 Go installé).
+# AI subject detection in Stencil Studio is optional. Suggests rather than
+# Recommends: onnxruntime requires sympy, which recommends LaTeX and matplotlib
+# (more than 200 packages, about 1 GB installed).
 Suggests:       python3-onnxruntime
 
 %description
@@ -64,15 +64,15 @@ calibration and machine control.
 
 %prep
 %autosetup -p1
-# Fedora fournit OpenCV sous le nom « opencv » (python3-opencv), sans variante headless.
+# Fedora ships OpenCV as "opencv" (python3-opencv), without a headless variant.
 sed -i 's/"opencv-python-headless"/"opencv"/' pyproject.toml
-# Modèle de détourage de Stencil Studio : téléchargé au premier usage dans le
-# profil de l'utilisateur, car le dossier installé n'est pas modifiable.
+# Stencil Studio's background removal model: downloaded on first use into the
+# user's profile, since the installed directory is read-only.
 rm src/stencil_studio/resources/models/u2netp.onnx
-# Polices embarquées (Rubik, Dancing Script) : celles des paquets Fedora, en
-# Requires. Sans le dossier, l'application s'appuie sur les polices du système.
+# Bundled fonts (Rubik, Dancing Script): the Fedora font packages are required
+# instead. Without this directory, the application uses the system fonts.
 rm -r src/laser_studio/resources/fonts
-# Modules lancés seuls dans le dépôt : installés, ce ne sont plus des scripts.
+# Modules runnable on their own from the source tree: once installed, they are not scripts.
 for f in $(grep -rl --include='*.py' '^#!' src); do
     sed -i '1{/^#!/d}' "$f"
 done
@@ -89,7 +89,7 @@ done
 %install
 %pyproject_install
 
-# Stencil Studio : police DejaVu du système à la place de la copie embarquée.
+# Stencil Studio: the system DejaVu font instead of the bundled copy.
 ln -sf %{_datadir}/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf \
     %{buildroot}%{python3_sitelib}/stencil_studio/resources/fonts/DejaVuSans-Bold.ttf
 
@@ -106,13 +106,13 @@ install -Dpm 0644 packaging/linux/%{app_id}.metainfo.xml \
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.metainfo.xml
-# selftest : autotest de Stencil Studio, lancé à la main.
+# selftest: Stencil Studio self-test, run by hand.
 %pyproject_check_import -e stencil_studio.selftest
 %if %{with tests}
 export QT_QPA_PLATFORM=offscreen
 export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
-# Un processus par fichier de tests : un minuteur Qt laissé par un fichier ne peut pas se déclencher pendant le
-# suivant (Python 3.14 plantait ainsi sur Copr). faulthandler nomme la ligne en cas de plantage.
+# One process per test file: a Qt timer left by one file cannot fire during the next one
+# (Python 3.14 crashed that way on Copr). faulthandler names the line if it crashes.
 for t in tests/test_*.py; do
     %{py3_test_envvars} %{python3} -X faulthandler -m unittest discover -s tests -p "${t#tests/}" || exit 1
 done
@@ -131,6 +131,9 @@ done
 
 
 %changelog
+* Mon Nov 30 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.1-2
+- Translate spec comments to English
+
 * Mon Nov 30 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.1-1
 - Version 3.0.1
 
