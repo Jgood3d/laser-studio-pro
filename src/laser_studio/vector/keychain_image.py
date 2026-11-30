@@ -38,7 +38,7 @@ MIN_ISLAND_MM2 = 0.5                # en dessous, une tache du masque est du bru
 RING_POSITIONS = ("Gauche", "Droite", "Haut", "Aucun")
 ENGRAVE_MODES = ("vector", "raster", "none")
 SHAPES = ("silhouette", "envelope", "rectangle", "rounded", "ellipse")
-MASK_SOURCES = ("auto", "ai")
+MASK_SOURCES = ("auto", "ai", "ai_text")
 
 
 class KeychainImageError(ValueError):
@@ -62,7 +62,8 @@ class ImageKeychainParams:
     bridge_isolated: bool = True      # relier les îlots détachés au plus gros
     shape: str = "silhouette"         # contour : silhouette de l'objet, enveloppe convexe, ou cadre de l'image
     corner_mm: float = 5.0            # rayon des angles (shape "rounded")
-    mask_source: str = "auto"         # silhouette : alpha / contraste ("auto") ou détourage par IA ("ai")
+    mask_source: str = "auto"         # silhouette : alpha / contraste ("auto"), détourage IA ("ai"), ou IA + tout ce qui
+                                      # tranche sur le fond ("ai_text" : garde le texte fin que l'IA oublie)
     threshold: int = 0                # seuil de contraste 1-254 (0 : automatique, Otsu)
     smooth_mm: float = 0.0            # lissage de la silhouette (arrondit pointes et creux)
     invert: bool = False              # fond sombre / objet clair
@@ -165,10 +166,62 @@ def ai_mask(rgba: np.ndarray) -> np.ndarray:
     return np.where(m > 0, 255, 0).astype(np.uint8)
 
 
+def background_contrast_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
+    """Masque (255) de tout ce qui s'écarte de la couleur de fond, estimée sur le bord de l'image (médiane).
+
+    Contrairement à Otsu sur le gris, ce masque suit les traits fins et colorés (slogan, filets) et ne dépend pas
+    d'un fond blanc : un fond uni quelconque marche. Les pixels transparents comptent comme du fond."""
+    alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
+    rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.float32)      # aplati sur blanc
+    border = np.concatenate([rgb[0, :], rgb[-1, :], rgb[:, 0], rgb[:, -1]])
+    bg = np.median(border, axis=0)
+    dist = np.abs(rgb - bg).max(axis=2)
+    mask = np.where(dist > tolerance, 255, 0).astype(np.uint8)
+    return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))      # recolle l'anticrénelage
+
+
+def thin_feature_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
+    """Traits fins (sombres sur clair ou clairs sur sombre), indépendamment du fond : chapeau haut-de-forme et
+    « black-hat » sur le gris. Marche aussi sur un fond en dégradé, où la couleur de fond n'est pas une constante."""
+    alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
+    rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    k = max(5, int(max(gray.shape) * 0.02) | 1)                       # plus large que le trait, plus fin que le fond
+    se = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    hat = cv2.max(cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, se), cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, se))
+    mask = np.where(hat > tolerance, 255, 0).astype(np.uint8)
+    return _drop_background_blobs(mask)
+
+
+def _drop_background_blobs(mask: np.ndarray) -> np.ndarray:
+    """Retire du masque de contraste les très grandes plages (dégradé, cadre, fond non uni) : elles ne sont pas du
+    texte ni un motif. Une plage est écartée si elle couvre plus de 35 % de l'image ou si elle en occupe presque
+    toute la largeur ET toute la hauteur (cadre). Le texte et les motifs, eux, restent des composantes modestes."""
+    h, w = mask.shape
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    out = np.zeros_like(mask)
+    for i in range(1, n):
+        area = stats[i, cv2.CC_STAT_AREA]
+        bw, bh = stats[i, cv2.CC_STAT_WIDTH], stats[i, cv2.CC_STAT_HEIGHT]
+        if area > 0.35 * h * w or (bw >= 0.95 * w and bh >= 0.95 * h):
+            continue
+        out[labels == i] = 255
+    return out
+
+
 def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams) -> np.ndarray:
     """Masque de l'objet (255 = objet), à la résolution de l'image : IA, ou alpha / contraste (seuil réglable)."""
     if p.mask_source == "ai":
         return ai_mask(rgba)
+    if p.mask_source == "ai_text":
+        # L'IA (U2-Net à 320 px) perd les traits fins : on lui ajoute ce qui tranche sur le fond. Si le fond est
+        # chargé (photo), le contraste couvrirait tout : on ne l'ajoute alors que s'il reste raisonnable.
+        ai = ai_mask(rgba)
+        extra = background_contrast_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold))
+        if p.invert:
+            extra = cv2.bitwise_not(extra)
+        extra = cv2.bitwise_or(_drop_background_blobs(extra), thin_feature_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold)))
+        return cv2.bitwise_or(ai, extra)
     binary_fn = None
     if p.vectorize is not None and p.engrave == "vector":    # même seuillage que la vectorisation de la gravure
         from laser_studio.image.vectorize import _binary_mask
@@ -315,7 +368,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     if p.shape in ("silhouette", "envelope"):
         # Masque de l'objet à la taille voulue, posé au centre du canevas
         mask_small = cv2.resize(_subject_mask(rgba, p), (iw_px, ih_px), interpolation=cv2.INTER_AREA)
-        mask_small = np.where(mask_small >= 128, 255, 0).astype(np.uint8)
+        # « ai_text » : seuil bas, sinon un trait fin réduit par INTER_AREA tombe sous 128 et disparaît
+        mask_small = np.where(mask_small >= (24 if p.mask_source == "ai_text" else 128), 255, 0).astype(np.uint8)
         obj = np.zeros((ch, cw), np.uint8)
         obj[oy:oy + ih_px, ox:ox + iw_px] = mask_small
         obj = _drop_specks(obj)

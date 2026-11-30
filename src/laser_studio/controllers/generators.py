@@ -267,27 +267,62 @@ class GeneratorsController:
             self.layout.open_nesting()
 
     def _make_keychain(self, choice):
-        """Porte-clés prénom : la base découpée et le texte gravé."""
+        """Porte-clés prénom ou image : la base découpée et la gravure. Avec une planche (`choice.sheet_entries` : les
+        modèles ajoutés dans la fenêtre, ou le modèle affiché en plusieurs exemplaires), tous les modèles sont rangés
+        ensemble sur la feuille (voir `_sheet_place`)."""
         # Importé ici, comme avant : chargé à la première utilisation.
         from laser_studio.vector import keychain_generator
 
         self.keychain_settings = choice.settings
+        entries = getattr(choice, "sheet_entries", None)
+        if entries:
+            self._sheet_place(entries, choice)
+            return
         try:
             family, bold, italic = choice.font
             result = keychain_generator.build_keychain(choice.params, family, bold, italic)
         except keychain_generator.KeychainError as e:
             self.dialogs.warning(tr("keychain.title"), generator_error_text("keychain", e))
             return
-        # Le décalage du job (raster et vectoriel d'un bloc) se règle avant la pose : l'image raster et la découpe en
-        # tiennent compte. Annulé ou refusé plus loin, « Position du job » retrouve sa valeur d'avant.
+        self._apply_job_offset_and_place(result, choice)
+
+    def _apply_job_offset_and_place(self, result, choice):
+        """Le décalage du job (raster et vectoriel d'un bloc) se règle avant la pose : l'image raster et la découpe
+        en tiennent compte. Annulé ou refusé plus loin, « Position du job » retrouve sa valeur d'avant."""
         previous = self._current_job_offset()
         wanted = getattr(choice, "job_offset", None)
         shifted = previous is not None and wanted is not None and any(
             abs(a - b) > 1e-9 for a, b in zip(wanted, previous))
         if shifted:
             self._set_job_offset(*wanted)
-        if not self._place_keychain(result, choice) and shifted:
+        placed = self._place_keychain(result, choice)
+        if not placed and shifted:
             self._set_job_offset(*previous)
+        return placed
+
+    # -- planche de porte-clés ----------------------------------------------------------------------------------
+
+    def _sheet_place(self, entries, choice):
+        """Range tous les modèles de la planche sur la feuille (imbrication) et les pose : découpes, gravures
+        vectorielles et, s'il y a des images raster, UNE image composite pour « Graver une image »."""
+        from laser_studio.vector import keychain_sheet
+
+        sheet_w, sheet_h = self.layout.sheet_default()
+        try:
+            with self._busy():
+                plan = keychain_sheet.build_sheet(entries, sheet_w, sheet_h,
+                                                  float(getattr(choice, "gap", keychain_sheet.DEFAULT_GAP_MM)))
+                keychain_sheet.save_image(plan)
+        except keychain_sheet.SheetError as e:
+            self.dialogs.warning(tr("keychain.title"), tr(f"keychain.sheet.err.{e.code}").format(**e.info))
+            return
+        if not self._apply_job_offset_and_place(plan.result, choice):
+            return
+        if plan.unplaced:
+            self.dialogs.warning(tr("keychain.title"), tr("keychain.sheet.unplaced").format(
+                n=len(plan.unplaced), w=sheet_w, h=sheet_h, names=", ".join(sorted(set(plan.unplaced)))))
+        if plan.image is not None:
+            self.dialogs.notify(tr("keychain.sheet.raster_note"))
 
     def _place_keychain(self, result, choice):
         """Pose le porte-clés fabriqué : image raster, objets vectoriels, message final. Faux si rien n'a été posé

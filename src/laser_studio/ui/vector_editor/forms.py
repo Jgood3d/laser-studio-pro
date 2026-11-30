@@ -87,7 +87,8 @@ GENERATOR_CHOICES = {
     "ornament": _ornament_choice,
     "keychain": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
                                           engrave_layer=d.engrave_layer_id(), settings=d.settings(),
-                                          job_offset=d.job_offset()),
+                                          job_offset=d.job_offset(), sheet_entries=d.sheet_entries(),
+                                          gap=d.sheet_gap()),
 }
 
 
@@ -164,7 +165,8 @@ class EditorForms:
         - puzzle : params (position comprise), cut_layer, settings ;
         - ornament : balls (liste de (prénom, params), au moins une), font (famille, gras, italique),
           sheet (largeur, hauteur), cut_layer, engrave_layer, settings ;
-        - keychain : params, font, cut_layer, engrave_layer, settings, job_offset (X, Y voulus, ou None)."""
+        - keychain : params, font, cut_layer, engrave_layer, settings, job_offset (X, Y voulus, ou None), sheet_entries
+          (liste de SheetEntry de la planche, ou None : pose du seul modèle affiché), gap (mm entre pièces)."""
         # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog
 

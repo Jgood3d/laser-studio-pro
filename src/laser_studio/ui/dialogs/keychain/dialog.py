@@ -1,9 +1,11 @@
 """Dialogue « Porte-clés prénom » (façon NameKey) : aperçu en direct découpe + gravure."""
+import os
+
 from PyQt6.QtCore import QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout,
     QWidget,
 )
 
@@ -231,6 +233,7 @@ class KeychainGeneratorDialog(QDialog):
         self.combo_mask = QComboBox()
         self.combo_mask.addItem(tr("keychain.mask.auto"), "auto")
         self.combo_mask.addItem(tr("keychain.mask.ai"), "ai")
+        self.combo_mask.addItem(tr("keychain.mask.ai_text"), "ai_text")
         self._select(self.combo_mask, saved.get("image_mask", "auto"))
         self.combo_mask.setToolTip(tr("keychain.mask_tip"))
         form.addRow(tr("keychain.mask"), self.combo_mask)
@@ -338,6 +341,42 @@ class KeychainGeneratorDialog(QDialog):
         label = form.labelForField(self.job_offset_box)
         if label is not None:
             label.setVisible(self._has_job_offset)
+
+        # Planche : plusieurs modèles (prénoms, images) rangés sur la même feuille par l'imbrication. On règle un
+        # modèle, on l'ajoute, on en règle un autre... puis « Poser la planche » (le bouton OK) range tout. Sans modèle
+        # ajouté, OK pose le modèle affiché (× exemplaires). La liste n'est pas mémorisée.
+        self._sheet = []                       # [SheetEntry] ajoutés dans cette fenêtre
+        self._ok_text = ""
+        self.sheet_box = QWidget()
+        sheet_col = QVBoxLayout(self.sheet_box)
+        sheet_col.setContentsMargins(0, 0, 0, 0)
+        sheet_row = QHBoxLayout()
+        self.spin_copies = QSpinBox()
+        self.spin_copies.setRange(1, 50)
+        self.spin_copies.setPrefix("\u00d7 ")
+        self.spin_copies.setToolTip(tr("keychain.sheet.copies_tip"))
+        self.spin_gap = self._spin(0.5, 20.0, 2.0, " mm")
+        self.spin_gap.setToolTip(tr("keychain.sheet.gap_tip"))
+        sheet_row.addWidget(self.spin_copies)
+        sheet_row.addWidget(self.spin_gap)
+        sheet_col.addLayout(sheet_row)
+        self.btn_sheet_add = QPushButton(tr("keychain.sheet.add_btn"))
+        self.btn_sheet_add.setToolTip(tr("keychain.sheet_tip"))
+        self.btn_sheet_add.clicked.connect(self._sheet_add)
+        sheet_col.addWidget(self.btn_sheet_add)
+        self.list_sheet = QListWidget()
+        self.list_sheet.setMaximumHeight(96)
+        sheet_col.addWidget(self.list_sheet)
+        list_row = QHBoxLayout()
+        self.btn_sheet_remove = QPushButton(tr("keychain.sheet.remove"))
+        self.btn_sheet_remove.clicked.connect(self._sheet_remove)
+        self.btn_sheet_clear = QPushButton(tr("keychain.sheet.clear_btn"))
+        self.btn_sheet_clear.clicked.connect(self._sheet_clear)
+        list_row.addWidget(self.btn_sheet_remove)
+        list_row.addWidget(self.btn_sheet_clear)
+        sheet_col.addLayout(list_row)
+        form.addRow(tr("keychain.sheet"), self.sheet_box)
+        self._refresh_sheet()
 
         # Sélection des calques Découpe et Gravure
         self.combo_cut_layer = QComboBox()
@@ -467,6 +506,75 @@ class KeychainGeneratorDialog(QDialog):
     def engrave_layer_id(self):
         return self.combo_engrave_layer.currentData()
 
+    def _current_entry(self):
+        """Le modèle affiché, avec ses exemplaires, prêt pour la planche ; None si le modèle est invalide (l'aperçu
+        montre alors l'erreur)."""
+        from laser_studio.vector.keychain_sheet import SheetEntry
+
+        try:
+            family, bold, italic = self.font_options()
+            result = kg.build_keychain(self.params(), family, bold, italic)
+        except kg.KeychainError as e:
+            self.preview.set_result(None, error_text(e))
+            return None
+        image = self._image_params()
+        path = getattr(image, "image_path", "") if image is not None else ""
+        label = os.path.basename(path) if path else (self.edit_text.toPlainText().strip().replace("\n", ", ") or "?")
+        return SheetEntry(label, result, self.spin_copies.value())
+
+    def _sheet_add(self):
+        entry = self._current_entry()
+        if entry is not None:
+            self._sheet.append(entry)
+            self._refresh_sheet()
+
+    def _sheet_remove(self):
+        row = self.list_sheet.currentRow()
+        if 0 <= row < len(self._sheet):
+            del self._sheet[row]
+            self._refresh_sheet()
+
+    def _sheet_clear(self):
+        self._sheet.clear()
+        self._refresh_sheet()
+
+    def _refresh_sheet(self):
+        """Liste des modèles ajoutés ; le bouton OK devient « Poser la planche » tant qu'elle n'est pas vide."""
+        self.list_sheet.clear()
+        for entry in self._sheet:
+            self.list_sheet.addItem(f"{entry.label}  \u00d7 {entry.copies}")
+        has = bool(self._sheet)
+        self.list_sheet.setVisible(has)
+        self.btn_sheet_remove.setVisible(has)
+        self.btn_sheet_clear.setVisible(has)
+        self._sync_ok_for_sheet()
+
+    def _sync_ok_for_sheet(self):
+        buttons = getattr(self, "buttons", None)
+        if buttons is None:                    # appelé pendant la construction, avant les boutons
+            return
+        ok = buttons.button(QDialogButtonBox.StandardButton.Ok)
+        if not self._ok_text:
+            self._ok_text = ok.text()
+        if self._sheet:
+            ok.setText(tr("keychain.sheet.ok_place"))
+            ok.setEnabled(True)                # la planche se pose même si le modèle affiché est incomplet
+        else:
+            ok.setText(self._ok_text)
+
+    def sheet_entries(self):
+        """Modèles à ranger sur la planche : ceux ajoutés dans la fenêtre ; sinon le modèle affiché s'il a plusieurs
+        exemplaires ; sinon None (pose du seul modèle affiché, comme avant)."""
+        if self._sheet:
+            return list(self._sheet)
+        if self.spin_copies.value() > 1:
+            entry = self._current_entry()
+            return [entry] if entry is not None else None
+        return None
+
+    def sheet_gap(self):
+        return self.spin_gap.value()
+
     def job_offset(self):
         """(X, Y) voulus pour « Position du job » (mm), ou None si la fenêtre n'a pas reçu la position du job."""
         if not self._has_job_offset:
@@ -594,6 +702,10 @@ class KeychainGeneratorDialog(QDialog):
         }
 
     def _update_preview(self):
+        self._update_preview_core()
+        self._sync_ok_for_sheet()                # une planche non vide garde OK actif, même si le modèle affiché est invalide
+
+    def _update_preview_core(self):
         has_ring = self.combo_ring.currentData() != "Aucun"
         for w in (self.spin_ring_d, self.spin_hole_d, self.spin_overlap):
             w.setEnabled(has_ring)
@@ -636,8 +748,8 @@ class KeychainGeneratorDialog(QDialog):
             self.image_box: image, self.spin_image_h: image, self.combo_engrave: image, self.combo_shape: image,
             self.spin_corner: image and shape == "rounded",
             self.combo_mask: follows_object,
-            self.spin_threshold: follows_object and self.combo_mask.currentData() == "auto",
-            self.chk_invert: follows_object and self.combo_mask.currentData() == "auto",
+            self.spin_threshold: follows_object and self.combo_mask.currentData() in ("auto", "ai_text"),
+            self.chk_invert: follows_object and self.combo_mask.currentData() in ("auto", "ai_text"),
             self.spin_smooth: image and shape == "silhouette",
             self.offset_box: image and self.combo_engrave.currentData() != "none",
         }
