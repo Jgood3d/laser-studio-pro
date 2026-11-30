@@ -42,6 +42,7 @@ GENERATORS = (
     ("puzzle", "ui.vector_puzzle_generator", "games-config-board"),
     ("ornament", "ui.vector_ornament_generator", "draw-ellipse"),
     ("keychain", "ui.vector_keychain_generator", "keychain"),
+    ("coaster", "ui.vector_coaster_generator", "draw-ellipse"),
 )
 
 
@@ -49,6 +50,11 @@ def _keychain_dialog(parent, layers, saved, job_offset=None):
     # Importé ici : la fenêtre du porte-clés charge ses polices à la première ouverture.
     from laser_studio.ui.dialogs.keychain import KeychainGeneratorDialog
     return KeychainGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
+
+
+def _coaster_dialog(parent, layers, saved, job_offset=None):
+    from laser_studio.ui.dialogs.coaster import CoasterGeneratorDialog
+    return CoasterGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
 
 
 def _library_dialog(parent, categories, icon_size, on_icon_size):
@@ -68,6 +74,7 @@ GENERATOR_DIALOGS = {
     "ornament": lambda parent, layers, saved, sheet: OrnamentGeneratorDialog(
         parent=parent, layers=layers, saved_settings=saved, sheet=sheet),
     "keychain": _keychain_dialog,
+    "coaster": _coaster_dialog,
 }
 
 
@@ -89,6 +96,10 @@ GENERATOR_CHOICES = {
                                           engrave_layer=d.engrave_layer_id(), settings=d.settings(),
                                           job_offset=d.job_offset(), sheet_entries=d.sheet_entries(),
                                           gap=d.sheet_gap()),
+    "coaster": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
+                                         engrave_layer=d.engrave_layer_id(), settings=d.settings(),
+                                         job_offset=d.job_offset(), sheet_entries=d.sheet_entries(),
+                                         gap=d.sheet_gap()),
 }
 
 
