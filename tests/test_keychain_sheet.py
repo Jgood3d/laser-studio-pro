@@ -1,5 +1,4 @@
 """Planche de porte-clés (vector/keychain_sheet.py) : imbrication de plusieurs modèles, image raster composite."""
-import math
 import os
 import sys
 import tempfile
