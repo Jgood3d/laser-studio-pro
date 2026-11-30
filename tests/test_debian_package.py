@@ -10,6 +10,8 @@ DEBIAN = os.path.join(REPO, "packaging", "debian")
 # Dépendance PyPI -> paquet Debian.
 DEBIAN_NAMES = {
     "numpy": "python3-numpy", "opencv-python-headless": "python3-opencv", "pillow": "python3-pil",
+    # Construction du paquet Fedora : le spec renomme opencv-python-headless en opencv dans pyproject.toml.
+    "opencv": "python3-opencv",
     "PyQt6": "python3-pyqt6", "PyQt6-WebEngine": "python3-pyqt6.qtwebengine", "pyqtgraph": "python3-pyqtgraph",
     "pyserial": "python3-serial", "pyyaml": "python3-yaml", "scikit-image": "python3-skimage",
     "scipy": "python3-scipy", "svg.path": "python3-svg.path",
