@@ -79,6 +79,7 @@ hiddenimports = [
     "stencil_studio.engrave",
     "stencil_studio.lightbox",
     "stencil_studio.subject_ai",
+    "onnxruntime",                      # détourage IA, importé à l'usage : invisible pour l'analyse de PyInstaller
     "stencil_studio.i18n",
     "scipy.spatial",
     "scipy.ndimage",

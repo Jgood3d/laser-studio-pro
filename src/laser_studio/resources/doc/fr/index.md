@@ -53,6 +53,12 @@ le lien à cliquer depuis l'ordinateur.
    G-Code*.
 4. **Connectez le graveur** et lancez le travail.
 
+Si le câble USB est débranché, la pastille passe à « Graveur déconnecté » :
+rebranchez, reconnectez-vous et refaites un homing. Si le graveur est éteint
+alors que le câble reste branché, elle affiche « Ne répond pas » et les
+commandes sont grisées ; tout revient dès que le graveur est rallumé, mais le
+homing est à refaire, la position n'étant plus fiable.
+
 Les sections suivantes expliquent les notions utilisées par l'application.
 
 ## Les trois façons de travailler au laser

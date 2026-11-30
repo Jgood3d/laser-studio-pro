@@ -12,6 +12,7 @@ cours, dernier état rapporté par GRBL), il ne peut donc pas diverger de la ré
 # États
 DISCONNECTED = "disconnected"     # port fermé
 RECONNECTING = "reconnecting"     # coupure USB pendant un job : réouverture du port en cours
+UNRESPONSIVE = "unresponsive"     # port ouvert, mais le graveur ne répond plus (éteint, carte bloquée)
 READY = "ready"                   # connecté, rien en cours
 ALARM = "alarm"                   # GRBL en alarme (fin de course, reset en mouvement…) : déverrouiller ou homing
 COMMANDS = "commands"             # commandes courtes en cours (déplacement, cadrage, console…)
@@ -45,6 +46,7 @@ REALTIME = "realtime"             # pause, reprise, reset, arrêt d'urgence
 ALLOWED = {
     DISCONNECTED: {CONNECT},
     RECONNECTING: set(),
+    UNRESPONSIVE: {DISCONNECT},
     READY: {DISCONNECT, JOG, CONSOLE, HOME, UNLOCK, MACRO, SEND_JOB, SETTINGS, REALTIME},
     ALARM: {DISCONNECT, CONSOLE, HOME, UNLOCK, SETTINGS, REALTIME},
     COMMANDS: {DISCONNECT, JOG, CONSOLE, REALTIME},
@@ -56,13 +58,16 @@ ALLOWED = {
 BUSY = {COMMANDS, HOMING, STREAMING, RECONNECTING}
 
 
-def machine_state(connected, activity=None, grbl_state=None, reconnecting=False):
+def machine_state(connected, activity=None, grbl_state=None, reconnecting=False, unresponsive=False):
     """État du graveur : `connected` (port ouvert), `activity` (ACTIVITY_*, ou None), `grbl_state` (dernier
-    état rapporté par GRBL : « Idle », « Run », « Alarm »…), `reconnecting` (réouverture du port en cours)."""
+    état rapporté par GRBL : « Idle », « Run », « Alarm »…), `reconnecting` (réouverture du port en cours),
+    `unresponsive` (plus de réponse aux demandes d'état)."""
     if reconnecting:
         return RECONNECTING
     if not connected:
         return DISCONNECTED
+    if unresponsive:
+        return UNRESPONSIVE
     if activity == ACTIVITY_STREAMING:
         return STREAMING
     if activity == ACTIVITY_HOMING:

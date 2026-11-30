@@ -35,7 +35,7 @@ Tous les champs sont facultatifs. Chaque texte peut être une simple chaîne, ou
 {
   "title": {"fr": "Totem sportif - modèle 1", "en": "Sports totem - model 1"},
   "author": "Nom de l'auteur",
-  "license": "Libre d'utilisation pour usage personnel et associatif",
+  "license": "CC BY-SA 4.0",
   "description": {"fr": "Totem en 3 pièces…", "en": "3-piece totem…"},
   "tags": ["aviron", "trophée"],
   "svg": "fichier.svg"

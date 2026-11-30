@@ -392,7 +392,14 @@ class StatusPollThread(QThread):
     ce thread doit alors être mis en pause via pause()/resume() pour éviter
     toute concurrence d'accès au port série entre deux threads."""
     status_updated = pyqtSignal(str, float, float, float)  # état, x, y, z
-    connection_lost = pyqtSignal()
+    connection_lost = pyqtSignal()   # port perdu (erreur du port, ou port absent de la liste du système)
+    unresponsive = pyqtSignal(bool)  # le graveur ne répond plus (True), puis de nouveau (False)
+
+    # Demandes sans réponse avant « Ne répond pas » : chacune attend jusqu'à 1 s (délai de lecture du port),
+    # soit environ 3 s. Compter les demandes plutôt que le temps : une attente du port pendant un homing
+    # (CommandThread le garde jusqu'à 90 s) ne passe pas pour un silence.
+    MISSED_REPLIES_LIMIT = 3
+    PORT_CHECK_SEC = 2.0             # liste des ports du système relue plus rarement : elle est lente
 
     def __init__(self, usb_controller, interval_sec=0.2):
         super().__init__()
@@ -400,6 +407,9 @@ class StatusPollThread(QThread):
         self.interval_sec = interval_sec
         self.is_running = True
         self._paused = False
+        self._missed = 0
+        self._silent = False
+        self._last_port_check = time.monotonic()
 
     def stop(self):
         self.is_running = False
@@ -410,18 +420,46 @@ class StatusPollThread(QThread):
 
     def resume(self):
         log.debug("StatusPoll : reprise")
+        self._missed = 0
         self._paused = False
+
+    def poll_once(self):
+        """Une demande d'état. Faux quand le port est perdu (le sondage s'arrête alors)."""
+        try:
+            if not self.usb.is_connected() or not self._port_still_listed():
+                log.warning("StatusPoll : port déconnecté, arrêt du polling")
+                self.connection_lost.emit()
+                return False
+            result = self.usb.query_status()
+        except OSError:
+            log.warning("StatusPoll : erreur du port, arrêt du polling", exc_info=True)
+            self.connection_lost.emit()
+            return False
+        if result:
+            self._missed = 0
+            if self._silent:
+                self._silent = False
+                self.unresponsive.emit(False)
+            self.status_updated.emit(*result)
+        else:
+            self._missed += 1
+            if self._missed >= self.MISSED_REPLIES_LIMIT and not self._silent:
+                log.warning("StatusPoll : %d demandes d'état sans réponse", self._missed)
+                self._silent = True
+                self.unresponsive.emit(True)
+        return True
+
+    def _port_still_listed(self):
+        now = time.monotonic()
+        if now - self._last_port_check < self.PORT_CHECK_SEC:
+            return True
+        self._last_port_check = now
+        return self.usb.port_present()
 
     def run(self):
         while self.is_running:
-            if not self._paused:
-                if not self.usb.is_connected():
-                    log.warning("StatusPoll : port déconnecté, arrêt du polling")
-                    self.connection_lost.emit()
-                    break
-                result = self.usb.query_status()
-                if result:
-                    self.status_updated.emit(*result)
+            if not self._paused and not self.poll_once():
+                break
             time.sleep(self.interval_sec)
 
 

@@ -34,7 +34,8 @@ class GeneratorsController:
     EditorForms. État de l'interface lu à chaque usage : `image_frame()` (x, y, largeur, hauteur) en mm de
     l'image à graver, pour caler le puzzle, ou None ; `busy()` : curseur d'attente pendant un calcul long."""
 
-    def __init__(self, editor, layout, forms, image_frame=lambda: None, busy=nullcontext, library=None):
+    def __init__(self, editor, layout, forms, image_frame=lambda: None, busy=nullcontext, library=None,
+                 place_image=None, job_offset=None, set_job_offset=None):
         self.editor = editor
         self.canvas = editor.canvas
         self.layers = editor.layers
@@ -43,6 +44,9 @@ class GeneratorsController:
         self.layout = layout
         self.forms = forms
         self._image_frame = image_frame
+        self._place_image = place_image      # porte-clés raster : (chemin, recadrage, l, h) -> cadre de l'image
+        self._job_offset = job_offset        # porte-clés : () -> (X, Y) de « Position du job », en mm
+        self._set_job_offset = set_job_offset  # (X, Y) -> change « Position du job »
         self._busy = busy
         self.library = library               # LibraryController : page « Bibliothèque » (None : sans)
         # Derniers réglages de chaque fenêtre, repris à sa prochaine ouverture.
@@ -76,7 +80,7 @@ class GeneratorsController:
             "puzzle": (layers, bed_w, bed_h, self.puzzle_settings, target_rect),
             # Taille de la feuille de matière : à choisir dans la fenêtre (dernière saisie, sinon le plateau).
             "ornament": (layers, self.ornament_settings, self.layout.sheet_default()),
-            "keychain": (layers, self.keychain_settings),
+            "keychain": (layers, self.keychain_settings, self._current_job_offset()),
         }
         library = self.library.generator_request() if self.library is not None else None
         if library is not None:
@@ -94,6 +98,14 @@ class GeneratorsController:
             return
         {"box": self._make_box, "puzzle": self._make_puzzle, "ornament": self._make_ornament,
          "keychain": self._make_keychain}[kind](choice)
+
+    def _current_job_offset(self):
+        """(X, Y) de « Position du job », ou None quand l'application ne les donne pas (la fenêtre du porte-clés
+        n'affiche alors pas le champ)."""
+        if self._job_offset is None or self._set_job_offset is None:
+            return None
+        x, y = self._job_offset()
+        return float(x), float(y)
 
     def open_jig_generator(self):
         """Gabarit de placement : une plaque à découper avec une poche par objet (dimensions de la sélection, plus
@@ -255,26 +267,96 @@ class GeneratorsController:
             self.layout.open_nesting()
 
     def _make_keychain(self, choice):
-        """Porte-clés prénom : la base découpée et le texte gravé."""
+        """Porte-clés prénom ou image : la base découpée et la gravure. Avec une planche (`choice.sheet_entries` : les
+        modèles ajoutés dans la fenêtre, ou le modèle affiché en plusieurs exemplaires), tous les modèles sont rangés
+        ensemble sur la feuille (voir `_sheet_place`)."""
         # Importé ici, comme avant : chargé à la première utilisation.
         from laser_studio.vector import keychain_generator
 
         self.keychain_settings = choice.settings
+        entries = getattr(choice, "sheet_entries", None)
+        if entries:
+            self._sheet_place(entries, choice)
+            return
         try:
             family, bold, italic = choice.font
             result = keychain_generator.build_keychain(choice.params, family, bold, italic)
         except keychain_generator.KeychainError as e:
             self.dialogs.warning(tr("keychain.title"), generator_error_text("keychain", e))
             return
+        self._apply_job_offset_and_place(result, choice)
+
+    def _apply_job_offset_and_place(self, result, choice):
+        """Le décalage du job (raster et vectoriel d'un bloc) se règle avant la pose : l'image raster et la découpe
+        en tiennent compte. Annulé ou refusé plus loin, « Position du job » retrouve sa valeur d'avant."""
+        previous = self._current_job_offset()
+        wanted = getattr(choice, "job_offset", None)
+        shifted = previous is not None and wanted is not None and any(
+            abs(a - b) > 1e-9 for a, b in zip(wanted, previous))
+        if shifted:
+            self._set_job_offset(*wanted)
+        placed = self._place_keychain(result, choice)
+        if not placed and shifted:
+            self._set_job_offset(*previous)
+        return placed
+
+    # -- planche de porte-clés ----------------------------------------------------------------------------------
+
+    def _sheet_place(self, entries, choice):
+        """Range tous les modèles de la planche sur la feuille (imbrication) et les pose : découpes, gravures
+        vectorielles et, s'il y a des images raster, UNE image composite pour « Graver une image »."""
+        from laser_studio.vector import keychain_sheet
+
+        sheet_w, sheet_h = self.layout.sheet_default()
+        try:
+            with self._busy():
+                plan = keychain_sheet.build_sheet(entries, sheet_w, sheet_h,
+                                                  float(getattr(choice, "gap", keychain_sheet.DEFAULT_GAP_MM)))
+                keychain_sheet.save_image(plan)
+        except keychain_sheet.SheetError as e:
+            self.dialogs.warning(tr("keychain.title"), tr(f"keychain.sheet.err.{e.code}").format(**e.info))
+            return
+        if not self._apply_job_offset_and_place(plan.result, choice):
+            return
+        if plan.unplaced:
+            self.dialogs.warning(tr("keychain.title"), tr("keychain.sheet.unplaced").format(
+                n=len(plan.unplaced), w=sheet_w, h=sheet_h, names=", ".join(sorted(set(plan.unplaced)))))
+        if plan.image is not None:
+            self.dialogs.notify(tr("keychain.sheet.raster_note"))
+
+    def _place_keychain(self, result, choice):
+        """Pose le porte-clés fabriqué : image raster, objets vectoriels, message final. Faux si rien n'a été posé
+        (image refusée, fenêtre de placement annulée)."""
+        # Image gravée en raster : « Graver une image » reçoit l'image recadrée, et la découpe est posée pour que
+        # l'objet tombe pile dessus (l'image est ancrée dans le repère du job, pas la découpe).
+        raster = getattr(result, "engrave", "") == "raster" and bool(getattr(result, "image_box", None))
+        shift_x = shift_y = 0.0
+        if raster:
+            if self._place_image is None:
+                self.dialogs.warning(tr("keychain.title"), tr("keychain.raster_unavailable"))
+                return False
+            box_x, box_y, box_w, box_h = result.image_box
+            frame = self._place_image(result.image_path, result.crop_px, box_w, box_h,
+                                      origin=(box_x, box_y), piece_width=result.width,
+                                      contours=result.base_contours)
+            if frame is None:
+                return False
+            shift_x, shift_y = frame[0] - box_x - GENERATOR_OFFSET_MM, frame[1] - box_y - GENERATOR_OFFSET_MM
         objects = keychain_to_objects(
             result,
             cut_layer_id=choice.cut_layer,
             engrave_layer_id=choice.engrave_layer,
-            offset_x_mm=GENERATOR_OFFSET_MM,
-            offset_y_mm=GENERATOR_OFFSET_MM,
+            offset_x_mm=GENERATOR_OFFSET_MM + shift_x,
+            offset_y_mm=GENERATOR_OFFSET_MM + shift_y,
         )
-        if not objects or not self.editor.import_objects(objects):
-            return
+        if not objects:
+            return False
+        placed_at = (objects[0].x_mm, objects[0].y_mm)
+        if not self.editor.import_objects(objects, keep_position=raster):
+            return False
+        if raster and (abs(objects[0].x_mm - placed_at[0]) > 1e-6 or abs(objects[0].y_mm - placed_at[1]) > 1e-6):
+            # « À droite » / « Au-dessus » ont déplacé la découpe, pas l'image : le contour ne tombe plus dessus.
+            self.dialogs.warning(tr("keychain.title"), tr("keychain.raster_moved"))
         if getattr(result, "glue_letters", False):
             done_key = "keychain.done_glue"
         elif getattr(result, "two_layers", False):
@@ -282,3 +364,4 @@ class GeneratorsController:
         else:
             done_key = "keychain.done"
         self.dialogs.notify(tr(done_key).format(w=result.width, h=result.height))
+        return True

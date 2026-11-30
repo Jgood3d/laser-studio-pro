@@ -21,6 +21,7 @@ try:
     from laser_studio.models.vector_objects import ShapeObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector import box_generator, jig
+    from laser_studio.vector import keychain_generator, keychain_image
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
     GeneratorsController = None
@@ -49,9 +50,15 @@ class GeneratorsTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def make(self, **answers):
+    def setUp(self):
+        # Calques créés avant make() : les tests y lisent self.cut / self.layers pour préparer leur réponse.
         self.layers = LayersModel()
         self.cut = self.layers.layers[0].id
+
+    def make(self, **answers):
+        if getattr(self, "layers", None) is None:      # LayoutTests emprunte make() sans passer par setUp
+            self.layers = LayersModel()
+            self.cut = self.layers.layers[0].id
         self.document = VectorDocument()
         self.canvas = VectorCanvasView(self.layers, document=self.document)
         self.addCleanup(self.canvas.deleteLater)
@@ -89,6 +96,150 @@ class GeneratorsTests(unittest.TestCase):
         kind, _title, text = self.dialogs.calls[0]
         self.assertEqual(kind, "warning")
         self.assertNotIn("box.err.", text)                               # un vrai message, pas la clé
+
+    def _keychain_png(self):
+        import tempfile
+        from PIL import Image, ImageDraw
+        folder = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
+        img = Image.new("RGBA", (300, 200), (255, 255, 255, 255))
+        ImageDraw.Draw(img).ellipse((60, 20, 240, 180), fill=(0, 0, 0, 255))
+        path = os.path.join(folder, "disc.png")
+        img.save(path)
+        return path
+
+    def test_keychain_raster_image_is_placed_under_the_cut(self):
+        path = self._keychain_png()
+        params = keychain_generator.KeychainParams(
+            image=keychain_image.ImageKeychainParams(image_path=path, engrave="raster"))
+        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                                 engrave_layer=self.cut, settings={"source": "image"})
+        self.make(generators=("keychain", choice))
+        seen = {}
+
+        def place_image(image_path, crop, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
+            seen.update(path=image_path, crop=crop, size=(w_mm, h_mm), origin=origin, piece_width=piece_width,
+                        contours=contours)
+            return 5.0, 0.0, w_mm, h_mm            # l'image est ancrée à (5, 0) dans le repère vectoriel
+
+        self.generators._place_image = place_image
+        self.generators.open_generators("keychain")
+        box_x, box_y, box_w, box_h = keychain_image.image_keychain_geometry(params.image).image_box
+        self.assertEqual(seen["path"], path)
+        self.assertEqual(seen["size"], (box_w, box_h))
+        self.assertEqual(seen["origin"], (box_x, box_y))
+        self.assertTrue(seen["contours"])                                # la découpe, pour ne pas graver au-delà
+        plate = self.document.objects[0]
+        self.assertEqual(len(self.document.objects), 1)                  # raster : seulement la découpe
+        self.assertGreaterEqual(plate.x_mm, 0.0)                          # anneau compris : pas de X négatif
+        self.assertGreaterEqual(plate.y_mm, 0.0)
+        self.assertAlmostEqual(plate.x_mm + box_x, 5.0, places=6)         # la découpe est calée sur l'image
+        self.assertAlmostEqual(plate.y_mm + box_y, 0.0, places=6)
+
+    def test_keychain_raster_without_image_slot_warns_and_imports_nothing(self):
+        path = self._keychain_png()
+        params = keychain_generator.KeychainParams(
+            image=keychain_image.ImageKeychainParams(image_path=path, engrave="raster"))
+        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                                 engrave_layer=self.cut, settings={})
+        self.make(generators=("keychain", choice))
+        self.generators.open_generators("keychain")                      # pas de place_image
+        self.assertEqual(self.document.objects, [])
+        self.assertEqual(self.dialogs.kinds(), ["warning"])
+
+    def test_keychain_vector_image_engraves_on_the_engrave_layer(self):
+        path = self._keychain_png()
+        params = keychain_generator.KeychainParams(
+            image=keychain_image.ImageKeychainParams(image_path=path, engrave="vector"))
+        engrave = self.layers.layers[-1].id
+        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                                 engrave_layer=engrave, settings={})
+        self.make(generators=("keychain", choice))
+        self.generators.open_generators("keychain")
+        tags = sorted(o.source_tag for o in self.document.objects)
+        self.assertEqual(tags, ["keychain:plate", "keychain:text"])      # découpe + gravure de l'image
+
+    def _job_offset_state(self, x=0.0, y=0.0):
+        """« Position du job » factice : lue et changée par le contrôleur, comme dans l'application."""
+        state = {"offset": (x, y), "history": []}
+
+        def set_offset(new_x, new_y):
+            state["offset"] = (new_x, new_y)
+            state["history"].append((new_x, new_y))
+        self.generators._job_offset = lambda: state["offset"]
+        self.generators._set_job_offset = set_offset
+        return state
+
+    def _keychain_choice(self, engrave, job_offset, layer=None):
+        params = keychain_generator.KeychainParams(
+            image=keychain_image.ImageKeychainParams(image_path=self._keychain_png(), engrave=engrave))
+        return SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                               engrave_layer=layer or self.cut, settings={}, job_offset=job_offset)
+
+    def test_keychain_window_receives_the_current_job_offset(self):
+        seen = {}
+
+        class Forms(FakeForms):
+            def generators(self, start, requests):
+                seen.update(requests)
+                return None
+        self.make()
+        self.forms = Forms()
+        self.generators.forms = self.forms
+        self._job_offset_state(3.0, 4.0)
+        self.generators.open_generators("keychain")
+        self.assertEqual(seen["keychain"][2], (3.0, 4.0))
+
+    def test_keychain_without_job_position_gets_no_offset_field(self):
+        seen = {}
+
+        class Forms(FakeForms):
+            def generators(self, start, requests):
+                seen.update(requests)
+                return None
+        self.make()
+        self.generators.forms = Forms()
+        self.generators.open_generators("keychain")                      # contrôleur sans « Position du job »
+        self.assertIsNone(seen["keychain"][2])
+
+    def test_keychain_vector_applies_the_job_offset(self):
+        choice = self._keychain_choice("vector", (12.0, 7.0), layer=self.layers.layers[-1].id)
+        self.make(generators=("keychain", choice))
+        state = self._job_offset_state(0.0, 0.0)
+        self.generators.open_generators("keychain")
+        self.assertEqual(state["offset"], (12.0, 7.0))
+        self.assertEqual(len(self.document.objects), 2)                  # découpe + gravure vectorielle
+
+    def test_keychain_raster_sees_the_job_offset_before_placing_the_image(self):
+        choice = self._keychain_choice("raster", (12.0, 7.0))
+        self.make(generators=("keychain", choice))
+        state = self._job_offset_state(0.0, 0.0)
+        at_placement = []
+
+        def place_image(image_path, crop, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
+            at_placement.append(state["offset"])
+            return 5.0, 0.0, w_mm, h_mm
+
+        self.generators._place_image = place_image
+        self.generators.open_generators("keychain")
+        self.assertEqual(at_placement, [(12.0, 7.0)])
+        self.assertEqual(state["offset"], (12.0, 7.0))
+
+    def test_keychain_unchanged_offset_leaves_the_job_position_alone(self):
+        choice = self._keychain_choice("vector", (2.0, 3.0))
+        self.make(generators=("keychain", choice))
+        state = self._job_offset_state(2.0, 3.0)
+        self.generators.open_generators("keychain")
+        self.assertEqual(state["history"], [])
+
+    def test_keychain_refused_placement_restores_the_job_position(self):
+        choice = self._keychain_choice("raster", (12.0, 7.0))
+        self.make(generators=("keychain", choice))
+        state = self._job_offset_state(1.0, 2.0)
+        self.generators._place_image = lambda *args, **kwargs: None      # image déjà chargée, remplacement refusé
+        self.generators.open_generators("keychain")
+        self.assertEqual(self.document.objects, [])
+        self.assertEqual(state["offset"], (1.0, 2.0))
 
     def test_one_window_for_the_four_generators_reopens_on_the_last_one(self):
         class Forms(FakeForms):

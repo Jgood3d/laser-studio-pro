@@ -18,13 +18,15 @@
 %endif
 
 Name:           laser-studio-pro
-Version:        3.0.0
+Version:        3.0.1
 Release:        1%{?snapinfo}%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
 # Code : GPL-3.0-or-later. Icônes Breeze et Cortex (recoloration de Breeze, resources/icons/) : LGPL-3.0-or-later.
+# Modèles sportifs de la bibliothèque (resources/library/*/*-modele-[12]/) : CC-BY-SA-4.0, avec des
+# pictogrammes Material Symbols de Google (modèles 1) sous Apache-2.0.
 # Polices embarquées (OFL-1.1) : retirées, remplacées par celles du système (voir %%prep).
-License:        GPL-3.0-or-later AND LGPL-3.0-or-later
+License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0
 URL:            %{forgeurl}
 Source:         %{forgeurl}/archive/v%{version}/%{name}-%{version}.tar.gz
 
@@ -109,13 +111,18 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %if %{with tests}
 export QT_QPA_PLATFORM=offscreen
 export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
-%{py3_test_envvars} %{python3} -m unittest discover -s tests
+# Un processus par fichier de tests : un minuteur Qt laissé par un fichier ne peut pas se déclencher pendant le
+# suivant (Python 3.14 plantait ainsi sur Copr). faulthandler nomme la ligne en cas de plantage.
+for t in tests/test_*.py; do
+    %{py3_test_envvars} %{python3} -X faulthandler -m unittest discover -s tests -p "${t#tests/}" || exit 1
+done
 %endif
 
 
 %files -f %{pyproject_files}
 %license LICENSE
 %license src/laser_studio/resources/icons/breeze/COPYING.LGPL-3
+%license src/laser_studio/resources/library/medailles/medaille-sportive-modele-1/LICENCE-material-symbols.txt
 %doc README.md CHANGELOG.md
 %{_bindir}/laser-studio-pro
 %{_datadir}/applications/%{app_id}.desktop
@@ -124,6 +131,9 @@ export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
 
 
 %changelog
+* Mon Nov 30 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.1-1
+- Version 3.0.1
+
 * Thu Nov 26 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.0-1
 - Version 3.0.0
 
