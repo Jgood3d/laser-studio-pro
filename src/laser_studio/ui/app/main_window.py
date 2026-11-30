@@ -454,6 +454,50 @@ class FullLaserStudio(QMainWindow):
         self.placement.changed.connect(
             lambda changes: self.tab_matrix.set_lines_mm(changes["lines_mm"]) if "lines_mm" in changes else None)
 
+    def _place_keychain_image(self, path, crop_px, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
+        """Porte-clés avec image gravée en raster : charge `path`, sur la zone `crop_px` (gauche, haut, droite,
+        bas, en pixels, débordant de l'image : complétée de blanc), dans « Graver une image » à w_mm x h_mm, et
+        renvoie son cadre dans le repère des objets vectoriels (x, y, largeur, hauteur en mm) pour y caler la
+        découpe. None : image illisible, ou remplacement
+        refusé (l'image déjà chargée serait perdue). `origin` : position de l'image dans la pièce (la pièce déborde
+        de l'image à gauche et en dessous : bordure, anneau), `piece_width` : largeur de la pièce. Si la pièce sortait
+        du repère du job (coordonnées négatives, ou sans la marge de surbalayage), le décalage du job augmente
+        d'autant : l'image et les objets vectoriels bougent ensemble, leur alignement ne change pas. `contours` : la
+        découpe (mm, repère de la pièce) ; l'image est blanchie (elle ne brûle pas) en dehors, et dans le trou d'anneau."""
+        from PIL import Image
+
+        from laser_studio.controllers.image import open_grayscale_image
+        if self.image.has_image() and not self.dialogs.confirm_yes_no(
+                tr("keychain.raster_replace_title"), tr("keychain.raster_replace_question")):
+            return None
+        try:
+            image, _dpi = open_grayscale_image(path)
+        except Exception as e:
+            self.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
+            return None
+        left, top, right, bottom = crop_px
+        if right - left >= 1 and bottom - top >= 1:
+            # La zone couvre toute la pièce (bordure, anneau) : elle déborde de l'image, le blanc (qui ne brûle
+            # pas) complète. Ainsi l'image et la pièce ont le même cadre.
+            sheet = Image.new("L", (right - left, bottom - top), 255)
+            sheet.paste(image, (-left, -top))
+            image = sheet
+        if contours:
+            import numpy as np
+
+            from laser_studio.vector.keychain_image import piece_mask
+            pixels = np.array(image.convert("L"))
+            pixels[piece_mask(contours, (origin[0], origin[1], w_mm, h_mm), image.size) == 0] = 255
+            image = Image.fromarray(pixels, "L")
+        self.image.set_image(image, w_mm, h_mm)
+        frame = self.job.image_frame_vector()
+        need_x = max(0.0, self.job.overscan_margin(piece_width) - (frame[0] - origin[0]))
+        need_y = max(0.0, origin[1] - frame[1])
+        if need_x > 1e-9 or need_y > 1e-9:
+            self.placement.update(offset_x=self.placement.offset_x + need_x,
+                                  offset_y=self.placement.offset_y + need_y)
+        return frame
+
     def _build_image_tab(self):
         """Onglet « Graver une image » (build_image_tab) et cadre « Position du job ». Construit tôt :
         la matrice de test lit ses lignes/mm, l'aperçu 2D reçoit le cadre « Position du job ».
@@ -493,7 +537,9 @@ class FullLaserStudio(QMainWindow):
         editor = build_vector_editor(
             self.vector_document, self.layer_manager, self.machine, self.dialogs, self,
             image_frame=self.job.image_frame, overscan_margin=self.job.overscan_margin, status=self.show_status_message,
-            show_tab=tabs.setCurrentWidget)
+            show_tab=tabs.setCurrentWidget, place_image=self._place_keychain_image,
+            job_offset=lambda: (self.placement.offset_x, self.placement.offset_y),
+            set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y))
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
         self.vector_editor, self.library, self.vector_properties = editor.controller, editor.library, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout

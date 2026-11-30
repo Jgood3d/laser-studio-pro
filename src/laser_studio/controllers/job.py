@@ -240,6 +240,15 @@ class JobController(QObject):
         x, y = image_origin(params)
         return float(x), float(y), float(params.width_mm), float(params.height_mm)
 
+    def image_frame_vector(self):
+        """(x, y, largeur, hauteur) en mm de l'image à graver dans le repère des objets vectoriels (dont l'origine
+        est celle du job : décalage, ou centre). Marge de surbalayage comprise. Sert à caler un dessin vectoriel
+        sur l'image (porte-clés avec image)."""
+        params = self.build_params()
+        ix, iy = image_origin(params)
+        vx, vy = params.vector_origin()
+        return float(ix - vx), float(iy - vy), float(params.width_mm), float(params.height_mm)
+
     def machine_limits(self):
         """Limites de la machine pour estimer les durées (gcode.timing.MachineLimits, en dictionnaire) :
         réglages lus avec « Lire la config » ($110/$111, $120/$121, $11), sinon vitesse maximale et
