@@ -137,6 +137,15 @@ Interface in German (also in French and Spanish):
 
 Every tab, settings page and main window is shown at the end of the [French README](README.md#captures-de-chaque-onglet-et-page) (French interface).
 
+## What's new in version 3.0.1
+
+A bug-fix release, with two new keychain features:
+
+- **Keychain from an image** (photo, logo, drawing): automatic cut outline, vector or raster engraving, 2D and 3D preview; **job offset** (X / Y) in the generator window.
+- **Disconnected engraver** detected within 2 seconds, even outside a job.
+- Fixes: raster keychains engraved only inside the cut, generators window no longer taller than the screen.
+- Sports models of the library under the free CC BY-SA 4.0 license.
+
 ## What's new in version 3.0.0
 
 A new major version: almost everything has changed.

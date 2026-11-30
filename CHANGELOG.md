@@ -6,11 +6,28 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 
 ## [Non publié]
 
+## [3.0.1] — 2026-11-30
+
 ### Ajouté
 Porte-clés : champ **Décalage du job** (X / Y, en mm) dans la fenêtre du générateur. Il règle « Position du job » de l'aperçu 2D depuis le porte-clés et déplace d'un bloc l'image raster et les objets vectoriels (découpe, gravure vectorielle), sans changer leur alignement ; il part de la valeur actuelle et n'est appliqué qu'à l'import (rien ne change si l'import est annulé ou refusé). Traduit en français, anglais, allemand et espagnol.
 
 Porte-clés d'après une **image** (photo, logo, dessin) : nouveau menu « Source » (prénom / image) dans le générateur de porte-clés. Le contour de découpe se règle avant l'import : silhouette de l'objet (canal alpha d'un PNG détouré, sinon contraste avec le fond, seuil réglable, ou détourage par IA de Stencil Studio si onnxruntime est installé ; lissage ; morceaux détachés reliés), enveloppe convexe, ou cadre de l'image (rectangle, rectangle arrondi, ovale) pour les photos et images pleine page ; bordure réglable, vides comblés, anneau soudé comme pour un prénom ; décalage X / Y de l'image dans la découpe ; bouton « Réinitialiser » dans le générateur de porte-clés (remet les réglages par défaut, garde le prénom ou l'image). L'image est gravée soit en **vectoriel** (vectorisée comme dans l'onglet PNG → SVG, en remplissage), soit en **raster** (l'image, complétée de blanc autour de l'objet, couvre toute la pièce et est chargée dans « Graver une image » ; la découpe est posée pile dessus, dans l'éditeur vectoriel comme dans le rendu 2D, sans coordonnées négatives ; remplace l'image déjà chargée après confirmation ; un seul porte-clés à la fois), soit pas du tout (silhouette seule). Aperçu 2D et 3D, « Inverser » pour un logo clair sur fond sombre. Traduit en français, anglais, allemand et espagnol.
 
+### Modifié
+Bibliothèque : les modèles sportifs « modèle 1 » (médaille, porte-clé, totem) passent sous licence **CC BY-SA 4.0**, comme les modèles 2 : usage commercial permis, en citant les auteurs et en partageant à l'identique (avant : usage personnel et associatif seulement). Condition pour entrer dans les dépôts Fedora.
+
+### Corrigé
+Graveur perdu hors gravure (issue #196) : câble USB débranché, l'application s'en aperçoit maintenant en moins de 2 s, ferme le port et repasse en « Graveur déconnecté », boutons grisés et message dans la console (avant, l'état restait « Prêt » et la position figée). Graveur éteint alors que la carte USB reste alimentée : état « Ne répond pas » (orange) au bout de quelques secondes, commandes grisées sauf « Déconnecter », puis retour automatique dès qu'il répond de nouveau. Dans les deux cas, le homing est à refaire (l'étape « Se connecter » des Premiers pas redevient « À faire ») ; le point de reprise d'un travail interrompu est gardé. Pendant une gravure, rien ne change (arrêt et reconnexion automatique). Traduit en français, anglais, allemand et espagnol.
+
+Porte-clés d'après une image, gravure raster : l'image couvrait tout le rectangle de la pièce et brûlait aussi hors de la découpe (coins autour d'une silhouette, trou d'anneau). Elle est maintenant blanchie (donc non gravée) en dehors de la découpe, dans « Graver une image » comme dans l'aperçu du générateur.
+
+Détourage IA (Stencil Studio, porte-clés d'après une image) : `onnxruntime` figure maintenant dans `requirements-linux.txt`, `requirements-windows.txt` et `requirements_principal.txt` (optionnel), dans l'extra `[ai]` de `pyproject.toml` et dans les modules embarqués de l'exécutable PyInstaller ; sans lui, le message « Le détourage IA n'est pas disponible » s'affichait.
+
+Fenêtre des générateurs : en mode porte-clés d'après une image, la liste des réglages (plus longue) agrandissait la fenêtre au-delà de l'écran et le bouton « Importer » n'était plus visible. Les réglages du porte-clés défilent maintenant dans leur colonne ; « Réinitialiser », « Importer » et « Annuler » restent toujours affichés.
+
+## [3.0.0] — 2026-11-26
+
+### Ajouté
 Porte-clés : troisième mode **Lettres à coller**, dans le nouveau menu « Mode » (qui remplace la case « 2 couches ») à côté de « Classique » et « 2 couches ». Il génère deux pièces côte à côte : la plaque avec le prénom **gravé** (le repère pour placer les lettres) et, à droite, les **lettres seules, découpées**, à coller sur la gravure. L'aperçu 3D montre les lettres posées sur la plaque. Le choix du mode est mémorisé. Le mode « 2 couches » est renommé « fond + dessus évidé » pour le distinguer. Traduit en français, anglais, allemand et espagnol.
 
 Aperçu 3D des porte-clés et des boules de Noël, comme pour les boîtes : un onglet « 3D » à côté du plan, avec le choix de la matière (contreplaqué, bouleau, chêne, noyer, MDF, acrylique noir ou transparent) et l'épaisseur de la plaque. Le prénom gravé apparaît dans la couleur du bois brûlé (clair sur l'acrylique noir) ; le porte-clés à 2 couches montre le fond plein sous la plaque du dessus, dont le prénom est découpé de part en part. Glisser pour tourner, molette pour zoomer, double-clic pour revenir à la vue de départ, export en PNG. La matière et l'épaisseur sont mémorisées avec les autres réglages. Traduit en français, anglais, allemand et espagnol.
@@ -31,37 +48,6 @@ Aperçu 2D : deux nouvelles matières dans la liste « Matière » : « Carrelag
 
 Graver une image : la liste « Matière » propose douze matières avec des préréglages de correction de l'image (fond, négatif, luminosité, contraste, gamma, netteté, algorithme de tramage) : bois clair, cuir, liège, ardoise, aluminium anodisé, inox (avec produit de marquage), acrylique transparent et noir, verre, verre peint noir, carrelage blanc peint en noir et carrelage blanc + blanc de titane. La puissance et la vitesse n'en font pas partie (elles restent dans le calque). Le bouton « + » enregistre les réglages actuels comme matière à soi, le bouton « − » supprime une matière de l'utilisateur ; les matières fournies ne sont jamais modifiées (le même nom crée une matière à soi). Les matières de l'utilisateur sont dans le fichier image_materials.json du dossier de données ; les projets mémorisent la matière choisie. Choisir une matière affiche aussi la même matière dans l'aperçu 2D (sept matières y sont ajoutées : cuir, liège, aluminium anodisé, inox, acrylique transparent, verre, verre peint noir) ; les matières de l'utilisateur laissent l'aperçu tel quel. Les entrées « Fond noir » et « Fond clair » disparaissent de la liste : chaque matière règle le fond, et « Inverser les couleurs » reste modifiable à la main ; tant qu'aucune matière n'est choisie, la liste affiche « Choisir une matière… » (les anciens projets s'ouvrent comme avant).
 
-### Modifié
-Bibliothèque : les modèles sportifs « modèle 1 » (médaille, porte-clé, totem) passent sous licence **CC BY-SA 4.0**, comme les modèles 2 : usage commercial permis, en citant les auteurs et en partageant à l'identique (avant : usage personnel et associatif seulement). Condition pour entrer dans les dépôts Fedora.
-
-Thèmes réduits à quatre, mieux finis : **Sombre** (l'ancien New Dusk, thème par défaut), **Sombre bleu pétrole** (ancien New Dusk Blue Petrol), **Clair** (ancien New Dawn) et **Cortex** (l'ancien Jarvis, renommé : un nom libre d'utilisation). Les thèmes Sombre (classique), Clair (classique), Dusk, Warm dim, Neon laser et Rétro 80 sont retirés : si l'un d'eux était choisi, l'application ouvre le plus proche (Sombre, ou Clair pour l'ancien thème clair).
-
-Exécutable Windows : ses propriétés (onglet Détails) donnent le nom « Laser Studio Pro » et la version, première étape pour signer le binaire et ne plus avoir l'avertissement de Windows SmartScreen (voir CODE_SIGNING.md).
-
-Barre d'édition de l'éditeur vectoriel allégée : 12 boutons au lieu de 19. Les outils plus rares sont rangés dans deux boutons à menu nommés, où chacun apparaît avec son nom écrit : **Disposer** (dupliquer en série, imbrication auto, gabarit de placement) et **Tracés et textes** (exploser en segments, éditer les nœuds, texte sur un tracé, texte de médaille).
-
-Navigation au clavier visible : le bouton, l'onglet, la case, le bouton radio ou le curseur qui a le focus (touche Tab) est entouré ou souligné dans tous les thèmes ; le cadre de focus avait disparu avec le style moderne. Le texte secondaire (titres des cadres, onglets inactifs, barre d'état) est un peu plus clair dans les thèmes Sombre, Dusk, New Dusk et New Dusk Blue Petrol pour atteindre le contraste recommandé (WCAG AA).
-
-Raccourcis visibles là où on les cherche : les boutons de l'éditeur vectoriel affichent leur raccourci dans l'infobulle (Supprimer (Suppr), Dupliquer (Ctrl+D)…), d'après la même table que le clavier, et les boutons du panneau du graveur aussi : Pause (F7), Arrêt d'urgence (F9), Envoyer au laser (Ctrl+Entrée). Leurs infobulles ne sont plus en majuscules.
-
-État du graveur dans votre langue : la pastille de la barre d'état et le panneau du graveur affichent « Prêt », « En marche », « En pause », « Alarme »… au lieu des mots GRBL en anglais (« Idle », « Run », « Hold », « Alarm »), avec les mêmes couleurs.
-
-### Corrigé
-Graveur perdu hors gravure (issue #196) : câble USB débranché, l'application s'en aperçoit maintenant en moins de 2 s, ferme le port et repasse en « Graveur déconnecté », boutons grisés et message dans la console (avant, l'état restait « Prêt » et la position figée). Graveur éteint alors que la carte USB reste alimentée : état « Ne répond pas » (orange) au bout de quelques secondes, commandes grisées sauf « Déconnecter », puis retour automatique dès qu'il répond de nouveau. Dans les deux cas, le homing est à refaire (l'étape « Se connecter » des Premiers pas redevient « À faire ») ; le point de reprise d'un travail interrompu est gardé. Pendant une gravure, rien ne change (arrêt et reconnexion automatique). Traduit en français, anglais, allemand et espagnol.
-
-Porte-clés d'après une image, gravure raster : l'image couvrait tout le rectangle de la pièce et brûlait aussi hors de la découpe (coins autour d'une silhouette, trou d'anneau). Elle est maintenant blanchie (donc non gravée) en dehors de la découpe, dans « Graver une image » comme dans l'aperçu du générateur.
-
-Détourage IA (Stencil Studio, porte-clés d'après une image) : `onnxruntime` figure maintenant dans `requirements-linux.txt`, `requirements-windows.txt` et `requirements_principal.txt` (optionnel), dans l'extra `[ai]` de `pyproject.toml` et dans les modules embarqués de l'exécutable PyInstaller ; sans lui, le message « Le détourage IA n'est pas disponible » s'affichait.
-
-Fenêtre des générateurs : en mode porte-clés d'après une image, la liste des réglages (plus longue) agrandissait la fenêtre au-delà de l'écran et le bouton « Importer » n'était plus visible. Les réglages du porte-clés défilent maintenant dans leur colonne ; « Réinitialiser », « Importer » et « Annuler » restent toujours affichés.
-
-Graveur sans homing : un G-Code généré avant la connexion gardait le « $H » du début (« Inclure $H » est coché par défaut), que GRBL refusait (error:5) : le travail s'arrêtait juste après le premier déplacement. Quand le graveur n'a pas de homing ($22 à 0 ou absent), le $H n'est plus envoyé, et la console l'indique ; le G-Code affiché ne change pas.
-
-Aperçu 2D : un G-Code importé sans repère de calque (par exemple celui de LaserGRBL) qui ressemble à un balayage s'affichait toujours en vert, quelle que soit la matière choisie. Il prend maintenant la couleur de brûlure de la matière, comme une gravure d'image, et le carré de la légende suit.
-
-## [3.0.0] — 2026-11-26
-
-### Ajouté
 Arrêt d'urgence toujours accessible : pendant une gravure, un homing ou un cadrage, un gros bouton rouge « Arrêt d'urgence » s'affiche dans la barre d'outils, même panneau du graveur replié ; la touche F9 (menu Job) fait de même. Le laser s'éteint et le travail est abandonné.
 
 G-Code à régénérer : quand un réglage change après la génération (calque, taille, position, image, objet du dessin, configuration GRBL), la barre d'état affiche « ⚠ G-Code à régénérer » (un clic régénère), et l'envoi au laser ou l'ajout à la file demande confirmation avant de partir avec l'ancien G-Code. Un G-Code importé n'est pas concerné.
@@ -152,6 +138,18 @@ Générateur de boîte :
 - Jeu d'ajustement pour les assemblages libres (couvercle, rainure, cloisons), séparé du kerf.
 
 ### Modifié
+Thèmes réduits à quatre, mieux finis : **Sombre** (l'ancien New Dusk, thème par défaut), **Sombre bleu pétrole** (ancien New Dusk Blue Petrol), **Clair** (ancien New Dawn) et **Cortex** (l'ancien Jarvis, renommé : un nom libre d'utilisation). Les thèmes Sombre (classique), Clair (classique), Dusk, Warm dim, Neon laser et Rétro 80 sont retirés : si l'un d'eux était choisi, l'application ouvre le plus proche (Sombre, ou Clair pour l'ancien thème clair).
+
+Exécutable Windows : ses propriétés (onglet Détails) donnent le nom « Laser Studio Pro » et la version, première étape pour signer le binaire et ne plus avoir l'avertissement de Windows SmartScreen (voir CODE_SIGNING.md).
+
+Barre d'édition de l'éditeur vectoriel allégée : 12 boutons au lieu de 19. Les outils plus rares sont rangés dans deux boutons à menu nommés, où chacun apparaît avec son nom écrit : **Disposer** (dupliquer en série, imbrication auto, gabarit de placement) et **Tracés et textes** (exploser en segments, éditer les nœuds, texte sur un tracé, texte de médaille).
+
+Navigation au clavier visible : le bouton, l'onglet, la case, le bouton radio ou le curseur qui a le focus (touche Tab) est entouré ou souligné dans tous les thèmes ; le cadre de focus avait disparu avec le style moderne. Le texte secondaire (titres des cadres, onglets inactifs, barre d'état) est un peu plus clair dans les thèmes Sombre, Dusk, New Dusk et New Dusk Blue Petrol pour atteindre le contraste recommandé (WCAG AA).
+
+Raccourcis visibles là où on les cherche : les boutons de l'éditeur vectoriel affichent leur raccourci dans l'infobulle (Supprimer (Suppr), Dupliquer (Ctrl+D)…), d'après la même table que le clavier, et les boutons du panneau du graveur aussi : Pause (F7), Arrêt d'urgence (F9), Envoyer au laser (Ctrl+Entrée). Leurs infobulles ne sont plus en majuscules.
+
+État du graveur dans votre langue : la pastille de la barre d'état et le panneau du graveur affichent « Prêt », « En marche », « En pause », « Alarme »… au lieu des mots GRBL en anglais (« Idle », « Run », « Hold », « Alarm »), avec les mêmes couleurs.
+
 Une seule fenêtre avant de graver : l'avertissement de sécurité, les points à vérifier (G-Code à régénérer, lignes à risque, graveur sans homing) et la question « Lancer la gravure ? » arrivent ensemble, au lieu de plusieurs fenêtres à la suite. Même chose pour « Reprendre ».
 
 Les réussites ne bloquent plus l'écran : projet enregistré ou ouvert, G-Code exporté, SVG ou DXF importé, vectorisation exportée, générateur terminé, matériaux exportés ou importés, configuration GRBL envoyée s'affichent dans la barre d'état, sans fenêtre à fermer. Les erreurs et la fin d'une gravure gardent leur fenêtre.
@@ -263,6 +261,10 @@ Fondations : `vector_layers.py` (réexportations de l'ancien éditeur vectoriel)
 Robustesse : les erreurs qui disparaissaient sans trace (sauvegarde automatique du projet et de la file d'attente, lecture de `$$`, clic sur la matrice de test, objets illisibles à l'annulation ou au collage, élément SVG illisible à l'import, aperçu de la bibliothèque…) sont écrites dans le journal de débogage ; les autres silences sont expliqués, et un test empêche les nouveaux `except Exception` muets. Les tests qui construisent la fenêtre n'écrivent plus dans les réglages de l'utilisateur.
 
 ### Corrigé
+Graveur sans homing : un G-Code généré avant la connexion gardait le « $H » du début (« Inclure $H » est coché par défaut), que GRBL refusait (error:5) : le travail s'arrêtait juste après le premier déplacement. Quand le graveur n'a pas de homing ($22 à 0 ou absent), le $H n'est plus envoyé, et la console l'indique ; le G-Code affiché ne change pas.
+
+Aperçu 2D : un G-Code importé sans repère de calque (par exemple celui de LaserGRBL) qui ressemble à un balayage s'affichait toujours en vert, quelle que soit la matière choisie. Il prend maintenant la couleur de brûlure de la matière, comme une gravure d'image, et le carré de la légende suit.
+
 « Reprendre » après un arrêt d'urgence : le bouton restait grisé sans explication, car le graveur passe en alarme. Il reste cliquable et explique qu'il faut d'abord faire un homing ou déverrouiller ($X) ; ensuite, la reprise repart au point exact de l'arrêt. Le bouton vert de reprise (F8), qu'on cherche naturellement après un arrêt, relance aussi le travail interrompu (il n'envoyait que la reprise après pause, sans effet). La fenêtre « Job interrompu » l'indique, sans l'icône ⏩ que sa police n'affichait pas. À la reprise, la Visualisation 2D garde le job entier et le tracé rouge déjà gravé, qui continue d'avancer (elle n'affichait plus que le reste du job, mal rendu).
 
 Éditeur vectoriel : changer la taille du plateau (autre profil machine, Paramètres du graveur) laissait les objets dessinés au mauvais endroit, décalés en hauteur, jusqu'au prochain redessin ; ils restent maintenant à leur place sur le plateau.
