@@ -24,6 +24,10 @@ dependencies = [
     "svg.path",
 ]
 
+[project.optional-dependencies]
+# Détourage IA du sujet (Stencil Studio, porte-clés d'après une image) : pip install "laser-studio-pro[ai]"
+ai = ["onnxruntime>=1.17"]
+
 [project.gui-scripts]
 laser-studio-pro = "laser_studio.main:main"
 

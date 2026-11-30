@@ -45,10 +45,10 @@ GENERATORS = (
 )
 
 
-def _keychain_dialog(parent, layers, saved):
+def _keychain_dialog(parent, layers, saved, job_offset=None):
     # Importé ici : la fenêtre du porte-clés charge ses polices à la première ouverture.
     from laser_studio.ui.dialogs.keychain import KeychainGeneratorDialog
-    return KeychainGeneratorDialog(parent=parent, layers=layers, saved_settings=saved)
+    return KeychainGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
 
 
 def _library_dialog(parent, categories, icon_size, on_icon_size):
@@ -86,7 +86,8 @@ GENERATOR_CHOICES = {
     "puzzle": lambda d: SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings()),
     "ornament": _ornament_choice,
     "keychain": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
-                                          engrave_layer=d.engrave_layer_id(), settings=d.settings()),
+                                          engrave_layer=d.engrave_layer_id(), settings=d.settings(),
+                                          job_offset=d.job_offset()),
 }
 
 
@@ -154,7 +155,7 @@ class EditorForms:
         - box : (layers, bed_w, bed_h, saved) ;
         - puzzle : (layers, bed_w, bed_h, saved, target_image_rect) ;
         - ornament : (layers, saved, sheet) ;
-        - keychain : (layers, saved).
+        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None).
 
         Renvoie (clé, choix) pour le générateur validé, ou None si annulé :
 
@@ -163,7 +164,7 @@ class EditorForms:
         - puzzle : params (position comprise), cut_layer, settings ;
         - ornament : balls (liste de (prénom, params), au moins une), font (famille, gras, italique),
           sheet (largeur, hauteur), cut_layer, engrave_layer, settings ;
-        - keychain : params, font, cut_layer, engrave_layer, settings."""
+        - keychain : params, font, cut_layer, engrave_layer, settings, job_offset (X, Y voulus, ou None)."""
         # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog
 
