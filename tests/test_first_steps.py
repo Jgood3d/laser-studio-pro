@@ -20,6 +20,7 @@ if FirstStepsController is not None:
     class FakeConnection(QObject):
         connection_changed = pyqtSignal(bool)
         state_changed = pyqtSignal(str)
+        state = "ready"
 
         def __init__(self):
             super().__init__()

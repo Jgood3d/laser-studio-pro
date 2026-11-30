@@ -126,6 +126,8 @@ class EngraverController(QObject):
             self.dialogs.warning(tr("laser.usb_not_connected_title"), tr(message_key))
         elif state == ms.ALARM:
             self.dialogs.warning(tr("laser.alarm_title"), tr("laser.alarm_blocked"))
+        elif state == ms.UNRESPONSIVE:
+            self.dialogs.warning(tr("laser.unresponsive_title"), tr("laser.unresponsive_blocked"))
         else:
             self.dialogs.warning(tr("laser.busy_title"), tr("laser.busy"))
         return False

@@ -5,8 +5,12 @@ from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 
+# Pas un état GRBL : affiché à sa place quand le graveur ne répond plus (MachineConnection.unresponsive_changed).
+UNRESPONSIVE_STATE = "Unresponsive"
+
 # Couleur du libellé d'état selon l'état GRBL, gris pour un état inconnu.
 STATE_COLORS = {
+    UNRESPONSIVE_STATE: "#f39c12",
     "Idle": "#2ecc71",
     "Run": "#3498db",
     "Hold": "#e67e22",
