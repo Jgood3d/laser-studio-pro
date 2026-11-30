@@ -23,8 +23,10 @@ Release:        1%{?snapinfo}%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
 # Code : GPL-3.0-or-later. Icônes Breeze et Cortex (recoloration de Breeze, resources/icons/) : LGPL-3.0-or-later.
+# Modèles sportifs de la bibliothèque (resources/library/*/*-modele-[12]/) : CC-BY-SA-4.0, avec des
+# pictogrammes Material Symbols de Google (modèles 1) sous Apache-2.0.
 # Polices embarquées (OFL-1.1) : retirées, remplacées par celles du système (voir %%prep).
-License:        GPL-3.0-or-later AND LGPL-3.0-or-later
+License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0
 URL:            %{forgeurl}
 Source:         %{forgeurl}/archive/v%{version}/%{name}-%{version}.tar.gz
 
@@ -120,6 +122,7 @@ done
 %files -f %{pyproject_files}
 %license LICENSE
 %license src/laser_studio/resources/icons/breeze/COPYING.LGPL-3
+%license src/laser_studio/resources/library/medailles/medaille-sportive-modele-1/LICENCE-material-symbols.txt
 %doc README.md CHANGELOG.md
 %{_bindir}/laser-studio-pro
 %{_datadir}/applications/%{app_id}.desktop

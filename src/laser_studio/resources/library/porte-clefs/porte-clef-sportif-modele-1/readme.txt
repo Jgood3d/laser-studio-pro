@@ -4,7 +4,7 @@
 ================================================================================
 
 Technique    : Gravure + découpe laser
-Licence      : Libre d'utilisation pour usage personnel et associatif
+Licence      : CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/
 
 --------------------------------------------------------------------------------
   PRÉSENTATION
