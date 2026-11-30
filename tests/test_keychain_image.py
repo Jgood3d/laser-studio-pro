@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -226,6 +227,36 @@ class ImageKeychainTest(unittest.TestCase):
                     sys.modules.pop(k, None)
                 else:
                     sys.modules[k] = v
+
+    def test_ai_text_mask_keeps_thin_text_the_ai_misses(self):
+        import types
+        fake = types.ModuleType("stencil_studio.subject_ai")
+        fake.has_runtime = lambda: True
+        def only_disc(rgb, valid=None):                                   # l'IA ne voit que le disque, pas le slogan
+            m = np.zeros(rgb.shape[:2], np.uint8)
+            cv2.circle(m, (rgb.shape[1] // 2, rgb.shape[0] // 3), rgb.shape[0] // 4, 1, -1)
+            return m
+        fake.mask = only_disc
+        pkg = types.ModuleType("stencil_studio")
+        pkg.subject_ai = fake
+
+        def draw(d):
+            d.ellipse((100, 10, 200, 90), fill=(0, 0, 0, 255))
+            d.line((40, 150, 260, 150), fill=(60, 60, 200, 255), width=3)     # slogan fin, en bas
+        path = self.make("tagline.png", draw)
+        saved = {k: sys.modules.get(k) for k in ("stencil_studio", "stencil_studio.subject_ai")}
+        sys.modules["stencil_studio"], sys.modules["stencil_studio.subject_ai"] = pkg, fake
+        try:
+            ai = ki.image_keychain_geometry(self.params(path, mask_source="ai", ring_position="Aucun"))
+            both = ki.image_keychain_geometry(self.params(path, mask_source="ai_text", ring_position="Aucun"))
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = v
+        self.assertGreater(both.height, ai.height + 3.0)                  # la découpe descend jusqu'au slogan
+        self.assertGreater(both.width, ai.width)
 
     # -- anneau ---------------------------------------------------------------------------------------------
     def test_ring_adds_a_hole_inside_the_outer_contour(self):
