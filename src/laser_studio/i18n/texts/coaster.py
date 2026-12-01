@@ -111,12 +111,6 @@ TEXTS = {
         "de": "Emma\nLeo\nNoah  (eine Zeile = ein Untersetzer)",
         "es": "Emma\nLeo\nNoah  (una línea = un posavasos)",
     },
-    "coaster.text_placeholder": {
-        "fr": "Texte (plusieurs lignes possibles)",
-        "en": "Text (multiple lines allowed)",
-        "de": "Text (mehrere Zeilen möglich)",
-        "es": "Texto (varias líneas posibles)",
-    },
     "coaster.text_tip": {
         "fr": "Par défaut, chaque ligne crée un dessous (comme les porte-clés). Décochez « Un dessous par ligne » pour empiler le texte sur une seule pièce.",
         "en": "By default each line creates a coaster (like keychains). Uncheck “One coaster per line” to stack text on one piece.",
@@ -220,12 +214,6 @@ TEXTS = {
         "es": "Ruta del archivo…",
     },
     "coaster.image_browse": {"fr": "Parcourir…", "en": "Browse…", "de": "Durchsuchen…", "es": "Examinar…"},
-    "coaster.image_fill": {
-        "fr": "Remplissage image",
-        "en": "Image fill",
-        "de": "Bildfüllung",
-        "es": "Relleno de imagen",
-    },
     "coaster.image_engrave": {
         "fr": "Gravure image",
         "en": "Image engrave",
@@ -365,30 +353,6 @@ TEXTS = {
         "de": "Ungültiger Bildgravurmodus.",
         "es": "Modo de grabado de imagen no válido.",
     },
-    "coaster.err.mask_source": {
-        "fr": "Source de masque invalide.",
-        "en": "Invalid mask source.",
-        "de": "Ungültige Maskenquelle.",
-        "es": "Fuente de máscara no válida.",
-    },
-    "coaster.err.fill": {
-        "fr": "Remplissage image hors plage.",
-        "en": "Image fill out of range.",
-        "de": "Bildfüllung außerhalb des Bereichs.",
-        "es": "Relleno de imagen fuera de rango.",
-    },
-    "coaster.err.threshold": {
-        "fr": "Seuil invalide.",
-        "en": "Invalid threshold.",
-        "de": "Ungültiger Schwellwert.",
-        "es": "Umbral no válido.",
-    },
-    "coaster.err.smooth": {
-        "fr": "Lissage invalide.",
-        "en": "Invalid smooth value.",
-        "de": "Ungültige Glättung.",
-        "es": "Suavizado no válido.",
-    },
     "coaster.err.offset": {
         "fr": "Décalage image trop grand.",
         "en": "Image offset too large.",
@@ -479,5 +443,53 @@ TEXTS = {
         "en": "Unreadable image: {error}",
         "de": "Bild unlesbar: {error}",
         "es": "Imagen ilegible: {error}",
+    },
+    "coaster.preview": {
+        "fr": "Aperçu",
+        "en": "Preview",
+        "de": "Vorschau",
+        "es": "Vista previa",
+    },
+    "coaster.warn.text_overflow": {
+        "fr": "Le texte « {detail} » dépasse de la pièce : réduisez sa hauteur ou l'espacement des lettres.",
+        "en": "The text “{detail}” extends past the coaster: reduce its height or letter spacing.",
+        "de": "Der Text „{detail}“ ragt über den Untersetzer hinaus: Höhe oder Buchstabenabstand verringern.",
+        "es": "El texto «{detail}» sobresale del posavasos: reduzca su altura o el espaciado de las letras.",
+    },
+    "coaster.warn.text_hole_overlap": {
+        "fr": "Le texte « {detail} » touche le trou : déplacez le texte ou le trou.",
+        "en": "The text “{detail}” touches the hole: move the text or the hole.",
+        "de": "Der Text „{detail}“ berührt das Loch: Text oder Loch verschieben.",
+        "es": "El texto «{detail}» toca el agujero: mueva el texto o el agujero.",
+    },
+    "coaster.warn.vectorize_failed": {
+        "fr": "La vectorisation de l'image a échoué : {detail}",
+        "en": "Image vectorization failed: {detail}",
+        "de": "Die Vektorisierung des Bildes ist fehlgeschlagen: {detail}",
+        "es": "Falló la vectorización de la imagen: {detail}",
+    },
+    "coaster.warn.vectorize_unavailable": {
+        "fr": "Vectorisation indisponible : {detail}",
+        "en": "Vectorization unavailable: {detail}",
+        "de": "Vektorisierung nicht verfügbar: {detail}",
+        "es": "Vectorización no disponible: {detail}",
+    },
+    "coaster.warn.centerline_ignored": {
+        "fr": "Le mode « ligne centrale » est ignoré : une gravure en remplissage ne grave pas les lignes ouvertes.",
+        "en": "“Centerline” mode is ignored: a filled engraving cannot burn open lines.",
+        "de": "Der Modus „Mittellinie“ wird ignoriert: Offene Linien lassen sich nicht als Füllung gravieren.",
+        "es": "Se ignora el modo «línea central»: un grabado de relleno no graba líneas abiertas.",
+    },
+    "coaster.warn.art_outside": {
+        "fr": "La gravure vectorielle déborde de la découpe et n'a pas pu être rognée : réduisez ou recentrez l'image.",
+        "en": "The vector engraving extends past the cut line and could not be trimmed: shrink or recenter the image.",
+        "de": "Die Vektorgravur ragt über den Zuschnitt hinaus und konnte nicht beschnitten werden: Bild verkleinern oder neu zentrieren.",
+        "es": "El grabado vectorial sobresale del corte y no se pudo recortar: reduzca o recentre la imagen.",
+    },
+    "coaster.warn.fit_inside_offset": {
+        "fr": "Le décalage de l'image est trop grand pour la garder entière dans la découpe.",
+        "en": "The image offset is too large to keep the whole image inside the cut line.",
+        "de": "Der Bildversatz ist zu groß, um das ganze Bild innerhalb des Zuschnitts zu halten.",
+        "es": "El desplazamiento de la imagen es demasiado grande para mantenerla entera dentro del corte.",
     },
 }

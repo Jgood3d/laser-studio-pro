@@ -9,8 +9,10 @@ Repère : mm, Y vers le haut, coin bas-gauche de la planche en (0, 0).
 """
 from __future__ import annotations
 
+import atexit
 import math
 import os
+import shutil
 import tempfile
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
@@ -27,6 +29,27 @@ DEFAULT_GAP_MM = 2.0
 MAX_PPM = 20.0
 MIN_PPM = 4.0
 MAX_PIXELS = 36_000_000
+
+_TEMP_PATHS: List[str] = []
+
+
+def _cleanup_temp() -> None:
+    for path in _TEMP_PATHS:
+        try:
+            if os.path.isdir(path):
+                shutil.rmtree(path, ignore_errors=True)
+            elif os.path.exists(path):
+                os.remove(path)
+        except OSError:
+            pass
+
+
+def register_temp(path: str) -> str:
+    """Retient un fichier ou dossier temporaire (image raster composée) pour le supprimer à la fermeture."""
+    if not _TEMP_PATHS:
+        atexit.register(_cleanup_temp)
+    _TEMP_PATHS.append(path)
+    return path
 
 
 class SheetError(ValueError):
@@ -73,7 +96,10 @@ class SheetCoaster:
         crop_px=(0, 0, 0, 0),
         image_path="",
         warnings=None,
+        is_sheet=False,
     ):
+        # is_sheet : planche déjà rangée (imbrication faite) : le contrôleur ne la range pas une 2e fois
+        self.is_sheet = is_sheet
         self.base_contours = base_contours or []
         self.text_contours = text_contours or []
         self.art_contours = art_contours or []
@@ -93,12 +119,12 @@ def _units(entries: List[SheetEntry]):
     for entry in entries:
         copies = max(1, int(entry.copies))
         singles = list(getattr(entry.result, "pieces", None) or [entry.result])
+        total += copies * len(singles)
+        if total > MAX_COPIES:                   # avant de créer les copies : un nombre énorme ne remplit pas la mémoire
+            raise SheetError("too_many", count=total, limit=MAX_COPIES)
         for _ in range(copies):
             for single in singles:
                 units.append((entry.label, single))
-        total += copies * len(singles)
-        if total > MAX_COPIES:
-            raise SheetError("too_many", count=total, limit=MAX_COPIES)
     return units
 
 
@@ -141,7 +167,7 @@ def _clone(res, fn):
     return out
 
 
-def _flatten_gray(path: str) -> Image.Image:
+def flatten_gray(path: str) -> Image.Image:
     try:
         img = Image.open(path)
         if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
@@ -161,7 +187,7 @@ def _piece_image(res, ppm_target: float) -> Tuple[Image.Image, float, float]:
         def piece_mask(contours, box, size):
             return np.ones((size[1], size[0]), dtype=np.uint8) * 255
 
-    img = _flatten_gray(res.image_path)
+    img = flatten_gray(res.image_path)
     left, top, right, bottom = res.crop_px
     if right - left < 1 or bottom - top < 1:
         raise SheetError("image_unreadable", error="zone vide")
@@ -260,6 +286,7 @@ def build_sheet(
             width=width,
             height=height,
             pieces=out_pieces,
+            is_sheet=True,
         ),
         width=width,
         height=height,
@@ -320,7 +347,7 @@ def _compose_raster(jobs, width_mm, height_mm) -> Tuple[Image.Image, float]:
 def save_image(plan: SheetPlan, folder: Optional[str] = None) -> str:
     if plan.image is None:
         return ""
-    folder = folder or tempfile.mkdtemp(prefix="lsp_planche_coaster_")
+    folder = folder or register_temp(tempfile.mkdtemp(prefix="lsp_planche_coaster_"))
     path = os.path.join(folder, "planche_dessous_verre.png")
     plan.image.save(path)
     plan.result.image_path = path

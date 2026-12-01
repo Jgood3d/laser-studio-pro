@@ -12,6 +12,7 @@ Produit :
 """
 from __future__ import annotations
 
+import bisect
 import math
 from typing import List, Optional, Tuple
 
@@ -28,6 +29,10 @@ SIZE_MIN_MM = 50.0
 SIZE_MAX_MM = 150.0
 TEXT_REF_PX = 200.0
 FLATTEN_SCALE = 20.0
+SAMPLES_PER_TOOTH = 8          # points par motif de bordure
+MIN_BORDER_POINTS = 160        # un cercle lisse a 160 points : une bordure ne doit pas être plus anguleuse
+MAX_BORDER_STEP_MM = 1.0       # pas maximal le long d'un carré arrondi (les coins restent arrondis)
+BATCH_GAP_MM = 5.0             # écart de l'aperçu d'un lot (le vrai rangement se fait à la pose)
 
 
 class CoasterError(ValueError):
@@ -132,33 +137,6 @@ def _validate(params: CoasterParams) -> None:
             raise CoasterError("text_height", value=params.text_height_mm)
 
 
-def _path_to_polygons(path: QPainterPath, dx: float = 0.0, dy: float = 0.0) -> List[Polygon]:
-    polys: List[Polygon] = []
-    for i in range(path.elementCount()):
-        el = path.elementAt(i)
-        if el.type == QPainterPath.ElementType.MoveToElement:
-            polys.append([])
-        if polys:
-            polys[-1].append((el.x + dx, el.y + dy))
-    # Flatten via toFillPolygons for curves
-    from PyQt6.QtGui import QTransform as QT
-    t = QT.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)
-    flat = t.map(path)
-    out: List[Polygon] = []
-    poly: List[Point] = []
-    for i in range(flat.elementCount()):
-        el = flat.elementAt(i)
-        if el.type == QPainterPath.ElementType.MoveToElement:
-            if len(poly) >= 3:
-                out.append(poly)
-            poly = [(el.x / FLATTEN_SCALE + dx, el.y / FLATTEN_SCALE + dy)]
-        else:
-            poly.append((el.x / FLATTEN_SCALE + dx, el.y / FLATTEN_SCALE + dy))
-    if len(poly) >= 3:
-        out.append(poly)
-    return out if out else polys
-
-
 def _circle_poly(cx: float, cy: float, radius: float, n: int = 120) -> Polygon:
     return [
         (cx + radius * math.cos(2 * math.pi * i / n),
@@ -182,7 +160,31 @@ def _rounded_rect_poly(cx: float, cy: float, size: float, corner: float, n_arc: 
         for i in range(n_arc + 1):
             a = a0 + (a1 - a0) * i / n_arc
             pts.append((ox + r * math.cos(a), oy + r * math.sin(a)))
-    return pts
+    return _dedupe_closed(pts)
+
+
+def _dedupe_closed(pts: Polygon, eps: float = 1e-9) -> Polygon:
+    """Retire les points consécutifs identiques (coin de rayon 0 : tous les points de l'arc se confondent)."""
+    out: Polygon = []
+    for p in pts:
+        if not out or abs(p[0] - out[-1][0]) > eps or abs(p[1] - out[-1][1]) > eps:
+            out.append(p)
+    while len(out) > 1 and abs(out[0][0] - out[-1][0]) <= eps and abs(out[0][1] - out[-1][1]) <= eps:
+        out.pop()
+    return out
+
+
+def _border_offset(kind: str, frac: float, depth: float) -> float:
+    """Relief (de 0 à `depth`) du motif `kind` à la fraction `frac` (0 <= frac < 1) d'une période."""
+    if kind == "lace":       # festons : demi-arches vers l'extérieur
+        return depth * abs(math.sin(math.pi * frac))
+    if kind == "gear":       # dents carrées : moitié haute, moitié basse
+        return depth if frac < 0.5 else 0.0
+    if kind == "wave":
+        return depth * 0.5 * (1.0 + math.sin(2.0 * math.pi * frac))
+    if kind == "beaded":     # boules le long du contour
+        return depth * max(0.0, math.cos(2.0 * math.pi * frac)) ** 2
+    return 0.0
 
 
 def _radial_border(
@@ -192,44 +194,25 @@ def _radial_border(
     depth: float,
     count: int,
     kind: str,
-    samples_per_tooth: int = 8,
+    samples_per_tooth: int = SAMPLES_PER_TOOTH,
 ) -> Polygon:
-    """Contour fermé autour d'un cercle : dentelle, engrenage, vague, perlé (approximation)."""
-    n = max(count * samples_per_tooth, 64)
+    """Contour fermé autour d'un cercle : dentelle, engrenage, vague, perlé."""
+    n = max(count * samples_per_tooth, MIN_BORDER_POINTS)
     pts: List[Point] = []
     for i in range(n):
         t = 2 * math.pi * i / n
-        phase = count * t
-        if kind == "lace":
-            # festons : demi-cercles vers l'extérieur
-            local = phase % (2 * math.pi)
-            # map each tooth to a raised scallop
-            u = (phase % (2 * math.pi)) / (2 * math.pi)
-            # smooth scallop using abs(sin)
-            offset = depth * abs(math.sin(phase / 2.0))
-            r = base_r + offset
-        elif kind == "gear":
-            # dents carrées approximées : plateau haut / bas
-            tooth = (phase / (2 * math.pi)) % 1.0
-            offset = depth if tooth < 0.45 else (depth * (0.55 - tooth) / 0.1 if tooth < 0.55 else 0.0)
-            if tooth >= 0.55:
-                offset = 0.0
-            # softer gear: trapezoid via smoothstep-ish
-            frac = (math.sin(phase) + 1.0) * 0.5
-            # square-ish wave
-            sq = 1.0 if math.sin(phase) >= 0 else 0.0
-            offset = depth * sq
-            r = base_r + offset
-        elif kind == "wave":
-            r = base_r + depth * 0.5 * (1.0 + math.sin(phase))
-        elif kind == "beaded":
-            # boules le long du cercle : rayon local + bossage périodique
-            bead = max(0.0, math.cos(phase)) ** 2
-            r = base_r + depth * bead
-        else:
-            r = base_r
+        # fraction de période en entiers : pas d'erreur d'arrondi aux frontières des dents
+        frac = ((count * i) % n) / n
+        r = base_r + _border_offset(kind, frac, depth)
         pts.append((cx + r * math.cos(t), cy + r * math.sin(t)))
     return pts
+
+
+def _signed_area(poly: Polygon) -> float:
+    return 0.5 * sum(
+        poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1]
+        for i in range(len(poly))
+    )
 
 
 def _square_border(
@@ -241,36 +224,48 @@ def _square_border(
     count: int,
     kind: str,
 ) -> Polygon:
-    """Bordure décorative sur un carré arrondi : on part du contour et on décale radialement depuis le centre."""
-    base = _rounded_rect_poly(cx, cy, size, corner, n_arc=16)
-    # densify
-    dense: List[Point] = []
-    steps = max(count * 4, 64)
-    for i in range(len(base)):
-        x0, y0 = base[i]
-        x1, y1 = base[(i + 1) % len(base)]
-        seg = max(2, steps // len(base))
-        for s in range(seg):
-            u = s / seg
-            dense.append((x0 + (x1 - x0) * u, y0 + (y1 - y0) * u))
+    """Bordure décorative sur un carré arrondi.
+
+    Le contour de base est rééchantillonné à pas régulier (abscisse curviligne) : les `count` motifs se répartissent
+    sur tout le périmètre, côtés droits compris, et chaque point est décalé le long de la normale sortante.
+    """
+    base = _dedupe_closed(_rounded_rect_poly(cx, cy, size, corner, n_arc=16))
+    m = len(base)
+    seg = [math.hypot(base[(i + 1) % m][0] - base[i][0], base[(i + 1) % m][1] - base[i][1]) for i in range(m)]
+    cum = [0.0]
+    for length in seg:
+        cum.append(cum[-1] + length)
+    total = cum[-1]
+    if total <= 0.0:
+        return base
+    outward = 1.0 if _signed_area(base) >= 0.0 else -1.0
+
+    def at(s: float) -> Point:
+        s %= total
+        k = min(bisect.bisect_right(cum, s) - 1, m - 1)
+        u = (s - cum[k]) / seg[k] if seg[k] > 0.0 else 0.0
+        x0, y0 = base[k]
+        x1, y1 = base[(k + 1) % m]
+        return (x0 + (x1 - x0) * u, y0 + (y1 - y0) * u)
+
+    n = max(count * SAMPLES_PER_TOOTH, int(math.ceil(total / MAX_BORDER_STEP_MM)), 64)
+    delta = 0.5 * total / n
     pts: List[Point] = []
-    n = len(dense)
-    for i, (x, y) in enumerate(dense):
-        dx, dy = x - cx, y - cy
-        dist = math.hypot(dx, dy) or 1.0
-        nx, ny = dx / dist, dy / dist
-        t = 2 * math.pi * i / n
-        phase = count * t
-        if kind == "lace":
-            offset = depth * abs(math.sin(phase / 2.0))
-        elif kind == "gear":
-            offset = depth if math.sin(phase) >= 0 else 0.0
-        elif kind == "wave":
-            offset = depth * 0.5 * (1.0 + math.sin(phase))
-        elif kind == "beaded":
-            offset = depth * max(0.0, math.cos(phase)) ** 2
-        else:
-            offset = 0.0
+    for i in range(n):
+        s = total * i / n
+        x, y = at(s)
+        ax, ay = at(s - delta)
+        bx, by = at(s + delta)
+        tx, ty = bx - ax, by - ay
+        norm = math.hypot(tx, ty)
+        if norm > 1e-12:
+            nx, ny = outward * ty / norm, -outward * tx / norm
+        else:                                    # tangente nulle : repli, direction depuis le centre
+            dx, dy = x - cx, y - cy
+            dist = math.hypot(dx, dy) or 1.0
+            nx, ny = dx / dist, dy / dist
+        frac = ((count * i) % n) / n
+        offset = _border_offset(kind, frac, depth)
         pts.append((x + nx * offset, y + ny * offset))
     return pts
 
@@ -299,13 +294,13 @@ def _hole_polygon(params: CoasterParams) -> Optional[Polygon]:
     cx = cy = params.size_mm / 2.0
     if params.hole_position == "center":
         return _circle_poly(cx, cy, r, n=64)
-    # edge: near top, inset by 2*r + margin
+    # edge : près du haut, à au moins 2 mm du bord
     margin = max(3.0, r + 2.0)
-    hx = cx
     hy = params.size_mm - margin
-    # keep hole inside: for decorative borders, pull slightly inward
-    hy = min(hy, params.size_mm - params.border_depth_mm - r - 1.0)
-    return _circle_poly(hx, hy, r, n=64)
+    # bordure décorative : rentrer le trou de sa profondeur (une bordure lisse n'a pas de relief)
+    depth = params.border_depth_mm if params.border != "smooth" else 0.0
+    hy = min(hy, params.size_mm - depth - r - 1.0)
+    return _circle_poly(cx, hy, r, n=64)
 
 
 def _poly_to_path(poly: Polygon) -> QPainterPath:
@@ -406,6 +401,89 @@ def _text_contours(
     return _path_to_polygons_qt(mapped.simplified())
 
 
+def _points_in_polygon(points, poly: Polygon):
+    """Pour chaque point, vrai s'il est dans `poly` (lancer de rayon, règle pair-impair). Tableau numpy de booléens."""
+    import numpy as np
+
+    pts = np.asarray(points, dtype=float).reshape(-1, 2)
+    verts = np.asarray(poly, dtype=float)
+    x1, y1 = verts[:, 0][None, :], verts[:, 1][None, :]
+    x2, y2 = np.roll(verts[:, 0], -1)[None, :], np.roll(verts[:, 1], -1)[None, :]
+    out = np.zeros(len(pts), dtype=bool)
+    step = 4000                                  # par paquets : la mémoire reste bornée
+    for start in range(0, len(pts), step):
+        chunk = pts[start:start + step]
+        x, y = chunk[:, 0][:, None], chunk[:, 1][:, None]
+        crosses = (y1 > y) != (y2 > y)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            x_at = (x2 - x1) * (y - y1) / (y2 - y1) + x1
+        out[start:start + step] = (np.sum(crosses & (x < x_at), axis=1) % 2) == 1
+    return out
+
+
+def _touches_circle(polys: List[Polygon], cx: float, cy: float, r: float) -> bool:
+    """Vrai si un côté d'un des contours passe à moins de `r` du point (cx, cy)."""
+    import numpy as np
+
+    arrays = [np.asarray(p, dtype=float) for p in polys if len(p) >= 2]
+    if not arrays:
+        return False
+    a = np.concatenate(arrays)
+    b = np.concatenate([np.roll(p, -1, axis=0) for p in arrays])
+    d = b - a
+    length2 = np.maximum((d ** 2).sum(axis=1), 1e-18)
+    t = np.clip(((cx - a[:, 0]) * d[:, 0] + (cy - a[:, 1]) * d[:, 1]) / length2, 0.0, 1.0)
+    return bool((np.hypot(a[:, 0] + t * d[:, 0] - cx, a[:, 1] + t * d[:, 1] - cy) < r).any())
+
+
+def _text_label(text: str) -> str:
+    line = next((ln.strip() for ln in (text or "").splitlines() if ln.strip()), "")
+    return line if len(line) <= 24 else line[:23] + "…"
+
+
+def _layout_warnings(
+    params: CoasterParams,
+    outer: Polygon,
+    hole: Optional[Polygon],
+    text_polys: List[Polygon],
+) -> List[str]:
+    """Avertissements (non bloquants) : texte qui dépasse de la pièce ou qui touche le trou.
+
+    Codes `coaster.warn.<code>`, avec le texte concerné après « : ».
+    """
+    warnings: List[str] = []
+    if not text_polys:
+        return warnings
+    label = _text_label(params.text)
+    points = [p for poly in text_polys for p in poly]
+    sample = points[:: max(1, len(points) // 1500)]
+    if not _points_in_polygon(sample, outer).all():
+        warnings.append(f"text_overflow:{label}")
+    if hole:
+        hx = sum(x for x, _ in hole) / len(hole)
+        hy = sum(y for _, y in hole) / len(hole)
+        if _touches_circle(text_polys, hx, hy, params.hole_d / 2.0):
+            warnings.append(f"text_hole_overlap:{label}")
+    return warnings
+
+
+def collect_warnings(result) -> List[str]:
+    """Avertissements d'un résultat et de ses pièces (lot, planche), sans doublon, dans l'ordre."""
+    seen = set()
+    out: List[str] = []
+
+    def add(res) -> None:
+        for w in getattr(res, "warnings", None) or []:
+            if w not in seen:
+                seen.add(w)
+                out.append(w)
+        for piece in getattr(res, "pieces", None) or []:
+            add(piece)
+
+    add(result)
+    return out
+
+
 def _build_coaster_core(
     params: CoasterParams,
     family: str,
@@ -417,6 +495,8 @@ def _build_coaster_core(
 
     outer = _outer_polygon(params)
     hole = _hole_polygon(params)
+    text_raw = _text_contours(params, family, bold, italic)
+    warnings = _layout_warnings(params, outer, hole, text_raw)
 
     xs = [p[0] for p in outer]
     ys = [p[1] for p in outer]
@@ -430,29 +510,28 @@ def _build_coaster_core(
     if hole:
         base.append(shift(hole))
 
-    text = [shift(p) for p in _text_contours(params, family, bold, italic)]
-
     return CoasterResult(
         base_contours=base,
-        text_contours=text,
+        text_contours=[shift(p) for p in text_raw],
         width=max_x - min_x,
         height=max_y - min_y,
         engrave="none",
+        warnings=warnings,
     )
 
 
-def _layout_pieces(pieces):
-    """Grille d'aperçu pour un lot (la planche fera le vrai nesting)."""
+def _layout_pieces(pieces, gap: float = BATCH_GAP_MM):
+    """Grille d'aperçu pour un lot, dans l'ordre de lecture (la planche fera le vrai rangement à la pose)."""
     if not pieces:
         return CoasterResult(base_contours=[], text_contours=[], width=0, height=0, pieces=[])
-    gap = 5.0
     cols = min(4, len(pieces))
+    rows = (len(pieces) + cols - 1) // cols
     max_w = max(p.width for p in pieces)
     max_h = max(p.height for p in pieces)
     out = []
     for i, piece in enumerate(pieces):
         col, row = i % cols, i // cols
-        ox, oy = col * (max_w + gap), row * (max_h + gap)
+        ox, oy = col * (max_w + gap), (rows - 1 - row) * (max_h + gap)   # Y vers le haut : 1re ligne en haut
 
         def moved(polys, ox=ox, oy=oy):
             return [[(x + ox, y + oy) for x, y in poly] for poly in (polys or [])]
@@ -476,7 +555,6 @@ def _layout_pieces(pieces):
             warnings=list(getattr(piece, "warnings", None) or []),
         ))
     total_w = cols * max_w + (cols - 1) * gap
-    rows = (len(pieces) + cols - 1) // cols
     total_h = rows * max_h + (rows - 1) * gap
     return CoasterResult(
         base_contours=[],

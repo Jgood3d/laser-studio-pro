@@ -28,9 +28,8 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
+from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
-from laser_studio.vector import plate_3d
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.vector import coaster_generator as cg
@@ -130,9 +129,11 @@ class CoasterPreview(QWidget):
                     data = pil_img.convert("RGBA").tobytes("raw", "RGBA")
                     qimg = QImage(data, pil_img.width, pil_img.height,
                                   QImage.Format.Format_RGBA8888).copy()
-                    # Pièce entière (0,0)-(w_mm,h_mm) : coin haut-gauche écran = haut de la pièce
+                    # Pièce entière : son coin bas-gauche est (mx, my) dans la grille d'un lot, (0, 0) seule.
                     # L'image PIL est Y-down : sans flip, le haut de l'image va en haut de l'écran.
-                    target = QRectF(ox, oy, w_mm * scale, h_mm * scale)
+                    mx, my = ci.piece_origin(res)
+                    target = QRectF(ox + mx * scale, oy + (h - my - h_mm) * scale,
+                                    w_mm * scale, h_mm * scale)
                     p.save()
                     if not clip_path.isEmpty():
                         p.setClipPath(clip_path, Qt.ClipOperation.IntersectClip)
@@ -212,12 +213,7 @@ DEFAULT_SETTINGS = {
     "text_batch": True,
     "image_path": "",
     "image_height_mm": 40.0,
-    "image_fill": 0.0,
     "image_engrave": "raster",
-    "image_invert": False,
-    "image_mask": "auto",
-    "image_threshold": 0,
-    "image_smooth_mm": 0.0,
     "image_offset_x_mm": 0.0,
     "image_offset_y_mm": 0.0,
     "image_fit_inside": False,
@@ -451,6 +447,10 @@ class CoasterGeneratorDialog(QDialog):
         self.lbl_error.setWordWrap(True)
         self.lbl_error.setStyleSheet("color: #e06c75;")
         lay_flat.addWidget(self.lbl_error)
+        self.lbl_warning = QLabel()
+        self.lbl_warning.setWordWrap(True)
+        self.lbl_warning.setStyleSheet("color: #d19a66;")
+        lay_flat.addWidget(self.lbl_warning)
         self.panel_3d = Plate3DPanel(saved)
         self.tabs_preview = QTabWidget()
         self.tabs_preview.addTab(page_flat, tr("box.tab_plan"))
@@ -504,6 +504,7 @@ class CoasterGeneratorDialog(QDialog):
         ):
             getattr(w, sig).connect(self._schedule)
 
+        self._prev_source = self._source()
         self.combo_source.currentIndexChanged.connect(self._on_source_changed)
         self.combo_source.currentIndexChanged.connect(self._update_visibility)
         self.combo_shape.currentIndexChanged.connect(self._update_visibility)
@@ -532,9 +533,11 @@ class CoasterGeneratorDialog(QDialog):
         self._timer.start()
 
     def _on_source_changed(self, *_args):
-        """Image ou texte+image → gravure raster par défaut (comme demandé)."""
-        src = self._source()
-        if src in ("image", "both"):
+        """Du texte seul vers l'image ou texte+image → gravure raster par défaut. Passer de l'image à
+        texte+image (ou l'inverse) garde le mode choisi."""
+        previous, src = self._prev_source, self._source()
+        self._prev_source = src
+        if previous == "text" and src in ("image", "both"):
             idx = self.combo_engrave.findData("raster")
             if idx >= 0:
                 self.combo_engrave.setCurrentIndex(idx)
@@ -669,12 +672,7 @@ class CoasterGeneratorDialog(QDialog):
         return ci.ImageCoasterParams(
             image_path=self.edit_image.text().strip(),
             height_mm=self.spin_image_h.value(),
-            fill=0.0,
             engrave=self.combo_engrave.currentData(),
-            invert=False,
-            mask_source="auto",
-            threshold=0,
-            smooth_mm=0.0,
             offset_x_mm=self.spin_off_x.value(),
             offset_y_mm=self.spin_off_y.value(),
             fit_inside=self.chk_fit_inside.isChecked() if hasattr(self, "chk_fit_inside") else False,
@@ -751,6 +749,11 @@ class CoasterGeneratorDialog(QDialog):
         self.spin_text_oy.setValue(d.get("text_offset_y_mm", 0.0))
         self.spin_text_rot.setValue(d.get("text_rotation_deg", 0.0))
         self.chk_text_batch.setChecked(d.get("text_batch", False))
+        self.combo_font.setCurrentFont(QFont(d["font"]))
+        self.chk_bold.setChecked(d["bold"])
+        self.chk_italic.setChecked(d["italic"])
+        self.spin_copies.setValue(1)
+        self.spin_gap.setValue(2.0)
         self.spin_image_h.setValue(d.get("image_height_mm", 40.0))
         self._select(self.combo_engrave, d["image_engrave"])
         self.spin_off_x.setValue(0.0)
@@ -767,6 +770,7 @@ class CoasterGeneratorDialog(QDialog):
             self.preview.set_result(result)
             self._last_result = result
             self.lbl_error.clear()
+            self.lbl_warning.setText("\n".join(coaster_warning_text(w) for w in cg.collect_warnings(result)))
             self._dirty_3d = True
             self._show_3d_if_needed()
             self._sync_ok_for_sheet()
@@ -775,12 +779,14 @@ class CoasterGeneratorDialog(QDialog):
             self._last_result = None
             msg = generator_error_text("coaster", e)
             self.lbl_error.setText(msg)
+            self.lbl_warning.clear()
             if hasattr(self, "panel_3d"):
                 self.panel_3d.set_message(msg)
         except Exception as e:
             self.preview.set_result(None)
             self._last_result = None
             self.lbl_error.setText(str(e))
+            self.lbl_warning.clear()
             if hasattr(self, "panel_3d"):
                 self.panel_3d.set_message(str(e))
 

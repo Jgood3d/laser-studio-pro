@@ -11,7 +11,7 @@ from contextlib import nullcontext
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
+from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
 from laser_studio.vector import box_generator, puzzle_generator
 from laser_studio.vector import jig as jig_geometry
 from laser_studio.vector import serial_duplicate as serial_dup
@@ -396,7 +396,17 @@ class GeneratorsController:
         placed = self._place_coaster(result, choice)
         if not placed and shifted:
             self._set_job_offset(*previous)
+        if placed:
+            self._show_coaster_warnings(result)
         return placed
+
+    def _show_coaster_warnings(self, result):
+        """Avertissements non bloquants du dessous posé (texte qui dépasse, vectorisation échouée...)."""
+        from laser_studio.vector.coaster_generator import collect_warnings
+
+        warnings = collect_warnings(result)
+        if warnings:
+            self.dialogs.warning(tr("coaster.title"), "\n".join(coaster_warning_text(w) for w in warnings))
 
     def _coaster_sheet_place(self, entries, choice):
         """Planche de dessous de verre : imbrication + pose (raster composite éventuel)."""
@@ -424,14 +434,14 @@ class GeneratorsController:
     def _place_coaster(self, result, choice):
         """Pose découpe + gravures ; raster via le même hook que le porte-clés."""
         pieces = getattr(result, "pieces", None) or []
-        # Lot avec raster : composer une image unique (comme la planche porte-clés)
-        if pieces and any(
-            getattr(p, "engrave", "") == "raster" and getattr(p, "image_path", "")
-            for p in pieces
-        ):
+        unplaced = []
+        sheet_w = sheet_h = 0.0
+        # Lot (un dessous par prénom) : rangé comme une planche, donc écart et plateau respectés, et raster
+        # assemblé en une seule image. Une planche déjà rangée (`is_sheet`) ne l'est pas une 2e fois.
+        if pieces and not getattr(result, "is_sheet", False):
             from laser_studio.vector.coaster_sheet import SheetEntry, build_sheet, save_image, SheetError
             sheet_w, sheet_h = self.layout.sheet_default()
-            # pièces déjà en grille locale → une entrée chacune, nesting simple
+            # pièces de l'aperçu (grille) → une entrée chacune, remise à l'origine pour l'imbrication
             entries = []
             for i, piece in enumerate(pieces):
                 # remettre chaque pièce à l'origine pour le nesting
@@ -456,6 +466,7 @@ class GeneratorsController:
                         image_box=nbox, crop_px=getattr(res, "crop_px", (0, 0, 0, 0)),
                         image_path=getattr(res, "image_path", ""),
                         engrave=getattr(res, "engrave", "none"),
+                        warnings=list(getattr(res, "warnings", None) or []),
                     )
                 entries.append(SheetEntry(f"#{i+1}", unmove(piece), 1))
             try:
@@ -463,6 +474,7 @@ class GeneratorsController:
                     plan = build_sheet(entries, sheet_w, sheet_h, float(getattr(choice, "gap", 2.0)))
                     save_image(plan)
                 result = plan.result
+                unplaced = plan.unplaced
             except SheetError as e:
                 self.dialogs.warning(tr("coaster.title"), tr(f"coaster.sheet.err.{e.code}").format(**e.info))
                 return False
@@ -515,15 +527,9 @@ class GeneratorsController:
             shift_x = frame[0] + job_dx - GENERATOR_OFFSET_MM
             shift_y = frame[1] + job_dy - GENERATOR_OFFSET_MM
             try:
-                overscan = float(self.editor._overscan_margin(result.width) or 0.0)
-            except Exception:
-                overscan = 0.0
-            try:
                 self.dialogs.info(
                     tr("coaster.title"),
-                    tr("coaster.overscan_aligned").format(
-                        x=f"{shift_x:.1f}", y=f"{shift_y:.1f}")
-                    + f"\n(frame={frame[0]:.1f},{frame[1]:.1f}, surbalayage={overscan:.1f} non ajouté aux vecteurs)",
+                    tr("coaster.overscan_aligned").format(x=f"{shift_x:.1f}", y=f"{shift_y:.1f}"),
                 )
             except Exception:
                 pass
@@ -539,12 +545,16 @@ class GeneratorsController:
         if not self.editor.import_objects(objects, keep_position=raster):
             return False
         self.dialogs.notify(tr("coaster.done"))
+        if unplaced:
+            self.dialogs.warning(tr("coaster.title"), tr("coaster.sheet.unplaced").format(
+                n=len(unplaced), w=sheet_w, h=sheet_h, names=", ".join(sorted(set(unplaced)))))
         return True
 
     def _compose_coaster_raster(self, result):
         """Délègue à coaster_image.compose_piece_raster (même rendu que l'aperçu)."""
         import tempfile
         from laser_studio.vector.coaster_image import compose_piece_raster
+        from laser_studio.vector.coaster_sheet import register_temp
 
         composed = compose_piece_raster(result)
         if composed is None:
@@ -552,6 +562,7 @@ class GeneratorsController:
         img, w_mm, h_mm = composed
         tmp = tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False)
         tmp.close()
+        register_temp(tmp.name)
         img.save(tmp.name)
         W, H = img.size
         return tmp.name, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)

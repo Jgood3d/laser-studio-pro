@@ -6,7 +6,9 @@ from PyQt6.QtWidgets import QApplication
 from laser_studio.vector.coaster_generator import (
     CoasterError,
     CoasterParams,
+    _layout_pieces,
     build_coaster,
+    collect_warnings,
 )
 
 
@@ -51,6 +53,82 @@ class CoasterGeneratorTest(unittest.TestCase):
         r = build_coaster(CoasterParams(size_mm=80, text=""))
         self.assertTrue(r.base_contours)
         self.assertEqual(r.text_contours, [])
+
+
+    # --- bordures --------------------------------------------------------------------------------------------
+    def test_square_border_motifs_cover_straight_sides(self):
+        """Les motifs suivent le périmètre : les côtés droits en portent leur part, pas seulement les coins."""
+        r = build_coaster(CoasterParams(shape="rounded_square", size_mm=90, corner_mm=8, border="gear",
+                                        border_count=24, border_depth_mm=3))
+        pts = r.base_contours[0]
+        low = min(y for _, y in pts)
+        cx = r.width / 2.0
+        side = sorted((x, y) for x, y in pts if abs(x - cx) < 30.0 and y < low + 3.5)
+        runs, prev = 0, False
+        for _, y in side:
+            tooth = y < low + 1.5
+            if tooth and not prev:
+                runs += 1
+            prev = tooth
+        # 60 mm de côté sur 322 mm de périmètre pour 24 dents : environ 4,5 dents (l'ancien code en donnait 1 ou 2)
+        self.assertGreaterEqual(runs, 3)
+
+    def test_square_border_stays_within_size(self):
+        for border in ("lace", "gear", "wave", "beaded"):
+            for corner in (0.0, 8.0, 30.0):
+                r = build_coaster(CoasterParams(shape="rounded_square", size_mm=90, corner_mm=corner,
+                                                border=border, border_count=24, border_depth_mm=3))
+                self.assertLessEqual(r.width, 90.01, msg=(border, corner))
+                self.assertLessEqual(r.height, 90.01, msg=(border, corner))
+                self.assertGreater(r.width, 86.0, msg=(border, corner))
+
+    def test_gear_teeth_are_half_and_half(self):
+        """Dents d'engrenage : autant de points hauts que bas, quel que soit le nombre de dents."""
+        for count in (10, 12, 24, 30, 36):
+            r = build_coaster(CoasterParams(shape="circle", size_mm=90, border="gear", border_count=count,
+                                            border_depth_mm=3))
+            pts = r.base_contours[0]
+            radii = [((x - r.width / 2) ** 2 + (y - r.height / 2) ** 2) ** 0.5 for x, y in pts]
+            high = sum(1 for v in radii if v > min(radii) + 1.5)
+            self.assertLessEqual(abs(high - len(pts) / 2), 1, msg=count)
+
+    # --- trou ------------------------------------------------------------------------------------------------
+    def test_hole_edge_ignores_border_depth_when_smooth(self):
+        a = build_coaster(CoasterParams(size_mm=90, hole=True, hole_d=5, hole_position="edge",
+                                        border="smooth", border_depth_mm=3.0))
+        b = build_coaster(CoasterParams(size_mm=90, hole=True, hole_d=5, hole_position="edge",
+                                        border="smooth", border_depth_mm=12.0))
+        self.assertEqual(a.base_contours[1], b.base_contours[1])
+
+    # --- texte ---------------------------------------------------------------------------------------------
+    def test_no_warning_for_short_text(self):
+        r = build_coaster(CoasterParams(shape="circle", size_mm=90, text="Emma", text_height_mm=20))
+        self.assertEqual(collect_warnings(r), [])
+
+    def test_text_overflow_warning(self):
+        r = build_coaster(CoasterParams(shape="circle", size_mm=50, text="Un prénom vraiment très long",
+                                        text_height_mm=20))
+        self.assertTrue(any(w.startswith("text_overflow") for w in collect_warnings(r)))
+
+    def test_text_over_center_hole_warning(self):
+        r = build_coaster(CoasterParams(shape="circle", size_mm=90, hole=True, hole_d=6,
+                                        hole_position="center", text="Emma", text_height_mm=20))
+        self.assertTrue(any(w.startswith("text_hole_overlap") for w in collect_warnings(r)))
+
+    def test_batch_pieces_in_reading_order_with_warnings(self):
+        r = build_coaster(CoasterParams(shape="circle", size_mm=50, text="A\nB\nC\nD\nUn prénom vraiment très long",
+                                        text_height_mm=20, text_batch=True))
+        self.assertEqual(len(r.pieces), 5)
+        ys = [min(y for poly in p.base_contours for _, y in poly) for p in r.pieces]
+        self.assertGreater(ys[0], ys[4])             # 1re pièce en haut, la 5e sur la ligne du dessous
+        self.assertTrue(any(w.startswith("text_overflow:Un prénom") for w in collect_warnings(r)))
+
+    def test_layout_pieces_reading_order_without_text(self):
+        pieces = [build_coaster(CoasterParams(shape="circle", size_mm=60)) for _ in range(5)]
+        grid = _layout_pieces(pieces)
+        ys = [min(y for poly in p.base_contours for _, y in poly) for p in grid.pieces]
+        self.assertGreater(ys[0], ys[4])
+        self.assertEqual(ys[0], ys[3])               # même ligne
 
 
 if __name__ == "__main__":
