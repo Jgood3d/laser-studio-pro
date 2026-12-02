@@ -1,0 +1,34 @@
+[Unit]
+Description=Laser Studio Compagnon (API HTTPS des graveuses laser)
+Documentation=https://github.com/Jgood3d/laser-studio-pro
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=laser-compagnon
+Group=laser-compagnon
+# Ports série des graveuses (dialout) et caméras (video).
+SupplementaryGroups=dialout video
+ExecStart=/usr/bin/laser-compagnon serve
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+# Graveur simulé, pour essayer sans machine : systemctl edit laser-studio-compagnon, puis
+# Environment=LASER_STUDIO_SIMULATION=1
+
+# Durcissement : système en lecture seule, sauf les données et le certificat.
+# Pas de PrivateDevices : le service doit ouvrir /dev/ttyUSB* et /dev/video*.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/laser-compagnon /etc/laser-compagnon/tls
+
+[Install]
+WantedBy=multi-user.target

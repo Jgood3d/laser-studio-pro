@@ -9,11 +9,12 @@ SimulatedGrblSerial imite la partie de pyserial utilisée par l'application (wri
 in_waiting, is_open, reset_input_buffer, flush, close) et le protocole GRBL 1.1 :
 - une réponse « ok » / « error:N » par ligne, et un planificateur de 15 mouvements : les « ok »
   n'arrivent que quand il y a de la place, comme sur une vraie carte ;
-- des mouvements G0/G1/G2/G3 qui prennent le temps qu'ils prendraient (distance / vitesse) ;
+- des mouvements G0/G1/G2/G3 qui prennent le temps qu'ils prendraient (distance / vitesse) ; G92 (origine de
+  travail, sans mouvement ; le rapport d'état donne la position machine, MPos) ;
 - les commandes temps réel : « ? » (rapport d'état), « ! » (pause), « ~ » (reprise),
   Ctrl+X (reset, ALARM:3 si la machine bougeait), annulation de jog (0x85) ;
 - les commandes $ : $$ (réglages, modifiables par $N=valeur), $H (homing), $X (déverrouillage),
-  $I (version), $J= (jog).
+  $I (version), $J= (jog, état « Jog » pendant le mouvement).
 """
 import os
 import re
@@ -62,12 +63,13 @@ def simulation_enabled():
 class _Block:
     """Mouvement (ou pause G4, ou cycle de homing) du planificateur."""
 
-    def __init__(self, target, duration, feed, laser, ack_when_done=False):
+    def __init__(self, target, duration, feed, laser, ack_when_done=False, jog=False):
         self.target = target
         self.duration = duration
         self.feed = feed
         self.laser = laser
         self.ack_when_done = ack_when_done   # $H : « ok » seulement à la fin du cycle
+        self.jog = jog                       # $J= : état « Jog » pendant le mouvement, comme GRBL 1.1
         self.start_pos = None
 
 
@@ -91,6 +93,7 @@ class SimulatedGrblSerial:
         self._clock = 0.0              # temps simulé
         self._last_real = time.monotonic()
         self._pos = [0.0, 0.0, 0.0]
+        self._work_offset = [0.0, 0.0, 0.0]   # G92 : position machine - position de travail
         self._absolute = True
         self._inches = False
         self._motion = 0
@@ -180,7 +183,8 @@ class SimulatedGrblSerial:
                 self._clock - self._hold_since >= HOLD_DECEL_SECONDS
             return "Hold:0" if decel_done or not self._planner else "Hold:1"
         if self._planner:
-            return "Home" if self._planner[0].ack_when_done else "Run"
+            block = self._planner[0]
+            return "Home" if block.ack_when_done else "Jog" if block.jog else "Run"
         return "Idle"
 
     def _status_report(self):
@@ -280,10 +284,13 @@ class SimulatedGrblSerial:
         words = _WORD_RE.findall(text)
         absolute, inches = self._absolute, self._inches
         motion = self._motion
+        set_offset = False
         for letter, value in words:
             number = float(value)
             if letter == "G":
-                if number in (0, 1, 2, 3):
+                if number == 92:
+                    set_offset = True                # G92 : origine de travail, sans mouvement
+                elif number in (0, 1, 2, 3):
                     motion = int(number)
                 elif number == 90:
                     absolute = True
@@ -308,16 +315,23 @@ class SimulatedGrblSerial:
         if not jog:
             self._absolute, self._inches, self._motion = absolute, inches, motion
         axes = {l: float(v) * (25.4 if inches else 1.0) for l, v in words if l in "XYZ"}
+        if set_offset:
+            # La position actuelle prend les valeurs données (coordonnées de travail) ; la tête ne bouge pas.
+            current = self._pos_after_planner()
+            for i, axis in enumerate("XYZ"):
+                if axis in axes:
+                    self._work_offset[i] = current[i] - axes[axis]
+            return "ok"
         if axes:
             target = list(self._pos_after_planner())
             for i, axis in enumerate("XYZ"):
                 if axis in axes:
-                    target[i] = axes[axis] if absolute else target[i] + axes[axis]
+                    target[i] = axes[axis] + self._work_offset[i] if absolute else target[i] + axes[axis]
             start = self._pos_after_planner()
             distance = sum((t - s) ** 2 for s, t in zip(start, target)) ** 0.5
             feed = RAPID_FEED if motion == 0 and not jog else (self._feed or DEFAULT_FEED)
             laser = self._spindle if self._laser_on and motion != 0 else 0.0
-            self._append_block(_Block(target, distance / (feed / 60.0), feed, laser))
+            self._append_block(_Block(target, distance / (feed / 60.0), feed, laser, jog=jog))
         return "ok"
 
     def _append_block(self, block):

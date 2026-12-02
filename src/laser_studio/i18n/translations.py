@@ -14,6 +14,7 @@ relecture est bienvenue avant de les considérer définitifs.
 from laser_studio.i18n.texts import app
 from laser_studio.i18n.texts import box
 from laser_studio.i18n.texts import camera
+from laser_studio.i18n.texts import compagnon
 from laser_studio.i18n.texts import generators
 from laser_studio.i18n.texts import image
 from laser_studio.i18n.texts import machine
@@ -26,7 +27,7 @@ from laser_studio.i18n.texts import vector
 SUPPORTED_LANGUAGES = {"fr": "Français", "en": "English", "de": "Deutsch", "es": "Español"}
 DEFAULT_LANGUAGE = "fr"
 
-TEXT_MODULES = (app, box, camera, generators, image, machine, macros, materials, ornament, plate3d, vector)
+TEXT_MODULES = (app, box, camera, compagnon, generators, image, machine, macros, materials, ornament, plate3d, vector)
 
 
 def _merge(modules):

@@ -72,6 +72,7 @@ class CommandsTests(unittest.TestCase):
 
 def make_engraver(connected=True, homed=True, dialogs=None, gcode="G0 X1\n", state=None, **kw):
     connection = mock.Mock()
+    connection.remote = None                      # graveur USB, pas une machine d'un Compagnon
     connection.is_connected.return_value = connected
     # État du graveur et permissions : la vraie table (models/machine_state.py).
     connection.state = state or (ms.READY if connected else ms.DISCONNECTED)

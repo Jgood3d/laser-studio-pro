@@ -103,8 +103,10 @@ class EngraverController(QObject):
 
     def __init__(self, connection, grbl, dialogs, *, selected_port=lambda: "", current_gcode=lambda: "",
                  job_geometry=None, set_homing_available=lambda available, tip: False,
-                 gcode_stale=lambda gcode_text: False, parent=None):
+                 gcode_stale=lambda gcode_text: False, remote_ports=lambda: [], parent=None):
         super().__init__(parent)
+        # Machines des Compagnons appairés, ajoutées à la liste des ports (CompagnonController.remote_ports).
+        self._remote_ports = remote_ports
         self.connection = connection
         self.grbl = grbl
         self.dialogs = dialogs
@@ -154,6 +156,7 @@ class EngraverController(QObject):
         if simulation_enabled():
             labels.append(f"{SIMULATED_PORT} - {tr('usb.simulated_port')}")
         labels += port_labels(serial.tools.list_ports.comports())
+        labels += self._remote_ports()
         self.ports_changed.emit(labels, preferred_index(labels, wanted))
 
     def ensure_connected(self):
@@ -296,6 +299,11 @@ class EngraverController(QObject):
         (gcode.framing.contour_paths), qui demande le G-Code."""
         if not self.allowed(ms.JOG):
             return
+        remote = getattr(self.connection, "remote", None) is not None
+        if contour and remote:
+            # Le Compagnon ne sait faire que le rectangle (tour au plus près : analyse de l'aperçu, ici seulement).
+            self.dialogs.warning(tr("frame.title"), tr("remote.frame_contour"))
+            return
         text = self._current_gcode()
         segments = parse_preview_cached(text).burn_segments if text.strip() else []
         if contour:
@@ -310,6 +318,9 @@ class EngraverController(QObject):
                 x, y = image_origin(geometry)
                 extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
             paths = [framing.box_path(extent)]
+        if remote:
+            self.connection.frame_rect(extent, self.grbl.frame_power_pct)
+            return
         power = self.grbl.smax * self.grbl.frame_power_pct / 100.0
         frame = commands.frame_commands(paths, power)
         self.connection.run_commands(machine_lines(frame, self._rotary_config()))

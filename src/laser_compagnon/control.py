@@ -1,0 +1,161 @@
+"""Pilotage d'une machine : prise d'origine, déverrouillage, JOG, cadrage, origine de travail, reset.
+
+Avant chaque commande, l'état est demandé à GRBL (Machine.query_state), et la commande n'est permise que dans
+certains états (repos, alarme pour le déverrouillage…). Tout est refusé pendant une gravure ou une prise
+d'origine (machine_busy) ; pendant une gravure, l'arrêt passe par /stop ou par l'annulation.
+
+Une seule commande à la fois par machine (verrou) : deux clients ne mêlent pas leurs lignes dans GRBL.
+La prise d'origine, longue (jusqu'à 90 s), tourne en arrière-plan : la machine passe en activité « homing »
+et son résultat se lit dans l'état (homed).
+"""
+import logging
+import threading
+
+from laser_common.gcode.framing import box_path
+from laser_common.grbl.commands import (
+    GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, SET_WORK_ZERO, SOFT_RESET, UNLOCK, frame_commands,
+    homing_succeeded, jog_command,
+)
+from laser_compagnon.machines import MachineError
+
+log = logging.getLogger("laser_compagnon.control")
+
+MAX_SPINDLE_SETTING = "$30"         # S-Max : puissance laser maximale
+MAX_FRAME_POWER_PCT = 5.0           # cadrage : laser à peine visible, jamais une gravure
+
+
+class MachineControl:
+    def __init__(self, registry):
+        self.registry = registry
+        self._locks = {}
+        self._locks_lock = threading.Lock()
+
+    def _lock(self, machine_id):
+        with self._locks_lock:
+            return self._locks.setdefault(machine_id, threading.Lock())
+
+    def _ready(self, machine_id, states):
+        """Machine connectée, libre, et dans un des `states` (état demandé à GRBL) ; renvoie la machine."""
+        machine = self.registry.get(machine_id)
+        if not machine.connected:
+            raise MachineError("machine_not_connected", "machine déconnectée")
+        if machine.job is not None or machine.activity:
+            raise MachineError("machine_busy", "gravure ou prise d'origine en cours")
+        state = machine.query_state()
+        if state is None:
+            raise MachineError("machine_unresponsive", "la machine ne répond plus")
+        if state not in states:
+            code = "machine_alarm" if state == "Alarm" else "machine_not_idle"
+            raise MachineError(code, f"commande impossible dans l'état {state}")
+        return machine
+
+    def _command(self, machine_id, states, lines):
+        """Envoie `lines` l'une après l'autre ; s'arrête à la première réponse qui n'est pas « ok »."""
+        lock = self._lock(machine_id)
+        if not lock.acquire(blocking=False):
+            raise MachineError("machine_busy", "une autre commande est en cours sur cette machine")
+        try:
+            machine = self._ready(machine_id, states)
+            for line in lines:
+                response = machine.usb.send_command(line)
+                if response.splitlines()[-1:] != ["ok"]:
+                    raise MachineError("grbl_error", f"GRBL a répondu à « {line} » : {response}")
+            return machine
+        finally:
+            lock.release()
+
+    # --- commandes
+
+    def unlock(self, machine_id):
+        return self._command(machine_id, ("Alarm", "Idle"), [UNLOCK])
+
+    def set_work_zero(self, machine_id):
+        return self._command(machine_id, ("Idle",), [SET_WORK_ZERO])
+
+    def go_to_work_zero(self, machine_id):
+        return self._command(machine_id, ("Idle",), [GO_TO_WORK_ZERO])
+
+    def jog(self, machine_id, dx, dy, speed):
+        if not dx and not dy:
+            raise MachineError("invalid_jog", "déplacement nul", 400)
+        # Plusieurs appuis de suite : un JOG peut suivre un autre encore en cours (état Jog).
+        return self._command(machine_id, ("Idle", "Jog"), [jog_command(dx, dy, speed)])
+
+    def jog_cancel(self, machine_id):
+        machine = self.registry.get(machine_id)
+        if machine.job is not None or not machine.connected:
+            raise MachineError("machine_busy" if machine.job else "machine_not_connected", "rien à annuler")
+        machine.usb.send_raw_byte(JOG_CANCEL)
+        return machine
+
+    def frame(self, machine_id, bounds, power_pct, speed):
+        """Tour du rectangle `bounds` (xmin, ymin, xmax, ymax, mm), laser à `power_pct` % du S-Max ($30)."""
+        if not 0 <= power_pct <= MAX_FRAME_POWER_PCT:
+            raise MachineError("invalid_power", f"puissance du cadrage : 0 à {MAX_FRAME_POWER_PCT:g} %", 400)
+        machine = self.registry.get(machine_id)
+        limits = machine.travel_limits()
+        width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
+        if limits and (width > limits[0] or height > limits[1]):
+            raise MachineError("out_of_bounds", f"cadre de {width:.1f} × {height:.1f} mm, plus grand que la zone "
+                                                f"de la machine ({limits[0]:.0f} × {limits[1]:.0f} mm)")
+        try:
+            s_max = float(machine.grbl_settings.get(MAX_SPINDLE_SETTING, 1000))
+        except ValueError:
+            s_max = 1000.0
+        path = box_path((bounds["xmin"], bounds["ymin"], bounds["xmax"], bounds["ymax"]))
+        lines = frame_commands([path], s_max * power_pct / 100.0, speed)
+        try:
+            return self._command(machine_id, ("Idle",), lines)
+        except MachineError:
+            if machine.usb is not None:
+                machine.usb.send_command("M5")            # jamais un laser laissé allumé après un refus
+            raise
+
+    def home(self, machine_id):
+        """Lance la prise d'origine en arrière-plan ; renvoie la machine (activité « homing »)."""
+        machine = self.registry.get(machine_id)
+        if machine.grbl_settings.get(HOMING_SETTING) != "1":
+            raise MachineError("homing_disabled", "prise d'origine désactivée sur cette machine ($22=0)")
+        lock = self._lock(machine_id)
+        if not lock.acquire(blocking=False):
+            raise MachineError("machine_busy", "une autre commande est en cours sur cette machine")
+        try:
+            self._ready(machine_id, ("Idle", "Alarm"))
+            machine.set_status(activity="homing", homed=False)
+        except MachineError:
+            lock.release()
+            raise
+        threading.Thread(target=self._run_homing, args=(machine, lock), name=f"origine-{machine_id}",
+                         daemon=True).start()
+        return machine
+
+    def _run_homing(self, machine, lock):
+        try:
+            response = machine.usb.send_command(HOME) if machine.usb is not None else ""
+            success = homing_succeeded(response)
+            machine.set_status(homed=success)
+            log.info("Machine %s : prise d'origine %s (%r)", machine.id, "réussie" if success else "échouée",
+                     response)
+        finally:
+            machine.set_status(activity=None)
+            lock.release()
+            machine.query_state()
+
+    def reset(self, machine_id):
+        """Reset logiciel hors gravure (pendant une gravure : /stop). Fait machine en mouvement, il fait perdre
+        la position : prise d'origine à refaire."""
+        machine = self.registry.get(machine_id)
+        if not machine.connected:
+            raise MachineError("machine_not_connected", "machine déconnectée")
+        if machine.job is not None:
+            raise MachineError("machine_busy", "gravure en cours : utiliser l'arrêt d'urgence (/stop)")
+        if machine.activity == "homing":
+            # Interrompt la prise d'origine, qui garde le verrou du port : écriture directe (voir jobs.py).
+            machine.usb.ser.write(SOFT_RESET)
+            machine.set_status(homed=False)
+            return machine
+        was_idle = machine.query_state() == "Idle"
+        machine.usb.send_raw_byte(SOFT_RESET)
+        if not was_idle:
+            machine.set_status(homed=False)
+        return machine

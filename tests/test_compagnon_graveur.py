@@ -1,0 +1,178 @@
+"""Machine d'un Compagnon utilisée comme graveur dans Laser Studio (lot 4c) : la vraie MachineConnection, en mode
+distant, contre un vrai Compagnon lancé en HTTPS dans le processus (graveur simulé). Connexion, état suivi par le
+flux d'événements, JOG, prise d'origine, gravure complète, arrêt d'urgence pendant une gravure, cadrage,
+réglages, commandes non prises en charge, port inconnu."""
+import logging
+import os
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest import mock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+try:
+    from PyQt6.QtWidgets import QApplication
+    from werkzeug.serving import make_server
+    from laser_compagnon import tls
+    from laser_compagnon.app import create_app, shutdown
+    from laser_compagnon.config import load_config
+    from laser_compagnon.machines import MachineRegistry
+    from laser_studio.compagnon import known
+    from laser_studio.compagnon.client import CompagnonClient
+    from laser_studio.controllers.compagnon import CompagnonController
+    from laser_studio.controllers.machine_connection import MachineConnection, RemoteStream
+    from laser_studio.core.preferences import MemoryStore, Preferences
+    from laser_studio.models import machine_state as ms
+except ImportError:  # PyQt6 ou dépendances du Compagnon absentes
+    create_app = None
+
+SIM_PORTS = [{"id": "simulation", "device": "SIMULATION", "description": "Graveur simulé", "usb": False}]
+SHORT = "G21\nG90\nM4 S300\nG1 X10 Y0 F3000\nG1 X10 Y10\nM5\n"
+LONG = "G21\nG90\nM4 S300\n" + "".join(f"G1 X{100 * (i % 2)} Y{i} F600\n" for i in range(40)) + "M5\n"
+
+
+@unittest.skipIf(create_app is None, "PyQt6 ou dépendances du Compagnon absentes")
+class RemoteEngraverTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+        logging.getLogger("werkzeug").setLevel(logging.ERROR)   # pas de ligne par requête dans la sortie
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50"})
+        cls.env.start()
+        cert, key = tls.default_paths(os.path.join(cls.tmp.name, "tls"))
+        tls.ensure_certificate(cert, key)
+        config = load_config(None)
+        config.update(name="Atelier", data_dir=os.path.join(cls.tmp.name, "data"))
+        registry = MachineRegistry(config["data_dir"], list_ports=lambda: SIM_PORTS)
+        registry.add("simulation", "Sim")
+        cls.server_app = create_app(config, cert_sha256=tls.fingerprint(cert), registry=registry)
+        cls.server = make_server("127.0.0.1", 0, cls.server_app, threaded=True,
+                                 ssl_context=tls.server_context(cert, key))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        port = cls.server.server_port
+        code, _ = cls.server_app.extensions["compagnon_auth"].new_pairing_code("admin")
+        client = CompagnonClient("127.0.0.1", port, tls.fingerprint(cert))
+        client.pair(code, "tests")
+        cls.prefs = Preferences(MemoryStore())
+        known.remember(cls.prefs, {"id": client.discover()["id"], "name": "Atelier", "host": "127.0.0.1",
+                                   "port": port, "fingerprint": client.fingerprint, "token": client.token})
+        cls.client = client
+
+    @classmethod
+    def tearDownClass(cls):
+        shutdown(cls.server_app)
+        cls.server.shutdown()
+        cls.env.stop()
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.compagnon = CompagnonController(self.prefs, dialogs=None)
+        refreshed = []
+        self.compagnon.machines_changed.connect(lambda: refreshed.append(True))
+        self.compagnon.refresh_machines()
+        self.assertTrue(self.wait(lambda: refreshed))
+        self.connection = MachineConnection()
+        self.connection.remote_factory = self.compagnon.remote_for
+        self.logs = []
+        self.connection.log.connect(self.logs.append)
+        self.port = self.compagnon.remote_ports()[0].split(" - ")[0]
+
+    def tearDown(self):
+        if self.connection.is_connected():
+            self.connection.disconnect()
+        self.wait(lambda: not self.client.machine("simulation")["connected"])
+
+    def wait(self, condition, timeout=20.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            if condition():
+                return True
+            time.sleep(0.02)
+        return False
+
+    def connect(self):
+        self.assertTrue(self.connection.connect(self.port), self.logs)
+        self.assertTrue(self.wait(lambda: self.connection.last_state == "Idle"))
+
+    def test_port_label_and_connection(self):
+        self.assertEqual(self.compagnon.remote_ports(), [f"{self.port} - Compagnon Atelier / Sim"])
+        positions = []
+        self.connection.status_updated.connect(lambda *status: positions.append(status))
+        self.connect()
+        self.assertEqual(self.connection.state, ms.READY)
+        self.assertEqual(self.connection.port, self.port)
+        self.assertTrue(self.wait(lambda: positions))
+        self.assertTrue(self.connection.read_settings()["$22"], "1")
+        self.assertIn("$130=", self.connection.send_command("$$"))            # « Lire » de la configuration GRBL
+        self.connection.disconnect()
+        self.assertFalse(self.connection.is_connected())
+        self.assertTrue(self.wait(lambda: not self.client.machine("simulation")["connected"]))
+        # Le flux d'événements est fermé aussitôt : son thread ne traîne pas jusqu'au maintien suivant (15 s).
+        self.assertTrue(self.wait(lambda: not any(t.name == "compagnon-simulation" for t in threading.enumerate()),
+                                  timeout=2.0))
+
+    def test_jog_and_homing(self):
+        self.connect()
+        positions = []
+        self.connection.status_updated.connect(lambda state, x, y, z: positions.append(x))
+        self.connection.jog(10, 0, 3000)
+        self.assertTrue(self.wait(lambda: positions and positions[-1] == 10.0))
+        self.assertTrue(self.connection.home())
+        self.assertTrue(self.wait(lambda: self.connection.homed and self.connection.state == ms.READY))
+
+    def test_engraving_through_the_compagnon(self):
+        self.connect()
+        results, acked = [], []
+        self.connection.stream_lines_acked.connect(acked.append)
+        png = b"\x89PNG\r\n\x1a\n" + b"\0" * 16
+        self.connection.remote_upload_info = lambda text: {"thumbnail": png, "estimated_seconds": 33.0}
+        streamer = self.connection.start_stream(SHORT, results.append)
+        self.assertIsInstance(streamer, RemoteStream)
+        self.assertEqual(self.connection.state, ms.STREAMING)
+        self.assertIsNone(self.connection.start_stream(SHORT, results.append))   # une gravure à la fois
+        self.assertTrue(self.wait(lambda: results))
+        self.assertEqual(results, [True])
+        self.assertEqual(acked[-1], len(streamer.lines))
+        self.assertFalse(self.connection.is_busy())
+        record = next(j for j in self.client.jobs("simulation") if j["id"] == streamer.job_id)
+        self.assertEqual(record["status"], "finished")
+        sent = next(f for f in self.client.files() if f["id"] == record["file_id"])
+        self.assertEqual((sent["has_thumbnail"], sent["estimated_seconds"]), (True, 33.0))   # joints à l'envoi
+        self.assertTrue(sent["name"].startswith("Laser Studio "))
+
+    def test_emergency_stop_during_a_job(self):
+        self.connect()
+        results, acked = [], []
+        self.connection.stream_lines_acked.connect(acked.append)
+        streamer = self.connection.start_stream(LONG, results.append)
+        self.assertTrue(self.wait(lambda: acked and acked[-1] > 3))
+        self.assertTrue(self.connection.soft_reset())                        # position perdue
+        self.assertTrue(self.wait(lambda: results))
+        self.assertEqual(results, [False])
+        self.assertTrue(streamer.stopped_by_user)
+        self.assertTrue(streamer.position_lost)
+        self.assertTrue(self.connection.check_position_after_stream())
+
+    def test_frame_and_unsupported_commands(self):
+        self.connect()
+        positions = []
+        self.connection.status_updated.connect(lambda state, x, y, z: positions.append((x, y)))
+        self.connection.frame_rect((20.0, 20.0, 60.0, 40.0), 0.5)
+        self.assertTrue(self.wait(lambda: positions and positions[-1] == (20.0, 20.0)))   # retour au coin de départ
+        self.assertFalse([line for line in self.logs if "refusé" in line])
+        self.assertFalse(self.connection.run_commands("$RST=*"))             # console : pas encore distante
+        self.assertTrue(any("$RST=*" in line for line in self.logs))
+
+    def test_unknown_compagnon(self):
+        self.assertFalse(self.connection.connect("compagnon:inconnu/simulation"))
+        self.assertFalse(self.connection.is_connected())
+
+
+if __name__ == "__main__":
+    unittest.main()

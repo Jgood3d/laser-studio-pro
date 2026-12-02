@@ -18,6 +18,12 @@ READ_SETTINGS = "$$"                # réglages du graveur
 SET_WORK_ZERO = "G92 X0 Y0"         # origine de travail à la position actuelle
 GO_TO_WORK_ZERO = "G0 X0 Y0"        # retour à l'origine de travail
 
+# Octets temps réel GRBL : traités dès réception, hors du tampon des lignes.
+FEED_HOLD = b"!"                    # pause (décélération sans perte de pas ; laser coupé en mode laser)
+CYCLE_START = b"~"                  # reprise après une pause
+SOFT_RESET = b"\x18"                # réinitialisation : vide le tampon, coupe le laser
+JOG_CANCEL = b"\x85"                # arrête un déplacement JOG en cours
+
 # Réglages GRBL lus après la connexion.
 HOMING_SETTING = "$22"              # 0 : homing désactivé
 LASER_MODE_SETTING = "$32"          # 1 : mode laser (M4 dynamique, coupure pendant les G0)

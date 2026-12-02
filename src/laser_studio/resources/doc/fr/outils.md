@@ -223,6 +223,71 @@ macros:
 > **Attention** : en G91 (déplacements relatifs), pensez à revenir en G90
 > à la fin de la macro, sinon le job suivant partirait de travers.
 
+## Laser Studio Compagnon
+
+Le Compagnon est un petit ordinateur (un Raspberry Pi, par exemple) branché
+au graveur en USB : il reçoit les gravures par le réseau et les fait
+lui-même, même quand ce poste est éteint. Il s'installe à part (paquet
+`laser-studio-compagnon`).
+
+**Outils › Laser Studio Compagnon…** l'appaire à Laser Studio, une fois
+pour toutes :
+
+1. Les Compagnons trouvés sur le réseau local s'affichent ; cliquez sur le
+   vôtre, ou saisissez son adresse (par exemple `192.168.1.20`, ou
+   `atelier.local:8443`) puis **Vérifier le certificat**.
+2. Sur le Compagnon, lancez `sudo laser-compagnon pair`. Il affiche un code
+   à 6 chiffres et l'**empreinte** de son certificat : vérifiez qu'elle est
+   la même que dans Laser Studio. Si elle diffère, n'appairez pas : un autre
+   appareil répond peut-être à sa place.
+3. Saisissez le code (valable 5 minutes), puis **Appairer**.
+
+Le Compagnon rejoint la liste des Compagnons appairés ; **Oublier** le
+retire. Laser Studio vérifie son certificat à chaque connexion : s'il
+change, la connexion est refusée. S'il change d'adresse sur le réseau, il
+est retrouvé sans nouvel appairage.
+
+### Graver avec le Compagnon
+
+Une fois appairé, chaque graveuse branchée au Compagnon apparaît dans la
+liste des ports du panneau **Graveur**, sous la forme « Compagnon Atelier /
+Phecda ». **Connecter** s'y relie comme à un graveur USB : position en
+direct, déplacements, prise d'origine, déverrouillage, origine de travail,
+cadrage, pause, reprise et arrêt d'urgence fonctionnent comme d'habitude.
+
+**Envoyer au laser** envoie le G-code au Compagnon (avec la miniature de
+l'aperçu 2D et la durée estimée), qui grave lui-même :
+l'avancement s'affiche dans Laser Studio, mais vous pouvez fermer
+l'application ou éteindre ce poste, la gravure continue.
+
+### L'onglet Compagnon
+
+L'onglet **Compagnon** du panneau du bas montre ce qui se trouve sur un
+Compagnon (choisi en haut ; **Actualiser** relit sa liste) :
+
+- les **fichiers** qu'il garde, avec leur aperçu (la miniature de l'aperçu
+  2D, envoyée avec le fichier), leur date, leurs
+  dimensions (lues dans le G-code), leur nombre de lignes et leur durée
+  estimée. Choisissez un fichier et une machine, puis **Graver** : après
+  confirmation (pièce en place, personne près du laser), le Compagnon le
+  grave directement, sans repasser par la préparation. **Renommer…** (ou un
+  double-clic sur le fichier) change son nom, **Supprimer** le retire du
+  Compagnon ;
+- **Envoyer le G-Code actuel** y dépose le G-code de la console **sans le
+  graver** : il rejoint la liste, avec la durée estimée et une miniature de
+  l'aperçu 2D, pour être gravé plus tard (depuis cet onglet, ou un autre
+  poste). Laser Studio demande son nom, et prévient d'abord si le G-code
+  date d'avant un changement de réglage ;
+- l'**historique** de ses gravures : date, machine et issue (terminée,
+  annulée, interrompue). Pour une gravure interrompue (arrêt d'urgence,
+  coupure de courant), **Reprendre la gravure** repart là où elle s'était
+  arrêtée ; si la position a été perdue, faites d'abord une prise
+  d'origine.
+
+Pas encore disponibles avec le Compagnon : la console directe, les macros,
+l'écriture des réglages GRBL et le cadrage au plus près des pièces (le
+cadrage rectangulaire fonctionne). Un message l'indique dans la console.
+
 ---
 
 *Stencil Studio, l'atelier de pochoirs et d'effets lumineux, fait l'objet

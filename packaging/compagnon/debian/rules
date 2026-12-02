@@ -1,0 +1,30 @@
+#!/usr/bin/make -f
+# Paquet Debian de Laser Studio Compagnon : bibliothèques Python de Debian, sauf APIFlask (absent de Debian),
+# téléchargé et vérifié par packaging/compagnon/build-deb.sh dans vendor/.
+# Modules dans un dossier privé, /usr/lib/laser-compagnon : pas de conflit avec le laser_common du paquet
+# laser-studio-pro (dist-packages).
+
+PKG = debian/laser-studio-compagnon
+LIB = $(PKG)/usr/lib/laser-compagnon
+
+%:
+	dh $@ --with python3
+
+# Pas de setup.py ni de pyproject pour ce paquet : on copie les modules.
+override_dh_auto_configure override_dh_auto_build override_dh_auto_clean:
+
+# Les tests du dépôt tournent dans la CI ; ici, on vérifie que tout le code se compile.
+override_dh_auto_test:
+	python3 -m compileall -q src/laser_common src/laser_compagnon vendor/apiflask
+
+override_dh_auto_install:
+	install -d $(LIB)
+	cp -r src/laser_common src/laser_compagnon vendor/apiflask $(LIB)/
+	find $(LIB) -name __pycache__ -prune -exec rm -rf {} +
+	install -Dpm 0755 packaging/compagnon/laser-compagnon $(PKG)/usr/bin/laser-compagnon
+	install -Dpm 0644 packaging/compagnon/config.toml $(PKG)/etc/laser-compagnon/config.toml
+	install -Dpm 0644 vendor/apiflask-NOTICE $(PKG)/usr/share/doc/laser-studio-compagnon/apiflask-NOTICE
+
+# Dépendances écrites à la main dans debian/control (noms Debian).
+override_dh_python3:
+	dh_python3 --no-guessing-deps /usr/lib/laser-compagnon

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lanceur de Laser Studio Compagnon (paquet Debian) : modules dans /usr/lib/laser-compagnon (dont APIFlask,
+# absent de Debian), placés avant ceux du système.
+#
+# Lancé par root (sudo laser-compagnon pair, postinst) : exécuté sous l'utilisateur du service, pour que les
+# fichiers créés (tokens, certificat) lui appartiennent et restent lisibles par le service.
+if [ "$(id -u)" = 0 ] && getent passwd laser-compagnon >/dev/null; then
+    exec runuser -u laser-compagnon -- "$0" "$@"
+fi
+export PYTHONPATH="/usr/lib/laser-compagnon${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m laser_compagnon "$@"

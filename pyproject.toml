@@ -27,6 +27,8 @@ dependencies = [
 [project.optional-dependencies]
 # Détourage IA du sujet (Stencil Studio, porte-clés d'après une image) : pip install "laser-studio-pro[ai]"
 ai = ["onnxruntime>=1.17"]
+# Découverte de Laser Studio Compagnon sur le réseau local (sinon, adresse saisie à la main).
+compagnon = ["zeroconf>=0.47"]
 
 [project.gui-scripts]
 laser-studio-pro = "laser_studio.main:main"
@@ -36,6 +38,9 @@ version = {attr = "laser_studio.core.version.APP_VERSION"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+# Laser Studio Compagnon (serveur sur mini-PC) a son propre paquet (.deb) et ses dépendances
+# (requirements-compagnon.txt) : il n'entre ni dans la roue, ni dans le RPM, ni dans l'exécutable.
+exclude = ["laser_compagnon*"]
 
 [tool.setuptools.package-data]
 laser_studio = ["resources/**/*"]

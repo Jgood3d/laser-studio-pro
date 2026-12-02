@@ -14,13 +14,15 @@ from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QMessageBox
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 
+from laser_studio.controllers.compagnon import CompagnonController
+from laser_studio.controllers.compagnon_files import CompagnonFilesController
 from laser_studio.controllers.engraver import EngraverController
 from laser_studio.controllers.first_steps import FirstStepsController
 from laser_studio.controllers.job import JobController
 from laser_studio.controllers.machine_connection import MachineConnection
 from laser_studio.controllers.project import ProjectController
 from laser_studio.core.debug_log import get_logger
-from laser_studio.core.preferences import ui_preferences
+from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.gcode.rotary import RotaryConfig, surface_y
 from laser_studio.models.grbl import GrblConfig
@@ -53,6 +55,8 @@ from laser_studio.ui.settings.grbl_config.builder import build_grbl_config_page
 from laser_studio.ui.settings.machine_params.builder import build_machine_params_page
 from laser_studio.ui.settings.test_matrix.builder import build_test_matrix_page
 from laser_studio.ui.statusbar import StatusBar
+from laser_studio.ui.tabs.compagnon import CompagnonTab
+from laser_studio.ui.tabs.compagnon.tab import preview_thumbnail
 from laser_studio.ui.tabs.console import ConsoleTab
 from laser_studio.ui.tabs.image.builder import build_image_tab
 from laser_studio.ui.tabs.job_queue.builder import build_job_queue_tab
@@ -116,6 +120,9 @@ class FullLaserStudio(QMainWindow):
         )
         self.job.log.connect(self.log_message)
         self.job.status.connect(self.show_status_message)
+        # Laser Studio Compagnon : appairage, et ses machines proposées comme graveurs (ports « compagnon: »).
+        self.compagnon = CompagnonController(machine_preferences(), self.dialogs, parent=self)
+        self.connection.remote_factory = self.compagnon.remote_for
         # Graveur : port, connexion, pilotage, envoi des jobs, configuration GRBL.
         self.engraver = EngraverController(
             self.connection, self.grbl, self.dialogs,
@@ -125,8 +132,11 @@ class FullLaserStudio(QMainWindow):
             set_homing_available=lambda available, tip: set_homing_available(
                 (self.tab_grbl_config.homing_check, self.tab_matrix.homing_check), available, tip),
             gcode_stale=self.job.is_stale,
+            remote_ports=self.compagnon.remote_ports,
             parent=self,
         )
+        self.compagnon.machines_changed.connect(self.engraver.refresh_ports)
+        self.compagnon.refresh_machines()
 
         # Sauvegarde automatique du projet toutes les 5 minutes, pour ne rien
         # perdre en cas de plantage ou de coupure de courant en pleine session.
@@ -203,10 +213,12 @@ class FullLaserStudio(QMainWindow):
 
         # Panneau du bas, comme celui de VS Code : graveur, console G-Code et file d'attente, sous les onglets
         # de travail sur tous les onglets ; replié ou déplié (Ctrl+J, menu Affichage).
+        self.tab_compagnon = self._build_compagnon_tab()
         self.bottom_panel = BottomPanel(
             [("machine", tr("panel.machine"), center_bottom_scroll),
              ("gcode", tr("ui.tab_console_gcode"), self.tab_console_gcode),
-             ("queue", tr("ui.tab_job_queue"), self.tab_job_queue)],
+             ("queue", tr("ui.tab_job_queue"), self.tab_job_queue),
+             ("compagnon", tr("compagnon.tab"), self.tab_compagnon)],
             self.center_v_splitter)
         self.center_v_splitter.addWidget(self.bottom_panel)
         self.center_v_splitter.setCollapsible(1, False)       # sa barre d'onglets reste toujours visible
@@ -307,6 +319,7 @@ class FullLaserStudio(QMainWindow):
         actions.generator_requested.connect(lambda kind: in_editor(lambda: generators.open_generators(kind)))
         actions.camera_requested.connect(controller.open_camera_dialog)
         actions.history_requested.connect(controller.show_job_history)
+        actions.compagnon_requested.connect(lambda: controller.forms.compagnon(self.compagnon))
         # Affichage
         actions.fullscreen_requested.connect(self.tabs.toggle_current_fullscreen)
         panel = self.bottom_panel
@@ -565,6 +578,29 @@ class FullLaserStudio(QMainWindow):
         material_combo.activated.connect(lambda _index: self.tab_vector_2d.select_material(material_combo.material()))
         self.tab_vector_2d.log.connect(self.log_message)
         tabs.addTab(self.tab_vector_2d, tr("ui.tab_2d_preview"))
+
+    def _build_compagnon_tab(self):
+        """Onglet « Compagnon » : fichiers et gravures d'un Compagnon appairé (controllers/compagnon_files.py)."""
+        tab = CompagnonTab()
+        files = self.compagnon_files = CompagnonFilesController(
+            self.compagnon, self.dialogs, current_gcode=lambda: self.tab_console_gcode.gcode(),
+            confirm_gcode=self.engraver.confirm_safe_gcode, thumbnail=lambda: preview_thumbnail(self.tab_vector_2d),
+            parent=self)
+        self.job.generated.connect(files.remember_estimate)
+        self.connection.remote_upload_info = files.upload_info       # « Envoyer au laser » sur un Compagnon
+        tab.upload_requested.connect(files.upload)
+        tab.compagnon_selected.connect(files.refresh)
+        tab.start_requested.connect(files.start)
+        tab.delete_requested.connect(files.delete)
+        tab.rename_requested.connect(files.rename)
+        tab.resume_requested.connect(files.resume)
+        tab.thumbnail_needed.connect(files.thumbnail)
+        files.compagnons_changed.connect(tab.set_compagnons)
+        files.content_ready.connect(tab.set_content)
+        files.thumbnail_ready.connect(tab.set_thumbnail)
+        files.message.connect(tab.show_message)
+        tab.set_compagnons(files.compagnons())
+        return tab
 
     def _build_job_tabs(self):
         """Console / G-Code et File d'attente (onglets du panneau du bas), qui envoie ses jobs par le

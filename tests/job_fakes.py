@@ -132,11 +132,18 @@ def memory_preferences(test, **initial):
 
 
 def start_memory_preferences(cls):
-    """Préférences en mémoire pour toute une classe de tests : à appeler dans setUpClass, AVANT de
-    construire la fenêtre. Changer XDG_CONFIG_HOME ne suffit pas : QSettings garde le dossier choisi à
+    """Préférences (et dossier de sauvegarde automatique) en mémoire pour toute une classe de tests : à appeler
+    dans setUpClass, AVANT de construire la fenêtre. Changer XDG_CONFIG_HOME ne suffit pas : QSettings garde le dossier choisi à
     sa première utilisation dans le processus, et la fenêtre écrirait chez l'utilisateur."""
+    import tempfile
+    from unittest import mock
     from laser_studio.core import preferences
     context = preferences.in_memory()
     stores = context.__enter__()
     cls.addClassCleanup(context.__exit__, None, None, None)
+    # Sauvegarde automatique dans un dossier vide : celle d'un Laser Studio ouvert sur ce poste ferait apparaître
+    # la question de récupération à l'affichage de la fenêtre, qui attendrait une réponse sans fin.
+    autosave = mock.patch("laser_studio.controllers.project.get_autosave_dir", return_value=tempfile.mkdtemp())
+    autosave.start()
+    cls.addClassCleanup(autosave.stop)
     return stores
