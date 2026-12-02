@@ -1,25 +1,26 @@
 # Laser Studio Pro RPM package for Fedora. See packaging/fedora/README.md.
 #
-# Released version: the archive of the v%%{version} tag on GitHub.
-# Development snapshot: `make -f .copr/Makefile srpm` builds the archive from
-# the git repository and defines `commit`, `snapdate` and `commitcount`
-# (Release 1.YYYYMMDD.<commit count>git<commit>).
+# Released version: the archive of the v%%{base_version} tag on GitHub.
+# Development snapshot, for the Copr repository only: `make -f .copr/Makefile srpm`
+# builds the archive from the git repository and defines `commit`, `snapdate` and
+# `commitcount` (Version <base_version>^YYYYMMDD.<commit count>git<commit>).
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 %global app_id io.github.jgood3d.LaserStudioPro
+%global base_version 3.0.1
 
 %bcond tests 1
 
 %if %{defined commit}
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-# The commit count orders snapshots made on the same day: the hash alone would
-# sort them randomly, and dnf would not always offer the latest one.
-%global snapinfo .%{snapdate}.%{commitcount}git%{shortcommit}
+# Copr only (it follows the stable branch): the commit count orders two snapshots
+# made on the same day, which the hash alone would not.
+%global snapinfo ^%{snapdate}.%{commitcount}git%{shortcommit}
 %endif
 
 Name:           laser-studio-pro
-Version:        3.0.1
-Release:        2%{?snapinfo}%{?dist}
+Version:        %{base_version}%{?snapinfo}
+Release:        3%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
 # Code: GPL-3.0-or-later. Breeze and Cortex icons (Cortex is a recolored Breeze, resources/icons/): LGPL-3.0-or-later.
@@ -28,7 +29,7 @@ Summary:        Prepare and engrave images and drawings on GRBL lasers
 # Bundled fonts (OFL-1.1): removed, replaced by the system ones (see %%prep).
 License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0
 URL:            %{forgeurl}
-Source:         %{forgeurl}/archive/v%{version}/%{name}-%{version}.tar.gz
+Source:         %{forgeurl}/archive/v%{base_version}/%{name}-%{base_version}.tar.gz
 
 BuildArch:      noarch
 
@@ -37,17 +38,17 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
 %if %{with tests}
 # Fonts checked by the tests (tests/test_bundled_fonts.py, Stencil Studio).
-BuildRequires:  dejavu-sans-fonts
-BuildRequires:  google-rubik-fonts
-BuildRequires:  impallari-dancing-script-fonts
+BuildRequires:  font(dejavusans)
+BuildRequires:  font(rubik)
+BuildRequires:  font(dancingscript)
 BuildRequires:  appstream
 %endif
 
 # Fonts of the design library and Stencil Studio: the system ones, not copies
 # (see %%prep and %%install). Qt finds them under the same name.
-Requires:       dejavu-sans-fonts
-Requires:       google-rubik-fonts
-Requires:       impallari-dancing-script-fonts
+Requires:       font(dejavusans)
+Requires:       font(rubik)
+Requires:       font(dancingscript)
 Requires:       hicolor-icon-theme
 # AI subject detection in Stencil Studio is optional. Suggests rather than
 # Recommends: onnxruntime requires sympy, which recommends LaTeX and matplotlib
@@ -66,7 +67,7 @@ calibration and machine control.
 
 
 %prep
-%autosetup -p1
+%autosetup -p1 -n %{name}-%{base_version}
 # Fedora ships OpenCV as "opencv" (python3-opencv), without a headless variant.
 sed -i 's/"opencv-python-headless"/"opencv"/' pyproject.toml
 # Stencil Studio's background removal model: downloaded on first use into the
@@ -134,6 +135,10 @@ done
 
 
 %changelog
+* Wed Dec 02 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.1-3
+- Put snapshot information in Version instead of Release
+- Require fonts by their font() name
+
 * Mon Nov 30 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.1-2
 - Translate spec comments to English
 

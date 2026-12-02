@@ -68,7 +68,7 @@ class AppActions(QObject):
     main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg"
     # Outils de l'onglet « Graver une image vectorielle »
     vector_import_requested = pyqtSignal()
-    generator_requested = pyqtSignal(str)  # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain »
+    generator_requested = pyqtSignal(str)  # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster »
     camera_requested = pyqtSignal()  # dialogue Caméra (alignement plateau)
     history_requested = pyqtSignal()  # historique des gravures
     compagnon_requested = pyqtSignal()  # fenêtre Laser Studio Compagnon (appairage)
@@ -319,7 +319,8 @@ class AppActions(QObject):
             for kind, key, icon in (("box", "menu.tools.box", "draw-cuboid"),
                                     ("puzzle", "menu.tools.puzzle", "games-config-board"),
                                     ("ornament", "menu.tools.ornament", "draw-ellipse"),
-                                    ("keychain", "menu.tools.keychain", "keychain"))
+                                    ("keychain", "menu.tools.keychain", "keychain"),
+                                    ("coaster", "menu.tools.coaster", "draw-ellipse"))
         }
         self.camera = self._action(
             bundled_icon("camera-photo", QStyle.StandardPixmap.SP_ComputerIcon),

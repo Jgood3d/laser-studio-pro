@@ -45,8 +45,8 @@ class ReleaseConsistencyTests(unittest.TestCase):
 
     def test_rpm_spec_version_matches_app_version(self):
         spec = read("packaging/fedora/laser-studio-pro.spec")
-        self.assertEqual(re.search(r"^Version:\s*(\S+)", spec, re.M).group(1), self.app_version(),
-                         "Version: du spec RPM (packaging/fedora/) doit être la version de l'application")
+        self.assertEqual(re.search(r"^%global base_version\s+(\S+)", spec, re.M).group(1), self.app_version(),
+                         "base_version du spec RPM (packaging/fedora/) doit être la version de l'application")
 
     def test_readme_announces_the_current_version(self):
         self.assertIn(f"## Nouveautés de la version {self.app_version()}", read("README.md"))

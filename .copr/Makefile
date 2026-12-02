@@ -4,7 +4,7 @@
 # Copr appelle cette cible dans un chroot, depuis une copie du dépôt git.
 # L'archive est faite à partir du commit courant (n'importe quelle branche,
 # sans attendre un tag) ; le spec en tire une version de développement
-# 2.5.0-1.AAAAMMJJ.<nombre de commits>git<commit>. Aussi utilisable en local, voir
+# <version>^AAAAMMJJ.<nombre de commits>git<commit>. Aussi utilisable en local, voir
 # packaging/fedora/README.md.
 
 TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)

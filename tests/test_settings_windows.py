@@ -142,7 +142,7 @@ class AppMenusTests(unittest.TestCase):
                           tr("png2svg.tab_title"), tr("menu.tools.camera"), tr("menu.tools.compagnon"),
                           tr("menu.tools.library"),
                           tr("menu.tools.import_vector"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
-                          tr("menu.tools.ornament"), tr("menu.tools.keychain")])
+                          tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster")])
         # Historique des gravures : menu Fichier ; macros : fenêtre Paramètres.
         self.assertIn(self.actions.history, self.menu_bar.file_menu.actions())
 
