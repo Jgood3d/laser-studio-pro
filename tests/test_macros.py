@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     import yaml  # noqa: F401
-    from laser_studio.grbl.macros import Macro, MacroError, dump_macros, fires_laser, load_macros
+    from laser_common.grbl.macros import Macro, MacroError, dump_macros, fires_laser, load_macros
 except ImportError:  # PyYAML manquant
     load_macros = None
 

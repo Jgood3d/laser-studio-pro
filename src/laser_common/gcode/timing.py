@@ -176,16 +176,6 @@ def estimate_seconds(gcode_text, limits=None):
     return total
 
 
-def job_duration(gcode_text, limits, simple_seconds):
-    """Durée affichée d'un G-Code généré : estimate_seconds avec les limites de la machine `limits`
-    (dictionnaire de MachineLimits) ; sans elles, l'ancienne somme « distance ÷ vitesse » `simple_seconds`
-    plus la marge des accélérations (common.with_time_margin)."""
-    if not limits:
-        from laser_studio.gcode.common import with_time_margin    # import local : common ne dépend pas d'ici
-        return with_time_margin(simple_seconds)
-    return estimate_seconds(gcode_text, MachineLimits(**limits))
-
-
 def straight_lines_seconds(lengths_mm, feed_mm_min, accel_mm_s2):
     """Temps total de lignes droites parcourues chacune départ et arrivée arrêtés (lignes d'une image,
     demi-tour à chaque bout), à `feed_mm_min` : estimation rapide sans G-Code (bouton « Estimer »)."""

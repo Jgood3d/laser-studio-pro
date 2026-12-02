@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
     QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QVBoxLayout, QWidget,
 )
 
-from laser_studio.grbl.macros import Macro, MacroError, fires_laser, macro_from_dict, macro_to_dict
+from laser_common.grbl.macros import Macro, MacroError, fires_laser, macro_from_dict, macro_to_dict
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 

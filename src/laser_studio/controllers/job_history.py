@@ -17,7 +17,7 @@ import statistics
 import threading
 import time
 
-from laser_studio.gcode.stats import gcode_statistics
+from laser_common.gcode.stats import gcode_statistics
 from laser_studio.i18n import tr
 
 # Issue d'une gravure (champ « result »).

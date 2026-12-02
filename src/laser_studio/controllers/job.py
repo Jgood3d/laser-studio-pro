@@ -22,8 +22,8 @@ from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE, bidir_test_gcode, ima
 from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT
 from laser_studio.gcode.params import JobParams
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode
-from laser_studio.gcode.timing import MachineLimits, straight_lines_seconds
-from laser_studio.grbl.commands import parse_grbl_settings
+from laser_common.gcode.timing import MachineLimits, straight_lines_seconds
+from laser_common.grbl.commands import parse_grbl_settings
 from laser_studio.gcode.test_matrix import matrix_cell_at
 from laser_studio.i18n import tr
 from laser_studio.i18n.durations import duration_text

@@ -24,10 +24,10 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.models import machine_state as ms
-from laser_studio.grbl.commands import (  # noqa: F401
+from laser_common.grbl.commands import (  # noqa: F401
     HOME, UNLOCK, READ_SETTINGS, homing_succeeded, jog_command, parse_grbl_settings,
 )
-from laser_studio.grbl.connection import LaserUSBController
+from laser_common.grbl.connection import LaserUSBController
 from laser_studio.controllers.workers import (
     CommandThread, GCodeStreamerThread, ReconnectThread, StatusPollThread,
 )
