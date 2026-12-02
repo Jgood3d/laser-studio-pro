@@ -59,6 +59,7 @@ CATALOG = (
         ("generator_keychain", "menu.tools.keychain"),
         ("library", "menu.tools.library"),
         ("camera", "menu.tools.camera"),
+        ("camera_live", "menu.tools.camera_live"),
         ("history", "menu.tools.history"),
     )),
     ("job", "menu.job", (
@@ -109,6 +110,7 @@ def action_for_id(actions, action_id):
         "generator_keychain": actions.generator_actions.get("keychain"),
         "library": getattr(actions, "library", None),
         "camera": actions.camera,
+        "camera_live": actions.camera_live,
         "history": actions.history,
         "estimate": actions.estimate,
         "gcode_import": actions.gcode_import,

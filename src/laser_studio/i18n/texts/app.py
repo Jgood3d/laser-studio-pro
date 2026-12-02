@@ -850,6 +850,12 @@ TEXTS = {
     },
 
     # --- Caméra (alignement plateau) ---
+    "menu.tools.camera_live": {
+        "fr": "Vue caméra en direct…",
+        "en": "Live camera view…",
+        "de": "Live-Kameraansicht…",
+        "es": "Vista de cámara en directo…",
+    },
     "menu.tools.camera": {
         "fr": "Caméra…",
         "en": "Camera…",

@@ -55,6 +55,7 @@ class WindowController(QObject):
         self._settings_pages = dict(settings_pages or {})
         self._main_tabs = dict(main_tabs or {})
         self.camera = None
+        self._camera_live = None           # vue caméra en direct (CameraLiveFeed), créée à la demande
         self.compagnon = compagnon          # CompagnonController : caméras des Compagnons dans la fenêtre Caméra
         self.stencil_studio = None
 
@@ -138,6 +139,14 @@ class WindowController(QObject):
     def open_camera_dialog(self):
         """Ouvre le dialogue Caméra (choix appareil, état, actions)."""
         self.forms.camera(self._ensure_camera())
+
+    def open_camera_live(self):
+        """Vue caméra en direct de la caméra active (fenêtre non modale)."""
+        from laser_studio.controllers.camera_live import CameraLiveFeed     # OpenCV : chargé à la demande
+
+        if self._camera_live is None:
+            self._camera_live = CameraLiveFeed(self._ensure_camera(), self.window)
+        self.forms.camera_live(self._camera_live)
 
     def refresh_camera_background(self):
         """Demande l'épaisseur de la matière, capture la caméra et met l'image en fond de l'éditeur vectoriel.

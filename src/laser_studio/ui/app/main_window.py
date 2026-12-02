@@ -318,6 +318,7 @@ class FullLaserStudio(QMainWindow):
         actions.vector_import_requested.connect(lambda: in_editor(self.vector_editor.importer.open_dialog))
         actions.generator_requested.connect(lambda kind: in_editor(lambda: generators.open_generators(kind)))
         actions.camera_requested.connect(controller.open_camera_dialog)
+        actions.camera_live_requested.connect(controller.open_camera_live)
         actions.history_requested.connect(controller.show_job_history)
         actions.compagnon_requested.connect(lambda: controller.forms.compagnon(self.compagnon))
         # Affichage
