@@ -90,7 +90,8 @@ class BaseLayersTests(unittest.TestCase):
     def test_base_layer_name_is_read_only_and_cannot_be_deleted(self):
         from unittest import mock
         from PyQt6.QtWidgets import QMessageBox
-        app = QApplication.instance() or QApplication([])  # noqa: F841
+        # Gardée sur la classe : une variable locale détruirait l'application, et ses widgets, à la fin du test.
+        type(self).app = QApplication.instance() or QApplication([])
         from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
         manager = LayersModel()
         manager.add_layer()
@@ -115,7 +116,7 @@ class LayerTableColumnsTests(unittest.TestCase):
     de 100 px, en-têtes coupés et champs qui débordaient sur la colonne voisine)."""
 
     def test_every_column_fits_its_header_and_widgets(self):
-        app = QApplication.instance() or QApplication([])
+        app = type(self).app = QApplication.instance() or QApplication([])
         from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
         widget = LayerManagerWidget(LayersModel(), focal_getter=lambda: 0.1)
         self.addCleanup(widget.deleteLater)

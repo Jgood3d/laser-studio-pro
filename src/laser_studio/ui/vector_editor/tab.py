@@ -95,7 +95,7 @@ ALIGN_ACTIONS = (
     ("distribute_v", "ui.vector_distribute_v"),
 )
 # Toutes les commandes émises par l'onglet.
-COMMANDS = ("import", "box", "puzzle", "ornament", "keychain") + tuple(
+COMMANDS = ("import", "box", "puzzle", "ornament", "keychain", "coaster") + tuple(
     entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS if entry) + ("library",)
 
 

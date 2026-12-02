@@ -3,6 +3,7 @@ import time
 import threading
 import re
 import serial
+import serial.tools.list_ports
 
 from laser_studio.grbl.simulator import SIMULATED_PORT, SimulatedGrblSerial, simulation_speed
 from laser_studio.core.debug_log import get_logger
@@ -64,21 +65,28 @@ class LaserUSBController:
         lit la réponse. Réservé à l'utilisation hors streaming actif (voir
         StatusPollThread) : pendant un job, c'est GCodeStreamerThread qui
         interroge lui-même périodiquement, pour éviter toute concurrence
-        d'accès au port série entre deux threads."""
+        d'accès au port série entre deux threads.
+
+        None : pas de réponse dans le délai. Une erreur du port (câble débranché) n'est pas avalée : elle
+        remonte (OSError, dont serial.SerialException) pour que StatusPollThread ferme la connexion."""
         with self._lock:
             if not (self.ser and self.ser.is_open):
                 return None
-            try:
-                self.ser.write(b'?')
-                start = time.time()
-                while time.time() - start < timeout:
-                    line = self.ser.readline().decode('utf-8', errors='ignore').strip()
-                    if line.startswith('<'):
-                        return self.update_last_status(line)
-                return None
-            except Exception:
-                log.debug("USB : rapport d'état illisible", exc_info=True)
-                return None
+            self.ser.write(b'?')
+            start = time.time()
+            while time.time() - start < timeout:
+                line = self.ser.readline().decode('utf-8', errors='ignore').strip()
+                if line.startswith('<'):
+                    return self.update_last_status(line)
+            return None
+
+    def port_present(self):
+        """Faux si le port de la connexion n'est plus dans la liste du système : sous Windows, un port
+        débranché reste « ouvert », et c'est souvent le seul signe du débranchement."""
+        port = self.last_port
+        if not port or port == SIMULATED_PORT:
+            return True
+        return any(info.device == port for info in serial.tools.list_ports.comports())
 
     def is_connected(self):
         return bool(self.ser and self.ser.is_open)

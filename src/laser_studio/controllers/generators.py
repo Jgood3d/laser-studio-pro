@@ -531,7 +531,7 @@ class GeneratorsController:
                     tr("coaster.title"),
                     tr("coaster.overscan_aligned").format(x=f"{shift_x:.1f}", y=f"{shift_y:.1f}"),
                 )
-            except Exception:
+            except Exception:  # simple information : son échec ne doit pas empêcher la pose
                 pass
         objects = coaster_to_objects(
             result,

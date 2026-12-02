@@ -1899,6 +1899,40 @@ TEXTS = {
     "grbl_state.Door": {"fr": "Porte ouverte", "en": "Door open", "de": "Tür offen", "es": "Puerta abierta"},
     "grbl_state.Check": {"fr": "Mode test", "en": "Check mode", "de": "Prüfmodus", "es": "Modo prueba"},
     "grbl_state.Sleep": {"fr": "Veille", "en": "Sleep", "de": "Ruhezustand", "es": "Reposo"},
+    "grbl_state.Unresponsive": {"fr": "Ne répond pas", "en": "Not responding", "de": "Reagiert nicht",
+                                 "es": "No responde"},
+    "laser.port_lost": {
+        "fr": ">>> Le graveur a été déconnecté (câble débranché ?). Reconnectez-le, puis refaites un homing.",
+        "en": ">>> The engraver was disconnected (cable unplugged?). Reconnect it, then home again.",
+        "de": ">>> Der Gravierer wurde getrennt (Kabel abgezogen?). Neu verbinden, dann erneut referenzieren.",
+        "es": ">>> El grabador se ha desconectado (¿cable desenchufado?). Vuelva a conectarlo y haga un nuevo homing.",
+    },
+    "laser.unresponsive_log": {
+        "fr": ">>> Le graveur ne répond plus (éteint ?). Commandes bloquées jusqu'à son retour.",
+        "en": ">>> The engraver is not responding (switched off?). Commands are blocked until it is back.",
+        "de": ">>> Der Gravierer reagiert nicht (ausgeschaltet?). Befehle sind gesperrt, bis er wieder da ist.",
+        "es": ">>> El grabador no responde (¿apagado?). Comandos bloqueados hasta que vuelva.",
+    },
+    "laser.responding_again_log": {
+        "fr": ">>> Le graveur répond de nouveau. Refaites un homing : la position n'est plus fiable.",
+        "en": ">>> The engraver is responding again. Home it again: the position is no longer reliable.",
+        "de": ">>> Der Gravierer reagiert wieder. Erneut referenzieren: Die Position ist nicht mehr zuverlässig.",
+        "es": ">>> El grabador vuelve a responder. Haga un nuevo homing: la posición ya no es fiable.",
+    },
+    "laser.unresponsive_title": {
+        "fr": "Le graveur ne répond pas",
+        "en": "The engraver is not responding",
+        "de": "Der Gravierer reagiert nicht",
+        "es": "El grabador no responde",
+    },
+    "laser.unresponsive_blocked": {
+        "fr": "Le graveur ne répond plus : vérifiez qu'il est allumé. Les commandes reviennent dès qu'il répond.",
+        "en": "The engraver is not responding: check that it is switched on. Commands come back as soon as it "
+              "responds.",
+        "de": "Der Gravierer reagiert nicht: Prüfen Sie, ob er eingeschaltet ist. Die Befehle sind wieder "
+              "verfügbar, sobald er antwortet.",
+        "es": "El grabador no responde: compruebe que está encendido. Los comandos vuelven en cuanto responda.",
+    },
     "laser.homing_skipped_log": {
         "fr": ">>> Homing non supporté par ce graveur : le $H du G-Code n'est pas envoyé.",
         "en": ">>> Homing not supported by this engraver: the $H in the G-Code is not sent.",

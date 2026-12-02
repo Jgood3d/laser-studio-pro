@@ -204,7 +204,7 @@ def _clip_art(art: List[Polygon], outer: Polygon, hole: Optional[Polygon], hole_
 
         clipped = combine([region([outer] + ([hole] if hole else [])), region(art)], INTERSECTION)
         return _path_to_polygons_qt(clipped), []
-    except Exception:
+    except Exception:  # découpage Qt impossible : dessin gardé entier, signalé à l'utilisateur
         return art, ["art_outside"]
 
 
@@ -382,7 +382,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
         return None
     try:
         from laser_studio.vector.keychain_image import piece_mask
-    except Exception:
+    except Exception:  # module de silhouette indisponible : pas de masque, image en rectangle
         return None
 
     w_mm = float(getattr(result, "width", 0) or 0)
@@ -391,7 +391,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
         return None
     try:
         src = sheet.flatten_gray(path)           # transparent = blanc, comme la planche
-    except Exception:
+    except Exception:  # image illisible : pas de composition raster
         return None
 
     mx, my = piece_origin(result)
@@ -405,7 +405,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
         left, _top, right, _bottom = getattr(result, "crop_px", (0, 0, 0, 0))
         if right - left > 1 and box_w > 1e-6:
             density = (right - left) / box_w
-    except Exception:
+    except Exception:  # recadrage absent ou invalide : densité par défaut
         pass
     target = ppm if ppm > 0 else (density or sheet.MAX_PPM)
     ppm = max(sheet.MIN_PPM, min(sheet.MAX_PPM, target))

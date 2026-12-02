@@ -122,7 +122,7 @@ class CoasterPreview(QWidget):
                 try:
                     from laser_studio.vector.coaster_image import compose_piece_raster
                     composed = compose_piece_raster(res)
-                except Exception:
+                except Exception:  # composition impossible : aperçu de l'image seule
                     composed = None
                 if composed is not None:
                     pil_img, w_mm, h_mm = composed
@@ -806,7 +806,7 @@ class CoasterGeneratorDialog(QDialog):
                 family, bold, italic = self.font_options()
                 result = cg.build_coaster(self.params(), family, bold, italic)
                 self._last_result = result
-            except Exception as e:
+            except Exception as e:  # erreur affichée dans le panneau 3D
                 self.panel_3d.set_message(str(e))
                 return
         note = ""
@@ -819,5 +819,5 @@ class CoasterGeneratorDialog(QDialog):
                 self.panel_3d.set_faces(faces, note)
             else:
                 self.panel_3d.set_message(tr("plate3d.empty"))
-        except Exception as e:
+        except Exception as e:  # erreur affichée dans le panneau 3D
             self.panel_3d.set_message(str(e))

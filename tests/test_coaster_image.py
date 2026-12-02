@@ -16,7 +16,6 @@ from laser_studio.vector.coaster_generator import (  # noqa: E402
     CoasterParams,
     _layout_pieces,
     _points_in_polygon,
-    build_coaster,
     collect_warnings,
 )
 
