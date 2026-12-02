@@ -291,19 +291,22 @@ Compagnon (choisi en haut ; **Actualiser** relit sa liste) :
 
 ### Console, réglages GRBL et macros
 
-La **console** du panneau **Graveur**, les **macros** et le **cadrage au plus
-près des pièces** passent aussi par le Compagnon : chaque ligne est envoyée
-au graveur, et sa réponse s'affiche dans la console. `$H` lance la prise
-d'origine comme le bouton. **Lire les réglages** (`$$`) montre les réglages
-GRBL du graveur, et une ligne `$110=3000` les modifie (ils sont relus
-aussitôt).
+La **console** du panneau **Graveur** et les **macros** passent aussi par le
+Compagnon : chaque ligne est envoyée au graveur, et sa réponse s'affiche
+dans la console. `$H` lance la prise d'origine comme le bouton. **Lire les
+réglages** (`$$`) montre les réglages GRBL du graveur, et une ligne
+`$110=3000` les modifie (ils sont relus aussitôt).
 
-La console et l'écriture des réglages demandent un poste appairé en
-**administrateur** (code donné par `sudo laser-compagnon pair --admin`) ;
-sinon, la console l'indique. Les déplacements, le cadrage rectangulaire, la
-prise d'origine et les gravures restent permis à tous les postes appairés.
-Pendant une gravure, la console est refusée : l'arrêt passe par **Pause** ou
-**Arrêt d'urgence**.
+La console, les macros et l'écriture des réglages demandent un poste appairé
+en **administrateur** (code donné par `sudo laser-compagnon pair --admin`) ;
+sinon, la console l'indique. Les déplacements, le cadrage (rectangle ou au
+plus près des pièces), la prise d'origine et les gravures restent permis à
+tous les postes appairés. Pendant une gravure, la console est refusée :
+l'arrêt passe par **Pause** ou **Arrêt d'urgence**.
+
+Si le graveur est **en pause** à la connexion (état « Hold »), la console le
+signale : cliquez sur **Reprendre** (bouton vert, F8). Ses réglages sont lus
+ensuite (en pause, GRBL refuse de les donner).
 
 ---
 

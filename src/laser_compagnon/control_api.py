@@ -1,7 +1,7 @@
 """Points d'entrée du pilotage : prise d'origine, déverrouillage, sortie de pause, JOG, cadrage, origine de travail, reset.
 Le travail est fait par control.py ; ici, les schémas Swagger et la traduction des erreurs."""
 from apiflask import APIBlueprint, Schema, abort
-from apiflask.fields import Dict, Float, Integer, String
+from apiflask.fields import Dict, Float, Integer, List, String
 from apiflask.validators import Range
 from flask import current_app
 
@@ -30,6 +30,9 @@ def _run(action, *args, **kwargs):
         abort(e.status, str(e), extra_data={"code": e.code})
 
 
+MAX_FRAME_POINTS = 20000
+
+
 class JogIn(Schema):
     dx = Float(load_default=0.0, validate=Range(-2000, 2000), metadata={"description": "mm"})
     dy = Float(load_default=0.0, validate=Range(-2000, 2000), metadata={"description": "mm"})
@@ -39,6 +42,8 @@ class JogIn(Schema):
 class FrameIn(Schema):
     file_id = String(metadata={"description": "Cadre du fichier (son encombrement) ; sinon `bounds`"})
     bounds = Dict(metadata={"description": "Rectangle en mm : xmin, ymin, xmax, ymax"})
+    paths = List(List(List(Float())), metadata={"description": "Tour au plus près des pièces : tracés "
+                                                                "[[x, y], …] en mm ; remplace bounds"})
     power_pct = Float(load_default=0.5, validate=Range(0, MAX_FRAME_POWER_PCT),
                       metadata={"description": "Puissance du laser, % du S-Max ($30)"})
     speed = Integer(load_default=FRAME_SPEED, validate=Range(100, 10000), metadata={"description": "mm/min"})
@@ -92,11 +97,20 @@ def jog_cancel(machine_id):
 @control.auth_required(auth)
 @control.input(FrameIn)
 @control.output(MachineOut)
-@control.doc(summary="Cadrage : tour du rectangle de la gravure, laser à faible puissance",
-             description="D'après l'encombrement d'un fichier (`file_id`) ou un rectangle (`bounds`). " + REFUSALS)
+@control.doc(summary="Cadrage : tour de la gravure, laser à faible puissance",
+             description="Rectangle d'après l'encombrement d'un fichier (`file_id`) ou `bounds` ; ou tour au plus "
+                         "près des pièces (`paths`). " + REFUSALS)
 def frame(machine_id, json_data):
-    bounds = json_data.get("bounds")
-    if json_data.get("file_id"):
+    bounds, paths = json_data.get("bounds"), json_data.get("paths")
+    if paths:
+        points = [p for path in paths for p in path]
+        if (len(points) > MAX_FRAME_POINTS or any(len(path) < 2 for path in paths)
+                or any(len(p) != 2 for p in points)):
+            abort(400, f"tracés de 2 points au moins, {MAX_FRAME_POINTS} points en tout au plus, [x, y]",
+                  extra_data={"code": "invalid_paths"})
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        bounds = {"xmin": min(xs), "ymin": min(ys), "xmax": max(xs), "ymax": max(ys)}
+    elif json_data.get("file_id"):
         try:
             bounds = current_app.extensions["compagnon_files"].get(json_data["file_id"])["bounds"]
         except FileError as e:
@@ -108,7 +122,8 @@ def frame(machine_id, json_data):
         abort(400, "donner file_id, ou bounds avec xmin, ymin, xmax, ymax", extra_data={"code": "invalid_bounds"})
     if bounds["xmax"] < bounds["xmin"] or bounds["ymax"] < bounds["ymin"]:
         abort(400, "rectangle inversé", extra_data={"code": "invalid_bounds"})
-    return _run(_control().frame, machine_id, bounds, json_data["power_pct"], json_data["speed"])
+    return _run(_control().frame, machine_id, bounds, json_data["power_pct"], json_data["speed"],
+                [[tuple(p) for p in path] for path in paths] if paths else None)
 
 
 @control.post("/machines/<machine_id>/zero")

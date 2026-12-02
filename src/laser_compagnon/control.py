@@ -86,16 +86,14 @@ class MachineControl:
         machine.grbl_settings = parse_grbl_settings(machine.usb.send_command(READ_SETTINGS))
 
     def ensure_settings(self, machine_id):
-        """Réglages GRBL, relus s'ils manquent : GRBL refuse $$ hors repos et alarme (error:8), donc une
-        machine en pause (Hold) à la connexion n'en a aucun jusqu'à sa sortie de pause."""
+        """Réglages GRBL, relus s'ils manquent (Machine.read_missing_settings), hors gravure et commande."""
         machine = self.registry.get(machine_id)
         if machine.grbl_settings or not machine.connected or machine.job is not None or machine.activity:
             return machine.grbl_settings
         lock = self._lock(machine_id)
         if lock.acquire(blocking=False):
             try:
-                if machine.query_state() in ("Idle", "Alarm"):
-                    self._refresh_settings(machine)
+                machine.read_missing_settings()
             finally:
                 lock.release()
         return machine.grbl_settings
@@ -167,11 +165,13 @@ class MachineControl:
         machine.usb.send_raw_byte(JOG_CANCEL)
         return machine
 
-    def frame(self, machine_id, bounds, power_pct, speed):
-        """Tour du rectangle `bounds` (xmin, ymin, xmax, ymax, mm), laser à `power_pct` % du S-Max ($30)."""
+    def frame(self, machine_id, bounds, power_pct, speed, paths=None):
+        """Tour du rectangle `bounds` (xmin, ymin, xmax, ymax, mm), ou des tracés `paths` ([[x, y]…], tour au
+        plus près des pièces, `bounds` étant alors leur encombrement), laser à `power_pct` % du S-Max ($30)."""
         if not 0 <= power_pct <= MAX_FRAME_POWER_PCT:
             raise MachineError("invalid_power", f"puissance du cadrage : 0 à {MAX_FRAME_POWER_PCT:g} %", 400)
         machine = self.registry.get(machine_id)
+        self.ensure_settings(machine_id)                  # courses et S-Max
         limits = machine.travel_limits()
         width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
         if limits and (width > limits[0] or height > limits[1]):
@@ -181,8 +181,8 @@ class MachineControl:
             s_max = float(machine.grbl_settings.get(MAX_SPINDLE_SETTING, 1000))
         except ValueError:
             s_max = 1000.0
-        path = box_path((bounds["xmin"], bounds["ymin"], bounds["xmax"], bounds["ymax"]))
-        lines = frame_commands([path], s_max * power_pct / 100.0, speed)
+        paths = paths or [box_path((bounds["xmin"], bounds["ymin"], bounds["xmax"], bounds["ymax"]))]
+        lines = frame_commands(paths, s_max * power_pct / 100.0, speed)
         try:
             return self._command(machine_id, ("Idle",), lines)
         except MachineError:
@@ -193,7 +193,7 @@ class MachineControl:
     def home(self, machine_id):
         """Lance la prise d'origine en arrière-plan ; renvoie la machine (activité « homing »)."""
         machine = self.registry.get(machine_id)
-        if machine.grbl_settings.get(HOMING_SETTING) != "1":
+        if self.ensure_settings(machine_id).get(HOMING_SETTING) != "1":
             raise MachineError("homing_disabled", "prise d'origine désactivée sur cette machine ($22=0)")
         lock = self._lock(machine_id)
         if not lock.acquire(blocking=False):

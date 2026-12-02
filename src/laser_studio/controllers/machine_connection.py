@@ -498,16 +498,15 @@ class MachineConnection(QObject):
         self.homed = False
         self.connection_changed.emit(False)
 
-    def frame_rect(self, extent, power_pct):
-        """Cadrage par le Compagnon : tour du rectangle `extent` (x min, y min, x max, y max), laser à
-        `power_pct` % du S-Max."""
-        x0, y0, x1, y1 = extent
-        self.remote.command("frame", {"bounds": {"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1},
+    def frame_remote(self, paths, power_pct):
+        """Cadrage par le Compagnon : tour des tracés `paths` ([(x, y)…] en mm : rectangle, ou tour au plus près
+        des pièces), laser à `power_pct` % du S-Max."""
+        self.remote.command("frame", {"paths": [[[round(x, 3), round(y, 3)] for x, y in path] for path in paths],
                                       "power_pct": power_pct})
 
     def _remote_run_commands(self, commands):
         """Commandes de l'application vers le Compagnon. Une commande connue seule (origine, déverrouillage, zéro,
-        JOG) passe par sa route, permise à l'opérateur ; toute autre suite (console, macro, cadrage au plus près)
+        JOG) passe par sa route, permise à l'opérateur ; toute autre suite (console, macro)
         passe ligne à ligne par la console du Compagnon, réservée à l'administrateur."""
         commands = [c.strip() for c in (commands if isinstance(commands, list) else [commands]) if c.strip()]
         if len(commands) == 1:

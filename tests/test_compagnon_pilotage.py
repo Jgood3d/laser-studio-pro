@@ -189,6 +189,10 @@ class ControlApiTests(unittest.TestCase):
     def test_errors(self):
         self.assertEqual(self.post("frame", json={"bounds": {"xmin": 1}}).get_json()["code"], "invalid_bounds")
         self.assertEqual(self.post("frame", json={"bounds": BOUNDS, "power_pct": 50}).status_code, 422)
+        for paths in ([[[1, 1]]], [[[1, 1], [2]]]):                          # 2 points au moins, [x, y]
+            self.assertEqual(self.post("frame", json={"paths": paths}).get_json()["code"], "invalid_paths")
+        too_big = [[[0, 0], [500, 0], [0, 0]]]
+        self.assertEqual(self.post("frame", json={"paths": too_big}).get_json()["code"], "out_of_bounds")
         self.assertEqual(self.post("jog", json={"dx": 0}).get_json()["code"], "invalid_jog")
         self.assertEqual(self.client.post("/api/1/machines/simulation/unlock").status_code, 401)
 

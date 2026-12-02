@@ -237,6 +237,7 @@ class JobManager:
             raise MachineError("machine_alarm", "machine en alarme : faire une prise d'origine ou la déverrouiller")
         if state != "Idle":
             raise MachineError("machine_not_idle", f"machine pas au repos (état : {state})")
+        machine.read_missing_settings()                 # en pause à la connexion : $$ n'avait pas été lu
         limits, bounds = machine.travel_limits(), record.get("bounds")
         if limits and bounds:
             width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]

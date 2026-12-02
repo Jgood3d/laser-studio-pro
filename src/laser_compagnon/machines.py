@@ -123,6 +123,13 @@ class Machine:
             self.update_status(*fresh)
         return fresh[0] if fresh else None
 
+    def read_missing_settings(self):
+        """Relit $$ si les réglages manquent et que GRBL l'accepte (repos ou alarme ; en pause, error:8) : une
+        machine en pause à la connexion n'en a aucun jusqu'à sa sortie de pause."""
+        if not self.grbl_settings and self.usb is not None and self.query_state() in ("Idle", "Alarm"):
+            self.grbl_settings = parse_grbl_settings(self.usb.send_command(READ_SETTINGS))
+        return self.grbl_settings
+
     def travel_limits(self):
         """Courses (x, y) en mm lues dans GRBL ($130, $131), ou None si inconnues."""
         try:

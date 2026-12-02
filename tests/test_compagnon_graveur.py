@@ -165,15 +165,18 @@ class RemoteEngraverTests(unittest.TestCase):
         self.assertTrue(self.connection.check_position_after_stream())
 
     def test_frame(self):
+        """Rectangle et tour au plus près : route de cadrage du Compagnon, permise à un simple opérateur."""
         self.connect()
+        code, _ = self.server_app.extensions["compagnon_auth"].new_pairing_code("operator")
+        self.connection.remote.client.pair(code, "opérateur")
         positions = []
         self.connection.status_updated.connect(lambda state, x, y, z: positions.append((x, y)))
-        self.connection.frame_rect((20.0, 20.0, 60.0, 40.0), 0.5)
+        self.connection.frame_remote([[(20.0, 20.0), (60.0, 20.0), (60.0, 40.0), (20.0, 40.0), (20.0, 20.0)]], 0.5)
         self.assertTrue(self.wait(lambda: positions and positions[-1] == (20.0, 20.0)))   # retour au coin de départ
-        self.assertFalse([line for line in self.logs if "refusé" in line])
-        # Tour au plus près (lignes du cadrage) : par la console du Compagnon, comme une macro.
-        self.assertTrue(self.connection.run_commands(["G90", "G0 X30 Y30", "G1 X35 Y30 F3000", "G0 X30 Y30"]))
-        self.assertTrue(self.wait(lambda: any("> G1 X35 Y30 F3000\n< ok" in line for line in self.logs)))
+        self.connection.frame_remote([[(30.0, 30.0), (35.0, 30.0), (32.0, 34.0), (30.0, 30.0)],
+                                      [(40.0, 30.0), (45.0, 30.0), (45.0, 33.0), (40.0, 30.0)]], 0.5)
+        self.assertTrue(self.wait(lambda: positions and positions[-1] == (40.0, 30.0)))   # fin du second tracé
+        self.assertFalse([line for line in self.logs if "refusé" in line or "administrateur" in line])
 
     def test_console_and_settings(self):
         self.connect()

@@ -321,10 +321,9 @@ class EngraverController(QObject):
                 x, y = image_origin(geometry)
                 extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
             paths = [framing.box_path(extent)]
-        if remote and not contour:
-            # Rectangle : route du Compagnon (opérateur). Tour au plus près : ses lignes passent par la console
-            # du Compagnon (administrateur), comme ci-dessous.
-            self.connection.frame_rect(extent, self.grbl.frame_power_pct)
+        if remote:
+            # Route de cadrage du Compagnon (opérateur ; puissance bornée par le Compagnon).
+            self.connection.frame_remote(paths, self.grbl.frame_power_pct)
             return
         power = self.grbl.smax * self.grbl.frame_power_pct / 100.0
         frame = commands.frame_commands(paths, power)
