@@ -41,7 +41,9 @@ class RemoteEngraverTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
-        logging.getLogger("werkzeug").setLevel(logging.ERROR)   # pas de ligne par requête dans la sortie
+        # Ni ligne par requête, ni « Error on request » quand un client coupe exprès son flux d'événements
+        # (RemoteMachine.close) : connexion réinitialisée attendue, pas une erreur du Compagnon.
+        logging.getLogger("werkzeug").setLevel(logging.CRITICAL)
         cls.tmp = tempfile.TemporaryDirectory()
         cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50"})
         cls.env.start()
@@ -162,15 +164,33 @@ class RemoteEngraverTests(unittest.TestCase):
         self.assertTrue(streamer.position_lost)
         self.assertTrue(self.connection.check_position_after_stream())
 
-    def test_frame_and_unsupported_commands(self):
+    def test_frame(self):
         self.connect()
         positions = []
         self.connection.status_updated.connect(lambda state, x, y, z: positions.append((x, y)))
         self.connection.frame_rect((20.0, 20.0, 60.0, 40.0), 0.5)
         self.assertTrue(self.wait(lambda: positions and positions[-1] == (20.0, 20.0)))   # retour au coin de départ
         self.assertFalse([line for line in self.logs if "refusé" in line])
-        self.assertFalse(self.connection.run_commands("$RST=*"))             # console : pas encore distante
-        self.assertTrue(any("$RST=*" in line for line in self.logs))
+        # Tour au plus près (lignes du cadrage) : par la console du Compagnon, comme une macro.
+        self.assertTrue(self.connection.run_commands(["G90", "G0 X30 Y30", "G1 X35 Y30 F3000", "G0 X30 Y30"]))
+        self.assertTrue(self.wait(lambda: any("> G1 X35 Y30 F3000\n< ok" in line for line in self.logs)))
+
+    def test_console_and_settings(self):
+        self.connect()
+        self.assertTrue(self.connection.run_commands("G4 P0"))               # console directe
+        self.assertTrue(self.wait(lambda: "> G4 P0\n< ok" in self.logs))
+        self.assertEqual(self.connection.send_command("$110=2468"), "ok")   # « Envoyer » de la configuration GRBL
+        self.assertEqual(self.connection.read_settings()["$110"], "2468")   # relu par le Compagnon
+
+    def test_console_needs_an_administrator(self):
+        self.connect()
+        code, _ = self.server_app.extensions["compagnon_auth"].new_pairing_code("operator")
+        self.connection.remote.client.pair(code, "opérateur")             # ce client devient simple opérateur
+        self.connection.run_commands("G4 P0")
+        self.assertTrue(self.wait(lambda: any("administrateur" in line for line in self.logs)))
+        self.connection.jog(5, 0, 3000)                                    # le JOG, lui, reste permis
+        self.assertFalse(self.wait(lambda: len([line for line in self.logs if "administrateur" in line]) > 1,
+                                   timeout=1.0))
 
     def test_unknown_compagnon(self):
         self.assertFalse(self.connection.connect("compagnon:inconnu/simulation"))

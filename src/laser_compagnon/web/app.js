@@ -24,6 +24,10 @@ const TEXTS = {
     confirm_revoke: "Révoquer « {client} » ?", ask_name: "Nom de la machine :", ask_rename: "Nouveau nom :",
     no_machine: "Aucune machine connectée pour graver.", warning: "Alerte du Compagnon : {code}",
     connection_lost: "Liaison perdue avec le Compagnon, nouvel essai…",
+    system: "Système", console: "Console", send: "Envoyer",
+    system_line: "Version {version} · disque libre {free} Mo sur {total} · {temperature} · {engraving} gravure(s) en cours",
+    confirm_macro: "Lancer la macro « {macro} » sur « {machine} » ?",
+    confirm_macro_laser: "La macro « {macro} » ALLUME LE LASER. La lancer sur « {machine} » ?",
   },
   en: {
     stop_all: "EMERGENCY STOP", logout: "Log out", login_title: "Log in", password: "Password",
@@ -45,6 +49,10 @@ const TEXTS = {
     confirm_revoke: "Revoke “{client}”?", ask_name: "Machine name:", ask_rename: "New name:",
     no_machine: "No connected machine to engrave on.", warning: "Compagnon warning: {code}",
     connection_lost: "Connection to the Compagnon lost, retrying…",
+    system: "System", console: "Console", send: "Send",
+    system_line: "Version {version} · {free} MB free of {total} · {temperature} · {engraving} engraving(s) running",
+    confirm_macro: "Run the macro “{macro}” on “{machine}”?",
+    confirm_macro_laser: "The macro “{macro}” TURNS THE LASER ON. Run it on “{machine}”?",
   },
 };
 const LANG = (navigator.language || "fr").startsWith("fr") ? "fr" : "en";
@@ -54,6 +62,7 @@ const esc = (value) => String(value ?? "").replace(/[&<>"']/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const state = { me: null, info: null, machines: {}, files: [], jobs: [], cameras: [], ports: [], clients: [],
+                macros: [], system: null,
                 camerasShown: new Set(), jogStep: 10 };
 let events = null;
 const dirty = new Set();
@@ -127,7 +136,7 @@ async function start() {
   $("#app").hidden = $("#logout").hidden = $("#stop-all").hidden = false;
   $("#admin").hidden = state.me.role !== "admin";
   $("#who").textContent = `${state.me.name} · ${state.me.role}`;
-  await Promise.all([loadFiles(), loadJobs(), loadCameras(), loadAdmin()]);
+  await Promise.all([loadFiles(), loadJobs(), loadCameras(), loadMacros(), loadAdmin()]);
   listen();
 }
 
@@ -141,11 +150,14 @@ async function loadFiles() { const d = await act("GET", "/files"); if (d) { stat
 async function loadJobs() { const d = await act("GET", "/jobs"); if (d) { state.jobs = d.jobs.slice(0, 20); render("jobs"); } }
 async function loadCameras() { const d = await act("GET", "/cameras"); state.cameras = d ? d.cameras : []; render("admin"); }
 
+async function loadMacros() { const d = await act("GET", "/macros"); state.macros = d ? d.macros : []; render("machines"); }
+
 async function loadAdmin() {
   if (!state.me || state.me.role !== "admin") return;
-  const [ports, clients] = await Promise.all([act("GET", "/ports"), act("GET", "/tokens")]);
+  const [ports, clients, system] = await Promise.all([act("GET", "/ports"), act("GET", "/tokens"), act("GET", "/system")]);
   state.ports = ports ? ports.ports : [];
   state.clients = clients ? clients.clients : [];
+  state.system = system;
   render("admin");
 }
 
@@ -255,6 +267,10 @@ function machineCard(m) {
     `<span></span>${button("jog", "▼", { ...id, dx: 0, dy: -1 }, "", busy)}<span></span></div>` +
     `<select data-action="jog-step">${[0.1, 1, 10, 50].map((s) =>
       `<option value="${s}"${s === state.jogStep ? " selected" : ""}>${s} mm</option>`).join("")}</select></div>`;
+  if (state.macros.length) {
+    html += `<div class="row">${state.macros.map((macro) =>
+      button("macro", macro.name, { ...id, macro: macro.id }, macro.fires_laser ? "danger" : "", busy)).join("")}</div>`;
+  }
   html += `<div class="row">${button("stop", t("stop"), id, "danger")}${button("disconnect", t("disconnect"), id, "", busy)}`;
   if (m.camera_id) html += button("camera", t("camera"), { camera: m.camera_id });
   html += "</div>";
@@ -320,6 +336,14 @@ function renderAdmin() {
         button("forget", t("forget"), { machine: machine.id }, "", machine.connected)
       : button("validate", t("validate"), { port: p.id })}</div></td></tr>`;
   }).join("")}</table>` : `<p class="muted">${t("none")}</p>`);
+  const sys = state.system;
+  $("#system").textContent = sys ? t("system_line", { version: sys.version, free: sys.disk_free_mb,
+    total: sys.disk_total_mb, temperature: sys.temperature_c != null ? `${sys.temperature_c.toFixed(0)} °C` : "",
+    engraving: sys.engraving }) : "";
+  const consoleChoice = $("#console-machine");
+  const chosen = consoleChoice.value;
+  consoleChoice.innerHTML = connectedMachines().map((m) =>
+    `<option value="${esc(m.id)}"${m.id === chosen ? " selected" : ""}>${esc(m.name)}</option>`).join("");
   $("#clients").innerHTML = `<table>${state.clients.map((c) =>
     `<tr><td>${esc(c.name)}</td><td>${esc(c.role)}</td><td>${esc(when(c.created))}</td><td>${c.id === state.me.id
       ? "" : button("revoke", t("revoke"), { client: c.id })}</td></tr>`).join("")}</table>`;
@@ -362,6 +386,15 @@ const ACTIONS = {
     act("POST", `/machines/${machine}/frame`, { file_id: d.file });
   },
   delete: (d) => { if (confirm(t("confirm_delete", { file: fileById(d.file).name }))) act("DELETE", `/files/${d.file}`); },
+  macro: (d) => {
+    const macro = state.macros.find((m) => String(m.id) === d.macro);
+    const machine = state.machines[d.machine];
+    if (!macro || !machine) return;
+    const question = macro.fires_laser ? "confirm_macro_laser" : "confirm_macro";
+    if ((!macro.fires_laser && !macro.confirm) || confirm(t(question, { macro: macro.name, machine: machine.name }))) {
+      act("POST", `/machines/${d.machine}/macros/${d.macro}/run`);
+    }
+  },
   "resume-from": (d) => {
     const job = state.jobs.find((j) => j.id === d.job) || {};
     if (confirm(t("confirm_resume", { file: job.name }))) {
@@ -414,6 +447,17 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     login({ code: e.target.code.value });
     e.target.reset();
+  });
+  $("#console").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const line = e.target.line.value.trim();
+    const answer = await act("POST", `/machines/${e.target.machine.value}/command`, { line });
+    if (answer) {
+      const output = $("#console-output");
+      output.textContent += `> ${line}\n< ${answer.response}\n`;
+      output.scrollTop = output.scrollHeight;
+      e.target.line.value = "";
+    }
   });
   $("#upload").addEventListener("submit", async (e) => {
     e.preventDefault();

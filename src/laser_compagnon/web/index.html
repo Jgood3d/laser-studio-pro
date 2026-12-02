@@ -57,6 +57,15 @@
         <div id="ports"></div>
         <h3 data-i18n="clients"></h3>
         <div id="clients"></div>
+        <h3 data-i18n="system"></h3>
+        <p id="system" class="muted"></p>
+        <h3 data-i18n="console"></h3>
+        <form id="console">
+          <select name="machine" id="console-machine"></select>
+          <input name="line" class="mono" required maxlength="256" autocomplete="off">
+          <button type="submit" data-i18n="send"></button>
+        </form>
+        <pre id="console-output" class="mono"></pre>
         <h3 data-i18n="certificate"></h3>
         <p id="fingerprint" class="mono"></p>
       </section>

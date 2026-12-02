@@ -6,6 +6,7 @@
 - authentification : « Authorization: Bearer <token> », token obtenu par POST /api/1/pair (auth_store.py).
   Rôles : opérateur (graver, piloter) et administrateur (tout, dont les clients appairés).
 """
+import time
 from http import HTTPStatus
 
 from apiflask import APIBlueprint, APIFlask, Schema, abort
@@ -27,7 +28,9 @@ from laser_compagnon.files import FileStore
 from laser_compagnon.files_api import files
 from laser_compagnon.jobs import JobHistory, JobManager
 from laser_compagnon.jobs_api import jobs
+from laser_compagnon.admin_api import admin
 from laser_compagnon.machines import MachineRegistry
+from laser_compagnon.macros import MacroStore
 from laser_compagnon.web import page, web_api
 from laser_compagnon.web_password import WebPassword
 from laser_compagnon.machines_api import machines
@@ -150,6 +153,8 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
     app.config["INFO"] = {"description": "API de Laser Studio Compagnon : machines, fichiers, gravures, caméras."}
     app.extensions["compagnon_auth"] = AuthStore(config["data_dir"])
     app.extensions["compagnon_password"] = WebPassword(config["data_dir"])
+    app.extensions["compagnon_macros"] = MacroStore(config["data_dir"])
+    app.config["STARTED"] = time.monotonic()
     app.extensions["compagnon_machines"] = registry or MachineRegistry(config["data_dir"])
     app.extensions["compagnon_files"] = FileStore(config["data_dir"], config["max_file_mb"] * 2**20,
                                                   config["max_storage_mb"] * 2**20)
@@ -179,6 +184,7 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
     app.register_blueprint(control)
     app.register_blueprint(events)
     app.register_blueprint(cameras)
+    app.register_blueprint(admin)
     app.register_blueprint(web_api)
     app.register_blueprint(page)
     return app

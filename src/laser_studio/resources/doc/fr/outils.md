@@ -289,9 +289,21 @@ Compagnon (choisi en haut ; **Actualiser** relit sa liste) :
   arrêtée ; si la position a été perdue, faites d'abord une prise
   d'origine.
 
-Pas encore disponibles avec le Compagnon : la console directe, les macros,
-l'écriture des réglages GRBL et le cadrage au plus près des pièces (le
-cadrage rectangulaire fonctionne). Un message l'indique dans la console.
+### Console, réglages GRBL et macros
+
+La **console** du panneau **Graveur**, les **macros** et le **cadrage au plus
+près des pièces** passent aussi par le Compagnon : chaque ligne est envoyée
+au graveur, et sa réponse s'affiche dans la console. `$H` lance la prise
+d'origine comme le bouton. **Lire les réglages** (`$$`) montre les réglages
+GRBL du graveur, et une ligne `$110=3000` les modifie (ils sont relus
+aussitôt).
+
+La console et l'écriture des réglages demandent un poste appairé en
+**administrateur** (code donné par `sudo laser-compagnon pair --admin`) ;
+sinon, la console l'indique. Les déplacements, le cadrage rectangulaire, la
+prise d'origine et les gravures restent permis à tous les postes appairés.
+Pendant une gravure, la console est refusée : l'arrêt passe par **Pause** ou
+**Arrêt d'urgence**.
 
 ---
 

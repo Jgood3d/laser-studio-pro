@@ -300,10 +300,6 @@ class EngraverController(QObject):
         if not self.allowed(ms.JOG):
             return
         remote = getattr(self.connection, "remote", None) is not None
-        if contour and remote:
-            # Le Compagnon ne sait faire que le rectangle (tour au plus près : analyse de l'aperçu, ici seulement).
-            self.dialogs.warning(tr("frame.title"), tr("remote.frame_contour"))
-            return
         text = self._current_gcode()
         segments = parse_preview_cached(text).burn_segments if text.strip() else []
         if contour:
@@ -318,7 +314,9 @@ class EngraverController(QObject):
                 x, y = image_origin(geometry)
                 extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
             paths = [framing.box_path(extent)]
-        if remote:
+        if remote and not contour:
+            # Rectangle : route du Compagnon (opérateur). Tour au plus près : ses lignes passent par la console
+            # du Compagnon (administrateur), comme ci-dessous.
             self.connection.frame_rect(extent, self.grbl.frame_power_pct)
             return
         power = self.grbl.smax * self.grbl.frame_power_pct / 100.0

@@ -149,25 +149,21 @@ TEXTS = {
         "fr": "Le Compagnon a refusé : {message}", "en": "The Compagnon refused: {message}",
         "de": "Der Compagnon hat abgelehnt: {message}", "es": "El Compagnon ha rechazado: {message}",
     },
-    "remote.unsupported_command": {
-        "fr": "Commande non disponible avec le Compagnon (pour l'instant) : {command}",
-        "en": "Command not available with the Compagnon (for now): {command}",
-        "de": "Befehl mit dem Compagnon (noch) nicht verfügbar: {command}",
-        "es": "Orden no disponible con el Compagnon (por ahora): {command}",
+    "remote.admin_only": {
+        "fr": "Réservé à l'administrateur du Compagnon : appaire Laser Studio avec « sudo laser-compagnon pair "
+              "--admin » pour la console, les macros et les réglages GRBL.",
+        "en": "Reserved to the Compagnon administrator: pair Laser Studio with “sudo laser-compagnon pair --admin” "
+              "for the console, macros and GRBL settings.",
+        "de": "Dem Administrator des Compagnon vorbehalten: Laser Studio mit „sudo laser-compagnon pair --admin“ "
+              "koppeln, für Konsole, Makros und GRBL-Einstellungen.",
+        "es": "Reservado al administrador del Compagnon: empareja Laser Studio con «sudo laser-compagnon pair "
+              "--admin» para la consola, las macros y los ajustes GRBL.",
     },
     "remote.sending": {
         "fr": "Envoi de {lines} lignes au {port} : il grave lui-même, ce poste peut être fermé.",
         "en": "Sending {lines} lines to {port}: it engraves by itself, this computer can be closed.",
         "de": "{lines} Zeilen an {port} gesendet: Er graviert selbst, dieser Rechner kann geschlossen werden.",
         "es": "Enviando {lines} líneas a {port}: graba por sí mismo, este ordenador puede cerrarse.",
-    },
-    "remote.frame_contour": {
-        "fr": "Le cadrage au plus près des pièces n'est pas encore disponible avec le Compagnon : utilise le "
-              "cadrage rectangulaire.",
-        "en": "Contour framing is not available with the Compagnon yet: use the rectangular framing.",
-        "de": "Konturrahmung ist mit dem Compagnon noch nicht verfügbar: Rechteckrahmung verwenden.",
-        "es": "El encuadre ajustado a las piezas aún no está disponible con el Compagnon: usa el encuadre "
-              "rectangular.",
     },
     # --- Onglet « Compagnon » (panneau du bas)
     "compagnon.tab": {"fr": "Compagnon", "en": "Compagnon", "de": "Compagnon", "es": "Compagnon"},

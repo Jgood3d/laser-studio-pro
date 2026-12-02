@@ -1,4 +1,5 @@
-"""Pilotage d'une machine : prise d'origine, déverrouillage, JOG, cadrage, origine de travail, reset.
+"""Pilotage d'une machine : prise d'origine, déverrouillage, JOG, cadrage, origine de travail, reset ; console,
+réglages GRBL et macros (lot 7).
 
 Avant chaque commande, l'état est demandé à GRBL (Machine.query_state), et la commande n'est permise que dans
 certains états (repos, alarme pour le déverrouillage…). Tout est refusé pendant une gravure ou une prise
@@ -9,12 +10,13 @@ La prise d'origine, longue (jusqu'à 90 s), tourne en arrière-plan : la machine
 et son résultat se lit dans l'état (homed).
 """
 import logging
+import re
 import threading
 
 from laser_common.gcode.framing import box_path
 from laser_common.grbl.commands import (
-    GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, SET_WORK_ZERO, SOFT_RESET, UNLOCK, frame_commands,
-    homing_succeeded, jog_command,
+    GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, READ_SETTINGS, SET_WORK_ZERO, SOFT_RESET, UNLOCK,
+    frame_commands, homing_succeeded, jog_command, parse_grbl_settings, setting_lines,
 )
 from laser_compagnon.machines import MachineError
 
@@ -22,6 +24,10 @@ log = logging.getLogger("laser_compagnon.control")
 
 MAX_SPINDLE_SETTING = "$30"         # S-Max : puissance laser maximale
 MAX_FRAME_POWER_PCT = 5.0           # cadrage : laser à peine visible, jamais une gravure
+MAX_CONSOLE_LINE = 256
+_SETTING_WRITE_RE = re.compile(r"^\$\d+\s*=")
+_SETTING_KEY_RE = re.compile(r"^\$\d{1,3}$")
+_NUMBER_RE = re.compile(r"^-?\d+(\.\d+)?$")
 
 
 class MachineControl:
@@ -35,7 +41,8 @@ class MachineControl:
             return self._locks.setdefault(machine_id, threading.Lock())
 
     def _ready(self, machine_id, states):
-        """Machine connectée, libre, et dans un des `states` (état demandé à GRBL) ; renvoie la machine."""
+        """Machine connectée, libre, et dans un des `states` (état demandé à GRBL ; None : tout état, pour la
+        console) ; renvoie la machine."""
         machine = self.registry.get(machine_id)
         if not machine.connected:
             raise MachineError("machine_not_connected", "machine déconnectée")
@@ -44,7 +51,7 @@ class MachineControl:
         state = machine.query_state()
         if state is None:
             raise MachineError("machine_unresponsive", "la machine ne répond plus")
-        if state not in states:
+        if states is not None and state not in states:
             code = "machine_alarm" if state == "Alarm" else "machine_not_idle"
             raise MachineError(code, f"commande impossible dans l'état {state}")
         return machine
@@ -63,6 +70,55 @@ class MachineControl:
             return machine
         finally:
             lock.release()
+
+    def _send(self, machine_id, states, lines):
+        """Comme _command, mais renvoie les réponses de GRBL (console) au lieu de s'arrêter au premier refus."""
+        lock = self._lock(machine_id)
+        if not lock.acquire(blocking=False):
+            raise MachineError("machine_busy", "une autre commande est en cours sur cette machine")
+        try:
+            machine = self._ready(machine_id, states)
+            return machine, [machine.usb.send_command(line) for line in lines]
+        finally:
+            lock.release()
+
+    def _refresh_settings(self, machine):
+        machine.grbl_settings = parse_grbl_settings(machine.usb.send_command(READ_SETTINGS))
+
+    # --- console, réglages, macros (lot 7)
+
+    def console(self, machine_id, line):
+        """Ligne G-Code brute (administrateur), dans tout état de GRBL ($X en alarme…) ; renvoie la réponse.
+        « $H » passe par home() : en direct, il garderait le port jusqu'à 90 s et bloquerait l'arrêt d'urgence."""
+        line = (line or "").strip()
+        if not line or "\n" in line or "\r" in line or len(line) > MAX_CONSOLE_LINE:
+            raise MachineError("invalid_command", f"une seule ligne, {MAX_CONSOLE_LINE} caractères au plus", 400)
+        if line.upper().startswith("$H"):
+            self.home(machine_id)
+            return "ok"
+        machine, (response,) = self._send(machine_id, None, [line])
+        if _SETTING_WRITE_RE.match(line):
+            self._refresh_settings(machine)           # réglage écrit : la copie lue à la connexion est périmée
+        return response
+
+    def write_settings(self, machine_id, settings):
+        """Écrit des réglages GRBL numériques ({"$110": "3000", …} ; jamais $RST, $N0…) ; renvoie les réglages
+        relus. Refusé si un seul réglage n'a pas la forme « $N » / nombre."""
+        # Contrôle strict avant envoi : « $N » et un nombre, rien d'autre (setting_lines est plus permissif).
+        if not settings or not all(_SETTING_KEY_RE.match(str(key)) and _NUMBER_RE.match(str(value))
+                                   for key, value in settings.items()):
+            raise MachineError("invalid_setting", "réglages numériques seulement : {\"$110\": \"3000\"}", 400)
+        lines = setting_lines("\n".join(f"{key}={value}" for key, value in settings.items()))
+        if len(lines) != len(settings):
+            raise MachineError("invalid_setting", "réglages numériques seulement : {\"$110\": \"3000\"}", 400)
+        machine = self._command(machine_id, ("Idle", "Alarm"), lines)
+        self._refresh_settings(machine)
+        return machine.grbl_settings
+
+    def run_macro(self, machine_id, macro):
+        """Envoie les lignes de la macro (au repos seulement). La confirmation d'une macro qui allume le laser
+        est demandée par le client avant l'appel."""
+        return self._command(machine_id, ("Idle",), list(macro.gcode))
 
     # --- commandes
 

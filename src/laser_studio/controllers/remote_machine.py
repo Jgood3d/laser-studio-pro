@@ -36,14 +36,23 @@ def split_remote_port(port):
     return (compagnon_id, machine_id) if compagnon_id and machine_id else None
 
 
+def refusal_text(error):
+    """Refus du Compagnon, traduit : « réservé à l'administrateur » pour la console et les réglages."""
+    if getattr(error, "code", None) == "forbidden":
+        return tr("remote.admin_only")
+    return tr("remote.refused").format(message=error)
+
+
 class RemoteMachine(QObject):
     """Signaux : status(dict : état complet de la machine) ; position(x, y, z) ; job_progress(dict) ;
-    job_finished(dict : fiche d'historique) ; failed(message traduit) : commande refusée ou Compagnon injoignable."""
+    job_finished(dict : fiche d'historique) ; failed(message traduit) : commande refusée ou Compagnon injoignable ;
+    output(texte) : échanges de la console (« > commande » / « < réponse »)."""
     status = pyqtSignal(dict)
     position = pyqtSignal(float, float, float)
     job_progress = pyqtSignal(dict)
     job_finished = pyqtSignal(dict)
     failed = pyqtSignal(str)
+    output = pyqtSignal(str)
 
     def __init__(self, client, machine_id, label, parent=None):
         super().__init__(parent)
@@ -90,7 +99,7 @@ class RemoteMachine(QObject):
             except CompagnonError as e:
                 log.warning("Compagnon : %s (%s)", e, e.code)
                 if report:
-                    self.failed.emit(tr("remote.refused").format(message=e))
+                    self.failed.emit(refusal_text(e))
                 return
             except Exception as e:                    # jamais une erreur muette dans un thread
                 log.exception("Compagnon : erreur inattendue")
@@ -100,6 +109,23 @@ class RemoteMachine(QObject):
             if on_success is not None:
                 on_success(result)
         threading.Thread(target=task, name="compagnon-commande", daemon=True).start()
+
+    def console(self, lines):
+        """Lignes brutes envoyées dans l'ordre par la console du Compagnon (administrateur) ; chaque échange part
+        dans le signal output, comme la console d'un graveur USB."""
+        def send_all():
+            for line in lines:
+                response = self.client.command(self.machine_id, "command", {"line": line})["response"]
+                self.output.emit(f"> {line}\n< {response}")
+        self.run(send_all)
+
+    def console_sync(self, line):
+        """Une ligne brute, réponse attendue (bloquant, quelques secondes au plus) : texte de la réponse, ou du
+        refus traduit."""
+        try:
+            return self.client.command(self.machine_id, "command", {"line": line})["response"]
+        except CompagnonError as e:
+            return refusal_text(e)
 
     def command(self, action, payload=None):
         """Pilotage : home, unlock, jog, jog/cancel, frame, zero, goto-zero, reset."""

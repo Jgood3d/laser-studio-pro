@@ -15,6 +15,8 @@ import atexit
 import datetime
 import getpass
 import logging
+import logging.handlers
+import os
 import signal
 import sys
 
@@ -46,6 +48,13 @@ def _announce(announcer):
 def _serve(args, config):
     from laser_compagnon.app import create_app, shutdown     # import local : APIFlask n'est utile qu'à « serve »
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s : %(message)s")
+    # Journal du service dans data_dir/logs, téléchargeable par GET /logs (en plus de journalctl).
+    logs_dir = os.path.join(config["data_dir"], "logs")
+    os.makedirs(logs_dir, mode=0o700, exist_ok=True)
+    handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, "compagnon.log"), maxBytes=1_000_000,
+                                                   backupCount=3, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s : %(message)s"))
+    logging.getLogger().addHandler(handler)
     cert, key = _cert_paths(args, config)
     if ensure_certificate(cert, key):
         print(f"Certificat HTTPS créé : {cert}")

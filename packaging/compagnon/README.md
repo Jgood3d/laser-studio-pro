@@ -36,7 +36,16 @@ affichée par `laser-compagnon fingerprint` avant de l'accepter.
 | Réglages | `/etc/laser-compagnon/config.toml` (puis `sudo systemctl restart laser-studio-compagnon`) |
 | Certificat et clé | `/etc/laser-compagnon/tls/` |
 | Données, clients appairés, machines | `/var/lib/laser-compagnon/` |
-| Journal | `journalctl -u laser-studio-compagnon` |
+| Journal | `journalctl -u laser-studio-compagnon`, et `/var/lib/laser-compagnon/logs/compagnon.log` (3 × 1 Mo) |
+| Macros | `/var/lib/laser-compagnon/macros.yaml` (modifiées par l'API, `PUT /api/1/macros`) |
+
+La page web montre aussi les macros (confirmation demandée si une macro allume le laser) et, pour
+l'administrateur, une console G-Code et l'état du système (disque libre, température). `GET /api/1/logs`
+(administrateur) télécharge les journaux du service et des dernières gravures en ZIP, à joindre à un
+signalement.
+
+**Mise à jour pendant une gravure** : refusée (l'arrêt du service arrêterait la gravure). Attendre la fin, ou
+annuler la gravure, puis relancer `apt upgrade` ; pour passer outre : `sudo LASER_COMPAGNON_FORCE=1 apt upgrade`.
 
 Graveur simulé, pour essayer sans machine : `sudo systemctl edit laser-studio-compagnon`, ajouter
 `[Service]` puis `Environment=LASER_STUDIO_SIMULATION=1`, et redémarrer le service.

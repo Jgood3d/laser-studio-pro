@@ -42,8 +42,8 @@ from laser_studio.controllers.workers import (
 
 log = get_logger()
 
-# Machine d'un Compagnon : commandes de l'application traduites en appels de l'API. Les autres (console, macros,
-# réglages) ne passent pas encore par le Compagnon.
+# Machine d'un Compagnon : commandes de l'application qui ont leur route dans l'API (permises à l'opérateur) ;
+# les autres passent par la console du Compagnon (administrateur).
 REMOTE_COMMANDS = {HOME: "home", UNLOCK: "unlock", SET_WORK_ZERO: "zero", GO_TO_WORK_ZERO: "goto-zero"}
 _JOG_RE = re.compile(r"^\$J=G91 G21 X(-?[\d.]+) Y(-?[\d.]+) F(\d+(?:\.\d*)?)$")
 
@@ -236,7 +236,7 @@ class MachineConnection(QObject):
             if cmd.strip() == READ_SETTINGS:                 # « Lire » de la configuration GRBL
                 lines = [f"{key}={value}" for key, value in self.remote.settings().items()]
                 return "\n".join(lines + ["ok"]) if lines else ""
-            return tr("remote.unsupported_command").format(command=cmd)
+            return self.remote.console_sync(cmd)              # écriture des réglages, console (administrateur)
         return self.usb.send_command(cmd)
 
     def read_settings(self):
@@ -480,6 +480,7 @@ class MachineConnection(QObject):
         remote.job_progress.connect(self._on_remote_progress)
         remote.job_finished.connect(self._on_remote_finished)
         remote.failed.connect(self.log)
+        remote.output.connect(self.log)
         self.remote, self._remote_port = remote, port
         self._remote_status = dict(machine)
         self.homed = bool(machine.get("homed"))
@@ -503,23 +504,20 @@ class MachineConnection(QObject):
                                       "power_pct": power_pct})
 
     def _remote_run_commands(self, commands):
-        """Commandes de l'application traduites en appels de l'API, envoyés dans l'ordre ; une commande sans
-        équivalent refuse tout l'envoi (rien ne part à moitié)."""
-        calls = []
-        for command in commands if isinstance(commands, list) else [commands]:
-            command = command.strip()
-            jog = _JOG_RE.match(command)
-            if command in REMOTE_COMMANDS:
-                calls.append((REMOTE_COMMANDS[command], None))
-            elif jog:
-                calls.append(("jog", {"dx": float(jog.group(1)), "dy": float(jog.group(2)),
-                                      "speed": int(float(jog.group(3)))}))
-            else:
-                self.log.emit(tr("remote.unsupported_command").format(command=command))
-                return False
-        remote = self.remote
-        self.remote.run(lambda: [remote.client.command(remote.machine_id, action, payload)
-                                 for action, payload in calls])
+        """Commandes de l'application vers le Compagnon. Une commande connue seule (origine, déverrouillage, zéro,
+        JOG) passe par sa route, permise à l'opérateur ; toute autre suite (console, macro, cadrage au plus près)
+        passe ligne à ligne par la console du Compagnon, réservée à l'administrateur."""
+        commands = [c.strip() for c in (commands if isinstance(commands, list) else [commands]) if c.strip()]
+        if len(commands) == 1:
+            jog = _JOG_RE.match(commands[0])
+            if commands[0] in REMOTE_COMMANDS:
+                self.remote.command(REMOTE_COMMANDS[commands[0]])
+                return True
+            if jog:
+                self.remote.command("jog", {"dx": float(jog.group(1)), "dy": float(jog.group(2)),
+                                            "speed": int(float(jog.group(3)))})
+                return True
+        self.remote.console(commands)
         return True
 
     def _remote_start_stream(self, gcode_text, on_finished, stream_text):

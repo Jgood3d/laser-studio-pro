@@ -73,7 +73,9 @@ class KnownCompagnonsTests(unittest.TestCase):
 class ClientTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        logging.getLogger("werkzeug").setLevel(logging.ERROR)   # pas de ligne par requête dans la sortie
+        # Ni ligne par requête, ni « Error on request » quand un client coupe exprès son flux d'événements
+        # (RemoteMachine.close) : connexion réinitialisée attendue, pas une erreur du Compagnon.
+        logging.getLogger("werkzeug").setLevel(logging.CRITICAL)
         cls.tmp = tempfile.TemporaryDirectory()
         cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50"})
         cls.env.start()

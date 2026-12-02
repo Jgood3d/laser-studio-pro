@@ -55,7 +55,7 @@ class EventBus:
         self.jobs = jobs
         self.data_dir = data_dir
         self.list_ports = list_ports or registry.list_ports
-        self.temperature = temperature or _cpu_temperature
+        self.temperature = temperature or cpu_temperature
         self._lock = threading.Lock()
         self._subscribers = []
         self._seq = 0
@@ -204,7 +204,7 @@ def _without_position(status):
     return {k: v for k, v in status.items() if k != "position"}
 
 
-def _cpu_temperature():
+def cpu_temperature():
     """Température du processeur (°C) sur Raspberry Pi et la plupart des Linux ; None ailleurs."""
     try:
         with open(THERMAL_FILE, encoding="ascii") as f:
