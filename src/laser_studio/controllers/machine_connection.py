@@ -306,6 +306,8 @@ class MachineConnection(QObject):
         if self.remote is not None:
             if self._remote_status.get("job"):
                 self.remote.job_action("resume")
+            elif self._remote_status.get("state") == "Hold":       # pause hors gravure
+                self.remote.command("resume")
             return
         self.usb.send_raw_byte(CYCLE_START)
 

@@ -112,6 +112,19 @@ class ControlTests(unittest.TestCase):
         self.control.unlock("simulation")
         self.assertTrue(self.idle())
 
+    def test_resume_a_pause_outside_a_job(self):
+        """Graveur en pause hors gravure (Hold à la connexion) : la reprise l'en sort ; refusée s'il n'est pas en
+        pause."""
+        self.assertCode("machine_not_idle", self.control.resume, "simulation")
+        self.control.jog("simulation", 300, 0, 300)
+        self.assertTrue(wait_for(lambda: self.machine.query_state() == "Jog"))
+        self.machine.usb.send_raw_byte(b"!")
+        self.assertTrue(wait_for(lambda: self.machine.query_state() == "Hold"))
+        self.assertCode("machine_not_idle", self.control.jog, "simulation", 1, 0, 1000)
+        self.control.resume("simulation")
+        self.assertTrue(self.idle())
+        self.assertEqual(self.x(), 300.0)
+
     def test_refused_during_a_job(self):
         job = self.jobs.start("simulation", self.files.add(LONG)["id"])
         for action, args in ((self.control.jog, (1, 0, 1000)), (self.control.home, ()),

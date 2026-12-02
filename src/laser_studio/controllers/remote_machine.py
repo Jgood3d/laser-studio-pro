@@ -128,7 +128,7 @@ class RemoteMachine(QObject):
             return refusal_text(e)
 
     def command(self, action, payload=None):
-        """Pilotage : home, unlock, jog, jog/cancel, frame, zero, goto-zero, reset."""
+        """Pilotage : home, unlock, resume, jog, jog/cancel, frame, zero, goto-zero, reset."""
         self.run(lambda: self.client.command(self.machine_id, action, payload))
 
     def start_job(self, gcode, name, on_started, on_refused, **info):

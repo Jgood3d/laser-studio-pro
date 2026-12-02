@@ -1,4 +1,4 @@
-"""Points d'entrée du pilotage : prise d'origine, déverrouillage, JOG, cadrage, origine de travail, reset.
+"""Points d'entrée du pilotage : prise d'origine, déverrouillage, sortie de pause, JOG, cadrage, origine de travail, reset.
 Le travail est fait par control.py ; ici, les schémas Swagger et la traduction des erreurs."""
 from apiflask import APIBlueprint, Schema, abort
 from apiflask.fields import Dict, Float, Integer, String
@@ -60,6 +60,15 @@ def home(machine_id):
 @control.doc(summary="Déverrouille une alarme ($X)", description=REFUSALS)
 def unlock(machine_id):
     return _run(_control().unlock, machine_id)
+
+
+@control.post("/machines/<machine_id>/resume")
+@control.auth_required(auth)
+@control.output(MachineOut)
+@control.doc(summary="Sort d'une pause hors gravure (état Hold)",
+             description="Pendant une gravure : jobs/current/resume. " + REFUSALS)
+def resume(machine_id):
+    return _run(_control().resume, machine_id)
 
 
 @control.post("/machines/<machine_id>/jog")

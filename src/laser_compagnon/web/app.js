@@ -257,6 +257,8 @@ function machineCard(m) {
       `<progress max="100" value="${Number(job.percent) || 0}"></progress><div class="row">` +
       (job.status === "paused" ? button("job-resume", t("resume"), id) : button("job-pause", t("pause"), id)) +
       button("job-cancel", t("cancel"), id) + "</div>";
+  } else if (m.state === "Hold") {                           // pause hors gravure : le graveur attend une reprise
+    html += `<div class="row">${button("machine-resume", t("resume"), id, "primary")}</div>`;
   }
   html += `<div class="row">${button("home", t("home"), id, "", busy)}${button("unlock", t("unlock"), id, "", busy)}` +
     `${button("zero", t("zero"), id, "", busy)}${button("goto-zero", t("goto_zero"), id, "", busy)}</div>`;
@@ -367,6 +369,7 @@ const ACTIONS = {
     { dx: Number(d.dx) * state.jogStep, dy: Number(d.dy) * state.jogStep, speed: 3000 }),
   "jog-cancel": (d) => act("POST", `/machines/${d.machine}/jog/cancel`),
   "job-pause": (d) => act("POST", `/machines/${d.machine}/jobs/current/pause`),
+  "machine-resume": (d) => act("POST", `/machines/${d.machine}/resume`),
   "job-resume": (d) => act("POST", `/machines/${d.machine}/jobs/current/resume`),
   "job-cancel": (d) => act("POST", `/machines/${d.machine}/jobs/current/cancel`),
   camera: (d) => {

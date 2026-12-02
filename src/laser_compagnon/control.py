@@ -15,7 +15,7 @@ import threading
 
 from laser_common.gcode.framing import box_path
 from laser_common.grbl.commands import (
-    GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, READ_SETTINGS, SET_WORK_ZERO, SOFT_RESET, UNLOCK,
+    CYCLE_START, GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, READ_SETTINGS, SET_WORK_ZERO, SOFT_RESET, UNLOCK,
     frame_commands, homing_succeeded, jog_command, parse_grbl_settings, setting_lines,
 )
 from laser_compagnon.machines import MachineError
@@ -124,6 +124,14 @@ class MachineControl:
 
     def unlock(self, machine_id):
         return self._command(machine_id, ("Alarm", "Idle"), [UNLOCK])
+
+    def resume(self, machine_id):
+        """Sort d'une pause hors gravure (état Hold : graveur déjà en pause à la connexion, pause laissée par un
+        autre logiciel) ; pendant une gravure, la reprise passe par jobs/current/resume."""
+        machine = self._ready(machine_id, ("Hold",))
+        machine.usb.send_raw_byte(CYCLE_START)
+        machine.query_state()
+        return machine
 
     def set_work_zero(self, machine_id):
         return self._command(machine_id, ("Idle",), [SET_WORK_ZERO])
