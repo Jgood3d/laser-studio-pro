@@ -115,13 +115,25 @@ class AuthStore:
                 self._write(PAIRING_FILE, pending)
                 raise PairingRefused("code faux")
             os.remove(self._path(PAIRING_FILE))
-            token = secrets.token_urlsafe(32)
-            client = {"id": uuid.uuid4().hex[:12], "name": client_name, "role": pending["role"],
-                      "created": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-                      "token_sha256": _sha256(token)}
-            tokens = self._read(TOKENS_FILE, [])
-            tokens.append(client)
-            self._write(TOKENS_FILE, tokens)
+            return self._add_client(client_name, pending["role"])
+
+    def create_client(self, client_name, role):
+        """Nouveau client sans code d'appairage (connexion à la page web par le mot de passe administrateur) ;
+        renvoie (token, fiche du client)."""
+        if role not in ROLES:
+            raise ValueError(f"rôle inconnu : {role}")
+        with self._locked():
+            return self._add_client(client_name, role)
+
+    def _add_client(self, client_name, role):
+        """À appeler sous le verrou."""
+        token = secrets.token_urlsafe(32)
+        client = {"id": uuid.uuid4().hex[:12], "name": client_name, "role": role,
+                  "created": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                  "token_sha256": _sha256(token)}
+        tokens = self._read(TOKENS_FILE, [])
+        tokens.append(client)
+        self._write(TOKENS_FILE, tokens)
         return token, _public(client)
 
     # --- tokens

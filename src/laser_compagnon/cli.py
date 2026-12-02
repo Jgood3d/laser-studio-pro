@@ -3,6 +3,7 @@
     laser-compagnon serve              # lance l'API HTTPS (certificat créé au premier lancement)
     laser-compagnon pair [--admin]     # affiche un code d'appairage à 6 chiffres et l'empreinte du certificat
     laser-compagnon tokens             # liste les clients appairés
+    laser-compagnon set-password       # mot de passe administrateur de la page web
     laser-compagnon fingerprint        # empreinte du certificat HTTPS (créé s'il manque)
     laser-compagnon revoke <id>        # révoque un client
 
@@ -12,6 +13,7 @@ Toujours en HTTPS : jamais de HTTP en clair. Chaque commande accepte --config (d
 import argparse
 import atexit
 import datetime
+import getpass
 import logging
 import signal
 import sys
@@ -19,6 +21,7 @@ import sys
 from laser_compagnon.announce import Announcer
 from laser_compagnon.auth_store import PAIRING_TTL, AuthStore
 from laser_compagnon.config import DEFAULT_CONFIG_PATH, ConfigError, load_config
+from laser_compagnon.web_password import WebPassword
 from laser_compagnon.tls import TlsError, default_paths, ensure_certificate, fingerprint, server_context
 
 
@@ -90,6 +93,20 @@ def _pair(args, config):
     return 0
 
 
+def _set_password(_args, config):
+    first = getpass.getpass("Nouveau mot de passe de la page web : ")
+    if getpass.getpass("Le même, encore une fois : ") != first:
+        print("laser-compagnon : les deux saisies diffèrent, rien n'a changé", file=sys.stderr)
+        return 1
+    try:
+        WebPassword(config["data_dir"]).set(first)
+    except ValueError as e:
+        print(f"laser-compagnon : {e}", file=sys.stderr)
+        return 1
+    print("Mot de passe de la page web enregistré.")
+    return 0
+
+
 def _tokens(_args, config):
     clients = AuthStore(config["data_dir"]).clients()
     if not clients:
@@ -123,6 +140,8 @@ def main(argv=None):
     pair.set_defaults(handler=_pair)
 
     commands.add_parser("tokens", help="liste les clients appairés").set_defaults(handler=_tokens)
+    password_cmd = commands.add_parser("set-password", help="définit le mot de passe administrateur de la page web")
+    password_cmd.set_defaults(handler=_set_password)
     fingerprint_cmd = commands.add_parser("fingerprint", help="affiche l'empreinte du certificat HTTPS (le crée s'il manque)")
     fingerprint_cmd.set_defaults(handler=_fingerprint)
 

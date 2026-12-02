@@ -25,6 +25,12 @@ L'installation :
 Ensuite, pour appairer Laser Studio : `sudo laser-compagnon pair --admin` (code à 6 chiffres, 5 minutes).
 Lancée par root, la commande s'exécute sous l'utilisateur du service.
 
+**Page web** : `https://<adresse du Compagnon>:8443/`, dans un navigateur (téléphone compris). Machines et
+gravures en direct, fichiers, pilotage, caméras, administration. Connexion par le mot de passe administrateur
+(`sudo laser-compagnon set-password` pour le définir), ou par un code de `laser-compagnon pair` (opérateur, ou
+administrateur avec `--admin`). Le navigateur avertit du certificat auto-signé : comparer son empreinte à celle
+affichée par `laser-compagnon fingerprint` avant de l'accepter.
+
 | Contenu | Emplacement |
 | --- | --- |
 | Réglages | `/etc/laser-compagnon/config.toml` (puis `sudo systemctl restart laser-studio-compagnon`) |

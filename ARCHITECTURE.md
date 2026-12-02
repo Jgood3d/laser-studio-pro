@@ -163,7 +163,10 @@ laser-studio-pro/
 │   │   ├── announce.py               # annonce mDNS / DNS-SD « _laserstudio._tcp » (zeroconf) : identifiant, nom, version de l'API ; renommé si doublon, retirée à l'arrêt
 │   │   ├── cameras.py                # caméras : capture partagée par caméra (OpenCV facultatif), seulement s'il y a des spectateurs, cadence limitée ; photo JPEG prise après la demande, flux MJPEG (4 au plus), réglages (cameras.json)
 │   │   ├── cameras_api.py            # /cameras, /cameras/{c}/snapshot, /stream, /settings
-│   │   ├── auth.py                   # authentification Bearer et rôles, partagée par les blueprints
+│   │   ├── web.py                    # page web : fichiers de web/ servis à la racine (CSP stricte), /web/login (mot de passe ou code), /web/session, /web/logout (cookie Secure, HttpOnly, SameSite=Strict)
+│   │   ├── web_password.py           # mot de passe administrateur de la page web : empreinte scrypt, blocage après 5 essais
+│   │   ├── web/                      # index.html, style.css, app.js : page sans étape de construction, n'utilise que l'API, français et anglais
+│   │   ├── auth.py                   # authentification Bearer (ou cookie de la page web, avec l'en-tête X-Compagnon contre les requêtes forgées) et rôles, partagée par les blueprints
 │   │   ├── control.py                # pilotage : prise d'origine en arrière-plan (activité « homing »), déverrouillage, JOG et annulation, cadrage du rectangle (laser ≤ 5 % du S-Max), origine de travail, reset ; état demandé à GRBL avant chaque commande, une commande à la fois, refus pendant une gravure
 │   │   ├── control_api.py            # /machines/{m}/home, unlock, jog, jog/cancel, frame, zero, goto-zero, reset
 │   │   ├── events.py                 # événements temps réel : un thread compare l'état toutes les 0,25 s et publie les différences (machine.state / position, job.progress / finished, port, file, system.warning), seulement s'il y a des clients ; état complet (snapshot) à chaque connexion, 8 clients au plus
@@ -178,7 +181,7 @@ laser-studio-pro/
 │   │   ├── auth_store.py             # appairage (code à 6 chiffres, 5 min, 5 essais) et tokens des clients : seules les empreintes SHA-256 sont écrites, verrou de fichier entre le service et la ligne de commande
 │   │   ├── tls.py                    # certificat HTTPS auto-signé créé au premier lancement (ECDSA P-256), empreinte SHA-256 épinglée par les clients, TLS 1.2 minimum
 │   │   ├── config.py                 # config.toml (clés inconnues refusées ; port, dossiers, quotas des fichiers), identifiant unique et stable du Compagnon
-│   │   └── cli.py                    # commande laser-compagnon : serve (Gunicorn, ou serveur de Flask sans Gunicorn ; toujours en HTTPS, annonce mDNS), pair [--admin], tokens, revoke, fingerprint
+│   │   └── cli.py                    # commande laser-compagnon : serve (Gunicorn, ou serveur de Flask sans Gunicorn ; toujours en HTTPS, annonce mDNS), pair [--admin], tokens, revoke, fingerprint, set-password
 │   ├── laser_studio/                 # l'application
 │   │   ├── main.py / __main__.py     # démarrage (python -m laser_studio)
 │   │   ├── gcode/                    # génération du G-Code sans Qt : job (assemblage), params (JobParams : réglages d'un job, objet figé à champs nommés), raster (image), vector (calques), test_matrix, calibration (aller/retour), preview (modèle de l'aperçu 2D), common (job_duration : durée affichée, marge TIME_MARGIN seulement sans limites ; power_value : seul calcul % → S, arrondi au plus proche ; LaserMoves : seul écrivain des déplacements laser, puissance portée par chaque mouvement, M3/M4 et M5 une seule fois, mots inchangés omis, car GRBL arrête la tête à chaque S ou M3/M4/M5 sans mouvement)

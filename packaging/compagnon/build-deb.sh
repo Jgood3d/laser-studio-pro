@@ -142,6 +142,7 @@ if [ "$TEST" = 1 ]; then
             -d \"{\\\"code\\\":\\\"\$code\\\",\\\"client_name\\\":\\\"essai\\\"}\" | sed 's/.*\"token\":\"\\([^\"]*\\)\".*/\\1/')
         echo \"ports : \$(curl -sk https://127.0.0.1:8443/api/1/ports -H \"Authorization: Bearer \$token\")\"
         curl -sk -o /dev/null -w 'sans token : %{http_code}\n' https://127.0.0.1:8443/api/1/machines
+        curl -sk -o /dev/null -w 'page web : %{http_code}\n' https://127.0.0.1:8443/
         kill %1; wait || true
         apt-get purge -y -qq laser-studio-compagnon >/dev/null
         test ! -e /var/lib/laser-compagnon && test ! -e /etc/laser-compagnon/tls && echo 'Purge : données effacées'
