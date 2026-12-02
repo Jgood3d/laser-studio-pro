@@ -49,7 +49,7 @@ class GarlandTests(unittest.TestCase):
         self.assertAlmostEqual(y0, 0.0, places=3)
 
     def test_each_letter_has_its_hanging_holes(self):
-        result = self.build(text="EI", text_height_mm=40, holes=2, hole_d_mm=4.0)
+        result = self.build(text="EM", text_height_mm=40, holes=2, hole_d_mm=4.0)
         for piece in result.pieces:
             self.assertEqual(len(self.holes_of(piece, 4.0)), 2, msg=piece.label)
         # La lettre étroite reçoit un seul trou si deux oreilles ne tiennent pas.
@@ -309,11 +309,14 @@ class NotchSocleTests(unittest.TestCase):
             self.assertGreater(y1 - y0, 45.0)                 # pas de barre ajoutée sous la lettre
 
     def test_notch_is_cut_into_the_letter_bottom(self):
-        result = self.build(text="E", text_height_mm=50, feet_per_piece=1)
+        result = self.build(text="E", text_height_mm=50, feet_per_piece=1, notch_depth_mm=8.0)
         letter = next(p for p in result.pieces if p.kind == "letter")
         bottom = gl.bounds_of(letter.cut)[1]
         self.assertEqual(len([p for p in result.pieces if p.kind == "foot"]), 1)
-        self.assertLess(bottom, 2.0)
+        # L'encoche a son fond (deux sommets) à 8 mm du bas plat de la lettre.
+        top = [x for c in letter.cut for x, y in c if abs(y - (bottom + 8.0)) < 0.05]
+        self.assertGreaterEqual(len(top), 2)
+        self.assertAlmostEqual(max(top) - min(top), 3.1, delta=0.3)       # largeur = épaisseur + jeu
 
     def test_feet_fit_within_the_text_width(self):
         result = self.build(text="EMMA VOA", text_height_mm=40)

@@ -168,7 +168,7 @@ class GeneratorsTests(unittest.TestCase):
         self.generators.open_generators("garland")
         self.assertEqual([o.source_tag for o in self.document.objects], ["garland:letter"] * 3)
         self.assertEqual(self.generators.garland_settings, {"mode": "garland"})
-        self.assertEqual(self.dialogs.kinds(), ["info"])
+        self.assertEqual(self.dialogs.kinds(), ["notify"])
 
     def test_garland_raster_image_is_composed_loaded_and_vectors_aligned(self):
         from laser_studio.vector import garland_layout
@@ -310,7 +310,7 @@ class GeneratorsTests(unittest.TestCase):
                                                                    engrave_layer=None, decors=[], settings={}))
         self.generators.open_generators("puzzle")                       # l'utilisateur valide la boîte
         self.generators.open_generators()                               # rouvre sur la boîte
-        kinds = ["box", "coaster", "keychain", "ornament", "puzzle"]
+        kinds = ["box", "coaster", "garland", "keychain", "ornament", "puzzle"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
         self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
 
