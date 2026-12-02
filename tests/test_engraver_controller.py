@@ -13,7 +13,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from laser_studio.grbl import commands  # noqa: E402
+from laser_common.grbl import commands  # noqa: E402
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -169,7 +169,7 @@ class SendJobTests(unittest.TestCase):
         self.assertEqual(dialogs.kinds(), ["confirm_default_no"])
 
     def test_risky_lines_ignore_comments_and_harmless_dollar_commands(self):
-        from laser_studio.grbl.commands import risky_lines
+        from laser_common.grbl.commands import risky_lines
         text = "; S5000\n(S9999) G1 X2 S10\n$H\n$$\n$X\n$J=G91 X1 F100\n$RST=*\n$N0=M3 S1000\n$SLP\n"
         self.assertEqual(risky_lines(text, 1000), ["$RST=*", "$N0=M3 S1000", "$SLP"])
         self.assertEqual(risky_lines("G1 X1 S1000\nG1 X2 S999.5\n", 1000), [])    # au S-Max : normal
@@ -433,7 +433,7 @@ class SimulatedEngraverTests(unittest.TestCase):
 
     def test_connect_home_and_send_a_job(self):
         from laser_studio.controllers.machine_connection import MachineConnection
-        from laser_studio.grbl.simulator import SIMULATED_PORT
+        from laser_common.grbl.simulator import SIMULATED_PORT
         connection = MachineConnection()
         dialogs = FakeDialogs()
         ports = []
@@ -526,7 +526,7 @@ class SimulatedWindowTests(unittest.TestCase):
 
     def test_connect_and_send_from_the_panels(self):
         from PyQt6.QtWidgets import QMessageBox
-        from laser_studio.grbl.simulator import SIMULATED_PORT
+        from laser_common.grbl.simulator import SIMULATED_PORT
         win, panel = self.win, self.win.machine_panel
         yes = QMessageBox.StandardButton.Yes
         with mock.patch.object(QMessageBox, "question", return_value=yes), \

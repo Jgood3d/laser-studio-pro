@@ -1,4 +1,5 @@
-"""Ports série proposés pour se connecter au graveur, et dernier port utilisé.
+"""Ports série proposés pour se connecter au graveur (le dernier port utilisé est
+mémorisé par controllers/engraver.py, dans les préférences de Laser Studio).
 
 Sous Linux, pyserial liste aussi les ports série « virtuels » de la carte mère
 (/dev/ttyS0 à ttyS31), sans matériel derrière : leur description vaut « n/a ».
@@ -10,10 +11,6 @@ sans le savoir : le port s'ouvre, mais personne ne répond.
 """
 
 import re
-
-from laser_studio.core.preferences import ui_preferences
-
-LAST_PORT_KEY = "last_port"
 
 
 def is_usable(port):
@@ -57,11 +54,3 @@ def port_of(label):
     """« /dev/ttyUSB0 - USB Serial » -> « /dev/ttyUSB0 »."""
     return label.split(" - ")[0]
 
-
-def load_last_port():
-    """Dernier port auquel on s'est connecté avec succès ("" si aucun)."""
-    return str(ui_preferences().get(LAST_PORT_KEY, "") or "")
-
-
-def save_last_port(port):
-    ui_preferences().set(LAST_PORT_KEY, port)

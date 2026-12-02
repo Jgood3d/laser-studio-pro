@@ -11,7 +11,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.core.paths import get_autosave_dir
-from laser_studio.grbl.macros import FILE_NAME, MacroError, dump_macros, load_macros
+from laser_common.grbl.macros import FILE_NAME, MacroError, dump_macros, load_macros
 
 log = get_logger()
 

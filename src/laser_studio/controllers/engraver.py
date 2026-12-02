@@ -3,7 +3,7 @@ réglages GRBL, pilotage (jog, homing, zéro, cadrage, pause, reset, console),
 envoi d'un job et sa fin, configuration GRBL ($$).
 
 Le dialogue avec GRBL (port série, threads) est dans MachineConnection ; les
-commandes sont construites par grbl/commands.py. Ce contrôleur ne touche pas
+commandes sont construites par laser_common/grbl/commands.py. Ce contrôleur ne touche pas
 aux widgets : il lit l'état de l'interface par des fonctions, pose ses
 questions par UserDialogs et prévient la fenêtre par signaux.
 
@@ -16,20 +16,33 @@ import serial.tools.list_ports
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_studio.core.debug_log import get_logger, log_gcode_summary
-from laser_studio.gcode import framing
+from laser_common.gcode import framing
 from laser_studio.gcode.preview import parse_preview_cached
 from laser_studio.gcode.raster import image_origin
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode, machine_lines, surface_y
-from laser_studio.grbl import commands
-from laser_studio.grbl.ports import load_last_port, port_labels, port_of, preferred_index, save_last_port
-from laser_studio.grbl.simulator import SIMULATED_PORT, simulation_enabled
-from laser_studio.grbl.streaming import gcode_lines, resume_gcode
+from laser_common.grbl import commands
+from laser_common.grbl.ports import port_labels, port_of, preferred_index
+from laser_common.grbl.simulator import SIMULATED_PORT, simulation_enabled
+from laser_common.grbl.streaming import gcode_lines, resume_gcode
+from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.models import machine_state as ms
 
 log = get_logger()
 
 GRBL_SETTINGS_FILE_FILTER = "Texte (*.txt);;Tous (*.*)"
+
+
+LAST_PORT_KEY = "last_port"
+
+
+def load_last_port():
+    """Dernier port auquel on s'est connecté avec succès ("" si aucun)."""
+    return str(ui_preferences().get(LAST_PORT_KEY, "") or "")
+
+
+def save_last_port(port):
+    ui_preferences().set(LAST_PORT_KEY, port)
 
 
 def launch_confirmation_text(warnings=(), question=None):
