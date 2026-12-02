@@ -36,6 +36,9 @@ class FakeClient:
     def machines(self):
         return [{"id": "m1", "name": "Phecda"}]
 
+    def cameras(self):
+        return [{"id": "0", "name": "Webcam"}]
+
     def discover(self):
         return {"id": "abc", "name": "Atelier"}
 
@@ -89,6 +92,9 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(self.events[1], ("paired", ("Atelier",)))
         self.assertEqual(self.events[-1], ("machines_changed", ()))           # machines relues après l'appairage
         self.assertEqual(self.controller.remote_ports(), ["compagnon:abc/m1 - Compagnon Atelier / Phecda"])
+        cameras = self.controller.remote_cameras()                     # caméras relues avec les machines
+        self.assertEqual([(c.index, c.name) for c in cameras], [("compagnon-camera:abc/0", "Compagnon Atelier / Webcam")])
+        self.assertEqual(self.controller.remote_capture("compagnon-camera:abc/0").camera_id, "0")
         stored = known.load(self.prefs)[0]
         self.assertEqual((stored["id"], stored["fingerprint"], stored["token"]), ("abc", FINGERPRINT, "jeton"))
 

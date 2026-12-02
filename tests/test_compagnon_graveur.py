@@ -20,6 +20,7 @@ try:
     from laser_compagnon import tls
     from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.config import load_config
+    from laser_compagnon.cameras import CameraManager
     from laser_compagnon.machines import MachineRegistry
     from laser_studio.compagnon import known
     from laser_studio.compagnon.client import CompagnonClient
@@ -50,7 +51,9 @@ class RemoteEngraverTests(unittest.TestCase):
         config.update(name="Atelier", data_dir=os.path.join(cls.tmp.name, "data"))
         registry = MachineRegistry(config["data_dir"], list_ports=lambda: SIM_PORTS)
         registry.add("simulation", "Sim")
-        cls.server_app = create_app(config, cert_sha256=tls.fingerprint(cert), registry=registry)
+        # Aucune caméra : le Compagnon de test ne doit jamais ouvrir les webcams du poste.
+        cls.server_app = create_app(config, cert_sha256=tls.fingerprint(cert), registry=registry,
+                                    camera_manager=CameraManager(config["data_dir"], list_devices=lambda: []))
         cls.server = make_server("127.0.0.1", 0, cls.server_app, threaded=True,
                                  ssl_context=tls.server_context(cert, key))
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()

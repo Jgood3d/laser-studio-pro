@@ -13,3 +13,5 @@ cryptography>=38
 zeroconf>=0.47
 # Serveur HTTPS de production (Linux) ; absent sous Windows : serveur de développement de Flask
 gunicorn>=23; sys_platform != "win32"
+# Facultatif : caméras (photo, flux MJPEG). Sans lui, le Compagnon fonctionne sans caméra.
+opencv-python-headless>=4.8

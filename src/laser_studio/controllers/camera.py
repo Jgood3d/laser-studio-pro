@@ -11,7 +11,8 @@ import numpy as np
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
-from laser_studio.camera.capture import CameraDevice, list_cameras, CameraCapture
+from laser_common.camera.capture import CameraDevice, list_cameras, CameraCapture
+from laser_studio.compagnon.camera import split_remote_camera_id
 from laser_studio.camera.lens_calibration import LensCalibration, undistort
 from laser_studio.camera.storage import (
     CameraProfile,
@@ -52,12 +53,16 @@ class CameraController(QObject):
         *,
         px_per_mm: float = 5.0,
         dialogs=None,
+        remote_cameras: Callable[[], list] = lambda: [],
+        remote_capture: Optional[Callable] = None,
     ):
         """
         parent     : widget parent (et des boîtes de dialogue par défaut)
         bed_size   : callable → (bed_w_mm, bed_h_mm)
         px_per_mm  : résolution de l'image d'overlay générée
         dialogs    : UserDialogs (par défaut, celles de `parent`)
+        remote_cameras : callable → caméras des Compagnons (CameraDevice), ajoutées aux webcams locales
+        remote_capture : callable(device_id) → capture d'une caméra d'un Compagnon (même interface)
         """
         super().__init__(parent)
         self._parent = parent
@@ -68,6 +73,8 @@ class CameraController(QObject):
             dialogs = UserDialogs(parent)
         self._dialogs = dialogs
         self._bed_size = bed_size
+        self._remote_cameras = remote_cameras
+        self._remote_capture = remote_capture
         self._px_per_mm = px_per_mm
         self._profile: Optional[CameraProfile] = None
         self._load_active_profile()
@@ -105,7 +112,16 @@ class CameraController(QObject):
             self.profile_changed.emit()
 
     def list_devices(self) -> List[CameraDevice]:
-        return list_cameras()
+        return list_cameras() + list(self._remote_cameras())
+
+    def open_capture(self):
+        """Capture (pas encore ouverte) de la caméra du profil actif : webcam locale, ou caméra d'un Compagnon.
+        Seul endroit qui choisit : le contrôleur et les assistants (objectif, alignement) passent par ici."""
+        device_id = str(self._profile.device_id)
+        if split_remote_camera_id(device_id) and self._remote_capture is not None:
+            return self._remote_capture(device_id)
+        index = int(device_id) if device_id.isdigit() else 0
+        return CameraCapture(index, self._profile.preferred_width, self._profile.preferred_height)
 
     # ------------------------------------------------------------------
     # Capture ponctuelle
@@ -117,11 +133,7 @@ class CameraController(QObject):
             self._warn(tr("camera.err.no_device"))
             return None
         try:
-            with CameraCapture(
-                int(self._profile.device_id) if self._profile.device_id.isdigit() else 0,
-                self._profile.preferred_width,
-                self._profile.preferred_height,
-            ) as cam:
+            with self.open_capture() as cam:
                 frame = cam.grab_average(3)
         except Exception as e:
             self._warn(tr("camera.err.capture").format(error=e))

@@ -168,6 +168,19 @@ class CompagnonClient:
         """Réglages GRBL lus par le Compagnon à la connexion : {"$22": "1", …}."""
         return self.request("GET", f"/machines/{machine_id}/settings")["settings"]
 
+    def cameras(self):
+        """Caméras du Compagnon ([] s'il n'en a pas, ou pas d'OpenCV)."""
+        try:
+            return self.request("GET", "/cameras")["cameras"]
+        except CompagnonError as e:
+            if e.code == "camera_unavailable":
+                return []
+            raise
+
+    def camera_snapshot(self, camera_id):
+        """Photo JPEG prise après la demande (octets)."""
+        return self.request("GET", f"/cameras/{camera_id}/snapshot", raw=True)
+
     def ports(self):
         return self.request("GET", "/ports")["ports"]
 

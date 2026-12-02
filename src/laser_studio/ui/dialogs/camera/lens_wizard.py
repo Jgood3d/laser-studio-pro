@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from laser_studio.camera.capture import CameraCapture
+from laser_common.camera.capture import CameraCapture
 from laser_studio.camera.lens_calibration import (
     calibrate_lens_from_images,
     generate_chessboard_image,
@@ -190,8 +190,7 @@ class LensCalibrationWizard(QDialog):
             QMessageBox.warning(self, tr("camera.lens_wizard.title"), tr("camera.err.no_device"))
             return False
         try:
-            idx = int(profile.device_id) if str(profile.device_id).isdigit() else 0
-            self._cap = CameraCapture(idx, profile.preferred_width, profile.preferred_height)
+            self._cap = self._ctrl.open_capture()          # webcam locale ou caméra d'un Compagnon
             if not self._cap.open():
                 raise RuntimeError("open failed")
         except Exception as e:

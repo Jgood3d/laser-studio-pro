@@ -77,6 +77,7 @@ class Machine:
         self.id = machine_id
         self.name = name
         self.baudrate = baudrate
+        self.camera_id = None              # caméra qui filme cette machine (cameras.py), facultative
         self._usb_factory = usb_factory
         self.usb = None
         self._poller = None
@@ -96,7 +97,7 @@ class Machine:
         with self._lock:
             status = dict(self._status)
         job = self.job
-        return {"id": self.id, "name": self.name, "baudrate": self.baudrate, **status,
+        return {"id": self.id, "name": self.name, "baudrate": self.baudrate, "camera_id": self.camera_id, **status,
                 "job": job.summary() if job else None}
 
     @property
@@ -130,7 +131,7 @@ class Machine:
             return None
 
     def settings(self):
-        return {"id": self.id, "name": self.name, "baudrate": self.baudrate}
+        return {"id": self.id, "name": self.name, "baudrate": self.baudrate, "camera_id": self.camera_id}
 
     @property
     def connected(self):
@@ -215,7 +216,8 @@ class MachineRegistry:
         self._lock = threading.RLock()
         self._machines = {}
         for item in self._load():
-            self._machines[item["id"]] = Machine(item["id"], item["name"], item["baudrate"], usb_factory)
+            machine = self._machines[item["id"]] = Machine(item["id"], item["name"], item["baudrate"], usb_factory)
+            machine.camera_id = item.get("camera_id")
 
     def _load(self):
         try:
@@ -255,7 +257,8 @@ class MachineRegistry:
             self._save()
         return machine
 
-    def update(self, machine_id, name=None, baudrate=None):
+    def update(self, machine_id, name=None, baudrate=None, **camera):
+        """`camera_id=` (facultatif) associe une caméra ; None ou "" l'enlève."""
         with self._lock:
             machine = self.get(machine_id)
             if baudrate is not None:
@@ -265,6 +268,8 @@ class MachineRegistry:
                 machine.baudrate = baudrate
             if name is not None:
                 machine.name = _check_name(name)
+            if "camera_id" in camera:
+                machine.camera_id = camera["camera_id"] or None
             self._save()
         return machine
 

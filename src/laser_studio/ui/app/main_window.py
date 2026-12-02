@@ -272,7 +272,7 @@ class FullLaserStudio(QMainWindow):
         self.window_controller = WindowController(
             self, forms=WindowForms(self), dialogs=self.dialogs, actions=self.app_actions, tabs=self.tabs,
             machine=self.machine, job=self.job, image=self.image, job_history=self.job_history,
-            placement=self.placement,
+            placement=self.placement, compagnon=self.compagnon,
             vector=SimpleNamespace(controller=self.vector_editor, canvas=self.vector_canvas, tab=self.tab_vector_editor),
             pages={"machine_params": self.tab_machine_params, "test_matrix": self.tab_matrix,
                    "matrix_image": self.matrix_image, "resolution": self.resolution_box, "layers": self.layers_tab,

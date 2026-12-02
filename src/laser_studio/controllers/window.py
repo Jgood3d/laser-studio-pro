@@ -33,11 +33,12 @@ class WindowController(QObject):
     `job_history` : JobHistory ; `vector` : éditeur vectoriel (`controller`, `canvas`, `tab`) ;
     `pages` : pages et onglets (`machine_params`, `test_matrix`, `matrix_image`, `resolution`, `layers`,
     `preview`) ; `settings_pages` : {kind: (page, clé du titre)} des fenêtres de réglages ;
-    `main_tabs` : {nom: onglet} que le menu Outils peut demander."""
+    `main_tabs` : {nom: onglet} que le menu Outils peut demander ; `compagnon` : CompagnonController (caméras des
+    Compagnons)."""
 
     def __init__(self, parent=None, *, forms, dialogs, actions=None, tabs=None, machine=None, job=None,
                  image=None, job_history=None, vector=None, pages=None, settings_pages=None, main_tabs=None,
-                 placement=None):
+                 placement=None, compagnon=None):
         super().__init__(parent)
         self.window = parent
         self.forms = forms
@@ -54,6 +55,7 @@ class WindowController(QObject):
         self._settings_pages = dict(settings_pages or {})
         self._main_tabs = dict(main_tabs or {})
         self.camera = None
+        self.compagnon = compagnon          # CompagnonController : caméras des Compagnons dans la fenêtre Caméra
         self.stencil_studio = None
 
     def stencil(self):
@@ -117,6 +119,8 @@ class WindowController(QObject):
                 self.window,
                 bed_size=lambda: (self.machine.bed_w, self.machine.bed_h),
                 dialogs=self.dialogs,
+                remote_cameras=self.compagnon.remote_cameras if self.compagnon else lambda: [],
+                remote_capture=self.compagnon.remote_capture if self.compagnon else None,
             )
             # L'image de la caméra (redressée sur le plateau) s'affiche sous la grille de l'éditeur vectoriel.
             canvas = self.vector.canvas

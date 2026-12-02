@@ -29,7 +29,8 @@ Depends: ${misc:Depends},
          python3-yaml,
          python3-numpy,
          gunicorn (>= 23)
-Recommends: avahi-daemon
+Recommends: avahi-daemon,
+            python3-opencv
 Description: HTTPS companion that drives GRBL laser engravers for Laser Studio Pro
  Laser Studio Compagnon runs on a small computer (Raspberry Pi, PC) plugged into
  one or more GRBL laser engravers and cameras over USB. Laser Studio Pro finds it

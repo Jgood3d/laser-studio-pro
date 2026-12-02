@@ -141,6 +141,11 @@ Deux assistants guident les réglages : la calibration de l'objectif (avec
 un damier imprimé), puis l'alignement sur le plateau (avec des repères
 gravés).
 
+La caméra peut aussi être branchée à un **Laser Studio Compagnon** : ses
+caméras apparaissent dans la liste (« Compagnon Atelier / Webcam ») et
+s'utilisent comme une webcam du poste, assistants compris. Chaque image est
+une photo prise par le Compagnon au moment de la demande.
+
 **L'alignement** utilise 4 repères (des AprilTags de 40 mm) aux coins du
 plateau, imprimés sur une feuille ou gravés. Leur orientation n'a pas
 d'importance. Le portique peut en cacher une partie : faites 2 à 3

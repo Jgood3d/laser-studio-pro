@@ -137,6 +137,10 @@ TEXTS = {
         "fr": "Compagnon {compagnon} / {machine}", "en": "Compagnon {compagnon} / {machine}",
         "de": "Compagnon {compagnon} / {machine}", "es": "Compagnon {compagnon} / {machine}",
     },
+    "remote.camera_label": {
+        "fr": "Compagnon {compagnon} / {camera}", "en": "Compagnon {compagnon} / {camera}",
+        "de": "Compagnon {compagnon} / {camera}", "es": "Compagnon {compagnon} / {camera}",
+    },
     "remote.connect_failed": {
         "fr": "Connexion au Compagnon impossible : {message}", "en": "Cannot connect to the Compagnon: {message}",
         "de": "Verbindung zum Compagnon nicht möglich: {message}", "es": "No se puede conectar al Compagnon: {message}",

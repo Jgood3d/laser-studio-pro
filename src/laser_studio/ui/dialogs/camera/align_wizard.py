@@ -30,7 +30,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from laser_studio.camera.capture import CameraCapture
+from laser_common.camera.capture import CameraCapture
 from laser_studio.camera.lens_calibration import undistort
 from laser_studio.camera.workspace_alignment import (
     AlignmentTarget,
@@ -325,10 +325,8 @@ class WorkspaceAlignmentWizard(QDialog):
     # ------------------------------------------------------------------ capture
 
     def _open_camera(self) -> bool:
-        profile = self._ctrl.profile
         try:
-            idx = int(profile.device_id) if str(profile.device_id).isdigit() else 0
-            self._cap = CameraCapture(idx, profile.preferred_width, profile.preferred_height)
+            self._cap = self._ctrl.open_capture()          # webcam locale ou caméra d'un Compagnon
             if not self._cap.open():
                 raise RuntimeError("open failed")
         except Exception as e:

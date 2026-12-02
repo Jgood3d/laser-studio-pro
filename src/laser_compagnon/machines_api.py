@@ -39,6 +39,7 @@ class MachineOut(Schema):
     position = Nested(PositionOut, allow_none=True, metadata={"description": "Position machine (mm)"})
     unresponsive = Boolean(required=True, metadata={"description": "Le graveur ne répond plus"})
     error = String(allow_none=True, metadata={"description": "connect_failed ou port_lost après un incident"})
+    camera_id = String(allow_none=True, metadata={"description": "Caméra qui filme la machine"})
     job = Dict(allow_none=True, metadata={"description": "Gravure en cours (voir GET /machines/{m}/jobs/current)"})
     activity = String(allow_none=True, metadata={"description": "« homing » pendant une prise d'origine"})
     homed = Boolean(required=True, metadata={"description": "Prise d'origine réussie, position sûre"})
@@ -74,6 +75,8 @@ class MachineIn(Schema):
 class MachinePatch(Schema):
     name = String(validate=Length(1, NAME_MAX))
     baudrate = Integer(validate=OneOf(BAUDRATES))
+    camera_id = String(allow_none=True, metadata={"description": "Caméra qui filme la machine (GET /cameras) ; "
+                                                               "null l'enlève"})
 
 
 @machines.get("/machines")
@@ -133,7 +136,8 @@ def add_machine(json_data):
 @machines.doc(summary="Renomme une machine ou change la vitesse du port (administrateur)",
               responses={409: "Vitesse changée sur une machine connectée (machine_connected)"})
 def update_machine(machine_id, json_data):
-    return _run(registry().update, machine_id, json_data.get("name"), json_data.get("baudrate")).to_dict()
+    camera = {"camera_id": json_data["camera_id"]} if "camera_id" in json_data else {}
+    return _run(registry().update, machine_id, json_data.get("name"), json_data.get("baudrate"), **camera).to_dict()
 
 
 @machines.delete("/machines/<machine_id>")

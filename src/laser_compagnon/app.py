@@ -16,6 +16,8 @@ from flask import current_app
 from laser_compagnon import API_VERSION, __version__
 from laser_compagnon.auth import API_PREFIX, auth, auth_store
 from laser_compagnon.auth_store import NAME_MAX, AuthStore, PairingRefused
+from laser_compagnon.cameras import CameraManager
+from laser_compagnon.cameras_api import cameras
 from laser_compagnon.config import compagnon_id
 from laser_compagnon.control import MachineControl
 from laser_compagnon.control_api import control
@@ -134,10 +136,10 @@ def _error_code(status_code):
         return "error"
 
 
-def create_app(config, cert_sha256=None, registry=None):
+def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
     """Application pour la configuration `config` (config.load_config) ; `cert_sha256` : empreinte du
     certificat servi (tls.fingerprint), annoncée par /discover ; `registry` : machines (MachineRegistry,
-    créé d'après data_dir si absent)."""
+    créé d'après data_dir si absent) ; `camera_manager` : caméras (CameraManager, idem)."""
     app = APIFlask("laser_compagnon", title="Laser Studio Compagnon", version=__version__,
                    docs_path=f"{API_PREFIX}/docs", spec_path=f"{API_PREFIX}/openapi.json")
     app.config["COMPAGNON"] = config
@@ -151,6 +153,7 @@ def create_app(config, cert_sha256=None, registry=None):
     app.extensions["compagnon_jobs"] = JobManager(app.extensions["compagnon_machines"], app.extensions["compagnon_files"],
                                                   JobHistory(config["data_dir"]), config["data_dir"])
     app.extensions["compagnon_control"] = MachineControl(app.extensions["compagnon_machines"])
+    app.extensions["compagnon_cameras"] = camera_manager or CameraManager(config["data_dir"])
     app.extensions["compagnon_events"] = EventBus(app.extensions["compagnon_machines"], app.extensions["compagnon_files"],
                                                   app.extensions["compagnon_jobs"], config["data_dir"])
     # Requête plus grosse qu'un fichier permis (plus la miniature et les champs) : refusée avant lecture.
@@ -172,6 +175,7 @@ def create_app(config, cert_sha256=None, registry=None):
     app.register_blueprint(jobs)
     app.register_blueprint(control)
     app.register_blueprint(events)
+    app.register_blueprint(cameras)
     return app
 
 
@@ -179,3 +183,4 @@ def shutdown(app):
     """Arrêt du service : gravures arrêtées d'urgence (jamais un laser laissé allumé), puis liaisons fermées."""
     app.extensions["compagnon_jobs"].shutdown()
     app.extensions["compagnon_machines"].shutdown()
+    app.extensions["compagnon_cameras"].shutdown()

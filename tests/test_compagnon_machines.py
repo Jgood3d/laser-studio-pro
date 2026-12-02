@@ -64,7 +64,7 @@ class RegistryTests(unittest.TestCase):
         self.registry.add("simulation", "Atelier", 115200)
         reloaded = MachineRegistry(self.tmp.name, list_ports=lambda: self.ports)
         self.assertEqual(reloaded.get("simulation").settings(),
-                         {"id": "simulation", "name": "Atelier", "baudrate": 115200})
+                         {"id": "simulation", "name": "Atelier", "baudrate": 115200, "camera_id": None})
         self.assertEqual(self.registry.ports()[0]["machine_id"], "simulation")
 
     def test_add_errors(self):

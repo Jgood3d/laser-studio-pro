@@ -11,7 +11,9 @@ import threading
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from laser_common.camera.capture import CameraDevice
 from laser_studio.compagnon import discovery, known
+from laser_studio.compagnon.camera import RemoteCameraCapture, remote_camera_id, split_remote_camera_id
 from laser_studio.compagnon.client import DEFAULT_PORT, CompagnonClient, CompagnonError, fetch_fingerprint
 from laser_studio.controllers.remote_machine import RemoteMachine, remote_port, split_remote_port
 from laser_studio.core.debug_log import get_logger
@@ -78,6 +80,7 @@ class CompagnonController(QObject):
         self._client_factory = client_factory
         self._run = run
         self._machines = {}                 # id du Compagnon -> machines (dernière lecture réussie)
+        self._cameras = {}                  # id du Compagnon -> caméras (idem)
 
     def known(self):
         return known.load(self.preferences)
@@ -161,7 +164,9 @@ class CompagnonController(QObject):
         def task():
             for compagnon in self.known():
                 try:
-                    self._machines[compagnon["id"]] = self.client(compagnon).machines()
+                    client = self.client(compagnon)
+                    self._machines[compagnon["id"]] = client.machines()
+                    self._cameras[compagnon["id"]] = client.cameras()
                 except CompagnonError as e:
                     log.info("Compagnon %s injoignable (%s) : machines non relues", compagnon["name"], e.code)
             self.machines_changed.emit()
@@ -186,3 +191,25 @@ class CompagnonController(QObject):
         names = {m["id"]: m["name"] for m in self._machines.get(compagnon["id"], [])}
         label = tr("remote.port_label").format(compagnon=compagnon["name"], machine=names.get(parsed[1], parsed[1]))
         return RemoteMachine(self.client(compagnon), parsed[1], label, parent=self)
+
+    # --- caméras des Compagnons (fenêtre Caméra)
+
+    def remote_cameras(self):
+        """Caméras des Compagnons, comme les webcams locales (CameraDevice) : leur identifiant est celui de la
+        caméra distante (camera.remote_camera_id)."""
+        devices = []
+        for compagnon in self.known():
+            for camera in self._cameras.get(compagnon["id"], []):
+                devices.append(CameraDevice(index=remote_camera_id(compagnon["id"], camera["id"]),
+                                            name=tr("remote.camera_label").format(compagnon=compagnon["name"],
+                                                                                 camera=camera["name"])))
+        return devices
+
+    def remote_capture(self, device_id):
+        """Caméra distante pour l'identifiant `device_id` (CameraController.open_capture) ; LookupError si son
+        Compagnon n'est plus appairé."""
+        parsed = split_remote_camera_id(device_id)
+        compagnon = next((c for c in self.known() if parsed and c["id"] == parsed[0]), None)
+        if compagnon is None:
+            raise LookupError(f"Compagnon inconnu : {device_id}")
+        return RemoteCameraCapture(self.client(compagnon), parsed[1])

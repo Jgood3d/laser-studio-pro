@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
@@ -23,12 +24,32 @@ try:
     from laser_compagnon import tls
     from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.config import load_config
+    from laser_compagnon.cameras import CameraManager
     from laser_compagnon.machines import MachineRegistry
 except ImportError:  # dépendances du Compagnon absentes : pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM_PORTS = [{"id": "simulation", "device": "SIMULATION", "description": "Graveur simulé", "usb": False}]
 SHORT = b"G21\nG90\nM4 S300\nG1 X10 Y0 F3000\nG1 X10 Y10\nM5\n"
+
+
+class GradientCapture:
+    """Fausse caméra du Compagnon de test : une image 64 × 48 dont le bleu monte de gauche à droite."""
+
+    def __init__(self, *_args):
+        pass
+
+    def open(self):
+        return True
+
+    def read(self):
+        import numpy as np
+        frame = np.zeros((48, 64, 3), np.uint8)
+        frame[:, :, 0] = np.linspace(0, 255, 64, dtype=np.uint8)
+        return True, frame
+
+    def close(self):
+        pass
 
 
 class KnownCompagnonsTests(unittest.TestCase):
@@ -62,7 +83,10 @@ class ClientTests(unittest.TestCase):
         config = load_config(None)
         config.update(name="Atelier", data_dir=os.path.join(cls.tmp.name, "data"))
         cls.registry = MachineRegistry(config["data_dir"], list_ports=lambda: SIM_PORTS)
-        cls.app = create_app(config, cert_sha256=cls.fingerprint, registry=cls.registry)
+        # Fausse caméra : le Compagnon de test ne doit jamais ouvrir les webcams du poste.
+        cameras = CameraManager(config["data_dir"], list_devices=lambda: [SimpleNamespace(index=0, name="Webcam")],
+                                capture_factory=GradientCapture)
+        cls.app = create_app(config, cert_sha256=cls.fingerprint, registry=cls.registry, camera_manager=cameras)
         cls.server = make_server("127.0.0.1", 0, cls.app, threaded=True, ssl_context=tls.server_context(cert, key))
         cls.port = cls.server.server_port
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
@@ -127,6 +151,23 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(first_type, "snapshot")
         self.assertIn("machines", snapshot)
         flow.close()
+
+    def test_remote_camera(self):
+        from laser_studio.compagnon.camera import RemoteCameraCapture
+        client = self.paired_client("operator")
+        self.assertEqual([c["id"] for c in client.cameras()], ["0"])
+        with RemoteCameraCapture(client, "0") as camera:
+            ok, frame = camera.read()
+            self.assertTrue(ok)
+            self.assertEqual(camera.size(), (64, 48))
+            self.assertGreater(int(frame[24, 60, 0]), int(frame[24, 4, 0]))   # le dégradé a traversé le réseau
+            self.assertEqual(camera.grab_average(2).shape, (48, 64, 3))
+        missing = RemoteCameraCapture(client, "9")
+        self.assertFalse(missing.open())
+        self.assertEqual(missing.read(), (False, None))
+        with self.assertRaises(RuntimeError):
+            with RemoteCameraCapture(client, "9"):
+                pass
 
     def test_unreachable(self):
         with self.assertRaises(CompagnonError) as ctx:

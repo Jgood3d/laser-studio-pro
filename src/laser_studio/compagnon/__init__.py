@@ -1,5 +1,6 @@
 """Laser Studio Compagnon vu de Laser Studio, sans Qt : client HTTPS de l'API (client.py), découverte sur le
-réseau local (discovery.py), Compagnons appairés mémorisés (known.py)."""
+réseau local (discovery.py), Compagnons appairés mémorisés (known.py), caméra d'un Compagnon vue comme une
+webcam (camera.py)."""
 import datetime
 
 

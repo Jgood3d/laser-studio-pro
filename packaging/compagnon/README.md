@@ -2,6 +2,7 @@
 
 `build-deb.sh` construit `laser-studio-compagnon_<version>_all.deb` : un seul paquet pour Raspberry Pi
 (arm64) et PC (amd64), avec les bibliothèques Python de Debian (Flask, cryptography, zeroconf, Gunicorn…).
+OpenCV (`python3-opencv`, caméras) est seulement recommandé : sans lui, le Compagnon fonctionne sans caméra.
 APIFlask, absent de Debian, est embarqué dans `/usr/lib/laser-compagnon` : la roue de PyPI est téléchargée
 à la construction et vérifiée par son empreinte SHA-256 (`APIFLASK_VERSION` / `APIFLASK_SHA256` dans le
 script ; à mettre à jour ensemble).
