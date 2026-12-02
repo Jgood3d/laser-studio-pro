@@ -647,6 +647,12 @@ TEXTS = {
               "desplazamientos rápidos (G0) y dejar marcas de quemado. Consulta la "
               "documentación de tu grabador antes de lanzar un trabajo.",
     },
+    "laser.grbl_paused": {
+        "fr": "Le graveur est en pause (Hold) : cliquez sur « Reprendre » (bouton vert ▶, F8) pour l'en sortir ; ses réglages seront lus ensuite.",
+        "en": "The engraver is paused (Hold): click “Resume” (green ▶ button, F8) to release it; its settings will be read afterwards.",
+        "de": "Der Graveur ist pausiert (Hold): Klicken Sie auf „Fortsetzen“ (grüne ▶-Taste, F8); danach werden seine Einstellungen gelesen.",
+        "es": "El grabador está en pausa (Hold): haga clic en «Reanudar» (botón verde ▶, F8) para liberarlo; después se leerán sus ajustes.",
+    },
     "laser.grbl_no_answer_title": {
         "fr": "Le graveur ne répond pas",
         "en": "The engraver does not answer",

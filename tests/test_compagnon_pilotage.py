@@ -121,9 +121,12 @@ class ControlTests(unittest.TestCase):
         self.machine.usb.send_raw_byte(b"!")
         self.assertTrue(wait_for(lambda: self.machine.query_state() == "Hold"))
         self.assertCode("machine_not_idle", self.control.jog, "simulation", 1, 0, 1000)
+        self.machine.grbl_settings = {}                         # en pause à la connexion : $$ refusé par GRBL
+        self.assertEqual(self.control.ensure_settings("simulation"), {})
         self.control.resume("simulation")
         self.assertTrue(self.idle())
         self.assertEqual(self.x(), 300.0)
+        self.assertIn("$130", self.control.ensure_settings("simulation"))   # relus à la sortie de pause
 
     def test_refused_during_a_job(self):
         job = self.jobs.start("simulation", self.files.add(LONG)["id"])

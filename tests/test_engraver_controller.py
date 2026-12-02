@@ -382,6 +382,24 @@ class GrblSettingsTests(unittest.TestCase):
         connection.send_command.assert_called_once_with("$$")
         self.assertEqual(engraver.grbl.grbl_settings, "$22=1\n$32=1")
 
+    def test_paused_engraver_is_not_reported_as_silent(self):
+        """En pause (Hold), GRBL refuse $$ : pas de « ne répond pas », un conseil, et $$ relu après la reprise."""
+        engraver, connection, dialogs, events = make_engraver()
+        connection.read_settings.return_value = {}
+        connection.last_state = "Hold"
+        logs = []
+        engraver.log.connect(logs.append)
+        engraver.check_grbl_settings()
+        self.assertEqual(dialogs.kinds(), [])
+        self.assertIn(tr("laser.grbl_paused"), logs)
+        connection.can.return_value = True
+        connection.read_settings.return_value = {"$22": "1", "$32": "1"}
+        with mock.patch("laser_studio.controllers.engraver.QTimer.singleShot",
+                        side_effect=lambda _ms, slot: slot()):
+            engraver.resume()
+        self.assertFalse(engraver._settings_pending)
+        self.assertEqual(dialogs.kinds(), [])
+
     def test_send_settings_asks_and_reports_errors(self):
         engraver, connection, dialogs, events = make_engraver()
         engraver.grbl.update(grbl_settings="$22=1\n$32=1\n")

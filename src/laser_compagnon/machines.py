@@ -151,6 +151,7 @@ class Machine:
         self.grbl_settings = parse_grbl_settings(usb.send_command(READ_SETTINGS))
         with self._lock:
             self._status = {**self._idle_status(), "connected": True, "device": device}
+        self.query_state()          # état dans la réponse de connexion (Hold : les clients savent pourquoi $$ manque)
         self._poller = StatusPoller(usb, on_status=self._on_status, on_connection_lost=self._on_lost,
                                     on_unresponsive=self._on_unresponsive)
         threading.Thread(target=self._poller.run, name=f"sondage-{self.id}", daemon=True).start()

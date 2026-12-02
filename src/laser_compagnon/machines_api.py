@@ -104,10 +104,10 @@ class SettingsOut(Schema):
 @machines.auth_required(auth)
 @machines.output(SettingsOut)
 @machines.doc(summary="Réglages GRBL de la machine (lecture seule)",
-              description="Lus à la connexion ; vide si la machine n'est pas connectée. L'écriture viendra avec "
-                          "les réglages à distance (administrateur).")
+              description="Lus à la connexion, relus s'ils manquent (machine en pause à la connexion) ; vide si "
+                          "la machine n'est pas connectée ou pas au repos. Écriture : PUT (administrateur).")
 def machine_settings(machine_id):
-    return {"settings": dict(_run(registry().get, machine_id).grbl_settings)}
+    return {"settings": dict(_run(current_app.extensions["compagnon_control"].ensure_settings, machine_id))}
 
 
 @machines.get("/ports")

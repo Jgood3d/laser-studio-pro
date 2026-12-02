@@ -13,7 +13,7 @@ questions par UserDialogs et prévient la fenêtre par signaux.
     engraver.ports_changed.connect(panel.set_ports)
 """
 import serial.tools.list_ports
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from laser_studio.core.debug_log import get_logger, log_gcode_summary
 from laser_common.gcode import framing
@@ -125,6 +125,7 @@ class EngraverController(QObject):
         self._head = None
         self._await_stop_position = False
         self.resume_point = None
+        self._settings_pending = False     # graveur en pause à la connexion : $$ relu après « Reprendre »
         connection.stream_lines_acked.connect(self._lines_acked)
         connection.status_updated.connect(self._status_updated)
 
@@ -204,6 +205,12 @@ class EngraverController(QObject):
             grbl_settings = self.connection.read_settings()
         except Exception:
             log.warning("Lecture de $$ impossible : $22 et $32 non vérifiés", exc_info=True)
+            return
+        self._settings_pending = False
+        if not grbl_settings and self.connection.last_state == "Hold":
+            # En pause, GRBL refuse $$ (error:8) : il répond bien, il attend « Reprendre ».
+            self._settings_pending = True
+            self.log.emit(tr("laser.grbl_paused"))
             return
         if not grbl_settings:
             log.info("Connexion : aucune réponse à $$")
@@ -350,6 +357,8 @@ class EngraverController(QObject):
             return
         self.connection.resume()
         self.log.emit(tr("laser.resume_log"))
+        if self._settings_pending:
+            QTimer.singleShot(1000, self.check_grbl_settings)     # sorti de pause : $$ est de nouveau accepté
 
     def reset(self):
         self.log.emit(tr("laser.reset_log"))

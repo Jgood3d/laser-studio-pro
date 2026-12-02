@@ -85,6 +85,21 @@ class MachineControl:
     def _refresh_settings(self, machine):
         machine.grbl_settings = parse_grbl_settings(machine.usb.send_command(READ_SETTINGS))
 
+    def ensure_settings(self, machine_id):
+        """Réglages GRBL, relus s'ils manquent : GRBL refuse $$ hors repos et alarme (error:8), donc une
+        machine en pause (Hold) à la connexion n'en a aucun jusqu'à sa sortie de pause."""
+        machine = self.registry.get(machine_id)
+        if machine.grbl_settings or not machine.connected or machine.job is not None or machine.activity:
+            return machine.grbl_settings
+        lock = self._lock(machine_id)
+        if lock.acquire(blocking=False):
+            try:
+                if machine.query_state() in ("Idle", "Alarm"):
+                    self._refresh_settings(machine)
+            finally:
+                lock.release()
+        return machine.grbl_settings
+
     # --- console, réglages, macros (lot 7)
 
     def console(self, machine_id, line):
@@ -130,7 +145,7 @@ class MachineControl:
         autre logiciel) ; pendant une gravure, la reprise passe par jobs/current/resume."""
         machine = self._ready(machine_id, ("Hold",))
         machine.usb.send_raw_byte(CYCLE_START)
-        machine.query_state()
+        self.ensure_settings(machine_id)
         return machine
 
     def set_work_zero(self, machine_id):
