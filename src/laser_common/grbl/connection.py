@@ -1,14 +1,15 @@
 """Gestionnaire de connexion USB / GRBL."""
+import logging
 import time
 import threading
 import re
 import serial
 import serial.tools.list_ports
 
-from laser_studio.grbl.simulator import SIMULATED_PORT, SimulatedGrblSerial, simulation_speed
-from laser_studio.core.debug_log import get_logger
+from laser_common.grbl.simulator import SIMULATED_PORT, SimulatedGrblSerial, simulation_speed
 
-log = get_logger()
+# Même nom que laser_studio.core.debug_log.LOGGER_NAME : le journal de gravure de Laser Studio le capte.
+log = logging.getLogger("laser_studio.gravure")
 
 # Rapport de statut GRBL temps réel, ex : "<Idle|MPos:0.000,0.000,0.000|FS:0,0>"
 # ou avec WPos (coordonnées travail) selon le firmware/réglage $10.

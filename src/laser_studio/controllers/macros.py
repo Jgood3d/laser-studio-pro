@@ -8,7 +8,7 @@ Une macro part par EngraverController.send_direct (comme le zéro ou le retour a
 du graveur le permet (models/machine_state.py : prêt, ni job, ni homing, ni alarme). Une macro qui allume le laser est toujours confirmée (Non par défaut) ; les
 autres seulement si la case « Confirmer » est cochée.
 """
-from laser_studio.grbl.macros import MacroError, dump_macros, load_macros
+from laser_common.grbl.macros import MacroError, dump_macros, load_macros
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 from laser_studio.models import machine_state as ms

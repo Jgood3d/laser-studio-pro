@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from laser_studio.grbl.streaming import is_sent_line
+from laser_common.grbl.streaming import is_sent_line
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode
 
 # Presets matière : fond + couleur de la zone gravée.

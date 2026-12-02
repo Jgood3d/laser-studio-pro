@@ -10,7 +10,7 @@ from types import SimpleNamespace
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from laser_studio.gcode.stats import gcode_statistics  # noqa: E402  (sans Qt)
+from laser_common.gcode.stats import gcode_statistics  # noqa: E402  (sans Qt)
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -74,7 +74,7 @@ class HistoryTests(unittest.TestCase):
 
     def test_simulation_speed_of_the_connection(self):
         from laser_studio.controllers.machine_connection import MachineConnection
-        from laser_studio.grbl.simulator import SimulatedGrblSerial
+        from laser_common.grbl.simulator import SimulatedGrblSerial
         usb = SimpleNamespace(ser=SimulatedGrblSerial(speed=20.0), is_connected=lambda: True)
         self.assertEqual(MachineConnection(usb).simulation_speed(), 20.0)
         usb.ser = SimpleNamespace(is_open=True)                          # vrai port série

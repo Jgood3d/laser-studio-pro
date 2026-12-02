@@ -3,8 +3,7 @@ vectoriels (phase 3), fin de job. La phase 2 (découpe d'un SVG entier, ancien m
 traçait au laser un trait entre les contours d'un même chemin ; les calques de découpe la remplacent."""
 import numpy as np
 
-from laser_studio.gcode.common import GcodeResult, start_lines
-from laser_studio.gcode.timing import job_duration
+from laser_studio.gcode.common import GcodeResult, job_duration, start_lines
 from laser_studio.gcode.raster import raster_image_gcode
 from laser_studio.gcode.vector import build_vector_layers_gcode
 

@@ -61,7 +61,7 @@ class ParseTests(unittest.TestCase):
     def test_lines_the_stream_skips_are_not_numbered(self):
         # Commentaire indenté, texte qui n'est pas du G-Code : écartés par l'envoi (grbl.streaming.gcode_lines),
         # donc sans numéro, sinon le tracé « déjà gravé » prendrait de l'avance sur le laser.
-        from laser_studio.grbl.streaming import gcode_lines
+        from laser_common.grbl.streaming import gcode_lines
         text = "G21\n  ; commentaire\nConnecté à /dev/ttyUSB0\nM4 S0\nG1 X10 Y0 S500\nG1 X10 Y10\n"
         self.assertEqual(parse_preview(text).burn_line_idx, [2, 3])
         self.assertEqual(gcode_lines(text)[2:], ["G1 X10 Y0 S500", "G1 X10 Y10"])

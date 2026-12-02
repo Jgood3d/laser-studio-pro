@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.gcode.framing import box_path, burn_extent, contour_paths  # noqa: E402
+from laser_common.gcode.framing import box_path, burn_extent, contour_paths  # noqa: E402
 
 L_SHAPE = [(0, 0, 20, 0), (20, 0, 20, 6), (20, 6, 6, 6), (6, 6, 6, 20), (6, 20, 0, 20), (0, 20, 0, 0)]
 

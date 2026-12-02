@@ -13,8 +13,8 @@ try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers import machine_connection as mc
     from laser_studio.controllers.workers import StatusPollThread
-    from laser_studio.grbl.connection import LaserUSBController
-    from laser_studio.grbl.simulator import SimulatedGrblSerial
+    from laser_common.grbl.connection import LaserUSBController
+    from laser_common.grbl.simulator import SimulatedGrblSerial
 except ImportError:  # PyQt6, pyserial... manquants
     mc = None
 
@@ -65,7 +65,7 @@ class MachineLostTests(unittest.TestCase):
 
     def test_port_missing_from_the_system_list_closes_the_port(self):
         """Sous Windows, le port débranché reste « ouvert » : seule la liste du système le dit."""
-        self.poll._last_port_check = 0.0
+        self.poll.core._last_port_check = 0.0
         with mock.patch.object(self.connection.usb, "port_present", return_value=False):
             self.assertFalse(self.poll.poll_once())
         self.assertEqual(self.events, ["lost"])

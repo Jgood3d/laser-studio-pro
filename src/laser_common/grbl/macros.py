@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 
 import yaml
 
-from laser_studio.grbl.streaming import gcode_lines
+from laser_common.grbl.streaming import gcode_lines
 
 FILE_NAME = "macros.yaml"
 FILE_HEADER = "# Macros de Laser Studio Pro : voir l'aide (F1), « Les macros ».\n"

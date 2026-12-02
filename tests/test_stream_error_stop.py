@@ -55,7 +55,7 @@ class FakeUSB:
         self.last_state = None
 
     def update_last_status(self, line):
-        from laser_studio.grbl.connection import LaserUSBController
+        from laser_common.grbl.connection import LaserUSBController
         parsed = LaserUSBController.parse_status_line(line)
         if parsed:
             self.last_state = parsed[0]
@@ -68,7 +68,7 @@ class StreamErrorStopTests(unittest.TestCase):
 
     def run_stream(self, ser, gcode=None):
         streamer = GCodeStreamerThread(FakeUSB(ser), gcode or self.GCODE)
-        streamer._hold_timeout = 0.3
+        streamer.core._hold_timeout = 0.3
         logs, results = [], []
         streamer.log_signal.connect(logs.append)
         streamer.finished_signal.connect(results.append)

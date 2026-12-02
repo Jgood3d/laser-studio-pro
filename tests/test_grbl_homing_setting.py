@@ -12,7 +12,7 @@ try:
     from laser_studio.i18n import tr
     from laser_studio.controllers.engraver import EngraverController
     from laser_studio.controllers.machine_connection import MachineConnection
-    from laser_studio.grbl.commands import parse_grbl_settings
+    from laser_common.grbl.commands import parse_grbl_settings
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.app.job_display import set_homing_available
     from job_fakes import FakeDialogs
