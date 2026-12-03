@@ -26,7 +26,7 @@ def wait_state(ser, state, timeout=3.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         ser.write(b"?")
-        reports = [l for l in lines(ser) if l.startswith("<")]
+        reports = [line for line in lines(ser) if line.startswith("<")]
         if reports and reports[-1].startswith(f"<{state}"):
             return reports[-1]
         time.sleep(0.01)

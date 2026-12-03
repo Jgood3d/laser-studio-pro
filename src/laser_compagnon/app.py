@@ -158,11 +158,13 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
     app.extensions["compagnon_machines"] = registry or MachineRegistry(config["data_dir"])
     app.extensions["compagnon_files"] = FileStore(config["data_dir"], config["max_file_mb"] * 2**20,
                                                   config["max_storage_mb"] * 2**20)
-    app.extensions["compagnon_jobs"] = JobManager(app.extensions["compagnon_machines"], app.extensions["compagnon_files"],
+    app.extensions["compagnon_jobs"] = JobManager(app.extensions["compagnon_machines"],
+                                                  app.extensions["compagnon_files"],
                                                   JobHistory(config["data_dir"]), config["data_dir"])
     app.extensions["compagnon_control"] = MachineControl(app.extensions["compagnon_machines"])
     app.extensions["compagnon_cameras"] = camera_manager or CameraManager(config["data_dir"])
-    app.extensions["compagnon_events"] = EventBus(app.extensions["compagnon_machines"], app.extensions["compagnon_files"],
+    app.extensions["compagnon_events"] = EventBus(app.extensions["compagnon_machines"],
+                                                  app.extensions["compagnon_files"],
                                                   app.extensions["compagnon_jobs"], config["data_dir"])
     # Requête plus grosse qu'un fichier permis (plus la miniature et les champs) : refusée avant lecture.
     app.config["MAX_CONTENT_LENGTH"] = (config["max_file_mb"] + 2) * 2**20
@@ -193,5 +195,6 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
 def shutdown(app):
     """Arrêt du service : gravures arrêtées d'urgence (jamais un laser laissé allumé), puis liaisons fermées."""
     app.extensions["compagnon_jobs"].shutdown()
+    app.extensions["compagnon_events"].close()
     app.extensions["compagnon_machines"].shutdown()
     app.extensions["compagnon_cameras"].shutdown()

@@ -3,7 +3,8 @@
     name = "Atelier"                        # nom affiché dans Laser Studio (par défaut : nom de la machine)
     port = 8443                             # port HTTPS
     data_dir = "/var/lib/laser-compagnon"   # fichiers, historique, tokens, identifiant
-    tls_dir = "/etc/laser-compagnon/tls"    # certificat HTTPS (cert.pem) et sa clé (key.pem), créés au premier lancement
+    tls_dir = "/etc/laser-compagnon/tls"    # certificat HTTPS (cert.pem) et sa clé (key.pem), créés au premier
+    lancement
     max_file_mb = 200                       # taille maximale d'un fichier G-Code envoyé
     max_storage_mb = 2000                   # place totale des fichiers enregistrés
 

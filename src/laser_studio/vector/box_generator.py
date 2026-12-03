@@ -107,11 +107,14 @@ class BoxParams:
     hinge_count: int = 2              # nombre de charnières à axe (couvercle « pinned »)
     hinge_plates: int = 3             # plaques par charnière : impair, la 1re et la dernière sont fixées à la boîte
     pin_diameter: float = 3.0         # diamètre de la tige (mm) ; le trou des plaques ajoute le jeu
-    pin_through: bool = True          # tige sur toute la largeur, passée dans les parois gauche et droite : retient les plaques
-    pin_fit: float = 0.1              # serrage (mm, au total) des pieds et des bras dans leurs encoches, et de la tige dans les parois
+    # tige sur toute la largeur, passée dans les parois gauche et droite : retient les plaques
+    pin_through: bool = True
+    # serrage (mm, au total) des pieds et des bras dans leurs encoches, et de la tige dans les parois
+    pin_fit: float = 0.1
     hinge_style: str = "round"        # voir HINGE_STYLES
     plate_radius: float = 0.0         # rayon des plaques (mm) ; 0 = automatique (tige + une épaisseur)
-    handle: bool = False              # encoche demi-circulaire au bord avant du couvercle (impossible avec le couvercle à doigts)
+    # encoche demi-circulaire au bord avant du couvercle (impossible avec le couvercle à doigts)
+    handle: bool = False
     handle_radius: float = 10.0       # rayon de l'encoche (mm)
     engrave_motif: bool = False       # papillon gravé au centre du dessus
     motif_size: float = 30.0          # envergure du motif (mm)
@@ -377,10 +380,11 @@ def _butterfly_stub_outline(cu, cv, radius, body, half_w, length, direction):
     corners = [math.atan2(-length, half_w), math.atan2(-length, -half_w)]
     steps = int(round(360.0 / _BUTTERFLY_STEP_DEG))
     angles = {-math.pi + 2 * math.pi * i / steps for i in range(steps)}
-    angles |= {a for a in corners}
+    angles |= set(corners)
     local = []
     for theta in sorted(angles):
-        reach = max([body, _stub_reach(theta, half_w, length)] + [_wing_reach(theta, w, radius) for w in _BUTTERFLY_WINGS])
+        reach = max(body, _stub_reach(theta, half_w, length),
+                    *(_wing_reach(theta, w, radius) for w in _BUTTERFLY_WINGS))
         local.append((reach * math.cos(theta), reach * math.sin(theta)))
     local = _simplify([(round(a, 9), round(b, 9)) for a, b in local])
     if direction == "down":
@@ -619,7 +623,8 @@ def _label_spot(panel, size, text):
     w, h, m = 0.7 * size * len(text) + 1.0, size, 1.5
     xs, ys = [q[0] for q in panel.cut], [q[1] for q in panel.cut]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-    band = (min(q[1] for sl in panel.slits for q in sl), max(q[1] for sl in panel.slits for q in sl)) if panel.slits else None
+    band = (min(q[1] for sl in panel.slits for q in sl),
+            max(q[1] for sl in panel.slits for q in sl)) if panel.slits else None
     loops = [panel.cut] + list(panel.holes)
 
     def free(cx, cy):
@@ -734,7 +739,8 @@ def validate(p):
     if lid_kind(p) == "hinged" and lid_length(p, D) < minimum - _EPS:
         raise BoxError("hinge_too_long", value=lid_length(p, D), minimum=minimum)
     if lid_kind(p) == "pinned":
-        biggest = min(12.0, t) if p.pin_through else 12.0          # tige traversante : sous l'arrière, donc <= épaisseur
+        # tige traversante : sous l'arrière, donc <= épaisseur
+        biggest = min(12.0, t) if p.pin_through else 12.0
         if not 0.5 <= p.pin_diameter <= biggest:
             raise BoxError("pin_diameter", value=p.pin_diameter, minimum=0.5, maximum=biggest)
         if p.hinge_style not in HINGE_STYLES:
@@ -750,7 +756,7 @@ def validate(p):
             raise BoxError("hinge_plates", value=p.hinge_plates)
         pin = pin_geometry(p)
         needed = p.hinge_count * (p.hinge_plates + 4) * t           # chaque charnière + 2 x t de marge de chaque côté
-        if W < needed - _EPS:
+        if needed - _EPS > W:
             raise BoxError("hinges_dont_fit", value=W, minimum=needed)
         if H - t - pin.foot < 2 * t - _EPS:
             raise BoxError("too_small", axis="Z", value=H, minimum=3 * t + pin.foot)
@@ -1123,7 +1129,8 @@ def build_box(p):
             a_key, b_key = _PANEL_DIMS[side]
             edge = "left" if side == "left" else "right"
             length, n = edge_pattern(side, edge, "back", a_key, b_key)
-            for rect in _removal_rects(dims[a_key], dims[b_key], t, edge, _segments(length, n), rank[side] < rank["back"]):
+            for rect in _removal_rects(dims[a_key], dims[b_key], t, edge, _segments(length, n),
+                                       rank[side] < rank["back"]):
                 if rect[3] > wall_h - _EPS:
                     rear_slots[side] = rect
     panels = []
@@ -1208,7 +1215,8 @@ def build_box(p):
         panels += _foot_plates(p)
     result = BoxResult(outer=(W, D, H), thickness=t, panels=panels, finger_counts=counts,
                        lid_type=kind, dividers=(int(p.dividers_x), int(p.dividers_y)),
-                       pin=((1, p.pin_diameter, W) if through else (int(p.hinge_count), p.pin_diameter, p.hinge_plates * t))
+                       pin=((1, p.pin_diameter, W) if through else (int(p.hinge_count), p.pin_diameter,
+                                                                    p.hinge_plates * t))
                        if kind == "pinned" else ())
     layout_panels(result, p.gap, p.max_width)
     if p.magnets and kind in MAGNET_LIDS:

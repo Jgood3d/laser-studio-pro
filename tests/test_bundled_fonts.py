@@ -63,7 +63,7 @@ class BundledFontsTests(unittest.TestCase):
 
     def test_every_font_has_its_license(self):
         if not os.path.isdir(FONTS):
-            self.skipTest("polices embarquées retirées (paquet Fedora : polices du système)")
+            self.skipTest("environnement : polices embarquées retirées (paquet Fedora : polices du système)")
         self.assertTrue(bundled_font_files())
         licenses = [f for f in os.listdir(FONTS) if f.upper().startswith(("OFL", "LICEN"))]
         self.assertTrue(licenses)

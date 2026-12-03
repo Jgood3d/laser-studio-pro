@@ -151,7 +151,8 @@ def main(argv=None):
     commands.add_parser("tokens", help="liste les clients appairés").set_defaults(handler=_tokens)
     password_cmd = commands.add_parser("set-password", help="définit le mot de passe administrateur de la page web")
     password_cmd.set_defaults(handler=_set_password)
-    fingerprint_cmd = commands.add_parser("fingerprint", help="affiche l'empreinte du certificat HTTPS (le crée s'il manque)")
+    fingerprint_cmd = commands.add_parser(
+        "fingerprint", help="affiche l'empreinte du certificat HTTPS (le crée s'il manque)")
     fingerprint_cmd.set_defaults(handler=_fingerprint)
 
     revoke = commands.add_parser("revoke", help="révoque un client appairé")

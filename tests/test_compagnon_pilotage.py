@@ -11,11 +11,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_common.grbl.simulator import SIMULATED_PORT  # noqa: E402
-from laser_compagnon.control import MachineControl  # noqa: E402
-from laser_compagnon.files import FileStore  # noqa: E402
-from laser_compagnon.jobs import JobHistory, JobManager  # noqa: E402
-from laser_compagnon.machines import MachineError, MachineRegistry  # noqa: E402
+from laser_common.grbl.simulator import SIMULATED_PORT
+from laser_compagnon.control import MachineControl
+from laser_compagnon.files import FileStore
+from laser_compagnon.jobs import JobHistory, JobManager
+from laser_compagnon.machines import MachineError, MachineRegistry
 
 try:
     from laser_compagnon.app import create_app, shutdown

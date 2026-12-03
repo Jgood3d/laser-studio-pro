@@ -16,19 +16,21 @@ def read(name):
 
 class ReleaseConsistencyTests(unittest.TestCase):
     def app_version(self):
-        return re.search(r'^APP_VERSION = "([\d.]+)"', read("src/laser_studio/core/version.py"), re.M).group(1)
+        return re.search(r'^APP_VERSION = "([\d.]+)"', read("src/laser_studio/core/version.py"), re.MULTILINE).group(1)
 
     def changelog_versions(self):
-        return re.findall(r"^## \[v?([\d.]+)\] — (\d{4}-\d{2}-\d{2})", read("CHANGELOG.md"), re.M)
+        return re.findall(r"^## \[v?([\d.]+)\] — (\d{4}-\d{2}-\d{2})", read("CHANGELOG.md"), re.MULTILINE)
 
     def test_changelog_top_section_matches_app_version(self):
         versions = self.changelog_versions()
         self.assertTrue(versions)
-        self.assertEqual(versions[0][0], self.app_version(), "la 1re section du CHANGELOG doit être la version de l'application")
+        self.assertEqual(versions[0][0], self.app_version(),
+                         "la 1re section du CHANGELOG doit être la version de l'application")
 
     def test_changelog_versions_decrease_and_dates_do_not_go_backwards(self):
         versions = self.changelog_versions()
-        as_tuple = lambda v: tuple(int(x) for x in v.split("."))
+        def as_tuple(v):
+            return tuple(int(x) for x in v.split("."))
         for (v1, d1), (v2, d2) in zip(versions, versions[1:]):
             self.assertGreater(as_tuple(v1), as_tuple(v2), f"{v1} doit être plus récente que {v2}")
             self.assertGreaterEqual(d1, d2, f"la date de {v1} ({d1}) précède celle de {v2} ({d2})")
@@ -45,7 +47,7 @@ class ReleaseConsistencyTests(unittest.TestCase):
 
     def test_rpm_spec_version_matches_app_version(self):
         spec = read("packaging/fedora/laser-studio-pro.spec")
-        self.assertEqual(re.search(r"^%global base_version\s+(\S+)", spec, re.M).group(1), self.app_version(),
+        self.assertEqual(re.search(r"^%global base_version\s+(\S+)", spec, re.MULTILINE).group(1), self.app_version(),
                          "base_version du spec RPM (packaging/fedora/) doit être la version de l'application")
 
     def test_readme_announces_the_current_version(self):

@@ -77,14 +77,17 @@ class LinuxSystemdInhibitor(_ProcessInhibitor):
         threading.Thread(target=self._check_start, name="veille", daemon=True).start()
 
     def _check_start(self):
-        try:
-            self._proc.wait(timeout=LINUX_START_CHECK)
-        except subprocess.TimeoutExpired:
-            return                                     # toujours là : le blocage tient
-        if self._proc.returncode not in (0, -15):     # -15 : arrêté par release()
-            self.refused = self._proc.stderr.read().decode("utf-8", "replace").strip()
-            log.warning("Mise en veille non bloquée (systemd-inhibit, code %s) : %s", self._proc.returncode,
-                        self.refused)
+        # Ce fil seul lit et ferme stderr : « tail » le garde ouvert jusqu'à la fin du processus, une lecture
+        # ne finit donc que si systemd-inhibit a refusé (code positif, tail jamais lancé).
+        with self._proc.stderr:
+            try:
+                self._proc.wait(timeout=LINUX_START_CHECK)
+            except subprocess.TimeoutExpired:
+                return                                 # toujours là : le blocage tient
+            if self._proc.returncode > 0:              # négatif : arrêté par release() (signal)
+                self.refused = self._proc.stderr.read().decode("utf-8", "replace").strip()
+                log.warning("Mise en veille non bloquée (systemd-inhibit, code %s) : %s", self._proc.returncode,
+                            self.refused)
 
 
 def inhibit_sleep(reason="Gravure en cours", keep_display=False, who="Laser Studio Pro"):

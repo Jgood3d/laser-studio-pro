@@ -68,7 +68,8 @@ class AppActions(QObject):
     main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg"
     # Outils de l'onglet « Graver une image vectorielle »
     vector_import_requested = pyqtSignal()
-    generator_requested = pyqtSignal(str)  # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster »
+    # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster »
+    generator_requested = pyqtSignal(str)
     camera_requested = pyqtSignal()  # dialogue Caméra (alignement plateau)
     camera_live_requested = pyqtSignal()  # vue caméra en direct
     history_requested = pyqtSignal()  # historique des gravures

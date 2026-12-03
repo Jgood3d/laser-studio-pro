@@ -1,5 +1,6 @@
 """Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : à propos, support, communauté, café,
-aide, historique des gravures, Laser Studio Compagnon, caméra, fenêtres de réglages, comparaison des tramages ; et ce qui touche
+aide, historique des gravures, Laser Studio Compagnon, caméra, fenêtres de réglages, comparaison des tramages ; et ce
+qui touche
 Qt directement (thème de l'application, curseur d'attente). Le contrôleur décide quoi ouvrir, cet objet
 construit les fenêtres.
 

@@ -10,7 +10,7 @@ PDF » est proposé par la boîte d'impression du système.
 """
 from __future__ import annotations
 
-from typing import Callable, List
+from collections.abc import Callable
 
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QPageLayout, QPageSize, QPainter, QPen
@@ -34,7 +34,7 @@ def _new_printer(title: str, landscape: bool) -> QPrinter:
 def print_sheets(
     parent,
     title: str,
-    build_pages: Callable[[float, float], List[Page]],
+    build_pages: Callable[[float, float], list[Page]],
     landscape: bool = False,
 ) -> bool:
     """Ouvre la boîte d'impression puis imprime les pages. Renvoie True si
@@ -50,7 +50,7 @@ def print_sheets(
 def save_sheets_pdf(
     parent,
     title: str,
-    build_pages: Callable[[float, float], List[Page]],
+    build_pages: Callable[[float, float], list[Page]],
     default_name: str,
     landscape: bool = False,
 ) -> bool:

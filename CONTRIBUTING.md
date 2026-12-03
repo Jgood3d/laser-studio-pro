@@ -150,6 +150,7 @@ Le menu et la barre d’outils de la fenêtre passent par `AppActions` (`ui/app/
 ### Qualité
 - `tests/` — tests automatiques (G-Code, fin de job, calibrage, séparation couleur/verre, sauvegardes, reset/référencement, calques par machine, traductions)
 - `tools/check_translations.py` — rapport sur les traductions (clés inutilisées, textes en dur, registre tu/vous)
+- `tools/run_tests.py` — lance la suite de tests ; avec `--strict` (CI), échoue si un test est ignoré pour une autre raison que l’environnement (import cassé qui passerait inaperçu)
 - `tools/check_ui_attributes.py` — détecte les widgets utilisés mais jamais construits (fichier resté à l’ancienne version)
 - `tools/signal_map.py` — carte des signaux (qui émet quoi, qui branche, quelle fonction s’exécute), dans `docs/architecture/signaux.svg` et `.png`
 - `tools/screenshots.py` — captures d’écran de tous les onglets, pages de réglages et boîtes de dialogue, dans `docs/screenshots/` (thème Sombre par défaut, `--theme` et `--language` pour un autre thème ou une autre langue)
@@ -171,7 +172,13 @@ py -m py_compile src/laser_studio/i18n/translations.py src/laser_studio/i18n/tex
 Lancer les tests automatiques (bibliothèque standard uniquement, aucune dépendance supplémentaire) :
 
 ```bash
-python -m unittest discover tests -v
+QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict
+```
+
+Puis l’analyse statique, comme la CI (PEP 8 en lignes de 120 caractères, réglages dans `pyproject.toml`) :
+
+```bash
+ruff check src tools tests main.py
 ```
 
 Vérifier qu’aucun widget n’est utilisé sans être construit (utile après avoir remplacé plusieurs fichiers) :

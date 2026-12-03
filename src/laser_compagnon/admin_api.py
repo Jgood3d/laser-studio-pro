@@ -130,8 +130,8 @@ def replace_macros(json_data):
 @admin.auth_required(auth)
 @admin.output(MachineOut)
 @admin.doc(summary="Exécute une macro sur une machine",
-           description="Machine au repos. Une macro qui allume le laser (fires_laser) doit être confirmée par le client "
-                       "avant l'appel.")
+           description="Machine au repos. Une macro qui allume le laser (fires_laser) doit être confirmée "
+                       "par le client avant l'appel.")
 def run_macro(machine_id, index):
     macro = _run(macro_store().get, index)
     return _run(control().run_macro, machine_id, macro).to_dict()

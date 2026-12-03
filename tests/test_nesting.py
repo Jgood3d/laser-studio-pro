@@ -36,7 +36,8 @@ def seg_dist(p, a, b):
 
 def min_distance(poly_a, poly_b):
     """Distance minimale entre deux contours (0 si l'un contient un point de l'autre)."""
-    if any(vo.point_in_polygon(x, y, poly_b) for x, y in poly_a[:3]) or any(vo.point_in_polygon(x, y, poly_a) for x, y in poly_b[:3]):
+    if (any(vo.point_in_polygon(x, y, poly_b) for x, y in poly_a[:3])
+            or any(vo.point_in_polygon(x, y, poly_a) for x, y in poly_b[:3])):
         return 0.0
     best = float("inf")
     for pa, pb in ((poly_a, poly_b), (poly_b, poly_a)):
@@ -58,7 +59,8 @@ def assert_valid(tc, pieces, result, spacing, margin, sheet_w, sheet_h, origin=(
     for idx, polys in shapes.items():
         for poly in polys:
             for x, y in poly:
-                tc.assertTrue(x_lo - 1e-6 <= x <= x_hi + 1e-6 and y_lo - 1e-6 <= y <= y_hi + 1e-6, f"pièce {idx} hors de la zone utile")
+                tc.assertTrue(x_lo - 1e-6 <= x <= x_hi + 1e-6 and y_lo - 1e-6 <= y <= y_hi + 1e-6,
+                              f"pièce {idx} hors de la zone utile")
     for (i, a), (j, b) in itertools.combinations(shapes.items(), 2):
         tc.assertGreaterEqual(min_distance(max(a, key=vo.polygon_area), max(b, key=vo.polygon_area)), spacing - 1e-6,
                               f"pièces {i} et {j} trop proches ou superposées")
@@ -73,7 +75,8 @@ class PlacementTests(unittest.TestCase):
 
     def test_mixed_shapes_respect_spacing_and_margins(self):
         random.seed(5)
-        pieces = [[rect(random.randint(15, 50), random.randint(10, 35))] if random.random() < 0.5 else [circle(random.randint(6, 18))] for _ in range(25)]
+        pieces = [[rect(random.randint(15, 50), random.randint(10, 35))] if random.random() < 0.5
+                  else [circle(random.randint(6, 18))] for _ in range(25)]
         for spacing, margin, cell in ((2.0, 2.0, 1.0), (4.0, 0.0, 1.0), (1.0, 5.0, 0.5)):
             r = ng.nest(pieces, 250, 200, spacing=spacing, margin=margin, cell=cell)
             self.assertEqual(r.unplaced, [], (spacing, margin, cell))
@@ -84,7 +87,8 @@ class PlacementTests(unittest.TestCase):
         r = ng.nest(pieces, 100, 60, spacing=2, margin=0, origin=(50.0, 70.0))
         assert_valid(self, pieces, r, 2, 0, 100, 60, origin=(50.0, 70.0))
         a, b = ng.nest(pieces, 100, 60), ng.nest(pieces, 100, 60)
-        self.assertEqual([(p.index, p.angle, p.tx, p.ty) for p in a.placements], [(p.index, p.angle, p.tx, p.ty) for p in b.placements])
+        self.assertEqual([(p.index, p.angle, p.tx, p.ty) for p in a.placements],
+                         [(p.index, p.angle, p.tx, p.ty) for p in b.placements])
 
     def test_pieces_too_big_are_reported_and_others_still_placed(self):
         r = ng.nest([[rect(500, 20)], [rect(20, 20)], [rect(30, 30)]], 100, 100)
@@ -146,7 +150,9 @@ class ShapeAwareTests(unittest.TestCase):
         plate, hole, other = rect(40, 40), circle(8, cx=20, cy=20), rect(30, 30, 100, 0)
         self.assertEqual(ng.group_by_containment([[plate], [hole], [other]]), [[0, 1], [2]])
         outer, hole2 = rect(100, 100), rect(20, 20, 10, 10)
-        groups = ng.group_by_containment([[outer, hole2], [rect(5, 5, 15, 15)], [[(60, 60), (80, 70)]][0:1] and [[(60, 60), (80, 70)]], [rect(30, 30, 200, 0)]])
+        groups = ng.group_by_containment([[outer, hole2], [rect(5, 5, 15, 15)],
+                                          [[(60, 60), (80, 70)]][0:1] and [[(60, 60), (80, 70)]],
+                                          [rect(30, 30, 200, 0)]])
         self.assertIn([0, 2], groups)       # le trait gravé suit la plaque
         self.assertIn([1], groups)          # l'îlot dans le trou est une pièce à part
         self.assertIn([3], groups)

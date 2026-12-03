@@ -3,10 +3,11 @@ dans l'onglet Calques."""
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QAction
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QHeaderView, QColorDialog, QComboBox, QDoubleSpinBox,
-    QSpinBox, QCheckBox, QLineEdit, QMessageBox, QAbstractItemView, QToolButton,
+    QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QHeaderView, QColorDialog, QComboBox,
+    QCheckBox, QLineEdit, QMessageBox, QAbstractItemView, QToolButton,
 )
 from laser_studio.i18n import tr
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.models.layer_modes import CONTOUR_MODES
 from laser_studio.models.layers import (
     CUT_MODE, ENGRAVE_MODE, LAYER_MODE_TR_KEYS, LAYER_MODES, KERF_WIDTH_MAX_MM, KERF_WIDTH_MIN_MM,
@@ -17,7 +18,8 @@ from laser_studio.models.layers import (
 
 
 class LayerManagerWidget(QWidget):
-    """Table façon LightBurn : Couleur | Nom | Mode | Puissance | Vitesse | Passes | Pas | Surbalayage | Laser | Ponts (case + nombre) | Larg. pont | Kerf | Arc | Perforation | Rampe | Actif
+    """Table façon LightBurn : Couleur | Nom | Mode | Puissance | Vitesse | Passes | Pas | Surbalayage | Laser |
+    Ponts (case + nombre) | Larg. pont | Kerf | Arc | Perforation | Rampe | Actif
 
     Vue du modèle des calques (LayersModel) : chaque saisie appelle
     `mgr.update(...)`, et la table se met à jour à partir des signaux du
@@ -132,17 +134,17 @@ class LayerManagerWidget(QWidget):
         self.table.setCellWidget(row, 2, combo_mode)
         editors["mode"] = combo_mode
 
-        spin_power = QDoubleSpinBox(); spin_power.setRange(0, 100); spin_power.setValue(layer.power)
+        spin_power = double_spin(0, 100, layer.power)
         spin_power.valueChanged.connect(lambda v, i=lid: self._set(i, "power", v))
         self.table.setCellWidget(row, 3, spin_power)
         editors["power"] = spin_power
 
-        spin_speed = QSpinBox(); spin_speed.setRange(1, 20000); spin_speed.setValue(layer.speed)
+        spin_speed = int_spin(1, 20000, layer.speed)
         spin_speed.valueChanged.connect(lambda v, i=lid: self._set(i, "speed", v))
         self.table.setCellWidget(row, 4, spin_speed)
         editors["speed"] = spin_speed
 
-        spin_passes = QSpinBox(); spin_passes.setRange(1, 50); spin_passes.setValue(layer.passes)
+        spin_passes = int_spin(1, 50, layer.passes)
         spin_passes.valueChanged.connect(lambda v, i=lid: self._set(i, "passes", v))
         self.table.setCellWidget(row, 5, spin_passes)
         editors["passes"] = spin_passes
@@ -152,8 +154,7 @@ class LayerManagerWidget(QWidget):
         fill_layout.setContentsMargins(2, 0, 2, 0)
         fill_layout.setSpacing(2)
 
-        spin_fill = QDoubleSpinBox(); spin_fill.setRange(0.02, 5.0); spin_fill.setSingleStep(0.02)
-        spin_fill.setDecimals(2); spin_fill.setValue(layer.line_interval)
+        spin_fill = double_spin(0.02, 5.0, layer.line_interval, decimals=2, step=0.02)
         spin_fill.valueChanged.connect(lambda v, i=lid: self._set(i, "line_interval", v))
         spin_fill.valueChanged.connect(lambda _v, s=spin_fill: self._update_fill_quality(s))
         fill_layout.addWidget(spin_fill)
@@ -175,7 +176,8 @@ class LayerManagerWidget(QWidget):
 
         # Surbalayage : propre à la gravure remplie (grisé pour les autres modes), et seulement si l'option
         # est activée dans Configuration GRBL, qui en donne le mode et la distance.
-        chk_overscan = QCheckBox(); chk_overscan.setChecked(layer.overscan)
+        chk_overscan = QCheckBox()
+        chk_overscan.setChecked(layer.overscan)
         chk_overscan.setToolTip(tr("layers.overscan_tip"))
         chk_overscan.setEnabled(layer.mode == ENGRAVE_MODE)
         chk_overscan.stateChanged.connect(lambda v, i=lid: self._set(i, "overscan", bool(v)))
@@ -200,12 +202,13 @@ class LayerManagerWidget(QWidget):
         tabs_layout = QHBoxLayout(tabs_cell)
         tabs_layout.setContentsMargins(2, 0, 2, 0)
         tabs_layout.setSpacing(4)
-        chk_tabs = QCheckBox(); chk_tabs.setChecked(layer.tabs)
+        chk_tabs = QCheckBox()
+        chk_tabs.setChecked(layer.tabs)
         chk_tabs.setToolTip(tr("layers.tabs_tip"))
         chk_tabs.setEnabled(layer.mode == CUT_MODE)
         chk_tabs.stateChanged.connect(lambda v, i=lid: self._set(i, "tabs", bool(v)))
         tabs_layout.addWidget(chk_tabs)
-        spin_tabs = QSpinBox(); spin_tabs.setRange(1, TAB_COUNT_MAX); spin_tabs.setValue(max(1, layer.tab_count))
+        spin_tabs = int_spin(1, TAB_COUNT_MAX, max(1, layer.tab_count))
         spin_tabs.setToolTip(tr("layers.tab_count_tip"))
         spin_tabs.setEnabled(layer.mode == CUT_MODE and layer.tabs)
         spin_tabs.valueChanged.connect(lambda v, i=lid: self._set(i, "tab_count", v))
@@ -214,9 +217,7 @@ class LayerManagerWidget(QWidget):
         editors["tabs"] = chk_tabs
         editors["tab_count"] = spin_tabs
 
-        spin_tab_width = QDoubleSpinBox()
-        spin_tab_width.setRange(TAB_WIDTH_MIN_MM, TAB_WIDTH_MAX_MM); spin_tab_width.setSingleStep(0.1)
-        spin_tab_width.setDecimals(1); spin_tab_width.setValue(layer.tab_width)
+        spin_tab_width = double_spin(TAB_WIDTH_MIN_MM, TAB_WIDTH_MAX_MM, layer.tab_width, decimals=1, step=0.1)
         spin_tab_width.setToolTip(tr("layers.tab_width_tip"))
         spin_tab_width.setEnabled(layer.mode == CUT_MODE and layer.tabs)
         spin_tab_width.valueChanged.connect(lambda v, i=lid: self._set(i, "tab_width", v))
@@ -228,14 +229,13 @@ class LayerManagerWidget(QWidget):
         kerf_layout = QHBoxLayout(kerf_cell)
         kerf_layout.setContentsMargins(2, 0, 2, 0)
         kerf_layout.setSpacing(4)
-        chk_kerf = QCheckBox(); chk_kerf.setChecked(layer.kerf)
+        chk_kerf = QCheckBox()
+        chk_kerf.setChecked(layer.kerf)
         chk_kerf.setToolTip(tr("layers.kerf_tip"))
         chk_kerf.setEnabled(layer.mode == CUT_MODE)
         chk_kerf.stateChanged.connect(lambda v, i=lid: self._set(i, "kerf", bool(v)))
         kerf_layout.addWidget(chk_kerf)
-        spin_kerf = QDoubleSpinBox()
-        spin_kerf.setRange(KERF_WIDTH_MIN_MM, KERF_WIDTH_MAX_MM); spin_kerf.setSingleStep(0.01)
-        spin_kerf.setDecimals(2); spin_kerf.setValue(layer.kerf_width)
+        spin_kerf = double_spin(KERF_WIDTH_MIN_MM, KERF_WIDTH_MAX_MM, layer.kerf_width, decimals=2, step=0.01)
         spin_kerf.setToolTip(tr("layers.kerf_tip"))
         spin_kerf.setEnabled(layer.mode == CUT_MODE and layer.kerf)
         spin_kerf.valueChanged.connect(lambda v, i=lid: self._set(i, "kerf_width", v))
@@ -249,14 +249,13 @@ class LayerManagerWidget(QWidget):
         lead_layout = QHBoxLayout(lead_cell)
         lead_layout.setContentsMargins(2, 0, 2, 0)
         lead_layout.setSpacing(4)
-        chk_lead = QCheckBox(); chk_lead.setChecked(layer.lead)
+        chk_lead = QCheckBox()
+        chk_lead.setChecked(layer.lead)
         chk_lead.setToolTip(tr("layers.lead_tip"))
         chk_lead.setEnabled(layer.mode == CUT_MODE)
         chk_lead.stateChanged.connect(lambda v, i=lid: self._set(i, "lead", bool(v)))
         lead_layout.addWidget(chk_lead)
-        spin_lead = QDoubleSpinBox()
-        spin_lead.setRange(LEAD_RADIUS_MIN_MM, LEAD_RADIUS_MAX_MM); spin_lead.setSingleStep(0.1)
-        spin_lead.setDecimals(1); spin_lead.setValue(layer.lead_radius)
+        spin_lead = double_spin(LEAD_RADIUS_MIN_MM, LEAD_RADIUS_MAX_MM, layer.lead_radius, decimals=1, step=0.1)
         spin_lead.setToolTip(tr("layers.lead_tip"))
         spin_lead.setEnabled(layer.mode == CUT_MODE and layer.lead)
         spin_lead.valueChanged.connect(lambda v, i=lid: self._set(i, "lead_radius", v))
@@ -271,9 +270,7 @@ class LayerManagerWidget(QWidget):
         perf_layout.setContentsMargins(2, 0, 2, 0)
         perf_layout.setSpacing(4)
         for field, editor_key in (("perf_dash", "perf_dash"), ("perf_gap", "perf_gap")):
-            spin_perf = QDoubleSpinBox()
-            spin_perf.setRange(PERF_LENGTH_MIN_MM, PERF_LENGTH_MAX_MM); spin_perf.setSingleStep(0.1)
-            spin_perf.setDecimals(1); spin_perf.setValue(getattr(layer, field))
+            spin_perf = double_spin(PERF_LENGTH_MIN_MM, PERF_LENGTH_MAX_MM, getattr(layer, field), decimals=1, step=0.1)
             spin_perf.setToolTip(tr("layers.perf_tip"))
             spin_perf.setEnabled(layer.mode == PERF_MODE)
             spin_perf.valueChanged.connect(lambda v, i=lid, f=field: self._set(i, f, v))
@@ -286,14 +283,13 @@ class LayerManagerWidget(QWidget):
         ramp_layout = QHBoxLayout(ramp_cell)
         ramp_layout.setContentsMargins(2, 0, 2, 0)
         ramp_layout.setSpacing(4)
-        chk_ramp = QCheckBox(); chk_ramp.setChecked(layer.ramp)
+        chk_ramp = QCheckBox()
+        chk_ramp.setChecked(layer.ramp)
         chk_ramp.setToolTip(tr("layers.ramp_tip"))
         chk_ramp.setEnabled(layer.mode in CONTOUR_MODES)
         chk_ramp.stateChanged.connect(lambda v, i=lid: self._set(i, "ramp", bool(v)))
         ramp_layout.addWidget(chk_ramp)
-        spin_ramp = QDoubleSpinBox()
-        spin_ramp.setRange(RAMP_POWER_MIN_PCT, RAMP_POWER_MAX_PCT); spin_ramp.setSingleStep(5.0)
-        spin_ramp.setDecimals(0); spin_ramp.setValue(layer.ramp_power)
+        spin_ramp = double_spin(RAMP_POWER_MIN_PCT, RAMP_POWER_MAX_PCT, layer.ramp_power, decimals=0, step=5.0)
         spin_ramp.setToolTip(tr("layers.ramp_tip"))
         spin_ramp.setEnabled(layer.mode in CONTOUR_MODES and layer.ramp)
         spin_ramp.valueChanged.connect(lambda v, i=lid: self._set(i, "ramp_power", v))
@@ -303,13 +299,16 @@ class LayerManagerWidget(QWidget):
         editors["ramp_power"] = spin_ramp
 
         # Air assist : soufflage pendant ce calque (M8 / M9), quel que soit le mode.
-        chk_air = QCheckBox(); chk_air.setChecked(layer.air)
+        chk_air = QCheckBox()
+        chk_air.setChecked(layer.air)
         chk_air.setToolTip(tr("layers.air_tip"))
         chk_air.stateChanged.connect(lambda v, i=lid: self._set(i, "air", bool(v)))
         self.table.setCellWidget(row, 15, self._centered(chk_air))
         editors["air"] = chk_air
 
-        chk_enabled = QCheckBox(); chk_enabled.setChecked(layer.enabled)
+        chk_enabled = QCheckBox()
+
+        chk_enabled.setChecked(layer.enabled)
         chk_enabled.stateChanged.connect(lambda v, i=lid: self._set(i, "enabled", bool(v)))
         self.table.setCellWidget(row, 16, self._centered(chk_enabled))
         editors["enabled"] = chk_enabled

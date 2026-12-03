@@ -42,9 +42,9 @@ def hold_then_reset(usb, ser, on_status=None, hold_timeout=3.0, poll_interval=0.
                         parsed = usb.update_last_status(resp)
                         if parsed:
                             on_status(*parsed)
-                        if resp.startswith('<Hold:0') or resp.startswith('<Idle'):
+                        if resp.startswith(('<Hold:0', '<Idle')):
                             stopped = True
-                    if resp.startswith('ALARM') or resp.startswith('<Alarm'):
+                    if resp.startswith(('ALARM', '<Alarm')):
                         deadline = 0      # GRBL s'est déjà arrêté seul, position non garantie
             time.sleep(0.02)
         with usb._lock:
@@ -180,7 +180,7 @@ class GcodeStreamer:
                             last_reply = time.time()
                             state = parsed[0]
                             self.on_status(*parsed)
-                    elif resp.startswith('ALARM') or resp.startswith('error'):
+                    elif resp.startswith(('ALARM', 'error')):
                         log.error("Streamer : %s pendant l'attente de Idle", resp)
                         self.on_log(f"!!! ERREUR GRBL : {resp}")
                         return False
@@ -346,9 +346,8 @@ class GcodeStreamer:
 
             # Tous les « ok » sont reçus : la machine peut encore bouger.
             # On n'annonce la fin qu'une fois GRBL revenu à l'état Idle.
-            if clean_finish and self.is_running and not stream.pending:
-                if not self._wait_until_idle(ser):
-                    clean_finish = False
+            if clean_finish and self.is_running and not stream.pending and not self._wait_until_idle(ser):
+                clean_finish = False
 
         except Exception as e:
             log.exception("Streamer : exception pendant l'envoi")

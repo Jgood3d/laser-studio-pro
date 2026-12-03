@@ -3,7 +3,6 @@
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -14,6 +13,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.i18n import tr
 from laser_studio.image import matrix as matrix_image
 from laser_studio.ui.settings.test_matrix.tile_picker import TilePicker
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 HINT_STYLE = "color: #888888;"
 
@@ -85,11 +85,7 @@ class ImageTestGroup(QGroupBox):
 
     @staticmethod
     def _mm_spin(low, high, value):
-        spin = QDoubleSpinBox()
-        spin.setRange(low, high)
-        spin.setValue(value)
-        spin.setSuffix(" mm")
-        return spin
+        return double_spin(low, high, value, suffix=" mm")
 
     def set_source_image(self, gray_image, name, width_mm=None):
         """Image du test : `gray_image` (PIL, niveaux de gris), son nom

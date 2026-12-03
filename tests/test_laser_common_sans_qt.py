@@ -21,7 +21,7 @@ print(" ".join(loaded))
 
 
 try:
-    import apiflask  # noqa: F401
+    import apiflask
 except ImportError:  # requirements-compagnon.txt pas installé : laser_compagnon ne se charge pas
     apiflask = None
 

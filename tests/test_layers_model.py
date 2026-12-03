@@ -90,7 +90,7 @@ class LayersModelTests(unittest.TestCase):
         layer = model.get("a1")
         defaults = LaserLayer()
         self.assertEqual((layer.power, layer.speed), (defaults.power, defaults.speed))
-        self.assertEqual({l.role for l in model.layers}, {"engrave", "cut", "mark"})
+        self.assertEqual({layer.role for layer in model.layers}, {"engrave", "cut", "mark"})
 
     def test_engrave_layer_is_the_first_fill_layer(self):
         model, _events = self.make()
@@ -124,7 +124,7 @@ class EngraveLayerChoiceTests(unittest.TestCase):
 
     def test_a_layer_that_does_not_engrave_cannot_be_chosen(self):
         model, _photo, chosen = self.make()
-        cut = next(l for l in model.layers if l.mode == "cut")
+        cut = next(layer for layer in model.layers if layer.mode == "cut")
         with self.assertLogs(LOGGER, "WARNING"):
             self.assertFalse(model.select_engrave_layer(cut.id))
         self.assertEqual(chosen, [])
@@ -146,7 +146,7 @@ class LayerModeCodeTests(unittest.TestCase):
     français (projets, profils, matériaux d'avant 2.6) sont convertis."""
 
     def test_base_layers_use_codes(self):
-        self.assertEqual([l.mode for l in LayersModel().layers], ["engrave_fill", "cut", "mark"])
+        self.assertEqual([layer.mode for layer in LayersModel().layers], ["engrave_fill", "cut", "mark"])
 
     def test_old_french_labels_are_converted_when_loading(self):
         model = LayersModel()
@@ -184,7 +184,7 @@ class TypedFieldLogTests(unittest.TestCase):
                 model.update(layer.id, name=text)
             self.assertEqual(layer.name, "Logo")          # le modèle suit chaque frappe
             model.flush_log()                              # fin de la saisie
-        name_lines = [l for l in logs.output if " name " in l]
+        name_lines = [line for line in logs.output if " name " in line]
         self.assertEqual(len(name_lines), 1)
         self.assertIn("name 'Calque 4' -> 'Logo'", name_lines[0])
 
@@ -196,8 +196,8 @@ class TypedFieldLogTests(unittest.TestCase):
                 grbl.update(start_gcode=text)
             grbl.update(smax=500)                          # réglage ordinaire : tout de suite
             grbl.flush_log()
-        self.assertEqual(len([l for l in logs.output if "start_gcode" in l]), 1)
-        self.assertTrue(any("smax 1000 -> 500" in l for l in logs.output))
+        self.assertEqual(len([line for line in logs.output if "start_gcode" in line]), 1)
+        self.assertTrue(any("smax 1000 -> 500" in line for line in logs.output))
 
 
 @unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")

@@ -11,7 +11,7 @@ PNG ⇒ SVG) : ils agissent sur l'image de l'onglet affiché, et sont grisés
 quand cet onglet n'a pas d'image.
 """
 from dataclasses import dataclass
-from typing import Callable
+from collections.abc import Callable
 
 from PyQt6.QtCore import QObject
 

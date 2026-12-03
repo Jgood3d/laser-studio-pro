@@ -78,7 +78,7 @@ class FullLaserStudio(QMainWindow):
         super().__init__()
         self.setWindowTitle(tr("ui.window_title"))
         self.resize(1600, 980)
-        
+
         self.setAcceptDrops(True)
         # La molette ne change pas une valeur au passage de la souris (ui/wheel_guard.py).
         install_wheel_guard(QApplication.instance())
@@ -232,7 +232,8 @@ class FullLaserStudio(QMainWindow):
         self._build_job_display()
         # Onglet Séparation affiché : ses aperçus, en retard, sont refaits.
         self.main_tabs_view.currentChanged.connect(
-            lambda index: self.main_tabs_view.widget(index) is self.tab_separation and self.separation.refresh_if_dirty())
+            lambda index: (self.main_tabs_view.widget(index) is self.tab_separation
+                           and self.separation.refresh_if_dirty()))
         self.main_tabs_view.currentChanged.connect(self.image_actions.update_state)
         # Onglets masqués au démarrage, ouverts à la demande depuis le menu Outils (MainTabs.show).
         for tab in (self.tab_separation, self.tab_png2svg):
@@ -273,7 +274,8 @@ class FullLaserStudio(QMainWindow):
             self, forms=WindowForms(self), dialogs=self.dialogs, actions=self.app_actions, tabs=self.tabs,
             machine=self.machine, job=self.job, image=self.image, job_history=self.job_history,
             placement=self.placement, compagnon=self.compagnon,
-            vector=SimpleNamespace(controller=self.vector_editor, canvas=self.vector_canvas, tab=self.tab_vector_editor),
+            vector=SimpleNamespace(controller=self.vector_editor, canvas=self.vector_canvas,
+                                   tab=self.tab_vector_editor),
             pages={"machine_params": self.tab_machine_params, "test_matrix": self.tab_matrix,
                    "matrix_image": self.matrix_image, "resolution": self.resolution_box, "layers": self.layers_tab,
                    "preview": self.tab_vector_2d},
@@ -403,7 +405,8 @@ class FullLaserStudio(QMainWindow):
 
     def _add_image_floating_toolbars(self):
         """Barres des aperçus d'image (verticale à droite pour « Graver une image », flottantes ailleurs) : mêmes
-        actions que celles de l'ancienne barre d'outils (état actif / coché partagé, voir ImageToolbarActions.update_state).
+        actions que celles de l'ancienne barre d'outils (état actif / coché partagé, voir
+        ImageToolbarActions.update_state).
 
         Même ordre que dans l'éditeur vectoriel : les actions propres à la vue, puis annuler / refaire et
         les loupes, toujours au bout à droite.
@@ -477,7 +480,8 @@ class FullLaserStudio(QMainWindow):
         de l'image à gauche et en dessous : bordure, anneau), `piece_width` : largeur de la pièce. Si la pièce sortait
         du repère du job (coordonnées négatives, ou sans la marge de surbalayage), le décalage du job augmente
         d'autant : l'image et les objets vectoriels bougent ensemble, leur alignement ne change pas. `contours` : la
-        découpe (mm, repère de la pièce) ; l'image est blanchie (elle ne brûle pas) en dehors, et dans le trou d'anneau."""
+        découpe (mm, repère de la pièce) ; l'image est blanchie (elle ne brûle pas) en dehors, et dans le trou
+        d'anneau."""
         from PIL import Image
 
         from laser_studio.controllers.image import open_grayscale_image

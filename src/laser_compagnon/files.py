@@ -86,15 +86,14 @@ class FileStore:
         lines = len(gcode_lines(text))
         if lines == 0:
             raise FileError("not_gcode", "aucune ligne G-Code à envoyer au graveur")
-        if thumbnail is not None:
-            if len(thumbnail) > THUMBNAIL_MAX or not thumbnail.startswith(PNG_SIGNATURE):
-                raise FileError("invalid_thumbnail", "miniature : image PNG de 1 Mo au plus")
+        if thumbnail is not None and (len(thumbnail) > THUMBNAIL_MAX or not thumbnail.startswith(PNG_SIGNATURE)):
+            raise FileError("invalid_thumbnail", "miniature : image PNG de 1 Mo au plus")
         name = str(info.get("name") or "").strip()[:NAME_MAX] or "Sans nom"
         stats = gcode_statistics(text)
         record = {k: info.get(k) for k in CLIENT_FIELDS}
         record.update(
             id=uuid.uuid4().hex[:12], name=name, size=len(data), lines=lines, sha256=digest,
-            created=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+            created=datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
             bounds=dict(zip(("xmin", "ymin", "xmax", "ymax"), stats["bounds"])) if stats.get("bounds") else None,
             burn_mm=stats["burn_mm"], travel_mm=stats["travel_mm"],
             has_thumbnail=thumbnail is not None)

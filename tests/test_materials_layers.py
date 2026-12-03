@@ -69,7 +69,7 @@ class BaseLayersTests(unittest.TestCase):
 
     def test_new_manager_has_the_three_base_layers(self):
         manager = LayersModel()
-        self.assertEqual([(l.role, l.name, l.mode) for l in manager.layers],
+        self.assertEqual([(layer.role, layer.name, layer.mode) for layer in manager.layers],
                          [("engrave", tr("layers.default_name_engrave"), "engrave_fill"),
                           ("cut", tr("layers.default_name_cut"), "cut"),
                           ("mark", tr("layers.default_name_mark"), "mark")])
@@ -79,11 +79,11 @@ class BaseLayersTests(unittest.TestCase):
         # Calques enregistrés avant les rôles : une gravure renommée, un calque libre.
         manager.load_list([{"id": "a1", "name": "Gravure Texte", "mode": "engrave_fill", "power": 20.0},
                            {"id": "b2", "name": "Logo", "mode": "engrave_fill"}])
-        roles = {l.role: l for l in manager.layers}
+        roles = {layer.role: layer for layer in manager.layers}
         self.assertEqual(sorted(r for r in roles if r), ["cut", "engrave", "mark"])
         self.assertEqual((roles["engrave"].id, roles["engrave"].name, roles["engrave"].power),
                          ("a1", tr("layers.default_name_engrave"), 20.0))     # repris, renommé
-        logo = next(l for l in manager.layers if l.id == "b2")
+        logo = next(layer for layer in manager.layers if layer.id == "b2")
         self.assertEqual((logo.role, logo.name), (None, "Logo"))              # calque libre inchangé
         self.assertEqual(len(manager.layers), 4)                             # découpe et marquage ajoutés
 
@@ -244,7 +244,8 @@ class WindowWiringTests(unittest.TestCase):
         self.assertIn("ports.connect_requested.connect(engraver.toggle_connection)", machine)
         self.assertIn("ports.help_requested.connect(lambda: port_help_dialog(help_parent).exec())", machine)
         self.assertNotIn("MachineProfilesPage", src)
-        self.assertFalse(os.path.exists(os.path.join(REPO, "src", "laser_studio", "ui", "settings", "machine_profiles")))
+        self.assertFalse(os.path.exists(os.path.join(REPO, "src", "laser_studio", "ui", "settings",
+                                                     "machine_profiles")))
         # Profil machine : le matériau ne réécrase pas les calques que le profil vient de restaurer.
         self.assertIn("self.apply_job_settings(material, layers=False)", self.read("ui", "app", "window_state.py"))
 
@@ -286,7 +287,7 @@ win.deleteLater(); app.processEvents()
         env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
                                 env=env, timeout=120)
-        line = next((l for l in result.stdout.splitlines() if l.startswith("AFFICHÉ")), None)
+        line = next((line for line in result.stdout.splitlines() if line.startswith("AFFICHÉ")), None)
         self.assertIsNotNone(line, result.stderr[-2000:])
         mdf = DEFAULT_MATERIALS_DB["MDF 4mm"]
         self.assertEqual(line.split()[1:], [str(float(mdf["pw_e"])), str(mdf["sp_e"])])
@@ -324,7 +325,7 @@ w2.deleteLater(); app.processEvents()
         env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
                                 env=env, timeout=180)
-        line = next((l for l in result.stdout.splitlines() if l.startswith("RÉSULTAT")), None)
+        line = next((line for line in result.stdout.splitlines() if line.startswith("RÉSULTAT")), None)
         self.assertIsNotNone(line, result.stderr[-2000:])
         self.assertEqual(line.split()[1:], ["Acrylique_3mm", "42.0"])
 

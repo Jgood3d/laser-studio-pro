@@ -90,7 +90,7 @@ class CartoonDialogTests(unittest.TestCase):
         try:
             from PyQt6.QtWidgets import QApplication
         except ImportError:
-            raise unittest.SkipTest("PyQt6 non importable ici")
+            raise unittest.SkipTest("PyQt6 non importable ici") from None
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):

@@ -8,9 +8,9 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.compagnon import known  # noqa: E402
-from laser_studio.compagnon.client import CompagnonError  # noqa: E402
-from laser_studio.core.preferences import MemoryStore, Preferences  # noqa: E402
+from laser_studio.compagnon import known
+from laser_studio.compagnon.client import CompagnonError
+from laser_studio.core.preferences import MemoryStore, Preferences
 
 try:
     from PyQt6.QtCore import QCoreApplication, QEvent
@@ -93,7 +93,8 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(self.events[-1], ("machines_changed", ()))           # machines relues après l'appairage
         self.assertEqual(self.controller.remote_ports(), ["compagnon:abc/m1 - Compagnon Atelier / Phecda"])
         cameras = self.controller.remote_cameras()                     # caméras relues avec les machines
-        self.assertEqual([(c.index, c.name) for c in cameras], [("compagnon-camera:abc/0", "Compagnon Atelier / Webcam")])
+        self.assertEqual([(c.index, c.name) for c in cameras],
+                         [("compagnon-camera:abc/0", "Compagnon Atelier / Webcam")])
         self.assertEqual(self.controller.remote_capture("compagnon-camera:abc/0").camera_id, "0")
         stored = known.load(self.prefs)[0]
         self.assertEqual((stored["id"], stored["fingerprint"], stored["token"]), ("abc", FINGERPRINT, "jeton"))

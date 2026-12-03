@@ -9,16 +9,16 @@ entièrement modifiable ensuite.
 """
 from __future__ import annotations
 
-from typing import Dict, List, NamedTuple
+from typing import NamedTuple
 
 
 class Preset(NamedTuple):
     key: str
-    settings: Dict[str, object]
+    settings: dict[str, object]
 
 
 # Réglages communs : on repart toujours d'une base neutre pour qu'un modèle n'hérite rien du précédent.
-BASE: Dict[str, object] = {
+BASE: dict[str, object] = {
     "motif": "Aucun", "flake_layout": "Haut et bas", "flake_style": None, "flake_count": 3, "flake_size": 16.0,
     "motif_drop": 0.0, "name_mode": "Gravé", "support": "Barre", "band_height": 0.0, "band_frame": True,
     "crown": "Aucune", "fill": "Aucun", "fill_zone": "Haut et bas", "fill_pitch": 6.0, "hanger": "Anneau",
@@ -32,7 +32,7 @@ def _p(key, **kw) -> Preset:
     return Preset(key, settings)
 
 
-PRESETS: List[Preset] = [
+PRESETS: list[Preset] = [
     # Prénom gravé sur une bande, motifs autour
     _p("flakes_opposed", motif="Flocons", flake_layout="Haut et bas", flake_count=2, flake_size=17.0),
     _p("flake_below", motif="Flocons", flake_layout="Bas", flake_count=1, flake_size=34.0),

@@ -8,10 +8,10 @@ import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_compagnon.config import ConfigError, compagnon_id, load_config  # noqa: E402
+from laser_compagnon.config import ConfigError, compagnon_id, load_config
 
 try:
-    from laser_compagnon.app import create_app
+    from laser_compagnon.app import create_app, shutdown
 except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
     create_app = None
 
@@ -66,6 +66,7 @@ class ApiTests(unittest.TestCase):
         config = load_config(None)
         config.update(name="Atelier", data_dir=self.tmp.name)
         self.app = create_app(config)
+        self.addCleanup(shutdown, self.app)
         self.client = self.app.test_client()
 
     def test_discover(self):

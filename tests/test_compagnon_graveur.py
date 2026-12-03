@@ -55,7 +55,7 @@ class RemoteEngraverTests(unittest.TestCase):
         registry.add("simulation", "Sim")
         # Aucune caméra : le Compagnon de test ne doit jamais ouvrir les webcams du poste.
         cls.server_app = create_app(config, cert_sha256=tls.fingerprint(cert), registry=registry,
-                                    camera_manager=CameraManager(config["data_dir"], list_devices=lambda: []))
+                                    camera_manager=CameraManager(config["data_dir"], list_devices=list))
         cls.server = make_server("127.0.0.1", 0, cls.server_app, threaded=True,
                                  ssl_context=tls.server_context(cert, key))
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()

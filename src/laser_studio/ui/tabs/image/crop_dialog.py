@@ -111,7 +111,8 @@ class CropView(QGraphicsView):
 
     def mousePressEvent(self, event):
         if event.button() != Qt.MouseButton.LeftButton:
-            return super().mousePressEvent(event)
+            super().mousePressEvent(event)
+            return
         pos = self.mapToScene(event.position().toPoint())
         edges = self._edges_at(pos)
         if edges:

@@ -1,21 +1,13 @@
 """Fenêtre de réglage de l'imbrication automatique (placement des pièces sur la feuille)."""
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QScrollArea,
+    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QScrollArea,
     QVBoxLayout, QWidget,
 )
 
 from laser_studio.vector import nesting
 from laser_studio.i18n import tr
+from laser_studio.ui.widgets.spin_boxes import mm_spin
 
-
-def _spin(minimum, maximum, value, decimals=1, step=1.0):
-    s = QDoubleSpinBox()
-    s.setRange(minimum, maximum)
-    s.setDecimals(decimals)
-    s.setSingleStep(step)
-    s.setValue(value)
-    s.setSuffix(" mm")
-    return s
 
 
 class NestingDialog(QDialog):
@@ -39,12 +31,12 @@ class NestingDialog(QDialog):
         self.combo_scope.addItem(tr("nest.scope_all"), "all")
         default_scope = init.get("scope") or ("selection" if n_selected > 0 else "all")
         self.combo_scope.setCurrentIndex(max(0, self.combo_scope.findData(default_scope)))
-        self.spin_sheet_w = _spin(10, 5000, init.get("sheet_w", float(bed_w_mm)))
-        self.spin_sheet_h = _spin(10, 5000, init.get("sheet_h", float(bed_h_mm)))
-        self.spin_origin_x = _spin(0, 5000, init.get("origin_x", 0.0))
-        self.spin_origin_y = _spin(0, 5000, init.get("origin_y", 0.0))
-        self.spin_spacing = _spin(0, 50, init.get("spacing", 2.0), decimals=1, step=0.5)
-        self.spin_margin = _spin(0, 100, init.get("margin", 3.0), decimals=1, step=0.5)
+        self.spin_sheet_w = mm_spin(10, 5000, init.get("sheet_w", float(bed_w_mm)))
+        self.spin_sheet_h = mm_spin(10, 5000, init.get("sheet_h", float(bed_h_mm)))
+        self.spin_origin_x = mm_spin(0, 5000, init.get("origin_x", 0.0))
+        self.spin_origin_y = mm_spin(0, 5000, init.get("origin_y", 0.0))
+        self.spin_spacing = mm_spin(0, 50, init.get("spacing", 2.0), decimals=1, step=0.5)
+        self.spin_margin = mm_spin(0, 100, init.get("margin", 3.0), decimals=1, step=0.5)
         self.combo_rotations = QComboBox()
         for key, name in (("none", "nest.rot_none"), ("flip", "nest.rot_flip"),
                           ("quarters", "nest.rot_quarters"), ("eighths", "nest.rot_eighths")):

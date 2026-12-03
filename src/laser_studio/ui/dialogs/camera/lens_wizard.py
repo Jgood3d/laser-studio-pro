@@ -7,7 +7,6 @@
 """
 from __future__ import annotations
 
-from typing import List, Optional
 
 import cv2
 import numpy as np
@@ -64,8 +63,8 @@ class LensCalibrationWizard(QDialog):
         self.setWindowTitle(tr("camera.lens_wizard.title"))
         self.setMinimumSize(560, 480)
         self._ctrl = controller
-        self._frames: List[np.ndarray] = []
-        self._cap: Optional[CameraCapture] = None
+        self._frames: list[np.ndarray] = []
+        self._cap: CameraCapture | None = None
         self._preview_timer = QTimer(self)
         self._preview_timer.timeout.connect(self._update_preview)
 
@@ -125,7 +124,7 @@ class LensCalibrationWizard(QDialog):
         self._progress.setRange(0, TARGET_VIEWS)
         self._progress.setValue(0)
         lay.addWidget(self._progress)
-        self._lbl_count = QLabel("0 / %d" % TARGET_VIEWS)
+        self._lbl_count = QLabel(f"0 / {TARGET_VIEWS}")
         lay.addWidget(self._lbl_count)
         row = QHBoxLayout()
         self._btn_snap = QPushButton(tr("camera.lens_wizard.snap"))
@@ -245,14 +244,14 @@ class LensCalibrationWizard(QDialog):
             return
         self._frames.append(frame.copy())
         self._progress.setValue(min(len(self._frames), TARGET_VIEWS))
-        self._lbl_count.setText("%d / %d" % (len(self._frames), TARGET_VIEWS))
+        self._lbl_count.setText(f"{len(self._frames)} / {TARGET_VIEWS}")
         if len(self._frames) >= TARGET_VIEWS:
             self._lbl_capture_help.setText(tr("camera.lens_wizard.enough"))
 
     def _clear_frames(self):
         self._frames.clear()
         self._progress.setValue(0)
-        self._lbl_count.setText("0 / %d" % TARGET_VIEWS)
+        self._lbl_count.setText(f"0 / {TARGET_VIEWS}")
         self._lbl_capture_help.setText(tr("camera.lens_wizard.capture_help"))
 
     def _save_chessboard(self):

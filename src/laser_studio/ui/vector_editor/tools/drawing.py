@@ -254,10 +254,9 @@ class DrawingTool:
             return False
         key = event.key()
         text = event.text() or ""
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            if self.commit_dimensions():
-                event.accept()
-                return True
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.commit_dimensions():
+            event.accept()
+            return True
         if key == Qt.Key.Key_Backspace:
             self.dim_buffer = self.dim_buffer[:-1]
             event.accept()
@@ -383,7 +382,7 @@ class DrawingTool:
                 vals = tuple(float(p) for p in parts[:2])
             except ValueError:
                 return None
-            return vals if vals else None
+            return vals or None
         try:
             return (float(t),)
         except ValueError:
@@ -411,11 +410,8 @@ class DrawingTool:
 
         if not self.awaiting_second or self.start_scene is None:
             return False
-        if self.tool == "line" and len(dims) >= 1:
-            pass
-        elif self.tool == "circle" and len(dims) >= 1:
-            pass
-        elif self.tool in ("rect", "ellipse") and len(dims) >= 2:
+        if (self.tool in ("line", "circle") and len(dims) >= 1
+                or self.tool in ("rect", "ellipse") and len(dims) >= 2):
             pass
         elif self.tool in ("rect", "ellipse") and len(dims) == 1:
             dims = (dims[0], dims[0])  # carré / cercle

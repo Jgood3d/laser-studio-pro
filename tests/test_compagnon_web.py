@@ -11,7 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_compagnon.web_password import LOCK_SECONDS, MAX_FAILURES, WebPassword  # noqa: E402
+from laser_compagnon.web_password import LOCK_SECONDS, MAX_FAILURES, WebPassword
 
 try:
     from laser_compagnon.app import create_app, shutdown

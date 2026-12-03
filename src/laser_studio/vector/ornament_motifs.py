@@ -13,10 +13,10 @@ souder : l'orientation écrite ici n'a pas d'importance.
 from __future__ import annotations
 
 import math
-from typing import List, Sequence, Tuple
+from collections.abc import Sequence
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 # Plus petite largeur de matière ou de trou que le laser tient proprement (mm). Un détail plus fin est omis.
 MIN_DETAIL_MM = 1.2
@@ -73,9 +73,9 @@ def point_in_polygon(x, y, poly: Sequence[Point]) -> bool:
 
 class MotifShape:
     def __init__(self, solids, cuts=(), late=()):
-        self.solids: List[Polygon] = [list(p) for p in solids]
-        self.cuts: List[Polygon] = [list(p) for p in cuts]
-        self.late: List[Polygon] = [list(p) for p in late]
+        self.solids: list[Polygon] = [list(p) for p in solids]
+        self.cuts: list[Polygon] = [list(p) for p in cuts]
+        self.late: list[Polygon] = [list(p) for p in late]
 
     def _points(self):
         return [p for poly in self.solids + self.late for p in poly]
@@ -174,7 +174,8 @@ def _capsule(x0, y0, x1, y1, n=10) -> Polygon:
     """Rectangle aux deux bouts en demi-cercle (bandeau de fourrure du bonnet)."""
     r = (y1 - y0) / 2.0
     cy = (y0 + y1) / 2.0
-    right = [(x1 - r + r * math.cos(math.radians(-90 + 180 * i / n)), cy + r * math.sin(math.radians(-90 + 180 * i / n)))
+    right = [(x1 - r + r * math.cos(math.radians(-90 + 180 * i / n)),
+              cy + r * math.sin(math.radians(-90 + 180 * i / n)))
              for i in range(n + 1)]
     left = [(x0 + r + r * math.cos(math.radians(90 + 180 * i / n)), cy + r * math.sin(math.radians(90 + 180 * i / n)))
             for i in range(n + 1)]
@@ -198,8 +199,8 @@ def santa_shape(h) -> MotifShape:
                   (0.36, 0.60)]
     beard = _smooth_closed([(x * s, y * s) for x, y in beard_ctrl], 2)
     solids = [hat, pompom, brim, beard]
-    cuts: List[Polygon] = []
-    late: List[Polygon] = []
+    cuts: list[Polygon] = []
+    late: list[Polygon] = []
     if 0.11 * s >= MIN_DETAIL_MM and 0.07 * s >= MIN_DETAIL_MM:
         cuts.append(ellipse(0.0, 0.505 * s, 0.215 * s, 0.085 * s))
         # Moustache : deux boucles qui se chevauchent au centre, soudées à la barbe sous le visage, puis le nez.
@@ -221,7 +222,7 @@ def snowman_shape(h) -> MotifShape:
     head = circle(0.0, 0.66 * s, 0.19 * s, 64)
     hat_brim = rect(-0.20 * s, 0.82 * s, 0.20 * s, 0.86 * s)
     hat_top = rect(-0.11 * s, 0.85 * s, 0.11 * s, 1.0 * s)
-    cuts: List[Polygon] = []
+    cuts: list[Polygon] = []
     dot = 0.026 * s  # rayon d'un œil ou d'un bouton
     if 2 * dot >= MIN_DETAIL_MM:
         cuts += [circle(-0.07 * s, 0.69 * s, dot, 24), circle(0.07 * s, 0.69 * s, dot, 24),
@@ -244,7 +245,7 @@ def gift_shape(h) -> MotifShape:
     loop_l = circle(-0.17 * s, 0.80 * s, 0.12 * s)
     loop_r = circle(0.17 * s, 0.80 * s, 0.12 * s)
     knot = circle(0.0, 0.76 * s, 0.075 * s)
-    cuts: List[Polygon] = []
+    cuts: list[Polygon] = []
     if 0.07 * s >= MIN_DETAIL_MM:
         cuts.append(rect(-0.035 * s, 0.05 * s, 0.035 * s, 0.55 * s))
     if (0.12 - 0.05) * s >= MIN_DETAIL_MM:
@@ -319,10 +320,11 @@ def candle_shape(h) -> MotifShape:
     flame_r = 0.075 * s
     cy = 0.74 * s
     flame = [(0.0, 0.97 * s)]                                    # pointe
-    for i in range(1, 24):                                       # rond de la goutte : du côté droit au côté gauche, par le bas
+    # rond de la goutte : du côté droit au côté gauche, par le bas
+    for i in range(1, 24):
         a = math.radians(35.0 - 250.0 * i / 23)
         flame.append((flame_r * 1.15 * math.cos(a), cy + flame_r * math.sin(a)))
-    cuts: List[Polygon] = []
+    cuts: list[Polygon] = []
     if (flame_r * 1.15 - 0.45 * flame_r) * 2 >= MIN_DETAIL_MM and flame_r * 0.9 >= MIN_DETAIL_MM:
         cuts.append(ellipse(0.0, cy + 0.12 * flame_r, 0.42 * flame_r, 0.55 * flame_r, 24))
     return MotifShape([dish, body, flame], cuts)

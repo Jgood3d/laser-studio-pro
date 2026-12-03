@@ -19,7 +19,8 @@ def build_image_tab(image_settings, image_history, placement, machine, layers, d
     """Champs liés à `image_settings` (annuler / refaire : `image_history`), taille et résolution liées à
     `placement` (JobPlacement) ; taille réduite au plateau
     de `machine` ; liste « Calque de gravure » d'après `layers` ; actions de la barre d'outils
-    inscrites dans `image_actions`. Rappels : `configure_focal()` (bouton de la focale), `compare()` (comparaison des algorithmes),
+    inscrites dans `image_actions`. Rappels : `configure_focal()` (bouton de la focale), `compare()` (comparaison des
+    algorithmes),
     `status(texte, infobulle)`, `materials` (ImageMaterials : matières fournies et celles de l'utilisateur, son
     fichier par défaut). Renvoie (ImageTab, ImageController)."""
     tab = ImageTab()

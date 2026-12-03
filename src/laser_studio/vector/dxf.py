@@ -84,7 +84,7 @@ def read_tags(text):
         try:
             code = int(raw)
         except ValueError:
-            raise DxfError("not_dxf", line=i + 1)
+            raise DxfError("not_dxf", line=i + 1) from None
         tags.append((code, lines[i + 1].strip()))
     if not tags:
         raise DxfError("not_dxf", line=1)
@@ -181,7 +181,7 @@ def group_polylines(records):
         if kind == "POLYLINE":
             vertices = []
             i += 1
-            while i < len(records) and records[i][0][1] not in ("SEQEND",):
+            while i < len(records) and records[i][0][1] != "SEQEND":
                 if records[i][0][1] == "VERTEX":
                     vertices.append(records[i])
                 i += 1
@@ -324,7 +324,8 @@ def catmull_rom(points, closed, per_segment=12):
         for k in range(per_segment):
             t = k / per_segment
             t2, t3 = t * t, t * t * t
-            out.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
+            out.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t
+                                    + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
                                     + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
     if not closed:
         out.append(points[-1])
@@ -343,10 +344,7 @@ def _layer(tags):
 
 def _mirrored(tags):
     """Extrusion (0, 0, -1) : le repère de l'entité est retourné autour de Y (x -> -x)."""
-    for code, value in tags:
-        if code == 230 and _float(value, 1.0) < 0:
-            return True
-    return False
+    return any(code == 230 and _float(value, 1.0) < 0 for code, value in tags)
 
 
 def _values(tags, code):

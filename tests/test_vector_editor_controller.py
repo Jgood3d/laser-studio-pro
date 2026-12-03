@@ -293,7 +293,7 @@ class ArrangeTests(unittest.TestCase):
 
     def test_distribute_offsets_vertical(self):
         a, b, c = rect(0, 0), rect(0, 50), rect(0, 60)
-        moves = dict((id(o), d) for o, d in arrange.distribute_offsets([c, a, b], "v"))
+        moves = {id(o): d for o, d in arrange.distribute_offsets([c, a, b], "v")}
         self.assertEqual((moves[id(a)], moves[id(c)]), (0.0, 0.0))
         self.assertAlmostEqual(moves[id(b)], -20.0)              # écart de 20 mm de part et d'autre
 

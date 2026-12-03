@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_common.grbl.streaming import gcode_lines  # noqa: E402
+from laser_common.grbl.streaming import gcode_lines
 
 try:
     from laser_studio.controllers import workers

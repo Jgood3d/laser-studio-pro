@@ -31,7 +31,7 @@ from laser_studio.controllers.remote_machine import is_remote_port
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.models import machine_state as ms
-from laser_common.grbl.commands import (  # noqa: F401
+from laser_common.grbl.commands import (
     CYCLE_START, FEED_HOLD, GO_TO_WORK_ZERO, HOME, SET_WORK_ZERO, SOFT_RESET, UNLOCK, READ_SETTINGS,
     homing_succeeded, jog_command, parse_grbl_settings,
 )

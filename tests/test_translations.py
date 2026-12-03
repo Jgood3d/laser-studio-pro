@@ -103,16 +103,16 @@ class TranslationTests(unittest.TestCase):
                 text = values.get(lang)
                 if not isinstance(text, str) or not text.strip():
                     problems.append(f"{key} [{lang}]")
-            problems += [f"{key} [langue inconnue {l}]" for l in values if l not in langs]
+            problems += [f"{key} [langue inconnue {lang}]" for lang in values if lang not in langs]
         self.assertEqual(problems, [], "Traductions manquantes ou vides : " + ", ".join(problems))
 
     def test_same_placeholders_in_all_languages(self):
         langs = list(i18n.SUPPORTED_LANGUAGES)
         problems = []
         for key, values in i18n.TRANSLATIONS.items():
-            sets = {l: placeholders(values[l]) for l in langs if l in values}
+            sets = {lang: placeholders(values[lang]) for lang in langs if lang in values}
             if len({frozenset(s) for s in sets.values()}) > 1:
-                problems.append(f"{key}: " + ", ".join(f"{l}={sorted(s)}" for l, s in sets.items()))
+                problems.append(f"{key}: " + ", ".join(f"{lang}={sorted(s)}" for lang, s in sets.items()))
         self.assertEqual(problems, [], "Placeholders différents selon la langue :\n" + "\n".join(problems))
 
     def test_same_newlines_and_printf_codes(self):
@@ -120,8 +120,8 @@ class TranslationTests(unittest.TestCase):
         langs = list(i18n.SUPPORTED_LANGUAGES)
         problems = []
         for key, values in i18n.TRANSLATIONS.items():
-            nl = {l: values[l].count("\n") for l in langs if l in values}
-            pc = {l: len(re.findall(r"%[sdif]", values[l])) for l in langs if l in values}
+            nl = {lang: values[lang].count("\n") for lang in langs if lang in values}
+            pc = {lang: len(re.findall(r"%[sdif]", values[lang])) for lang in langs if lang in values}
             if len(set(nl.values())) > 1:
                 problems.append(f"{key}: retours à la ligne {nl}")
             if len(set(pc.values())) > 1:

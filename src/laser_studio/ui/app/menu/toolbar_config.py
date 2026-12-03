@@ -135,7 +135,7 @@ def load_toolbar_actions():
         item = str(item)
         if item == SEPARATOR or item in KNOWN_ACTION_IDS:
             cleaned.append(item)
-    return cleaned if cleaned else list(DEFAULT_ACTIONS)
+    return cleaned or list(DEFAULT_ACTIONS)
 
 
 def save_toolbar_actions(action_ids):

@@ -47,16 +47,32 @@ laser_studio = ["resources/**/*"]
 # Stencil Studio : page de l'interface, traductions, police, modèle de détourage.
 stencil_studio = ["ui/studio.html", "locales/*.json", "resources/fonts/*.ttf", "resources/models/*.onnx"]
 
-# Analyse statique lancée par la CI (job « checks » de .github/workflows/tests.yml) :
-# erreurs réelles seulement (pyflakes F et erreurs de syntaxe E9), pas de style imposé.
+# Analyse statique lancée par la CI (job « checks » de .github/workflows/tests.yml) : erreurs, PEP 8 (lignes de
+# 120 caractères au plus) et écritures plus simples ; « ruff check src tools tests main.py » avant de pousser.
 [tool.ruff]
 line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["F", "E9"]
+# PEP 8 (E, W), erreurs (F), écritures modernes (UP), pièges courants (B), simplifications (SIM, C4, PIE, RET,
+# FURB) et concaténations de chaînes implicites (ISC).
+select = ["E", "W", "F", "UP", "B", "SIM", "C4", "PIE", "RET", "FURB", "ISC"]
+ignore = [
+    "B023",    # fonction définie dans une boucle : ici toujours appelée dans la même itération (tri, recherche)
+    "B905",    # zip(strict=) : beaucoup de zip(a, a[1:]) volontairement de longueurs différentes
+    "C408",    # dict(clé=valeur) reste lisible pour des paramètres nommés
+    "SIM105",  # try/except/pass : le commentaire qui dit pourquoi est exigé (tests/test_exceptions.py)
+    "SIM108",  # if/else sur plusieurs lignes souvent plus clair qu'une expression conditionnelle
+    "SIM117",  # with imbriqués : plus lisibles quand les contextes n'ont rien à voir
+]
 
 [tool.ruff.lint.per-file-ignores]
-# Variables de calcul conservées volontairement dans le cœur de Stencil Studio (zone en cours de travail).
+# Textes traduits : une entrée par langue sur une ligne, même longue.
+"src/laser_studio/i18n/texts/*" = ["E501"]
+# Les tests ajoutent src/ au chemin avant d'importer le projet.
+"tests/*" = ["E402"]
+# Stencil Studio (zone en cours de travail, branche feat/stencil) : seulement les erreurs, comme avant.
+"src/stencil_studio/**" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "UP", "B", "SIM", "C4", "PIE", "RET", "FURB", "ISC"]
+# Variables de calcul conservées volontairement dans le cœur de Stencil Studio.
 "src/stencil_studio/core/pipeline.py" = ["F841"]
 "src/stencil_studio/lightbox.py" = ["F841"]

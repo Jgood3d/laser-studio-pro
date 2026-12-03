@@ -7,7 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.models import machine_state as ms  # noqa: E402  (sans Qt)
+from laser_studio.models import machine_state as ms
 
 try:
     from PyQt6.QtCore import QObject, pyqtSignal

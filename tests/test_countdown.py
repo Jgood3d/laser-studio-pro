@@ -2,6 +2,7 @@
 lancement de la file d'attente."""
 import io
 import os
+import pathlib
 import sys
 import unittest
 import wave
@@ -9,7 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.core import sounds  # noqa: E402
+from laser_studio.core import sounds
 
 try:
     from PyQt6.QtCore import QTimer
@@ -95,7 +96,7 @@ class QueueCountdownTests(unittest.TestCase):
             from laser_studio.controllers import job_queue
         except ImportError:
             self.skipTest("controllers.job_queue non importable ici")
-        src = open(job_queue.__file__, encoding="utf-8").read()
+        src = pathlib.Path(job_queue.__file__).read_text(encoding="utf-8")
         start = src[src.index('log.info("File : annulée à la confirmation")'):src.index("self._run_next()")]
         self.assertIn("if not engraver.countdown():", start)            # après la confirmation, avant le 1er job
 

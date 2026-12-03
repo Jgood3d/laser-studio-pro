@@ -7,7 +7,6 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -15,7 +14,6 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSlider,
-    QSpinBox,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -24,6 +22,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.i18n import tr
 from laser_studio.ui.binding import bind
 from laser_studio.ui.widgets import ZoomableGraphicsView
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 HINT_STYLE = "color: #888888;"
@@ -122,15 +121,9 @@ class SeparationTab(QWidget):
         """Plaque de verre : taille, résolution d'impression, cadrage."""
         box = QGroupBox(tr("sep.plate_title"))
         form = QFormLayout(box)
-        self.plate_width_spin = QDoubleSpinBox()
-        self.plate_width_spin.setRange(5, 2000)
-        self.plate_width_spin.setValue(150)
-        self.plate_height_spin = QDoubleSpinBox()
-        self.plate_height_spin.setRange(5, 2000)
-        self.plate_height_spin.setValue(100)
-        self.print_dpi_spin = QSpinBox()
-        self.print_dpi_spin.setRange(72, 1200)
-        self.print_dpi_spin.setValue(300)
+        self.plate_width_spin = double_spin(5, 2000, 150)
+        self.plate_height_spin = double_spin(5, 2000, 100)
+        self.print_dpi_spin = int_spin(72, 1200, 300)
         self.framing_combo = QComboBox()
         self.framing_combo.addItems([tr("sep.crop_fit"), tr("sep.stretch")])
         self.keep_ratio_check = QCheckBox(tr("sep.keep_ratio"))

@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.gcode.preview import (  # noqa: E402
+from laser_studio.gcode.preview import (
     KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_SVG_CUT, KIND_UNKNOWN, BurnTracker, is_cut_group,
     is_raster_group, material_background_rect, parse_preview, raster_image,
 )

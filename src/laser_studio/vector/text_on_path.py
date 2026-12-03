@@ -153,7 +153,7 @@ def path_placements(advances_mm, points, center_fraction=None, spacing_mm=0.0, r
     if center_fraction is None:
         center_fraction = default_center_fraction(pts)
     if reverse:
-        pts = pts[::-1]
+        pts.reverse()
         center_fraction = 1.0 - center_fraction
     cum = _cumulative(pts)
     total = cum[-1]

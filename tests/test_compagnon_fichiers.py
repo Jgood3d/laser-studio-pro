@@ -9,11 +9,11 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_compagnon.config import ConfigError, load_config  # noqa: E402
-from laser_compagnon.files import FileError, FileStore  # noqa: E402
+from laser_compagnon.config import ConfigError, load_config
+from laser_compagnon.files import FileError, FileStore
 
 try:
-    from laser_compagnon.app import create_app
+    from laser_compagnon.app import create_app, shutdown
 except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
     create_app = None
 
@@ -110,7 +110,9 @@ class FilesApiTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         config = load_config(None)
         config.update(data_dir=self.tmp.name, max_file_mb=1, max_storage_mb=10)
-        self.client = create_app(config).test_client()
+        app = create_app(config)
+        self.addCleanup(shutdown, app)
+        self.client = app.test_client()
         store = self.client.application.extensions["compagnon_auth"]
         code, _ = store.new_pairing_code()
         token, _ = store.pair(code, "PC")

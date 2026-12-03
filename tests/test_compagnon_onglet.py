@@ -8,9 +8,9 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.compagnon import known  # noqa: E402
-from laser_studio.compagnon.client import CompagnonError  # noqa: E402
-from laser_studio.core.preferences import MemoryStore, Preferences  # noqa: E402
+from laser_studio.compagnon import known
+from laser_studio.compagnon.client import CompagnonError
+from laser_studio.core.preferences import MemoryStore, Preferences
 
 try:
     from PyQt6.QtCore import QBuffer, QByteArray, QIODevice

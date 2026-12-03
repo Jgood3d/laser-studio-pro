@@ -88,10 +88,10 @@ def section_b():
                 continue
             name = n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", None)
             args = None
-            if name in UI_CTORS or name in UI_METHODS or (name in MSGBOX and isinstance(n.func, ast.Attribute)
-                                                                 and not _is_log_call(n.func)):
-                args = n.args
-            elif name == "append" and isinstance(n.func, ast.Attribute) and "console" in ast.unparse(n.func.value):
+            attribute = isinstance(n.func, ast.Attribute)
+            if (name in UI_CTORS or name in UI_METHODS
+                    or name in MSGBOX and attribute and not _is_log_call(n.func)
+                    or name == "append" and attribute and "console" in ast.unparse(n.func.value)):
                 args = n.args
             if name in ("addRow", "addItem"):
                 args = n.args[:1]                       # addItem(texte, donnée) : la donnée n'est pas affichée
@@ -118,7 +118,8 @@ def section_c():
 
 def section_d():
     R = {
-        "fr": (r"\b(tu|ton|ta|tes|toi)\b|\bt'\w|-toi\b|\b(préfère|contacte|choisis|clique|sélectionne|vérifie|assure-toi)\b",
+        "fr": ((r"\b(tu|ton|ta|tes|toi)\b|\bt'\w|-toi\b"
+                r"|\b(préfère|contacte|choisis|clique|sélectionne|vérifie|assure-toi)\b"),
                r"\b(vous|votre|vos)\b|-vous\b|\b\w+ez\b"),
         "de": (r"\b(du|dein\w*|dich|dir)\b", r"\b(Sie|Ihr\w*|Ihnen)\b"),
         "es": (r"\b(tú|tu|tus|te|puedes|quieres|tienes|selecciona|elige|comprueba|asegúrate)\b",
@@ -126,7 +127,7 @@ def section_d():
     }
     print("\n== D. Registre : informel (tu/du/tú) ou formel (vous/Sie/usted) ==")
     for lang, (inf, form) in R.items():
-        flags = 0 if lang == "de" else re.I
+        flags = 0 if lang == "de" else re.IGNORECASE
         ki = sorted(k for k, v in T.items() if re.search(inf, v[lang], flags))
         kf = sorted(k for k, v in T.items() if re.search(form, v[lang], flags))
         print(f"  {lang}: informel={len(ki)}  formel={len(kf)}")

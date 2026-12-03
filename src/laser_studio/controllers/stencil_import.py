@@ -21,7 +21,7 @@ from laser_studio.i18n import tr
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK
 from laser_studio.models.layers import DEFAULT_LAYER_COLORS, LaserLayer
 
-_LAYER_N_RE = re.compile(r"^layer[_\s-]*(\d+)$", re.I)
+_LAYER_N_RE = re.compile(r"^layer[_\s-]*(\d+)$", re.IGNORECASE)
 _MODE_OF_KIND = {"cut": MODE_CUT, "mark": MODE_MARK, "engrave": MODE_FILL}
 _LABEL_OF_KIND = {"cut": "layers.mode.cut", "mark": "layers.mode.mark", "engrave": "layers.mode.fill"}
 # Réglages d'une plaque créée sans calque Découpe à imiter : valeurs « découpe » de LayersModel.

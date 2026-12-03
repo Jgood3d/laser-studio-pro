@@ -15,14 +15,13 @@ import os
 import shutil
 import tempfile
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageChops
 
 from laser_studio.vector import nesting as ng
 
-Polygon = List[Tuple[float, float]]
+Polygon = list[tuple[float, float]]
 
 MAX_COPIES = 200
 DEFAULT_GAP_MM = 2.0
@@ -30,7 +29,7 @@ MAX_PPM = 20.0
 MIN_PPM = 4.0
 MAX_PIXELS = 36_000_000
 
-_TEMP_PATHS: List[str] = []
+_TEMP_PATHS: list[str] = []
 
 
 def _cleanup_temp() -> None:
@@ -73,11 +72,11 @@ class SheetPlan:
     result: object
     width: float = 0.0
     height: float = 0.0
-    image: Optional[Image.Image] = None
+    image: Image.Image | None = None
     ppm: float = 0.0
     placed: int = 0
-    unplaced: List[str] = field(default_factory=list)
-    warnings: List[str] = field(default_factory=list)
+    unplaced: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 class SheetCoaster:
@@ -113,14 +112,15 @@ class SheetCoaster:
         self.warnings = warnings or []
 
 
-def _units(entries: List[SheetEntry]):
+def _units(entries: list[SheetEntry]):
     units = []
     total = 0
     for entry in entries:
         copies = max(1, int(entry.copies))
         singles = list(getattr(entry.result, "pieces", None) or [entry.result])
         total += copies * len(singles)
-        if total > MAX_COPIES:                   # avant de créer les copies : un nombre énorme ne remplit pas la mémoire
+        # avant de créer les copies : un nombre énorme ne remplit pas la mémoire
+        if total > MAX_COPIES:
             raise SheetError("too_many", count=total, limit=MAX_COPIES)
         for _ in range(copies):
             for single in singles:
@@ -128,7 +128,7 @@ def _units(entries: List[SheetEntry]):
     return units
 
 
-def _cut_polygons(res) -> List[Polygon]:
+def _cut_polygons(res) -> list[Polygon]:
     """Découpe du dessous : contour extérieur + trou éventuel."""
     return [p for p in (res.base_contours or []) if len(p) >= 3]
 
@@ -141,7 +141,7 @@ def _is_raster(res) -> bool:
     )
 
 
-def _moved(polys, fn) -> List[Polygon]:
+def _moved(polys, fn) -> list[Polygon]:
     return [[fn(pt) for pt in poly] for poly in (polys or [])]
 
 
@@ -178,7 +178,7 @@ def flatten_gray(path: str) -> Image.Image:
         raise SheetError("image_unreadable", error=str(e)) from e
 
 
-def _piece_image(res, ppm_target: float) -> Tuple[Image.Image, float, float]:
+def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     """Image raster d'UN dessous, blanchie hors découpe, à ppm_target."""
     try:
         from laser_studio.vector.keychain_image import piece_mask
@@ -215,7 +215,7 @@ def _affine_out_to_src(placement_matrix, box, kx, ky, ppm, sheet_h_mm, u0, v0):
     return (m[0, 0], m[0, 1], m[0, 2], m[1, 0], m[1, 1], m[1, 2])
 
 
-def _placement_matrix(pl: ng.Placement, shift: Tuple[float, float]) -> np.ndarray:
+def _placement_matrix(pl: ng.Placement, shift: tuple[float, float]) -> np.ndarray:
     a = math.radians(pl.angle)
     c, s = math.cos(a), math.sin(a)
     cx, cy = pl.pivot
@@ -228,7 +228,7 @@ def _placement_matrix(pl: ng.Placement, shift: Tuple[float, float]) -> np.ndarra
 
 
 def build_sheet(
-    entries: List[SheetEntry],
+    entries: list[SheetEntry],
     sheet_w: float,
     sheet_h: float,
     gap_mm: float = DEFAULT_GAP_MM,
@@ -266,7 +266,8 @@ def build_sheet(
     out_pieces = []
     raster_jobs = []
     for pl, _, res in posed:
-        fn = lambda pt, pl=pl: (pl.apply(pt)[0] - min_x, pl.apply(pt)[1] - min_y)
+        def fn(pt, pl=pl):
+            return (pl.apply(pt)[0] - min_x, pl.apply(pt)[1] - min_y)
         piece = _clone(res, fn)
         if _is_raster(res):
             # vector art/text already in piece; raster replaces image art
@@ -304,7 +305,7 @@ def build_sheet(
     return plan
 
 
-def _compose_raster(jobs, width_mm, height_mm) -> Tuple[Image.Image, float]:
+def _compose_raster(jobs, width_mm, height_mm) -> tuple[Image.Image, float]:
     ppm = 0.0
     for res, _, _ in jobs:
         bw = res.image_box[2]
@@ -316,7 +317,7 @@ def _compose_raster(jobs, width_mm, height_mm) -> Tuple[Image.Image, float]:
     sheet_h_px = max(1, int(math.ceil(height_mm * ppm)))
     sheet = Image.new("L", (sheet_w_px, sheet_h_px), 255)
     height_img_mm = sheet_h_px / ppm
-    for res, pl, mat in jobs:
+    for res, _pl, mat in jobs:
         img, kx, ky = _piece_image(res, ppm)
         bx, by, bw, bh = res.image_box
         corners = np.array(
@@ -344,7 +345,7 @@ def _compose_raster(jobs, width_mm, height_mm) -> Tuple[Image.Image, float]:
     return sheet, ppm
 
 
-def save_image(plan: SheetPlan, folder: Optional[str] = None) -> str:
+def save_image(plan: SheetPlan, folder: str | None = None) -> str:
     if plan.image is None:
         return ""
     folder = folder or register_temp(tempfile.mkdtemp(prefix="lsp_planche_coaster_"))

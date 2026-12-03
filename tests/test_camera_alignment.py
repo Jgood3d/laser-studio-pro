@@ -294,7 +294,8 @@ class ThicknessCompensationTests(unittest.TestCase):
     def test_tag_height_survives_saving(self):
         al = self._alignment(tag_height=10.0)
         self.assertEqual(WorkspaceAlignment.from_dict(al.to_dict()).tag_height_mm, 10.0)
-        legacy = al.to_dict(); legacy.pop("tag_height_mm")          # profils enregistrés avant cette option
+        legacy = al.to_dict()
+        legacy.pop("tag_height_mm")          # profils enregistrés avant cette option
         self.assertEqual(WorkspaceAlignment.from_dict(legacy).tag_height_mm, 0.0)
 
 

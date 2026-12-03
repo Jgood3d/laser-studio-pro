@@ -9,9 +9,9 @@ from PyQt6.QtWidgets import QApplication
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from laser_studio.vector import coaster_image as ci  # noqa: E402
-from laser_studio.vector import coaster_sheet as cs  # noqa: E402
-from laser_studio.vector.coaster_generator import CoasterParams  # noqa: E402
+from laser_studio.vector import coaster_image as ci
+from laser_studio.vector import coaster_sheet as cs
+from laser_studio.vector.coaster_generator import CoasterParams
 
 _app = QApplication.instance() or QApplication([])
 

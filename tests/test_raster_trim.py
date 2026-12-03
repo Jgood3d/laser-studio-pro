@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # test_gcode_burn_map
 
-from test_gcode_burn_map import generate_gcode, power_map, workers  # noqa: E402
+from test_gcode_burn_map import generate_gcode, power_map, workers
 
 try:
     from laser_studio.controllers.job import estimate_duration_text

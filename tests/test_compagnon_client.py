@@ -13,11 +13,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.compagnon import known  # noqa: E402
-from laser_studio.compagnon.client import (  # noqa: E402
+from laser_studio.compagnon import known
+from laser_studio.compagnon.client import (
     CertificateMismatch, CompagnonClient, CompagnonError, fetch_fingerprint,
 )
-from laser_studio.core.preferences import MemoryStore, Preferences  # noqa: E402
+from laser_studio.core.preferences import MemoryStore, Preferences
 
 try:
     from werkzeug.serving import make_server

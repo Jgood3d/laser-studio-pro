@@ -22,14 +22,13 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
 from PIL import Image
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 PX_PER_MM = 20.0                    # résolution du masque (0,05 mm)
 MAX_CANVAS_PX = 6000                # garde-fou mémoire
@@ -62,7 +61,8 @@ class ImageKeychainParams:
     bridge_isolated: bool = True      # relier les îlots détachés au plus gros
     shape: str = "silhouette"         # contour : silhouette de l'objet, enveloppe convexe, ou cadre de l'image
     corner_mm: float = 5.0            # rayon des angles (shape "rounded")
-    mask_source: str = "auto"         # silhouette : alpha / contraste ("auto"), détourage IA ("ai"), ou IA + tout ce qui
+    # silhouette : alpha / contraste ("auto"), détourage IA ("ai"), ou IA + tout ce qui
+    mask_source: str = "auto"
                                       # tranche sur le fond ("ai_text" : garde le texte fin que l'IA oublie)
     threshold: int = 0                # seuil de contraste 1-254 (0 : automatique, Otsu)
     smooth_mm: float = 0.0            # lissage de la silhouette (arrondit pointes et creux)
@@ -70,21 +70,21 @@ class ImageKeychainParams:
     offset_x_mm: float = 0.0          # décalage de l'image dans la découpe (mm, vers la droite)
     offset_y_mm: float = 0.0          # idem, vers le haut
     engrave: str = "vector"
-    vectorize: Optional[object] = None   # image.vectorize.ConversionSettings (None = réglages par défaut)
+    vectorize: object | None = None   # image.vectorize.ConversionSettings (None = réglages par défaut)
 
 
 @dataclass
 class ImageKeychainGeometry:
-    base_contours: List[Polygon]      # contour extérieur d'abord, puis le trou d'anneau : calque Découpe
-    art_contours: List[Polygon]       # gravure vectorielle (vide en raster / sans gravure)
+    base_contours: list[Polygon]      # contour extérieur d'abord, puis le trou d'anneau : calque Découpe
+    art_contours: list[Polygon]       # gravure vectorielle (vide en raster / sans gravure)
     width: float
     height: float
-    image_box: Tuple[float, float, float, float]   # x, y, largeur, hauteur (mm) de l'image raster dans la pièce
-    crop_px: Tuple[int, int, int, int] = (0, 0, 0, 0)   # même zone dans l'image source : gauche, haut, droite, bas
+    image_box: tuple[float, float, float, float]   # x, y, largeur, hauteur (mm) de l'image raster dans la pièce
+    crop_px: tuple[int, int, int, int] = (0, 0, 0, 0)   # même zone dans l'image source : gauche, haut, droite, bas
                                                          # (déborde de l'image : le blanc complète)
     image_path: str = ""
     engrave: str = "vector"
-    warnings: List[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -220,7 +220,8 @@ def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams) -> np.ndarray:
         extra = background_contrast_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold))
         if p.invert:
             extra = cv2.bitwise_not(extra)
-        extra = cv2.bitwise_or(_drop_background_blobs(extra), thin_feature_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold)))
+        extra = cv2.bitwise_or(_drop_background_blobs(extra),
+                               thin_feature_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold)))
         return cv2.bitwise_or(ai, extra)
     binary_fn = None
     if p.vectorize is not None and p.engrave == "vector":    # même seuillage que la vectorisation de la gravure
@@ -298,7 +299,7 @@ def _bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
     return out
 
 
-def _ring_center(box: Tuple[int, int, int, int], position: str, r_out: float, overlap: float) -> Point:
+def _ring_center(box: tuple[int, int, int, int], position: str, r_out: float, overlap: float) -> Point:
     x, y, w, h = box                                         # image : Y vers le bas
     if position == "Gauche":
         return x - r_out + overlap, y + h / 2.0
@@ -307,11 +308,11 @@ def _ring_center(box: Tuple[int, int, int, int], position: str, r_out: float, ov
     return x + w / 2.0, y - r_out + overlap                  # « Haut » : au-dessus de la pièce à l'écran
 
 
-def _contours_mm(mask: np.ndarray, canvas_h_mm: float) -> List[Polygon]:
+def _contours_mm(mask: np.ndarray, canvas_h_mm: float) -> list[Polygon]:
     """Contours fermés du masque (extérieurs et trous), en mm, Y vers le haut, du plus grand au plus petit."""
     cs, _ = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     eps = SIMPLIFY_MM * PX_PER_MM
-    out: List[Polygon] = []
+    out: list[Polygon] = []
     for c in cs:
         c = cv2.approxPolyDP(c, eps, True)
         if len(c) >= 3:
@@ -328,10 +329,10 @@ def _area(poly: Polygon) -> float:
 _NUM = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
 
 
-def svg_closed_polygons(svg_text: str) -> List[Polygon]:
+def svg_closed_polygons(svg_text: str) -> list[Polygon]:
     """Polygones fermés (M x y L x y … Z) d'un SVG produit par `image.vectorize` (coordonnées en mm, Y vers le bas).
     Les tracés ouverts (ligne centrale) sont ignorés : une gravure en remplissage ne les remplirait pas."""
-    polys: List[Polygon] = []
+    polys: list[Polygon] = []
     for d in re.findall(r'\sd="([^"]+)"', svg_text):
         for sub in re.split(r"(?=M)", d):
             if "Z" not in sub and "z" not in sub:
@@ -397,7 +398,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     if ring:
         x, y, w, h = cv2.boundingRect(cv2.findNonZero(base))
         r_out, r_in = p.ring_outer_d / 2.0 * PX_PER_MM, p.ring_hole_d / 2.0 * PX_PER_MM
-        cx, cy = _ring_center((x, y, w, h), p.ring_position, r_out, min(p.ring_overlap_mm, p.ring_outer_d / 2.0 * 0.9) * PX_PER_MM)
+        cx, cy = _ring_center((x, y, w, h), p.ring_position, r_out,
+                              min(p.ring_overlap_mm, p.ring_outer_d / 2.0 * 0.9) * PX_PER_MM)
         cv2.circle(base, (int(round(cx)), int(round(cy))), int(round(r_out)), 255, -1)
         cv2.circle(base, (int(round(cx)), int(round(cy))), int(round(r_in)), 0, -1)
 
@@ -412,8 +414,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
         return [[(x - min_x, y - min_y) for x, y in poly] for poly in polys]
 
     # Gravure vectorielle : même vectorisation que l'onglet PNG -> SVG, recalée dans le repère de la pièce
-    art: List[Polygon] = []
-    warnings: List[str] = []
+    art: list[Polygon] = []
+    warnings: list[str] = []
     if p.engrave == "vector":
         from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
         s = p.vectorize if isinstance(p.vectorize, ConversionSettings) else ConversionSettings()
@@ -452,7 +454,7 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     )
 
 
-def piece_mask(contours: List[Polygon], box: Tuple[float, float, float, float], size: Tuple[int, int]) -> np.ndarray:
+def piece_mask(contours: list[Polygon], box: tuple[float, float, float, float], size: tuple[int, int]) -> np.ndarray:
     """Masque de la matière (255 = dans la pièce, 0 = dehors ou dans le trou d'anneau), aux dimensions `size`
     (largeur, hauteur en pixels) de l'image à graver. `contours` : la découpe, en mm, Y vers le haut (remplissage
     pair-impair : un contour dans un autre est un trou) ; `box` : x, y, largeur, hauteur (mm) de l'image dans la

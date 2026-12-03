@@ -4,7 +4,6 @@ sur la focale du laser."""
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
-    QDoubleSpinBox,
     QLabel,
     QPushButton,
     QSizePolicy,
@@ -18,6 +17,7 @@ from laser_studio.image.resolution import (
     WARN_BELOW_RATIO, clamp, dpi_to_lmm, focal_to_lmm, lmm_to_dpi, resolution_quality,
 )
 from laser_studio.ui.widgets import AutoHideLabel
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Modes de saisie, dans l'ordre de la liste (et des pages de `stack`).
 RESOLUTION_LMM, RESOLUTION_DPI, RESOLUTION_FOCAL = 0, 1, 2
@@ -48,7 +48,7 @@ class ResolutionBox(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._focal = None  # taille du spot laser (mm), voir set_focal
-        self.lines_per_mm_spin = self._spin(1.0, 50.0, 10.0)
+        self.lines_per_mm_spin = double_spin(1.0, 50.0, 10.0)
         self.lines_per_mm_spin.valueChanged.connect(self._on_lines_per_mm_typed)
 
         self.mode_combo = QComboBox()
@@ -56,7 +56,7 @@ class ResolutionBox(QWidget):
             [tr("img.mode_lmm"), "DPI", tr("img.mode_focal")]
         )
 
-        self.dpi_spin = self._spin(10.0, 2000.0, 254.0)
+        self.dpi_spin = double_spin(10.0, 2000.0, 254.0)
         self.dpi_spin.setDecimals(0)
         self.dpi_spin.setSuffix(" DPI")
         self.dpi_spin.valueChanged.connect(self._on_dpi_typed)
@@ -209,9 +209,3 @@ class ResolutionBox(QWidget):
             layout.addWidget(widget)
         return page
 
-    @staticmethod
-    def _spin(minimum, maximum, value):
-        spin = QDoubleSpinBox()
-        spin.setRange(minimum, maximum)
-        spin.setValue(value)
-        return spin
