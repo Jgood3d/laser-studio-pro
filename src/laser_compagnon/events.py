@@ -56,7 +56,9 @@ class EventBus:
         self.data_dir = data_dir
         self.list_ports = list_ports or registry.list_ports
         self.temperature = temperature or cpu_temperature
-        self._lock = threading.Lock()
+        # Réentrant : le ramasse-miettes peut fermer un flux abandonné (son « finally » appelle unsubscribe) dans
+        # un fil qui tient déjà le verrou (subscribe, publish) ; un Lock simple s'y bloquerait pour de bon.
+        self._lock = threading.RLock()
         self._subscribers = []
         self._seq = 0
         self._thread = None
@@ -96,7 +98,7 @@ class EventBus:
         """Arrêt du service : chaque flux se termine (None) et le thread d'échantillonnage s'arrête avec le
         dernier abonné."""
         with self._lock:
-            for subscriber in self._subscribers:
+            for subscriber in list(self._subscribers):
                 try:
                     subscriber.put_nowait(None)
                 except queue.Full:  # client trop lent : sa file pleine sera abandonnée avec lui
@@ -119,7 +121,8 @@ class EventBus:
                 except queue.Full:
                     # Client trop lent : son flux se termine (None), il se reconnectera et recevra l'état complet.
                     log.warning("Événements : client trop lent, déconnecté")
-                    self._subscribers.remove(subscriber)
+                    if subscriber in self._subscribers:      # peut-être déjà retiré par le ramasse-miettes
+                        self._subscribers.remove(subscriber)
                     subscriber.get_nowait()
                     subscriber.put_nowait(None)
 

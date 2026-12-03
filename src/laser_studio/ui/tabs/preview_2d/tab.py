@@ -55,7 +55,8 @@ class Preview2DTab(QWidget):
 
     `job_position_box` : cadre « Position du job sur le plateau »
     (JobPositionBox), construit avec l'onglet image, placé en haut de la
-    colonne de droite.
+    colonne de droite ; None (onglet de suivi d'une gravure) : ni ce cadre,
+    ni « Génération ».
     """
 
     # Une option d'affichage a changé (inverser, négatif, déplacements
@@ -169,8 +170,9 @@ class Preview2DTab(QWidget):
         # Marge à gauche : les cadres ne touchent pas la poignée du séparateur.
         layout.setContentsMargins(SIDE_PANEL_LEFT_MARGIN, 0, 0, 0)
         layout.addWidget(display)
-        layout.addWidget(self.job_position_box)
-        layout.addWidget(generation)
+        if self.job_position_box is not None:      # None : onglet de suivi d'une gravure, rien à préparer
+            layout.addWidget(self.job_position_box)
+            layout.addWidget(generation)
         layout.addWidget(self.job_stats_panel)
         layout.addStretch()
         return panel

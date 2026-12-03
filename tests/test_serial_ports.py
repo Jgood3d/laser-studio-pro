@@ -59,7 +59,8 @@ class SerialPortsTests(unittest.TestCase):
         f.panel = ConnectionPanel(QStandardItemModel())
         self.addCleanup(f.panel.deleteLater)
         f.combo_ports = f.panel.ports_combo
-        f.engraver = EngraverController(connection or mock.Mock(), GrblConfig(), mock.Mock(),
+        disconnected = mock.Mock(**{"is_connected.return_value": False})
+        f.engraver = EngraverController(connection or disconnected, GrblConfig(), mock.Mock(),
                                         selected_port=f.panel.selected_port)
         f.engraver.ports_changed.connect(f.panel.set_ports)
         return f

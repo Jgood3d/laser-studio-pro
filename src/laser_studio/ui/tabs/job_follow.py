@@ -1,0 +1,97 @@
+"""Onglet de suivi d'une gravure, sur une machine d'un Compagnon ou un graveur USB (controllers/job_follow.py).
+
+En haut, la machine, l'état de la gravure, sa progression et ses boutons (pause, reprise, arrêt, arrêt d'urgence) ;
+dessous, l'aperçu 2D de son G-Code, avec la tête et les traits déjà gravés en rouge. La vue émet les demandes de
+l'utilisateur ; la fenêtre les branche sur le JobFollow de l'onglet :
+
+    tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors)
+    tab.pause_requested.connect(follow.pause)
+    follow.progress.connect(tab.set_progress)
+"""
+from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+
+from laser_studio.i18n import tr
+from laser_studio.ui.tabs.preview_2d import Preview2DTab
+
+# États de controllers/job_follow.py -> clé du texte affiché.
+STATE_KEYS = {"starting": "follow.state_starting", "running": "follow.state_running",
+              "paused": "follow.state_paused", "finished": "follow.state_finished",
+              "cancelled": "follow.state_cancelled", "interrupted": "follow.state_interrupted",
+              "refused": "follow.state_refused"}
+ACTIVE = ("starting", "running", "paused")
+
+
+class JobFollowTab(QWidget):
+    pause_requested = pyqtSignal()
+    resume_requested = pyqtSignal()
+    stop_requested = pyqtSignal()
+    emergency_stop_requested = pyqtSignal()
+
+    def __init__(self, machine_label, gcode_text, layer_colors=None, parent=None):
+        super().__init__(parent)
+        self.machine_label = machine_label
+        self._gcode_text, self._layer_colors = gcode_text, layer_colors
+        self.state = "starting"
+        self.machine_name = QLabel(f"<b>{machine_label}</b>")
+        self.state_label = QLabel()
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, 100)
+        self.pause_button = QPushButton(tr("menu.job.pause"))
+        self.pause_button.clicked.connect(self._pause_or_resume)
+        self.stop_button = QPushButton(tr("follow.stop"))
+        self.stop_button.clicked.connect(self.stop_requested)
+        self.emergency_button = QPushButton(tr("menu.job.emergency_stop"))
+        self.emergency_button.setObjectName("emergency_stop")
+        self.emergency_button.clicked.connect(self.emergency_stop_requested)
+        header = QHBoxLayout()
+        for widget in (self.machine_name, self.state_label):
+            header.addWidget(widget)
+        header.addWidget(self.progress_bar, 1)
+        for widget in (self.pause_button, self.stop_button, self.emergency_button):
+            header.addWidget(widget)
+        self.preview = Preview2DTab(None)
+        self.preview.job_stats_panel.hide()                  # statistiques de préparation : rien à montrer ici
+        self.preview.display_options_changed.connect(self._draw)
+        layout = QVBoxLayout(self)
+        layout.addLayout(header)
+        layout.addWidget(self.preview, 1)
+        self._draw()
+        self.set_state("starting")
+
+    def _draw(self):
+        self.preview.show_gcode(self._gcode_text, self._layer_colors)
+
+    def _pause_or_resume(self):
+        (self.resume_requested if self.state == "paused" else self.pause_requested).emit()
+
+    def title(self):
+        """Titre de l'onglet : la machine, et l'avancement pendant la gravure."""
+        if self.state in ("running", "paused"):
+            return f"{self.machine_label} — {self.progress_bar.value()} %"
+        return f"{self.machine_label} — {self.state_label.text()}"
+
+    def set_state(self, state):
+        """État de la gravure (controllers/job_follow.py) : texte, boutons utiles, fin du tracé rouge."""
+        self.state = state
+        self.state_label.setText(tr(STATE_KEYS.get(state, "follow.state_running")))
+        active = state in ACTIVE
+        self.pause_button.setText(tr("follow.resume" if state == "paused" else "menu.job.pause"))
+        self.pause_button.setEnabled(state in ("running", "paused"))
+        self.stop_button.setEnabled(active)
+        self.emergency_button.setEnabled(active)
+        if not active and state != "refused":
+            self.preview.finish_burn(state == "finished")
+        if state == "finished":
+            self.progress_bar.setValue(100)
+
+    def set_progress(self, acked, total):
+        """Lignes du G-Code gravées (acquittées par GRBL) sur `total`."""
+        self.preview.set_lines_acked(acked)
+        self.progress_bar.setValue(int(100 * acked / total) if total else 0)
+
+    def set_head_position(self, x, y):
+        """Position de la tête : point rouge, et traits gravés jusque-là pendant la gravure."""
+        self.preview.set_head_position(x, y)
+        if self.state in ("running", "paused"):
+            self.preview.update_burn(x, y)

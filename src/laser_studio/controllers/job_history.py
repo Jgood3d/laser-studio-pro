@@ -60,13 +60,20 @@ class JobHistoryRecorder:
     par le facteur de vitesse de la simulation, pour donner celle de la machine simulée, comparable à
     l'estimation ; le facteur est noté (« simulation »)."""
 
-    def __init__(self, history, connection, context=dict, clock=time.time):
+    def __init__(self, history, connection, context=dict, clock=time.time, estimates=None):
         self.history = history
         self.connection = connection
         self._context = context
         self._clock = clock
-        self._estimates = {}         # empreinte du G-Code généré -> durée estimée (s)
+        # Empreinte du G-Code généré -> durée estimée (s) ; partagé par les enregistreurs des onglets de suivi.
+        self._estimates = {} if estimates is None else estimates
         self._current = None
+
+    def for_connection(self, connection):
+        """Enregistreur d'une gravure envoyée par une autre connexion (onglet de suivi d'un graveur USB) : même
+        historique, même contexte et mêmes durées estimées."""
+        return JobHistoryRecorder(self.history, connection, context=self._context, clock=self._clock,
+                                  estimates=self._estimates)
 
     def remember_estimate(self, gcode_text, _lines=0, _avg_power=0.0, seconds=0.0):
         """G-Code généré (signal JobController.generated) : sa durée estimée, retrouvée s'il est envoyé."""

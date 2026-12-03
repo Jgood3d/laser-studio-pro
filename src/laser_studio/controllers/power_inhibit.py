@@ -29,8 +29,11 @@ DISPLAY_KEY = "power/keep_display"
 class PowerInhibitController(QObject):
     """Écoute les signaux du graveur et de la connexion, gère un seul inhibiteur."""
 
-    def __init__(self, engraver, connection, log=None, parent=None):
+    def __init__(self, engraver, connection, log=None, other_jobs=lambda: False, parent=None):
+        """`other_jobs()` : vrai si une gravure USB suivie dans un onglet n'est pas finie
+        (JobFollowController.local_active) ; appeler refresh() quand cela change."""
         super().__init__(parent)
+        self._other_jobs = other_jobs
         self._engraver = engraver
         self._connection = connection
         self._log = log or (lambda _msg: None)
@@ -83,7 +86,11 @@ class PowerInhibitController(QObject):
         if mode == MODE_WHILE_CONNECTED:
             return self._connected
         # during_job
-        return self._streaming
+        return self._streaming or self._other_jobs()
+
+    def refresh(self) -> None:
+        """Une gravure suivie dans un onglet a commencé ou s'est terminée."""
+        self._sync()
 
     def _sync(self) -> None:
         want = self._should_inhibit()

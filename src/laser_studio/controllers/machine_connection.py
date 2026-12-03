@@ -245,6 +245,31 @@ class MachineConnection(QObject):
         self._unresponsive = False
         self.connection_changed.emit(False)
 
+    def hand_over(self):
+        """Confie la liaison série ouverte à une nouvelle MachineConnection (onglet de suivi d'une gravure USB),
+        sans fermer le port : beaucoup de cartes GRBL redémarrent à son ouverture et perdraient l'origine de
+        travail. Celle-ci repart déconnectée, prête pour une autre machine. Renvoie la nouvelle connexion."""
+        self.stop_status_poll()
+        taken = MachineConnection(self.usb, parent=self.parent())
+        taken.homed = self.homed
+        self.usb = LaserUSBController()
+        self.homed = False
+        self._unresponsive = False
+        self.connection_changed.emit(False)
+        return taken
+
+    def take_back(self, other):
+        """Reprend la liaison série que tient `other` (onglet de suivi fermé, gravure finie), sans fermer le port,
+        si ce panneau est libre. Renvoie True si la liaison est reprise."""
+        if self.is_connected() or not other.is_connected():
+            return False
+        other.stop_status_poll()
+        self.usb, other.usb = other.usb, LaserUSBController()
+        self.homed = other.homed
+        self.start_status_poll()
+        self.connection_changed.emit(True)
+        return True
+
     # -- commandes
 
     def send_command(self, cmd):

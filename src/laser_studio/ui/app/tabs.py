@@ -40,6 +40,8 @@ class MainTabs(QObject):
         self._recenter_vector_editor = recenter_vector_editor
         self.png2svg = png2svg
         self._closable = ()
+        self._removable = {}               # onglet -> on_close() : vrai si l'onglet peut être retiré
+        view.tabCloseRequested.connect(self._close_tab)
 
     # -- onglets fermables (ouverts depuis le menu Outils)
 
@@ -48,19 +50,40 @@ class MainTabs(QObject):
         menu Outils le rouvre (show)."""
         self._closable = tuple(tabs)
         self.view.setTabsClosable(True)
-        self.view.tabCloseRequested.connect(self._close_tab)
         self.refresh_close_buttons()
 
     def refresh_close_buttons(self):
         """Retire la croix des onglets qui ne se ferment pas (Qt en pose une sur chaque onglet ajouté)."""
         bar = self.view.tabBar()
         for index in range(self.view.count()):
-            if self.view.widget(index) not in self._closable:
+            widget = self.view.widget(index)
+            if widget not in self._closable and widget not in self._removable:
                 bar.setTabButton(index, bar.ButtonPosition.RightSide, None)
 
     def _close_tab(self, index):
-        if self.view.widget(index) in self._closable:
+        widget = self.view.widget(index)
+        if widget in self._closable:
             self.view.setTabVisible(index, False)
+        elif widget in self._removable and self._removable[widget]():
+            del self._removable[widget]
+            self.view.removeTab(index)
+            widget.deleteLater()
+
+    # -- onglets ajoutés en cours de route (suivi d'une gravure)
+
+    def add_removable(self, tab, title, on_close):
+        """Ajoute l'onglet `tab` (à la fin, avec une croix) et l'affiche ; la croix appelle `on_close()`, et
+        l'onglet n'est retiré que si elle renvoie vrai."""
+        self._removable[tab] = on_close
+        self.view.setTabsClosable(True)
+        self.view.addTab(tab, title)
+        self.refresh_close_buttons()
+        self.show(tab)
+
+    def set_title(self, tab, title):
+        index = self.view.indexOf(tab)
+        if index != -1:
+            self.view.setTabText(index, title)
 
     # -- afficher un onglet
 

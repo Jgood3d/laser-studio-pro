@@ -64,22 +64,25 @@ class RemoteMachine(QObject):
 
     # --- ouverture
 
-    def open(self):
+    def open(self, connect=True):
         """Connecte la machine (bloquant, quelques secondes au plus) et commence à suivre son état ; renvoie
-        son état. Lève CompagnonError si le Compagnon refuse ou ne répond pas."""
-        machine = self.client.connect_machine(self.machine_id)
+        son état. Lève CompagnonError si le Compagnon refuse ou ne répond pas. Sans `connect` : suit seulement
+        ses événements (onglet de suivi d'une gravure), sans appel bloquant ; renvoie None."""
+        machine = self.client.connect_machine(self.machine_id) if connect else None
         self._generation += 1
         self._listening = True
         threading.Thread(target=self._listen, args=(self._generation,), name=f"compagnon-{self.machine_id}",
                          daemon=True).start()
         return machine
 
-    def close(self):
-        """Ne suit plus la machine et la déconnecte sur le Compagnon (en arrière-plan)."""
+    def close(self, disconnect=True):
+        """Ne suit plus la machine et, avec `disconnect`, la déconnecte sur le Compagnon (en arrière-plan ;
+        refusé par le Compagnon pendant une gravure, qui continue)."""
         self._listening = False
         self._generation += 1
         self.client.close_events()                    # le thread du flux s'arrête tout de suite
-        self.run(lambda: self.client.disconnect_machine(self.machine_id), report=False)
+        if disconnect:
+            self.run(lambda: self.client.disconnect_machine(self.machine_id), report=False)
 
     def settings(self):
         """Réglages GRBL ({"$22": "1", …}), bloquant ; {} si le Compagnon ne répond pas."""
