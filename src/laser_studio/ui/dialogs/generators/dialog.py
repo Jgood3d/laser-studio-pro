@@ -4,8 +4,9 @@ comme un simple widget ; ses boutons OK / Annuler sont masqués au profit des bo
 « Annuler » de cette fenêtre. « Importer » appuie sur le OK du générateur affiché : ses vérifications restent les
 siennes, et il est grisé quand ce OK l'est."""
 from PyQt6.QtCore import QEvent, QSize, Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-                             QStackedWidget, QVBoxLayout)
+                             QPushButton, QStackedWidget, QVBoxLayout)
 
 from laser_studio.i18n import tr
 
@@ -20,6 +21,10 @@ class GeneratorsDialog(QDialog):
     def __init__(self, parent, pages, start):
         super().__init__(parent)
         self.setWindowTitle(tr("ui.vector_generators"))
+        # Fenêtre redimensionnable à la souris, avec bouton agrandir, et plein écran (bouton ou F11) : les réglages
+        # et l'aperçu sont plus lisibles.
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+        self.setSizeGripEnabled(True)
         self.chosen = None
         self._keys = [key for key, *_ in pages]
         self._makers = {key: make for key, _title, _icon, make in pages}
@@ -40,6 +45,11 @@ class GeneratorsDialog(QDialog):
         self.import_button.setDefault(True)
         self.buttons.accepted.connect(self._import)
         self.buttons.rejected.connect(self.reject)
+        self.fullscreen_button = QPushButton(tr("generators.fullscreen"))
+        self.fullscreen_button.setCheckable(True)
+        self.fullscreen_button.toggled.connect(self._set_fullscreen)
+        self.buttons.addButton(self.fullscreen_button, QDialogButtonBox.ButtonRole.ActionRole)
+        QShortcut(QKeySequence(Qt.Key.Key_F11), self, activated=self.fullscreen_button.toggle)
         right = QVBoxLayout()
         right.addWidget(self.stack, 1)
         right.addWidget(self.buttons)
@@ -108,6 +118,12 @@ class GeneratorsDialog(QDialog):
     def _accept(self, key):
         self.chosen = key
         self.accept()
+
+    def _set_fullscreen(self, on):
+        if on:
+            self.showFullScreen()
+        else:
+            self.showNormal()
 
     def _fit_to_screen(self):
         try:
