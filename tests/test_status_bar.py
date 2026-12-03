@@ -26,9 +26,10 @@ class StatusBarTests(unittest.TestCase):
         self.addCleanup(status_bar.deleteLater)
         return status_bar
 
-    def wait(self, seconds):
-        end = time.monotonic() + seconds
-        while time.monotonic() < end:
+    def wait(self, seconds, until=None):
+        """Laisse tourner Qt `seconds` secondes, ou jusqu'à `until()` vrai (2 s au plus : machine chargée)."""
+        end = time.monotonic() + (2.0 if until else seconds)
+        while time.monotonic() < end and not (until and until()):
             self.app.processEvents()
             time.sleep(0.01)
 
@@ -37,7 +38,7 @@ class StatusBarTests(unittest.TestCase):
         status_bar.show_progress(100, "Terminé")
         status_bar.hide_progress(delay_ms=50)
         self.assertFalse(status_bar.progress_bar.isHidden())   # pas tout de suite
-        self.wait(0.2)
+        self.wait(0.2, until=status_bar.progress_bar.isHidden)
         self.assertTrue(status_bar.progress_bar.isHidden())
         self.assertEqual(status_bar.progress_label.text(), "")
 

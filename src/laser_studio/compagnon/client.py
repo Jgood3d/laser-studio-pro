@@ -75,10 +75,10 @@ def _multipart(fields, files):
     parts = []
     for name, value in fields.items():
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
-                     .encode("utf-8"))
+                     .encode())
     for name, (filename, data, mimetype) in files.items():
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
-                     f"Content-Type: {mimetype}\r\n\r\n".encode("utf-8") + data + b"\r\n")
+                     f"Content-Type: {mimetype}\r\n\r\n".encode() + data + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode("ascii"))
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 

@@ -303,7 +303,7 @@ class SimulatedGrblSerial:
                 elif number == 21:
                     inches = False
                 elif number == 4:
-                    dwell = next((float(v) for l, v in words if l == "P"), 0.0)
+                    dwell = next((float(v) for letter, v in words if letter == "P"), 0.0)
                     self._append_block(_Block(list(self._pos), dwell, 0.0, 0.0))
             elif letter == "M":
                 if number in (3, 4):
@@ -316,7 +316,7 @@ class SimulatedGrblSerial:
                 self._feed = number * (25.4 if inches else 1.0)
         if not jog:
             self._absolute, self._inches, self._motion = absolute, inches, motion
-        axes = {l: float(v) * (25.4 if inches else 1.0) for l, v in words if l in "XYZ"}
+        axes = {letter: float(v) * (25.4 if inches else 1.0) for letter, v in words if letter in "XYZ"}
         if set_offset:
             # La position actuelle prend les valeurs données (coordonnées de travail) ; la tête ne bouge pas.
             current = self._pos_after_planner()
@@ -375,7 +375,7 @@ class SimulatedGrblSerial:
             self._block_start = None
 
     def _soft_reset(self):
-        was_moving = bool(self._planner) and self._state() not in ("Hold:0",)
+        was_moving = bool(self._planner) and self._state() != "Hold:0"
         self._planner.clear()
         self._pending.clear()
         self._rx = ""

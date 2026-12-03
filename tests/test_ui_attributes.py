@@ -25,7 +25,8 @@ class UiAttributesTests(unittest.TestCase):
     def test_checker_detects_a_widget_that_nothing_builds(self):
         with tempfile.TemporaryDirectory() as d:
             write(d, "ui.py", "class Ui:\n    def build(self):\n        self.spin_a = 1\n")
-            write(d, "logic.py", "class Logic:\n    def go(self):\n        return self.spin_a + self.combo_missing.value()\n")
+            write(d, "logic.py",
+                  "class Logic:\n    def go(self):\n        return self.spin_a + self.combo_missing.value()\n")
             problems = chk.find_problems(chk.project_files(d))
         self.assertEqual(set(problems), {"combo_missing"})
         self.assertEqual(problems["combo_missing"], {("logic.py", 3)})
@@ -51,7 +52,8 @@ class UiAttributesTests(unittest.TestCase):
     def test_reproduces_the_stale_ui_setup_case(self):
         """Mixin récent (lit combo_material_bg) + ui_setup_mixin.py d'avant la matière : doit être signalé."""
         with tempfile.TemporaryDirectory() as d:
-            write(d, "image_processing_mixin.py", "class I:\n    def get_material_bg(self):\n        return self.combo_material_bg.currentData()\n")
+            write(d, "image_processing_mixin.py",
+                  "class I:\n    def get_material_bg(self):\n        return self.combo_material_bg.currentData()\n")
             write(d, "ui_setup_mixin.py", "class U:\n    def init_ui(self):\n        self.chk_invert = 1\n")
             self.assertEqual(set(chk.find_problems(chk.project_files(d))), {"combo_material_bg"})
             write(d, "ui_setup_mixin.py", "class U:\n    def init_ui(self):\n        self.combo_material_bg = 1\n")

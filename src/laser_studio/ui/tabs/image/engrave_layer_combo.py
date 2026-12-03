@@ -52,7 +52,7 @@ class EngraveLayerComboBox(QComboBox):
                 self.setItemData(self.count() - 1, layer.name, Qt.ItemDataRole.ToolTipRole)
             if engrave:
                 index = self.findData(current_id)
-                self.setCurrentIndex(index if index >= 0 else 0)
+                self.setCurrentIndex(max(index, 0))
             else:
                 self.addItem(tr("img.engrave_layer_none"), None)
             self.setEnabled(bool(engrave))

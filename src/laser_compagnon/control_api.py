@@ -1,4 +1,5 @@
-"""Points d'entrée du pilotage : prise d'origine, déverrouillage, sortie de pause, JOG, cadrage, origine de travail, reset.
+"""Points d'entrée du pilotage : prise d'origine, déverrouillage, sortie de pause, JOG, cadrage, origine de travail,
+reset.
 Le travail est fait par control.py ; ici, les schémas Swagger et la traduction des erreurs."""
 from apiflask import APIBlueprint, Schema, abort
 from apiflask.fields import Dict, Float, Integer, List, String

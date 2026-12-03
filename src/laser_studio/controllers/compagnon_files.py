@@ -2,7 +2,8 @@
 directe, renommage, suppression, historique et reprise d'une gravure interrompue.
 
 Le réseau peut être lent : chaque échange tourne en arrière-plan (CompagnonController.run_in_background) et
-son résultat revient par signal. Avant une gravure ou une reprise, une confirmation (pièce en place, personne près du laser),
+son résultat revient par signal. Avant une gravure ou une reprise, une confirmation (pièce en place, personne près du
+laser),
 comme avant tout envoi depuis Laser Studio. La vue est ui/tabs/compagnon/.
 """
 from PyQt6.QtCore import QObject, pyqtSignal

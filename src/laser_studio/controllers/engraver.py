@@ -103,7 +103,7 @@ class EngraverController(QObject):
 
     def __init__(self, connection, grbl, dialogs, *, selected_port=lambda: "", current_gcode=lambda: "",
                  job_geometry=None, set_homing_available=lambda available, tip: False,
-                 gcode_stale=lambda gcode_text: False, remote_ports=lambda: [], parent=None):
+                 gcode_stale=lambda gcode_text: False, remote_ports=list, parent=None):
         super().__init__(parent)
         # Machines des Compagnons appairés, ajoutées à la liste des ports (CompagnonController.remote_ports).
         self._remote_ports = remote_ports
@@ -655,7 +655,7 @@ class EngraverController(QObject):
         if not path:
             return
         try:
-            with open(path, 'r', encoding='utf-8') as f:
+            with open(path, encoding='utf-8') as f:
                 content = f.read()
         except Exception as e:
             self.dialogs.error(tr("laser.error"), str(e))

@@ -45,7 +45,8 @@ class NaturalSizeTests(unittest.TestCase):
         self.assertEqual(isz.read_dpi({"dpi": 150}), 150.0)
         self.assertAlmostEqual(isz.read_dpi({"jfif_unit": 2, "jfif_density": (118, 118)}), 118 * 2.54)
         self.assertEqual(isz.read_dpi({"jfif_unit": 1, "jfif_density": (96, 96)}), 96.0)
-        for bad in ({}, {"dpi": (1, 1)}, {"dpi": (0, 0)}, {"dpi": ("x", "y")}, {"dpi": (99999, 99999)}, {"jfif_unit": 0, "jfif_density": (72, 72)}):
+        for bad in ({}, {"dpi": (1, 1)}, {"dpi": (0, 0)}, {"dpi": ("x", "y")}, {"dpi": (99999, 99999)},
+                    {"jfif_unit": 0, "jfif_density": (72, 72)}):
             self.assertIsNone(isz.read_dpi(bad), bad)
 
     def test_size_from_dpi_and_default(self):
@@ -190,7 +191,8 @@ def nudge_editor(n=1):
 
 class NudgeTests(unittest.TestCase):
     def test_step_sizes(self):
-        self.assertEqual((vn.nudge_step(), vn.nudge_step(shift=True), vn.nudge_step(alt=True), vn.nudge_step(shift=True, alt=True)),
+        self.assertEqual((vn.nudge_step(), vn.nudge_step(shift=True), vn.nudge_step(alt=True),
+                          vn.nudge_step(shift=True, alt=True)),
                          (1.0, 10.0, 0.1, 0.1))
 
     def test_nothing_selected_lets_the_view_scroll(self):
@@ -200,7 +202,8 @@ class NudgeTests(unittest.TestCase):
 
     def test_directions_use_a_y_up_world(self):
         editor, canvas, _doc = nudge_editor()
-        for dx, dy, expected in ((1, 0, (11.0, 20.0)), (-1, 0, (10.0, 20.0)), (0, 1, (10.0, 21.0)), (0, -1, (10.0, 20.0))):
+        for dx, dy, expected in ((1, 0, (11.0, 20.0)), (-1, 0, (10.0, 20.0)), (0, 1, (10.0, 21.0)),
+                                 (0, -1, (10.0, 20.0))):
             self.assertTrue(editor.nudge_selection(dx, dy))
             o = canvas.objects[0]
             self.assertEqual((round(o.x_mm, 6), round(o.y_mm, 6)), expected)

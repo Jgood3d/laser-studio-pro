@@ -117,7 +117,7 @@ class CameraManagerTests(unittest.TestCase):
     def test_settings(self):
         settings = self.manager.update_settings("0", fps=5, quality=60, width=None)
         self.assertEqual((settings["fps"], settings["quality"], settings["width"]), (5, 60, 1280))
-        reloaded = CameraManager(self.tmp.name, list_devices=lambda: [], capture_factory=FakeCapture)
+        reloaded = CameraManager(self.tmp.name, list_devices=list, capture_factory=FakeCapture)
         self.assertEqual(reloaded.settings("0")["fps"], 5)
         with self.assertRaises(CameraError) as ctx:
             self.manager.update_settings("0", fps=100)

@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_presets as bp  # noqa: E402
+from laser_studio.vector import box_presets as bp
 
 
 class PresetFileTests(unittest.TestCase):
@@ -18,7 +18,8 @@ class PresetFileTests(unittest.TestCase):
 
     def test_save_load_delete_roundtrip_without_project_keys(self):
         self.assertEqual(bp.load_user(self.path), {})
-        self.assertTrue(bp.save_user("Ma boîte", {"width": 90.0, "cut_layer": 3, "decors": [1], "lid_type": "lip"}, self.path))
+        self.assertTrue(bp.save_user("Ma boîte", {"width": 90.0, "cut_layer": 3, "decors": [1], "lid_type": "lip"},
+                                     self.path))
         self.assertEqual(bp.load_user(self.path), {"Ma boîte": {"width": 90.0, "lid_type": "lip"}})
         self.assertTrue(bp.delete_user("Ma boîte", self.path))
         self.assertEqual(bp.load_user(self.path), {})

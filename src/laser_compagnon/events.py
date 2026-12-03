@@ -92,6 +92,17 @@ class EventBus:
             if subscriber in self._subscribers:
                 self._subscribers.remove(subscriber)
 
+    def close(self):
+        """Arrêt du service : chaque flux se termine (None) et le thread d'échantillonnage s'arrête avec le
+        dernier abonné."""
+        with self._lock:
+            for subscriber in self._subscribers:
+                try:
+                    subscriber.put_nowait(None)
+                except queue.Full:  # client trop lent : sa file pleine sera abandonnée avec lui
+                    pass
+            self._subscribers.clear()
+
     def snapshot(self):
         """Message « snapshot » : état complet, envoyé à chaque (re)connexion."""
         with self._lock:

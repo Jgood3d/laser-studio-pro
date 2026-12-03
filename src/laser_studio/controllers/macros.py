@@ -5,7 +5,8 @@
     panel.macro_requested.connect(macros.run)
 
 Une macro part par EngraverController.send_direct (comme le zéro ou le retour au zéro), seulement si l'état
-du graveur le permet (models/machine_state.py : prêt, ni job, ni homing, ni alarme). Une macro qui allume le laser est toujours confirmée (Non par défaut) ; les
+du graveur le permet (models/machine_state.py : prêt, ni job, ni homing, ni alarme). Une macro qui allume le laser est
+toujours confirmée (Non par défaut) ; les
 autres seulement si la case « Confirmer » est cochée.
 """
 from laser_common.grbl.macros import MacroError, dump_macros, load_macros
@@ -20,11 +21,12 @@ def macro_error_text(error):
 
 
 class MacroController:
-    """`model` : MacrosModel ; `engraver` : EngraverController ; `dialogs` : UserDialogs. `profile_name()` : profil machine affiché ; `profiles()` : noms des
+    """`model` : MacrosModel ; `engraver` : EngraverController ; `dialogs` : UserDialogs. `profile_name()` : profil
+    machine affiché ; `profiles()` : noms des
     profils (filtre des macros). L'éditeur est la page « Macros » de la fenêtre Paramètres : il est rempli par
     editor_args() et sa liste validée passe par save()."""
 
-    def __init__(self, model, engraver, dialogs, *, profile_name=lambda: None, profiles=lambda: []):
+    def __init__(self, model, engraver, dialogs, *, profile_name=lambda: None, profiles=list):
         self.model = model
         self.engraver = engraver
         self.dialogs = dialogs
@@ -47,9 +49,9 @@ class MacroController:
             if not self.dialogs.confirm_default_no(tr("macros.title"),
                                                    tr("macros.confirm_laser").format(name=macro.name, gcode=gcode)):
                 return False
-        elif macro.confirm:
-            if not self.dialogs.confirm(tr("macros.title"), tr("macros.confirm").format(name=macro.name, gcode=gcode)):
-                return False
+        elif macro.confirm and not self.dialogs.confirm(
+                tr("macros.title"), tr("macros.confirm").format(name=macro.name, gcode=gcode)):
+            return False
         self.engraver.send_direct(list(macro.gcode))
         return True
 

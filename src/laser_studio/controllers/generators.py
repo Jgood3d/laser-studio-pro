@@ -66,7 +66,8 @@ class GeneratorsController:
 
     def open_generators(self, kind=None):
         """Fenêtre des générateurs, ouverte sur `kind` (« library », « box », « puzzle », « ornament »,
-        « keychain », « coaster » ; par défaut le dernier utilisé) ; le générateur validé fabrique ses pièces (ou le modèle
+        « keychain », « coaster » ; par défaut le dernier utilisé) ; le générateur validé fabrique ses pièces (ou le
+        modèle
         de la bibliothèque) et les ajoute à l'éditeur."""
         if not self.editor.require_layers():
             return
@@ -189,7 +190,8 @@ class GeneratorsController:
         except Exception as e:
             self.dialogs.warning(tr("puzzle.error"), str(e))
             return
-        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM)
+        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM,
+                                    offset_y_mm=GENERATOR_OFFSET_MM)
         if not objects:
             self.dialogs.warning(tr("puzzle.title"), tr("puzzle.empty"))
             return
@@ -560,10 +562,10 @@ class GeneratorsController:
         if composed is None:
             raise RuntimeError("impossible de composer l'image raster du dessous")
         img, w_mm, h_mm = composed
-        tmp = tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False)
-        tmp.close()
-        register_temp(tmp.name)
-        img.save(tmp.name)
+        with tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False) as tmp:
+            path = tmp.name
+        register_temp(path)
+        img.save(path)
         W, H = img.size
-        return tmp.name, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
+        return path, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
 

@@ -310,7 +310,8 @@ class SvgImportTests(unittest.TestCase):
             '<text id="titre" x="50" y="30" style="font-size:20px;fill:#000;text-anchor:middle">Club</text></mask>'
             '<text id="num" x="50" y="45" style="font-size:8px;fill:#000;text-anchor:middle">1</text>'))
         self.assertEqual([f.key for f in find_texts(path)], ["titre", "num"])
-        band = lambda texts: next(o for o in read_model(path, texts=texts) if o.kind == "svg_path")
+        def band(texts):
+            return next(o for o in read_model(path, texts=texts) if o.kind == "svg_path")
         self.assertGreater(len(band(None).world_path().toSubpathPolygons()), 1)        # lettres creusées
         self.assertEqual(len(band({"titre": ""}).world_path().toSubpathPolygons()), 1)  # rien à creuser
         self.assertIn("1", [getattr(o, "text", "") for o in read_model(path)])          # texte noir : modifiable
@@ -332,7 +333,8 @@ class SvgImportTests(unittest.TestCase):
 
     def test_font_and_size_can_be_changed(self):
         path = self.file(engrave('<text id="t" x="10" y="20" style="font-size:5px">Club</text>'))
-        height = lambda objects: objects[0].world_path().boundingRect().height()
+        def height(objects):
+            return objects[0].world_path().boundingRect().height()
         normal = height(read_model(path))
         double = height(read_model(path, texts={"t": TextChange(size_mm=10.0)}))
         self.assertAlmostEqual(double / normal, 2.0, delta=0.05)
@@ -407,7 +409,8 @@ class SvgImportTests(unittest.TestCase):
         from PyQt6.QtGui import QFont, QFontInfo
         from laser_studio.ui.fonts import SCRIPT_FONT, load_bundled_fonts
         load_bundled_fonts()
-        self.assertEqual(QFontInfo(QFont(SCRIPT_FONT)).family().split(" [")[0], SCRIPT_FONT)   # « [fabricant] » si en double
+        # « [fabricant] » si en double
+        self.assertEqual(QFontInfo(QFont(SCRIPT_FONT)).family().split(" [")[0], SCRIPT_FONT)
         (field,) = find_texts(ORNAMENT)
         self.assertEqual((field.key, field.text, field.family), ("Prénom", "Prénom", SCRIPT_FONT))
         for name in ("Prénom", "Léa", "Joséphine"):
@@ -479,8 +482,10 @@ class SvgImportTests(unittest.TestCase):
                 inside = {id(e) for e in option.iter()}
                 found = None
                 for elem, _d, _role, ctm in si._visible_elements(root, {"Motif": name}):
+                    if id(elem) not in inside:                # les autres calques : rien à mesurer
+                        continue
                     geometry = si._shape_path(elem, si._local(elem.tag))
-                    if id(elem) in inside and geometry is not None:
+                    if geometry is not None:
                         r = (si.parse_transform(elem.attrib.get("transform")) * ctm).map(geometry).boundingRect()
                         found = r if found is None else found.united(r)
                 self.assertIsNotNone(found, name)
@@ -517,7 +522,8 @@ class PreviewTests(unittest.TestCase):
                                 '<circle cx="20" cy="25" r="5" fill="none" stroke="red" stroke-width="0.01"/>')
                             + engrave('<rect x="70" y="20" width="10" height="10"/>')))
             image = render_artwork(import_svg(path, lambda role: role, 0.0), 104, margin_px=2)     # 1 px par mm
-        pixel = lambda x, y: image.pixelColor(x + 2, y + 2)
+        def pixel(x, y):
+            return image.pixelColor(x + 2, y + 2)
         self.assertEqual(pixel(20, 25).alpha(), 0)                        # trou : transparent
         self.assertEqual(pixel(45, 10).rgb(), MATERIAL_COLOR.rgb())       # matière
         self.assertEqual(pixel(75, 25).rgb(), BURN_COLOR.rgb())           # gravure

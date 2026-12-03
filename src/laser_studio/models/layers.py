@@ -310,9 +310,9 @@ class LayersModel(QObject):
         return getattr(layer, "role", None) in BASE_LAYER_ROLES
 
     def get(self, layer_id):
-        for l in self.layers:
-            if l.id == layer_id:
-                return l
+        for layer in self.layers:
+            if layer.id == layer_id:
+                return layer
         return None
 
     def engrave_layer(self):
@@ -324,9 +324,9 @@ class LayersModel(QObject):
         chosen = self.get(self._engrave_layer_id)
         if chosen is not None and chosen.mode == ENGRAVE_MODE:
             return chosen
-        for l in self.layers:
-            if l.mode == ENGRAVE_MODE:
-                return l
+        for layer in self.layers:
+            if layer.mode == ENGRAVE_MODE:
+                return layer
         return self.layers[0] if self.layers else None
 
     def select_engrave_layer(self, layer_id):
@@ -353,13 +353,13 @@ class LayersModel(QObject):
     def default_svg_layer(self):
         """Calque par défaut des imports SVG (import classique et PNG -> SVG) :
         le premier calque en mode Découpe. À défaut, le premier calque."""
-        for l in self.layers:
-            if l.mode == MODE_CUT:
-                return l
+        for layer in self.layers:
+            if layer.mode == MODE_CUT:
+                return layer
         return self.layers[0] if self.layers else None
 
     def to_list(self):
-        return [l.to_dict() for l in self.layers]
+        return [layer.to_dict() for layer in self.layers]
 
     def colors_by_name(self):
         """Couleur de chaque calque, par nom (le premier calque d'un nom donné) : couleurs de l'aperçu 2D."""
@@ -394,7 +394,7 @@ class LayersModel(QObject):
                           {k: v for k, v in changes.items() if k not in self.TYPED_FIELDS}, before)
             for key in self.TYPED_FIELDS:
                 if key in changes:
-                    self._log.later((layer.id, key), lambda l=layer: f"Calques : {_describe(l)}",
+                    self._log.later((layer.id, key), lambda layer=layer: f"Calques : {_describe(layer)}",
                                     key, before[key], changes[key])
             self.layer_changed.emit(layer.id, changes)
             self.changed.emit()
@@ -425,7 +425,7 @@ class LayersModel(QObject):
         layer = self.get(layer_id)
         if layer is None:
             return
-        self.layers = [l for l in self.layers if l.id != layer_id]
+        self.layers = [layer for layer in self.layers if layer.id != layer_id]
         log.info("Calques : suppression de %s", _describe(layer))
         self.layer_removed.emit(layer_id)
         self.changed.emit()
@@ -434,7 +434,7 @@ class LayersModel(QObject):
         """Décale un calque de `delta` positions dans la liste (-1 = monter,
         +1 = descendre). Renvoie le nouvel index, ou None si le calque est
         introuvable / déjà en butée."""
-        idx = next((i for i, l in enumerate(self.layers) if l.id == layer_id), None)
+        idx = next((i for i, layer in enumerate(self.layers) if layer.id == layer_id), None)
         if idx is None:
             return None
         new_idx = idx + delta
@@ -480,11 +480,11 @@ class LayersModel(QObject):
         canevas qui y sont rattachés le gardent). S'il n'y en a pas, le
         calque de base est ajouté avec ses réglages par défaut."""
         for role in BASE_LAYER_ROLES:
-            layer = next((l for l in self.layers if getattr(l, "role", None) == role), None)
+            layer = next((layer for layer in self.layers if getattr(layer, "role", None) == role), None)
             if layer is None:
                 mode = BASE_LAYER_DEFAULTS[role][2]
-                layer = next((l for l in self.layers
-                              if getattr(l, "role", None) is None and l.mode == mode), None)
+                layer = next((layer for layer in self.layers
+                              if getattr(layer, "role", None) is None and layer.mode == mode), None)
                 if layer is None:
                     layer = self.new_base_layer(role)
                     self.layers.append(layer)

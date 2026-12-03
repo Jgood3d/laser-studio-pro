@@ -27,10 +27,9 @@ class BuyMeACoffeeButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(tr("ui.support_button_tooltip"))
         self.setStyleSheet(
-            "QPushButton { border: none; border-radius: %dpx; "
+            f"QPushButton {{ border: none; border-radius: {button_size // 2}px; "
             "background-color: transparent; }"
             "QPushButton:hover { background-color: rgba(255, 221, 0, 45); }"
-            % (button_size // 2)
         )
         icon_path = find_resource(ICON_FILENAME)
         if icon_path:

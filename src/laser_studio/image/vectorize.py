@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import io
 from dataclasses import dataclass, field
-from typing import Literal, Optional
+from typing import Literal
 
 import cv2
 import numpy as np
@@ -52,8 +52,8 @@ class ConversionSettings:
     min_area: float = 6.0         # aire minimale (px^2) pour garder un contour
     n_colors: int = 6             # nombre de couleurs en mode "color"
     stroke_width_mm: float = 0.1  # épaisseur de trait en mode "outline"
-    output_width_mm: Optional[float] = None
-    output_height_mm: Optional[float] = None
+    output_width_mm: float | None = None
+    output_height_mm: float | None = None
     keep_aspect_ratio: bool = True
     dpi: int = 96                 # utilisé seulement si aucune dimension n'est fournie
 
@@ -66,7 +66,7 @@ class ConversionResult:
     image_height_px: int
     output_width_mm: float
     output_height_mm: float
-    preview_png: Optional[bytes] = field(default=None, repr=False)
+    preview_png: bytes | None = field(default=None, repr=False)
 
 
 def _load_image(source) -> np.ndarray:
@@ -244,10 +244,10 @@ def _build_svg(out_w_mm: float, out_h_mm: float,
 
 
 def _rgb_to_hex(rgb) -> str:
-    return "#{:02x}{:02x}{:02x}".format(int(rgb[0]), int(rgb[1]), int(rgb[2]))
+    return f"#{int(rgb[0]):02x}{int(rgb[1]):02x}{int(rgb[2]):02x}"
 
 
-def convert_image_to_svg(source, settings: Optional[ConversionSettings] = None) -> ConversionResult:
+def convert_image_to_svg(source, settings: ConversionSettings | None = None) -> ConversionResult:
     """Point d'entrée principal. `source` : chemin de fichier, bytes ou ndarray RGBA."""
     s = settings or ConversionSettings()
     rgba = _load_image(source)

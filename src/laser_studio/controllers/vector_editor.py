@@ -138,12 +138,16 @@ class VectorEditorController(QObject):
     def selected_objects(self):
         return [item.obj for item in self.canvas.selected_items_vector()]
 
-    def add_objects(self, objects, show=True, snapshot=True):
-        """Ajoute `objects` (une étape d'annulation, sauf `snapshot` faux : déjà prise), affiche l'éditeur
-        si `show` et cadre la vue dessus. Renvoie leurs éléments graphiques."""
+    def add_objects(self, objects, show=True, snapshot=True, select=False):
+        """Ajoute `objects` (une étape d'annulation, sauf `snapshot` faux : déjà prise), les sélectionne seuls
+        si `select`, affiche l'éditeur si `show` et cadre la vue dessus. Renvoie leurs éléments graphiques."""
         if snapshot:
             self.canvas.push_undo_snapshot()
         items = [self.canvas.add_object(obj) for obj in objects]
+        if select:
+            self.canvas.scene_obj.clearSelection()
+            for item in items:
+                item.setSelected(True)
         if show:
             self.show_editor.emit()
         self.canvas.navigation.request_recenter(items)

@@ -56,7 +56,8 @@ class WidgetWidthTests(unittest.TestCase):
             if not guarded:
                 longest = max(len(v) for v in i18n.TRANSLATIONS[key].values())
                 problems.append(f"{name}: {combo} ({key}, {longest} caractères)")
-        self.assertEqual(problems, [], "Liste déroulante à texte long sans politique de taille :\n" + "\n".join(problems))
+        self.assertEqual(problems, [],
+                         "Liste déroulante à texte long sans politique de taille :\n" + "\n".join(problems))
 
     def test_the_material_selector_is_guarded_whatever_its_labels(self):
         """Les libellés fournis sont courts, mais le nom d'une matière de l'utilisateur est libre (donc
@@ -69,7 +70,8 @@ class WidgetWidthTests(unittest.TestCase):
     def test_material_selector_uses_a_short_minimum_width(self):
         with open(os.path.join(ROOT, "ui", "tabs", "image", "material_combo.py"), encoding="utf-8") as f:
             combo = f.read()
-        self.assertIn("self.setSizeAdjustPolicy(\n            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon", combo)
+        self.assertIn("self.setSizeAdjustPolicy(\n"
+                      "            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon", combo)
         self.assertRegex(combo, r"self\.setMinimumContentsLength\(\d{1,2}\)")
 
 
@@ -142,7 +144,8 @@ class VectorToolbarTests(unittest.TestCase):
     def test_edit_and_align_actions(self):
         edit = [entry[1] for entry in vector_tab.EDIT_ACTIONS if entry]
         for key in ("ui.vector_edit_selection", "ui.vector_rotate_90", "ui.vector_duplicate", "ui.vector_delete",
-                    "vector.explode_path", "vector.edit_nodes", "vector.text_follow", "ui.vector_undo", "ui.vector_redo"):
+                    "vector.explode_path", "vector.edit_nodes", "vector.text_follow", "ui.vector_undo",
+                    "ui.vector_redo"):
             self.assertIn(key, edit)
         align = [entry[1] for entry in vector_tab.ALIGN_ACTIONS if entry]
         for key in ("ui.vector_align_left", "ui.vector_align_center_h", "ui.vector_align_right",

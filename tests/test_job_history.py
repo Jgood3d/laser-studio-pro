@@ -27,7 +27,8 @@ class StatisticsTests(unittest.TestCase):
     def test_burn_travel_and_bounds(self):
         stats = gcode_statistics(GCODE)
         self.assertEqual((stats["g0"], stats["g1"], stats["burn_mm"], stats["travel_mm"]), (2, 2, 10.0, 25.0))
-        self.assertEqual((stats["max_feed"], stats["max_power"], stats["bounds"]), (1000.0, 500.0, [10.0, 0.0, 30.0, 5.0]))
+        self.assertEqual((stats["max_feed"], stats["max_power"], stats["bounds"]),
+                         (1000.0, 500.0, [10.0, 0.0, 30.0, 5.0]))
         self.assertEqual(stats["lines"], 11)                         # sans $H ni commentaire
 
     def test_laser_off_after_m5(self):

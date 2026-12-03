@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import math
 import random
-from typing import List, Sequence, Tuple
+from collections.abc import Sequence
 
-Point = Tuple[float, float]
+Point = tuple[float, float]
 
 
 class PuzzleError(ValueError):
@@ -28,7 +28,7 @@ class PuzzleError(ValueError):
 
 
 class PuzzlePiece:
-    def __init__(self, col: int, row: int, points: List[Point]):
+    def __init__(self, col: int, row: int, points: list[Point]):
         self.id = (col, row)
         self.cut = points
         self.x = 0.0
@@ -125,7 +125,7 @@ def validate_params(params: PuzzleParams):
     return piece_w, piece_h
 
 
-def _close_contour(pts: List[Point]) -> List[Point]:
+def _close_contour(pts: list[Point]) -> list[Point]:
     """Assure un contour fermé (dernier point = premier)."""
     if len(pts) < 3:
         return pts
@@ -153,12 +153,12 @@ def apply_kerf(result: PuzzleResult, kerf: float) -> PuzzleResult:
     return result
 
 
-def _outline_rect(x0, y0, x1, y1) -> List[Point]:
+def _outline_rect(x0, y0, x1, y1) -> list[Point]:
     """Contour extérieur : rectangle fermé, sens anti-horaire."""
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
 
 
-def _unique_edges(H_edges, V_edges) -> List[List[Point]]:
+def _unique_edges(H_edges, V_edges) -> list[list[Point]]:
     """Arêtes internes à plat, chacune une seule fois (en tracés ouverts)."""
     return [list(e) for row in H_edges for e in row] + [list(e) for row in V_edges for e in row]
 
@@ -193,11 +193,11 @@ def _lerp(a, b, t):
     return a + (b - a) * t
 
 
-def _reverse(pts: Sequence[Point]) -> List[Point]:
+def _reverse(pts: Sequence[Point]) -> list[Point]:
     return list(reversed(pts))
 
 
-def _straight(p0: Point, p1: Point, n: int = 4) -> List[Point]:
+def _straight(p0: Point, p1: Point, n: int = 4) -> list[Point]:
     return [(_lerp(p0[0], p1[0], i / n), _lerp(p0[1], p1[1], i / n)) for i in range(n + 1)]
 
 
@@ -227,7 +227,7 @@ def generate_jigsaw_edge(
     t_mid: float = 0.50,
     jitter: float = 0.0,
     knob_unit: float = None,
-) -> List[Point]:
+) -> list[Point]:
     """Arête avec un ergot : plat -> épaule -> col -> tête ronde qui déborde -> col -> épaule -> plat.
 
     tab_depth = hauteur de la tête, tab_span = largeur de la tête, neck_width = largeur du col (relative),
@@ -246,7 +246,7 @@ def generate_jigsaw_edge(
     ux, uy = dx / length, dy / length
     nx, ny = -uy * tab_sign, ux * tab_sign
 
-    s = (knob_unit if knob_unit else length) / length       # ergot dimensionné sur knob_unit
+    s = (knob_unit or length) / length       # ergot dimensionné sur knob_unit
     size = max(0.75, min(1.25, 1.0 + jitter))
     # Hauteur effective de la tête (variation de taille comprise), plafonnée : au-delà, un ergot
     # horizontal et un ergot vertical voisins finissent par se toucher.
@@ -269,8 +269,8 @@ def generate_jigsaw_edge(
         (min(c0 + 0.30, 0.98), 0.0),
         (1.0, 0.0),
     ]
-    p = [(x1 + ux * (l * length) + nx * (w * length), y1 + uy * (l * length) + ny * (w * length))
-         for l, w in p]
+    p = [(x1 + ux * (along * length) + nx * (w * length), y1 + uy * (along * length) + ny * (w * length))
+         for along, w in p]
     pts = [p[0]]
     pts += _bezier(p[0], p[1], p[2], p[3], CURVE_STEPS)
     pts += _bezier(p[3], p[4], p[5], p[6], CURVE_STEPS)
@@ -342,7 +342,7 @@ def generate_classic_jigsaw_puzzle(
             right = _straight((x1, y0), (x1, y1), 6) if c == cols - 1 else list(H_edges[r][c])
             top = _straight((x1, y1), (x0, y1), 6) if r == rows - 1 else _reverse(V_edges[r][c])
             left = _straight((x0, y1), (x0, y0), 6) if c == 0 else _reverse(H_edges[r][c - 1])
-            contour: List[Point] = []
+            contour: list[Point] = []
             for edge in (bottom, right, top, left):
                 start = 0 if not contour else 1
                 contour.extend(edge[start:])
@@ -409,7 +409,7 @@ def generate_wavy_grid_puzzle(
             right = _straight((x1, y0), (x1, y1), 6) if c == cols - 1 else list(H_edges[r][c])
             top = _straight((x1, y1), (x0, y1), 6) if r == rows - 1 else _reverse(V_edges[r][c])
             left = _straight((x0, y1), (x0, y0), 6) if c == 0 else _reverse(H_edges[r][c - 1])
-            contour: List[Point] = []
+            contour: list[Point] = []
             for edge in (bottom, right, top, left):
                 start = 0 if not contour else 1
                 contour.extend(edge[start:])

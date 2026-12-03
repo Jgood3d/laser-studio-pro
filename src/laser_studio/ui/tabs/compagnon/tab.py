@@ -15,7 +15,8 @@ from PyQt6.QtWidgets import (
 from laser_studio.i18n import tr
 from laser_studio.i18n.durations import duration_text
 
-FILE_COLUMNS = ("compagnon.tab.col_preview", "compagnon.tab.col_name", "compagnon.tab.col_date", "compagnon.tab.col_size",
+FILE_COLUMNS = ("compagnon.tab.col_preview", "compagnon.tab.col_name", "compagnon.tab.col_date",
+                "compagnon.tab.col_size",
                 "compagnon.tab.col_lines", "compagnon.tab.col_duration")
 JOB_COLUMNS = ("compagnon.tab.col_date", "compagnon.tab.col_name", "compagnon.tab.col_machine",
                "compagnon.tab.col_status", "compagnon.tab.col_duration")
@@ -159,7 +160,7 @@ class CompagnonTab(QWidget):
         for compagnon in compagnons:
             self.compagnon_combo.addItem(compagnon["name"], compagnon["id"])
         index = self.compagnon_combo.findData(current)
-        self.compagnon_combo.setCurrentIndex(index if index >= 0 else 0)
+        self.compagnon_combo.setCurrentIndex(max(index, 0))
         self.compagnon_combo.blockSignals(False)
         self.message_label.setText("" if compagnons else tr("compagnon.tab.none"))
         self.refresh_button.setEnabled(bool(compagnons))

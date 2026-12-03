@@ -8,7 +8,7 @@ en coordonnées machine (origine bas-gauche, Y vers le haut).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 import cv2
 import numpy as np
@@ -34,8 +34,8 @@ class WorkspaceAlignment:
     # H : [x_mm, y_mm, 1]^T ~ H @ [u, v, 1]^T  (u = col, v = row image)
     homography: np.ndarray           # 3×3
     inverse: np.ndarray              # 3×3  (mm → pixel)
-    image_size: Tuple[int, int]      # (width, height) de l'image utilisée
-    used_tags: List[int] = field(default_factory=list)
+    image_size: tuple[int, int]      # (width, height) de l'image utilisée
+    used_tags: list[int] = field(default_factory=list)
     reprojection_error_mm: float = 0.0
     # Hauteur du plan des tags au-dessus du plateau : 0 pour des tags imprimés à plat sur le plateau,
     # l'épaisseur de la matière quand ils sont gravés dessus.
@@ -52,7 +52,7 @@ class WorkspaceAlignment:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "WorkspaceAlignment":
+    def from_dict(cls, data: dict) -> WorkspaceAlignment:
         H = np.array(data["homography"], dtype=np.float64)
         inv = np.array(data.get("inverse") or np.linalg.inv(H), dtype=np.float64)
         return cls(
@@ -70,12 +70,13 @@ def generate_apriltag_targets(
     bed_h: float,
     margin_mm: float = 20.0,
     tag_size_mm: float = 40.0,
-    grid: Tuple[int, int] = (2, 2),
-) -> List[AlignmentTarget]:
+    grid: tuple[int, int] = (2, 2),
+) -> list[AlignmentTarget]:
     """Place une grille d'AprilTags sur le plateau (par défaut 2×2 : les 4 coins).
 
     `margin_mm` : distance entre le bord du plateau et le bord du tag (c'est aussi le cadre que le gabarit
-    trace, de la taille du tag). Un retrait de 20 mm évite les bords du plateau (rails, butées, coins de l'image où l'objectif déforme le plus). Les identifiants vont de 0 à
+    trace, de la taille du tag). Un retrait de 20 mm évite les bords du plateau (rails, butées, coins de l'image où
+    l'objectif déforme le plus). Les identifiants vont de 0 à
     (cols*rows - 1), ligne par ligne en partant du bas-gauche (repère machine Y↑).
     """
     cols, rows = grid
@@ -93,7 +94,7 @@ def generate_apriltag_targets(
     xs = [x0 + i * (x1 - x0) / (cols - 1) for i in range(cols)]
     ys = [y0 + j * (y1 - y0) / (rows - 1) for j in range(rows)]
 
-    targets: List[AlignmentTarget] = []
+    targets: list[AlignmentTarget] = []
     tag_id = 0
     for cy in ys:                        # j=0 → bas
         for cx in xs:
@@ -106,8 +107,7 @@ def _tag_image(tag_id: int, size_px: int = 200, border_bits: int = 1) -> np.ndar
     """Image binaire (0/255) d'un AprilTag 36h11."""
     dictionary = cv2.aruco.getPredefinedDictionary(APRILTAG_DICT)
     # generateImageMarker existe depuis OpenCV 4.7
-    img = cv2.aruco.generateImageMarker(dictionary, tag_id, size_px, borderBits=border_bits)
-    return img
+    return cv2.aruco.generateImageMarker(dictionary, tag_id, size_px, borderBits=border_bits)
 
 
 def apriltag_black_cells(tag_id: int, border_bits: int = 1) -> np.ndarray:
@@ -116,7 +116,7 @@ def apriltag_black_cells(tag_id: int, border_bits: int = 1) -> np.ndarray:
     return img == 0
 
 
-def apriltag_engrave_polygons(target: AlignmentTarget) -> List[List[Tuple[float, float]]]:
+def apriltag_engrave_polygons(target: AlignmentTarget) -> list[list[tuple[float, float]]]:
     """Le vrai motif d'un AprilTag, à graver : rectangles (mm, Y vers le haut) des cases NOIRES, centré sur la
     cible. Les cases noires voisines sont regroupées en rectangles (une ligne de cases, puis fusion verticale des
     lignes identiques). Les cases blanches ne sont pas gravées : c'est la matière claire qui les fait.
@@ -173,7 +173,7 @@ def tag_cut_side_mm(size_mm: float) -> float:
 TAG_CELLS = 8      # un tag 36h11 = 6×6 cases de données + 1 case de bordure de chaque côté
 
 
-def _detector(inverted: bool) -> "cv2.aruco.ArucoDetector":
+def _detector(inverted: bool) -> cv2.aruco.ArucoDetector:
     params = cv2.aruco.DetectorParameters()
     params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
     params.cornerRefinementWinSize = 5
@@ -185,9 +185,9 @@ def _detector(inverted: bool) -> "cv2.aruco.ArucoDetector":
     return cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(APRILTAG_DICT), params)
 
 
-def _detect_pass(gray: np.ndarray, scale: float, expected) -> Dict[int, np.ndarray]:
+def _detect_pass(gray: np.ndarray, scale: float, expected) -> dict[int, np.ndarray]:
     """Une passe de détection (tag normal puis tag inversé), coins ramenés à l'échelle de l'image d'origine."""
-    found: Dict[int, np.ndarray] = {}
+    found: dict[int, np.ndarray] = {}
     for inverted in (False, True):
         corners, ids, _rejected = _detector(inverted).detectMarkers(gray)
         if ids is None:
@@ -202,8 +202,8 @@ def _detect_pass(gray: np.ndarray, scale: float, expected) -> Dict[int, np.ndarr
 
 def detect_apriltag_corners(
     image: np.ndarray,
-    expected_ids: Optional[Sequence[int]] = None,
-) -> Dict[int, np.ndarray]:
+    expected_ids: Sequence[int] | None = None,
+) -> dict[int, np.ndarray]:
     """Détecte les AprilTags et renvoie {tag_id: coins (4×2, pixels)}.
 
     Ordre des coins : haut-gauche, haut-droit, bas-droit, bas-gauche du TAG (pas de l'image).
@@ -213,7 +213,7 @@ def detect_apriltag_corners(
     agrandie ×2 (petits tags).
     """
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
-    expected = None if expected_ids is None else set(int(i) for i in expected_ids)
+    expected = None if expected_ids is None else {int(i) for i in expected_ids}
     wanted = len(expected) if expected is not None else None
 
     found = _detect_pass(gray, 1.0, expected)
@@ -236,8 +236,8 @@ def tag_cell_px(corners: np.ndarray) -> float:
 
 def detect_apriltags(
     image: np.ndarray,
-    expected_ids: Optional[Sequence[int]] = None,
-) -> Dict[int, Tuple[float, float]]:
+    expected_ids: Sequence[int] | None = None,
+) -> dict[int, tuple[float, float]]:
     """Centres des AprilTags détectés : {tag_id: (u, v)} en pixels (origine haut-gauche)."""
     return {tid: (float(q[:, 0].mean()), float(q[:, 1].mean()))
             for tid, q in detect_apriltag_corners(image, expected_ids).items()}
@@ -256,9 +256,9 @@ def _apply_h(H: np.ndarray, pts: np.ndarray) -> np.ndarray:
 
 
 def merge_detections(
-    observations: Sequence[Dict[int, np.ndarray]],
+    observations: Sequence[dict[int, np.ndarray]],
     max_dev_px: float = 3.0,
-) -> Dict[int, np.ndarray]:
+) -> dict[int, np.ndarray]:
     """Fusionne plusieurs captures : {tag_id: coins (4×2)} pour chaque tag vu au moins une fois.
 
     Le portique cache des tags différents selon sa position : un tag manquant dans une capture est repris
@@ -266,11 +266,11 @@ def merge_detections(
     si ses vues divergent de plus de `max_dev_px` (tag à demi caché par le portique), on garde la vue où il
     paraît le plus grand.
     """
-    views: Dict[int, List[np.ndarray]] = {}
+    views: dict[int, list[np.ndarray]] = {}
     for obs in observations:
         for tid, quad in obs.items():
             views.setdefault(int(tid), []).append(np.asarray(quad, dtype=np.float64))
-    merged: Dict[int, np.ndarray] = {}
+    merged: dict[int, np.ndarray] = {}
     for tid, quads in views.items():
         if len(quads) == 1:
             merged[tid] = quads[0]
@@ -286,8 +286,8 @@ def merge_detections(
 
 def compute_alignment(
     targets: Sequence[AlignmentTarget],
-    detections: Dict[int, np.ndarray],
-    image_size: Tuple[int, int],
+    detections: dict[int, np.ndarray],
+    image_size: tuple[int, int],
     min_tags: int = 3,
     tag_height_mm: float = 0.0,
 ) -> WorkspaceAlignment:
@@ -360,8 +360,8 @@ def compute_alignment(
 
 def compute_homography(
     targets: Sequence[AlignmentTarget],
-    detections: Dict[int, Tuple[float, float]],
-    image_size: Tuple[int, int],
+    detections: dict[int, tuple[float, float]],
+    image_size: tuple[int, int],
     min_tags: int = 4,
 ) -> WorkspaceAlignment:
     """Calcule l'homographie pixel → mm à partir des détections.
@@ -420,7 +420,7 @@ def compute_homography(
 
 def pixel_to_mm(
     u: float, v: float, alignment: WorkspaceAlignment
-) -> Tuple[float, float]:
+) -> tuple[float, float]:
     """Transforme un point image (u, v) en coordonnées machine (x_mm, y_mm)."""
     p = alignment.homography @ np.array([u, v, 1.0], dtype=np.float64)
     return float(p[0] / p[2]), float(p[1] / p[2])
@@ -428,7 +428,7 @@ def pixel_to_mm(
 
 def mm_to_pixel(
     x_mm: float, y_mm: float, alignment: WorkspaceAlignment
-) -> Tuple[float, float]:
+) -> tuple[float, float]:
     """Transforme un point machine (x_mm, y_mm) en pixel (u, v)."""
     p = alignment.inverse @ np.array([x_mm, y_mm, 1.0], dtype=np.float64)
     return float(p[0] / p[2]), float(p[1] / p[2])
@@ -436,7 +436,7 @@ def mm_to_pixel(
 
 def camera_pose_from_alignment(
     alignment: WorkspaceAlignment, camera_matrix: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Position de la caméra par rapport au plateau, déduite de l'alignement.
 
     `camera_matrix` : matrice de la caméra REDRESSÉE (`LensCalibration.new_camera_matrix`). Les tags sont dans le
@@ -490,8 +490,8 @@ def warp_to_bed(
     bed_w: float,
     bed_h: float,
     px_per_mm: float = 5.0,
-    thickness_mm: Optional[float] = None,
-    camera_matrix: Optional[np.ndarray] = None,
+    thickness_mm: float | None = None,
+    camera_matrix: np.ndarray | None = None,
 ) -> np.ndarray:
     """Projette l'image caméra dans le repère machine (image orthographique).
 

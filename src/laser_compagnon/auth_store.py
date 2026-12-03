@@ -129,7 +129,7 @@ class AuthStore:
         """À appeler sous le verrou."""
         token = secrets.token_urlsafe(32)
         client = {"id": uuid.uuid4().hex[:12], "name": client_name, "role": role,
-                  "created": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                  "created": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
                   "token_sha256": _sha256(token)}
         tokens = self._read(TOKENS_FILE, [])
         tokens.append(client)

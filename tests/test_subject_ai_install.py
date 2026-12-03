@@ -12,9 +12,8 @@ from stencil_studio import subject_ai  # noqa: E402
 
 
 def _os_release(content):
-    f = tempfile.NamedTemporaryFile("w", suffix="os-release", delete=False, encoding="utf-8")
-    f.write(content)
-    f.close()
+    with tempfile.NamedTemporaryFile("w", suffix="os-release", delete=False, encoding="utf-8") as f:
+        f.write(content)
     return f.name
 
 
@@ -71,7 +70,7 @@ class ModelChecksumTest(unittest.TestCase):
     def test_bundled_model_matches(self):
         bundled = os.path.join(REPO, "src", "stencil_studio", "resources", "models", "u2netp.onnx")
         if not os.path.isfile(bundled):
-            self.skipTest("modèle non livré dans cette copie")
+            self.skipTest("environnement : modèle non livré dans cette copie")
         self.assertEqual(subject_ai._sha256(bundled), subject_ai.MODEL_SHA256)
 
     def test_corrupt_download_is_refused(self):

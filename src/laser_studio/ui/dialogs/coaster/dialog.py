@@ -11,7 +11,6 @@ from PyQt6.QtWidgets import (
     QFontComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -34,6 +33,7 @@ from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.vector import coaster_generator as cg
 from laser_studio.vector import coaster_image as ci
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class CoasterPreview(QWidget):
@@ -258,9 +258,7 @@ class CoasterGeneratorDialog(QDialog):
         self.spin_border_depth = self._spin(0.5, 20.0, saved.get("border_depth_mm", 3.0), " mm")
         form.addRow(tr("coaster.border_depth"), self.spin_border_depth)
 
-        self.spin_border_count = QSpinBox()
-        self.spin_border_count.setRange(6, 120)
-        self.spin_border_count.setValue(int(saved.get("border_count", 24)))
+        self.spin_border_count = int_spin(6, 120, int(saved.get("border_count", 24)))
         form.addRow(tr("coaster.border_count"), self.spin_border_count)
 
         # Hole
@@ -515,13 +513,7 @@ class CoasterGeneratorDialog(QDialog):
 
     @staticmethod
     def _spin(lo, hi, value, suffix, decimals=1):
-        s = QDoubleSpinBox()
-        s.setRange(lo, hi)
-        s.setDecimals(decimals)
-        s.setValue(value)
-        if suffix:
-            s.setSuffix(suffix)
-        return s
+        return double_spin(lo, hi, value, decimals, suffix=suffix or "")
 
     @staticmethod
     def _select(combo, data):

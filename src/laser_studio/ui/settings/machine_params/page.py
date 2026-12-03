@@ -3,7 +3,6 @@
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -16,6 +15,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.ui.binding import bind
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
 class MachineParamsPage(QScrollArea):
@@ -105,12 +105,7 @@ class MachineParamsPage(QScrollArea):
         """Taille du spot (focale) du laser."""
         box = QGroupBox(tr("mach.laser_box"))
         layout = QFormLayout()
-        self.focal_spin = QDoubleSpinBox()
-        self.focal_spin.setRange(0.01, 2.0)
-        self.focal_spin.setSingleStep(0.01)
-        self.focal_spin.setDecimals(3)
-        self.focal_spin.setValue(0.10)
-        self.focal_spin.setSuffix(" mm")
+        self.focal_spin = double_spin(0.01, 2.0, 0.10, decimals=3, step=0.01, suffix=" mm")
         self.focal_spin.valueChanged.connect(self.focal_changed)
         layout.addRow(tr("mach.focal_size"), self.focal_spin)
         layout.addRow(self._info_label("mach.focal_help"))
@@ -121,15 +116,9 @@ class MachineParamsPage(QScrollArea):
         """Vitesse et accélération maximales (pour information)."""
         box = QGroupBox(tr("mach.limits_box"))
         layout = QFormLayout()
-        self.max_speed_spin = QDoubleSpinBox()
-        self.max_speed_spin.setRange(1.0, 50000.0)
-        self.max_speed_spin.setValue(6000.0)
-        self.max_speed_spin.setSuffix(" mm/min")
+        self.max_speed_spin = double_spin(1.0, 50000.0, 6000.0, suffix=" mm/min")
         self.max_speed_spin.valueChanged.connect(self.max_speed_changed)
-        self.accel_spin = QDoubleSpinBox()
-        self.accel_spin.setRange(1.0, 20000.0)
-        self.accel_spin.setValue(500.0)
-        self.accel_spin.setSuffix(" mm/s²")
+        self.accel_spin = double_spin(1.0, 20000.0, 500.0, suffix=" mm/s²")
         layout.addRow(tr("mach.max_speed"), self.max_speed_spin)
         layout.addRow(tr("mach.accel"), self.accel_spin)
         layout.addRow(self._info_label("mach.limits_info"))
@@ -138,11 +127,7 @@ class MachineParamsPage(QScrollArea):
 
     @staticmethod
     def _mm_spin(value):
-        spin = QDoubleSpinBox()
-        spin.setRange(1.0, 5000.0)
-        spin.setValue(value)
-        spin.setSuffix(" mm")
-        return spin
+        return double_spin(1.0, 5000.0, value, suffix=" mm")
 
     @staticmethod
     def _info_label(key):

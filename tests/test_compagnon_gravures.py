@@ -12,10 +12,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_common.grbl.simulator import SIMULATED_PORT  # noqa: E402
-from laser_compagnon.files import FileError, FileStore  # noqa: E402
-from laser_compagnon.jobs import JobHistory, JobManager  # noqa: E402
-from laser_compagnon.machines import MachineError, MachineRegistry  # noqa: E402
+from laser_common.grbl.simulator import SIMULATED_PORT
+from laser_compagnon.files import FileError, FileStore
+from laser_compagnon.jobs import JobHistory, JobManager
+from laser_compagnon.machines import MachineError, MachineRegistry
 
 try:
     from laser_compagnon.app import create_app
@@ -131,6 +131,7 @@ class JobsTests(unittest.TestCase):
         self.assertEqual(self.machine.to_dict()["state"], "Alarm")
         self.assertCode("machine_alarm", self.jobs.resume_from, "simulation", job.id)
         self.machine.usb.send_command("$X")
+        self.machine.usb.ser.speed = 1000                      # la fin de la reprise n'a rien à tester : vite
         resumed = self.jobs.resume_from("simulation", job.id)
         self.assertEqual(resumed.resumed_from, job.id)
         self.assertGreater(resumed.start_line, 1)

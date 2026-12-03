@@ -133,7 +133,8 @@ def memory_preferences(test, **initial):
 
 def start_memory_preferences(cls):
     """Préférences (et dossier de sauvegarde automatique) en mémoire pour toute une classe de tests : à appeler
-    dans setUpClass, AVANT de construire la fenêtre. Changer XDG_CONFIG_HOME ne suffit pas : QSettings garde le dossier choisi à
+    dans setUpClass, AVANT de construire la fenêtre. Changer XDG_CONFIG_HOME ne suffit pas : QSettings garde le dossier
+    choisi à
     sa première utilisation dans le processus, et la fenêtre écrirait chez l'utilisateur."""
     import tempfile
     from unittest import mock

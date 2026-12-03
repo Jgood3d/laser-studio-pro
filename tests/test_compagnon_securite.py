@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_compagnon.auth_store import MAX_FAILURES, PAIRING_TTL, AuthStore, PairingRefused  # noqa: E402
+from laser_compagnon.auth_store import MAX_FAILURES, PAIRING_TTL, AuthStore, PairingRefused
 
 try:
     import cryptography  # noqa: F401
@@ -21,7 +21,7 @@ except ImportError:  # cryptography absent : pip install -r requirements-compagn
     tls = None
 
 try:
-    from laser_compagnon.app import create_app
+    from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.cli import main as cli_main
     from laser_compagnon.config import load_config
 except ImportError:
@@ -115,7 +115,7 @@ class TlsTests(unittest.TestCase):
         self.assertEqual(tls.fingerprint(self.cert), first)
         tls.server_context(self.cert, self.key)                # certificat et clé vont ensemble
 
-    @unittest.skipIf(os.name == "nt", "droits POSIX")
+    @unittest.skipIf(os.name == "nt", "environnement : droits POSIX")
     def test_private_key_is_private(self):
         tls.ensure_certificate(self.cert, self.key)
         self.assertEqual(stat.S_IMODE(os.stat(self.key).st_mode), 0o600)
@@ -135,6 +135,7 @@ class ApiSecurityTests(unittest.TestCase):
         config = load_config(None)
         config.update(name="Atelier", data_dir=self.tmp.name)
         self.app = create_app(config, cert_sha256="AA:BB")
+        self.addCleanup(shutdown, self.app)
         self.client = self.app.test_client()
         self.store = self.app.extensions["compagnon_auth"]
 

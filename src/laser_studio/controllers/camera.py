@@ -5,7 +5,7 @@ appels, les messages utilisateur et les signaux vers l'interface.
 """
 from __future__ import annotations
 
-from typing import Callable, List, Optional
+from collections.abc import Callable
 
 import numpy as np
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -53,8 +53,9 @@ class CameraController(QObject):
         *,
         px_per_mm: float = 5.0,
         dialogs=None,
-        remote_cameras: Callable[[], list] = lambda: [],
-        remote_capture: Optional[Callable] = None,
+        remote_cameras: Callable[[], list] = list,
+        remote_capture: Callable | None = None,
+        editor=None,
     ):
         """
         parent     : widget parent (et des boîtes de dialogue par défaut)
@@ -63,6 +64,7 @@ class CameraController(QObject):
         dialogs    : UserDialogs (par défaut, celles de `parent`)
         remote_cameras : callable → caméras des Compagnons (CameraDevice), ajoutées aux webcams locales
         remote_capture : callable(device_id) → capture d'une caméra d'un Compagnon (même interface)
+        editor     : VectorEditorController où ajouter les tags et leur gabarit (None : pas d'éditeur)
         """
         super().__init__(parent)
         self._parent = parent
@@ -76,15 +78,49 @@ class CameraController(QObject):
         self._remote_cameras = remote_cameras
         self._remote_capture = remote_capture
         self._px_per_mm = px_per_mm
-        self._profile: Optional[CameraProfile] = None
+        self._editor = editor
+        self._profile: CameraProfile | None = None
         self._load_active_profile()
+
+    def add_targets_to_editor(self, targets, template: bool = False) -> bool:
+        """Ajoute à l'éditeur vectoriel, sur le calque de gravure et sélectionnés, les AprilTags à graver ou
+        (`template`) leur gabarit de pose : un cadre de la taille du tag et son numéro, à marquer au laser sur
+        le plateau. Renvoie True si c'est fait."""
+        # Importé ici : le module des importeurs vectoriels n'est utile qu'à ce moment.
+        from laser_studio.vector.importers import apriltag_template_to_objects, apriltags_to_objects
+
+        title = tr("camera.template.title" if template else "camera.align_wizard.title")
+        targets = list(targets)
+        if not targets:
+            self._dialogs.warning(title, tr("camera.align_wizard.bad_grid"))
+            return False
+        if self._editor is None:
+            self._dialogs.warning(title, tr("camera.align_wizard.tags_unavailable"))
+            return False
+        if not self._editor.require_layers():
+            return False
+        layer = self._editor.layers.engrave_layer()
+        if template:
+            objects = apriltag_template_to_objects(targets, layer.id, bed_w_mm=self._bed_size()[0])
+            done = tr("camera.template.added").format(n=len(targets), size=f"{targets[0].size_mm:g}",
+                                                      layer=layer.name)
+        else:
+            objects = apriltags_to_objects(targets, layer.id)
+            done = tr("camera.align_wizard.tags_added").format(n=len(targets), layer=layer.name,
+                                                               size=f"{targets[0].size_mm:.0f}")
+        if not objects:
+            self._dialogs.warning(title, tr("camera.align_wizard.tags_unavailable"))
+            return False
+        self._editor.add_objects(objects, show=False, select=True)
+        self._dialogs.info(title, done)
+        return True
 
     # ------------------------------------------------------------------
     # Profil actif
     # ------------------------------------------------------------------
 
     @property
-    def profile(self) -> Optional[CameraProfile]:
+    def profile(self) -> CameraProfile | None:
         return self._profile
 
     def _load_active_profile(self) -> None:
@@ -111,7 +147,7 @@ class CameraController(QObject):
             save_profile(self._profile)
             self.profile_changed.emit()
 
-    def list_devices(self) -> List[CameraDevice]:
+    def list_devices(self) -> list[CameraDevice]:
         return list_cameras() + list(self._remote_cameras())
 
     def open_capture(self):
@@ -127,7 +163,7 @@ class CameraController(QObject):
     # Capture ponctuelle
     # ------------------------------------------------------------------
 
-    def capture_frame(self) -> Optional[np.ndarray]:
+    def capture_frame(self) -> np.ndarray | None:
         """Ouvre la caméra active, lit une frame (moyenne de 3), ferme."""
         if self._profile is None:
             self._warn(tr("camera.err.no_device"))
@@ -160,7 +196,7 @@ class CameraController(QObject):
     def set_overlay_thickness_mm(self, value: float) -> None:
         app_preferences().set(self.THICKNESS_KEY, max(0.0, float(value)))
 
-    def refresh_overlay(self, thickness_mm: Optional[float] = None) -> bool:
+    def refresh_overlay(self, thickness_mm: float | None = None) -> bool:
         """Capture → undistort → warp sur le lit → signal overlay_ready.
 
         `thickness_mm` : épaisseur de la matière, mesurée depuis le plateau, mémorisée pour la fois suivante ;

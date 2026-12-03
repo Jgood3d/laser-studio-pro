@@ -166,14 +166,14 @@ class LaserUSBController:
             if not (self.ser and self.ser.is_open):
                 return "Non connecté"
             try:
-                self.ser.write(f"{cmd.strip()}\n".encode('utf-8'))
+                self.ser.write(f"{cmd.strip()}\n".encode())
                 response_lines = []
                 start_time = time.time()
                 while True:
                     line = self.ser.readline().decode('utf-8', errors='ignore').strip()
                     if line:
                         response_lines.append(line)
-                        if line == 'ok' or line.startswith('error') or line.startswith('ALARM'):
+                        if line == 'ok' or line.startswith(('error', 'ALARM')):
                             break
                     if time.time() - start_time > timeout:
                         log.warning("USB : commande %r sans réponse finale après %.1f s", cmd.strip(), timeout)

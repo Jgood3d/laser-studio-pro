@@ -48,7 +48,7 @@ class AdminTests(unittest.TestCase):
         config.update(data_dir=self.tmp.name)
         self.registry = MachineRegistry(self.tmp.name, list_ports=lambda: SIM_PORTS)
         self.app = create_app(config, registry=self.registry,
-                              camera_manager=CameraManager(self.tmp.name, list_devices=lambda: []))
+                              camera_manager=CameraManager(self.tmp.name, list_devices=list))
         self.addCleanup(shutdown, self.app)
         self.client = self.app.test_client()
         store = self.app.extensions["compagnon_auth"]

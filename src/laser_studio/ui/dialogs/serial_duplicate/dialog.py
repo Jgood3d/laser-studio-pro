@@ -1,23 +1,15 @@
 """Fenêtre de réglage de la duplication en série : nombre d'exemplaires, un texte (prénom) par exemplaire,
 disposition en grille ou par imbrication automatique."""
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGroupBox, QLabel,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QLabel,
     QPlainTextEdit, QScrollArea, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from laser_studio.i18n import tr
 from laser_studio.vector import nesting
 from laser_studio.vector import serial_duplicate as sd
+from laser_studio.ui.widgets.spin_boxes import int_spin, mm_spin
 
-
-def _spin(minimum, maximum, value, decimals=1, step=1.0):
-    s = QDoubleSpinBox()
-    s.setRange(minimum, maximum)
-    s.setDecimals(decimals)
-    s.setSingleStep(step)
-    s.setValue(value)
-    s.setSuffix(" mm")
-    return s
 
 
 def _preview(text, limit=24):
@@ -51,9 +43,7 @@ class SerialDuplicateDialog(QDialog):
         info.setWordWrap(True)
         form.addRow(info)
 
-        self.spin_count = QSpinBox()
-        self.spin_count.setRange(1, sd.MAX_COPIES)
-        self.spin_count.setValue(int(init.get("count", 5)))
+        self.spin_count = int_spin(1, sd.MAX_COPIES, int(init.get("count", 5)))
         self.spin_count.setToolTip(tr("serial.count_tip"))
         form.addRow(tr("serial.count"), self.spin_count)
 
@@ -88,8 +78,8 @@ class SerialDuplicateDialog(QDialog):
         self.spin_cols.setRange(1, 100)
         self.spin_cols.setValue(int(init["cols"]) if self._cols_user and "cols" in init
                                 else sd.default_columns(self.spin_count.value()))
-        self.spin_gap_x = _spin(0, 200, init.get("gap_x", 5.0), step=0.5)
-        self.spin_gap_y = _spin(0, 200, init.get("gap_y", 5.0), step=0.5)
+        self.spin_gap_x = mm_spin(0, 200, init.get("gap_x", 5.0), step=0.5)
+        self.spin_gap_y = mm_spin(0, 200, init.get("gap_y", 5.0), step=0.5)
         self.combo_dir = QComboBox()
         self.combo_dir.addItem(tr("serial.dir_up"), True)
         self.combo_dir.addItem(tr("serial.dir_down"), False)
@@ -102,12 +92,12 @@ class SerialDuplicateDialog(QDialog):
 
         self.nest_box = QGroupBox(tr("serial.layout_nest"))
         nest_form = QFormLayout(self.nest_box)
-        self.spin_sheet_w = _spin(10, 5000, init.get("sheet_w", self._bed_w))
-        self.spin_sheet_h = _spin(10, 5000, init.get("sheet_h", self._bed_h))
-        self.spin_origin_x = _spin(0, 5000, init.get("origin_x", 0.0))
-        self.spin_origin_y = _spin(0, 5000, init.get("origin_y", 0.0))
-        self.spin_spacing = _spin(0, 50, init.get("spacing", 2.0), step=0.5)
-        self.spin_margin = _spin(0, 100, init.get("margin", 3.0), step=0.5)
+        self.spin_sheet_w = mm_spin(10, 5000, init.get("sheet_w", self._bed_w))
+        self.spin_sheet_h = mm_spin(10, 5000, init.get("sheet_h", self._bed_h))
+        self.spin_origin_x = mm_spin(0, 5000, init.get("origin_x", 0.0))
+        self.spin_origin_y = mm_spin(0, 5000, init.get("origin_y", 0.0))
+        self.spin_spacing = mm_spin(0, 50, init.get("spacing", 2.0), step=0.5)
+        self.spin_margin = mm_spin(0, 100, init.get("margin", 3.0), step=0.5)
         self.combo_rotations = QComboBox()
         for key, name in (("none", "nest.rot_none"), ("flip", "nest.rot_flip"),
                           ("quarters", "nest.rot_quarters"), ("eighths", "nest.rot_eighths")):

@@ -1,8 +1,9 @@
 """Boîte « Redimensionner… » du menu contextuel : nouvelle largeur et hauteur du groupe sélectionné, en mm,
 proportions liées ou non."""
-from PyQt6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel
+from PyQt6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QLabel
 
 from laser_studio.i18n import tr
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
 class GroupResizeDialog(QDialog):
@@ -33,12 +34,7 @@ class GroupResizeDialog(QDialog):
 
     @staticmethod
     def _spin(value):
-        spin = QDoubleSpinBox()
-        spin.setRange(0.1, 5000.0)
-        spin.setDecimals(2)
-        spin.setValue(value)
-        spin.setSuffix(" mm")
-        return spin
+        return double_spin(0.1, 5000.0, value, decimals=2, suffix=" mm")
 
     def _width_changed(self, value):
         if self._updating or not self.keep_ratio.isChecked():

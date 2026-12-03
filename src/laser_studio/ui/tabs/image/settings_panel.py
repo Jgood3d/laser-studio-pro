@@ -5,7 +5,6 @@ from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QToolButton,
@@ -20,6 +19,7 @@ from laser_studio.ui.tabs.image.engrave_layer_combo import EngraveLayerComboBox
 from laser_studio.ui.tabs.image.material_combo import MaterialComboBox
 from laser_studio.ui.tabs.image.resolution_box import ResolutionBox
 from laser_studio.ui.widgets import SliderWithButtons
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Filtres de la liste « Appliquer un filtre ».
 FILTER_NONE = ""
@@ -121,11 +121,11 @@ class ImageSettingsPanel(QWidget):
         self.material_delete_button.setEnabled(str(self.model.material).startswith(USER_PREFIX))
 
     def _build_size_fields(self):
-        self.width_spin = self._spin(0.1, 2000.0, 100.0)
+        self.width_spin = double_spin(0.1, 2000.0, 100.0)
         self.width_spin.valueChanged.connect(
             lambda v: self.size_changed.emit("w", v)
         )
-        self.height_spin = self._spin(0.1, 2000.0, 100.0)
+        self.height_spin = double_spin(0.1, 2000.0, 100.0)
         self.height_spin.valueChanged.connect(
             lambda v: self.size_changed.emit("h", v)
         )
@@ -237,12 +237,6 @@ class ImageSettingsPanel(QWidget):
         self.resolution_quality_label = box.quality_label
         return box
 
-    @staticmethod
-    def _spin(minimum, maximum, value):
-        spin = QDoubleSpinBox()
-        spin.setRange(minimum, maximum)
-        spin.setValue(value)
-        return spin
 
     def _slider_row(self, minimum, maximum, value, **options):
         """Curseur du tramage : tout changement est à retraiter."""

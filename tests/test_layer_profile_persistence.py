@@ -187,7 +187,7 @@ class LayerProfileTests(unittest.TestCase):
         self.assertEqual(loaded.mode, "cut")  # mode inconnu -> valeur par défaut
         self.assertFalse(loaded.enabled)  # valeur valide reprise
         # Les trois calques de base sont garantis (ajoutés au besoin).
-        self.assertEqual(sorted(l.role for l in manager.layers if l.role), ["cut", "engrave", "mark"])
+        self.assertEqual(sorted(layer.role for layer in manager.layers if layer.role), ["cut", "engrave", "mark"])
 
     # -- actions sur les profils
 

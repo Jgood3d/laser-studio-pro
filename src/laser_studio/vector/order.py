@@ -7,7 +7,7 @@ encore être gravé ou découpé À L'INTÉRIEUR (détails, trous) doit donc l'�
   2. dans un calque de découpe, un contour contenu dans un autre est coupé avant lui (les plus
      imbriqués d'abord).
 """
-from laser_studio.models.layer_modes import MODE_CUT as CUT_MODE  # noqa: E402
+from laser_studio.models.layer_modes import MODE_CUT as CUT_MODE
 
 
 def polygon_area(poly):
@@ -30,9 +30,8 @@ def point_in_polygon(x, y, poly):
     for i in range(n):
         x0, y0 = poly[i - 1]
         x1, y1 = poly[i]
-        if (y0 > y) != (y1 > y):
-            if x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-                inside = not inside
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
     return inside
 
 

@@ -10,11 +10,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_common.grbl.simulator import SIMULATED_PORT  # noqa: E402
-from laser_compagnon.machines import MachineError, MachineRegistry, port_id  # noqa: E402
+from laser_common.grbl.simulator import SIMULATED_PORT
+from laser_compagnon.machines import MachineError, MachineRegistry, port_id
 
 try:
-    from laser_compagnon.app import create_app
+    from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.config import load_config
 except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
     create_app = None
@@ -139,8 +139,9 @@ class MachinesApiTests(unittest.TestCase):
         config = load_config(None)
         config.update(data_dir=self.tmp.name)
         registry = MachineRegistry(self.tmp.name, list_ports=lambda: SIM_PORTS)
-        self.addCleanup(registry.shutdown)
-        self.client = create_app(config, registry=registry).test_client()
+        app = create_app(config, registry=registry)
+        self.addCleanup(shutdown, app)
+        self.client = app.test_client()
         store = self.client.application.extensions["compagnon_auth"]
         self.admin = self.token(store, "admin")
         self.operator = self.token(store, "operator")

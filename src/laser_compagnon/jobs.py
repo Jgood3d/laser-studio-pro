@@ -49,7 +49,7 @@ JOB_LOGGERS = ("laser_studio.gravure", "laser_compagnon")
 
 
 def _now_iso():
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
 
 
 class JobHistory:

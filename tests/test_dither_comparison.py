@@ -32,7 +32,7 @@ class DitherComparisonDialogTests(unittest.TestCase):
         dialog = self.make(["Stucki", "Atkinson", "Burkes"])
         buttons = [b.text() for b in dialog.findChildren(QPushButton)]
         self.assertEqual(buttons, ["Stucki", "Atkinson", "Burkes"])
-        pixmaps = [l.pixmap() for l in dialog.findChildren(QLabel)]
+        pixmaps = [line.pixmap() for line in dialog.findChildren(QLabel)]
         self.assertEqual(
             [(p.width(), p.height()) for p in pixmaps], [(30, 20)] * 3
         )

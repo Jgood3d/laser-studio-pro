@@ -34,7 +34,7 @@ def specs_used_by_build_scripts():
 
 
 @unittest.skipUnless(shutil.which("git") and os.path.isdir(os.path.join(REPO, ".git")),
-                     "dépôt Git non disponible")
+                     "environnement : dépôt Git non disponible")
 class PackagingFilesTests(unittest.TestCase):
     def test_build_specs_are_not_ignored_by_git(self):
         specs = specs_used_by_build_scripts()

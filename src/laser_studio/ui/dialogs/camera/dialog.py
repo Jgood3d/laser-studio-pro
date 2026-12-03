@@ -21,7 +21,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
 )
 
@@ -30,6 +29,7 @@ from laser_studio.ui.dialogs.camera import preparation
 
 from laser_studio.controllers.camera import CameraController
 from laser_studio.i18n import tr
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class CameraDialog(QDialog):
@@ -133,26 +133,12 @@ class CameraDialog(QDialog):
         # Réglages du motif d'alignement : repris par l'assistant « Aligner sur le plateau ».
         saved = getattr(self._ctrl, "align_tag_params", None) or {}
         grid = QGridLayout()
-        self.spin_margin = QDoubleSpinBox()
-        self.spin_margin.setRange(2.0, 80.0)
-        self.spin_margin.setValue(saved.get("margin", 20.0))
-        self.spin_margin.setSuffix(" mm")
-        self.spin_tag = QDoubleSpinBox()
-        self.spin_tag.setRange(15.0, 120.0)
-        self.spin_tag.setValue(saved.get("tag", 40.0))
-        self.spin_tag.setSuffix(" mm")
-        self.spin_cols = QSpinBox()
-        self.spin_cols.setRange(2, 5)
-        self.spin_cols.setValue(saved.get("cols", 2))
-        self.spin_rows = QSpinBox()
-        self.spin_rows.setRange(2, 5)
-        self.spin_rows.setValue(saved.get("rows", 2))
+        self.spin_margin = double_spin(2.0, 80.0, saved.get("margin", 20.0), suffix=" mm")
+        self.spin_tag = double_spin(15.0, 120.0, saved.get("tag", 40.0), suffix=" mm")
+        self.spin_cols = int_spin(2, 5, saved.get("cols", 2))
+        self.spin_rows = int_spin(2, 5, saved.get("rows", 2))
         # 0 = tags imprimés à plat sur le plateau ; sinon épaisseur de la matière sur laquelle ils sont gravés.
-        self.spin_tag_height = QDoubleSpinBox()
-        self.spin_tag_height.setRange(0.0, 100.0)
-        self.spin_tag_height.setDecimals(1)
-        self.spin_tag_height.setSuffix(" mm")
-        self.spin_tag_height.setValue(saved.get("tag_height", 0.0))
+        self.spin_tag_height = double_spin(0.0, 100.0, saved.get("tag_height", 0.0), decimals=1, suffix=" mm")
         self.spin_tag_height.setToolTip(tr("camera.align_wizard.tag_height_tip"))
         for row, (label, spin) in enumerate((
             (tr("camera.align_wizard.margin"), self.spin_margin),
@@ -232,7 +218,7 @@ class CameraDialog(QDialog):
         action(self, pdf=pdf)
 
     def _on_add_template(self):
-        preparation.add_template_to_editor(self, self._current_targets())
+        self._ctrl.add_targets_to_editor(self._current_targets(), template=True)
 
     # ------------------------------------------------------------------
 

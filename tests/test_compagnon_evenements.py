@@ -12,11 +12,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_common.grbl.simulator import SIMULATED_PORT  # noqa: E402
-from laser_compagnon import events as ev  # noqa: E402
-from laser_compagnon.files import FileStore  # noqa: E402
-from laser_compagnon.jobs import JobHistory, JobManager  # noqa: E402
-from laser_compagnon.machines import MachineRegistry  # noqa: E402
+from laser_common.grbl.simulator import SIMULATED_PORT
+from laser_compagnon import events as ev
+from laser_compagnon.files import FileStore
+from laser_compagnon.jobs import JobHistory, JobManager
+from laser_compagnon.machines import MachineRegistry
 
 try:
     from laser_compagnon.app import create_app, shutdown
@@ -127,10 +127,11 @@ class StreamTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.registry = MachineRegistry(self.tmp.name, list_ports=lambda: [])
+        self.registry = MachineRegistry(self.tmp.name, list_ports=list)
         files = FileStore(self.tmp.name, 2 ** 20, 10 * 2 ** 20)
         self.bus = ev.EventBus(self.registry, files, JobManager(self.registry, files, JobHistory(self.tmp.name),
                                                                 self.tmp.name), self.tmp.name)
+        self.addCleanup(self.bus.close)                        # le thread d'échantillonnage s'arrête avec le test
 
     def test_snapshot_first_then_events_and_keepalive(self):
         subscriber = self.bus.subscribe()
@@ -161,6 +162,14 @@ class StreamTests(unittest.TestCase):
         rest = list(flow)                                       # le flux se termine
         self.assertTrue(all(message.startswith("id:") for message in rest))
 
+    def test_close_ends_every_stream_and_the_sampling_thread(self):
+        subscriber = self.bus.subscribe()
+        thread = self.bus._thread
+        self.bus.close()                                        # arrêt du service
+        self.assertIsNone(subscriber.get(timeout=1))            # fin du flux
+        thread.join(timeout=2)
+        self.assertFalse(thread.is_alive())
+
 
 @unittest.skipIf(create_app is None, "APIFlask absent (requirements-compagnon.txt)")
 class EventsApiTests(unittest.TestCase):
@@ -169,7 +178,7 @@ class EventsApiTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         config = load_config(None)
         config.update(data_dir=self.tmp.name)
-        self.app = create_app(config, registry=MachineRegistry(self.tmp.name, list_ports=lambda: []))
+        self.app = create_app(config, registry=MachineRegistry(self.tmp.name, list_ports=list))
         self.addCleanup(shutdown, self.app)
         self.client = self.app.test_client()
         store = self.app.extensions["compagnon_auth"]
