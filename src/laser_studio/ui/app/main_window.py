@@ -138,13 +138,13 @@ class FullLaserStudio(QMainWindow):
             parent=self,
         )
         self.compagnon.machines_changed.connect(self.engraver.refresh_ports)
-        self.compagnon.refresh_machines()
         # Gravures en parallèle : « Envoyer au laser » sur une machine d'un Compagnon ouvre un onglet de suivi.
         self.follows = JobFollowController(
             self.compagnon.remote_for, self.dialogs, upload_info=lambda text: self.connection.remote_upload_info(text),
             recorder_factory=lambda connection: self.job_history_recorder.for_connection(connection), parent=self)
         self.engraver.launch_remote = self.follows.launch
         self.engraver.launch_local = self.follows.launch_local
+        self.engraver.follow_running = self.follows.follow_running
         self.follows.give_back = self.engraver.take_back
         self.engraver.busy_ports = self.follows.busy_ports
         self.follows.changed.connect(self.engraver.refresh_ports)
@@ -178,6 +178,10 @@ class FullLaserStudio(QMainWindow):
         self.follows.changed.connect(self.job_display.update_machine_state)
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
                             log=self.log_message)
+        # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
+        self.compagnon.machines_changed.connect(
+            lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))
+        self.compagnon.refresh_machines()
         self.state.load_machine_settings()
         self.tabs.load_splitter_sizes()
         self.image.restore_remembered_algorithm()

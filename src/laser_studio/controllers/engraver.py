@@ -112,7 +112,9 @@ class EngraverController(QObject):
         # machine)` lance la gravure sur une machine d'un Compagnon dans son onglet de suivi ;
         # `launch_local(connexion, port, libellé, gcode, texte machine)` fait de même pour un graveur USB, avec la
         # liaison série du panneau ; `busy_ports()` : machines occupées par un onglet. None : « Envoyer au laser »
-        # garde la machine dans ce panneau.
+        # garde la machine dans ce panneau. `follow_running(port, job, gcode)` : gravure trouvée en cours à la
+        # connexion, suivie dans un onglet plutôt que dans ce panneau.
+        self.follow_running = None
         self.launch_remote = None
         self.launch_local = None
         self.busy_ports = set
@@ -640,6 +642,11 @@ class EngraverController(QObject):
         par un autre poste) : son G-Code dans l'aperçu 2D, les lignes déjà gravées puis l'avancement, et la fin
         comme après « Envoyer au laser »."""
         log.info("Envoi : suivi de la gravure %s en cours sur le Compagnon", job.get("id"))
+        if self.follow_running is not None:
+            port = self.connection.port               # dans son onglet ; ce panneau se libère
+            self.follow_running(port, job, gcode_text)
+            self._release_port(port)
+            return
         self.direct_job_started.emit()
         if offset:
             self.resume_starting.emit(gcode_text, offset)      # reprise : l'aperçu garde le fichier entier

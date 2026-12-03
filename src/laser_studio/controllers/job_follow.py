@@ -5,7 +5,9 @@ panneau est libéré pour préparer le job suivant sur une autre machine. Une ma
 onglet est ouvert. Aucune limite sur le nombre de machines ou de Compagnons.
 
 - `JobFollow` : machine d'un Compagnon, qui grave seul ; le suivi n'écoute que les événements de sa machine
-  (RemoteMachine ouverte sans la connecter) et relaie pause, reprise, arrêt et arrêt d'urgence ;
+  (RemoteMachine ouverte sans la connecter) et relaie pause, reprise, arrêt et arrêt d'urgence. Une gravure déjà
+  en cours (au démarrage, ou en connectant le panneau à une machine qui grave) a aussi son onglet
+  (`follow_running`) ;
 - `LocalJobFollow` : graveur USB ; le suivi reçoit la liaison série ouverte du panneau
   (MachineConnection.hand_over, sans rouvrir le port) et envoie lui-même les lignes : son onglet ne se ferme pas
   pendant la gravure.
@@ -14,10 +16,14 @@ onglet est ouvert. Aucune limite sur le nombre de machines ou de Compagnons.
     follows.opened.connect(window_tabs.open_follow_tab)
     follows.launch("compagnon:abc/m1", gcode, machine_gcode)
 """
+import threading
+
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_common.grbl.streaming import gcode_lines
 from laser_studio.compagnon import default_file_name
+from laser_studio.compagnon.client import CompagnonError
+from laser_studio.controllers.machine_connection import resumed_offset
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 
@@ -70,6 +76,7 @@ class JobFollow(_Follow):
 
     _started = pyqtSignal(dict)        # réponses du Compagnon, reçues dans un thread d'arrière-plan
     _refused = pyqtSignal(str)
+    _ended = pyqtSignal(dict)          # fiche d'historique relue (thread d'arrière-plan)
 
     def __init__(self, remote, port, gcode_text, parent=None):
         super().__init__(port, gcode_text, parent)
@@ -78,6 +85,8 @@ class JobFollow(_Follow):
         self._offset = 0               # gravure reprise : lignes du G-Code affiché avant la 1re gravée
         self._started.connect(self._on_started)
         self._refused.connect(self._on_refused)
+        self._ended.connect(self._on_finished)
+        remote.status.connect(self._on_status)
         remote.job_progress.connect(self._on_progress)
         remote.job_finished.connect(self._on_finished)
         remote.position.connect(lambda x, y, _z: self.position.emit(x, y))
@@ -93,6 +102,15 @@ class JobFollow(_Follow):
         self.remote.open(connect=False)
         self.remote.start_job(stream_text, name, on_started=self._started.emit, on_refused=self._refused.emit,
                               **info)
+
+    def attach(self, job):
+        """Suit la gravure `job` (résumé du Compagnon) déjà en cours sur la machine, au lieu d'en lancer une."""
+        self.job_id = job.get("id")
+        self._offset = resumed_offset(job, self.gcode_text)
+        log.info("Suivi : gravure %s déjà en cours sur %s", self.job_id, self.port)
+        self.remote.open(connect=False)
+        self.log.emit(tr("remote.following").format(name=job.get("name", ""), port=self.label))
+        self._on_progress(job)                         # lignes déjà gravées : tout de suite dans l'aperçu
 
     def pause(self):
         self.remote.job_action("pause")
@@ -121,6 +139,18 @@ class JobFollow(_Follow):
     def _on_refused(self, message):
         self.log.emit(message)
         self._set_state(REFUSED)
+
+    def _on_status(self, machine):
+        """État de la machine (snapshot, machine.state) : sa gravure n'est plus la nôtre alors qu'aucun job.finished
+        n'est arrivé (finie avant l'ouverture du flux) : sa fiche d'historique est relue."""
+        if self.job_id is None or not self.active or "job" not in machine:
+            return
+        if (machine["job"] or {}).get("id") != self.job_id:
+            def ended(jobs):
+                record = next((job for job in jobs if job.get("id") == self.job_id), None)
+                if record is not None and record.get("status") != "running":
+                    self._ended.emit(record)
+            self.remote.run(lambda: self.remote.client.jobs(self.remote.machine_id), on_success=ended, report=False)
 
     def _on_progress(self, job):
         if self.job_id is None or job.get("id") != self.job_id or not self.active:
@@ -204,6 +234,7 @@ class JobFollowController(QObject):
 
     opened = pyqtSignal(object)
     changed = pyqtSignal()
+    _found = pyqtSignal(object, str, dict, object)   # G-Code d'une gravure en cours téléchargé (ou None)
 
     def __init__(self, remote_factory, dialogs, upload_info=lambda _text: {}, recorder_factory=None, parent=None):
         """`remote_factory(port)` -> RemoteMachine (CompagnonController.remote_for) ; `upload_info(gcode)` ->
@@ -218,6 +249,8 @@ class JobFollowController(QObject):
         # fenêtre) : onglet USB fermé, la liaison série revient au panneau s'il est libre ; vrai si c'est fait.
         self.give_back = None
         self.follows = []
+        self._pending = set()                        # gravures en cours dont le G-Code se télécharge
+        self._found.connect(self._on_found)
 
     def launch(self, port, gcode_text, stream_text=None):
         """Lance `gcode_text` (ou `stream_text`, G-Code converti pour la machine) sur la machine `port` d'un
@@ -237,6 +270,46 @@ class JobFollowController(QObject):
         follow.start(stream_text or gcode_text)
         self.changed.emit()
         return follow
+
+    def follow_running_jobs(self, running):
+        """Ouvre un onglet pour chaque gravure en cours de `running` ([(port, résumé du job)],
+        CompagnonController.running_jobs) qui n'en a pas encore : au démarrage de Laser Studio."""
+        for port, job in running:
+            self.follow_running(port, job)
+
+    def follow_running(self, port, job, gcode_text=None):
+        """Ouvre l'onglet de suivi de la gravure `job` déjà en cours sur la machine `port` d'un Compagnon (lancée
+        avant l'ouverture de Laser Studio, ou par un autre poste). Sans `gcode_text`, le G-Code de la gravure est
+        d'abord téléchargé depuis le Compagnon (en arrière-plan). Rien si la machine a déjà son onglet."""
+        if port in self.busy_ports() or port in self._pending or not job.get("file_id"):
+            return
+        remote = self._remote_factory(port)
+        if gcode_text is not None:
+            self._open_running(remote, port, job, gcode_text)
+            return
+        self._pending.add(port)
+
+        def download():
+            try:
+                text = remote.client.file_content(job["file_id"])
+            except CompagnonError as e:
+                log.warning("Suivi : G-Code de la gravure %s illisible (%s)", job.get("id"), e.code)
+                text = None
+            self._found.emit(remote, port, job, text)
+        threading.Thread(target=download, name="compagnon-suivi", daemon=True).start()
+
+    def _on_found(self, remote, port, job, text):
+        self._pending.discard(port)
+        if text is None or port in self.busy_ports():
+            remote.deleteLater()
+            return
+        self._open_running(remote, port, job, text)
+
+    def _open_running(self, remote, port, job, gcode_text):
+        follow = JobFollow(remote, port, gcode_text, parent=self)
+        self._add(follow)
+        follow.attach(job)
+        self.changed.emit()
 
     def _add(self, follow):
         follow.state_changed.connect(lambda _state: self.changed.emit())

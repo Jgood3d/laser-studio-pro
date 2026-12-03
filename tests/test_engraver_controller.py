@@ -145,6 +145,19 @@ class SendJobTests(unittest.TestCase):
         connection.disconnect.assert_called_once()
         self.assertIn("disconnected", events)
 
+    def test_job_found_running_at_connection_goes_to_its_follow_tab(self):
+        """Panneau connecté à une machine d'un Compagnon qui grave déjà : la gravure est suivie dans un onglet, et
+        ce panneau se libère."""
+        engraver, connection, _dialogs, events = make_engraver()
+        connection.port = "compagnon:abc/m1"
+        engraver.follow_running = mock.Mock()
+        job = {"id": "j1", "file_id": "f1"}
+        engraver.follow_remote_job(job, "G0 X1\n", 0)
+        engraver.follow_running.assert_called_once_with("compagnon:abc/m1", job, "G0 X1\n")
+        connection.follow_remote_job.assert_not_called()
+        self.assertNotIn("direct_job_started", events)
+        connection.disconnect.assert_called_once()
+
     def test_usb_job_goes_to_its_follow_tab_with_the_open_port(self):
         """Graveur USB : la liaison série ouverte passe à l'onglet de suivi (hand_over, sans rouvrir le port) ;
         ce panneau repart déconnecté."""

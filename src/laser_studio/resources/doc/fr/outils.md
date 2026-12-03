@@ -330,6 +330,12 @@ continue sur le Compagnon. L'**Arrêt d'urgence** de la barre d'outils (F9)
 arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
 sienne.
 
+Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
+(lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
+onglet, avec leur G-code téléchargé depuis le Compagnon et ce qui est déjà
+gravé. De même, connecter le panneau **Graveur** à une graveuse qui grave
+ouvre l'onglet de sa gravure et libère le panneau.
+
 Un graveur USB a lui aussi son onglet de suivi : le panneau **Graveur** lui
 passe la liaison série déjà ouverte (sans la rouvrir, l'origine est gardée)
 et se libère pour un autre graveur. Ce poste envoie lui-même les lignes :

@@ -150,6 +150,42 @@ class ParallelJobsTests(unittest.TestCase):
         self.follows.emergency_stop_all()
         self.assertTrue(wait(self.app, lambda: follow.state == other.state == jf.INTERRUPTED))
 
+    def start_on_the_compagnon(self, machine):
+        """Gravure lancée sans ce Laser Studio (avant son ouverture, ou par un autre poste) ; son résumé."""
+        record = self.client.upload(LONG.encode("utf-8"), name="atelier.gcode")
+        return self.client.start_job(machine, record["id"])
+
+    def test_running_jobs_reopen_their_tabs(self):
+        """Au démarrage : une gravure en cours sur chaque machine, un onglet chacune, avec son G-Code téléchargé ;
+        machines occupées ; pas de second onglet si on relit les machines."""
+        for machine in ("sim1", "sim2"):
+            self.start_on_the_compagnon(machine)
+        refreshed = []
+        self.compagnon.machines_changed.connect(lambda: refreshed.append(True))
+        self.compagnon.refresh_machines()
+        self.assertTrue(wait(self.app, lambda: refreshed))
+        self.assertEqual(sorted(port for port, _job in self.compagnon.running_jobs()), self.ports)
+        opened = []
+        self.follows.opened.connect(opened.append)
+        self.follows.follow_running_jobs(self.compagnon.running_jobs())
+        self.follows.follow_running_jobs(self.compagnon.running_jobs())       # téléchargement en cours : rien
+        self.assertTrue(wait(self.app, lambda: len(opened) == 2))
+        self.follows.follow_running_jobs(self.compagnon.running_jobs())       # onglets ouverts : rien
+        self.assertEqual(len(self.follows.follows), 2)
+        self.assertEqual(self.follows.busy_ports(), set(self.ports))
+        for follow in opened:
+            self.assertEqual(follow.gcode_text, LONG)
+        self.assertTrue(wait(self.app, lambda: all(f.state == jf.FINISHED for f in opened), timeout=30))
+        self.assertEqual({f.acked for f in opened}, {opened[0].total})
+
+    def test_a_job_ended_before_its_tab_opened_is_shown_ended(self):
+        """Finie entre la lecture des machines et l'ouverture de l'onglet (pas de job.finished reçu) : l'état de
+        la machine le dit, la fiche d'historique est relue."""
+        job = self.start_on_the_compagnon("sim1")
+        self.assertTrue(wait(self.app, lambda: not self.client.machine("sim1").get("job"), timeout=30))
+        self.follows.follow_running(self.ports[0], job, LONG)
+        self.assertTrue(wait(self.app, lambda: self.follows.follows[0].state == jf.FINISHED))
+
 
 @unittest.skipIf(create_app is None, "environnement : PyQt6 ou dépendances du Compagnon absentes")
 class UsbFollowTests(unittest.TestCase):
