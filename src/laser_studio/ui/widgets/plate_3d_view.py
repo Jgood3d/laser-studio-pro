@@ -8,7 +8,7 @@ Le calcul (extrusion des contours, tri, veinage) est dans `laser_studio.vector.p
 import math
 
 from PyQt6.QtCore import QPointF, QRect, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QTransform
 from PyQt6.QtWidgets import (
     QComboBox, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
@@ -22,6 +22,17 @@ DEFAULT_PITCH = math.radians(38.0)
 _MAX_PITCH = math.radians(89.0)
 
 
+def texture_from_pil(texture):
+    """(image PIL « L », x, y, largeur, hauteur) de `vector.plate_texture` -> (QImage, largeur, hauteur, x, y) pour
+    `Plate3DPanel.set_faces(..., texture=)`. None -> None."""
+    if texture is None:
+        return None
+    image, x0, y0, width, height = texture
+    qimage = QImage(image.convert("RGBA").tobytes("raw", "RGBA"), image.width, image.height,
+                    QImage.Format.Format_RGBA8888).copy()
+    return qimage, width, height, x0, y0
+
+
 class Plate3DView(QWidget):
     """Rendu 3D ; `set_faces()` fournit la pièce (`plate_3d.keychain_faces`, `ornament_faces`…)."""
 
@@ -33,12 +44,20 @@ class Plate3DView(QWidget):
         self._yaw, self._pitch, self._zoom = DEFAULT_YAW, DEFAULT_PITCH, 1.0
         self._centre, self._radius = (0.0, 0.0, 0.0), 1.0
         self._drag = None
+        self._texture = None                 # (QImage, largeur mm, hauteur mm) : image raster posée sur le dessus
         self.setMinimumSize(320, 280)
 
     # ------------------------------------------------------------------
     def set_faces(self, faces):
         self.faces, self._message = list(faces), ""
         self._centre, self._radius = plate_3d.extent(self.faces)
+        self.update()
+
+    def set_texture(self, image, width_mm=0.0, height_mm=0.0, x0=0.0, y0=0.0):
+        """Image raster (niveaux de gris, blanc = pas gravé) posée sur le dessus des pièces : son coin bas-gauche est
+        en (x0, y0) dans le repère des contours, et elle mesure width_mm x height_mm. None : pas d'image."""
+        ok = image is not None and width_mm > 0 and height_mm > 0
+        self._texture = (image, float(width_mm), float(height_mm), float(x0), float(y0)) if ok else None
         self.update()
 
     def set_message(self, message):
@@ -130,6 +149,28 @@ class Plate3DView(QWidget):
             painter.drawPath(path)
             if grain > 0.0:
                 self._draw_grain(painter, path, face, grain, fill, screen)
+            if self._texture is not None and face.kind == "body" and face.normal[2] > 0.5:
+                self._draw_texture(painter, path, face.points[0][2], screen)
+
+    def _draw_texture(self, painter, path, z, screen):
+        """L'image raster sur un dessus (plan z) : la projection est affine, un QTransform suffit. Multiplication : le
+        blanc laisse le bois, le noir le brûle."""
+        image, width_mm, height_mm, x0, y0 = self._texture
+        pw, ph = image.width(), image.height()
+        if pw < 1 or ph < 1:
+            return
+        origin = screen(box_3d.project_point((x0, y0 + height_mm, z), self._yaw, self._pitch))
+        right = screen(box_3d.project_point((x0 + width_mm, y0 + height_mm, z), self._yaw, self._pitch))
+        down = screen(box_3d.project_point((x0, y0, z), self._yaw, self._pitch))
+        transform = QTransform((right.x() - origin.x()) / pw, (right.y() - origin.y()) / pw,
+                               (down.x() - origin.x()) / ph, (down.y() - origin.y()) / ph, origin.x(), origin.y())
+        painter.save()
+        painter.setClipPath(path)
+        painter.setTransform(transform)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Multiply)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.drawImage(0, 0, image)
+        painter.restore()
 
     def _draw_grain(self, painter, path, face, grain, fill, screen):
         """Veinage : fines lignes parallèles au fil du bois, limitées à la face."""
@@ -208,10 +249,12 @@ class Plate3DPanel(QWidget):
     def settings(self):
         return {"material": self.material(), "thickness_mm": self.thickness()}
 
-    def set_faces(self, faces, note=""):
-        """La pièce à montrer ; `note` : une remarque affichée au-dessus (vide : rien)."""
+    def set_faces(self, faces, note="", texture=None):
+        """La pièce à montrer ; `note` : une remarque affichée au-dessus (vide : rien). `texture` : (QImage, largeur
+        mm, hauteur mm[, x0, y0]) d'une image raster posée dessus (voir `texture_from_pil`), ou None."""
         self.lbl_note.setText(note)
         self.view3d.set_faces(faces)
+        self.view3d.set_texture(*(texture or (None, 0.0, 0.0)))
 
     def set_message(self, message):
         """Pas de pièce : `message` (erreur de saisie…) prend la place de la vue."""

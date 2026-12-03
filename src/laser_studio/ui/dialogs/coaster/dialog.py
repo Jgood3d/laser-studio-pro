@@ -28,11 +28,13 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
-from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
+from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
+from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.vector import coaster_generator as cg
 from laser_studio.vector import coaster_image as ci
+from laser_studio.vector import plate_texture
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
@@ -419,6 +421,7 @@ class CoasterGeneratorDialog(QDialog):
         form_host = QWidget()
         form_host.setLayout(form)
         scroll.setWidget(form_host)
+        fit_scroll_width(scroll)
         left.addWidget(scroll, 1)
 
         btn_reset = QPushButton(tr("coaster.reset"))
@@ -808,7 +811,9 @@ class CoasterGeneratorDialog(QDialog):
         try:
             faces = cg.coaster_faces(result, self.panel_3d.thickness())
             if faces:
-                self.panel_3d.set_faces(faces, note)
+                first = pieces[0] if pieces else result
+                texture = texture_from_pil(plate_texture.coaster_texture(first))      # gravure raster : image visible
+                self.panel_3d.set_faces(faces, note, texture)
             else:
                 self.panel_3d.set_message(tr("plate3d.empty"))
         except Exception as e:  # erreur affichée dans le panneau 3D

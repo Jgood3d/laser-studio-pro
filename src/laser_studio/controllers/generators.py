@@ -11,13 +11,13 @@ from contextlib import nullcontext
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
-from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
+from laser_studio.i18n.errors import coaster_warning_text, garland_warning_text, generator_error_text
 from laser_studio.vector import box_generator, puzzle_generator
 from laser_studio.vector import jig as jig_geometry
 from laser_studio.vector import serial_duplicate as serial_dup
 from laser_studio.vector.importers import (
     box_to_objects, decor_to_objects, index_to_objects, jig_to_objects, keychain_to_objects, motif_to_objects,
-    ornament_to_objects, puzzle_to_objects, coaster_to_objects,
+    ornament_to_objects, puzzle_to_objects, coaster_to_objects, garland_to_objects,
 )
 from laser_studio.vector.serial_apply import object_bounds
 
@@ -55,6 +55,7 @@ class GeneratorsController:
         self.ornament_settings = None
         self.keychain_settings = None
         self.coaster_settings = None
+        self.garland_settings = None
         self.jig_settings = None
         self.last_generator = "box"          # la fenêtre des générateurs rouvre sur le dernier utilisé
 
@@ -62,13 +63,12 @@ class GeneratorsController:
         """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
         return {"generators": self.open_generators, "jig": self.open_jig_generator,
                 **{kind: (lambda kind=kind: self.open_generators(kind))
-                   for kind in ("library", "box", "puzzle", "ornament", "keychain", "coaster")}}
+                   for kind in ("library", "box", "puzzle", "ornament", "keychain", "coaster", "garland")}}
 
     def open_generators(self, kind=None):
         """Fenêtre des générateurs, ouverte sur `kind` (« library », « box », « puzzle », « ornament »,
-        « keychain », « coaster » ; par défaut le dernier utilisé) ; le générateur validé fabrique ses pièces (ou le
-        modèle
-        de la bibliothèque) et les ajoute à l'éditeur."""
+        « keychain », « coaster », « garland » ; par défaut le dernier utilisé) ; le générateur validé fabrique ses
+        pièces (ou le modèle de la bibliothèque) et les ajoute à l'éditeur."""
         if not self.editor.require_layers():
             return
         try:
@@ -84,6 +84,7 @@ class GeneratorsController:
             "ornament": (layers, self.ornament_settings, self.layout.sheet_default()),
             "keychain": (layers, self.keychain_settings, self._current_job_offset()),
             "coaster": (layers, self.coaster_settings, self._current_job_offset()),
+            "garland": (layers, self.garland_settings),
         }
         library = self.library.generator_request() if self.library is not None else None
         if library is not None:
@@ -100,7 +101,8 @@ class GeneratorsController:
             self.library.import_choice(choice)
             return
         {"box": self._make_box, "puzzle": self._make_puzzle, "ornament": self._make_ornament,
-         "keychain": self._make_keychain, "coaster": self._make_coaster}[kind](choice)
+         "keychain": self._make_keychain, "coaster": self._make_coaster,
+         "garland": self._make_garland}[kind](choice)
 
     def _current_job_offset(self):
         """(X, Y) de « Position du job », ou None quand l'application ne les donne pas (la fenêtre du porte-clés
@@ -569,3 +571,71 @@ class GeneratorsController:
         W, H = img.size
         return path, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
 
+    def _place_garland_raster(self, result, params):
+        """Image de la guirlande en raster : compose UNE image au format de l'ensemble (hors des lettres : blanc), la
+        charge dans « Graver une image » et renvoie le décalage (x, y) à donner aux objets vectoriels pour qu'ils
+        tombent pile dessus (même principe que le dessous de verre). None : refusé ou impossible."""
+        import tempfile
+        from laser_studio.vector import garland_raster
+        from laser_studio.vector.coaster_sheet import register_temp
+
+        if self._place_image is None:
+            self.dialogs.warning(tr("garland.title"), tr("garland.raster_unavailable"))
+            return None
+        try:
+            with self._busy():
+                composed = garland_raster.compose_raster(
+                    result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,
+                    params.decor_dy_pct, params.decor_margin_mm, params.decor_invert)
+        except garland_raster.gl.GarlandError as e:
+            self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
+            return None
+        if composed is None:
+            return None
+        image, w_mm, h_mm = composed
+        with tempfile.NamedTemporaryFile(suffix="_garland_raster.png", delete=False) as tmp:
+            path = tmp.name
+        register_temp(path)
+        image.save(path)
+        prev_job = self._current_job_offset()
+        frame = self._place_image(path, (0, 0, image.size[0], image.size[1]), w_mm, h_mm,
+                                  origin=(0.0, 0.0), piece_width=result.width, contours=None)
+        if frame is None:
+            return None
+        new_job = self._current_job_offset()
+        job_dx = job_dy = 0.0
+        if prev_job is not None and new_job is not None:
+            job_dx, job_dy = new_job[0] - prev_job[0], new_job[1] - prev_job[1]
+        return frame[0] + job_dx - GENERATOR_OFFSET_MM, frame[1] + job_dy - GENERATOR_OFFSET_MM
+
+    def _make_garland(self, choice):
+        """Guirlande de lettres ou prénom à poser : une pièce par lettre (ou mot), avec ses pieds ou son socle."""
+        # Importé ici, comme les autres : chargé à la première utilisation (polices, Qt).
+        from laser_studio.vector import garland_generator
+
+        self.garland_settings = choice.settings
+        try:
+            family, bold, italic = choice.font
+            with self._busy():
+                result = garland_generator.build_garland(choice.params, family, bold, italic)
+        except garland_generator.GarlandError as e:
+            self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
+            return
+        shift_x = shift_y = 0.0
+        raster = bool(choice.params.decor_raster)
+        if raster:
+            shifted = self._place_garland_raster(result, choice.params)
+            if shifted is None:
+                return
+            shift_x, shift_y = shifted
+        objects = garland_to_objects(result, cut_layer_id=choice.cut_layer, engrave_layer_id=choice.engrave_layer,
+                                     offset_x_mm=GENERATOR_OFFSET_MM + shift_x,
+                                     offset_y_mm=GENERATOR_OFFSET_MM + shift_y)
+        if not objects or not self.editor.import_objects(objects, keep_position=raster):
+            return
+        if raster:
+            self.dialogs.notify(tr("garland.raster_note"))
+        done_key = "garland.done_garland" if choice.params.mode == "garland" else "garland.done_stand"
+        self.dialogs.notify(tr(done_key).format(n=len(result.pieces), w=result.width, h=result.height))
+        if result.warnings:
+            self.dialogs.warning(tr("garland.title"), "\n".join(garland_warning_text(w) for w in result.warnings))

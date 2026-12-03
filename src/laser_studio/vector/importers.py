@@ -420,3 +420,22 @@ def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
     else:
         _emit_one(result, offset_x_mm, offset_y_mm)
     return objects
+
+
+def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
+    """Guirlande ou prénom à poser -> objets vectoriels : le dessin gravé de chaque pièce d'abord, puis sa découpe.
+
+    Une pièce (lettre, mot, pied, socle plat) = UN objet de découpe : son contour et ses trous (trous d'accroche,
+    contreformes, encoches, fentes, dessin ajouré) y restent ensemble, donc rien n'est découpé deux fois. Le dessin
+    gravé d'une pièce est un objet à part, sur le calque de gravure."""
+    engraved, cut = [], []
+    for piece in result.pieces:
+        if piece.engrave:
+            art = _compound_path_object(piece.engrave, f"garland:{piece.kind}:art", engrave_layer_id,
+                                        offset_x_mm, offset_y_mm)
+            if art is not None:
+                engraved.append(art)
+        outline = _compound_path_object(piece.cut, f"garland:{piece.kind}", cut_layer_id, offset_x_mm, offset_y_mm)
+        if outline is not None:
+            cut.append(outline)
+    return engraved + cut

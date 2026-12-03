@@ -16,9 +16,10 @@ from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.vector import keychain_generator as kg
 from laser_studio.vector import keychain_image as ki
-from laser_studio.vector import plate_3d
+from laser_studio.vector import plate_3d, plate_texture
 from laser_studio.ui.app.theme import theme_color
-from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
+from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
+from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
@@ -409,6 +410,7 @@ class KeychainGeneratorDialog(QDialog):
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setWidget(form_host)
+        fit_scroll_width(self._scroll)
         self._form_host = form_host
         left.addWidget(self._scroll, 1)
 
@@ -796,7 +798,8 @@ class KeychainGeneratorDialog(QDialog):
             note = tr("plate3d.batch_first").format(name=params.text)
             kind = "result"
         if kind == "result" and value.base_contours:
-            self.panel_3d.set_faces(plate_3d.keychain_faces(value, self.panel_3d.thickness()), note)
+            texture = texture_from_pil(plate_texture.keychain_texture(value))     # gravure raster : l'image visible
+            self.panel_3d.set_faces(plate_3d.keychain_faces(value, self.panel_3d.thickness()), note, texture)
         else:
             self.panel_3d.set_message(value if kind == "message" and value else tr("plate3d.empty"))
 

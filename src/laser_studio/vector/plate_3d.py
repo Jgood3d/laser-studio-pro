@@ -205,6 +205,17 @@ def keychain_faces(result, thickness=DEFAULT_THICKNESS):
     return plate_faces(result.base_contours, result.text_contours, t)
 
 
+def garland_faces(result, thickness=DEFAULT_THICKNESS):
+    """Guirlande ou prénom à poser (`GarlandResult`) : toutes les pièces à plat, comme sur la feuille (lettres, pieds,
+    socles plats), chacune extrudée de `thickness` ; le dessin gravé en vectoriel est posé dessus."""
+    t = clamp_thickness(thickness)
+    faces = []
+    for piece in result.pieces:
+        if piece.cut:
+            faces += plate_faces(piece.cut, piece.engrave, t)
+    return faces
+
+
 def ornament_faces(parts, thickness=DEFAULT_THICKNESS):
     """Boule de Noël (`ornament_region.OrnamentParts`) : plaque découpée, prénom et filet gravés s'il y en a."""
     return plate_faces(parts.cut, list(parts.name) + list(parts.frame), thickness)

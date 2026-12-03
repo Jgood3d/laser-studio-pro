@@ -1422,4 +1422,10 @@ TEXTS = {
         "de": "Das Loch muss mindestens 1,5 mm groß sein und 1 mm Rand lassen.",
         "es": "El agujero debe ser de al menos 1,5 mm dejando 1 mm de borde.",
     },
+    "generators.fullscreen": {
+        "fr": "Plein écran (F11)",
+        "en": "Full screen (F11)",
+        "de": "Vollbild (F11)",
+        "es": "Pantalla completa (F11)",
+    },
 }

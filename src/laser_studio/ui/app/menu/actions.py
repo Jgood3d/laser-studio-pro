@@ -68,7 +68,7 @@ class AppActions(QObject):
     main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg"
     # Outils de l'onglet « Graver une image vectorielle »
     vector_import_requested = pyqtSignal()
-    # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster »
+    # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster », « garland »
     generator_requested = pyqtSignal(str)
     camera_requested = pyqtSignal()  # dialogue Caméra (alignement plateau)
     camera_live_requested = pyqtSignal()  # vue caméra en direct
@@ -322,7 +322,8 @@ class AppActions(QObject):
                                     ("puzzle", "menu.tools.puzzle", "games-config-board"),
                                     ("ornament", "menu.tools.ornament", "draw-ellipse"),
                                     ("keychain", "menu.tools.keychain", "keychain"),
-                                    ("coaster", "menu.tools.coaster", "draw-ellipse"))
+                                    ("coaster", "menu.tools.coaster", "draw-ellipse"),
+                                    ("garland", "menu.tools.garland", "insert-text"))
         }
         self.camera = self._action(
             bundled_icon("camera-photo", QStyle.StandardPixmap.SP_ComputerIcon),
