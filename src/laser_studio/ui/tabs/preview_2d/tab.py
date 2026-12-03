@@ -304,9 +304,9 @@ class Preview2DTab(QWidget):
     # -- position de la tête
 
     def set_head_position(self, x, y):
-        """Place le point rouge de la tête (position renvoyée par GRBL, MPos
-        ou WPos selon $10, sans compensation d'un décalage G92/G54 : repère
-        visuel de suivi, pas une mesure de précision). Ignorée pendant une simulation, qui déplace le point."""
+        """Place le point rouge de la tête (position de travail : LaserUSBController.update_last_status
+        retire le décalage G92/G54 d'une position machine ; repère visuel de suivi, pas une mesure de
+        précision). Ignorée pendant une simulation, qui déplace le point."""
         if self._simulation_timer.isActive():
             return
         self.position_marker.setData([x], [y])

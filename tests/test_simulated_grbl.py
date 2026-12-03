@@ -66,6 +66,25 @@ class SimulatedGrblTests(unittest.TestCase):
         report = wait_state(ser, "Idle")
         self.assertIn("MPos:10.000,0.000,0.000", report)
 
+    def test_work_zero_puts_the_head_at_origin(self):
+        """« Origine ici » (G92 X0 Y0) : la position machine ne bouge pas, celle lue par Laser Studio (et le
+        point rouge de l'aperçu) passe à 0:0 grâce au décalage WCO du rapport d'état."""
+        from laser_common.grbl.connection import LaserUSBController
+        ser = self.make(speed=20.0)
+        send(ser, "G21 G90")
+        send(ser, "G1 X10 Y5 F600")
+        lines(ser)
+        report = wait_state(ser, "Idle")
+        usb = LaserUSBController()
+        self.assertEqual(usb.update_last_status(report)[1:3], (10.0, 5.0))
+        send(ser, "G92 X0 Y0")
+        self.assertEqual(lines(ser), ["ok"])
+        report = wait_state(ser, "Idle")
+        self.assertIn("MPos:10.000,5.000", report)
+        self.assertEqual(usb.update_last_status(report)[1:3], (0.0, 0.0))
+        self.assertEqual(usb.update_last_status("<Idle|MPos:12.000,5.000,0.000|FS:0,0>")[1:3], (2.0, 0.0))
+        self.assertEqual(usb.update_last_status("<Idle|WPos:3.000,4.000,0.000|FS:0,0>")[1:3], (3.0, 4.0))
+
     def test_garbage_line_is_an_error(self):
         ser = self.make()
         send(ser, "Connecté au port /dev/ttyUSB0")

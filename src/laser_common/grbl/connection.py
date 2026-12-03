@@ -14,6 +14,8 @@ log = logging.getLogger("laser_studio.gravure")
 # Rapport de statut GRBL temps réel, ex : "<Idle|MPos:0.000,0.000,0.000|FS:0,0>"
 # ou avec WPos (coordonnées travail) selon le firmware/réglage $10.
 _STATUS_RE = re.compile(r'<([A-Za-z]+)[^|>]*\|(?:MPos|WPos):(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)')
+# Décalage de l'origine de travail (G92, G54…), envoyé de temps en temps et aussitôt après un changement.
+_WCO_RE = re.compile(r'\|WCO:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)')
 
 
 class LaserUSBController:
@@ -28,6 +30,7 @@ class LaserUSBController:
         self.last_x = None
         self.last_y = None
         self.last_z = None
+        self.work_offset = (0.0, 0.0, 0.0)   # dernier WCO reçu : MPos - WCO = position de travail
         # Retenus même après une déconnexion (voir disconnect) : nécessaires
         # pour tenter une reconnexion automatique sur le MÊME port après une
         # coupure USB en cours de job (voir ReconnectThread dans controllers/workers.py).
@@ -51,9 +54,18 @@ class LaserUSBController:
 
     def update_last_status(self, line):
         """Parse une ligne de statut et met à jour last_state/x/y/z si elle
-        est valide. Renvoie le tuple parsé (ou None)."""
+        est valide. Renvoie (état, x, y, z) en coordonnées de travail, celles du G-Code et de l'aperçu :
+        une position machine (MPos, $10=1) est corrigée du dernier décalage WCO reçu, pour qu'après un
+        « Origine ici » (G92 X0 Y0) la tête soit en 0:0. None si la ligne n'est pas un statut."""
         parsed = self.parse_status_line(line)
         if parsed:
+            wco = _WCO_RE.search(line)
+            if wco:
+                self.work_offset = tuple(float(v) for v in wco.groups())
+            if "|MPos:" in line:
+                state, x, y, z = parsed
+                ox, oy, oz = self.work_offset
+                parsed = (state, x - ox, y - oy, z - oz)
             if parsed[0] != self.last_state:
                 log.info("GRBL : état %s -> %s (%r)", self.last_state, parsed[0], line.strip())
             self.last_state, self.last_x, self.last_y, self.last_z = parsed
@@ -132,6 +144,7 @@ class LaserUSBController:
                     pass
             self.ser = None
         self.last_state = None
+        self.work_offset = (0.0, 0.0, 0.0)
         self.last_x = None
         self.last_y = None
         self.last_z = None

@@ -78,11 +78,12 @@ class ControlTests(unittest.TestCase):
         self.control.jog("simulation", 10, 0, 3000)
         self.assertTrue(wait_for(lambda: self.x() == 10.0))
         self.control.set_work_zero("simulation")                 # G92 : origine de travail à X10
+        self.assertTrue(wait_for(lambda: self.x() == 0.0))       # position de travail, plus la position machine
         self.control.jog("simulation", 5, 0, 3000)
-        self.assertTrue(wait_for(lambda: self.x() == 15.0))
+        self.assertTrue(wait_for(lambda: self.x() == 5.0))
         self.assertTrue(self.idle())
         self.control.go_to_work_zero("simulation")
-        self.assertTrue(wait_for(lambda: self.x() == 10.0))
+        self.assertTrue(wait_for(lambda: self.x() == 0.0))
         self.assertCode("invalid_jog", self.control.jog, "simulation", 0, 0, 1000)
 
     def test_jog_cancel(self):

@@ -194,7 +194,7 @@ l'historique** l'efface.
 
 Une macro envoie quelques lignes de G-code d'un clic : décaler la tête de
 20 mm, revenir à l'origine machine, allumer un pointeur à faible
-puissance… Ses boutons apparaissent sous les actions de job (cadrage, zéro,
+puissance… Ses boutons apparaissent sous les actions de job (cadrage, origine,
 répéter), à côté du jog.
 
 **Fichier › Paramètres…**, page *Macros*, ou le bouton à droite des actions de job,

@@ -192,7 +192,9 @@ class SimulatedGrblSerial:
         moving = bool(self._planner) and not self._hold
         feed = self._planner[0].feed if moving else 0
         spindle = self._planner[0].laser if moving else 0
-        return f"<{self._state()}|MPos:{x:.3f},{y:.3f},{z:.3f}|FS:{feed:.0f},{spindle:.0f}>"
+        ox, oy, oz = self._work_offset
+        return (f"<{self._state()}|MPos:{x:.3f},{y:.3f},{z:.3f}|FS:{feed:.0f},{spindle:.0f}"
+                f"|WCO:{ox:.3f},{oy:.3f},{oz:.3f}>")
 
     # --- temps simulé ---------------------------------------------------------------------
     def _advance(self):
