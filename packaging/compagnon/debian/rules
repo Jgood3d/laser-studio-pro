@@ -23,6 +23,8 @@ override_dh_auto_install:
 	find $(LIB) -name __pycache__ -prune -exec rm -rf {} +
 	install -Dpm 0755 packaging/compagnon/laser-compagnon $(PKG)/usr/bin/laser-compagnon
 	install -Dpm 0644 packaging/compagnon/config.toml $(PKG)/etc/laser-compagnon/config.toml
+	install -Dpm 0644 packaging/compagnon/50-laser-studio-compagnon.rules \
+		$(PKG)/usr/share/polkit-1/rules.d/50-laser-studio-compagnon.rules
 	install -Dpm 0644 vendor/apiflask-NOTICE $(PKG)/usr/share/doc/laser-studio-compagnon/apiflask-NOTICE
 
 # Dépendances écrites à la main dans debian/control (noms Debian).

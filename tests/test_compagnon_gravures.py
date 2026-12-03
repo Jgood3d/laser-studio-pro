@@ -77,6 +77,15 @@ class JobsTests(unittest.TestCase):
             self.assertIn("Streamer", f.read())                  # journal de la gravure : messages de l'envoi
         self.assertTrue(wait_for(lambda: self.machine.to_dict()["state"] == "Idle"))   # sondage repris
 
+    def test_sleep_blocked_while_engraving(self):
+        """Mise en veille (et capot fermé) bloquée pendant la gravure, puis libérée à la fin."""
+        handle = mock.Mock()
+        with mock.patch("laser_compagnon.jobs.inhibit_sleep", return_value=handle) as inhibit:
+            job = self.jobs.start("simulation", self.add(SHORT, name="Carré"))
+            self.wait_end(job)
+        inhibit.assert_called_once_with("Gravure Carré", keep_display=True, who="Laser Studio Compagnon")
+        self.assertTrue(wait_for(lambda: handle.release.called))
+
     def test_checks_before_launch(self):
         self.assertCode("out_of_bounds", self.jobs.start, "simulation", self.add(WIDE))
         self.assertCode("file_not_found", self.jobs.start, "simulation", "0" * 12)

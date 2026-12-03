@@ -6,13 +6,9 @@
     ...
     handle.release()
 
-Une implémentation par système (Windows, macOS, Linux), choisie selon
-`sys.platform`. Si rien n'est disponible, une implémentation vide : la
-gravure continue, un message peut être journalisé.
-
-Le blocage est toujours levé à la fin du processus (Windows le fait
-automatiquement ; macOS avec `caffeinate -w <pid>` ; Linux en fermant le
-descripteur ou en tuant `systemd-inhibit`).
+Windows, macOS et le repli Linux (systemd-inhibit) sont dans laser_common.power, partagé avec le Compagnon ;
+ici, en plus, le blocage par D-Bus de Qt (logind, économiseur d'écran), essayé d'abord sous Linux. Si rien
+n'est disponible, une implémentation vide : la gravure continue.
 """
 from __future__ import annotations
 
@@ -20,62 +16,13 @@ import os
 import sys
 from typing import Protocol
 
+from laser_common.power import LinuxSystemdInhibitor, MacInhibitor, NullInhibitor, WindowsInhibitor
+
+__all__ = ["NullInhibitor", "SleepInhibitor", "inhibit_sleep", "create_inhibitor", "set_inhibit_factory"]
+
 
 class SleepInhibitor(Protocol):
     def release(self) -> None: ...
-
-
-class NullInhibitor:
-    """Aucun moyen disponible : ne fait rien."""
-
-    def release(self) -> None:
-        pass
-
-
-# ---------------------------------------------------------------------------
-# Windows : SetThreadExecutionState
-# ---------------------------------------------------------------------------
-
-class _WindowsInhibitor:
-    ES_CONTINUOUS = 0x80000000
-    ES_SYSTEM_REQUIRED = 0x00000001
-    ES_DISPLAY_REQUIRED = 0x00000002
-
-    def __init__(self, keep_display: bool):
-        import ctypes
-        self._set = ctypes.windll.kernel32.SetThreadExecutionState
-        flags = self.ES_CONTINUOUS | self.ES_SYSTEM_REQUIRED
-        if keep_display:
-            flags |= self.ES_DISPLAY_REQUIRED
-        self._set(flags)
-
-    def release(self) -> None:
-        self._set(self.ES_CONTINUOUS)
-
-
-# ---------------------------------------------------------------------------
-# macOS : caffeinate -i [-d] -w <pid>
-# ---------------------------------------------------------------------------
-
-class _MacInhibitor:
-    def __init__(self, keep_display: bool):
-        import subprocess
-        args = ["caffeinate", "-i", "-w", str(os.getpid())]
-        if keep_display:
-            args.insert(2, "-d")
-        self._proc = subprocess.Popen(
-            args,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-
-    def release(self) -> None:
-        if self._proc.poll() is None:
-            self._proc.terminate()
-            try:
-                self._proc.wait(timeout=2)
-            except Exception:  # timeout ou processus déjà mort : forcer kill
-                self._proc.kill()
 
 
 # ---------------------------------------------------------------------------
@@ -161,44 +108,13 @@ class _LinuxDBusInhibitor:
             self._screensaver_cookie = None
 
 
-class _LinuxSystemdInhibitor:
-    """Fallback : systemd-inhibit --what=sleep:idle … tail --pid=<pid> -f /dev/null."""
-
-    def __init__(self, reason: str, keep_display: bool):
-        import subprocess
-        what = "sleep:idle"
-        if keep_display:
-            what = "sleep:idle:handle-lid-switch"
-        args = [
-            "systemd-inhibit",
-            f"--what={what}",
-            "--who=Laser Studio Pro",
-            f"--why={reason}",
-            "--mode=block",
-            "tail", f"--pid={os.getpid()}", "-f", "/dev/null",
-        ]
-        self._proc = subprocess.Popen(
-            args,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-
-    def release(self) -> None:
-        if self._proc.poll() is None:
-            self._proc.terminate()
-            try:
-                self._proc.wait(timeout=2)
-            except Exception:  # timeout ou processus déjà mort : forcer kill
-                self._proc.kill()
-
-
 def _linux_inhibit(reason: str, keep_display: bool) -> SleepInhibitor:
     try:
         return _LinuxDBusInhibitor(reason, keep_display)
     except Exception:  # D-Bus / logind indisponible : essayer systemd-inhibit
         pass
     try:
-        return _LinuxSystemdInhibitor(reason, keep_display)
+        return LinuxSystemdInhibitor(reason, "Laser Studio Pro", keep_display)
     except Exception:  # systemd-inhibit absent ou échec : pas de blocage
         pass
     return NullInhibitor()
@@ -213,9 +129,9 @@ def inhibit_sleep(reason: str = "Gravure en cours", keep_display: bool = False) 
     try:
         platform = sys.platform
         if platform == "win32":
-            return _WindowsInhibitor(keep_display)
+            return WindowsInhibitor(keep_display)
         if platform == "darwin":
-            return _MacInhibitor(keep_display)
+            return MacInhibitor(keep_display)
         if platform.startswith("linux"):
             return _linux_inhibit(reason, keep_display)
     except Exception:  # API système indisponible : la gravure continue sans blocage

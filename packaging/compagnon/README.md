@@ -44,6 +44,13 @@ l'administrateur, une console G-Code et l'état du système (disque libre, temp�
 (administrateur) télécharge les journaux du service et des dernières gravures en ZIP, à joindre à un
 signalement.
 
+**Mise en veille** : pendant une gravure, le Compagnon bloque la mise en veille du PC, et l'effet de la
+fermeture du capot d'un portable (`systemd-inhibit`, visible avec `systemd-inhibit --list`). Le paquet installe
+pour cela une règle polkit (`/usr/share/polkit-1/rules.d/50-laser-studio-compagnon.rules`) qui le permet à
+l'utilisateur `laser-compagnon`, et à lui seul ; `polkitd` doit être installé (recommandé par le paquet). Hors
+gravure, la mise en veille reste permise : un Compagnon en veille ne répond plus, désactiver alors la veille
+du PC s'il doit rester joignable.
+
 **Mise à jour pendant une gravure** : refusée (l'arrêt du service arrêterait la gravure). Attendre la fin, ou
 annuler la gravure, puis relancer `apt upgrade` ; pour passer outre : `sudo LASER_COMPAGNON_FORCE=1 apt upgrade`.
 

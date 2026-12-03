@@ -34,6 +34,7 @@ from laser_common.files import atomic_write_text
 from laser_common.grbl.commands import CYCLE_START, FEED_HOLD, SOFT_RESET
 from laser_common.grbl.streaming import resume_gcode
 from laser_common.grbl.workers import GcodeStreamer, hold_then_reset
+from laser_common.power import inhibit_sleep
 from laser_compagnon.machines import MachineError
 
 log = logging.getLogger("laser_compagnon.jobs")
@@ -288,6 +289,8 @@ class JobManager:
         handler.addFilter(lambda record: record.threadName == job.thread.name)
         for name in JOB_LOGGERS:
             logging.getLogger(name).addHandler(handler)
+        # Pas de mise en veille (ni de capot fermé qui l'endort) pendant la gravure : elle la couperait net.
+        inhibitor = inhibit_sleep(f"Gravure {job.name}", keep_display=True, who="Laser Studio Compagnon")
         try:
             clean = job.streamer.run()
             self._finish(machine, job, clean)
@@ -296,6 +299,7 @@ class JobManager:
             self._emergency_reset(machine)
             self._record_end(machine, job, "interrupted", error="internal_error", position_lost=True)
         finally:
+            inhibitor.release()
             for name in JOB_LOGGERS:
                 logging.getLogger(name).removeHandler(handler)
             handler.close()

@@ -148,13 +148,14 @@ laser-studio-pro/
 │   ├── windows/                      # build.bat, setup.iss (Inno Setup)
 │   ├── fedora/                       # laser-studio-pro.spec (paquet RPM, Copr), README.md
 │   ├── debian/                       # build-deb.sh, debian/ (control, rules : paquet .deb, bibliothèques Debian), README.md
-│   ├── compagnon/                    # build-deb.sh, debian/ (control, rules, unité systemd durcie, postinst : utilisateur laser-compagnon, certificat ; preinst : mise à jour refusée pendant une gravure), lanceur laser-compagnon, config.toml : paquet .deb de Laser Studio Compagnon (APIFlask embarqué, vérifié par empreinte), README.md
+│   ├── compagnon/                    # build-deb.sh, debian/ (control, rules, unité systemd durcie, postinst : utilisateur laser-compagnon, certificat ; preinst : mise à jour refusée pendant une gravure), 50-laser-studio-compagnon.rules (polkit : blocage de la veille et du capot permis au service), lanceur laser-compagnon, config.toml : paquet .deb de Laser Studio Compagnon (APIFlask embarqué, vérifié par empreinte), README.md
 │   ├── linux/                        # build-linux.sh, build-appimage.sh, io.github.jgood3d.LaserStudioPro.desktop (entrée de menu), .metainfo.xml (fiche AppStream des logithèques)
 │   ├── macos/                        # LaserStudioPro.spec, build_macos.sh, run_macos.sh, requirements-macos.txt, laser_studio_pro.icns, README.md
 │   └── pyinstaller/                  # LaserStudioPro.spec (commun Windows / Linux), bundle_filter.py (filtre des fichiers inutiles)
 ├── src/
 │   ├── laser_common/                 # partagé par Laser Studio, Stencil Studio et le futur Compagnon ; jamais de PyQt6 ni de laser_studio (tests/test_laser_common_sans_qt.py)
 │   │   ├── files.py                  # écriture sûre (atomique, en arrière-plan)
+│   │   ├── power.py                  # blocage de la mise en veille pendant une gravure, sans Qt (Windows, macOS, systemd-inhibit) : Laser Studio (core/power.py y ajoute D-Bus par Qt) et le Compagnon
 │   │   ├── camera/                   # capture.py : liste des webcams et capture d'images BGR (OpenCV), partagée avec le Compagnon
 │   │   ├── grbl/                     # dialogue avec le graveur : commands (commandes GRBL, lecture de $$), streaming (envoi d'un job : tampon de 127 octets, réponses), workers (GcodeStreamer : envoi au bon rythme ; StatusPoller : sondage de l'état ; send_commands ; reconnect), macros (macros.yaml, détection du laser), connection, simulator, ports (ports série proposés)
 │   │   └── gcode/                    # analyse d'un G-Code déjà produit : timing (durée d'un G-Code comme GRBL la planifie : accélération par axe, jonctions $11, tampon de 15 blocs, G0, G4 ; limites lues dans $$ ou dans « Paramètres du graveur »), stats (statistiques d'un G-Code envoyé), framing (parcours du cadrage)
@@ -175,7 +176,7 @@ laser-studio-pro/
 │   │   ├── events_api.py             # /events : flux SSE (text/event-stream), maintien de la connexion
 │   │   ├── files.py                  # fichiers G-Code (data_dir/files) : informations du client + celles lues dans le G-Code (lignes, encombrement, distances, SHA-256 vérifiée), miniature PNG, quotas, écriture atomique ; suppression refusée pendant une gravure
 │   │   ├── files_api.py              # /files (envoi multipart, liste, informations, renommage, suppression), /content, /thumbnail
-│   │   ├── jobs.py                   # gravures : vérifications avant lancement (état demandé à GRBL, courses $130 / $131), GcodeStreamer dans un thread par gravure, pause / reprise, annulation propre (hold_then_reset), arrêt d'urgence, point de reprise sur disque et reprise après interruption (resume_gcode), historique (jobs.json), journal par gravure ; arrêt d'urgence si le service s'arrête
+│   │   ├── jobs.py                   # gravures : vérifications avant lancement (état demandé à GRBL, courses $130 / $131), GcodeStreamer dans un thread par gravure, pause / reprise, annulation propre (hold_then_reset), arrêt d'urgence, point de reprise sur disque et reprise après interruption (resume_gcode), historique (jobs.json), journal par gravure ; mise en veille bloquée pendant la gravure (laser_common.power) ; arrêt d'urgence si le service s'arrête
 │   │   ├── jobs_api.py               # /machines/{m}/jobs, /gcode (envoi et gravure), jobs/current (+ pause, resume, cancel), resume-from, /stop, /jobs, /jobs/{id}/log
 │   │   ├── machines.py               # graveuses : identifiant stable d'après le port USB (numéro de série, sinon prise physique), machines validées (machines.json), connexion et sondage d'état par machine (LaserUSBController + StatusPoller de laser_common dans un threading.Thread), port perdu
 │   │   ├── server.py                 # service de production : Gunicorn, un seul processus (ports série), 16 fils d'exécution (dont 8 au plus pour les flux d'événements), TLS 1.2 minimum ; annonce mDNS dans le processus principal
