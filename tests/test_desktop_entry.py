@@ -55,7 +55,7 @@ class DesktopEntryTests(unittest.TestCase):
             for lang in ("fr", "de", "es"):
                 self.assertIn(f"{key}[{lang}]", entry)
 
-    @unittest.skipIf(shutil.which("desktop-file-validate") is None, "desktop-file-validate absent")
+    @unittest.skipIf(shutil.which("desktop-file-validate") is None, "environnement : desktop-file-validate absent")
     def test_desktop_file_validate(self):
         result = subprocess.run(["desktop-file-validate", DESKTOP], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -78,7 +78,7 @@ class AppStreamTests(unittest.TestCase):
             path = os.path.join(REPO, url[len(SCREENSHOT_URL):])
             self.assertTrue(os.path.isfile(path), f"{path} absent : la capture ne s'afficherait pas")
 
-    @unittest.skipIf(shutil.which("appstreamcli") is None, "appstreamcli absent")
+    @unittest.skipIf(shutil.which("appstreamcli") is None, "environnement : appstreamcli absent")
     def test_appstreamcli_validate(self):
         result = subprocess.run(["appstreamcli", "validate", "--no-net", METAINFO], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
