@@ -2,13 +2,13 @@
 workspace pour superposer l'image du plateau dans le repère machine.
 
 Modules :
-- capture          ouverture d'une webcam, frames BGR
+- capture          ouverture d'une webcam, frames BGR (laser_common/camera/capture.py, partagé avec le Compagnon)
 - lens_calibration correction de distorsion (damier ou AprilTag)
 - workspace_alignment  homographie pixel → mm via AprilTags gravés
 - storage          profils caméra (JSON par appareil)
 - overlay          image corrigée + warpée prête pour l'aperçu 2D
 """
-from laser_studio.camera.capture import list_cameras, open_camera, CameraCapture
+from laser_common.camera.capture import list_cameras, open_camera, CameraCapture
 from laser_studio.camera.lens_calibration import (
     LensCalibration,
     calibrate_lens_from_images,

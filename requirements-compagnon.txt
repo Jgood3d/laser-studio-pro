@@ -1,0 +1,17 @@
+# Dépendances de Laser Studio Compagnon (serveur HTTPS sur mini-PC : Raspberry Pi, Windows)
+# Installation : pip install -r requirements-compagnon.txt
+# Le Compagnon ne dépend pas de PyQt6 : seulement de laser_common (pyserial, numpy, PyYAML) et de l'API.
+
+pyserial>=3.5
+PyYAML>=6.0
+numpy>=2.0
+# API REST et documentation Swagger (OpenAPI)
+apiflask>=3.1
+# Certificat HTTPS généré au premier lancement (38 : version de Raspberry Pi OS « bookworm »)
+cryptography>=38
+# Annonce sur le réseau local (mDNS) ; 0.47 : version de Raspberry Pi OS « bookworm »
+zeroconf>=0.47
+# Serveur HTTPS de production (Linux) ; absent sous Windows : serveur de développement de Flask
+gunicorn>=23; sys_platform != "win32"
+# Facultatif : caméras (photo, flux MJPEG). Sans lui, le Compagnon fonctionne sans caméra.
+opencv-python-headless>=4.8

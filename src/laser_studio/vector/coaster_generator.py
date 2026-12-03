@@ -14,13 +14,12 @@ from __future__ import annotations
 
 import bisect
 import math
-from typing import List, Optional, Tuple
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QPainterPath, QTransform
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 SHAPES = ("circle", "rounded_square")
 BORDERS = ("smooth", "lace", "gear", "wave", "beaded")
@@ -89,17 +88,17 @@ class CoasterParams:
 class CoasterResult:
     def __init__(
         self,
-        base_contours: List[Polygon],
-        text_contours: List[Polygon],
+        base_contours: list[Polygon],
+        text_contours: list[Polygon],
         width: float,
         height: float,
-        art_contours: Optional[List[Polygon]] = None,
-        image_box: Optional[Tuple[float, float, float, float]] = None,
-        crop_px: Optional[Tuple[int, int, int, int]] = None,
+        art_contours: list[Polygon] | None = None,
+        image_box: tuple[float, float, float, float] | None = None,
+        crop_px: tuple[int, int, int, int] | None = None,
         image_path: str = "",
         engrave: str = "none",
-        warnings: Optional[List[str]] = None,
-        pieces: Optional[List["CoasterResult"]] = None,
+        warnings: list[str] | None = None,
+        pieces: list[CoasterResult] | None = None,
     ):
         self.base_contours = base_contours
         self.text_contours = text_contours or []
@@ -132,9 +131,8 @@ def _validate(params: CoasterParams) -> None:
             raise CoasterError("hole_d", value=params.hole_d)
         if params.hole_position not in HOLE_POSITIONS:
             raise CoasterError("hole_position", value=params.hole_position)
-    if params.text.strip():
-        if not (4.0 <= params.text_height_mm <= params.size_mm * 0.8):
-            raise CoasterError("text_height", value=params.text_height_mm)
+    if params.text.strip() and not (4.0 <= params.text_height_mm <= params.size_mm * 0.8):
+        raise CoasterError("text_height", value=params.text_height_mm)
 
 
 def _circle_poly(cx: float, cy: float, radius: float, n: int = 120) -> Polygon:
@@ -148,7 +146,7 @@ def _circle_poly(cx: float, cy: float, radius: float, n: int = 120) -> Polygon:
 def _rounded_rect_poly(cx: float, cy: float, size: float, corner: float, n_arc: int = 12) -> Polygon:
     half = size / 2.0
     r = min(corner, half)
-    pts: List[Point] = []
+    pts: list[Point] = []
     # four corners: BL, BR, TR, TL in CCW with Y up → mathematical angles
     corners = [
         (cx - half + r, cy - half + r, math.pi, 1.5 * math.pi),       # bottom-left
@@ -198,7 +196,7 @@ def _radial_border(
 ) -> Polygon:
     """Contour fermé autour d'un cercle : dentelle, engrenage, vague, perlé."""
     n = max(count * samples_per_tooth, MIN_BORDER_POINTS)
-    pts: List[Point] = []
+    pts: list[Point] = []
     for i in range(n):
         t = 2 * math.pi * i / n
         # fraction de période en entiers : pas d'erreur d'arrondi aux frontières des dents
@@ -250,7 +248,7 @@ def _square_border(
 
     n = max(count * SAMPLES_PER_TOOTH, int(math.ceil(total / MAX_BORDER_STEP_MM)), 64)
     delta = 0.5 * total / n
-    pts: List[Point] = []
+    pts: list[Point] = []
     for i in range(n):
         s = total * i / n
         x, y = at(s)
@@ -287,7 +285,7 @@ def _outer_polygon(params: CoasterParams) -> Polygon:
     return _square_border(cx, cy, params.size_mm - 2 * depth, params.corner_mm, depth, count, params.border)
 
 
-def _hole_polygon(params: CoasterParams) -> Optional[Polygon]:
+def _hole_polygon(params: CoasterParams) -> Polygon | None:
     if not params.hole:
         return None
     r = params.hole_d / 2.0
@@ -352,8 +350,8 @@ def _build_raw_text_path(
     return full_path.simplified()
 
 
-def _path_to_polygons_qt(path: QPainterPath, dx: float = 0.0, dy: float = 0.0) -> List[Polygon]:
-    out: List[Polygon] = []
+def _path_to_polygons_qt(path: QPainterPath, dx: float = 0.0, dy: float = 0.0) -> list[Polygon]:
+    out: list[Polygon] = []
     if path.isEmpty():
         return out
     for poly in path.toSubpathPolygons(QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)):
@@ -372,7 +370,7 @@ def _text_contours(
     family: str,
     bold: bool,
     italic: bool,
-) -> List[Polygon]:
+) -> list[Polygon]:
     """Texte multi-lignes placé par rapport au centre de la pièce + décalage / rotation."""
     if not params.text.strip():
         return []
@@ -421,7 +419,7 @@ def _points_in_polygon(points, poly: Polygon):
     return out
 
 
-def _touches_circle(polys: List[Polygon], cx: float, cy: float, r: float) -> bool:
+def _touches_circle(polys: list[Polygon], cx: float, cy: float, r: float) -> bool:
     """Vrai si un côté d'un des contours passe à moins de `r` du point (cx, cy)."""
     import numpy as np
 
@@ -444,14 +442,14 @@ def _text_label(text: str) -> str:
 def _layout_warnings(
     params: CoasterParams,
     outer: Polygon,
-    hole: Optional[Polygon],
-    text_polys: List[Polygon],
-) -> List[str]:
+    hole: Polygon | None,
+    text_polys: list[Polygon],
+) -> list[str]:
     """Avertissements (non bloquants) : texte qui dépasse de la pièce ou qui touche le trou.
 
     Codes `coaster.warn.<code>`, avec le texte concerné après « : ».
     """
-    warnings: List[str] = []
+    warnings: list[str] = []
     if not text_polys:
         return warnings
     label = _text_label(params.text)
@@ -467,10 +465,10 @@ def _layout_warnings(
     return warnings
 
 
-def collect_warnings(result) -> List[str]:
+def collect_warnings(result) -> list[str]:
     """Avertissements d'un résultat et de ses pièces (lot, planche), sans doublon, dans l'ordre."""
     seen = set()
-    out: List[str] = []
+    out: list[str] = []
 
     def add(res) -> None:
         for w in getattr(res, "warnings", None) or []:

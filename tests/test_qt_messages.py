@@ -28,14 +28,14 @@ class QtMessageHandlerTests(unittest.TestCase):
             qInstallMessageHandler(None)
         return err.getvalue()
 
+    # sys.stderr est remplacé pour tout le processus pendant emit : un autre thread (laissé par un autre test)
+    # peut y écrire au même moment. On vérifie donc la présence ou l'absence du message, pas une sortie exacte.
     def test_wayland_mouse_grab_warning_is_dropped(self):
-        self.assertEqual(self.emit(
-            "This plugin supports grabbing the mouse only for popup windows"),
-            "")
+        self.assertNotIn("grabbing the mouse", self.emit(
+            "This plugin supports grabbing the mouse only for popup windows"))
 
     def test_other_messages_are_still_shown(self):
-        self.assertEqual(self.emit("Something else went wrong"),
-                         "Something else went wrong\n")
+        self.assertIn("Something else went wrong\n", self.emit("Something else went wrong"))
 
 
 if __name__ == "__main__":

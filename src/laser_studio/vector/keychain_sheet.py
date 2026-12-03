@@ -20,14 +20,13 @@ import math
 import os
 import tempfile
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageChops
 
 from laser_studio.vector import nesting as ng
 
-Polygon = List[Tuple[float, float]]
+Polygon = list[tuple[float, float]]
 
 MAX_COPIES = 200                  # garde-fou : exemplaires au total
 DEFAULT_GAP_MM = 2.0              # écart entre pièces
@@ -57,11 +56,11 @@ class SheetPlan:
     result: object                  # KeychainResult « en lot » : pièces posées, coordonnées de la planche
     width: float = 0.0
     height: float = 0.0
-    image: Optional[Image.Image] = None      # image raster composite (L), None si aucune gravure raster
+    image: Image.Image | None = None      # image raster composite (L), None si aucune gravure raster
     ppm: float = 0.0                         # pixels par mm de l'image composite
     placed: int = 0
-    unplaced: List[str] = field(default_factory=list)   # libellés des exemplaires sans place
-    warnings: List[str] = field(default_factory=list)
+    unplaced: list[str] = field(default_factory=list)   # libellés des exemplaires sans place
+    warnings: list[str] = field(default_factory=list)
 
 
 class SheetKeychain:
@@ -88,7 +87,7 @@ class SheetKeychain:
 
 
 # --------------------------------------------------------------------------------------------------------------
-def _units(entries: List[SheetEntry]):
+def _units(entries: list[SheetEntry]):
     """[(libellé, KeychainResult d'un seul porte-clés)] : un lot de prénoms est déplié, chaque exemplaire répété."""
     units = []
     total = 0
@@ -104,7 +103,7 @@ def _units(entries: List[SheetEntry]):
     return units
 
 
-def _cut_polygons(res) -> List[Polygon]:
+def _cut_polygons(res) -> list[Polygon]:
     """Tout ce qui est DÉCOUPÉ pour ce porte-clés : plaque(s) et lettres à coller (la pièce rigide de l'imbrication)."""
     polys = list(res.base_contours)
     polys += list(getattr(res, "top_base_contours", None) or [])
@@ -118,13 +117,13 @@ def _is_raster(res) -> bool:
             and bool(getattr(res, "image_path", "")))
 
 
-def _moved(polys, fn) -> List[Polygon]:
+def _moved(polys, fn) -> list[Polygon]:
     return [[fn(pt) for pt in poly] for poly in (polys or [])]
 
 
 def _clone(res, fn):
     """Copie de `res` dont tous les contours sont passés par `fn(point) -> point`."""
-    out = SheetKeychain(
+    return SheetKeychain(
         base_contours=_moved(res.base_contours, fn),
         text_contours=_moved(res.text_contours, fn),
         width=res.width, height=res.height,
@@ -134,7 +133,6 @@ def _clone(res, fn):
         top_text_contours=_moved(getattr(res, "top_text_contours", None), fn),
         glue_letters=getattr(res, "glue_letters", False),
     )
-    return out
 
 
 def _flatten_gray(path: str) -> Image.Image:
@@ -148,7 +146,7 @@ def _flatten_gray(path: str) -> Image.Image:
         raise SheetError("image_unreadable", error=str(e)) from e
 
 
-def _piece_image(res, ppm_target: float) -> Tuple[Image.Image, float, float]:
+def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     """Image raster d'UN porte-clés, prête à poser : recadrée sur la pièce entière (le blanc complète), blanchie
     hors de la découpe, ramenée à `ppm_target` pixels / mm. Renvoie (image, kx, ky) = pixels / mm de cette image."""
     from laser_studio.vector.keychain_image import piece_mask
@@ -185,7 +183,7 @@ def _affine_out_to_src(placement_matrix, box, kx, ky, ppm, sheet_h_mm, u0, v0):
     return (m[0, 0], m[0, 1], m[0, 2], m[1, 0], m[1, 1], m[1, 2])
 
 
-def _placement_matrix(pl: ng.Placement, shift: Tuple[float, float]) -> np.ndarray:
+def _placement_matrix(pl: ng.Placement, shift: tuple[float, float]) -> np.ndarray:
     a = math.radians(pl.angle)
     c, s = math.cos(a), math.sin(a)
     cx, cy = pl.pivot
@@ -198,7 +196,7 @@ def _placement_matrix(pl: ng.Placement, shift: Tuple[float, float]) -> np.ndarra
 
 
 # --------------------------------------------------------------------------------------------------------------
-def build_sheet(entries: List[SheetEntry], sheet_w: float, sheet_h: float, gap_mm: float = DEFAULT_GAP_MM,
+def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_mm: float = DEFAULT_GAP_MM,
                 angles=ng.ANGLE_SETS["quarters"], cell: float = 1.0, progress=None) -> SheetPlan:
     """Range les porte-clés de `entries` sur une feuille sheet_w x sheet_h et prépare découpes, gravures vectorielles
     et image raster composite. Les exemplaires sans place sont listés dans `unplaced` (et absents du résultat)."""
@@ -232,7 +230,8 @@ def build_sheet(entries: List[SheetEntry], sheet_w: float, sheet_h: float, gap_m
     out_pieces = []
     raster_jobs = []                                         # (pièce d'origine, placement, matrice)
     for pl, _, res in posed:
-        fn = (lambda pt, pl=pl: (pl.apply(pt)[0] - min_x, pl.apply(pt)[1] - min_y))
+        def fn(pt, pl=pl):
+            return (pl.apply(pt)[0] - min_x, pl.apply(pt)[1] - min_y)
         piece = _clone(res, fn)
         if _is_raster(res):
             piece.text_contours = []                         # rien à vectoriser : la gravure est dans l'image
@@ -255,7 +254,7 @@ def build_sheet(entries: List[SheetEntry], sheet_w: float, sheet_h: float, gap_m
     return plan
 
 
-def _compose_raster(jobs, width_mm, height_mm) -> Tuple[Image.Image, float]:
+def _compose_raster(jobs, width_mm, height_mm) -> tuple[Image.Image, float]:
     ppm = 0.0
     for res, _, _ in jobs:
         bw = res.image_box[2]
@@ -267,7 +266,7 @@ def _compose_raster(jobs, width_mm, height_mm) -> Tuple[Image.Image, float]:
     sheet_h_px = max(1, int(math.ceil(height_mm * ppm)))
     sheet = Image.new("L", (sheet_w_px, sheet_h_px), 255)
     height_img_mm = sheet_h_px / ppm                         # hauteur réelle de l'image (arrondie au pixel)
-    for res, pl, mat in jobs:
+    for res, _pl, mat in jobs:
         img, kx, ky = _piece_image(res, ppm)
         # Boîte (en pixels de la planche) de la pièce posée : tous ses coins, +1 pixel de marge
         bx, by, bw, bh = res.image_box
@@ -287,7 +286,7 @@ def _compose_raster(jobs, width_mm, height_mm) -> Tuple[Image.Image, float]:
     return sheet, ppm
 
 
-def save_image(plan: SheetPlan, folder: Optional[str] = None) -> str:
+def save_image(plan: SheetPlan, folder: str | None = None) -> str:
     """Enregistre l'image composite (PNG) et renseigne `plan.result.image_path`. Renvoie le chemin."""
     if plan.image is None:
         return ""

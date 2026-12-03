@@ -13,7 +13,7 @@ questions par UserDialogs et prévient la fenêtre par signaux.
     engraver.ports_changed.connect(panel.set_ports)
 """
 import serial.tools.list_ports
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from laser_studio.core.debug_log import get_logger, log_gcode_summary
 from laser_common.gcode import framing
@@ -103,8 +103,10 @@ class EngraverController(QObject):
 
     def __init__(self, connection, grbl, dialogs, *, selected_port=lambda: "", current_gcode=lambda: "",
                  job_geometry=None, set_homing_available=lambda available, tip: False,
-                 gcode_stale=lambda gcode_text: False, parent=None):
+                 gcode_stale=lambda gcode_text: False, remote_ports=list, parent=None):
         super().__init__(parent)
+        # Machines des Compagnons appairés, ajoutées à la liste des ports (CompagnonController.remote_ports).
+        self._remote_ports = remote_ports
         self.connection = connection
         self.grbl = grbl
         self.dialogs = dialogs
@@ -123,6 +125,7 @@ class EngraverController(QObject):
         self._head = None
         self._await_stop_position = False
         self.resume_point = None
+        self._settings_pending = False     # graveur en pause à la connexion : $$ relu après « Reprendre »
         connection.stream_lines_acked.connect(self._lines_acked)
         connection.status_updated.connect(self._status_updated)
 
@@ -154,6 +157,7 @@ class EngraverController(QObject):
         if simulation_enabled():
             labels.append(f"{SIMULATED_PORT} - {tr('usb.simulated_port')}")
         labels += port_labels(serial.tools.list_ports.comports())
+        labels += self._remote_ports()
         self.ports_changed.emit(labels, preferred_index(labels, wanted))
 
     def ensure_connected(self):
@@ -201,6 +205,12 @@ class EngraverController(QObject):
             grbl_settings = self.connection.read_settings()
         except Exception:
             log.warning("Lecture de $$ impossible : $22 et $32 non vérifiés", exc_info=True)
+            return
+        self._settings_pending = False
+        if not grbl_settings and self.connection.last_state == "Hold":
+            # En pause, GRBL refuse $$ (error:8) : il répond bien, il attend « Reprendre ».
+            self._settings_pending = True
+            self.log.emit(tr("laser.grbl_paused"))
             return
         if not grbl_settings:
             log.info("Connexion : aucune réponse à $$")
@@ -296,6 +306,7 @@ class EngraverController(QObject):
         (gcode.framing.contour_paths), qui demande le G-Code."""
         if not self.allowed(ms.JOG):
             return
+        remote = getattr(self.connection, "remote", None) is not None
         text = self._current_gcode()
         segments = parse_preview_cached(text).burn_segments if text.strip() else []
         if contour:
@@ -310,6 +321,10 @@ class EngraverController(QObject):
                 x, y = image_origin(geometry)
                 extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
             paths = [framing.box_path(extent)]
+        if remote:
+            # Route de cadrage du Compagnon (opérateur ; puissance bornée par le Compagnon).
+            self.connection.frame_remote(paths, self.grbl.frame_power_pct)
+            return
         power = self.grbl.smax * self.grbl.frame_power_pct / 100.0
         frame = commands.frame_commands(paths, power)
         self.connection.run_commands(machine_lines(frame, self._rotary_config()))
@@ -341,6 +356,8 @@ class EngraverController(QObject):
             return
         self.connection.resume()
         self.log.emit(tr("laser.resume_log"))
+        if self._settings_pending:
+            QTimer.singleShot(1000, self.check_grbl_settings)     # sorti de pause : $$ est de nouveau accepté
 
     def reset(self):
         self.log.emit(tr("laser.reset_log"))
@@ -638,7 +655,7 @@ class EngraverController(QObject):
         if not path:
             return
         try:
-            with open(path, 'r', encoding='utf-8') as f:
+            with open(path, encoding='utf-8') as f:
                 content = f.read()
         except Exception as e:
             self.dialogs.error(tr("laser.error"), str(e))

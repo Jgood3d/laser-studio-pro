@@ -280,7 +280,7 @@ def explode_faces(faces, centre, amount):
                 b[0][i], b[1][i] = min(b[0][i], q[i]), max(b[1][i], q[i])
     shift = {}
     for name, (lo, hi) in boxes.items():
-        off = [(l + h) / 2.0 - c for l, h, c in zip(lo, hi, centre)]
+        off = [(low + h) / 2.0 - c for low, h, c in zip(lo, hi, centre)]
         axis = max(range(3), key=lambda i: abs(off[i]))
         if abs(off[axis]) < 1.0:
             continue
@@ -357,7 +357,8 @@ def _living_back_faces(panel, p, result, living):
 # Caméra
 # ----------------------------------------------------------------------
 def project_point(point, yaw, pitch):
-    """(x, y, z) -> (écran x, écran y vers le haut, profondeur) ; la profondeur croît en s'éloignant de l'observateur."""
+    """(x, y, z) -> (écran x, écran y vers le haut, profondeur) ; la profondeur croît en s'éloignant de
+    l'observateur."""
     cy, sy = math.cos(yaw), math.sin(yaw)
     cp, sp = math.cos(pitch), math.sin(pitch)
     x, y, z = point
@@ -405,7 +406,7 @@ def _small_parts(faces, yaw, pitch):
                 b[0][i], b[1][i] = min(b[0][i], q[i]), max(b[1][i], q[i])
     out = {}
     for name, (lo, hi) in boxes.items():
-        if all(h - l < _SMALL_MM for l, h in zip(lo, hi)):
-            out[name] = project_point(tuple((l + h) / 2.0 for l, h in zip(lo, hi)), yaw, pitch)[2]
+        if all(h - low < _SMALL_MM for low, h in zip(lo, hi)):
+            out[name] = project_point(tuple((low + h) / 2.0 for low, h in zip(lo, hi)), yaw, pitch)[2]
     return out
 

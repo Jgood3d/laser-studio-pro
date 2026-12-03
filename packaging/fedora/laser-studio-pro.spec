@@ -54,6 +54,9 @@ Requires:       hicolor-icon-theme
 # Recommends: onnxruntime requires sympy, which recommends LaTeX and matplotlib
 # (more than 200 packages, about 1 GB installed).
 Suggests:       python3-onnxruntime
+# Finds Laser Studio Compagnon on the local network (mDNS); without it, the
+# address is typed by hand.
+Recommends:     python3-zeroconf
 
 %description
 Laser Studio Pro prepares images and vector drawings for laser engraving and

@@ -5,13 +5,14 @@ appels, les messages utilisateur et les signaux vers l'interface.
 """
 from __future__ import annotations
 
-from typing import Callable, List, Optional
+from collections.abc import Callable
 
 import numpy as np
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
-from laser_studio.camera.capture import CameraDevice, list_cameras, CameraCapture
+from laser_common.camera.capture import CameraDevice, list_cameras, CameraCapture
+from laser_studio.compagnon.camera import split_remote_camera_id
 from laser_studio.camera.lens_calibration import LensCalibration, undistort
 from laser_studio.camera.storage import (
     CameraProfile,
@@ -52,12 +53,18 @@ class CameraController(QObject):
         *,
         px_per_mm: float = 5.0,
         dialogs=None,
+        remote_cameras: Callable[[], list] = list,
+        remote_capture: Callable | None = None,
+        editor=None,
     ):
         """
         parent     : widget parent (et des boîtes de dialogue par défaut)
         bed_size   : callable → (bed_w_mm, bed_h_mm)
         px_per_mm  : résolution de l'image d'overlay générée
         dialogs    : UserDialogs (par défaut, celles de `parent`)
+        remote_cameras : callable → caméras des Compagnons (CameraDevice), ajoutées aux webcams locales
+        remote_capture : callable(device_id) → capture d'une caméra d'un Compagnon (même interface)
+        editor     : VectorEditorController où ajouter les tags et leur gabarit (None : pas d'éditeur)
         """
         super().__init__(parent)
         self._parent = parent
@@ -68,16 +75,52 @@ class CameraController(QObject):
             dialogs = UserDialogs(parent)
         self._dialogs = dialogs
         self._bed_size = bed_size
+        self._remote_cameras = remote_cameras
+        self._remote_capture = remote_capture
         self._px_per_mm = px_per_mm
-        self._profile: Optional[CameraProfile] = None
+        self._editor = editor
+        self._profile: CameraProfile | None = None
         self._load_active_profile()
+
+    def add_targets_to_editor(self, targets, template: bool = False) -> bool:
+        """Ajoute à l'éditeur vectoriel, sur le calque de gravure et sélectionnés, les AprilTags à graver ou
+        (`template`) leur gabarit de pose : un cadre de la taille du tag et son numéro, à marquer au laser sur
+        le plateau. Renvoie True si c'est fait."""
+        # Importé ici : le module des importeurs vectoriels n'est utile qu'à ce moment.
+        from laser_studio.vector.importers import apriltag_template_to_objects, apriltags_to_objects
+
+        title = tr("camera.template.title" if template else "camera.align_wizard.title")
+        targets = list(targets)
+        if not targets:
+            self._dialogs.warning(title, tr("camera.align_wizard.bad_grid"))
+            return False
+        if self._editor is None:
+            self._dialogs.warning(title, tr("camera.align_wizard.tags_unavailable"))
+            return False
+        if not self._editor.require_layers():
+            return False
+        layer = self._editor.layers.engrave_layer()
+        if template:
+            objects = apriltag_template_to_objects(targets, layer.id, bed_w_mm=self._bed_size()[0])
+            done = tr("camera.template.added").format(n=len(targets), size=f"{targets[0].size_mm:g}",
+                                                      layer=layer.name)
+        else:
+            objects = apriltags_to_objects(targets, layer.id)
+            done = tr("camera.align_wizard.tags_added").format(n=len(targets), layer=layer.name,
+                                                               size=f"{targets[0].size_mm:.0f}")
+        if not objects:
+            self._dialogs.warning(title, tr("camera.align_wizard.tags_unavailable"))
+            return False
+        self._editor.add_objects(objects, show=False, select=True)
+        self._dialogs.info(title, done)
+        return True
 
     # ------------------------------------------------------------------
     # Profil actif
     # ------------------------------------------------------------------
 
     @property
-    def profile(self) -> Optional[CameraProfile]:
+    def profile(self) -> CameraProfile | None:
         return self._profile
 
     def _load_active_profile(self) -> None:
@@ -104,24 +147,29 @@ class CameraController(QObject):
             save_profile(self._profile)
             self.profile_changed.emit()
 
-    def list_devices(self) -> List[CameraDevice]:
-        return list_cameras()
+    def list_devices(self) -> list[CameraDevice]:
+        return list_cameras() + list(self._remote_cameras())
+
+    def open_capture(self):
+        """Capture (pas encore ouverte) de la caméra du profil actif : webcam locale, ou caméra d'un Compagnon.
+        Seul endroit qui choisit : le contrôleur et les assistants (objectif, alignement) passent par ici."""
+        device_id = str(self._profile.device_id)
+        if split_remote_camera_id(device_id) and self._remote_capture is not None:
+            return self._remote_capture(device_id)
+        index = int(device_id) if device_id.isdigit() else 0
+        return CameraCapture(index, self._profile.preferred_width, self._profile.preferred_height)
 
     # ------------------------------------------------------------------
     # Capture ponctuelle
     # ------------------------------------------------------------------
 
-    def capture_frame(self) -> Optional[np.ndarray]:
+    def capture_frame(self) -> np.ndarray | None:
         """Ouvre la caméra active, lit une frame (moyenne de 3), ferme."""
         if self._profile is None:
             self._warn(tr("camera.err.no_device"))
             return None
         try:
-            with CameraCapture(
-                int(self._profile.device_id) if self._profile.device_id.isdigit() else 0,
-                self._profile.preferred_width,
-                self._profile.preferred_height,
-            ) as cam:
+            with self.open_capture() as cam:
                 frame = cam.grab_average(3)
         except Exception as e:
             self._warn(tr("camera.err.capture").format(error=e))
@@ -148,7 +196,7 @@ class CameraController(QObject):
     def set_overlay_thickness_mm(self, value: float) -> None:
         app_preferences().set(self.THICKNESS_KEY, max(0.0, float(value)))
 
-    def refresh_overlay(self, thickness_mm: Optional[float] = None) -> bool:
+    def refresh_overlay(self, thickness_mm: float | None = None) -> bool:
         """Capture → undistort → warp sur le lit → signal overlay_ready.
 
         `thickness_mm` : épaisseur de la matière, mesurée depuis le plateau, mémorisée pour la fois suivante ;

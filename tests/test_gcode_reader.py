@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gcode_reader import burn_segments  # noqa: E402
+from gcode_reader import burn_segments
 
 
 class BurnSegmentsTests(unittest.TestCase):

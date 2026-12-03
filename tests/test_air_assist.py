@@ -8,9 +8,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.gcode import JobParams, build_job_gcode  # noqa: E402
-from laser_studio.gcode.vector import build_vector_layers_gcode  # noqa: E402
-from laser_studio.models.layers import LaserLayer  # noqa: E402
+from laser_studio.gcode import JobParams, build_job_gcode
+from laser_studio.gcode.vector import build_vector_layers_gcode
+from laser_studio.models.layers import LaserLayer
 
 SQUARE = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
 

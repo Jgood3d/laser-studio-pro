@@ -30,6 +30,7 @@ from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.widgets import FloatingToolBar
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Largeur de la colonne de droite (barre d'édition, liste des objets et propriétés), en px.
 SIDE_WIDTH = 420
@@ -228,10 +229,7 @@ class VectorEditorTab(QWidget):
         self.snap_check = QCheckBox(tr("ui.vector_snap_enable"))
         self.snap_check.toggled.connect(self.canvas.set_snap_enabled)
         row.addWidget(self.snap_check)
-        self.snap_step_spin = QDoubleSpinBox()
-        self.snap_step_spin.setRange(0.1, 100.0)
-        self.snap_step_spin.setValue(5.0)
-        self.snap_step_spin.setSuffix(" mm")
+        self.snap_step_spin = double_spin(0.1, 100.0, 5.0, suffix=" mm")
         self.snap_step_spin.valueChanged.connect(self.canvas.set_snap_step)
         row.addWidget(self.snap_step_spin)
         return row

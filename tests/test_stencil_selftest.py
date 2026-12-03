@@ -9,7 +9,7 @@ import unittest
 STUDIO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "stencil_studio")
 
 try:
-    import cv2  # noqa: F401
+    import cv2
     import scipy  # noqa: F401
 except ImportError:  # OpenCV, SciPy manquants
     cv2 = None

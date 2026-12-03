@@ -37,6 +37,11 @@ class MainWindowTests(unittest.TestCase):
         # Préchauffage de Stencil Studio (QTimer 3 s) : QtWebEngine plante hors écran.
         cls._preload = mock.patch("stencil_studio.controllers.studio.StencilStudioController.preload")
         cls._preload.start()
+        # Sauvegarde automatique dans un dossier vide : celle d'un Laser Studio ouvert sur ce poste ferait
+        # apparaître la question de récupération, qui attendrait une réponse sans fin.
+        cls._autosave_dir = tempfile.mkdtemp()
+        cls._autosave = mock.patch("laser_studio.controllers.project.get_autosave_dir", return_value=cls._autosave_dir)
+        cls._autosave.start()
         cls.win = main_window.FullLaserStudio()
         cls.win.show()
         cls.app.processEvents()
@@ -47,6 +52,7 @@ class MainWindowTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls._preload.stop()
+        cls._autosave.stop()
         cls.win.hide()                     # pas de close() : il demanderait d'enregistrer le projet
         language._current_lang = cls._language
         cls._memory.__exit__(None, None, None)

@@ -4,8 +4,9 @@ import os
 from PyQt6.QtCore import QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFontComboBox, QFormLayout,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -19,6 +20,7 @@ from laser_studio.vector import plate_3d, plate_texture
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
 class KeychainPreview(QWidget):
@@ -486,12 +488,7 @@ class KeychainGeneratorDialog(QDialog):
 
     @staticmethod
     def _spin(lo, hi, value, suffix, decimals=1):
-        spin = QDoubleSpinBox()
-        spin.setRange(lo, hi)
-        spin.setDecimals(decimals)
-        spin.setValue(value)
-        spin.setSuffix(suffix)
-        return spin
+        return double_spin(lo, hi, value, decimals=decimals, suffix=suffix)
 
     @staticmethod
     def _select(combo, data):
@@ -705,7 +702,8 @@ class KeychainGeneratorDialog(QDialog):
 
     def _update_preview(self):
         self._update_preview_core()
-        self._sync_ok_for_sheet()                # une planche non vide garde OK actif, même si le modèle affiché est invalide
+        # une planche non vide garde OK actif, même si le modèle affiché est invalide
+        self._sync_ok_for_sheet()
 
     def _update_preview_core(self):
         has_ring = self.combo_ring.currentData() != "Aucun"
@@ -755,7 +753,7 @@ class KeychainGeneratorDialog(QDialog):
             self.spin_smooth: image and shape == "silhouette",
             self.offset_box: image and self.combo_engrave.currentData() != "none",
         }
-        shown.update({widget: not image for widget in text_rows})
+        shown.update(dict.fromkeys(text_rows, not image))
         for widget, visible in shown.items():
             widget.setVisible(visible)
             label = self._form.labelForField(widget)

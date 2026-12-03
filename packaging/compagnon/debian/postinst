@@ -1,0 +1,25 @@
+#!/bin/sh
+# Installation de Laser Studio Compagnon : utilisateur du service, dossiers privés, certificat HTTPS.
+set -e
+
+if [ "$1" = "configure" ]; then
+    if ! getent passwd laser-compagnon >/dev/null; then
+        adduser --system --group --home /var/lib/laser-compagnon --no-create-home --quiet laser-compagnon
+    fi
+    install -d -o laser-compagnon -g laser-compagnon -m 0700 /var/lib/laser-compagnon /etc/laser-compagnon/tls
+    # Certificat créé maintenant (sous l'utilisateur du service) : son empreinte est affichée à l'installation.
+    sha256=$(/usr/bin/laser-compagnon fingerprint | tail -n 1)
+    cat <<EOF
+
+Laser Studio Compagnon : service HTTPS sur le port 8443 (réglages : /etc/laser-compagnon/config.toml).
+Empreinte du certificat (SHA-256), à comparer dans Laser Studio :
+  $sha256
+Pour appairer Laser Studio : sudo laser-compagnon pair --admin
+Page web (https://<cette machine>:8443/) : définir son mot de passe avec sudo laser-compagnon set-password
+
+EOF
+fi
+
+#DEBHELPER#
+
+exit 0

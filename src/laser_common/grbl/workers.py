@@ -16,6 +16,45 @@ def _ignore(*_args):
     """Fonction de rappel par défaut : rien à prévenir."""
 
 
+def hold_then_reset(usb, ser, on_status=None, hold_timeout=3.0, poll_interval=0.2):
+    """Arrête la machine sans perdre sa position, puis vide GRBL :
+    1. feed hold (« ! ») : décélération sans perte de pas, laser coupé en mode laser ($32=1) ;
+    2. attente de l'arrêt complet (Hold:0, ou Idle s'il n'y avait plus rien à exécuter), `hold_timeout` s au plus ;
+    3. reset logiciel (0x18) : vide le buffer de GRBL et coupe le laser.
+    Le reset a lieu même si l'arrêt complet n'est pas confirmé (ou en cas d'ALARM). Renvoie True si l'arrêt
+    complet a été confirmé avant le reset (position fiable). Prend lui-même le verrou du port série."""
+    on_status = on_status or _ignore
+    stopped = False
+    try:
+        with usb._lock:
+            ser.write(b'!')
+        deadline = time.time() + hold_timeout
+        last_poll = 0.0
+        while not stopped and time.time() < deadline:
+            with usb._lock:
+                now = time.time()
+                if now - last_poll >= poll_interval:
+                    ser.write(b'?')
+                    last_poll = now
+                while ser.in_waiting > 0:
+                    resp = ser.readline().decode('utf-8', errors='ignore').strip()
+                    if resp.startswith('<'):
+                        parsed = usb.update_last_status(resp)
+                        if parsed:
+                            on_status(*parsed)
+                        if resp.startswith(('<Hold:0', '<Idle')):
+                            stopped = True
+                    if resp.startswith(('ALARM', '<Alarm')):
+                        deadline = 0      # GRBL s'est déjà arrêté seul, position non garantie
+            time.sleep(0.02)
+        with usb._lock:
+            ser.write(b'\x18')
+    except Exception:
+        log.warning("Arrêt de la machine : séquence d'arrêt interrompue", exc_info=True)
+        stopped = False
+    return stopped
+
+
 class GcodeStreamer:
     """Envoi séquentiel du G-Code à GRBL : lectures et écritures sur le port, au bon rythme. Ce qu'il faut
     envoyer et ce que veulent dire les réponses est dans streaming.py (CharacterCountingStream, classify).
@@ -99,44 +138,13 @@ class GcodeStreamer:
         self._stopped_by_user = True
 
     def _stop_machine_after_error(self, ser):
-        """GRBL vient de refuser une ligne (error:N) : il continue pourtant d'exécuter les lignes
-        déjà acceptées dans son buffer (jusqu'à 127 caractères : déplacements, laser allumé...).
-        On arrête donc la machine :
-        1. feed hold (« ! ») : décélération sans perte de pas, laser coupé en mode laser ($32=1) ;
-        2. attente de l'arrêt complet (Hold:0, ou Idle s'il n'y avait plus rien à exécuter) ;
-        3. reset logiciel (0x18) : vide le buffer de GRBL et coupe le laser.
-        Si l'arrêt complet n'est pas confirmé à temps (ou en cas d'ALARM), le reset a lieu quand
-        même et la position est considérée perdue (position_lost) : un homing sera reproposé.
+        """GRBL vient de refuser une ligne (error:N) : il continue pourtant d'exécuter les lignes déjà
+        acceptées dans son buffer (jusqu'à 127 caractères : déplacements, laser allumé...). On arrête donc la
+        machine (hold_then_reset). Si l'arrêt complet n'est pas confirmé à temps (ou en cas d'ALARM), la
+        position est considérée perdue (position_lost) : un homing sera reproposé.
         Doit être appelée HORS du verrou du port série (elle le prend elle-même)."""
         self.stopped_on_error = True
-        stopped = False
-        try:
-            with self.usb._lock:
-                ser.write(b'!')
-            deadline = time.time() + self._hold_timeout
-            last_poll = 0.0
-            while not stopped and time.time() < deadline:
-                with self.usb._lock:
-                    now = time.time()
-                    if now - last_poll >= self._idle_poll_interval:
-                        ser.write(b'?')
-                        last_poll = now
-                    while ser.in_waiting > 0:
-                        resp = ser.readline().decode('utf-8', errors='ignore').strip()
-                        if resp.startswith('<'):
-                            parsed = self.usb.update_last_status(resp)
-                            if parsed:
-                                self.on_status(*parsed)
-                            if resp.startswith('<Hold:0') or resp.startswith('<Idle'):
-                                stopped = True
-                        if resp.startswith('ALARM') or resp.startswith('<Alarm'):
-                            deadline = 0      # GRBL s'est déjà arrêté seul, position non garantie
-                time.sleep(0.02)
-            with self.usb._lock:
-                ser.write(b'\x18')
-        except Exception:
-            log.warning("Arrêt du job : séquence d'arrêt interrompue", exc_info=True)
-            stopped = False
+        stopped = hold_then_reset(self.usb, ser, self.on_status, self._hold_timeout, self._idle_poll_interval)
         self.position_lost = not stopped
         self.on_log(self.error_stop_text)
 
@@ -172,7 +180,7 @@ class GcodeStreamer:
                             last_reply = time.time()
                             state = parsed[0]
                             self.on_status(*parsed)
-                    elif resp.startswith('ALARM') or resp.startswith('error'):
+                    elif resp.startswith(('ALARM', 'error')):
                         log.error("Streamer : %s pendant l'attente de Idle", resp)
                         self.on_log(f"!!! ERREUR GRBL : {resp}")
                         return False
@@ -338,9 +346,8 @@ class GcodeStreamer:
 
             # Tous les « ok » sont reçus : la machine peut encore bouger.
             # On n'annonce la fin qu'une fois GRBL revenu à l'état Idle.
-            if clean_finish and self.is_running and not stream.pending:
-                if not self._wait_until_idle(ser):
-                    clean_finish = False
+            if clean_finish and self.is_running and not stream.pending and not self._wait_until_idle(ser):
+                clean_finish = False
 
         except Exception as e:
             log.exception("Streamer : exception pendant l'envoi")

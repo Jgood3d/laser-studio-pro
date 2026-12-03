@@ -262,7 +262,8 @@ class CalibrationTests(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication as QCoreApplication  # QApplication : la fenêtre est créée dans le même processus
+    # QApplication : la fenêtre est créée dans le même processus
+    from PyQt6.QtWidgets import QApplication as QCoreApplication
     from laser_studio.controllers import workers
 except ImportError:  # PyQt6 absent
     workers = None

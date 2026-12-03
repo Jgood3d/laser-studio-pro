@@ -44,10 +44,9 @@ def polylines_to_path(polylines):
 def world_path_to_svg_object(world_path, layer_id, source_tag="segment"):
     """Crée un SvgPathObject ancré sur le bbox monde d'un petit tracé."""
     bbox = world_path.boundingRect()
-    if bbox.width() <= 0 and bbox.height() <= 0:
-        # Segment purement horizontal/vertical : bbox peut avoir une dim nulle.
-        if world_path.elementCount() == 0:
-            return None
+    # Segment purement horizontal/vertical : bbox peut avoir une dim nulle.
+    if bbox.width() <= 0 and bbox.height() <= 0 and world_path.elementCount() == 0:
+        return None
     x0, y0 = bbox.left(), bbox.top()
     # Même convention que group/ungroup : Y monde haut -> local avec flip
     to_local = QTransform(1, 0, 0, -1, -x0, y0)

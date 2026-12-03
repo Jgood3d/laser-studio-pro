@@ -9,7 +9,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from laser_studio.camera.lens_calibration import LensCalibration
 from laser_studio.camera.workspace_alignment import WorkspaceAlignment
@@ -34,14 +34,14 @@ class CameraProfile:
     device_id: str                     # ex. "0" ou "Camera 0 (MSMF)"
     display_name: str = ""
     # Calibration optique (None = pas encore faite)
-    lens: Optional[LensCalibration] = None
+    lens: LensCalibration | None = None
     # Alignement workspace (None = pas encore fait)
-    alignment: Optional[WorkspaceAlignment] = None
+    alignment: WorkspaceAlignment | None = None
     # Résolution préférée à l'ouverture (0 = défaut driver)
     preferred_width: int = 0
     preferred_height: int = 0
     # Métadonnées libres
-    extra: Dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -55,7 +55,7 @@ class CameraProfile:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "CameraProfile":
+    def from_dict(cls, data: dict) -> CameraProfile:
         lens = None
         if data.get("lens"):
             lens = LensCalibration.from_dict(data["lens"])
@@ -82,12 +82,12 @@ def profile_path(device_id: str) -> str:
     return os.path.join(_cameras_dir(), _safe_id(device_id) + ".json")
 
 
-def load_profile(device_id: str) -> Optional[CameraProfile]:
+def load_profile(device_id: str) -> CameraProfile | None:
     path = profile_path(device_id)
     if not os.path.isfile(path):
         return None
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return CameraProfile.from_dict(data)
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
@@ -105,7 +105,7 @@ def save_profile(profile: CameraProfile) -> str:
     return path
 
 
-def list_profiles() -> List[CameraProfile]:
+def list_profiles() -> list[CameraProfile]:
     """Tous les profils présents sur le disque."""
     result = []
     for name in sorted(os.listdir(_cameras_dir())):
@@ -113,7 +113,7 @@ def list_profiles() -> List[CameraProfile]:
             continue
         path = os.path.join(_cameras_dir(), name)
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             result.append(CameraProfile.from_dict(data))
         except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):

@@ -30,7 +30,8 @@ Depends: ${misc:Depends},
          python3-svg.path,
          python3-yaml,
          hicolor-icon-theme
-Recommends: python3-numba
+Recommends: python3-numba,
+            python3-zeroconf
 Suggests: python3-onnxruntime
 Description: prepare and engrave images and drawings on GRBL lasers
  Laser Studio Pro prepares images and vector drawings for laser engraving and

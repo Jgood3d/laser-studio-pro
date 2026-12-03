@@ -97,7 +97,8 @@ class RampGcodeTests(unittest.TestCase):
 
     def test_perforation_and_marking_layers_are_ramped_too(self):
         for mode in (MODE_PERF, MODE_MARK):
-            gcode, _, _ = _build(_data(mode, [LINE], passes=2, ramp=True, ramp_power=80.0, perf_dash=40.0, perf_gap=1.0))
+            gcode, _, _ = _build(_data(mode, [LINE], passes=2, ramp=True, ramp_power=80.0, perf_dash=40.0,
+                                       perf_gap=1.0))
             self.assertEqual(sorted(set(_burn_powers(gcode))), [400, 800], mode)
 
     def test_fill_layers_ignore_the_ramp(self):
@@ -106,7 +107,7 @@ class RampGcodeTests(unittest.TestCase):
 
     def test_average_power_follows_the_ramp(self):
         _, _, samples = _build(_data(MODE_CUT, [SQUARE], ramp=True, ramp_power=100.0))
-        self.assertEqual(sorted(set(round(s) for s in samples)), [40, 60, 80, 100])
+        self.assertEqual(sorted({round(s) for s in samples}), [40, 60, 80, 100])
 
 
 @unittest.skipUnless(HAS_MODEL, "modèle des calques non importable ici")

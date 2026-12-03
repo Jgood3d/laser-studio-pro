@@ -1,5 +1,6 @@
 """Fenêtres de saisie de l'éditeur vectoriel, vues par les contrôleurs : chaque méthode ouvre une fenêtre
-(texte, forme, médaille, générateurs, bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a choisi,
+(texte, forme, médaille, générateurs, bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
+choisi,
 en valeurs simples, ou None s'il a annulé.
 
 Les contrôleurs (controllers/vector_editor.py, generators.py, layout.py) ne construisent aucune fenêtre :

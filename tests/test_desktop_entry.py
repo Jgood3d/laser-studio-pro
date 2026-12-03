@@ -3,6 +3,7 @@ AppStream, cohérents avec l'identifiant de l'application et la commande
 installée."""
 import configparser
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -30,9 +31,9 @@ def read_desktop():
 
 def gui_script():
     """Nom de la commande déclarée dans [project.gui-scripts] de pyproject.toml."""
-    text = open(os.path.join(REPO, "pyproject.toml"), encoding="utf-8").read()
+    text = pathlib.Path(REPO, "pyproject.toml").read_text(encoding="utf-8")
     section = text.split("[project.gui-scripts]", 1)[1]
-    return re.search(r'^([\w-]+)\s*=\s*"laser_studio\.main:main"', section, re.M).group(1)
+    return re.search(r'^([\w-]+)\s*=\s*"laser_studio\.main:main"', section, re.MULTILINE).group(1)
 
 
 class DesktopEntryTests(unittest.TestCase):

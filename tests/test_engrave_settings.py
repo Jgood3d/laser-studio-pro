@@ -24,7 +24,7 @@ class EngraveSettingsTests(unittest.TestCase):
         return job
 
     def fill_layer(self, job):
-        return next(l for l in job.layers.layers if l.mode == "engrave_fill")
+        return next(layer for layer in job.layers.layers if layer.mode == "engrave_fill")
 
     def test_values_are_whole_numbers_within_bounds(self):
         job = self.make()
@@ -68,7 +68,7 @@ class EngraveSettingsTests(unittest.TestCase):
 
     def test_without_engrave_layer_the_first_layer_is_used(self):
         job = self.make()
-        for layer in [l for l in job.layers.layers if l.mode == "engrave_fill"]:
+        for layer in [layer for layer in job.layers.layers if layer.mode == "engrave_fill"]:
             job.layers.remove_layer(layer.id)
         self.assertEqual(job.layers.engrave_layer(), job.layers.layers[0])
         job.check_engrave_layer()                       # simple message

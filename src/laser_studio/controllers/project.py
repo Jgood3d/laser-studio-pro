@@ -113,7 +113,7 @@ class ProjectController:
         """Ouvre le projet `path` (menu « Projets récents », récupération
         de la sauvegarde automatique...). Renvoie True s'il est ouvert."""
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             encoded = data.get("raw_image_b64")
             image = self.decode_image(encoded) if encoded else None

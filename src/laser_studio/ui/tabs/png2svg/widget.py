@@ -18,7 +18,7 @@ from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPixmap, QImage, QShortcut, QKeySequence, QTransform
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QLabel, QPushButton, QSlider,
-    QComboBox, QCheckBox, QSpinBox, QDoubleSpinBox, QVBoxLayout, QHBoxLayout,
+    QComboBox, QCheckBox, QSpinBox, QVBoxLayout, QHBoxLayout,
     QFormLayout, QGroupBox, QFileDialog, QMessageBox, QSplitter,
     QScrollArea,
 )
@@ -27,6 +27,7 @@ from laser_studio.image.vectorize import ConversionSettings, convert_image_to_sv
 from laser_studio.i18n import tr
 from laser_studio.ui.tabs.png2svg.svg_view import HAS_SVG_WIDGET, ZoomableSvgView
 from laser_studio.core.preferences import ui_preferences
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class PngToSvgWidget(QWidget):
@@ -80,16 +81,10 @@ class PngToSvgWidget(QWidget):
         self.centerline_chk = QCheckBox()
         self.centerline_chk.toggled.connect(self._on_centerline_toggled)
 
-        self.stroke_width_spin = QDoubleSpinBox()
-        self.stroke_width_spin.setRange(0.01, 5.0)
-        self.stroke_width_spin.setSingleStep(0.05)
-        self.stroke_width_spin.setValue(0.1)
-        self.stroke_width_spin.setDecimals(2)
+        self.stroke_width_spin = double_spin(0.01, 5.0, 0.1, decimals=2, step=0.05)
         self.stroke_width_spin.valueChanged.connect(self._queue_update)
 
-        self.fill_threshold_spin = QSpinBox()
-        self.fill_threshold_spin.setRange(2, 100)
-        self.fill_threshold_spin.setValue(8)
+        self.fill_threshold_spin = int_spin(2, 100, 8)
         self.fill_threshold_spin.setEnabled(False)
         self.fill_threshold_spin.valueChanged.connect(self._queue_update)
 
@@ -110,20 +105,13 @@ class PngToSvgWidget(QWidget):
         self.blur_spin.setRange(0, 20)
         self.blur_spin.valueChanged.connect(self._queue_update)
 
-        self.simplify_spin = QDoubleSpinBox()
-        self.simplify_spin.setRange(0.0, 10.0)
-        self.simplify_spin.setSingleStep(0.1)
-        self.simplify_spin.setValue(1.0)
+        self.simplify_spin = double_spin(0.0, 10.0, 1.0, step=0.1)
         self.simplify_spin.valueChanged.connect(self._queue_update)
 
-        self.min_area_spin = QDoubleSpinBox()
-        self.min_area_spin.setRange(0.0, 500.0)
-        self.min_area_spin.setValue(6.0)
+        self.min_area_spin = double_spin(0.0, 500.0, 6.0)
         self.min_area_spin.valueChanged.connect(self._queue_update)
 
-        self.n_colors_spin = QSpinBox()
-        self.n_colors_spin.setRange(2, 32)
-        self.n_colors_spin.setValue(6)
+        self.n_colors_spin = int_spin(2, 32, 6)
         self.n_colors_spin.setEnabled(False)
         self.n_colors_spin.valueChanged.connect(self._queue_update)
 
@@ -134,14 +122,10 @@ class PngToSvgWidget(QWidget):
             lambda i: self.centerline_chk.setEnabled(i == 0)
         )
 
-        self.width_spin = QDoubleSpinBox()
-        self.width_spin.setRange(0.1, 5000.0)
-        self.width_spin.setValue(50.0)
+        self.width_spin = double_spin(0.1, 5000.0, 50.0)
         self.width_spin.valueChanged.connect(self._on_width_changed)
 
-        self.height_spin = QDoubleSpinBox()
-        self.height_spin.setRange(0.1, 5000.0)
-        self.height_spin.setValue(50.0)
+        self.height_spin = double_spin(0.1, 5000.0, 50.0)
         self.height_spin.valueChanged.connect(self._on_height_changed)
 
         self.unit_combo = QComboBox()
@@ -484,7 +468,7 @@ class PngToSvgWidget(QWidget):
             return
         try:
             result = convert_image_to_svg(self.image_path, self._current_settings())
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self.status_label.setText(f"⚠ {exc}")
             return
 

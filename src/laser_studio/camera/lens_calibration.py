@@ -6,7 +6,7 @@ distorsion) réutilisable tant que l'objectif ne change pas.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 import cv2
 import numpy as np
@@ -17,11 +17,11 @@ class LensCalibration:
     """Résultat d'une calibration optique."""
     camera_matrix: np.ndarray          # 3×3
     dist_coeffs: np.ndarray            # 1×N ou N×1
-    image_size: Tuple[int, int]        # (width, height) des images de calib
+    image_size: tuple[int, int]        # (width, height) des images de calib
     reprojection_error: float = 0.0    # erreur RMS moyenne (px)
     # Cartes de remap précalculées (remplies au premier undistort)
-    _map1: Optional[np.ndarray] = field(default=None, repr=False)
-    _map2: Optional[np.ndarray] = field(default=None, repr=False)
+    _map1: np.ndarray | None = field(default=None, repr=False)
+    _map2: np.ndarray | None = field(default=None, repr=False)
 
     def to_dict(self) -> dict:
         return {
@@ -32,7 +32,7 @@ class LensCalibration:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "LensCalibration":
+    def from_dict(cls, data: dict) -> LensCalibration:
         return cls(
             camera_matrix=np.array(data["camera_matrix"], dtype=np.float64),
             dist_coeffs=np.array(data["dist_coeffs"], dtype=np.float64).reshape(-1, 1),
@@ -50,13 +50,13 @@ class LensCalibration:
             mtx[1, :] *= h / ih
         return mtx
 
-    def new_camera_matrix(self, size: Optional[Tuple[int, int]] = None) -> np.ndarray:
+    def new_camera_matrix(self, size: tuple[int, int] | None = None) -> np.ndarray:
         """Matrice de la caméra REDRESSÉE (celle des images renvoyées par `undistort`) à la taille demandée."""
         w, h = size or self.image_size
         new_mtx, _ = cv2.getOptimalNewCameraMatrix(self._matrix_for(w, h), self.dist_coeffs, (w, h), 1, (w, h))
         return new_mtx
 
-    def ensure_maps(self, size: Optional[Tuple[int, int]] = None) -> None:
+    def ensure_maps(self, size: tuple[int, int] | None = None) -> None:
         """Prépare les cartes de remap pour la taille demandée (ou image_size)."""
         w, h = size or self.image_size
         if self._map1 is not None and self._map1.shape[:2] == (h, w):
@@ -76,8 +76,8 @@ def undistort(image: np.ndarray, calib: LensCalibration) -> np.ndarray:
 
 
 def _find_chessboard(
-    gray: np.ndarray, pattern_size: Tuple[int, int]
-) -> Optional[np.ndarray]:
+    gray: np.ndarray, pattern_size: tuple[int, int]
+) -> np.ndarray | None:
     """Coins d'un damier (pattern_size = colonnes intérieures × lignes)."""
     flags = cv2.CALIB_CB_ADAPTIVE_THRESH | cv2.CALIB_CB_NORMALIZE_IMAGE
     found, corners = cv2.findChessboardCorners(gray, pattern_size, flags)
@@ -89,7 +89,7 @@ def _find_chessboard(
 
 def calibrate_lens_from_images(
     images: Sequence[np.ndarray],
-    pattern_size: Tuple[int, int] = (9, 6),
+    pattern_size: tuple[int, int] = (9, 6),
     square_size_mm: float = 25.0,
 ) -> LensCalibration:
     """Calibre l'objectif à partir d'images d'un damier imprimé.
@@ -107,9 +107,9 @@ def calibrate_lens_from_images(
     objp[:, :2] = np.mgrid[0:pattern_size[0], 0:pattern_size[1]].T.reshape(-1, 2)
     objp *= square_size_mm
 
-    obj_points: List[np.ndarray] = []
-    img_points: List[np.ndarray] = []
-    image_size: Optional[Tuple[int, int]] = None
+    obj_points: list[np.ndarray] = []
+    img_points: list[np.ndarray] = []
+    image_size: tuple[int, int] | None = None
 
     for img in images:
         if img.ndim == 3:
@@ -141,7 +141,7 @@ def calibrate_lens_from_images(
 
 
 def generate_chessboard_image(
-    pattern_size: Tuple[int, int] = (9, 6),
+    pattern_size: tuple[int, int] = (9, 6),
     square_px: int = 80,
     margin_px: int = 40,
 ) -> np.ndarray:

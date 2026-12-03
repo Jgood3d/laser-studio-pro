@@ -60,7 +60,7 @@ class JobHistoryRecorder:
     par le facteur de vitesse de la simulation, pour donner celle de la machine simulée, comparable à
     l'estimation ; le facteur est noté (« simulation »)."""
 
-    def __init__(self, history, connection, context=lambda: {}, clock=time.time):
+    def __init__(self, history, connection, context=dict, clock=time.time):
         self.history = history
         self.connection = connection
         self._context = context

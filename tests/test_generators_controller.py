@@ -236,7 +236,7 @@ class GeneratorsTests(unittest.TestCase):
         class Forms(FakeForms):
             def generators(self, start, requests):
                 seen.update(requests)
-                return None
+                return
         self.make()
         self.forms = Forms()
         self.generators.forms = self.forms
@@ -250,7 +250,7 @@ class GeneratorsTests(unittest.TestCase):
         class Forms(FakeForms):
             def generators(self, start, requests):
                 seen.update(requests)
-                return None
+                return
         self.make()
         self.generators.forms = Forms()
         self.generators.open_generators("keychain")                      # contrôleur sans « Position du job »

@@ -15,7 +15,7 @@ Repère : Y vers le haut, en mm, coin bas-gauche du résultat à (0, 0). Les op�
 from __future__ import annotations
 
 import dataclasses
-from typing import List, NamedTuple, Optional, Tuple
+from typing import NamedTuple
 
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QFont, QPainterPath, QPainterPathStroker, QTransform
@@ -53,7 +53,7 @@ def _union_polys(polys) -> QPainterPath:
     return path.simplified()
 
 
-def _contours(path: QPainterPath) -> List[gl.Polygon]:
+def _contours(path: QPainterPath) -> list[gl.Polygon]:
     """Contours fermés du chemin, en mm. Les points en double sont retirés."""
     out = []
     for poly in path.toSubpathPolygons(QTransform()):
@@ -69,7 +69,7 @@ def _contours(path: QPainterPath) -> List[gl.Polygon]:
     return out
 
 
-def _bbox(path: QPainterPath) -> Tuple[float, float, float, float]:
+def _bbox(path: QPainterPath) -> tuple[float, float, float, float]:
     """(x0, y0, x1, y1) en mm, Y vers le haut (y0 le bas)."""
     r = path.boundingRect()
     return r.left() / U, r.top() / U, r.right() / U, r.bottom() / U
@@ -113,7 +113,7 @@ def _halo(path: QPainterPath, margin_mm: float) -> QPainterPath:
 class _Item:
     """Une lettre (`body` : chemin en unités, ligne de base à y = 0) ou un espace (`body` None)."""
 
-    def __init__(self, ch: str, body: Optional[QPainterPath]):
+    def __init__(self, ch: str, body: QPainterPath | None):
         self.ch = ch
         self.body = body
         self.box = _bbox(body) if body is not None else None
@@ -162,7 +162,7 @@ def _bridge_parts(body: QPainterPath, width_mm: float) -> QPainterPath:
     return body.simplified()
 
 
-def _letter_items(line: str, font: QFont, scale: float, params: GarlandParams) -> List[_Item]:
+def _letter_items(line: str, font: QFont, scale: float, params: GarlandParams) -> list[_Item]:
     """Les lettres d'une ligne (`scale` : unités par pixel de référence), dans l'ordre ; un espace par blanc."""
     bridge_w = max(gl.MIN_WALL_MM * 1.2, 0.05 * params.text_height_mm)
     items = []
@@ -268,14 +268,14 @@ def _normalised_unit(path: QPainterPath, file_path: str) -> QPainterPath:
     return _transformed(path, QTransform(s, 0, 0, s, -rect.center().x() * s, -rect.center().y() * s))
 
 
-def _motif_path(kind: str, cx: float, cy: float, size: float, unit: Optional[_Motif]) -> QPainterPath:
+def _motif_path(kind: str, cx: float, cy: float, size: float, unit: _Motif | None) -> QPainterPath:
     if kind in ("svg", "image"):
         s = size / 2.0 * U
         return _transformed(unit.path, QTransform(s, 0, 0, s, cx * U, cy * U))
     return _union_polys(gl.motif_polygons(kind, cx, cy, size))
 
 
-def _decor(body: QPainterPath, params: GarlandParams, svg: Optional[_Motif], avoid=None, ref_box=None):
+def _decor(body: QPainterPath, params: GarlandParams, svg: _Motif | None, avoid=None, ref_box=None):
     """(à retrancher, contours à graver) pour une lettre. Le dessin reste à `decor_margin_mm` du bord de la
     lettre et de ses vides. `layout` « single » : un dessin, le plus grand qui tienne (au plus `decor_size_mm`),
     au point le plus dégagé de la lettre ; « pattern » : un semis, dont on ne garde que les dessins entiers.
@@ -353,7 +353,7 @@ def _ear_shape(body: QPainterPath, box, line_top: float, params: GarlandParams):
     return shape.simplified().subtracted(holes).simplified(), xs, cy
 
 
-def _garland(lines: List[List[_Item]], params: GarlandParams, svg):
+def _garland(lines: list[list[_Item]], params: GarlandParams, svg):
     """Une pièce par lettre, les lettres alignées sur une ligne de base par ligne de texte. Trous d'accroche :
     « ears » (oreille ronde au-dessus de la lettre, pour une ficelle) ou « inside » (percés dans la lettre, pour
     relier les lettres entre elles)."""
@@ -363,9 +363,9 @@ def _garland(lines: List[List[_Item]], params: GarlandParams, svg):
     inside = params.holes > 0 and params.hole_style == "inside"
     ear_h = (2.0 * hole_r + 1.5 * params.hole_wall_mm) if ears else 0.0
     pitch = 1.3 * height + ear_h + params.line_gap_mm
-    pieces: List[GarlandPiece] = []
+    pieces: list[GarlandPiece] = []
     strings = []
-    warnings: List[str] = []
+    warnings: list[str] = []
     for index, items in enumerate(lines):
         y_base = -index * pitch
         cursor = 0.0
@@ -385,7 +385,7 @@ def _garland(lines: List[List[_Item]], params: GarlandParams, svg):
         line_box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), line_top)
         ear_xs = []
         ear_y = 0.0
-        spots: List[gl.Point] = []
+        spots: list[gl.Point] = []
         for item, body in bodies:
             box = _bbox(body)
             shape = body
@@ -418,7 +418,7 @@ def _garland(lines: List[List[_Item]], params: GarlandParams, svg):
     return pieces, strings, warnings
 
 
-def _unit_layout(items: List[_Item], params: GarlandParams, per_piece: int):
+def _unit_layout(items: list[_Item], params: GarlandParams, per_piece: int):
     """Les pièces d'une ligne du prénom : [(lettres [(item, x)], x0, x1)]. Mot d'un bloc : toutes les lettres dans
     une seule pièce. Sinon une pièce par lettre, assez large pour porter ses encoches ou son tenon."""
     height = params.text_height_mm
@@ -454,7 +454,7 @@ def _unit_layout(items: List[_Item], params: GarlandParams, per_piece: int):
 
 
 def _notch_letter(shape: QPainterPath, x0: float, x1: float, y0: float, params: GarlandParams, per_piece: int,
-                  feet: List[gl.Polygon]) -> QPainterPath:
+                  feet: list[gl.Polygon]) -> QPainterPath:
     """Encoche(s) au bas de la lettre `shape` (sans barre) et un pied par encoche. Pas de place pour l'encoche (pointe
     d'un V…) : un petit talon plein est soudé sous la lettre pour la recevoir."""
     slot_w, depth = params.slot_w_mm, params.notch_depth_mm
@@ -473,13 +473,13 @@ def _notch_letter(shape: QPainterPath, x0: float, x1: float, y0: float, params: 
 
 
 def _letter_tenons(shape: QPainterPath, x0: float, x1: float, y0: float, params: GarlandParams,
-                   per_piece: int) -> Tuple[QPainterPath, List[Tuple[float, float]]]:
+                   per_piece: int) -> tuple[QPainterPath, list[tuple[float, float]]]:
     """Tenon(s) sous la lettre `shape` (sans barre), là où le bas plat a de la matière : le tenon réduit si la
     lettre est étroite à cet endroit (jambage de A, H…). Rien de possible : un petit talon plein est soudé sous
     la lettre.
     Renvoie (lettre avec ses tenons, [(abscisse, longueur)])."""
     full = gl.tenon_length(x1 - x0, per_piece)
-    spots: List[float] = []
+    spots: list[float] = []
     length = full
     for length in (full, 10.0, 8.0, 6.0, 4.0):
         if length > full:
@@ -499,7 +499,7 @@ def _letter_tenons(shape: QPainterPath, x0: float, x1: float, y0: float, params:
     return shape.simplified(), [(x, length) for x in spots]
 
 
-def _stand(lines: List[List[_Item]], params: GarlandParams, svg):
+def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
     """Prénom à poser : une pièce par mot (ou par lettre) avec son embase, puis les pieds ou les socles plats."""
     height = params.text_height_mm
     slot_w = params.slot_w_mm
@@ -512,8 +512,8 @@ def _stand(lines: List[List[_Item]], params: GarlandParams, svg):
     else:
         per_piece = 2 if params.joined else 1
     pitch = 1.3 * height + plinth_h + params.line_gap_mm
-    pieces: List[GarlandPiece] = []
-    feet: List[gl.Polygon] = []
+    pieces: list[GarlandPiece] = []
+    feet: list[gl.Polygon] = []
     plates = []                         # (x0, x1, [(x centre du tenon, longueur)]) par ligne
     for index, items in enumerate(lines):
         y_base = -index * pitch
@@ -529,7 +529,7 @@ def _stand(lines: List[List[_Item]], params: GarlandParams, svg):
         for letters, x0, x1 in units:
             x0, x1 = x0 + shift, x1 + shift
             bodies = [item.placed(x + shift, y_base) for item, x in letters]
-            engrave: List[gl.Polygon] = []
+            engrave: list[gl.Polygon] = []
             cut_motifs = []
             bottom = y_base - plinth_h
             shape = None
@@ -581,7 +581,7 @@ def _stand(lines: List[List[_Item]], params: GarlandParams, svg):
     return pieces, [], []
 
 
-def _add_supports(pieces: List[GarlandPiece], feet, plates, params: GarlandParams) -> None:
+def _add_supports(pieces: list[GarlandPiece], feet, plates, params: GarlandParams) -> None:
     """Pose sous le prénom les pieds en croix et les socles plats, rangés serrés : les pieds par rangées qui ne
     dépassent pas la largeur du texte (ils ne s'étalent pas sur une seule ligne interminable), les socles plats
     dessous. Un ensemble compact, car l'image raster est calée sur l'ensemble et ne se déplace pas après."""
@@ -613,7 +613,7 @@ def _add_supports(pieces: List[GarlandPiece], feet, plates, params: GarlandParam
         cursor_y -= gap_x
 
 
-def _normalise(pieces: List[GarlandPiece], strings, warnings=()) -> GarlandResult:
+def _normalise(pieces: list[GarlandPiece], strings, warnings=()) -> GarlandResult:
     """Coin bas-gauche de l'ensemble à (0, 0) ; largeur et hauteur du résultat."""
     box = gl.bounds_of([c for piece in pieces for c in piece.cut + piece.engrave])
     if box is None:

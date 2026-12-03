@@ -117,7 +117,8 @@ class MachineCatalogDialog(QDialog):
         sources = "".join(f"<li><a href='{html.escape(url, quote=True)}'>{html.escape(url[:90])}</a></li>"
                           for url in model.sources)
         notes = f"<p>{html.escape(model.notes)}</p>" if model.notes else ""
-        checked = f"<p><i>{html.escape(tr('catalog.checked').format(date=model.checked))}</i></p>" if model.checked else ""
+        checked = (f"<p><i>{html.escape(tr('catalog.checked').format(date=model.checked))}</i></p>"
+                   if model.checked else "")
         self.details.setText(
             f"<h3>{html.escape(model.title)}</h3><table>{table}</table>{notes}"
             f"<p>{html.escape(tr('catalog.after'))}</p>"

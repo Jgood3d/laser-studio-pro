@@ -18,7 +18,8 @@ except ImportError:          # PyQt6 absent
 @unittest.skipIf(THEMES is None, "PyQt6 non importable ici")
 class ThemeChoiceTests(unittest.TestCase):
     def test_four_themes_dark_by_default(self):
-        self.assertEqual([code for code, _key in available_themes()], ["new_dusk", "new_dusk_petrol", "new_dawn", "cortex"])
+        self.assertEqual([code for code, _key in available_themes()],
+                         ["new_dusk", "new_dusk_petrol", "new_dawn", "cortex"])
         self.assertEqual(DEFAULT_THEME, "new_dusk")
         self.assertEqual(TRANSLATIONS["theme.new_dusk"]["fr"], "Sombre")
         self.assertEqual(TRANSLATIONS["theme.new_dawn"]["fr"], "Clair")

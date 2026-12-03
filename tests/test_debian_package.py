@@ -27,7 +27,7 @@ class DebianPackageTests(unittest.TestCase):
     def test_every_python_dependency_has_its_debian_package(self):
         pyproject = read(REPO, "pyproject.toml")
         block = pyproject[pyproject.index("dependencies = ["):]
-        deps = re.findall(r'^\s+"([^"]+)",', block[:block.index("]")], re.M)
+        deps = re.findall(r'^\s+"([^"]+)",', block[:block.index("]")], re.MULTILINE)
         control = read(DEBIAN, "debian", "control")
         depends = control[control.index("Depends:", control.index("Package:")):control.index("Recommends:")]
         for dep in deps:

@@ -71,7 +71,9 @@ class AppActions(QObject):
     # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster », « garland »
     generator_requested = pyqtSignal(str)
     camera_requested = pyqtSignal()  # dialogue Caméra (alignement plateau)
+    camera_live_requested = pyqtSignal()  # vue caméra en direct
     history_requested = pyqtSignal()  # historique des gravures
+    compagnon_requested = pyqtSignal()  # fenêtre Laser Studio Compagnon (appairage)
     # Affichage
     fullscreen_requested = pyqtSignal()  # onglet affiché en plein écran
 
@@ -328,10 +330,20 @@ class AppActions(QObject):
             tr("menu.tools.camera"),
             self.camera_requested,
         )
+        self.camera_live = self._action(
+            bundled_icon("camera-video", QStyle.StandardPixmap.SP_MediaPlay),
+            tr("menu.tools.camera_live"),
+            self.camera_live_requested,
+        )
         self.history = self._action(
             bundled_icon("chronometer", QStyle.StandardPixmap.SP_FileDialogInfoView),
             tr("menu.tools.history"),
             self.history_requested,
+        )
+        self.compagnon = self._action(
+            bundled_icon("network-wired", QStyle.StandardPixmap.SP_DriveNetIcon),
+            tr("menu.tools.compagnon"),
+            self.compagnon_requested,
         )
         # Bibliothèque : la fenêtre des générateurs, sur sa première page.
         self.library = self._action(bundled_icon("view-app-grid", QStyle.StandardPixmap.SP_DirIcon),
@@ -346,6 +358,8 @@ class AppActions(QObject):
         self.tool_actions = (
             *self.tool_actions,
             self.camera,
+            self.camera_live,
+            self.compagnon,
         )
 
     def _create_help_actions(self, parent):

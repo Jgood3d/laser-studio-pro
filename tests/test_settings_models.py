@@ -40,7 +40,7 @@ class SettingsModelTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             machine.update(largeur=10)
         with self.assertRaises(AttributeError):
-            machine.largeur
+            _ = machine.largeur
 
     def test_changes_are_logged(self):
         grbl = GrblConfig()

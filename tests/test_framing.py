@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_common.gcode.framing import box_path, burn_extent, contour_paths  # noqa: E402
+from laser_common.gcode.framing import box_path, burn_extent, contour_paths
 
 L_SHAPE = [(0, 0, 20, 0), (20, 0, 20, 6), (20, 6, 6, 6), (6, 6, 6, 20), (6, 20, 0, 20), (0, 20, 0, 0)]
 
@@ -28,7 +28,8 @@ class FramingTests(unittest.TestCase):
         self.assertTrue(min(xs) >= -0.5 and max(xs) <= 20.5 and min(ys) >= -0.5 and max(ys) <= 20.5)
 
     def test_close_parts_are_framed_together_far_ones_apart(self):
-        square = lambda x: [(x, 0, x + 5, 0), (x + 5, 0, x + 5, 5), (x + 5, 5, x, 5), (x, 5, x, 0)]
+        def square(x):
+            return [(x, 0, x + 5, 0), (x + 5, 0, x + 5, 5), (x + 5, 5, x, 5), (x, 5, x, 0)]
         self.assertEqual(len(contour_paths(square(0) + square(6))), 1)        # 1 mm d'écart : une pièce
         self.assertEqual(len(contour_paths(square(0) + square(30))), 2)       # loin : deux tours
         self.assertIsNone(contour_paths([]))

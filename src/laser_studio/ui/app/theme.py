@@ -232,18 +232,21 @@ def _build_palette(c: dict) -> QPalette:
 # Icônes Breeze à plusieurs teintes, illisibles d'une seule couleur : remplacées par ces dessins au trait (22 px).
 _MONO_STROKE = 'fill="none" stroke="#232629" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'
 _MONO_DRAWINGS = {
-    "color-management": '<circle cx="8" cy="8.5" r="5"/><circle cx="14" cy="8.5" r="5"/><circle cx="11" cy="13.5" r="5"/>',
+    "color-management": '<circle cx="8" cy="8.5" r="5"/><circle cx="14" cy="8.5" r="5"/>'
+                        '<circle cx="11" cy="13.5" r="5"/>',
     "preferences-system": '<path d="M3 6h3M10 6h9M3 11h9M16 11h3M3 16h1M8 16h11"/><circle cx="8" cy="6" r="2"/>'
                           '<circle cx="14" cy="11" r="2"/><circle cx="6" cy="16" r="2"/>',
-    "utilities-terminal": '<rect x="2.75" y="3.75" width="16.5" height="14.5" rx="2"/><path d="M6 9l3 2.5L6 14M11 14h5"/>',
-    "applications-graphics": '<rect x="2.75" y="2.75" width="16.5" height="16.5" rx="2"/><circle cx="8" cy="8.5" r="2.5"/>'
+    "utilities-terminal": '<rect x="2.75" y="3.75" width="16.5" height="14.5" rx="2"/>'
+                          '<path d="M6 9l3 2.5L6 14M11 14h5"/>',
+    "applications-graphics": '<rect x="2.75" y="2.75" width="16.5" height="16.5" rx="2"/>'
+                             '<circle cx="8" cy="8.5" r="2.5"/>'
                              '<path d="M10.5 16l3.5-6 3.5 6z"/>',
     "preferences-desktop-locale": '<circle cx="11" cy="11" r="8"/><ellipse cx="11" cy="11" rx="3.5" ry="8"/>'
                                   '<path d="M3 11h16M4.5 7h13M4.5 15h13"/>',
     "preferences-desktop-theme": '<circle cx="11" cy="11" r="8"/><path d="M11 3a8 8 0 0 1 0 16z" fill="#232629"/>',
     # Absentes du pack embarqué (icône du système sinon) :
-    "camera-photo": '<path d="M2.75 7.5a1.5 1.5 0 0 1 1.5-1.5h2.5l1.5-2h5.5l1.5 2h2.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1'
-                    '-1.5 1.5h-13.5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="11" cy="11.5" r="3.5"/>',
+    "camera-photo": '<path d="M2.75 7.5a1.5 1.5 0 0 1 1.5-1.5h2.5l1.5-2h5.5l1.5 2h2.5a1.5 1.5 0 0 1 1.5 1.5v9'
+                    'a1.5 1.5 0 0 1-1.5 1.5h-13.5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="11" cy="11.5" r="3.5"/>',
     "document-properties": '<path d="M5 2.75h8l4 4v12.5h-12z"/><path d="M13 2.75v4h4M8 11h6M8 14h6M8 17h4"/>',
 }
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b")

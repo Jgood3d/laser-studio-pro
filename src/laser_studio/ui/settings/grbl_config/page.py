@@ -17,6 +17,7 @@ from laser_studio.i18n import tr
 from laser_studio.models.grbl import LASER_COMMANDS, ROTARY_AXES, ROTARY_DRIVES
 from laser_studio.ui.binding import bind
 from laser_studio.ui.settings.grbl_config.settings_box import GrblSettingsBox
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class GrblConfigPage(QWidget):
@@ -87,9 +88,7 @@ class GrblConfigPage(QWidget):
         début et de fin."""
         self.laser_cmd_combo = QComboBox()
         self.laser_cmd_combo.addItems([tr("layers.laser_m4"), tr("layers.laser_m3")])   # le texte commence par M4 / M3
-        self.smax_spin = QSpinBox()
-        self.smax_spin.setRange(1, 10000)
-        self.smax_spin.setValue(1000)
+        self.smax_spin = int_spin(1, 10000, 1000)
         self.homing_check = QCheckBox(tr("ui.grbl_homing"))
         # Homing automatique au démarrage du job : activé d'office.
         self.homing_check.setChecked(True)
@@ -138,12 +137,7 @@ class GrblConfigPage(QWidget):
     @staticmethod
     def _rotary_spin(minimum, maximum, value, decimals):
         """Dimension de l'axe rotatif, en mm."""
-        spin = QDoubleSpinBox()
-        spin.setRange(minimum, maximum)
-        spin.setDecimals(decimals)
-        spin.setValue(value)
-        spin.setSuffix(" mm")
-        return spin
+        return double_spin(minimum, maximum, value, decimals=decimals, suffix=" mm")
 
     def _update_rotary_fields(self, *_args):
         """Les réglages du rotatif ne servent que s'il est activé ; le diamètre des rouleaux seulement
@@ -158,13 +152,7 @@ class GrblConfigPage(QWidget):
     @staticmethod
     def _overscan_spin(value, suffix):
         """Valeur du surbalayage : distance (mm) ou part de la largeur (%)."""
-        spin = QDoubleSpinBox()
-        spin.setRange(0.0, 50.0)
-        spin.setSingleStep(0.1)
-        spin.setDecimals(1)
-        spin.setValue(value)
-        spin.setSuffix(suffix)
-        return spin
+        return double_spin(0.0, 50.0, value, decimals=1, step=0.1, suffix=suffix)
 
     @staticmethod
     def _gcode_edit(text):
@@ -204,12 +192,7 @@ class GrblConfigPage(QWidget):
         """Décalage aller/retour : compense le jeu mécanique et le délai
         d'allumage du laser entre les lignes gravées dans un sens et dans
         l'autre (propre à la machine, mémorisé dans son profil)."""
-        self.scan_offset_spin = QDoubleSpinBox()
-        self.scan_offset_spin.setRange(-2.0, 2.0)
-        self.scan_offset_spin.setSingleStep(0.01)
-        self.scan_offset_spin.setDecimals(2)
-        self.scan_offset_spin.setValue(0.0)
-        self.scan_offset_spin.setSuffix(" mm")
+        self.scan_offset_spin = double_spin(-2.0, 2.0, 0.0, decimals=2, step=0.01, suffix=" mm")
         self.scan_offset_spin.setToolTip(tr("ui.scan_offset_tip"))
         self.scan_offset_spin.valueChanged.connect(self.scan_offset_changed)
         return self.scan_offset_spin
