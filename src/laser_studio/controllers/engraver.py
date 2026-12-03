@@ -128,6 +128,7 @@ class EngraverController(QObject):
         self._settings_pending = False     # graveur en pause à la connexion : $$ relu après « Reprendre »
         connection.stream_lines_acked.connect(self._lines_acked)
         connection.status_updated.connect(self._status_updated)
+        connection.remote_job_running.connect(self.follow_remote_job)
 
     # -- port et connexion
 
@@ -539,10 +540,7 @@ class EngraverController(QObject):
     def start_stream(self, gcode_text, on_finished):
         """Lance l'envoi de `gcode_text`, pour « Envoyer au laser » comme pour
         chaque job de la file ; `on_finished(fin_propre)` est appelée à la fin."""
-        self._streaming, self._acked, self._head = gcode_text, 0, None
-        self._await_stop_position = False
-        self._set_resume_point(None)
-        self.stream_starting.emit(gcode_text)
+        self._begin_stream(gcode_text)
         # Aperçu, suivi et « Répéter » gardent le G-Code à plat ; seule la machine reçoit le G-Code converti.
         try:
             machine_text = machine_gcode(gcode_text, self._rotary_config(), header=False)
@@ -556,6 +554,24 @@ class EngraverController(QObject):
             if replaced:
                 self.log.emit(tr("laser.homing_skipped_log"))
         return self.connection.start_stream(gcode_text, on_finished, stream_text=machine_text)
+
+    def _begin_stream(self, gcode_text):
+        """Un envoi commence : suivi remis à zéro, aperçu 2D (stream_starting)."""
+        self._streaming, self._acked, self._head = gcode_text, 0, None
+        self._await_stop_position = False
+        self._set_resume_point(None)
+        self.stream_starting.emit(gcode_text)
+
+    def follow_remote_job(self, job, gcode_text, offset):
+        """Gravure trouvée en cours sur le Compagnon à la connexion (lancée avant l'ouverture de Laser Studio, ou
+        par un autre poste) : son G-Code dans l'aperçu 2D, les lignes déjà gravées puis l'avancement, et la fin
+        comme après « Envoyer au laser »."""
+        log.info("Envoi : suivi de la gravure %s en cours sur le Compagnon", job.get("id"))
+        self.direct_job_started.emit()
+        if offset:
+            self.resume_starting.emit(gcode_text, offset)      # reprise : l'aperçu garde le fichier entier
+        self._begin_stream(gcode_text)
+        self.connection.follow_remote_job(job, gcode_text, offset, self._on_direct_job_finished)
 
     def end_stream(self, clean_finish):
         """Fin d'un envoi (direct ou job de la file) : suivi, contrôle de la

@@ -307,7 +307,11 @@ cadrage, pause, reprise et arrêt d'urgence fonctionnent comme d'habitude.
 **Envoyer au laser** envoie le G-code au Compagnon (avec la miniature de
 l'aperçu 2D et la durée estimée), qui grave lui-même :
 l'avancement s'affiche dans Laser Studio, mais vous pouvez fermer
-l'application ou éteindre ce poste, la gravure continue.
+l'application ou éteindre ce poste, la gravure continue. En vous
+reconnectant à la graveuse pendant qu'elle grave (depuis ce poste ou un
+autre), Laser Studio retrouve la gravure : son G-code s'affiche dans
+l'aperçu 2D, avec ce qui est déjà gravé, puis l'avancement continue comme
+si elle avait été lancée d'ici (pause, arrêt, fin de gravure).
 
 ### L'onglet Compagnon
 

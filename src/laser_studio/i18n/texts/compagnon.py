@@ -165,6 +165,12 @@ TEXTS = {
         "de": "{lines} Zeilen an {port} gesendet: Er graviert selbst, dieser Rechner kann geschlossen werden.",
         "es": "Enviando {lines} líneas a {port}: graba por sí mismo, este ordenador puede cerrarse.",
     },
+    "remote.following": {
+        "fr": "Gravure « {name} » en cours sur {port} : suivie depuis ce poste.",
+        "en": "Job “{name}” running on {port}: followed from this computer.",
+        "de": "Gravur „{name}“ läuft auf {port}: wird von diesem Rechner verfolgt.",
+        "es": "Grabado «{name}» en curso en {port}: seguido desde este ordenador.",
+    },
     # --- Onglet « Compagnon » (panneau du bas)
     "compagnon.tab": {"fr": "Compagnon", "en": "Compagnon", "de": "Compagnon", "es": "Compagnon"},
     "compagnon.tab.compagnon": {"fr": "Compagnon :", "en": "Compagnon:", "de": "Compagnon:", "es": "Compagnon:"},
