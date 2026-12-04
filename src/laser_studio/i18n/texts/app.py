@@ -692,6 +692,16 @@ TEXTS = {
         "de": "Kontur abfahren: der echte Umriss von Gravur und Schnitt, Laser auf 0,5 % (Umschalt+F6)",
         "es": "Encuadrar el contorno: el contorno real del grabado y del corte, láser al 0,5 % (Mayús+F6)",
     },
+    "ui.point_center": {
+        "fr": "Centre de la gravure : laser à 0,5 % pendant 30 s au plus, immobile au centre de la gravure et de la "
+              "découpe, en X et en Y (recliquer pour l'éteindre)",
+        "en": "Centre of the job: laser at 0.5% for up to 30 s, still at the centre of the engraving and cut, in X "
+              "and Y (click again to switch it off)",
+        "de": "Mitte des Jobs: Laser auf 0,5 % für höchstens 30 s, ruhend in der Mitte von Gravur und Schnitt, in X "
+              "und Y (erneut klicken zum Ausschalten)",
+        "es": "Centro del trabajo: láser al 0,5 % durante 30 s como máximo, quieto en el centro del grabado y del "
+              "corte, en X y en Y (volver a pulsar para apagarlo)",
+    },
     "frame.title": {"fr": "Cadrage", "en": "Framing", "de": "Umriss", "es": "Encuadre"},
     "frame.need_gcode": {
         "fr": "Générez d'abord le G-Code : le cadrage au plus près fait le tour de ce qui sera vraiment gravé.",

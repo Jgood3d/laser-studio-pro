@@ -46,6 +46,11 @@ class CommandsTests(unittest.TestCase):
             "G0 X0.000 Y0.000", "M3 S5", "G1 X1.000 Y0.000 F3000", "G1 X0.000 Y0.000", "M5",   # laser éteint entre deux
         ])
 
+    def test_point_lights_the_laser_still_at_the_point(self):
+        """En mode laser, GRBL n'allume le laser que pendant un G1 : un petit trait qui finit au point."""
+        self.assertEqual(commands.point_commands(10.0, 20.0, 5), [
+            "G90", "G0 X9.900 Y20.000", "M3 S5", "G1 X10.000 Y20.000 F3000"])
+
     def test_setting_lines(self):
         text = " $22=1 \n$32=1 (laser)\nGrbl 1.1h\n$$\nok\n"
         self.assertEqual(commands.setting_lines(text), ["$22=1", "$32=1"])          # commentaire écarté
@@ -324,6 +329,44 @@ class ControlTests(unittest.TestCase):
         engraver.frame(contour=True)                                    # contour sans G-Code : le dire
         self.assertEqual(dialogs.kinds(), ["warning"])
         connection.run_commands.assert_not_called()
+
+    def test_point_center_of_what_will_be_engraved(self):
+        """« Centre de la gravure » : laser à 0,5 % immobile au centre (X et Y) de la pièce, 30 s au plus ; le clic
+        suivant l'éteint."""
+        job = "G90\nM4 S0\nG0 X0 Y0\nG1 X20 Y0 S500 F1000\nG1 X20 Y6\nG1 X6 Y6\nG1 X6 Y20\nG1 X0 Y20\nG1 X0 Y0\nM5\n"
+        engraver, connection, _dialogs, events = make_engraver(gcode=job)
+        engraver.point_center()
+        connection.run_commands.assert_called_once_with(commands.point_commands(10.0, 10.0, 5.0))
+        self.assertTrue(engraver.pointing)
+        self.assertTrue(engraver._point_timer.isActive())
+        self.assertEqual(engraver._point_timer.interval(), 30000)
+        self.assertIn(("log", tr("laser.point_center_log").format(x=10.0, y=10.0, seconds=30)), events)
+        engraver.point_center()                                        # second clic : éteint
+        connection.point_off.assert_called_once_with()
+        self.assertFalse(engraver.pointing or engraver._point_timer.isActive())
+
+    def test_point_center_goes_off_after_30_s_and_retries_a_busy_link(self):
+        engraver, connection, _dialogs, _events = make_engraver(gcode="G90\nM4\nG1 X10 Y0 S500 F1000\n")
+        engraver.point_center()
+        connection.point_off.return_value = False                      # commande précédente encore en cours
+        connection.is_streaming.return_value = False
+        engraver._point_timer.timeout.emit()                           # 30 s écoulées
+        self.assertTrue(engraver.pointing)
+        self.assertEqual(engraver._point_timer.interval(), 300)        # nouvel essai
+        connection.point_off.return_value = True
+        engraver._point_timer.timeout.emit()
+        self.assertFalse(engraver.pointing)
+        engraver.point_center()
+        engraver.emergency_stop()                                      # le reset éteint le laser
+        self.assertFalse(engraver.pointing or engraver._point_timer.isActive())
+
+    def test_point_center_on_a_compagnon(self):
+        engraver, connection, _dialogs, _events = make_engraver(gcode="G90\nM4\nG1 X10 Y0 S500 F1000\nG1 X10 Y4\n")
+        connection.remote = object()
+        engraver.point_center()
+        connection.point_remote.assert_called_once_with(5.0, 2.0, 0.5)
+        connection.run_commands.assert_not_called()
+        self.assertTrue(engraver.pointing)
 
     def test_realtime_commands_are_logged(self):
         engraver, connection, _, events = make_engraver()

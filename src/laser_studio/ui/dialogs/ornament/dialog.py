@@ -17,6 +17,7 @@ from laser_studio.vector import plate_3d
 from laser_studio.vector.ornament_batch import parse_names
 from laser_studio.vector.ornament_region import build_ornament_parts
 from laser_studio.ui.app.theme import theme_color
+from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
@@ -110,7 +111,7 @@ class OrnamentGalleryDialog(QDialog):
 
     THUMB = 128
 
-    def __init__(self, parent=None, name="", family="Sans Serif", bold=True, italic=False, diameter=80.0,
+    def __init__(self, parent=None, name="", family=TEXT_FONT, bold=True, italic=False, diameter=80.0,
                  ring_width=4.0):
         super().__init__(parent)
         self.setWindowTitle(tr("ornament.gallery.title"))
@@ -190,7 +191,7 @@ class OrnamentGeneratorDialog(QDialog):
 
         font_row = QHBoxLayout()
         self.combo_font = QFontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font", "Sans Serif")))
+        self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         self.chk_bold = QCheckBox(tr("ornament.bold"))
         self.chk_bold.setChecked(saved.get("bold", True))
         self.chk_italic = QCheckBox(tr("ornament.italic"))

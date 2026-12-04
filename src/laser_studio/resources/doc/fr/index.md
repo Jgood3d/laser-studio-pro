@@ -176,6 +176,12 @@ découpé, creux compris (**Maj+F6**, après avoir généré le G-code). Si le p
 ne s'allume pas, augmentez la **Puissance du cadrage** dans *Configuration
 GRBL* (1 ou 2 %).
 
+**Centre de la gravure** (le point blanc dans un rond) allume le laser à la
+même puissance, immobile au centre de ce qui sera gravé ou découpé, en X et
+en Y : pratique pour retrouver le milieu d'une médaille ronde et y poser
+la pièce. Le laser s'éteint tout seul au bout de 30 secondes, ou d'un second
+clic sur le bouton.
+
 Survolez un bouton : son infobulle donne aussi son raccourci clavier.
 
 Le menu **Job** regroupe les raccourcis : **F5** générer, **F6** et

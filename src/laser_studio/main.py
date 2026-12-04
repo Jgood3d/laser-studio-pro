@@ -32,6 +32,11 @@ def main():
     app = QApplication(sys.argv)
     # Sous Linux, la fenêtre est rattachée à son fichier .desktop (icône du dock sous Wayland).
     app.setDesktopFileName(APP_ID)
+    # Polices embarquées (resources/fonts/) : modèles de la bibliothèque et générateurs. Avant tout affichage :
+    # chargée après, une police du même nom installée sur le système passe devant (le Rubik du paquet
+    # google-rubik-fonts de Fedora, que FreeType ne sait pas lire : textes vides).
+    from laser_studio.ui.fonts import load_bundled_fonts
+    load_bundled_fonts()
 
     # 1. Afficher l'écran de démarrage le plus tôt possible (il charge
     # lui-même la bannière)
@@ -42,9 +47,6 @@ def main():
     # la fenêtre principale, qui les utilise dès sa construction.
     install_breeze_icon_theme()
     apply_saved_theme(app)
-    # Polices embarquées (resources/fonts/) : textes des modèles de la bibliothèque.
-    from laser_studio.ui.fonts import load_bundled_fonts
-    load_bundled_fonts()
 
     # Après l'affichage du splash, pour qu'il apparaisse le plus tôt possible.
     icon_path = (

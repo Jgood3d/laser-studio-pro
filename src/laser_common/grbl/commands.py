@@ -51,6 +51,19 @@ def frame_commands(paths, s_value, speed=FRAME_SPEED):
     return lines
 
 
+# Pointage d'un point (centre de la gravure) : durée maximale laser allumé, et longueur du trait qui l'allume.
+POINT_SECONDS = 30
+POINT_LEAD_MM = 0.1
+
+
+def point_commands(x, y, s_value):
+    """Laser allumé à `s_value` (M3, puissance constante) et immobile en (`x`, `y`), pour repérer ce point sur la
+    pièce. En mode laser ($32=1), GRBL n'allume le laser que pendant un déplacement G1 : la tête arrive au point
+    par un trait de POINT_LEAD_MM, et le laser reste allumé à l'arrêt jusqu'au M5, que l'appelant envoie au plus
+    tard après POINT_SECONDS."""
+    return ["G90", f"G0 X{x - POINT_LEAD_MM:.3f} Y{y:.3f}", f"M3 S{s_value:g}", f"G1 X{x:.3f} Y{y:.3f} F{FRAME_SPEED}"]
+
+
 # Lignes qui modifient la carte GRBL au lieu de graver : réglage « $N=… », effacement « $RST=… », ligne de
 # démarrage « $N0=… », veille « $SLP ».
 _BOARD_CHANGE_RE = re.compile(r"\$(?:\d+\s*=|RST|N|SLP)", re.IGNORECASE)

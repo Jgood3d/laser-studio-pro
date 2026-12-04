@@ -128,6 +128,12 @@ class EngraverController(QObject):
         self._settings_pending = False     # graveur en pause à la connexion : $$ relu après « Reprendre »
         connection.stream_lines_acked.connect(self._lines_acked)
         connection.status_updated.connect(self._status_updated)
+        # « Centre de la gravure » : laser allumé au centre, éteint par ce minuteur (ou au clic suivant).
+        self.pointing = False
+        self._point_timer = QTimer(self)
+        self._point_timer.setSingleShot(True)
+        self._point_timer.timeout.connect(self._point_off)
+        connection.connection_changed.connect(lambda connected: connected or self._forget_pointing())
 
     # -- port et connexion
 
@@ -307,20 +313,14 @@ class EngraverController(QObject):
         if not self.allowed(ms.JOG):
             return
         remote = getattr(self.connection, "remote", None) is not None
-        text = self._current_gcode()
-        segments = parse_preview_cached(text).burn_segments if text.strip() else []
+        segments = self._burn_segments()
         if contour:
             paths = framing.contour_paths(segments)
             if not paths:
                 self.dialogs.warning(tr("frame.title"), tr("frame.need_gcode"))
                 return
         else:
-            extent = framing.burn_extent(segments)
-            if extent is None:
-                geometry = self._job_geometry()
-                x, y = image_origin(geometry)
-                extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
-            paths = [framing.box_path(extent)]
+            paths = [framing.box_path(self._job_extent(segments))]
         if remote:
             # Route de cadrage du Compagnon (opérateur ; puissance bornée par le Compagnon).
             self.connection.frame_remote(paths, self.grbl.frame_power_pct)
@@ -328,6 +328,58 @@ class EngraverController(QObject):
         power = self.grbl.smax * self.grbl.frame_power_pct / 100.0
         frame = commands.frame_commands(paths, power)
         self.connection.run_commands(machine_lines(frame, self._rotary_config()))
+
+    def _burn_segments(self):
+        """Traits laser allumé du G-Code de la console (ce qui sera gravé ou découpé)."""
+        text = self._current_gcode()
+        return parse_preview_cached(text).burn_segments if text.strip() else []
+
+    def _job_extent(self, segments):
+        """Encombrement (xmin, ymin, xmax, ymax) de ce qui sera gravé ; sans G-Code, le cadre de l'image."""
+        extent = framing.burn_extent(segments)
+        if extent is None:
+            geometry = self._job_geometry()
+            x, y = image_origin(geometry)
+            extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
+        return extent
+
+    def point_center(self):
+        """« Centre de la gravure » : laser à GrblConfig.frame_power_pct % (0,5 % par défaut), immobile au centre de
+        l'encombrement de la gravure et de la découpe (X et Y), pour repérer ce centre sur la pièce (médaille
+        ronde…). Éteint au bout de POINT_SECONDS secondes, ou au clic suivant."""
+        if self.pointing:
+            self._point_off()
+            return
+        if not self.allowed(ms.JOG):
+            return
+        xmin, ymin, xmax, ymax = self._job_extent(self._burn_segments())
+        x, y = (xmin + xmax) / 2.0, (ymin + ymax) / 2.0
+        if getattr(self.connection, "remote", None) is not None:
+            self.connection.point_remote(x, y, self.grbl.frame_power_pct)      # le Compagnon l'éteint aussi
+        else:
+            lines = commands.point_commands(x, y, self.grbl.smax * self.grbl.frame_power_pct / 100.0)
+            if not self.connection.run_commands(machine_lines(lines, self._rotary_config())):
+                return
+        self.pointing = True
+        self._point_timer.start(commands.POINT_SECONDS * 1000)
+        self.log.emit(tr("laser.point_center_log").format(x=x, y=y, seconds=commands.POINT_SECONDS))
+
+    def _point_off(self):
+        """Éteint le laser du pointage. Commande précédente encore en cours : nouvel essai un peu plus tard ;
+        gravure lancée entre-temps : elle pilote le laser, rien à faire."""
+        if not self.pointing:
+            return
+        if not self.connection.point_off() and self.connection.is_connected() and \
+                not self.connection.is_streaming():
+            self._point_timer.start(300)
+            return
+        self._forget_pointing()
+        self.log.emit(tr("laser.point_off_log"))
+
+    def _forget_pointing(self):
+        """Plus de pointage en cours (laser éteint, reset ou graveur déconnecté)."""
+        self.pointing = False
+        self._point_timer.stop()
 
     def unlock(self):
         """Envoie $X (déverrouillage GRBL) suite à une alarme (ex : fin de
@@ -361,6 +413,7 @@ class EngraverController(QObject):
 
     def reset(self):
         self.log.emit(tr("laser.reset_log"))
+        self._forget_pointing()                            # le reset éteint le laser
         self.connection.soft_reset()
 
     def emergency_stop(self):
@@ -369,6 +422,7 @@ class EngraverController(QObject):
         if not self.connection.can(ms.REALTIME):
             return
         self.log.emit(tr("laser.kill_log"))
+        self._forget_pointing()
         self.connection.soft_reset()
 
     # -- envoi d'un job
