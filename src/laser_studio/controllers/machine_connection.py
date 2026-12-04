@@ -548,6 +548,18 @@ class MachineConnection(QObject):
         self.remote.command("frame", {"paths": [[[round(x, 3), round(y, 3)] for x, y in path] for path in paths],
                                       "power_pct": power_pct})
 
+    def point_remote(self, x, y, power_pct):
+        """Pointage par le Compagnon : laser à `power_pct` % du S-Max, immobile en (`x`, `y`) ; le Compagnon
+        l'éteint lui-même au bout de 30 s (point_off avant)."""
+        self.remote.command("point", {"x": round(x, 3), "y": round(y, 3), "power_pct": power_pct})
+
+    def point_off(self):
+        """Éteint le laser du pointage (M5) ; False si rien n'est parti (commande encore en cours)."""
+        if self.remote is not None:
+            self.remote.command("point/off")
+            return True
+        return self.run_commands("M5")
+
     def _remote_run_commands(self, commands):
         """Commandes de l'application vers le Compagnon. Une commande connue seule (origine, déverrouillage, zéro,
         JOG) passe par sa route, permise à l'opérateur ; toute autre suite (console, macro)

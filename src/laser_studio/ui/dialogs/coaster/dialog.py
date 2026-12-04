@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
+from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.models.layer_modes import MODE_CUT
@@ -204,7 +205,7 @@ DEFAULT_SETTINGS = {
     "hole_position": "edge",
     "source": "text",  # text | image | both
     "text": "",
-    "font": "Sans Serif",
+    "font": TEXT_FONT,
     "bold": True,
     "italic": False,
     "text_height_mm": 12.0,
@@ -292,7 +293,7 @@ class CoasterGeneratorDialog(QDialog):
         form.addRow(tr("coaster.text"), self.edit_text)
 
         self.combo_font = QFontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font", "Sans Serif")))
+        self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         form.addRow(tr("coaster.font"), self.combo_font)
 
         style_row = QWidget()

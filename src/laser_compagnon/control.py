@@ -15,8 +15,9 @@ import threading
 
 from laser_common.gcode.framing import box_path
 from laser_common.grbl.commands import (
-    CYCLE_START, GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, READ_SETTINGS, SET_WORK_ZERO, SOFT_RESET, UNLOCK,
-    frame_commands, homing_succeeded, jog_command, parse_grbl_settings, setting_lines,
+    CYCLE_START, GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, POINT_SECONDS, READ_SETTINGS, SET_WORK_ZERO,
+    SOFT_RESET, UNLOCK, frame_commands, homing_succeeded, jog_command, parse_grbl_settings, point_commands,
+    setting_lines,
 )
 from laser_compagnon.machines import MachineError
 
@@ -35,6 +36,7 @@ class MachineControl:
         self.registry = registry
         self._locks = {}
         self._locks_lock = threading.Lock()
+        self._point_timers = {}            # machine -> threading.Timer qui éteint le laser du pointage
 
     def _lock(self, machine_id):
         with self._locks_lock:
@@ -177,10 +179,7 @@ class MachineControl:
         if limits and (width > limits[0] or height > limits[1]):
             raise MachineError("out_of_bounds", f"cadre de {width:.1f} × {height:.1f} mm, plus grand que la zone "
                                                 f"de la machine ({limits[0]:.0f} × {limits[1]:.0f} mm)")
-        try:
-            s_max = float(machine.grbl_settings.get(MAX_SPINDLE_SETTING, 1000))
-        except ValueError:
-            s_max = 1000.0
+        s_max = self._s_max(machine)
         paths = paths or [box_path((bounds["xmin"], bounds["ymin"], bounds["xmax"], bounds["ymax"]))]
         lines = frame_commands(paths, s_max * power_pct / 100.0, speed)
         try:
@@ -189,6 +188,47 @@ class MachineControl:
             if machine.usb is not None:
                 machine.usb.send_command("M5")            # jamais un laser laissé allumé après un refus
             raise
+
+    @staticmethod
+    def _s_max(machine):
+        try:
+            return float(machine.grbl_settings.get(MAX_SPINDLE_SETTING, 1000))
+        except ValueError:
+            return 1000.0
+
+    def point(self, machine_id, x, y, power_pct, seconds=POINT_SECONDS):
+        """Laser allumé à `power_pct` % du S-Max, immobile en (`x`, `y`) (centre d'une pièce, pour le repérer),
+        éteint par le Compagnon au bout de `seconds` secondes (POINT_SECONDS au plus), ou avant par point_off."""
+        if not 0 <= power_pct <= MAX_FRAME_POWER_PCT:
+            raise MachineError("invalid_power", f"puissance du pointage : 0 à {MAX_FRAME_POWER_PCT:g} %", 400)
+        if not 0 < seconds <= POINT_SECONDS:
+            raise MachineError("invalid_duration", f"durée du pointage : jusqu'à {POINT_SECONDS} s", 400)
+        machine = self.registry.get(machine_id)
+        self.ensure_settings(machine_id)                  # S-Max
+        try:
+            self._command(machine_id, ("Idle",), point_commands(x, y, self._s_max(machine) * power_pct / 100.0))
+        except MachineError:
+            if machine.usb is not None:
+                machine.usb.send_command("M5")            # jamais un laser laissé allumé après un refus
+            raise
+        timer = threading.Timer(seconds, self.point_off, args=(machine_id,))
+        timer.daemon = True
+        previous, self._point_timers[machine_id] = self._point_timers.get(machine_id), timer
+        if previous is not None:
+            previous.cancel()
+        timer.start()
+        return machine
+
+    def point_off(self, machine_id):
+        """Éteint le laser du pointage (M5). Rien pendant une gravure : elle pilote elle-même le laser, et une
+        ligne glissée dans son envoi fausserait le compte du tampon de GRBL."""
+        timer = self._point_timers.pop(machine_id, None)
+        if timer is not None:
+            timer.cancel()
+        machine = self.registry.get(machine_id)
+        if machine.job is None and machine.connected and machine.usb is not None:
+            machine.usb.send_command("M5")
+        return machine
 
     def home(self, machine_id):
         """Lance la prise d'origine en arrière-plan ; renvoie la machine (activité « homing »)."""

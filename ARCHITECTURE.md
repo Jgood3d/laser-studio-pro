@@ -169,7 +169,7 @@ laser-studio-pro/
 │   │   ├── web/                      # index.html, style.css, app.js : page sans étape de construction, n'utilise que l'API, français et anglais
 │   │   ├── auth.py                   # authentification Bearer (ou cookie de la page web, avec l'en-tête X-Compagnon contre les requêtes forgées) et rôles, partagée par les blueprints
 │   │   ├── control.py                # pilotage (console, réglages GRBL et macros compris) : prise d'origine en arrière-plan (activité « homing »), déverrouillage, JOG et annulation, cadrage du rectangle (laser ≤ 5 % du S-Max), origine de travail, reset ; état demandé à GRBL avant chaque commande, une commande à la fois, refus pendant une gravure
-│   │   ├── control_api.py            # /machines/{m}/home, unlock, jog, jog/cancel, frame, zero, goto-zero, reset
+│   │   ├── control_api.py            # /machines/{m}/home, unlock, jog, jog/cancel, frame, point, point/off, zero, goto-zero, reset
 │   │   ├── admin_api.py              # /machines/{m}/command (console, administrateur ; une ligne, $H par la prise d'origine), PUT /machines/{m}/settings (réglages $N numériques, relus), /macros, /machines/{m}/macros/{i}/run, /system (disque, température, charge), /logs (archive ZIP des journaux)
 │   │   ├── macros.py                 # macros du Compagnon (macros.yaml, format de laser_common.grbl.macros), validées avant d'être écrites
 │   │   ├── events.py                 # événements temps réel : un thread compare l'état toutes les 0,25 s et publie les différences (machine.state / position, job.progress / finished, port, file, system.warning), seulement s'il y a des clients ; état complet (snapshot) à chaque connexion, 8 clients au plus
