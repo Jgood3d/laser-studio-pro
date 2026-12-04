@@ -290,6 +290,7 @@ class JobController(QObject):
             end_gcode=self.grbl.end_gcode,
             # Graver avant de découper ; intérieurs avant extérieurs (voir vector/order.py).
             safe_cut_order=self.grbl.safe_cut_order,
+            piece_by_piece=self.grbl.piece_by_piece,
             # Durée estimée comme GRBL planifie ses déplacements (gcode.timing).
             machine_limits=self.machine_limits(),
             **self._overscan_values(),

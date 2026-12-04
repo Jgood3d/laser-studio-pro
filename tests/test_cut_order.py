@@ -145,7 +145,7 @@ class WiringTests(unittest.TestCase):
         from laser_studio.models.grbl import GrblConfig
         grbl = GrblConfig()
         grbl.update(safe_cut_order=False)
-        self.assertEqual(grbl.to_project(), {"safe_cut_order": False})
+        self.assertEqual(grbl.to_project(), {"safe_cut_order": False, "piece_by_piece": False})
         grbl.load_project({})                                   # ancien projet : ordre sûr
         self.assertTrue(grbl.safe_cut_order)
 

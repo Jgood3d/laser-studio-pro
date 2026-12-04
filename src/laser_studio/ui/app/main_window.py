@@ -557,7 +557,7 @@ class FullLaserStudio(QMainWindow):
             image_frame=self.job.image_frame, overscan_margin=self.job.overscan_margin, status=self.show_status_message,
             show_tab=tabs.setCurrentWidget, place_image=self._place_keychain_image,
             job_offset=lambda: (self.placement.offset_x, self.placement.offset_y),
-            set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y))
+            set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y), grbl=self.grbl)
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
         self.vector_editor, self.library, self.vector_properties = editor.controller, editor.library, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout
