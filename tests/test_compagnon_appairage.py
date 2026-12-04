@@ -145,6 +145,8 @@ class AppairageTests(unittest.TestCase):
 
     def test_window_forms_wiring(self):
         forms = WindowForms(None)
+        # Recherche simulée (browse) : elle ne dépend pas de zeroconf, absent des tests du paquet Fedora.
+        self.controller.discovery_available = lambda: True
         dialog = forms.compagnon(self.controller)
         self.assertEqual(dialog.discovered_list.count(), 1)               # recherche lancée à l'ouverture
         dialog.discovered_list.itemClicked.emit(dialog.discovered_list.item(0))
