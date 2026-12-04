@@ -83,7 +83,7 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
             layers_data[layer_id]["polygon_groups"].append(poly_points)
 
     if optimize_path:
-        for data in layers_data.values():
+        for layer_id, data in layers_data.items():
             if data["layer"].get("mode") == ENGRAVE_MODE:
                 continue  # balayage scanline : l'ordre des tracés n'a pas d'effet
             polys = data["polygons"]

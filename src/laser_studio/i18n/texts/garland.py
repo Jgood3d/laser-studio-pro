@@ -733,11 +733,29 @@ TEXTS = {
         "de": "Die Raster-Gravur braucht ein Bild mit der Anordnung „Bedeckt den Buchstaben“.",
         "es": "El grabado raster necesita una imagen con la disposición «Cubre la letra».",
     },
+    "garland.raster_unavailable": {
+        "fr": "Impossible de charger l'image dans « Graver une image ».",
+        "en": "Cannot load the image into “Engrave an image”.",
+        "de": "Das Bild kann nicht in „Bild gravieren“ geladen werden.",
+        "es": "No se puede cargar la imagen en «Grabar una imagen».",
+    },
     "garland.raster_note": {
-        "fr": "Chaque lettre porte son image : elle se déplace, pivote et s'imbrique avec elle. Le tramage est celui de l'onglet « Graver une image » ; l'image est gravée avant la découpe.",
-        "en": "Each letter carries its image: it moves, rotates and nests with the letter. The dithering is the one set in the “Engrave an image” tab; the image is engraved before the cut.",
-        "de": "Jeder Buchstabe trägt sein Bild: es wird mit ihm verschoben, gedreht und verschachtelt. Das Dithering ist das des Reiters „Bild gravieren“; das Bild wird vor dem Schnitt graviert.",
-        "es": "Cada letra lleva su imagen: se mueve, gira y se anida con ella. El tramado es el de la pestaña «Grabar una imagen»; la imagen se graba antes del corte.",
+        "fr": "Chaque lettre porte son image : elle se déplace, pivote et s'imbrique avec elle. Le tramage est celui choisi ci-dessus (ou celui de l'onglet « Graver une image » s'il est laissé par défaut) ; l'image est gravée avant la découpe.",
+        "en": "Each letter carries its image: it moves, rotates and nests with the letter. The dithering is the one chosen above (or the one from the “Engrave an image” tab if left as default); the image is engraved before the cut.",
+        "de": "Jeder Buchstabe trägt sein Bild: es wird mit ihm verschoben, gedreht und verschachtelt. Das Dithering ist das oben gewählte (oder das des Reiters „Bild gravieren“, falls Standard); das Bild wird vor dem Schnitt graviert.",
+        "es": "Cada letra lleva su imagen: se mueve, gira y se anida con ella. El tramado es el elegido arriba (o el de la pestaña «Grabar una imagen» si se deja por defecto); la imagen se graba antes del corte.",
+    },
+    "garland.raster_algo": {
+        "fr": "Tramage de l'image :",
+        "en": "Image dithering:",
+        "de": "Bild-Dithering:",
+        "es": "Tramado de la imagen:",
+    },
+    "garland.raster_algo.default": {
+        "fr": "Celui de « Graver une image »",
+        "en": "Same as “Engrave an image”",
+        "de": "Wie unter „Bild gravieren“",
+        "es": "El de «Grabar una imagen»",
     },
     "garland.socle.notch": {
         "fr": "Encoche sous chaque lettre (sans barre, pieds en croix)",

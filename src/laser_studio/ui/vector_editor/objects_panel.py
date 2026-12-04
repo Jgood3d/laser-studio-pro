@@ -346,7 +346,10 @@ class ObjectsPanel(QWidget):
 
     def selected_entries(self):
         """[(groupe ou None, objet)] des lignes sélectionnées, du dessus vers le dessous."""
-        return [(item.data(0, PARENT_ROLE), item.data(0, OBJECT_ROLE)) for item in self.tree.selectedItems()]
+        entries = []
+        for item in self.tree.selectedItems():
+            entries.append((item.data(0, PARENT_ROLE), item.data(0, OBJECT_ROLE)))
+        return entries
 
     def selected_objects(self):
         """Objets du document choisis : un objet d'un groupe donne le groupe du dessus de la pile."""

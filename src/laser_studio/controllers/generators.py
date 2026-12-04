@@ -192,8 +192,7 @@ class GeneratorsController:
         except Exception as e:
             self.dialogs.warning(tr("puzzle.error"), str(e))
             return
-        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM,
-                                    offset_y_mm=GENERATOR_OFFSET_MM)
+        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM)
         if not objects:
             self.dialogs.warning(tr("puzzle.title"), tr("puzzle.empty"))
             return
@@ -332,11 +331,23 @@ class GeneratorsController:
 
     # -- image raster liée à sa pièce ---------------------------------------------------------------------------
 
-    def _piece_images(self, path, crop_px, box, layer_id):
+    def _raster_algo(self, choice):
+        """Algorithme de tramage choisi dans le générateur (porte-clés, dessous de verre, guirlande).
+        "" = celui de l'onglet « Graver une image ». Lu sur `choice.raster_algo`, sinon `choice.params.raster_algo`
+        ou `choice.settings["raster_algo"]`."""
+        algo = getattr(choice, "raster_algo", None)
+        if algo is None and getattr(choice, "params", None) is not None:
+            algo = getattr(choice.params, "raster_algo", None)
+        if algo is None and isinstance(getattr(choice, "settings", None), dict):
+            algo = choice.settings.get("raster_algo")
+        return (algo or "").strip()
+
+    def _piece_images(self, path, crop_px, box, layer_id, algo=""):
         """Fabrique d'images liées aux pièces : renvoie `raster_for(res, offset_x, offset_y)` -> RasterObject ou
         None, qui découpe dans l'image `path` (zone `crop_px`, posée dans le cadre `box` = x, y, largeur, hauteur
         en mm, repère des contours) la part de la pièce `res` : son cadre, blanchi hors de sa découpe. Une seule
-        image sert une pièce seule comme chaque pièce d'une planche ou d'un lot. None si l'image est illisible."""
+        image sert une pièce seule comme chaque pièce d'une planche ou d'un lot. None si l'image est illisible.
+        `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une image »)."""
         import math
 
         import numpy as np
@@ -380,7 +391,7 @@ class GeneratorsController:
             if not (gray < 255).any():
                 return None                 # rien à graver sur cette pièce
             raster = RasterObject(width_mm=zone[2], height_mm=zone[3], x_mm=zone[0] + offset_x,
-                                  y_mm=zone[1] + offset_y, layer_id=layer_id)
+                                  y_mm=zone[1] + offset_y, layer_id=layer_id, algo=algo)
             raster.set_image(gray, mask)
             return raster
 
@@ -395,7 +406,9 @@ class GeneratorsController:
         raster_for = None
         if raster:
             # Chaque pièce (porte-clés seul, de lot ou de planche) porte son image : elle la suit partout.
-            raster_for = self._piece_images(result.image_path, result.crop_px, result.image_box, choice.engrave_layer)
+            raster_for = self._piece_images(
+                result.image_path, result.crop_px, result.image_box, choice.engrave_layer,
+                algo=self._raster_algo(choice))
             if raster_for is None:
                 return False
         objects = keychain_to_objects(
@@ -550,7 +563,9 @@ class GeneratorsController:
             except Exception as e:
                 self.dialogs.warning(tr("coaster.title"), str(e))
                 return False
-            raster_for = self._piece_images(img_path, full_crop, full_box, choice.engrave_layer)
+            raster_for = self._piece_images(
+                img_path, full_crop, full_box, choice.engrave_layer,
+                algo=self._raster_algo(choice))
             if raster_for is None:
                 return False
         objects = coaster_to_objects(
@@ -581,12 +596,12 @@ class GeneratorsController:
         if composed is None:
             raise RuntimeError("impossible de composer l'image raster du dessous")
         img, w_mm, h_mm = composed
-        with tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False) as tmp:
-            path = tmp.name
-        register_temp(path)
-        img.save(path)
+        tmp = tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False)
+        tmp.close()
+        register_temp(tmp.name)
+        img.save(tmp.name)
         W, H = img.size
-        return path, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
+        return tmp.name, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
 
     def _garland_rasters(self, result, params):
         """Image de la guirlande en raster : compose UNE image au format de l'ensemble (hors des lettres : blanc) puis
@@ -606,24 +621,6 @@ class GeneratorsController:
         except garland_raster.gl.GarlandError as e:
             self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
             return None
-
-        if composed is None:
-            return None
-        image, w_mm, h_mm = composed
-        with tempfile.NamedTemporaryFile(suffix="_garland_raster.png", delete=False) as tmp:
-            path = tmp.name
-        register_temp(path)
-        image.save(path)
-        prev_job = self._current_job_offset()
-        frame = self._place_image(path, (0, 0, image.size[0], image.size[1]), w_mm, h_mm,
-                                  origin=(0.0, 0.0), piece_width=result.width, contours=None)
-        if frame is None:
-            return None
-        new_job = self._current_job_offset()
-        job_dx = job_dy = 0.0
-        if prev_job is not None and new_job is not None:
-            job_dx, job_dy = new_job[0] - prev_job[0], new_job[1] - prev_job[1]
-        return frame[0] + job_dx - GENERATOR_OFFSET_MM, frame[1] + job_dy - GENERATOR_OFFSET_MM
 
     def _make_garland(self, choice):
         """Guirlande de lettres ou prénom à poser : une pièce par lettre (ou mot), avec ses pieds ou son socle."""
@@ -646,7 +643,7 @@ class GeneratorsController:
                 return
         objects = garland_to_objects(result, cut_layer_id=choice.cut_layer, engrave_layer_id=choice.engrave_layer,
                                      offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM,
-                                     rasters=rasters)
+                                     rasters=rasters, algo=self._raster_algo(choice))
         if not objects or not self.editor.import_objects(objects):
             return
         if raster:

@@ -49,8 +49,7 @@ def _compound_path_object(polys, tag, layer_id, shift_x, shift_y):
 
 def jig_to_objects(jig, layer_id, origin_x_mm, origin_y_mm, with_base=False, base_gap_mm=10.0):
     """Gabarit de placement : les poches (un seul objet, découpées en premier) puis le contour de la plaque, et
-    éventuellement une plaque de fond pleine posée à droite. (origin_x_mm, origin_y_mm) = coin bas-gauche de la
-    plaque."""
+    éventuellement une plaque de fond pleine posée à droite. (origin_x_mm, origin_y_mm) = coin bas-gauche de la plaque."""
     objects = [_compound_path_object(jig.pockets, "jig:pockets", layer_id, origin_x_mm, origin_y_mm),
                _path_object(jig.plate, True, "jig:plate", layer_id, origin_x_mm, origin_y_mm)]
     if with_base:
@@ -453,7 +452,8 @@ def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
     return objects
 
 
-def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, rasters=None):
+def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, rasters=None,
+                       algo=""):
     """Guirlande ou prénom à poser -> objets vectoriels : le dessin gravé de chaque pièce d'abord, puis sa découpe.
 
     Une pièce (lettre, mot, pied, socle plat) = UN objet de découpe : son contour et ses trous (trous d'accroche,
@@ -462,7 +462,7 @@ def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
 
     `rasters` : {indice de la pièce: (gris, masque, x, y, largeur, hauteur)} (vector.garland_raster.piece_rasters) :
     l'image raster d'une pièce est liée à sa découpe dans un groupe, donc elle se déplace, pivote et s'imbrique
-    avec elle."""
+    avec elle. `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une image »)."""
     engraved, cut = [], []
     rasters = rasters or {}
     for index, piece in enumerate(result.pieces):
@@ -475,7 +475,7 @@ def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
         if outline is not None and index in rasters:
             gray, mask, x_mm, y_mm, w_mm, h_mm = rasters[index]
             picture = RasterObject(width_mm=w_mm, height_mm=h_mm, x_mm=x_mm + offset_x_mm, y_mm=y_mm + offset_y_mm,
-                                   layer_id=engrave_layer_id)
+                                   layer_id=engrave_layer_id, algo=algo)
             picture.set_image(gray, mask)
             # La découpe en premier : le groupe prend son calque et son contour (l'image n'y compte pas).
             outline = GroupObject([outline, picture])

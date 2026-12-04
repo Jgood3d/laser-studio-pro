@@ -11,7 +11,7 @@ from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 
 if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
-    from laser_studio.ui.vector_editor.canvas import VectorCanvasView
+    from laser_studio.ui.vector_editor.canvas import VectorCanvasView  # noqa: F401
 
 log = get_logger()
 
@@ -95,7 +95,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self.setPen(pen)
         self.setBrush(QBrush(Qt.BrushStyle.NoBrush))
         # Simple groupe : chaque objet dans la couleur de son calque (paint).
-        parts = getattr(self.obj, "local_parts", list)()
+        parts = getattr(self.obj, "local_parts", lambda: [])()
         scale = QTransform().scale(s, s)
         self._parts = [(scale.map(path), self._layer_pen(layer)) for layer, path in parts]
         self._load_images(s)

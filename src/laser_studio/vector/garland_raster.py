@@ -1,11 +1,12 @@
-"""Guirlande / prénom : image gravée en RASTER (niveaux de gris, tramée ensuite par « Graver une image »).
+"""Guirlande / prénom : image gravée en RASTER (niveaux de gris, tramée ensuite au moment du job).
 
 Module pur (numpy, PIL, OpenCV, pas de Qt). `compose_raster` assemble UNE image au format de l'ensemble de la
 guirlande (coin bas-gauche = (0, 0), comme les objets vectoriels) : l'image de l'utilisateur recouvre chaque lettre
 (ou chaque ligne), agrandie par `decor_zoom_pct`, et tout ce qui est hors des lettres (et de leurs trous) est blanc,
-donc ne brûle pas. Le tramage lui-même est réglé dans l'onglet « Graver une image » (matière, algorithme)."""
+donc ne brûle pas. Le tramage est celui du RasterObject (`algo`) ou, s'il est vide, celui de l'onglet
+« Graver une image » (matière, algorithme)."""
 import math
-from collections.abc import Sequence
+from typing import List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -32,16 +33,16 @@ def flatten_gray(path: str, invert: bool = False) -> Image.Image:
     return ImageOps.invert(img) if invert else img
 
 
-def _box(polys: Sequence[gl.Polygon]) -> tuple[float, float, float, float]:
+def _box(polys: Sequence[gl.Polygon]) -> Tuple[float, float, float, float]:
     return gl.bounds_of(list(polys))
 
 
-def _line_groups(boxes: list[tuple[float, float, float, float]]) -> list[list[int]]:
+def _line_groups(boxes: List[Tuple[float, float, float, float]]) -> List[List[int]]:
     """Regroupe les pièces par ligne : deux pièces dont les hauteurs se recouvrent (au moins un tiers de la plus
     basse) sont sur la même ligne."""
     order = sorted(range(len(boxes)), key=lambda i: -(boxes[i][1] + boxes[i][3]))
-    groups: list[list[int]] = []
-    spans: list[list[float]] = []
+    groups: List[List[int]] = []
+    spans: List[List[float]] = []
     for i in order:
         y0, y1 = boxes[i][1], boxes[i][3]
         for group, span in zip(groups, spans):
@@ -56,8 +57,8 @@ def _line_groups(boxes: list[tuple[float, float, float, float]]) -> list[list[in
     return groups
 
 
-def piece_mask(contours: Sequence[gl.Polygon], box: tuple[float, float, float, float], ppm: float,
-               size: tuple[int, int]) -> np.ndarray:
+def piece_mask(contours: Sequence[gl.Polygon], box: Tuple[float, float, float, float], ppm: float,
+               size: Tuple[int, int]) -> np.ndarray:
     """Masque 255 = dans la matière (règle pair-impair : les trous restent vides), pour la zone `box` (mm, Y vers le
     haut) échantillonnée à `ppm`, en `size` = (largeur, hauteur) pixels."""
     w, h = size
@@ -79,7 +80,7 @@ def choose_ppm(density_px_per_mm: float, width_mm: float, height_mm: float) -> f
 
 def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0, scope: str = "letter",
                    dx_pct: float = 0.0, dy_pct: float = 0.0, margin_mm: float = 0.0, invert: bool = False,
-                   ppm: float = 0.0) -> tuple[Image.Image, float, float] | None:
+                   ppm: float = 0.0) -> Optional[Tuple[Image.Image, float, float]]:
     """(image « L », largeur mm, hauteur mm) ou None s'il n'y a aucune pièce à décorer.
 
     scope « letter » : l'image recouvre chaque lettre ; « line » : elle recouvre toute la ligne (les lettres en
