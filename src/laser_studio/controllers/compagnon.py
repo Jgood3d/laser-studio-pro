@@ -181,6 +181,13 @@ class CompagnonController(QObject):
                               + tr("remote.port_label").format(compagnon=compagnon["name"], machine=machine["name"]))
         return labels
 
+    def running_jobs(self):
+        """Gravures en cours sur les machines des Compagnons appairés, d'après la dernière lecture
+        (refresh_machines) : [(port « compagnon:<id>/<machine> », résumé du job)]."""
+        return [(remote_port(compagnon["id"], machine["id"]), machine["job"])
+                for compagnon in self.known() for machine in self._machines.get(compagnon["id"], [])
+                if machine.get("job")]
+
     def remote_for(self, port):
         """RemoteMachine du port « compagnon:<id>/<machine> » (MachineConnection.remote_factory) ; LookupError
         si le Compagnon n'est plus appairé."""

@@ -151,6 +151,33 @@ class RemoteEngraverTests(unittest.TestCase):
         self.assertEqual((sent["has_thumbnail"], sent["estimated_seconds"]), (True, 33.0))   # joints à l'envoi
         self.assertTrue(sent["name"].startswith("Laser Studio "))
 
+    def test_job_running_at_connection_is_followed(self):
+        """Gravure lancée, Laser Studio fermé puis rouvert : la nouvelle connexion télécharge son G-Code pour
+        l'aperçu 2D, rattrape les lignes déjà gravées puis suit la gravure jusqu'à la fin."""
+        self.connect()
+        acked = []
+        self.connection.stream_lines_acked.connect(acked.append)
+        self.connection.start_stream(LONG, lambda _clean: None)
+        self.assertTrue(self.wait(lambda: acked and acked[-1] > 3))
+        self.connection.shutdown()                                         # Laser Studio fermé
+        reopened = MachineConnection()
+        reopened.remote_factory = self.compagnon.remote_for
+        self.connection = reopened                                         # déconnecté par tearDown
+        found, results, acked = [], [], []
+        reopened.remote_job_running.connect(lambda job, text, offset: found.append((job, text, offset)))
+        reopened.stream_lines_acked.connect(acked.append)
+        self.assertTrue(reopened.connect(self.port))
+        self.assertTrue(self.wait(lambda: found))
+        job, text, offset = found[0]
+        self.assertEqual((text, offset), (LONG, 0))
+        reopened.follow_remote_job(job, text, offset, results.append)
+        self.assertEqual(reopened.state, ms.STREAMING)
+        self.assertTrue(acked and acked[0] > 3)                            # déjà gravé : tout de suite
+        self.assertTrue(self.wait(lambda: results))
+        self.assertEqual(results, [True])
+        self.assertEqual(acked[-1], len(reopened.streamer.lines))
+        self.assertEqual(len(found), 1)                                    # fichier demandé une seule fois
+
     def test_emergency_stop_during_a_job(self):
         self.connect()
         results, acked = [], []

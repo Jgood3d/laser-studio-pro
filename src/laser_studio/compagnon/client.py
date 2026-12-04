@@ -223,6 +223,10 @@ class CompagnonClient:
     def thumbnail(self, file_id):
         return self.request("GET", f"/files/{file_id}/thumbnail", raw=True)
 
+    def file_content(self, file_id):
+        """G-Code d'un fichier du Compagnon (texte)."""
+        return self.request("GET", f"/files/{file_id}/content", raw=True).decode("utf-8", "replace")
+
     def start_job(self, machine_id, file_id):
         return self.request("POST", f"/machines/{machine_id}/jobs", {"file_id": file_id})
 

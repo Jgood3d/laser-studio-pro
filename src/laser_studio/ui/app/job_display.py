@@ -83,6 +83,9 @@ class JobDisplay(QObject):
         self.last_gcode_text = None
         self._resume = None              # (job entier, décalage des lignes) d'une reprise qui démarre
         self._acked_offset = 0           # lignes envoyées -> lignes du G-Code affiché (reprise)
+        # Gravures suivies dans leurs onglets (JobFollowController.any_active, posé par la fenêtre) : l'arrêt
+        # d'urgence de la barre d'outils reste actif pour elles, même ce panneau déconnecté.
+        self.follows_active = lambda: False
 
     # -- génération du G-Code (JobController)
 
@@ -177,6 +180,7 @@ class JobDisplay(QObject):
         e = engraver
         e.log.connect(self._log)
         e.ports_changed.connect(panel.connection_panel.set_ports)
+        e.busy_ports_changed.connect(panel.connection_panel.set_busy_ports)
         e.disconnected.connect(lambda: self.show_machine_state(None, None, None, None))
         e.direct_job_started.connect(self._direct_job_started)
         e.resume_starting.connect(lambda gcode_text, offset: setattr(self, "_resume", (gcode_text, offset)))
@@ -193,7 +197,9 @@ class JobDisplay(QObject):
         modifiable : elle sert aussi à générer le G-Code hors connexion."""
         connection = self.connection
         self.machine_panel.set_machine_state(connection.is_connected(), connection.can)
-        self.actions.set_machine_state(connection.can(ms.REALTIME), connection.state in RUNNING_STATES)
+        follows = self.follows_active()
+        self.actions.set_machine_state(connection.can(ms.REALTIME) or follows,
+                                       connection.state in RUNNING_STATES or follows)
 
     def _port_lost(self):
         self._log(tr("laser.port_lost"))

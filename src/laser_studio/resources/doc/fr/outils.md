@@ -311,7 +311,42 @@ cadrage, pause, reprise et arrêt d'urgence fonctionnent comme d'habitude.
 **Envoyer au laser** envoie le G-code au Compagnon (avec la miniature de
 l'aperçu 2D et la durée estimée), qui grave lui-même :
 l'avancement s'affiche dans Laser Studio, mais vous pouvez fermer
-l'application ou éteindre ce poste, la gravure continue.
+l'application ou éteindre ce poste, la gravure continue. En vous
+reconnectant à la graveuse pendant qu'elle grave (depuis ce poste ou un
+autre), Laser Studio retrouve la gravure : son G-code s'affiche dans
+l'aperçu 2D, avec ce qui est déjà gravé, puis l'avancement continue comme
+si elle avait été lancée d'ici (pause, arrêt, fin de gravure).
+
+### Plusieurs graveuses en parallèle
+
+Sur une graveuse d'un Compagnon, **Envoyer au laser** ouvre un onglet de
+suivi pour cette gravure, au nom de la graveuse : aperçu 2D de son G-code
+avec la tête et les traits déjà gravés, progression, et ses boutons
+**Pause** / **Reprendre**, **Arrêter** et **Arrêt d'urgence**. Le panneau
+**Graveur** se libère aussitôt : préparez le job suivant, choisissez une
+autre graveuse (du même Compagnon ou d'un autre) et lancez-le ; chaque
+gravure a son onglet.
+
+Une graveuse dont l'onglet est ouvert est grisée dans la liste des ports :
+fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
+d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
+continue sur le Compagnon. L'**Arrêt d'urgence** de la barre d'outils (F9)
+arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
+sienne.
+
+Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
+(lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
+onglet, avec leur G-code téléchargé depuis le Compagnon et ce qui est déjà
+gravé. De même, connecter le panneau **Graveur** à une graveuse qui grave
+ouvre l'onglet de sa gravure et libère le panneau.
+
+Un graveur USB a lui aussi son onglet de suivi : le panneau **Graveur** lui
+passe la liaison série déjà ouverte (sans la rouvrir, l'origine est gardée)
+et se libère pour un autre graveur. Ce poste envoie lui-même les lignes :
+l'onglet ne se ferme pas tant que la gravure n'est pas finie ou arrêtée, et
+quitter Laser Studio l'arrête. En fermant l'onglet, le graveur revient dans
+le panneau, toujours connecté ; après un arrêt, **Reprendre** du panneau
+repart de là où la gravure s'est arrêtée.
 
 ### L'onglet Compagnon
 

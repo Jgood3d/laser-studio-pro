@@ -7,6 +7,7 @@ import queue
 import sys
 import tempfile
 import time
+import threading
 import unittest
 from unittest import mock
 
@@ -169,6 +170,23 @@ class StreamTests(unittest.TestCase):
         self.assertIsNone(subscriber.get(timeout=1))            # fin du flux
         thread.join(timeout=2)
         self.assertFalse(thread.is_alive())
+
+    def test_a_stream_closed_by_the_garbage_collector_does_not_lock_the_bus(self):
+        """Le ramasse-miettes ferme un flux abandonné (unsubscribe) dans un fil qui tient déjà le verrou
+        (pendant subscribe ou publish) : rien ne doit se bloquer."""
+        subscriber = self.bus.subscribe()
+        done = threading.Event()
+
+        def gc_during_subscribe():
+            with self.bus._lock:
+                self.bus.unsubscribe(subscriber)
+                self.bus.publish("job.progress", {})
+            done.set()
+
+        threading.Thread(target=gc_during_subscribe, daemon=True).start()
+        if not done.wait(2):
+            self.bus._lock = threading.RLock()       # verrou perdu : un neuf, pour que la suite ne se bloque pas
+            self.fail("verrou du flux d'événements bloqué")
 
 
 @unittest.skipIf(create_app is None, "APIFlask absent (requirements-compagnon.txt)")

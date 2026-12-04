@@ -19,6 +19,7 @@ from laser_studio.controllers.compagnon_files import CompagnonFilesController
 from laser_studio.controllers.engraver import EngraverController
 from laser_studio.controllers.first_steps import FirstStepsController
 from laser_studio.controllers.job import JobController
+from laser_studio.controllers.job_follow import JobFollowController
 from laser_studio.controllers.machine_connection import MachineConnection
 from laser_studio.controllers.project import ProjectController
 from laser_studio.core.debug_log import get_logger
@@ -31,6 +32,7 @@ from laser_studio.models.job_placement import JobPlacement
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.machine import MachineConfig
 from laser_studio.models.vector_document import VectorDocument
+from laser_studio.ui.app.follow_tabs import connect_follow_tabs
 from laser_studio.ui.app.image_actions import ImageToolbarActions
 from laser_studio.ui.app.job_display import JobDisplay, set_homing_available
 from laser_studio.ui.app.menu import AppActions, AppMenuBar, AppToolBar
@@ -136,7 +138,16 @@ class FullLaserStudio(QMainWindow):
             parent=self,
         )
         self.compagnon.machines_changed.connect(self.engraver.refresh_ports)
-        self.compagnon.refresh_machines()
+        # Gravures en parallèle : « Envoyer au laser » sur une machine d'un Compagnon ouvre un onglet de suivi.
+        self.follows = JobFollowController(
+            self.compagnon.remote_for, self.dialogs, upload_info=lambda text: self.connection.remote_upload_info(text),
+            recorder_factory=lambda connection: self.job_history_recorder.for_connection(connection), parent=self)
+        self.engraver.launch_remote = self.follows.launch
+        self.engraver.launch_local = self.follows.launch_local
+        self.engraver.follow_running = self.follows.follow_running
+        self.follows.give_back = self.engraver.take_back
+        self.engraver.busy_ports = self.follows.busy_ports
+        self.follows.changed.connect(self.engraver.refresh_ports)
 
         # Sauvegarde automatique du projet toutes les 5 minutes, pour ne rien
         # perdre en cas de plantage ou de coupure de courant en pleine session.
@@ -163,6 +174,14 @@ class FullLaserStudio(QMainWindow):
         bind(self.app_actions.mirror_h, self.image_settings, "mirror_h")
         bind(self.app_actions.mirror_v, self.image_settings, "mirror_v")
         self.job_display.connect_machine(self.connection, self.engraver)
+        self.job_display.follows_active = self.follows.any_active
+        self.follows.changed.connect(self.job_display.update_machine_state)
+        connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
+                            log=self.log_message)
+        # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
+        self.compagnon.machines_changed.connect(
+            lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))
+        self.compagnon.refresh_machines()
         self.state.load_machine_settings()
         self.tabs.load_splitter_sizes()
         self.image.restore_remembered_algorithm()
@@ -267,7 +286,8 @@ class FullLaserStudio(QMainWindow):
                                    manage=lambda: self.window_controller.show_settings_window("macros"))
         # Empêcher la mise en veille pendant une gravure (ou tant que connecté), selon les préférences.
         self.power_inhibit = PowerInhibitController(
-            self.engraver, self.connection, log=self.log_message, parent=self)
+            self.engraver, self.connection, log=self.log_message, other_jobs=self.follows.local_active, parent=self)
+        self.follows.changed.connect(self.power_inhibit.refresh)
         # Actions qui touchent plusieurs parties de la fenêtre (thème, langue, réglages, caméra, matrice,
         # Stencil Studio) : créé une fois toutes ces parties construites, il les reçoit explicitement.
         self.window_controller = WindowController(
@@ -363,6 +383,7 @@ class FullLaserStudio(QMainWindow):
         actions.pause_requested.connect(self.engraver.pause)
         actions.resume_requested.connect(self.engraver.resume)
         actions.emergency_stop_requested.connect(self.engraver.emergency_stop)
+        actions.emergency_stop_requested.connect(self.follows.emergency_stop_all)     # et toutes les gravures suivies
         # G-Code à régénérer : mention cliquable dans la barre d'état ; une nouvelle image tramée compte aussi.
         self.job.gcode_stale_changed.connect(self.statusBar().set_gcode_stale)
         self.statusBar().regenerate_clicked.connect(self.job.generate)
@@ -644,6 +665,7 @@ class FullLaserStudio(QMainWindow):
             if getattr(self, "power_inhibit", None) is not None:
                 self.power_inhibit.shutdown()
             self.connection.shutdown()
+            self.follows.shutdown()
             event.accept()
         elif reply == QMessageBox.StandardButton.No:
             # Fermeture volontaire sans enregistrer : la sauvegarde automatique ne
@@ -653,6 +675,7 @@ class FullLaserStudio(QMainWindow):
             if getattr(self, "power_inhibit", None) is not None:
                 self.power_inhibit.shutdown()
             self.connection.shutdown()
+            self.follows.shutdown()
             event.accept()
         else:
             event.ignore()
