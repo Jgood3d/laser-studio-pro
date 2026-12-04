@@ -178,6 +178,18 @@ class RemoteEngraverTests(unittest.TestCase):
         self.assertTrue(self.wait(lambda: positions and positions[-1] == (40.0, 30.0)))   # fin du second tracé
         self.assertFalse([line for line in self.logs if "refusé" in line or "administrateur" in line])
 
+    def test_point_center(self):
+        """Pointage du centre par le Compagnon : permis à un simple opérateur."""
+        self.connect()
+        code, _ = self.server_app.extensions["compagnon_auth"].new_pairing_code("operator")
+        self.connection.remote.client.pair(code, "opérateur")
+        positions = []
+        self.connection.status_updated.connect(lambda state, x, y, z: positions.append((x, y)))
+        self.connection.point_remote(25.0, 15.0, 0.5)
+        self.assertTrue(self.wait(lambda: positions and positions[-1] == (25.0, 15.0)))
+        self.assertTrue(self.connection.point_off())
+        self.assertFalse([line for line in self.logs if "refusé" in line or "administrateur" in line])
+
     def test_console_and_settings(self):
         self.connect()
         self.assertTrue(self.connection.run_commands("G4 P0"))               # console directe

@@ -101,6 +101,24 @@ class ControlTests(unittest.TestCase):
         self.assertCode("out_of_bounds", self.control.frame, "simulation", too_big, 0.5, 3000)
         self.assertCode("invalid_power", self.control.frame, "simulation", BOUNDS, 50, 3000)
 
+    def laser_on(self):
+        return self.machine.usb.ser._laser_on
+
+    def test_point_holds_the_laser_still_then_switches_it_off(self):
+        """Pointage du centre : laser allumé, tête immobile au point ; éteint sur demande, ou par le Compagnon au
+        bout de la durée."""
+        self.control.point("simulation", 30.0, 25.0, 0.5)
+        self.assertTrue(self.idle())
+        self.assertEqual(self.machine.to_dict()["position"]["x"], 30.0)
+        self.assertTrue(self.laser_on())
+        self.control.point_off("simulation")
+        self.assertFalse(self.laser_on())
+        self.control.point("simulation", 20.0, 25.0, 0.5, seconds=0.2)
+        self.assertTrue(self.laser_on())
+        self.assertTrue(wait_for(lambda: not self.laser_on(), timeout=5))
+        self.assertCode("invalid_power", self.control.point, "simulation", 0, 0, 50)
+        self.assertCode("invalid_duration", self.control.point, "simulation", 0, 0, 0.5, 31)
+
     def test_reset_in_motion_then_unlock(self):
         self.control.home("simulation")
         self.assertTrue(wait_for(lambda: self.machine.to_dict()["homed"]))

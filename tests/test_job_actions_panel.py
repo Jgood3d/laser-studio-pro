@@ -39,6 +39,7 @@ class JobActionsPanelTests(unittest.TestCase):
         panel = self.make()
         panel.set_repeat_enabled(True)
         for key, signal in (("ui.frame", panel.frame_requested),
+                            ("ui.point_center", panel.point_center_requested),
                             ("ui.zero_work", panel.set_work_zero_requested),
                             ("ui.go_zero", panel.go_to_work_zero_requested),
                             ("ui.repeat_last_job", panel.repeat_job_requested)):
@@ -50,8 +51,9 @@ class JobActionsPanelTests(unittest.TestCase):
     def test_every_action_keeps_its_label_as_a_tooltip(self):
         panel = self.make()
         tooltips = {b.toolTip() for b in panel.findChildren(QToolButton)}
-        self.assertEqual(tooltips, {tr(k) for k in ("ui.frame", "ui.frame_contour", "ui.zero_work", "ui.go_zero",
-                                                    "ui.repeat_last_job", "ui.resume_job", "macros.manage_tip")})
+        self.assertEqual(tooltips, {tr(k) for k in ("ui.frame", "ui.frame_contour", "ui.point_center", "ui.zero_work",
+                                                    "ui.go_zero", "ui.repeat_last_job", "ui.resume_job",
+                                                    "macros.manage_tip")})
         self.assertEqual(panel.findChildren(QPushButton), [])     # sans macro : boutons à icône seulement
 
     def test_macro_buttons(self):
