@@ -137,6 +137,14 @@ Interface in German (also in French and Spanish):
 
 Every tab, settings page and main window is shown at the end of the [French README](README.md#captures-de-chaque-onglet-et-page) (French interface).
 
+## What's new in version 3.0.2
+
+- **Laser Studio Compagnon**: a small computer (Raspberry Pi or PC) next to the engraver receives jobs over the network and runs them itself, even with Laser Studio closed; its engravers and cameras are used from Laser Studio, and it has its own web page.
+- **Engravers in parallel**: one follow-up tab per job, to start the next job on another engraver without waiting.
+- **Engrave and cut piece by piece** in "Duplicate in series": an interruption only loses the current piece.
+- **Centre of the job** button, **Garland / Name** and **Coaster** generators, **live camera view**.
+- **Rubik** as the default font of the generators, for the same result on every system.
+
 ## What's new in version 3.0.1
 
 A bug-fix release, with new keychain features:
@@ -170,5 +178,10 @@ The details are in the [CHANGELOG](CHANGELOG.md) (in French).
 These documents are written in French.
 
 ## Acknowledgements
+
+Main contributors:
+
+- Julien ([@Jgood3d](https://github.com/Jgood3d))
+- Antoine ([@alemorvan](https://github.com/alemorvan))
 
 Thanks to everyone who contributes to the project, tests the features and reports bugs.
