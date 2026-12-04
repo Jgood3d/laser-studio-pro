@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.grbl.streaming import (  # noqa: E402
+from laser_common.grbl.streaming import (
     EMPTY, ERROR, OK, OTHER, STATUS, CharacterCountingStream, classify, gcode_lines,
 )
 
@@ -69,7 +69,7 @@ class ResumeTests(unittest.TestCase):
     JOB = "G21\nG90\nM4 S0\nF1500\nG0 X10 Y5\nG1 X20 S300\nG1 X25 S500\n; commentaire\nG1 Y8\nM5\nG0 X0 Y0\n"
 
     def test_resumes_with_the_state_of_the_stopped_line(self):
-        from laser_studio.grbl.streaming import resume_gcode
+        from laser_common.grbl.streaming import resume_gcode
         text, line, total = resume_gcode(self.JOB, 6, planner_blocks=0)
         self.assertEqual((line, total), (7, 10))                  # commentaire écarté, comme à l'envoi
         self.assertEqual(text.split("\n"), ["G21", "M5", "G90", "G0 X20.000 Y5.000", "M4 S300", "G1 F1500",
@@ -77,13 +77,13 @@ class ResumeTests(unittest.TestCase):
 
     def test_restarts_before_the_blocks_grbl_had_planned(self):
         # Les blocs acquittés mais encore dans le planificateur de GRBL sont perdus à l'arrêt.
-        from laser_studio.grbl.streaming import resume_gcode
+        from laser_common.grbl.streaming import resume_gcode
         self.assertEqual(resume_gcode(self.JOB, 9, planner_blocks=2)[1], 8)
         self.assertEqual(resume_gcode(self.JOB, 3)[1], 1)          # tout au début : le job entier
         self.assertIsNone(resume_gcode(self.JOB, 99, planner_blocks=0))
 
     def test_known_stop_position_resumes_on_the_stroke_in_progress(self):
-        from laser_studio.grbl.streaming import resume_gcode
+        from laser_common.grbl.streaming import resume_gcode
         job = "".join(f"G1 X{i} Y0 S100 F1000\n" for i in range(40))
         text, line, _total = resume_gcode(job, 30, head=(27.4, 0.0))
         self.assertEqual(line, 29)                                  # le trait X27 -> X28, en cours à l'arrêt
@@ -93,7 +93,7 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(resume_gcode(relative, 30, head=(27.4, 0.0))[1], 16)  # relatif : repli sûr
 
     def test_relative_moves_and_laser_off(self):
-        from laser_studio.grbl.streaming import resume_gcode
+        from laser_common.grbl.streaming import resume_gcode
         text = resume_gcode("G91\nG0 X5 Y5\nG1 X2 F800\nM5\nG1 X1\n", 4, planner_blocks=0)[0]
         self.assertEqual(text.split("\n"), ["G21", "M5", "G90", "G0 X7.000 Y5.000", "G91", "G1 F800", "G1 X1"])
 

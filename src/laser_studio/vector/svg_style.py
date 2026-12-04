@@ -149,7 +149,7 @@ class StyleSheet:
         for elem in root.iter():
             if elem.tag.split("}")[-1] != "style" or not elem.text:
                 continue
-            text = re.sub(r"/\*.*?\*/", "", elem.text, flags=re.S)
+            text = re.sub(r"/\*.*?\*/", "", elem.text, flags=re.DOTALL)
             for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", text):
                 declarations = _declarations(body)
                 for selector in selectors.split(","):

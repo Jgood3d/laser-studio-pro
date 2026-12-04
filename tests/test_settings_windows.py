@@ -30,7 +30,7 @@ class AppMenusTests(unittest.TestCase):
             from laser_studio.ui.app.menu import AppActions, AppMenuBar, AppToolBar
             from laser_studio.i18n import tr
         except ImportError:
-            raise unittest.SkipTest("PyQt6 non importable ici")
+            raise unittest.SkipTest("PyQt6 non importable ici") from None
         cls.app = QApplication.instance() or QApplication([])
         cls.tr = staticmethod(tr)
         cls.actions = AppActions()
@@ -139,9 +139,12 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(self.actions.machine_params_window.text(), tr("menu.file.settings"))
         self.assertEqual(self.texts(self.menu_bar.tools_menu),
                          [tr("tab.test_matrix"), tr("menu.tools.stencil_studio"), tr("sep.tab_title"),
-                          tr("png2svg.tab_title"), tr("menu.tools.camera"), tr("menu.tools.library"),
+                          tr("png2svg.tab_title"), tr("menu.tools.camera"), tr("menu.tools.camera_live"),
+                          tr("menu.tools.compagnon"),
+                          tr("menu.tools.library"),
                           tr("menu.tools.import_vector"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
-                          tr("menu.tools.ornament"), tr("menu.tools.keychain")])
+                          tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster"),
+                          tr("menu.tools.garland")])
         # Historique des gravures : menu Fichier ; macros : fenêtre Paramètres.
         self.assertIn(self.actions.history, self.menu_bar.file_menu.actions())
 
@@ -239,7 +242,8 @@ class MenuStructureTests(unittest.TestCase):
         for call in ("image.rotate_left", "image.rotate_right", "clear=image.clear,"):
             self.assertEqual(src.count(call), 1, call)
         # (la boîte de saisie d'un texte, dans l'éditeur vectoriel, a ses propres cases miroir)
-        image_src = "\n".join(read(name) for name in ui_files() if not name.startswith(os.path.join("ui", "vector_editor")))
+        editor = os.path.join("ui", "vector_editor")
+        image_src = "\n".join(read(name) for name in ui_files() if not name.startswith(editor))
         self.assertNotIn("chk_mirror", image_src)
         # Annuler / refaire ont quitté l'onglet Image & Filtres (raccourcis conservés) ; réinitialiser
         # et la connexion restent aussi sur leur page.
@@ -342,7 +346,8 @@ class MenuStructureTests(unittest.TestCase):
 
     def test_resolution_stack_does_not_stretch(self):
         self.assertIn("self.stack.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)",
-                      read(os.path.join("ui", "tabs", "image", "resolution_box.py")).replace("(\n            ", "(").replace(",\n            ", ", ").replace("\n        )", ")"))
+                      " ".join(read(os.path.join("ui", "tabs", "image", "resolution_box.py")).split())
+                      .replace("( ", "(").replace(" )", ")"))
 
     def test_pages_are_no_longer_tabs_of_the_left_column(self):
         src = ui_source()
@@ -648,7 +653,9 @@ def load_window_module():
     importlib.import_module("laser_studio.core.preferences")    # le vrai module, avant les faux widgets
     fake_core = types.ModuleType("PyQt6.QtCore")
     fake_widgets = types.ModuleType("PyQt6.QtWidgets")
-    fake_widgets.QDialog, fake_widgets.QScrollArea, fake_widgets.QVBoxLayout = FakeQt.QDialog, FakeQt.QScrollArea, FakeQt.QVBoxLayout
+    fake_widgets.QDialog = FakeQt.QDialog
+    fake_widgets.QScrollArea = FakeQt.QScrollArea
+    fake_widgets.QVBoxLayout = FakeQt.QVBoxLayout
     with mock.patch.dict(sys.modules, {"PyQt6.QtCore": fake_core, "PyQt6.QtWidgets": fake_widgets}):
         sys.modules.pop("laser_studio.ui.settings.window", None)
         module = importlib.import_module("laser_studio.ui.settings.window")

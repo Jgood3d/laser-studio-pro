@@ -45,7 +45,7 @@ sudo dnf install laser-studio-pro
 Prérequis : `sudo dnf install rpm-build rpmlint mock`.
 
 ```bash
-# Paquet source depuis le commit courant (version 3.0.1-1.AAAAMMJJ.<nombre de commits>git<commit>)
+# Paquet source depuis le commit courant (version 3.0.2^AAAAMMJJ.<nombre de commits>git<commit>)
 make -f .copr/Makefile srpm outdir=dist/srpm
 
 # Construction dans un Fedora 44 propre, comme sur Copr (tests compris)
@@ -64,7 +64,9 @@ vite pendant la mise au point.
 ## Publier sur Copr
 
 Le projet a été créé une fois pour toutes, avec un paquet construit depuis la
-branche `Dev` du dépôt GitHub par `.copr/Makefile` (méthode « make srpm ») :
+branche `main` du dépôt GitHub par `.copr/Makefile` (méthode « make srpm ») :
+le Copr ne reçoit que les versions stables, pas le développement en cours de
+`Dev`.
 
 ```bash
 copr-cli create laser-studio-pro \
@@ -72,12 +74,12 @@ copr-cli create laser-studio-pro \
     --chroot fedora-43-aarch64 --chroot fedora-44-aarch64 --chroot fedora-45-aarch64 \
     --description "Laser Studio Pro: prepare and engrave images and drawings on GRBL lasers"
 copr-cli add-package-scm laser-studio-pro --name laser-studio-pro \
-    --clone-url https://github.com/Jgood3d/laser-studio-pro --commit Dev \
+    --clone-url https://github.com/Jgood3d/laser-studio-pro --commit main \
     --method make_srpm --spec packaging/fedora/laser-studio-pro.spec \
     --webhook-rebuild on
 ```
 
-Construire la dernière version de `Dev` :
+Construire la dernière version de `main` :
 
 ```bash
 copr-cli build-package laser-studio-pro --name laser-studio-pro
@@ -91,7 +93,7 @@ copr-cli buildscm laser-studio-pro --clone-url <dépôt> --commit <branche> \
     --method make_srpm --spec packaging/fedora/laser-studio-pro.spec
 ```
 
-Pour une reconstruction automatique à chaque push sur `Dev`, ajouter le webhook
+Pour une reconstruction automatique à chaque push sur `main`, ajouter le webhook
 indiqué par Copr (*Settings → Integrations*) dans *Settings → Webhooks* du
 dépôt GitHub. Le paquet est noarch, mais `dnf copr enable` cherche la version
 correspondant à l'architecture de la machine : d'où les chroots aarch64
@@ -105,6 +107,7 @@ redonnant toute la liste) à sa sortie.
 
 ## À chaque nouvelle version
 
-Dans `laser-studio-pro.spec` : `Version:` égale à `APP_VERSION`, `Release:`
-remise à `1%{?snapinfo}%{?dist}`, et une entrée en tête du `%changelog` (en
-anglais). Le reste (archive, dépendances) suit tout seul.
+Dans `laser-studio-pro.spec` : `base_version` égale à `APP_VERSION`, `Release:`
+remise à `1%{?dist}`, et une entrée en tête du `%changelog` (en anglais). Une
+version de développement (Copr) ajoute `^AAAAMMJJ.<nombre de commits>git<commit>`
+à la version, comme le demandent les règles Fedora pour les instantanés. Le reste (archive, dépendances) suit tout seul.

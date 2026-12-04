@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 MACHINES_DIR = os.path.join(REPO, "src", "laser_studio", "resources", "machines")
 
 try:
-    import yaml  # noqa: F401
+    import yaml
     from laser_studio.library.machine_catalog import MachineModel, load_machine_catalog, parse_machine_file
 except ImportError:  # PyYAML manquant
     load_machine_catalog = None

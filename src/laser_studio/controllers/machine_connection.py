@@ -22,23 +22,65 @@ file d'attente peut donc lancer le job suivant dès la fin du précédent.
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+import re
+
+from laser_common.grbl.streaming import gcode_lines
+from laser_studio.compagnon import default_file_name
+from laser_studio.compagnon.client import CompagnonError
+from laser_studio.controllers.remote_machine import is_remote_port
 from laser_studio.core.debug_log import get_logger
+from laser_studio.i18n import tr
 from laser_studio.models import machine_state as ms
-from laser_studio.grbl.commands import (  # noqa: F401
-    HOME, UNLOCK, READ_SETTINGS, homing_succeeded, jog_command, parse_grbl_settings,
+from laser_common.grbl.commands import (
+    CYCLE_START, FEED_HOLD, GO_TO_WORK_ZERO, HOME, SET_WORK_ZERO, SOFT_RESET, UNLOCK, READ_SETTINGS,
+    homing_succeeded, jog_command, parse_grbl_settings,
 )
-from laser_studio.grbl.connection import LaserUSBController
+from laser_common.grbl.connection import LaserUSBController
 from laser_studio.controllers.workers import (
     CommandThread, GCodeStreamerThread, ReconnectThread, StatusPollThread,
 )
 
 log = get_logger()
 
-# Octets temps réel GRBL.
-FEED_HOLD = b"!"
-CYCLE_START = b"~"
-SOFT_RESET = b"\x18"
+# Machine d'un Compagnon : commandes de l'application qui ont leur route dans l'API (permises à l'opérateur) ;
+# les autres passent par la console du Compagnon (administrateur).
+REMOTE_COMMANDS = {HOME: "home", UNLOCK: "unlock", SET_WORK_ZERO: "zero", GO_TO_WORK_ZERO: "goto-zero"}
+_JOG_RE = re.compile(r"^\$J=G91 G21 X(-?[\d.]+) Y(-?[\d.]+) F(\d+(?:\.\d*)?)$")
 
+
+class RemoteStream:
+    """Gravure envoyée à un Compagnon : ce que MachineConnection, EngraverController et l'historique lisent d'un
+    envoi local (GCodeStreamerThread)."""
+
+    def __init__(self, text):
+        self.lines = gcode_lines(text)
+        self.offset = 0                               # gravure reprise : lignes du fichier avant la 1re envoyée
+        self.sent = 0
+        self.acked = 0
+        self.job_id = None
+        self.stopped_by_user = False
+        self.stopped_on_error = False
+        self.position_lost = False
+
+    def apply_record(self, record):
+        """Fin de la gravure sur le Compagnon (fiche d'historique) ; renvoie True pour une fin propre."""
+        error = record.get("error")
+        self.acked = record.get("acked", self.acked)
+        self.stopped_by_user = record.get("status") == "cancelled" or error == "emergency_stop"
+        self.stopped_on_error = error == "grbl_error"
+        self.position_lost = bool(record.get("position_lost"))
+        return record.get("status") == "finished"
+
+
+def resumed_offset(job, text):
+    """Gravure du Compagnon reprise en cours de fichier (`start_line`) : nombre de lignes du fichier `text` avant
+    la première ligne qu'elle a gravée, compte tenu du retour au point d'arrêt ajouté en tête (même calcul que
+    EngraverController.resume_job). 0 pour une gravure entière."""
+    start = job.get("start_line", 1) - 1
+    if start <= 0:
+        return 0
+    prologue = job.get("total", 0) - (len(gcode_lines(text)) - start)
+    return start - prologue
 
 class MachineConnection(QObject):
     """Dialogue avec le graveur GRBL.
@@ -74,6 +116,11 @@ class MachineConnection(QObject):
     state_changed = pyqtSignal(str)
     port_lost = pyqtSignal()
     unresponsive_changed = pyqtSignal(bool)
+    _remote_job_refused = pyqtSignal(str)       # envoi refusé par le Compagnon (thread d'arrière-plan)
+    # Gravure en cours sur le Compagnon que ce poste ne suit pas encore (lancée avant l'ouverture de Laser Studio,
+    # ou par un autre poste) : avancement, G-Code de son fichier, lignes du fichier avant la 1re gravée (reprise).
+    remote_job_running = pyqtSignal(dict, str, int)
+    _remote_job_file = pyqtSignal(dict, str)    # fichier de cette gravure téléchargé (thread d'arrière-plan)
 
     def __init__(self, usb=None, parent=None):
         super().__init__(parent)
@@ -90,6 +137,19 @@ class MachineConnection(QObject):
         self._activity = None             # ms.ACTIVITY_* en cours, ou None
         self._reconnecting = False
         self._unresponsive = False        # le sondage n'obtient plus de réponse
+        # Machine d'un Compagnon : `remote_factory(port)` -> RemoteMachine (posé par la fenêtre principale) ;
+        # `remote` : la machine ouverte, son dernier état complet et sa position.
+        self.remote_factory = None
+        # `remote_upload_info(texte)` -> {thumbnail, estimated_seconds} joints au G-Code envoyé (fenêtre principale).
+        self.remote_upload_info = lambda _text: {}
+        self.remote = None
+        self._remote_port = None
+        self._remote_status = {}
+        self._remote_position = (0.0, 0.0, 0.0)
+        self._remote_on_finished = None
+        self._remote_found_job = None     # id de la gravure du Compagnon dont le fichier est demandé ou suivi
+        self._remote_job_refused.connect(self._on_remote_job_refused)
+        self._remote_job_file.connect(self._on_remote_job_file)
         self._state = self.state
         # Un changement de connexion ou d'état GRBL (alarme) peut changer l'état du graveur.
         self.connection_changed.connect(self._refresh_state)
@@ -98,16 +158,22 @@ class MachineConnection(QObject):
     # -- état
 
     def is_connected(self):
+        if self.remote is not None:
+            return bool(self._remote_status.get("connected"))
         return self.usb.is_connected()
 
     @property
     def last_state(self):
         """Dernier état GRBL connu (« Idle », « Run », « Alarm »...)."""
+        if self.remote is not None:
+            return self._remote_status.get("state")
         return getattr(self.usb, "last_state", None)
 
     @property
     def port(self):
         """Port de la dernière connexion réussie."""
+        if self.remote is not None:
+            return self._remote_port
         return getattr(self.usb, "last_port", None)
 
     def simulation_speed(self):
@@ -121,8 +187,15 @@ class MachineConnection(QObject):
     @property
     def state(self):
         """État du graveur (ms.READY, ms.ALARM, ms.STREAMING…)."""
-        return ms.machine_state(self.is_connected(), self._activity, self.last_state, self._reconnecting,
-                                self._unresponsive)
+        activity, unresponsive = self._activity, self._unresponsive
+        if self.remote is not None:
+            # Prise d'origine ou gravure lancée sur le Compagnon (par ce poste ou un autre client).
+            if activity is None and self._remote_status.get("activity") == "homing":
+                activity = ms.ACTIVITY_HOMING
+            if activity is None and self._remote_status.get("job"):
+                activity = ms.ACTIVITY_STREAMING
+            unresponsive = bool(self._remote_status.get("unresponsive"))
+        return ms.machine_state(self.is_connected(), activity, self.last_state, self._reconnecting, unresponsive)
 
     def can(self, action):
         """Vrai si `action` (ms.JOG, ms.SEND_JOB…) est permise dans l'état actuel."""
@@ -153,6 +226,8 @@ class MachineConnection(QObject):
     def connect(self, port):
         """Ouvre `port` et lance le sondage de l'état. Faux si le port ne
         s'ouvre pas."""
+        if is_remote_port(port):
+            return self._connect_remote(port)
         if not self.usb.connect(port):
             return False
         self.homed = False
@@ -161,22 +236,57 @@ class MachineConnection(QObject):
         return True
 
     def disconnect(self):
+        if self.remote is not None:
+            self._disconnect_remote()
+            return
         self.stop_status_poll()
         self.usb.disconnect()
         self.homed = False
         self._unresponsive = False
         self.connection_changed.emit(False)
 
+    def hand_over(self):
+        """Confie la liaison série ouverte à une nouvelle MachineConnection (onglet de suivi d'une gravure USB),
+        sans fermer le port : beaucoup de cartes GRBL redémarrent à son ouverture et perdraient l'origine de
+        travail. Celle-ci repart déconnectée, prête pour une autre machine. Renvoie la nouvelle connexion."""
+        self.stop_status_poll()
+        taken = MachineConnection(self.usb, parent=self.parent())
+        taken.homed = self.homed
+        self.usb = LaserUSBController()
+        self.homed = False
+        self._unresponsive = False
+        self.connection_changed.emit(False)
+        return taken
+
+    def take_back(self, other):
+        """Reprend la liaison série que tient `other` (onglet de suivi fermé, gravure finie), sans fermer le port,
+        si ce panneau est libre. Renvoie True si la liaison est reprise."""
+        if self.is_connected() or not other.is_connected():
+            return False
+        other.stop_status_poll()
+        self.usb, other.usb = other.usb, LaserUSBController()
+        self.homed = other.homed
+        self.start_status_poll()
+        self.connection_changed.emit(True)
+        return True
+
     # -- commandes
 
     def send_command(self, cmd):
         """Envoie `cmd` et attend la réponse de GRBL (bloquant, quelques
         secondes au plus). Peut lever une exception (port fermé...)."""
+        if self.remote is not None:
+            if cmd.strip() == READ_SETTINGS:                 # « Lire » de la configuration GRBL
+                lines = [f"{key}={value}" for key, value in self.remote.settings().items()]
+                return "\n".join(lines + ["ok"]) if lines else ""
+            return self.remote.console_sync(cmd)              # écriture des réglages, console (administrateur)
         return self.usb.send_command(cmd)
 
     def read_settings(self):
         """Réglages du graveur ($$) : {"$22": "1", ...} ; {} si le graveur
         ne répond pas. Peut lever une exception (port fermé...)."""
+        if self.remote is not None:
+            return self.remote.settings()
         response = self.send_command(READ_SETTINGS)
         log.info("Connexion : réponse à $$ (%d caractères)", len(response or ""))
         return parse_grbl_settings(response)
@@ -190,6 +300,8 @@ class MachineConnection(QObject):
         if self.is_busy():
             log.warning("Connexion : commande %r refusée, graveur occupé", commands)
             return False
+        if self.remote is not None:
+            return self._remote_run_commands(commands)
         self._cmd_thread = CommandThread(self.usb, commands)
         self._cmd_thread.log_signal.connect(self.log)
         self._cmd_thread.finished_signal.connect(self._commands_finished)
@@ -211,6 +323,11 @@ class MachineConnection(QObject):
         """Cycle de homing ($H). La position n'est référencée qu'une fois le « ok » de GRBL reçu : un homing
         refusé, en alarme (fin de course non atteinte) ou pas envoyé (graveur occupé) la laisse inconnue."""
         self.homed = False
+        if self.remote is not None:
+            if self.is_busy():
+                return False
+            self.remote.command("home")
+            return True
         return self.run_commands(HOME, activity=ms.ACTIVITY_HOMING)
 
     def jog(self, dx_mm, dy_mm, speed):
@@ -222,9 +339,19 @@ class MachineConnection(QObject):
         self.run_commands(UNLOCK)
 
     def pause(self):
+        if self.remote is not None:
+            if self._remote_status.get("job"):
+                self.remote.job_action("pause")
+            return
         self.usb.send_raw_byte(FEED_HOLD)
 
     def resume(self):
+        if self.remote is not None:
+            if self._remote_status.get("job"):
+                self.remote.job_action("resume")
+            elif self._remote_status.get("state") == "Hold":       # pause hors gravure
+                self.remote.command("resume")
+            return
         self.usb.send_raw_byte(CYCLE_START)
 
     def soft_reset(self):
@@ -240,6 +367,15 @@ class MachineConnection(QObject):
         Renvoie True si la position a été perdue."""
         streaming = self.is_streaming()
         was_idle = (not streaming) and self.last_state == "Idle"
+        if self.remote is not None:
+            # Gravure en cours sur le Compagnon (de ce poste ou d'un autre) : arrêt d'urgence ; sinon reset.
+            if streaming or self._remote_status.get("job"):
+                self.remote.emergency_stop()
+            else:
+                self.remote.command("reset")
+            if not was_idle:
+                self._forget_homing()
+            return not was_idle
         if streaming:
             self.streamer.stop()
         self.usb.send_raw_byte(SOFT_RESET)
@@ -289,7 +425,8 @@ class MachineConnection(QObject):
             self._status_poll = None
 
     def pause_status_poll(self):
-        """Pendant un envoi, c'est le thread d'envoi qui interroge l'état."""
+        """Pendant un envoi, c'est le thread d'envoi qui interroge l'état (Compagnon : rien à faire, son état
+        arrive par le flux d'événements)."""
         if self._status_poll is not None:
             self._status_poll.pause()
 
@@ -310,6 +447,8 @@ class MachineConnection(QObject):
         if self.is_busy():
             log.warning("Connexion : job refusé, graveur occupé")
             return None
+        if self.remote is not None:
+            return self._remote_start_stream(gcode_text, on_finished, stream_text)
         self.last_sent_gcode = gcode_text
         self.streamer = GCodeStreamerThread(self.usb, gcode_text if stream_text is None else stream_text)
         # Branché avant on_finished : quand l'appelant apprend la fin, le graveur est déjà libre.
@@ -363,5 +502,184 @@ class MachineConnection(QObject):
         self.reconnected.emit(success)
 
     def shutdown(self):
-        """Fermeture de l'application : arrête le sondage."""
+        """Fermeture de l'application : arrête le sondage (Compagnon : ne suit plus la machine ; une gravure
+        en cours continue sur le Compagnon)."""
+        if self.remote is not None:
+            self._disconnect_remote()
         self.stop_status_poll()
+
+    # -- machine d'un Compagnon
+
+    def _connect_remote(self, port):
+        if self.remote_factory is None:
+            return False
+        try:
+            remote = self.remote_factory(port)
+            machine = remote.open()
+        except (CompagnonError, LookupError) as e:
+            log.warning("Connexion : Compagnon %s refusé (%s)", port, e)
+            self.log.emit(tr("remote.connect_failed").format(message=e))
+            return False
+        remote.status.connect(self._on_remote_status)
+        remote.position.connect(self._on_remote_position)
+        remote.job_progress.connect(self._on_remote_progress)
+        remote.job_finished.connect(self._on_remote_finished)
+        remote.failed.connect(self.log)
+        remote.output.connect(self.log)
+        self.remote, self._remote_port = remote, port
+        self._remote_status = dict(machine)
+        self.homed = bool(machine.get("homed"))
+        log.info("Connexion : machine %s du Compagnon ouverte", port)
+        self.connection_changed.emit(True)
+        return True
+
+    def _disconnect_remote(self, close=True):
+        remote, self.remote = self.remote, None
+        if close and remote is not None:
+            remote.close()
+        self._remote_status = {}
+        self._remote_found_job = None
+        self.homed = False
+        self.connection_changed.emit(False)
+
+    def frame_remote(self, paths, power_pct):
+        """Cadrage par le Compagnon : tour des tracés `paths` ([(x, y)…] en mm : rectangle, ou tour au plus près
+        des pièces), laser à `power_pct` % du S-Max."""
+        self.remote.command("frame", {"paths": [[[round(x, 3), round(y, 3)] for x, y in path] for path in paths],
+                                      "power_pct": power_pct})
+
+    def point_remote(self, x, y, power_pct):
+        """Pointage par le Compagnon : laser à `power_pct` % du S-Max, immobile en (`x`, `y`) ; le Compagnon
+        l'éteint lui-même au bout de 30 s (point_off avant)."""
+        self.remote.command("point", {"x": round(x, 3), "y": round(y, 3), "power_pct": power_pct})
+
+    def point_off(self):
+        """Éteint le laser du pointage (M5) ; False si rien n'est parti (commande encore en cours)."""
+        if self.remote is not None:
+            self.remote.command("point/off")
+            return True
+        return self.run_commands("M5")
+
+    def _remote_run_commands(self, commands):
+        """Commandes de l'application vers le Compagnon. Une commande connue seule (origine, déverrouillage, zéro,
+        JOG) passe par sa route, permise à l'opérateur ; toute autre suite (console, macro)
+        passe ligne à ligne par la console du Compagnon, réservée à l'administrateur."""
+        commands = [c.strip() for c in (commands if isinstance(commands, list) else [commands]) if c.strip()]
+        if len(commands) == 1:
+            jog = _JOG_RE.match(commands[0])
+            if commands[0] in REMOTE_COMMANDS:
+                self.remote.command(REMOTE_COMMANDS[commands[0]])
+                return True
+            if jog:
+                self.remote.command("jog", {"dx": float(jog.group(1)), "dy": float(jog.group(2)),
+                                            "speed": int(float(jog.group(3)))})
+                return True
+        self.remote.console(commands)
+        return True
+
+    def _remote_start_stream(self, gcode_text, on_finished, stream_text):
+        text = gcode_text if stream_text is None else stream_text
+        self.last_sent_gcode = gcode_text
+        streamer = self.streamer = RemoteStream(text)
+        self._remote_on_finished = on_finished
+        self._activity = ms.ACTIVITY_STREAMING
+        self._refresh_state()
+        self.log.emit(tr("remote.sending").format(lines=len(streamer.lines), port=self.remote.label))
+        info = self.remote_upload_info(gcode_text)          # thread de l'interface : capture de l'aperçu 2D
+        self.remote.start_job(text, default_file_name(),
+                              on_started=lambda job: setattr(streamer, "job_id", job["id"]),
+                              on_refused=self._remote_job_refused.emit, **info)
+        return streamer
+
+    def _on_remote_job_refused(self, message):
+        self.log.emit(message)
+        self._finish_remote_stream(False)
+
+    def _finish_remote_stream(self, clean):
+        on_finished, self._remote_on_finished = self._remote_on_finished, None
+        self._activity = None
+        self._refresh_state()
+        if on_finished is not None:
+            on_finished(clean)
+
+    def _on_remote_status(self, status):
+        """État de la machine sur le Compagnon (complet, ou seulement « ne répond pas » pendant une coupure)."""
+        if self.remote is None:
+            return
+        was_unresponsive = bool(self._remote_status.get("unresponsive"))
+        self._remote_status = {**self._remote_status, "unresponsive": False, **status}
+        if "homed" in status:
+            self.homed = bool(status["homed"])
+        if not self._remote_status.get("connected"):
+            # Machine déconnectée sur le Compagnon (câble débranché là-bas, autre client) : comme un port perdu.
+            log.warning("Connexion : machine %s déconnectée sur le Compagnon", self._remote_port)
+            self._disconnect_remote(close=False)
+            self._forget_homing()
+            self.port_lost.emit()
+            return
+        unresponsive = bool(self._remote_status.get("unresponsive"))
+        if unresponsive != was_unresponsive:
+            self.unresponsive_changed.emit(unresponsive)
+        self._refresh_state()
+        self.status_updated.emit(self.last_state or "", *self._remote_position)
+
+    def _on_remote_position(self, x, y, z):
+        self._remote_position = (x, y, z)
+        self.status_updated.emit(self.last_state or "", x, y, z)
+
+    def _on_remote_progress(self, job):
+        streamer = self.streamer
+        if self._remote_on_finished is None:
+            self._find_remote_job(job)
+            return
+        if not isinstance(streamer, RemoteStream):
+            return
+        sent, acked = job.get("sent", 0), job.get("acked", 0)
+        if sent > streamer.sent:
+            self.stream_lines_sent.emit(streamer.lines[streamer.offset + streamer.sent:streamer.offset + sent])
+            streamer.sent = sent
+        if acked != streamer.acked:
+            streamer.acked = acked
+            self.stream_lines_acked.emit(acked)
+        self.stream_progress.emit(sent, job.get("total", len(streamer.lines)))
+
+    def _find_remote_job(self, job):
+        """Gravure en cours sur le Compagnon, que ce poste ne suit pas : son fichier est téléchargé (une fois) pour
+        l'aperçu 2D et le suivi (remote_job_running)."""
+        remote = self.remote
+        if remote is None or not job.get("file_id") or job.get("id") == self._remote_found_job:
+            return
+        self._remote_found_job = job.get("id")
+        remote.run(lambda: remote.client.file_content(job["file_id"]),
+                   on_success=lambda text: self._remote_job_file.emit(job, text))
+
+    def _on_remote_job_file(self, job, text):
+        # Déconnecté, gravure finie ou autre envoi lancé pendant le téléchargement : plus rien à suivre.
+        if self.remote is None or self._remote_found_job != job.get("id") or self._remote_on_finished is not None:
+            return
+        self.remote_job_running.emit(job, text, resumed_offset(job, text))
+
+    def follow_remote_job(self, job, text, offset, on_finished):
+        """Suit la gravure `job` déjà en cours sur le Compagnon comme un envoi de ce poste : avancement (signaux
+        stream_*), pause, arrêt, fin (`on_finished(fin_propre)`). `text` : G-Code de son fichier ; `offset` :
+        lignes du fichier avant la première gravée (reprise)."""
+        streamer = self.streamer = RemoteStream(text)
+        streamer.job_id, streamer.offset = job.get("id"), offset
+        self.last_sent_gcode = text
+        self._remote_on_finished = on_finished
+        self._activity = ms.ACTIVITY_STREAMING
+        self._refresh_state()
+        self.log.emit(tr("remote.following").format(name=job.get("name", ""), port=self.remote.label))
+        self._on_remote_progress(job)                 # lignes déjà gravées : tout de suite dans l'aperçu
+
+    def _on_remote_finished(self, record):
+        if record.get("id") == self._remote_found_job:
+            self._remote_found_job = None             # finie avant la fin du téléchargement : rien à suivre
+        streamer = self.streamer
+        if not isinstance(streamer, RemoteStream) or self._remote_on_finished is None:
+            return
+        if streamer.job_id is not None and record.get("id") != streamer.job_id:
+            return                                    # fin d'une autre gravure (relue après une coupure)
+        if record.get("acked", 0) > streamer.acked:
+            self.stream_lines_acked.emit(record["acked"])
+        self._finish_remote_stream(streamer.apply_record(record))

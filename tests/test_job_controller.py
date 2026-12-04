@@ -14,7 +14,8 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
-    from PyQt6.QtWidgets import QApplication as QCoreApplication  # QApplication : la fenêtre est créée dans le même processus
+    # QApplication : la fenêtre est créée dans le même processus
+    from PyQt6.QtWidgets import QApplication as QCoreApplication
     from laser_studio.controllers import job as job_module
     from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE
     from laser_studio.gcode.test_matrix import matrix_cell_at

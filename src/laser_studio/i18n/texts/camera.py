@@ -153,6 +153,59 @@ TEXTS = {
         "de": "Objektivkalibrierung und Ausrichtung sind vor dem Overlay erforderlich.",
         "es": "Se requieren calibración óptica y alineación antes de la superposición.",
     },
+    "camera.live.title": {
+        "fr": "Vue caméra en direct — {name}",
+        "en": "Live camera view — {name}",
+        "de": "Live-Kameraansicht — {name}",
+        "es": "Vista de cámara en directo — {name}",
+    },
+    "camera.live.waiting": {
+        "fr": "Ouverture de la caméra…",
+        "en": "Opening the camera…",
+        "de": "Kamera wird geöffnet…",
+        "es": "Abriendo la cámara…",
+    },
+    "camera.live.undistort": {
+        "fr": "Corriger la déformation",
+        "en": "Correct distortion",
+        "de": "Verzerrung korrigieren",
+        "es": "Corregir la distorsión",
+    },
+    "camera.live.undistort_tip": {
+        "fr": "Applique la calibration de l'objectif (Outils › Caméra…) ; grisé si l'objectif n'est pas calibré.",
+        "en": "Applies the lens calibration (Tools › Camera…); greyed out if the lens is not calibrated.",
+        "de": "Wendet die Objektivkalibrierung an (Werkzeuge › Kamera…); ausgegraut, wenn das Objektiv nicht "
+              "kalibriert ist.",
+        "es": "Aplica la calibración del objetivo (Herramientas › Cámara…); en gris si el objetivo no está calibrado.",
+    },
+    "camera.live.status": {
+        "fr": "{width} × {height} px · {fps:.1f} images/s",
+        "en": "{width} × {height} px · {fps:.1f} frames/s",
+        "de": "{width} × {height} px · {fps:.1f} Bilder/s",
+        "es": "{width} × {height} px · {fps:.1f} imágenes/s",
+    },
+    "camera.live.restart": {
+        "fr": "Réessayer",
+        "en": "Retry",
+        "de": "Erneut versuchen",
+        "es": "Reintentar",
+    },
+    "camera.live.open_failed": {
+        "fr": "Impossible d'ouvrir la caméra « {name} ». Vérifiez qu'elle est branchée (ou que le Compagnon répond) "
+              "et choisissez-la dans Outils › Caméra….",
+        "en": "Cannot open camera “{name}”. Check that it is plugged in (or that the Compagnon answers) and choose "
+              "it in Tools › Camera….",
+        "de": "Kamera „{name}“ kann nicht geöffnet werden. Prüfen Sie, ob sie angeschlossen ist (oder der Compagnon "
+              "antwortet), und wählen Sie sie unter Werkzeuge › Kamera….",
+        "es": "No se puede abrir la cámara «{name}». Compruebe que está conectada (o que el Compagnon responde) y "
+              "elíjala en Herramientas › Cámara….",
+    },
+    "camera.live.read_failed": {
+        "fr": "La caméra ne donne plus d'image (débranchée, ou Compagnon injoignable).",
+        "en": "The camera no longer gives an image (unplugged, or Compagnon unreachable).",
+        "de": "Die Kamera liefert kein Bild mehr (abgesteckt oder Compagnon nicht erreichbar).",
+        "es": "La cámara ya no da imagen (desconectada, o Compagnon inaccesible).",
+    },
     "camera.err.capture": {
         "fr": "Échec de la capture : {error}",
         "en": "Capture failed: {error}",

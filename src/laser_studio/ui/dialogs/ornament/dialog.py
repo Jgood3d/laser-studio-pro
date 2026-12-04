@@ -2,9 +2,9 @@
 from PyQt6.QtCore import QSize, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox, QFormLayout,
-    QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox,
-    QTabWidget, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFontComboBox, QFormLayout,
+    QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget,
+    QVBoxLayout, QWidget,
 )
 
 from laser_studio.i18n import tr
@@ -17,7 +17,9 @@ from laser_studio.vector import plate_3d
 from laser_studio.vector.ornament_batch import parse_names
 from laser_studio.vector.ornament_region import build_ornament_parts
 from laser_studio.ui.app.theme import theme_color
+from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 # Couleurs de l'aperçu : la découpe en rouge (comme le laser la suit), la gravure en bleu.
 CUT_COLOR = QColor("#ff4b4b")
@@ -97,7 +99,8 @@ class OrnamentPreview(QWidget):
         paint_parts(p, self.rect(), self.contours, self.name, self.frame)
         if self.message:
             p.setPen(QColor("#ffb86b"))
-            p.drawText(self.rect().adjusted(10, 8, -10, -8), Qt.AlignmentFlag.AlignTop.value | Qt.TextFlag.TextWordWrap.value,
+            p.drawText(self.rect().adjusted(10, 8, -10, -8),
+                       Qt.AlignmentFlag.AlignTop.value | Qt.TextFlag.TextWordWrap.value,
                        self.message)
         p.end()
 
@@ -108,7 +111,7 @@ class OrnamentGalleryDialog(QDialog):
 
     THUMB = 128
 
-    def __init__(self, parent=None, name="", family="Sans Serif", bold=True, italic=False, diameter=80.0,
+    def __init__(self, parent=None, name="", family=TEXT_FONT, bold=True, italic=False, diameter=80.0,
                  ring_width=4.0):
         super().__init__(parent)
         self.setWindowTitle(tr("ornament.gallery.title"))
@@ -188,7 +191,7 @@ class OrnamentGeneratorDialog(QDialog):
 
         font_row = QHBoxLayout()
         self.combo_font = QFontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font", "Sans Serif")))
+        self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         self.chk_bold = QCheckBox(tr("ornament.bold"))
         self.chk_bold.setChecked(saved.get("bold", True))
         self.chk_italic = QCheckBox(tr("ornament.italic"))
@@ -236,9 +239,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.combo_style = QComboBox()
         self._fill_styles(saved.get("flake_style", "Classique"))
         form.addRow(tr("ornament.style"), self.combo_style)
-        self.spin_count = QSpinBox()
-        self.spin_count.setRange(1, 7)
-        self.spin_count.setValue(saved.get("flake_count", 3))
+        self.spin_count = int_spin(1, 7, saved.get("flake_count", 3))
         form.addRow(tr("ornament.count"), self.spin_count)
         self.spin_flake = self._spin(8, 240, saved.get("flake_size", 16.0), " mm")
         form.addRow(tr("ornament.flake_size"), self.spin_flake)
@@ -393,12 +394,7 @@ class OrnamentGeneratorDialog(QDialog):
     # -- aides ---------------------------------------------------------------------------------------------
     @staticmethod
     def _spin(lo, hi, value, suffix):
-        spin = QDoubleSpinBox()
-        spin.setRange(lo, hi)
-        spin.setDecimals(1)
-        spin.setValue(value)
-        spin.setSuffix(suffix)
-        return spin
+        return double_spin(lo, hi, value, decimals=1, suffix=suffix)
 
     @staticmethod
     def _select(combo, data):
@@ -416,12 +412,13 @@ class OrnamentGeneratorDialog(QDialog):
             for key in styles:
                 self.combo_style.addItem(tr(f"ornament.style.{key}"), key)
             index = self.combo_style.findData(wanted)
-            self.combo_style.setCurrentIndex(index if index >= 0 else 0)
+            self.combo_style.setCurrentIndex(max(index, 0))
         finally:
             self.combo_style.blockSignals(blocked)
 
     def _on_motif_changed(self, *_args):
-        """Un autre motif : ses styles, et une taille qui lui convient (un Père Noël de 16 mm n'aurait pas de visage)."""
+        """Un autre motif : ses styles, et une taille qui lui convient (un Père Noël de 16 mm n'aurait pas de
+        visage)."""
         self._fill_styles(self.combo_style.currentData())
         default = og.MOTIF_DEFAULT_SIZE.get(self.combo_motif.currentData())
         if default:
@@ -502,7 +499,8 @@ class OrnamentGeneratorDialog(QDialog):
             support=self.combo_support.currentData(), motif=self.combo_motif.currentData(),
             flake_layout=self.combo_layout.currentData(), flake_style=self.combo_style.currentData(),
             flake_count=self.spin_count.value(), flake_size=self.spin_flake.value(),
-            motif_drop=self.spin_drop.value(), stem_width=self.spin_stem.value(), name_mode=self.combo_name_mode.currentData(),
+            motif_drop=self.spin_drop.value(), stem_width=self.spin_stem.value(),
+            name_mode=self.combo_name_mode.currentData(),
             band_height=self.spin_band.value(), band_frame=self.chk_frame.isChecked(),
             crown=self.combo_crown.currentData(), fill=self.combo_fill.currentData(),
             fill_zone=self.combo_fill_zone.currentData(), fill_pitch=self.spin_fill_pitch.value(),

@@ -635,16 +635,16 @@ TEXTS = {
         "de": "🔓 Entsperren ($X)", "es": "🔓 Desbloquear ($X)",
     },
     "ui.zero_work": {
-        "fr": "Zéro de travail (G92 X0 Y0)",
-        "en": "Work zero (G92 X0 Y0)",
-        "de": "Arbeitsnull (G92 X0 Y0)",
-        "es": "Cero de trabajo (G92 X0 Y0)",
+        "fr": "Placer l'origine ici : la tête devient le point 0:0 du travail (G92 X0 Y0)",
+        "en": "Set origin here: the head becomes the job's 0:0 point (G92 X0 Y0)",
+        "de": "Ursprung hier setzen: der Kopf wird zum Punkt 0:0 des Auftrags (G92 X0 Y0)",
+        "es": "Fijar el origen aquí: el cabezal pasa a ser el punto 0:0 del trabajo (G92 X0 Y0)",
     },
     "ui.go_zero": {
-        "fr": "Aller au zéro (G0 X0 Y0)",
-        "en": "Go to zero (G0 X0 Y0)",
-        "de": "Zu Null (G0 X0 Y0)",
-        "es": "Ir a cero (G0 X0 Y0)",
+        "fr": "Aller à l'origine (G0 X0 Y0)",
+        "en": "Go to origin (G0 X0 Y0)",
+        "de": "Zum Ursprung fahren (G0 X0 Y0)",
+        "es": "Ir al origen (G0 X0 Y0)",
     },
     "ui.pause": {
         "fr": "Pause (F7)",
@@ -691,6 +691,16 @@ TEXTS = {
         "en": "Frame the outline: the real outline of the engraving and cut, laser at 0.5% (Shift+F6)",
         "de": "Kontur abfahren: der echte Umriss von Gravur und Schnitt, Laser auf 0,5 % (Umschalt+F6)",
         "es": "Encuadrar el contorno: el contorno real del grabado y del corte, láser al 0,5 % (Mayús+F6)",
+    },
+    "ui.point_center": {
+        "fr": "Centre de la gravure : laser à 0,5 % pendant 30 s au plus, immobile au centre de la gravure et de la "
+              "découpe, en X et en Y (recliquer pour l'éteindre)",
+        "en": "Centre of the job: laser at 0.5% for up to 30 s, still at the centre of the engraving and cut, in X "
+              "and Y (click again to switch it off)",
+        "de": "Mitte des Jobs: Laser auf 0,5 % für höchstens 30 s, ruhend in der Mitte von Gravur und Schnitt, in X "
+              "und Y (erneut klicken zum Ausschalten)",
+        "es": "Centro del trabajo: láser al 0,5 % durante 30 s como máximo, quieto en el centro del grabado y del "
+              "corte, en X y en Y (volver a pulsar para apagarlo)",
     },
     "frame.title": {"fr": "Cadrage", "en": "Framing", "de": "Umriss", "es": "Encuadre"},
     "frame.need_gcode": {
@@ -850,6 +860,12 @@ TEXTS = {
     },
 
     # --- Caméra (alignement plateau) ---
+    "menu.tools.camera_live": {
+        "fr": "Vue caméra en direct…",
+        "en": "Live camera view…",
+        "de": "Live-Kameraansicht…",
+        "es": "Vista de cámara en directo…",
+    },
     "menu.tools.camera": {
         "fr": "Caméra…",
         "en": "Camera…",

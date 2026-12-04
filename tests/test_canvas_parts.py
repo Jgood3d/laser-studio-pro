@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector.work_area import WorkArea, fit_scale, grid_step  # noqa: E402
+from laser_studio.vector.work_area import WorkArea, fit_scale, grid_step
 
 try:
     from PyQt6.QtCore import QEvent, Qt

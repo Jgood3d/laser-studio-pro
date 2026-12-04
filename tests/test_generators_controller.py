@@ -71,10 +71,10 @@ class GeneratorsTests(unittest.TestCase):
 
     def test_cancelled_window_changes_nothing(self):
         self.make()
-        for kind in ("box", "puzzle", "ornament", "keychain"):
+        for kind in ("box", "puzzle", "ornament", "keychain", "garland"):
             self.generators.open_generators(kind)
         self.generators.open_jig_generator()
-        self.assertEqual(self.forms.opened, ["generators"] * 4 + ["jig"])
+        self.assertEqual(self.forms.opened, ["generators"] * 5 + ["jig"])
         self.assertEqual(self.document.objects, [])
         self.assertEqual(self.dialogs.calls, [])
 
@@ -159,6 +159,60 @@ class GeneratorsTests(unittest.TestCase):
         tags = sorted(o.source_tag for o in self.document.objects)
         self.assertEqual(tags, ["keychain:plate", "keychain:text"])      # découpe + gravure de l'image
 
+    def test_garland_is_built_and_placed_one_object_per_letter(self):
+        from laser_studio.vector import garland_layout
+        params = garland_layout.GarlandParams(text="EMA", text_height_mm=30)
+        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                                 engrave_layer=self.cut, settings={"mode": "garland"})
+        self.make(generators=("garland", choice))
+        self.generators.open_generators("garland")
+        self.assertEqual([o.source_tag for o in self.document.objects], ["garland:letter"] * 3)
+        self.assertEqual(self.generators.garland_settings, {"mode": "garland"})
+        self.assertEqual(self.dialogs.kinds(), ["notify"])
+
+    def test_garland_raster_image_is_composed_loaded_and_vectors_aligned(self):
+        from laser_studio.vector import garland_layout
+        params = garland_layout.GarlandParams(
+            text="EMA", text_height_mm=30, holes=0, decor="image", decor_image=self._keychain_png(),
+            decor_layout="fill", decor_mode="engrave", decor_raster=True)
+        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                                 engrave_layer=self.cut, settings={})
+        self.make(generators=("garland", choice))
+        seen = {}
+
+        def place_image(image_path, crop, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
+            seen.update(path=image_path, crop=crop, size=(w_mm, h_mm), origin=origin, contours=contours)
+            return 5.0, 0.0, w_mm, h_mm
+
+        self.generators._place_image = place_image
+        self.generators.open_generators("garland")
+        self.assertEqual(seen["origin"], (0.0, 0.0))
+        self.assertIsNone(seen["contours"])                            # déjà blanchi hors des lettres
+        self.assertEqual([o.source_tag for o in self.document.objects], ["garland:letter"] * 3)   # pas de gravure vecto
+
+    def test_garland_raster_without_image_tab_warns(self):
+        from laser_studio.vector import garland_layout
+        params = garland_layout.GarlandParams(
+            text="E", text_height_mm=30, holes=0, decor="image", decor_image=self._keychain_png(),
+            decor_layout="fill", decor_mode="engrave", decor_raster=True)
+        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                                 engrave_layer=self.cut, settings={})
+        self.make(generators=("garland", choice))
+        self.generators.open_generators("garland")
+        self.assertEqual(self.document.objects, [])
+        self.assertEqual(self.dialogs.kinds(), ["warning"])
+
+    def test_garland_error_is_translated_and_imports_nothing(self):
+        from laser_studio.vector import garland_layout
+        choice = SimpleNamespace(params=garland_layout.GarlandParams(text=" "), font=("Sans Serif", True, False),
+                                 cut_layer=self.cut, engrave_layer=self.cut, settings={})
+        self.make(generators=("garland", choice))
+        self.generators.open_generators("garland")
+        kind, _title, text = self.dialogs.calls[0]
+        self.assertEqual(kind, "warning")
+        self.assertNotIn("garland.err.", text)
+        self.assertEqual(self.document.objects, [])
+
     def _job_offset_state(self, x=0.0, y=0.0):
         """« Position du job » factice : lue et changée par le contrôleur, comme dans l'application."""
         state = {"offset": (x, y), "history": []}
@@ -182,7 +236,7 @@ class GeneratorsTests(unittest.TestCase):
         class Forms(FakeForms):
             def generators(self, start, requests):
                 seen.update(requests)
-                return None
+                return
         self.make()
         self.forms = Forms()
         self.generators.forms = self.forms
@@ -196,7 +250,7 @@ class GeneratorsTests(unittest.TestCase):
         class Forms(FakeForms):
             def generators(self, start, requests):
                 seen.update(requests)
-                return None
+                return
         self.make()
         self.generators.forms = Forms()
         self.generators.open_generators("keychain")                      # contrôleur sans « Position du job »
@@ -256,7 +310,7 @@ class GeneratorsTests(unittest.TestCase):
                                                                    engrave_layer=None, decors=[], settings={}))
         self.generators.open_generators("puzzle")                       # l'utilisateur valide la boîte
         self.generators.open_generators()                               # rouvre sur la boîte
-        kinds = ["box", "keychain", "ornament", "puzzle"]
+        kinds = ["box", "coaster", "garland", "keychain", "ornament", "puzzle"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
         self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
 

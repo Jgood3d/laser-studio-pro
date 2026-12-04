@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     import yaml  # noqa: F401
-    from laser_studio.grbl.macros import Macro, MacroError, dump_macros, fires_laser, load_macros
+    from laser_common.grbl.macros import Macro, MacroError, dump_macros, fires_laser, load_macros
 except ImportError:  # PyYAML manquant
     load_macros = None
 
@@ -60,7 +60,8 @@ class MacroFileTests(unittest.TestCase):
     def test_errors_have_a_code(self):
         cases = {"macros: 3": "not_a_list", "macros:\n  - gcode: G0\n": "missing_field",
                  "macros:\n  - name: a\n    gcode: '; rien'\n": "empty_gcode", "macros: [": "yaml",
-                 "macros:\n  - 12\n": "not_a_macro", "macros:\n  - name: a\n    machines: 3\n    gcode: G0\n": "bad_field"}
+                 "macros:\n  - 12\n": "not_a_macro",
+                 "macros:\n  - name: a\n    machines: 3\n    gcode: G0\n": "bad_field"}
         for text, code in cases.items():
             with self.assertRaises(MacroError) as raised:
                 load_macros(text)

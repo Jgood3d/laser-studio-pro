@@ -3,10 +3,10 @@ vectoriels (phase 3), fin de job. La phase 2 (découpe d'un SVG entier, ancien m
 traçait au laser un trait entre les contours d'un même chemin ; les calques de découpe la remplacent."""
 import numpy as np
 
-from laser_studio.gcode.common import GcodeResult, start_lines
-from laser_studio.gcode.timing import job_duration
+from laser_studio.gcode.common import GcodeResult, job_duration, start_lines
 from laser_studio.gcode.raster import raster_image_gcode
 from laser_studio.gcode.vector import build_vector_layers_gcode
+from laser_studio.vector.order import split_into_pieces
 
 
 def build_job_gcode(processed_array, params, vector_layers_data=None, progress=None):
@@ -48,14 +48,19 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
     if vector_layers_data:
         gcode.append("; --- PHASE 3 : CALQUES VECTORIELS (TEXTE & FORMES) ---")
         vector_overscan_dist = params.overscan_for(params.width_mm) if params.enable_overscan else 0.0
-        layer_gcode, layer_time, layer_power_samples = build_vector_layers_gcode(
-            vector_layers_data, base_offset_x, base_offset_y, params.height_mm,
-            params.laser_cmd, params.s_max, overscan_dist=vector_overscan_dist,
-            safe_cut_order=params.safe_cut_order, scan_offset=params.scan_offset_mm,
-        )
-        gcode.extend(layer_gcode)
-        total_time_seconds += layer_time
-        total_power_samples.extend(layer_power_samples)
+        # Pièce par pièce : chaque pièce gravée puis découpée avant la suivante (vector/order.py).
+        pieces = split_into_pieces(vector_layers_data) if params.piece_by_piece else [vector_layers_data]
+        for number, piece in enumerate(pieces, 1):
+            if len(pieces) > 1:
+                gcode.append(f"; --- PIÈCE {number}/{len(pieces)} ---")
+            layer_gcode, layer_time, layer_power_samples = build_vector_layers_gcode(
+                piece, base_offset_x, base_offset_y, params.height_mm,
+                params.laser_cmd, params.s_max, overscan_dist=vector_overscan_dist,
+                safe_cut_order=params.safe_cut_order, scan_offset=params.scan_offset_mm,
+            )
+            gcode.extend(layer_gcode)
+            total_time_seconds += layer_time
+            total_power_samples.extend(layer_power_samples)
 
     end_gcode = params.end_gcode.strip()
     if end_gcode:

@@ -76,7 +76,7 @@ class KeyboardFocusTests(unittest.TestCase):
                 widget.setFocus(Qt.FocusReason.TabFocusReason)
                 self.app.processEvents()
                 if not widget.hasFocus():                      # plateforme sans gestion du focus
-                    self.skipTest("focus clavier indisponible ici")
+                    self.skipTest("environnement : focus clavier indisponible ici")
                 with self.subTest(theme=theme, widget=type(widget).__name__):
                     self.assertNotEqual(widget.grab().toImage(), before)
             window.close()

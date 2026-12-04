@@ -29,3 +29,7 @@ numba>=0.59
 # Optionnel : détourage IA du sujet (Stencil Studio, porte-clés d'après une image,
 # modèle U2-Net léger). Sans lui, ces fonctions sont grisées et le reste marche.
 onnxruntime>=1.17
+
+# Optionnel : trouver Laser Studio Compagnon sur le réseau local (mDNS). Sans lui, on saisit l'adresse
+# du Compagnon à la main.
+zeroconf>=0.47

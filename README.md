@@ -141,6 +141,14 @@ Interface en anglais et en allemand (aussi en espagnol) :
 
 Toutes les captures, onglet par onglet, sont à la fin de ce document ([Captures de chaque onglet et page](#captures-de-chaque-onglet-et-page)).
 
+## Nouveautés de la version 3.0.2
+
+- **Laser Studio Compagnon** : un petit ordinateur (Raspberry Pi ou PC) branché au graveur reçoit les gravures par le réseau et les fait lui-même, même Laser Studio fermé ; ses graveuses et ses caméras s'utilisent depuis Laser Studio, et il a sa page web.
+- **Graveuses en parallèle** : un onglet de suivi par gravure, pour lancer le job suivant sur une autre graveuse sans attendre.
+- **Graver et découper pièce par pièce** dans « Dupliquer en série » : une interruption ne fait perdre que la pièce en cours.
+- Bouton **Centre de la gravure**, générateurs **Guirlande / Prénom** et **Dessous de verre**, **vue caméra en direct**.
+- Police **Rubik** par défaut dans les générateurs, pour un résultat identique sur tous les systèmes.
+
 ## Nouveautés de la version 3.0.1
 
 Version corrective, avec de nouvelles fonctions pour les porte-clés :
@@ -210,6 +218,11 @@ Voir [`CHANGELOG.md`](CHANGELOG.md) pour le détail et les versions précédente
 - [CHANGELOG.md](CHANGELOG.md) : historique détaillé des versions.
 
 ## Remerciements
+
+Contributeurs principaux :
+
+- Julien ([@Jgood3d](https://github.com/Jgood3d))
+- Antoine ([@alemorvan](https://github.com/alemorvan))
 
 Merci à toutes les personnes qui contribuent au projet, testent les fonctionnalités et signalent les bugs.
 

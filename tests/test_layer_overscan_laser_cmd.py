@@ -40,7 +40,8 @@ class LayerSettingsTests(unittest.TestCase):
         self.assertEqual(LAYER_LASER_CMDS, ("", "M4", "M3"))
 
     def test_settings_are_converted_and_checked(self):
-        self.assertEqual(validated_settings({"laser_cmd": " m3 ", "overscan": 0}), {"laser_cmd": "M3", "overscan": False})
+        self.assertEqual(validated_settings({"laser_cmd": " m3 ", "overscan": 0}),
+                         {"laser_cmd": "M3", "overscan": False})
         self.assertEqual(validated_settings({"laser_cmd": ""}), {"laser_cmd": ""})
         # Une commande inconnue est ignorée (le calque garde la sienne).
         self.assertEqual(validated_settings({"laser_cmd": "M7"}), {})
@@ -97,7 +98,8 @@ class VectorGcodeTests(unittest.TestCase):
         return [float(m) for line in gcode for m in re.findall(r"X(-?[\d.]+)", line.split(";")[0])]
 
     def test_overscan_applies_by_default(self):
-        self.assertEqual((min(self.xs(self.build([self.layer()]))), max(self.xs(self.build([self.layer()])))), (3.0, 17.0))
+        self.assertEqual((min(self.xs(self.build([self.layer()]))), max(self.xs(self.build([self.layer()])))),
+                         (3.0, 17.0))
 
     def test_overscan_can_be_turned_off_for_one_layer(self):
         xs = self.xs(self.build([self.layer(overscan=False)]))
@@ -125,7 +127,8 @@ class VectorGcodeTests(unittest.TestCase):
         self.assertNotIn("M4", gcode)
 
     def test_each_layer_uses_its_own_command(self):
-        gcode = self.build([self.layer(laser_cmd="M4", name="A"), self.layer(laser_cmd="M3", name="B")], global_cmd="M4")
+        gcode = self.build([self.layer(laser_cmd="M4", name="A"), self.layer(laser_cmd="M3", name="B")],
+                           global_cmd="M4")
         text = "\n".join(gcode)
         first, second = text.split("; --- CALQUE 'B'")
         self.assertIn("M4 S0", first)

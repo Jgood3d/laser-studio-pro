@@ -225,7 +225,7 @@ class ImagePanelPartsTests(_QtTest):
         minus.click()
         minus.click()
         self.assertEqual(received, [(110,), (100,), (90,)])
-        labels = [l.text() for l in row.findChildren(QLabel)]
+        labels = [item.text() for item in row.findChildren(QLabel)]
         self.assertIn("0.90", labels)
 
     def test_material_combo_emits_the_material(self):

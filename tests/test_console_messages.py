@@ -6,6 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
+from laser_common.grbl.streaming import gcode_lines
+
 try:
     from laser_studio.controllers import workers
 except ImportError:  # PyQt6/svg.path manquants
@@ -21,7 +23,7 @@ class ConsoleMessagesTests(unittest.TestCase):
             "Connecté à SIMULATION avec succès.", ">>> Mode laser GRBL ($32) : 1",
             "Image chargée : /tmp/medaille.png", "",
         ])
-        self.assertEqual(workers.gcode_lines(console), [
+        self.assertEqual(gcode_lines(console), [
             "G21", "G90", "M4 S0", "G1 X52.500 Y90.000 F1500 S800", "M5 ; Extinction Laser",
             "G0 X0 Y0 ; Retour origine",
         ])
@@ -29,7 +31,7 @@ class ConsoleMessagesTests(unittest.TestCase):
     def test_grbl_commands_are_kept(self):
         for line in ("$H", "$X", "$32=1", "g1 x1 y2", "G1X-1.5", "X10 Y10", "S1000", "F3000",
                      "(commentaire GRBL)", "%", "?", "!", "~", "N10 G1 X1", "  G0 X1  "):
-            self.assertEqual(workers.gcode_lines(line), [line.strip()], line)
+            self.assertEqual(gcode_lines(line), [line.strip()], line)
 
     def test_streamer_uses_the_filtered_lines(self):
         streamer = workers.GCodeStreamerThread(None, "G1 X1\nConnecté à COM3 avec succès.\nM5")

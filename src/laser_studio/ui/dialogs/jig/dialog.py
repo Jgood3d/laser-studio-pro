@@ -1,14 +1,14 @@
 """Fenêtre du gabarit de placement : dimensions de l'objet, jeu, nombre de poches, espacements, position de la
 plaque et calque de découpe. Les calculs sont dans vector/jig.py, la création des objets dans vector/importers.py."""
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QScrollArea, QSpinBox,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.vector import jig as jg
+from laser_studio.ui.widgets.spin_boxes import int_spin, mm_spin
 
 
 def error_message(error):
@@ -16,21 +16,6 @@ def error_message(error):
     return generator_error_text("jig", error, generic_key=f"jig.err.{error.code}")
 
 
-def _spin(minimum, maximum, value, decimals=1, step=1.0):
-    s = QDoubleSpinBox()
-    s.setRange(minimum, maximum)
-    s.setDecimals(decimals)
-    s.setSingleStep(step)
-    s.setValue(value)
-    s.setSuffix(" mm")
-    return s
-
-
-def _count(minimum, maximum, value):
-    s = QSpinBox()
-    s.setRange(minimum, maximum)
-    s.setValue(int(value))
-    return s
 
 
 class JigDialog(QDialog):
@@ -60,9 +45,9 @@ class JigDialog(QDialog):
         info.setWordWrap(True)
         form.addRow(info)
 
-        self.spin_obj_w = _spin(0.1, 2000, obj_w)
-        self.spin_obj_h = _spin(0.1, 2000, obj_h)
-        self.spin_clearance = _spin(0, 10, init.get("clearance", 0.3), decimals=2, step=0.05)
+        self.spin_obj_w = mm_spin(0.1, 2000, obj_w)
+        self.spin_obj_h = mm_spin(0.1, 2000, obj_h)
+        self.spin_clearance = mm_spin(0, 10, init.get("clearance", 0.3), decimals=2, step=0.05)
         self.spin_clearance.setToolTip(tr("jig.clearance_tip"))
         form.addRow(tr("jig.obj_w"), self.spin_obj_w)
         form.addRow(tr("jig.obj_h"), self.spin_obj_h)
@@ -72,14 +57,14 @@ class JigDialog(QDialog):
         self.combo_shape.addItem(tr("jig.shape_rect"), "rect")
         self.combo_shape.addItem(tr("jig.shape_ellipse"), "ellipse")
         self.combo_shape.setCurrentIndex(max(0, self.combo_shape.findData(init.get("shape", "rect"))))
-        self.spin_pocket_radius = _spin(0, 200, init.get("pocket_radius", 0.0))
+        self.spin_pocket_radius = mm_spin(0, 200, init.get("pocket_radius", 0.0))
         form.addRow(tr("jig.shape"), self.combo_shape)
         form.addRow(tr("jig.pocket_radius"), self.spin_pocket_radius)
 
-        self.spin_cols = _count(1, 50, init.get("cols", 3))
-        self.spin_rows = _count(1, 50, init.get("rows", 2))
-        self.spin_gap_x = _spin(0, 200, init.get("gap_x", 6.0), step=0.5)
-        self.spin_gap_y = _spin(0, 200, init.get("gap_y", 6.0), step=0.5)
+        self.spin_cols = int_spin(1, 50, init.get("cols", 3))
+        self.spin_rows = int_spin(1, 50, init.get("rows", 2))
+        self.spin_gap_x = mm_spin(0, 200, init.get("gap_x", 6.0), step=0.5)
+        self.spin_gap_y = mm_spin(0, 200, init.get("gap_y", 6.0), step=0.5)
         tip = tr("jig.gap_tip")
         self.spin_gap_x.setToolTip(tip)
         self.spin_gap_y.setToolTip(tip)
@@ -96,8 +81,8 @@ class JigDialog(QDialog):
         sync.setWordWrap(True)
         form.addRow(sync)
 
-        self.spin_margin = _spin(0, 200, init.get("margin", 8.0), step=0.5)
-        self.spin_plate_radius = _spin(0, 200, init.get("plate_radius", 3.0))
+        self.spin_margin = mm_spin(0, 200, init.get("margin", 8.0), step=0.5)
+        self.spin_plate_radius = mm_spin(0, 200, init.get("plate_radius", 3.0))
         self.check_base = QCheckBox(tr("jig.base"))
         self.check_base.setChecked(bool(init.get("base", False)))
         form.addRow(tr("jig.margin"), self.spin_margin)
@@ -113,8 +98,8 @@ class JigDialog(QDialog):
         self.combo_position.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.combo_position.setMinimumContentsLength(16)
         self.combo_position.setCurrentIndex(max(0, self.combo_position.findData(init.get("position", "beside"))))
-        self.spin_x = _spin(-5000, 5000, init.get("x", 10.0))
-        self.spin_y = _spin(-5000, 5000, init.get("y", 10.0))
+        self.spin_x = mm_spin(-5000, 5000, init.get("x", 10.0))
+        self.spin_y = mm_spin(-5000, 5000, init.get("y", 10.0))
         form.addRow(tr("jig.position"), self.combo_position)
         form.addRow(tr("jig.x"), self.spin_x)
         form.addRow(tr("jig.y"), self.spin_y)

@@ -17,6 +17,7 @@ from laser_studio.i18n import tr
 from laser_studio.models.grbl import LASER_COMMANDS, ROTARY_AXES, ROTARY_DRIVES
 from laser_studio.ui.binding import bind
 from laser_studio.ui.settings.grbl_config.settings_box import GrblSettingsBox
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class GrblConfigPage(QWidget):
@@ -34,7 +35,7 @@ class GrblConfigPage(QWidget):
         page.scan_offset_changed.connect(self._schedule_layer_persist)
 
     Les champs restent lisibles directement (laser_cmd_combo, smax_spin,
-    homing_check, overscan_check, safe_cut_order_check,
+    homing_check, overscan_check, safe_cut_order_check, piece_by_piece_check,
     overscan_mode_combo, overscan_dist_spin, overscan_pct_spin,
     scan_offset_spin, start_gcode_edit, end_gcode_edit,
     grbl_settings_edit, rotary_check, rotary_axis_combo, rotary_drive_combo, rotary_object_spin,
@@ -66,6 +67,7 @@ class GrblConfigPage(QWidget):
         layout.addRow("", self.homing_check)
         layout.addRow("", self.overscan_check)
         layout.addRow("", self._safe_cut_order_check())
+        layout.addRow("", self._piece_by_piece_check())
         layout.addRow(tr("ui.overscan_mode_label"), self.overscan_mode_combo)
         layout.addRow(tr("ui.overscan_value_label"), self._overscan_stack)
         layout.addRow(tr("ui.scan_offset_label"), self._scan_offset_spin())
@@ -87,9 +89,7 @@ class GrblConfigPage(QWidget):
         début et de fin."""
         self.laser_cmd_combo = QComboBox()
         self.laser_cmd_combo.addItems([tr("layers.laser_m4"), tr("layers.laser_m3")])   # le texte commence par M4 / M3
-        self.smax_spin = QSpinBox()
-        self.smax_spin.setRange(1, 10000)
-        self.smax_spin.setValue(1000)
+        self.smax_spin = int_spin(1, 10000, 1000)
         self.homing_check = QCheckBox(tr("ui.grbl_homing"))
         # Homing automatique au démarrage du job : activé d'office.
         self.homing_check.setChecked(True)
@@ -138,12 +138,7 @@ class GrblConfigPage(QWidget):
     @staticmethod
     def _rotary_spin(minimum, maximum, value, decimals):
         """Dimension de l'axe rotatif, en mm."""
-        spin = QDoubleSpinBox()
-        spin.setRange(minimum, maximum)
-        spin.setDecimals(decimals)
-        spin.setValue(value)
-        spin.setSuffix(" mm")
-        return spin
+        return double_spin(minimum, maximum, value, decimals=decimals, suffix=" mm")
 
     def _update_rotary_fields(self, *_args):
         """Les réglages du rotatif ne servent que s'il est activé ; le diamètre des rouleaux seulement
@@ -158,13 +153,7 @@ class GrblConfigPage(QWidget):
     @staticmethod
     def _overscan_spin(value, suffix):
         """Valeur du surbalayage : distance (mm) ou part de la largeur (%)."""
-        spin = QDoubleSpinBox()
-        spin.setRange(0.0, 50.0)
-        spin.setSingleStep(0.1)
-        spin.setDecimals(1)
-        spin.setValue(value)
-        spin.setSuffix(suffix)
-        return spin
+        return double_spin(0.0, 50.0, value, decimals=1, step=0.1, suffix=suffix)
 
     @staticmethod
     def _gcode_edit(text):
@@ -179,6 +168,11 @@ class GrblConfigPage(QWidget):
         self.safe_cut_order_check.setChecked(True)
         self.safe_cut_order_check.setToolTip(tr("ui.safe_cut_order_tip"))
         return self.safe_cut_order_check
+
+    def _piece_by_piece_check(self):
+        self.piece_by_piece_check = QCheckBox(tr("ui.piece_by_piece"))
+        self.piece_by_piece_check.setToolTip(tr("ui.piece_by_piece_tip"))
+        return self.piece_by_piece_check
 
     def _frame_power_spin(self):
         """Puissance du laser pendant le cadrage (% du S-Max), propre à la machine (mémorisée dans son
@@ -204,12 +198,7 @@ class GrblConfigPage(QWidget):
         """Décalage aller/retour : compense le jeu mécanique et le délai
         d'allumage du laser entre les lignes gravées dans un sens et dans
         l'autre (propre à la machine, mémorisé dans son profil)."""
-        self.scan_offset_spin = QDoubleSpinBox()
-        self.scan_offset_spin.setRange(-2.0, 2.0)
-        self.scan_offset_spin.setSingleStep(0.01)
-        self.scan_offset_spin.setDecimals(2)
-        self.scan_offset_spin.setValue(0.0)
-        self.scan_offset_spin.setSuffix(" mm")
+        self.scan_offset_spin = double_spin(-2.0, 2.0, 0.0, decimals=2, step=0.01, suffix=" mm")
         self.scan_offset_spin.setToolTip(tr("ui.scan_offset_tip"))
         self.scan_offset_spin.valueChanged.connect(self.scan_offset_changed)
         return self.scan_offset_spin
@@ -247,6 +236,7 @@ class GrblConfigPage(QWidget):
         for widget, field in ((self.smax_spin, "smax"), (self.homing_check, "homing_enabled"),
                               (self.overscan_check, "overscan_enabled"),
                               (self.safe_cut_order_check, "safe_cut_order"),
+                              (self.piece_by_piece_check, "piece_by_piece"),
                               (self.overscan_mode_combo, "overscan_mode"),
                               (self.overscan_dist_spin, "overscan_dist_mm"),
                               (self.overscan_pct_spin, "overscan_pct"),

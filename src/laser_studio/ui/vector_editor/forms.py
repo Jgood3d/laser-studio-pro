@@ -1,5 +1,6 @@
 """Fenêtres de saisie de l'éditeur vectoriel, vues par les contrôleurs : chaque méthode ouvre une fenêtre
-(texte, forme, médaille, générateurs, bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a choisi,
+(texte, forme, médaille, générateurs, bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
+choisi,
 en valeurs simples, ou None s'il a annulé.
 
 Les contrôleurs (controllers/vector_editor.py, generators.py, layout.py) ne construisent aucune fenêtre :
@@ -42,6 +43,8 @@ GENERATORS = (
     ("puzzle", "ui.vector_puzzle_generator", "games-config-board"),
     ("ornament", "ui.vector_ornament_generator", "draw-ellipse"),
     ("keychain", "ui.vector_keychain_generator", "keychain"),
+    ("coaster", "ui.vector_coaster_generator", "draw-ellipse"),
+    ("garland", "ui.vector_garland_generator", "insert-text"),
 )
 
 
@@ -49,6 +52,16 @@ def _keychain_dialog(parent, layers, saved, job_offset=None):
     # Importé ici : la fenêtre du porte-clés charge ses polices à la première ouverture.
     from laser_studio.ui.dialogs.keychain import KeychainGeneratorDialog
     return KeychainGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
+
+
+def _coaster_dialog(parent, layers, saved, job_offset=None):
+    from laser_studio.ui.dialogs.coaster import CoasterGeneratorDialog
+    return CoasterGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
+
+
+def _garland_dialog(parent, layers, saved):
+    from laser_studio.ui.dialogs.garland import GarlandGeneratorDialog
+    return GarlandGeneratorDialog(parent=parent, layers=layers, saved_settings=saved)
 
 
 def _library_dialog(parent, categories, icon_size, on_icon_size):
@@ -68,6 +81,8 @@ GENERATOR_DIALOGS = {
     "ornament": lambda parent, layers, saved, sheet: OrnamentGeneratorDialog(
         parent=parent, layers=layers, saved_settings=saved, sheet=sheet),
     "keychain": _keychain_dialog,
+    "coaster": _coaster_dialog,
+    "garland": _garland_dialog,
 }
 
 
@@ -89,6 +104,12 @@ GENERATOR_CHOICES = {
                                           engrave_layer=d.engrave_layer_id(), settings=d.settings(),
                                           job_offset=d.job_offset(), sheet_entries=d.sheet_entries(),
                                           gap=d.sheet_gap()),
+    "coaster": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
+                                         engrave_layer=d.engrave_layer_id(), settings=d.settings(),
+                                         job_offset=d.job_offset(), sheet_entries=d.sheet_entries(),
+                                         gap=d.sheet_gap()),
+    "garland": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
+                                         engrave_layer=d.engrave_layer_id(), settings=d.settings()),
 }
 
 
@@ -156,7 +177,8 @@ class EditorForms:
         - box : (layers, bed_w, bed_h, saved) ;
         - puzzle : (layers, bed_w, bed_h, saved, target_image_rect) ;
         - ornament : (layers, saved, sheet) ;
-        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None).
+        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None) ;
+        - garland : (layers, saved).
 
         Renvoie (clé, choix) pour le générateur validé, ou None si annulé :
 
@@ -166,7 +188,8 @@ class EditorForms:
         - ornament : balls (liste de (prénom, params), au moins une), font (famille, gras, italique),
           sheet (largeur, hauteur), cut_layer, engrave_layer, settings ;
         - keychain : params, font, cut_layer, engrave_layer, settings, job_offset (X, Y voulus, ou None), sheet_entries
-          (liste de SheetEntry de la planche, ou None : pose du seul modèle affiché), gap (mm entre pièces)."""
+          (liste de SheetEntry de la planche, ou None : pose du seul modèle affiché), gap (mm entre pièces) ;
+        - garland : params, font, cut_layer, engrave_layer, settings."""
         # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog
 

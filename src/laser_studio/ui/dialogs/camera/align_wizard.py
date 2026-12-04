@@ -7,7 +7,6 @@
 """
 from __future__ import annotations
 
-from typing import List, Optional
 
 import cv2
 import numpy as np
@@ -17,20 +16,17 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
-    QApplication,
     QMessageBox,
     QPushButton,
-    QSpinBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from laser_studio.camera.capture import CameraCapture
+from laser_common.camera.capture import CameraCapture
 from laser_studio.camera.lens_calibration import undistort
 from laser_studio.camera.workspace_alignment import (
     AlignmentTarget,
@@ -43,6 +39,7 @@ from laser_studio.camera.workspace_alignment import (
 from laser_studio.controllers.camera import CameraController
 from laser_studio.i18n import tr
 from laser_studio.ui.dialogs.camera import preparation
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 def _numpy_to_qpixmap(bgr: np.ndarray, max_w: int = 520) -> QPixmap:
@@ -72,11 +69,11 @@ class WorkspaceAlignmentWizard(QDialog):
         self.setWindowTitle(tr("camera.align_wizard.title"))
         self.setMinimumSize(580, 500)
         self._ctrl = controller
-        self._targets: List[AlignmentTarget] = []
-        self._cap: Optional[CameraCapture] = None
-        self._last_frame: Optional[np.ndarray] = None
-        self._captures: List[dict] = []                 # une entrée par capture : {tag_id: coins}
-        self._img_size: Optional[tuple] = None
+        self._targets: list[AlignmentTarget] = []
+        self._cap: CameraCapture | None = None
+        self._last_frame: np.ndarray | None = None
+        self._captures: list[dict] = []                 # une entrée par capture : {tag_id: coins}
+        self._img_size: tuple | None = None
         self._preview_timer = QTimer(self)
         self._preview_timer.timeout.connect(self._update_preview)
 
@@ -111,34 +108,20 @@ class WorkspaceAlignmentWizard(QDialog):
 
         form = QFormLayout()
         saved = getattr(self._ctrl, "align_tag_params", None) or {}   # derniers réglages de cette session
-        self.spin_margin = QDoubleSpinBox()
-        self.spin_margin.setRange(2.0, 80.0)
-        self.spin_margin.setValue(saved.get("margin", 20.0))
-        self.spin_margin.setSuffix(" mm")
+        self.spin_margin = double_spin(2.0, 80.0, saved.get("margin", 20.0), suffix=" mm")
         form.addRow(tr("camera.align_wizard.margin"), self.spin_margin)
 
-        self.spin_tag = QDoubleSpinBox()
-        self.spin_tag.setRange(15.0, 120.0)
-        self.spin_tag.setValue(saved.get("tag", 40.0))
-        self.spin_tag.setSuffix(" mm")
+        self.spin_tag = double_spin(15.0, 120.0, saved.get("tag", 40.0), suffix=" mm")
         form.addRow(tr("camera.align_wizard.tag_size"), self.spin_tag)
 
-        self.spin_cols = QSpinBox()
-        self.spin_cols.setRange(2, 5)
-        self.spin_cols.setValue(saved.get("cols", 2))
+        self.spin_cols = int_spin(2, 5, saved.get("cols", 2))
         form.addRow(tr("camera.align_wizard.cols"), self.spin_cols)
 
-        self.spin_rows = QSpinBox()
-        self.spin_rows.setRange(2, 5)
-        self.spin_rows.setValue(saved.get("rows", 2))
+        self.spin_rows = int_spin(2, 5, saved.get("rows", 2))
         form.addRow(tr("camera.align_wizard.rows"), self.spin_rows)
 
         # 0 = tags imprimés à plat sur le plateau ; sinon l'épaisseur de la matière sur laquelle ils sont gravés.
-        self.spin_tag_height = QDoubleSpinBox()
-        self.spin_tag_height.setRange(0.0, 100.0)
-        self.spin_tag_height.setDecimals(1)
-        self.spin_tag_height.setSuffix(" mm")
-        self.spin_tag_height.setValue(saved.get("tag_height", 0.0))
+        self.spin_tag_height = double_spin(0.0, 100.0, saved.get("tag_height", 0.0), decimals=1, suffix=" mm")
         self.spin_tag_height.setToolTip(tr("camera.align_wizard.tag_height_tip"))
         form.addRow(tr("camera.align_wizard.tag_height"), self.spin_tag_height)
 
@@ -192,7 +175,7 @@ class WorkspaceAlignmentWizard(QDialog):
 
     def _add_template(self):
         """Gabarit (cadres et numéros) des tags dans l'éditeur vectoriel, à marquer au laser."""
-        preparation.add_template_to_editor(self, self._targets)
+        self._ctrl.add_targets_to_editor(self._targets, template=True)
 
     def _build_capture(self) -> QWidget:
         w = QWidget()
@@ -325,10 +308,8 @@ class WorkspaceAlignmentWizard(QDialog):
     # ------------------------------------------------------------------ capture
 
     def _open_camera(self) -> bool:
-        profile = self._ctrl.profile
         try:
-            idx = int(profile.device_id) if str(profile.device_id).isdigit() else 0
-            self._cap = CameraCapture(idx, profile.preferred_width, profile.preferred_height)
+            self._cap = self._ctrl.open_capture()          # webcam locale ou caméra d'un Compagnon
             if not self._cap.open():
                 raise RuntimeError("open failed")
         except Exception as e:
@@ -352,7 +333,7 @@ class WorkspaceAlignmentWizard(QDialog):
         expected = [t.tag_id for t in self._targets]
         found = detect_apriltag_corners(und, expected_ids=expected)
         display = und.copy()
-        for tid, quad in merge_detections(self._captures).items():   # déjà collectés : en bleu, sous les détections
+        for quad in merge_detections(self._captures).values():   # déjà collectés : en bleu, sous les détections
             cv2.polylines(display, [np.round(quad).astype(np.int32)], True, (255, 160, 40), 1)
         for tid, quad in found.items():
             cv2.polylines(display, [np.round(quad).astype(np.int32)], True, (0, 255, 0), 2)
@@ -452,58 +433,6 @@ class WorkspaceAlignmentWizard(QDialog):
         if cancel:
             cancel.setEnabled(False)
 
-    def _find_editor_window(self):
-        """La fenêtre principale (celle qui porte l'éditeur vectoriel) : on remonte les parents, puis on cherche
-        parmi les fenêtres de l'application."""
-        def is_editor(widget):
-            return hasattr(widget, "vector_canvas") and hasattr(widget, "layer_manager")
-
-        widget = self.parent()
-        while widget is not None:
-            if is_editor(widget):
-                return widget
-            widget = widget.parent()
-        for widget in QApplication.topLevelWidgets():
-            if is_editor(widget):
-                return widget
-        return None
-
     def _add_tags_to_editor(self):
         """Crée les AprilTags (gravure) dans l'éditeur vectoriel, aux positions calculées pour le plateau."""
-        title = tr("camera.align_wizard.title")
-        if not self._targets:
-            QMessageBox.warning(self, title, tr("camera.align_wizard.bad_grid"))
-            return
-        editor = self._find_editor_window()
-        if editor is None:
-            QMessageBox.warning(self, title, tr("camera.align_wizard.tags_unavailable"))
-            return
-        try:
-            from laser_studio.vector.importers import apriltags_to_objects
-
-            if not editor.layer_manager.layers:
-                QMessageBox.warning(self, title, tr("vector.no_layer_body"))
-                return
-            layer = editor.layer_manager.engrave_layer() or editor.layer_manager.layers[0]
-            objects = apriltags_to_objects(self._targets, layer.id)
-            if not objects:
-                QMessageBox.warning(self, title, tr("camera.align_wizard.tags_unavailable"))
-                return
-            canvas = editor.vector_canvas
-            canvas.push_undo_snapshot()
-            items = [canvas.add_object(obj) for obj in objects]
-            canvas.scene_obj.clearSelection()
-            for item in items:
-                item.setSelected(True)
-        except Exception as e:  # on montre la vraie cause plutôt qu'un message vague
-            import traceback
-
-            traceback.print_exc()
-            QMessageBox.critical(self, title, f"{type(e).__name__}: {e}")
-            return
-        QMessageBox.information(
-            self, title,
-            tr("camera.align_wizard.tags_added").format(
-                n=len(self._targets), layer=layer.name, size=f"{self.spin_tag.value():.0f}",
-            ),
-        )
+        self._ctrl.add_targets_to_editor(self._targets)

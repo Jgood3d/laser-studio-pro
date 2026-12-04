@@ -1,10 +1,11 @@
 """Textes d'une médaille, en haut et en bas d'un contour fermé (MedalTextDialog)."""
 from PyQt6.QtWidgets import (
-    QHBoxLayout, QFormLayout, QComboBox, QDoubleSpinBox, QCheckBox, QDialog, QDialogButtonBox, QLineEdit,
+    QHBoxLayout, QFormLayout, QComboBox, QCheckBox, QDialog, QDialogButtonBox, QLineEdit,
     QFontComboBox,
 )
 from laser_studio.i18n import tr
 from laser_studio.models.layers import LayersModel, layer_label
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Ancien nom du modèle des calques (models/layers.py).
 
@@ -25,17 +26,16 @@ class MedalTextDialog(QDialog):
         style_row = QHBoxLayout()
         self.chk_bold = QCheckBox(tr("vector.dlg.bold"))
         self.chk_italic = QCheckBox(tr("vector.dlg.italic"))
-        style_row.addWidget(self.chk_bold); style_row.addWidget(self.chk_italic)
+        style_row.addWidget(self.chk_bold)
+        style_row.addWidget(self.chk_italic)
         layout.addRow(tr("vector.dlg.style"), style_row)
-        self.spin_size = QDoubleSpinBox(); self.spin_size.setRange(1.0, 200.0)
-        self.spin_size.setValue(6.0); self.spin_size.setSuffix(" mm")
+        self.spin_size = double_spin(1.0, 200.0, 6.0, suffix=" mm")
         layout.addRow(tr("vector.dlg.size_height"), self.spin_size)
-        self.spin_margin = QDoubleSpinBox(); self.spin_margin.setRange(0.0, 50.0)
-        self.spin_margin.setDecimals(1); self.spin_margin.setValue(2.0); self.spin_margin.setSuffix(" mm")
+        self.spin_margin = double_spin(0.0, 50.0, 2.0, decimals=1, suffix=" mm")
         layout.addRow(tr("vector.medal.margin"), self.spin_margin)
         self.combo_layer = QComboBox()
-        for l in layer_manager.layers:
-            self.combo_layer.addItem(layer_label(l), l.id)
+        for layer in layer_manager.layers:
+            self.combo_layer.addItem(layer_label(layer), layer.id)
         engrave = layer_manager.engrave_layer()
         idx = self.combo_layer.findData(engrave.id) if engrave is not None else -1
         if idx >= 0:

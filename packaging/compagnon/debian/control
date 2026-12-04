@@ -1,0 +1,43 @@
+Source: laser-studio-compagnon
+Section: misc
+Priority: optional
+Maintainer: Antoine Le Morvan <antoine@le-morvan.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               python3-all
+Standards-Version: 4.7.0
+Homepage: https://github.com/Jgood3d/laser-studio-pro
+Rules-Requires-Root: no
+
+Package: laser-studio-compagnon
+Architecture: all
+Depends: ${misc:Depends},
+         ${python3:Depends},
+         adduser,
+         python3 (>= 3.11),
+         python3-flask (>= 2.1),
+         python3-flask-httpauth (>= 4.8),
+         python3-flask-marshmallow (>= 1.0),
+         python3-marshmallow (>= 3.20),
+         python3-webargs (>= 8.3),
+         python3-apispec (>= 6.0),
+         python3-pydantic (>= 2.0),
+         python3-cryptography (>= 38),
+         python3-zeroconf (>= 0.47),
+         python3-ifaddr,
+         python3-serial,
+         python3-yaml,
+         python3-numpy,
+         gunicorn (>= 23)
+Recommends: avahi-daemon,
+            polkitd,
+            python3-opencv
+Description: HTTPS companion that drives GRBL laser engravers for Laser Studio Pro
+ Laser Studio Compagnon runs on a small computer (Raspberry Pi, PC) plugged into
+ one or more GRBL laser engravers and cameras over USB. Laser Studio Pro finds it
+ on the local network (mDNS), pairs with it, and sends G-code to its HTTPS REST
+ API (versioned, documented with Swagger); the companion stores the files and
+ engraves them itself, so the workstation does not have to stay connected.
+ .
+ HTTPS and a per-client token are always required. The service runs as the
+ unprivileged laser-compagnon user.

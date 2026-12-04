@@ -52,6 +52,12 @@ def crossings(a, b, same=False, closed=False):
     return int(hit.sum())
 
 
+def apart(a, b, gap):
+    """Rectangles englobants séparés de plus de `gap` : les deux arêtes ne peuvent ni se croiser ni être plus
+    proches que `gap`, inutile de les comparer point à point."""
+    return bool((a.min(0) - b.max(0) > gap).any() or (b.min(0) - a.max(0) > gap).any())
+
+
 def min_dist(points, poly):
     """Distance minimale des points (n, 2) à la polyligne poly (m, 2)."""
     p0, p1 = poly[:-1], poly[1:]
@@ -132,6 +138,8 @@ class PuzzleGeometryTests(unittest.TestCase):
                     for i in range(len(edges)):
                         for j in range(i + 1, len(edges)):
                             a, b = edges[i], edges[j]
+                            if apart(a, b, 0.10 * k):
+                                continue
                             self.assertEqual(crossings(a[1:-1], b[1:-1]), 0,
                                              f"croisement parasite {cols}x{rows} {ext} seed {seed}")
                             for p, q in ((a, b), (b, a)):
@@ -153,6 +161,8 @@ class PuzzleGeometryTests(unittest.TestCase):
             for i in range(len(edges)):
                 for j in range(i + 1, len(edges)):
                     a, b = edges[i], edges[j]
+                    if apart(a, b, 0.10 * k):
+                        continue
                     self.assertEqual(crossings(a[1:-1], b[1:-1]), 0, str(ext))
                     for p, q in ((a, b), (b, a)):
                         far = np.sqrt(((p[:, None, :] - verts[None]) ** 2).sum(2)).min(1) > 0.30 * k

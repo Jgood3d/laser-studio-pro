@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.image.resolution import (  # noqa: E402
+from laser_studio.image.resolution import (
     dpi_to_lmm, focal_to_lmm, lmm_to_dpi, resolution_quality,
 )
 

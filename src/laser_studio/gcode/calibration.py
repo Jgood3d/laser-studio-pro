@@ -3,8 +3,7 @@ retour » de la Configuration GRBL)."""
 import math
 
 from laser_studio.core.constants import ORIGIN_CENTER
-from laser_studio.gcode.common import LaserMoves, power_value
-from laser_studio.gcode.timing import job_duration
+from laser_studio.gcode.common import LaserMoves, job_duration, power_value
 from laser_studio.vector.font import VectorFont
 
 

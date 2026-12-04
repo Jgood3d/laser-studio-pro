@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import text_presets as tp  # noqa: E402
+from laser_studio.vector import text_presets as tp
 
 
 class TextPresetsTests(unittest.TestCase):

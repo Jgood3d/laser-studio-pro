@@ -18,7 +18,9 @@ def bound_names(tree):
     names = set()
 
     def add_args(a):
-        for arg in a.posonlyargs + a.args + a.kwonlyargs + ([a.vararg] if a.vararg else []) + ([a.kwarg] if a.kwarg else []):
+        for arg in [*a.posonlyargs, *a.args, *a.kwonlyargs, a.vararg, a.kwarg]:
+            if arg is None:
+                continue
             names.add(arg.arg)
 
     for node in ast.walk(tree):
@@ -63,7 +65,8 @@ class UndefinedNamesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "x.py")
             with open(path, "w", encoding="utf-8") as f:
-                f.write("from os import path\n\ndef f(a):\n    b = a + 1\n    return QApplication.instance(), path, b, undefined_thing\n")
+                f.write("from os import path\n\ndef f(a):\n    b = a + 1\n"
+                        "    return QApplication.instance(), path, b, undefined_thing\n")
             self.assertEqual([n for n, _ in undefined_in(path)], ["QApplication", "undefined_thing"])
 
 

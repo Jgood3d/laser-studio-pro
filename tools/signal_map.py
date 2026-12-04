@@ -324,7 +324,7 @@ def draw_class(svg, x, y, cls, rows, index):
     svg.text(
         x + 12,
         y + 37,
-        f"{index.classes[cls]}   ·   branché dans " f"{wired}",
+        f"{index.classes[cls]}   ·   branché dans {wired}",
         size=11,
         fill="#7f8c8d",
         mono=True,
@@ -388,7 +388,7 @@ def draw(rows, index):
     head.text(
         30,
         40,
-        "Laser Studio Pro — qui émet quoi, qui branche, " "qui exécute",
+        "Laser Studio Pro — qui émet quoi, qui branche, qui exécute",
         size=24,
         weight="bold",
     )
@@ -415,8 +415,8 @@ def draw(rows, index):
         lx += w
     return "\n".join(
         [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
-            f'height="{height}" viewBox="0 0 {width} {height}">',
+            (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+             f'height="{height}" viewBox="0 0 {width} {height}">'),
             f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
         ]
         + head.parts

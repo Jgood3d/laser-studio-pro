@@ -5,8 +5,9 @@ import math
 
 import numpy as np
 
-from laser_studio.gcode.common import GcodeResult, LaserMoves, overscan_distance, power_value, scan_offset_mm
-from laser_studio.gcode.timing import job_duration
+from laser_studio.gcode.common import (
+    GcodeResult, LaserMoves, job_duration, overscan_distance, power_value, scan_offset_mm,
+)
 from laser_studio.image.matrix import tile_raster_gcode
 from laser_studio.vector.font import VectorFont
 
@@ -92,7 +93,7 @@ def build_test_matrix_gcode(params):
             lbl_y = start_y - 8.0
             p_text = f"{_round_half_up(p)}%"
             moves.extend(VectorFont.generate_text_gcode(
-                text=p_text, start_x=lbl_x, start_y=lbl_y, 
+                text=p_text, start_x=lbl_x, start_y=lbl_y,
                 char_height=3.0, feed_rate=2000, power_val=text_p_val, laser_cmd="M3"
             ))
 
@@ -100,7 +101,7 @@ def build_test_matrix_gcode(params):
         title_pow_x = start_x + (matrix_total_w / 2.0) - 25.0
         title_pow_y = start_y - offset_labels_y
         moves.extend(VectorFont.generate_text_gcode(
-            text="PUISSANCE (%)", start_x=title_pow_x, start_y=title_pow_y, 
+            text="PUISSANCE (%)", start_x=title_pow_x, start_y=title_pow_y,
             char_height=3.2, feed_rate=2000, power_val=text_p_val, laser_cmd="M3"
         ))
 
@@ -113,7 +114,7 @@ def build_test_matrix_gcode(params):
             lbl_y = start_y + i * (cell_h + gap) + (cell_h / 3.0)
             s_text = f"{_round_half_up(s)}"
             moves.extend(VectorFont.generate_text_gcode(
-                text=s_text, start_x=lbl_x, start_y=lbl_y, 
+                text=s_text, start_x=lbl_x, start_y=lbl_y,
                 char_height=3.0, feed_rate=2000, power_val=text_p_val, laser_cmd="M3"
             ))
 
@@ -121,7 +122,7 @@ def build_test_matrix_gcode(params):
         title_spd_x = max(0.0, mat_off_x)
         title_spd_y = start_y + (matrix_total_h / 2.0) + 18.0
         moves.extend(VectorFont.generate_text_gcode(
-            text="VITESSE", start_x=title_spd_x, start_y=title_spd_y, 
+            text="VITESSE", start_x=title_spd_x, start_y=title_spd_y,
             char_height=3.2, feed_rate=2000, power_val=text_p_val, laser_cmd="M3", vertical=True
         ))
 
@@ -182,7 +183,7 @@ def build_test_matrix_gcode(params):
             lbl_y = start_y - 8.0
             pass_text = f"{pass_val}p"
             moves.extend(VectorFont.generate_text_gcode(
-                text=pass_text, start_x=lbl_x, start_y=lbl_y, 
+                text=pass_text, start_x=lbl_x, start_y=lbl_y,
                 char_height=3.0, feed_rate=2000, power_val=text_p_val, laser_cmd="M3"
             ))
 
@@ -190,7 +191,7 @@ def build_test_matrix_gcode(params):
         title_pass_x = start_x + (matrix_total_w / 2.0) - 30.0
         title_pass_y = start_y - offset_labels_y
         moves.extend(VectorFont.generate_text_gcode(
-            text="NOMBRE DE PASSES", start_x=title_pass_x, start_y=title_pass_y, 
+            text="NOMBRE DE PASSES", start_x=title_pass_x, start_y=title_pass_y,
             char_height=3.2, feed_rate=2000, power_val=text_p_val, laser_cmd="M3"
         ))
 
@@ -200,7 +201,7 @@ def build_test_matrix_gcode(params):
             lbl_y = start_y + i * (sq_size + gap) + (sq_size / 3.0)
             s_text = f"{_round_half_up(s)}"
             moves.extend(VectorFont.generate_text_gcode(
-                text=s_text, start_x=lbl_x, start_y=lbl_y, 
+                text=s_text, start_x=lbl_x, start_y=lbl_y,
                 char_height=3.0, feed_rate=2000, power_val=text_p_val, laser_cmd="M3"
             ))
 
@@ -208,7 +209,7 @@ def build_test_matrix_gcode(params):
         title_spd_x = max(0.0, mat_off_x)
         title_spd_y = start_y + (matrix_total_h / 2.0) + 18.0
         moves.extend(VectorFont.generate_text_gcode(
-            text="VITESSE", start_x=title_spd_x, start_y=title_spd_y, 
+            text="VITESSE", start_x=title_spd_x, start_y=title_spd_y,
             char_height=3.2, feed_rate=2000, power_val=text_p_val, laser_cmd="M3", vertical=True
         ))
 
@@ -217,7 +218,8 @@ def build_test_matrix_gcode(params):
                 x0 = start_x + j * (sq_size + gap)
                 y0 = start_y + i * (sq_size + gap)
 
-                gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Passes={pass_val} | Power={single_p}% (Découpe) ---")
+                gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Passes={pass_val} "
+                             f"| Power={single_p}% (Découpe) ---")
                 moves.laser(laser_cmd)
                 for pass_num in range(pass_val):
                     gcode.append(f"; Passe {pass_num + 1}/{pass_val}")

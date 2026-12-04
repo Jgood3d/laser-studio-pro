@@ -11,9 +11,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from PyQt6.QtGui import QStandardItemModel
     from PyQt6.QtWidgets import QApplication
-    from laser_studio.grbl import ports
+    from laser_common.grbl import ports
     from job_fakes import memory_preferences
     from laser_studio.controllers.engraver import EngraverController
+    from laser_studio.controllers import engraver as engraver_module
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.machine.connection import ConnectionPanel
 except ImportError:  # PyQt6, pyserial... manquants
@@ -58,7 +59,8 @@ class SerialPortsTests(unittest.TestCase):
         f.panel = ConnectionPanel(QStandardItemModel())
         self.addCleanup(f.panel.deleteLater)
         f.combo_ports = f.panel.ports_combo
-        f.engraver = EngraverController(connection or mock.Mock(), GrblConfig(), mock.Mock(),
+        disconnected = mock.Mock(**{"is_connected.return_value": False})
+        f.engraver = EngraverController(connection or disconnected, GrblConfig(), mock.Mock(),
                                         selected_port=f.panel.selected_port)
         f.engraver.ports_changed.connect(f.panel.set_ports)
         return f
@@ -69,13 +71,13 @@ class SerialPortsTests(unittest.TestCase):
             f.engraver.refresh_ports()
 
     def test_last_port_is_selected_at_startup(self):
-        ports.save_last_port("/dev/ttyUSB10")
+        engraver_module.save_last_port("/dev/ttyUSB10")
         f = self.window()
         self.refresh(f, SYSTEM_PORTS)
         self.assertEqual(f.combo_ports.currentText(), "/dev/ttyUSB10 - USB Serial")
 
     def test_unknown_last_port_falls_back_to_first_usb(self):
-        ports.save_last_port("/dev/ttyUSB7")              # graveur débranché
+        engraver_module.save_last_port("/dev/ttyUSB7")              # graveur débranché
         f = self.window()
         self.refresh(f, SYSTEM_PORTS)
         self.assertEqual(f.combo_ports.currentText(), "/dev/ttyACM0 - GRBL")
@@ -98,7 +100,7 @@ class SerialPortsTests(unittest.TestCase):
         f.engraver.toggle_connection()
         connection.connect.assert_called_once_with("/dev/ttyUSB2")
         f.engraver.check_grbl_settings.assert_called_once()
-        self.assertEqual(ports.load_last_port(), "/dev/ttyUSB2")
+        self.assertEqual(engraver_module.load_last_port(), "/dev/ttyUSB2")
 
 
 if __name__ == "__main__":

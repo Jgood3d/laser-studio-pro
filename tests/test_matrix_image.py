@@ -9,7 +9,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.image import matrix as mi  # noqa: E402
+from laser_studio.image import matrix as mi
 
 
 def _moves(lines):

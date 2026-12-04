@@ -178,7 +178,8 @@ class CommandsLockTests(unittest.TestCase):
             state = ms.READY if connected else ms.DISCONNECTED
             panel.set_machine_state(connected, lambda action, s=state: ms.allowed(s, action))
             connection = panel.connection_panel
-            self.assertEqual((panel.jog_panel.home_button.isEnabled(), panel.job_actions_panel.buttons["frame"].isEnabled(),
+            self.assertEqual((panel.jog_panel.home_button.isEnabled(),
+                              panel.job_actions_panel.buttons["frame"].isEnabled(),
                               connection.console.isEnabled()), (connected, connected, connected))
             self.assertTrue(panel.job_actions_panel.buttons["macros"].isEnabled())
             self.assertEqual(connection.connect_button.text(),

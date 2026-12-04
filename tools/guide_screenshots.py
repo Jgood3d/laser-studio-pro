@@ -58,7 +58,7 @@ def main():
     ui_preferences().set("app_theme", "new_dusk")
     apply_saved_theme(app)
     app.setWindowIcon(QIcon(find_resource("laser_studio_pro_512.png")))
-    from laser_studio.grbl.simulator import SIMULATED_PORT
+    from laser_common.grbl.simulator import SIMULATED_PORT
     from laser_studio.i18n import tr
     from laser_studio.ui.app import main_window
     from laser_studio.ui.dialogs.countdown import CountdownDialog

@@ -55,6 +55,42 @@ tenons (profondeur, largeur du col, variations) se règle finement. Si une
 image est chargée, le puzzle s'ajuste à sa taille : gravez l'image, puis
 découpez le puzzle par-dessus.
 
+### Guirlande / Prénom
+
+**Outils › Guirlande / Prénom…** Deux usages, un seul réglage de texte.
+
+- **Guirlande** : tapez le texte, une ligne par rangée (« Joyeux » puis
+  « Noël »). Chaque lettre devient une pièce avec 1 ou 2 trous, au choix :
+  une *oreille* au-dessus de la lettre, pour la suspendre à une ficelle, ou
+  un *trou percé dans la lettre*, pour relier les lettres entre elles. La
+  ficelle apparaît en pointillé dans l'aperçu, sans être découpée. Si une
+  lettre est trop fine pour un trou, un avertissement le dit.
+- **Prénom à poser** : un mot d'une seule pièce (ou une pièce par lettre)
+  sur une embase. Avec les *pieds en croix*, l'embase porte des encoches de
+  la largeur du contreplaqué (épaisseur + jeu) et chaque pied, découpé dans
+  le même contreplaqué, s'y emboîte ; avec *deux pieds* par pièce, le prénom
+  tient dans les deux sens. Le *socle plat à fente* reçoit des tenons.
+
+**Dessin dans les lettres** : étoiles, points, cœurs, flocons, votre
+fichier SVG ou une image (tracée comme pour les porte-clés), un par lettre
+ou en semis, gravé ou découpé (ajouré). Un dessin qui ne tient pas
+entièrement dans une lettre est laissé de côté. Les points et accents
+(i, ë) sont reliés à leur lettre pour ne pas tomber.
+
+Socle **Encoche sous chaque lettre** : pas de barre, chaque lettre est une pièce avec une encoche (deux pour une lettre à deux jambes) à son bas, où s'emboîte un pied en croix. Les pieds sont rangés sous le texte.
+
+Socle plat à fente : décochez **Barre sous les lettres** pour que le tenon parte directement du bas de chaque lettre (lettres séparées, un tenon à l'endroit où la lettre a de la matière), et non d'une barre.
+
+L'aperçu a un onglet **Plan** (l'image raster apparaît en filigrane sur les lettres) et un onglet **3D**. La fenêtre des générateurs se met en **plein écran** avec le bouton ou F11.
+
+Avec une image ou un SVG, la disposition **Recouvre la lettre** remplit la
+lettre (ou toute la ligne) : réglez l'agrandissement (10 à 1000 %) et le
+décalage, ce qui dépasse du bord de la lettre est coupé. Elle est gravée :
+en **vectoriel** (contours), ou en **raster** (niveaux de gris) : l'image est
+alors chargée dans « Graver une image », où le **tramage** se règle (matière,
+algorithme), et la découpe est posée pile dessus. Ce chargement remplace
+l'image déjà présente dans cet onglet (confirmation demandée).
+
 ### Boule de Noël
 
 **Outils › Boule de Noël…** Une boule ajourée à suspendre au sapin, avec un
@@ -81,6 +117,10 @@ Reproduit la sélection en plusieurs exemplaires, rangés en grille ou
 imbriqués automatiquement. Chaque exemplaire peut recevoir son propre
 texte : saisissez une liste de prénoms, un par ligne, et vous obtenez un
 porte-clés par prénom.
+
+La case **Graver et découper pièce par pièce** fait graver puis découper
+chaque exemplaire avant de passer au suivant (voir *L'ordre de découpe*
+dans « Graver et découper en vectoriel »).
 
 ### Imbrication automatique
 
@@ -141,6 +181,19 @@ Deux assistants guident les réglages : la calibration de l'objectif (avec
 un damier imprimé), puis l'alignement sur le plateau (avec des repères
 gravés).
 
+La caméra peut aussi être branchée à un **Laser Studio Compagnon** : ses
+caméras apparaissent dans la liste (« Compagnon Atelier / Webcam ») et
+s'utilisent comme une webcam du poste, assistants compris. Chaque image est
+une photo prise par le Compagnon au moment de la demande.
+
+**Outils › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
+**Outils › Caméra…**, dans une fenêtre à part : on peut la garder ouverte
+pendant la gravure, la poser sur un second écran et l'agrandir. **Corriger
+la déformation** applique la calibration de l'objectif (grisé tant qu'il
+n'est pas calibré). En bas, la taille de l'image et le nombre d'images par
+seconde (quelques-unes seulement avec une caméra du Compagnon). La caméra
+n'est allumée que tant que la fenêtre est ouverte.
+
 **L'alignement** utilise 4 repères (des AprilTags de 40 mm) aux coins du
 plateau, imprimés sur une feuille ou gravés. Leur orientation n'a pas
 d'importance. Le portique peut en cacher une partie : faites 2 à 3
@@ -181,7 +234,7 @@ l'historique** l'efface.
 
 Une macro envoie quelques lignes de G-code d'un clic : décaler la tête de
 20 mm, revenir à l'origine machine, allumer un pointeur à faible
-puissance… Ses boutons apparaissent sous les actions de job (cadrage, zéro,
+puissance… Ses boutons apparaissent sous les actions de job (cadrage, origine,
 répéter), à côté du jog.
 
 **Fichier › Paramètres…**, page *Macros*, ou le bouton à droite des actions de job,
@@ -222,6 +275,121 @@ macros:
 
 > **Attention** : en G91 (déplacements relatifs), pensez à revenir en G90
 > à la fin de la macro, sinon le job suivant partirait de travers.
+
+## Laser Studio Compagnon
+
+Le Compagnon est un petit ordinateur (un Raspberry Pi, par exemple) branché
+au graveur en USB : il reçoit les gravures par le réseau et les fait
+lui-même, même quand ce poste est éteint. Il s'installe à part (paquet
+`laser-studio-compagnon`).
+
+**Outils › Laser Studio Compagnon…** l'appaire à Laser Studio, une fois
+pour toutes :
+
+1. Les Compagnons trouvés sur le réseau local s'affichent ; cliquez sur le
+   vôtre, ou saisissez son adresse (par exemple `192.168.1.20`, ou
+   `atelier.local:8443`) puis **Vérifier le certificat**.
+2. Sur le Compagnon, lancez `sudo laser-compagnon pair`. Il affiche un code
+   à 6 chiffres et l'**empreinte** de son certificat : vérifiez qu'elle est
+   la même que dans Laser Studio. Si elle diffère, n'appairez pas : un autre
+   appareil répond peut-être à sa place.
+3. Saisissez le code (valable 5 minutes), puis **Appairer**.
+
+Le Compagnon rejoint la liste des Compagnons appairés ; **Oublier** le
+retire. Laser Studio vérifie son certificat à chaque connexion : s'il
+change, la connexion est refusée. S'il change d'adresse sur le réseau, il
+est retrouvé sans nouvel appairage.
+
+### Graver avec le Compagnon
+
+Une fois appairé, chaque graveuse branchée au Compagnon apparaît dans la
+liste des ports du panneau **Graveur**, sous la forme « Compagnon Atelier /
+Phecda ». **Connecter** s'y relie comme à un graveur USB : position en
+direct, déplacements, prise d'origine, déverrouillage, origine de travail,
+cadrage, pause, reprise et arrêt d'urgence fonctionnent comme d'habitude.
+
+**Envoyer au laser** envoie le G-code au Compagnon (avec la miniature de
+l'aperçu 2D et la durée estimée), qui grave lui-même :
+l'avancement s'affiche dans Laser Studio, mais vous pouvez fermer
+l'application ou éteindre ce poste, la gravure continue. En vous
+reconnectant à la graveuse pendant qu'elle grave (depuis ce poste ou un
+autre), Laser Studio retrouve la gravure : son G-code s'affiche dans
+l'aperçu 2D, avec ce qui est déjà gravé, puis l'avancement continue comme
+si elle avait été lancée d'ici (pause, arrêt, fin de gravure).
+
+### Plusieurs graveuses en parallèle
+
+Sur une graveuse d'un Compagnon, **Envoyer au laser** ouvre un onglet de
+suivi pour cette gravure, au nom de la graveuse : aperçu 2D de son G-code
+avec la tête et les traits déjà gravés, progression, et ses boutons
+**Pause** / **Reprendre**, **Arrêter** et **Arrêt d'urgence**. Le panneau
+**Graveur** se libère aussitôt : préparez le job suivant, choisissez une
+autre graveuse (du même Compagnon ou d'un autre) et lancez-le ; chaque
+gravure a son onglet.
+
+Une graveuse dont l'onglet est ouvert est grisée dans la liste des ports :
+fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
+d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
+continue sur le Compagnon. L'**Arrêt d'urgence** de la barre d'outils (F9)
+arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
+sienne.
+
+Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
+(lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
+onglet, avec leur G-code téléchargé depuis le Compagnon et ce qui est déjà
+gravé. De même, connecter le panneau **Graveur** à une graveuse qui grave
+ouvre l'onglet de sa gravure et libère le panneau.
+
+Un graveur USB a lui aussi son onglet de suivi : le panneau **Graveur** lui
+passe la liaison série déjà ouverte (sans la rouvrir, l'origine est gardée)
+et se libère pour un autre graveur. Ce poste envoie lui-même les lignes :
+l'onglet ne se ferme pas tant que la gravure n'est pas finie ou arrêtée, et
+quitter Laser Studio l'arrête. En fermant l'onglet, le graveur revient dans
+le panneau, toujours connecté ; après un arrêt, **Reprendre** du panneau
+repart de là où la gravure s'est arrêtée.
+
+### L'onglet Compagnon
+
+L'onglet **Compagnon** du panneau du bas montre ce qui se trouve sur un
+Compagnon (choisi en haut ; **Actualiser** relit sa liste) :
+
+- les **fichiers** qu'il garde, avec leur aperçu (la miniature de l'aperçu
+  2D, envoyée avec le fichier), leur date, leurs
+  dimensions (lues dans le G-code), leur nombre de lignes et leur durée
+  estimée. Choisissez un fichier et une machine, puis **Graver** : après
+  confirmation (pièce en place, personne près du laser), le Compagnon le
+  grave directement, sans repasser par la préparation. **Renommer…** (ou un
+  double-clic sur le fichier) change son nom, **Supprimer** le retire du
+  Compagnon ;
+- **Envoyer le G-Code actuel** y dépose le G-code de la console **sans le
+  graver** : il rejoint la liste, avec la durée estimée et une miniature de
+  l'aperçu 2D, pour être gravé plus tard (depuis cet onglet, ou un autre
+  poste). Laser Studio demande son nom, et prévient d'abord si le G-code
+  date d'avant un changement de réglage ;
+- l'**historique** de ses gravures : date, machine et issue (terminée,
+  annulée, interrompue). Pour une gravure interrompue (arrêt d'urgence,
+  coupure de courant), **Reprendre la gravure** repart là où elle s'était
+  arrêtée ; si la position a été perdue, faites d'abord une prise
+  d'origine.
+
+### Console, réglages GRBL et macros
+
+La **console** du panneau **Graveur** et les **macros** passent aussi par le
+Compagnon : chaque ligne est envoyée au graveur, et sa réponse s'affiche
+dans la console. `$H` lance la prise d'origine comme le bouton. **Lire les
+réglages** (`$$`) montre les réglages GRBL du graveur, et une ligne
+`$110=3000` les modifie (ils sont relus aussitôt).
+
+La console, les macros et l'écriture des réglages demandent un poste appairé
+en **administrateur** (code donné par `sudo laser-compagnon pair --admin`) ;
+sinon, la console l'indique. Les déplacements, le cadrage (rectangle ou au
+plus près des pièces), la prise d'origine et les gravures restent permis à
+tous les postes appairés. Pendant une gravure, la console est refusée :
+l'arrêt passe par **Pause** ou **Arrêt d'urgence**.
+
+Si le graveur est **en pause** à la connexion (état « Hold »), la console le
+signale : cliquez sur **Reprendre** (bouton vert, F8). Ses réglages sont lus
+ensuite (en pause, GRBL refuse de les donner).
 
 ---
 

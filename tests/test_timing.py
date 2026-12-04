@@ -6,9 +6,9 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.gcode.common import TIME_MARGIN  # noqa: E402
-from laser_studio.gcode.timing import (  # noqa: E402
-    MachineLimits, estimate_seconds, job_duration, straight_lines_seconds,
+from laser_studio.gcode.common import TIME_MARGIN, job_duration
+from laser_common.gcode.timing import (
+    MachineLimits, estimate_seconds, straight_lines_seconds,
 )
 
 LIMITS = MachineLimits(max_rate_x=6000, max_rate_y=6000, accel_x=500, accel_y=500, junction_deviation=0.01)

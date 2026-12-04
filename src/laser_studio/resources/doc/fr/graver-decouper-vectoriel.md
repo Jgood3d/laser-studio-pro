@@ -196,6 +196,15 @@ contour. Sinon, une pièce déjà détachée
 peut bouger ou tomber, et la suite du travail serait décalée. Laissez-la
 cochée.
 
+Par défaut, toute la plaque est gravée avant la première découpe : si la
+gravure s'interrompt, aucune pièce n'est terminée. La case **Graver et
+découper pièce par pièce** (même page, ou la fenêtre *Dupliquer en série*)
+grave puis découpe chaque pièce avant de passer à la suivante, de bas en
+haut : une interruption ne fait perdre que la pièce en cours. Une pièce est
+un contour découpé, avec tout ce qu'il contient (trous, gravures, textes) ;
+ce qui n'est dans aucune pièce passe à la fin. Ce choix est enregistré dans
+le projet.
+
 ## Quelques cas d'usage
 
 **Un porte-clés en bois avec un prénom**

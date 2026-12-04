@@ -4,8 +4,9 @@ import os
 from PyQt6.QtCore import QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFontComboBox, QFormLayout,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -15,9 +16,12 @@ from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.vector import keychain_generator as kg
 from laser_studio.vector import keychain_image as ki
-from laser_studio.vector import plate_3d
+from laser_studio.vector import plate_3d, plate_texture
 from laser_studio.ui.app.theme import theme_color
-from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
+from laser_studio.ui.fonts import TEXT_FONT
+from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
+from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
 class KeychainPreview(QWidget):
@@ -160,7 +164,7 @@ class KeychainPreview(QWidget):
 # Valeurs par défaut des réglages (une seule source : le constructeur s'en sert pour les clés absentes d'un
 # projet ou des préférences, et « Réinitialiser » les remet).
 DEFAULT_SETTINGS = {
-    "source": "text", "text": "Emma", "font": "Sans Serif", "bold": True, "italic": False,
+    "source": "text", "text": "Emma", "font": TEXT_FONT, "bold": True, "italic": False,
     "text_height_mm": 14.0, "letter_spacing": 100.0, "margin_mm": 3.0, "bridge_isolated": True,
     "glue_letters": False, "two_layers": False,
     "ring_position": "Gauche", "ring_outer_d": 9.0, "ring_hole_d": 4.0, "ring_overlap_mm": 2.0,
@@ -270,7 +274,7 @@ class KeychainGeneratorDialog(QDialog):
         font_row = QHBoxLayout(self.font_box)
         font_row.setContentsMargins(0, 0, 0, 0)
         self.combo_font = QFontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font", "Sans Serif")))
+        self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         self.chk_bold = QCheckBox(tr("ornament.bold"))
         self.chk_bold.setChecked(saved.get("bold", True))
         self.chk_italic = QCheckBox(tr("ornament.italic"))
@@ -407,6 +411,7 @@ class KeychainGeneratorDialog(QDialog):
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setWidget(form_host)
+        fit_scroll_width(self._scroll)
         self._form_host = form_host
         left.addWidget(self._scroll, 1)
 
@@ -484,12 +489,7 @@ class KeychainGeneratorDialog(QDialog):
 
     @staticmethod
     def _spin(lo, hi, value, suffix, decimals=1):
-        spin = QDoubleSpinBox()
-        spin.setRange(lo, hi)
-        spin.setDecimals(decimals)
-        spin.setValue(value)
-        spin.setSuffix(suffix)
-        return spin
+        return double_spin(lo, hi, value, decimals=decimals, suffix=suffix)
 
     @staticmethod
     def _select(combo, data):
@@ -703,7 +703,8 @@ class KeychainGeneratorDialog(QDialog):
 
     def _update_preview(self):
         self._update_preview_core()
-        self._sync_ok_for_sheet()                # une planche non vide garde OK actif, même si le modèle affiché est invalide
+        # une planche non vide garde OK actif, même si le modèle affiché est invalide
+        self._sync_ok_for_sheet()
 
     def _update_preview_core(self):
         has_ring = self.combo_ring.currentData() != "Aucun"
@@ -753,7 +754,7 @@ class KeychainGeneratorDialog(QDialog):
             self.spin_smooth: image and shape == "silhouette",
             self.offset_box: image and self.combo_engrave.currentData() != "none",
         }
-        shown.update({widget: not image for widget in text_rows})
+        shown.update(dict.fromkeys(text_rows, not image))
         for widget, visible in shown.items():
             widget.setVisible(visible)
             label = self._form.labelForField(widget)
@@ -798,7 +799,8 @@ class KeychainGeneratorDialog(QDialog):
             note = tr("plate3d.batch_first").format(name=params.text)
             kind = "result"
         if kind == "result" and value.base_contours:
-            self.panel_3d.set_faces(plate_3d.keychain_faces(value, self.panel_3d.thickness()), note)
+            texture = texture_from_pil(plate_texture.keychain_texture(value))     # gravure raster : l'image visible
+            self.panel_3d.set_faces(plate_3d.keychain_faces(value, self.panel_3d.thickness()), note, texture)
         else:
             self.panel_3d.set_message(value if kind == "message" and value else tr("plate3d.empty"))
 

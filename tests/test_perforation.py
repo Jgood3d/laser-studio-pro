@@ -112,7 +112,8 @@ class PerforationGcodeTests(unittest.TestCase):
         gcode = _build(_data(MODE_PERF, [LINE], perf_dash=2.0, perf_gap=1.0))
         paths = burn_paths(gcode)
         self.assertEqual(len(paths), 34)
-        self.assertAlmostEqual(sum(length(p) for p in paths), 34 * 2.0 * 100.0 / 101.0, delta=0.01)   # 34 traits ajustés
+        # 34 traits ajustés
+        self.assertAlmostEqual(sum(length(p) for p in paths), 34 * 2.0 * 100.0 / 101.0, delta=0.01)
         self.assertTrue(any("Perforation : trait 2 mm, vide 1 mm (34 traits)" in line for line in gcode))
 
     def test_a_cut_layer_is_not_perforated(self):

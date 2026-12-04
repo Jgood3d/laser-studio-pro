@@ -3,6 +3,8 @@ la distance de surbalayage et la durée estimée (en secondes, marge comprise ; 
 est dans i18n/durations.py)."""
 from typing import NamedTuple
 
+from laser_common.gcode.timing import MachineLimits, estimate_seconds
+
 # Mode de surbalayage (params['overscan_mode']) : valeur indépendante de la
 # langue, fournie par la fenêtre (voir JobController.overscan_mode_value).
 OVERSCAN_PERCENT = "Pourcentage (%)"
@@ -55,6 +57,15 @@ TIME_MARGIN = 1.15
 def with_time_margin(seconds):
     """Durée calculée d'après le G-Code (secondes), plus la marge des accélérations (TIME_MARGIN)."""
     return max(0.0, float(seconds)) * TIME_MARGIN
+
+
+def job_duration(gcode_text, limits, simple_seconds):
+    """Durée affichée d'un G-Code généré : estimate_seconds avec les limites de la machine `limits`
+    (dictionnaire de MachineLimits) ; sans elles, l'ancienne somme « distance ÷ vitesse » `simple_seconds`
+    plus la marge des accélérations (with_time_margin)."""
+    if not limits:
+        return with_time_margin(simple_seconds)
+    return estimate_seconds(gcode_text, MachineLimits(**limits))
 
 
 def duration_parts(seconds):

@@ -226,7 +226,7 @@ class _TreeImport:
         current = style.get("color")
         font = self._font_size(style)
         objects = []
-        if paint_alpha(style, "fill") > 0 and tag not in ("line",):
+        if paint_alpha(style, "fill") > 0 and tag != "line":
             role = color_role(style.get("fill", "black"), current)
             path = ctm.map(geometry)
             if role in (ROLE_ENGRAVE, LIGHT):

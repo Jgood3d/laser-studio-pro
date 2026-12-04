@@ -59,7 +59,8 @@ def rect(w, h):
 
 
 def circle(r, cx, cy, n=36):
-    return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)] + [(cx + r, cy)]
+    return [(cx + r * math.cos(2 * math.pi * i / n),
+             cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)] + [(cx + r, cy)]
 
 
 def distance(poly_a, poly_b):
@@ -68,7 +69,8 @@ def distance(poly_a, poly_b):
         L = dx * dx + dy * dy
         t = 0.0 if L == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L))
         return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
-    if any(vo.point_in_polygon(x, y, poly_b) for x, y in poly_a[:3]) or any(vo.point_in_polygon(x, y, poly_a) for x, y in poly_b[:3]):
+    if (any(vo.point_in_polygon(x, y, poly_b) for x, y in poly_a[:3])
+            or any(vo.point_in_polygon(x, y, poly_a) for x, y in poly_b[:3])):
         return 0.0
     return min([seg(p, poly_b[i], poly_b[i + 1]) for p in poly_a for i in range(len(poly_b) - 1)] +
                [seg(p, poly_a[i], poly_a[i + 1]) for p in poly_b for i in range(len(poly_a) - 1)])
@@ -110,7 +112,8 @@ class RigidGroupTests(unittest.TestCase):
         outlines = {}
         for pl in result.placements:
             for obj in members[pl.index]:
-                for exp_poly, got_poly in zip([[pl.apply(p) for p in poly] for poly in before[obj.name]], obj.world_polygons()):
+                for exp_poly, got_poly in zip([[pl.apply(p) for p in poly] for poly in before[obj.name]],
+                                              obj.world_polygons()):
                     for (ex, ey), (gx, gy) in zip(exp_poly, got_poly):
                         self.assertAlmostEqual(gx, ex, places=6, msg=obj.name)
                         self.assertAlmostEqual(gy, ey, places=6, msg=obj.name)
@@ -150,8 +153,7 @@ def load_dialog():
         # « factice » (et son paquet) ne reste pas en cache.
         for name in ("laser_studio.ui.dialogs.nesting", "laser_studio.ui.dialogs.nesting.dialog"):
             sys.modules.pop(name, None)
-        module = importlib.import_module("laser_studio.ui.dialogs.nesting.dialog")
-    return module
+        return importlib.import_module("laser_studio.ui.dialogs.nesting.dialog")
 
 
 try:
@@ -165,7 +167,8 @@ class DialogTests(unittest.TestCase):
     def test_defaults_scope_and_round_trip(self):
         d = nd.NestingDialog(None, 400.0, 300.0, 3, 10)
         o = d.options()
-        self.assertEqual((d.scope(), o["sheet_w"], o["sheet_h"], o["origin"], o["angles"], o["cell"], o["spacing"], o["margin"]),
+        self.assertEqual((d.scope(), o["sheet_w"], o["sheet_h"], o["origin"], o["angles"], o["cell"], o["spacing"],
+                          o["margin"]),
                          ("selection", 400.0, 300.0, (0.0, 0.0), ng.ANGLE_SETS["quarters"], 1.0, 2.0, 3.0))
         self.assertEqual(nd.NestingDialog(None, 400.0, 300.0, 0, 10).scope(), "all")
         d.spin_sheet_w.setValue(250)
@@ -173,7 +176,8 @@ class DialogTests(unittest.TestCase):
         d.combo_rotations.setCurrentIndex(d.combo_rotations.findData("none"))
         d.combo_precision.setCurrentIndex(d.combo_precision.findData(0.5))
         o2 = nd.NestingDialog(None, 400.0, 300.0, 0, 5, d.settings()).options()
-        self.assertEqual((o2["sheet_w"], o2["spacing"], o2["angles"], o2["cell"]), (250.0, 4.5, ng.ANGLE_SETS["none"], 0.5))
+        self.assertEqual((o2["sheet_w"], o2["spacing"], o2["angles"], o2["cell"]),
+                         (250.0, 4.5, ng.ANGLE_SETS["none"], 0.5))
 
     def test_every_rotation_choice_maps_to_an_angle_set(self):
         d = nd.NestingDialog(None, 400.0, 300.0, 0, 5)

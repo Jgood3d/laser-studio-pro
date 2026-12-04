@@ -1,0 +1,35 @@
+"""Onglets de suivi des gravures en parallèle : un JobFollowTab par gravure lancée (controllers/job_follow.py),
+ajouté aux onglets du centre avec une croix. Fermer l'onglet passe par le contrôleur (confirmation si la gravure
+n'est pas finie) et libère la machine.
+
+    connect_follow_tabs(follows, main_tabs, layer_colors=layers.colors_by_name, log=window.log_message)
+"""
+from laser_studio.ui.app.job_display import beep_job_done
+from laser_studio.ui.tabs.job_follow import JobFollowTab
+
+ENDED = ("finished", "cancelled", "interrupted")
+
+
+def connect_follow_tabs(follows, main_tabs, *, layer_colors, log):
+    """Ouvre un onglet pour chaque gravure que `follows` (JobFollowController) annonce, et le relie à elle."""
+
+    def open_tab(follow):
+        tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors())
+
+        def refresh_title(*_args):
+            main_tabs.set_title(tab, tab.title())
+
+        tab.pause_requested.connect(follow.pause)
+        tab.resume_requested.connect(follow.resume)
+        tab.stop_requested.connect(follow.cancel)
+        tab.emergency_stop_requested.connect(follow.emergency_stop)
+        follow.state_changed.connect(tab.set_state)
+        follow.state_changed.connect(refresh_title)
+        follow.progress.connect(tab.set_progress)
+        follow.progress.connect(refresh_title)
+        follow.position.connect(tab.set_head_position)
+        follow.log.connect(log)
+        follow.state_changed.connect(lambda state: beep_job_done() if state in ENDED else None)
+        main_tabs.add_removable(tab, tab.title(), on_close=lambda: follows.close(follow))
+
+    follows.opened.connect(open_tab)

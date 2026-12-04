@@ -1,7 +1,8 @@
-"""Panneau des actions de job : cadrage, zéro, aller au zéro, répétition, puis les macros de l'utilisateur."""
+"""Panneau des actions de job : cadrage, centre de la gravure, zéro, aller au zéro, répétition, puis les macros de
+l'utilisateur."""
 
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
-from PyQt6.QtGui import QIcon, QPen, QPolygonF
+from PyQt6.QtGui import QColor, QIcon, QPen, QPolygonF
 from PyQt6.QtWidgets import QGridLayout, QGroupBox, QPushButton, QStyle, QWidget
 
 from laser_studio.models import machine_state as ms
@@ -27,6 +28,7 @@ class JobActionsPanel(QGroupBox):
 
     frame_requested = pyqtSignal()
     frame_contour_requested = pyqtSignal()
+    point_center_requested = pyqtSignal()
     set_work_zero_requested = pyqtSignal()
     go_to_work_zero_requested = pyqtSignal()
     repeat_job_requested = pyqtSignal()
@@ -143,6 +145,8 @@ class JobActionsPanel(QGroupBox):
                 "ui.go_zero",
                 self.go_to_work_zero_requested,
             ),
+            # 2e rangée (ACTION_COLUMNS = 4) : la 1re garde les cadrages et l'origine.
+            ("point_center", self._point_center_icon(), "ui.point_center", self.point_center_requested),
             (
                 "repeat",
                 themed_icon(
@@ -187,6 +191,18 @@ class JobActionsPanel(QGroupBox):
             painter.setPen(QPen(color, 2, Qt.PenStyle.DashLine))
             painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in
                                            ((5, 5), (17, 5), (17, 15), (27, 15), (27, 27), (5, 27))]))
+
+        return painted_icon(self.palette(), draw)
+
+    def _point_center_icon(self):
+        """Centre de la gravure : un point blanc au milieu d'un rond (cerné, visible sur un thème clair)."""
+
+        def draw(painter, color):
+            painter.setPen(QPen(color, 2))
+            painter.drawEllipse(QPointF(16, 16), 12, 12)
+            painter.setPen(QPen(color, 1.5))
+            painter.setBrush(QColor("white"))
+            painter.drawEllipse(QPointF(16, 16), 4.5, 4.5)
 
         return painted_icon(self.palette(), draw)
 

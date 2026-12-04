@@ -45,7 +45,8 @@ MEDAL = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.in
     <path id="p1" d="M 5 30 L 55 30" style="fill:none;stroke:#00a000;stroke-width:0.5"/>
   </g>
   <g inkscape:groupmode="layer" id="layer3" inkscape:label="Personnalisation" transform="translate(1,0)">
-    <text id="t1" inkscape:label="Titre" x="29" y="14" style="font-size:8px;font-family:Sans;text-anchor:middle;fill:#ffffff">ABC</text>
+    <text id="t1" inkscape:label="Titre" x="29" y="14"
+          style="font-size:8px;font-family:Sans;text-anchor:middle;fill:#ffffff">ABC</text>
     <g id="g1" inkscape:label="Résultat">
       <text id="t2" x="29" y="36" style="font-size:6px;font-family:Sans;fill:#000000">1</text>
       <text id="t3" x="29" y="36" style="font-size:6px;font-family:Sans;fill:#000000;display:none">2</text>
@@ -372,8 +373,10 @@ class GeometryTests(unittest.TestCase):
 
     def test_px_resolution(self):
         from laser_studio.vector.svg_tree_import import document_px_mm
-        for head, expected in (('<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:version="0.91 r13725"/>', 90),
-                               ('<!-- Generator: Adobe Illustrator 27.0 --><svg xmlns="http://www.w3.org/2000/svg"/>', 72),
+        inkscape_091 = ('<svg xmlns="http://www.w3.org/2000/svg" '
+                        'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:version="0.91 r13725"/>')
+        illustrator = '<!-- Generator: Adobe Illustrator 27.0 --><svg xmlns="http://www.w3.org/2000/svg"/>'
+        for head, expected in ((inkscape_091, 90), (illustrator, 72),
                                ('<svg xmlns="http://www.w3.org/2000/svg"/>', 96)):
             handle, path = tempfile.mkstemp(suffix=".svg")
             with os.fdopen(handle, "w", encoding="utf-8") as f:

@@ -14,7 +14,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_generator as bg  # noqa: E402
+from laser_studio.vector import box_generator as bg
 
 EPS = 1e-6
 
@@ -50,7 +50,8 @@ def _mapping(name, p, result):
         i, j = (int(x) - 1 for x in name[len("hinge"):].split("_"))
         x0 = bg.pin_hinge_columns(p, W)[i][j][0]
         return lambda u, v, f: (x0 + f * t, u, v)
-    if name.startswith("magnet_"):                    # plaques d'aimant : plan XY, sous le couvercle (lid) / sur la façade (wall)
+    # plaques d'aimant : plan XY, sous le couvercle (lid) / sur la façade (wall)
+    if name.startswith("magnet_"):
         kind, number = name[len("magnet_"):].rstrip("0123456789"), int(name[len("magnet_"):].lstrip("lidwa"))
         s_, xs = bg.magnet_layout(p, W)
         x0 = xs[number - 1] - s_ / 2.0
@@ -138,11 +139,14 @@ def _clip(cell, v_min, v_max):
 
 
 def _boxes(cells, fn):
-    boxes = []
-    for u0, v0, u1, v1 in cells:
-        a, b = fn(u0, v0, 0.0), fn(u1, v1, 1.0)
-        boxes.append(tuple(min(a[i], b[i]) for i in range(3)) + tuple(max(a[i], b[i]) for i in range(3)))
-    return boxes
+    """Tableau (n, 6) des boîtes (x0, y0, z0, x1, y1, z1) : les applications `fn` sont affines, on les
+    applique à toutes les cellules d'un coup."""
+    if not cells:
+        return np.empty((0, 6))
+    c = np.asarray(cells, dtype=float)
+    a = np.array(np.broadcast_arrays(*fn(c[:, 0], c[:, 1], 0.0)))
+    b = np.array(np.broadcast_arrays(*fn(c[:, 2], c[:, 3], 1.0)))
+    return np.hstack([np.minimum(a, b).T, np.maximum(a, b).T])
 
 
 def solids(p, result):
@@ -158,7 +162,8 @@ def solids(p, result):
             start = wall_top + p.hinge_length
             y_c = D - p.thickness / 2.0 - bg.hinge_radius(p)
             t = p.thickness
-            lid_fn = lambda u, v, f: (W - u, y_c - (v - start), H - t + f * t)
+            def lid_fn(u, v, f):
+                return (W - u, y_c - (v - start), H - t + f * t)
             wall = [c for c in (_clip(c, 0.0, wall_top) for c in cells) if c]
             lid = [c for c in (_clip(c, start, 1e9) for c in cells) if c]
             out["back"] = _boxes(wall, fn)
@@ -168,15 +173,8 @@ def solids(p, result):
     return out
 
 
-def overlap_volume(a, b):
-    dx = min(a[3], b[3]) - max(a[0], b[0])
-    dy = min(a[4], b[4]) - max(a[1], b[1])
-    dz = min(a[5], b[5]) - max(a[2], b[2])
-    return dx * dy * dz if dx > EPS and dy > EPS and dz > EPS else 0.0
-
-
 def volume(boxes):
-    return sum((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]) for b in boxes)
+    return float(np.prod(boxes[:, 3:] - boxes[:, :3], axis=1).sum())
 
 
 def collisions(all_solids):
@@ -189,17 +187,21 @@ def collisions(all_solids):
         hi = [min(ea[i + 3], eb[i + 3]) for i in range(3)]
         if any(hi[i] - lo[i] <= EPS for i in range(3)):
             continue                                                 # étendues disjointes : rien à comparer
-        near = lambda b: all(b[i + 3] > lo[i] and b[i] < hi[i] for i in range(3))
-        total = sum(overlap_volume(x, y) for x in ba if near(x) for y in bb if near(y))
+        a, b = (x[((x[:, 3:] > lo) & (x[:, :3] < hi)).all(axis=1)] for x in (ba, bb))
+        total = 0.0
+        for start in range(0, len(a), 512):                          # par paquets : mémoire bornée
+            chunk = a[start:start + 512, None, :]
+            d = np.minimum(chunk[..., 3:], b[None, :, 3:]) - np.maximum(chunk[..., :3], b[None, :, :3])
+            total += float(np.where((d > EPS).all(axis=2), d.prod(axis=2), 0.0).sum())
         if total > 1e-4:
             found.append((na, nb, total))
     return found
 
 
 def _extent(boxes):
-    if not boxes:
+    if len(boxes) == 0:
         return (0, 0, 0, 0, 0, 0)
-    return tuple(min(b[i] for b in boxes) for i in range(3)) + tuple(max(b[i + 3] for b in boxes) for i in range(3))
+    return tuple(boxes[:, :3].min(axis=0)) + tuple(boxes[:, 3:].max(axis=0))
 
 
 # ----------------------------------------------------------------------
@@ -358,7 +360,8 @@ class HingedLidTests(unittest.TestCase):
         p = make(lid_type="hinged", hinge_length=20.0)
         result, s, vol = check(self, p)
         names = [x.name for x in result.panels]
-        self.assertEqual(sorted(names), sorted(["front", "left", "right", "bottom", "back"]))   # le couvercle est dans « back »
+        # le couvercle est dans « back »
+        self.assertEqual(sorted(names), sorted(["front", "left", "right", "bottom", "back"]))
         t, H, D, W = 3.0, 50.0, 70.0, 100.0
         wall_top = bg.wall_heights(p, H)[1]
         lid_len = bg.lid_length(p, D)
@@ -416,14 +419,14 @@ class HingedLidTests(unittest.TestCase):
 
     def test_slits_cover_the_row_without_overlap_or_bridges_in_line(self):
         for width in (30.0, 61.3, 100.0, 250.0):
-            for row in bg.hinge_slits(width, 0.0, 10.0):
+            for _row in bg.hinge_slits(width, 0.0, 10.0):
                 pass
             by_row = {}
             for (ua, va), (ub, _v) in bg.hinge_slits(width, 0.0, 10.0):
                 by_row.setdefault(round(va, 6), []).append((ua, ub))
             for segs in by_row.values():
                 segs.sort()
-                for (a0, a1), (b0, b1) in zip(segs, segs[1:]):
+                for (_a0, a1), (b0, _b1) in zip(segs, segs[1:]):
                     self.assertLessEqual(a1, b0 + 1e-9)
 
     def test_decor_face_top_is_the_lid(self):
@@ -554,7 +557,9 @@ class PinnedHingeTests(unittest.TestCase):
     def test_closed_pinned_box_is_collision_free_in_many_sizes(self):
         for dims, kw in (((120, 90, 60), {}), ((200, 150, 80), dict(hinge_count=3, hinge_plates=5)),
                          ((90, 70, 45), dict(hinge_count=1, pin_diameter=2.0)),
-                         ((130.3, 77.7, 52.1), dict(hinge_plates=7, hinge_count=1, pin_diameter=3.0, pin_through=False, hinge_style="butterfly"))):
+                         ((130.3, 77.7, 52.1),
+                          dict(hinge_plates=7, hinge_count=1, pin_diameter=3.0, pin_through=False,
+                               hinge_style="butterfly"))):
             p = self.pin(width=dims[0], depth=dims[1], height=dims[2], **kw)
             check(self, p)
             bg.build_box(self.pin(width=dims[0], depth=dims[1], height=dims[2], kerf=0.12, **kw))
@@ -684,7 +689,8 @@ class DividerTests(unittest.TestCase):
 
     def test_compartments_are_equal(self):
         positions = bg.divider_positions(100, 3, 3)
-        gaps = [positions[0] - 3] + [b - a - 3 for a, b in zip(positions, positions[1:])] + [100 - 3 - (positions[-1] + 3)]
+        gaps = [positions[0] - 3, *(b - a - 3 for a, b in itertools.pairwise(positions)),
+                100 - 3 - (positions[-1] + 3)]
         for g in gaps:
             self.assertAlmostEqual(g, gaps[0])
         self.assertAlmostEqual(sum(gaps) + 3 * 3, 94)
@@ -740,7 +746,7 @@ class ValidationTests(unittest.TestCase):
 class OutlineTests(unittest.TestCase):
     def test_loops_report_holes_clockwise(self):
         loops = bg.rectilinear_loops([(0, 0, 10, 10)], [(3, 3, 6, 6)])
-        areas = sorted(bg.polygon_area(l) for l in loops)
+        areas = sorted(bg.polygon_area(item) for item in loops)
         self.assertAlmostEqual(areas[0], -9.0)
         self.assertAlmostEqual(areas[1], 100.0)
 
@@ -805,8 +811,7 @@ class RetentionButterflyHandleTests(unittest.TestCase):
             back = next(x for x in result.panels if x.name == "back")
             top = max(q[1] for q in back.outline)
             deep = top - bg.pin_geometry(self.pin()).foot + 0.1          # sous le passage des anneaux
-            xs = sorted({q[0] for q in back.outline if q[1] < deep + 1.0 and q[1] > deep - 1.0})
-            return xs
+            return sorted({q[0] for q in back.outline if q[1] < deep + 1.0 and q[1] > deep - 1.0})
         self.assertEqual(len(slot_width(loose)), len(slot_width(tight)))
         back_l = next(x for x in loose.panels if x.name == "back")
         back_t = next(x for x in tight.panels if x.name == "back")
@@ -943,7 +948,7 @@ class EngraveAndMagnetTests(unittest.TestCase):
         back = next(x for x in result.panels if x.name == "back")
         ys = [q[1] for sl in back.placed_slits() for q in sl]
         number = result.panels.index(back) + 1
-        for text, x, y, size in result.index:
+        for text, _x, y, size in result.index:
             if int(text) == number:
                 self.assertFalse(min(ys) - size / 2 < y < max(ys) + size / 2)
 

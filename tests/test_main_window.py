@@ -37,6 +37,11 @@ class MainWindowTests(unittest.TestCase):
         # Préchauffage de Stencil Studio (QTimer 3 s) : QtWebEngine plante hors écran.
         cls._preload = mock.patch("stencil_studio.controllers.studio.StencilStudioController.preload")
         cls._preload.start()
+        # Sauvegarde automatique dans un dossier vide : celle d'un Laser Studio ouvert sur ce poste ferait
+        # apparaître la question de récupération, qui attendrait une réponse sans fin.
+        cls._autosave_dir = tempfile.mkdtemp()
+        cls._autosave = mock.patch("laser_studio.controllers.project.get_autosave_dir", return_value=cls._autosave_dir)
+        cls._autosave.start()
         cls.win = main_window.FullLaserStudio()
         cls.win.show()
         cls.app.processEvents()
@@ -47,6 +52,7 @@ class MainWindowTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls._preload.stop()
+        cls._autosave.stop()
         cls.win.hide()                     # pas de close() : il demanderait d'enregistrer le projet
         language._current_lang = cls._language
         cls._memory.__exit__(None, None, None)
@@ -299,7 +305,7 @@ class MainWindowTests(unittest.TestCase):
         width = w.tab_previews.settings.width_spin
         width.setValue(42.0)
         w.machine.update(bed_w=410.0)
-        w.grbl.update(safe_cut_order=False)
+        w.grbl.update(safe_cut_order=False, piece_by_piece=True)
         w.job.set_cut_settings(260, 80, 4)
         w.job_position_box.offset_x_spin.setValue(12.0)
         w.job_position_box.origin_combo.setCurrentIndex(1)
@@ -309,13 +315,14 @@ class MainWindowTests(unittest.TestCase):
         width.setValue(77.0)
         w.placement.update(offset_x=0.0, origin="bottom_left")
         w.machine.update(bed_w=300.0)
-        w.grbl.update(safe_cut_order=True)
+        w.grbl.update(safe_cut_order=True, piece_by_piece=False)
         w.job.set_cut_settings(300, 90, 2)
         w.state.restore_project(data, image)
         self.pump(0.3)
         self.assertAlmostEqual(w.placement.width_mm, 42.0)
         self.assertEqual((w.job_position_box.offset_x_spin.value(), w.placement.origin), (12.0, "center"))
         self.assertFalse(w.job.build_params().safe_cut_order)
+        self.assertTrue(w.job.build_params().piece_by_piece)               # réimporté avec le projet
         self.assertFalse(w.placement.optimize_path)          # case liée au placement, lue par la génération
         self.assertEqual((w.machine.bed_w, w.grbl.safe_cut_order), (410.0, False))     # chaque modèle sa partie
         self.assertEqual((w.job.cut_speed, w.job.cut_power, w.job.cut_passes), (260, 80, 4))

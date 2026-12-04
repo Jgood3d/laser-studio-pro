@@ -68,19 +68,20 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
 
 def build_vector_editor(document, layers, machine, dialogs, parent, *, image_frame, status, show_tab,
                         overscan_margin=lambda width_mm: 0.0, place_image=None, job_offset=None,
-                        set_job_offset=None):
+                        set_job_offset=None, grbl=None):
     """Éditeur de `document` (VectorDocument) sur les calques de `layers` ; plateau de `machine`.
     `image_frame()` : cadre de l'image de « Graver une image » (puzzle) ; `status(texte)` : barre
     d'état ; `show_tab(onglet)` : affiche l'onglet (après un import, un générateur) ;
     `overscan_margin(largeur_mm)` : marge de surbalayage devant un dessin importé ; `place_image(chemin, recadrage,
     largeur_mm, hauteur_mm)` : charge l'image d'un porte-clés raster dans « Graver une image » (cadre ou None) ;
     `job_offset()` / `set_job_offset(x, y)` : lisent et changent « Position du job » (décalage X / Y en mm), que la
-    fenêtre du porte-clés propose de régler."""
+    fenêtre du porte-clés propose de régler. `grbl` : GrblConfig (travail pièce par pièce, réglé par la
+    duplication en série)."""
     canvas = VectorCanvasView(layers, document=document)
     forms = EditorForms(parent)
     controller = VectorEditorController(document, canvas, layers, machine, dialogs, parent, forms=forms,
                                         overscan_margin=overscan_margin)
-    layout = LayoutController(controller, forms, busy=busy_cursor)
+    layout = LayoutController(controller, forms, busy=busy_cursor, grbl=grbl)
     # Bibliothèque de modèles (resources/library/) : une page de la fenêtre des générateurs.
     library = LibraryController(layers, bed_height=lambda: machine.bed_h,
                                 add_to_vector_editor=controller.import_objects, dialogs=dialogs)

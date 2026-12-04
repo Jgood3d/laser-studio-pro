@@ -2,14 +2,14 @@
 from PyQt6.QtCore import Qt, QPointF, QRectF, pyqtSignal
 from PyQt6.QtGui import QPainter, QPen, QColor, QPainterPath
 from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QDoubleSpinBox,
-    QSpinBox, QComboBox, QDialogButtonBox, QLabel, QWidget, QGroupBox,
+    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QComboBox, QDialogButtonBox, QLabel, QWidget, QGroupBox,
     QToolButton,
 )
 from laser_studio.models.layers import layer_label
 from laser_studio.vector.puzzle_generator import PuzzleParams, build_puzzle, generate_jigsaw_edge
 from laser_studio.i18n import tr
 from laser_studio.ui.app.theme import theme_color
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class TabShapePreview(QWidget):
@@ -229,22 +229,18 @@ class PuzzleGeneratorDialog(QDialog):
         form.addRow(tr("box.cut_layer"), self.combo_layer)
 
         # Dimensions : spinbox standards (flèches OK ici, champ principal)
-        self.spin_w = QDoubleSpinBox(); self.spin_w.setRange(1, 3000); self.spin_w.setDecimals(2)
-        self.spin_w.setValue(self.def_w); self.spin_w.setSuffix(" mm")
-        self.spin_h = QDoubleSpinBox(); self.spin_h.setRange(1, 3000); self.spin_h.setDecimals(2)
-        self.spin_h.setValue(self.def_h); self.spin_h.setSuffix(" mm")
+        self.spin_w = double_spin(1, 3000, self.def_w, decimals=2, suffix=" mm")
+        self.spin_h = double_spin(1, 3000, self.def_h, decimals=2, suffix=" mm")
         form.addRow(tr("vector.dlg.width"), self.spin_w)
         form.addRow(tr("vector.dlg.height"), self.spin_h)
 
-        self.spin_cols = QSpinBox(); self.spin_cols.setRange(2, 50); self.spin_cols.setValue(saved.get("cols", 5))
-        self.spin_rows = QSpinBox(); self.spin_rows.setRange(2, 50); self.spin_rows.setValue(saved.get("rows", 4))
+        self.spin_cols = int_spin(2, 50, saved.get("cols", 5))
+        self.spin_rows = int_spin(2, 50, saved.get("rows", 4))
         form.addRow(tr("puzzle.cols"), self.spin_cols)
         form.addRow(tr("puzzle.rows"), self.spin_rows)
 
-        self.spin_x = QDoubleSpinBox(); self.spin_x.setRange(0, 3000); self.spin_x.setDecimals(2)
-        self.spin_x.setValue(self.def_x); self.spin_x.setSuffix(" mm")
-        self.spin_y = QDoubleSpinBox(); self.spin_y.setRange(0, 3000); self.spin_y.setDecimals(2)
-        self.spin_y.setValue(self.def_y); self.spin_y.setSuffix(" mm")
+        self.spin_x = double_spin(0, 3000, self.def_x, decimals=2, suffix=" mm")
+        self.spin_y = double_spin(0, 3000, self.def_y, decimals=2, suffix=" mm")
         form.addRow(tr("puzzle.pos_x"), self.spin_x)
         form.addRow(tr("puzzle.pos_y"), self.spin_y)
         left.addLayout(form)

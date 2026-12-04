@@ -28,7 +28,7 @@ from project_files import display_name, python_files  # noqa: E402
 WIDGET_PREFIXES = ("combo", "spin", "chk", "btn", "lbl", "txt", "slider", "list", "edit", "radio",
                    "tab", "tabs", "progress", "stack", "menu", "action", "group", "box", "canvas",
                    "view", "widget", "dial", "table", "tree", "check", "button", "label", "text")
-_WIDGET_RE = re.compile(r"^(?:%s)_\w+$" % "|".join(WIDGET_PREFIXES))
+_WIDGET_RE = re.compile(r"^(?:{})_\w+$".format("|".join(WIDGET_PREFIXES)))
 
 
 def checked(name):
@@ -55,9 +55,7 @@ def analyse(files):
             targets = []
             if isinstance(node, ast.Assign):
                 targets = node.targets
-            elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
-                targets = [node.target]
-            elif isinstance(node, (ast.For, ast.AsyncFor)):
+            elif isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.For, ast.AsyncFor)):
                 targets = [node.target]
             elif isinstance(node, ast.With):
                 targets = [i.optional_vars for i in node.items if i.optional_vars is not None]
@@ -111,7 +109,7 @@ def main():
     print("ATTRIBUTS UTILISÉS MAIS JAMAIS CONSTRUITS :")
     for name in sorted(problems):
         places = sorted(problems[name])
-        shown = ", ".join(f"{b}:{l}" for b, l in places[:4]) + (" ..." if len(places) > 4 else "")
+        shown = ", ".join(f"{path}:{line}" for path, line in places[:4]) + (" ..." if len(places) > 4 else "")
         print(f"  self.{name}   <- {shown}")
     print("\nUn fichier est probablement une ancienne version : vérifie que tous les fichiers livrés ensemble"
           "\nsont bien remplacés (typiquement ui/app/main_window.py pour les widgets).")

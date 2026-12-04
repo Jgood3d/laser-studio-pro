@@ -8,7 +8,8 @@ from laser_studio.ui.app.theme import theme_color
 
 
 class ZoomableGraphicsView(QGraphicsView):
-    """Vue graphique personnalisée permettant un zoom fluide à la molette, un déplacement (pan) fluide et un menu contextuel."""
+    """Vue graphique personnalisée permettant un zoom fluide à la molette, un déplacement (pan) fluide et un menu
+    contextuel."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self._autofit = True                   # image cadrée dans la vue tant qu'on n'a pas zoomé (voir set_image)
@@ -20,14 +21,14 @@ class ZoomableGraphicsView(QGraphicsView):
         self.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         self.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         self.scene_obj.addItem(self.pixmap_item)
-        
+
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setBackgroundBrush(theme_color("canvas", "#808080"))
         self.zoom_factor = 1.15
-        
+
         self._dragging = False
         self._last_mouse_pos = None
         self._is_move_mode = False  # État du mode Déplacer activé via le clic droit
@@ -61,15 +62,15 @@ class ZoomableGraphicsView(QGraphicsView):
     def show_context_menu(self, pos):
         """Affiche le menu contextuel au clic droit avec l'option Déplacer."""
         menu = QMenu(self)
-        
+
         move_action = QAction(tr("view.move"), self)
         move_action.setCheckable(True)
         move_action.setChecked(self._is_move_mode)
         move_action.triggered.connect(self.toggle_move_mode)
         menu.addAction(move_action)
-        
+
         menu.addSeparator()
-        
+
         reset_action = QAction(tr("view.reset"), self)
         reset_action.triggered.connect(lambda: self.fitInView(self.pixmap_item, Qt.AspectRatioMode.KeepAspectRatio))
         menu.addAction(reset_action)
@@ -128,7 +129,7 @@ class ZoomableGraphicsView(QGraphicsView):
         if self._dragging and self._last_mouse_pos is not None:
             delta = event.position().toPoint() - self._last_mouse_pos
             self._last_mouse_pos = event.position().toPoint()
-            
+
             h_bar = self.horizontalScrollBar()
             v_bar = self.verticalScrollBar()
             h_bar.setValue(h_bar.value() - delta.x())
@@ -138,7 +139,7 @@ class ZoomableGraphicsView(QGraphicsView):
             super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if self._dragging and (event.button() == Qt.MouseButton.LeftButton or event.button() == Qt.MouseButton.MiddleButton):
+        if self._dragging and event.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton):
             self._dragging = False
             self._last_mouse_pos = None
             if self._is_move_mode:
@@ -152,10 +153,10 @@ class ZoomableGraphicsView(QGraphicsView):
     def keyPressEvent(self, event):
         """Permet de déplacer la vue (Pan) avec les flèches du clavier (plus rapide avec Shift)."""
         step = 20 if (event.modifiers() & Qt.KeyboardModifier.ShiftModifier) else 5
-        
+
         h_bar = self.horizontalScrollBar()
         v_bar = self.verticalScrollBar()
-        
+
         dx, dy = 0, 0
         if event.key() == Qt.Key.Key_Left:
             dx = step

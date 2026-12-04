@@ -11,13 +11,13 @@ from contextlib import nullcontext
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
+from laser_studio.i18n.errors import coaster_warning_text, garland_warning_text, generator_error_text
 from laser_studio.vector import box_generator, puzzle_generator
 from laser_studio.vector import jig as jig_geometry
 from laser_studio.vector import serial_duplicate as serial_dup
 from laser_studio.vector.importers import (
     box_to_objects, decor_to_objects, index_to_objects, jig_to_objects, keychain_to_objects, motif_to_objects,
-    ornament_to_objects, puzzle_to_objects,
+    ornament_to_objects, puzzle_to_objects, coaster_to_objects, garland_to_objects,
 )
 from laser_studio.vector.serial_apply import object_bounds
 
@@ -54,6 +54,8 @@ class GeneratorsController:
         self.puzzle_settings = None
         self.ornament_settings = None
         self.keychain_settings = None
+        self.coaster_settings = None
+        self.garland_settings = None
         self.jig_settings = None
         self.last_generator = "box"          # la fenêtre des générateurs rouvre sur le dernier utilisé
 
@@ -61,12 +63,12 @@ class GeneratorsController:
         """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
         return {"generators": self.open_generators, "jig": self.open_jig_generator,
                 **{kind: (lambda kind=kind: self.open_generators(kind))
-                   for kind in ("library", "box", "puzzle", "ornament", "keychain")}}
+                   for kind in ("library", "box", "puzzle", "ornament", "keychain", "coaster", "garland")}}
 
     def open_generators(self, kind=None):
         """Fenêtre des générateurs, ouverte sur `kind` (« library », « box », « puzzle », « ornament »,
-        « keychain » ; par défaut le dernier utilisé) ; le générateur validé fabrique ses pièces (ou le modèle
-        de la bibliothèque) et les ajoute à l'éditeur."""
+        « keychain », « coaster », « garland » ; par défaut le dernier utilisé) ; le générateur validé fabrique ses
+        pièces (ou le modèle de la bibliothèque) et les ajoute à l'éditeur."""
         if not self.editor.require_layers():
             return
         try:
@@ -81,6 +83,8 @@ class GeneratorsController:
             # Taille de la feuille de matière : à choisir dans la fenêtre (dernière saisie, sinon le plateau).
             "ornament": (layers, self.ornament_settings, self.layout.sheet_default()),
             "keychain": (layers, self.keychain_settings, self._current_job_offset()),
+            "coaster": (layers, self.coaster_settings, self._current_job_offset()),
+            "garland": (layers, self.garland_settings),
         }
         library = self.library.generator_request() if self.library is not None else None
         if library is not None:
@@ -97,7 +101,8 @@ class GeneratorsController:
             self.library.import_choice(choice)
             return
         {"box": self._make_box, "puzzle": self._make_puzzle, "ornament": self._make_ornament,
-         "keychain": self._make_keychain}[kind](choice)
+         "keychain": self._make_keychain, "coaster": self._make_coaster,
+         "garland": self._make_garland}[kind](choice)
 
     def _current_job_offset(self):
         """(X, Y) de « Position du job », ou None quand l'application ne les donne pas (la fenêtre du porte-clés
@@ -187,7 +192,8 @@ class GeneratorsController:
         except Exception as e:
             self.dialogs.warning(tr("puzzle.error"), str(e))
             return
-        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM)
+        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM,
+                                    offset_y_mm=GENERATOR_OFFSET_MM)
         if not objects:
             self.dialogs.warning(tr("puzzle.title"), tr("puzzle.empty"))
             return
@@ -365,3 +371,271 @@ class GeneratorsController:
             done_key = "keychain.done"
         self.dialogs.notify(tr(done_key).format(w=result.width, h=result.height))
         return True
+
+
+    def _make_coaster(self, choice):
+        """Dessous de verre : texte, image ou les deux. Avec `choice.sheet_entries`, planche multi-modèles."""
+        from laser_studio.vector import coaster_generator
+
+        self.coaster_settings = choice.settings
+        entries = getattr(choice, "sheet_entries", None)
+        if entries:
+            self._coaster_sheet_place(entries, choice)
+            return
+        try:
+            family, bold, italic = choice.font
+            result = coaster_generator.build_coaster(choice.params, family, bold, italic)
+        except coaster_generator.CoasterError as e:
+            self.dialogs.warning(tr("coaster.title"), generator_error_text("coaster", e))
+            return
+        self._apply_job_offset_and_place_coaster(result, choice)
+
+    def _apply_job_offset_and_place_coaster(self, result, choice):
+        previous = self._current_job_offset()
+        wanted = getattr(choice, "job_offset", None)
+        shifted = previous is not None and wanted is not None and any(
+            abs(a - b) > 1e-9 for a, b in zip(wanted, previous))
+        if shifted:
+            self._set_job_offset(*wanted)
+        placed = self._place_coaster(result, choice)
+        if not placed and shifted:
+            self._set_job_offset(*previous)
+        if placed:
+            self._show_coaster_warnings(result)
+        return placed
+
+    def _show_coaster_warnings(self, result):
+        """Avertissements non bloquants du dessous posé (texte qui dépasse, vectorisation échouée...)."""
+        from laser_studio.vector.coaster_generator import collect_warnings
+
+        warnings = collect_warnings(result)
+        if warnings:
+            self.dialogs.warning(tr("coaster.title"), "\n".join(coaster_warning_text(w) for w in warnings))
+
+    def _coaster_sheet_place(self, entries, choice):
+        """Planche de dessous de verre : imbrication + pose (raster composite éventuel)."""
+        from laser_studio.vector import coaster_sheet
+
+        sheet_w, sheet_h = self.layout.sheet_default()
+        try:
+            with self._busy():
+                plan = coaster_sheet.build_sheet(
+                    entries, sheet_w, sheet_h,
+                    float(getattr(choice, "gap", coaster_sheet.DEFAULT_GAP_MM)),
+                )
+                coaster_sheet.save_image(plan)
+        except coaster_sheet.SheetError as e:
+            self.dialogs.warning(tr("coaster.title"), tr(f"coaster.sheet.err.{e.code}").format(**e.info))
+            return
+        if not self._apply_job_offset_and_place_coaster(plan.result, choice):
+            return
+        if plan.unplaced:
+            self.dialogs.warning(tr("coaster.title"), tr("coaster.sheet.unplaced").format(
+                n=len(plan.unplaced), w=sheet_w, h=sheet_h, names=", ".join(sorted(set(plan.unplaced)))))
+        if plan.image is not None:
+            self.dialogs.notify(tr("coaster.sheet.raster_note"))
+
+    def _place_coaster(self, result, choice):
+        """Pose découpe + gravures ; raster via le même hook que le porte-clés."""
+        pieces = getattr(result, "pieces", None) or []
+        unplaced = []
+        sheet_w = sheet_h = 0.0
+        # Lot (un dessous par prénom) : rangé comme une planche, donc écart et plateau respectés, et raster
+        # assemblé en une seule image. Une planche déjà rangée (`is_sheet`) ne l'est pas une 2e fois.
+        if pieces and not getattr(result, "is_sheet", False):
+            from laser_studio.vector.coaster_sheet import SheetEntry, build_sheet, save_image, SheetError
+            sheet_w, sheet_h = self.layout.sheet_default()
+            # pièces de l'aperçu (grille) → une entrée chacune, remise à l'origine pour l'imbrication
+            entries = []
+            for i, piece in enumerate(pieces):
+                # remettre chaque pièce à l'origine pour le nesting
+                def unmove(res):
+                    xs = [x for poly in (res.base_contours or []) for x, _ in poly]
+                    ys = [y for poly in (res.base_contours or []) for _, y in poly]
+                    if not xs:
+                        return res
+                    mx, my = min(xs), min(ys)
+                    def sh(polys):
+                        return [[(x - mx, y - my) for x, y in poly] for poly in (polys or [])]
+                    from laser_studio.vector.coaster_generator import CoasterResult
+                    box = getattr(res, "image_box", None)
+                    nbox = None
+                    if box:
+                        nbox = (box[0] - mx, box[1] - my, box[2], box[3])
+                    return CoasterResult(
+                        base_contours=sh(res.base_contours),
+                        text_contours=sh(res.text_contours),
+                        art_contours=sh(getattr(res, "art_contours", None)),
+                        width=res.width, height=res.height,
+                        image_box=nbox, crop_px=getattr(res, "crop_px", (0, 0, 0, 0)),
+                        image_path=getattr(res, "image_path", ""),
+                        engrave=getattr(res, "engrave", "none"),
+                        warnings=list(getattr(res, "warnings", None) or []),
+                    )
+                entries.append(SheetEntry(f"#{i+1}", unmove(piece), 1))
+            try:
+                with self._busy():
+                    plan = build_sheet(entries, sheet_w, sheet_h, float(getattr(choice, "gap", 2.0)))
+                    save_image(plan)
+                result = plan.result
+                unplaced = plan.unplaced
+            except SheetError as e:
+                self.dialogs.warning(tr("coaster.title"), tr(f"coaster.sheet.err.{e.code}").format(**e.info))
+                return False
+
+        raster = getattr(result, "engrave", "") == "raster" and bool(
+            getattr(result, "image_box", None) and getattr(result, "image_path", ""))
+        shift_x = shift_y = 0.0
+        if raster:
+            if self._place_image is None:
+                self.dialogs.warning(tr("coaster.title"), tr("coaster.raster_unavailable"))
+                return False
+            # Compose une image plein format pièce (0,0 → width,height) : logo placé dans
+            # image_box, hors découpe blanchi. Ainsi image et vecteurs partagent le même cadre
+            # (comme la planche porte-clés) → plus de décalage d'origine.
+            bx, by, bw, bh = result.image_box
+            already_full = (
+                abs(bx) < 0.05 and abs(by) < 0.05
+                and abs(bw - result.width) < 1.0 and abs(bh - result.height) < 1.0
+            )
+            try:
+                if already_full:
+                    img_path, full_box, full_crop = (
+                        result.image_path, result.image_box, result.crop_px)
+                else:
+                    img_path, full_box, full_crop = self._compose_coaster_raster(result)
+            except Exception as e:
+                self.dialogs.warning(tr("coaster.title"), str(e))
+                return False
+            # Pose l'image plein-pièce ; origin (0,0) = coin bas-gauche de la pièce
+            # contours=None : déjà masqué dans _compose_coaster_raster (évite un 2e masque
+            # qui recadrait trop bas / décalait le contenu par rapport à l'aperçu).
+            prev_job = self._current_job_offset()
+            frame = self._place_image(
+                img_path, full_crop, full_box[2], full_box[3],
+                origin=(0.0, 0.0), piece_width=result.width,
+                contours=None,
+            )
+            if frame is None:
+                return False
+            # --- Alignement découpe/texte (même formule que le porte-clés) ---
+            # place_image renvoie le cadre canevas de l'image. Les vecteurs se calent
+            # dessus (origin pièce = 0,0 → shift = frame). Ne PAS ajouter le surbalayage
+            # ici : l'aperçu 2D superpose l'image au cadre canevas ; le surbalayage n'est
+            # que du trajet laser à vide (lignes en pointillés à gauche).
+            new_job = self._current_job_offset()
+            job_dx = job_dy = 0.0
+            if prev_job is not None and new_job is not None:
+                job_dx = new_job[0] - prev_job[0]
+                job_dy = new_job[1] - prev_job[1]
+            shift_x = frame[0] + job_dx - GENERATOR_OFFSET_MM
+            shift_y = frame[1] + job_dy - GENERATOR_OFFSET_MM
+            try:
+                self.dialogs.info(
+                    tr("coaster.title"),
+                    tr("coaster.overscan_aligned").format(x=f"{shift_x:.1f}", y=f"{shift_y:.1f}"),
+                )
+            except Exception:  # simple information : son échec ne doit pas empêcher la pose
+                pass
+        objects = coaster_to_objects(
+            result,
+            cut_layer_id=choice.cut_layer,
+            engrave_layer_id=choice.engrave_layer,
+            offset_x_mm=GENERATOR_OFFSET_MM + shift_x,
+            offset_y_mm=GENERATOR_OFFSET_MM + shift_y,
+        )
+        if not objects:
+            return False
+        if not self.editor.import_objects(objects, keep_position=raster):
+            return False
+        self.dialogs.notify(tr("coaster.done"))
+        if unplaced:
+            self.dialogs.warning(tr("coaster.title"), tr("coaster.sheet.unplaced").format(
+                n=len(unplaced), w=sheet_w, h=sheet_h, names=", ".join(sorted(set(unplaced)))))
+        return True
+
+    def _compose_coaster_raster(self, result):
+        """Délègue à coaster_image.compose_piece_raster (même rendu que l'aperçu)."""
+        import tempfile
+        from laser_studio.vector.coaster_image import compose_piece_raster
+        from laser_studio.vector.coaster_sheet import register_temp
+
+        composed = compose_piece_raster(result)
+        if composed is None:
+            raise RuntimeError("impossible de composer l'image raster du dessous")
+        img, w_mm, h_mm = composed
+        with tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False) as tmp:
+            path = tmp.name
+        register_temp(path)
+        img.save(path)
+        W, H = img.size
+        return path, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
+
+    def _place_garland_raster(self, result, params):
+        """Image de la guirlande en raster : compose UNE image au format de l'ensemble (hors des lettres : blanc), la
+        charge dans « Graver une image » et renvoie le décalage (x, y) à donner aux objets vectoriels pour qu'ils
+        tombent pile dessus (même principe que le dessous de verre). None : refusé ou impossible."""
+        import tempfile
+        from laser_studio.vector import garland_raster
+        from laser_studio.vector.coaster_sheet import register_temp
+
+        if self._place_image is None:
+            self.dialogs.warning(tr("garland.title"), tr("garland.raster_unavailable"))
+            return None
+        try:
+            with self._busy():
+                composed = garland_raster.compose_raster(
+                    result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,
+                    params.decor_dy_pct, params.decor_margin_mm, params.decor_invert)
+        except garland_raster.gl.GarlandError as e:
+            self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
+            return None
+        if composed is None:
+            return None
+        image, w_mm, h_mm = composed
+        with tempfile.NamedTemporaryFile(suffix="_garland_raster.png", delete=False) as tmp:
+            path = tmp.name
+        register_temp(path)
+        image.save(path)
+        prev_job = self._current_job_offset()
+        frame = self._place_image(path, (0, 0, image.size[0], image.size[1]), w_mm, h_mm,
+                                  origin=(0.0, 0.0), piece_width=result.width, contours=None)
+        if frame is None:
+            return None
+        new_job = self._current_job_offset()
+        job_dx = job_dy = 0.0
+        if prev_job is not None and new_job is not None:
+            job_dx, job_dy = new_job[0] - prev_job[0], new_job[1] - prev_job[1]
+        return frame[0] + job_dx - GENERATOR_OFFSET_MM, frame[1] + job_dy - GENERATOR_OFFSET_MM
+
+    def _make_garland(self, choice):
+        """Guirlande de lettres ou prénom à poser : une pièce par lettre (ou mot), avec ses pieds ou son socle."""
+        # Importé ici, comme les autres : chargé à la première utilisation (polices, Qt).
+        from laser_studio.vector import garland_generator
+
+        self.garland_settings = choice.settings
+        try:
+            family, bold, italic = choice.font
+            with self._busy():
+                result = garland_generator.build_garland(choice.params, family, bold, italic)
+        except garland_generator.GarlandError as e:
+            self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
+            return
+        shift_x = shift_y = 0.0
+        raster = bool(choice.params.decor_raster)
+        if raster:
+            shifted = self._place_garland_raster(result, choice.params)
+            if shifted is None:
+                return
+            shift_x, shift_y = shifted
+        objects = garland_to_objects(result, cut_layer_id=choice.cut_layer, engrave_layer_id=choice.engrave_layer,
+                                     offset_x_mm=GENERATOR_OFFSET_MM + shift_x,
+                                     offset_y_mm=GENERATOR_OFFSET_MM + shift_y)
+        if not objects or not self.editor.import_objects(objects, keep_position=raster):
+            return
+        if raster:
+            self.dialogs.notify(tr("garland.raster_note"))
+        done_key = "garland.done_garland" if choice.params.mode == "garland" else "garland.done_stand"
+        self.dialogs.notify(tr(done_key).format(n=len(result.pieces), w=result.width, h=result.height))
+        if result.warnings:
+            self.dialogs.warning(tr("garland.title"), "\n".join(garland_warning_text(w) for w in result.warnings))

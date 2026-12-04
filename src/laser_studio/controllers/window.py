@@ -33,11 +33,12 @@ class WindowController(QObject):
     `job_history` : JobHistory ; `vector` : éditeur vectoriel (`controller`, `canvas`, `tab`) ;
     `pages` : pages et onglets (`machine_params`, `test_matrix`, `matrix_image`, `resolution`, `layers`,
     `preview`) ; `settings_pages` : {kind: (page, clé du titre)} des fenêtres de réglages ;
-    `main_tabs` : {nom: onglet} que le menu Outils peut demander."""
+    `main_tabs` : {nom: onglet} que le menu Outils peut demander ; `compagnon` : CompagnonController (caméras des
+    Compagnons)."""
 
     def __init__(self, parent=None, *, forms, dialogs, actions=None, tabs=None, machine=None, job=None,
                  image=None, job_history=None, vector=None, pages=None, settings_pages=None, main_tabs=None,
-                 placement=None):
+                 placement=None, compagnon=None):
         super().__init__(parent)
         self.window = parent
         self.forms = forms
@@ -54,6 +55,8 @@ class WindowController(QObject):
         self._settings_pages = dict(settings_pages or {})
         self._main_tabs = dict(main_tabs or {})
         self.camera = None
+        self._camera_live = None           # vue caméra en direct (CameraLiveFeed), créée à la demande
+        self.compagnon = compagnon          # CompagnonController : caméras des Compagnons dans la fenêtre Caméra
         self.stencil_studio = None
 
     def stencil(self):
@@ -117,6 +120,9 @@ class WindowController(QObject):
                 self.window,
                 bed_size=lambda: (self.machine.bed_w, self.machine.bed_h),
                 dialogs=self.dialogs,
+                remote_cameras=self.compagnon.remote_cameras if self.compagnon else list,
+                remote_capture=self.compagnon.remote_capture if self.compagnon else None,
+                editor=self.vector,
             )
             # L'image de la caméra (redressée sur le plateau) s'affiche sous la grille de l'éditeur vectoriel.
             canvas = self.vector.canvas
@@ -134,6 +140,14 @@ class WindowController(QObject):
     def open_camera_dialog(self):
         """Ouvre le dialogue Caméra (choix appareil, état, actions)."""
         self.forms.camera(self._ensure_camera())
+
+    def open_camera_live(self):
+        """Vue caméra en direct de la caméra active (fenêtre non modale)."""
+        from laser_studio.controllers.camera_live import CameraLiveFeed     # OpenCV : chargé à la demande
+
+        if self._camera_live is None:
+            self._camera_live = CameraLiveFeed(self._ensure_camera(), self.window)
+        self.forms.camera_live(self._camera_live)
 
     def refresh_camera_background(self):
         """Demande l'épaisseur de la matière, capture la caméra et met l'image en fond de l'éditeur vectoriel.

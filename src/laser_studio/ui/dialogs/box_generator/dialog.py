@@ -5,9 +5,9 @@ import re
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFontComboBox,
     QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QPushButton, QScrollArea, QSlider, QSpinBox, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
+    QPushButton, QScrollArea, QSlider, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
@@ -19,6 +19,7 @@ from laser_studio.vector import box_3d
 from laser_studio.vector import box_presets
 from laser_studio.ui.dialogs.box_generator.preview import FACE_LABEL_KEYS, BoxPreview
 from laser_studio.ui.dialogs.box_generator.preview_3d import Box3DView
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 LID_LABEL_KEYS = {
     "none": "box.lid_none", "finger": "box.lid_finger", "lip": "box.lid_lip", "sliding": "box.lid_sliding",
@@ -46,21 +47,11 @@ def _parse_ratios(text):
 
 
 def _count_spin(value, maximum=bg.MAX_DIVIDERS, minimum=0):
-    s = QSpinBox()
-    s.setRange(minimum, maximum)
-    s.setValue(int(value))
-    return s
+    return int_spin(minimum, maximum, value)
 
 
 def _spin(minimum, maximum, value, decimals=1, step=1.0, suffix=" mm"):
-    s = QDoubleSpinBox()
-    s.setRange(minimum, maximum)
-    s.setDecimals(decimals)
-    s.setSingleStep(step)
-    s.setValue(value)
-    if suffix:
-        s.setSuffix(suffix)
-    return s
+    return double_spin(minimum, maximum, value, decimals, step, suffix)
 
 
 class BoxGeneratorDialog(QDialog):
@@ -71,7 +62,8 @@ class BoxGeneratorDialog(QDialog):
         self.setWindowTitle(tr("box.title"))
         self.setMinimumWidth(520)
         self._fit_to_screen()
-        self.setWindowState(Qt.WindowState.WindowMaximized)          # s'ouvre en grand ; la taille ci-dessus sert à la restauration
+        # s'ouvre en grand ; la taille ci-dessus sert à la restauration
+        self.setWindowState(Qt.WindowState.WindowMaximized)
         self._layers = list(layers)
         self._bed_w = float(bed_w_mm)
         self._bed_h = float(bed_h_mm)
@@ -111,7 +103,8 @@ class BoxGeneratorDialog(QDialog):
         self.combo_material = QComboBox()
         for key in box_3d.MATERIALS:
             self.combo_material.addItem(tr(f"box.material_{key}"), key)
-        self.combo_material.setCurrentIndex(max(0, self.combo_material.findData(init.get("material", box_3d.DEFAULT_MATERIAL))))
+        material = init.get("material", box_3d.DEFAULT_MATERIAL)
+        self.combo_material.setCurrentIndex(max(0, self.combo_material.findData(material)))
         self.view3d.set_material(self.combo_material.currentData())
         self.combo_material.currentIndexChanged.connect(
             lambda *_: self.view3d.set_material(self.combo_material.currentData()))
@@ -419,7 +412,8 @@ class BoxGeneratorDialog(QDialog):
         if not data:
             return
         kind, key = data
-        values = box_presets.BUILTIN.get(key) if kind == "builtin" else box_presets.load_user(self._preset_file).get(key)
+        presets = box_presets.BUILTIN if kind == "builtin" else box_presets.load_user(self._preset_file)
+        values = presets.get(key)
         if values:
             self.apply_settings(values)
 
@@ -504,10 +498,12 @@ class BoxGeneratorDialog(QDialog):
             hinge_plates=self.spin_hinge_plates.value(), pin_diameter=self.spin_pin.value(),
             hinge_style=self.combo_style.currentData(), plate_radius=self.spin_plate_radius.value(),
             pin_through=self.chk_through.isChecked(), pin_fit=self.spin_fit.value(),
-            handle=self.chk_handle.isChecked() and self._lid_type() in bg.HANDLE_LIDS and self.combo_lid.currentData() != "none",
+            handle=(self.chk_handle.isChecked() and self._lid_type() in bg.HANDLE_LIDS
+                    and self.combo_lid.currentData() != "none"),
             handle_radius=self.spin_handle.value(),
             engrave_motif=self.chk_motif.isChecked() and self.combo_lid.currentData() != "none",
-            motif_size=self.spin_motif.value(), motif_shape=self.combo_motif.currentData(), engrave_index=self.chk_index.isChecked(),
+            motif_size=self.spin_motif.value(), motif_shape=self.combo_motif.currentData(),
+            engrave_index=self.chk_index.isChecked(),
             index_size=self.spin_index.value(),
             magnets=self.chk_magnets.isChecked() and self.combo_lid.currentData() in bg.MAGNET_LIDS,
             magnet_diameter=self.spin_magnet_d.value(), magnet_count=self.spin_magnet_n.value(),
@@ -605,7 +601,8 @@ class BoxGeneratorDialog(QDialog):
         self.preview.set_result(result, self.decors(), too_big)
         self.view3d.set_box(self.params(), result)
         if too_big:
-            text += "<br><span style='color:#f0ad4e'>" + tr("box.too_big").format(bed_w=self._bed_w, bed_h=self._bed_h) + "</span>"
+            text += "<br><span style='color:#f0ad4e'>" + tr("box.too_big").format(bed_w=self._bed_w,
+                                                                                  bed_h=self._bed_h) + "</span>"
         self.lbl_summary.setText(text)
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(True)
 

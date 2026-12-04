@@ -3,7 +3,7 @@ réglages GRBL, pilotage (jog, homing, zéro, cadrage, pause, reset, console),
 envoi d'un job et sa fin, configuration GRBL ($$).
 
 Le dialogue avec GRBL (port série, threads) est dans MachineConnection ; les
-commandes sont construites par grbl/commands.py. Ce contrôleur ne touche pas
+commandes sont construites par laser_common/grbl/commands.py. Ce contrôleur ne touche pas
 aux widgets : il lit l'état de l'interface par des fonctions, pose ses
 questions par UserDialogs et prévient la fenêtre par signaux.
 
@@ -13,23 +13,36 @@ questions par UserDialogs et prévient la fenêtre par signaux.
     engraver.ports_changed.connect(panel.set_ports)
 """
 import serial.tools.list_ports
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from laser_studio.core.debug_log import get_logger, log_gcode_summary
-from laser_studio.gcode import framing
+from laser_common.gcode import framing
 from laser_studio.gcode.preview import parse_preview_cached
 from laser_studio.gcode.raster import image_origin
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode, machine_lines, surface_y
-from laser_studio.grbl import commands
-from laser_studio.grbl.ports import load_last_port, port_labels, port_of, preferred_index, save_last_port
-from laser_studio.grbl.simulator import SIMULATED_PORT, simulation_enabled
-from laser_studio.grbl.streaming import gcode_lines, resume_gcode
+from laser_common.grbl import commands
+from laser_common.grbl.ports import port_labels, port_of, preferred_index
+from laser_common.grbl.simulator import SIMULATED_PORT, simulation_enabled
+from laser_common.grbl.streaming import gcode_lines, resume_gcode
+from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.models import machine_state as ms
 
 log = get_logger()
 
 GRBL_SETTINGS_FILE_FILTER = "Texte (*.txt);;Tous (*.*)"
+
+
+LAST_PORT_KEY = "last_port"
+
+
+def load_last_port():
+    """Dernier port auquel on s'est connecté avec succès ("" si aucun)."""
+    return str(ui_preferences().get(LAST_PORT_KEY, "") or "")
+
+
+def save_last_port(port):
+    ui_preferences().set(LAST_PORT_KEY, port)
 
 
 def launch_confirmation_text(warnings=(), question=None):
@@ -77,6 +90,7 @@ class EngraverController(QObject):
     """
 
     ports_changed = pyqtSignal(list, int)
+    busy_ports_changed = pyqtSignal(list)   # machines des Compagnons occupées (onglet de suivi ouvert) : grisées
     disconnected = pyqtSignal()
     log = pyqtSignal(str)
     direct_job_started = pyqtSignal()
@@ -90,8 +104,20 @@ class EngraverController(QObject):
 
     def __init__(self, connection, grbl, dialogs, *, selected_port=lambda: "", current_gcode=lambda: "",
                  job_geometry=None, set_homing_available=lambda available, tip: False,
-                 gcode_stale=lambda gcode_text: False, parent=None):
+                 gcode_stale=lambda gcode_text: False, remote_ports=list, parent=None):
         super().__init__(parent)
+        # Machines des Compagnons appairés, ajoutées à la liste des ports (CompagnonController.remote_ports).
+        self._remote_ports = remote_ports
+        # Gravures en parallèle (posés par la fenêtre, JobFollowController) : `launch_remote(port, gcode, texte
+        # machine)` lance la gravure sur une machine d'un Compagnon dans son onglet de suivi ;
+        # `launch_local(connexion, port, libellé, gcode, texte machine)` fait de même pour un graveur USB, avec la
+        # liaison série du panneau ; `busy_ports()` : machines occupées par un onglet. None : « Envoyer au laser »
+        # garde la machine dans ce panneau. `follow_running(port, job, gcode)` : gravure trouvée en cours à la
+        # connexion, suivie dans un onglet plutôt que dans ce panneau.
+        self.follow_running = None
+        self.launch_remote = None
+        self.launch_local = None
+        self.busy_ports = set
         self.connection = connection
         self.grbl = grbl
         self.dialogs = dialogs
@@ -110,8 +136,16 @@ class EngraverController(QObject):
         self._head = None
         self._await_stop_position = False
         self.resume_point = None
+        self._settings_pending = False     # graveur en pause à la connexion : $$ relu après « Reprendre »
         connection.stream_lines_acked.connect(self._lines_acked)
         connection.status_updated.connect(self._status_updated)
+        connection.remote_job_running.connect(self.follow_remote_job)
+        # « Centre de la gravure » : laser allumé au centre, éteint par ce minuteur (ou au clic suivant).
+        self.pointing = False
+        self._point_timer = QTimer(self)
+        self._point_timer.setSingleShot(True)
+        self._point_timer.timeout.connect(self._point_off)
+        connection.connection_changed.connect(lambda connected: connected or self._forget_pointing())
 
     # -- port et connexion
 
@@ -136,12 +170,17 @@ class EngraverController(QObject):
         """Liste les ports utilisables (sans les ports « n/a » sans matériel),
         les ports USB en tête, et resélectionne le port affiché avant
         l'actualisation, sinon le dernier port auquel on s'est connecté."""
-        wanted = port_of(self._selected_port()) or load_last_port()
+        if self.connection.is_connected():
+            wanted = self.connection.port                   # la liste montre le port connecté
+        else:
+            wanted = port_of(self._selected_port()) or load_last_port()
         labels = []
         if simulation_enabled():
             labels.append(f"{SIMULATED_PORT} - {tr('usb.simulated_port')}")
         labels += port_labels(serial.tools.list_ports.comports())
+        labels += self._remote_ports()
         self.ports_changed.emit(labels, preferred_index(labels, wanted))
+        self.busy_ports_changed.emit(sorted(self.busy_ports()))
 
     def ensure_connected(self):
         """Connecte au port choisi (liste des ports relue d'abord) ; sans effet si déjà connecté, au contraire
@@ -188,6 +227,12 @@ class EngraverController(QObject):
             grbl_settings = self.connection.read_settings()
         except Exception:
             log.warning("Lecture de $$ impossible : $22 et $32 non vérifiés", exc_info=True)
+            return
+        self._settings_pending = False
+        if not grbl_settings and self.connection.last_state == "Hold":
+            # En pause, GRBL refuse $$ (error:8) : il répond bien, il attend « Reprendre ».
+            self._settings_pending = True
+            self.log.emit(tr("laser.grbl_paused"))
             return
         if not grbl_settings:
             log.info("Connexion : aucune réponse à $$")
@@ -283,23 +328,74 @@ class EngraverController(QObject):
         (gcode.framing.contour_paths), qui demande le G-Code."""
         if not self.allowed(ms.JOG):
             return
-        text = self._current_gcode()
-        segments = parse_preview_cached(text).burn_segments if text.strip() else []
+        remote = getattr(self.connection, "remote", None) is not None
+        segments = self._burn_segments()
         if contour:
             paths = framing.contour_paths(segments)
             if not paths:
                 self.dialogs.warning(tr("frame.title"), tr("frame.need_gcode"))
                 return
         else:
-            extent = framing.burn_extent(segments)
-            if extent is None:
-                geometry = self._job_geometry()
-                x, y = image_origin(geometry)
-                extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
-            paths = [framing.box_path(extent)]
+            paths = [framing.box_path(self._job_extent(segments))]
+        if remote:
+            # Route de cadrage du Compagnon (opérateur ; puissance bornée par le Compagnon).
+            self.connection.frame_remote(paths, self.grbl.frame_power_pct)
+            return
         power = self.grbl.smax * self.grbl.frame_power_pct / 100.0
         frame = commands.frame_commands(paths, power)
         self.connection.run_commands(machine_lines(frame, self._rotary_config()))
+
+    def _burn_segments(self):
+        """Traits laser allumé du G-Code de la console (ce qui sera gravé ou découpé)."""
+        text = self._current_gcode()
+        return parse_preview_cached(text).burn_segments if text.strip() else []
+
+    def _job_extent(self, segments):
+        """Encombrement (xmin, ymin, xmax, ymax) de ce qui sera gravé ; sans G-Code, le cadre de l'image."""
+        extent = framing.burn_extent(segments)
+        if extent is None:
+            geometry = self._job_geometry()
+            x, y = image_origin(geometry)
+            extent = (x, y, x + geometry.width_mm, y + geometry.height_mm)
+        return extent
+
+    def point_center(self):
+        """« Centre de la gravure » : laser à GrblConfig.frame_power_pct % (0,5 % par défaut), immobile au centre de
+        l'encombrement de la gravure et de la découpe (X et Y), pour repérer ce centre sur la pièce (médaille
+        ronde…). Éteint au bout de POINT_SECONDS secondes, ou au clic suivant."""
+        if self.pointing:
+            self._point_off()
+            return
+        if not self.allowed(ms.JOG):
+            return
+        xmin, ymin, xmax, ymax = self._job_extent(self._burn_segments())
+        x, y = (xmin + xmax) / 2.0, (ymin + ymax) / 2.0
+        if getattr(self.connection, "remote", None) is not None:
+            self.connection.point_remote(x, y, self.grbl.frame_power_pct)      # le Compagnon l'éteint aussi
+        else:
+            lines = commands.point_commands(x, y, self.grbl.smax * self.grbl.frame_power_pct / 100.0)
+            if not self.connection.run_commands(machine_lines(lines, self._rotary_config())):
+                return
+        self.pointing = True
+        self._point_timer.start(commands.POINT_SECONDS * 1000)
+        self.log.emit(tr("laser.point_center_log").format(x=x, y=y, seconds=commands.POINT_SECONDS))
+
+    def _point_off(self):
+        """Éteint le laser du pointage. Commande précédente encore en cours : nouvel essai un peu plus tard ;
+        gravure lancée entre-temps : elle pilote le laser, rien à faire."""
+        if not self.pointing:
+            return
+        if not self.connection.point_off() and self.connection.is_connected() and \
+                not self.connection.is_streaming():
+            self._point_timer.start(300)
+            return
+        self._forget_pointing()
+        self.log.emit(tr("laser.point_off_log"))
+
+    def _forget_pointing(self):
+        """Plus de pointage en cours (laser éteint, reset ou graveur déconnecté)."""
+        self.pointing = False
+        self._point_timer.stop()
 
     def unlock(self):
         """Envoie $X (déverrouillage GRBL) suite à une alarme (ex : fin de
@@ -328,9 +424,12 @@ class EngraverController(QObject):
             return
         self.connection.resume()
         self.log.emit(tr("laser.resume_log"))
+        if self._settings_pending:
+            QTimer.singleShot(1000, self.check_grbl_settings)     # sorti de pause : $$ est de nouveau accepté
 
     def reset(self):
         self.log.emit(tr("laser.reset_log"))
+        self._forget_pointing()                            # le reset éteint le laser
         self.connection.soft_reset()
 
     def emergency_stop(self):
@@ -339,6 +438,7 @@ class EngraverController(QObject):
         if not self.connection.can(ms.REALTIME):
             return
         self.log.emit(tr("laser.kill_log"))
+        self._forget_pointing()
         self.connection.soft_reset()
 
     # -- envoi d'un job
@@ -441,10 +541,62 @@ class EngraverController(QObject):
             return False
         if not self.countdown():
             return False
+        if self.connection.remote is not None and self.launch_remote is not None:
+            return self._launch_in_follow_tab(gcode_text)
+        if self.connection.remote is None and self.launch_local is not None:
+            return self._launch_local_in_follow_tab(gcode_text)
         self.direct_job_started.emit()
         self.connection.pause_status_poll()
         self.start_stream(gcode_text, self._on_direct_job_finished)
         return True
+
+    def _launch_in_follow_tab(self, gcode_text):
+        """Machine d'un Compagnon : la gravure part dans son onglet de suivi, et ce panneau se déconnecte pour
+        préparer le job suivant sur une autre machine, une fois la gravure lancée ou refusée (avant, le Compagnon
+        fermerait la liaison série sous l'envoi ; ensuite, il refuse de déconnecter une machine qui grave)."""
+        machine_text = self._machine_text(gcode_text)
+        if machine_text is None:
+            return False
+        port = self.connection.port
+        log.info("Envoi : gravure lancée sur %s dans un onglet de suivi", port)
+        self.connection.last_sent_gcode = gcode_text
+        follow = self.launch_remote(port, gcode_text, machine_text)
+        follow.state_changed.connect(lambda _state: self._release_port(port))
+        self.refresh_ports()
+        return True
+
+    def _launch_local_in_follow_tab(self, gcode_text):
+        """Graveur USB : la liaison série ouverte passe à l'onglet de suivi de la gravure (sans fermer le port,
+        qui ferait redémarrer la carte), et ce panneau repart déconnecté pour préparer le job suivant."""
+        machine_text = self._machine_text(gcode_text)
+        if machine_text is None:
+            return False
+        port, label = self.connection.port, self._selected_port() or self.connection.port
+        log.info("Envoi : gravure lancée sur %s dans un onglet de suivi", port)
+        self.connection.last_sent_gcode = gcode_text
+        self.launch_local(self.connection.hand_over(), port, label, gcode_text, machine_text)
+        self._homing_supported = None
+        self.disconnected.emit()
+        self.refresh_ports()
+        return True
+
+    def take_back(self, connection, gcode_text, acked, clean_finish):
+        """Onglet de suivi d'une gravure USB fermé : sa liaison série revient à ce panneau s'il est libre (port
+        pas rouvert). Arrêtée avant la fin, la gravure peut être reprise d'ici (resume_job), au point d'arrêt.
+        Renvoie True si le panneau a repris la liaison."""
+        if not self.connection.take_back(connection):
+            return False
+        self.log.emit(tr("laser.connected").format(port=self.connection.port))
+        if not clean_finish:
+            self._set_resume_point((gcode_text, acked, None))
+            self._await_stop_position = True               # la position à l'arrêt complète le point de reprise
+        return True
+
+    def _release_port(self, port):
+        """Gravure lancée (ou refusée) sur `port` : ce panneau s'en déconnecte s'il y est encore."""
+        if self.connection.is_connected() and self.connection.port == port:
+            self.toggle_connection()
+        self.refresh_ports()
 
     def resume_job(self):
         """Reprend le job arrêté avant la fin (alarme, arrêt, coupure) là où il s'était arrêté, avec l'état du
@@ -509,23 +661,51 @@ class EngraverController(QObject):
     def start_stream(self, gcode_text, on_finished):
         """Lance l'envoi de `gcode_text`, pour « Envoyer au laser » comme pour
         chaque job de la file ; `on_finished(fin_propre)` est appelée à la fin."""
-        self._streaming, self._acked, self._head = gcode_text, 0, None
-        self._await_stop_position = False
-        self._set_resume_point(None)
-        self.stream_starting.emit(gcode_text)
-        # Aperçu, suivi et « Répéter » gardent le G-Code à plat ; seule la machine reçoit le G-Code converti.
+        self._begin_stream(gcode_text)
+        machine_text = self._machine_text(gcode_text)
+        if machine_text is None:
+            on_finished(False)
+            return None
+        return self.connection.start_stream(gcode_text, on_finished, stream_text=machine_text)
+
+    def _machine_text(self, gcode_text):
+        """Ce que reçoit la machine : aperçu, suivi et « Répéter » gardent le G-Code à plat, la machine reçoit
+        le G-Code converti (axe rotatif), sans $H si GRBL n'a pas la prise d'origine. None : conversion
+        impossible (déjà signalée)."""
         try:
             machine_text = machine_gcode(gcode_text, self._rotary_config(), header=False)
         except RotaryError as error:
             self._rotary_error(error)
-            on_finished(False)
             return None
         if self._homing_supported is False:
             # G-Code généré avant la connexion (« Inclure $H » coché par défaut) : GRBL refuserait le $H.
             machine_text, replaced = commands.without_homing(machine_text)
             if replaced:
                 self.log.emit(tr("laser.homing_skipped_log"))
-        return self.connection.start_stream(gcode_text, on_finished, stream_text=machine_text)
+        return machine_text
+
+    def _begin_stream(self, gcode_text):
+        """Un envoi commence : suivi remis à zéro, aperçu 2D (stream_starting)."""
+        self._streaming, self._acked, self._head = gcode_text, 0, None
+        self._await_stop_position = False
+        self._set_resume_point(None)
+        self.stream_starting.emit(gcode_text)
+
+    def follow_remote_job(self, job, gcode_text, offset):
+        """Gravure trouvée en cours sur le Compagnon à la connexion (lancée avant l'ouverture de Laser Studio, ou
+        par un autre poste) : son G-Code dans l'aperçu 2D, les lignes déjà gravées puis l'avancement, et la fin
+        comme après « Envoyer au laser »."""
+        log.info("Envoi : suivi de la gravure %s en cours sur le Compagnon", job.get("id"))
+        if self.follow_running is not None:
+            port = self.connection.port               # dans son onglet ; ce panneau se libère
+            self.follow_running(port, job, gcode_text)
+            self._release_port(port)
+            return
+        self.direct_job_started.emit()
+        if offset:
+            self.resume_starting.emit(gcode_text, offset)      # reprise : l'aperçu garde le fichier entier
+        self._begin_stream(gcode_text)
+        self.connection.follow_remote_job(job, gcode_text, offset, self._on_direct_job_finished)
 
     def end_stream(self, clean_finish):
         """Fin d'un envoi (direct ou job de la file) : suivi, contrôle de la
@@ -625,7 +805,7 @@ class EngraverController(QObject):
         if not path:
             return
         try:
-            with open(path, 'r', encoding='utf-8') as f:
+            with open(path, encoding='utf-8') as f:
                 content = f.read()
         except Exception as e:
             self.dialogs.error(tr("laser.error"), str(e))

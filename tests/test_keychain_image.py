@@ -102,7 +102,8 @@ class ImageKeychainTest(unittest.TestCase):
             d.rectangle((20, 70, 90, 130), fill=(0, 0, 0, 255))
             d.rectangle((210, 20, 280, 80), fill=(0, 0, 0, 255))
         path = self.make("env.png", draw)
-        g = ki.image_keychain_geometry(self.params(path, ring_position="Aucun", shape="envelope", bridge_isolated=False))
+        g = ki.image_keychain_geometry(self.params(path, ring_position="Aucun", shape="envelope",
+                                                   bridge_isolated=False))
         self.assertEqual(len(g.base_contours), 1)
 
     # -- formes du contour ----------------------------------------------------------------------------------
@@ -140,8 +141,10 @@ class ImageKeychainTest(unittest.TestCase):
             d.rectangle((20, 40, 100, 160), fill=(0, 0, 0, 255))         # objet sombre
             d.rectangle((200, 40, 280, 160), fill=(170, 170, 170, 255))  # objet gris clair (15 mm plus loin)
         path = self.make("two_greys.png", draw)
-        both = ki.image_keychain_geometry(self.params(path, ring_position="Aucun", threshold=200, bridge_isolated=False))
-        dark_only = ki.image_keychain_geometry(self.params(path, ring_position="Aucun", threshold=100, bridge_isolated=False))
+        both = ki.image_keychain_geometry(self.params(path, ring_position="Aucun", threshold=200,
+                                                      bridge_isolated=False))
+        dark_only = ki.image_keychain_geometry(self.params(path, ring_position="Aucun", threshold=100,
+                                                           bridge_isolated=False))
         self.assertEqual(len(both.base_contours), 2)
         self.assertEqual(len(dark_only.base_contours), 1)
 
@@ -220,7 +223,8 @@ class ImageKeychainTest(unittest.TestCase):
                 rgb.shape[0], 0).astype(np.uint8)                        # sujet = moitié gauche
             g = ki.image_keychain_geometry(self.params(path, mask_source="ai", ring_position="Aucun"))
             x0, _, x1, _ = bbox(g.base_contours)
-            self.assertAlmostEqual(x1 - x0, 22.5 + 2 * 3.0, delta=0.6)   # sujet de 22,5 mm + 3 mm de bordure de chaque côté
+            # sujet de 22,5 mm + 3 mm de bordure de chaque côté
+            self.assertAlmostEqual(x1 - x0, 22.5 + 2 * 3.0, delta=0.6)
         finally:
             for k, v in saved.items():
                 if v is None:
@@ -335,7 +339,8 @@ class ImageKeychainTest(unittest.TestCase):
     def test_centerline_setting_is_reported(self):
         from laser_studio.image.vectorize import ConversionSettings
         path = self.make("disc.png", lambda d: d.ellipse((60, 20, 240, 180), fill=(0, 0, 0, 255)))
-        g = ki.image_keychain_geometry(self.params(path, engrave="vector", vectorize=ConversionSettings(centerline=True)))
+        g = ki.image_keychain_geometry(self.params(path, engrave="vector",
+                                                   vectorize=ConversionSettings(centerline=True)))
         self.assertIn("centerline_ignored", g.warnings)
 
     # -- erreurs --------------------------------------------------------------------------------------------

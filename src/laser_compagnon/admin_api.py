@@ -1,0 +1,174 @@
+"""Points d'entrée du lot 7 : console et réglages GRBL d'une machine (administrateur), macros du Compagnon, état
+du système et journaux. Le travail est fait par control.py, macros.py et events.py."""
+import io
+import os
+import platform
+import shutil
+import time
+import zipfile
+
+from apiflask import APIBlueprint, Schema, abort
+from apiflask.fields import Boolean, Dict, Float, Integer, List, Nested, String
+from apiflask.validators import Length
+from flask import current_app, send_file
+
+from laser_compagnon import API_VERSION, __version__
+from laser_compagnon.auth import API_PREFIX, auth
+from laser_compagnon.events import cpu_temperature
+from laser_compagnon.machines import MachineError
+from laser_compagnon.machines_api import MachineOut
+
+admin = APIBlueprint("admin", __name__, url_prefix=API_PREFIX, tag="Console, réglages, macros, système")
+LOGS_DIR = "logs"                      # journal du service (cli.py), dans data_dir
+MAX_JOB_LOGS = 50                      # journaux de gravure joints à l'archive, les plus récents
+
+
+def _run(action, *args, **kwargs):
+    try:
+        return action(*args, **kwargs)
+    except MachineError as e:
+        abort(e.status, str(e), extra_data={"code": e.code})
+
+
+def control():
+    return current_app.extensions["compagnon_control"]
+
+
+def macro_store():
+    return current_app.extensions["compagnon_macros"]
+
+
+class CommandIn(Schema):
+    line = String(required=True, validate=Length(1, 256), metadata={"description": "Une ligne G-Code ou $"})
+
+
+class CommandOut(Schema):
+    response = String(required=True, metadata={"description": "Réponse de GRBL"})
+
+
+class SettingsIn(Schema):
+    settings = Dict(keys=String(), values=String(), required=True,
+                    metadata={"description": "Réglages numériques : {\"$110\": \"3000\"}"})
+
+
+class SettingsOut(Schema):
+    settings = Dict(keys=String(), values=String(), required=True)
+
+
+class MacroOut(Schema):
+    id = Integer(required=True, metadata={"description": "Rang de la macro"})
+    name = String(required=True)
+    tooltip = String()
+    confirm = Boolean()
+    machines = List(String())
+    gcode = String(required=True)
+    fires_laser = Boolean(required=True, metadata={"description": "Allume le laser : confirmer avant l'envoi"})
+
+
+class MacrosOut(Schema):
+    macros = List(Nested(MacroOut), required=True)
+
+
+class MacrosIn(Schema):
+    macros = List(Dict(), required=True, metadata={"description": "Liste complète : name, gcode, tooltip, confirm"})
+
+
+class SystemOut(Schema):
+    version = String(required=True)
+    api_version = Integer(required=True)
+    python = String(required=True)
+    uptime_s = Float(required=True)
+    disk_free_mb = Integer(required=True)
+    disk_total_mb = Integer(required=True)
+    temperature_c = Float(allow_none=True)
+    load = List(Float(), allow_none=True, metadata={"description": "Charge moyenne sur 1, 5 et 15 minutes"})
+    machines = Integer(required=True)
+    connected = Integer(required=True)
+    engraving = Integer(required=True)
+
+
+@admin.post("/machines/<machine_id>/command")
+@admin.auth_required(auth, roles=["admin"])
+@admin.input(CommandIn)
+@admin.output(CommandOut)
+@admin.doc(summary="Console : envoie une ligne G-Code brute (administrateur)",
+           description="Dans tout état de GRBL ; refusée pendant une gravure ou une prise d'origine (machine_busy). "
+                       "« $H » lance la prise d'origine en arrière-plan.")
+def command(machine_id, json_data):
+    return {"response": _run(control().console, machine_id, json_data["line"])}
+
+
+@admin.put("/machines/<machine_id>/settings")
+@admin.auth_required(auth, roles=["admin"])
+@admin.input(SettingsIn)
+@admin.output(SettingsOut)
+@admin.doc(summary="Écrit des réglages GRBL (administrateur)",
+           description="Réglages numériques seulement (jamais $RST, $N0…), machine au repos ou en alarme ; renvoie "
+                       "les réglages relus.")
+def write_settings(machine_id, json_data):
+    return {"settings": _run(control().write_settings, machine_id, json_data["settings"])}
+
+
+@admin.get("/macros")
+@admin.auth_required(auth)
+@admin.output(MacrosOut)
+@admin.doc(summary="Macros enregistrées sur le Compagnon")
+def list_macros():
+    return {"macros": macro_store().listing()}
+
+
+@admin.put("/macros")
+@admin.auth_required(auth, roles=["admin"])
+@admin.input(MacrosIn)
+@admin.output(MacrosOut)
+@admin.doc(summary="Remplace la liste des macros (administrateur)", responses={400: "Macro invalide (invalid_macro)"})
+def replace_macros(json_data):
+    return {"macros": _run(macro_store().replace, json_data["macros"])}
+
+
+@admin.post("/machines/<machine_id>/macros/<int:index>/run")
+@admin.auth_required(auth)
+@admin.output(MachineOut)
+@admin.doc(summary="Exécute une macro sur une machine",
+           description="Machine au repos. Une macro qui allume le laser (fires_laser) doit être confirmée "
+                       "par le client avant l'appel.")
+def run_macro(machine_id, index):
+    macro = _run(macro_store().get, index)
+    return _run(control().run_macro, machine_id, macro).to_dict()
+
+
+@admin.get("/system")
+@admin.auth_required(auth)
+@admin.output(SystemOut)
+@admin.doc(summary="État du Compagnon : version, disque, température, charge, machines")
+def system():
+    usage = shutil.disk_usage(current_app.config["COMPAGNON"]["data_dir"])
+    machines = current_app.extensions["compagnon_machines"].all()
+    return {"version": __version__, "api_version": API_VERSION, "python": platform.python_version(),
+            "uptime_s": round(time.monotonic() - current_app.config["STARTED"], 1),
+            "disk_free_mb": usage.free // 2 ** 20, "disk_total_mb": usage.total // 2 ** 20,
+            "temperature_c": cpu_temperature(), "load": list(os.getloadavg()) if hasattr(os, "getloadavg") else None,
+            "machines": len(machines), "connected": sum(m.connected for m in machines),
+            "engraving": sum(m.job is not None for m in machines)}
+
+
+@admin.get("/logs")
+@admin.auth_required(auth, roles=["admin"])
+@admin.doc(summary="Archive ZIP des journaux (administrateur)",
+           description=f"Journal du service et journaux des {MAX_JOB_LOGS} dernières gravures.",
+           responses={200: {"description": "application/zip"}})
+def logs():
+    data_dir = current_app.config["COMPAGNON"]["data_dir"]
+    files = []
+    for folder, limit in ((os.path.join(data_dir, LOGS_DIR), None), (os.path.join(data_dir, "jobs", "logs"),
+                                                                      MAX_JOB_LOGS)):
+        if os.path.isdir(folder):
+            names = sorted((n for n in os.listdir(folder) if ".log" in n),
+                           key=lambda n: os.path.getmtime(os.path.join(folder, n)), reverse=True)
+            files += [(folder, n) for n in names[:limit]]
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+        for folder, name in files:
+            zf.write(os.path.join(folder, name), os.path.join(os.path.basename(folder), name))
+    archive.seek(0)
+    return send_file(archive, mimetype="application/zip", as_attachment=True, download_name="compagnon-journaux.zip")

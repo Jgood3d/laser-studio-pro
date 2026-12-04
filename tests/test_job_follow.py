@@ -1,0 +1,290 @@
+"""Gravures en parallèle (controllers/job_follow.py) : deux graveuses d'un même Compagnon (vrai Compagnon lancé en
+HTTPS dans le processus, graveurs simulés), chacune suivie dans son onglet jusqu'à la fin ; machine occupée tant
+que l'onglet est ouvert ; fermeture d'un onglet pendant la gravure (confirmation, la gravure continue) ; onglet de
+suivi et onglets retirables du centre."""
+import logging
+import os
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest import mock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+try:
+    from PyQt6.QtWidgets import QApplication, QTabWidget, QWidget
+    from werkzeug.serving import make_server
+    from job_fakes import FakeDialogs
+    from laser_compagnon import tls
+    from laser_compagnon.app import create_app, shutdown
+    from laser_compagnon.cameras import CameraManager
+    from laser_compagnon.config import load_config
+    from laser_compagnon.machines import MachineRegistry
+    from laser_studio.compagnon import known
+    from laser_studio.compagnon.client import CompagnonClient
+    from laser_studio.controllers import job_follow as jf
+    from laser_common.grbl.simulator import SIMULATED_PORT
+    from laser_studio.controllers.compagnon import CompagnonController
+    from laser_studio.controllers.machine_connection import MachineConnection
+    from laser_studio.core.preferences import MemoryStore, Preferences
+    from laser_studio.ui.app.tabs import MainTabs
+    from laser_studio.ui.tabs.job_follow import JobFollowTab
+except ImportError:  # PyQt6 ou dépendances du Compagnon absentes
+    create_app = None
+
+SIM_PORTS = [{"id": f"sim{i}", "device": "SIMULATION", "description": "Graveur simulé", "usb": False}
+             for i in (1, 2)]
+LONG = "G21\nG90\nM4 S300\n" + "".join(f"G1 X{100 * (i % 2)} Y{i} F600\n" for i in range(40)) + "M5\n"
+
+
+def wait(app, condition, timeout=20.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        app.processEvents()
+        if condition():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+@unittest.skipIf(create_app is None, "environnement : PyQt6 ou dépendances du Compagnon absentes")
+class ParallelJobsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+        logging.getLogger("werkzeug").setLevel(logging.CRITICAL)
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50"})
+        cls.env.start()
+        cert, key = tls.default_paths(os.path.join(cls.tmp.name, "tls"))
+        tls.ensure_certificate(cert, key)
+        config = load_config(None)
+        config.update(name="Atelier", data_dir=os.path.join(cls.tmp.name, "data"))
+        registry = MachineRegistry(config["data_dir"], list_ports=lambda: SIM_PORTS)
+        registry.add("sim1", "Phecda")
+        registry.add("sim2", "Atomstack")
+        # Aucune caméra : le Compagnon de test ne doit jamais ouvrir les webcams du poste.
+        cls.server_app = create_app(config, cert_sha256=tls.fingerprint(cert), registry=registry,
+                                    camera_manager=CameraManager(config["data_dir"], list_devices=list))
+        cls.server = make_server("127.0.0.1", 0, cls.server_app, threaded=True,
+                                 ssl_context=tls.server_context(cert, key))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        port = cls.server.server_port
+        code, _ = cls.server_app.extensions["compagnon_auth"].new_pairing_code("admin")
+        client = CompagnonClient("127.0.0.1", port, tls.fingerprint(cert))
+        client.pair(code, "tests")
+        cls.prefs = Preferences(MemoryStore())
+        known.remember(cls.prefs, {"id": client.discover()["id"], "name": "Atelier", "host": "127.0.0.1",
+                                   "port": port, "fingerprint": client.fingerprint, "token": client.token})
+        cls.client = client
+
+    @classmethod
+    def tearDownClass(cls):
+        shutdown(cls.server_app)
+        cls.server.shutdown()
+        cls.env.stop()
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.compagnon = CompagnonController(self.prefs, dialogs=None)
+        refreshed = []
+        self.compagnon.machines_changed.connect(lambda: refreshed.append(True))
+        self.compagnon.refresh_machines()
+        self.assertTrue(wait(self.app, lambda: refreshed))
+        self.ports = sorted(label.split(" - ")[0] for label in self.compagnon.remote_ports())
+        self.dialogs = FakeDialogs()
+        self.follows = jf.JobFollowController(self.compagnon.remote_for, self.dialogs)
+        self.addCleanup(self.follows.shutdown)
+        for machine in ("sim1", "sim2"):                     # connectées, comme par le panneau Graveur
+            self.client.connect_machine(machine)
+
+    def tearDown(self):
+        for machine in ("sim1", "sim2"):
+            wait(self.app, lambda machine=machine: not self.client.machine(machine).get("job"))
+            self.client.disconnect_machine(machine)
+
+    def test_two_engravers_in_parallel(self):
+        opened, progress = [], {}
+        self.follows.opened.connect(opened.append)
+        first = self.follows.launch(self.ports[0], LONG)
+        second = self.follows.launch(self.ports[1], LONG)
+        for follow in (first, second):
+            follow.progress.connect(lambda acked, total, port=follow.port: progress.setdefault(port, []).append(
+                (acked, total)))
+        self.assertEqual(opened, [first, second])
+        self.assertEqual(self.follows.busy_ports(), set(self.ports))
+        self.assertTrue(wait(self.app, lambda: first.state == second.state == jf.RUNNING))
+        self.assertTrue(self.follows.any_active())
+        self.assertTrue(wait(self.app, lambda: first.state == second.state == jf.FINISHED, timeout=30))
+        self.assertFalse(self.follows.any_active())
+        total = len(first.gcode_text.splitlines())
+        self.assertEqual({p[-1] for p in progress.values()}, {(total, total)})
+        self.assertEqual(first.label, "Compagnon Atelier / Phecda")
+        self.assertTrue(self.follows.close(first))                # finie : pas de question
+        self.assertEqual(self.dialogs.kinds(), [])
+        self.assertEqual(self.follows.busy_ports(), {self.ports[1]})
+
+    def test_closing_a_running_tab_asks_and_leaves_the_job_running(self):
+        follow = self.follows.launch(self.ports[0], LONG)
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.RUNNING))
+        self.dialogs.answer = False
+        self.assertFalse(self.follows.close(follow))
+        self.assertEqual(self.dialogs.kinds(), ["confirm"])
+        self.dialogs.answer = True
+        self.assertTrue(self.follows.close(follow))
+        self.assertEqual(self.follows.busy_ports(), set())
+        self.assertTrue(self.client.machine("sim1")["job"])         # continue sur le Compagnon
+
+    def test_pause_resume_and_emergency_stop_of_every_job(self):
+        follow = self.follows.launch(self.ports[0], LONG)
+        other = self.follows.launch(self.ports[1], LONG)
+        self.assertTrue(wait(self.app, lambda: follow.state == other.state == jf.RUNNING))
+        follow.pause()
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.PAUSED))
+        follow.resume()
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.RUNNING))
+        self.follows.emergency_stop_all()
+        self.assertTrue(wait(self.app, lambda: follow.state == other.state == jf.INTERRUPTED))
+
+    def start_on_the_compagnon(self, machine):
+        """Gravure lancée sans ce Laser Studio (avant son ouverture, ou par un autre poste) ; son résumé."""
+        record = self.client.upload(LONG.encode("utf-8"), name="atelier.gcode")
+        return self.client.start_job(machine, record["id"])
+
+    def test_running_jobs_reopen_their_tabs(self):
+        """Au démarrage : une gravure en cours sur chaque machine, un onglet chacune, avec son G-Code téléchargé ;
+        machines occupées ; pas de second onglet si on relit les machines."""
+        for machine in ("sim1", "sim2"):
+            self.start_on_the_compagnon(machine)
+        refreshed = []
+        self.compagnon.machines_changed.connect(lambda: refreshed.append(True))
+        self.compagnon.refresh_machines()
+        self.assertTrue(wait(self.app, lambda: refreshed))
+        self.assertEqual(sorted(port for port, _job in self.compagnon.running_jobs()), self.ports)
+        opened = []
+        self.follows.opened.connect(opened.append)
+        self.follows.follow_running_jobs(self.compagnon.running_jobs())
+        self.follows.follow_running_jobs(self.compagnon.running_jobs())       # téléchargement en cours : rien
+        self.assertTrue(wait(self.app, lambda: len(opened) == 2))
+        self.follows.follow_running_jobs(self.compagnon.running_jobs())       # onglets ouverts : rien
+        self.assertEqual(len(self.follows.follows), 2)
+        self.assertEqual(self.follows.busy_ports(), set(self.ports))
+        for follow in opened:
+            self.assertEqual(follow.gcode_text, LONG)
+        self.assertTrue(wait(self.app, lambda: all(f.state == jf.FINISHED for f in opened), timeout=30))
+        self.assertEqual({f.acked for f in opened}, {opened[0].total})
+
+    def test_a_job_ended_before_its_tab_opened_is_shown_ended(self):
+        """Finie entre la lecture des machines et l'ouverture de l'onglet (pas de job.finished reçu) : l'état de
+        la machine le dit, la fiche d'historique est relue."""
+        job = self.start_on_the_compagnon("sim1")
+        self.assertTrue(wait(self.app, lambda: not self.client.machine("sim1").get("job"), timeout=30))
+        self.follows.follow_running(self.ports[0], job, LONG)
+        self.assertTrue(wait(self.app, lambda: self.follows.follows[0].state == jf.FINISHED))
+
+
+@unittest.skipIf(create_app is None, "environnement : PyQt6 ou dépendances du Compagnon absentes")
+class UsbFollowTests(unittest.TestCase):
+    """Graveur USB (simulé) : le port ouvert passe du panneau à l'onglet de suivi, qui envoie la gravure."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "500"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.panel = MachineConnection()
+        self.assertTrue(self.panel.connect(SIMULATED_PORT))
+        self.addCleanup(self.panel.disconnect)
+        self.dialogs = FakeDialogs()
+        self.recorder = mock.Mock()
+        self.follows = jf.JobFollowController(lambda port: None, self.dialogs,
+                                              recorder_factory=lambda connection: self.recorder)
+        self.addCleanup(self.follows.shutdown)
+
+    def test_open_port_is_handed_over_and_the_job_followed_to_the_end(self):
+        usb = self.panel.usb
+        panel_states = []
+        self.panel.connection_changed.connect(panel_states.append)
+        taken = self.panel.hand_over()
+        self.assertIs(taken.usb, usb)                                  # même liaison : port pas rouvert
+        self.assertTrue(taken.is_connected())
+        self.assertFalse(self.panel.is_connected())                    # le panneau peut préparer la suite
+        self.assertEqual(panel_states, [False])
+        follow = self.follows.launch_local(taken, SIMULATED_PORT, "Graveur simulé", LONG)
+        self.assertEqual(self.follows.busy_ports(), {SIMULATED_PORT})
+        self.assertTrue(self.follows.local_active())
+        self.assertFalse(self.follows.close(follow))                   # USB en cours : jamais fermé
+        self.assertEqual(self.dialogs.kinds(), ["warning"])
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.FINISHED, timeout=30))
+        self.assertEqual(follow.acked, follow.total)
+        self.recorder.job_started.assert_called_once_with(LONG)
+        self.recorder.job_ended.assert_called_once_with(True)
+        self.assertFalse(self.follows.local_active())
+        self.assertTrue(self.follows.close(follow))
+        self.assertFalse(taken.is_connected())                         # port libéré
+        self.assertEqual(self.follows.busy_ports(), set())
+
+    def test_emergency_stop_interrupts_the_usb_job(self):
+        follow = self.follows.launch_local(self.panel.hand_over(), SIMULATED_PORT, "Graveur simulé", LONG)
+        self.assertTrue(wait(self.app, lambda: follow.acked > 3))
+        self.follows.emergency_stop_all()
+        self.assertTrue(wait(self.app, lambda: not follow.active))
+        self.assertIn(follow.state, (jf.CANCELLED, jf.INTERRUPTED))
+        self.recorder.job_ended.assert_called_once_with(False)
+
+
+@unittest.skipIf(create_app is None, "environnement : PyQt6 ou dépendances du Compagnon absentes")
+class FollowTabViewTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_tab_shows_state_progress_and_buttons(self):
+        tab = JobFollowTab("Compagnon Atelier / Phecda", LONG)
+        self.addCleanup(tab.deleteLater)
+        requests = []
+        for name in ("pause_requested", "resume_requested", "stop_requested", "emergency_stop_requested"):
+            getattr(tab, name).connect(lambda name=name: requests.append(name))
+        self.assertFalse(tab.pause_button.isEnabled())                       # pas encore lancée
+        tab.set_state(jf.RUNNING)
+        tab.set_progress(22, 44)
+        self.assertEqual(tab.title(), "Compagnon Atelier / Phecda — 50 %")
+        tab.pause_button.click()
+        tab.set_state(jf.PAUSED)
+        tab.pause_button.click()
+        tab.emergency_button.click()
+        self.assertEqual(requests, ["pause_requested", "resume_requested", "emergency_stop_requested"])
+        tab.set_state(jf.FINISHED)
+        self.assertFalse(tab.stop_button.isEnabled())
+        self.assertEqual(tab.progress_bar.value(), 100)
+
+    def test_removable_tab_closes_only_when_allowed(self):
+        view = QTabWidget()
+        self.addCleanup(view.deleteLater)
+        tabs = MainTabs(view, QWidget(), splitter=None, bottom_panel=None, preview_splitter=None,
+                        vector_editor=None, recenter_vector_editor=None, png2svg=None)
+        view.addTab(QWidget(), "Éditeur")
+        tab, allowed = QWidget(), []
+        tabs.add_removable(tab, "Phecda", on_close=lambda: bool(allowed))
+        self.assertIs(view.currentWidget(), tab)
+        bar = view.tabBar()
+        self.assertIsNone(bar.tabButton(0, bar.ButtonPosition.RightSide))     # les autres onglets : pas de croix
+        self.assertIsNotNone(bar.tabButton(1, bar.ButtonPosition.RightSide))
+        tabs.set_title(tab, "Phecda — 10 %")
+        self.assertEqual(view.tabText(1), "Phecda — 10 %")
+        view.tabCloseRequested.emit(1)
+        self.assertEqual(view.count(), 2)                                     # refusé : reste
+        allowed.append(True)
+        view.tabCloseRequested.emit(1)
+        self.assertEqual(view.count(), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

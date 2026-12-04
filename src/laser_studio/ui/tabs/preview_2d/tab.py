@@ -55,7 +55,8 @@ class Preview2DTab(QWidget):
 
     `job_position_box` : cadre « Position du job sur le plateau »
     (JobPositionBox), construit avec l'onglet image, placé en haut de la
-    colonne de droite.
+    colonne de droite ; None (onglet de suivi d'une gravure) : ni ce cadre,
+    ni « Génération ».
     """
 
     # Une option d'affichage a changé (inverser, négatif, déplacements
@@ -169,8 +170,9 @@ class Preview2DTab(QWidget):
         # Marge à gauche : les cadres ne touchent pas la poignée du séparateur.
         layout.setContentsMargins(SIDE_PANEL_LEFT_MARGIN, 0, 0, 0)
         layout.addWidget(display)
-        layout.addWidget(self.job_position_box)
-        layout.addWidget(generation)
+        if self.job_position_box is not None:      # None : onglet de suivi d'une gravure, rien à préparer
+            layout.addWidget(self.job_position_box)
+            layout.addWidget(generation)
         layout.addWidget(self.job_stats_panel)
         layout.addStretch()
         return panel
@@ -185,7 +187,7 @@ class Preview2DTab(QWidget):
         # Dernier choix mémorisé (sinon fond clair, comme avant).
         saved = app_preferences().get("preview_material", DEFAULT_PREVIEW_MATERIAL)
         idx = self.material_combo.findData(saved)
-        self.material_combo.setCurrentIndex(idx if idx >= 0 else 0)
+        self.material_combo.setCurrentIndex(max(idx, 0))
         self.material_combo.currentIndexChanged.connect(self._on_material_changed)
 
         self.flip_check = self._option(
@@ -304,9 +306,9 @@ class Preview2DTab(QWidget):
     # -- position de la tête
 
     def set_head_position(self, x, y):
-        """Place le point rouge de la tête (position renvoyée par GRBL, MPos
-        ou WPos selon $10, sans compensation d'un décalage G92/G54 : repère
-        visuel de suivi, pas une mesure de précision). Ignorée pendant une simulation, qui déplace le point."""
+        """Place le point rouge de la tête (position de travail : LaserUSBController.update_last_status
+        retire le décalage G92/G54 d'une position machine ; repère visuel de suivi, pas une mesure de
+        précision). Ignorée pendant une simulation, qui déplace le point."""
         if self._simulation_timer.isActive():
             return
         self.position_marker.setData([x], [y])
@@ -453,8 +455,10 @@ class Preview2DTab(QWidget):
     def _legend(self, preview, raster_keys):
         """Légende : déplacements, surbalayage, traits gravés, puis chaque groupe."""
         rows = (
-            f'<div><span style="color:#888888">■</span> {tr("gen.legend_g0").format(n=len(preview.rapid[0]) // 3)}</div>'
-            f'<div><span style="color:#ff3355">■</span> {tr("gen.legend_overscan").format(n=len(preview.overscan[0]) // 3)}</div>'
+            f'<div><span style="color:#888888">■</span> '
+            f'{tr("gen.legend_g0").format(n=len(preview.rapid[0]) // 3)}</div>'
+            f'<div><span style="color:#ff3355">■</span> '
+            f'{tr("gen.legend_overscan").format(n=len(preview.overscan[0]) // 3)}</div>'
             f'<div><span style="color:{BURN_COLOR}">■</span> {tr("gen.legend_burned")}</div>'
         )
         if preview.travel[0]:
@@ -462,8 +466,8 @@ class Preview2DTab(QWidget):
                      f'{tr("gen.legend_g1_travel").format(n=len(preview.travel[0]) // 3)}</div>')
         # Pastille des images = couleurs du preset matière (fond + brûlure).
         preset = self.material_preset()
-        mat_hex = "#%02x%02x%02x" % tuple(preset["material_rgb"])
-        burn_hex = "#%02x%02x%02x" % tuple(preset["burn_rgb"])
+        mat_hex = "#{:02x}{:02x}{:02x}".format(*preset["material_rgb"])
+        burn_hex = "#{:02x}{:02x}{:02x}".format(*preset["burn_rgb"])
         raster_swatch = f'<span style="color:{burn_hex}; background-color:{mat_hex}">■</span>'
         for group in preview.groups:
             label = self._group_label(group)

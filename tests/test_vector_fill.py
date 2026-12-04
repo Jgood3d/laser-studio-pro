@@ -35,7 +35,7 @@ def burned(layers, **kw):
     """{y arrondi: [(x0, x1), ...]} des segments réellement gravés, fusionnés."""
     gcode = build_vector_layers_gcode(layers, 0.0, 0.0, 400.0, "M4", 1000, **kw)[0]
     rows = {}
-    for y, a, b, s in burn_segments("\n".join(gcode)):
+    for y, a, b, _s in burn_segments("\n".join(gcode)):
         rows.setdefault(round(y, 3), []).append((min(a, b), max(a, b)))
     return rows
 
@@ -48,7 +48,8 @@ class UnionTests(unittest.TestCase):
 
     def test_touching_and_separate_segments(self):
         self.assertEqual(_scanline_fill_union([[rect(0, 0, 10, 10)], [rect(10, 0, 20, 10)]], 5.0), [(0.0, 20.0)])
-        self.assertEqual(_scanline_fill_union([[rect(0, 0, 10, 10)], [rect(15, 0, 20, 10)]], 5.0), [(0.0, 10.0), (15.0, 20.0)])
+        self.assertEqual(_scanline_fill_union([[rect(0, 0, 10, 10)], [rect(15, 0, 20, 10)]], 5.0),
+                         [(0.0, 10.0), (15.0, 20.0)])
         self.assertEqual(_scanline_fill_union([], 5.0), [])
 
     def test_overlap_of_two_objects_is_engraved_in_the_gcode(self):

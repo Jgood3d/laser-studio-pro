@@ -64,7 +64,8 @@ class OrderTests(unittest.TestCase):
     def test_inner_before_outer_and_stable(self):
         outer_a, hole_a = rect(0, 0, 100, 100), circle(50, 50, 10)
         outer_b, hole_b = rect(200, 0, 300, 100), circle(250, 50, 10)
-        self.assertEqual(vo.order_polygons_inner_first([outer_a, hole_a, outer_b, hole_b]), [hole_a, hole_b, outer_a, outer_b])
+        self.assertEqual(vo.order_polygons_inner_first([outer_a, hole_a, outer_b, hole_b]),
+                         [hole_a, hole_b, outer_a, outer_b])
         self.assertEqual(vo.order_polygons_inner_first([outer_a]), [outer_a])
         self.assertEqual(vo.order_polygons_inner_first([]), [])
 
@@ -78,7 +79,8 @@ class OrderTests(unittest.TestCase):
         self.assertEqual(polys, copy)
 
     def test_layers_engraving_first_then_cutting_keeping_relative_order(self):
-        mk = lambda name, mode: (name, {"layer": {"mode": mode}, "polygons": []})
+        def mk(name, mode):
+            return (name, {"layer": {"mode": mode}, "polygons": []})
         items = [mk("cut1", "cut"), mk("fill", "engrave_fill"), mk("cut2", "cut"), mk("mark", "mark")]
         self.assertEqual([i[0] for i in vo.order_layers_for_cutting(items)], ["fill", "mark", "cut1", "cut2"])
         self.assertEqual(vo.order_layers_for_cutting([]), [])
@@ -107,12 +109,15 @@ class GcodeOrderTests(unittest.TestCase):
     def test_engraving_runs_before_cutting_even_if_listed_after(self):
         layers = {"C": {"layer": self.layer("Contour", "cut"), "polygons": [rect(0, 0, 50, 50)]},
                   "G": {"layer": self.layer("Détails", "mark"), "polygons": [rect(10, 10, 20, 20)]}}
-        names = lambda g: [re.search(r"'([^']+)'", l).group(1) for l in g if l.startswith("; --- CALQUE")]
+        def names(g):
+            return [re.search(r"'([^']+)'", item).group(1) for item in g if item.startswith("; --- CALQUE")]
         self.assertEqual(names(self.build(layers, False)), ["Contour", "Détails"])
         self.assertEqual(names(self.build(layers, True)), ["Détails", "Contour"])
 
     def test_disabled_option_keeps_the_historic_gcode_and_all_geometry(self):
-        layers = {"L": {"layer": self.layer("Découpe", "cut"), "polygons": [rect(0, 0, 100, 100), circle(50, 50, 10), rect(200, 0, 260, 60), rect(210, 10, 250, 50)]}}
+        layers = {"L": {"layer": self.layer("Découpe", "cut"),
+                        "polygons": [rect(0, 0, 100, 100), circle(50, 50, 10), rect(200, 0, 260, 60),
+                                     rect(210, 10, 250, 50)]}}
         old = build_vector_layers_gcode(layers, 0.0, 0.0, 400.0, "M4", 1000)
         off, on = self.build(layers, False), self.build(layers, True)
         self.assertEqual(old[0], off)
@@ -140,7 +145,7 @@ class WiringTests(unittest.TestCase):
         from laser_studio.models.grbl import GrblConfig
         grbl = GrblConfig()
         grbl.update(safe_cut_order=False)
-        self.assertEqual(grbl.to_project(), {"safe_cut_order": False})
+        self.assertEqual(grbl.to_project(), {"safe_cut_order": False, "piece_by_piece": False})
         grbl.load_project({})                                   # ancien projet : ordre sûr
         self.assertTrue(grbl.safe_cut_order)
 

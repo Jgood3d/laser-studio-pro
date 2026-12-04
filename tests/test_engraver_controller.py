@@ -13,9 +13,10 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from laser_studio.grbl import commands  # noqa: E402
+from laser_common.grbl import commands  # noqa: E402
 
 try:
+    from PyQt6.QtCore import QObject, pyqtSignal
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.engraver import EngraverController
     from laser_studio.core.constants import ORIGIN_CENTER
@@ -46,6 +47,11 @@ class CommandsTests(unittest.TestCase):
             "G0 X0.000 Y0.000", "M3 S5", "G1 X1.000 Y0.000 F3000", "G1 X0.000 Y0.000", "M5",   # laser éteint entre deux
         ])
 
+    def test_point_lights_the_laser_still_at_the_point(self):
+        """En mode laser, GRBL n'allume le laser que pendant un G1 : un petit trait qui finit au point."""
+        self.assertEqual(commands.point_commands(10.0, 20.0, 5), [
+            "G90", "G0 X9.900 Y20.000", "M3 S5", "G1 X10.000 Y20.000 F3000"])
+
     def test_setting_lines(self):
         text = " $22=1 \n$32=1 (laser)\nGrbl 1.1h\n$$\nok\n"
         self.assertEqual(commands.setting_lines(text), ["$22=1", "$32=1"])          # commentaire écarté
@@ -72,6 +78,7 @@ class CommandsTests(unittest.TestCase):
 
 def make_engraver(connected=True, homed=True, dialogs=None, gcode="G0 X1\n", state=None, **kw):
     connection = mock.Mock()
+    connection.remote = None                      # graveur USB, pas une machine d'un Compagnon
     connection.is_connected.return_value = connected
     # État du graveur et permissions : la vraie table (models/machine_state.py).
     connection.state = state or (ms.READY if connected else ms.DISCONNECTED)
@@ -118,6 +125,61 @@ class SendJobTests(unittest.TestCase):
         connection.pause_status_poll.assert_called_once()
         connection.start_stream.assert_called_once()
         self.assertEqual(connection.start_stream.call_args[0][0], "G0 X1\n")
+
+    def test_compagnon_job_goes_to_its_follow_tab(self):
+        """Machine d'un Compagnon : la gravure part dans son onglet de suivi (pas dans ce panneau), qui se
+        déconnecte une fois la gravure lancée pour préparer le job suivant ; la machine est grisée."""
+        class Follow(QObject):
+            state_changed = pyqtSignal(str)
+
+        engraver, connection, _dialogs, events = make_engraver()
+        connection.remote = object()
+        connection.port = "compagnon:abc/m1"
+        launched, follow = [], Follow()
+        engraver.launch_remote = lambda port, text, machine: launched.append((port, text, machine)) or follow
+        engraver.busy_ports = lambda: {"compagnon:abc/m1"}
+        busy = []
+        engraver.busy_ports_changed.connect(busy.append)
+        self.assertTrue(engraver.send_job())
+        self.assertEqual(launched, [("compagnon:abc/m1", "G0 X1\n", "G0 X1\n")])
+        connection.start_stream.assert_not_called()
+        self.assertNotIn("direct_job_started", events)
+        self.assertEqual(busy[-1], ["compagnon:abc/m1"])
+        connection.disconnect.assert_not_called()                  # pas pendant l'envoi du fichier
+        follow.state_changed.emit("running")
+        connection.disconnect.assert_called_once()
+        self.assertIn("disconnected", events)
+
+    def test_job_found_running_at_connection_goes_to_its_follow_tab(self):
+        """Panneau connecté à une machine d'un Compagnon qui grave déjà : la gravure est suivie dans un onglet, et
+        ce panneau se libère."""
+        engraver, connection, _dialogs, events = make_engraver()
+        connection.port = "compagnon:abc/m1"
+        engraver.follow_running = mock.Mock()
+        job = {"id": "j1", "file_id": "f1"}
+        engraver.follow_remote_job(job, "G0 X1\n", 0)
+        engraver.follow_running.assert_called_once_with("compagnon:abc/m1", job, "G0 X1\n")
+        connection.follow_remote_job.assert_not_called()
+        self.assertNotIn("direct_job_started", events)
+        connection.disconnect.assert_called_once()
+
+    def test_usb_job_goes_to_its_follow_tab_with_the_open_port(self):
+        """Graveur USB : la liaison série ouverte passe à l'onglet de suivi (hand_over, sans rouvrir le port) ;
+        ce panneau repart déconnecté."""
+        engraver, connection, _dialogs, events = make_engraver(selected_port=lambda: "/dev/ttyUSB0 - USB Serial")
+        engraver.launch_remote, engraver.launch_local = mock.Mock(), mock.Mock()
+        self.assertTrue(engraver.send_job())
+        engraver.launch_remote.assert_not_called()
+        connection.start_stream.assert_not_called()
+        engraver.launch_local.assert_called_once_with(connection.hand_over.return_value, "/dev/ttyUSB0",
+                                                      "/dev/ttyUSB0 - USB Serial", "G0 X1\n", "G0 X1\n")
+        self.assertIn("disconnected", events)
+
+    def test_without_follow_tabs_the_usb_job_stays_in_the_panel(self):
+        engraver, connection, _dialogs, _events = make_engraver()
+        self.assertTrue(engraver.send_job())
+        connection.start_stream.assert_called_once()
+        connection.hand_over.assert_not_called()
 
     def test_refusals(self):
         cases = [
@@ -169,7 +231,7 @@ class SendJobTests(unittest.TestCase):
         self.assertEqual(dialogs.kinds(), ["confirm_default_no"])
 
     def test_risky_lines_ignore_comments_and_harmless_dollar_commands(self):
-        from laser_studio.grbl.commands import risky_lines
+        from laser_common.grbl.commands import risky_lines
         text = "; S5000\n(S9999) G1 X2 S10\n$H\n$$\n$X\n$J=G91 X1 F100\n$RST=*\n$N0=M3 S1000\n$SLP\n"
         self.assertEqual(risky_lines(text, 1000), ["$RST=*", "$N0=M3 S1000", "$SLP"])
         self.assertEqual(risky_lines("G1 X1 S1000\nG1 X2 S999.5\n", 1000), [])    # au S-Max : normal
@@ -324,6 +386,44 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(dialogs.kinds(), ["warning"])
         connection.run_commands.assert_not_called()
 
+    def test_point_center_of_what_will_be_engraved(self):
+        """« Centre de la gravure » : laser à 0,5 % immobile au centre (X et Y) de la pièce, 30 s au plus ; le clic
+        suivant l'éteint."""
+        job = "G90\nM4 S0\nG0 X0 Y0\nG1 X20 Y0 S500 F1000\nG1 X20 Y6\nG1 X6 Y6\nG1 X6 Y20\nG1 X0 Y20\nG1 X0 Y0\nM5\n"
+        engraver, connection, _dialogs, events = make_engraver(gcode=job)
+        engraver.point_center()
+        connection.run_commands.assert_called_once_with(commands.point_commands(10.0, 10.0, 5.0))
+        self.assertTrue(engraver.pointing)
+        self.assertTrue(engraver._point_timer.isActive())
+        self.assertEqual(engraver._point_timer.interval(), 30000)
+        self.assertIn(("log", tr("laser.point_center_log").format(x=10.0, y=10.0, seconds=30)), events)
+        engraver.point_center()                                        # second clic : éteint
+        connection.point_off.assert_called_once_with()
+        self.assertFalse(engraver.pointing or engraver._point_timer.isActive())
+
+    def test_point_center_goes_off_after_30_s_and_retries_a_busy_link(self):
+        engraver, connection, _dialogs, _events = make_engraver(gcode="G90\nM4\nG1 X10 Y0 S500 F1000\n")
+        engraver.point_center()
+        connection.point_off.return_value = False                      # commande précédente encore en cours
+        connection.is_streaming.return_value = False
+        engraver._point_timer.timeout.emit()                           # 30 s écoulées
+        self.assertTrue(engraver.pointing)
+        self.assertEqual(engraver._point_timer.interval(), 300)        # nouvel essai
+        connection.point_off.return_value = True
+        engraver._point_timer.timeout.emit()
+        self.assertFalse(engraver.pointing)
+        engraver.point_center()
+        engraver.emergency_stop()                                      # le reset éteint le laser
+        self.assertFalse(engraver.pointing or engraver._point_timer.isActive())
+
+    def test_point_center_on_a_compagnon(self):
+        engraver, connection, _dialogs, _events = make_engraver(gcode="G90\nM4\nG1 X10 Y0 S500 F1000\nG1 X10 Y4\n")
+        connection.remote = object()
+        engraver.point_center()
+        connection.point_remote.assert_called_once_with(5.0, 2.0, 0.5)
+        connection.run_commands.assert_not_called()
+        self.assertTrue(engraver.pointing)
+
     def test_realtime_commands_are_logged(self):
         engraver, connection, _, events = make_engraver()
         engraver.pause()
@@ -381,6 +481,24 @@ class GrblSettingsTests(unittest.TestCase):
         connection.send_command.assert_called_once_with("$$")
         self.assertEqual(engraver.grbl.grbl_settings, "$22=1\n$32=1")
 
+    def test_paused_engraver_is_not_reported_as_silent(self):
+        """En pause (Hold), GRBL refuse $$ : pas de « ne répond pas », un conseil, et $$ relu après la reprise."""
+        engraver, connection, dialogs, events = make_engraver()
+        connection.read_settings.return_value = {}
+        connection.last_state = "Hold"
+        logs = []
+        engraver.log.connect(logs.append)
+        engraver.check_grbl_settings()
+        self.assertEqual(dialogs.kinds(), [])
+        self.assertIn(tr("laser.grbl_paused"), logs)
+        connection.can.return_value = True
+        connection.read_settings.return_value = {"$22": "1", "$32": "1"}
+        with mock.patch("laser_studio.controllers.engraver.QTimer.singleShot",
+                        side_effect=lambda _ms, slot: slot()):
+            engraver.resume()
+        self.assertFalse(engraver._settings_pending)
+        self.assertEqual(dialogs.kinds(), [])
+
     def test_send_settings_asks_and_reports_errors(self):
         engraver, connection, dialogs, events = make_engraver()
         engraver.grbl.update(grbl_settings="$22=1\n$32=1\n")
@@ -433,7 +551,7 @@ class SimulatedEngraverTests(unittest.TestCase):
 
     def test_connect_home_and_send_a_job(self):
         from laser_studio.controllers.machine_connection import MachineConnection
-        from laser_studio.grbl.simulator import SIMULATED_PORT
+        from laser_common.grbl.simulator import SIMULATED_PORT
         connection = MachineConnection()
         dialogs = FakeDialogs()
         ports = []
@@ -513,6 +631,7 @@ class SimulatedWindowTests(unittest.TestCase):
     def tearDownClass(cls):
         # La fenêtre n'est pas fermée : closeEvent demande s'il faut enregistrer le projet.
         cls.win.connection.shutdown()
+        cls.win.follows.shutdown()
         cls.stencil.stop()
         cls.env.stop()
         cls.tmp.cleanup()
@@ -524,14 +643,20 @@ class SimulatedWindowTests(unittest.TestCase):
             time.sleep(0.01)
         return condition()
 
+    def close_follow_tab(self, follow):
+        """Croix de l'onglet de suivi de `follow` (la liaison série revient au panneau s'il est libre)."""
+        view = self.win.main_tabs_view
+        index = next(i for i in range(view.count()) if getattr(view.widget(i), "machine_label", None) == follow.label)
+        view.tabCloseRequested.emit(index)
+
     def test_connect_and_send_from_the_panels(self):
         from PyQt6.QtWidgets import QMessageBox
-        from laser_studio.grbl.simulator import SIMULATED_PORT
+        from laser_common.grbl.simulator import SIMULATED_PORT
         win, panel = self.win, self.win.machine_panel
         yes = QMessageBox.StandardButton.Yes
         with mock.patch.object(QMessageBox, "question", return_value=yes), \
                 mock.patch.object(QMessageBox, "warning", return_value=yes), \
-                mock.patch.object(QMessageBox, "information") as info:
+                mock.patch.object(QMessageBox, "information"):
             panel.connection_panel.refresh_requested.emit()
             self.assertTrue(panel.connection_panel.selected_port().startswith(SIMULATED_PORT))
             panel.connection_panel.connect_requested.emit()
@@ -542,15 +667,20 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertFalse(stop.isVisible())
             self.assertTrue(win.app_actions.emergency_stop.isEnabled())     # F9 : graveur connecté
             panel.jog_panel.send_job_requested.emit()
-            self.assertFalse(panel.jog_panel.send_button.isEnabled())       # pendant le job
+            # La gravure part dans son onglet de suivi, avec le port ouvert ; le panneau est libre.
+            (follow,) = win.follows.follows
+            tab = win.main_tabs_view.currentWidget()
+            self.assertEqual(tab.machine_label, follow.label)
+            self.assertFalse(win.connection.is_connected())
             self.assertTrue(stop.isVisible())                               # arrêt d'urgence dans la barre
-            self.assertTrue(self.wait(lambda: info.called), "le job ne s'est pas terminé")
-        self.assertTrue(panel.jog_panel.send_button.isEnabled())
+            self.assertTrue(win.app_actions.emergency_stop.isEnabled())
+            self.assertTrue(self.wait(lambda: follow.state == "finished"), "le job ne s'est pas terminé")
         self.assertFalse(stop.isVisible())
-        self.assertEqual(panel.progress_bar.value(), 100)
-        sent = panel.sent_gcode_log.text_edit.toPlainText()
-        self.assertIn("G1 X5 Y5 F3000 S100", sent)
-        self.assertEqual(win.tab_vector_2d.burn.done, len(win.tab_vector_2d.burn.segments))   # tout est rouge
+        self.assertEqual(tab.progress_bar.value(), 100)
+        self.assertEqual(tab.preview.burn.done, len(tab.preview.burn.segments))   # tout est rouge
+        self.close_follow_tab(follow)
+        self.assertTrue(win.connection.is_connected())                    # le port revient au panneau
+        self.assertTrue(panel.connection_panel.selected_port().startswith(SIMULATED_PORT))
         panel.connection_panel.connect_requested.emit()                   # déconnexion
         self.assertFalse(win.connection.is_connected())
 
@@ -596,8 +726,11 @@ class SimulatedWindowTests(unittest.TestCase):
             job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{i // 50} F3000 S300\n" for i in range(400)) + "M5\n"
             win.tab_console_gcode.set_gcode(job)
             panel.jog_panel.send_job_requested.emit()
-            self.assertTrue(self.wait(lambda: win.engraver._acked > 40))
+            (follow,) = win.follows.follows                                # gravure dans son onglet de suivi
+            self.assertTrue(self.wait(lambda: follow.acked > 40))
             win.app_actions.emergency_stop.trigger()                       # F9
+            self.assertTrue(self.wait(lambda: not follow.active))
+            self.close_follow_tab(follow)                                   # le port revient au panneau
             self.assertTrue(self.wait(lambda: win.connection.state == ms.ALARM))
             self.assertTrue(self.wait(lambda: resume.isEnabled()))          # cliquable en alarme : il explique
             warning.reset_mock()
@@ -615,8 +748,9 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertTrue(first_lines[3].startswith("G0 X"))                # retour, laser éteint, au point d'arrêt
             # L'aperçu garde le job entier et le tracé déjà gravé, qui continue d'avancer (pas le reste seul).
             self.assertEqual(win.job_display.last_gcode_text, job)
-            self.assertGreaterEqual(burn.done, burned)
-            self.assertTrue(self.wait(lambda: burn.done > burned))
+            # Job lancé dans son onglet de suivi : l'aperçu principal le dessine à la reprise (nouveau suivi).
+            self.assertGreaterEqual(win.tab_vector_2d.burn.done, burned)
+            self.assertTrue(self.wait(lambda: win.tab_vector_2d.burn.done > burned))
             win.engraver.emergency_stop()
             self.wait(lambda: not win.connection.is_streaming())
         panel.connection_panel.connect_requested.emit()
