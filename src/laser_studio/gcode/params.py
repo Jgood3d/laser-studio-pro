@@ -9,7 +9,6 @@ réglage a un seul défaut, ici. Sans Qt.
 Construits par JobController.build_params ; lus par gcode.job, gcode.raster et le cadrage du graveur.
 """
 from dataclasses import dataclass
-from typing import Optional
 
 from laser_studio.core.constants import ORIGIN_CENTER
 from laser_studio.gcode.common import OVERSCAN_FIXED, overscan_distance
@@ -28,8 +27,8 @@ class JobParams:
     power_engrave: float            # %
     laser_cmd: str                  # commande de Configuration GRBL : "M4" (dynamique) ou "M3"
     s_max: int                      # S-Max de GRBL ($30)
-    image_laser_cmd: Optional[str] = None     # commande du calque de gravure ; None : laser_cmd
-    image_overscan: Optional[bool] = None     # surbalayage du calque de gravure ; None : enable_overscan
+    image_laser_cmd: str | None = None     # commande du calque de gravure ; None : laser_cmd
+    image_overscan: bool | None = None     # surbalayage du calque de gravure ; None : enable_overscan
     image_air: bool = False                   # air assist (M8) du calque de gravure pendant l'image
     algo: str = ""                  # algorithme de tramage (raster.GRAYSCALE_ALGO : puissance selon le gris)
     # En-tête et fin du job.
@@ -38,8 +37,10 @@ class JobParams:
     end_gcode: str = ""
     # Graver avant de découper ; intérieurs avant extérieurs (vector/order.py).
     safe_cut_order: bool = True
+    # Calques vectoriels pièce par pièce : chaque pièce gravée puis découpée avant la suivante (vector/order.py).
+    piece_by_piece: bool = False
     # Limites de la machine (gcode.timing.MachineLimits en dictionnaire) pour la durée ; None : estimation simple.
-    machine_limits: Optional[dict] = None
+    machine_limits: dict | None = None
     # Surbalayage et décalage des lignes retour (Configuration GRBL).
     enable_overscan: bool = False
     overscan_mode: str = OVERSCAN_FIXED

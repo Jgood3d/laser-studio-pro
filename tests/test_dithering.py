@@ -8,7 +8,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.image import dithering  # noqa: E402
+from laser_studio.image import dithering
 
 PARAMS = dict(w_mm=10.0, h_mm=5.0, lmm=4.0, mirror_h=False, mirror_v=False, bright=0, contrast=0,
               gamma=100, invert=False, algo="Floyd-Steinberg")

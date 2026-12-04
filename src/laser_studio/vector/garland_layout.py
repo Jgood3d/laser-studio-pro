@@ -19,13 +19,13 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 from laser_studio.vector.ornament_motifs import circle as circle_poly
 from laser_studio.vector.ornament_motifs import star_polygon
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 MODES = ("garland", "stand")
 SOCLES = ("none", "cross", "base", "notch")
@@ -101,7 +101,7 @@ class GarlandParams:
     # Image « fill » gravée en raster (niveaux de gris, tramée dans « Graver une image »), pas vectorisée.
     decor_raster: bool = False
 
-    def lines(self) -> List[str]:
+    def lines(self) -> list[str]:
         return [line.strip() for line in (self.text or "").splitlines() if line.strip()]
 
     @property
@@ -221,26 +221,26 @@ class GarlandPiece:
     contours du dessin à graver."""
     kind: str
     label: str
-    cut: List[Polygon]
-    engrave: List[Polygon] = field(default_factory=list)
+    cut: list[Polygon]
+    engrave: list[Polygon] = field(default_factory=list)
 
 
 @dataclass
 class GarlandResult:
-    pieces: List[GarlandPiece]
+    pieces: list[GarlandPiece]
     width: float
     height: float
     # Ficelle (aperçu seulement) : un trait ((x0, y), (x1, y)) par ligne de guirlande.
-    strings: List[Tuple[Point, Point]] = field(default_factory=list)
+    strings: list[tuple[Point, Point]] = field(default_factory=list)
     # Avertissements non bloquants : « no_hole:E » = aucune place pour un trou dans cette lettre.
-    warnings: List[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
     @property
-    def cut_contours(self) -> List[Polygon]:
+    def cut_contours(self) -> list[Polygon]:
         return [c for piece in self.pieces for c in piece.cut]
 
     @property
-    def engrave_contours(self) -> List[Polygon]:
+    def engrave_contours(self) -> list[Polygon]:
         return [c for piece in self.pieces for c in piece.engrave]
 
 
@@ -292,11 +292,11 @@ def _dedupe(points: Sequence[Point]) -> Polygon:
     return out
 
 
-def shift_polygons(polys: Sequence[Sequence[Point]], dx: float, dy: float) -> List[Polygon]:
+def shift_polygons(polys: Sequence[Sequence[Point]], dx: float, dy: float) -> list[Polygon]:
     return [[(x + dx, y + dy) for x, y in poly] for poly in polys]
 
 
-def bounds_of(polys: Sequence[Sequence[Point]]) -> Optional[Tuple[float, float, float, float]]:
+def bounds_of(polys: Sequence[Sequence[Point]]) -> tuple[float, float, float, float] | None:
     xs = [p[0] for poly in polys for p in poly]
     ys = [p[1] for poly in polys for p in poly]
     if not xs:
@@ -307,7 +307,7 @@ def bounds_of(polys: Sequence[Sequence[Point]]) -> Optional[Tuple[float, float, 
 # -- positions : trous, pieds, tenons --------------------------------------------------------------------------
 
 
-def hole_xs(x0: float, x1: float, count: int, ear_r: float) -> List[float]:
+def hole_xs(x0: float, x1: float, count: int, ear_r: float) -> list[float]:
     """Abscisses des trous d'accroche d'une lettre dont la boîte va de `x0` à `x1`. Deux trous près des bords ;
     si la lettre est trop étroite pour deux oreilles, un seul au centre."""
     if count <= 0:
@@ -328,7 +328,7 @@ def min_unit_width(count: int, slot_w: float) -> float:
     return count * slot_w + (count + 1) * 2.0 * MIN_WALL_MM + max(0, count - 1) * 4.0
 
 
-def attach_points(x0: float, x1: float, per_piece: int, slot_w: float, every_mm: float) -> List[float]:
+def attach_points(x0: float, x1: float, per_piece: int, slot_w: float, every_mm: float) -> list[float]:
     """Abscisses des encoches (ou des tenons) d'une pièce qui va de `x0` à `x1`. `per_piece` : 1 ou 2 au moins ;
     un mot long en reçoit un de plus tous les `every_mm`. Trop étroite pour deux : une seule, au centre."""
     width = x1 - x0
@@ -343,7 +343,7 @@ def attach_points(x0: float, x1: float, per_piece: int, slot_w: float, every_mm:
 
 
 def notch_spots(solid, x0: float, x1: float, y0: float, depth: float, slot_w: float, count: int,
-                wall: float = MIN_WALL_MM, step: float = 0.5) -> List[float]:
+                wall: float = MIN_WALL_MM, step: float = 0.5) -> list[float]:
     """Abscisses où percer l'encoche d'une lettre posée sur `y0` (bas plat de la lettre) : l'encoche monte de `depth`,
     et il faut de la matière de part et d'autre, du bas jusqu'à `wall` au-dessus de l'encoche (la lettre repose sur le
     fond de la fente du pied). `solid(x, y)` dit s'il y a de la matière. Une seule encoche : la plus proche du centre ;
@@ -401,11 +401,11 @@ def _bbox_area(poly: Sequence[Point]) -> float:
     return (max(xs) - min(xs)) * (max(ys) - min(ys))
 
 
-def classify_contours(contours: Sequence[Polygon]) -> Tuple[List[Polygon], List[Polygon]]:
+def classify_contours(contours: Sequence[Polygon]) -> tuple[list[Polygon], list[Polygon]]:
     """(extérieurs, intérieurs) : un contour est un vide s'il est dans un nombre impair d'autres contours (le trou
     d'un o) ; l'îlot posé dans ce vide (le point d'un i dans un grand o…) redevient un extérieur."""
-    outers: List[Polygon] = []
-    inners: List[Polygon] = []
+    outers: list[Polygon] = []
+    inners: list[Polygon] = []
     for i, poly in enumerate(contours):
         probe = poly[0]
         depth = sum(1 for j, other in enumerate(contours) if j != i and point_in_polygon(probe[0], probe[1], other))
@@ -417,9 +417,9 @@ def largest(contours: Sequence[Polygon]) -> Polygon:
     return max(contours, key=_bbox_area)
 
 
-def top_y_at(outers: Sequence[Polygon], x: float) -> Optional[float]:
+def top_y_at(outers: Sequence[Polygon], x: float) -> float | None:
     """Ordonnée du point le plus haut des contours extérieurs sur la verticale `x`, ou None si elle les manque."""
-    best: Optional[float] = None
+    best: float | None = None
     for poly in outers:
         n = len(poly)
         for i in range(n):
@@ -432,7 +432,7 @@ def top_y_at(outers: Sequence[Polygon], x: float) -> Optional[float]:
     return best
 
 
-def attach_point(outers: Sequence[Polygon], x: float, x0: float, x1: float, step: float = 0.25) -> Optional[Point]:
+def attach_point(outers: Sequence[Polygon], x: float, x0: float, x1: float, step: float = 0.25) -> Point | None:
     """Point du dessus de la lettre le plus proche de la verticale `x` (celle-ci, sinon la plus proche qui touche
     la lettre) : là où s'accroche le cou d'une oreille. None si la lettre est vide."""
     reach = max(x - x0, x1 - x) + step
@@ -504,7 +504,7 @@ def pole_of_inaccessibility(contours: Sequence[Polygon], resolution: int = 28):
     return best
 
 
-def inside_hole_targets(x0: float, x1: float, count: int) -> List[float]:
+def inside_hole_targets(x0: float, x1: float, count: int) -> list[float]:
     """Abscisses visées pour les trous percés DANS une lettre : au centre, ou aux deux cinquièmes de chaque bord."""
     if count <= 0:
         return []
@@ -530,7 +530,7 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
     gx, gy = np.meshgrid(np.arange(x0, x1 + step, step), np.arange(y0, y1 + step, step))
     px, py = gx.ravel(), gy.ravel()
     depth = depth_at(segs, px, py)
-    spots: List[Point] = []
+    spots: list[Point] = []
     for target in inside_hole_targets(x0, x1, count):
         chosen = None
         for margin in (wall, MIN_WALL_MM, 1.0):
@@ -563,11 +563,11 @@ def heart_polygon(cx: float, cy: float, size: float, n: int = 48) -> Polygon:
     return [(cx + x * s, cy + (y + 1.5) * s) for x, y in pts]
 
 
-def snowflake_polygons(cx: float, cy: float, size: float) -> List[Polygon]:
+def snowflake_polygons(cx: float, cy: float, size: float) -> list[Polygon]:
     """Flocon : trois branches droites croisées, plus des petites pointes (polygones qui se recoupent : à souder)."""
     r = size / 2.0
     w = max(0.9, size * 0.11)
-    polys: List[Polygon] = []
+    polys: list[Polygon] = []
     for k in range(3):
         a = math.radians(90 + 60 * k)
         ux, uy = math.cos(a), math.sin(a)
@@ -579,7 +579,7 @@ def snowflake_polygons(cx: float, cy: float, size: float) -> List[Polygon]:
     return polys
 
 
-def motif_polygons(kind: str, cx: float, cy: float, size: float) -> List[Polygon]:
+def motif_polygons(kind: str, cx: float, cy: float, size: float) -> list[Polygon]:
     """Polygones d'un motif de taille `size` (diamètre) centré sur (cx, cy) ; plusieurs polygones = à souder."""
     if kind == "stars":
         return [star_polygon(cx, cy, size / 2.0, 5)]
@@ -592,10 +592,10 @@ def motif_polygons(kind: str, cx: float, cy: float, size: float) -> List[Polygon
     raise GarlandError("decor", value=kind)
 
 
-def tile_centers(box: Tuple[float, float, float, float], pitch: float) -> List[Point]:
+def tile_centers(box: tuple[float, float, float, float], pitch: float) -> list[Point]:
     """Centres d'un quadrillage décalé (une rangée sur deux) qui couvre `box`."""
     x0, y0, x1, y1 = box
-    out: List[Point] = []
+    out: list[Point] = []
     row = 0
     y = y0 + pitch / 2.0
     while y <= y1 + 1e-9:

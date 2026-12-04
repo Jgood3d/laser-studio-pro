@@ -131,7 +131,8 @@ class PaletteIconTests(unittest.TestCase):
         from laser_studio.core.paths import find_resource
         for name in ("document-edit", "object-rotate-right", "edit-duplicate", "edit-delete", "object-ungroup",
                      "format-node-curve", "edit-undo", "edit-redo", "list-add", "list-remove", "go-up", "go-down"):
-            self.assertIsNotNone(find_resource(os.path.join("icons", "breeze", "22x22", "actions", f"{name}.svg")), name)
+            self.assertIsNotNone(find_resource(os.path.join("icons", "breeze", "22x22", "actions", f"{name}.svg")),
+                                 name)
 
     def test_missing_icon_gives_the_fallback(self):
         from PyQt6.QtGui import QIcon, QPalette

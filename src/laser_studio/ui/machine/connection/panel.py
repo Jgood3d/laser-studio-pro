@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from laser_common.grbl.ports import port_of
 from laser_studio.i18n import tr
 from laser_studio.ui.machine.console import DirectConsolePanel
 from laser_studio.ui.machine.status import MachineStateView
@@ -112,6 +113,20 @@ class ConnectionPanel(QGroupBox):
         self.ports_combo.addItems(labels)
         if labels:
             self.ports_combo.setCurrentIndex(index)
+
+    def set_busy_ports(self, ports):
+        """Grise les machines `ports` (occupées par un onglet de suivi) : elles ne peuvent plus être choisies ;
+        si la machine affichée en fait partie, la première disponible la remplace."""
+        model, busy = self.ports_combo.model(), set(ports)
+        for row in range(model.rowCount()):
+            item = model.item(row)
+            free = port_of(item.text()) not in busy
+            item.setEnabled(free)
+            item.setToolTip("" if free else tr("follow.port_busy"))
+        current = model.item(self.ports_combo.currentIndex()) if self.ports_combo.currentIndex() >= 0 else None
+        if current is not None and not current.isEnabled():
+            free_rows = [row for row in range(model.rowCount()) if model.item(row).isEnabled()]
+            self.ports_combo.setCurrentIndex(free_rows[0] if free_rows else -1)
 
     def selected_port(self):
         """Libellé du port choisi (« /dev/ttyUSB0 - USB Serial »), "" si aucun."""

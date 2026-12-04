@@ -1,6 +1,7 @@
 """Loupes « + » et « − » des onglets « Graver une image » et « Visualisation 2D G-Code » (boutons et
 Ctrl++ / Ctrl+-)."""
 import os
+import pathlib
 import sys
 import unittest
 
@@ -75,15 +76,17 @@ class FloatingToolbarsLookAlikeTests(unittest.TestCase):
         tab = ImageTab()
         self.addCleanup(tab.deleteLater)
         actions = AppActions()
-        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "laser_studio", "ui",
-                                "app", "main_window.py"), encoding="utf-8").read()
+        src = pathlib.Path(__file__).resolve().parents[1].joinpath(
+            "src", "laser_studio", "ui", "app", "main_window.py").read_text(encoding="utf-8")
         bar = src[src.index("image_bar = self.tab_previews.edit_toolbar"):]
         bar = bar[:bar.index("image_bar.addSeparator()")]
         # Annuler / refaire puis les loupes au bout, comme dans l'éditeur vectoriel.
-        self.assertIn("None, a.image_undo, a.image_redo,\n                       None, self.tab_previews.zoom_in_action, "
+        self.assertIn("None, a.image_undo, a.image_redo,\n"
+                      "                       None, self.tab_previews.zoom_in_action, "
                       "self.tab_previews.zoom_out_action)", bar)
         for action, name in ((actions.image_undo, "edit-undo"), (actions.image_redo, "edit-redo"),
-                             (actions.image_delete, "edit-delete"), (actions.image_rotate_right, "object-rotate-right")):
+                             (actions.image_delete, "edit-delete"),
+                             (actions.image_rotate_right, "object-rotate-right")):
             self.assertEqual(self._pixels(action.icon()), self._pixels(palette_icon(name, QApplication.palette())),
                              name)
         self.assertIsInstance(tab.view_toolbar, FloatingToolBar)

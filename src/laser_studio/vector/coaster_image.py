@@ -14,7 +14,6 @@ import math
 import os
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
 
 from laser_studio.vector.coaster_generator import (
     CoasterError,
@@ -30,15 +29,15 @@ from laser_studio.vector.coaster_generator import (
     _validate,
 )
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 ENGRAVE_MODES = ("vector", "raster", "none")
 IMAGE_MARGIN_MM = 1.5            # marge entre l'image « tout garder dedans » et le bord de la découpe
 VECTOR_REF_HEIGHT_MM = 100.0     # hauteur de référence de la vectorisation : le zoom ne la refait pas
 VECTOR_CACHE_MAX = 8
 
-_VECTOR_CACHE: "OrderedDict[tuple, tuple]" = OrderedDict()
+_VECTOR_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
 
 
 @dataclass
@@ -51,17 +50,17 @@ class ImageCoasterParams:
     offset_y_mm: float = 0.0
     # False (défaut) : taille libre, la découpe rogne le surplus. True : réduit pour tout garder dedans.
     fit_inside: bool = False
-    vectorize: Optional[object] = None
+    vectorize: object | None = None
 
 
 @dataclass
 class ImageCoasterGeometry:
-    art_contours: List[Polygon]
-    image_box: Tuple[float, float, float, float]
-    crop_px: Tuple[int, int, int, int]
+    art_contours: list[Polygon]
+    image_box: tuple[float, float, float, float]
+    crop_px: tuple[int, int, int, int]
     image_path: str
     engrave: str
-    warnings: List[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 def _validate_image(p: ImageCoasterParams) -> None:
@@ -114,7 +113,7 @@ def _fit_scale(shape: str, half: float, radius: float, w: float, h: float, off_x
     return lo
 
 
-def _usable_shape(params: CoasterParams) -> Tuple[float, float]:
+def _usable_shape(params: CoasterParams) -> tuple[float, float]:
     """(demi-côté ou rayon, rayon d'angle) de la zone où l'image peut tenir : la forme, moins la bordure et une
     marge. Avec une bordure décorative, on prend son creux le plus profond (cas le plus serré)."""
     border = float(params.border_depth_mm) if params.border != "smooth" else 0.0
@@ -130,7 +129,7 @@ def _usable_shape(params: CoasterParams) -> Tuple[float, float]:
 # ----------------------------------------------------------------------------------------------------------------
 # Vectorisation
 # ----------------------------------------------------------------------------------------------------------------
-def _vector_polygons(path: str, settings, warnings: List[str]):
+def _vector_polygons(path: str, settings, warnings: list[str]):
     """Tracés fermés de l'image vectorisée, en mm (Y vers le bas), à la hauteur VECTOR_REF_HEIGHT_MM, avec la taille
     (largeur, hauteur) de l'image dans ce repère. Résultat gardé en cache : bouger ou zoomer l'image ne vectorise pas
     de nouveau. Renvoie None en cas d'échec (l'avertissement est dans `warnings`)."""
@@ -176,7 +175,7 @@ def _vector_polygons(path: str, settings, warnings: List[str]):
     return value
 
 
-def _clip_art(art: List[Polygon], outer: Polygon, hole: Optional[Polygon], hole_r: float):
+def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: float):
     """Rogne la gravure vectorielle par la découpe (contour extérieur moins le trou) : ce qui dépasse ne doit pas
     être gravé hors de la pièce. Renvoie (tracés, avertissements)."""
     if not art:
@@ -214,12 +213,12 @@ def _clip_art(art: List[Polygon], outer: Polygon, hole: Optional[Polygon], hole_
 def _image_art(
     params: CoasterParams,
     img: ImageCoasterParams,
-    outer: Optional[Polygon] = None,
-    hole: Optional[Polygon] = None,
+    outer: Polygon | None = None,
+    hole: Polygon | None = None,
 ) -> ImageCoasterGeometry:
     """Gravure vectorielle et cadre raster de l'image, centrés dans le dessous de verre (repère non décalé)."""
     _validate_image(img)
-    warnings: List[str] = []
+    warnings: list[str] = []
 
     try:
         from PIL import Image
@@ -250,7 +249,7 @@ def _image_art(
     image_box = (x0, y0, box_w, box_h)
     crop_px = (0, 0, iw, ih)
 
-    art: List[Polygon] = []
+    art: list[Polygon] = []
     if img.engrave == "vector":
         vec = _vector_polygons(img.image_path, img.vectorize, warnings)
         if vec is not None:
@@ -355,7 +354,7 @@ def build_image_coaster(
 # ----------------------------------------------------------------------------------------------------------------
 # Raster d'une pièce
 # ----------------------------------------------------------------------------------------------------------------
-def piece_origin(result) -> Tuple[float, float]:
+def piece_origin(result) -> tuple[float, float]:
     """Coin bas-gauche de la découpe d'une pièce : (0, 0) pour un dessous seul, la position dans la grille pour
     une pièce d'un lot."""
     base = getattr(result, "base_contours", None) or []

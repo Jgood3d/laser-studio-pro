@@ -6,8 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_3d as b3  # noqa: E402
-from laser_studio.vector import box_generator as bg  # noqa: E402
+from laser_studio.vector import box_3d as b3
+from laser_studio.vector import box_generator as bg
 
 
 def box(**kw):
@@ -116,7 +116,7 @@ class ViewTests(unittest.TestCase):
         self.assertTrue(0 < len(vis) < len(faces))
         grad = b3.view_gradient(yaw, pitch)
         depths = []
-        for face, pts, holes, shade in vis:
+        for face, _pts, _holes, shade in vis:
             self.assertLess(sum(a * b for a, b in zip(face.normal, grad)), 0)
             self.assertTrue(0.0 <= shade <= 1.0)
             depths.append(sum(q[2] for q in (b3.project_point(v, yaw, pitch) for v in face.points)) / len(face.points))

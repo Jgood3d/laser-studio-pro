@@ -1,0 +1,12 @@
+#!/bin/sh
+# Désinstallation simple : les données restent (fichiers, tokens, certificat). Purge : tout est effacé.
+# L'utilisateur système laser-compagnon est gardé (pratique Debian : ses fichiers peuvent subsister ailleurs).
+set -e
+
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/laser-compagnon /etc/laser-compagnon/tls
+fi
+
+#DEBHELPER#
+
+exit 0

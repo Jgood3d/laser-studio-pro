@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_3d, plate_3d  # noqa: E402
+from laser_studio.vector import box_3d, plate_3d
 
 
 def rect(x0, y0, x1, y1, ccw=True):
@@ -72,7 +72,8 @@ class NestingTests(unittest.TestCase):
         self.assertGreater(sizes[1][0], sizes[0][0])
 
     def test_separate_shapes_and_orientation_do_not_matter(self):
-        regions = plate_3d.nest_contours([rect(0, 0, 10, 10, ccw=False), rect(20, 0, 30, 10), circle(5, 5, 2, ccw=True)])
+        regions = plate_3d.nest_contours([rect(0, 0, 10, 10, ccw=False), rect(20, 0, 30, 10),
+                                          circle(5, 5, 2, ccw=True)])
         self.assertEqual(len(regions), 2)
         holes = sorted(len(h) for _o, h in regions)
         self.assertEqual(holes, [0, 1])
@@ -84,7 +85,7 @@ class NestingTests(unittest.TestCase):
 
 class SimplifyTests(unittest.TestCase):
     def test_collinear_points_are_dropped(self):
-        pts = [(x, 0.0) for x in range(0, 50)] + [(50.0, y) for y in range(0, 20)] + [(x, 20.0) for x in range(50, 0, -1)] \
+        pts = [(x, 0.0) for x in range(50)] + [(50.0, y) for y in range(20)] + [(x, 20.0) for x in range(50, 0, -1)] \
             + [(0.0, y) for y in range(20, 0, -1)]
         out = plate_3d.simplify_loop(pts)
         self.assertEqual(sorted(out), sorted([(0.0, 0.0), (50.0, 0.0), (50.0, 20.0), (0.0, 20.0)]))
@@ -174,7 +175,8 @@ class BuildersTests(unittest.TestCase):
         res = self.keychain(False)
         res.glue_letters = True
         faces = plate_3d.keychain_faces(res, 3.0)
-        self.assertFalse([f for f in faces if f.kind == "engrave"])          # la gravure de placement est cachée dessous
+        # la gravure de placement est cachée dessous
+        self.assertFalse([f for f in faces if f.kind == "engrave"])
         base = [f for f in faces if f.tier == 0]
         letters = [f for f in faces if f.tier == 1]
         self.assertEqual({f.name for f in letters}, {"letters"})
@@ -218,9 +220,11 @@ class DrawingOrderTests(unittest.TestCase):
         letters = plate_3d.extrude(plate_3d.regions_of([rect(10, 5, 30, 15)]), 3, 6, "letters", 1)
         faces = base + letters
         above = [f.name for f, *_ in plate_3d.visible_faces(faces, 0.3, math.radians(35))]
-        self.assertLess(max(i for i, n in enumerate(above) if n == "base"), min(i for i, n in enumerate(above) if n == "letters"))
+        self.assertLess(max(i for i, n in enumerate(above) if n == "base"),
+                        min(i for i, n in enumerate(above) if n == "letters"))
         below = [f.name for f, *_ in plate_3d.visible_faces(faces, 0.3, -math.radians(35))]
-        self.assertLess(max(i for i, n in enumerate(below) if n == "letters"), min(i for i, n in enumerate(below) if n == "base"))
+        self.assertLess(max(i for i, n in enumerate(below) if n == "letters"),
+                        min(i for i, n in enumerate(below) if n == "base"))
 
     def test_engraving_hidden_from_below(self):
         faces = plate_3d.plate_faces([rect(0, 0, 40, 20)], [rect(5, 5, 15, 15)], 3.0)

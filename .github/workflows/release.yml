@@ -1,6 +1,7 @@
 name: Release
 
-# Compile Laser Studio Pro pour Linux (AppImage et paquet .deb), Windows (installeur) et
+# Compile Laser Studio Pro pour Linux (AppImage et paquet .deb, plus le .deb de Laser Studio Compagnon),
+# Windows (installeur) et
 # macOS (.dmg arm64 et x86_64), puis crée la release GitHub en BROUILLON avec
 # tous les fichiers : un mainteneur la relit et clique sur « Publier ».
 #
@@ -251,7 +252,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates build-essential debhelper dh-python \
-            pybuild-plugin-pyproject python3-all python3-setuptools desktop-file-utils appstream
+            pybuild-plugin-pyproject python3-all python3-setuptools desktop-file-utils appstream curl
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -262,6 +263,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           packaging/debian/build-deb.sh
+          packaging/compagnon/build-deb.sh
           ls -lh dist/deb
 
       # Installé avec ses dépendances Debian, il doit démarrer et rester ouvert (timeout : code 124).
@@ -278,6 +280,19 @@ jobs:
           code=$?
           echo "Code de sortie : $code"
           [ "$code" -eq 124 ]
+
+      # Laser Studio Compagnon (installé à l'étape précédente avec Laser Studio : les deux paquets cohabitent) :
+      # certificat créé à l'installation, service lancé sous son utilisateur (pas de systemd dans le
+      # conteneur), API qui répond en HTTPS, refus sans token.
+      - name: Vérifier que le Compagnon répond
+        run: |
+          test -f /usr/lib/systemd/system/laser-studio-compagnon.service
+          runuser -u laser-compagnon -- laser-compagnon serve > /tmp/compagnon.log 2>&1 &
+          for i in $(seq 30); do curl -sfk https://127.0.0.1:8443/api/1/health && break; sleep 1; done
+          curl -sfk https://127.0.0.1:8443/api/1/discover
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/api/1/machines)" = 401
+          # Arrêt du serveur : « kill %1 » visait runuser, parfois déjà sorti (« No such process »).
+          pkill -u laser-compagnon || true
 
       - name: Artefact
         uses: actions/upload-artifact@v4

@@ -27,7 +27,7 @@ def natural_size_mm(width_px, height_px, dpi=None, max_w=None, max_h=None, defau
     """(largeur mm, hauteur mm, dpi utilisés, réduite ?). Les proportions de l'image sont toujours conservées ;
     si max_w / max_h (zone de travail de la machine) sont donnés et que l'image est plus grande, elle est
     réduite pour y tenir."""
-    used = dpi if dpi else default_dpi
+    used = dpi or default_dpi
     w_mm = width_px / used * MM_PER_INCH
     h_mm = height_px / used * MM_PER_INCH
     shrunk = False

@@ -6,8 +6,12 @@ encore être gravé ou découpé À L'INTÉRIEUR (détails, trous) doit donc l'�
   1. les calques de gravure et de marquage passent avant les calques de découpe ;
   2. dans un calque de découpe, un contour contenu dans un autre est coupé avant lui (les plus
      imbriqués d'abord).
+
+Pièce par pièce (split_into_pieces) : chaque pièce est gravée puis découpée avant la suivante ; une
+interruption ne perd que la pièce en cours, pas toute la plaque.
 """
-from laser_studio.models.layer_modes import MODE_CUT as CUT_MODE  # noqa: E402
+from laser_studio.models.layer_modes import MODE_CUT as CUT_MODE
+from laser_studio.models.layer_modes import MODE_FILL
 
 
 def polygon_area(poly):
@@ -30,9 +34,8 @@ def point_in_polygon(x, y, poly):
     for i in range(n):
         x0, y0 = poly[i - 1]
         x1, y1 = poly[i]
-        if (y0 > y) != (y1 > y):
-            if x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-                inside = not inside
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
     return inside
 
 
@@ -90,3 +93,50 @@ def order_layers_for_cutting(items):
     non_cut = [it for it in items if it[1]["layer"]["mode"] != CUT_MODE]
     cut = [it for it in items if it[1]["layer"]["mode"] == CUT_MODE]
     return non_cut + cut
+
+
+def split_into_pieces(layers_data):
+    """Pièce par pièce : `layers_data` (gcode.vector : {id: {"layer", "polygons", "polygon_groups"}}) découpé en
+    un layers_data par pièce, dans l'ordre de passage. Une pièce est un contour extérieur d'un calque de
+    découpe, avec tout ce qui est dedans (trous, gravures, marquages) ; ordre : de bas en haut puis de gauche
+    à droite (Y vers le haut : en partant de l'origine). Ce qui n'est dans aucune pièce passe en dernier.
+    Moins de deux pièces : [layers_data], inchangé."""
+    cut = [p for d in layers_data.values() if d["layer"]["mode"] == CUT_MODE for p in d["polygons"]]
+    outers = [p for p, depth in zip(cut, nesting_depths(cut)) if depth == 0 and polygon_area(p) > 0]
+    if len(outers) < 2:
+        return [layers_data]
+    boxes = [_bbox(p) for p in outers]
+    areas = [polygon_area(p) for p in outers]
+    own = {id(p): k for k, p in enumerate(outers)}
+    rest = len(outers)
+
+    def piece_of(polys):
+        """Pièce qui contient le centre de `polys` (la plus petite, pour une pièce posée dans le trou d'une
+        autre) ; `rest` si aucune."""
+        if len(polys) == 1 and id(polys[0]) in own:
+            return own[id(polys[0])]
+        x0, y0, x1, y1 = _bbox([pt for poly in polys for pt in poly])
+        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        inside = [k for k, (bx0, by0, bx1, by1) in enumerate(boxes)
+                  if bx0 <= cx <= bx1 and by0 <= cy <= by1 and point_in_polygon(cx, cy, outers[k])]
+        return min(inside, key=areas.__getitem__) if inside else rest
+
+    pieces = [{lid: {**d, "polygons": [], "polygon_groups": []} for lid, d in layers_data.items()}
+              for _ in range(rest + 1)]
+    for lid, d in layers_data.items():
+        groups = d.get("polygon_groups") or [[p] for p in d["polygons"]]
+        if d["layer"]["mode"] == MODE_FILL:
+            # Remplissage : balayage par objet (polygon_groups) ; ses tracés suivent leur objet.
+            where = {}
+            for group in groups:
+                k = piece_of(group)
+                pieces[k][lid]["polygon_groups"].append(group)
+                where.update((id(p), k) for p in group)
+            for poly in d["polygons"]:
+                pieces[where.get(id(poly), rest)][lid]["polygons"].append(poly)
+        else:
+            # Contours : chaque tracé à sa pièce (un objet peut porter plusieurs contours extérieurs).
+            for poly in d["polygons"]:
+                pieces[piece_of([poly])][lid]["polygons"].append(poly)
+    order = sorted(range(rest), key=lambda k: (round(boxes[k][1], 1), boxes[k][0])) + [rest]
+    return [pieces[k] for k in order if any(d["polygons"] for d in pieces[k].values())]

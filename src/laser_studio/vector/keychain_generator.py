@@ -17,13 +17,12 @@ Produit des ensembles de polygones fermés :
 from __future__ import annotations
 
 import math
-from typing import List, Optional, Tuple
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QPainterPath, QPainterPathStroker, QTransform
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 RING_POSITIONS = ("Gauche", "Droite", "Haut", "Aucun")
 
@@ -74,15 +73,15 @@ class KeychainParams:
 class KeychainResult:
     def __init__(
         self,
-        base_contours: List[Polygon],
-        text_contours: List[Polygon],
+        base_contours: list[Polygon],
+        text_contours: list[Polygon],
         width: float,
         height: float,
-        outline_contours: Optional[List[Polygon]] = None,
+        outline_contours: list[Polygon] | None = None,
         two_layers: bool = False,
-        top_base_contours: Optional[List[Polygon]] = None,
-        top_text_contours: Optional[List[Polygon]] = None,
-        pieces: Optional[List["KeychainResult"]] = None,
+        top_base_contours: list[Polygon] | None = None,
+        top_text_contours: list[Polygon] | None = None,
+        pieces: list[KeychainResult] | None = None,
         glue_letters: bool = False,
     ):
         self.base_contours = base_contours
@@ -168,8 +167,8 @@ def _build_raw_text_path(
     return full_path.simplified()
 
 
-def _path_to_polygons(path: QPainterPath, dx: float, dy: float) -> List[Polygon]:
-    out: List[Polygon] = []
+def _path_to_polygons(path: QPainterPath, dx: float, dy: float) -> list[Polygon]:
+    out: list[Polygon] = []
     if path.isEmpty():
         return out
     for poly in path.toSubpathPolygons(QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)):
@@ -203,7 +202,7 @@ def _remove_interior_voids(path: QPainterPath) -> QPainterPath:
     return solid.simplified()
 
 
-def _offset_polys(polys: List[Polygon], ox: float, oy: float = 0.0) -> List[Polygon]:
+def _offset_polys(polys: list[Polygon], ox: float, oy: float = 0.0) -> list[Polygon]:
     return [[(x + ox, y + oy) for x, y in poly] for poly in polys]
 
 
@@ -295,9 +294,9 @@ def _build_keychain_core(
         )
     )
 
-    outline_contours: List[Polygon] = []
-    top_base_contours: List[Polygon] = []
-    top_text_contours: List[Polygon] = []
+    outline_contours: list[Polygon] = []
+    top_base_contours: list[Polygon] = []
+    top_text_contours: list[Polygon] = []
 
     if params.two_layers:
         outline_contours = text_contours
@@ -366,7 +365,7 @@ def build_keychain(
         return _build_keychain_core(single, family, bold, italic)
 
     # Plusieurs noms
-    results: List[KeychainResult] = []
+    results: list[KeychainResult] = []
     for name in names:
         single = KeychainParams(
             text=name,
@@ -389,7 +388,7 @@ def build_keychain(
     rows = (n + cols - 1) // cols
 
     col_widths = [0.0] * cols
-    row_heights: List[float] = []
+    row_heights: list[float] = []
     for r in range(rows):
         row_h = 0.0
         for c in range(cols):
@@ -407,12 +406,12 @@ def build_keychain(
     for r in range(rows - 1):
         y_offsets.append(y_offsets[-1] + row_heights[r] + gap)
 
-    all_base: List[Polygon] = []
-    all_text: List[Polygon] = []
-    all_outline: List[Polygon] = []
-    all_top_base: List[Polygon] = []
-    all_top_text: List[Polygon] = []
-    placed_pieces: List[KeychainResult] = []
+    all_base: list[Polygon] = []
+    all_text: list[Polygon] = []
+    all_outline: list[Polygon] = []
+    all_top_base: list[Polygon] = []
+    all_top_text: list[Polygon] = []
+    placed_pieces: list[KeychainResult] = []
 
     for i, res in enumerate(results):
         r, c = divmod(i, cols)

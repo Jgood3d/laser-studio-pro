@@ -189,5 +189,29 @@ class PowerModuleTests(unittest.TestCase):
         handle.release()
 
 
+class LinuxSystemdTests(unittest.TestCase):
+    """laser_common.power (partagé avec le Compagnon) : un refus de logind est journalisé, sans bloquer l'appelant."""
+
+    def test_refusal_is_logged_without_waiting(self):
+        import subprocess
+        import time
+        from unittest import mock
+        from laser_common import power
+
+        refused = ["sh", "-c", "echo 'Access denied' >&2; exit 1"]
+        real_popen = subprocess.Popen
+        with mock.patch.object(power.subprocess, "Popen", lambda _args, **kw: real_popen(refused, **kw)), \
+                self.assertLogs("laser_common.power", "WARNING") as logs:
+            start = time.monotonic()
+            handle = power.LinuxSystemdInhibitor("essai", "Laser Studio Compagnon", lid=True)
+            self.assertLess(time.monotonic() - start, 0.5)                # l'appelant n'attend pas
+            deadline = time.monotonic() + 3
+            while handle.refused is None and time.monotonic() < deadline:
+                time.sleep(0.02)
+        self.assertEqual(handle.refused, "Access denied")
+        self.assertIn("Access denied", logs.output[0])
+        handle.release()                                                    # processus déjà fini : sans erreur
+
+
 if __name__ == "__main__":
     unittest.main()

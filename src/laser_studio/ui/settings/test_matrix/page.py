@@ -4,17 +4,16 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSpinBox,
     QWidget,
 )
 
 from laser_studio.i18n import tr
 from laser_studio.ui.settings.test_matrix.image_test_group import HINT_STYLE, ImageTestGroup
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 ENGRAVING, CUTTING = 0, 1
 
@@ -127,21 +126,21 @@ class TestMatrixPage(QWidget):
                 tr("ui.material_mode_cutting"),
             ]
         )
-        self.offset_x_spin = self._double_spin(-1000.0, 1000.0, 0.0)
-        self.offset_y_spin = self._double_spin(-1000.0, 1000.0, 0.0)
+        self.offset_x_spin = double_spin(-1000.0, 1000.0, 0.0)
+        self.offset_y_spin = double_spin(-1000.0, 1000.0, 0.0)
         self._min_power_label = QLabel(tr("ui.mat_min_power"))
-        self.min_power_spin = self._spin(5, 100, 10)
-        self.max_power_spin = self._spin(5, 100, 80)
-        self.power_steps_spin = self._spin(2, 20, 5)
-        self.min_passes_spin = self._spin(1, 20, 1)
-        self.max_passes_spin = self._spin(1, 20, 5)
-        self.passes_steps_spin = self._spin(2, 20, 5)
-        self.min_speed_spin = self._spin(100, 20000, 1000)
-        self.max_speed_spin = self._spin(100, 20000, 5000)
-        self.speed_steps_spin = self._spin(2, 20, 5)
-        self.square_size_spin = self._double_spin(2.0, 50.0, 10.0)
-        self.gap_spin = self._double_spin(0.5, 20.0, 3.0)
-        self.lines_mm_spin = self._double_spin(1.0, 50.0, lines_mm)
+        self.min_power_spin = int_spin(5, 100, 10)
+        self.max_power_spin = int_spin(5, 100, 80)
+        self.power_steps_spin = int_spin(2, 20, 5)
+        self.min_passes_spin = int_spin(1, 20, 1)
+        self.max_passes_spin = int_spin(1, 20, 5)
+        self.passes_steps_spin = int_spin(2, 20, 5)
+        self.min_speed_spin = int_spin(100, 20000, 1000)
+        self.max_speed_spin = int_spin(100, 20000, 5000)
+        self.speed_steps_spin = int_spin(2, 20, 5)
+        self.square_size_spin = double_spin(2.0, 50.0, 10.0)
+        self.gap_spin = double_spin(0.5, 20.0, 3.0)
+        self.lines_mm_spin = double_spin(1.0, 50.0, lines_mm)
         # Repris de « Graver une image » (set_lines_mm), pas modifiable ici.
         self.lines_mm_spin.setEnabled(False)
         self.lines_mm_spin.setToolTip(tr("ui.mat_lmm_auto_tooltip"))
@@ -207,19 +206,7 @@ class TestMatrixPage(QWidget):
         button.clicked.connect(self.generate_requested)
         return button
 
-    @staticmethod
-    def _spin(low, high, value):
-        spin = QSpinBox()
-        spin.setRange(low, high)
-        spin.setValue(value)
-        return spin
 
-    @staticmethod
-    def _double_spin(low, high, value):
-        spin = QDoubleSpinBox()
-        spin.setRange(low, high)
-        spin.setValue(value)
-        return spin
 
     # -- réactions internes
 

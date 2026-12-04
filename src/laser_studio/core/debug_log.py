@@ -57,8 +57,8 @@ def setup_debug_logging():
 def describe_gcode(text, sample=5):
     """Résumé d'un G-Code pour le journal : nombre de lignes envoyées, premières lignes, et
     lignes qui ne ressemblent pas à du G-Code (ex. messages de la console copiés avec)."""
-    lines = [l.strip() for l in text.split("\n") if l.strip() and not l.startswith(";")]
-    suspects = [(i + 1, l) for i, l in enumerate(lines) if not _GCODE_LINE_RE.match(l)]
+    lines = [item.strip() for item in text.split("\n") if item.strip() and not item.startswith(";")]
+    suspects = [(i + 1, line) for i, line in enumerate(lines) if not _GCODE_LINE_RE.match(line)]
     return {
         "lines": len(lines),
         "chars": len(text),

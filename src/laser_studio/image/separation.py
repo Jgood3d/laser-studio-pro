@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Calculs de séparation couleur / verre (numpy + Pillow, sans Qt).
 
 Le calque NOIR (luminosité, contraste, gamma, tramage, spot) n'est plus calculé

@@ -3,6 +3,7 @@ AppStream, cohérents avec l'identifiant de l'application et la commande
 installée."""
 import configparser
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -30,9 +31,9 @@ def read_desktop():
 
 def gui_script():
     """Nom de la commande déclarée dans [project.gui-scripts] de pyproject.toml."""
-    text = open(os.path.join(REPO, "pyproject.toml"), encoding="utf-8").read()
+    text = pathlib.Path(REPO, "pyproject.toml").read_text(encoding="utf-8")
     section = text.split("[project.gui-scripts]", 1)[1]
-    return re.search(r'^([\w-]+)\s*=\s*"laser_studio\.main:main"', section, re.M).group(1)
+    return re.search(r'^([\w-]+)\s*=\s*"laser_studio\.main:main"', section, re.MULTILINE).group(1)
 
 
 class DesktopEntryTests(unittest.TestCase):
@@ -54,7 +55,7 @@ class DesktopEntryTests(unittest.TestCase):
             for lang in ("fr", "de", "es"):
                 self.assertIn(f"{key}[{lang}]", entry)
 
-    @unittest.skipIf(shutil.which("desktop-file-validate") is None, "desktop-file-validate absent")
+    @unittest.skipIf(shutil.which("desktop-file-validate") is None, "environnement : desktop-file-validate absent")
     def test_desktop_file_validate(self):
         result = subprocess.run(["desktop-file-validate", DESKTOP], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -77,7 +78,7 @@ class AppStreamTests(unittest.TestCase):
             path = os.path.join(REPO, url[len(SCREENSHOT_URL):])
             self.assertTrue(os.path.isfile(path), f"{path} absent : la capture ne s'afficherait pas")
 
-    @unittest.skipIf(shutil.which("appstreamcli") is None, "appstreamcli absent")
+    @unittest.skipIf(shutil.which("appstreamcli") is None, "environnement : appstreamcli absent")
     def test_appstreamcli_validate(self):
         result = subprocess.run(["appstreamcli", "validate", "--no-net", METAINFO], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

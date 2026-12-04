@@ -1,5 +1,6 @@
 """Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : à propos, support, communauté, café,
-aide, historique des gravures, caméra, fenêtres de réglages, comparaison des tramages ; et ce qui touche
+aide, historique des gravures, Laser Studio Compagnon, caméra, fenêtres de réglages, comparaison des tramages ; et ce
+qui touche
 Qt directement (thème de l'application, curseur d'attente). Le contrôleur décide quoi ouvrir, cet objet
 construit les fenêtres.
 
@@ -7,6 +8,7 @@ construit les fenêtres.
     forms.help("index.md")
     forms.job_history(history, on_export=..., on_clear=...)
 """
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from laser_studio.ui.about import AboutDialog
@@ -28,6 +30,7 @@ class WindowForms:
         self.parent = parent
         self._help_dialog = None
         self._history_dialog = None
+        self._camera_live = None
         self._settings_windows = {}
 
     # -- fenêtres d'information
@@ -70,11 +73,61 @@ class WindowForms:
         self._history_dialog.clear_requested.connect(on_clear)
         self._history_dialog.show()
 
+    def compagnon(self, controller):
+        """Laser Studio Compagnon : appairage et Compagnons connus, branchée sur `controller`
+        (CompagnonController) ; la recherche sur le réseau démarre à l'ouverture."""
+        from laser_studio.ui.dialogs.compagnon import CompagnonDialog     # chargée à la première ouverture
+
+        dialog = CompagnonDialog(self.parent)
+        dialog.set_known(controller.known())
+        dialog.refresh_requested.connect(lambda: (dialog.show_searching(), controller.refresh()))
+        dialog.check_requested.connect(controller.check)
+        dialog.pair_requested.connect(controller.pair)
+        dialog.forget_requested.connect(controller.forget)
+        # Connexions coupées à la fermeture : un résultat réseau tardif ne vise pas une fenêtre détruite.
+        links = [(controller.known_changed, dialog.set_known), (controller.discovered, dialog.set_discovered),
+                 (controller.fingerprint_ready, dialog.show_fingerprint), (controller.paired, dialog.show_paired),
+                 (controller.failed, dialog.show_error)]
+        for signal, slot in links:
+            signal.connect(slot)
+        dialog.destroyed.connect(lambda: _disconnect(links))
+        if controller.discovery_available():
+            dialog.refresh_requested.emit()
+        else:
+            dialog.set_discovery_unavailable()
+        dialog.show()
+        return dialog
+
     def camera(self, controller):
         """Caméra (choix de l'appareil, état, actions), sur le contrôleur `controller`."""
         from laser_studio.ui.dialogs.camera import CameraDialog          # OpenCV : chargé à la demande
 
         CameraDialog(controller, self.parent).exec()
+
+    def camera_live(self, feed):
+        """Vue caméra en direct (non modale, une seule à la fois), alimentée par `feed` (CameraLiveFeed), qui
+        démarre à l'ouverture et s'arrête à la fermeture."""
+        from laser_studio.ui.dialogs.camera.live_view import CameraLiveWindow
+
+        window = self._camera_live
+        try:
+            if window is not None and window.isVisible():
+                window.raise_()
+                window.activateWindow()
+                return
+        except RuntimeError:          # fenêtre déjà détruite
+            pass
+        window = self._camera_live = CameraLiveWindow(feed.camera_name, feed.lens_available, self.parent)
+        window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        links = [(feed.frame_ready, window.show_frame), (feed.failed, window.show_error)]
+        for signal, slot in links:
+            signal.connect(slot)
+        window.undistort_toggled.connect(lambda on: setattr(feed, "undistort", on))
+        window.restart_requested.connect(feed.start)
+        window.closed.connect(feed.stop)
+        window.closed.connect(lambda: _disconnect(links))
+        window.show()
+        feed.start()
 
     def dither_comparison(self, thumbnails, on_choose):
         """Vignettes des algorithmes de tramage ; un clic appelle `on_choose(algorithme)`."""
@@ -112,3 +165,12 @@ class WindowForms:
     def busy():
         """Curseur d'attente le temps d'un bloc `with`."""
         return busy_cursor()
+
+
+def _disconnect(links):
+    """Coupe les connexions (signal, slot) ; une connexion déjà coupée est ignorée."""
+    for signal, slot in links:
+        try:
+            signal.disconnect(slot)
+        except TypeError:        # déjà coupée (objet détruit) : rien à faire
+            pass

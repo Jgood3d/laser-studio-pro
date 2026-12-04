@@ -95,9 +95,9 @@ def group_by_containment(shapes):
             solids = [p for p in shapes[i] if len(p) >= 3]
             if not solids:
                 continue
-            if all(sum(1 for poly in solids if vo.point_in_polygon(x, y, poly)) % 2 == 1 for x, y in samples[j]):
-                if best is None or areas[i] < areas[best]:
-                    best = i
+            inside = all(sum(1 for poly in solids if vo.point_in_polygon(x, y, poly)) % 2 == 1 for x, y in samples[j])
+            if inside and (best is None or areas[i] < areas[best]):
+                best = i
         parent[j] = best
     root = []
     for j in range(n):
@@ -133,8 +133,10 @@ class _Piece:
         self.index = index
         self.polygons = polygons
         depths = vo.nesting_depths(polygons)
-        self.solids = [p for p, d in zip(polygons, depths) if d == 0 and len(p) >= 3 and vo.polygon_area(p) > 1e-9]
-        self.strokes = [p for p, d in zip(polygons, depths) if d == 0 and not (len(p) >= 3 and vo.polygon_area(p) > 1e-9) and len(p) >= 2]
+        def solid(p):
+            return len(p) >= 3 and vo.polygon_area(p) > 1e-9
+        self.solids = [p for p, d in zip(polygons, depths) if d == 0 and solid(p)]
+        self.strokes = [p for p, d in zip(polygons, depths) if d == 0 and not solid(p) and len(p) >= 2]
         self.area = sum(vo.polygon_area(p) for p in self.solids)
         x0, y0, x1, y1 = bounds_of(polygons)
         self.pivot = ((x0 + x1) / 2.0, (y0 + y1) / 2.0)

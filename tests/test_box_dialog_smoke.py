@@ -1,6 +1,7 @@
 """Fenêtre du générateur de boîte exécutée avec de FAUX widgets Qt : détecte les fautes de frappe,
 les attributs manquants et vérifie la logique (paramètres lus, résumé, décor, calques par défaut)."""
 import importlib
+import importlib.util
 import os
 import sys
 import types
@@ -154,13 +155,14 @@ def fake_gui_module():
 
 
 def load_dialog_module():
+    importlib.import_module("laser_studio.ui.widgets")     # le vrai paquet : ses autres widgets restent réels
     fakes = {"PyQt6.QtWidgets": fake_widgets_module(), "PyQt6.QtGui": fake_gui_module()}
     with mock.patch.dict(sys.modules, fakes):
         # patch.dict remet sys.modules en l'état à la sortie : le module
         # « factice » (et son paquet) ne reste pas en cache.
         for name in ("laser_studio.ui.dialogs.box_generator", "laser_studio.ui.dialogs.box_generator.dialog",
                      "laser_studio.ui.dialogs.box_generator.preview",
-                     "laser_studio.ui.dialogs.box_generator.preview_3d"):
+                     "laser_studio.ui.dialogs.box_generator.preview_3d", "laser_studio.ui.widgets.spin_boxes"):
             sys.modules.pop(name, None)
         module = importlib.import_module("laser_studio.ui.dialogs.box_generator.dialog")
         module.preview_module = sys.modules["laser_studio.ui.dialogs.box_generator.preview"]
@@ -177,6 +179,8 @@ LAYERS = [Layer("g", "Gravure", "engrave_fill"), Layer("c", "Découpe", "cut"), 
 try:
     bd = load_dialog_module()
 except ImportError:
+    if importlib.util.find_spec("PyQt6") is not None:
+        raise                       # PyQt6 est là : un import cassé est une erreur, pas une raison d'ignorer
     bd = None
 
 
@@ -223,13 +227,14 @@ class DialogSmokeTests(unittest.TestCase):
         d._refresh_summary()
         p = d.params()
         self.assertEqual((p.width, p.thickness, p.lid, p.dimensions), (120.0, 4.0, False, "inner"))
-        self.assertIn("5", d.lbl_summary.text().split("panneau")[0] if "panneau" in d.lbl_summary.text() else d.lbl_summary.text())
+        self.assertIn("5", d.lbl_summary.text().split("panneau")[0])
         self.assertIn("128.0 x 78.0 x 58.0", d.lbl_summary.text())          # intérieur + 2 x 4
 
     def test_invalid_values_disable_ok_and_show_a_message(self):
         d = self.make()
         d.spin_z.setValue(10)
-        d.spin_thickness.setValue(5)                                           # 3 x 5 = 15 mm minimum : 10 mm est trop petit
+        # 3 x 5 = 15 mm minimum : 10 mm est trop petit
+        d.spin_thickness.setValue(5)
         d._refresh_summary()
         self.assertFalse(self.ok_enabled(d))
         self.assertIn("Z", d.lbl_summary.text())
@@ -591,9 +596,11 @@ class DialogSmokeTests(unittest.TestCase):
 
     def test_error_messages_exist_for_each_error_code(self):
         from laser_studio.vector import box_generator as bg
-        for code, info in (("thickness", {"value": 0}), ("kerf", {"value": 5}), ("too_small", {"axis": "X", "value": 5.0, "minimum": 9.0}),
+        for code, info in (("thickness", {"value": 0}), ("kerf", {"value": 5}),
+                           ("too_small", {"axis": "X", "value": 5.0, "minimum": 9.0}),
                            ("finger_too_small", {"value": 1.0, "minimum": 3.0}), ("pinched_panel", {"point": (0, 0)}),
-                           ("pin_diameter", {"value": 0.1, "minimum": 0.5, "maximum": 12.0}), ("hinge_count", {"value": 9, "maximum": 5}),
+                           ("pin_diameter", {"value": 0.1, "minimum": 0.5, "maximum": 12.0}),
+                           ("hinge_count", {"value": 9, "maximum": 5}),
                            ("hinge_plates", {"value": 4}), ("hinges_dont_fit", {"value": 50.0, "minimum": 80.0}),
                            ("lid_type", {"value": "x"}), ("clearance", {"value": 5.0}),
                            ("dividers", {"value": 99, "maximum": 20}),

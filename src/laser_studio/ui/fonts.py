@@ -17,6 +17,9 @@ FONTS_DIRNAME = "fonts"
 FONT_EXTENSIONS = (".ttf", ".otf")
 # Police par défaut des textes manuscrits des modèles (embarquée).
 SCRIPT_FONT = "Dancing Script"
+# Police par défaut des générateurs (guirlande, porte-clés, dessous de verre, boule) : embarquée, en normal et en
+# gras, elle donne la même pièce sur tous les systèmes (« Sans Serif » change d'un système à l'autre).
+TEXT_FONT = "Rubik"
 
 _loaded = None
 

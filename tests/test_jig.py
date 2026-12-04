@@ -40,7 +40,7 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(j.plate_h, 10 + 24 + 21)
         boxes = [box(p) for p in j.pockets]
         for b in boxes:                                              # tout reste dans la plaque
-            self.assertTrue(0 <= b[0] and b[2] <= j.plate_w and 0 <= b[1] and b[3] <= j.plate_h)
+            self.assertTrue(b[0] >= 0 and b[2] <= j.plate_w and b[1] >= 0 and b[3] <= j.plate_h)
         for a in range(6):                                           # aucune poche ne chevauche une autre
             for b in range(a + 1, 6):
                 A, B = boxes[a], boxes[b]
@@ -121,8 +121,10 @@ class SerialAlignmentTests(unittest.TestCase):
             j = jg.build_jig(jg.JigParams(obj_w=40, obj_h=20, cols=3, rows=2, clearance=0.4, gap_x=7, gap_y=5,
                                           margin=6, upward=upward))
             objs = [self.Obj(100, 50, 40, 20)]
-            bounds = lambda o: (o.x_mm, o.y_mm, o.x_mm + o.w, o.y_mm + o.h)
-            clone = lambda o: self.Obj(o.x_mm, o.y_mm, o.w, o.h)
+            def bounds(o):
+                return (o.x_mm, o.y_mm, o.x_mm + o.w, o.y_mm + o.h)
+            def clone(o):
+                return self.Obj(o.x_mm, o.y_mm, o.w, o.h)
             copies = sd.build_copies(objs, 6, clone=clone, bounds=bounds)
             sd.layout_grid(copies, bounds, cols=3, gap_x=7, gap_y=5, upward=upward)
             ox, oy = jg.plate_origin_around(j, 100, 50)

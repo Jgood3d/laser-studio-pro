@@ -1,0 +1,16 @@
+# Réglages de Laser Studio Compagnon. Après modification : sudo systemctl restart laser-studio-compagnon
+# Une clé inconnue ou une valeur invalide empêche le service de démarrer (voir journalctl -u laser-studio-compagnon).
+
+# Nom affiché dans Laser Studio (par défaut : nom de la machine).
+#name = "Atelier"
+
+# Port HTTPS.
+#port = 8443
+
+# Données (fichiers, historique, clients appairés, identifiant) et certificat HTTPS.
+#data_dir = "/var/lib/laser-compagnon"
+#tls_dir = "/etc/laser-compagnon/tls"
+
+# Taille maximale d'un fichier G-Code envoyé, et place totale des fichiers enregistrés (Mo).
+#max_file_mb = 200
+#max_storage_mb = 2000

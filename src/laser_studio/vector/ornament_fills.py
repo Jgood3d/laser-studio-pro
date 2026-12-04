@@ -10,10 +10,10 @@ Les barres se recoupent librement : les polygones sont soudés par union, jamais
 from __future__ import annotations
 
 import math
-from typing import List, Sequence, Tuple
+from collections.abc import Sequence
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 FILL_KINDS = ("Rayures", "Treillis", "Tricot", "Vagues", "Feuilles")
 # Plus petit pas accepté : en dessous, deux barres voisines laisseraient un vide plus fin que ce que le laser tient.
@@ -39,8 +39,8 @@ def _dot(cx, cy, r, n=10) -> Polygon:
 
 def _ribbon(points: Sequence[Point], w: float) -> Polygon:
     """Ruban de largeur `w` le long d'une courbe lisse (décalage de chaque côté, perpendiculairement)."""
-    left: List[Point] = []
-    right: List[Point] = []
+    left: list[Point] = []
+    right: list[Point] = []
     n = len(points)
     for i, (x, y) in enumerate(points):
         xa, ya = points[max(i - 1, 0)]
@@ -69,13 +69,13 @@ def _lens(x0, y0, x1, y1, width, n=14) -> Polygon:
     return top + list(reversed(bottom[1:-1]))
 
 
-def fill_shapes(kind: str, pitch: float, box: Tuple[float, float, float, float]) -> List[Polygon]:
+def fill_shapes(kind: str, pitch: float, box: tuple[float, float, float, float]) -> list[Polygon]:
     """Barres d'un remplissage qui couvrent largement `box` = (x0, y0, x1, y1). L'appelant rogne à la zone."""
     pitch = max(float(pitch), MIN_PITCH_MM)
     x0, y0, x1, y1 = box
     w = bar_width(pitch)
     width, height = x1 - x0, y1 - y0
-    out: List[Polygon] = []
+    out: list[Polygon] = []
     if width <= 0 or height <= 0:
         return out
 
@@ -95,7 +95,7 @@ def fill_shapes(kind: str, pitch: float, box: Tuple[float, float, float, float])
         row = 0.95 * pitch
         x = x0 - pitch / 2.0
         while x < x1 + pitch:
-            pts: List[Point] = []
+            pts: list[Point] = []
             y = y0 - row
             flip = 1
             while y <= y1 + row:
@@ -139,7 +139,7 @@ def fill_shapes(kind: str, pitch: float, box: Tuple[float, float, float, float])
     return out
 
 
-def _smooth(points: Sequence[Point], iterations: int = 2) -> List[Point]:
+def _smooth(points: Sequence[Point], iterations: int = 2) -> list[Point]:
     pts = list(points)
     for _ in range(iterations):
         nxt = [pts[0]]
@@ -150,7 +150,7 @@ def _smooth(points: Sequence[Point], iterations: int = 2) -> List[Point]:
     return pts
 
 
-def antler_shapes(radius: float, width: float) -> List[Polygon]:
+def antler_shapes(radius: float, width: float) -> list[Polygon]:
     """Les deux bois d'un renne, posés sur le haut de la boule de rayon `radius`. Chacun part de l'anneau (le pied
     s'y enfonce) et se ramifie ; `width` : largeur des branches. Polygones à unir au corps de la boule."""
     r = radius
@@ -161,7 +161,7 @@ def antler_shapes(radius: float, width: float) -> List[Polygon]:
         [(0.70, 1.26), (0.52, 1.36), (0.50, 1.56)],
         [(0.78, 1.38), (0.98, 1.46), (1.04, 1.64)],
     ]
-    out: List[Polygon] = []
+    out: list[Polygon] = []
     for sign in (1.0, -1.0):
         for line in [beam] + tines:
             pts = _smooth([(sign * px * r, py * r) for px, py in line], 2)

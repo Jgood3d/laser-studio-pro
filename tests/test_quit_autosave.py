@@ -24,6 +24,7 @@ class QuitTests(unittest.TestCase):
         self.win.project = mock.Mock()
         self.win.connection = mock.Mock()
         self.win.connection.shutdown = lambda: self.calls.append("shutdown")
+        self.win.follows = mock.Mock(shutdown=lambda: self.calls.append("follows_shutdown"))
         self.win.project.discard_autosave = lambda: self.calls.append("discard_autosave")
         self.event = mock.Mock()
 
@@ -39,6 +40,7 @@ class QuitTests(unittest.TestCase):
         self.assertNotIn("shutdown", self.calls)
         self.close_with("No")
         self.assertIn("shutdown", self.calls)
+        self.assertIn("follows_shutdown", self.calls)       # onglets de suivi : les gravures continuent seules
 
     def test_quit_without_saving_clears_the_autosave(self):
         self.close_with("No")

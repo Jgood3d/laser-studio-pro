@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laser Studio Compagnon</title>
+  <link rel="stylesheet" href="/web/style.css">
+  <script src="/web/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1 id="title">Laser Studio Compagnon</h1>
+    <div id="who"></div>
+    <button id="stop-all" class="danger" hidden data-action="stop-all" data-i18n="stop_all"></button>
+    <button id="logout" hidden data-action="logout" data-i18n="logout"></button>
+  </header>
+
+  <main>
+    <section id="login" hidden>
+      <h2 data-i18n="login_title"></h2>
+      <form id="login-password">
+        <input type="text" name="username" value="admin" autocomplete="username" hidden>
+        <label><span data-i18n="password"></span> <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit" data-i18n="login_admin"></button>
+      </form>
+      <form id="login-code">
+        <label><span data-i18n="pairing_code"></span> <input name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" required></label>
+        <button type="submit" data-i18n="login_operator"></button>
+      </form>
+      <p class="hint" data-i18n="login_hint"></p>
+    </section>
+
+    <div id="app" hidden>
+      <section>
+        <h2 data-i18n="machines"></h2>
+        <div id="machines" class="cards"></div>
+      </section>
+
+      <section>
+        <h2 data-i18n="files"></h2>
+        <form id="upload">
+          <input type="file" name="file" accept=".gcode,.nc,.gc,.txt" required>
+          <input name="name" data-i18n-placeholder="file_name">
+          <button type="submit" data-i18n="upload"></button>
+        </form>
+        <div id="files"></div>
+      </section>
+
+      <section>
+        <h2 data-i18n="history"></h2>
+        <div id="jobs"></div>
+      </section>
+
+      <section id="admin" hidden>
+        <h2 data-i18n="admin"></h2>
+        <h3 data-i18n="ports"></h3>
+        <div id="ports"></div>
+        <h3 data-i18n="clients"></h3>
+        <div id="clients"></div>
+        <h3 data-i18n="system"></h3>
+        <p id="system" class="muted"></p>
+        <h3 data-i18n="console"></h3>
+        <form id="console">
+          <select name="machine" id="console-machine"></select>
+          <input name="line" class="mono" required maxlength="256" autocomplete="off">
+          <button type="submit" data-i18n="send"></button>
+        </form>
+        <pre id="console-output" class="mono"></pre>
+        <h3 data-i18n="certificate"></h3>
+        <p id="fingerprint" class="mono"></p>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

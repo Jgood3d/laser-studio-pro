@@ -11,7 +11,6 @@ from PyQt6.QtWidgets import (
     QFontComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -29,6 +28,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
+from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.models.layer_modes import MODE_CUT
@@ -36,6 +36,7 @@ from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.vector import coaster_generator as cg
 from laser_studio.vector import coaster_image as ci
 from laser_studio.vector import plate_texture
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class CoasterPreview(QWidget):
@@ -204,7 +205,7 @@ DEFAULT_SETTINGS = {
     "hole_position": "edge",
     "source": "text",  # text | image | both
     "text": "",
-    "font": "Sans Serif",
+    "font": TEXT_FONT,
     "bold": True,
     "italic": False,
     "text_height_mm": 12.0,
@@ -260,9 +261,7 @@ class CoasterGeneratorDialog(QDialog):
         self.spin_border_depth = self._spin(0.5, 20.0, saved.get("border_depth_mm", 3.0), " mm")
         form.addRow(tr("coaster.border_depth"), self.spin_border_depth)
 
-        self.spin_border_count = QSpinBox()
-        self.spin_border_count.setRange(6, 120)
-        self.spin_border_count.setValue(int(saved.get("border_count", 24)))
+        self.spin_border_count = int_spin(6, 120, int(saved.get("border_count", 24)))
         form.addRow(tr("coaster.border_count"), self.spin_border_count)
 
         # Hole
@@ -294,7 +293,7 @@ class CoasterGeneratorDialog(QDialog):
         form.addRow(tr("coaster.text"), self.edit_text)
 
         self.combo_font = QFontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font", "Sans Serif")))
+        self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         form.addRow(tr("coaster.font"), self.combo_font)
 
         style_row = QWidget()
@@ -518,13 +517,7 @@ class CoasterGeneratorDialog(QDialog):
 
     @staticmethod
     def _spin(lo, hi, value, suffix, decimals=1):
-        s = QDoubleSpinBox()
-        s.setRange(lo, hi)
-        s.setDecimals(decimals)
-        s.setValue(value)
-        if suffix:
-            s.setSuffix(suffix)
-        return s
+        return double_spin(lo, hi, value, decimals, suffix=suffix or "")
 
     @staticmethod
     def _select(combo, data):

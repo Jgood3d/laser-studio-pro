@@ -58,11 +58,7 @@ def _scanline_fill_segments(polygons, y):
                 t = (y - y1) / (y2 - y1)
                 xs.append(x1 + t * (x2 - x1))
     xs.sort()
-    segments = []
-    for i in range(0, len(xs) - 1, 2):
-        if xs[i + 1] - xs[i] > 1e-6:
-            segments.append((xs[i], xs[i + 1]))
-    return segments
+    return [(a, b) for a, b in zip(xs[::2], xs[1::2]) if b - a > 1e-6]
 
 
 def _overscan_runs(segments, overscan):
@@ -201,7 +197,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
     if safe_cut_order:
         items = order_layers_for_cutting(items)
     air_on = False                      # air assist (M8) allumé par un calque précédent
-    for layer_id, data in items:
+    for _layer_id, data in items:
         layer = data["layer"]
         polygons = data["polygons"]
         if not polygons:

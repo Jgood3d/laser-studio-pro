@@ -35,7 +35,8 @@ def _reaches_into_ring(g, poly):
     xs = [p[0] for p in poly]
     x = (min(xs) + max(xs)) / 2.0
     top = max(p[1] for p in poly)
-    return top > math.sqrt(max(g.inner_radius ** 2 - x ** 2, 0.0)) and top < g.radius and max(xs) - min(xs) < 0.5 * g.radius
+    return (math.sqrt(max(g.inner_radius ** 2 - x ** 2, 0.0)) < top < g.radius
+            and max(xs) - min(xs) < 0.5 * g.radius)
 
 
 class SnowflakeTests(unittest.TestCase):
@@ -291,7 +292,7 @@ class MotifLayoutTests(unittest.TestCase):
                             self.assertLess(math.hypot(x, y), g.radius + 0.5, (motif, layout, style))
 
     def test_default_style_exists_for_every_motif_and_a_wrong_one_is_refused(self):
-        for motif, styles in og.MOTIF_STYLES.items():
+        for styles in og.MOTIF_STYLES.values():
             self.assertIn("Classique" if "Classique" in styles else styles[0], styles)
         with self.assertRaises(og.OrnamentError) as cm:
             og.build_ornament(params(motif="Sapins", flake_style="Dentelle"))
@@ -508,8 +509,10 @@ class ContactTests(unittest.TestCase):
     def test_drop_moves_top_motifs_down_and_bottom_motifs_up(self):
         base = og.build_ornament(params(motif="Cadeaux", flake_layout="Haut et bas", flake_count=3))
         low = og.build_ornament(params(motif="Cadeaux", flake_layout="Haut et bas", flake_count=3, motif_drop=6.0))
-        tops = lambda g: sorted(f.cy for f in g.flakes if f.cy > 0)
-        bottoms = lambda g: sorted(f.cy for f in g.flakes if f.cy < 0)
+        def tops(g):
+            return sorted(f.cy for f in g.flakes if f.cy > 0)
+        def bottoms(g):
+            return sorted(f.cy for f in g.flakes if f.cy < 0)
         for a, b in zip(tops(base), tops(low)):
             self.assertAlmostEqual(a - b, 6.0, places=6)
         for a, b in zip(bottoms(base), bottoms(low)):
@@ -743,7 +746,8 @@ class FillTests(unittest.TestCase):
                 self.assertGreater(len(shapes), 3, (kind, pitch))
                 xs = [p[0] for poly in shapes for p in poly]
                 ys = [p[1] for poly in shapes for p in poly]
-                self.assertLessEqual(min(xs), box[0] + 1.0, (kind, pitch))     # elles débordent la zone : on rogne ensuite
+                # elles débordent la zone : on rogne ensuite
+                self.assertLessEqual(min(xs), box[0] + 1.0, (kind, pitch))
                 self.assertGreaterEqual(max(xs), box[2] - 1.0, (kind, pitch))
                 self.assertLessEqual(min(ys), box[1] + 1.0, (kind, pitch))
                 self.assertGreaterEqual(max(ys), box[3] - 1.0, (kind, pitch))
@@ -752,7 +756,8 @@ class FillTests(unittest.TestCase):
         for pitch in (4.5, 5.0, 6.0, 10.0, 40.0):
             w = of.bar_width(pitch)
             self.assertGreaterEqual(w, of.MIN_BAR_MM)
-            self.assertGreaterEqual(pitch - w, 1.6 - 1e-9 if pitch >= 4.5 else 0)   # le vide entre deux barres tient aussi
+            # le vide entre deux barres tient aussi
+            self.assertGreaterEqual(pitch - w, 1.6 - 1e-9 if pitch >= 4.5 else 0)
 
     def test_a_pitch_below_the_minimum_is_raised_not_trusted(self):
         a = of.fill_shapes("Rayures", 1.0, (-10, -10, 10, 10))
@@ -891,7 +896,8 @@ class EngravedWeldingTests(unittest.TestCase):
             keys = {tuple(sorted((round(x, 2), round(y, 2)) for x, y in c)) for c in p.cut}
             self.assertEqual(len(keys), len(p.cut), preset.key)
             outer = p.cut[0]
-            for c in p.cut[1:]:                             # les autres contours sont des vides, jamais de la matière isolée
+            # les autres contours sont des vides, jamais de la matière isolée
+            for c in p.cut[1:]:
                 self.assertLess(abs(og.polygon_area(c)), abs(og.polygon_area(outer)), preset.key)
 
     def test_fill_bars_are_welded_to_the_ring(self):

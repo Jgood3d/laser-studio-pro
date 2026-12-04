@@ -13,7 +13,7 @@ dans ui/dialogs/camera/printing.py.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Callable, List, Sequence, Tuple
+from collections.abc import Callable, Sequence
 
 from laser_studio.camera.workspace_alignment import (
     AlignmentTarget,
@@ -29,15 +29,15 @@ MAX_SQUARE_MM = 30.0
 
 @dataclass
 class Page:
-    items: List[tuple] = field(default_factory=list)
+    items: list[tuple] = field(default_factory=list)
 
 
 def chessboard_pages(
-    pattern_size: Tuple[int, int],
+    pattern_size: tuple[int, int],
     page_w_mm: float,
     page_h_mm: float,
     caption: Callable[[float], str],
-) -> Tuple[List[Page], float]:
+) -> tuple[list[Page], float]:
     """Une page : le damier (coins intérieurs `pattern_size`), centré, aussi
     grand que possible (cases de MAX_SQUARE_MM au plus, arrondies au demi-mm
     inférieur). `caption(case_mm)` donne la légende en bas de page.
@@ -68,7 +68,7 @@ def apriltag_pages(
     page_h_mm: float,
     label: Callable[[AlignmentTarget], str],
     footer: Callable[[AlignmentTarget], str],
-) -> List[Page]:
+) -> list[Page]:
     """Les AprilTags à découper puis poser sur le plateau, à leur taille réelle
     (`target.size_mm`), répartis en grille sur autant de pages que nécessaire.
 
@@ -92,7 +92,7 @@ def apriltag_pages(
     grid_w = n_cols * cell_w
     left = (page_w_mm - grid_w) / 2.0
 
-    pages: List[Page] = []
+    pages: list[Page] = []
     for start in range(0, len(targets), per_page):
         page = Page()
         for k, target in enumerate(targets[start:start + per_page]):

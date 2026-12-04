@@ -192,7 +192,8 @@ class GeneratorsController:
         except Exception as e:
             self.dialogs.warning(tr("puzzle.error"), str(e))
             return
-        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM)
+        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM,
+                                    offset_y_mm=GENERATOR_OFFSET_MM)
         if not objects:
             self.dialogs.warning(tr("puzzle.title"), tr("puzzle.empty"))
             return
@@ -580,12 +581,12 @@ class GeneratorsController:
         if composed is None:
             raise RuntimeError("impossible de composer l'image raster du dessous")
         img, w_mm, h_mm = composed
-        tmp = tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False)
-        tmp.close()
-        register_temp(tmp.name)
-        img.save(tmp.name)
+        with tempfile.NamedTemporaryFile(suffix="_coaster_raster.png", delete=False) as tmp:
+            path = tmp.name
+        register_temp(path)
+        img.save(path)
         W, H = img.size
-        return tmp.name, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
+        return path, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
 
     def _garland_rasters(self, result, params):
         """Image de la guirlande en raster : compose UNE image au format de l'ensemble (hors des lettres : blanc) puis
@@ -605,6 +606,24 @@ class GeneratorsController:
         except garland_raster.gl.GarlandError as e:
             self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
             return None
+
+        if composed is None:
+            return None
+        image, w_mm, h_mm = composed
+        with tempfile.NamedTemporaryFile(suffix="_garland_raster.png", delete=False) as tmp:
+            path = tmp.name
+        register_temp(path)
+        image.save(path)
+        prev_job = self._current_job_offset()
+        frame = self._place_image(path, (0, 0, image.size[0], image.size[1]), w_mm, h_mm,
+                                  origin=(0.0, 0.0), piece_width=result.width, contours=None)
+        if frame is None:
+            return None
+        new_job = self._current_job_offset()
+        job_dx = job_dy = 0.0
+        if prev_job is not None and new_job is not None:
+            job_dx, job_dy = new_job[0] - prev_job[0], new_job[1] - prev_job[1]
+        return frame[0] + job_dx - GENERATOR_OFFSET_MM, frame[1] + job_dy - GENERATOR_OFFSET_MM
 
     def _make_garland(self, choice):
         """Guirlande de lettres ou prénom à poser : une pièce par lettre (ou mot), avec ses pieds ou son socle."""

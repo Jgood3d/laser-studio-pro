@@ -40,7 +40,8 @@ class VectorFont:
     }
 
     @staticmethod
-    def generate_text_gcode(text, start_x, start_y, char_height=3.0, feed_rate=1500, power_val=500, laser_cmd="M3", vertical=False):
+    def generate_text_gcode(text, start_x, start_y, char_height=3.0, feed_rate=1500, power_val=500, laser_cmd="M3",
+                            vertical=False):
         gcode = [f"; --- Étiquette Texte: '{text}' ---"]
         moves = LaserMoves(gcode)
         moves.laser(laser_cmd)

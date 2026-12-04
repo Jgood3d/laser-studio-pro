@@ -20,15 +20,15 @@ from __future__ import annotations
 
 import math
 import random
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 from laser_studio.vector.ornament_fills import FILL_KINDS, MIN_PITCH_MM, antler_shapes, fill_shapes
 from laser_studio.vector.ornament_motifs import (
     HOLLY_STYLES, STAR_STYLES, TREE_STYLES, UPRIGHT_BUILDERS, MotifShape, bulb_shape, star_points_for, star_polygon,
 )
 
-Point = Tuple[float, float]
-Polygon = List[Point]
+Point = tuple[float, float]
+Polygon = list[Point]
 
 HANGERS = ("Anneau", "Bouchon", "Capuchon", "Aucun")
 RADIAL_MOTIFS = ("Flocons", "Étoiles")                       # symétriques : une pointe vers l'anneau
@@ -177,29 +177,29 @@ class OrnamentGeometry:
         self.params = params
         self.radius = radius
         self.inner_radius = inner_radius
-        self.outer: List[Polygon] = []
-        self.voids: List[Polygon] = []
-        self.solids: List[Polygon] = []
-        self.holes: List[Polygon] = []
-        self.cuts: List[Polygon] = []   # découpes dans les motifs (visage, yeux…), retirées des formes pleines
-        self.late: List[Polygon] = []   # formes pleines ajoutées après ces découpes (moustache, nez)
-        self.flakes: List[Flake] = []
-        self.text: Optional[TextPlacement] = None
-        self.bar: Optional[Polygon] = None      # barre à la ligne de base
-        self.top_bar: Optional[Polygon] = None  # barre du haut (support « Bandeau »)
-        self.hole_center: Optional[Point] = None
+        self.outer: list[Polygon] = []
+        self.voids: list[Polygon] = []
+        self.solids: list[Polygon] = []
+        self.holes: list[Polygon] = []
+        self.cuts: list[Polygon] = []   # découpes dans les motifs (visage, yeux…), retirées des formes pleines
+        self.late: list[Polygon] = []   # formes pleines ajoutées après ces découpes (moustache, nez)
+        self.flakes: list[Flake] = []
+        self.text: TextPlacement | None = None
+        self.bar: Polygon | None = None      # barre à la ligne de base
+        self.top_bar: Polygon | None = None  # barre du haut (support « Bandeau »)
+        self.hole_center: Point | None = None
         # Limites verticales des motifs : bord bas de ceux du haut, bord haut de ceux du bas (None = aucun). Le prénom
         # se place entre les deux.
-        self.upper_edge: Optional[float] = None
-        self.lower_edge: Optional[float] = None
+        self.upper_edge: float | None = None
+        self.lower_edge: float | None = None
         self.floating_name = False  # le prénom ne touche rien : il tomberait à la découpe
         self.engrave_text = False   # le prénom est gravé (sur la bande) au lieu d'être découpé
-        self.band: Optional[Polygon] = None            # bande pleine du prénom gravé
-        self.band_span: Optional[Tuple[float, float]] = None  # (bas, haut) de la bande
-        self.frame: List[Polygon] = []                 # filet gravé autour du prénom (contour extérieur puis intérieur)
-        self.name_block: Optional[Tuple[float, float]] = None  # (bas, haut) de la zone du prénom
+        self.band: Polygon | None = None            # bande pleine du prénom gravé
+        self.band_span: tuple[float, float] | None = None  # (bas, haut) de la bande
+        self.frame: list[Polygon] = []                 # filet gravé autour du prénom (contour extérieur puis intérieur)
+        self.name_block: tuple[float, float] | None = None  # (bas, haut) de la zone du prénom
         # Remplissages : [(barres, zone de découpe rectangulaire)] ; ils sont rognés à la zone puis soudés.
-        self.fills: List[Tuple[List[Polygon], Polygon]] = []
+        self.fills: list[tuple[list[Polygon], Polygon]] = []
         self.bounds = (-radius, -radius, radius, radius)
 
     @property
@@ -316,7 +316,7 @@ def _hanger_shapes(params, radius):
         return [], None
     hole_r = params.hole_diameter / 2.0
     ring_r = hole_r + max(1.8, params.ring_width * 0.5)  # rayon extérieur de la petite boucle
-    shapes: List[Polygon] = []
+    shapes: list[Polygon] = []
     if params.hanger in ("Bouchon", "Capuchon"):
         wide = params.hanger == "Capuchon"
         cap_w = max(params.diameter * (0.24 if wide else 0.18), 2 * ring_r + 2.0)
@@ -332,7 +332,7 @@ def _hanger_shapes(params, radius):
     return shapes, center
 
 
-def _cap_slots(params, radius) -> List[Polygon]:
+def _cap_slots(params, radius) -> list[Polygon]:
     """Les trois fentes verticales du capuchon (nervures), ou [] si le capuchon est trop petit pour les tenir."""
     if params.hanger != "Capuchon":
         return []
@@ -496,7 +496,8 @@ def _ring_flakes(params, geo, rng, top, bottom):
             move = min(max(params.motif_drop, -2.0), max(rho - a - 1.0, 0.0))
             r_flake = rho - move
             cx, cy = r_flake * ca, r_flake * sa
-            if move > 1.7:   # le bras (qui s'enfonce de 2 mm) ne touche plus l'anneau : une tige radiale relie le flocon à l'anneau
+            # le bras (qui s'enfonce de 2 mm) ne touche plus l'anneau : une tige radiale relie le flocon à l'anneau
+            if move > 1.7:
                 geo.solids += _stem_shapes(cx, cy, (r_in + 1.0) * ca, (r_in + 1.0) * sa, _stem_width(params, size),
                                            r_in, geo.radius)
             rot = ang
@@ -697,7 +698,8 @@ def place_text(params, geo, bounds):
     # Jamais plus large que le disque extérieur à la hauteur du prénom.
     outer_chord = 2.0 * math.sqrt(max(radius * radius - offset * offset, 0.0)) - 1.0
     scale = min(scale, outer_chord / tw)
-    return TextPlacement(scale, -scale * (x0 + x1) / 2.0, offset - scale * (y0 + y1) / 2.0, tw * scale, th * scale, offset)
+    return TextPlacement(scale, -scale * (x0 + x1) / 2.0, offset - scale * (y0 + y1) / 2.0, tw * scale, th * scale,
+                         offset)
 
 
 def _band_geometry(params, geo):
@@ -749,7 +751,7 @@ def _rounded_rect(x0, y0, x1, y1, r, n=8) -> Polygon:
     return pts
 
 
-def _band_frame(geo, span, line=0.6, inset=1.2) -> List[Polygon]:
+def _band_frame(geo, span, line=0.6, inset=1.2) -> list[Polygon]:
     """Filet gravé en retrait des bords de la bande : [contour extérieur, contour intérieur] (un trait de `line`)."""
     lo, hi = span
     y0, y1 = lo + inset, hi - inset
@@ -760,7 +762,8 @@ def _band_frame(geo, span, line=0.6, inset=1.2) -> List[Polygon]:
     if half < 6.0:
         return []
     r = min(3.0, (y1 - y0) / 2.0)
-    return [_rounded_rect(-half, y0, half, y1, r), _rounded_rect(-half + line, y0 + line, half - line, y1 - line, max(r - line, 0.2))]
+    return [_rounded_rect(-half, y0, half, y1, r),
+            _rounded_rect(-half + line, y0 + line, half - line, y1 - line, max(r - line, 0.2))]
 
 
 def _add_fills(params, geo):

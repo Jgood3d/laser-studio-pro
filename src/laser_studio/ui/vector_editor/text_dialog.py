@@ -14,6 +14,7 @@ from laser_studio.vector.text_on_path import (
 from laser_studio.vector import text_presets
 from laser_studio.models.layers import LayersModel, layer_label
 from laser_studio.models.vector_objects import TextObject
+from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Ancien nom du modèle des calques (models/layers.py).
 
@@ -69,24 +70,25 @@ class TextInsertDialog(QDialog):
         layout.addRow(tr("vector.dlg.font"), self.combo_font)
 
         style_row = QHBoxLayout()
-        self.chk_bold = QCheckBox(tr("vector.dlg.bold")); self.chk_bold.setChecked(bool(text_obj and text_obj.bold))
-        self.chk_italic = QCheckBox(tr("vector.dlg.italic")); self.chk_italic.setChecked(bool(text_obj and text_obj.italic))
-        style_row.addWidget(self.chk_bold); style_row.addWidget(self.chk_italic)
+        self.chk_bold = QCheckBox(tr("vector.dlg.bold"))
+        self.chk_bold.setChecked(bool(text_obj and text_obj.bold))
+        self.chk_italic = QCheckBox(tr("vector.dlg.italic"))
+        self.chk_italic.setChecked(bool(text_obj and text_obj.italic))
+        style_row.addWidget(self.chk_bold)
+        style_row.addWidget(self.chk_italic)
         layout.addRow(tr("vector.dlg.style"), style_row)
 
-        self.spin_size = QDoubleSpinBox(); self.spin_size.setRange(1.0, 500.0)
-        self.spin_size.setValue(text_obj.size_mm if text_obj else 10.0)
-        self.spin_size.setSuffix(" mm")
+        self.spin_size = double_spin(1.0, 500.0, text_obj.size_mm if text_obj else 10.0, suffix=" mm")
         layout.addRow(tr("vector.dlg.size_height"), self.spin_size)
 
-        self.spin_spacing = QDoubleSpinBox(); self.spin_spacing.setRange(-5.0, 500.0)
-        self.spin_spacing.setValue(text_obj.letter_spacing_mm if text_obj else 0.0)
-        self.spin_spacing.setSuffix(" mm")
+        self.spin_spacing = double_spin(-5.0, 500.0, text_obj.letter_spacing_mm if text_obj else 0.0, suffix=" mm")
         layout.addRow(tr("vector.dlg.letter_spacing"), self.spin_spacing)
 
         arc_inside = bool(getattr(text_obj, "arc_inside", False))
-        self.spin_arc_radius = QDoubleSpinBox(); self.spin_arc_radius.setRange(0.0, 1000.0)
-        self.spin_arc_radius.setDecimals(1); self.spin_arc_radius.setSuffix(" mm")
+        self.spin_arc_radius = QDoubleSpinBox()
+        self.spin_arc_radius.setRange(0.0, 1000.0)
+        self.spin_arc_radius.setDecimals(1)
+        self.spin_arc_radius.setSuffix(" mm")
         self.spin_arc_radius.setSpecialValueText(tr("vector.dlg.arc_off"))
         self.spin_arc_radius.setValue(getattr(text_obj, "arc_radius_mm", 0.0))
         self.combo_arc_side = QComboBox()
@@ -94,8 +96,10 @@ class TextInsertDialog(QDialog):
         self.combo_arc_side.addItem(tr("vector.dlg.arc_inside"), True)
         self.combo_arc_side.setCurrentIndex(1 if arc_inside else 0)
         center = getattr(text_obj, "arc_center_deg", None)
-        self.spin_arc_center = QDoubleSpinBox(); self.spin_arc_center.setRange(0.0, 360.0)
-        self.spin_arc_center.setDecimals(1); self.spin_arc_center.setSuffix(" °")
+        self.spin_arc_center = QDoubleSpinBox()
+        self.spin_arc_center.setRange(0.0, 360.0)
+        self.spin_arc_center.setDecimals(1)
+        self.spin_arc_center.setSuffix(" °")
         self.spin_arc_center.setValue(default_center_deg(arc_inside) if center is None else center)
         self.combo_arc_side.currentIndexChanged.connect(self._on_arc_side_changed)
         self.spin_arc_radius.valueChanged.connect(self._update_arc_enabled)
@@ -115,8 +119,10 @@ class TextInsertDialog(QDialog):
             layout.addRow(tr("vector.dlg.follow_place"), self.combo_place)
             self._update_arc_enabled()
         if self._has_follow:
-            self.spin_follow_pos = QDoubleSpinBox(); self.spin_follow_pos.setRange(0.0, 100.0)
-            self.spin_follow_pos.setDecimals(1); self.spin_follow_pos.setSuffix(" %")
+            self.spin_follow_pos = QDoubleSpinBox()
+            self.spin_follow_pos.setRange(0.0, 100.0)
+            self.spin_follow_pos.setDecimals(1)
+            self.spin_follow_pos.setSuffix(" %")
             self.spin_follow_pos.setValue(100.0 * float(getattr(text_obj, "follow_center", 0.5)))
             self.combo_place = self._make_place_combo()
             layout.addRow(tr("vector.dlg.follow_place"), self.combo_place)
@@ -125,8 +131,10 @@ class TextInsertDialog(QDialog):
             self.chk_follow_reverse.setChecked(bool(getattr(text_obj, "follow_reverse", False)))
             self.chk_follow_reverse.toggled.connect(self._on_follow_reverse_toggled)
             layout.addRow(self.chk_follow_reverse)
-            self.spin_follow_gap = QDoubleSpinBox(); self.spin_follow_gap.setRange(-100.0, 100.0)
-            self.spin_follow_gap.setDecimals(1); self.spin_follow_gap.setSuffix(" mm")
+            self.spin_follow_gap = QDoubleSpinBox()
+            self.spin_follow_gap.setRange(-100.0, 100.0)
+            self.spin_follow_gap.setDecimals(1)
+            self.spin_follow_gap.setSuffix(" mm")
             self.spin_follow_gap.setValue(float(getattr(text_obj, "follow_gap_mm", 0.0)))
             layout.addRow(tr("vector.dlg.follow_gap"), self.spin_follow_gap)
             self.chk_follow_detach = QCheckBox(tr("vector.dlg.follow_detach"))
@@ -142,12 +150,12 @@ class TextInsertDialog(QDialog):
 
         # Étaler : règle l'espacement pour que le texte couvre une part du cercle ou du contour.
         spread_row = QHBoxLayout()
-        self.spin_span = QDoubleSpinBox(); self.spin_span.setRange(1.0, 100.0)
-        self.spin_span.setDecimals(0); self.spin_span.setSuffix(" %"); self.spin_span.setValue(100.0)
+        self.spin_span = double_spin(1.0, 100.0, 100.0, decimals=0, suffix=" %")
         self.btn_spread = QPushButton(tr("vector.dlg.spread_btn"))
         self.btn_spread.setToolTip(tr("vector.dlg.spread_tip"))
         self.btn_spread.clicked.connect(self._spread_text)
-        spread_row.addWidget(self.spin_span); spread_row.addWidget(self.btn_spread)
+        spread_row.addWidget(self.spin_span)
+        spread_row.addWidget(self.btn_spread)
         layout.addRow(tr("vector.dlg.spread"), spread_row)
         self._update_arc_enabled()
 
@@ -155,8 +163,11 @@ class TextInsertDialog(QDialog):
         self.rb_horizontal = QRadioButton(tr("vector.dlg.horizontal"))
         self.rb_vertical = QRadioButton(tr("vector.dlg.vertical"))
         (self.rb_vertical if (text_obj and text_obj.vertical) else self.rb_horizontal).setChecked(True)
-        grp = QButtonGroup(self); grp.addButton(self.rb_horizontal); grp.addButton(self.rb_vertical)
-        orient_row.addWidget(self.rb_horizontal); orient_row.addWidget(self.rb_vertical)
+        grp = QButtonGroup(self)
+        grp.addButton(self.rb_horizontal)
+        grp.addButton(self.rb_vertical)
+        orient_row.addWidget(self.rb_horizontal)
+        orient_row.addWidget(self.rb_vertical)
         layout.addRow(tr("vector.dlg.orientation"), orient_row)
 
         mirror_row = QHBoxLayout()
@@ -164,12 +175,13 @@ class TextInsertDialog(QDialog):
         self.chk_mirror_h.setChecked(bool(text_obj and text_obj.mirror_h))
         self.chk_mirror_v = QCheckBox(tr("img.mirror_v"))
         self.chk_mirror_v.setChecked(bool(text_obj and text_obj.mirror_v))
-        mirror_row.addWidget(self.chk_mirror_h); mirror_row.addWidget(self.chk_mirror_v)
+        mirror_row.addWidget(self.chk_mirror_h)
+        mirror_row.addWidget(self.chk_mirror_v)
         layout.addRow(tr("vector.dlg.mirror"), mirror_row)
 
         self.combo_layer = QComboBox()
-        for l in self.layer_manager.layers:
-            self.combo_layer.addItem(layer_label(l), l.id)
+        for layer in self.layer_manager.layers:
+            self.combo_layer.addItem(layer_label(layer), layer.id)
         if text_obj and text_obj.layer_id:
             idx = self.combo_layer.findData(text_obj.layer_id)
             if idx >= 0:
@@ -183,14 +195,12 @@ class TextInsertDialog(QDialog):
         layout.addRow(tr("ui.vector_layer"), self.combo_layer)
 
         pos_row = QHBoxLayout()
-        self.spin_x = QDoubleSpinBox(); self.spin_x.setRange(-1000.0, 1000.0)
-        self.spin_x.setDecimals(2); self.spin_x.setSuffix(" mm")
-        self.spin_x.setValue(text_obj.x_mm if text_obj else 10.0)
-        self.spin_y = QDoubleSpinBox(); self.spin_y.setRange(-1000.0, 1000.0)
-        self.spin_y.setDecimals(2); self.spin_y.setSuffix(" mm")
-        self.spin_y.setValue(text_obj.y_mm if text_obj else 10.0)
-        pos_row.addWidget(QLabel("X :")); pos_row.addWidget(self.spin_x)
-        pos_row.addWidget(QLabel("Y :")); pos_row.addWidget(self.spin_y)
+        self.spin_x = double_spin(-1000.0, 1000.0, text_obj.x_mm if text_obj else 10.0, decimals=2, suffix=" mm")
+        self.spin_y = double_spin(-1000.0, 1000.0, text_obj.y_mm if text_obj else 10.0, decimals=2, suffix=" mm")
+        pos_row.addWidget(QLabel("X :"))
+        pos_row.addWidget(self.spin_x)
+        pos_row.addWidget(QLabel("Y :"))
+        pos_row.addWidget(self.spin_y)
         layout.addRow(tr("vector.dlg.corner_pos"), pos_row)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -355,9 +365,8 @@ class TextInsertDialog(QDialog):
     def _save_preset(self):
         name, ok = QInputDialog.getText(self, tr("vector.dlg.preset_name_title"), tr("vector.dlg.preset_name_label"),
                                         text=self.combo_preset.currentData() or "")
-        if ok and name.strip():
-            if text_presets.save_user(name, self._preset_values()):
-                self._reload_presets(select=name.strip())
+        if ok and name.strip() and text_presets.save_user(name, self._preset_values()):
+            self._reload_presets(select=name.strip())
 
     def _delete_preset(self):
         name = self.combo_preset.currentData()

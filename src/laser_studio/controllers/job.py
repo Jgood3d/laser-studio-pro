@@ -291,6 +291,7 @@ class JobController(QObject):
             end_gcode=self.grbl.end_gcode,
             # Graver avant de découper ; intérieurs avant extérieurs (voir vector/order.py).
             safe_cut_order=self.grbl.safe_cut_order,
+            piece_by_piece=self.grbl.piece_by_piece,
             # Durée estimée comme GRBL planifie ses déplacements (gcode.timing).
             machine_limits=self.machine_limits(),
             lines_mm=self.placement.lines_mm,
@@ -354,9 +355,9 @@ class JobController(QObject):
         # Les objets du calque « Ignoré » ne sont ni gravés ni découpés : pas comptés.
         objects = [o for o in self.document.objects if not o.is_ignored()]
         if processed_array is not None and objects:
-            layer_names = sorted(set(
+            layer_names = sorted({
                 self.layers.get(o.layer_id).name for o in objects if self.layers.get(o.layer_id)
-            ))
+            })
             summary = (
                 tr("gen.confirm_image") + "\n"
                 + tr("gen.confirm_vectors").format(
@@ -421,16 +422,15 @@ class JobController(QObject):
 
         # Dernier garde-fou avant de générer une gravure image : rappel de la
         # puissance et de la vitesse, comme l'alerte de surbalayage ci-dessus.
-        if processed_array is not None:
-            if not self.dialogs.confirm(
-                    tr("gen.engrave_confirm_title"),
-                    tr("gen.engrave_confirm_body").format(
-                        layer=self.engrave_layer_label() or "—",
-                        power=params.power_engrave, speed=params.speed_engrave,
-                        width=params.width_mm, height=params.height_mm,
-                        material=self._image().material_summary(),
-                    )):
-                return False
+        if processed_array is not None and not self.dialogs.confirm(
+                tr("gen.engrave_confirm_title"),
+                tr("gen.engrave_confirm_body").format(
+                    layer=self.engrave_layer_label() or "—",
+                    power=params.power_engrave, speed=params.speed_engrave,
+                    width=params.width_mm, height=params.height_mm,
+                    material=self._image().material_summary(),
+                )):
+            return False
 
         self.worker = AdvancedGCodeWorker(processed_array, params, vector_layers_data,
                                           layer_colors=self.layers.colors_by_name(), raster_items=raster_items)
@@ -559,7 +559,7 @@ class JobController(QObject):
         if not path:
             return
         try:
-            with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            with open(path, encoding='utf-8', errors='replace') as f:
                 gcode_text = f.read()
         except Exception as e:
             self.dialogs.error(tr("gcode.export_error_title"), tr("gcode.import_error").format(error=e))
@@ -623,7 +623,8 @@ class JobController(QObject):
     def _on_gain_test_ready(self, gcode, n_lines, avg_power, seconds):
         header = (
             "; --- TEST DU GAIN DE POINT ---\n"
-            "; Lignes de haut en bas : gain 0, 5, 10, 15, 20. Colonnes : 0 % (peinture intacte) a 100 % (verre degage).\n"
+            "; Lignes de haut en bas : gain 0, 5, 10, 15, 20. "
+            "Colonnes : 0 % (peinture intacte) a 100 % (verre degage).\n"
             "; Repere la ligne dont les cases passent regulierement du noir au clair,\n"
             "; puis regle le curseur Gain de point sur la valeur ecrite a gauche de cette ligne.\n"
         )

@@ -169,6 +169,26 @@ TEXTS = {
         "de": "Sichere Schneidreihenfolge (erst gravieren, innen vor außen)",
         "es": "Orden de corte seguro (grabar primero, interior antes que exterior)",
     },
+    "ui.piece_by_piece": {
+        "fr": "Graver et découper pièce par pièce",
+        "en": "Engrave and cut piece by piece",
+        "de": "Teil für Teil gravieren und schneiden",
+        "es": "Grabar y cortar pieza por pieza",
+    },
+    "ui.piece_by_piece_tip": {
+        "fr": "Chaque pièce (un contour découpé et tout ce qu'il contient) est gravée puis découpée avant de passer "
+              "à la suivante, de bas en haut. Une interruption ne fait perdre que la pièce en cours, pas toute la "
+              "plaque. Enregistré dans le projet.",
+        "en": "Each piece (a cut outline and everything inside it) is engraved then cut before moving on to the "
+              "next, from bottom to top. An interruption only loses the current piece, not the whole sheet. Saved "
+              "in the project.",
+        "de": "Jedes Teil (eine Schnittkontur mit allem, was darin liegt) wird graviert und dann geschnitten, bevor "
+              "das nächste folgt, von unten nach oben. Eine Unterbrechung kostet nur das aktuelle Teil, nicht die "
+              "ganze Platte. Wird im Projekt gespeichert.",
+        "es": "Cada pieza (un contorno cortado y todo lo que contiene) se graba y luego se corta antes de pasar a la "
+              "siguiente, de abajo arriba. Una interrupción solo pierde la pieza en curso, no toda la plancha. Se "
+              "guarda en el proyecto.",
+    },
     "ui.safe_cut_order_tip": {
         "fr": "Les calques de gravure et de marquage passent avant les calques de découpe, et dans un calque de découpe les contours intérieurs (trous, détails) sont coupés avant ceux qui les contiennent : la pièce ne bouge ni ne bascule avant que ses détails soient faits. Décoche pour suivre strictement l'ordre de la liste des calques.",
         "en": "Engraving and marking layers run before cutting layers, and within a cutting layer inner outlines (holes, details) are cut before the outlines containing them: the part does not move or tip over before its details are done. Uncheck to follow the layer list order strictly.",
@@ -647,6 +667,12 @@ TEXTS = {
               "desplazamientos rápidos (G0) y dejar marcas de quemado. Consulta la "
               "documentación de tu grabador antes de lanzar un trabajo.",
     },
+    "laser.grbl_paused": {
+        "fr": "Le graveur est en pause (Hold) : cliquez sur « Reprendre » (bouton vert ▶, F8) pour l'en sortir ; ses réglages seront lus ensuite.",
+        "en": "The engraver is paused (Hold): click “Resume” (green ▶ button, F8) to release it; its settings will be read afterwards.",
+        "de": "Der Graveur ist pausiert (Hold): Klicken Sie auf „Fortsetzen“ (grüne ▶-Taste, F8); danach werden seine Einstellungen gelesen.",
+        "es": "El grabador está en pausa (Hold): haga clic en «Reanudar» (botón verde ▶, F8) para liberarlo; después se leerán sus ajustes.",
+    },
     "laser.grbl_no_answer_title": {
         "fr": "Le graveur ne répond pas",
         "en": "The engraver does not answer",
@@ -682,6 +708,18 @@ TEXTS = {
         "en": ">>> Real-time command: PAUSE (!)",
         "de": ">>> Echtzeitbefehl: PAUSE (!)",
         "es": ">>> Comando en tiempo real: PAUSA (!)",
+    },
+    "laser.point_center_log": {
+        "fr": ">>> Laser au centre de la gravure (X {x:.2f}, Y {y:.2f}) pendant {seconds} s au plus",
+        "en": ">>> Laser at the centre of the job (X {x:.2f}, Y {y:.2f}) for up to {seconds} s",
+        "de": ">>> Laser in der Mitte des Jobs (X {x:.2f}, Y {y:.2f}) für höchstens {seconds} s",
+        "es": ">>> Láser en el centro del trabajo (X {x:.2f}, Y {y:.2f}) durante {seconds} s como máximo",
+    },
+    "laser.point_off_log": {
+        "fr": ">>> Laser du centre de la gravure éteint (M5)",
+        "en": ">>> Centre-of-job laser switched off (M5)",
+        "de": ">>> Laser der Jobmitte ausgeschaltet (M5)",
+        "es": ">>> Láser del centro del trabajo apagado (M5)",
     },
     "laser.unlock_log": {
         "fr": ">>> Déverrouillage ($X) envoyé",

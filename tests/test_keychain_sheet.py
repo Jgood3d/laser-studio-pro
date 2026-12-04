@@ -1,4 +1,5 @@
 """Planche de porte-clés (vector/keychain_sheet.py) : imbrication de plusieurs modèles, image raster composite."""
+import copy
 import os
 import sys
 import tempfile
@@ -10,9 +11,9 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from laser_studio.vector import keychain_image as ki  # noqa: E402
-from laser_studio.vector import keychain_sheet as ks  # noqa: E402
-from laser_studio.vector import nesting as ng  # noqa: E402
+from laser_studio.vector import keychain_image as ki
+from laser_studio.vector import keychain_sheet as ks
+from laser_studio.vector import nesting as ng
 
 
 def keychain_from_image(path, engrave, **kw):
@@ -74,12 +75,12 @@ class SheetTests(unittest.TestCase):
                 self.assertEqual(int((masks[i] & masks[j]).sum()), 0)
 
     def test_raster_image_follows_each_piece_with_rotation(self):
+        models = self.raster_models()                          # vectorisation lente : une fois pour tous les angles
         for angles in ((0.0,), (90.0,), (180.0,), (270.0,), (37.0,), ng.ANGLE_SETS["quarters"]):
             with self.subTest(angles=angles):
-                self.check_raster_follows(angles)
+                self.check_raster_follows(angles, *copy.deepcopy(models))
 
-    def check_raster_follows(self, angles):
-        a, b = self.raster_models()
+    def check_raster_follows(self, angles, a, b):
         plan = ks.build_sheet([ks.SheetEntry("A", a, 1), ks.SheetEntry("B", b, 1)], 160, 160, gap_mm=2.0,
                               angles=angles)
         self.assertIsNotNone(plan.image)

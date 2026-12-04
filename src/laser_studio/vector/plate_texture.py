@@ -2,13 +2,12 @@
 
 Chaque fonction rend (image « L » en niveaux de gris, x, y, largeur, hauteur) : le coin bas-gauche de l'image est en
 (x, y) dans le repère des contours de la pièce, et elle mesure largeur x hauteur mm. Blanc = pas de gravure."""
-from typing import Optional, Tuple
 
 from PIL import Image
 
 MAX_SIDE_PX = 1600                    # assez net pour l'aperçu, léger à dessiner
 
-Texture = Tuple[Image.Image, float, float, float, float]
+Texture = tuple[Image.Image, float, float, float, float]
 
 
 def _flatten_gray(path: str) -> Image.Image:
@@ -27,7 +26,7 @@ def _limited(image: Image.Image) -> Image.Image:
     return image.resize((max(1, round(image.width * k)), max(1, round(image.height * k))), Image.Resampling.LANCZOS)
 
 
-def keychain_texture(result) -> Optional[Texture]:
+def keychain_texture(result) -> Texture | None:
     """Porte-clés gravé en raster : l'image recadrée sur `crop_px` (zone qui déborde : complétée de blanc),
     dans son cadre `image_box`. None si le porte-clés n'est pas en raster."""
     box = getattr(result, "image_box", None)
@@ -46,7 +45,7 @@ def keychain_texture(result) -> Optional[Texture]:
     return _limited(image), float(box[0]), float(box[1]), float(box[2]), float(box[3])
 
 
-def coaster_texture(piece) -> Optional[Texture]:
+def coaster_texture(piece) -> Texture | None:
     """Dessous de verre gravé en raster : la pièce entière, comme la gravure (`compose_piece_raster`)."""
     if getattr(piece, "engrave", "") != "raster":
         return None

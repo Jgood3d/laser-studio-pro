@@ -13,6 +13,7 @@ from laser_studio.i18n import tr
 from laser_studio.i18n.errors import garland_warning_text, generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
+from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.vector import garland_generator as gg
@@ -26,7 +27,7 @@ DEFAULT_SETTINGS = {field: getattr(gl.GarlandParams(), field) for field in (
     "notch_depth_mm", "foot_width_mm", "foot_height_mm", "feet_per_piece", "plate_depth_mm", "plate_margin_mm",
     "decor", "decor_layout", "decor_mode", "decor_size_mm", "decor_gap_mm", "decor_margin_mm", "decor_svg",
     "decor_image", "decor_invert", "decor_zoom_pct", "decor_scope", "decor_dx_pct", "decor_dy_pct", "decor_raster")}
-DEFAULT_SETTINGS.update({"font": "Sans Serif", "bold": True, "italic": False})
+DEFAULT_SETTINGS.update({"font": TEXT_FONT, "bold": True, "italic": False})
 
 PIECE_COLORS = {"letter": "#d4b896", "word": "#d4b896", "foot": "#b9c98f", "plate": "#c9b08f"}
 

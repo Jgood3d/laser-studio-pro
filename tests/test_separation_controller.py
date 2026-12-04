@@ -70,7 +70,7 @@ class SeparationControllerTests(unittest.TestCase):
         bad = os.path.join(self.dir.name, "pas_une_image.png")
         with open(bad, "w") as f:
             f.write("texte")
-        with self.assertRaises(Exception):
+        with self.assertRaises(OSError):                      # Pillow : UnidentifiedImageError
             self.c.load(bad)
         self.assertFalse(self.c.has_image())
         self.assertFalse(self.image_settings.invert)

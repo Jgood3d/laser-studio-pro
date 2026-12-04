@@ -9,7 +9,7 @@ import datetime
 import json
 import os
 from dataclasses import dataclass
-from typing import Callable
+from collections.abc import Callable
 
 
 from laser_studio.core.debug_log import get_logger, log_gcode_summary
@@ -171,7 +171,7 @@ class JobQueueController:
         if not os.path.exists(path):
             return
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 loaded = json.load(f)
             if not isinstance(loaded, list):
                 return

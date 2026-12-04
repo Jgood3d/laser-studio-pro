@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -17,14 +16,14 @@ class CameraDevice:
     height: int = 0
 
 
-def list_cameras(max_index: int = 8) -> List[CameraDevice]:
+def list_cameras(max_index: int = 8) -> list[CameraDevice]:
     """Liste les webcams accessibles (indices 0 … max_index-1).
 
     Sous Linux le nom reste générique (« Camera 0 ») faute d'API stable
     sans dépendances supplémentaires ; sous Windows OpenCV renvoie parfois
     un libellé plus parlant via les backends MSMF / DSHOW.
     """
-    devices: List[CameraDevice] = []
+    devices: list[CameraDevice] = []
     for i in range(max_index):
         cap = cv2.VideoCapture(i, cv2.CAP_ANY)
         if not cap.isOpened():
@@ -53,7 +52,7 @@ class CameraCapture:
     def __init__(self, index: int = 0, width: int = 0, height: int = 0):
         self.index = index
         self._requested_size = (width, height)
-        self._cap: Optional[cv2.VideoCapture] = None
+        self._cap: cv2.VideoCapture | None = None
 
     def open(self) -> bool:
         if self._cap is not None and self._cap.isOpened():
@@ -77,7 +76,7 @@ class CameraCapture:
             self._cap.release()
             self._cap = None
 
-    def __enter__(self) -> "CameraCapture":
+    def __enter__(self) -> CameraCapture:
         if not self.open():
             raise RuntimeError(f"Impossible d'ouvrir la caméra {self.index}")
         return self
@@ -89,14 +88,14 @@ class CameraCapture:
     def is_open(self) -> bool:
         return self._cap is not None and self._cap.isOpened()
 
-    def size(self) -> Tuple[int, int]:
+    def size(self) -> tuple[int, int]:
         if not self.is_open:
             return (0, 0)
         w = int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
         h = int(self._cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
         return (w, h)
 
-    def read(self) -> Tuple[bool, Optional[np.ndarray]]:
+    def read(self) -> tuple[bool, np.ndarray | None]:
         """Lit une frame BGR. Renvoie (False, None) en cas d'échec."""
         if not self.is_open:
             return False, None
@@ -105,7 +104,7 @@ class CameraCapture:
             return False, None
         return True, frame
 
-    def grab_average(self, n: int = 3) -> Optional[np.ndarray]:
+    def grab_average(self, n: int = 3) -> np.ndarray | None:
         """Moyenne de n frames pour réduire le bruit (utile en calibration)."""
         frames = []
         for _ in range(max(1, n)):

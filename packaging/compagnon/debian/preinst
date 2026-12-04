@@ -1,0 +1,23 @@
+#!/bin/sh
+# Mise à jour de Laser Studio Compagnon : refusée pendant une gravure. L'arrêt du service pour la mise à jour
+# arrêterait la gravure (arrêt d'urgence, laser coupé) au milieu de la pièce.
+#
+# Une gravure en cours a son point de reprise dans /var/lib/laser-compagnon/jobs/running/ (écrit toutes les 2 s,
+# effacé à la fin). LASER_COMPAGNON_FORCE=1 passe outre (service arrêté avec un point de reprise resté là, par
+# exemple : il sera repris à la main après la mise à jour).
+set -e
+
+if [ "$1" = "upgrade" ] && [ "${LASER_COMPAGNON_FORCE:-0}" != "1" ]; then
+    for point in /var/lib/laser-compagnon/jobs/running/*.json; do
+        if [ -e "$point" ]; then
+            echo "Laser Studio Compagnon : une gravure est en cours, mise à jour refusée." >&2
+            echo "Attendre la fin de la gravure (ou l'annuler), puis relancer la mise à jour." >&2
+            echo "Pour passer outre : sudo LASER_COMPAGNON_FORCE=1 apt upgrade" >&2
+            exit 1
+        fi
+    done
+fi
+
+#DEBHELPER#
+
+exit 0

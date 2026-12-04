@@ -16,9 +16,10 @@ from laser_studio.vector.serial_apply import object_bounds, plan_serial_duplicat
 
 class LayoutController:
     """`editor` : VectorEditorController (canevas, calques, machine, messages, sélection) ; `forms` :
-    EditorForms ; `busy()` : gestionnaire de contexte pendant un calcul long (curseur d'attente)."""
+    EditorForms ; `busy()` : gestionnaire de contexte pendant un calcul long (curseur d'attente) ; `grbl` :
+    GrblConfig, dont la duplication en série règle le travail pièce par pièce (None : pas proposé)."""
 
-    def __init__(self, editor, forms, busy=nullcontext):
+    def __init__(self, editor, forms, busy=nullcontext, grbl=None):
         self.editor = editor
         self.canvas = editor.canvas
         self.layers = editor.layers
@@ -26,6 +27,7 @@ class LayoutController:
         self.dialogs = editor.dialogs
         self.forms = forms
         self._busy = busy
+        self.grbl = grbl
         # Derniers réglages de chaque fenêtre, repris à sa prochaine ouverture.
         self.nesting_settings = None
         self.serial_settings = None
@@ -102,12 +104,17 @@ class LayoutController:
         objects.sort(key=lambda o: order.get(id(o), 0))
         texts = [(o.text, i) for i, o in enumerate(objects) if isinstance(o, TextObject)]
         box = serial_dup.union_bounds([object_bounds(o) for o in objects]) or (0.0, 0.0, 0.0, 0.0)
+        saved = dict(self.serial_settings or {})
+        if self.grbl is not None:
+            saved["piece_by_piece"] = self.grbl.piece_by_piece          # réglage du projet, pas de la fenêtre
         choice = self.forms.serial(texts, len(objects), box[2] - box[0], box[3] - box[1],
-                                   self.machine.bed_w, self.machine.bed_h, self.serial_settings)
+                                   self.machine.bed_w, self.machine.bed_h, saved)
         if choice is None:
             return
         self.serial_settings = choice.settings
         params = choice.params
+        if self.grbl is not None:
+            self.grbl.update(piece_by_piece=params["piece_by_piece"])
         try:
             with self._busy():
                 result = self._run_serial_duplicate(objects, params)

@@ -4,7 +4,7 @@ mémoire continue des calques et réglages mécaniques de la machine active."""
 import copy
 import json
 from dataclasses import dataclass
-from typing import Callable
+from collections.abc import Callable
 
 from PyQt6.QtCore import QTimer
 

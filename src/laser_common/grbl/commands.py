@@ -18,6 +18,12 @@ READ_SETTINGS = "$$"                # réglages du graveur
 SET_WORK_ZERO = "G92 X0 Y0"         # origine de travail à la position actuelle
 GO_TO_WORK_ZERO = "G0 X0 Y0"        # retour à l'origine de travail
 
+# Octets temps réel GRBL : traités dès réception, hors du tampon des lignes.
+FEED_HOLD = b"!"                    # pause (décélération sans perte de pas ; laser coupé en mode laser)
+CYCLE_START = b"~"                  # reprise après une pause
+SOFT_RESET = b"\x18"                # réinitialisation : vide le tampon, coupe le laser
+JOG_CANCEL = b"\x85"                # arrête un déplacement JOG en cours
+
 # Réglages GRBL lus après la connexion.
 HOMING_SETTING = "$22"              # 0 : homing désactivé
 LASER_MODE_SETTING = "$32"          # 1 : mode laser (M4 dynamique, coupure pendant les G0)
@@ -43,6 +49,19 @@ def frame_commands(paths, s_value, speed=FRAME_SPEED):
         lines += [f"G1 X{px:.3f} Y{py:.3f}" + (f" F{speed}" if i == 0 else "") for i, (px, py) in enumerate(rest)]
         lines.append("M5")
     return lines
+
+
+# Pointage d'un point (centre de la gravure) : durée maximale laser allumé, et longueur du trait qui l'allume.
+POINT_SECONDS = 30
+POINT_LEAD_MM = 0.1
+
+
+def point_commands(x, y, s_value):
+    """Laser allumé à `s_value` (M3, puissance constante) et immobile en (`x`, `y`), pour repérer ce point sur la
+    pièce. En mode laser ($32=1), GRBL n'allume le laser que pendant un déplacement G1 : la tête arrive au point
+    par un trait de POINT_LEAD_MM, et le laser reste allumé à l'arrêt jusqu'au M5, que l'appelant envoie au plus
+    tard après POINT_SECONDS."""
+    return ["G90", f"G0 X{x - POINT_LEAD_MM:.3f} Y{y:.3f}", f"M3 S{s_value:g}", f"G1 X{x:.3f} Y{y:.3f} F{FRAME_SPEED}"]
 
 
 # Lignes qui modifient la carte GRBL au lieu de graver : réglage « $N=… », effacement « $RST=… », ligne de

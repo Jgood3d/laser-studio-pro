@@ -7,7 +7,7 @@
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 %global app_id io.github.jgood3d.LaserStudioPro
-%global base_version 3.0.1
+%global base_version 3.0.2
 
 %bcond tests 1
 
@@ -20,7 +20,7 @@
 
 Name:           laser-studio-pro
 Version:        %{base_version}%{?snapinfo}
-Release:        3%{?dist}
+Release:        1%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
 # Code: GPL-3.0-or-later. Breeze and Cortex icons (Cortex is a recolored Breeze, resources/icons/): LGPL-3.0-or-later.
@@ -54,6 +54,9 @@ Requires:       hicolor-icon-theme
 # Recommends: onnxruntime requires sympy, which recommends LaTeX and matplotlib
 # (more than 200 packages, about 1 GB installed).
 Suggests:       python3-onnxruntime
+# Finds Laser Studio Compagnon on the local network (mDNS); without it, the
+# address is typed by hand.
+Recommends:     python3-zeroconf
 
 %description
 Laser Studio Pro prepares images and vector drawings for laser engraving and
@@ -132,6 +135,9 @@ done
 
 
 %changelog
+* Fri Dec 04 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.2-1
+- Version 3.0.2
+
 * Wed Dec 02 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.1-3
 - Put snapshot information in Version instead of Release
 - Require fonts by their font() name
