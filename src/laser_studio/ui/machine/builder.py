@@ -33,6 +33,7 @@ def build_machine_panel(engraver, connection, max_speed, *, max_speed_changed, h
     job_actions = panel.job_actions_panel
     job_actions.frame_requested.connect(engraver.frame)
     job_actions.frame_contour_requested.connect(lambda: engraver.frame(contour=True))
+    job_actions.point_center_requested.connect(engraver.point_center)
     job_actions.set_work_zero_requested.connect(engraver.set_work_zero)
     job_actions.go_to_work_zero_requested.connect(engraver.go_to_work_zero)
     job_actions.repeat_job_requested.connect(engraver.repeat_last_job)

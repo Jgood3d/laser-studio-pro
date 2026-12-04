@@ -6,7 +6,7 @@ from apiflask.fields import Dict, Float, Integer, List, String
 from apiflask.validators import Range
 from flask import current_app
 
-from laser_common.grbl.commands import FRAME_SPEED
+from laser_common.grbl.commands import FRAME_SPEED, POINT_SECONDS
 from laser_compagnon.auth import API_PREFIX, auth
 from laser_compagnon.control import MAX_FRAME_POWER_PCT
 from laser_compagnon.files import FileError
@@ -125,6 +125,35 @@ def frame(machine_id, json_data):
         abort(400, "rectangle inversé", extra_data={"code": "invalid_bounds"})
     return _run(_control().frame, machine_id, bounds, json_data["power_pct"], json_data["speed"],
                 [[tuple(p) for p in path] for path in paths] if paths else None)
+
+
+class PointIn(Schema):
+    x = Float(required=True, metadata={"description": "mm"})
+    y = Float(required=True, metadata={"description": "mm"})
+    power_pct = Float(load_default=0.5, validate=Range(0, MAX_FRAME_POWER_PCT),
+                      metadata={"description": "Puissance du laser, % du S-Max ($30)"})
+    seconds = Float(load_default=POINT_SECONDS, validate=Range(0, POINT_SECONDS, min_inclusive=False),
+                    metadata={"description": "Durée laser allumé, au plus 30 s"})
+
+
+@control.post("/machines/<machine_id>/point")
+@control.auth_required(auth)
+@control.input(PointIn)
+@control.output(MachineOut)
+@control.doc(summary="Pointage : laser à faible puissance, immobile en un point (centre de la gravure)",
+             description="Le Compagnon éteint le laser au bout de `seconds` (30 s au plus), ou avant par "
+                         "`point/off`. " + REFUSALS)
+def point(machine_id, json_data):
+    return _run(_control().point, machine_id, json_data["x"], json_data["y"], json_data["power_pct"],
+                json_data["seconds"])
+
+
+@control.post("/machines/<machine_id>/point/off")
+@control.auth_required(auth)
+@control.output(MachineOut)
+@control.doc(summary="Éteint le laser du pointage (M5)", description=REFUSALS)
+def point_off(machine_id):
+    return _run(_control().point_off, machine_id)
 
 
 @control.post("/machines/<machine_id>/zero")

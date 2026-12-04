@@ -709,6 +709,18 @@ TEXTS = {
         "de": ">>> Echtzeitbefehl: PAUSE (!)",
         "es": ">>> Comando en tiempo real: PAUSA (!)",
     },
+    "laser.point_center_log": {
+        "fr": ">>> Laser au centre de la gravure (X {x:.2f}, Y {y:.2f}) pendant {seconds} s au plus",
+        "en": ">>> Laser at the centre of the job (X {x:.2f}, Y {y:.2f}) for up to {seconds} s",
+        "de": ">>> Laser in der Mitte des Jobs (X {x:.2f}, Y {y:.2f}) für höchstens {seconds} s",
+        "es": ">>> Láser en el centro del trabajo (X {x:.2f}, Y {y:.2f}) durante {seconds} s como máximo",
+    },
+    "laser.point_off_log": {
+        "fr": ">>> Laser du centre de la gravure éteint (M5)",
+        "en": ">>> Centre-of-job laser switched off (M5)",
+        "de": ">>> Laser der Jobmitte ausgeschaltet (M5)",
+        "es": ">>> Láser del centro del trabajo apagado (M5)",
+    },
     "laser.unlock_log": {
         "fr": ">>> Déverrouillage ($X) envoyé",
         "en": ">>> Unlock ($X) sent",

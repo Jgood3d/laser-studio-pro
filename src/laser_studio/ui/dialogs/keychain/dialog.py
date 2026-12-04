@@ -18,6 +18,7 @@ from laser_studio.vector import keychain_generator as kg
 from laser_studio.vector import keychain_image as ki
 from laser_studio.vector import plate_3d, plate_texture
 from laser_studio.ui.app.theme import theme_color
+from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin
@@ -163,7 +164,7 @@ class KeychainPreview(QWidget):
 # Valeurs par défaut des réglages (une seule source : le constructeur s'en sert pour les clés absentes d'un
 # projet ou des préférences, et « Réinitialiser » les remet).
 DEFAULT_SETTINGS = {
-    "source": "text", "text": "Emma", "font": "Sans Serif", "bold": True, "italic": False,
+    "source": "text", "text": "Emma", "font": TEXT_FONT, "bold": True, "italic": False,
     "text_height_mm": 14.0, "letter_spacing": 100.0, "margin_mm": 3.0, "bridge_isolated": True,
     "glue_letters": False, "two_layers": False,
     "ring_position": "Gauche", "ring_outer_d": 9.0, "ring_hole_d": 4.0, "ring_overlap_mm": 2.0,
@@ -273,7 +274,7 @@ class KeychainGeneratorDialog(QDialog):
         font_row = QHBoxLayout(self.font_box)
         font_row.setContentsMargins(0, 0, 0, 0)
         self.combo_font = QFontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font", "Sans Serif")))
+        self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         self.chk_bold = QCheckBox(tr("ornament.bold"))
         self.chk_bold.setChecked(saved.get("bold", True))
         self.chk_italic = QCheckBox(tr("ornament.italic"))

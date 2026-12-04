@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 
 try:
     from PyQt6.QtWidgets import QApplication
+    from laser_studio.ui.fonts import TEXT_FONT, load_bundled_fonts
     from laser_studio.vector import garland_generator as gg
     from laser_studio.vector import garland_layout as gl
     from laser_studio.vector.importers import garland_to_objects
@@ -30,9 +31,15 @@ class GarlandTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])     # QFont a besoin d'une QApplication
+        load_bundled_fonts()
+        if gg._glyph("E", gg._font(TEXT_FONT, True, False)).isEmpty():
+            # Polices chargées après un autre test qui a déjà affiché des widgets : le Rubik du système passe
+            # devant (paquet google-rubik-fonts de Fedora, illisible par FreeType). L'application les charge avant.
+            raise unittest.SkipTest("environnement : police Rubik du système illisible, chargée avant la nôtre")
 
     def build(self, **changes):
-        return gg.build_garland(gl.GarlandParams(**changes))
+        # Police embarquée, celle de la fenêtre : même résultat sur tous les systèmes (« Sans Serif » varie).
+        return gg.build_garland(gl.GarlandParams(**changes), TEXT_FONT)
 
     def holes_of(self, piece, diameter):
         return [c for c in piece.cut if all(abs(d - diameter) < 0.3 for d in size(c))]
