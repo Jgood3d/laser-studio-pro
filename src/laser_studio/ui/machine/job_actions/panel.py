@@ -133,7 +133,6 @@ class JobActionsPanel(QGroupBox):
         return (
             ("frame", self._frame_icon(), "ui.frame", self.frame_requested),
             ("frame_contour", self._frame_contour_icon(), "ui.frame_contour", self.frame_contour_requested),
-            ("point_center", self._point_center_icon(), "ui.point_center", self.point_center_requested),
             (
                 "set_work_zero",
                 self._crosshair_icon(),
@@ -146,6 +145,8 @@ class JobActionsPanel(QGroupBox):
                 "ui.go_zero",
                 self.go_to_work_zero_requested,
             ),
+            # 2e rangée (ACTION_COLUMNS = 4) : la 1re garde les cadrages et l'origine.
+            ("point_center", self._point_center_icon(), "ui.point_center", self.point_center_requested),
             (
                 "repeat",
                 themed_icon(
