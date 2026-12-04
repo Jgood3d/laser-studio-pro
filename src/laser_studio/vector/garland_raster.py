@@ -147,3 +147,32 @@ def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0,
         region = canvas[py0:py1, px0:px1]
         np.minimum(region, patch, out=region)
     return Image.fromarray(canvas, "L"), width, height
+
+
+def piece_rasters(result: gl.GarlandResult, image: Image.Image, width_mm: float, height_mm: float) -> dict:
+    """Image de chaque pièce décorée, découpée dans l'image composée (compose_raster) : {indice de la pièce dans
+    result.pieces: (gris, masque, x mm, y mm, largeur mm, hauteur mm)}, (x, y) = coin bas-gauche de la zone dans le
+    repère de l'ensemble. Le masque (255 = dans la pièce, trous exclus) évite que le tramage déborde de la pièce.
+    Chaque image suit ensuite sa pièce (models.vector_objects.RasterObject)."""
+    full = np.asarray(image, dtype=np.uint8)
+    full_h, full_w = full.shape
+    ppm = full_w / max(width_mm, 1e-6)
+    out = {}
+    for index, piece in enumerate(result.pieces):
+        if piece.kind not in ART_KINDS or not piece.cut:
+            continue
+        box = _box(piece.cut)
+        px0, px1 = int(math.floor(box[0] * ppm)), int(math.ceil(box[2] * ppm))
+        py0, py1 = int(math.floor((height_mm - box[3]) * ppm)), int(math.ceil((height_mm - box[1]) * ppm))
+        px0, py0, px1, py1 = max(px0, 0), max(py0, 0), min(px1, full_w), min(py1, full_h)
+        pw, ph = px1 - px0, py1 - py0
+        if pw < 1 or ph < 1:
+            continue
+        zone = (px0 / ppm, height_mm - py1 / ppm, px1 / ppm, height_mm - py0 / ppm)
+        gray = full[py0:py1, px0:px1].copy()
+        mask = piece_mask(piece.cut, zone, ppm, (pw, ph))
+        gray[mask == 0] = 255
+        if not (gray < 255).any():
+            continue                    # rien à graver dans cette pièce (image hors de la lettre)
+        out[index] = (gray, mask, zone[0], zone[1], pw / ppm, ph / ppm)
+    return out

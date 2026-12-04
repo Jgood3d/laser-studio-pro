@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import QCheckBox, QComboBox, QDoubleSpinBox, QLabel, QWidge
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
 from laser_studio.vector import arrange
 
 
@@ -99,6 +99,8 @@ class VectorPropertiesPanel(QObject):
                                       or tr(f"objects.op.{obj.operation}"), n=len(obj.children), layer=layer_name)
             elif isinstance(obj, SvgPathObject):
                 desc = f"Élément SVG importé ({obj.source_tag}) — Calque : {layer_name}"
+            elif isinstance(obj, RasterObject):
+                desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
             else:
                 desc = (
                     f"Forme : {obj.shape_type} "

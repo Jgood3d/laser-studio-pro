@@ -115,8 +115,9 @@ class AdvancedGCodeWorker(QThread):
     progress = pyqtSignal(int)  # 0-100 : avancement de la génération
     error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
 
-    def __init__(self, processed_array, params, vector_layers_data=None, layer_colors=None):
+    def __init__(self, processed_array, params, vector_layers_data=None, layer_colors=None, raster_items=None):
         super().__init__()
+        self.raster_items = raster_items or []
         self.processed_array = processed_array
         self.params = params
         # Couleurs de l'aperçu 2D : l'aperçu du job est lu ici, hors de l'interface (voir parse_preview_cached).
@@ -134,7 +135,7 @@ class AdvancedGCodeWorker(QThread):
 
     def _run_impl(self):
         result = build_job_gcode(self.processed_array, self.params, self.vector_layers_data,
-                                 progress=self.progress.emit)
+                                 progress=self.progress.emit, raster_items=self.raster_items)
         if self.layer_colors is not None:
             parse_preview_cached(result[0], self.layer_colors)
         self.finished.emit(*result)

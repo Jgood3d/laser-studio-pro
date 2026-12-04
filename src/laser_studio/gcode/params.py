@@ -46,6 +46,8 @@ class JobParams:
     overscan_dist: float = 2.5      # mm, mode distance fixe
     overscan_pct: float = 5.0       # % de la largeur gravée, mode pourcentage
     scan_offset_mm: float = 0.0
+    # Résolution de gravure (lignes/mm) : celle des images liées à leurs pièces (gcode.raster_objects).
+    lines_mm: float = 10.0
 
     @property
     def image_cmd(self):

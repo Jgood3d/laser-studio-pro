@@ -1,15 +1,19 @@
 """Élément graphique d'un objet vectoriel sur le canevas (VectorGraphicsItem)."""
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QPainterPath, QPen, QBrush, QTransform
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QBrush, QTransform
 from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsItem
+from laser_studio.gcode.raster_objects import preview_bgra
+from laser_studio.core.debug_log import get_logger
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 
 if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView  # noqa: F401
+
+log = get_logger()
 
 
 class VectorGraphicsItem(QGraphicsPathItem):
@@ -38,6 +42,8 @@ class VectorGraphicsItem(QGraphicsPathItem):
             QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges
         )
         self._parts = []
+        self._images = []          # [(QImage, QTransform image -> repère local en px)] : images liées à la pièce
+        self._image_rect = QRectF()
         self._ghost = None
         self.inactive = False
         self.refresh()
@@ -92,6 +98,41 @@ class VectorGraphicsItem(QGraphicsPathItem):
         parts = getattr(self.obj, "local_parts", lambda: [])()
         scale = QTransform().scale(s, s)
         self._parts = [(scale.map(path), self._layer_pen(layer)) for layer, path in parts]
+        self._load_images(s)
+
+    def _load_images(self, s):
+        """Aperçu des images liées (RasterObject) de l'objet : ce qui brûle, dans la couleur de la gravure."""
+        self._images = []
+        self._image_rect = QRectF()
+        for raster, local in getattr(self.obj, "raster_parts", lambda: [])():
+            try:
+                gray, alpha = raster.image_arrays()
+                cached = raster.__dict__.get("_preview")
+                if cached is None or cached[0] != raster.image_b64:
+                    bgra = preview_bgra(gray, alpha)
+                    data = bgra.tobytes()          # gardé vivant jusqu'à la copie de l'image
+                    image = QImage(data, bgra.shape[1], bgra.shape[0], bgra.shape[1] * 4,
+                                   QImage.Format.Format_ARGB32).copy()
+                    cached = (raster.image_b64, image)
+                    raster.__dict__["_preview"] = cached
+            except Exception:
+                log.warning("Image liée illisible, aperçu ignoré", exc_info=True)
+                continue
+            image = cached[1]
+            to_local = QTransform(raster.width_mm / image.width(), 0, 0, raster.height_mm / image.height(),
+                                  0, -raster.height_mm)
+            full = to_local * local * QTransform().scale(s, s)
+            self._images.append((image, full))
+            self._image_rect = self._image_rect.united(full.mapRect(QRectF(0, 0, image.width(), image.height())))
+
+    def _paint_images(self, painter):
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        base = painter.transform()
+        for image, matrix in self._images:
+            painter.setTransform(matrix * base)
+            painter.drawImage(0, 0, image)
+        painter.restore()
 
     def _layer_pen(self, layer_id):
         layer = self.layer_manager.get(layer_id)
@@ -105,7 +146,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         return super().shape()
 
     def boundingRect(self):
-        rect = super().boundingRect()
+        rect = super().boundingRect().united(self._image_rect)
         return rect.united(self._ghost.boundingRect()) if self._ghost is not None else rect
 
     def paint(self, painter, option, widget=None):
@@ -117,6 +158,8 @@ class VectorGraphicsItem(QGraphicsPathItem):
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawPath(self._ghost)
             return
+        if self._images:
+            self._paint_images(painter)
         if not self._parts:
             super().paint(painter, option, widget)
             return

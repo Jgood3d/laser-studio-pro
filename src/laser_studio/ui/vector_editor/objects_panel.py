@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import GroupObject, ShapeObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
 from laser_studio.ui.utils import painted_icon, palette_icon
 from laser_studio.vector import boolean_ops
 
@@ -50,6 +50,8 @@ def object_label(obj):
         return obj.shape_type
     if isinstance(obj, SvgPathObject):
         return tr("objects.path")
+    if isinstance(obj, RasterObject):
+        return tr("objects.raster")
     return obj.kind
 
 

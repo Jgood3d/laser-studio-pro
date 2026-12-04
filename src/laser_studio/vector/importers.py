@@ -8,7 +8,7 @@ vector/path_ops.py)."""
 from PyQt6.QtGui import QPainterPath
 
 from laser_studio.vector.box_generator import BoxDecor  # noqa: F401  (réexporté : vector.importers.BoxDecor)
-from laser_studio.models.vector_objects import IGNORED_LAYER_ID, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
 from laser_studio.vector.path_ops import world_path_to_svg_object
 from laser_studio.vector.svg_tree_import import import_svg_tree
 
@@ -291,7 +291,27 @@ def ornament_engrave_to_objects(name_contours, frame_contours, layer_id, offset_
     return objects
 
 
-def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
+def _group_piece_image(objects, start, raster, only_plate=False):
+    """Regroupe les objets d'une pièce (objects[start:]) avec son image raster : un groupe dont la découpe est le
+    premier enfant (il en prend le calque et le contour), donc la pièce, sa gravure et son image bougent ensemble.
+    `only_plate` : seule la première plaque prend l'image (pièces à plusieurs morceaux, qui restent séparés)."""
+    from laser_studio.models.vector_objects import GroupObject
+
+    piece = objects[start:]
+    if raster is None or not piece:
+        return
+    plates = [o for o in piece if str(getattr(o, "source_tag", "")).endswith(":plate")]
+    first = plates[:1] or piece[:1]
+    if only_plate:
+        index = start + piece.index(first[0])
+        objects[index] = GroupObject(first + [raster])
+        return
+    rest = [o for o in piece if o is not first[0]]
+    del objects[start:]
+    objects.append(GroupObject(first + rest + [raster]))
+
+
+def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, raster_for=None):
     """Porte-clés -> objets vectoriels.
 
     Mode classique :
@@ -308,6 +328,9 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
 
     En mode lot (plusieurs prénoms), chaque prénom est traité comme une pièce
     indépendante pour que l'imbrication automatique les regroupe correctement.
+
+    `raster_for(res, offset_x, offset_y)` : image raster d'une pièce (RasterObject) ou None ; elle est liée à sa
+    plaque dans un groupe (voir _group_piece_image).
     """
     from laser_studio.vector.svg_extract import _merge_path_objects
 
@@ -339,6 +362,7 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
 
     def _emit_one(res, ox, oy):
         """Émet les objets d'un seul porte-clés (éventuellement 2 couches)."""
+        start = len(objects)
         two = getattr(res, "two_layers", False)
         if two:
             _add_base(res.base_contours, "keychain:bottom", ox, oy)
@@ -360,6 +384,9 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
                     getattr(res, "top_text_contours", None) or [],
                     True, "keychain:letters", cut_layer_id, ox, oy
                 )
+        if raster_for is not None:
+            multi = two or getattr(res, "glue_letters", False)
+            _group_piece_image(objects, start, raster_for(res, ox, oy), only_plate=multi)
 
     pieces = getattr(result, "pieces", None) or []
     if pieces:
@@ -374,10 +401,11 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
 
 
 
-def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
+def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, raster_for=None):
     """Dessous de verre -> objets vectoriels (découpe + gravure texte/art).
 
-    Un résultat simple ou une planche (`pieces` : un objet par exemplaire posé).
+    Un résultat simple ou une planche (`pieces` : un objet par exemplaire posé). `raster_for(res, offset_x,
+    offset_y)` : image raster d'une pièce (RasterObject) ou None, liée à sa pièce dans un groupe.
     """
     from laser_studio.vector.svg_extract import _merge_path_objects
 
@@ -406,11 +434,14 @@ def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
             objects.append(obj)
 
     def _emit_one(res, ox, oy):
+        start = len(objects)
         if getattr(res, "text_contours", None):
             _add_merged(res.text_contours, True, "coaster:text", engrave_layer_id, ox, oy)
         if getattr(res, "art_contours", None):
             _add_merged(res.art_contours, True, "coaster:art", engrave_layer_id, ox, oy)
         _add_base(res.base_contours, "coaster", ox, oy)
+        if raster_for is not None:
+            _group_piece_image(objects, start, raster_for(res, ox, oy))
 
     pieces = getattr(result, "pieces", None) or []
     if pieces:
@@ -421,20 +452,32 @@ def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
     return objects
 
 
-def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
+def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, rasters=None):
     """Guirlande ou prénom à poser -> objets vectoriels : le dessin gravé de chaque pièce d'abord, puis sa découpe.
 
     Une pièce (lettre, mot, pied, socle plat) = UN objet de découpe : son contour et ses trous (trous d'accroche,
     contreformes, encoches, fentes, dessin ajouré) y restent ensemble, donc rien n'est découpé deux fois. Le dessin
-    gravé d'une pièce est un objet à part, sur le calque de gravure."""
+    gravé d'une pièce est un objet à part, sur le calque de gravure.
+
+    `rasters` : {indice de la pièce: (gris, masque, x, y, largeur, hauteur)} (vector.garland_raster.piece_rasters) :
+    l'image raster d'une pièce est liée à sa découpe dans un groupe, donc elle se déplace, pivote et s'imbrique
+    avec elle."""
     engraved, cut = [], []
-    for piece in result.pieces:
+    rasters = rasters or {}
+    for index, piece in enumerate(result.pieces):
         if piece.engrave:
             art = _compound_path_object(piece.engrave, f"garland:{piece.kind}:art", engrave_layer_id,
                                         offset_x_mm, offset_y_mm)
             if art is not None:
                 engraved.append(art)
         outline = _compound_path_object(piece.cut, f"garland:{piece.kind}", cut_layer_id, offset_x_mm, offset_y_mm)
+        if outline is not None and index in rasters:
+            gray, mask, x_mm, y_mm, w_mm, h_mm = rasters[index]
+            picture = RasterObject(width_mm=w_mm, height_mm=h_mm, x_mm=x_mm + offset_x_mm, y_mm=y_mm + offset_y_mm,
+                                   layer_id=engrave_layer_id)
+            picture.set_image(gray, mask)
+            # La découpe en premier : le groupe prend son calque et son contour (l'image n'y compte pas).
+            outline = GroupObject([outline, picture])
         if outline is not None:
             cut.append(outline)
     return engraved + cut

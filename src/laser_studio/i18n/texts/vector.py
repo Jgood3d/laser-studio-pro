@@ -1353,4 +1353,48 @@ TEXTS = {
         "de": "Pfade und Text: in Segmente zerlegen, Knoten bearbeiten, Text auf Pfad, Medaillentext",
         "es": "Trazados y textos: descomponer en segmentos, editar nodos, texto sobre trazado, texto de medalla",
     },
+    "objects.raster": {
+        "fr": "Image gravée",
+        "en": "Engraved image",
+        "de": "Gravierte Grafik",
+        "es": "Imagen grabada",
+    },
+    "objects.raster_desc": {
+        "fr": "Image gravée ({w:.1f} × {h:.1f} mm), liée à sa pièce — Calque : {layer}",
+        "en": "Engraved image ({w:.1f} × {h:.1f} mm), linked to its piece — Layer: {layer}",
+        "de": "Gravierte Grafik ({w:.1f} × {h:.1f} mm), mit ihrem Teil verbunden — Ebene: {layer}",
+        "es": "Imagen grabada ({w:.1f} × {h:.1f} mm), ligada a su pieza — Capa: {layer}",
+    },
+    "objects.raster_edit_hint": {
+        "fr": "Cette image est liée à sa pièce : déplacez, pivotez ou retournez la pièce, l'image suit.",
+        "en": "This image is linked to its piece: move, rotate or flip the piece and the image follows.",
+        "de": "Diese Grafik ist mit ihrem Teil verbunden: Verschieben, Drehen oder Spiegeln des Teils nimmt sie mit.",
+        "es": "Esta imagen está ligada a su pieza: mueva, gire o voltee la pieza y la imagen la sigue.",
+    },
+    "gen.raster_overscan_title": {
+        "fr": "Image liée : surbalayage hors du plateau",
+        "en": "Linked image: overscan outside the bed",
+        "de": "Verbundene Grafik: Überlauf außerhalb des Betts",
+        "es": "Imagen ligada: sobrebarrido fuera de la mesa",
+    },
+    "gen.raster_overscan_body": {
+        "fr": "Une image liée à sa pièce est trop près du bord : le surbalayage ({overscan:.1f} mm) la ferait partir "
+              "à X = {start:.1f} mm. Éloignez la pièce du bord gauche, ou réduisez le surbalayage "
+              "({tab_grbl}).",
+        "en": "An image linked to its piece is too close to the edge: the overscan ({overscan:.1f} mm) would "
+              "start at X = {start:.1f} mm. Move the piece away from the left edge, or reduce the overscan "
+              "({tab_grbl}).",
+        "de": "Eine mit ihrem Teil verbundene Grafik liegt zu nah am Rand: der Überlauf ({overscan:.1f} mm) würde "
+              "bei X = {start:.1f} mm beginnen. Teil vom linken Rand wegschieben oder den Überlauf verringern "
+              "({tab_grbl}).",
+        "es": "Una imagen ligada a su pieza está demasiado cerca del borde: el sobrebarrido ({overscan:.1f} mm) "
+              "empezaría en X = {start:.1f} mm. Aleje la pieza del borde izquierdo o reduzca el sobrebarrido "
+              "({tab_grbl}).",
+    },
+    "gen.raster_count": {
+        "fr": "{n} image(s) liée(s) à leurs pièces",
+        "en": "{n} image(s) linked to their pieces",
+        "de": "{n} mit ihren Teilen verbundene Grafik(en)",
+        "es": "{n} imagen(es) ligada(s) a sus piezas",
+    },
 }

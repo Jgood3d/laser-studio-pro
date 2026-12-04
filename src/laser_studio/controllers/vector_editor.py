@@ -29,7 +29,8 @@ from laser_studio.controllers.grouping_actions import GroupingActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_import import VectorImporter
-from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, ShapeObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (
+    IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
 from laser_studio.vector import arrange, group_transform, placement
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S, nudge_step
 from laser_studio.vector.serial_apply import object_bounds
@@ -239,6 +240,9 @@ class VectorEditorController(QObject):
         elif isinstance(obj, GroupObject):
             # Un groupe n'a pas de boîte : ses objets se modifient une fois dégroupés.
             self.status.emit(tr("objects.group_edit_hint"))
+        elif isinstance(obj, RasterObject):
+            # Une image liée n'a pas de boîte : elle se place avec sa pièce.
+            self.status.emit(tr("objects.raster_edit_hint"))
         elif isinstance(obj, SvgPathObject):
             if self.forms.svg_properties(self.layers, obj, tr("vector.svg_properties"),
                                          before_apply=canvas.push_undo_snapshot):
