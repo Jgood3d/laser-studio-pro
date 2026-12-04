@@ -49,7 +49,8 @@ def _compound_path_object(polys, tag, layer_id, shift_x, shift_y):
 
 def jig_to_objects(jig, layer_id, origin_x_mm, origin_y_mm, with_base=False, base_gap_mm=10.0):
     """Gabarit de placement : les poches (un seul objet, découpées en premier) puis le contour de la plaque, et
-    éventuellement une plaque de fond pleine posée à droite. (origin_x_mm, origin_y_mm) = coin bas-gauche de la plaque."""
+    éventuellement une plaque de fond pleine posée à droite.
+    (origin_x_mm, origin_y_mm) = coin bas-gauche de la plaque."""
     objects = [_compound_path_object(jig.pockets, "jig:pockets", layer_id, origin_x_mm, origin_y_mm),
                _path_object(jig.plate, True, "jig:plate", layer_id, origin_x_mm, origin_y_mm)]
     if with_base:

@@ -18,7 +18,7 @@ import dataclasses
 import io
 import math
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 import cv2
 import numpy as np
@@ -39,7 +39,7 @@ class RasterObjectError(ValueError):
 
 # -- image <-> texte (enregistrement du projet)
 
-def encode_image(gray: np.ndarray, alpha: Optional[np.ndarray] = None) -> str:
+def encode_image(gray: np.ndarray, alpha: np.ndarray | None = None) -> str:
     """PNG (mode « LA ») en base64 de l'image `gray` (uint8) et de son masque `alpha` (255 = dans la pièce)."""
     gray = np.asarray(gray, dtype=np.uint8)
     if gray.ndim != 2 or gray.size == 0:
@@ -55,7 +55,7 @@ def encode_image(gray: np.ndarray, alpha: Optional[np.ndarray] = None) -> str:
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
-def decode_image(text: str) -> Tuple[np.ndarray, np.ndarray]:
+def decode_image(text: str) -> tuple[np.ndarray, np.ndarray]:
     """(gris, masque) uint8 d'une image enregistrée par encode_image."""
     try:
         image = Image.open(io.BytesIO(base64.b64decode(text))).convert("LA")
@@ -74,7 +74,7 @@ class RasterItem:
     alpha: np.ndarray
     w_mm: float
     h_mm: float
-    affine: Tuple[float, float, float, float, float, float] = (1.0, 0.0, 0.0, -1.0, 0.0, 0.0)
+    affine: tuple[float, float, float, float, float, float] = (1.0, 0.0, 0.0, -1.0, 0.0, 0.0)
     algo: str = ""                  # tramage propre à l'objet ; "" : celui de l'onglet « Graver une image »
     name: str = ""
 
@@ -87,7 +87,7 @@ def _corners(item: RasterItem):
     return pts
 
 
-def item_bounds(item: RasterItem) -> Tuple[float, float, float, float]:
+def item_bounds(item: RasterItem) -> tuple[float, float, float, float]:
     """(x0, y0, x1, y1) en mm sur le plateau, cadre de l'image (une fois pivotée)."""
     pts = _corners(item)
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
@@ -171,9 +171,9 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
     les coordonnées des objets sont relatives à l'origine des calques vectoriels (params.vector_origin()).
 
     Renvoie (lignes, durée en secondes, puissances % des tracés gravés)."""
-    lines: List[str] = []
+    lines: list[str] = []
     seconds = 0.0
-    samples: List[float] = []
+    samples: list[float] = []
     base_x, base_y = params.vector_origin()
     lines_mm = float(getattr(params, "lines_mm", 10.0) or 10.0)
     total = max(len(items), 1)

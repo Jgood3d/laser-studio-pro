@@ -6,7 +6,7 @@ guirlande (coin bas-gauche = (0, 0), comme les objets vectoriels) : l'image de l
 donc ne brûle pas. Le tramage est celui du RasterObject (`algo`) ou, s'il est vide, celui de l'onglet
 « Graver une image » (matière, algorithme)."""
 import math
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 import cv2
 import numpy as np
@@ -33,16 +33,16 @@ def flatten_gray(path: str, invert: bool = False) -> Image.Image:
     return ImageOps.invert(img) if invert else img
 
 
-def _box(polys: Sequence[gl.Polygon]) -> Tuple[float, float, float, float]:
+def _box(polys: Sequence[gl.Polygon]) -> tuple[float, float, float, float]:
     return gl.bounds_of(list(polys))
 
 
-def _line_groups(boxes: List[Tuple[float, float, float, float]]) -> List[List[int]]:
+def _line_groups(boxes: list[tuple[float, float, float, float]]) -> list[list[int]]:
     """Regroupe les pièces par ligne : deux pièces dont les hauteurs se recouvrent (au moins un tiers de la plus
     basse) sont sur la même ligne."""
     order = sorted(range(len(boxes)), key=lambda i: -(boxes[i][1] + boxes[i][3]))
-    groups: List[List[int]] = []
-    spans: List[List[float]] = []
+    groups: list[list[int]] = []
+    spans: list[list[float]] = []
     for i in order:
         y0, y1 = boxes[i][1], boxes[i][3]
         for group, span in zip(groups, spans):
@@ -57,8 +57,8 @@ def _line_groups(boxes: List[Tuple[float, float, float, float]]) -> List[List[in
     return groups
 
 
-def piece_mask(contours: Sequence[gl.Polygon], box: Tuple[float, float, float, float], ppm: float,
-               size: Tuple[int, int]) -> np.ndarray:
+def piece_mask(contours: Sequence[gl.Polygon], box: tuple[float, float, float, float], ppm: float,
+               size: tuple[int, int]) -> np.ndarray:
     """Masque 255 = dans la matière (règle pair-impair : les trous restent vides), pour la zone `box` (mm, Y vers le
     haut) échantillonnée à `ppm`, en `size` = (largeur, hauteur) pixels."""
     w, h = size
@@ -80,7 +80,7 @@ def choose_ppm(density_px_per_mm: float, width_mm: float, height_mm: float) -> f
 
 def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0, scope: str = "letter",
                    dx_pct: float = 0.0, dy_pct: float = 0.0, margin_mm: float = 0.0, invert: bool = False,
-                   ppm: float = 0.0) -> Optional[Tuple[Image.Image, float, float]]:
+                   ppm: float = 0.0) -> tuple[Image.Image, float, float] | None:
     """(image « L », largeur mm, hauteur mm) ou None s'il n'y a aucune pièce à décorer.
 
     scope « letter » : l'image recouvre chaque lettre ; « line » : elle recouvre toute la ligne (les lettres en

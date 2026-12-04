@@ -9,8 +9,6 @@ réglage a un seul défaut, ici. Sans Qt.
 Construits par JobController.build_params ; lus par gcode.job, gcode.raster et le cadrage du graveur.
 """
 from dataclasses import dataclass
-from typing import Optional
-
 from laser_studio.core.constants import ORIGIN_CENTER
 from laser_studio.gcode.common import OVERSCAN_FIXED, overscan_distance
 
