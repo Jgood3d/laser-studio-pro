@@ -118,6 +118,10 @@ imbriqués automatiquement. Chaque exemplaire peut recevoir son propre
 texte : saisissez une liste de prénoms, un par ligne, et vous obtenez un
 porte-clés par prénom.
 
+La case **Graver et découper pièce par pièce** fait graver puis découper
+chaque exemplaire avant de passer au suivant (voir *L'ordre de découpe*
+dans « Graver et découper en vectoriel »).
+
 ### Imbrication automatique
 
 **Imbrication auto** (menu **Disposer** de la barre d'édition, à droite du canevas de l'éditeur vectoriel) place les pièces au plus serré sur la

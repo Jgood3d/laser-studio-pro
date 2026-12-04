@@ -37,6 +37,8 @@ class JobParams:
     end_gcode: str = ""
     # Graver avant de découper ; intérieurs avant extérieurs (vector/order.py).
     safe_cut_order: bool = True
+    # Calques vectoriels pièce par pièce : chaque pièce gravée puis découpée avant la suivante (vector/order.py).
+    piece_by_piece: bool = False
     # Limites de la machine (gcode.timing.MachineLimits en dictionnaire) pour la durée ; None : estimation simple.
     machine_limits: dict | None = None
     # Surbalayage et décalage des lignes retour (Configuration GRBL).

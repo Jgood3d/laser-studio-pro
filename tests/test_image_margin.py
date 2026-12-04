@@ -80,7 +80,7 @@ class ImageMarginTests(unittest.TestCase):
         work = source(os.path.join("gcode", "job.py"))
         # Calques vectoriels : décalage du job seul (leurs objets ont déjà leur marge à l'import).
         self.assertIn("base_offset_x, base_offset_y = params.vector_origin()", work)
-        self.assertIn("vector_layers_data, base_offset_x, base_offset_y, params.height_mm", work)
+        self.assertIn("piece, base_offset_x, base_offset_y, params.height_mm", work)      # chaque pièce, même décalage
 
 
 if __name__ == "__main__":

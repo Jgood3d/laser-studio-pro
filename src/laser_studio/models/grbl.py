@@ -24,6 +24,8 @@ class GrblConfig(SettingsModel):
       overscan_dist_mm, overscan_pct : surbalayage ;
     - scan_offset_mm : décalage des lignes retour ;
     - safe_cut_order : découpe des formes intérieures d'abord ;
+    - piece_by_piece : calques vectoriels pièce par pièce (chaque pièce gravée puis découpée avant la suivante),
+      enregistré dans le projet ;
     - countdown_s : compte à rebours avant la gravure, en secondes (0 : aucun), pour mettre ses lunettes ;
     - rotary_enabled, rotary_axis, rotary_drive, rotary_object_mm, rotary_roller_mm, rotary_mm_per_turn :
       axe rotatif (voir gcode/rotary.py) ; `rotary_enabled` n'est PAS enregistré dans les profils : il
@@ -46,6 +48,7 @@ class GrblConfig(SettingsModel):
         # diodes ne s'allument qu'à partir de 1 ou 2 % ; 0 : cadrage laser éteint.
         "frame_power_pct": (float, 0.5),
         "safe_cut_order": (bool, True),
+        "piece_by_piece": (bool, False),
         # Secondes de compte à rebours avant la gravure (le temps de mettre ses lunettes) ; 0 : aucun.
         "countdown_s": (int, 5),
         "start_gcode": (str, DEFAULT_START_GCODE),
@@ -78,12 +81,15 @@ class GrblConfig(SettingsModel):
     PROFILE_FIELDS = ("start_gcode", "end_gcode", "grbl_settings") + MECHANICAL_FIELDS
 
     def to_project(self):
-        """Réglages enregistrés dans un projet : l'ordre de découpe sûr (le reste suit le profil machine)."""
-        return {"safe_cut_order": self.safe_cut_order}
+        """Réglages enregistrés dans un projet : l'ordre de découpe sûr et le travail pièce par pièce (le reste
+        suit le profil machine)."""
+        return {"safe_cut_order": self.safe_cut_order, "piece_by_piece": self.piece_by_piece}
 
     def load_project(self, data):
-        """Réapplique les réglages d'un projet ; absent (ancien projet) : ordre sûr, la valeur par défaut."""
-        return self.update(safe_cut_order=data.get("safe_cut_order", True))
+        """Réapplique les réglages d'un projet ; absents (ancien projet) : ordre sûr, toute la gravure avant la
+        découpe (les valeurs par défaut)."""
+        return self.update(safe_cut_order=data.get("safe_cut_order", True),
+                           piece_by_piece=data.get("piece_by_piece", False))
 
     def mechanical_values(self):
         """Réglages mécaniques, au format d'un profil machine."""

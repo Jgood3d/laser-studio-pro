@@ -124,6 +124,12 @@ class SerialDuplicateDialog(QDialog):
         nest_form.addRow(nest_hint)
         form.addRow(self.nest_box)
 
+        # Réglage du projet (GrblConfig.piece_by_piece), proposé ici : c'est en série qu'il compte.
+        self.check_piece_by_piece = QCheckBox(tr("ui.piece_by_piece"))
+        self.check_piece_by_piece.setChecked(bool(init.get("piece_by_piece", False)))
+        self.check_piece_by_piece.setToolTip(tr("ui.piece_by_piece_tip"))
+        form.addRow(self.check_piece_by_piece)
+
         self.label_extent = QLabel()
         self.label_extent.setWordWrap(True)
         form.addRow(self.label_extent)
@@ -187,6 +193,7 @@ class SerialDuplicateDialog(QDialog):
             "keep_center": self.check_center.isChecked(), "layout": self.combo_layout.currentData(),
             "cols": self.spin_cols.value(), "gap_x": self.spin_gap_x.value(), "gap_y": self.spin_gap_y.value(),
             "upward": bool(self.combo_dir.currentData()), "avoid_existing": self.check_avoid.isChecked(),
+            "piece_by_piece": self.check_piece_by_piece.isChecked(),
             "nest": {
                 "sheet_w": self.spin_sheet_w.value(), "sheet_h": self.spin_sheet_h.value(),
                 "origin": (self.spin_origin_x.value(), self.spin_origin_y.value()),
