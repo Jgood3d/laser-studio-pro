@@ -95,7 +95,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self.setPen(pen)
         self.setBrush(QBrush(Qt.BrushStyle.NoBrush))
         # Simple groupe : chaque objet dans la couleur de son calque (paint).
-        parts = getattr(self.obj, "local_parts", lambda: [])()
+        parts = getattr(self.obj, "local_parts", list)()
         scale = QTransform().scale(s, s)
         self._parts = [(scale.map(path), self._layer_pen(layer)) for layer, path in parts]
         self._load_images(s)
@@ -104,7 +104,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         """Aperçu des images liées (RasterObject) de l'objet : ce qui brûle, dans la couleur de la gravure."""
         self._images = []
         self._image_rect = QRectF()
-        for raster, local in getattr(self.obj, "raster_parts", lambda: [])():
+        for raster, local in getattr(self.obj, "raster_parts", list)():
             try:
                 gray, alpha = raster.image_arrays()
                 cached = raster.__dict__.get("_preview")
