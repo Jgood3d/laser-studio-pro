@@ -492,17 +492,18 @@ class FullLaserStudio(QMainWindow):
         self.placement.changed.connect(
             lambda changes: self.tab_matrix.set_lines_mm(changes["lines_mm"]) if "lines_mm" in changes else None)
 
-    def _place_keychain_image(self, path, crop_px, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
-        """Porte-clés avec image gravée en raster : charge `path`, sur la zone `crop_px` (gauche, haut, droite,
-        bas, en pixels, débordant de l'image : complétée de blanc), dans « Graver une image » à w_mm x h_mm, et
-        renvoie son cadre dans le repère des objets vectoriels (x, y, largeur, hauteur en mm) pour y caler la
-        découpe. None : image illisible, ou remplacement
-        refusé (l'image déjà chargée serait perdue). `origin` : position de l'image dans la pièce (la pièce déborde
-        de l'image à gauche et en dessous : bordure, anneau), `piece_width` : largeur de la pièce. Si la pièce sortait
-        du repère du job (coordonnées négatives, ou sans la marge de surbalayage), le décalage du job augmente
-        d'autant : l'image et les objets vectoriels bougent ensemble, leur alignement ne change pas. `contours` : la
-        découpe (mm, repère de la pièce) ; l'image est blanchie (elle ne brûle pas) en dehors, et dans le trou
-        d'anneau."""
+    def _place_keychain_image(self, path, crop_px, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None,
+                              algo=""):
+        """Porte-clés / dessous / guirlande avec image gravée en raster : charge `path`, sur la zone `crop_px`
+        (gauche, haut, droite, bas, en pixels, débordant de l'image : complétée de blanc), dans « Graver une image »
+        à w_mm x h_mm, et renvoie son cadre dans le repère des objets vectoriels (x, y, largeur, hauteur en mm) pour
+        y caler la découpe. None : image illisible, ou remplacement refusé (l'image déjà chargée serait perdue).
+        `origin` : position de l'image dans la pièce (la pièce déborde de l'image à gauche et en dessous : bordure,
+        anneau), `piece_width` : largeur de la pièce. Si la pièce sortait du repère du job (coordonnées négatives, ou
+        sans la marge de surbalayage), le décalage du job augmente d'autant : l'image et les objets vectoriels
+        bougent ensemble, leur alignement ne change pas. `contours` : la découpe (mm, repère de la pièce) ; l'image
+        est blanchie (elle ne brûle pas) en dehors, et dans le trou d'anneau. `algo` : tramage à poser sur
+        l'onglet « Graver une image » ("" = laisser le réglage actuel)."""
         from PIL import Image
 
         from laser_studio.controllers.image import open_grayscale_image
@@ -529,6 +530,8 @@ class FullLaserStudio(QMainWindow):
             pixels[piece_mask(contours, (origin[0], origin[1], w_mm, h_mm), image.size) == 0] = 255
             image = Image.fromarray(pixels, "L")
         self.image.set_image(image, w_mm, h_mm)
+        if algo:
+            self.image_settings.update(algorithm=algo)
         frame = self.job.image_frame_vector()
         need_x = max(0.0, self.job.overscan_margin(piece_width) - (frame[0] - origin[0]))
         need_y = max(0.0, origin[1] - frame[1])

@@ -722,3 +722,6 @@ python -m compileall -q main.py src
 ---
 
 *Document d’architecture — à tenir à jour lors des changements structurants (nouveaux contrôleurs, flux d’import, thèmes, pont Stencil Studio, caméra, arborescence).*
+
+## Images raster liées à leurs pièces
+`models/vector_objects.RasterObject` (kind `raster`, `is_attachment` : hors contour du groupe) porte une image PNG (gris + masque). `raster_parts()` donne ses transformations vers le repère local ; `vector/layer_data.extract_raster_items` en fait des `gcode/raster_objects.RasterItem` (affine vers le plateau). `build_job_gcode(..., raster_items=)` les grave après l'image de l'onglet « Graver une image » : rééchantillonnage (cv2.warpAffine) à `JobParams.lines_mm`, tramage (`image/dithering`), puis `gcode.raster.raster_image_gcode` avec les paramètres de l'image.

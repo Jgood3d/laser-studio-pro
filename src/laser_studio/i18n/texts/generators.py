@@ -1063,10 +1063,28 @@ TEXTS = {
         "es": "Ninguno (solo silueta)",
     },
     "keychain.engrave_tip": {
-        "fr": "Vectorielle : l'image est vectorisée comme dans l'onglet PNG → SVG et gravée en remplissage sur le calque de gravure.\n\nRaster : l'image recadrée sur l'objet est chargée dans « Graver une image » (tramage, réglages de matière) et la découpe est posée pile dessus. Remplace l'image déjà chargée ; un seul porte-clés à la fois.",
-        "en": "Vector: the image is vectorised as in the PNG → SVG tab and engraved as a fill on the engrave layer.\n\nRaster: the image cropped to the object is loaded into “Engrave an image” (dithering, material settings) and the cut is placed exactly on it. Replaces the image already loaded; one keychain at a time.",
-        "de": "Vektor: Das Bild wird wie im Tab PNG → SVG vektorisiert und als Füllung auf der Gravurebene graviert.\n\nRaster: Das auf das Objekt zugeschnittene Bild wird in „Bild gravieren“ geladen (Rasterung, Materialeinstellungen) und der Schnitt genau darauf gesetzt. Ersetzt das bereits geladene Bild; jeweils nur ein Schlüsselanhänger.",
-        "es": "Vectorial: la imagen se vectoriza como en la pestaña PNG → SVG y se graba como relleno en la capa de grabado.\n\nRaster: la imagen recortada sobre el objeto se carga en «Grabar una imagen» (tramado, ajustes de material) y el corte se coloca justo encima. Sustituye la imagen ya cargada; un solo llavero a la vez.",
+        "fr": "Vectorielle : l'image est vectorisée comme dans l'onglet PNG → SVG et gravée en remplissage sur le calque de gravure.\n\nRaster : l'image est liée à la pièce (tramage au choix ci-dessous, ou celui de « Graver une image ») et la découpe est posée pile dessus.",
+        "en": "Vector: the image is vectorised as in the PNG → SVG tab and engraved as a fill on the engrave layer.\n\nRaster: the image is linked to the piece (dithering chosen below, or the one from “Engrave an image”) and the cut is placed exactly on it.",
+        "de": "Vektor: Das Bild wird wie im Tab PNG → SVG vektorisiert und als Füllung auf der Gravurebene graviert.\n\nRaster: Das Bild ist mit dem Teil verbunden (Dithering unten wählbar, oder das von „Bild gravieren“) und der Schnitt sitzt genau darauf.",
+        "es": "Vectorial: la imagen se vectoriza como en la pestaña PNG → SVG y se graba como relleno en la capa de grabado.\n\nRaster: la imagen queda ligada a la pieza (tramado elegido abajo, o el de «Grabar una imagen») y el corte se coloca justo encima.",
+    },
+    "gen.raster_algo": {
+        "fr": "Tramage de l'image :",
+        "en": "Image dithering:",
+        "de": "Bild-Dithering:",
+        "es": "Tramado de la imagen:",
+    },
+    "gen.raster_algo.default": {
+        "fr": "Celui de « Graver une image »",
+        "en": "Same as “Engrave an image”",
+        "de": "Wie unter „Bild gravieren“",
+        "es": "El de «Grabar una imagen»",
+    },
+    "gen.raster_algo.tip": {
+        "fr": "Algorithme de tramage pour les images de ce générateur. « Par défaut » reprend celui de l'onglet « Graver une image ».",
+        "en": "Dithering algorithm for this generator’s images. “Default” uses the one from the “Engrave an image” tab.",
+        "de": "Dithering-Algorithmus für die Bilder dieses Generators. „Standard“ übernimmt den des Reiters „Bild gravieren“.",
+        "es": "Algoritmo de tramado para las imágenes de este generador. «Por defecto» usa el de la pestaña «Grabar una imagen».",
     },
     "keychain.image_invert": {
         "fr": "Inverser",

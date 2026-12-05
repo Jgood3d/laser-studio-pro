@@ -83,7 +83,7 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
             layers_data[layer_id]["polygon_groups"].append(poly_points)
 
     if optimize_path:
-        for data in layers_data.values():
+        for _layer_id, data in layers_data.items():
             if data["layer"].get("mode") == ENGRAVE_MODE:
                 continue  # balayage scanline : l'ordre des tracés n'a pas d'effet
             polys = data["polygons"]
@@ -91,3 +91,24 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
                 data["polygons"] = _optimize_polygon_order(polys)
 
     return layers_data
+
+
+def extract_raster_items(objects, layer_manager=None):
+    """Images liées à leurs pièces (models.vector_objects.RasterObject, seules ou dans un groupe) -> liste de
+    gcode.raster_objects.RasterItem, avec leur place sur le plateau (tableaux et nombres, plus d'objet Qt).
+    À appeler dans le thread principal. Une image sur le calque « Ignoré » n'est pas gravée ; masquée d'un œil,
+    elle l'est, comme un tracé."""
+    from laser_studio.gcode.raster_objects import RasterItem
+
+    items = []
+    for obj in objects:
+        if obj.is_ignored():
+            continue
+        for raster, local in obj.raster_parts():
+            world = local * obj.world_transform()
+            gray, alpha = raster.image_arrays()
+            items.append(RasterItem(
+                gray=gray, alpha=alpha, w_mm=raster.width_mm, h_mm=raster.height_mm,
+                affine=(world.m11(), world.m12(), world.m21(), world.m22(), world.dx(), world.dy()),
+                algo=raster.algo, name=getattr(raster, "name", "") or ""))
+    return items

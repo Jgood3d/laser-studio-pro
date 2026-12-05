@@ -192,8 +192,9 @@ class GeneratorsController:
         except Exception as e:
             self.dialogs.warning(tr("puzzle.error"), str(e))
             return
-        objects = puzzle_to_objects(result, choice.cut_layer, offset_x_mm=GENERATOR_OFFSET_MM,
-                                    offset_y_mm=GENERATOR_OFFSET_MM)
+        objects = puzzle_to_objects(
+            result, choice.cut_layer,
+            offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM)
         if not objects:
             self.dialogs.warning(tr("puzzle.title"), tr("puzzle.empty"))
             return
@@ -330,39 +331,100 @@ class GeneratorsController:
         if plan.image is not None:
             self.dialogs.notify(tr("keychain.sheet.raster_note"))
 
+    # -- image raster liée à sa pièce ---------------------------------------------------------------------------
+
+    def _raster_algo(self, choice):
+        """Algorithme de tramage choisi dans le générateur (porte-clés, dessous de verre, guirlande).
+        "" = celui de l'onglet « Graver une image ». Lu sur `choice.raster_algo`, sinon `choice.params.raster_algo`
+        ou `choice.settings["raster_algo"]`."""
+        algo = getattr(choice, "raster_algo", None)
+        if algo is None and getattr(choice, "params", None) is not None:
+            algo = getattr(choice.params, "raster_algo", None)
+        if algo is None and isinstance(getattr(choice, "settings", None), dict):
+            algo = choice.settings.get("raster_algo")
+        return (algo or "").strip()
+
+    def _piece_images(self, path, crop_px, box, layer_id, algo=""):
+        """Fabrique d'images liées aux pièces : renvoie `raster_for(res, offset_x, offset_y)` -> RasterObject ou
+        None, qui découpe dans l'image `path` (zone `crop_px`, posée dans le cadre `box` = x, y, largeur, hauteur
+        en mm, repère des contours) la part de la pièce `res` : son cadre, blanchi hors de sa découpe. Une seule
+        image sert une pièce seule comme chaque pièce d'une planche ou d'un lot. None si l'image est illisible.
+        `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une image »)."""
+        import math
+
+        import numpy as np
+        from PIL import Image
+
+        from laser_studio.controllers.image import open_grayscale_image
+        from laser_studio.models.vector_objects import RasterObject
+        from laser_studio.vector.keychain_image import piece_mask
+
+        try:
+            image, _dpi = open_grayscale_image(path)
+        except Exception as e:
+            self.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
+            return None
+        left, top, right, bottom = crop_px
+        if right - left >= 1 and bottom - top >= 1:
+            sheet = Image.new("L", (right - left, bottom - top), 255)
+            sheet.paste(image, (-left, -top))
+            image = sheet
+        pixels = np.array(image.convert("L"))
+        box_x, box_y, box_w, box_h = box
+        height_px, width_px = pixels.shape
+        ppm_x, ppm_y = width_px / box_w, height_px / box_h
+
+        def raster_for(res, offset_x, offset_y):
+            contours = getattr(res, "base_contours", None)
+            if not contours:
+                return None
+            xs = [p[0] for poly in contours for p in poly]
+            ys = [p[1] for poly in contours for p in poly]
+            px0 = max(int(math.floor((min(xs) - box_x) * ppm_x)), 0)
+            px1 = min(int(math.ceil((max(xs) - box_x) * ppm_x)), width_px)
+            py0 = max(int(math.floor((box_y + box_h - max(ys)) * ppm_y)), 0)
+            py1 = min(int(math.ceil((box_y + box_h - min(ys)) * ppm_y)), height_px)
+            if px1 - px0 < 1 or py1 - py0 < 1:
+                return None
+            zone = (box_x + px0 / ppm_x, box_y + box_h - py1 / ppm_y, (px1 - px0) / ppm_x, (py1 - py0) / ppm_y)
+            gray = pixels[py0:py1, px0:px1].copy()
+            mask = piece_mask(contours, zone, (px1 - px0, py1 - py0))
+            gray[mask == 0] = 255
+            if not (gray < 255).any():
+                return None                 # rien à graver sur cette pièce
+            raster = RasterObject(width_mm=zone[2], height_mm=zone[3], x_mm=zone[0] + offset_x,
+                                  y_mm=zone[1] + offset_y, layer_id=layer_id, algo=algo)
+            raster.set_image(gray, mask)
+            return raster
+
+        return raster_for
+
     def _place_keychain(self, result, choice):
         """Pose le porte-clés fabriqué : image raster, objets vectoriels, message final. Faux si rien n'a été posé
         (image refusée, fenêtre de placement annulée)."""
         # Image gravée en raster : « Graver une image » reçoit l'image recadrée, et la découpe est posée pour que
         # l'objet tombe pile dessus (l'image est ancrée dans le repère du job, pas la découpe).
         raster = getattr(result, "engrave", "") == "raster" and bool(getattr(result, "image_box", None))
-        shift_x = shift_y = 0.0
+        raster_for = None
         if raster:
-            if self._place_image is None:
-                self.dialogs.warning(tr("keychain.title"), tr("keychain.raster_unavailable"))
+            # Chaque pièce (porte-clés seul, de lot ou de planche) porte son image : elle la suit partout.
+            raster_for = self._piece_images(
+                result.image_path, result.crop_px, result.image_box, choice.engrave_layer,
+                algo=self._raster_algo(choice))
+            if raster_for is None:
                 return False
-            box_x, box_y, box_w, box_h = result.image_box
-            frame = self._place_image(result.image_path, result.crop_px, box_w, box_h,
-                                      origin=(box_x, box_y), piece_width=result.width,
-                                      contours=result.base_contours)
-            if frame is None:
-                return False
-            shift_x, shift_y = frame[0] - box_x - GENERATOR_OFFSET_MM, frame[1] - box_y - GENERATOR_OFFSET_MM
         objects = keychain_to_objects(
             result,
             cut_layer_id=choice.cut_layer,
             engrave_layer_id=choice.engrave_layer,
-            offset_x_mm=GENERATOR_OFFSET_MM + shift_x,
-            offset_y_mm=GENERATOR_OFFSET_MM + shift_y,
+            offset_x_mm=GENERATOR_OFFSET_MM,
+            offset_y_mm=GENERATOR_OFFSET_MM,
+            raster_for=raster_for,
         )
         if not objects:
             return False
-        placed_at = (objects[0].x_mm, objects[0].y_mm)
-        if not self.editor.import_objects(objects, keep_position=raster):
+        if not self.editor.import_objects(objects):
             return False
-        if raster and (abs(objects[0].x_mm - placed_at[0]) > 1e-6 or abs(objects[0].y_mm - placed_at[1]) > 1e-6):
-            # « À droite » / « Au-dessus » ont déplacé la découpe, pas l'image : le contour ne tombe plus dessus.
-            self.dialogs.warning(tr("keychain.title"), tr("keychain.raster_moved"))
         if getattr(result, "glue_letters", False):
             done_key = "keychain.done_glue"
         elif getattr(result, "two_layers", False):
@@ -485,14 +547,10 @@ class GeneratorsController:
 
         raster = getattr(result, "engrave", "") == "raster" and bool(
             getattr(result, "image_box", None) and getattr(result, "image_path", ""))
-        shift_x = shift_y = 0.0
+        raster_for = None
         if raster:
-            if self._place_image is None:
-                self.dialogs.warning(tr("coaster.title"), tr("coaster.raster_unavailable"))
-                return False
-            # Compose une image plein format pièce (0,0 → width,height) : logo placé dans
-            # image_box, hors découpe blanchi. Ainsi image et vecteurs partagent le même cadre
-            # (comme la planche porte-clés) → plus de décalage d'origine.
+            # Image plein format de la pièce (ou de la planche) : logo placé dans image_box, hors découpe blanchi.
+            # Chaque pièce en reçoit sa part, liée à elle.
             bx, by, bw, bh = result.image_box
             already_full = (
                 abs(bx) < 0.05 and abs(by) < 0.05
@@ -507,46 +565,22 @@ class GeneratorsController:
             except Exception as e:
                 self.dialogs.warning(tr("coaster.title"), str(e))
                 return False
-            # Pose l'image plein-pièce ; origin (0,0) = coin bas-gauche de la pièce
-            # contours=None : déjà masqué dans _compose_coaster_raster (évite un 2e masque
-            # qui recadrait trop bas / décalait le contenu par rapport à l'aperçu).
-            prev_job = self._current_job_offset()
-            frame = self._place_image(
-                img_path, full_crop, full_box[2], full_box[3],
-                origin=(0.0, 0.0), piece_width=result.width,
-                contours=None,
-            )
-            if frame is None:
+            raster_for = self._piece_images(
+                img_path, full_crop, full_box, choice.engrave_layer,
+                algo=self._raster_algo(choice))
+            if raster_for is None:
                 return False
-            # --- Alignement découpe/texte (même formule que le porte-clés) ---
-            # place_image renvoie le cadre canevas de l'image. Les vecteurs se calent
-            # dessus (origin pièce = 0,0 → shift = frame). Ne PAS ajouter le surbalayage
-            # ici : l'aperçu 2D superpose l'image au cadre canevas ; le surbalayage n'est
-            # que du trajet laser à vide (lignes en pointillés à gauche).
-            new_job = self._current_job_offset()
-            job_dx = job_dy = 0.0
-            if prev_job is not None and new_job is not None:
-                job_dx = new_job[0] - prev_job[0]
-                job_dy = new_job[1] - prev_job[1]
-            shift_x = frame[0] + job_dx - GENERATOR_OFFSET_MM
-            shift_y = frame[1] + job_dy - GENERATOR_OFFSET_MM
-            try:
-                self.dialogs.info(
-                    tr("coaster.title"),
-                    tr("coaster.overscan_aligned").format(x=f"{shift_x:.1f}", y=f"{shift_y:.1f}"),
-                )
-            except Exception:  # simple information : son échec ne doit pas empêcher la pose
-                pass
         objects = coaster_to_objects(
             result,
             cut_layer_id=choice.cut_layer,
             engrave_layer_id=choice.engrave_layer,
-            offset_x_mm=GENERATOR_OFFSET_MM + shift_x,
-            offset_y_mm=GENERATOR_OFFSET_MM + shift_y,
+            offset_x_mm=GENERATOR_OFFSET_MM,
+            offset_y_mm=GENERATOR_OFFSET_MM,
+            raster_for=raster_for,
         )
         if not objects:
             return False
-        if not self.editor.import_objects(objects, keep_position=raster):
+        if not self.editor.import_objects(objects):
             return False
         self.dialogs.notify(tr("coaster.done"))
         if unplaced:
@@ -571,42 +605,24 @@ class GeneratorsController:
         W, H = img.size
         return path, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, W, H)
 
-    def _place_garland_raster(self, result, params):
-        """Image de la guirlande en raster : compose UNE image au format de l'ensemble (hors des lettres : blanc), la
-        charge dans « Graver une image » et renvoie le décalage (x, y) à donner aux objets vectoriels pour qu'ils
-        tombent pile dessus (même principe que le dessous de verre). None : refusé ou impossible."""
-        import tempfile
+    def _garland_rasters(self, result, params):
+        """Image de la guirlande en raster : compose UNE image au format de l'ensemble (hors des lettres : blanc) puis
+        la découpe par pièce : {indice de la pièce: image} (vector.garland_raster.piece_rasters). Chaque image est
+        liée à sa pièce (RasterObject), donc suit ses déplacements, rotations et imbrications. None : impossible."""
         from laser_studio.vector import garland_raster
-        from laser_studio.vector.coaster_sheet import register_temp
 
-        if self._place_image is None:
-            self.dialogs.warning(tr("garland.title"), tr("garland.raster_unavailable"))
-            return None
         try:
             with self._busy():
                 composed = garland_raster.compose_raster(
                     result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,
                     params.decor_dy_pct, params.decor_margin_mm, params.decor_invert)
+                if composed is None:
+                    return None
+                image, w_mm, h_mm = composed
+                return garland_raster.piece_rasters(result, image, w_mm, h_mm)
         except garland_raster.gl.GarlandError as e:
             self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
             return None
-        if composed is None:
-            return None
-        image, w_mm, h_mm = composed
-        with tempfile.NamedTemporaryFile(suffix="_garland_raster.png", delete=False) as tmp:
-            path = tmp.name
-        register_temp(path)
-        image.save(path)
-        prev_job = self._current_job_offset()
-        frame = self._place_image(path, (0, 0, image.size[0], image.size[1]), w_mm, h_mm,
-                                  origin=(0.0, 0.0), piece_width=result.width, contours=None)
-        if frame is None:
-            return None
-        new_job = self._current_job_offset()
-        job_dx = job_dy = 0.0
-        if prev_job is not None and new_job is not None:
-            job_dx, job_dy = new_job[0] - prev_job[0], new_job[1] - prev_job[1]
-        return frame[0] + job_dx - GENERATOR_OFFSET_MM, frame[1] + job_dy - GENERATOR_OFFSET_MM
 
     def _make_garland(self, choice):
         """Guirlande de lettres ou prénom à poser : une pièce par lettre (ou mot), avec ses pieds ou son socle."""
@@ -621,17 +637,16 @@ class GeneratorsController:
         except garland_generator.GarlandError as e:
             self.dialogs.warning(tr("garland.title"), generator_error_text("garland", e))
             return
-        shift_x = shift_y = 0.0
         raster = bool(choice.params.decor_raster)
+        rasters = None
         if raster:
-            shifted = self._place_garland_raster(result, choice.params)
-            if shifted is None:
+            rasters = self._garland_rasters(result, choice.params)
+            if rasters is None:
                 return
-            shift_x, shift_y = shifted
         objects = garland_to_objects(result, cut_layer_id=choice.cut_layer, engrave_layer_id=choice.engrave_layer,
-                                     offset_x_mm=GENERATOR_OFFSET_MM + shift_x,
-                                     offset_y_mm=GENERATOR_OFFSET_MM + shift_y)
-        if not objects or not self.editor.import_objects(objects, keep_position=raster):
+                                     offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM,
+                                     rasters=rasters, algo=self._raster_algo(choice))
+        if not objects or not self.editor.import_objects(objects):
             return
         if raster:
             self.dialogs.notify(tr("garland.raster_note"))

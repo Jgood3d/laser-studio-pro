@@ -6,6 +6,9 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 
 ## [Non publié]
 
+### Ajouté
+**Images raster liées à leurs pièces** (nouvel objet « Image gravée », `RasterObject`). Une image raster n'est plus unique et fixe dans « Graver une image » : elle est liée à son groupe vectoriel, donc elle se déplace, pivote, se retourne et s'imbrique avec sa pièce (elle ne compte pas dans le contour : les lettres s'imbriquent comme avant). Chaque image est gravée par le moteur raster existant (balayage, surbalayage, aller/retour, niveaux de gris ou tramage), à sa place et avec la rotation de la pièce : elle est rééchantillonnée sur la grille de gravure puis tramée (algorithme de « Graver une image » ou propre à l'objet), sans jamais déborder de la pièce. Elle est enregistrée dans le projet (PNG), visible dans l'éditeur (ce qui brûle, dans la couleur de gravure), comptée dans l'estimation de durée et dans le contrôle de surbalayage. La guirlande / prénom en raster crée une image par lettre ; le porte-clés et le dessous de verre (pièce seule, lot ou planche) donnent à chaque pièce sa part de l'image, liée à sa plaque avec son texte : on peut déplacer ou tourner une pièce de la planche, l'image la suit (porte-clés 2 couches ou lettres à coller : l'image suit la plaque du fond). Les anciens contrôles de décalage de l'image fixe disparaissent. Code : `models/vector_objects.py` (RasterObject), `gcode/raster_objects.py` (pur), `vector/layer_data.py` (extraction), `vector/garland_raster.py` (découpe par pièce).
+
 ## [3.0.2] — 2026-12-04
 
 ### Ajouté

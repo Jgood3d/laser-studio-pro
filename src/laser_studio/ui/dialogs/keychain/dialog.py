@@ -169,6 +169,7 @@ DEFAULT_SETTINGS = {
     "glue_letters": False, "two_layers": False,
     "ring_position": "Gauche", "ring_outer_d": 9.0, "ring_hole_d": 4.0, "ring_overlap_mm": 2.0,
     "image_path": "", "image_height_mm": 30.0, "image_engrave": "vector", "image_invert": False,
+    "raster_algo": "",
     "image_shape": "silhouette", "image_corner_mm": 5.0, "image_mask": "auto", "image_threshold": 0,
     "image_smooth_mm": 0.0, "image_offset_x_mm": 0.0, "image_offset_y_mm": 0.0,
 }
@@ -218,6 +219,15 @@ class KeychainGeneratorDialog(QDialog):
         self._select(self.combo_engrave, saved.get("image_engrave", "vector"))
         self.combo_engrave.setToolTip(tr("keychain.engrave_tip"))
         form.addRow(tr("keychain.image_engrave"), self.combo_engrave)
+
+        self.combo_algo = QComboBox()
+        self.combo_algo.addItem(tr("gen.raster_algo.default"), "")
+        from laser_studio.image.dithering import ALGORITHMS
+        for name in ALGORITHMS:
+            self.combo_algo.addItem(name, name)
+        self._select(self.combo_algo, saved.get("raster_algo", ""))
+        self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
+        form.addRow(tr("gen.raster_algo"), self.combo_algo)
 
         self.chk_invert = QCheckBox(tr("keychain.image_invert"))
         self.chk_invert.setChecked(saved.get("image_invert", False))
@@ -461,6 +471,7 @@ class KeychainGeneratorDialog(QDialog):
             (self.edit_image, "textChanged"),
             (self.spin_image_h, "valueChanged"),
             (self.combo_engrave, "currentIndexChanged"),
+            (self.combo_algo, "currentIndexChanged"),
             (self.chk_invert, "toggled"),
             (self.combo_shape, "currentIndexChanged"),
             (self.spin_corner, "valueChanged"),
@@ -601,6 +612,7 @@ class KeychainGeneratorDialog(QDialog):
         }
         combos = {
             self.combo_ring: "ring_position", self.combo_engrave: "image_engrave",
+            self.combo_algo: "raster_algo",
             self.combo_shape: "image_shape", self.combo_mask: "image_mask",
         }
         checks = {self.chk_bridge: "bridge_isolated", self.chk_invert: "image_invert"}
@@ -690,6 +702,7 @@ class KeychainGeneratorDialog(QDialog):
             "image_path": self.edit_image.text().strip(),
             "image_height_mm": self.spin_image_h.value(),
             "image_engrave": self.combo_engrave.currentData(),
+            "raster_algo": self.combo_algo.currentData() or "",
             "image_invert": self.chk_invert.isChecked(),
             "image_shape": self.combo_shape.currentData(),
             "image_corner_mm": self.spin_corner.value(),
@@ -747,6 +760,7 @@ class KeychainGeneratorDialog(QDialog):
         text_rows = (self.edit_text, self.font_box, self.spin_text_h, self.spin_spacing, self.combo_mode)
         shown = {
             self.image_box: image, self.spin_image_h: image, self.combo_engrave: image, self.combo_shape: image,
+            self.combo_algo: image and self.combo_engrave.currentData() == "raster",
             self.spin_corner: image and shape == "rounded",
             self.combo_mask: follows_object,
             self.spin_threshold: follows_object and self.combo_mask.currentData() in ("auto", "ai_text"),
