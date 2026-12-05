@@ -217,6 +217,7 @@ DEFAULT_SETTINGS = {
     "image_path": "",
     "image_height_mm": 40.0,
     "image_engrave": "raster",
+    "raster_algo": "",
     "image_offset_x_mm": 0.0,
     "image_offset_y_mm": 0.0,
     "image_fit_inside": False,
@@ -348,6 +349,15 @@ class CoasterGeneratorDialog(QDialog):
         self.combo_engrave.addItem(tr("coaster.engrave_none"), "none")
         self._select(self.combo_engrave, saved.get("image_engrave", "raster"))
         form.addRow(tr("coaster.image_engrave"), self.combo_engrave)
+
+        self.combo_algo = QComboBox()
+        self.combo_algo.addItem(tr("gen.raster_algo.default"), "")
+        from laser_studio.image.dithering import ALGORITHMS
+        for name in ALGORITHMS:
+            self.combo_algo.addItem(name, name)
+        self._select(self.combo_algo, saved.get("raster_algo", ""))
+        self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
+        form.addRow(tr("gen.raster_algo"), self.combo_algo)
 
         self.spin_off_x = self._spin(-80.0, 80.0, saved.get("image_offset_x_mm", 0.0), " mm")
         self.spin_off_y = self._spin(-80.0, 80.0, saved.get("image_offset_y_mm", 0.0), " mm")
@@ -500,6 +510,7 @@ class CoasterGeneratorDialog(QDialog):
             (self.edit_image, "textChanged"),
             (self.spin_image_h, "valueChanged"),
             (self.combo_engrave, "currentIndexChanged"),
+            (self.combo_algo, "currentIndexChanged"),
             (self.spin_off_x, "valueChanged"),
             (self.spin_off_y, "valueChanged"),
             (self.chk_fit_inside, "toggled"),
@@ -511,6 +522,7 @@ class CoasterGeneratorDialog(QDialog):
         self.combo_source.currentIndexChanged.connect(self._update_visibility)
         self.combo_shape.currentIndexChanged.connect(self._update_visibility)
         self.combo_border.currentIndexChanged.connect(self._update_visibility)
+        self.combo_engrave.currentIndexChanged.connect(self._update_visibility)
         self.chk_hole.toggled.connect(self._update_visibility)
         self._update_visibility()
         self._refresh_preview()
@@ -571,6 +583,7 @@ class CoasterGeneratorDialog(QDialog):
         self.chk_text_batch.setEnabled(want_text)
         for w in (self.image_box, self.spin_image_h, self.combo_engrave, self.spin_off_x, self.spin_off_y):
             w.setEnabled(want_image)
+        self.combo_algo.setEnabled(want_image and self.combo_engrave.currentData() == "raster")
         if hasattr(self, "chk_fit_inside"):
             self.chk_fit_inside.setEnabled(want_image)
 
@@ -722,6 +735,7 @@ class CoasterGeneratorDialog(QDialog):
             "image_path": self.edit_image.text(),
             "image_height_mm": self.spin_image_h.value(),
             "image_engrave": self.combo_engrave.currentData(),
+            "raster_algo": self.combo_algo.currentData() or "",
             "image_offset_x_mm": self.spin_off_x.value(),
             "image_offset_y_mm": self.spin_off_y.value(),
             "image_fit_inside": self.chk_fit_inside.isChecked() if hasattr(self, "chk_fit_inside") else False,
@@ -752,6 +766,7 @@ class CoasterGeneratorDialog(QDialog):
         self.spin_gap.setValue(2.0)
         self.spin_image_h.setValue(d.get("image_height_mm", 40.0))
         self._select(self.combo_engrave, d["image_engrave"])
+        self._select(self.combo_algo, d.get("raster_algo", ""))
         self.spin_off_x.setValue(0.0)
         self.spin_off_y.setValue(0.0)
         if hasattr(self, "chk_fit_inside"):

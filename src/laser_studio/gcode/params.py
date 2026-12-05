@@ -9,7 +9,6 @@ réglage a un seul défaut, ici. Sans Qt.
 Construits par JobController.build_params ; lus par gcode.job, gcode.raster et le cadrage du graveur.
 """
 from dataclasses import dataclass
-
 from laser_studio.core.constants import ORIGIN_CENTER
 from laser_studio.gcode.common import OVERSCAN_FIXED, overscan_distance
 
@@ -30,6 +29,7 @@ class JobParams:
     image_laser_cmd: str | None = None     # commande du calque de gravure ; None : laser_cmd
     image_overscan: bool | None = None     # surbalayage du calque de gravure ; None : enable_overscan
     image_air: bool = False                   # air assist (M8) du calque de gravure pendant l'image
+    image_scan_angle: float = 0.0             # sens de balayage de l'image (degrés, 0 = lignes horizontales)
     algo: str = ""                  # algorithme de tramage (raster.GRAYSCALE_ALGO : puissance selon le gris)
     # En-tête et fin du job.
     homing: bool = False
@@ -47,6 +47,8 @@ class JobParams:
     overscan_dist: float = 2.5      # mm, mode distance fixe
     overscan_pct: float = 5.0       # % de la largeur gravée, mode pourcentage
     scan_offset_mm: float = 0.0
+    # Résolution de gravure (lignes/mm) : celle des images liées à leurs pièces (gcode.raster_objects).
+    lines_mm: float = 10.0
 
     @property
     def image_cmd(self):

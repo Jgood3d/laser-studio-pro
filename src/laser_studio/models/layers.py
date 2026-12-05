@@ -24,7 +24,7 @@ log = logging.getLogger(f"{LOGGER_NAME}.modeles")
 # ENGRAVE_MODE / CUT_MODE / MARK_MODE : noms historiques des codes.
 from laser_studio.models.layer_modes import (  # noqa: E402
     LAYER_LASER_CMDS, LAYER_MODE_TR_KEYS, LAYER_MODES, MODE_CUT,
-    MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode,
+    MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode, normalize_scan_angle,
 )
 
 ENGRAVE_MODE, CUT_MODE, MARK_MODE, PERF_MODE = MODE_FILL, MODE_CUT, MODE_MARK, MODE_PERF
@@ -72,6 +72,7 @@ LAYER_FIELD_CASTS = {
     "ramp": bool,
     "ramp_power": float,
     "air": bool,
+    "scan_angle": float,
 }
 
 # Ponts de maintien d'un calque de découpe (voir vector/tabs.py) : bornes des réglages.
@@ -161,6 +162,8 @@ def validated_settings(source, defaults=None):
                 if not value == value:                  # NaN
                     raise ValueError(value)
                 value = min(max(value, RAMP_POWER_MIN_PCT), RAMP_POWER_MAX_PCT)
+            elif key == "scan_angle":
+                value = normalize_scan_angle(value)     # [0, 180[ ; NaN / infini : refusé
             elif key == "passes":
                 # 0 passe = aucune découpe/marquage généré. On refuse 0 et les
                 # négatifs (souvent issus d'un ancien matériau pass_c=0 ou d'un
@@ -190,7 +193,7 @@ class LaserLayer:
                  tab_width=DEFAULT_TAB_WIDTH_MM, kerf=False, kerf_width=DEFAULT_KERF_WIDTH_MM,
                  lead=False, lead_radius=DEFAULT_LEAD_RADIUS_MM,
                  perf_dash=DEFAULT_PERF_DASH_MM, perf_gap=DEFAULT_PERF_GAP_MM,
-                 ramp=False, ramp_power=DEFAULT_RAMP_POWER_PCT, air=False):
+                 ramp=False, ramp_power=DEFAULT_RAMP_POWER_PCT, air=False, scan_angle=0.0):
         self.id = layer_id or uuid.uuid4().hex[:8]
         self.role = role
         self.name = name
@@ -233,6 +236,13 @@ class LaserLayer:
         self.ramp_power = min(max(float(ramp_power), RAMP_POWER_MIN_PCT), RAMP_POWER_MAX_PCT)
         # Air assist : soufflage allumé (M8) pendant ce calque, éteint (M9) après. Tous les modes.
         self.air = bool(air)
+        # Sens de balayage de la gravure remplie : angle (degrés, sens trigonométrique depuis l'axe X, ramené dans
+        # [0, 180[) des lignes. 0 = horizontales (historique), 90 = verticales, 45 = diagonale montante, ou tout
+        # angle libre. Sans effet hors gravure remplie (voir models.layer_modes.SCAN_ANGLE_PRESETS).
+        try:
+            self.scan_angle = normalize_scan_angle(scan_angle)
+        except (TypeError, ValueError):
+            self.scan_angle = 0.0
 
     def to_dict(self):
         return dict(self.__dict__)

@@ -12,9 +12,11 @@ import math
 import re
 from dataclasses import dataclass, field
 
+import cv2
 import numpy as np
 
 from laser_common.grbl.streaming import is_sent_line
+from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode
 
 # Presets matière : fond + couleur de la zone gravée.
@@ -351,24 +353,13 @@ def material_background_rect(raster_stroke_lists, segment_lists, margin=MATERIAL
     return x0, y0, max_x + margin - x0, max_y + margin - y0
 
 
-def raster_image(raster_strokes, material_rgb, burn_rgb, gamma=1.0, negative=False,
-                 transparent_unburned=False, flip=False):
-    """Image de la gravure reconstituée à partir des traits (position +
-    puissance S), façon LaserGRBL : (tableau prêt pour pyqtgraph, rectangle
-    (x, y, largeur, hauteur) en mm), ou None s'il y a moins de deux lignes.
+def _power_grid(data):
+    """Grille de puissance (0-1) de traits HORIZONTAUX `data` (n, 5 : x1, y1, x2, y2, S), ligne 0 = Y le plus
+    petit. Renvoie (grille, (x, y, largeur, hauteur) en mm, pixels par mm en X, en Y), ou None s'il y a moins
+    de deux lignes de balayage.
 
-    À appeler avec les traits d'UN SEUL groupe : chaque calque a sa propre
-    étendue et sa propre densité de balayage.
-
-    Chaque ligne de balayage est placée à sa position Y RÉELLE : sinon, les
-    espaces vides entre motifs (ex. les cases d'une matrice de test) seraient
-    comprimés comme les lignes serrées d'un motif.
-
-    `gamma` < 1 relève les faibles puissances (aperçu seulement) ; `negative`
-    inverse zones gravées et non gravées ; `transparent_unburned` : seule la
-    brûlure est peinte (la matière est dessinée dessous), son opacité suivant
-    la puissance ; `flip` retourne l'image verticalement."""
-    data = np.asarray(raster_strokes, dtype=np.float64).reshape(-1, 5)
+    Chaque ligne de balayage est placée à sa position Y RÉELLE : sinon, les espaces vides entre motifs (ex. les
+    cases d'une matrice de test) seraient comprimés comme les lignes serrées d'un motif."""
     # Une ligne de balayage par Y (milieu du trait, arrondi au 1/10 000 de mm).
     row_ys, row_of = np.unique(np.round((data[:, 1] + data[:, 3]) / 2.0, 4), return_inverse=True)
     if len(row_ys) < 2:
@@ -415,7 +406,103 @@ def raster_image(raster_strokes, material_rgb, burn_rgb, gamma=1.0, negative=Fal
     pixels = np.repeat(starts, lengths) + (np.arange(int(lengths.sum())) - first)
     power_arr = np.zeros(img_h * img_w, dtype=np.float32)
     np.maximum.at(power_arr, pixels, np.repeat(powers, lengths))
-    power_arr = power_arr.reshape(img_h, img_w)
+    return power_arr.reshape(img_h, img_w), (min_x, min_y_data, bbox_w, bbox_h), px_per_mm_x, px_per_mm_y
+
+
+def _scan_direction(data):
+    """Angle (degrés, [0, 180[) des lignes de balayage de `data` (n, 5), ou None si les traits sont
+    (majoritairement) horizontaux : seul le balayage incliné d'un calque ou de l'image donne un angle."""
+    if not len(data) or np.mean(np.abs(data[:, 3] - data[:, 1]) > 0.01) <= 0.5:
+        return None
+    dx, dy = data[:, 2] - data[:, 0], data[:, 3] - data[:, 1]
+    long_enough = np.hypot(dx, dy) > 0.05
+    if not long_enough.any():
+        return None
+    # Une ligne est parcourue dans un sens puis dans l'autre : l'angle est pris modulo 180°.
+    return float(np.median(np.degrees(np.arctan2(dy[long_enough], dx[long_enough])) % 180.0))
+
+
+def _snap_rows(values, tolerance=0.008):
+    """`values` (Y d'une ligne de balayage, avec le bruit d'arrondi du G-Code) regroupées : les valeurs à moins
+    de `tolerance` mm de leur voisine d'une même ligne reçoivent leur moyenne."""
+    order = np.argsort(values, kind="stable")
+    sorted_values = values[order]
+    cluster = np.concatenate(([0], np.cumsum(np.diff(sorted_values) > tolerance)))
+    means = np.bincount(cluster, weights=sorted_values) / np.bincount(cluster)
+    out = np.empty_like(values)
+    out[order] = means[cluster]
+    return out
+
+
+def _power_grid_inclined(data, angle):
+    """Comme _power_grid pour des traits inclinés de `angle` degrés : la grille est construite dans le repère
+    de balayage (lignes horizontales), puis rééchantillonnée sur une grille alignée sur les axes de la
+    machine. Renvoie (grille, rectangle) ou None."""
+    box = (float(min(data[:, 0].min(), data[:, 2].min())), float(min(data[:, 1].min(), data[:, 3].min())),
+           float(max(data[:, 0].max(), data[:, 2].max())), float(max(data[:, 1].max(), data[:, 3].max())))
+    frame = ScanFrame(angle, (box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0)
+    u1, v1 = frame.to_scan(data[:, 0], data[:, 1])
+    u2, v2 = frame.to_scan(data[:, 2], data[:, 3])
+    rows = _snap_rows((v1 + v2) / 2.0)
+    # Lignes régulièrement espacées (le cas d'un remplissage) : remises sur leur réseau exact. Sans cela le
+    # bruit d'arrondi du G-Code rend l'écart minimal un peu trop petit, la grille compte une ligne de trop
+    # par rapport aux traits et une rangée reste vide (trait blanc dans l'aperçu).
+    distinct = np.unique(rows)
+    if len(distinct) > 2:
+        gap = float(np.median(np.diff(distinct)))
+        if gap > 0.001:
+            lattice = distinct[0] + np.round((distinct - distinct[0]) / gap) * gap
+            if float(np.abs(lattice - distinct).max()) < 0.02:
+                rows = lattice[np.searchsorted(distinct, rows)]
+    scan_data = np.column_stack([u1, rows, u2, rows, data[:, 4]])
+    grid = _power_grid(scan_data)
+    if grid is None:
+        return None
+    scan_arr, (min_u, min_v, _w, _h), ppm_u, ppm_v = grid
+    width, height = max(box[2] - box[0], 0.01), max(box[3] - box[1], 0.01)
+    ppm = min(ppm_u, 6000.0 / width, 6000.0 / height)
+    out_w, out_h = max(1, int(math.ceil(width * ppm))), max(1, int(math.ceil(height * ppm)))
+    # pixel de sortie (i, j) -> (x, y) machine (ligne 0 = Y le plus petit) -> (u, v) de balayage -> pixel source.
+    d = np.array([[1.0 / ppm, 0.0, box[0] + 0.5 / ppm], [0.0, 1.0 / ppm, box[1] + 0.5 / ppm], [0.0, 0.0, 1.0]])
+    a = math.radians(angle)
+    c, s = math.cos(a), math.sin(a)
+    cx, cy = frame.cx, frame.cy
+    r_inv = np.array([[c, s, cx - c * cx - s * cy], [-s, c, cy + s * cx - c * cy], [0.0, 0.0, 1.0]])
+    sc = np.array([[ppm_u, 0.0, -min_u * ppm_u - 0.5], [0.0, ppm_v, -min_v * ppm_v], [0.0, 0.0, 1.0]])
+    m = (sc @ r_inv @ d)[:2]
+    power = cv2.warpAffine(scan_arr, m, (out_w, out_h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    return power, (box[0], box[1], out_w / ppm, out_h / ppm)
+
+
+def raster_image(raster_strokes, material_rgb, burn_rgb, gamma=1.0, negative=False,
+                 transparent_unburned=False, flip=False):
+    """Image de la gravure reconstituée à partir des traits (position +
+    puissance S), façon LaserGRBL : (tableau prêt pour pyqtgraph, rectangle
+    (x, y, largeur, hauteur) en mm), ou None s'il y a moins de deux lignes.
+
+    À appeler avec les traits d'UN SEUL groupe : chaque calque a sa propre
+    étendue et sa propre densité de balayage.
+
+    Balayage incliné (traits non horizontaux) : l'image est reconstituée dans le repère de balayage, puis remise
+    à l'endroit sur les axes de la machine (_power_grid_inclined).
+
+    `gamma` < 1 relève les faibles puissances (aperçu seulement) ; `negative`
+    inverse zones gravées et non gravées ; `transparent_unburned` : seule la
+    brûlure est peinte (la matière est dessinée dessous), son opacité suivant
+    la puissance ; `flip` retourne l'image verticalement."""
+    data = np.asarray(raster_strokes, dtype=np.float64).reshape(-1, 5)
+    angle = _scan_direction(data)
+    if angle is None:
+        grid = _power_grid(data)
+        if grid is None:
+            return None
+        power_arr, rect = grid[0], grid[1]
+    else:
+        grid = _power_grid_inclined(data, angle)
+        if grid is None:
+            return None
+        power_arr, rect = grid
 
     if gamma != 1.0:
         power_arr = np.power(power_arr, gamma, dtype=np.float32)
@@ -435,7 +522,7 @@ def raster_image(raster_strokes, material_rgb, burn_rgb, gamma=1.0, negative=Fal
     pg_array = arr.transpose(1, 0, 2)
     if flip:
         pg_array = pg_array[:, ::-1]
-    return pg_array, (min_x, min_y_data, bbox_w, bbox_h)
+    return pg_array, rect
 
 
 class BurnTracker:

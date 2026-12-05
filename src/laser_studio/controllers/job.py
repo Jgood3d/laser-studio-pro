@@ -19,6 +19,9 @@ import numpy as np
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE, bidir_test_gcode, image_origin
+from laser_studio.gcode.raster import image_overscan_margin, image_scan_angle
+from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
+from laser_studio.gcode.raster_objects import item_bounds, raster_extent
 from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT
 from laser_studio.gcode.params import JobParams
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode
@@ -27,10 +30,10 @@ from laser_common.grbl.commands import parse_grbl_settings
 from laser_studio.gcode.test_matrix import matrix_cell_at
 from laser_studio.i18n import tr
 from laser_studio.i18n.durations import duration_text
-from laser_studio.models.layer_modes import MODE_FILL, layer_laser_cmd, layer_overscan_enabled
+from laser_studio.models.layer_modes import MODE_FILL, layer_laser_cmd, layer_overscan_enabled, layer_scan_angle
 from laser_studio.vector import placement
 from laser_studio.models.layers import BASE_LAYER_DEFAULTS, layer_label
-from laser_studio.vector.layer_data import extract_vector_layer_data
+from laser_studio.vector.layer_data import extract_raster_items, extract_vector_layer_data
 from laser_studio.controllers.workers import AdvancedGCodeWorker, TestMatrixWorker
 from laser_studio.image.gain_test import build_gain_test_array
 from laser_studio.core.debug_log import get_logger
@@ -284,6 +287,7 @@ class JobController(QObject):
             image_laser_cmd=self.image_laser_cmd,
             image_overscan=self.image_overscan_enabled,
             image_air=bool(getattr(self.layers.engrave_layer(), "air", False)),
+            image_scan_angle=layer_scan_angle(self.layers.engrave_layer()) if self.layers.engrave_layer() else 0.0,
             algo=self.image_settings.algorithm,
             homing=self.grbl.homing_enabled,
             start_gcode=self.grbl.start_gcode,
@@ -293,6 +297,7 @@ class JobController(QObject):
             piece_by_piece=self.grbl.piece_by_piece,
             # Durée estimée comme GRBL planifie ses déplacements (gcode.timing).
             machine_limits=self.machine_limits(),
+            lines_mm=self.placement.lines_mm,
             **self._overscan_values(),
         )
 
@@ -369,7 +374,8 @@ class JobController(QObject):
         params = self.build_params()
 
         if params.image_overscan_enabled and processed_array is not None:
-            overscan_check = params.overscan_for(params.width_mm)
+            # Balayage incliné : le surbalayage ne dépasse en X que de distance x |cos angle| (image_overscan_margin).
+            overscan_check = image_overscan_margin(params)[0]
             base_x_check = image_origin(params)[0]
             if base_x_check - overscan_check < 0:
                 self.dialogs.error(
@@ -386,6 +392,20 @@ class JobController(QObject):
         # ici dans le thread principal (Qt requis), le résultat est du texte/nombres
         # purs, sans risque pour le thread qui va s'en servir.
         vector_layers_data = extract_vector_layer_data(objects, self.layers, optimize_path=self.placement.optimize_path)
+        # Images liées à leurs pièces : gravées comme l'image de l'onglet « Graver une image », chacune à sa place.
+        raster_items = extract_raster_items(objects)
+        if raster_items:
+            self.check_engrave_layer()
+            if params.image_overscan_enabled:
+                extent = raster_extent(raster_items, params)
+                widest = max(item_bounds(i)[2] - item_bounds(i)[0] for i in raster_items)
+                overscan = scan_margin(params.overscan_for(widest), image_scan_angle(params))[0]
+                if extent is not None and extent[0] - overscan < 0:
+                    self.dialogs.error(
+                        tr("gen.raster_overscan_title"),
+                        tr("gen.raster_overscan_body").format(
+                            overscan=overscan, start=extent[0] - overscan, tab_grbl=tr("tab.grbl_config")))
+                    return False
 
         if params.enable_overscan:
             vec_overscan_check = params.overscan_for(params.width_mm)
@@ -395,6 +415,8 @@ class JobController(QObject):
                 if layer["mode"] != MODE_FILL or not data["polygons"] or not layer_overscan_enabled(layer, True):
                     continue
                 min_x = min(p[0] for poly in data["polygons"] for p in poly)
+                # Balayage incliné du calque : dépassement en X de distance x |cos angle|.
+                vec_overscan_check = scan_margin(params.overscan_for(params.width_mm), layer_scan_angle(layer))[0]
                 if base_x + min_x - vec_overscan_check < 0:
                     self.dialogs.error(
                         tr("gen.overscan_vec_title"),
@@ -418,7 +440,7 @@ class JobController(QObject):
             return False
 
         self.worker = AdvancedGCodeWorker(processed_array, params, vector_layers_data,
-                                          layer_colors=self.layers.colors_by_name())
+                                          layer_colors=self.layers.colors_by_name(), raster_items=raster_items)
         self.worker.finished.connect(self.generated)
         # Après generated (qui oublie le G-Code suivi) : ce job-ci est suivi, à jour.
         self.worker.finished.connect(lambda gcode, *_rest: self._set_job_gcode(gcode))
@@ -454,7 +476,14 @@ class JobController(QObject):
                 overscan = 0.0
             # Comme la génération : lignes vides sautées, chaque ligne balayée de son premier à son
             # dernier pixel gravé, plus le surbalayage.
-            burned = np.asarray(processed_array) < 255
+            scan_array = np.asarray(processed_array)
+            angle = image_scan_angle(self.build_params())
+            if angle:
+                # Balayage incliné : les lignes sont celles de l'image mise sur la toile du repère de balayage.
+                h_mm = self.placement.geometry()['height_mm']
+                scan_array, _frame, _u0, _v0, w_mm, _h = rotate_to_scan(
+                    scan_array, angle, 0.0, 0.0, w_mm, h_mm, nearest=True, fill=255)
+            burned = scan_array < 255
             swept = burned.any(axis=1)
             first = burned.argmax(axis=1)
             last = burned.shape[1] - 1 - burned[:, ::-1].argmax(axis=1)
@@ -464,6 +493,15 @@ class JobController(QObject):
             t = straight_lines_seconds(lengths, speed, self.machine_limits()["accel_x"])
             total_seconds += t
             details.append(tr("gcode.image_details").format(duration=estimate_duration_text(t)))
+
+        # Images liées à leurs pièces : toutes leurs lignes balayées sur toute la largeur (majorant).
+        linked = extract_raster_items([o for o in self.document.objects if not o.is_ignored()])
+        if linked:
+            lines_mm = self.placement.lines_mm
+            length = sum(i.w_mm * i.h_mm * lines_mm for i in linked)
+            t = (length / max(self.engrave_speed, 1)) * 60.0
+            total_seconds += t
+            details.append(tr("gen.raster_count").format(n=len(linked)) + " : " + estimate_duration_text(t))
 
         # Ce qui sera gravé, calque par calque : chaque objet d'un simple groupe sur son calque, rien pour un
         # objet du calque « Ignoré ».

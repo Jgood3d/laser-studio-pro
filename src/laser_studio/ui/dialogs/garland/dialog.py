@@ -27,7 +27,7 @@ DEFAULT_SETTINGS = {field: getattr(gl.GarlandParams(), field) for field in (
     "notch_depth_mm", "foot_width_mm", "foot_height_mm", "feet_per_piece", "plate_depth_mm", "plate_margin_mm",
     "decor", "decor_layout", "decor_mode", "decor_size_mm", "decor_gap_mm", "decor_margin_mm", "decor_svg",
     "decor_image", "decor_invert", "decor_zoom_pct", "decor_scope", "decor_dx_pct", "decor_dy_pct", "decor_raster")}
-DEFAULT_SETTINGS.update({"font": TEXT_FONT, "bold": True, "italic": False})
+DEFAULT_SETTINGS.update({"font": TEXT_FONT, "bold": True, "italic": False, "raster_algo": ""})
 
 PIECE_COLORS = {"letter": "#d4b896", "word": "#d4b896", "foot": "#b9c98f", "plate": "#c9b08f"}
 
@@ -198,6 +198,12 @@ class GarlandGeneratorDialog(QDialog):
         self.combo_render = self._combo(decor_form, "garland.decor_render",
                                         [(tr("garland.decor_render.vector"), False),
                                          (tr("garland.decor_render.raster"), True)], bool(saved["decor_raster"]))
+        from laser_studio.image.dithering import ALGORITHMS
+        self.combo_algo = self._combo(
+            decor_form, "garland.raster_algo",
+            [(tr("garland.raster_algo.default"), "")] + [(name, name) for name in ALGORITHMS],
+            saved.get("raster_algo", ""))
+        self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
         self.spin_dx = self._spin(decor_form, "garland.decor_dx", -200.0, 200.0, saved["decor_dx_pct"], 0, 5.0)
         self.spin_dy = self._spin(decor_form, "garland.decor_dy", -200.0, 200.0, saved["decor_dy_pct"], 0, 5.0)
         self.spin_decor_gap = self._spin(decor_form, "garland.decor_gap", 0.5, 40.0, saved["decor_gap_mm"])
@@ -304,7 +310,7 @@ class GarlandGeneratorDialog(QDialog):
             (self.combo_hole_style, "currentIndexChanged"), (self.spin_hole_d, "valueChanged"),
             (self.spin_zoom, "valueChanged"), (self.combo_scope, "currentIndexChanged"),
             (self.spin_dx, "valueChanged"), (self.spin_dy, "valueChanged"),
-            (self.combo_render, "currentIndexChanged"),
+            (self.combo_render, "currentIndexChanged"), (self.combo_algo, "currentIndexChanged"),
             (self.spin_hole_wall, "valueChanged"), (self.edit_image, "textChanged"), (self.chk_invert, "toggled"),
             (self.combo_socle, "currentIndexChanged"), (self.chk_joined, "toggled"), (self.chk_bar, "toggled"),
             (self.spin_thickness, "valueChanged"), (self.spin_clearance, "valueChanged"),
@@ -322,7 +328,8 @@ class GarlandGeneratorDialog(QDialog):
         self.tabs_preview.currentChanged.connect(self._show_3d_if_needed)
         self.panel_3d.thickness_changed.connect(self._thickness_from_3d)
         self.spin_thickness.valueChanged.connect(self._thickness_to_3d)
-        for widget in (self.combo_mode, self.combo_socle, self.combo_decor, self.combo_layout, self.combo_holes):
+        for widget in (self.combo_mode, self.combo_socle, self.combo_decor, self.combo_layout, self.combo_holes,
+                        self.combo_render):
             widget.currentIndexChanged.connect(self._update_visibility)
         self._update_visibility()
         self._refresh_preview()
@@ -404,6 +411,8 @@ class GarlandGeneratorDialog(QDialog):
         for widget in (self.spin_zoom, self.combo_scope, self.spin_dx, self.spin_dy):
             self._show_row(dform, widget, fill)
         self._show_row(dform, self.combo_render, fill and decor == "image")
+        self._show_row(dform, self.combo_algo,
+                       fill and decor == "image" and bool(self.combo_render.currentData()))
         self._show_row(dform, self.spin_decor_gap, has_decor and self.combo_layout.currentData() == "pattern")
         self._show_row(dform, self._svg_row, decor == "svg")
         self._show_row(dform, self._image_row, decor == "image")
@@ -460,7 +469,8 @@ class GarlandGeneratorDialog(QDialog):
         p = self.params()
         family, bold, italic = self.font_options()
         saved = {field: getattr(p, field) for field in DEFAULT_SETTINGS if hasattr(p, field)}
-        saved.update({"font": family, "bold": bold, "italic": italic, "material": self.panel_3d.material()})
+        saved.update({"font": family, "bold": bold, "italic": italic, "material": self.panel_3d.material(),
+                      "raster_algo": self.combo_algo.currentData() or ""})
         return saved
 
     def _reset_settings(self):
@@ -469,8 +479,9 @@ class GarlandGeneratorDialog(QDialog):
                            (self.combo_hole_style, "hole_style"), (self.combo_socle, "socle"),
                            (self.combo_feet, "feet_per_piece"), (self.combo_decor, "decor"),
                            (self.combo_layout, "decor_layout"), (self.combo_decor_mode, "decor_mode"),
-                           (self.combo_scope, "decor_scope"), (self.combo_render, "decor_raster")):
-            combo.setCurrentIndex(max(0, combo.findData(d[key])))
+                           (self.combo_scope, "decor_scope"), (self.combo_render, "decor_raster"),
+                           (self.combo_algo, "raster_algo")):
+            combo.setCurrentIndex(max(0, combo.findData(d.get(key))))
         for spin, key in ((self.spin_height, "text_height_mm"), (self.spin_letter_gap, "letter_gap_mm"),
                           (self.spin_line_gap, "line_gap_mm"), (self.spin_outline, "outline_mm"),
                           (self.spin_hole_d, "hole_d_mm"), (self.spin_hole_wall, "hole_wall_mm"),
