@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
 )
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
-from laser_studio.models.layer_modes import CONTOUR_MODES
+from laser_studio.models.layer_modes import CONTOUR_MODES, SCAN_ANGLE_PRESETS
 from laser_studio.models.layers import (
     CUT_MODE, ENGRAVE_MODE, LAYER_MODE_TR_KEYS, LAYER_MODES, KERF_WIDTH_MAX_MM, KERF_WIDTH_MIN_MM,
     LEAD_RADIUS_MAX_MM, LEAD_RADIUS_MIN_MM, TAB_COUNT_MAX, TAB_WIDTH_MAX_MM, TAB_WIDTH_MIN_MM, LaserLayer,
@@ -19,7 +19,7 @@ from laser_studio.models.layers import (
 
 class LayerManagerWidget(QWidget):
     """Table façon LightBurn : Couleur | Nom | Mode | Puissance | Vitesse | Passes | Pas | Surbalayage | Laser |
-    Ponts (case + nombre) | Larg. pont | Kerf | Arc | Perforation | Rampe | Actif
+    Ponts (case + nombre) | Larg. pont | Kerf | Arc | Perforation | Rampe | Sens | Air | Actif
 
     Vue du modèle des calques (LayersModel) : chaque saisie appelle
     `mgr.update(...)`, et la table se met à jour à partir des signaux du
@@ -32,7 +32,8 @@ class LayerManagerWidget(QWidget):
                    "layers.col.power", "layers.col.speed", "layers.col.passes",
                    "layers.col.fill_step", "layers.col.overscan", "layers.col.laser", "layers.col.tab_count",
                    "layers.col.tab_width", "layers.col.kerf", "layers.col.lead",
-                   "layers.col.perforation", "layers.col.ramp", "layers.col.air", "layers.col.active"]
+                   "layers.col.perforation", "layers.col.ramp", "layers.col.scan_angle", "layers.col.air",
+                   "layers.col.active"]
 
     def __init__(self, layer_manager: LayersModel, parent=None, focal_getter=None):
         super().__init__(parent)
@@ -298,19 +299,34 @@ class LayerManagerWidget(QWidget):
         editors["ramp"] = chk_ramp
         editors["ramp_power"] = spin_ramp
 
+        # Sens de balayage (gravure remplie) : angles prédéfinis, ou n'importe quel angle tapé dans le champ.
+        combo_scan = QComboBox()
+        combo_scan.setEditable(True)
+        combo_scan.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        combo_scan.setMinimumWidth(78)
+        for preset in SCAN_ANGLE_PRESETS:
+            combo_scan.addItem(self._scan_angle_text(preset), preset)
+        combo_scan.setEditText(self._scan_angle_text(layer.scan_angle))
+        combo_scan.setToolTip(tr("layers.scan_angle_tip"))
+        combo_scan.setEnabled(layer.mode == ENGRAVE_MODE)
+        combo_scan.activated.connect(lambda _i, i=lid, c=combo_scan: self._commit_scan_angle(i, c))
+        combo_scan.lineEdit().editingFinished.connect(lambda i=lid, c=combo_scan: self._commit_scan_angle(i, c))
+        self.table.setCellWidget(row, 15, combo_scan)
+        editors["scan_angle"] = combo_scan
+
         # Air assist : soufflage pendant ce calque (M8 / M9), quel que soit le mode.
         chk_air = QCheckBox()
         chk_air.setChecked(layer.air)
         chk_air.setToolTip(tr("layers.air_tip"))
         chk_air.stateChanged.connect(lambda v, i=lid: self._set(i, "air", bool(v)))
-        self.table.setCellWidget(row, 15, self._centered(chk_air))
+        self.table.setCellWidget(row, 16, self._centered(chk_air))
         editors["air"] = chk_air
 
         chk_enabled = QCheckBox()
 
         chk_enabled.setChecked(layer.enabled)
         chk_enabled.stateChanged.connect(lambda v, i=lid: self._set(i, "enabled", bool(v)))
-        self.table.setCellWidget(row, 16, self._centered(chk_enabled))
+        self.table.setCellWidget(row, 17, self._centered(chk_enabled))
         editors["enabled"] = chk_enabled
 
         self._editors[lid] = editors
@@ -351,6 +367,10 @@ class LayerManagerWidget(QWidget):
                 elif key == "name":
                     if widget.text() != value:
                         widget.setText(value)
+                elif key == "scan_angle":
+                    text = self._scan_angle_text(value)
+                    if widget.currentText() != text:
+                        widget.setEditText(text)
                 elif key in ("mode", "laser_cmd"):
                     idx = widget.findData(value)
                     if idx >= 0 and idx != widget.currentIndex():
@@ -364,6 +384,8 @@ class LayerManagerWidget(QWidget):
                 widget.blockSignals(False)
             if key == "mode" and "overscan" in editors:
                 editors["overscan"].setEnabled(value == ENGRAVE_MODE)
+            if key == "mode" and "scan_angle" in editors:
+                editors["scan_angle"].setEnabled(value == ENGRAVE_MODE)
             if key in ("mode", "tabs") and "tabs" in editors:
                 is_cut = layer.mode == CUT_MODE
                 editors["tabs"].setEnabled(is_cut)
@@ -393,6 +415,23 @@ class LayerManagerWidget(QWidget):
     # -- vue -> modèle -----------------------------------------------------------
     def _set(self, layer_id, attr, value):
         self.mgr.update(layer_id, **{attr: value})
+
+    @staticmethod
+    def _scan_angle_text(angle):
+        """Angle de balayage tel qu'affiché : « 45° », « 22.5° »."""
+        return f"{float(angle):g}°"
+
+    def _commit_scan_angle(self, layer_id, combo):
+        """Valide l'angle choisi dans la liste ou tapé : nombre en degrés (virgule ou point, « ° » facultatif),
+        ramené dans [0, 180[ par le modèle. Une saisie inutilisable rend l'angle du calque."""
+        text = combo.currentText().strip().replace("°", "").replace(",", ".").strip()
+        try:
+            self.mgr.update(layer_id, scan_angle=float(text))
+        except ValueError:
+            pass
+        layer = self.mgr.get(layer_id)
+        if layer is not None:
+            combo.setEditText(self._scan_angle_text(layer.scan_angle))
 
     def _pick_color(self, layer_id):
         layer = self.mgr.get(layer_id)

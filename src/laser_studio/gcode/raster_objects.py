@@ -25,7 +25,8 @@ import numpy as np
 from PIL import Image
 
 from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT
-from laser_studio.gcode.raster import GRAYSCALE_ALGO, image_overscan_distance, raster_image_gcode
+from laser_studio.gcode.raster import GRAYSCALE_ALGO, image_overscan_margin, image_scan_angle, raster_image_gcode
+from laser_studio.gcode.scan_frame import rotate_to_scan
 from laser_studio.image.dithering import THRESHOLD, apply_error_diffusion
 
 MASK_LEVEL = 128            # alpha au moins égal : dans la pièce
@@ -145,13 +146,29 @@ def resample(item: RasterItem, pitch_mm: float, smooth: bool = True):
     return gray, alpha, x_min, y_min, out_w * pitch_mm, out_h * pitch_mm
 
 
-def render_item(item: RasterItem, lines_mm: float, algo: str):
+def render_item(item: RasterItem, lines_mm: float, algo: str, scan_angle: float = 0.0):
     """Image prête à graver (0 = brûlé), à la résolution `lines_mm` lignes/mm et au tramage `algo`.
 
-    Renvoie (tableau uint8, x_mm, y_mm, largeur mm, hauteur mm) : (x_mm, y_mm) est le coin bas-gauche."""
+    Renvoie (tableau uint8, x_mm, y_mm, largeur mm, hauteur mm) : (x_mm, y_mm) est le coin bas-gauche.
+
+    `scan_angle` (degrés, balayage incliné) : l'image et son masque sont d'abord mis sur la toile du repère de
+    balayage (gcode.scan_frame.rotate_to_scan), PUIS tramés : tramer avant de tourner ferait du moiré. Le
+    tableau est alors celui de la toile, et (x_mm, y_mm, largeur, hauteur) son rectangle dans ce repère ;
+    render_item_canvas donne en plus le repère qui la ramène à la machine."""
+    return render_item_canvas(item, lines_mm, algo, scan_angle)[0]
+
+
+def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle: float = 0.0):
+    """Comme render_item, mais renvoie (le même 5-uplet, frame) ; frame est le ScanFrame de la toile
+    (None sans balayage incliné), dans le repère des objets."""
     pitch = 1.0 / max(lines_mm, 0.1)
     use = item.algo or algo
     gray, alpha, x0, y0, w_mm, h_mm = resample(item, pitch, smooth=True)
+    frame = None
+    if scan_angle:
+        ox, oy, ow, oh = x0, y0, w_mm, h_mm
+        gray, frame, x0, y0, w_mm, h_mm = rotate_to_scan(gray, scan_angle, ox, oy, ow, oh, nearest=False, fill=255)
+        alpha = rotate_to_scan(alpha, scan_angle, ox, oy, ow, oh, nearest=False, fill=0)[0]
     inside = alpha >= MASK_LEVEL
     gray = np.where(inside, gray, 255).astype(np.float32)
     if use == GRAYSCALE_ALGO:
@@ -161,7 +178,7 @@ def render_item(item: RasterItem, lines_mm: float, algo: str):
     else:
         out = apply_error_diffusion(gray, use or "Floyd-Steinberg")
     out[~inside] = 255                      # la tramée ne déborde pas de la pièce
-    return out, x0, y0, w_mm, h_mm
+    return (out, x0, y0, w_mm, h_mm), frame
 
 
 # -- G-Code
@@ -177,8 +194,9 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
     base_x, base_y = params.vector_origin()
     lines_mm = float(getattr(params, "lines_mm", 10.0) or 10.0)
     total = max(len(items), 1)
+    angle = image_scan_angle(params)
     for index, item in enumerate(items):
-        arr, x0, y0, w_mm, h_mm = render_item(item, lines_mm, params.algo)
+        (arr, x0, y0, w_mm, h_mm), frame = render_item_canvas(item, lines_mm, params.algo, angle)
         if not (arr < 255).any():
             continue
         gray_mode = (item.algo or params.algo) == GRAYSCALE_ALGO
@@ -187,12 +205,18 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
             algo=GRAYSCALE_ALGO if gray_mode else "")
         # image_origin ajoute la distance de surbalayage à offset_x : on la retire pour que le premier point
         # tombe pile sur x0.
-        margin = image_overscan_distance(own)
-        own = dataclasses.replace(own, offset_x=base_x + x0 - margin, offset_y=base_y + y0)
+        margin_x, margin_y = image_overscan_margin(own)
+        own = dataclasses.replace(own, offset_x=base_x + x0 - margin_x, offset_y=base_y + y0 - margin_y)
+        # Balayage incliné : la toile (déjà tramée dans le repère de balayage) et son repère, en coordonnées
+        # du plateau ; raster_image_gcode ne tourne pas l'image une seconde fois.
+        canvas = None
+        if frame is not None:
+            canvas = (dataclasses.replace(frame, cx=base_x + frame.cx, cy=base_y + frame.cy),
+                      base_x + x0, base_y + y0, w_mm, h_mm)
         lines.append(f"; image liée à sa pièce{(' : ' + item.name) if item.name else ''}")
         if getattr(params, "image_air", False):
             lines.append("M8 ; air assist")
-        part, part_seconds, part_samples = raster_image_gcode(arr, own)
+        part, part_seconds, part_samples = raster_image_gcode(arr, own, canvas=canvas)
         lines.extend(part)
         if getattr(params, "image_air", False):
             lines.append("M9")

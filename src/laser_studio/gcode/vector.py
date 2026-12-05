@@ -8,8 +8,10 @@ qui les prépare dans le thread de l'interface."""
 import math
 
 from laser_studio.gcode.common import LaserMoves, power_value
+from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import (
     MODE_CUT as CUT_MODE, MODE_FILL as ENGRAVE_MODE, MODE_PERF as PERF_MODE, layer_laser_cmd, layer_overscan_enabled,
+    layer_scan_angle,
 )
 from laser_studio.vector.kerf import compensate_kerf
 from laser_studio.vector.lead import add_leads
@@ -233,11 +235,27 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             ys = [p[1] for poly in polygons for p in poly]
             if not ys:
                 continue
+            groups = data.get("polygon_groups") or [polygons]
+            # Sens de balayage du calque : à 0° les lignes sont horizontales (comme toujours). Incliné, on
+            # balaie dans un repère tourné autour du centre du calque (gcode.scan_frame) : polygones tournés
+            # de -angle, lignes horizontales dans ce repère, chaque point écrit ramené à la machine. Le
+            # surbalayage et le décalage des lignes retour suivent donc la direction du balayage.
+            scan_angle = layer_scan_angle(layer)
+            if scan_angle:
+                xs_all = [p[0] for poly in polygons for p in poly]
+                frame = ScanFrame(scan_angle, (min(xs_all) + max(xs_all)) / 2.0, (min(ys) + max(ys)) / 2.0)
+                groups = [frame.to_scan_polygons(group) for group in groups]
+                ys = [p[1] for group in groups for poly in group for p in poly]
+                gcode.append(f"; Sens de balayage : {scan_angle:g} degrés")
+
+                def to_xy(x_mm, y_mm, _frame=frame):
+                    return to_gcode_xy(*_frame.to_machine(x_mm, y_mm))
+            else:
+                to_xy = to_gcode_xy
             y_min, y_max = min(ys), max(ys)
             step = max(layer["line_interval"], 0.02)
             y = y_min
             line_idx = 0
-            groups = data.get("polygon_groups") or [polygons]
             while y <= y_max:
                 segments = _scanline_fill_union(groups, y)
                 if segments:
@@ -252,14 +270,14 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                             # revenait en arrière pour reprendre l'élan avant la suivante.
                             first_sx, last_ex = run[0][0], run[-1][1]
                             direction = 1.0 if run[0][1] >= first_sx else -1.0
-                            pre_x, pre_y = to_gcode_xy(first_sx - direction * layer_overscan, y)
-                            post_x, post_y = to_gcode_xy(last_ex + direction * layer_overscan, y)
+                            pre_x, pre_y = to_xy(first_sx - direction * layer_overscan, y)
+                            post_x, post_y = to_xy(last_ex + direction * layer_overscan, y)
 
                             # Déplacement avant balayage avec laser éteint.
                             moves.travel(pre_x, pre_y)
                             for sx_mm, ex_mm in run:
-                                real_sx, real_sy = to_gcode_xy(sx_mm, y)
-                                real_ex, real_ey = to_gcode_xy(ex_mm, y)
+                                real_sx, real_sy = to_xy(sx_mm, y)
+                                real_ex, real_ey = to_xy(ex_mm, y)
                                 # Approche (surbalayage, ou écart depuis le segment précédent) laser à 0,
                                 # puis le segment gravé : la tête ne s'arrête pas entre les deux.
                                 moves.move(real_sx, real_sy, 0, speed)
@@ -269,14 +287,14 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                             # Sortie de balayage avec laser éteint.
                             moves.move(post_x, post_y, 0, speed)
 
-                            total_time_seconds += (abs(post_x - pre_x) / max(speed, 1)) * 60.0
+                            total_time_seconds += (math.hypot(post_x - pre_x, post_y - pre_y) / max(speed, 1)) * 60.0
                         else:
                             sx_mm, ex_mm = run[0]
-                            real_sx, real_sy = to_gcode_xy(sx_mm, y)
-                            real_ex, real_ey = to_gcode_xy(ex_mm, y)
+                            real_sx, real_sy = to_xy(sx_mm, y)
+                            real_ex, real_ey = to_xy(ex_mm, y)
                             moves.travel(real_sx, real_sy)
                             moves.move(real_ex, real_ey, power_val, speed)
-                            total_time_seconds += (abs(real_ex - real_sx) / max(speed, 1)) * 60.0
+                            total_time_seconds += (math.hypot(real_ex - real_sx, real_ey - real_sy) / max(speed, 1)) * 60.0
                             power_samples.append(layer["power"])
                 y += step
                 line_idx += 1

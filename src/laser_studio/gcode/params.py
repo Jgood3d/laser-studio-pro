@@ -29,6 +29,7 @@ class JobParams:
     image_laser_cmd: str | None = None     # commande du calque de gravure ; None : laser_cmd
     image_overscan: bool | None = None     # surbalayage du calque de gravure ; None : enable_overscan
     image_air: bool = False                   # air assist (M8) du calque de gravure pendant l'image
+    image_scan_angle: float = 0.0             # sens de balayage de l'image (degrés, 0 = lignes horizontales)
     algo: str = ""                  # algorithme de tramage (raster.GRAYSCALE_ALGO : puissance selon le gris)
     # En-tête et fin du job.
     homing: bool = False

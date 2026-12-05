@@ -4,6 +4,8 @@ import numpy as np
 
 from laser_studio.core.constants import ORIGIN_CENTER
 from laser_studio.gcode.common import LaserMoves
+from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
+from laser_studio.models.layer_modes import normalize_scan_angle
 
 # Algorithme sans tramage : chaque pixel est gravé à une puissance
 # proportionnelle à son gris (JobParams.algo).
@@ -15,10 +17,36 @@ def image_origin(params):
     plus, en X seulement, la distance de surbalayage quand il est actif (image_overscan_distance) :
     sans cette marge, le surbalayage de la première colonne ferait partir la tête en X négatif dès que
     le décalage vaut 0.
+    Balayage incliné (params.image_scan_angle) : la marge se répartit en X et en Y selon l'angle
+    (image_overscan_margin), pour que le surbalayage ne sorte pas du plateau ni en X ni en Y.
     Les objets vectoriels reçoivent la même marge à leur import (vector/placement.py)."""
     if params.origin_pos == ORIGIN_CENTER:
         return params.vector_origin()
-    return params.offset_x + image_overscan_distance(params), params.offset_y
+    margin_x, margin_y = image_overscan_margin(params)
+    return params.offset_x + margin_x, params.offset_y + margin_y
+
+
+def image_scan_angle(params):
+    """Angle de balayage (degrés, [0, 180[) de la gravure d'image : celui du calque de gravure
+    (JobParams.image_scan_angle) ; 0 (lignes horizontales) s'il n'est pas donné."""
+    try:
+        return normalize_scan_angle(getattr(params, "image_scan_angle", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def image_overscan_margin(params):
+    """(marge en X, marge en Y) en mm du surbalayage de la gravure d'image, selon l'angle de balayage :
+    (distance, 0) en balayage horizontal ; incliné, distance x |cos| et distance x |sin| plus un pas de ligne."""
+    distance, angle = image_overscan_distance(params), image_scan_angle(params)
+    margin_x, margin_y = scan_margin(distance, angle)
+    if angle and distance > 0:
+        # Les lignes d'une image tournée sont posées sur le bord de leur rangée de points (demi-pas sous le
+        # contenu, perpendiculairement au balayage) : un pas de plus pour que la tête ne passe jamais sous
+        # l'origine quand le décalage est 0.
+        pitch = 1.0 / max(float(getattr(params, "lines_mm", 10.0) or 10.0), 0.1)
+        margin_x, margin_y = margin_x + pitch, margin_y + pitch
+    return margin_x, margin_y
 
 
 def image_overscan_distance(params):
@@ -29,7 +57,7 @@ def image_overscan_distance(params):
     return 0.0
 
 
-def raster_image_gcode(arr, params, progress=None):
+def raster_image_gcode(arr, params, progress=None, canvas=None):
     """G-Code de la gravure de l'image tramée `arr` (0 = brûlé, 255 = intact ;
     gris en mode « Niveaux de Gris »), à la taille params.width_mm x params.height_mm (JobParams),
     coin bas-gauche en image_origin(params).
@@ -37,6 +65,12 @@ def raster_image_gcode(arr, params, progress=None):
     Commande laser : params.image_cmd ("M3" ou "M4", celle du calque de gravure), écrite une fois au
     début ; ensuite, seule la puissance S de chaque mouvement est pilotée (voir LaserMoves), et M5 à la fin.
     progress : fonction appelée avec l'avancement (0 à 70 %), facultative.
+
+    Balayage incliné (image_scan_angle(params) différent de 0) : l'image est rééchantillonnée sur la toile
+    du repère de balayage (gcode.scan_frame.rotate_to_scan), les lignes sont balayées comme d'habitude dans ce
+    repère et chaque point est ramené à la machine. `canvas` : (frame, u0, v0, largeur, hauteur) d'une image
+    DÉJÀ mise sur cette toile par l'appelant (images liées, tramées après la rotation) ; `arr` n'est alors
+    pas tournée une seconde fois.
 
     Renvoie (lignes, durée en secondes, puissances % des tracés gravés)."""
     gcode = []
@@ -47,6 +81,27 @@ def raster_image_gcode(arr, params, progress=None):
     w_mm, h_mm = params.width_mm, params.height_mm
     image_x, image_y = image_origin(params)
 
+    algo = params.algo
+    frame = None
+    if canvas is not None:
+        frame, image_x, image_y, w_mm, h_mm = canvas
+    else:
+        angle = image_scan_angle(params)
+        if angle:
+            # Une image tramée garde chaque point tel quel (plus proche voisin) ; en niveaux de gris, on interpole.
+            arr, frame, image_x, image_y, w_mm, h_mm = rotate_to_scan(
+                arr, angle, image_x, image_y, w_mm, h_mm, nearest=(algo != GRAYSCALE_ALGO), fill=255)
+
+    def travel(x, y, comment=""):
+        if frame is not None:
+            x, y = frame.to_machine(x, y)
+        moves.travel(x, y, comment)
+
+    def move(x, y, power, comment=""):
+        if frame is not None:
+            x, y = frame.to_machine(x, y)
+        moves.move(x, y, power=power, feed=speed_engrave, comment=comment)
+
     speed_engrave = params.speed_engrave
     moves = LaserMoves(gcode)
     moves.laser(params.image_cmd)
@@ -54,7 +109,6 @@ def raster_image_gcode(arr, params, progress=None):
     h, w = arr.shape
     step_x, step_y = w_mm / w, h_mm / h
     power_engrave = params.power_engrave
-    algo = params.algo
     overscan_dist = image_overscan_distance(params)
 
     # Décalage aller/retour (mm) : la mécanique et le délai d'allumage du
@@ -102,13 +156,13 @@ def raster_image_gcode(arr, params, progress=None):
         margin_end_x = seg_right + overscan_dist if is_ltr else seg_left - overscan_dist
         image_edge_x = seg_right if is_ltr else seg_left
 
-        moves.travel(margin_start_x, actual_y, "OVERSCAN_START" if overscan_dist > 0 else "")
+        travel(margin_start_x, actual_y, "OVERSCAN_START" if overscan_dist > 0 else "")
         image_start_x = seg_left if is_ltr else seg_right
 
         if overscan_dist > 0:
             # Traverse la zone de surbalayage à puissance nulle avant d'atteindre le premier pixel : la
             # tête y prend sa vitesse.
-            moves.move(image_start_x, power=0, feed=speed_engrave)
+            move(image_start_x, actual_y, 0)
             total_time_seconds += (abs(image_start_x - margin_start_x) / max(speed_engrave, 1)) * 60.0
 
         pixels = np.arange(first_px, last_px + 1) if is_ltr else np.arange(last_px, first_px - 1, -1)
@@ -132,7 +186,7 @@ def raster_image_gcode(arr, params, progress=None):
                 # GRBL applique le S d'une ligne G1 au déplacement de CETTE ligne : le trajet jusqu'à la
                 # frontière appartient au run qui se termine, donc il se fait à SA puissance (last_p_val).
                 if abs(boundary_x - cx) > 1e-9:
-                    moves.move(boundary_x, power=last_p_val, feed=speed_engrave)
+                    move(boundary_x, actual_y, last_p_val)
                     total_time_seconds += (abs(boundary_x - cx) / max(speed_engrave, 1)) * 60.0
                     cx = boundary_x
                 last_p_val = p_val
@@ -140,12 +194,12 @@ def raster_image_gcode(arr, params, progress=None):
                     total_power_samples.append(p_percent)
 
         if cx != image_edge_x:
-            moves.move(image_edge_x, power=last_p_val, feed=speed_engrave)
+            move(image_edge_x, actual_y, last_p_val)
             total_time_seconds += (abs(image_edge_x - cx) / max(speed_engrave, 1)) * 60.0
             cx = image_edge_x
 
         if overscan_dist > 0:
-            moves.move(margin_end_x, power=0, feed=speed_engrave, comment="OVERSCAN_END")
+            move(margin_end_x, actual_y, 0, "OVERSCAN_END")
             total_time_seconds += (abs(margin_end_x - cx) / max(speed_engrave, 1)) * 60.0
 
     moves.off()

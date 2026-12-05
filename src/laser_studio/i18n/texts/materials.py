@@ -432,6 +432,13 @@ TEXTS = {
         "es": "Comando láser de esta capa: Auto sigue la Configuración GRBL; M4 ajusta la potencia a la velocidad real (dinámico); M3 mantiene la potencia constante.",
     },
     "layers.col.air": {"fr": "Air", "en": "Air", "de": "Luft", "es": "Aire"},
+    "layers.col.scan_angle": {"fr": "Sens", "en": "Scan angle", "de": "Richtung", "es": "Sentido"},
+    "layers.scan_angle_tip": {
+        "fr": "Sens du balayage de la gravure remplie : angle des lignes en degrés, 0° = horizontales (habituel), 90° = verticales, 45° ou 135° = diagonales. Choisissez dans la liste ou tapez n'importe quel angle (0 à 180). Valable pour le texte et les formes du calque, et pour l'image si c'est le calque de gravure.",
+        "en": "Scan direction of the fill engraving: line angle in degrees, 0° = horizontal (usual), 90° = vertical, 45° or 135° = diagonal. Pick from the list or type any angle (0 to 180). Applies to the layer's text and shapes, and to the image if this is the engraving layer.",
+        "de": "Abtastrichtung der Flächengravur: Winkel der Linien in Grad, 0° = horizontal (üblich), 90° = vertikal, 45° oder 135° = diagonal. Aus der Liste wählen oder einen beliebigen Winkel eingeben (0 bis 180). Gilt für Text und Formen der Ebene und für das Bild, wenn dies die Gravurebene ist.",
+        "es": "Sentido del barrido del grabado relleno: ángulo de las líneas en grados, 0° = horizontal (habitual), 90° = vertical, 45° o 135° = diagonales. Elija de la lista o escriba cualquier ángulo (0 a 180). Vale para el texto y las formas de la capa, y para la imagen si es la capa de grabado.",
+    },
     "layers.air_tip": {
         "fr": "Air assist : le soufflage est allumé (M8) pendant ce calque, éteint (M9) après. Utile en découpe (moins de flammes, coupe plus nette) ; souvent inutile en gravure.",
         "en": "Air assist: air is turned on (M8) during this layer, off (M9) after. Useful for cutting (fewer flames, cleaner cut); often unnecessary for engraving.",
