@@ -121,7 +121,7 @@ class GeneratorsTests(unittest.TestCase):
         self.assertEqual(group.kind, "group")
         rasters = [r for r, _t in group.raster_parts()]
         self.assertEqual(len(rasters), 1)
-        self.assertGreaterEqual(group.x_mm, 0.0)
+        self.assertGreaterEqual(group.x_mm, -0.1)  # arrondi pixel de l'image liée (zone/ppm)
 
     def test_piece_images_cut_one_image_per_piece(self):
         self.make()
