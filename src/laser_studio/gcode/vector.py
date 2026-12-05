@@ -294,7 +294,8 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                             real_ex, real_ey = to_xy(ex_mm, y)
                             moves.travel(real_sx, real_sy)
                             moves.move(real_ex, real_ey, power_val, speed)
-                            total_time_seconds += (math.hypot(real_ex - real_sx, real_ey - real_sy) / max(speed, 1)) * 60.0
+                            length = math.hypot(real_ex - real_sx, real_ey - real_sy)
+                            total_time_seconds += (length / max(speed, 1)) * 60.0
                             power_samples.append(layer["power"])
                 y += step
                 line_idx += 1

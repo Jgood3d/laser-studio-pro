@@ -398,8 +398,8 @@ class JobController(QObject):
             self.check_engrave_layer()
             if params.image_overscan_enabled:
                 extent = raster_extent(raster_items, params)
-                overscan = scan_margin(params.overscan_for(max(item_bounds(i)[2] - item_bounds(i)[0] for i in raster_items)),
-                                       image_scan_angle(params))[0]
+                widest = max(item_bounds(i)[2] - item_bounds(i)[0] for i in raster_items)
+                overscan = scan_margin(params.overscan_for(widest), image_scan_angle(params))[0]
                 if extent is not None and extent[0] - overscan < 0:
                     self.dialogs.error(
                         tr("gen.raster_overscan_title"),
