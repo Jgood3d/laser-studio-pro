@@ -1397,4 +1397,45 @@ TEXTS = {
         "de": "{n} mit ihren Teilen verbundene Grafik(en)",
         "es": "{n} imagen(es) ligada(s) a sus piezas",
     },
+    "vector.export_title": {
+        "fr": "Exporter le dessin en {format}",
+        "en": "Export the drawing as {format}",
+        "de": "Zeichnung als {format} exportieren",
+        "es": "Exportar el dibujo como {format}",
+    },
+    "vector.export_default_name": {
+        "fr": "dessin", "en": "drawing", "de": "zeichnung", "es": "dibujo",
+    },
+    "vector.export_empty_title": {
+        "fr": "Rien à exporter", "en": "Nothing to export",
+        "de": "Nichts zu exportieren", "es": "Nada que exportar",
+    },
+    "vector.export_empty": {
+        "fr": "Le dessin ne contient aucun objet sur un calque actif : il n'y a rien à exporter.",
+        "en": "The drawing has no object on an active layer: there is nothing to export.",
+        "de": "Die Zeichnung enthält kein Objekt auf einer aktiven Ebene: Es gibt nichts zu exportieren.",
+        "es": "El dibujo no tiene ningún objeto en una capa activa: no hay nada que exportar.",
+    },
+    "vector.export_success": {
+        "fr": "Le dessin a été exporté :\n{path}",
+        "en": "The drawing was exported:\n{path}",
+        "de": "Die Zeichnung wurde exportiert:\n{path}",
+        "es": "El dibujo se exportó en:\n{path}",
+    },
+    "vector.export_rasters_skipped": {
+        "fr": "{n} image(s) gravée(s) (raster) ne sont pas dans le fichier : un SVG ou un DXF ne contient que des tracés.",
+        "en": "{n} engraved image(s) (raster) are not in the file: an SVG or DXF only holds paths.",
+        "de": "{n} gravierte(s) Bild(er) (Raster) sind nicht in der Datei: SVG und DXF enthalten nur Pfade.",
+        "es": "{n} imagen(es) grabada(s) (raster) no están en el archivo: un SVG o DXF solo contiene trazados.",
+    },
+    "vector.export_error_title": {
+        "fr": "Export impossible", "en": "Export failed",
+        "de": "Export fehlgeschlagen", "es": "No se pudo exportar",
+    },
+    "vector.export_error": {
+        "fr": "Le fichier n'a pas pu être enregistré :\n{error}",
+        "en": "The file could not be saved:\n{error}",
+        "de": "Die Datei konnte nicht gespeichert werden:\n{error}",
+        "es": "No se pudo guardar el archivo:\n{error}",
+    },
 }

@@ -4,6 +4,7 @@ sélection (pivoter, aligner, répartir, déplacer, redimensionner, calque), dup
 Il compose des actions spécialisées, qui le reçoivent comme contexte (document, canevas, calques, boîtes de
 dialogue, signaux) :
 - importer (vector_import.py) : SVG, DXF, export de Stencil Studio ;
+- exporter (vector_export.py) : le dessin en SVG ou en DXF ;
 - grouping (grouping_actions.py) : grouper, combiner, dégrouper, éclater ;
 - text_follow (text_follow_actions.py) : texte sur contour, texte de médaille ;
 - object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe).
@@ -28,6 +29,7 @@ from laser_studio.i18n import tr
 from laser_studio.controllers.grouping_actions import GroupingActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
+from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
 from laser_studio.models.vector_objects import (
     IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
@@ -80,6 +82,7 @@ class VectorEditorController(QObject):
         self._overscan_margin = overscan_margin
         self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
         self.importer = VectorImporter(self)
+        self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)

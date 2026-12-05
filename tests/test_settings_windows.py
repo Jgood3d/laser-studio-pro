@@ -99,7 +99,8 @@ class AppMenusTests(unittest.TestCase):
         tr, fm = self.tr, self.menu_bar.file_menu
         self.assertEqual(self.texts(fm), [tr("menu.file.save_project"), tr("menu.file.open_project"),
                                           tr("menu.file.recent_projects"), tr("gcode.import"),
-                                          tr("menu.file.save_gcode"), tr("menu.tools.history"),
+                                          tr("menu.file.save_gcode"), tr("menu.file.export_vector"),
+                                          tr("menu.tools.history"),
                                           tr("menu.file.settings"), tr("menu.file.quit")])
         received = self.record(self.actions.gcode_import_requested)
         self.actions.gcode_import.trigger()
@@ -128,6 +129,19 @@ class AppMenusTests(unittest.TestCase):
         for action in submenu.actions():
             action.trigger()
         self.assertEqual(received, [(".gcode",), (".nc",), (".gc",)])
+
+    def test_export_vector_submenu_offers_svg_and_dxf_at_any_time(self):
+        from laser_studio.ui.app.menu import AppActions, AppMenuBar
+        a = AppActions()
+        menu_bar = AppMenuBar(a)                         # gardé : sinon ses menus sont détruits
+        submenu = menu_bar.file_menu.vector_export_menu
+        self.assertEqual(submenu.title(), self.tr("menu.file.export_vector"))
+        self.assertEqual(self.texts(submenu), ["SVG…", "DXF…"])
+        self.assertTrue(all(x.isEnabled() for x in submenu.actions()))     # rien à générer d'abord
+        received = self.record(a.vector_export_requested)
+        for action in submenu.actions():
+            action.trigger()
+        self.assertEqual(received, [("svg",), ("dxf",)])
 
     def test_settings_and_tools_entries_are_in_their_menu(self):
         tr = self.tr

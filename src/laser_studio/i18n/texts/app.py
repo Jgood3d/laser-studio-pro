@@ -20,6 +20,10 @@ TEXTS = {
         "fr": "Enregistrer le G-Code", "en": "Save G-Code",
         "de": "G-Code speichern", "es": "Guardar G-Code",
     },
+    "menu.file.export_vector": {
+        "fr": "Exporter le dessin vectoriel", "en": "Export the vector drawing",
+        "de": "Vektorzeichnung exportieren", "es": "Exportar el dibujo vectorial",
+    },
 
     # --- Menu Affichage ---
     "menu.view": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
