@@ -36,6 +36,13 @@ SHORT = "G21\nG90\nM4 S300\nG1 X10 Y0 F3000\nG1 X10 Y10\nM5\n"
 LONG = "G21\nG90\nM4 S300\n" + "".join(f"G1 X{100 * (i % 2)} Y{i} F600\n" for i in range(40)) + "M5\n"
 
 
+try:
+    from laser_studio.i18n import language
+    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
+except ImportError:  # PyQt6 manquant : les tests sont ignorés
+    pass
+
+
 @unittest.skipIf(create_app is None, "PyQt6 ou dépendances du Compagnon absentes")
 class RemoteEngraverTests(unittest.TestCase):
     @classmethod

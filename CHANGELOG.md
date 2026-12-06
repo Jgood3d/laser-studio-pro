@@ -7,6 +7,8 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 ## [Non publié]
 
 ### Modifié
+**Au premier démarrage, l'interface s'affiche dans la langue du système.** Avant, elle s'ouvrait toujours en français. Maintenant Laser Studio Pro prend la première langue préférée du système qu'il sait afficher (français, anglais, allemand ou espagnol), sous Linux (`LANGUAGE`, `LANG`), Windows et macOS (préférences de langue) ; sinon l'anglais. Une langue déjà choisie dans le menu reste celle qui s'affiche. Code : `i18n/language.py` (`system_language`). Test : `test_system_language.py`.
+
 **Une dépendance de moins : scikit-image.** La vectorisation « ligne centrale » (PNG→SVG) utilise maintenant l'amincissement d'OpenCV (module `ximgproc`), suivi du retrait des marches d'escalier : même tracé qu'avant. En contrepartie, OpenCV s'installe en variante contrib : `opencv-contrib-python-headless` remplace `opencv-python-headless` (`pyproject.toml`, `requirements-*.txt`, macOS). Installation existante : `pip uninstall opencv-python-headless scikit-image` puis `pip install -r requirements-linux.txt` (ou `-windows`). `scipy`, qui n'arrivait qu'avec scikit-image, est désormais écrit dans les fichiers `requirements`. Paquets Fedora et Debian : `python3-opencv` contient déjà ces modules, `python3-skimage` n'est plus demandé (scikit-image n'existe pas dans EPEL 10). Code : `image/vectorize.py` (`_skeletonize`). Test : `test_vectorize_skeleton.py`.
 
 ### Corrigé
