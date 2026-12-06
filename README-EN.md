@@ -41,7 +41,7 @@ It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; 
 | macOS | Apple Silicon (arm64) and Intel (x86_64) | Disk image `LaserStudioPro_<version>_macos_arm64.dmg` or `…_macos_x86_64.dmg`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
 | Fedora | 43, 44, 45 | [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) repository: `dnf copr enable` then `dnf install` (see below) |
 | RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 10 | Same [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) repository, with EPEL and CRB (see below) |
-| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | From the git repository, in a Python 3.12 virtual environment (see below): the AppImage needs a newer glibc |
+| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | AppImage `LaserStudioPro-<version>-x86_64.AppImage` (releases after 3.0.2), from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page, or from the git repository with Python 3.12 (see below) |
 | Ubuntu | 25.04 and later | Package `laser-studio-pro_<version>_all.deb`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
 | Ubuntu | 22.04 and 24.04 | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
 | Debian | 13 (trixie) | Package `laser-studio-pro_<version>_all.deb`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
@@ -108,13 +108,15 @@ Without `fuse-libs`, the `--appimage-extract-and-run` option starts the AppImage
 
 ```bash
 sudo dnf install epel-release
-sudo dnf install python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
+sudo dnf install git python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
     xcb-util-renderutil libxkbcommon-x11
+git clone https://github.com/Jgood3d/laser-studio-pro.git
+cd laser-studio-pro
 python3.12 -m venv ~/laser-studio-pro-venv
 ~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
 ```
 
-then start `main.py` from the project folder with `~/laser-studio-pro-venv/bin/python` (see below). Either way, access to the serial port requires membership of the `dialout` group (see below).
+then start `main.py` from the project folder with `~/laser-studio-pro-venv/bin/python` (see below). Update: `git pull` then the same `pip install` command. Either way, access to the serial port requires membership of the `dialout` group (see below).
 
 ### Debian and Ubuntu (.deb)
 
@@ -125,22 +127,6 @@ sudo apt install ./laser-studio-pro_<version>_all.deb
 ```
 
 The package uses the system's Python libraries (PyQt6, OpenCV, NumPy…) and installs the menu entry. Ubuntu 24.04, too old for PyQt6 6.7, uses the AppImage. Building and choosing a package: `packaging/debian/README.md`.
-
-### RHEL 9, CentOS Stream 9, Rocky Linux 9, AlmaLinux 9 (git)
-
-The base Python (3.9) is too old: install Python 3.12, then Laser Studio Pro in a virtual environment:
-
-```bash
-sudo dnf install git python3.12
-git clone https://github.com/Jgood3d/laser-studio-pro.git
-cd laser-studio-pro
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-linux.txt
-python main.py
-```
-
-Update: `git pull` then `pip install -r requirements-linux.txt` in the folder, with the environment activated. Serial port access requires membership of the `dialout` group (see below).
 
 ### With pip (Windows, Linux, macOS)
 
