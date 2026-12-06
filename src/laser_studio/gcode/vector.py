@@ -14,11 +14,11 @@ from laser_studio.models.layer_modes import (
     layer_scan_angle,
 )
 from laser_studio.vector.kerf import compensate_kerf
-from laser_studio.vector.lead import add_leads
+from laser_studio.vector.lead import add_leads, lead_context
 from laser_studio.vector.merge_edges import merge_shared_edges
 from laser_studio.vector.order import nesting_depths, order_layers_for_cutting, order_polygons_inner_first
 from laser_studio.vector.perforate import perforate
-from laser_studio.vector.tabs import cut_runs, effective_count, is_closed, perimeter
+from laser_studio.vector.tabs import cut_runs, effective_count, is_closed, perimeter, restart_at
 
 # Écart (mm) sous lequel un tracé dont le dernier point n'est pas exactement le premier est tout de même
 # considéré comme fermé (arrondis). Au-delà, c'est un vrai tracé ouvert, parcouru une seule fois.
@@ -329,16 +329,40 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             # Arcs d'entrée et de sortie (calque de découpe seulement) : sur les contours fermés qui n'ont
             # pas de ponts (un tronçon de pont démarre sur le pont même, la marque n'y gêne pas).
             lead_radius = _layer_lead(layer) if layer["mode"] == CUT_MODE else 0.0
+            # Départ décalé à chaque passe (découpe en plusieurs passes seulement) : le départ et l'arrivée d'un
+            # contour sont les points qui chauffent le plus (la tête y accélère et y ralentit, et le point de
+            # fermeture est coupé deux fois). Repartir du même point à chaque passe y cumule la brûlure ;
+            # chaque passe repart donc d'un autre point du contour (restart_at), la première restant telle
+            # quelle.
+            stagger = layer["mode"] == CUT_MODE and n_passes > 1
+            plain_paths = cut_polygons
+            lead_ctx = lead_context(polygons) if lead_radius > 0 else None
+            passes_paths, n_led, n_no_room = [], 0, 0
+            for pass_num in range(n_passes):
+                if stagger and pass_num > 0:
+                    paths = [p if is_tab_run[i] else restart_at(p, pass_num / n_passes)
+                             for i, p in enumerate(plain_paths)]
+                else:
+                    paths = plain_paths
+                if lead_radius > 0:
+                    paths, done, no_room = add_leads(paths, polygons, lead_radius, is_tab_run,
+                                                     origins=plain_paths, context=lead_ctx)
+                    if pass_num == 0:
+                        n_led = done
+                    n_no_room = max(n_no_room, no_room)
+                passes_paths.append(paths)
             if lead_radius > 0:
-                cut_polygons, n_led, n_no_room = add_leads(cut_polygons, polygons, lead_radius, is_tab_run)
                 note = f"; Arcs d'entrée/sortie : rayon {lead_radius:g} mm ({n_led} contours)"
                 if n_no_room:
                     note += f" ; ATTENTION : {n_no_room} contour(s) sans arc, faute de place"
                 gcode.append(note)
+            if stagger:
+                gcode.append("; Départ décalé à chaque passe (évite de cumuler la brûlure au même point)")
             # Perforation : le tracé est coupé par traits séparés de vides.
             if layer["mode"] == PERF_MODE:
                 perf_dash, perf_gap = _layer_perf(layer)
-                cut_polygons, n_dashes = perforate(cut_polygons, perf_dash, perf_gap)
+                passes_paths[0], n_dashes = perforate(passes_paths[0], perf_dash, perf_gap)
+                passes_paths = [passes_paths[0]] * n_passes
                 gcode.append(f"; Perforation : trait {perf_dash:g} mm, vide {perf_gap:g} mm ({n_dashes} traits)")
             ramped = n_passes > 1 and bool(layer.get("ramp", False))
             for pass_num in range(n_passes):
@@ -348,7 +372,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes} (puissance {pass_percent:.0f} %)")
                 elif n_passes > 1:
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes}")
-                for poly in cut_polygons:
+                for poly in passes_paths[pass_num]:
                     if len(poly) < 2:
                         continue
                     sx, sy = to_gcode_xy(*poly[0])
