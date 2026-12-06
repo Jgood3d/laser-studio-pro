@@ -7,7 +7,7 @@ Repère des objets : origine en bas à gauche de la zone de travail, Y vers le h
 vector/path_ops.py)."""
 from PyQt6.QtGui import QPainterPath
 
-from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import IGNORED_LAYER_ID, SvgPathObject, TextObject
 from laser_studio.vector.path_ops import world_path_to_svg_object
 from laser_studio.vector.svg_tree_import import import_svg_tree
 
@@ -201,35 +201,3 @@ def group_piece_image(objects, start, raster, only_plate=False):
     rest = [o for o in piece if o is not first[0]]
     del objects[start:]
     objects.append(GroupObject(first + rest + [raster]))
-
-
-def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, rasters=None,
-                       algo=""):
-    """Guirlande ou prénom à poser -> objets vectoriels : le dessin gravé de chaque pièce d'abord, puis sa découpe.
-
-    Une pièce (lettre, mot, pied, socle plat) = UN objet de découpe : son contour et ses trous (trous d'accroche,
-    contreformes, encoches, fentes, dessin ajouré) y restent ensemble, donc rien n'est découpé deux fois. Le dessin
-    gravé d'une pièce est un objet à part, sur le calque de gravure.
-
-    `rasters` : {indice de la pièce: (gris, masque, x, y, largeur, hauteur)} (vector.garland_raster.piece_rasters) :
-    l'image raster d'une pièce est liée à sa découpe dans un groupe, donc elle se déplace, pivote et s'imbrique
-    avec elle. `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une image »)."""
-    engraved, cut = [], []
-    rasters = rasters or {}
-    for index, piece in enumerate(result.pieces):
-        if piece.engrave:
-            art = _compound_path_object(piece.engrave, f"garland:{piece.kind}:art", engrave_layer_id,
-                                        offset_x_mm, offset_y_mm)
-            if art is not None:
-                engraved.append(art)
-        outline = _compound_path_object(piece.cut, f"garland:{piece.kind}", cut_layer_id, offset_x_mm, offset_y_mm)
-        if outline is not None and index in rasters:
-            gray, mask, x_mm, y_mm, w_mm, h_mm = rasters[index]
-            picture = RasterObject(width_mm=w_mm, height_mm=h_mm, x_mm=x_mm + offset_x_mm, y_mm=y_mm + offset_y_mm,
-                                   layer_id=engrave_layer_id, algo=algo)
-            picture.set_image(gray, mask)
-            # La découpe en premier : le groupe prend son calque et son contour (l'image n'y compte pas).
-            outline = GroupObject([outline, picture])
-        if outline is not None:
-            cut.append(outline)
-    return engraved + cut

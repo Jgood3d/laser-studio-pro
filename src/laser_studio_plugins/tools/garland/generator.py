@@ -20,9 +20,10 @@ from typing import NamedTuple
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QFont, QPainterPath, QPainterPathStroker, QTransform
 
-from laser_studio.vector import garland_layout as gl
-from laser_studio.vector.garland_layout import GarlandError, GarlandParams, GarlandPiece, GarlandResult
-from laser_studio.vector.path_ops import polygon_path
+from laser_studio.plugin_api import polygon_path, tr
+
+from . import layout as gl
+from .layout import GarlandError, GarlandParams, GarlandPiece, GarlandResult
 
 __all__ = ["GarlandError", "GarlandParams", "GarlandResult", "build_garland"]
 
@@ -198,9 +199,12 @@ class _Motif(NamedTuple):
 def _svg_unit_path(file_path: str) -> _Motif:
     """Le dessin SVG, centré sur (0, 0), mis à l'échelle pour que la moitié de sa diagonale vaille 1."""
     # Importés ici : l'import SVG tire tout l'éditeur vectoriel, inutile sans motif SVG.
-    from laser_studio.models.vector_objects import IGNORED_LAYER_ID
-    from laser_studio.vector.svg_import import SvgImportError
-    from laser_studio.vector.svg_tree_import import import_svg_tree
+    from laser_studio.plugin_api import vector_objects
+    IGNORED_LAYER_ID = vector_objects.IGNORED_LAYER_ID
+    from laser_studio.plugin_api import svg_import
+    SvgImportError = svg_import.SvgImportError
+    from laser_studio.plugin_api import svg_tree_import
+    import_svg_tree = svg_tree_import.import_svg_tree
 
     combined = QPainterPath()
     try:
@@ -225,7 +229,8 @@ def _image_unit_path(file_path: str, invert: bool) -> _Motif:
     import numpy as np
     from PIL import Image
 
-    from laser_studio.vector.image_masks import object_mask
+    from laser_studio.plugin_api import image_masks
+    object_mask = image_masks.object_mask
 
     try:
         rgba = np.array(Image.open(file_path).convert("RGBA"))
@@ -649,3 +654,17 @@ def build_garland(params: GarlandParams, family: str = "Sans Serif", bold: bool 
     else:
         pieces, strings, warnings = _stand(lines, params, svg)
     return _normalise(pieces, strings, warnings)
+
+
+def warning_text(warning):
+    """Texte traduit d'un avertissement de guirlande : `code:lettre` -> `garland.warn.<code>` (la lettre remplit
+    `{letter}`). Code inconnu : l'avertissement tel quel."""
+    code, _, letter = str(warning).partition(":")
+    key = f"garland.warn.{code}"
+    text = tr(key)
+    if text == key:
+        return str(warning)
+    try:
+        return text.format(letter=letter)
+    except (KeyError, IndexError, ValueError):
+        return text

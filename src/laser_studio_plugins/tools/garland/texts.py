@@ -1,4 +1,4 @@
-"""Traductions du générateur de guirlande de lettres et de prénom à poser."""
+"""Traductions de la guirlande : clé -> {langue: texte}, ajoutées à celles de l'application par plugin_loader."""
 
 TEXTS = {
     "garland.title": {

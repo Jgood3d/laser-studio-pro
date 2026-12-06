@@ -13,9 +13,6 @@ sys.path.insert(0, SRC)
 TOOLS_DIR = os.path.join(SRC, "laser_studio_plugins", "tools")
 # Seuls modules de l'application qu'un plugin importe : le contrat et ses aides.
 PLUGIN_API = {"laser_studio.plugin_api", "laser_studio.plugin_ui"}
-# Outils dont la fenêtre, le calcul et les textes sont encore dans laser_studio/ (migration en cours) :
-# la liste ne fait que raccourcir.
-NOT_YET_MOVED = {"garland"}
 
 from laser_studio.i18n.translations import SUPPORTED_LANGUAGES, TRANSLATIONS  # noqa: E402
 from laser_studio.plugin_api import ToolPlugin  # noqa: E402
@@ -186,16 +183,12 @@ class DependencyRuleTests(unittest.TestCase):
                       if m.split(".")[0] == "laser_studio" and m not in PLUGIN_API}
         return found
 
-    def test_moved_tools_use_only_the_plugin_api(self):
+    def test_tools_use_only_the_plugin_api(self):
         for key in sorted(os.listdir(TOOLS_DIR)):
             if not os.path.isfile(os.path.join(TOOLS_DIR, key, "__init__.py")):
                 continue
             with self.subTest(key):
-                outside = self.outside_api(key)
-                if key in NOT_YET_MOVED:
-                    self.assertTrue(outside, f"{key} n'importe plus que l'API : le retirer de NOT_YET_MOVED")
-                else:
-                    self.assertEqual(outside, set(), "importer par laser_studio.plugin_api ou plugin_ui")
+                self.assertEqual(self.outside_api(key), set(), "importer par laser_studio.plugin_api ou plugin_ui")
 
     def test_plugins_do_not_import_each_other(self):
         for key in sorted(os.listdir(TOOLS_DIR)):

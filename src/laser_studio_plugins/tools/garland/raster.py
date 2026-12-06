@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
-from laser_studio.vector import garland_layout as gl
+from . import layout as gl
 
 MIN_PPM = 4.0                 # pixels par mm
 MAX_PPM = 20.0
@@ -34,7 +34,8 @@ def flatten_gray(path: str, invert: bool = False, brightness: int = 0, contrast:
     if invert:
         img = ImageOps.invert(img)
     if brightness or contrast:
-        from laser_studio.image.dithering import apply_tone
+        from laser_studio.plugin_api import dithering
+        apply_tone = dithering.apply_tone
         img = apply_tone(img, brightness, contrast)
     return img
 

@@ -21,8 +21,10 @@ import math
 from dataclasses import dataclass, field
 from collections.abc import Sequence
 
-from laser_studio.vector.plate_shapes import circle as circle_poly
-from laser_studio.vector.plate_shapes import star_polygon
+from laser_studio.plugin_api import plate_shapes
+
+# Communs avec les boules de Noël (vector/plate_shapes.py).
+circle_poly, star_polygon = plate_shapes.circle, plate_shapes.star_polygon
 
 Point = tuple[float, float]
 Polygon = list[Point]

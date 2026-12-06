@@ -17,17 +17,3 @@ def generator_error_text(prefix, error, generic_key=None):
         return text.format(**(error.info or {}))
     except (KeyError, IndexError, ValueError):     # traduction sans les bons champs
         return text
-
-
-def garland_warning_text(warning):
-    """Texte traduit d'un avertissement de guirlande : `code:lettre` -> `garland.warn.<code>` (la lettre remplit
-    `{letter}`). Code inconnu : l'avertissement tel quel."""
-    code, _, letter = str(warning).partition(":")
-    key = f"garland.warn.{code}"
-    text = tr(key)
-    if text == key:
-        return str(warning)
-    try:
-        return text.format(letter=letter)
-    except (KeyError, IndexError, ValueError):
-        return text

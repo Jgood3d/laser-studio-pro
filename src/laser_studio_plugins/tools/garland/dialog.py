@@ -9,16 +9,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from laser_studio.i18n import tr
-from laser_studio.i18n.errors import garland_warning_text, generator_error_text
-from laser_studio.models.layer_modes import MODE_CUT
-from laser_studio.models.layers import ENGRAVE_MODE, layer_label
-from laser_studio.ui.fonts import TEXT_FONT
-from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
-from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
-from laser_studio.vector import garland_generator as gg
-from laser_studio.vector import garland_layout as gl
-from laser_studio.vector import plate_3d
+from laser_studio.plugin_api import MODE_CUT, generator_error_text, plate_3d, tr
+from laser_studio.plugin_ui import ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, fit_scroll_width, layer_label
+
+from . import generator as gg
+from . import layout as gl
+from .generator import warning_text as garland_warning_text
 
 DEFAULT_SETTINGS = {field: getattr(gl.GarlandParams(), field) for field in (
     "mode", "text", "text_height_mm", "letter_gap_mm", "line_gap_mm", "outline_mm", "bridge_parts", "holes",
@@ -199,7 +195,8 @@ class GarlandGeneratorDialog(QDialog):
         self.combo_render = self._combo(decor_form, "garland.decor_render",
                                         [(tr("garland.decor_render.vector"), False),
                                          (tr("garland.decor_render.raster"), True)], bool(saved["decor_raster"]))
-        from laser_studio.image.dithering import ALGORITHMS
+        from laser_studio.plugin_api import dithering
+        ALGORITHMS = dithering.ALGORITHMS
         self.combo_algo = self._combo(
             decor_form, "garland.raster_algo",
             [(tr("garland.raster_algo.default"), "")] + [(name, name) for name in ALGORITHMS],
@@ -516,7 +513,7 @@ class GarlandGeneratorDialog(QDialog):
         """(QImage, largeur mm, hauteur mm) de l'image raster composée sur les lettres, ou None."""
         if not params.decor_raster:
             return None
-        from laser_studio.vector import garland_raster
+        from . import raster as garland_raster
         try:
             composed = garland_raster.compose_raster(
                 result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,

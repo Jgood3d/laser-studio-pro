@@ -151,7 +151,7 @@ class GeneratorsTests(unittest.TestCase):
         self.assertEqual(tags, ["keychain:plate", "keychain:text"])      # découpe + gravure de l'image
 
     def test_garland_is_built_and_placed_one_object_per_letter(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         params = garland_layout.GarlandParams(text="EMA", text_height_mm=30)
         choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
                                  engrave_layer=self.cut, settings={"mode": "garland"})
@@ -162,7 +162,7 @@ class GeneratorsTests(unittest.TestCase):
         self.assertEqual(self.dialogs.kinds(), ["notify"])
 
     def test_garland_raster_image_is_linked_to_each_letter(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         params = garland_layout.GarlandParams(
             text="EMA", text_height_mm=30, holes=0, decor="image", decor_image=self._keychain_png(),
             decor_layout="fill", decor_mode="engrave", decor_raster=True)
@@ -177,7 +177,7 @@ class GeneratorsTests(unittest.TestCase):
         self.assertTrue(all(o.kind == "group" for o in objects if o.raster_parts()))
 
     def test_garland_error_is_translated_and_imports_nothing(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         choice = SimpleNamespace(params=garland_layout.GarlandParams(text=" "), font=("Sans Serif", True, False),
                                  cut_layer=self.cut, engrave_layer=self.cut, settings={})
         self.make(generators=("garland", choice))
