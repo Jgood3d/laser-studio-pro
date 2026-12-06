@@ -6,7 +6,9 @@ import ast
 import os
 import unittest
 
-ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "laser_studio")
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+ROOT = os.path.join(SRC, "laser_studio")
+ROOTS = (ROOT, os.path.join(SRC, "laser_studio_plugins"))     # l'application et ses plugins
 # Mots qui montrent que l'erreur est journalisée, signalée ou relancée.
 HANDLED = ("log", "print", "dialogs", "emit", "_say", "status", "warning", "error", "QMessageBox", "raise",
            "traceback", "_log")
@@ -15,7 +17,7 @@ HANDLED = ("log", "print", "dialogs", "emit", "_say", "status", "warning", "erro
 class SilentExceptionsTests(unittest.TestCase):
     def test_every_silent_except_exception_says_why(self):
         silent = []
-        for base, _dirs, files in os.walk(ROOT):
+        for base, _dirs, files in (entry for root in ROOTS for entry in os.walk(root)):
             for name in (n for n in files if n.endswith(".py")):
                 path = os.path.join(base, name)
                 with open(path, encoding="utf-8") as f:

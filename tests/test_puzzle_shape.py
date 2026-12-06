@@ -1,4 +1,5 @@
-"""Puzzle : forme des ergots, emboîtement, jeu entre traits et ordre de découpe (laser_studio.vector.puzzle_generator).
+"""Puzzle : forme des ergots, emboîtement, jeu entre traits et ordre de découpe
+(laser_studio_plugins/tools/puzzle/geometry.py).
 
 Complète test_puzzle_cut_once.py (une arête = un passage) : ici on vérifie que les ergots ont une vraie forme de
 puzzle (tête plus large que le col) et que, sur TOUTE la plage des curseurs de la boîte de dialogue, deux traits
@@ -13,10 +14,10 @@ import numpy as np
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
-from laser_studio.vector import puzzle_generator as pg  # noqa: E402
+from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 from laser_studio.vector import order as vo  # noqa: E402
 
-# Réglages extrêmes des curseurs de la boîte de dialogue (ui/dialogs/puzzle/dialog.py).
+# Réglages extrêmes des curseurs de la boîte de dialogue (laser_studio_plugins/tools/puzzle/dialog.py).
 EXTREMES = [
     dict(tab_depth=0.30, tab_span=0.46, neck_width=0.32, pos_random=1.0, jitter=0.30),
     dict(tab_depth=0.30, tab_span=0.22, neck_width=0.60, pos_random=1.0, jitter=0.30),

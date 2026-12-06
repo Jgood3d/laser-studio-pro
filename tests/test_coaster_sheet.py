@@ -1,4 +1,4 @@
-"""Planche de dessous de verre (vector/coaster_sheet.py) : copies, transparence, fichiers temporaires."""
+"""Planche de dessous de verre (plugin coaster, sheet.py) : copies, transparence, fichiers temporaires."""
 import os
 import sys
 import tempfile
@@ -9,9 +9,9 @@ from PyQt6.QtWidgets import QApplication
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from laser_studio.vector import coaster_image as ci
-from laser_studio.vector import coaster_sheet as cs
-from laser_studio.vector.coaster_generator import CoasterParams
+from laser_studio_plugins.tools.coaster import image as ci
+from laser_studio_plugins.tools.coaster import sheet as cs
+from laser_studio_plugins.tools.coaster.generator import CoasterParams
 
 _app = QApplication.instance() or QApplication([])
 

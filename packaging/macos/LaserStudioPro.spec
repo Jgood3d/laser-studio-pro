@@ -53,6 +53,9 @@ hiddenimports = [
 ]
 hiddenimports += collect_submodules('skimage.morphology')
 hiddenimports += collect_submodules('pyqtgraph')
+# Plugins : chargés à l'exécution (laser_studio/plugin_loader.py), invisibles pour l'analyse de PyInstaller.
+# Sans cette ligne, l'exécutable démarre sans aucun outil.
+hiddenimports += collect_submodules('laser_studio_plugins')
 
 a = Analysis(
     [os.path.join(REPO_ROOT, 'main.py')],

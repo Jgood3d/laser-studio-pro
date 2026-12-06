@@ -1,4 +1,4 @@
-"""Générateur de boîte (vector/box_generator.py) : géométrie, couvercles, cloisons.
+"""Générateur de boîte (plugin de la boîte, geometry.py) : géométrie, couvercles, cloisons.
 
 Contrôle 3D : chaque panneau est découpé en cellules rectangulaires, replacées dans l'espace de la
 boîte (X largeur, Y profondeur, Z hauteur). Deux pièces ne doivent jamais se chevaucher, et, avec un
@@ -14,7 +14,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_generator as bg
+from laser_studio_plugins.tools.box import geometry as bg
 
 EPS = 1e-6
 
