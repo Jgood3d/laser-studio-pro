@@ -172,11 +172,11 @@ TEXTS = {
         "es": "Corregir la distorsión",
     },
     "camera.live.undistort_tip": {
-        "fr": "Applique la calibration de l'objectif (Outils › Caméra…) ; grisé si l'objectif n'est pas calibré.",
-        "en": "Applies the lens calibration (Tools › Camera…); greyed out if the lens is not calibrated.",
-        "de": "Wendet die Objektivkalibrierung an (Werkzeuge › Kamera…); ausgegraut, wenn das Objektiv nicht "
+        "fr": "Applique la calibration de l'objectif (Fichier › Paramètres › Caméra) ; grisé si l'objectif n'est pas calibré.",
+        "en": "Applies the lens calibration (File › Settings › Camera); greyed out if the lens is not calibrated.",
+        "de": "Wendet die Objektivkalibrierung an (Datei › Einstellungen › Kamera); ausgegraut, wenn das Objektiv nicht "
               "kalibriert ist.",
-        "es": "Aplica la calibración del objetivo (Herramientas › Cámara…); en gris si el objetivo no está calibrado.",
+        "es": "Aplica la calibración del objetivo (Archivo › Ajustes › Cámara); en gris si el objetivo no está calibrado.",
     },
     "camera.live.status": {
         "fr": "{width} × {height} px · {fps:.1f} images/s",
@@ -192,13 +192,13 @@ TEXTS = {
     },
     "camera.live.open_failed": {
         "fr": "Impossible d'ouvrir la caméra « {name} ». Vérifiez qu'elle est branchée (ou que le Compagnon répond) "
-              "et choisissez-la dans Outils › Caméra….",
+              "et choisissez-la dans Fichier › Paramètres › Caméra.",
         "en": "Cannot open camera “{name}”. Check that it is plugged in (or that the Compagnon answers) and choose "
-              "it in Tools › Camera….",
+              "it in File › Settings › Camera.",
         "de": "Kamera „{name}“ kann nicht geöffnet werden. Prüfen Sie, ob sie angeschlossen ist (oder der Compagnon "
-              "antwortet), und wählen Sie sie unter Werkzeuge › Kamera….",
+              "antwortet), und wählen Sie sie unter Datei › Einstellungen › Kamera.",
         "es": "No se puede abrir la cámara «{name}». Compruebe que está conectada (o que el Compagnon responde) y "
-              "elíjala en Herramientas › Cámara….",
+              "elíjala en Archivo › Ajustes › Cámara.",
     },
     "camera.live.read_failed": {
         "fr": "La caméra ne donne plus d'image (débranchée, ou Compagnon injoignable).",

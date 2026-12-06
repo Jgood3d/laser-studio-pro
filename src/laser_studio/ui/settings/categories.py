@@ -7,8 +7,9 @@ gauche, la page choisie à droite, chacune dans sa zone défilante.
 from PyQt6.QtWidgets import QHBoxLayout, QListWidget, QScrollArea, QStackedWidget, QWidget
 
 LIST_WIDTH = 200
-# Taille minimale de la fenêtre « Paramètres » : l'éditeur des macros (liste et détail côte à côte) y tient.
-MIN_WIDTH, MIN_HEIGHT = 1180, 620
+# Taille minimale de la fenêtre « Paramètres » : l'éditeur des macros (liste et détail côte à côte) y tient,
+# les pages Caméra et Compagnon s'y affichent sans ascenseur.
+MIN_WIDTH, MIN_HEIGHT = 1180, 720
 
 
 class SettingsCategories(QWidget):

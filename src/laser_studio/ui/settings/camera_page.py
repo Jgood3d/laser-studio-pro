@@ -1,18 +1,17 @@
-"""Fenêtre « Caméra » : choix de l'appareil, état du profil, actions.
+"""Page « Caméra » de la fenêtre Paramètres : choix de l'appareil, état du profil (optique / alignement),
+préparation des feuilles à imprimer, assistants de calibration optique et d'alignement sur le plateau, image de
+la caméra dans l'éditeur vectoriel.
 
-V1 : sélection de la webcam, affichage de l'état (optique / alignement),
-boutons pour lancer la calibration optique, l'alignement workspace et
-l'actualisation de l'overlay. Les wizards complets (multi-étapes) seront
-branchés ensuite ; pour l'instant les actions non prêtes affichent un
-message clair.
+    page = CameraPage(lambda: window_controller.camera_controller())
+
+Construite au premier affichage : la liste des appareils interroge les webcams, ce que le démarrage
+de Laser Studio ne doit pas faire.
 """
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox,
-    QDialog,
-    QDialogButtonBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -22,6 +21,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QVBoxLayout,
+    QWidget,
 )
 
 from laser_studio.camera.workspace_alignment import generate_apriltag_targets
@@ -32,19 +32,23 @@ from laser_studio.i18n import tr
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
-class CameraDialog(QDialog):
-    """Dialogue principal Caméra."""
+class CameraPage(QWidget):
+    """`make_controller()` : le CameraController (créé à la première demande)."""
 
-    def __init__(self, controller: CameraController, parent=None):
+    def __init__(self, make_controller, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("camera.dialog_title"))
-        self.setMinimumWidth(420)
-        self._ctrl = controller
-        self._build_ui()
-        self._reload_devices()
-        self._refresh_status()
-        controller.profile_changed.connect(self._refresh_status)
-        controller.status_changed.connect(self._on_status)
+        self._make_controller = make_controller
+        self._ctrl: CameraController | None = None
+
+    def showEvent(self, event):
+        if self._ctrl is None:
+            self._ctrl = controller = self._make_controller()
+            self._build_ui()
+            self._reload_devices()
+            self._refresh_status()
+            controller.profile_changed.connect(self._refresh_status)
+            controller.status_changed.connect(self._on_status)
+        super().showEvent(event)
 
     def _build_ui(self):
         root = QVBoxLayout(self)
@@ -113,11 +117,7 @@ class CameraDialog(QDialog):
         self.btn_clear_overlay.clicked.connect(self._ctrl.clear_overlay)
         view_row.addWidget(self.btn_clear_overlay)
         root.addLayout(view_row)
-
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.rejected.connect(self.reject)
-        buttons.accepted.connect(self.accept)
-        root.addWidget(buttons)
+        root.addStretch(1)
 
     # ------------------------------------------------------------------
     # Préparation : feuilles à imprimer et gabarit, avant la calibration
@@ -273,7 +273,6 @@ class CameraDialog(QDialog):
         from laser_studio.ui.dialogs.camera.align_wizard import WorkspaceAlignmentWizard
         if WorkspaceAlignmentWizard(self._ctrl, self).exec():
             self._refresh_status()
-
 
     def _on_refresh_overlay(self):
         self._ctrl.refresh_overlay()

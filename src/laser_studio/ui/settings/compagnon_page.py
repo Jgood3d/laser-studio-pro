@@ -1,12 +1,15 @@
-"""Fenêtre « Laser Studio Compagnon » : Compagnons appairés (et « Oublier »), puis appairage d'un nouveau
-Compagnon en trois temps : le choisir dans la liste trouvée sur le réseau ou saisir son adresse, vérifier
-l'empreinte de son certificat, saisir le code à 6 chiffres. C'est une vue : elle émet des signaux, le contrôleur
-(controllers/compagnon.py) fait le travail et lui renvoie les résultats."""
+"""Page « Laser Studio Compagnon » de la fenêtre Paramètres : Compagnons appairés (et « Oublier »), puis
+appairage d'un nouveau Compagnon en trois temps : le choisir dans la liste trouvée sur le réseau ou saisir son
+adresse, vérifier l'empreinte de son certificat, saisir le code à 6 chiffres. C'est une vue : elle émet des
+signaux, le contrôleur (controllers/compagnon.py) fait le travail et lui renvoie les résultats.
+
+    page = CompagnonPage(compagnon_controller)
+"""
 from PyQt6.QtCore import QRegularExpression, Qt, pyqtSignal
 from PyQt6.QtGui import QFontDatabase, QRegularExpressionValidator
 from PyQt6.QtWidgets import (
-    QDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
-    QVBoxLayout,
+    QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
+    QVBoxLayout, QWidget,
 )
 
 from laser_studio.i18n import tr
@@ -19,18 +22,19 @@ def fingerprint_lines(fingerprint):
     return ":".join(groups[:half]) + ("\n" + ":".join(groups[half:]) if len(groups) > half else "")
 
 
-class CompagnonDialog(QDialog):
+class CompagnonPage(QWidget):
+    """`controller` : CompagnonController, ou None (page seule, pour les tests). La recherche sur le réseau
+    repart à chaque affichage de la page."""
+
     refresh_requested = pyqtSignal()
     check_requested = pyqtSignal(str)                      # adresse saisie ou choisie
     pair_requested = pyqtSignal(str, int, str, str)        # hôte, port, empreinte vérifiée, code
     forget_requested = pyqtSignal(str)                     # identifiant du Compagnon
 
-    def __init__(self, parent=None):
+    def __init__(self, controller=None, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("compagnon.title"))
-        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.resize(640, 620)
         self._target = None                                # (hôte, port, empreinte) vérifiés
+        self._discovery = False                            # recherche sur le réseau possible
 
         intro = QLabel(tr("compagnon.intro"))
         intro.setWordWrap(True)
@@ -89,18 +93,38 @@ class CompagnonDialog(QDialog):
 
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
-        close = QPushButton(tr("compagnon.close"))
-        close.clicked.connect(self.close)
-        bottom = QHBoxLayout()
-        bottom.addWidget(self.status_label, 1)
-        bottom.addWidget(close)
 
         layout = QVBoxLayout(self)
         layout.addWidget(intro)
         layout.addWidget(known_box)
-        layout.addWidget(add_box, 1)
-        layout.addLayout(bottom)
+        layout.addWidget(add_box)
+        layout.addWidget(self.status_label)
+        layout.addStretch(1)
         self._show_target(None)
+        if controller is not None:
+            self._connect(controller)
+
+    def _connect(self, controller):
+        """La page vit aussi longtemps que la fenêtre principale : les connexions ne sont jamais coupées."""
+        self.set_known(controller.known())
+        self.refresh_requested.connect(lambda: (self.show_searching(), controller.refresh()))
+        self.check_requested.connect(controller.check)
+        self.pair_requested.connect(controller.pair)
+        self.forget_requested.connect(controller.forget)
+        controller.known_changed.connect(self.set_known)
+        controller.discovered.connect(self.set_discovered)
+        controller.fingerprint_ready.connect(self.show_fingerprint)
+        controller.paired.connect(self.show_paired)
+        controller.failed.connect(self.show_error)
+        self._discovery = controller.discovery_available()
+        if not self._discovery:
+            self.set_discovery_unavailable()
+
+    def showEvent(self, event):
+        """Page affichée : nouvelle recherche des Compagnons du réseau (sauf si une recherche est en cours)."""
+        super().showEvent(event)
+        if self._discovery and self.refresh_button.isEnabled():
+            self.refresh_requested.emit()
 
     # --- ce que le contrôleur affiche
 
