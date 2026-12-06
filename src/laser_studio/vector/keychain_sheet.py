@@ -11,8 +11,8 @@ Tout ce qui est gravé suit sa pièce :
     planche (le blanc ne brûle pas). Découpes et image sortent du même calcul : elles ne peuvent pas se décaler.
 
 Le résultat (`SheetPlan.result`) est un `KeychainResult` « en lot » (`pieces`) que `keychain_to_objects` et
-`GeneratorsController._place_keychain` savent déjà poser ; en plus, `image_path` / `image_box` / `crop_px` quand
-une image raster est nécessaire. Repère : mm, Y vers le haut, coin bas-gauche de la planche en (0, 0).
+`laser_studio_plugins.tools.keychain.build.place` savent déjà poser ; en plus, `image_path` / `image_box` /
+`crop_px` quand une image raster est nécessaire. Repère : mm, Y vers le haut, coin bas-gauche de la planche en (0, 0).
 """
 from __future__ import annotations
 

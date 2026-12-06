@@ -3,6 +3,8 @@ from types import SimpleNamespace
 
 from laser_studio.plugin_api import ToolPlugin
 
+from . import build
+
 
 def _dialog(parent, layers, saved, sheet):
     from laser_studio.ui.dialogs.ornament import OrnamentGeneratorDialog   # à la première ouverture
@@ -16,5 +18,6 @@ def _choice(d):
                            settings=d.settings())
 
 
-PLUGIN = ToolPlugin("ornament", "ui.vector_ornament_generator", "menu.tools.ornament", "draw-ellipse", _dialog,
-                    _choice, order=30)
+PLUGIN = ToolPlugin("ornament", "ui.vector_ornament_generator", "menu.tools.ornament", "draw-ellipse",
+                    dialog=_dialog, choice=_choice, request=build.request, build=build.build,
+                    order=30)

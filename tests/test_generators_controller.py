@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.generators import GeneratorsController
+    from laser_studio.plugin_api import piece_images
     from laser_studio.controllers.layout import LayoutController
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
@@ -85,7 +86,7 @@ class GeneratorsTests(unittest.TestCase):
         box.cut_layer = self.cut
         self.generators.open_generators("box")
         self.assertEqual(len(self.document.objects), 5)                 # boîte ouverte : 5 faces
-        self.assertEqual(self.generators.box_settings, {"w": 60})
+        self.assertEqual(self.generators.settings["box"], {"w": 60})
         self.assertEqual(self.dialogs.kinds(), ["info"])
 
     def test_box_error_is_translated(self):
@@ -125,8 +126,8 @@ class GeneratorsTests(unittest.TestCase):
 
     def test_piece_images_cut_one_image_per_piece(self):
         self.make()
-        raster_for = self.generators._piece_images(self._keychain_png(), (0, 0, 300, 200), (0.0, 0.0, 30.0, 20.0),
-                                                   self.cut)
+        raster_for = piece_images(self.generators.context(), self._keychain_png(), (0, 0, 300, 200),
+                                  (0.0, 0.0, 30.0, 20.0), self.cut)
         left = SimpleNamespace(base_contours=[[(0, 0), (15, 0), (15, 20), (0, 20)]])
         right = SimpleNamespace(base_contours=[[(15, 0), (30, 0), (30, 20), (15, 20)]])
         a, b = raster_for(left, 10.0, 10.0), raster_for(right, 10.0, 10.0)
@@ -155,7 +156,7 @@ class GeneratorsTests(unittest.TestCase):
         self.make(generators=("garland", choice))
         self.generators.open_generators("garland")
         self.assertEqual([o.source_tag for o in self.document.objects], ["garland:letter"] * 3)
-        self.assertEqual(self.generators.garland_settings, {"mode": "garland"})
+        self.assertEqual(self.generators.settings["garland"], {"mode": "garland"})
         self.assertEqual(self.dialogs.kinds(), ["notify"])
 
     def test_garland_raster_image_is_linked_to_each_letter(self):

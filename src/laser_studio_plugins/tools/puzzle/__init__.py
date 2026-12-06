@@ -3,6 +3,8 @@ from types import SimpleNamespace
 
 from laser_studio.plugin_api import ToolPlugin
 
+from . import build
+
 
 def _dialog(parent, layers, bed_w, bed_h, saved, target):
     from laser_studio.ui.dialogs.puzzle import PuzzleGeneratorDialog   # à la première ouverture
@@ -14,5 +16,6 @@ def _choice(d):
     return SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings())
 
 
-PLUGIN = ToolPlugin("puzzle", "ui.vector_puzzle_generator", "menu.tools.puzzle", "games-config-board", _dialog,
-                    _choice, order=20)
+PLUGIN = ToolPlugin("puzzle", "ui.vector_puzzle_generator", "menu.tools.puzzle", "games-config-board",
+                    dialog=_dialog, choice=_choice, request=build.request, build=build.build,
+                    order=20)

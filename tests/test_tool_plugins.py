@@ -15,7 +15,7 @@ from laser_studio.plugin_loader import discover, tool_plugin, tool_plugins  # no
 
 PLUGIN_SOURCE = """
 from laser_studio.plugin_api import ToolPlugin
-PLUGIN = ToolPlugin({key!r}, "t", "m", "i", None, None, order={order})
+PLUGIN = ToolPlugin({key!r}, "t", "m", "i", None, None, None, None, order={order})
 """
 
 
@@ -115,6 +115,15 @@ class ToolRegistryTests(unittest.TestCase):
                 dialog = tool.dialog(None, *requests[tool.key])
                 self.assertLessEqual(common, set(vars(tool.choice(dialog))))
                 dialog.deleteLater()
+
+    def test_controller_names_no_tool(self):
+        """GeneratorsController ne cite aucun outil : tout passe par le registre."""
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "laser_studio",
+                            "controllers", "generators.py")
+        with open(path, encoding="utf-8") as f:
+            source = f.read()
+        for tool in tool_plugins():
+            self.assertNotIn(f'"{tool.key}"', source, tool.key)
 
     def test_controller_commands_follow_the_registry(self):
         from laser_studio.controllers.generators import GeneratorsController

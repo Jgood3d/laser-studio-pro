@@ -3,6 +3,8 @@ from types import SimpleNamespace
 
 from laser_studio.plugin_api import ToolPlugin
 
+from . import build
+
 
 def _dialog(parent, layers, bed_w, bed_h, saved):
     from laser_studio.ui.dialogs.box_generator import BoxGeneratorDialog   # à la première ouverture
@@ -14,4 +16,6 @@ def _choice(d):
                            decors=d.decors(), settings=d.settings())
 
 
-PLUGIN = ToolPlugin("box", "ui.vector_box_generator", "menu.tools.box", "draw-cuboid", _dialog, _choice, order=10)
+PLUGIN = ToolPlugin("box", "ui.vector_box_generator", "menu.tools.box", "draw-cuboid",
+                    dialog=_dialog, choice=_choice, request=build.request, build=build.build,
+                    order=10)
