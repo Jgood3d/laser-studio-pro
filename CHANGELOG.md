@@ -7,6 +7,8 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 ## [Non publié]
 
 ### Modifié
+**Stencil Studio n'est plus préchargé au démarrage.** Avant, trois secondes après l'ouverture de Laser Studio Pro, Stencil Studio chargeait en arrière-plan ses modules, son modèle d'IA et sa page dans une fenêtre invisible, même chez qui ne l'ouvre jamais (un navigateur intégré caché restait en mémoire). Maintenant tout se charge au premier clic sur *Outils › Stencil Studio* : le message de chargement s'affiche moins d'une seconde sur un PC récent, et les ouvertures suivantes sont immédiates. Le modèle d'IA de détourage se charge au premier détourage. Code : `stencil_studio/controllers/studio.py`, `stencil_studio/ui/dialog.py`, `controllers/window.py`.
+
 **Une dépendance de moins : scikit-image.** La vectorisation « ligne centrale » (PNG→SVG) utilise maintenant l'amincissement d'OpenCV (module `ximgproc`), suivi du retrait des marches d'escalier : même tracé qu'avant. En contrepartie, OpenCV s'installe en variante contrib : `opencv-contrib-python-headless` remplace `opencv-python-headless` (`pyproject.toml`, `requirements-*.txt`, macOS). Installation existante : `pip uninstall opencv-python-headless scikit-image` puis `pip install -r requirements-linux.txt` (ou `-windows`). `scipy`, qui n'arrivait qu'avec scikit-image, est désormais écrit dans les fichiers `requirements`. Paquets Fedora et Debian : `python3-opencv` contient déjà ces modules, `python3-skimage` n'est plus demandé (scikit-image n'existe pas dans EPEL 10). Code : `image/vectorize.py` (`_skeletonize`). Test : `test_vectorize_skeleton.py`.
 
 ### Corrigé
