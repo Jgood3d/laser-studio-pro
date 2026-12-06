@@ -6,6 +6,9 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 
 ## [Non publié]
 
+### Corrigé
+**Découpe en plusieurs passes : le départ change à chaque passe.** Avant, chaque passe d'un calque de découpe repartait du même point de chaque contour : le départ et l'arrivée (là où la tête accélère, ralentit, et où le contour se referme sur lui-même) recevaient toute l'énergie de toutes les passes, d'où une marque brûlée à cet endroit. Maintenant la passe *k* sur *n* repart de *k/n* du périmètre, ramené au milieu du côté droit où il tombe (jamais dans un coin) ; la première passe garde son départ. Les arcs d'entrée/sortie suivent le nouveau départ (recalculés à chaque passe, avec leur place disponible). Sans effet à une seule passe, sur les tracés ouverts, les tronçons de ponts, le marquage et la perforation. Le G-Code le signale (`; Départ décalé à chaque passe`). Code : `vector/tabs.py` (`restart_at`), `vector/lead.py` (`lead_context`, `origins`), `gcode/vector.py`. Tests : `test_cut_lead.py`.
+
 ### Ajouté
 Les générateurs **Dessous de verre** et **Guirlande / Prénom** peuvent maintenant être ajoutés à la barre d'outils (Paramètres › Barre d'outils), comme les autres générateurs, et ont leur bouton sur l'accueil du canevas vide de l'éditeur vectoriel.
 
