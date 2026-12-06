@@ -12,6 +12,7 @@ from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from PIL import Image
@@ -20,6 +21,7 @@ try:
     from laser_studio.i18n import language, tr
     from laser_studio.models.layers import ENGRAVE_MODE
     from laser_studio.ui.app import main_window
+    from job_fakes import destroy_window
 except ImportError:  # PyQt6, Pillow manquants
     main_window = None
 
@@ -53,7 +55,7 @@ class MainWindowTests(unittest.TestCase):
     def tearDownClass(cls):
         cls._preload.stop()
         cls._autosave.stop()
-        cls.win.hide()                     # pas de close() : il demanderait d'enregistrer le projet
+        destroy_window(cls)                # pas de close() : il demanderait d'enregistrer le projet
         language._current_lang = cls._language
         cls._memory.__exit__(None, None, None)
 
