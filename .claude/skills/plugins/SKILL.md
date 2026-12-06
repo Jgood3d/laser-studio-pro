@@ -95,7 +95,8 @@ keep_position=False)`, `busy()`, `image_frame()`, `sheet_default()`,
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
 `nest(éléments)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
-`sheet_choice`, `generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`.
+`sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`, `view_3d`,
+`MODE_CUT`, `MODE_FILL`, `generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`.
 
 ## Créer un outil
 
@@ -123,7 +124,6 @@ textes sont encore dans `laser_studio/` :
 
 | Outil | Fenêtre | Calcul | Textes |
 |---|---|---|---|
-| box | `ui/dialogs/box_generator/` | `vector/box_generator.py`, `box_3d.py`, `box_presets.py` | `i18n/texts/box.py` |
 | ornament | `ui/dialogs/ornament/` | `vector/ornament_*.py` | `i18n/texts/ornament.py` |
 | keychain | `ui/dialogs/keychain/` | `vector/keychain_*.py` | `i18n/texts/` |
 | coaster | `ui/dialogs/coaster/` | `vector/coaster_*.py` | `i18n/texts/coaster.py` |
@@ -141,7 +141,9 @@ Un outil à la fois, un commit par outil :
    / `plugin_ui`. Déjà connus : `vector/keychain_image.py` (dessous de verre,
    guirlande, fenêtre principale), `vector/plate_3d.py`, `plate_texture.py`
    et `ui/widgets/plate_3d_view.py` (aperçu 3D de quatre fenêtres),
-   `vector/ornament_region.py` (guirlande, aperçu 3D).
+   `vector/ornament_region.py` (guirlande, aperçu 3D), `vector/view_3d.py` (projection et matières des
+   aperçus 3D, prêté par `plugin_api.view_3d`). Un texte `box.*` repris par une autre fenêtre devient
+   `plate3d.*` (ou une clé de l'application) avant le déplacement des textes.
 2. `git mv` pour le calcul (`geometry.py`) et la fenêtre (`dialog.py`) :
    l'historique suit les fichiers.
 3. Remplacer leurs imports `laser_studio.*` par `plugin_api` / `plugin_ui`
@@ -149,7 +151,8 @@ Un outil à la fois, un commit par outil :
    de l'outil.
 4. Déplacer sa conversion en objets de `vector/importers.py` dans `build.py`.
 5. Déplacer ses textes avec `python tools/move_texts.py` (voir son en-tête),
-   puis `texts=TEXTS` dans la déclaration.
+   puis `texts=TEXTS` dans la déclaration ; supprimer le module vidé de
+   `i18n/texts/` et de `TEXT_MODULES` (`i18n/translations.py`).
 6. Mettre à jour les tests qui importaient les anciens chemins.
 7. Retirer l'outil de `NOT_YET_MOVED`.
 8. Documentation : ARCHITECTURE.md (arborescence, tableau des rôles, section

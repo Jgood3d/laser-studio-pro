@@ -132,19 +132,6 @@ TEXTS = {
         "fr": "Côtés (polygone) :", "en": "Sides (polygon):",
         "de": "Seiten (Polygon):", "es": "Lados (polígono):",
     },
-    # --- Import DXF et générateur de boîte ---
-    "ui.vector_box_generator": {
-        "fr": "📦 Générateur de boîte",
-        "en": "📦 Box generator",
-        "de": "📦 Box-Generator",
-        "es": "📦 Generador de cajas",
-    },
-    "ui.vector_box_generator_tip": {
-        "fr": "Crée une boîte à encoches de dimensions X, Y, Z, avec un décor texte ou SVG sur les faces.",
-        "en": "Creates a finger-joint box with the X, Y, Z dimensions you choose, with text or SVG decoration on its faces.",
-        "de": "Erstellt eine Fingerzinken-Box mit frei wählbaren Maßen X, Y, Z und Text- oder SVG-Dekor auf den Seiten.",
-        "es": "Crea una caja con encastres de dimensiones X, Y, Z, con decoración de texto o SVG en las caras.",
-    },
     "vector.import_filter": {
         "fr": "Vectoriel SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
         "en": "Vector SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",

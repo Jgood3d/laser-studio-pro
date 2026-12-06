@@ -7,7 +7,7 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QWidget
 
-from laser_studio.i18n import tr
+from laser_studio.plugin_api import tr
 
 FACE_LABEL_KEYS = {
     "front": "box.face_front", "back": "box.face_back", "left": "box.face_left",

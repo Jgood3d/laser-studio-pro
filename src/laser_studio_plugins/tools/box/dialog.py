@@ -1,6 +1,6 @@
 """Fenêtre du générateur de boîte à encoches : dimensions X/Y/Z, matériau, calques,
 couvercle, cloisons, et décor (texte ou SVG) à graver sur les faces, avec un aperçu qui suit les
-réglages. Les calculs sont dans vector/box_generator.py, la création des objets dans vector/importers.py."""
+réglages. Les calculs sont dans geometry.py, la création des objets dans build.py."""
 import re
 
 from PyQt6.QtCore import Qt
@@ -10,16 +10,15 @@ from PyQt6.QtWidgets import (
     QPushButton, QScrollArea, QSlider, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
-from laser_studio.vector import box_generator as bg
-from laser_studio.vector.box_generator import BoxDecor
-from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
-from laser_studio.vector import box_3d
-from laser_studio.vector import box_presets
-from laser_studio.ui.dialogs.box_generator.preview import FACE_LABEL_KEYS, BoxPreview
-from laser_studio.ui.dialogs.box_generator.preview_3d import Box3DView
-from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
+from laser_studio.plugin_api import MODE_CUT, MODE_FILL, generator_error_text, tr
+from laser_studio.plugin_ui import double_spin, int_spin
+
+from . import geometry as bg
+from . import model_3d as box_3d
+from . import presets as box_presets
+from .geometry import BoxDecor
+from .preview import FACE_LABEL_KEYS, BoxPreview
+from .preview_3d import Box3DView
 
 LID_LABEL_KEYS = {
     "none": "box.lid_none", "finger": "box.lid_finger", "lip": "box.lid_lip", "sliding": "box.lid_sliding",
@@ -84,7 +83,7 @@ class BoxGeneratorDialog(QDialog):
         preview_layout = QVBoxLayout(box_preview)
         self.preview = BoxPreview()
         self.view3d = Box3DView()
-        self.view3d.setToolTip(tr("box.view3d_hint"))
+        self.view3d.setToolTip(tr("plate3d.view3d_hint"))
         self.slider_open = QSlider(Qt.Orientation.Horizontal)
         self.slider_open.setRange(0, int(box_3d.MAX_OPEN_DEG))
         self.slider_open.valueChanged.connect(self.view3d.set_open_angle)
@@ -102,25 +101,25 @@ class BoxGeneratorDialog(QDialog):
         self.slider_explode.setToolTip(tr("box.explode_tip"))
         self.combo_material = QComboBox()
         for key in box_3d.MATERIALS:
-            self.combo_material.addItem(tr(f"box.material_{key}"), key)
+            self.combo_material.addItem(tr(f"plate3d.material_{key}"), key)
         material = init.get("material", box_3d.DEFAULT_MATERIAL)
         self.combo_material.setCurrentIndex(max(0, self.combo_material.findData(material)))
         self.view3d.set_material(self.combo_material.currentData())
         self.combo_material.currentIndexChanged.connect(
             lambda *_: self.view3d.set_material(self.combo_material.currentData()))
-        self.btn_export_png = QPushButton(tr("box.export_png"))
+        self.btn_export_png = QPushButton(tr("plate3d.export_png"))
         self.btn_export_png.clicked.connect(self._export_png)
         row_view = QHBoxLayout()
         row_view.addWidget(QLabel(tr("box.explode")))
         row_view.addWidget(self.slider_explode, 1)
-        row_view.addWidget(QLabel(tr("box.material")))
+        row_view.addWidget(QLabel(tr("plate3d.material")))
         row_view.addWidget(self.combo_material)
         row_view.addWidget(self.btn_export_png)
         lay_3d.addLayout(row_view)
-        lay_3d.addWidget(QLabel(tr("box.view3d_hint")))
+        lay_3d.addWidget(QLabel(tr("plate3d.view3d_hint")))
         self.tabs_preview = QTabWidget()
-        self.tabs_preview.addTab(self.preview, tr("box.tab_plan"))
-        self.tabs_preview.addTab(page_3d, tr("box.tab_3d"))
+        self.tabs_preview.addTab(self.preview, tr("plate3d.tab_plan"))
+        self.tabs_preview.addTab(page_3d, tr("plate3d.tab_3d"))
         preview_layout.addWidget(self.tabs_preview, 1)
         body.addWidget(box_preview, 1)
         outer.addLayout(body, 1)
@@ -456,7 +455,7 @@ class BoxGeneratorDialog(QDialog):
         self._refresh_summary()
 
     def _export_png(self):
-        path, _ = QFileDialog.getSaveFileName(self, tr("box.export_png"), "boite.png", tr("box.png_filter"))
+        path, _ = QFileDialog.getSaveFileName(self, tr("plate3d.export_png"), "boite.png", tr("plate3d.png_filter"))
         if path:
             if not path.lower().endswith(".png"):
                 path += ".png"

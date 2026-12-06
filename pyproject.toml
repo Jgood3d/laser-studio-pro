@@ -69,6 +69,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Textes traduits : une entrée par langue sur une ligne, même longue.
 "src/laser_studio/i18n/texts/*" = ["E501"]
+"src/laser_studio_plugins/tools/*/texts.py" = ["E501"]
 # Les tests ajoutent src/ au chemin avant d'importer le projet.
 "tests/*" = ["E402"]
 # Stencil Studio (zone en cours de travail, branche feat/stencil) : seulement les erreurs, comme avant.

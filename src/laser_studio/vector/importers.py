@@ -1,13 +1,12 @@
-"""Passerelle entre les modules de calcul (vector.dxf, vector.box_generator) et les objets
-de l'éditeur vectoriel : crée des SvgPathObject (tracés fixes, comme un SVG importé)
-et place texte / SVG de décor sur les faces d'une boîte.
+"""Passerelle entre les modules de calcul (vector.dxf, gabarit, plaques…) et les objets
+de l'éditeur vectoriel : crée des SvgPathObject (tracés fixes, comme un SVG importé) ;
+center_group et svg_file_objects servent au décor des outils (plugin_api).
 
 Repère des objets : origine en bas à gauche de la zone de travail, Y vers le haut
 (le tracé local, lui, est en Y vers le bas, ancré en bas à gauche de l'objet — voir
 vector/path_ops.py)."""
 from PyQt6.QtGui import QPainterPath
 
-from laser_studio.vector.box_generator import BoxDecor  # noqa: F401  (réexporté : vector.importers.BoxDecor)
 from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
 from laser_studio.vector.path_ops import world_path_to_svg_object
 from laser_studio.vector.svg_tree_import import import_svg_tree
@@ -99,46 +98,6 @@ def dxf_to_objects(drawing, layer_id, offset_x_mm=10.0, offset_y_mm=10.0, ungrou
     return grouped
 
 
-def box_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """[(panneau, objet)] : les fentes de charnière (traits ouverts), les trous (fentes de cloison) puis le
-    contour de découpe de chaque panneau, posés selon la disposition calculée. Un panneau peut donc
-    apparaître plusieurs fois."""
-    out = []
-    for panel in result.panels:
-        for slit in panel.placed_slits():
-            obj = _path_object(slit, False, f"box:{panel.name}:hinge", layer_id, offset_x_mm, offset_y_mm)
-            if obj is not None:
-                out.append((panel, obj))
-        for hole in panel.placed_holes():
-            obj = _path_object(hole, True, f"box:{panel.name}:hole", layer_id, offset_x_mm, offset_y_mm)
-            if obj is not None:
-                out.append((panel, obj))
-        obj = _path_object(panel.placed(), True, f"box:{panel.name}", layer_id, offset_x_mm, offset_y_mm)
-        if obj is not None:
-            out.append((panel, obj))
-    return out
-
-
-def motif_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Contours gravés du papillon (un objet fermé par contour)."""
-    out = []
-    for loop in result.motif:
-        obj = _path_object(loop, True, "box:motif", layer_id, offset_x_mm, offset_y_mm)
-        if obj is not None:
-            out.append(obj)
-    return out
-
-
-def index_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Numéros de pièce gravés : un texte centré sur chaque emplacement trouvé par le générateur."""
-    out = []
-    for text, x, y, size in result.index:
-        obj = TextObject(text=text, font_family="Arial", size_mm=size, bold=False, italic=False,
-                         layer_id=layer_id, x_mm=0.0, y_mm=0.0)
-        out += center_group([obj], x + offset_x_mm, y + offset_y_mm)
-    return out
-
-
 def _group_bounds(objects):
     rects = [o.world_path().boundingRect() for o in objects]
     left = min(r.left() for r in rects)
@@ -170,7 +129,7 @@ def center_group(objects, cx, cy, width_mm=0.0):
     return objects
 
 
-def _svg_decor(path, layer_id, bed_h_mm):
+def svg_file_objects(path, layer_id, bed_h_mm):
     """Le SVG de décor lu selon la spécification (vector/svg_tree_import.py : transformations, viewBox,
     éléments cachés écartés…), sa partie visible fusionnée en UN tracé sur `layer_id` ; [] s'il est vide."""
     combined = QPainterPath()
@@ -180,19 +139,6 @@ def _svg_decor(path, layer_id, bed_h_mm):
                 combined.addPath(part)
     obj = world_path_to_svg_object(combined, layer_id, source_tag="svg:decor") if not combined.isEmpty() else None
     return [obj] if obj is not None else []
-
-
-def decor_to_objects(decor, panel, layer_id, bed_h_mm, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Objets de décor (texte ou SVG, groupé par défaut) centrés sur la face `panel` de la boîte."""
-    fx, fy = panel.face_center()
-    cx, cy = fx + offset_x_mm + decor.dx, fy + offset_y_mm + decor.dy
-    if decor.kind == "svg":
-        return center_group(_svg_decor(decor.svg_path, layer_id, bed_h_mm), cx, cy, decor.width_mm)
-    if not decor.text.strip():
-        return []
-    obj = TextObject(text=decor.text, font_family=decor.font_family, size_mm=decor.size_mm,
-                     bold=decor.bold, italic=decor.italic, layer_id=layer_id, x_mm=0.0, y_mm=0.0)
-    return center_group([obj], cx, cy)
 
 
 def apriltags_to_objects(targets, layer_id):

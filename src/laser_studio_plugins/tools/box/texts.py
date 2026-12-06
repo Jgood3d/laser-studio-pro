@@ -1,4 +1,4 @@
-"""Textes de l'interface : générateur de boîte à encoches. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Traductions de la boîte à encoches : clé -> {langue: texte}, ajoutées à celles de l'application par plugin_loader."""
 
 TEXTS = {
     "box.title": {
@@ -811,12 +811,6 @@ TEXTS = {
         "de": "Öffnungskerbe: nicht möglich beim Fingerzinken-Deckel oder ohne Deckel.",
         "es": "Muesca de apertura: no es posible con la tapa de dedos ni sin tapa.",
     },
-    "box.tab_plan": {
-        "fr": "Plan",
-        "en": "Flat layout",
-        "de": "Zuschnitt",
-        "es": "Plano",
-    },
     "box.explode": {
         "fr": "Éclaté",
         "en": "Exploded",
@@ -828,66 +822,6 @@ TEXTS = {
         "en": "Spreads the parts apart to check the assembly before cutting.",
         "de": "Zieht die Teile auseinander, um den Zusammenbau vor dem Schneiden zu prüfen.",
         "es": "Separa las piezas para comprobar el montaje antes de cortar.",
-    },
-    "box.material": {
-        "fr": "Matériau",
-        "en": "Material",
-        "de": "Material",
-        "es": "Material",
-    },
-    "box.material_plywood": {
-        "fr": "Contreplaqué",
-        "en": "Plywood",
-        "de": "Sperrholz",
-        "es": "Contrachapado",
-    },
-    "box.material_birch": {
-        "fr": "Bouleau clair",
-        "en": "Light birch",
-        "de": "Helle Birke",
-        "es": "Abedul claro",
-    },
-    "box.material_oak": {
-        "fr": "Chêne",
-        "en": "Oak",
-        "de": "Eiche",
-        "es": "Roble",
-    },
-    "box.material_walnut": {
-        "fr": "Noyer",
-        "en": "Walnut",
-        "de": "Nussbaum",
-        "es": "Nogal",
-    },
-    "box.material_mdf": {
-        "fr": "MDF",
-        "en": "MDF",
-        "de": "MDF",
-        "es": "MDF",
-    },
-    "box.material_acrylic_black": {
-        "fr": "Acrylique noir",
-        "en": "Black acrylic",
-        "de": "Acryl schwarz",
-        "es": "Acrílico negro",
-    },
-    "box.material_acrylic_clear": {
-        "fr": "Acrylique transparent",
-        "en": "Clear acrylic",
-        "de": "Acryl transparent",
-        "es": "Acrílico transparente",
-    },
-    "box.export_png": {
-        "fr": "Exporter en PNG",
-        "en": "Export as PNG",
-        "de": "Als PNG exportieren",
-        "es": "Exportar como PNG",
-    },
-    "box.png_filter": {
-        "fr": "Image PNG (*.png)",
-        "en": "PNG image (*.png)",
-        "de": "PNG-Bild (*.png)",
-        "es": "Imagen PNG (*.png)",
     },
     "box.motif_shape": {
         "fr": "Motif",
@@ -1045,23 +979,11 @@ TEXTS = {
         "de": "Die Plattenzahl pro Fuß muss eine ganze Zahl von {minimum} bis {maximum} sein.",
         "es": "El número de placas por pie debe ser un entero de {minimum} a {maximum}.",
     },
-    "box.tab_3d": {
-        "fr": "3D",
-        "en": "3D",
-        "de": "3D",
-        "es": "3D",
-    },
     "box.open_angle": {
         "fr": "Ouverture du couvercle",
         "en": "Lid opening",
         "de": "Deckelöffnung",
         "es": "Apertura de la tapa",
-    },
-    "box.view3d_hint": {
-        "fr": "Glisser : tourner · Molette : zoom · Double-clic : vue de départ",
-        "en": "Drag: rotate · Wheel: zoom · Double-click: reset view",
-        "de": "Ziehen: drehen · Mausrad: Zoom · Doppelklick: Ausgangsansicht",
-        "es": "Arrastrar: girar · Rueda: zoom · Doble clic: vista inicial",
     },
     "box.summary_pin": {
         "fr": "Charnière : {n} tige(s) Ø {d:.1f} mm, longueur {l:.0f} mm minimum (à fournir).",
@@ -1098,5 +1020,24 @@ TEXTS = {
         "en": "The hinges don't fit across the width ({value:.1f} mm, minimum {minimum:.1f} mm): use fewer hinges or plates, or a wider box.",
         "de": "Die Scharniere passen nicht in die Breite ({value:.1f} mm, mindestens {minimum:.1f} mm): weniger Scharniere oder Platten wählen oder die Box verbreitern.",
         "es": "Las bisagras no caben a lo ancho ({value:.1f} mm, mínimo {minimum:.1f} mm): usa menos bisagras o placas, o una caja más ancha.",
+    },
+    "menu.tools.box": {
+        "fr": "Générateur de boîte…",
+        "en": "Box Generator…",
+        "de": "Box-Generator…",
+        "es": "Generador de cajas…",
+    },
+    # --- Import DXF et générateur de boîte ---
+    "ui.vector_box_generator": {
+        "fr": "📦 Générateur de boîte",
+        "en": "📦 Box generator",
+        "de": "📦 Box-Generator",
+        "es": "📦 Generador de cajas",
+    },
+    "ui.vector_box_generator_tip": {
+        "fr": "Crée une boîte à encoches de dimensions X, Y, Z, avec un décor texte ou SVG sur les faces.",
+        "en": "Creates a finger-joint box with the X, Y, Z dimensions you choose, with text or SVG decoration on its faces.",
+        "de": "Erstellt eine Fingerzinken-Box mit frei wählbaren Maßen X, Y, Z und Text- oder SVG-Dekor auf den Seiten.",
+        "es": "Crea una caja con encastres de dimensiones X, Y, Z, con decoración de texto o SVG en las caras.",
     },
 }

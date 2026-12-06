@@ -1,6 +1,6 @@
 """Aperçu 3D de la boîte assemblée : rendu logiciel (QPainter, aucun OpenGL), par l'algorithme du peintre.
 
-Le calcul (faces, tri, projection) est dans `laser_studio.vector.box_3d`, sans Qt. Ici : le widget, qui garde
+Le calcul (faces, tri, projection) est dans `model_3d.py`, sans Qt. Ici : le widget, qui garde
 l'angle de vue (glisser pour tourner, molette pour zoomer, double-clic pour revenir à la vue de départ) et
 l'ouverture du couvercle."""
 import math
@@ -9,8 +9,8 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QWidget
 
-from laser_studio.vector import box_3d
-from laser_studio.vector import box_generator as bg
+from . import geometry as bg
+from . import model_3d as box_3d
 
 DEFAULT_YAW = math.radians(-35.0)
 DEFAULT_PITCH = math.radians(25.0)

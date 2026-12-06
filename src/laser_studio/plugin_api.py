@@ -21,10 +21,13 @@ from types import SimpleNamespace
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
+from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
+from laser_studio.vector import view_3d
 
 __all__ = [
-    "GENERATOR_OFFSET_MM", "ToolContext", "ToolPlugin", "font_choice", "generator_error_text", "merge_path_objects",
-    "path_object", "piece_images", "place_at_job_offset", "raster_algo", "sheet_choice", "tr",
+    "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group", "font_choice",
+    "generator_error_text", "merge_path_objects", "path_object", "piece_images", "place_at_job_offset",
+    "raster_algo", "sheet_choice", "svg_file_objects", "text_object", "tr", "user_data_dir", "view_3d",
 ]
 
 log = get_logger()
@@ -245,3 +248,30 @@ def merge_path_objects(objects, tag):
     """Un seul objet qui regroupe les tracés de `objects` (même calque), ou None."""
     from laser_studio.vector.svg_extract import _merge_path_objects   # Qt : chargé à la première pièce
     return _merge_path_objects(objects, source_tag=tag)
+
+
+def text_object(text, layer_id, font_family="Arial", size_mm=5.0, bold=False, italic=False):
+    """Un texte modifiable de l'éditeur, posé à l'origine (le placer ensuite, par exemple avec center_group)."""
+    from laser_studio.models.vector_objects import TextObject   # Qt : chargé à la première pièce
+    return TextObject(text=text, font_family=font_family, size_mm=size_mm, bold=bold, italic=italic,
+                      layer_id=layer_id, x_mm=0.0, y_mm=0.0)
+
+
+def center_group(objects, cx, cy, width_mm=0.0):
+    """Met éventuellement les objets à la largeur `width_mm` (proportions gardées), puis centre leur cadre sur
+    (cx, cy), en mm. Les objets sont modifiés sur place et renvoyés."""
+    from laser_studio.vector.importers import center_group as center   # Qt : chargé à la première pièce
+    return center(objects, cx, cy, width_mm)
+
+
+def svg_file_objects(path, layer_id, bed_h_mm):
+    """Le fichier SVG `path` lu comme le bouton « Importer », sa partie visible fusionnée en un tracé sur
+    `layer_id` : [objet], ou [] s'il est vide."""
+    from laser_studio.vector.importers import svg_file_objects as read   # Qt : chargé à la première pièce
+    return read(path, layer_id, bed_h_mm)
+
+
+def user_data_dir():
+    """Dossier de données de l'utilisateur, pour les fichiers d'un outil (préréglages…)."""
+    from laser_studio.core.paths import get_autosave_dir
+    return get_autosave_dir()

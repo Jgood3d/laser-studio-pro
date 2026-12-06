@@ -4,19 +4,19 @@ Les générateurs donnent des contours fermés à plat (mm, Y vers le haut). Ici
 
   - `nest_contours` range les contours par imbrication (comme le remplissage « pair-impair » du laser : un contour
     dans un contour est un trou, un contour dans un trou est une île) ;
-  - `extrude` en tire des faces planes (dessus, dessous, un quadrilatère par arête), au format de `box_3d.Face` ;
+  - `extrude` en tire des faces planes (dessus, dessous, un quadrilatère par arête), au format de `view_3d.Face` ;
   - la gravure est une surcouche posée sur le dessus (`kind = "engrave"`), de la couleur de la matière brûlée ;
   - le porte-clés à 2 couches empile les lettres sur le fond (`tier` 0 puis 1).
 
-Le tri (`visible_faces`) n'est pas celui de `box_3d` : une plaque est une pièce basse et large, que l'algorithme du
+Le tri (`visible_faces`) n'est pas celui de `view_3d` : une plaque est une pièce basse et large, que l'algorithme du
 peintre pur mélangerait (les lettres collées au fond, les parois d'un trou sous le dessus). On dessine donc couche par
 couche (la plus basse d'abord, vue de dessus), et dans une couche les parois de l'arrière vers l'avant, puis le dessus
 qui recouvre ce qu'il doit cacher, puis la gravure.
 """
 import math
 
-from laser_studio.vector import box_3d
-from laser_studio.vector.box_3d import DEFAULT_MATERIAL, Face
+from laser_studio.vector import view_3d
+from laser_studio.vector.view_3d import DEFAULT_MATERIAL, Face
 
 DEFAULT_THICKNESS = 3.0
 MIN_THICKNESS = 0.5
@@ -24,7 +24,7 @@ MAX_THICKNESS = 25.0
 SIMPLIFY_MM = 0.03                       # tolérance d'allègement des contours : invisible à l'écran
 _ENGRAVE_LIFT = 0.01                     # la gravure flotte à peine au-dessus du dessus (pas de scintillement)
 _ENGRAVE_TIER = 100
-_LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, -0.6, 0.75))   # comme `box_3d`
+_LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, -0.6, 0.75))   # comme `view_3d`
 _MIN_GRAIN_AREA = 60.0                   # mm² : sous cette taille, le veinage ne se verrait pas
 _GRAIN_STEP = 2.2
 
@@ -50,7 +50,7 @@ class PlateFace(Face):
 
 
 def engrave_color(material):
-    """Couleur de la gravure sur la matière `material` (clé de `box_3d.MATERIALS`)."""
+    """Couleur de la gravure sur la matière `material` (clé de `view_3d.MATERIALS`)."""
     return ENGRAVE_COLORS.get(material, ENGRAVE_COLORS[DEFAULT_MATERIAL])
 
 
@@ -241,16 +241,16 @@ def visible_faces(faces, yaw, pitch):
     Vue de dessus (pitch >= 0) : couche par couche en montant ; dans une couche les parois de l'arrière vers
     l'avant (un dessus recouvre le bas des parois d'un trou, jamais l'inverse), puis le dessus ; la gravure en
     dernier. Vue de dessous : l'inverse (la couche haute est la plus loin)."""
-    grad = box_3d.view_gradient(yaw, pitch)
+    grad = view_3d.view_gradient(yaw, pitch)
     above = pitch >= 0.0
     out = []
     for face in faces:
         if sum(a * b for a, b in zip(face.normal, grad)) >= -1e-9:
             continue
-        pts = [box_3d.project_point(q, yaw, pitch) for q in face.points]
+        pts = [view_3d.project_point(q, yaw, pitch) for q in face.points]
         depth = sum(q[2] for q in pts) / len(pts)
         shade = 0.45 + 0.55 * max(0.0, sum(a * b for a, b in zip(face.normal, _LIGHT)))
-        holes = [[box_3d.project_point(q, yaw, pitch)[:2] for q in h] for h in face.holes]
+        holes = [[view_3d.project_point(q, yaw, pitch)[:2] for q in h] for h in face.holes]
         cap = 1 if abs(face.normal[2]) > 0.5 else 0
         out.append(((face.tier if above else -face.tier, cap, -depth), face, [q[:2] for q in pts], holes, shade))
     out.sort(key=lambda item: item[0])

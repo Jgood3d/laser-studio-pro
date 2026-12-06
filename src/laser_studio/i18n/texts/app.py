@@ -86,12 +86,6 @@ TEXTS = {
         "de": "SVG / DXF importieren…",
         "es": "Importar SVG / DXF…",
     },
-    "menu.tools.box": {
-        "fr": "Générateur de boîte…",
-        "en": "Box Generator…",
-        "de": "Box-Generator…",
-        "es": "Generador de cajas…",
-    },
 
     "menu.theme": {
         "fr": "Thème de l'interface",

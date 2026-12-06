@@ -4,6 +4,7 @@ import json
 import os
 
 from laser_common.files import atomic_write_json
+from laser_studio.plugin_api import user_data_dir
 
 PRESET_FILE = "box_presets.json"
 _PROJECT_KEYS = ("cut_layer", "engrave_layer", "decors")
@@ -21,8 +22,7 @@ BUILTIN = {
 
 
 def default_path():
-    from laser_studio.core.paths import get_autosave_dir
-    return os.path.join(get_autosave_dir(), PRESET_FILE)
+    return os.path.join(user_data_dir(), PRESET_FILE)
 
 
 def clean(settings):

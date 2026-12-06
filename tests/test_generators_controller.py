@@ -21,7 +21,8 @@ try:
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.models.vector_objects import ShapeObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.vector import box_generator, jig
+    from laser_studio.vector import jig
+    from laser_studio_plugins.tools.box import geometry as box_generator
     from laser_studio.vector import keychain_generator, keychain_image
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
