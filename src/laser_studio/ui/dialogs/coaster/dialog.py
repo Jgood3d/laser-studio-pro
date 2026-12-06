@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
 from laser_studio.ui.fonts import TEXT_FONT
+from laser_studio.ui.widgets.csv_import import add_csv_button
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.models.layer_modes import MODE_CUT
@@ -46,6 +47,7 @@ class CoasterPreview(QWidget):
         super().__init__(parent)
         self.result = None
         self._thumb = (None, None)  # (path, QImage)
+        self._composed = (None, None)  # (clé, (QImage, w_mm, h_mm))
         self.setMinimumSize(280, 280)
 
     def set_result(self, result):
@@ -68,6 +70,47 @@ class CoasterPreview(QWidget):
                                  Qt.TransformationMode.SmoothTransformation)
         self._thumb = (path, image)
         return image
+
+    def _composed_raster(self, res):
+        """Image raster composée (WYSIWYG), mise en cache : un paint ne doit pas relire le disque."""
+        path = getattr(res, "image_path", "") or ""
+        box = getattr(res, "image_box", None)
+        key = (
+            path,
+            box,
+            getattr(res, "crop_px", None),
+            int(getattr(res, "brightness", 0) or 0),
+            int(getattr(res, "contrast", 0) or 0),
+            round(float(getattr(res, "width", 0) or 0), 3),
+            round(float(getattr(res, "height", 0) or 0), 3),
+        )
+        if self._composed[0] == key and self._composed[1] is not None:
+            return self._composed[1]
+        try:
+            from laser_studio.vector.coaster_image import compose_piece_raster
+            composed = compose_piece_raster(res, ppm=8.0)  # aperçu : pas besoin du plein ppm
+        except Exception:
+            composed = None
+        if composed is None:
+            self._composed = (key, None)
+            return None
+        pil_img, w_mm, h_mm = composed
+        # Borne la résolution d'affichage (fluide même avec une photo 20 Mpx)
+        max_px = 900
+        if max(pil_img.size) > max_px:
+            from PIL import Image as PilImage
+            ratio = max_px / max(pil_img.size)
+            pil_img = pil_img.resize(
+                (max(1, int(pil_img.width * ratio)), max(1, int(pil_img.height * ratio))),
+                PilImage.Resampling.BILINEAR,
+            )
+        rgba = pil_img.convert("RGBA")
+        data = rgba.tobytes("raw", "RGBA")
+        qimg = QImage(data, rgba.width, rgba.height, rgba.width * 4,
+                      QImage.Format.Format_RGBA8888).copy()
+        value = (qimg, w_mm, h_mm)
+        self._composed = (key, value)
+        return value
 
     def paintEvent(self, _event):
         p = QPainter(self)
@@ -120,18 +163,11 @@ class CoasterPreview(QWidget):
             if not path:
                 return
             engrave = getattr(res, "engrave", "") or ""
-            # Raster : même composition que la gravure (WYSIWYG)
+            # Raster : même composition que la gravure (WYSIWYG), cache dans `_composed_raster`
             if engrave == "raster":
-                try:
-                    from laser_studio.vector.coaster_image import compose_piece_raster
-                    composed = compose_piece_raster(res)
-                except Exception:  # composition impossible : aperçu de l'image seule
-                    composed = None
+                composed = self._composed_raster(res)
                 if composed is not None:
-                    pil_img, w_mm, h_mm = composed
-                    data = pil_img.convert("RGBA").tobytes("raw", "RGBA")
-                    qimg = QImage(data, pil_img.width, pil_img.height,
-                                  QImage.Format.Format_RGBA8888).copy()
+                    qimg, w_mm, h_mm = composed
                     # Pièce entière : son coin bas-gauche est (mx, my) dans la grille d'un lot, (0, 0) seule.
                     # L'image PIL est Y-down : sans flip, le haut de l'image va en haut de l'écran.
                     mx, my = ci.piece_origin(res)
@@ -218,6 +254,8 @@ DEFAULT_SETTINGS = {
     "image_height_mm": 40.0,
     "image_engrave": "raster",
     "raster_algo": "",
+    "image_brightness": 0,
+    "image_contrast": 0,
     "image_offset_x_mm": 0.0,
     "image_offset_y_mm": 0.0,
     "image_fit_inside": False,
@@ -292,6 +330,7 @@ class CoasterGeneratorDialog(QDialog):
         self.edit_text.setToolTip(tr("coaster.text_tip"))
         self.edit_text.setFixedHeight(90)
         form.addRow(tr("coaster.text"), self.edit_text)
+        add_csv_button(form, self.edit_text)
 
         self.combo_font = QFontComboBox()
         self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
@@ -358,6 +397,13 @@ class CoasterGeneratorDialog(QDialog):
         self._select(self.combo_algo, saved.get("raster_algo", ""))
         self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
         form.addRow(tr("gen.raster_algo"), self.combo_algo)
+
+        self.spin_brightness = self._spin(-100, 100, saved.get("image_brightness", 0), "", decimals=0)
+        self.spin_brightness.setToolTip(tr("gen.brightness_tip"))
+        form.addRow(tr("gen.brightness"), self.spin_brightness)
+        self.spin_contrast = self._spin(-100, 100, saved.get("image_contrast", 0), "", decimals=0)
+        self.spin_contrast.setToolTip(tr("gen.contrast_tip"))
+        form.addRow(tr("gen.contrast"), self.spin_contrast)
 
         self.spin_off_x = self._spin(-80.0, 80.0, saved.get("image_offset_x_mm", 0.0), " mm")
         self.spin_off_y = self._spin(-80.0, 80.0, saved.get("image_offset_y_mm", 0.0), " mm")
@@ -511,6 +557,8 @@ class CoasterGeneratorDialog(QDialog):
             (self.spin_image_h, "valueChanged"),
             (self.combo_engrave, "currentIndexChanged"),
             (self.combo_algo, "currentIndexChanged"),
+            (self.spin_brightness, "valueChanged"),
+            (self.spin_contrast, "valueChanged"),
             (self.spin_off_x, "valueChanged"),
             (self.spin_off_y, "valueChanged"),
             (self.chk_fit_inside, "toggled"),
@@ -581,7 +629,8 @@ class CoasterGeneratorDialog(QDialog):
             w.setEnabled(want_text)
         # Lot pertinent dès qu'il y a du texte (y compris texte + image)
         self.chk_text_batch.setEnabled(want_text)
-        for w in (self.image_box, self.spin_image_h, self.combo_engrave, self.spin_off_x, self.spin_off_y):
+        for w in (self.image_box, self.spin_image_h, self.combo_engrave, self.spin_off_x, self.spin_off_y,
+                  self.spin_brightness, self.spin_contrast):
             w.setEnabled(want_image)
         self.combo_algo.setEnabled(want_image and self.combo_engrave.currentData() == "raster")
         if hasattr(self, "chk_fit_inside"):
@@ -685,6 +734,8 @@ class CoasterGeneratorDialog(QDialog):
             offset_x_mm=self.spin_off_x.value(),
             offset_y_mm=self.spin_off_y.value(),
             fit_inside=self.chk_fit_inside.isChecked() if hasattr(self, "chk_fit_inside") else False,
+            brightness=int(self.spin_brightness.value()),
+            contrast=int(self.spin_contrast.value()),
         )
 
     def params(self) -> cg.CoasterParams:
@@ -736,6 +787,8 @@ class CoasterGeneratorDialog(QDialog):
             "image_height_mm": self.spin_image_h.value(),
             "image_engrave": self.combo_engrave.currentData(),
             "raster_algo": self.combo_algo.currentData() or "",
+            "image_brightness": int(self.spin_brightness.value()),
+            "image_contrast": int(self.spin_contrast.value()),
             "image_offset_x_mm": self.spin_off_x.value(),
             "image_offset_y_mm": self.spin_off_y.value(),
             "image_fit_inside": self.chk_fit_inside.isChecked() if hasattr(self, "chk_fit_inside") else False,
@@ -767,6 +820,8 @@ class CoasterGeneratorDialog(QDialog):
         self.spin_image_h.setValue(d.get("image_height_mm", 40.0))
         self._select(self.combo_engrave, d["image_engrave"])
         self._select(self.combo_algo, d.get("raster_algo", ""))
+        self.spin_brightness.setValue(d.get("image_brightness", 0))
+        self.spin_contrast.setValue(d.get("image_contrast", 0))
         self.spin_off_x.setValue(0.0)
         self.spin_off_y.setValue(0.0)
         if hasattr(self, "chk_fit_inside"):

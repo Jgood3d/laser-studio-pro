@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.i18n import tr
 from laser_studio.vector import nesting
 from laser_studio.vector import serial_duplicate as sd
+from laser_studio.ui.widgets.csv_import import add_csv_button
 from laser_studio.ui.widgets.spin_boxes import int_spin, mm_spin
 
 
@@ -59,6 +60,7 @@ class SerialDuplicateDialog(QDialog):
             self.edit_names.setMinimumHeight(110)
             form.addRow(tr("serial.text_target"), self.combo_text)
             form.addRow(tr("serial.names"), self.edit_names)
+            add_csv_button(form, self.edit_names, sd.MAX_COPIES)
             form.addRow(self.check_center)
         else:
             no_text = QLabel(tr("serial.no_text"))
@@ -115,6 +117,23 @@ class SerialDuplicateDialog(QDialog):
         nest_form.addRow(tr("nest.margin"), self.spin_margin)
         nest_form.addRow(tr("nest.rotations"), self.combo_rotations)
         nest_form.addRow(tr("nest.precision"), self.combo_precision)
+        self.check_voids = QCheckBox(tr("nest.fill_voids"))
+        self.check_voids.setChecked(bool(init.get("fill_voids", True)))
+        self.check_voids.setToolTip(tr("nest.fill_voids_tip"))
+        self.spin_min_void = mm_spin(1, 100, init.get("min_void", nesting.MIN_VOID_MM), step=0.5)
+        self.spin_min_void.setToolTip(tr("nest.min_void_tip"))
+        self.check_touch = QCheckBox(tr("nest.touch"))
+        self.check_touch.setChecked(bool(init.get("touch", False)))
+        self.check_touch.setToolTip(tr("nest.touch_tip"))
+        self.spin_touch_gap = mm_spin(0, 5, init.get("touch_gap", init.get("kerf_gap", 0.0)), step=0.05)
+        self.spin_touch_gap.setToolTip(tr("nest.touch_gap_tip"))
+        self.check_voids.toggled.connect(self._sync_nest_options)
+        self.check_touch.toggled.connect(self._sync_nest_options)
+        nest_form.addRow(self.check_voids)
+        nest_form.addRow(tr("nest.min_void"), self.spin_min_void)
+        nest_form.addRow(self.check_touch)
+        nest_form.addRow(tr("nest.touch_gap"), self.spin_touch_gap)
+        self._sync_nest_options()
         self.check_avoid = QCheckBox(tr("serial.avoid_existing"))
         self.check_avoid.setChecked(bool(init.get("avoid_existing", True)))
         self.check_avoid.setToolTip(tr("serial.avoid_existing_tip"))
@@ -129,6 +148,10 @@ class SerialDuplicateDialog(QDialog):
         self.check_piece_by_piece.setChecked(bool(init.get("piece_by_piece", False)))
         self.check_piece_by_piece.setToolTip(tr("ui.piece_by_piece_tip"))
         form.addRow(self.check_piece_by_piece)
+        self.check_merge = QCheckBox(tr("ui.merge_edges"))
+        self.check_merge.setChecked(bool(init.get("merge_edges", False)))
+        self.check_merge.setToolTip(tr("ui.merge_edges_tip"))
+        form.addRow(self.check_merge)
 
         self.label_extent = QLabel()
         self.label_extent.setWordWrap(True)
@@ -147,6 +170,10 @@ class SerialDuplicateDialog(QDialog):
         for w in (self.spin_gap_x, self.spin_gap_y):
             w.valueChanged.connect(self._refresh)
         self._refresh()
+
+    def _sync_nest_options(self, *_):
+        self.spin_min_void.setEnabled(self.check_voids.isChecked())
+        self.spin_touch_gap.setEnabled(self.check_touch.isChecked())
 
     # -- état ---------------------------------------------------------------------------------------------------
     def names(self):
@@ -194,12 +221,15 @@ class SerialDuplicateDialog(QDialog):
             "cols": self.spin_cols.value(), "gap_x": self.spin_gap_x.value(), "gap_y": self.spin_gap_y.value(),
             "upward": bool(self.combo_dir.currentData()), "avoid_existing": self.check_avoid.isChecked(),
             "piece_by_piece": self.check_piece_by_piece.isChecked(),
+            "merge_edges": self.check_merge.isChecked(),
             "nest": {
                 "sheet_w": self.spin_sheet_w.value(), "sheet_h": self.spin_sheet_h.value(),
                 "origin": (self.spin_origin_x.value(), self.spin_origin_y.value()),
                 "spacing": self.spin_spacing.value(), "margin": self.spin_margin.value(),
                 "angles": nesting.ANGLE_SETS[self.combo_rotations.currentData()],
                 "cell": self.combo_precision.currentData(),
+                "fill_voids": self.check_voids.isChecked(), "min_void": self.spin_min_void.value(),
+                "touch": self.check_touch.isChecked(), "touch_gap": self.spin_touch_gap.value(),
             },
         }
 
@@ -220,4 +250,6 @@ class SerialDuplicateDialog(QDialog):
             "origin_x": self.spin_origin_x.value(), "origin_y": self.spin_origin_y.value(),
             "spacing": self.spin_spacing.value(), "margin": self.spin_margin.value(),
             "rotations": self.combo_rotations.currentData(), "cell": self.combo_precision.currentData(),
+            "fill_voids": self.check_voids.isChecked(), "min_void": self.spin_min_void.value(),
+            "touch": self.check_touch.isChecked(), "touch_gap": self.spin_touch_gap.value(),
         }

@@ -93,6 +93,8 @@ class GarlandParams:
     decor_svg: str = ""
     decor_image: str = ""                      # image à vectoriser (comme les porte-clés et les dessous de verre)
     decor_invert: bool = False                 # image : prendre le clair pour le dessin
+    decor_brightness: int = 0                  # luminosité de la gravure (−100…+100), comme ImageSettings
+    decor_contrast: int = 0                    # contraste de la gravure (−100…+100)
     # Disposition « fill » (SVG ou image) : le dessin recouvre la lettre (ou toute la ligne) et se coupe à son bord.
     decor_zoom_pct: float = 100.0              # 100 : juste de quoi recouvrir ; plus : agrandi, ça dépasse (rogné)
     decor_scope: str = "letter"                # letter : l'image recouvre chaque lettre ; line : toute la ligne
@@ -166,6 +168,10 @@ def validate(p: GarlandParams) -> None:
             raise GarlandError("svg_missing")
         if p.decor == "image" and not p.decor_image.strip():
             raise GarlandError("image_missing")
+        if not (-100 <= int(p.decor_brightness) <= 100):
+            raise GarlandError("brightness", value=p.decor_brightness)
+        if not (-100 <= int(p.decor_contrast) <= 100):
+            raise GarlandError("contrast", value=p.decor_contrast)
 
 
 def _validate_stand(p: GarlandParams) -> None:

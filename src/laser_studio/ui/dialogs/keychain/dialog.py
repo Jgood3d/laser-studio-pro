@@ -20,6 +20,7 @@ from laser_studio.vector import plate_3d, plate_texture
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
+from laser_studio.ui.widgets.csv_import import add_csv_button
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin
 
@@ -91,7 +92,9 @@ class KeychainPreview(QWidget):
                                       (x1 - x0) / sw * target.width(), (y1 - y0) / sh * target.height())
                         p.save()
                         p.setClipPath(base_qp)           # comme à la gravure : rien en dehors de la découpe
-                        p.setOpacity(0.7)
+                        # Opacité haute pour juger luminosité/contraste ; le beige de fond ne doit pas noyer l'image
+                        p.setOpacity(0.92)
+                        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
                         p.drawImage(part, thumb, QRectF(x0, y0, x1 - x0, y1 - y0))
                         p.restore()
                 p.setBrush(Qt.BrushStyle.NoBrush)
@@ -154,11 +157,44 @@ class KeychainPreview(QWidget):
 
 
     def _thumbnail(self):
+        """Image source (éventuellement tonifiée) à la taille ORIGINALE.
+
+        `crop_px` du résultat est en pixels de l'image d'origine : on ne redimensionne pas ici,
+        sinon le cadrage de l'aperçu part en vrille. Conversion PIL → QImage toujours en RGBA8888
+        (lignes 4-octets alignées : Format_RGB888 sans bytesPerLine fausse l'image).
+        """
         path = getattr(self.result, "image_path", "")
-        if self._thumb[0] != path:
-            image = QImage(path)
-            self._thumb = (path, None if image.isNull() else image)
-        return self._thumb[1]
+        bright = int(getattr(self.result, "brightness", 0) or 0)
+        contrast = int(getattr(self.result, "contrast", 0) or 0)
+        key = (path, bright, contrast)
+        if self._thumb[0] == key:
+            return self._thumb[1]
+        if not path:
+            self._thumb = (key, None)
+            return None
+        try:
+            if bright or contrast:
+                from PIL import Image as PilImage
+                from laser_studio.image.dithering import apply_tone
+                pil = PilImage.open(path)
+                if pil.mode in ("RGBA", "LA") or (pil.mode == "P" and "transparency" in pil.info):
+                    pil = PilImage.alpha_composite(
+                        PilImage.new("RGBA", pil.size, (255, 255, 255, 255)),
+                        pil.convert("RGBA"),
+                    )
+                pil = apply_tone(pil.convert("RGBA"), bright, contrast)
+                # RGBA8888 : largeur × 4 toujours alignée — pas de décalage de lignes
+                data = pil.tobytes("raw", "RGBA")
+                qimg = QImage(data, pil.width, pil.height, pil.width * 4,
+                              QImage.Format.Format_RGBA8888).copy()
+            else:
+                qimg = QImage(path)
+                if qimg.isNull():
+                    qimg = None
+        except Exception:
+            qimg = None
+        self._thumb = (key, qimg)
+        return qimg
 
 
 # Valeurs par défaut des réglages (une seule source : le constructeur s'en sert pour les clés absentes d'un
@@ -170,6 +206,7 @@ DEFAULT_SETTINGS = {
     "ring_position": "Gauche", "ring_outer_d": 9.0, "ring_hole_d": 4.0, "ring_overlap_mm": 2.0,
     "image_path": "", "image_height_mm": 30.0, "image_engrave": "vector", "image_invert": False,
     "raster_algo": "",
+    "image_brightness": 0, "image_contrast": 0,
     "image_shape": "silhouette", "image_corner_mm": 5.0, "image_mask": "auto", "image_threshold": 0,
     "image_smooth_mm": 0.0, "image_offset_x_mm": 0.0, "image_offset_y_mm": 0.0,
 }
@@ -233,6 +270,13 @@ class KeychainGeneratorDialog(QDialog):
         self.chk_invert.setChecked(saved.get("image_invert", False))
         form.addRow("", self.chk_invert)
 
+        self.spin_brightness = self._spin(-100, 100, saved.get("image_brightness", 0), "", decimals=0)
+        self.spin_brightness.setToolTip(tr("gen.brightness_tip"))
+        form.addRow(tr("gen.brightness"), self.spin_brightness)
+        self.spin_contrast = self._spin(-100, 100, saved.get("image_contrast", 0), "", decimals=0)
+        self.spin_contrast.setToolTip(tr("gen.contrast_tip"))
+        form.addRow(tr("gen.contrast"), self.spin_contrast)
+
         # Forme de la découpe : suivre l'objet, ou le cadre de l'image (photo, image pleine page)
         self.combo_shape = QComboBox()
         for key in ki.SHAPES:
@@ -279,6 +323,7 @@ class KeychainGeneratorDialog(QDialog):
         self.edit_text.setMaximumHeight(110)
         self.edit_text.setPlaceholderText(tr("keychain.text_placeholder"))
         form.addRow(tr("keychain.text"), self.edit_text)
+        add_csv_button(form, self.edit_text)
 
         self.font_box = QWidget()
         font_row = QHBoxLayout(self.font_box)
@@ -473,6 +518,8 @@ class KeychainGeneratorDialog(QDialog):
             (self.combo_engrave, "currentIndexChanged"),
             (self.combo_algo, "currentIndexChanged"),
             (self.chk_invert, "toggled"),
+            (self.spin_brightness, "valueChanged"),
+            (self.spin_contrast, "valueChanged"),
             (self.combo_shape, "currentIndexChanged"),
             (self.spin_corner, "valueChanged"),
             (self.combo_mask, "currentIndexChanged"),
@@ -609,6 +656,7 @@ class KeychainGeneratorDialog(QDialog):
             self.spin_image_h: "image_height_mm", self.spin_corner: "image_corner_mm",
             self.spin_threshold: "image_threshold", self.spin_smooth: "image_smooth_mm",
             self.spin_off_x: "image_offset_x_mm", self.spin_off_y: "image_offset_y_mm",
+            self.spin_brightness: "image_brightness", self.spin_contrast: "image_contrast",
         }
         combos = {
             self.combo_ring: "ring_position", self.combo_engrave: "image_engrave",
@@ -660,6 +708,8 @@ class KeychainGeneratorDialog(QDialog):
             offset_x_mm=self.spin_off_x.value(),
             offset_y_mm=self.spin_off_y.value(),
             invert=self.chk_invert.isChecked(),
+            brightness=int(self.spin_brightness.value()),
+            contrast=int(self.spin_contrast.value()),
             engrave=self.combo_engrave.currentData(),
         )
 
@@ -704,6 +754,8 @@ class KeychainGeneratorDialog(QDialog):
             "image_engrave": self.combo_engrave.currentData(),
             "raster_algo": self.combo_algo.currentData() or "",
             "image_invert": self.chk_invert.isChecked(),
+            "image_brightness": int(self.spin_brightness.value()),
+            "image_contrast": int(self.spin_contrast.value()),
             "image_shape": self.combo_shape.currentData(),
             "image_corner_mm": self.spin_corner.value(),
             "image_mask": self.combo_mask.currentData(),
@@ -758,15 +810,17 @@ class KeychainGeneratorDialog(QDialog):
         shape = self.combo_shape.currentData()
         follows_object = image and shape in ("silhouette", "envelope")      # sinon : cadre de l'image
         text_rows = (self.edit_text, self.font_box, self.spin_text_h, self.spin_spacing, self.combo_mode)
+        engrave_on = image and self.combo_engrave.currentData() != "none"
         shown = {
             self.image_box: image, self.spin_image_h: image, self.combo_engrave: image, self.combo_shape: image,
             self.combo_algo: image and self.combo_engrave.currentData() == "raster",
+            self.spin_brightness: engrave_on, self.spin_contrast: engrave_on,
             self.spin_corner: image and shape == "rounded",
             self.combo_mask: follows_object,
             self.spin_threshold: follows_object and self.combo_mask.currentData() in ("auto", "ai_text"),
             self.chk_invert: follows_object and self.combo_mask.currentData() in ("auto", "ai_text"),
             self.spin_smooth: image and shape == "silhouette",
-            self.offset_box: image and self.combo_engrave.currentData() != "none",
+            self.offset_box: engrave_on,
         }
         shown.update(dict.fromkeys(text_rows, not image))
         for widget, visible in shown.items():

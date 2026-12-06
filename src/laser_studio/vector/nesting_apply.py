@@ -14,11 +14,21 @@ def object_polygons(obj):
 
 def build_pieces(objects):
     """(pièces, membres) : `pièces[i]` = tous les contours du groupe i, `membres[i]` = ses objets."""
+    pieces, members, _ = build_pieces_with_flags(objects)
+    return pieces, members
+
+
+def build_pieces_with_flags(objects, is_cut=None):
+    """(pièces, membres, drapeaux) : comme `build_pieces`, avec pour chaque contour de chaque pièce un booléen,
+    vrai si l'objet qui le porte est de découpe (`is_cut(objet)` ; None : tous). Seuls ces contours font des
+    creux pour l'imbrication : une gravure sur la pièce n'en fait pas."""
     shapes = [object_polygons(o) for o in objects]
     groups = ng.group_by_containment(shapes)
     pieces = [[poly for idx in group for poly in shapes[idx]] for group in groups]
     members = [[objects[idx] for idx in group] for group in groups]
-    return pieces, members
+    flags = [[True if is_cut is None else bool(is_cut(objects[idx])) for idx in group for _ in shapes[idx]]
+             for group in groups]
+    return pieces, members, flags
 
 
 def apply_result(members, result):

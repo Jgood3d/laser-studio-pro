@@ -66,6 +66,7 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
                 piece, base_offset_x, base_offset_y, params.height_mm,
                 params.laser_cmd, params.s_max, overscan_dist=vector_overscan_dist,
                 safe_cut_order=params.safe_cut_order, scan_offset=params.scan_offset_mm,
+                merge_edges=params.merge_edges and not params.piece_by_piece,
             )
             gcode.extend(layer_gcode)
             total_time_seconds += layer_time

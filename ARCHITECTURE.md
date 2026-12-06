@@ -217,7 +217,9 @@ laser-studio-pro/
 │   │   │   ├── ornament_generator.py / ornament_motifs.py / ornament_region.py
 │   │   │   ├── keychain_generator.py
 │   │   │   ├── garland_layout.py / garland_generator.py / garland_raster.py   # guirlande de lettres et prénom à poser (+ image raster)
-│   │   │   ├── nesting.py / nesting_apply.py
+│   │   │   ├── nesting.py / nesting_apply.py          # imbrication : vides des lettres (fill_voids), pièces jointives (touch)
+│   │   │   ├── merge_edges.py                         # arêtes communes coupées une seule fois (sans Qt)
+│   │   │   ├── csv_names.py                           # publipostage : liste de prénoms lue dans un CSV (sans Qt)
 │   │   │   ├── serial_duplicate.py / serial_apply.py
 │   │   │   └── jig.py
 │   │   ├── camera/                   # module caméra sans Qt : capture, lens_calibration (objectif), workspace_alignment (homographie du plateau), storage
@@ -444,7 +446,7 @@ laser-studio-pro/
 | **vector/box_generator.py** / **box_3d.py** / **box_presets.py** | Boîte à encoches, modèle 3D de la boîte assemblée (aperçu), préréglages nommés | `controllers/vector_editor`, `ui/dialogs/box_generator` |
 | **vector/puzzle_generator.py** / **vector/nesting.py** / **vector/nesting_apply.py** | Puzzle jigsaw, imbrication | `controllers/vector_editor`, `ui/dialogs` |
 | **vector/ornament_generator.py** / **ornament_motifs.py** / **ornament_region.py** / **keychain_generator.py** | Boules de Noël (géométrie, motifs, soudure) et porte-clés prénom (voir §8.0 et §8.2) | `controllers/vector_editor`, `ui/dialogs/ornament`, `ui/dialogs/keychain` |
-| **vector/serial_duplicate.py** / **vector/serial_apply.py** | Duplication en série : exemplaires, texte par exemplaire, grille (logique pure, testée sans Qt) ; passerelle vers le canevas et l'imbrication | `controllers/vector_editor`, `ui/dialogs/serial_duplicate` |
+| **vector/merge_edges.py** | Arêtes communes, sans Qt : `merge_shared_edges(polygons, tol)` retire des contours les tronçons déjà coupés par un contour précédent (parallèles à moins de 0,05 mm, recouvrement d'au moins quelques dixièmes de mm) et renvoie (tracés, mm retirés, tronçons). Le premier contour reste fermé ; un contour entamé devient un tracé ouvert qui, refermé en pensée, redonne l'original (l'ordre intérieur avant extérieur reste juste). Appelée par `gcode/vector` APRÈS le kerf si `GrblConfig.merge_edges` (réglage du projet, `JobParams.merge_edges`, sans effet pièce par pièce). Testé dans `tests/test_merge_edges.py` | `gcode/vector` |\n| **vector/csv_names.py** / **ui/widgets/csv_import.py** | Publipostage : `csv_names` (sans Qt) lit un CSV (séparateur, UTF-8 / Windows-1252, en-tête, colonne, doublons, limite) ; `csv_import` : `CsvImportDialog`, `import_names`, `add_csv_button(form, edit)` sous les zones « un prénom par ligne » (série, porte-clés, dessous de verre, boule). Testé dans `tests/test_csv_names.py` | `ui/dialogs/serial_duplicate`, `keychain`, `coaster`, `ornament` |\n| **vector/serial_duplicate.py** / **vector/serial_apply.py** | Duplication en série : exemplaires, texte par exemplaire, grille (logique pure, testée sans Qt) ; passerelle vers le canevas et l'imbrication | `controllers/vector_editor`, `ui/dialogs/serial_duplicate` |
 | **vector/jig.py** | Gabarit de placement : géométrie de la plaque et des poches (logique pure, testée sans Qt) ; les objets sont créés par `vector/importers.jig_to_objects` | `controllers/vector_editor`, `ui/dialogs/jig` |
 
 #### Générateur de boîte (`vector/box_generator.py`)

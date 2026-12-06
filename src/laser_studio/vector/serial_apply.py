@@ -41,9 +41,10 @@ class SerialResult:
         return len(self.copies)
 
 
-def plan_serial_duplicate(objects, params, obstacles=None):
+def plan_serial_duplicate(objects, params, obstacles=None, is_cut=None):
     """Exemplaires de `objects` selon `params` (voir SerialDuplicateDialog.params()), placés : l'original est
-    l'exemplaire 1 (modifié en place : texte, position). `obstacles` : contours à éviter en imbrication."""
+    l'exemplaire 1 (modifié en place : texte, position). `obstacles` : contours à éviter en imbrication.
+    `is_cut(objet)` : vrai pour un objet de découpe (ses contours intérieurs font des creux, voir nesting.nest)."""
     names = params.get("names") or []
     text_index = params.get("text_index")
     copies = sd.build_copies(objects, params["count"], clone=clone_object, bounds=object_bounds,
@@ -54,10 +55,15 @@ def plan_serial_duplicate(objects, params, obstacles=None):
     dropped = set()
     if params["layout"] == "nest":
         opts = params["nest"]
-        pieces = [[poly for obj in c for poly in object_polygons(obj)] for c in copies]
+        shapes = [[(obj, object_polygons(obj)) for obj in c] for c in copies]
+        pieces = [[poly for _, polys in c for poly in polys] for c in shapes]
+        flags = [[True if is_cut is None else bool(is_cut(obj)) for obj, polys in c for _ in polys] for c in shapes]
         nest_result = ng.nest(pieces, opts["sheet_w"], opts["sheet_h"], spacing=opts["spacing"],
                               margin=opts["margin"], angles=opts["angles"], cell=opts["cell"],
-                              origin=opts["origin"], obstacles=obstacles)
+                              origin=opts["origin"], obstacles=obstacles,
+                              fill_voids=opts.get("fill_voids", False), cut_flags=flags,
+                              min_void=opts.get("min_void", ng.MIN_VOID_MM),
+                              touch=opts.get("touch", False), touch_gap=opts.get("touch_gap", 0.0))
         apply_result(copies, nest_result)
         dropped = {i for i in nest_result.unplaced if i > 0}            # l'original reste où il est
         result.extent = nest_result.extent

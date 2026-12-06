@@ -18,6 +18,7 @@ from laser_studio.vector.ornament_batch import parse_names
 from laser_studio.vector.ornament_region import build_ornament_parts
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.fonts import TEXT_FONT
+from laser_studio.ui.widgets.csv_import import add_csv_button
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
@@ -188,6 +189,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.edit_name.setMaximumHeight(110)
         self.edit_name.setPlaceholderText(tr("ornament.name_placeholder"))
         form.addRow(tr("ornament.name"), self.edit_name)
+        add_csv_button(form, self.edit_name)
 
         font_row = QHBoxLayout()
         self.combo_font = QFontComboBox()

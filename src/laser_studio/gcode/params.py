@@ -39,6 +39,9 @@ class JobParams:
     safe_cut_order: bool = True
     # Calques vectoriels pièce par pièce : chaque pièce gravée puis découpée avant la suivante (vector/order.py).
     piece_by_piece: bool = False
+    # Une arête commune à deux contours de découpe n'est coupée qu'une fois (vector/merge_edges.py). Sans effet pièce
+    # par pièce : chaque pièce y est coupée entière.
+    merge_edges: bool = False
     # Limites de la machine (gcode.timing.MachineLimits en dictionnaire) pour la durée ; None : estimation simple.
     machine_limits: dict | None = None
     # Surbalayage et décalage des lignes retour (Configuration GRBL).

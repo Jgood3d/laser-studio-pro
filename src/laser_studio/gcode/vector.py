@@ -15,6 +15,7 @@ from laser_studio.models.layer_modes import (
 )
 from laser_studio.vector.kerf import compensate_kerf
 from laser_studio.vector.lead import add_leads
+from laser_studio.vector.merge_edges import merge_shared_edges
 from laser_studio.vector.order import nesting_depths, order_layers_for_cutting, order_polygons_inner_first
 from laser_studio.vector.perforate import perforate
 from laser_studio.vector.tabs import cut_runs, effective_count, is_closed, perimeter
@@ -167,7 +168,8 @@ def _tabbed_polygons(polygons, count, width):
 
 
 def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
-                               laser_cmd, s_max, overscan_dist=0.0, safe_cut_order=False, scan_offset=0.0):
+                               laser_cmd, s_max, overscan_dist=0.0, safe_cut_order=False, scan_offset=0.0,
+                              merge_edges=False):
     """Construit le G-Code (Phase "Calques Vectoriels") pour tous les calques actifs,
     à partir des données géométriques déjà extraites (voir extract_vector_layer_data).
     Les coordonnées des objets vectoriels sont déjà exprimées dans le repère
@@ -186,7 +188,10 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
 
     scan_offset : décalage (mm) des lignes de remplissage parcourues en sens retour, pour compenser le jeu
     mécanique et le délai d'allumage du laser (même réglage que pour les images ; sinon les contours des
-    remplissages sont en escalier et les petits traits se cassent)."""
+    remplissages sont en escalier et les petits traits se cassent).
+
+    merge_edges : dans un calque de découpe, une arête commune à deux contours n'est coupée qu'une fois (voir
+    vector/merge_edges.py), après la compensation du kerf."""
     gcode = []
     moves = LaserMoves(gcode)
     total_time_seconds = 0.0
@@ -213,6 +218,11 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             kerf_note = f"; Compensation du kerf : {kerf_width:g} mm ({n_shifted} contours décalés)"
             if n_skipped:
                 kerf_note += f" ; ATTENTION : {n_skipped} contour(s) trop fin(s), non compensé(s)"
+        merge_note = None
+        if merge_edges and layer["mode"] == CUT_MODE:
+            polygons, saved_mm, n_merged = merge_shared_edges(polygons)
+            if n_merged:
+                merge_note = f"; Arêtes communes coupées une seule fois : {n_merged} ({saved_mm:.1f} mm en moins)"
         if safe_cut_order and layer["mode"] == CUT_MODE:
             polygons = order_polygons_inner_first(polygons)
 
@@ -222,6 +232,8 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             gcode.append("M8 ; air assist" if air_on else "M9")
         if kerf_note:
             gcode.append(kerf_note)
+        if merge_note:
+            gcode.append(merge_note)
         if safe_cut_order and layer["mode"] == CUT_MODE:
             gcode.append("; Ordre de découpe : intérieur avant extérieur")
         speed = layer["speed"]
