@@ -203,6 +203,14 @@ Interface in German (also in French and Spanish):
 
 Every tab, settings page and main window is shown at the end of the [French README](README.md#captures-de-chaque-onglet-et-page) (French interface).
 
+## What's new in version 3.0.3
+
+- **Relief engraving** for diode lasers: a grayscale image engraved layer by layer, with a Relief mode in the test matrix to measure the depth.
+- **Adjustable scan angle per layer** (0°, 45°, 90°, 135° or any angle) and **SVG or DXF export of the vector drawing**.
+- **Nesting** inside the holes of letters, **names imported from a CSV file**, **raster images attached to their pieces**.
+- Interface in the **system language** at first start; camera and Compagnons in **File › Settings**.
+- **Package for RHEL 10** and its derivatives (Copr), AppImage compatible with RHEL 9.
+
 ## What's new in version 3.0.2
 
 - **Laser Studio Compagnon**: a small computer (Raspberry Pi or PC) next to the engraver receives jobs over the network and runs them itself, even with Laser Studio closed; its engravers and cameras are used from Laser Studio, and it has its own web page.
