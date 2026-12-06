@@ -95,8 +95,14 @@ keep_position=False)`, `busy()`, `image_frame()`, `sheet_default()`,
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
 `nest(éléments)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
-`sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`, `view_3d`,
-`MODE_CUT`, `MODE_FILL`, `generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`.
+`sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
+`compound_path_object`, `group_piece_image`, `polygon_path`, `get_logger`, `MODE_CUT`, `MODE_FILL`,
+`generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`.
+
+Modules prêtés (`LENT_MODULES` de `plugin_api`, chargés à la première demande) :
+`from laser_studio.plugin_api import nesting`, à écrire dans la fonction qui s'en sert.
+Un module Qt-free et léger de l'application dont un outil a besoin en entier s'ajoute
+à cette liste plutôt que d'être enveloppé fonction par fonction.
 
 ## Créer un outil
 

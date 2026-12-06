@@ -2,8 +2,13 @@
 importe (tests/test_tool_plugins.py le vérifie). Une aide de l'application dont un plugin a besoin est ajoutée
 ici plutôt qu'importée directement : la liste dit ce que l'application s'engage à garder.
 """
-from laser_studio.models.layers import layer_label
+from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.ui.app.theme import theme_color
+from laser_studio.ui.fonts import TEXT_FONT
+from laser_studio.ui.widgets.csv_import import add_csv_button
+from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
+from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
-__all__ = ["double_spin", "int_spin", "layer_label", "theme_color"]
+__all__ = ["ENGRAVE_MODE", "TEXT_FONT", "Plate3DPanel", "add_csv_button", "double_spin", "fit_scroll_width",
+           "int_spin", "layer_label", "texture_from_pil", "theme_color"]

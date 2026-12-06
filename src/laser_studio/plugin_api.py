@@ -13,6 +13,7 @@ seul module de laser_studio qu'il importe : tests/test_tool_plugins.py le vérif
 Sans Qt à l'import : la fenêtre d'un outil n'est construite (et son module importé) qu'à sa première ouverture,
 et les helpers qui ont besoin de numpy, PIL ou des modèles les importent à l'usage.
 """
+import importlib
 from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass
@@ -22,13 +23,38 @@ from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
-from laser_studio.vector import view_3d
+
+# Modules de l'application prêtés aux plugins, importés à la première demande (Qt, numpy, OpenCV…) :
+#     from laser_studio.plugin_api import nesting
+# Dans un plugin, les demander là où ils servent (dans la fonction), pas en tête d'un module chargé au démarrage.
+LENT_MODULES = {
+    "boolean_ops": "laser_studio.vector.boolean_ops",          # union, intersection de tracés
+    "dithering": "laser_studio.image.dithering",               # tramages (ALGORITHMS), tons (apply_tone)
+    "image_masks": "laser_studio.vector.image_masks",          # masque d'un objet, d'une pièce ; polygones d'un SVG
+    "nesting": "laser_studio.vector.nesting",                  # imbrication des pièces d'une planche
+    "plate_3d": "laser_studio.vector.plate_3d",                # aperçu 3D des plaques
+    "plate_shapes": "laser_studio.vector.plate_shapes",        # cercle, étoile
+    "plate_texture": "laser_studio.vector.plate_texture",      # image raster sur le dessus d'une plaque en 3D
+    "svg_import": "laser_studio.vector.svg_import",
+    "svg_tree_import": "laser_studio.vector.svg_tree_import",  # lecture d'un SVG comme le bouton « Importer »
+    "vector_objects": "laser_studio.models.vector_objects",    # objets de l'éditeur (GroupObject, RasterObject…)
+    "vectorize": "laser_studio.image.vectorize",               # conversion PNG -> SVG
+    "view_3d": "laser_studio.vector.view_3d",                  # projection, matières des aperçus 3D
+}
 
 __all__ = [
-    "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group", "font_choice",
-    "generator_error_text", "merge_path_objects", "path_object", "piece_images", "place_at_job_offset",
-    "raster_algo", "sheet_choice", "svg_file_objects", "text_object", "tr", "user_data_dir", "view_3d",
+    "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group",
+    "compound_path_object", "font_choice", "generator_error_text", "get_logger", "group_piece_image",
+    "merge_path_objects", "path_object", "piece_images", "place_at_job_offset", "polygon_path", "raster_algo",
+    "sheet_choice", "svg_file_objects", "text_object", "tr", "user_data_dir", *LENT_MODULES,
 ]
+
+
+def __getattr__(name):
+    """Module prêté (LENT_MODULES), importé à sa première demande."""
+    if name in LENT_MODULES:
+        return importlib.import_module(LENT_MODULES[name])
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 log = get_logger()
 
@@ -191,7 +217,7 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
 
     from laser_studio.controllers.image import open_grayscale_image
     from laser_studio.models.vector_objects import RasterObject
-    from laser_studio.vector.keychain_image import piece_mask
+    from laser_studio.vector.image_masks import piece_mask
 
     try:
         image, _dpi = open_grayscale_image(path)
@@ -275,3 +301,23 @@ def user_data_dir():
     """Dossier de données de l'utilisateur, pour les fichiers d'un outil (préréglages…)."""
     from laser_studio.core.paths import get_autosave_dir
     return get_autosave_dir()
+
+
+def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0):
+    """Plusieurs contours fermés (mm, Y vers le haut) -> UN objet de l'éditeur (remplissage pair-impair : un
+    contour dans un autre est un trou), ou None."""
+    from laser_studio.vector.importers import _compound_path_object   # Qt : chargé à la première pièce
+    return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y)
+
+
+def group_piece_image(objects, start, raster, only_plate=False):
+    """Regroupe les objets d'une pièce (objects[start:], modifié sur place) avec son image raster : la pièce, sa
+    gravure et son image bougent ensemble. `only_plate` : seule la première plaque prend l'image."""
+    from laser_studio.vector.importers import group_piece_image as group   # Qt : chargé à la première pièce
+    group(objects, start, raster, only_plate)
+
+
+def polygon_path(points):
+    """QPainterPath fermé du polygone, toujours dans le sens trigonométrique (remplissage « winding »)."""
+    from laser_studio.vector.path_ops import polygon_path as path   # Qt : chargé au premier usage
+    return path(points)

@@ -217,7 +217,7 @@ def ornament_engrave_to_objects(name_contours, frame_contours, layer_id, offset_
     return objects
 
 
-def _group_piece_image(objects, start, raster, only_plate=False):
+def group_piece_image(objects, start, raster, only_plate=False):
     """Regroupe les objets d'une pièce (objects[start:]) avec son image raster : un groupe dont la découpe est le
     premier enfant (il en prend le calque et le contour), donc la pièce, sa gravure et son image bougent ensemble.
     `only_plate` : seule la première plaque prend l'image (pièces à plusieurs morceaux, qui restent séparés)."""
@@ -256,7 +256,7 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
     indépendante pour que l'imbrication automatique les regroupe correctement.
 
     `raster_for(res, offset_x, offset_y)` : image raster d'une pièce (RasterObject) ou None ; elle est liée à sa
-    plaque dans un groupe (voir _group_piece_image).
+    plaque dans un groupe (voir group_piece_image).
     """
     from laser_studio.vector.svg_extract import _merge_path_objects
 
@@ -312,7 +312,7 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
                 )
         if raster_for is not None:
             multi = two or getattr(res, "glue_letters", False)
-            _group_piece_image(objects, start, raster_for(res, ox, oy), only_plate=multi)
+            group_piece_image(objects, start, raster_for(res, ox, oy), only_plate=multi)
 
     pieces = getattr(result, "pieces", None) or []
     if pieces:
@@ -367,7 +367,7 @@ def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
             _add_merged(res.art_contours, True, "coaster:art", engrave_layer_id, ox, oy)
         _add_base(res.base_contours, "coaster", ox, oy)
         if raster_for is not None:
-            _group_piece_image(objects, start, raster_for(res, ox, oy))
+            group_piece_image(objects, start, raster_for(res, ox, oy))
 
     pieces = getattr(result, "pieces", None) or []
     if pieces:

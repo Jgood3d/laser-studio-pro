@@ -21,8 +21,8 @@ import math
 from dataclasses import dataclass, field
 from collections.abc import Sequence
 
-from laser_studio.vector.ornament_motifs import circle as circle_poly
-from laser_studio.vector.ornament_motifs import star_polygon
+from laser_studio.vector.plate_shapes import circle as circle_poly
+from laser_studio.vector.plate_shapes import star_polygon
 
 Point = tuple[float, float]
 Polygon = list[Point]

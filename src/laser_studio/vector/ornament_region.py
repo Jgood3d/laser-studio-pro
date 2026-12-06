@@ -15,25 +15,12 @@ from collections import namedtuple
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QPainterPath, QTransform
 
+from laser_studio.vector.path_ops import polygon_path
+
 # Taille de référence du texte (pixels) : grande, pour que les courbes des lettres soient précises.
 TEXT_REF_PX = 200
 # Les courbes sont aplaties à 0,25 unité près ; on travaille en 1/FLATTEN_SCALE mm pour descendre sous 0,02 mm.
 FLATTEN_SCALE = 20.0
-
-
-def polygon_path(points):
-    """Chemin fermé du polygone, toujours dans le sens trigonométrique : avec le remplissage « winding », deux
-    formes qui se chevauchent dans des sens opposés s'annuleraient au lieu de fusionner."""
-    area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(points, list(points[1:]) + [points[0]]))
-    if area < 0:
-        points = list(reversed(points))
-    path = QPainterPath()
-    path.moveTo(*points[0])
-    for x, y in points[1:]:
-        path.lineTo(x, y)
-    path.closeSubpath()
-    path.setFillRule(Qt.FillRule.WindingFill)
-    return path
 
 
 def union_path(polygons):

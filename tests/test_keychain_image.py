@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
+from laser_studio.vector import image_masks  # noqa: E402
 from laser_studio.vector import keychain_image as ki  # noqa: E402
 
 
@@ -370,7 +371,7 @@ class ImageKeychainTest(unittest.TestCase):
         g = ki.image_keychain_geometry(self.params(path, engrave="raster"))
         bx, by, bw, bh = g.image_box
         size = (g.crop_px[2] - g.crop_px[0], g.crop_px[3] - g.crop_px[1])
-        mask = ki.piece_mask(g.base_contours, g.image_box, size)
+        mask = image_masks.piece_mask(g.base_contours, g.image_box, size)
         self.assertEqual(mask.shape, (size[1], size[0]))
         self.assertEqual(mask[0, 0], 0)                              # coin de l'image : hors de la silhouette
         self.assertEqual(mask[0, -1], 0)

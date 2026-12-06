@@ -526,7 +526,7 @@ class FullLaserStudio(QMainWindow):
         if contours:
             import numpy as np
 
-            from laser_studio.vector.keychain_image import piece_mask
+            from laser_studio.vector.image_masks import piece_mask
             pixels = np.array(image.convert("L"))
             pixels[piece_mask(contours, (origin[0], origin[1], w_mm, h_mm), image.size) == 0] = 255
             image = Image.fromarray(pixels, "L")

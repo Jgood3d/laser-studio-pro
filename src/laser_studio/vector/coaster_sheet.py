@@ -183,7 +183,7 @@ def flatten_gray(path: str) -> Image.Image:
 def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     """Image raster d'UN dessous, blanchie hors découpe, à ppm_target."""
     try:
-        from laser_studio.vector.keychain_image import piece_mask
+        from laser_studio.vector.image_masks import piece_mask
     except Exception:
         # repli minimal si piece_mask indisponible
         def piece_mask(contours, box, size):

@@ -22,7 +22,7 @@ from PyQt6.QtGui import QFont, QPainterPath, QPainterPathStroker, QTransform
 
 from laser_studio.vector import garland_layout as gl
 from laser_studio.vector.garland_layout import GarlandError, GarlandParams, GarlandPiece, GarlandResult
-from laser_studio.vector.ornament_region import polygon_path
+from laser_studio.vector.path_ops import polygon_path
 
 __all__ = ["GarlandError", "GarlandParams", "GarlandResult", "build_garland"]
 
@@ -225,7 +225,7 @@ def _image_unit_path(file_path: str, invert: bool) -> _Motif:
     import numpy as np
     from PIL import Image
 
-    from laser_studio.vector.keychain_image import object_mask
+    from laser_studio.vector.image_masks import object_mask
 
     try:
         rgba = np.array(Image.open(file_path).convert("RGBA"))

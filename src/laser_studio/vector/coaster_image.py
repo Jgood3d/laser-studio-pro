@@ -1,6 +1,6 @@
 """Dessous de verre à partir d'une image : forme + bordure fixes, image gravée à l'intérieur.
 
-Réutilise la vectorisation de l'onglet PNG → SVG et `keychain_image.piece_mask` pour la gravure, mais la découpe
+Réutilise la vectorisation de l'onglet PNG → SVG et `image_masks.piece_mask` pour la gravure, mais la découpe
 reste celle de coaster_generator (cercle / carré arrondi + bordure + trou).
 
 Deux façons de graver l'image (`ImageCoasterParams.engrave`) :
@@ -144,7 +144,7 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
         import numpy as np
         from laser_studio.image.dithering import apply_tone
         from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
-        from laser_studio.vector.keychain_image import svg_closed_polygons
+        from laser_studio.vector.image_masks import svg_closed_polygons
     except Exception as e:
         warnings.append(f"vectorize_unavailable:{e}")
         return None
@@ -395,7 +395,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
     if not path or not box:
         return None
     try:
-        from laser_studio.vector.keychain_image import piece_mask
+        from laser_studio.vector.image_masks import piece_mask
     except Exception:  # module de silhouette indisponible : pas de masque, image en rectangle
         return None
 

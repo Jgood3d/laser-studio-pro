@@ -149,7 +149,7 @@ def _flatten_gray(path: str) -> Image.Image:
 def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     """Image raster d'UN porte-clés, prête à poser : recadrée sur la pièce entière (le blanc complète), blanchie
     hors de la découpe, ramenée à `ppm_target` pixels / mm. Renvoie (image, kx, ky) = pixels / mm de cette image."""
-    from laser_studio.vector.keychain_image import piece_mask
+    from laser_studio.vector.image_masks import piece_mask
 
     img = _flatten_gray(res.image_path)
     bright = int(getattr(res, "brightness", 0) or 0)
