@@ -74,10 +74,9 @@ class AppActions(QObject):
     vector_import_requested = pyqtSignal()
     # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster », « garland »
     generator_requested = pyqtSignal(str)
-    camera_requested = pyqtSignal()  # dialogue Caméra (alignement plateau)
+    camera_requested = pyqtSignal()  # page Caméra de la fenêtre Paramètres (barre d'outils)
     camera_live_requested = pyqtSignal()  # vue caméra en direct
     history_requested = pyqtSignal()  # historique des gravures
-    compagnon_requested = pyqtSignal()  # fenêtre Laser Studio Compagnon (appairage)
     # Affichage
     fullscreen_requested = pyqtSignal()  # onglet affiché en plein écran
 
@@ -345,11 +344,6 @@ class AppActions(QObject):
             tr("menu.tools.history"),
             self.history_requested,
         )
-        self.compagnon = self._action(
-            bundled_icon("network-wired", QStyle.StandardPixmap.SP_DriveNetIcon),
-            tr("menu.tools.compagnon"),
-            self.compagnon_requested,
-        )
         # Les pages « pour commencer » (bibliothèque) avant « Importer », les générateurs après.
         starts = [action for key, action in self.generator_actions.items() if tool_plugin(key).start]
         self.vector_tool_actions = (
@@ -357,13 +351,12 @@ class AppActions(QObject):
             self.vector_import,
             *(action for action in self.generator_actions.values() if action not in starts),
         )
-        # Caméra : placée avec les outils généraux (pas seulement vectoriel). L'historique des gravures est
-        # dans le menu Fichier, les macros dans la fenêtre Paramètres.
+        # Vue caméra en direct : avec les outils généraux (pas seulement vectoriel). L'historique des gravures
+        # est dans le menu Fichier ; les macros et les réglages de la caméra (self.camera, gardée pour la barre
+        # d'outils) dans la fenêtre Paramètres.
         self.tool_actions = (
             *self.tool_actions,
-            self.camera,
             self.camera_live,
-            self.compagnon,
         )
 
     def _create_help_actions(self, parent):

@@ -13,7 +13,7 @@ qu'il fait ouvrir. Il ne construit aucune fenêtre : `forms` (ui/app/window_form
 
 from types import SimpleNamespace
 
-from PyQt6.QtCore import QObject, QTimer
+from PyQt6.QtCore import QObject
 
 from laser_studio.controllers.job_history import clear_history, export_history
 from laser_studio.core.preferences import ui_preferences
@@ -21,10 +21,8 @@ from laser_studio.i18n import get_current_language, set_language, tr
 from laser_studio.ui.app.theme import current_theme_name, normalize_theme_name, page_colors
 from stencil_studio.controllers.studio import StencilStudioController
 
-# Délai (ms) avant de préchauffer Stencil Studio, une fois la fenêtre affichée.
-STENCIL_PRELOAD_DELAY_MS = 3000
 # Pages réunies dans la fenêtre « Paramètres » (liste des catégories à gauche), dans cet ordre.
-SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "appearance", "power", "toolbar")
+SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "camera", "compagnon", "appearance", "power", "toolbar")
 
 
 class WindowController(QObject):
@@ -69,15 +67,6 @@ class WindowController(QObject):
             self.stencil_studio.export_ready.connect(self.vector.controller.importer.import_stencil_export)
         return self.stencil_studio
 
-    def schedule_stencil_preload(self):
-        """Préchauffe Stencil Studio en arrière-plan une fois la fenêtre
-        affichée : « Outils > Stencil Studio » s'ouvre ensuite sans attente."""
-        # Méthode et non lambda : PyQt annule le minuteur si la fenêtre est détruite avant (tests, fermeture rapide).
-        QTimer.singleShot(STENCIL_PRELOAD_DELAY_MS, self._preload_stencil)
-
-    def _preload_stencil(self):
-        self.stencil().preload()
-
     def change_theme(self, theme_name):
         """Bascule de thème à la volée et mémorise le code.
 
@@ -114,7 +103,7 @@ class WindowController(QObject):
         self.tabs.show(self.vector.tab)
         command()
 
-    def _ensure_camera(self):
+    def camera_controller(self):
         """Le contrôleur Caméra (créé une fois), branché sur le fond de l'éditeur vectoriel."""
         # Importé ici : OpenCV n'est chargé qu'à la première utilisation.
         from laser_studio.controllers.camera import CameraController
@@ -141,22 +130,18 @@ class WindowController(QObject):
         self.forms.job_history(history, on_export=lambda: export_history(history, dialogs),
                                on_clear=lambda: clear_history(history, dialogs))
 
-    def open_camera_dialog(self):
-        """Ouvre le dialogue Caméra (choix appareil, état, actions)."""
-        self.forms.camera(self._ensure_camera())
-
     def open_camera_live(self):
         """Vue caméra en direct de la caméra active (fenêtre non modale)."""
         from laser_studio.controllers.camera_live import CameraLiveFeed     # OpenCV : chargé à la demande
 
         if self._camera_live is None:
-            self._camera_live = CameraLiveFeed(self._ensure_camera(), self.window)
+            self._camera_live = CameraLiveFeed(self.camera_controller(), self.window)
         self.forms.camera_live(self._camera_live)
 
     def refresh_camera_background(self):
         """Demande l'épaisseur de la matière, capture la caméra et met l'image en fond de l'éditeur vectoriel.
         Renvoie True si l'image est posée (False si annulé ou si la caméra n'est pas prête)."""
-        camera = self._ensure_camera()
+        camera = self.camera_controller()
         profile = camera.profile
         if profile is None or not profile.is_ready:
             camera.refresh_overlay()                   # affiche le message « calibrez / alignez d'abord »

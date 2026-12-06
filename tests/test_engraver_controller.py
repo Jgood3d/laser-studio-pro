@@ -627,8 +627,6 @@ class SimulatedWindowTests(unittest.TestCase):
         cls.env.start()
         from laser_studio.ui.app import main_window
         cls.app = QApplication.instance() or QApplication([])
-        cls.stencil = mock.patch("stencil_studio.controllers.studio.StencilStudioController.preload")
-        cls.stencil.start()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
         cls.win = main_window.FullLaserStudio()
@@ -639,7 +637,6 @@ class SimulatedWindowTests(unittest.TestCase):
         # La fenêtre n'est pas fermée : closeEvent demande s'il faut enregistrer le projet.
         cls.win.connection.shutdown()
         cls.win.follows.shutdown()
-        cls.stencil.stop()
         cls.env.stop()
         cls.tmp.cleanup()
 
