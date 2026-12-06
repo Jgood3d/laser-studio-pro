@@ -49,6 +49,8 @@ from laser_studio.models.job_history import JobHistory
 from laser_studio.ui.machine.job_position import JobPositionBox
 from laser_studio.ui.dialogs.macros import MacroEditorDialog
 from laser_studio.ui.settings.appearance import AppearancePage
+from laser_studio.ui.settings.camera_page import CameraPage
+from laser_studio.ui.settings.compagnon_page import CompagnonPage
 from laser_studio.ui.settings.power_page import PowerPage
 from laser_studio.controllers.power_inhibit import PowerInhibitController
 from laser_studio.ui.settings.toolbar_page import ToolbarPage
@@ -303,6 +305,9 @@ class FullLaserStudio(QMainWindow):
                             "grbl": (self.tab_grbl_config, "tab.grbl_config"),
                             "appearance": (AppearancePage(self.app_actions.language_actions,
                                                           self.app_actions.theme_actions), "settings.appearance"),
+                            "camera": (CameraPage(lambda: self.window_controller.camera_controller()),
+                                       "camera.dialog_title"),
+                            "compagnon": (CompagnonPage(self.compagnon), "compagnon.title"),
                             "power": (PowerPage(self.power_inhibit), "settings.power"),
                             "toolbar": (ToolbarPage(self.app_actions,
                                                     on_apply=self.main_toolbar.rebuild),
@@ -339,10 +344,9 @@ class FullLaserStudio(QMainWindow):
         in_editor, generators = controller.run_in_vector_editor, self.vector_generators
         actions.vector_import_requested.connect(lambda: in_editor(self.vector_editor.importer.open_dialog))
         actions.generator_requested.connect(lambda kind: in_editor(lambda: generators.open_generators(kind)))
-        actions.camera_requested.connect(controller.open_camera_dialog)
+        actions.camera_requested.connect(lambda: controller.show_settings_window("camera"))
         actions.camera_live_requested.connect(controller.open_camera_live)
         actions.history_requested.connect(controller.show_job_history)
-        actions.compagnon_requested.connect(lambda: controller.forms.compagnon(self.compagnon))
         # Affichage
         actions.fullscreen_requested.connect(self.tabs.toggle_current_fullscreen)
         panel = self.bottom_panel

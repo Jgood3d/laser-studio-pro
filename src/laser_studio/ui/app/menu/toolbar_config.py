@@ -47,6 +47,7 @@ CATALOG = (
     )),
     ("settings", "menu.settings", (
         ("machine_params", "menu.file.settings"),
+        ("camera", "menu.tools.camera"),
     )),
     ("tools", "menu.tools", (
         ("test_matrix", "tab.test_matrix"),
@@ -55,7 +56,6 @@ CATALOG = (
         ("png2svg", "png2svg.tab_title"),
         ("vector_import", "menu.tools.import_vector"),
         *((tool.toolbar_id, tool.menu_title) for tool in tool_plugins() if tool.toolbar),
-        ("camera", "menu.tools.camera"),
         ("camera_live", "menu.tools.camera_live"),
         ("history", "menu.tools.history"),
     )),

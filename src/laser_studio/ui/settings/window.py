@@ -34,7 +34,7 @@ class SettingsWindow(QDialog):
         needed = self._content_width()
         if needed:
             width = max(width, needed)
-        self.resize(width, min(max(height, 420), 900))
+        self.resize(width, min(max(height, 420), 1000))
         saved = ui_preferences().get(f"settings_window/{self._key}/geometry")
         if saved:
             self.restoreGeometry(saved)

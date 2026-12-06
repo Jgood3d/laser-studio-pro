@@ -153,8 +153,7 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(self.actions.machine_params_window.text(), tr("menu.file.settings"))
         self.assertEqual(self.texts(self.menu_bar.tools_menu),
                          [tr("tab.test_matrix"), tr("menu.tools.stencil_studio"), tr("sep.tab_title"),
-                          tr("png2svg.tab_title"), tr("menu.tools.camera"), tr("menu.tools.camera_live"),
-                          tr("menu.tools.compagnon"),
+                          tr("png2svg.tab_title"), tr("menu.tools.camera_live"),
                           tr("menu.tools.library"),
                           tr("menu.tools.import_vector"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
                           tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster"),
@@ -718,6 +717,31 @@ class SettingsWindowTests(unittest.TestCase):
         w.calls.clear()
         w.bring_to_front()
         self.assertEqual(w.calls, ["show", "raise_", "activateWindow"])
+
+
+class CameraPageTests(unittest.TestCase):
+    """Page Caméra des Paramètres : rien n'est construit (ni webcam interrogée) avant son premier affichage."""
+
+    def test_built_once_at_first_show(self):
+        try:
+            from PyQt6.QtWidgets import QApplication
+            from laser_studio.ui.settings.camera_page import CameraPage
+        except ImportError:
+            self.skipTest("PyQt6 non importable ici")
+        QApplication.instance() or QApplication([])
+        controller = mock.MagicMock(overlay_thickness_mm=0.0, align_tag_params={}, profile=None)
+        controller._bed_size.return_value = (400.0, 400.0)
+        controller.list_devices.return_value = []
+        controller.status_summary.return_value = "aucune caméra"
+        made = []
+        page = CameraPage(lambda: made.append(controller) or controller)
+        self.assertEqual((made, controller.list_devices.call_count), ([], 0))
+        page.show()
+        page.hide()
+        page.show()
+        self.assertEqual((len(made), controller.list_devices.call_count), (1, 1))
+        self.assertEqual(page.lbl_status.text(), "aucune caméra")
+        page.close()
 
 
 if __name__ == "__main__":
