@@ -29,8 +29,11 @@ tool_plugins()                         # les traductions des plugins rejoignent 
 
 T = i18n.TRANSLATIONS
 LANGS = list(i18n.SUPPORTED_LANGUAGES)
-# Le paquet i18n/ contient les textes eux-mêmes : il ne compte pas comme code qui les utilise.
-FILES = [f for f in python_files(ROOT) if not display_name(f).startswith("i18n" + os.sep)]
+# Le paquet i18n/ et le texts.py de chaque plugin contiennent les textes eux-mêmes : ils ne comptent pas comme
+# code qui les utilise.
+FILES = [f for f in python_files(ROOT)
+         if not display_name(f).startswith("i18n" + os.sep)
+         and not (display_name(f).startswith("laser_studio_plugins" + os.sep) and os.path.basename(f) == "texts.py")]
 
 
 def parse(path):

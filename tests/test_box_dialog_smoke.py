@@ -156,6 +156,8 @@ def fake_gui_module():
 
 def load_dialog_module():
     importlib.import_module("laser_studio.ui.widgets")     # le vrai paquet : ses autres widgets restent réels
+    importlib.import_module("laser_studio.plugin_ui")      # ses modules (aperçu 3D, polices…) aussi ; lui est rechargé
+    importlib.import_module("laser_studio.plugin_loader").tool_plugins()   # textes de la boîte (texts.py du plugin)
     fakes = {"PyQt6.QtWidgets": fake_widgets_module(), "PyQt6.QtGui": fake_gui_module()}
     with mock.patch.dict(sys.modules, fakes):
         # patch.dict remet sys.modules en l'état à la sortie : le module

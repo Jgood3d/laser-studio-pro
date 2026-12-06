@@ -33,9 +33,13 @@ Un outil complet, sur le modèle de `tools/puzzle/` :
 |---|---|---|
 | `__init__.py` | déclaration : `PLUGIN = ToolPlugin(...)` | rien d'autre que la déclaration, `_dialog` et `_choice` |
 | `geometry.py` | calcul des pièces (modèle) | **sans Qt**, testable seul |
+| `generator.py` | à la place de `geometry.py` quand le calcul a besoin de Qt (texte en `QPainterPath` : porte-clés, dessous de verre, guirlande) | le reste du calcul, s'il s'en passe, va dans un module sans Qt (`layout.py` de la guirlande) |
 | `dialog.py` | fenêtre de réglages et aperçu (vue) | importée à la première ouverture, pas au démarrage |
 | `build.py` | `request` (arguments de la fenêtre) et `build` (fabrique et pose les pièces) : le contrôleur | ne construit pas de fenêtre ; messages par `ctx.dialogs` |
 | `texts.py` | `TEXTS` : ses traductions, fr / en / de / es | clés préfixées par la clé de l'outil (`puzzle.…`) |
+
+Un outil peut avoir d'autres modules (`presets.py`, `sheet.py` pour une planche, `image.py`,
+`model_3d.py`…) : un rôle par fichier, importés entre eux en relatif.
 
 Côté application, à ne modifier que pour **tous** les outils à la fois :
 
@@ -124,44 +128,33 @@ police) demande une ligne `laser_studio_plugins = [...]` dans la section
 
 ## Modifier un outil existant
 
-Tout se passe dans son dossier. Si l'outil figure encore dans
-`NOT_YET_MOVED` (`tests/test_tool_plugins.py`), sa fenêtre, son calcul et ses
-textes sont encore dans `laser_studio/` :
+Tout se passe dans son dossier `src/laser_studio_plugins/tools/<clé>/` :
+fenêtre, calcul, pose des pièces et textes. Un changement qui oblige à
+toucher `laser_studio/` est un changement d'API : il vaut pour tous les
+outils (section suivante).
 
-| Outil | Fenêtre | Calcul | Textes |
-|---|---|---|---|
+## Partager du code entre outils
 
-Leur `build.py`, lui, est déjà dans le dossier du plugin.
+Un plugin n'importe pas un autre plugin. Ce qui sert à deux outils, ou à un
+outil et à l'application, **reste dans `laser_studio/`** et passe par
+`plugin_api` / `plugin_ui` :
 
-## Déplacer un outil dans son dossier (migration en cours)
+- calcul : `vector/image_masks.py` (masques d'image), `vector/plate_shapes.py`
+  (cercle, étoile), `vector/path_ops.polygon_path`, `vector/view_3d.py`
+  (projection et matières des aperçus 3D), `vector/plate_3d.py` et
+  `vector/plate_texture.py` (aperçu 3D des plaques), `vector/nesting.py` ;
+- fenêtres : `ui/widgets/plate_3d_view.py`, `csv_import`, `scroll_fit`,
+  `spin_boxes`, `ui/fonts.TEXT_FONT`.
 
-Un outil à la fois, un commit par outil :
+Repérer ce qui est partagé avant de déplacer du code :
+`grep -rln "<module>" src tests`. Un texte d'un outil repris par une autre
+fenêtre prend une clé de l'application (`plate3d.*`, `vector.dlg.*`,
+`image.*`) : sinon il disparaîtrait avec l'outil. À l'inverse, une fonction
+de l'application qui ne sert qu'à un outil (avertissements traduits,
+texture 3D du dessous de verre) part dans son dossier.
 
-1. Repérer ce qui lui appartient **et ce qu'il partage** :
-   `grep -rln "<module>" src tests`. Un module utilisé par un autre outil ou
-   par l'application **reste** dans `laser_studio/` et passe par `plugin_api`
-   / `plugin_ui`. Déjà connus : `vector/keychain_image.py` (dessous de verre,
-   guirlande, fenêtre principale), `vector/plate_3d.py`, `plate_texture.py`
-   et `ui/widgets/plate_3d_view.py` (aperçu 3D de quatre fenêtres),
-   `vector/image_masks.py`, `vector/plate_shapes.py`, `vector/path_ops.polygon_path`, `vector/view_3d.py` (projection et matières des
-   aperçus 3D, prêté par `plugin_api.view_3d`). Un texte `box.*` repris par une autre fenêtre devient
-   `plate3d.*` (ou une clé de l'application) avant le déplacement des textes.
-2. `git mv` pour le calcul (`geometry.py`) et la fenêtre (`dialog.py`) :
-   l'historique suit les fichiers.
-3. Remplacer leurs imports `laser_studio.*` par `plugin_api` / `plugin_ui`
-   (et ajouter à ces modules ce qui manque) ; imports relatifs entre fichiers
-   de l'outil.
-4. Déplacer sa conversion en objets de `vector/importers.py` dans `build.py`.
-5. Déplacer ses textes avec `python tools/move_texts.py` (voir son en-tête),
-   puis `texts=TEXTS` dans la déclaration ; supprimer le module vidé de
-   `i18n/texts/` et de `TEXT_MODULES` (`i18n/translations.py`).
-6. Mettre à jour les tests qui importaient les anciens chemins.
-7. Retirer l'outil de `NOT_YET_MOVED`.
-8. Documentation : ARCHITECTURE.md (arborescence, tableau des rôles, section
-   de l'outil), et le tableau « Modifier un outil existant » de ce skill.
-
-Les tests de la guirlande sont ignorés sur une machine dont la police Rubik du
-système est illisible : vérifier qu'ils tournent vraiment avant de conclure.
+`tools/move_texts.py` déplace des clés d'un module de `i18n/texts/` vers le
+`texts.py` d'un outil sans toucher à leur texte (voir son en-tête).
 
 ## Vérifier
 
@@ -171,6 +164,19 @@ QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict
 ruff check src tools tests main.py
 python tools/check_ui_attributes.py
 python tools/check_translations.py
+```
+
+Les tests de la guirlande s'ignorent quand la police Rubik du système est
+illisible (paquet `google-rubik-fonts` de Fedora). Pour les faire tourner quand
+même, masquer cette police avec un `fonts.conf` :
+
+```bash
+cat > /tmp/fonts.conf <<'XML'
+<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+<selectfont><rejectfont><glob>*/google-rubik*/*</glob></rejectfont></selectfont></fontconfig>
+XML
+FONTCONFIG_FILE=/tmp/fonts.conf QT_QPA_PLATFORM=offscreen python -m unittest tests.test_garland_generator
 ```
 
 `test_tool_plugins` construit la fenêtre de chaque outil depuis le registre et
