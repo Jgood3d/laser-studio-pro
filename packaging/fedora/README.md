@@ -25,6 +25,9 @@ sudo dnf install laser-studio-pro
   `impallari-dancing-script-fonts`, que Qt trouve sous le même nom. Le
   `fonts/DejaVuSans-Bold.ttf` de Stencil Studio devient un lien vers la police
   de `dejavu-sans-fonts`.
+  Sous EPEL 10 (CentOS Stream 10, Rocky Linux 10), qui n'a pas encore ces deux
+  paquets de polices, le spec garde les copies embarquées (`%if 0%{?fedora}`,
+  licence OFL-1.1 ajoutée) ; à retirer quand elles auront une branche epel10.
 - **Modèle de détourage** (`models/u2netp.onnx`) : pas dans le paquet. Le
   dossier installé n'étant pas modifiable, Stencil Studio le télécharge de
   toute façon dans `~/.local/share/StencilStudio/models` au premier usage de
