@@ -194,7 +194,8 @@ class WindowController(QObject):
         self.sync_matrix_lines_mm()
         page = self.pages.test_matrix
         if not self.job.generate_test_matrix(page.matrix_params(), page.is_engraving(),
-                                             page.image_test_enabled(), self.pages.matrix_image.build_tile):
+                                             page.image_test_enabled(), self.pages.matrix_image.build_tile,
+                                             relief=page.is_relief()):
             return
         page.window().close()
         self.tabs.show(self.pages.preview)

@@ -1,6 +1,6 @@
-"""Matrice de test : une grille de carrés gravés (vitesse x puissance) ou
-découpés (vitesse x nombre de passes), avec leurs étiquettes, pour trouver
-les bons réglages d'un matériau."""
+"""Matrice de test : une grille de carrés gravés (vitesse x puissance), gravés en relief (vitesse x puissance,
+chaque carré est un escalier de profondeur) ou découpés (vitesse x nombre de passes), avec leurs étiquettes, pour
+trouver les bons réglages d'un matériau."""
 import math
 
 import numpy as np
@@ -9,10 +9,15 @@ from laser_studio.gcode.common import (
     GcodeResult, LaserMoves, job_duration, overscan_distance, power_value, scan_offset_mm,
 )
 from laser_studio.image.matrix import tile_raster_gcode
+from laser_studio.image.relief import pass_mask, staircase_levels
 from laser_studio.vector.font import VectorFont
 
 # Mode de la matrice de test (params['mode']) : codes indépendants de la langue.
-MATRIX_ENGRAVE, MATRIX_CUT = "engrave", "cut"
+MATRIX_ENGRAVE, MATRIX_CUT, MATRIX_RELIEF = "engrave", "cut", "relief"
+
+# Paliers de l'escalier de chaque case en mode relief (params['relief_steps']) : défaut et bornes.
+RELIEF_STEPS_DEFAULT = 5
+RELIEF_STEPS_RANGE = (2, 12)
 
 # Place laissée aux étiquettes à gauche (vitesses) et en bas (puissances / passes) de la grille, en mm.
 LABELS_OFFSET_X, LABELS_OFFSET_Y = 22.0, 14.0
@@ -26,16 +31,48 @@ def _round_half_up(value):
     valeur S625 s'affiche bien comme 63% (et S275 comme 28%)."""
     return math.floor(value + 0.5)
 
+def relief_steps(params):
+    """Nombre de paliers de l'escalier d'une case en mode relief, d'après params['relief_steps'] ramené dans
+    RELIEF_STEPS_RANGE."""
+    low, high = RELIEF_STEPS_RANGE
+    try:
+        return min(max(int(params.get('relief_steps', RELIEF_STEPS_DEFAULT)), low), high)
+    except (TypeError, ValueError):
+        return RELIEF_STEPS_DEFAULT
+
+
+def _relief_cell_gcode(x0, y0, size, lines_mm, steps, speed, power_pct, s_max, laser_cmd, overscan_dist,
+                       scan_offset):
+    """G-Code d'une case en relief : un escalier de `steps` bandes verticales de même largeur, la bande k étant
+    gravée k fois (passe p : toutes les bandes de p à `steps`). Sur la matière, la profondeur de chaque bande
+    donne l'épaisseur retirée par 1, 2, ... `steps` passages à cette vitesse et cette puissance.
+    Renvoie (lignes, durée en secondes, puissances en % des segments gravés)."""
+    cols = max(steps, int(round(size * lines_mm)))
+    rows = max(1, int(round(size * lines_mm)))
+    level_map = staircase_levels(cols, rows, steps)
+    lines, seconds, samples = [], 0.0, []
+    for number in range(1, steps + 1):
+        lines.append(f"; Passe {number}/{steps}")
+        pass_lines, pass_seconds, pass_samples = tile_raster_gcode(
+            pass_mask(level_map, number), x0, y0, size, size, speed, power_pct, s_max, laser_cmd,
+            overscan_dist=overscan_dist, scan_offset=scan_offset)
+        lines.extend(pass_lines)
+        seconds += pass_seconds
+        samples.extend(pass_samples)
+    return lines, seconds, samples
+
+
 def build_test_matrix_gcode(params):
     """G-Code de la matrice de test.
 
-    params : mode (MATRIX_ENGRAVE ou MATRIX_CUT), vitesses (min_speed,
+    params : mode (MATRIX_ENGRAVE, MATRIX_RELIEF ou MATRIX_CUT), vitesses (min_speed,
     max_speed, steps_speed), puissances (min_power, max_power, steps_power)
     ou passes (single_power, min_passes, max_passes, steps_passes),
     size_square, gap, lines_mm, matrix_offset_x / _y, laser_cmd, homing,
     s_max, surbalayage (enable_overscan, overscan_mode, overscan_dist,
     overscan_pct), scan_offset_mm ; en option image_tile, cell_w, cell_h
-    pour un test à partir d'une image (voir MatrixImageController.build_tile).
+    pour un test à partir d'une image (voir MatrixImageController.build_tile) ; relief_steps (paliers de
+    l'escalier de chaque case) en mode MATRIX_RELIEF, qui se règle comme la gravure (vitesse x puissance).
 
     Renvoie un GcodeResult."""
     mode = params.get('mode', MATRIX_ENGRAVE)
@@ -60,7 +97,7 @@ def build_test_matrix_gcode(params):
     tile = params.get('image_tile')
 
     enable_overscan = params.get('enable_overscan', False)
-    if enable_overscan and mode == MATRIX_ENGRAVE:
+    if enable_overscan and mode in (MATRIX_ENGRAVE, MATRIX_RELIEF):
         overscan_dist = overscan_distance(params.get('overscan_mode'), params.get('overscan_pct', 5.0),
                                           params.get('overscan_dist', 2.5), cell_w)
     else:
@@ -83,7 +120,7 @@ def build_test_matrix_gcode(params):
     text_p_val = power_value(40.0, s_max)
     moves = LaserMoves(gcode)
 
-    if mode == MATRIX_ENGRAVE:
+    if mode in (MATRIX_ENGRAVE, MATRIX_RELIEF):
         min_p, max_p, steps_p = params['min_power'], params['max_power'], params['steps_power']
         lmm = params.get('lines_mm', 5.0)
         powers = np.linspace(min_p, max_p, steps_p)
@@ -133,6 +170,17 @@ def build_test_matrix_gcode(params):
 
                 p_val = power_value(p, s_max)
                 power_samples.append(p)
+
+                if mode == MATRIX_RELIEF:
+                    steps_r = relief_steps(params)
+                    gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Power={p:.1f}% "
+                                 f"(Relief, {steps_r} paliers) ---")
+                    relief_lines, relief_sec, _relief_samples = _relief_cell_gcode(
+                        x0, y0, cell_w, lmm, steps_r, s, p, s_max, laser_cmd, overscan_dist,
+                        scan_offset_mm(params.get('scan_offset_mm')))
+                    moves.extend(relief_lines)
+                    total_time_sec += relief_sec
+                    continue
 
                 gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Power={p:.1f}% (Gravure) ---")
 
@@ -238,7 +286,7 @@ def build_test_matrix_gcode(params):
 
 def matrix_cell_at(params, x_mm, y_mm):
     """Case de la matrice `params` (ceux de build_test_matrix_gcode) au point
-    (x_mm, y_mm) du plateau : (vitesse mm/min, puissance %) en gravure,
+    (x_mm, y_mm) du plateau : (vitesse mm/min, puissance %) en gravure et en relief,
     (vitesse mm/min, passes) en découpe, valeurs arrondies. None hors des
     cases (marges, étiquettes, espace entre deux cases)."""
     start_x = params.get('matrix_offset_x', 0.0) + LABELS_OFFSET_X
@@ -250,7 +298,7 @@ def matrix_cell_at(params, x_mm, y_mm):
 
     speeds = np.linspace(params['min_speed'], params['max_speed'], int(params['steps_speed']))
     mode = params.get('mode', MATRIX_ENGRAVE)
-    if mode == MATRIX_ENGRAVE:
+    if mode in (MATRIX_ENGRAVE, MATRIX_RELIEF):
         col_values = np.linspace(params['min_power'], params['max_power'], int(params['steps_power']))
     else:
         col_values = np.unique(np.round(np.linspace(
@@ -266,6 +314,6 @@ def matrix_cell_at(params, x_mm, y_mm):
         return None  # clic dans l'espace entre les cases, pas dans une case
 
     speed = round(float(speeds[row]))
-    if mode == MATRIX_ENGRAVE:
+    if mode in (MATRIX_ENGRAVE, MATRIX_RELIEF):
         return speed, round(float(col_values[col]))
     return speed, int(col_values[col])

@@ -1,6 +1,6 @@
 """Job de gravure : paramètres, contrôles avant génération, génération du
-G-Code dans un thread, estimation rapide, export et import du G-Code, matrice
-de test et motif aller/retour.
+G-Code dans un thread, gravure en relief, estimation rapide, export et import du G-Code,
+matrice de test et motif aller/retour.
 
 Le G-Code lui-même est calculé par le paquet gcode/ (sans Qt), dans les
 threads de controllers/workers.py. Ce contrôleur ne touche pas aux widgets : il lit
@@ -18,7 +18,7 @@ import traceback
 import numpy as np
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE, bidir_test_gcode, image_origin
+from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE, MATRIX_RELIEF, bidir_test_gcode, image_origin
 from laser_studio.gcode.raster import image_overscan_margin, image_scan_angle
 from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
 from laser_studio.gcode.raster_objects import item_bounds, raster_extent
@@ -34,7 +34,7 @@ from laser_studio.models.layer_modes import MODE_FILL, layer_laser_cmd, layer_ov
 from laser_studio.vector import placement
 from laser_studio.models.layers import BASE_LAYER_DEFAULTS, layer_label
 from laser_studio.vector.layer_data import extract_raster_items, extract_vector_layer_data
-from laser_studio.controllers.workers import AdvancedGCodeWorker, TestMatrixWorker
+from laser_studio.controllers.workers import AdvancedGCodeWorker, ReliefGCodeWorker, TestMatrixWorker
 from laser_studio.image.gain_test import build_gain_test_array
 from laser_studio.core.debug_log import get_logger
 
@@ -82,7 +82,9 @@ class JobController(QObject):
     - log(texte) : ligne pour la console ;
     - status(texte) : message pour la barre d'état ;
     - gcode_stale_changed(périmé) : le G-Code généré ne correspond plus aux réglages (un calque, la
-      configuration GRBL, le placement, l'image ou un objet du dessin a changé depuis) : à régénérer.
+      configuration GRBL, le placement, l'image ou un objet du dessin a changé depuis) : à régénérer ;
+    - relief_cell_applied(vitesse, puissance) : clic sur une case d'une matrice de test en relief : ses réglages
+      sont à reprendre dans l'onglet « Gravure en relief » (ReliefController.apply_cell).
     """
 
     started = pyqtSignal()
@@ -93,6 +95,7 @@ class JobController(QObject):
     log = pyqtSignal(str)
     status = pyqtSignal(str)
     gcode_stale_changed = pyqtSignal(bool)
+    relief_cell_applied = pyqtSignal(int, int)
 
     # Réglages GRBL sans effet sur le G-Code généré : leur changement ne le rend pas périmé.
     GCODE_NEUTRAL_GRBL = {"frame_power_pct", "grbl_settings"}
@@ -119,6 +122,7 @@ class JobController(QObject):
         self.worker = None
         self.matrix_worker = None
         self.gain_test_worker = None
+        self.relief_worker = None
         # G-Code du dernier job généré, et s'il ne correspond plus aux réglages (is_stale). Une matrice, un motif
         # de test ou un fichier importé ne dépendent pas des réglages suivis : jamais marqués.
         self._job_gcode = None
@@ -315,14 +319,9 @@ class JobController(QObject):
             self.dialogs.error(tr("laser.error"), tr("gen.start_failed").format(error=error_text))
             return False
 
-    def _generate(self):
-        processed_array = self._image().processed_array
-        # Image (tramage / séparation couleur) : toujours en mode gravure par
-        # défaut, avant la lecture des vitesses/puissances ci-dessous.
-        if processed_array is not None:
-            self.check_engrave_layer()
-        geometry = self.placement.geometry()
-        job_w, job_h = geometry['width_mm'], geometry['height_mm']
+    def _fits_bed(self, job_w, job_h, tab_dims):
+        """Vrai si un travail de job_w x job_h mm tient sur le plateau ; sinon un avertissement (qui cite l'onglet
+        `tab_dims` où régler la taille) et faux."""
         bed_w, bed_h = self.machine.bed_w, self.machine.bed_h
         rotary = RotaryConfig.from_settings(self.grbl)
         if rotary.active:
@@ -336,9 +335,20 @@ class JobController(QObject):
                 tr("gen.too_big_title"),
                 tr("gen.too_big_body").format(
                     job_w=job_w, job_h=job_h, bed_w=bed_w, bed_h=bed_h,
-                    tab_machine=tr("tab.machine_params"), tab_dims=tr("ui.tab_image_tracing"),
+                    tab_machine=tr("tab.machine_params"), tab_dims=tab_dims,
                 ),
             )
+            return False
+        return True
+
+    def _generate(self):
+        processed_array = self._image().processed_array
+        # Image (tramage / séparation couleur) : toujours en mode gravure par
+        # défaut, avant la lecture des vitesses/puissances ci-dessous.
+        if processed_array is not None:
+            self.check_engrave_layer()
+        geometry = self.placement.geometry()
+        if not self._fits_bed(geometry['width_mm'], geometry['height_mm'], tr("ui.tab_image_tracing")):
             return False
 
         max_speed_limit = self.machine.max_speed
@@ -450,6 +460,61 @@ class JobController(QObject):
         # La fenêtre affiche l'aperçu dès le lancement (il se remplit à la fin).
         self.started.emit()
         self.worker.start()
+        return True
+
+    # -- gravure en relief
+
+    def relief_params(self, settings):
+        """Paramètres du G-Code d'un relief (gcode.params.JobParams) : le placement du job, la commande laser, le
+        surbalayage et le balayage du calque de gravure, mais la taille, la résolution, la vitesse et la puissance
+        de `settings` (ReliefSettings)."""
+        return dataclasses.replace(
+            self.build_params(), width_mm=settings.width_mm, height_mm=settings.height_mm,
+            speed_engrave=settings.speed, power_engrave=settings.power, lines_mm=settings.lines_mm, algo="")
+
+    def generate_relief(self, level_map, settings, tab_title):
+        """Contrôle le relief puis lance la génération de son G-Code dans un thread. `level_map` : carte des
+        couches (image.relief.to_levels) ; `settings` : ReliefSettings ; `tab_title` : nom de l'onglet, cité dans
+        les messages. Comme pour le job : taille comparée au plateau, vitesse à la limite de la machine,
+        surbalayage qui ne doit pas sortir du plateau. Renvoie True si la génération a démarré."""
+        try:
+            return self._generate_relief(level_map, settings, tab_title)
+        except Exception as e:
+            error_text = f"{e}\n\n{traceback.format_exc()}"
+            self.log.emit(f"\n; ERREUR AVANT GÉNÉRATION :\n; {error_text}")
+            self.dialogs.error(tr("laser.error"), tr("gen.start_failed").format(error=error_text))
+            return False
+
+    def _generate_relief(self, level_map, settings, tab_title):
+        if not self._fits_bed(settings.width_mm, settings.height_mm, tab_title):
+            return False
+        if settings.speed > self.machine.max_speed and not self.dialogs.ask_yes_no(
+                tr("gen.speed_limit_title"),
+                tr("gen.speed_limit_body").format(
+                    limit=self.machine.max_speed, tab_machine=tr("tab.machine_params"),
+                    details=f"  • {tr('gen.speed_row_engrave')} : {settings.speed:.0f} mm/min")):
+            return False
+        params = self.relief_params(settings)
+        if params.image_overscan_enabled:
+            # Même contrôle que pour une image : la marge de surbalayage ne doit pas sortir du plateau à gauche.
+            overscan = image_overscan_margin(params)[0]
+            start = image_origin(params)[0] - overscan
+            if start < 0:
+                self.dialogs.error(
+                    tr("gen.overscan_title"),
+                    tr("gen.overscan_body").format(
+                        overscan=overscan, offset=params.offset_x, start=start,
+                        tab_dims=tab_title, tab_grbl=tr("tab.grbl_config")))
+                return False
+        self.relief_worker = ReliefGCodeWorker(level_map, params, settings.passes_per_level,
+                                               layer_colors=self.layers.colors_by_name())
+        self.relief_worker.finished.connect(self.generated)
+        # Après generated (qui oublie le G-Code suivi) : ce relief-ci est suivi, à jour.
+        self.relief_worker.finished.connect(lambda gcode, *_rest: self._set_job_gcode(gcode))
+        self.relief_worker.progress.connect(self.progress)
+        self.relief_worker.error.connect(self.failed)
+        self.started.emit()
+        self.relief_worker.start()
         return True
 
     # -- estimation rapide
@@ -646,18 +711,23 @@ class JobController(QObject):
         self.generated.emit(header + gcode, n_lines + header.count("\n"), avg_power, seconds)
         self.dialogs.info(tr("sep.gain_test_title"), tr("sep.gain_test_done"))
 
-    def generate_test_matrix(self, page_params, engraving, image_test=False, build_tile=None):
+    def generate_test_matrix(self, page_params, engraving, image_test=False, build_tile=None, relief=False):
         """Lance la génération de la matrice de test.
 
         page_params : réglages de la page Matrice de test (TestMatrixPage.matrix_params).
         engraving : True pour vitesse x puissance, False pour vitesse x passes.
+        relief : True pour vitesse x puissance en relief (chaque case est un escalier de profondeur) ; prime sur
+        `engraving`, et le test à partir d'une image n'existe pas dans ce mode.
         image_test, build_tile : test à partir d'une image, chaque case gravant
         la zone build_tile(lignes_mm) (None si impossible, message affiché).
         Renvoie True si la génération a démarré."""
         params = dict(page_params)
+        if relief:
+            mode, engraving, image_test = MATRIX_RELIEF, False, False
+        else:
+            mode = MATRIX_ENGRAVE if engraving else MATRIX_CUT
         # Mode indépendant de la langue : le générateur et apply_matrix_cell comparent un code.
-        params.update({'mode': MATRIX_ENGRAVE if engraving else MATRIX_CUT, 's_max': self.grbl.smax,
-                       'machine_limits': self.machine_limits()})
+        params.update({'mode': mode, 's_max': self.grbl.smax, 'machine_limits': self.machine_limits()})
         params.update(self._overscan_values())
         # Test à partir d'une image : chaque case grave la zone choisie au lieu d'un carré plein.
         if engraving and image_test:
@@ -677,7 +747,8 @@ class JobController(QObject):
     def apply_matrix_cell(self, x_mm, y_mm):
         """Clic sur l'aperçu 2D : si le G-Code affiché est la dernière matrice
         de test générée, applique la puissance et la vitesse (ou le nombre de
-        passes) de la case cliquée aux réglages de gravure ou de découpe."""
+        passes) de la case cliquée aux réglages de gravure ou de découpe (en relief : à ceux de l'onglet « Gravure
+        en relief », par relief_cell_applied)."""
         params = self.last_test_matrix_params
         if not params:
             return
@@ -686,7 +757,10 @@ class JobController(QObject):
             if cell is None:
                 return
             speed, value = cell
-            if params.get('mode', MATRIX_ENGRAVE) == MATRIX_ENGRAVE:
+            if params.get('mode', MATRIX_ENGRAVE) == MATRIX_RELIEF:
+                self.relief_cell_applied.emit(speed, value)
+                self.log.emit(f">>> Case matrice appliquée : {speed} mm/min, {value}% (relief)")
+            elif params.get('mode', MATRIX_ENGRAVE) == MATRIX_ENGRAVE:
                 self.set_engrave_settings(speed, value)
                 self.log.emit(f">>> Case matrice appliquée : {speed} mm/min, {value}% (gravure)")
             else:
