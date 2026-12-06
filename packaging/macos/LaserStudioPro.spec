@@ -42,17 +42,8 @@ datas = [
     (os.path.join(REPO_ROOT, 'src', 'laser_studio', 'resources'), 'resources'),
 ]
 datas += collect_data_files('pyqtgraph')
-datas += collect_data_files('skimage')
 
-hiddenimports = [
-    # Import différé dans image/vectorize.py (skimage.morphology.skeletonize),
-    # non détecté automatiquement par l'analyse statique de PyInstaller.
-    'skimage.morphology',
-    'skimage.filters',
-    'skimage.measure',
-]
-hiddenimports += collect_submodules('skimage.morphology')
-hiddenimports += collect_submodules('pyqtgraph')
+hiddenimports = collect_submodules('pyqtgraph')
 # Plugins : chargés à l'exécution (laser_studio/plugin_loader.py), invisibles pour l'analyse de PyInstaller.
 # Sans cette ligne, l'exécutable démarre sans aucun outil.
 hiddenimports += collect_submodules('laser_studio_plugins')

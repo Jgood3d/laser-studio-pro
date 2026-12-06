@@ -13,10 +13,12 @@ Pillow>=10.0
 svg.path>=6.3
 
 # Traitement d'image & vectorisation (PNG -> SVG)
+# « contrib » : avec le module ximgproc (ligne centrale de la vectorisation) ;
 # « headless » : sans les fenêtres OpenCV (cv2.imshow…), que le code n'utilise pas ;
 # évite aussi d'embarquer une deuxième copie de Qt (Qt5) dans l'exécutable.
-opencv-python-headless>=4.8
-scikit-image>=0.22
+# Ne pas l'installer en même temps qu'un autre paquet opencv-python* (même module cv2).
+opencv-contrib-python-headless>=4.8
+scipy>=1.11
 
 # numba est volontairement exclu par défaut sur macOS : les wheels
 # précompilées arm64/Apple Silicon accusent souvent un retard par rapport

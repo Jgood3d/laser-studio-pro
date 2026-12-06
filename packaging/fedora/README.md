@@ -15,15 +15,19 @@ sudo dnf install laser-studio-pro
 
 ## Choix du paquet
 
-- **OpenCV** : Fedora le fournit sous le nom `opencv` (`python3-opencv`), sans
-  variante headless ; le spec remplace `opencv-python-headless` dans
-  `pyproject.toml` au moment de la construction.
+- **OpenCV** : Fedora le fournit sous le nom `opencv` (`python3-opencv`, avec
+  les modules contrib dont `ximgproc`), sans variante headless ; le spec
+  remplace `opencv-contrib-python-headless` dans `pyproject.toml` au moment
+  de la construction.
 - **Polices** : les règles de Fedora interdisent d'embarquer une police déjà
   empaquetée. Le dossier `resources/fonts/` (Rubik, Dancing Script, pour les
   modèles de la bibliothèque) est retiré au profit de `google-rubik-fonts` et
   `impallari-dancing-script-fonts`, que Qt trouve sous le même nom. Le
   `fonts/DejaVuSans-Bold.ttf` de Stencil Studio devient un lien vers la police
   de `dejavu-sans-fonts`.
+  Sous EPEL 10 (CentOS Stream 10, Rocky Linux 10), qui n'a pas encore ces deux
+  paquets de polices, le spec garde les copies embarquées (`%if 0%{?fedora}`,
+  licence OFL-1.1 ajoutée) ; à retirer quand elles auront une branche epel10.
 - **Modèle de détourage** (`models/u2netp.onnx`) : pas dans le paquet. Le
   dossier installé n'étant pas modifiable, Stencil Studio le télécharge de
   toute façon dans `~/.local/share/StencilStudio/models` au premier usage de
@@ -104,6 +108,43 @@ régulièrement des dépendances qui ne sont pas les nôtres (OpenCV, VTK), et
 l'échec bloquait le statut de chaque construction. Les versions stables
 suffisent ; on ajoutera la suivante (`copr-cli modify --chroot …`, en
 redonnant toute la liste) à sa sortie.
+
+## EPEL 10 (CentOS Stream 10, Rocky Linux 10, AlmaLinux 10)
+
+Le même spec construit pour EL 10, avec deux différences, provisoires tant
+qu'EPEL 10 n'a pas les paquets correspondants :
+
+- **Polices Rubik et Dancing Script** embarquées (voir « Choix du paquet »).
+- **Deux dépendances reconstruites dans le Copr**, qui n'ont pas de branche
+  epel10 dans Fedora :
+  - `python-svg-path`, le paquet Fedora tel quel ;
+  - `python-pyqtgraph`, d'après `epel10/python-pyqtgraph.spec` : le paquet
+    Fedora exige PyQt5 et pyopengl (absent d'EPEL 10), et ses tests
+    pytest-xvfb (absent aussi). Le spec allégé dépend de PyQt6 seulement, sans
+    documentation ni tests amont, avec un essai du graphique 2D. Sa
+    `Release: 0.1` le laisse remplacer par le paquet officiel s'il arrive.
+
+Essai en local, les trois à la chaîne :
+
+```bash
+dnf download --source python3-svg-path python3-pyqtgraph   # sources de Fedora
+spectool -g -C dist/srpm packaging/fedora/epel10/python-pyqtgraph.spec
+rpmbuild -bs packaging/fedora/epel10/python-pyqtgraph.spec \
+    --define "_sourcedir dist/srpm" --define "_srcrpmdir dist/srpm" --define "dist .el10"
+make -f .copr/Makefile srpm outdir=dist/srpm
+mock -r rocky+epel-10-x86_64 --chain --localrepo=dist/el10 \
+    python-svg-path-*.src.rpm dist/srpm/python-pyqtgraph-*.src.rpm dist/srpm/laser-studio-pro-*.src.rpm
+```
+
+Sur Copr, ajouter les chroots EPEL 10 (`copr-cli list-chroots | grep epel-10`)
+au projet, construire d'abord les deux dépendances, puis Laser Studio Pro :
+
+```bash
+copr-cli build-distgit laser-studio-pro --name python-svg-path --commit rawhide \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+copr-cli build laser-studio-pro dist/srpm/python-pyqtgraph-*.src.rpm \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+```
 
 ## À chaque nouvelle version
 
