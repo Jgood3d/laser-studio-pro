@@ -6,7 +6,7 @@
 from PyQt6 import sip
 
 from laser_studio.controllers.machine_profiles import MachineProfilesController, ProfileFields
-from laser_studio.library.machine_catalog import load_machine_catalog, machine_catalog_roots
+from laser_studio.models.machine_catalog import load_machine_catalog, machine_catalog_roots
 from laser_studio.ui.dialogs.machine_catalog import MachineCatalogDialog
 from laser_studio.ui.settings.machine_params.page import MachineParamsPage
 

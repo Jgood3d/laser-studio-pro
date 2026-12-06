@@ -16,7 +16,7 @@ def _number(value):
 
 
 class MachineCatalogDialog(QDialog):
-    """`models` : liste de library.machine_catalog.MachineModel."""
+    """`models` : liste de models.machine_catalog.MachineModel."""
 
     def __init__(self, models, parent=None):
         super().__init__(parent)

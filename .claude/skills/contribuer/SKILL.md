@@ -78,7 +78,7 @@ découpage ; on n'ajoute pas de nouveau mixin ni de logique dans `main_window.py
 
 | Rôle | Où | Ce qu'il fait | Ce qu'il ne fait pas |
 |---|---|---|---|
-| Calcul pur | `gcode/`, `image/`, `vector/`, `camera/`, `library/`, et `src/laser_common/` (dont `grbl/`) | géométrie, G-Code, traitement d'image, commandes GRBL | aucun import de PyQt6 (sauf exceptions déjà notées dans ARCHITECTURE.md) ; testable sans écran |
+| Calcul pur | `gcode/`, `image/`, `vector/`, `camera/`, et `src/laser_common/` (dont `grbl/`) | géométrie, G-Code, traitement d'image, commandes GRBL | aucun import de PyQt6 (sauf exceptions déjà notées dans ARCHITECTURE.md) ; testable sans écran |
 | Modèle | `models/` | les données et leur état (`QObject` qui émet un signal quand elles changent : `VectorDocument`, `LayersModel`, `MachineConfig`…) | pas de widget, pas de boîte de dialogue |
 | Vue | `ui/` (onglets `ui/tabs/`, dialogues `ui/dialogs/`, widgets `ui/widgets/`, éditeur `ui/vector_editor/`) | affiche le modèle, émet des signaux quand l'utilisateur agit | pas de calcul métier, pas d'accès au port série ni aux fichiers du projet |
 | Contrôleur | `controllers/` | reçoit les signaux de la vue, agit sur le modèle et les services (graveur, job, projet) | ne construit pas de widget ; les questions à l'utilisateur passent par `self.dialogs` (`UserDialogs`) |
