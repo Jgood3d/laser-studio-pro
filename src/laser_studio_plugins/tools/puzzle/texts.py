@@ -1,0 +1,167 @@
+"""Traductions du puzzle."""
+
+TEXTS = {
+    "menu.tools.puzzle": {
+        "fr": "Générateur de puzzle…",
+        "en": "Puzzle generator…",
+        "de": "Puzzle-Generator…",
+        "es": "Generador de puzzle…",
+    },
+    "ui.vector_puzzle_generator": {
+        "fr": "🧩 Puzzle",
+        "en": "🧩 Puzzle",
+        "de": "🧩 Puzzle",
+        "es": "🧩 Puzzle",
+    },
+    "ui.vector_puzzle_generator_tip": {
+        "fr": "Créer une grille de puzzle découpée (tenons / mortaises)",
+        "en": "Create a cut jigsaw puzzle grid (tabs / slots)",
+        "de": "Ausgeschnittenes Puzzle-Gitter erzeugen (Zapfen / Nuten)",
+        "es": "Crear una rejilla de puzzle recortada (lengüetas / ranuras)",
+    },
+    # --- Générateur de Puzzle ---
+    "puzzle.title": {
+        "fr": "Générateur de puzzle",
+        "en": "Puzzle generator",
+        "de": "Puzzle-Generator",
+        "es": "Generador de puzzle",
+    },
+    "puzzle.error": {
+        "fr": "Erreur puzzle",
+        "en": "Puzzle error",
+        "de": "Puzzle-Fehler",
+        "es": "Error de puzzle",
+    },
+    "puzzle.empty": {
+        "fr": "Aucune pièce générée.",
+        "en": "No pieces generated.",
+        "de": "Keine Teile erzeugt.",
+        "es": "No se generaron piezas.",
+    },
+    "puzzle.done": {
+        "fr": "Puzzle {nx}×{ny} — {count} pièces ({w:.1f}×{h:.1f} mm) généré sur le calque de découpe.",
+        "en": "Puzzle {nx}×{ny} — {count} pieces ({w:.1f}×{h:.1f} mm) generated on the cut layer.",
+        "de": "Puzzle {nx}×{ny} — {count} Teile ({w:.1f}×{h:.1f} mm) auf der Schnittebene erzeugt.",
+        "es": "Puzzle {nx}×{ny} — {count} piezas ({w:.1f}×{h:.1f} mm) generado en la capa de corte.",
+    },
+    "puzzle.err.piece_too_small": {
+        "fr": "Pièces trop petites ({side:.1f} mm). Réduis le nombre de colonnes/lignes (minimum ~3 mm par pièce).",
+        "en": "Pieces too small ({side:.1f} mm). Reduce columns/rows (about 3 mm minimum per piece).",
+        "de": "Teile zu klein ({side:.1f} mm). Weniger Spalten/Zeilen (mind. ca. 3 mm pro Teil).",
+        "es": "Piezas demasiado pequeñas ({side:.1f} mm). Reduce columnas/filas (mín. ~3 mm por pieza).",
+    },
+    "puzzle.err.tab_too_deep": {
+        "fr": "Tenons trop profonds (ratio {value:.2f}). Maximum 0,40.",
+        "en": "Tabs too deep (ratio {value:.2f}). Maximum 0.40.",
+        "de": "Zapfen zu tief (Ratio {value:.2f}). Maximum 0,40.",
+        "es": "Lengüetas demasiado profundas (ratio {value:.2f}). Máximo 0,40.",
+    },
+    "puzzle.err.kerf_too_large": {
+        "fr": "Kerf trop grand ({value:.2f} mm) pour des pièces de {side:.1f} mm.",
+        "en": "Kerf too large ({value:.2f} mm) for {side:.1f} mm pieces.",
+        "de": "Kerf zu groß ({value:.2f} mm) für Teile von {side:.1f} mm.",
+        "es": "Kerf demasiado grande ({value:.2f} mm) para piezas de {side:.1f} mm.",
+    },
+    "puzzle.err.grid": {
+        "fr": "Grille invalide ({nx}×{ny}).",
+        "en": "Invalid grid ({nx}×{ny}).",
+        "de": "Ungültiges Raster ({nx}×{ny}).",
+        "es": "Rejilla no válida ({nx}×{ny}).",
+    },
+    "puzzle.fitted_info": {
+        "fr": "Configuration du puzzle ajustée à l'image active :",
+        "en": "Puzzle settings fitted to the active image:",
+        "de": "Puzzle-Einstellungen an das aktive Bild angepasst:",
+        "es": "Configuración del puzzle ajustada a la imagen activa:",
+    },
+    "puzzle.style": {
+        "fr": "Style de découpe :",
+        "en": "Cut style:",
+        "de": "Schnittstil:",
+        "es": "Estilo de corte:",
+    },
+    "puzzle.style_classic": {
+        "fr": "Puzzle classique (tenons et mortaises)",
+        "en": "Classic jigsaw (tabs and blanks)",
+        "de": "Klassisches Puzzle (Nasen und Löcher)",
+        "es": "Puzzle clásico (lengüetas y huecos)",
+    },
+    "puzzle.style_wavy": {
+        "fr": "Grille ondulée (vagues)",
+        "en": "Wavy grid (waves)",
+        "de": "Gewelltes Raster (Wellen)",
+        "es": "Rejilla ondulada (olas)",
+    },
+    "puzzle.cols": {
+        "fr": "Pièces en largeur :",
+        "en": "Pieces across:",
+        "de": "Teile in der Breite:",
+        "es": "Piezas a lo ancho:",
+    },
+    "puzzle.rows": {
+        "fr": "Pièces en hauteur :",
+        "en": "Pieces down:",
+        "de": "Teile in der Höhe:",
+        "es": "Piezas a lo alto:",
+    },
+    "puzzle.pos_x": {
+        "fr": "Position X :",
+        "en": "X position:",
+        "de": "X-Position:",
+        "es": "Posición X:",
+    },
+    "puzzle.pos_y": {
+        "fr": "Position Y :",
+        "en": "Y position:",
+        "de": "Y-Position:",
+        "es": "Posición Y:",
+    },
+    "puzzle.tab_group": {
+        "fr": "Forme du tenon (puzzle classique)",
+        "en": "Tab shape (classic jigsaw)",
+        "de": "Nasenform (klassisches Puzzle)",
+        "es": "Forma de la lengüeta (puzzle clásico)",
+    },
+    "puzzle.tab_depth": {
+        "fr": "Profondeur",
+        "en": "Depth",
+        "de": "Tiefe",
+        "es": "Profundidad",
+    },
+    "puzzle.tab_span": {
+        "fr": "Largeur de la zone",
+        "en": "Area width",
+        "de": "Bereichsbreite",
+        "es": "Ancho de la zona",
+    },
+    "puzzle.tab_neck": {
+        "fr": "Largeur du col",
+        "en": "Neck width",
+        "de": "Halsbreite",
+        "es": "Ancho del cuello",
+    },
+    "puzzle.tab_random": {
+        "fr": "Position aléatoire",
+        "en": "Random position",
+        "de": "Zufällige Position",
+        "es": "Posición aleatoria",
+    },
+    "puzzle.tab_jitter": {
+        "fr": "Variation de taille",
+        "en": "Size variation",
+        "de": "Größenvariation",
+        "es": "Variación de tamaño",
+    },
+    "puzzle.preview": {
+        "fr": "Aperçu :",
+        "en": "Preview:",
+        "de": "Vorschau:",
+        "es": "Vista previa:",
+    },
+    "puzzle.tab_hint": {
+        "fr": "Forme du tenon : réglage avec − et +.\nCol étroit + tête ronde = puzzle classique.",
+        "en": "Tab shape: adjust with − and +.\nNarrow neck + round head = classic jigsaw.",
+        "de": "Nasenform: mit − und + einstellen.\nSchmaler Hals + runder Kopf = klassisches Puzzle.",
+        "es": "Forma de la lengüeta: ajuste con − y +.\nCuello estrecho + cabeza redonda = puzzle clásico.",
+    },
+}

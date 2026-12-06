@@ -145,18 +145,6 @@ TEXTS = {
         "de": "Erstellt eine Fingerzinken-Box mit frei wählbaren Maßen X, Y, Z und Text- oder SVG-Dekor auf den Seiten.",
         "es": "Crea una caja con encastres de dimensiones X, Y, Z, con decoración de texto o SVG en las caras.",
     },
-    "ui.vector_puzzle_generator": {
-        "fr": "🧩 Puzzle",
-        "en": "🧩 Puzzle",
-        "de": "🧩 Puzzle",
-        "es": "🧩 Puzzle",
-    },
-    "ui.vector_puzzle_generator_tip": {
-        "fr": "Créer une grille de puzzle découpée (tenons / mortaises)",
-        "en": "Create a cut jigsaw puzzle grid (tabs / slots)",
-        "de": "Ausgeschnittenes Puzzle-Gitter erzeugen (Zapfen / Nuten)",
-        "es": "Crear una rejilla de puzzle recortada (lengüetas / ranuras)",
-    },
     "vector.import_filter": {
         "fr": "Vectoriel SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
         "en": "Vector SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",

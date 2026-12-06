@@ -47,3 +47,12 @@ def _merge(modules):
 # retombe automatiquement sur le français, puis sur la clé elle-même :
 # jamais de plantage ni de texte vide à cause d'une traduction manquante.
 TRANSLATIONS = _merge(TEXT_MODULES)
+
+
+def add_texts(texts, source):
+    """Ajoute les traductions d'un plugin (`source` : son nom, pour le message), toutes ou aucune : une clé
+    déjà définie lève ValueError et rien n'est ajouté. tr() les trouve dès leur ajout."""
+    taken = sorted(set(texts) & set(TRANSLATIONS))
+    if taken:
+        raise ValueError(f"clés de traduction déjà définies : {', '.join(taken)} ({source})")
+    TRANSLATIONS.update(texts)

@@ -3,14 +3,16 @@ vectoriel, dont le __init__.py déclare `PLUGIN = ToolPlugin(...)`. La liste obt
 générateurs (ui/vector_editor/forms.py), le menu Outils (ui/app/menu/actions.py), la barre d'outils
 (ui/app/menu/toolbar_config.py) et GeneratorsController.
 
-Un plugin cassé (erreur à l'import, PLUGIN absent ou mal formé, clé déjà prise) est noté dans le journal et
-écarté : il ne bloque jamais le démarrage.
+Les traductions d'un plugin (`PLUGIN.texts`) sont ajoutées à celles de l'application quand il est retenu.
+Un plugin cassé (erreur à l'import, PLUGIN absent ou mal formé, clé ou clé de traduction déjà prise) est noté
+dans le journal et écarté : il ne bloque jamais le démarrage.
 """
 import importlib
 import pkgutil
 from functools import cache
 
 from laser_studio.core.debug_log import get_logger
+from laser_studio.i18n.translations import add_texts
 from laser_studio.plugin_api import ToolPlugin
 
 log = get_logger()
@@ -36,6 +38,11 @@ def discover(package_name, plugin_type):
         elif plugin.key in found:
             log.error("Plugin %s écarté : clé « %s » déjà prise", name, plugin.key)
         else:
+            try:
+                add_texts(getattr(plugin, "texts", None) or {}, name)
+            except ValueError as e:
+                log.error("Plugin %s écarté : %s", name, e)
+                continue
             found[plugin.key] = plugin
     return tuple(sorted(found.values(), key=lambda plugin: (plugin.order, plugin.key)))
 

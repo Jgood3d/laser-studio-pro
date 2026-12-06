@@ -92,12 +92,6 @@ TEXTS = {
         "de": "Box-Generator…",
         "es": "Generador de cajas…",
     },
-    "menu.tools.puzzle": {
-        "fr": "Générateur de puzzle…",
-        "en": "Puzzle generator…",
-        "de": "Puzzle-Generator…",
-        "es": "Generador de puzzle…",
-    },
 
     "menu.theme": {
         "fr": "Thème de l'interface",

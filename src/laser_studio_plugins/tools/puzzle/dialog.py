@@ -5,11 +5,10 @@ from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QComboBox, QDialogButtonBox, QLabel, QWidget, QGroupBox,
     QToolButton,
 )
-from laser_studio.models.layers import layer_label
-from laser_studio.vector.puzzle_generator import PuzzleParams, build_puzzle, generate_jigsaw_edge
-from laser_studio.i18n import tr
-from laser_studio.ui.app.theme import theme_color
-from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
+from laser_studio.plugin_api import tr
+from laser_studio.plugin_ui import double_spin, int_spin, layer_label, theme_color
+
+from .geometry import PuzzleParams, build_puzzle, generate_jigsaw_edge
 
 
 class TabShapePreview(QWidget):

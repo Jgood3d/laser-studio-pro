@@ -195,27 +195,6 @@ def decor_to_objects(decor, panel, layer_id, bed_h_mm, offset_x_mm=10.0, offset_
     return center_group([obj], cx, cy)
 
 
-def puzzle_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Puzzle -> objets de découpe : le contour extérieur (fermé) et UN objet qui regroupe toutes les arêtes
-    internes (tracés ouverts, chacune une seule fois).
-
-    On ne crée surtout pas un contour fermé par pièce : deux pièces voisines partagent leur frontière, le
-    laser la découperait deux fois."""
-    from laser_studio.vector.svg_extract import _merge_path_objects
-
-    objects = []
-    outline = _path_object(result.outline, True, "puzzle:outline", layer_id, offset_x_mm, offset_y_mm) \
-        if result.outline else None
-    if outline is not None:
-        objects.append(outline)
-    edges = [e for e in (_path_object(points, False, "puzzle:edge", layer_id, offset_x_mm, offset_y_mm)
-                         for points in result.edges) if e is not None]
-    if edges:
-        merged = _merge_path_objects(edges, source_tag="puzzle:edges")
-        objects.append(merged if merged is not None else edges[0])
-    return objects
-
-
 def apriltags_to_objects(targets, layer_id):
     """AprilTags d'alignement caméra -> un objet de gravure (remplissage) par tag, aux positions exactes du
     plateau (mm machine : les coordonnées des cibles sont absolues, donc aucun décalage)."""

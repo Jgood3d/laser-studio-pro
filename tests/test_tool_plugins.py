@@ -1,13 +1,21 @@
 """Outils de l'éditeur vectoriel en plugins : découverte des dossiers de laser_studio_plugins/tools/
 (plugin_loader), puis une seule liste lue par la fenêtre des générateurs, le menu Outils, la barre d'outils et
 GeneratorsController."""
+import ast
 import os
 import sys
 import tempfile
 import textwrap
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+sys.path.insert(0, SRC)
+TOOLS_DIR = os.path.join(SRC, "laser_studio_plugins", "tools")
+# Seuls modules de l'application qu'un plugin importe : le contrat et ses aides.
+PLUGIN_API = {"laser_studio.plugin_api", "laser_studio.plugin_ui"}
+# Outils dont la fenêtre, le calcul et les textes sont encore dans laser_studio/ (migration en cours) :
+# la liste ne fait que raccourcir.
+NOT_YET_MOVED = {"box", "ornament", "keychain", "coaster", "garland"}
 
 from laser_studio.i18n.translations import SUPPORTED_LANGUAGES, TRANSLATIONS  # noqa: E402
 from laser_studio.plugin_api import ToolPlugin  # noqa: E402
@@ -56,6 +64,23 @@ class DiscoveryTests(unittest.TestCase):
             found = discover(self.package, ToolPlugin)
         self.assertEqual([p.key for p in found], ["bon"])
         self.assertEqual(len(logs.records), 4)
+
+    def test_plugin_texts_join_the_translations_or_the_plugin_is_skipped(self):
+        new_key = f"essai_{id(self)}.title"
+        self.addCleanup(TRANSLATIONS.pop, new_key, None)
+        source = """
+from laser_studio.plugin_api import ToolPlugin
+PLUGIN = ToolPlugin({key!r}, "t", "m", "i", None, None, None, None, texts={texts!r})
+"""
+        self.write("neuf/__init__.py", source.format(key="neuf", texts={new_key: {"fr": "Essai"}}))
+        self.write("vole/__init__.py", source.format(key="vole", texts={"menu.file": {"fr": "Volé"},
+                                                                        new_key + "2": {"fr": "x"}}))
+        with self.assertLogs(level="ERROR"):
+            found = discover(self.package, ToolPlugin)
+        self.assertEqual([p.key for p in found], ["neuf"])
+        self.assertEqual(TRANSLATIONS[new_key], {"fr": "Essai"})
+        self.assertNotEqual(TRANSLATIONS["menu.file"], {"fr": "Volé"})       # rien n'est écrasé
+        self.assertNotIn(new_key + "2", TRANSLATIONS)                         # tout ou rien
 
 
 class ToolRegistryTests(unittest.TestCase):
@@ -130,6 +155,65 @@ class ToolRegistryTests(unittest.TestCase):
         commands = GeneratorsController.commands(GeneratorsController.__new__(GeneratorsController))
         self.assertLessEqual({"library", "generators", "jig", *(tool.key for tool in tool_plugins())},
                              set(commands))
+
+
+
+def imported_modules(path):
+    """Modules importés par le fichier `path` (imports relatifs exclus)."""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read(), path)
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names.add(node.module)
+    return names
+
+
+def python_files(folder):
+    return [os.path.join(base, n) for base, _dirs, files in os.walk(folder) for n in files if n.endswith(".py")]
+
+
+class DependencyRuleTests(unittest.TestCase):
+    """Un plugin dépend de l'application par plugin_api / plugin_ui seulement ; l'application ne dépend d'aucun
+    plugin ; les plugins ne dépendent pas les uns des autres."""
+
+    def outside_api(self, key):
+        found = set()
+        for path in python_files(os.path.join(TOOLS_DIR, key)):
+            found |= {m for m in imported_modules(path)
+                      if m.split(".")[0] == "laser_studio" and m not in PLUGIN_API}
+        return found
+
+    def test_moved_tools_use_only_the_plugin_api(self):
+        for key in sorted(os.listdir(TOOLS_DIR)):
+            if not os.path.isfile(os.path.join(TOOLS_DIR, key, "__init__.py")):
+                continue
+            with self.subTest(key):
+                outside = self.outside_api(key)
+                if key in NOT_YET_MOVED:
+                    self.assertTrue(outside, f"{key} n'importe plus que l'API : le retirer de NOT_YET_MOVED")
+                else:
+                    self.assertEqual(outside, set(), "importer par laser_studio.plugin_api ou plugin_ui")
+
+    def test_plugins_do_not_import_each_other(self):
+        for key in sorted(os.listdir(TOOLS_DIR)):
+            for path in python_files(os.path.join(TOOLS_DIR, key)):
+                others = {m for m in imported_modules(path) if m.startswith("laser_studio_plugins.")}
+                self.assertEqual(others, set(), path)
+
+    def test_application_imports_no_plugin(self):
+        """plugin_loader trouve les plugins par leur nom de paquet (une chaîne), sans les importer en dur."""
+        for path in python_files(os.path.join(SRC, "laser_studio")):
+            plugins = {m for m in imported_modules(path) if m.split(".")[0] == "laser_studio_plugins"}
+            self.assertEqual(plugins, set(), path)
+
+    def test_plugin_geometry_does_not_import_qt(self):
+        for path in python_files(TOOLS_DIR):
+            if os.path.basename(path) == "geometry.py":
+                qt = {m for m in imported_modules(path) if m.startswith("PyQt")}
+                self.assertEqual(qt, set(), path)
 
 
 if __name__ == "__main__":

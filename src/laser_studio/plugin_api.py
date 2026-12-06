@@ -7,7 +7,8 @@ bouton proposé dans la barre d'outils. Les outils sont dans laser_studio_plugin
 trouvés au démarrage par plugin_loader.py.
 
 Un plugin reçoit un ToolContext (ce que l'application lui prête : calques, plateau, messages, pose des objets…)
-et trouve ici les helpers communs à plusieurs outils.
+et trouve ici les helpers communs à plusieurs outils. Avec plugin_ui.py (aides Qt pour ses fenêtres), c'est le
+seul module de laser_studio qu'il importe : tests/test_tool_plugins.py le vérifie.
 
 Sans Qt à l'import : la fenêtre d'un outil n'est construite (et son module importé) qu'à sa première ouverture,
 et les helpers qui ont besoin de numpy, PIL ou des modèles les importent à l'usage.
@@ -19,6 +20,12 @@ from types import SimpleNamespace
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
+from laser_studio.i18n.errors import generator_error_text
+
+__all__ = [
+    "GENERATOR_OFFSET_MM", "ToolContext", "ToolPlugin", "font_choice", "generator_error_text", "merge_path_objects",
+    "path_object", "piece_images", "place_at_job_offset", "raster_algo", "sheet_choice", "tr",
+]
 
 log = get_logger()
 
@@ -41,6 +48,8 @@ class ToolPlugin:
     - `request(ctx, saved)` : les arguments de la fenêtre (tuple), `saved` étant les derniers réglages validés
       ou None ;
     - `build(ctx, choix)` : fabrique les pièces et les pose dans l'éditeur (ctx.import_objects) ;
+    - `texts` : ses traductions ({clé: {langue: texte}}), ajoutées à celles de l'application quand il est
+      découvert ; ses clés commencent par sa clé (« puzzle.… ») ;
     - `order` : place dans la fenêtre des générateurs et le menu Outils (du plus petit au plus grand) ;
     - `toolbar` : proposé dans la liste des boutons de la barre d'outils.
     """
@@ -54,6 +63,7 @@ class ToolPlugin:
     build: Callable
     order: int = 100
     toolbar: bool = True
+    texts: dict | None = None
 
     @property
     def toolbar_id(self):
@@ -222,3 +232,16 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
         return raster
 
     return raster_for
+
+
+def path_object(points, closed, tag, layer_id, shift_x=0.0, shift_y=0.0):
+    """Un tracé (points en mm, Y vers le haut) -> objet de l'éditeur, décalé de (shift_x, shift_y) ; None s'il
+    est réduit à un point. `tag` : origine de l'objet (« puzzle:edge »…)."""
+    from laser_studio.vector.importers import _path_object   # Qt : chargé à la première pièce
+    return _path_object(points, closed, tag, layer_id, shift_x, shift_y)
+
+
+def merge_path_objects(objects, tag):
+    """Un seul objet qui regroupe les tracés de `objects` (même calque), ou None."""
+    from laser_studio.vector.svg_extract import _merge_path_objects   # Qt : chargé à la première pièce
+    return _merge_path_objects(objects, source_tag=tag)

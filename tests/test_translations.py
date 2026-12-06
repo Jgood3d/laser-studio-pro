@@ -28,6 +28,8 @@ from project_files import display_name, python_files  # noqa: E402
 
 try:
     from laser_studio import i18n
+    from laser_studio.plugin_loader import tool_plugins
+    tool_plugins()                     # les traductions des plugins rejoignent TRANSLATIONS à leur découverte
 except ImportError:  # PyQt6 absent
     i18n = None
 
@@ -71,14 +73,16 @@ def tr_calls():
 @unittest.skipIf(i18n is None, "i18n non importable ici")
 class TranslationTests(unittest.TestCase):
     def test_no_duplicate_keys(self):
-        """Dans un module de i18n/texts/, une clé répétée écraserait la première sans rien dire (entre deux
-        modules, translations._merge refuse de charger)."""
+        """Dans un module de i18n/texts/ ou le texts.py d'un plugin, une clé répétée écraserait la première sans
+        rien dire (entre deux modules, translations._merge refuse de charger, add_texts écarte le plugin)."""
         folder = os.path.join(ROOT, "i18n", "texts")
+        paths = [os.path.join(folder, n) for n in sorted(os.listdir(folder))
+                 if n.endswith(".py") and n != "__init__.py"]
+        plugins = os.path.join(REPO, "src", "laser_studio_plugins")
+        paths += [os.path.join(base, "texts.py") for base, _dirs, files in os.walk(plugins) if "texts.py" in files]
         counts = collections.Counter()
-        for name in sorted(os.listdir(folder)):
-            if not name.endswith(".py") or name == "__init__.py":
-                continue
-            with open(os.path.join(folder, name), encoding="utf-8") as f:
+        for path in paths:
+            with open(path, encoding="utf-8") as f:
                 tree = ast.parse(f.read())
             for node in ast.walk(tree):
                 if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "TEXTS":

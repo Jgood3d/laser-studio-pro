@@ -6,20 +6,16 @@ canevas (carte commune : ui/widgets/start_hint.py).
     hint.command.connect(tab.command)            # « import », « shape », « library », « vectorize », « box »…
 """
 from laser_studio.i18n import tr
+from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.widgets.start_hint import StartHint
 
-# (commande de l'onglet, clé du libellé, icône Breeze) : pour commencer, puis les générateurs.
+# (commande de l'onglet, clé du libellé, icône Breeze) : pour commencer ; puis un bouton par outil
+# (plugin_loader.tool_plugins).
 BUTTONS = (
     ("import", "vector.empty_import", "document-import"),
     ("shape", "vector.empty_shape", "shape-choose"),
     ("library", "vector.empty_library", "view-app-grid"),
     ("vectorize", "vector.empty_vectorize", "draw-bezier-curves"),
-)
-GENERATOR_BUTTONS = (
-    ("box", "ui.vector_box_generator", "draw-cuboid"),
-    ("puzzle", "ui.vector_puzzle_generator", "games-config-board"),
-    ("ornament", "ui.vector_ornament_generator", "draw-ellipse"),
-    ("keychain", "ui.vector_keychain_generator", "keychain"),
 )
 
 
@@ -37,7 +33,7 @@ class EmptyCanvasHint(StartHint):
         super().__init__(canvas, tr("vector.empty_title"), [
             (None, [(name, tr(key), icon) for name, key, icon in BUTTONS], 40),
             (tr("vector.empty_generators"),
-             [(name, _without_emoji(tr(key)), icon) for name, key, icon in GENERATOR_BUTTONS], 28),
+             [(tool.key, _without_emoji(tr(tool.title)), tool.icon) for tool in tool_plugins()], 28),
         ], is_empty=lambda: not document.objects)
         for signal in (document.object_added, document.object_removed, document.objects_reset):
             signal.connect(self.refresh)

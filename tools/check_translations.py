@@ -23,6 +23,9 @@ sys.path.insert(0, os.path.dirname(ROOT))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project_files import display_name, python_files  # noqa: E402
 from laser_studio import i18n  # noqa: E402
+from laser_studio.plugin_loader import tool_plugins  # noqa: E402
+
+tool_plugins()                         # les traductions des plugins rejoignent TRANSLATIONS à leur découverte
 
 T = i18n.TRANSLATIONS
 LANGS = list(i18n.SUPPORTED_LANGUAGES)
