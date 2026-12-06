@@ -13,7 +13,7 @@ qu'il fait ouvrir. Il ne construit aucune fenêtre : `forms` (ui/app/window_form
 
 from types import SimpleNamespace
 
-from PyQt6.QtCore import QObject, QTimer
+from PyQt6.QtCore import QObject
 
 from laser_studio.controllers.job_history import clear_history, export_history
 from laser_studio.core.preferences import ui_preferences
@@ -21,8 +21,6 @@ from laser_studio.i18n import get_current_language, set_language, tr
 from laser_studio.ui.app.theme import current_theme_name, normalize_theme_name, page_colors
 from stencil_studio.controllers.studio import StencilStudioController
 
-# Délai (ms) avant de préchauffer Stencil Studio, une fois la fenêtre affichée.
-STENCIL_PRELOAD_DELAY_MS = 3000
 # Pages réunies dans la fenêtre « Paramètres » (liste des catégories à gauche), dans cet ordre.
 SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "appearance", "power", "toolbar")
 
@@ -68,15 +66,6 @@ class WindowController(QObject):
                 dialogs=self.dialogs, parent=self)
             self.stencil_studio.export_ready.connect(self.vector.controller.importer.import_stencil_export)
         return self.stencil_studio
-
-    def schedule_stencil_preload(self):
-        """Préchauffe Stencil Studio en arrière-plan une fois la fenêtre
-        affichée : « Outils > Stencil Studio » s'ouvre ensuite sans attente."""
-        # Méthode et non lambda : PyQt annule le minuteur si la fenêtre est détruite avant (tests, fermeture rapide).
-        QTimer.singleShot(STENCIL_PRELOAD_DELAY_MS, self._preload_stencil)
-
-    def _preload_stencil(self):
-        self.stencil().preload()
 
     def change_theme(self, theme_name):
         """Bascule de thème à la volée et mémorise le code.

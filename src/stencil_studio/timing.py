@@ -1,6 +1,6 @@
 """Mesure du temps d'ouverture de la fenêtre du Studio : « +1.23 s message »
 dans stencil_studio_timing.log (dossier temporaire) et sur la sortie
-standard, compté depuis le clic sur le menu (ou le début du préchauffage)."""
+standard, compté depuis le clic sur le menu."""
 import os
 import tempfile
 import time
