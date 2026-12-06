@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 from laser_studio.vector.lead import add_leads, lead_path, _edges  # noqa: E402
-from laser_studio.vector.tabs import closed_points, restart_at  # noqa: E402
+from laser_studio.vector.contour import closed_points, restart_at  # noqa: E402
 
 try:
     from laser_studio.gcode.preview import cut_contours

@@ -509,7 +509,7 @@ class FullLaserStudio(QMainWindow):
 
         from laser_studio.controllers.image import open_grayscale_image
         if self.image.has_image() and not self.dialogs.confirm_yes_no(
-                tr("keychain.raster_replace_title"), tr("keychain.raster_replace_question")):
+                tr("image.raster_replace_title"), tr("image.raster_replace_question")):
             return None
         try:
             image, _dpi = open_grayscale_image(path)
@@ -526,7 +526,7 @@ class FullLaserStudio(QMainWindow):
         if contours:
             import numpy as np
 
-            from laser_studio.vector.keychain_image import piece_mask
+            from laser_studio.vector.image_masks import piece_mask
             pixels = np.array(image.convert("L"))
             pixels[piece_mask(contours, (origin[0], origin[1], w_mm, h_mm), image.size) == 0] = 255
             image = Image.fromarray(pixels, "L")
@@ -584,7 +584,7 @@ class FullLaserStudio(QMainWindow):
             job_offset=lambda: (self.placement.offset_x, self.placement.offset_y),
             set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y), grbl=self.grbl)
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
-        self.vector_editor, self.library, self.vector_properties = editor.controller, editor.library, editor.properties
+        self.vector_editor, self.vector_properties = editor.controller, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout
         # Fond caméra de l'éditeur : capture et image projetée sur le canevas (WindowController, caméra créée à
         # la première utilisation).

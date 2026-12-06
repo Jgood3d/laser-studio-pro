@@ -13,12 +13,13 @@ from laser_studio.models.layer_modes import (
     MODE_CUT as CUT_MODE, MODE_FILL as ENGRAVE_MODE, MODE_PERF as PERF_MODE, layer_laser_cmd, layer_overscan_enabled,
     layer_scan_angle,
 )
+from laser_studio.vector.contour import is_closed, perimeter, restart_at
 from laser_studio.vector.kerf import compensate_kerf
 from laser_studio.vector.lead import add_leads, lead_context
 from laser_studio.vector.merge_edges import merge_shared_edges
 from laser_studio.vector.order import nesting_depths, order_layers_for_cutting, order_polygons_inner_first
 from laser_studio.vector.perforate import perforate
-from laser_studio.vector.tabs import cut_runs, effective_count, is_closed, perimeter, restart_at
+from laser_studio.vector.tabs import cut_runs, effective_count
 
 # Écart (mm) sous lequel un tracé dont le dernier point n'est pas exactement le premier est tout de même
 # considéré comme fermé (arrondis). Au-delà, c'est un vrai tracé ouvert, parcouru une seule fois.

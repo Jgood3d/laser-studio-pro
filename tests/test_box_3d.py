@@ -1,4 +1,4 @@
-"""Modèle 3D de la boîte (vector/box_3d.py) : placement des faces, ouverture du couvercle, tri pour l'affichage."""
+"""Modèle 3D de la boîte (tools/box/model_3d.py) : placement des faces, ouverture du couvercle, tri pour l'affichage."""
 import math
 import os
 import sys
@@ -6,8 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_3d as b3
-from laser_studio.vector import box_generator as bg
+from laser_studio_plugins.tools.box import geometry as bg
+from laser_studio_plugins.tools.box import model_3d as b3
 
 
 def box(**kw):

@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.generators import GeneratorsController
+    from laser_studio.plugin_api import piece_images
     from laser_studio.controllers.layout import LayoutController
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
@@ -20,8 +21,10 @@ try:
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.models.vector_objects import ShapeObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.vector import box_generator, jig
-    from laser_studio.vector import keychain_generator, keychain_image
+    from laser_studio.vector import jig
+    from laser_studio_plugins.tools.box import geometry as box_generator
+    from laser_studio_plugins.tools.keychain import generator as keychain_generator
+    from laser_studio_plugins.tools.keychain import image as keychain_image
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
     GeneratorsController = None
@@ -85,7 +88,7 @@ class GeneratorsTests(unittest.TestCase):
         box.cut_layer = self.cut
         self.generators.open_generators("box")
         self.assertEqual(len(self.document.objects), 5)                 # boîte ouverte : 5 faces
-        self.assertEqual(self.generators.box_settings, {"w": 60})
+        self.assertEqual(self.generators.settings["box"], {"w": 60})
         self.assertEqual(self.dialogs.kinds(), ["info"])
 
     def test_box_error_is_translated(self):
@@ -125,8 +128,8 @@ class GeneratorsTests(unittest.TestCase):
 
     def test_piece_images_cut_one_image_per_piece(self):
         self.make()
-        raster_for = self.generators._piece_images(self._keychain_png(), (0, 0, 300, 200), (0.0, 0.0, 30.0, 20.0),
-                                                   self.cut)
+        raster_for = piece_images(self.generators.context(), self._keychain_png(), (0, 0, 300, 200),
+                                  (0.0, 0.0, 30.0, 20.0), self.cut)
         left = SimpleNamespace(base_contours=[[(0, 0), (15, 0), (15, 20), (0, 20)]])
         right = SimpleNamespace(base_contours=[[(15, 0), (30, 0), (30, 20), (15, 20)]])
         a, b = raster_for(left, 10.0, 10.0), raster_for(right, 10.0, 10.0)
@@ -148,18 +151,18 @@ class GeneratorsTests(unittest.TestCase):
         self.assertEqual(tags, ["keychain:plate", "keychain:text"])      # découpe + gravure de l'image
 
     def test_garland_is_built_and_placed_one_object_per_letter(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         params = garland_layout.GarlandParams(text="EMA", text_height_mm=30)
         choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
                                  engrave_layer=self.cut, settings={"mode": "garland"})
         self.make(generators=("garland", choice))
         self.generators.open_generators("garland")
         self.assertEqual([o.source_tag for o in self.document.objects], ["garland:letter"] * 3)
-        self.assertEqual(self.generators.garland_settings, {"mode": "garland"})
+        self.assertEqual(self.generators.settings["garland"], {"mode": "garland"})
         self.assertEqual(self.dialogs.kinds(), ["notify"])
 
     def test_garland_raster_image_is_linked_to_each_letter(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         params = garland_layout.GarlandParams(
             text="EMA", text_height_mm=30, holes=0, decor="image", decor_image=self._keychain_png(),
             decor_layout="fill", decor_mode="engrave", decor_raster=True)
@@ -174,7 +177,7 @@ class GeneratorsTests(unittest.TestCase):
         self.assertTrue(all(o.kind == "group" for o in objects if o.raster_parts()))
 
     def test_garland_error_is_translated_and_imports_nothing(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         choice = SimpleNamespace(params=garland_layout.GarlandParams(text=" "), font=("Sans Serif", True, False),
                                  cut_layer=self.cut, engrave_layer=self.cut, settings={})
         self.make(generators=("garland", choice))
@@ -265,9 +268,21 @@ class GeneratorsTests(unittest.TestCase):
                                                                    engrave_layer=None, decors=[], settings={}))
         self.generators.open_generators("puzzle")                       # l'utilisateur valide la boîte
         self.generators.open_generators()                               # rouvre sur la boîte
-        kinds = ["box", "coaster", "garland", "keychain", "ornament", "puzzle"]
+        kinds = ["box", "coaster", "garland", "keychain", "library", "ornament", "puzzle"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
         self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
+
+    def test_tool_without_request_has_no_page_and_says_why(self):
+        """Bibliothèque vide : pas de page ; demandée directement, son message `unavailable`, sans fenêtre."""
+        from unittest import mock
+        from laser_studio_plugins.tools.library import build as library_build
+        self.make()
+        with mock.patch.object(library_build, "load_catalog", return_value=[]):
+            self.generators.open_generators("library")
+            self.assertEqual(self.forms.opened, [])
+            self.assertEqual([kind for kind, _title, _text in self.dialogs.calls], ["info"])
+            self.generators.open_generators()
+        self.assertEqual(self.forms.opened, ["generators"])
 
     def test_jig_beside_the_selection(self):
         self.make()

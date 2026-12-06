@@ -173,7 +173,7 @@ class MachineProfilesController:
         self.refresh_combo(select_name=profile["name"])
 
     def new_profile_from_catalog(self, model):
-        """Nouveau profil d'après un modèle du catalogue (library.machine_catalog.MachineModel) : les
+        """Nouveau profil d'après un modèle du catalogue (models.machine_catalog.MachineModel) : les
         réglages affichés, remplacés par ce que le constructeur publie (surface, point, vitesse maximale).
         Nommé d'après le modèle (« (2) », « (3) »… s'il existe déjà), sélectionné et appliqué."""
         names = set(self.names())

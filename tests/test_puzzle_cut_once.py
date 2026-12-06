@@ -7,7 +7,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
-from laser_studio.vector import puzzle_generator as pg  # noqa: E402
+from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 
 try:
     from laser_studio.gcode.vector import build_vector_layers_gcode

@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets.auto_hide_label import AutoHideLabel
-from laser_studio.vector import box_3d, plate_3d
+from laser_studio.vector import plate_3d, view_3d
 
 DEFAULT_YAW = math.radians(-30.0)
 DEFAULT_PITCH = math.radians(38.0)
@@ -40,7 +40,7 @@ class Plate3DView(QWidget):
         super().__init__(parent)
         self.faces = []
         self._message = ""
-        self._material = box_3d.DEFAULT_MATERIAL
+        self._material = view_3d.DEFAULT_MATERIAL
         self._yaw, self._pitch, self._zoom = DEFAULT_YAW, DEFAULT_PITCH, 1.0
         self._centre, self._radius = (0.0, 0.0, 0.0), 1.0
         self._drag = None
@@ -66,7 +66,7 @@ class Plate3DView(QWidget):
         self.update()
 
     def set_material(self, key):
-        self._material = key if key in box_3d.MATERIALS else box_3d.DEFAULT_MATERIAL
+        self._material = key if key in view_3d.MATERIALS else view_3d.DEFAULT_MATERIAL
         self.update()
 
     def reset_view(self):
@@ -122,10 +122,10 @@ class Plate3DView(QWidget):
                              int(Qt.AlignmentFlag.AlignCenter.value) | int(Qt.TextFlag.TextWordWrap.value),
                              self._message)
             return
-        base, grain = box_3d.MATERIALS[self._material]
+        base, grain = view_3d.MATERIALS[self._material]
         burnt = plate_3d.engrave_color(self._material)
         scale = min(width, height) / (2.0 * self._radius) * 0.9 * self._zoom
-        cx, cy, _ = box_3d.project_point(self._centre, self._yaw, self._pitch)
+        cx, cy, _ = view_3d.project_point(self._centre, self._yaw, self._pitch)
         mid_x, mid_y = width / 2.0, height / 2.0
 
         def screen(point):
@@ -159,9 +159,9 @@ class Plate3DView(QWidget):
         pw, ph = image.width(), image.height()
         if pw < 1 or ph < 1:
             return
-        origin = screen(box_3d.project_point((x0, y0 + height_mm, z), self._yaw, self._pitch))
-        right = screen(box_3d.project_point((x0 + width_mm, y0 + height_mm, z), self._yaw, self._pitch))
-        down = screen(box_3d.project_point((x0, y0, z), self._yaw, self._pitch))
+        origin = screen(view_3d.project_point((x0, y0 + height_mm, z), self._yaw, self._pitch))
+        right = screen(view_3d.project_point((x0 + width_mm, y0 + height_mm, z), self._yaw, self._pitch))
+        down = screen(view_3d.project_point((x0, y0, z), self._yaw, self._pitch))
         transform = QTransform((right.x() - origin.x()) / pw, (right.y() - origin.y()) / pw,
                                (down.x() - origin.x()) / ph, (down.y() - origin.y()) / ph, origin.x(), origin.y())
         painter.save()
@@ -182,8 +182,8 @@ class Plate3DView(QWidget):
         painter.setClipPath(path)
         for start, end, alpha in lines:
             painter.setPen(QPen(QColor(int(red * 0.62), int(green * 0.6), int(blue * 0.55), alpha), 0.7))
-            painter.drawLine(screen(box_3d.project_point(start, self._yaw, self._pitch)),
-                             screen(box_3d.project_point(end, self._yaw, self._pitch)))
+            painter.drawLine(screen(view_3d.project_point(start, self._yaw, self._pitch)),
+                             screen(view_3d.project_point(end, self._yaw, self._pitch)))
         painter.restore()
 
 
@@ -199,12 +199,12 @@ class Plate3DPanel(QWidget):
         super().__init__(parent)
         saved = saved or {}
         self.view3d = Plate3DView()
-        self.view3d.setToolTip(tr("box.view3d_hint"))
+        self.view3d.setToolTip(tr("plate3d.view3d_hint"))
 
         self.combo_material = QComboBox()
-        for key in box_3d.MATERIALS:
-            self.combo_material.addItem(tr(f"box.material_{key}"), key)
-        index = self.combo_material.findData(saved.get("material", box_3d.DEFAULT_MATERIAL))
+        for key in view_3d.MATERIALS:
+            self.combo_material.addItem(tr(f"plate3d.material_{key}"), key)
+        index = self.combo_material.findData(saved.get("material", view_3d.DEFAULT_MATERIAL))
         self.combo_material.setCurrentIndex(max(0, index))
         self.view3d.set_material(self.combo_material.currentData())
         self.combo_material.currentIndexChanged.connect(
@@ -219,7 +219,7 @@ class Plate3DPanel(QWidget):
         self.spin_thickness.setToolTip(tr("plate3d.thickness_tip"))
         self.spin_thickness.valueChanged.connect(lambda *_: self.thickness_changed.emit())
 
-        self.btn_export_png = QPushButton(tr("box.export_png"))
+        self.btn_export_png = QPushButton(tr("plate3d.export_png"))
         self.btn_export_png.clicked.connect(self._export_png)
 
         layout = QVBoxLayout(self)
@@ -230,13 +230,13 @@ class Plate3DPanel(QWidget):
         layout.addWidget(self.lbl_note)
         layout.addWidget(self.view3d, 1)
         row = QHBoxLayout()
-        row.addWidget(QLabel(tr("box.material")))
+        row.addWidget(QLabel(tr("plate3d.material")))
         row.addWidget(self.combo_material, 1)
         row.addWidget(QLabel(tr("plate3d.thickness")))
         row.addWidget(self.spin_thickness)
         row.addWidget(self.btn_export_png)
         layout.addLayout(row)
-        hint = QLabel(tr("box.view3d_hint"))
+        hint = QLabel(tr("plate3d.view3d_hint"))
         hint.setStyleSheet("color: #8b93a7; font-size: 12px;")
         layout.addWidget(hint)
 
@@ -262,8 +262,8 @@ class Plate3DPanel(QWidget):
         self.view3d.set_message(message)
 
     def _export_png(self):
-        path, _ = QFileDialog.getSaveFileName(self, tr("box.export_png"), tr("plate3d.default_png"),
-                                              tr("box.png_filter"))
+        path, _ = QFileDialog.getSaveFileName(self, tr("plate3d.export_png"), tr("plate3d.default_png"),
+                                              tr("plate3d.png_filter"))
         if path:
             if not path.lower().endswith(".png"):
                 path += ".png"

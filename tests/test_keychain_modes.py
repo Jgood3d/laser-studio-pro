@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 
 try:
     from PyQt6.QtGui import QGuiApplication, QPainterPath
-    from laser_studio.vector import importers
-    from laser_studio.vector import keychain_generator as kg
+    from laser_studio_plugins.tools.keychain import build as importers
+    from laser_studio_plugins.tools.keychain import generator as kg
     HAS_QT = isinstance(QPainterPath, type) and "stub" not in (QPainterPath.__module__ or "").lower() \
         and callable(getattr(QPainterPath, "simplified", None))
 except Exception:  # pragma: no cover - sans Qt

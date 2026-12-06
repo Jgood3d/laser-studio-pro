@@ -151,7 +151,8 @@ def load_dialog():
     with mock.patch.dict(sys.modules, {"PyQt6.QtWidgets": fake_widgets_module()}):
         # patch.dict remet sys.modules en l'état à la sortie : le module
         # « factice » (et son paquet) ne reste pas en cache.
-        for name in ("laser_studio.ui.dialogs.nesting", "laser_studio.ui.dialogs.nesting.dialog"):
+        for name in ("laser_studio.ui.dialogs.nesting", "laser_studio.ui.dialogs.nesting.dialog",
+                     "laser_studio.ui.widgets.spin_boxes"):
             sys.modules.pop(name, None)
         return importlib.import_module("laser_studio.ui.dialogs.nesting.dialog")
 
