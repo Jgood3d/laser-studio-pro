@@ -36,6 +36,7 @@ class MainWindowTests(unittest.TestCase):
         cls._memory = preferences.in_memory()
         cls.stores = cls._memory.__enter__()
         cls._language = language._current_lang
+        language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
         # Préchauffage de Stencil Studio (QTimer 3 s) : QtWebEngine plante hors écran.
         cls._preload = mock.patch("stencil_studio.controllers.studio.StencilStudioController.preload")
         cls._preload.start()
