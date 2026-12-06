@@ -65,7 +65,7 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
             button.click()
         # Pour commencer, puis un bouton par outil du registre (sa page de la fenêtre des générateurs).
         from laser_studio.plugin_loader import tool_plugins
-        self.assertEqual(got, ["import", "shape", "library", *(tool.key for tool in tool_plugins())])
+        self.assertEqual(got, ["import", "shape", "library", *(tool.key for tool in tool_plugins() if not tool.start)])
         self.assertEqual(vectorize, [True])                                    # l'onglet Vectorisation
         self.canvas.add_object(ShapeObject("Rectangle", 10, 10))
         self.assertTrue(hint.isHidden())                                       # un objet : l'accueil s'efface

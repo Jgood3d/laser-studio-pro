@@ -10,8 +10,11 @@ from PyQt6.QtCore import QByteArray, QRectF, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QTransform
 from PyQt6.QtSvg import QSvgRenderer
 
-from laser_studio.vector.svg_import import ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, SvgImportError
-from laser_studio.vector.svg_tree_import import import_library_svg
+from laser_studio.plugin_api import svg_import, svg_tree_import
+
+ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, SvgImportError = (svg_import.ROLE_CUT, svg_import.ROLE_ENGRAVE,
+                                                     svg_import.ROLE_MARK, svg_import.SvgImportError)
+import_library_svg = svg_tree_import.import_library_svg
 
 # Taille maxi (px) des vignettes calculées : au-delà, inutile pour la grille.
 THUMBNAIL_MAX = 480

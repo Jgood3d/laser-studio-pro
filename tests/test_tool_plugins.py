@@ -89,12 +89,11 @@ class ToolRegistryTests(unittest.TestCase):
         folders = {name for name in os.listdir(folder) if os.path.isfile(os.path.join(folder, name, "__init__.py"))}
         self.assertEqual({tool.key for tool in tool_plugins()}, folders)
         self.assertEqual([tool.key for tool in tool_plugins()],
-                         ["box", "puzzle", "ornament", "keychain", "coaster", "garland"])
+                         ["library", "box", "puzzle", "ornament", "keychain", "coaster", "garland"])
 
     def test_keys_are_unique(self):
         keys = [tool.key for tool in tool_plugins()]
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertNotIn("library", keys)          # la bibliothèque est une page de l'application, pas un outil
 
     def test_texts_exist_in_every_language(self):
         for tool in tool_plugins():
@@ -112,7 +111,7 @@ class ToolRegistryTests(unittest.TestCase):
             from laser_studio.ui.app.menu.toolbar_config import KNOWN_ACTION_IDS
         except ImportError:
             raise unittest.SkipTest("PyQt6 non importable ici") from None
-        for saved in ("generator_box", "generator_puzzle", "generator_ornament", "generator_keychain"):
+        for saved in ("library", "generator_box", "generator_puzzle", "generator_ornament", "generator_keychain"):
             self.assertIn(saved, KNOWN_ACTION_IDS)
         for tool in tool_plugins():
             self.assertEqual(tool.toolbar_id in KNOWN_ACTION_IDS, tool.toolbar, tool.key)
@@ -128,14 +127,19 @@ class ToolRegistryTests(unittest.TestCase):
         from laser_studio.models.layers import LaserLayer
         type(self).app = QApplication.instance() or QApplication([])   # gardée : les tests suivants la reprennent
         layers = [LaserLayer("Découpe", mode=MODE_CUT), LaserLayer("Gravure", mode=MODE_FILL)]
-        requests = {"box": (layers, 400.0, 300.0, None), "puzzle": (layers, 400.0, 300.0, None, None),
+        requests = {"library": tool_plugin("library").request(None, None),
+                    "box": (layers, 400.0, 300.0, None), "puzzle": (layers, 400.0, 300.0, None, None),
                     "ornament": (layers, None, (300.0, 200.0)), "keychain": (layers, None, (0.0, 0.0)),
                     "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None)}
-        common = {"settings", "cut_layer"}
         for tool in tool_plugins():
             with self.subTest(tool.key):
                 dialog = tool.dialog(None, *requests[tool.key])
-                self.assertLessEqual(common, set(vars(tool.choice(dialog))))
+                if tool.key == "library":
+                    # Rien de choisi tant que l'utilisateur n'a pas cliqué sur « Importer ».
+                    dialog._chosen = (requests["library"][0][0].items[0], None, None)
+                    self.assertIn("item", vars(tool.choice(dialog)))
+                else:
+                    self.assertLessEqual({"settings", "cut_layer"}, set(vars(tool.choice(dialog))))
                 dialog.deleteLater()
 
     def test_controller_names_no_tool(self):
@@ -150,7 +154,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_controller_commands_follow_the_registry(self):
         from laser_studio.controllers.generators import GeneratorsController
         commands = GeneratorsController.commands(GeneratorsController.__new__(GeneratorsController))
-        self.assertLessEqual({"library", "generators", "jig", *(tool.key for tool in tool_plugins())},
+        self.assertLessEqual({"generators", "jig", *(tool.key for tool in tool_plugins())},
                              set(commands))
 
 
@@ -204,7 +208,7 @@ class DependencyRuleTests(unittest.TestCase):
 
     def test_plugin_geometry_does_not_import_qt(self):
         for path in python_files(TOOLS_DIR):
-            if os.path.basename(path) == "geometry.py":
+            if os.path.basename(path) in ("geometry.py", "catalog.py"):
                 qt = {m for m in imported_modules(path) if m.startswith("PyQt")}
                 self.assertEqual(qt, set(), path)
 

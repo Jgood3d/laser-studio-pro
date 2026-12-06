@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 from laser_studio.core.debug_log import get_logger
-from laser_studio.i18n import tr
+from laser_studio.i18n import get_current_language, tr
 from laser_studio.i18n.errors import generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
 
@@ -32,6 +32,7 @@ LENT_MODULES = {
     "dithering": "laser_studio.image.dithering",               # tramages (ALGORITHMS), tons (apply_tone)
     "image_masks": "laser_studio.vector.image_masks",          # masque d'un objet, d'une pièce ; polygones d'un SVG
     "nesting": "laser_studio.vector.nesting",                  # imbrication des pièces d'une planche
+    "paths": "laser_studio.core.paths",                        # dossiers des ressources (resource_candidates)
     "plate_3d": "laser_studio.vector.plate_3d",                # aperçu 3D des plaques
     "plate_shapes": "laser_studio.vector.plate_shapes",        # cercle, étoile
     "plate_texture": "laser_studio.vector.plate_texture",      # image raster sur le dessus d'une plaque en 3D
@@ -44,9 +45,10 @@ LENT_MODULES = {
 
 __all__ = [
     "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group",
-    "compound_path_object", "font_choice", "generator_error_text", "get_logger", "group_piece_image",
-    "merge_path_objects", "path_object", "piece_images", "place_at_job_offset", "polygon_path", "raster_algo",
-    "sheet_choice", "svg_file_objects", "text_object", "tr", "user_data_dir", *LENT_MODULES,
+    "compound_path_object", "font_choice", "generator_error_text", "get_current_language", "get_logger",
+    "group_piece_image", "merge_path_objects", "path_object", "piece_images", "place_at_job_offset",
+    "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects", "text_object", "tr", "ui_preferences",
+    "user_data_dir", *LENT_MODULES,
 ]
 
 
@@ -80,7 +82,12 @@ class ToolPlugin:
     - `texts` : ses traductions ({clé: {langue: texte}}), ajoutées à celles de l'application quand il est
       découvert ; ses clés commencent par sa clé (« puzzle.… ») ;
     - `order` : place dans la fenêtre des générateurs et le menu Outils (du plus petit au plus grand) ;
-    - `toolbar` : proposé dans la liste des boutons de la barre d'outils.
+    - `toolbar` : proposé dans la liste des boutons de la barre d'outils ;
+    - `toolbar_key` : identifiant du bouton déjà enregistré sous un autre nom que `generator_<key>` (bibliothèque :
+      « library »), ou None ;
+    - `unavailable` : clé du message affiché quand `request` renvoie None (l'outil n'a alors pas de page) ;
+    - `start` : clé du libellé d'un bouton « pour commencer » (premier groupe de l'accueil du canevas vide, barre
+      « Créer » de l'onglet), au lieu d'un bouton parmi les générateurs ; `tip` : son infobulle.
     """
     key: str
     title: str
@@ -93,11 +100,15 @@ class ToolPlugin:
     order: int = 100
     toolbar: bool = True
     texts: dict | None = None
+    toolbar_key: str | None = None
+    unavailable: str | None = None
+    start: str | None = None
+    tip: str | None = None
 
     @property
     def toolbar_id(self):
         """Identifiant du bouton dans la barre d'outils, enregistré dans les préférences : ne pas le changer."""
-        return f"generator_{self.key}"
+        return self.toolbar_key or f"generator_{self.key}"
 
 
 class ToolContext:
@@ -112,7 +123,9 @@ class ToolContext:
     - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
     - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
       `set_job_offset(x, y)` les change ;
-    - `nest(éléments)` : sélectionne les éléments posés et ouvre l'imbrication.
+    - `nest(éléments)` : sélectionne les éléments posés et ouvre l'imbrication ;
+    - `layer_for_role(rôle)` : identifiant du calque de ce rôle (« cut », « engrave », « mark »), sinon du calque
+      SVG par défaut.
     """
 
     def __init__(self, editor, layout, busy=nullcontext, image_frame=lambda: None, job_offset=None,
@@ -157,6 +170,9 @@ class ToolContext:
         for item in items:
             item.setSelected(True)
         self.layout.open_nesting()
+
+    def layer_for_role(self, role):
+        return self.editor.layers.layer_for_role(role).id
 
 
 # -- helpers communs aux outils
@@ -321,3 +337,9 @@ def polygon_path(points):
     """QPainterPath fermé du polygone, toujours dans le sens trigonométrique (remplissage « winding »)."""
     from laser_studio.vector.path_ops import polygon_path as path   # Qt : chargé au premier usage
     return path(points)
+
+
+def ui_preferences():
+    """Préférences de l'interface (get_int, set…), pour un réglage d'outil gardé d'une session à l'autre."""
+    from laser_studio.core.preferences import ui_preferences as preferences   # Qt : chargé au premier usage
+    return preferences()

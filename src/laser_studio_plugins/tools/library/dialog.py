@@ -9,13 +9,14 @@ from PyQt6.QtWidgets import (
     QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from laser_studio.i18n import tr
-from laser_studio.ui.dialogs.library.thumbnails import item_image, photo_image, render_svg
-from laser_studio.ui.widgets import ZoomableGraphicsView
-from laser_studio.vector.svg_import import (
-    SvgImportError, TextChange, document_size_mm, find_texts, find_variant_groups, svg_preview,
-)
-from laser_studio.core.debug_log import get_logger
+from laser_studio.plugin_api import get_logger, svg_import, tr
+from laser_studio.plugin_ui import ZoomableGraphicsView
+
+from .thumbnails import item_image, photo_image, render_svg
+
+SvgImportError, TextChange, document_size_mm, find_texts, find_variant_groups, svg_preview = (
+    svg_import.SvgImportError, svg_import.TextChange, svg_import.document_size_mm, svg_import.find_texts,
+    svg_import.find_variant_groups, svg_import.svg_preview)
 
 log = get_logger()
 

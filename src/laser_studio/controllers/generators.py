@@ -1,6 +1,6 @@
 """Outils de l'éditeur vectoriel (boîte, puzzle, boules de Noël, porte-clés, dessous de verre, guirlande…) et
 gabarit de placement. Les outils sont des plugins (laser_studio_plugins/tools/, voir plugin_api.py) : ils
-partagent une fenêtre (EditorForms.generators), avec la page « Bibliothèque » ; le gabarit a la sienne.
+partagent une fenêtre (EditorForms.generators), la bibliothèque comprise ; le gabarit a la sienne.
 Le contrôleur prépare le ToolContext, demande à l'outil les arguments de sa fenêtre puis lui fait fabriquer
 ses pièces ; il garde les derniers réglages de chaque outil.
 
@@ -26,8 +26,8 @@ class GeneratorsController:
     None ; `busy()` : curseur d'attente pendant un calcul long ; `job_offset()` / `set_job_offset(x, y)` :
     « Position du job » (porte-clés, dessous de verre)."""
 
-    def __init__(self, editor, layout, forms, image_frame=lambda: None, busy=nullcontext, library=None,
-                 place_image=None, job_offset=None, set_job_offset=None):
+    def __init__(self, editor, layout, forms, image_frame=lambda: None, busy=nullcontext, place_image=None,
+                 job_offset=None, set_job_offset=None):
         self.editor = editor
         self.layers = editor.layers
         self.machine = editor.machine
@@ -39,7 +39,6 @@ class GeneratorsController:
         self._job_offset = job_offset        # () -> (X, Y) de « Position du job », en mm
         self._set_job_offset = set_job_offset  # (X, Y) -> change « Position du job »
         self._busy = busy
-        self.library = library               # LibraryController : page « Bibliothèque » (None : sans)
         self.settings = {}                   # derniers réglages de chaque outil, par clé, repris à l'ouverture
         self.jig_settings = None
         self.last_generator = None           # la fenêtre rouvre sur le dernier utilisé (d'abord le premier outil)
@@ -48,7 +47,7 @@ class GeneratorsController:
         """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
         return {"generators": self.open_generators, "jig": self.open_jig_generator,
                 **{kind: (lambda kind=kind: self.open_generators(kind))
-                   for kind in ("library", *(tool.key for tool in tool_plugins()))}}
+                   for kind in (tool.key for tool in tool_plugins())}}
 
     def context(self):
         """Ce que l'application prête aux outils (plugin_api.ToolContext), avec l'état actuel de l'interface."""
@@ -56,28 +55,27 @@ class GeneratorsController:
                            job_offset=self._job_offset, set_job_offset=self._set_job_offset)
 
     def open_generators(self, kind=None):
-        """Fenêtre des générateurs, ouverte sur `kind` (« library » ou la clé d'un outil ; par défaut le dernier
-        utilisé) ; l'outil validé fabrique ses pièces (ou le modèle de la bibliothèque) et les ajoute à
-        l'éditeur."""
+        """Fenêtre des générateurs, ouverte sur `kind` (la clé d'un outil ; par défaut le dernier utilisé) ;
+        l'outil validé fabrique ses pièces et les ajoute à l'éditeur. Un outil dont `request` renvoie None n'a pas
+        de page ; demandé directement, il affiche son message `unavailable`."""
         if not self.editor.require_layers():
             return
         ctx = self.context()
         requests = {tool.key: tool.request(ctx, self.settings.get(tool.key)) for tool in tool_plugins()}
-        library = self.library.generator_request() if self.library is not None else None
-        if library is not None:
-            requests["library"] = library
-        elif kind == "library":
-            self.dialogs.info(tr("library.title"), tr("library.empty"))
+        requests = {key: request for key, request in requests.items() if request is not None}
+        if kind is not None and kind not in requests:
+            tool = tool_plugin(kind)
+            if tool is not None and tool.unavailable:
+                self.dialogs.info(tr(tool.title), tr(tool.unavailable))
             return
-        start = kind or self.last_generator or next((tool.key for tool in tool_plugins()), "library")
+        # Première ouverture : le premier générateur, pas une page « pour commencer » (bibliothèque).
+        start = kind or self.last_generator or next((key for key in requests if not tool_plugin(key).start),
+                                                    next(iter(requests), None))
         picked = self.forms.generators(start, requests)
         if picked is None:
             return
         kind, choice = picked
         self.last_generator = kind
-        if kind == "library":
-            self.library.import_choice(choice)
-            return
         self.settings[kind] = choice.settings
         tool_plugin(kind).build(ctx, choice)
 

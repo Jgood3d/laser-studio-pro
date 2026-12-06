@@ -596,12 +596,6 @@ TEXTS = {
         "de": "Keine Auswahl",
         "es": "Ninguna selección",
     },
-    "menu.tools.library": {
-        "fr": "Bibliothèque…",
-        "en": "Library…",
-        "de": "Bibliothek…",
-        "es": "Biblioteca…",
-    },
     "common.save": {"fr": "Enregistrer", "en": "Save", "de": "Speichern", "es": "Guardar"},
     "macros.discard": {
         "fr": "Annuler les modifications",

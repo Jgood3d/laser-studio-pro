@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import QApplication, QStyle
 from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_VERSION
 from laser_studio.i18n import SUPPORTED_LANGUAGES, get_current_language, tr
-from laser_studio.plugin_loader import tool_plugins
+from laser_studio.plugin_loader import tool_plugin, tool_plugins
 from laser_studio.ui.utils import palette_icon
 
 
@@ -350,13 +350,12 @@ class AppActions(QObject):
             tr("menu.tools.compagnon"),
             self.compagnon_requested,
         )
-        # Bibliothèque : la fenêtre des générateurs, sur sa première page.
-        self.library = self._action(bundled_icon("view-app-grid", QStyle.StandardPixmap.SP_DirIcon),
-                                    tr("menu.tools.library"), self.generator_requested, "library")
+        # Les pages « pour commencer » (bibliothèque) avant « Importer », les générateurs après.
+        starts = [action for key, action in self.generator_actions.items() if tool_plugin(key).start]
         self.vector_tool_actions = (
-            self.library,
+            *starts,
             self.vector_import,
-            *self.generator_actions.values(),
+            *(action for action in self.generator_actions.values() if action not in starts),
         )
         # Caméra : placée avec les outils généraux (pas seulement vectoriel). L'historique des gravures est
         # dans le menu Fichier, les macros dans la fenêtre Paramètres.

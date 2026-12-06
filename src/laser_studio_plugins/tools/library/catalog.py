@@ -186,12 +186,12 @@ def load_catalog(roots, language="fr"):
 def library_roots():
     """Dossiers resources/library/ existants : à côté de l'exécutable, puis
     dans le bundle (ou à la racine du projet, sans PyInstaller)."""
-    from laser_studio.core.paths import RESOURCES_DIRNAME, resource_candidates
+    from laser_studio.plugin_api import paths   # à la première ouverture
     roots = []
-    for path in resource_candidates(LIBRARY_DIRNAME):
+    for path in paths.resource_candidates(LIBRARY_DIRNAME):
         # Seulement les dossiers resources/library (pas un dossier « library »
-        # quelconque à côté de l'exécutable, ni ce paquet Python).
-        if os.path.basename(os.path.dirname(path)) != RESOURCES_DIRNAME:
+        # quelconque à côté de l'exécutable, ni le dossier de ce plugin).
+        if os.path.basename(os.path.dirname(path)) != paths.RESOURCES_DIRNAME:
             continue
         real = os.path.realpath(path)
         if os.path.isdir(path) and real not in roots:

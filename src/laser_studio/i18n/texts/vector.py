@@ -216,12 +216,6 @@ TEXTS = {
         "de": "oder ein fertiges Teil erstellen:",
         "es": "o crear una pieza lista:",
     },
-    "vector.empty_library": {
-        "fr": "Bibliothèque de modèles",
-        "en": "Design library",
-        "de": "Vorlagenbibliothek",
-        "es": "Biblioteca de modelos",
-    },
     "ui.vector_import_drop": {
         "fr": "Importer SVG / DXF\n(ou glisser-déposer)",
         "en": "Import SVG / DXF\n(or drag & drop)",
@@ -251,18 +245,6 @@ TEXTS = {
         "en": "Create a ready-made piece: box, puzzle, Christmas ornament, keychain.",
         "de": "Ein fertiges Teil erstellen: Box, Puzzle, Weihnachtskugel, Schlüsselanhänger.",
         "es": "Crear una pieza lista: caja, puzle, bola de Navidad, llavero.",
-    },
-    "ui.vector_library": {
-        "fr": "Bibliothèque",
-        "en": "Library",
-        "de": "Bibliothek",
-        "es": "Biblioteca",
-    },
-    "ui.vector_library_tip": {
-        "fr": "Bibliothèque de modèles prêts à graver ou découper (trophées, médailles…), à importer dans l'éditeur.",
-        "en": "Ready-to-engrave or cut designs (trophies, medals…), to import into the editor.",
-        "de": "Fertige Vorlagen zum Gravieren oder Schneiden (Trophäen, Medaillen…), zum Import in den Editor.",
-        "es": "Modelos listos para grabar o cortar (trofeos, medallas…), para importar al editor.",
     },
     "ui.vector_camera_toggle": {
         "fr": "Fond caméra",

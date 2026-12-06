@@ -584,7 +584,7 @@ class FullLaserStudio(QMainWindow):
             job_offset=lambda: (self.placement.offset_x, self.placement.offset_y),
             set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y), grbl=self.grbl)
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
-        self.vector_editor, self.library, self.vector_properties = editor.controller, editor.library, editor.properties
+        self.vector_editor, self.vector_properties = editor.controller, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout
         # Fond caméra de l'éditeur : capture et image projetée sur le canevas (WindowController, caméra créée à
         # la première utilisation).

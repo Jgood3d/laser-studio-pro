@@ -15,7 +15,7 @@ Chaque outil de l'éditeur vectoriel est un **plugin** : un dossier dans
 `src/laser_studio_plugins/tools/`. Au démarrage, `laser_studio/plugin_loader.py`
 parcourt ces dossiers et l'application affiche chaque outil d'elle-même dans :
 
-- la fenêtre des générateurs (après la page « Bibliothèque ») ;
+- la fenêtre des générateurs ;
 - le menu Outils ;
 - l'accueil du canevas vide de l'éditeur ;
 - la liste des boutons proposés pour la barre d'outils.
@@ -50,13 +50,14 @@ Côté application, à ne modifier que pour **tous** les outils à la fois :
 | `laser_studio/plugin_loader.py` | découverte des dossiers, traductions, plugins cassés écartés |
 | `controllers/generators.py` | contrôleur générique : contexte, réglages par clé, appel de `build` |
 
-Ce qui **n'est pas** un plugin :
+La **bibliothèque de modèles** est un plugin (`tools/library/`, `order=0`) pour
+son code : catalogue, fenêtre, import. Ses **modèles**, eux, restent des
+données (un dossier par modèle dans `resources/library/`, `.svg` +
+`info.json`), jamais du code Python : ce dossier est modifiable par
+l'utilisateur, y charger du code reviendrait à exécuter n'importe quel fichier
+déposé.
 
-- la **bibliothèque de modèles** : ce sont des données (un dossier par modèle
-  dans `resources/library/`, `.svg` + `info.json`), jamais du code Python. Ce
-  dossier est modifiable par l'utilisateur : y charger du code reviendrait à
-  exécuter n'importe quel fichier déposé ;
-- les onglets Séparation, PNG→SVG, Matrice de test, Stencil Studio, la caméra,
+Ce qui **n'est pas** un plugin : les onglets Séparation, PNG→SVG, Matrice de test, Stencil Studio, la caméra,
   le Compagnon et le gabarit de placement (qui part de la sélection) : liés à
   la fenêtre principale ou à la machine.
 
@@ -80,6 +81,10 @@ Et aussi :
 - `key` ne change jamais : elle est enregistrée dans la barre d'outils des
   utilisateurs (`generator_<key>`) et sert de commande (« box », « puzzle »).
 - `order` place l'outil dans les listes (10, 20, 30… : laisser de la place).
+- Champs facultatifs, pris par la bibliothèque : `toolbar_key` (identifiant de
+  barre déjà enregistré sous un autre nom), `unavailable` (message quand
+  `request` renvoie None : pas de page), `start` / `tip` (bouton « pour
+  commencer » à l'accueil du canevas vide et dans la barre « Créer »).
 - `choice(fenêtre)` renvoie au moins `settings`, gardés pour la prochaine
   ouverture ; `request(ctx, saved)` les reçoit dans `saved`.
 - Les fichiers de l'outil importent les leurs en relatif (`from . import
@@ -97,11 +102,12 @@ Ce que l'application prête à `build` (`ToolContext`, argument `ctx`) :
 `layers`, `bed_w`, `bed_h`, `dialogs`, `import_objects(objets,
 keep_position=False)`, `busy()`, `image_frame()`, `sheet_default()`,
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
-`nest(éléments)`. Helpers : `path_object`, `merge_path_objects`,
+`nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
 `sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
 `compound_path_object`, `group_piece_image`, `polygon_path`, `get_logger`, `MODE_CUT`, `MODE_FILL`,
-`generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`.
+`generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
+`get_current_language`.
 
 Modules prêtés (`LENT_MODULES` de `plugin_api`, chargés à la première demande) :
 `from laser_studio.plugin_api import nesting`, à écrire dans la fonction qui s'en sert.

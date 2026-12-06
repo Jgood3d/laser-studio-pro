@@ -1,5 +1,5 @@
 """Fenêtres de saisie de l'éditeur vectoriel, vues par les contrôleurs : chaque méthode ouvre une fenêtre
-(texte, forme, médaille, générateurs, bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
+(texte, forme, médaille, générateurs et bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
 choisi,
 en valeurs simples, ou None s'il a annulé.
 
@@ -32,19 +32,6 @@ from laser_studio.ui.utils import palette_icon
 def _without_emoji(label):
     """Libellé sans son emoji de tête (📦, 🧩), qui ferait doublon avec l'icône."""
     return label.split(" ", 1)[-1] if label and not label[0].isalnum() else label
-
-
-# Page « Bibliothèque » de la fenêtre des générateurs, avant les outils (plugin_loader.tool_plugins) : elle fait
-# partie de l'application, ce n'est pas un outil.
-LIBRARY_PAGE = ("library", "ui.vector_library", "view-app-grid")
-
-
-def _library_dialog(parent, categories, icon_size, on_icon_size):
-    # Importé ici : la fenêtre (et ses vignettes) n'est chargée qu'à la première ouverture.
-    from laser_studio.ui.dialogs.library import LibraryDialog
-    dialog = LibraryDialog(parent, categories, icon_size)
-    dialog.icon_size_changed.connect(on_icon_size)
-    return dialog
 
 
 def _accepted(dialog):
@@ -127,9 +114,7 @@ class EditorForms:
         # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog
 
-        library_key, library_title, library_icon = LIBRARY_PAGE
-        entries = [(library_key, library_title, library_icon, _library_dialog, lambda d: d.chosen())]
-        entries += [(tool.key, tool.title, tool.icon, tool.dialog, tool.choice) for tool in tool_plugins()]
+        entries = [(tool.key, tool.title, tool.icon, tool.dialog, tool.choice) for tool in tool_plugins()]
         choices = {key: choice for key, _title, _icon, _make, choice in entries}
         pages = [(key, _without_emoji(tr(title)), palette_icon(icon, QApplication.palette()),
                   lambda parent, make=make, key=key: make(parent, *requests[key]))

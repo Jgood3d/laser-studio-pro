@@ -268,9 +268,21 @@ class GeneratorsTests(unittest.TestCase):
                                                                    engrave_layer=None, decors=[], settings={}))
         self.generators.open_generators("puzzle")                       # l'utilisateur valide la boîte
         self.generators.open_generators()                               # rouvre sur la boîte
-        kinds = ["box", "coaster", "garland", "keychain", "ornament", "puzzle"]
+        kinds = ["box", "coaster", "garland", "keychain", "library", "ornament", "puzzle"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
         self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
+
+    def test_tool_without_request_has_no_page_and_says_why(self):
+        """Bibliothèque vide : pas de page ; demandée directement, son message `unavailable`, sans fenêtre."""
+        from unittest import mock
+        from laser_studio_plugins.tools.library import build as library_build
+        self.make()
+        with mock.patch.object(library_build, "load_catalog", return_value=[]):
+            self.generators.open_generators("library")
+            self.assertEqual(self.forms.opened, [])
+            self.assertEqual([kind for kind, _title, _text in self.dialogs.calls], ["info"])
+            self.generators.open_generators()
+        self.assertEqual(self.forms.opened, ["generators"])
 
     def test_jig_beside_the_selection(self):
         self.make()

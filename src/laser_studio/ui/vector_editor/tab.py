@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout, 
                              QWidget)
 
 from laser_studio.i18n import tr
+from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
@@ -96,8 +97,8 @@ ALIGN_ACTIONS = (
     ("distribute_v", "ui.vector_distribute_v"),
 )
 # Toutes les commandes émises par l'onglet.
-COMMANDS = ("import", "box", "puzzle", "ornament", "keychain", "coaster", "garland") + tuple(
-    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS if entry) + ("library",)
+COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
+    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS if entry)
 
 
 def _grouped(entries, actions, make_menu):
@@ -240,11 +241,11 @@ class VectorEditorTab(QWidget):
             tr(key), tr(key).lstrip("↻↶↷🧩 "), name, icon))
         edit_actions[0].setToolTip(tr("ui.vector_generators_tip"))
         self.edit_actions = {entry[0]: action for entry, action in zip(EDIT_ACTIONS, edit_actions) if entry}
-        # Créer et dessiner : texte et forme ajoutent un objet, la bibliothèque aussi ; les outils de la souris
-        # sont cochables, un seul à la fois (show_draw_tool).
+        # Créer et dessiner : texte et forme ajoutent un objet, les outils « pour commencer » (ToolPlugin.start : la
+        # bibliothèque) aussi ; les outils de la souris sont cochables, un seul à la fois (show_draw_tool).
         create_actions = [self._action(tr(key), tr(key).lstrip("+ "), name, icon) for name, key, icon in CREATE_ACTIONS]
-        create_actions.append(self._action(tr("ui.vector_library"), tr("ui.vector_library_tip"), "library",
-                                           "view-app-grid"))
+        create_actions += [self._action(tr(tool.title), tr(tool.tip or tool.title), tool.key, tool.icon)
+                           for tool in tool_plugins() if tool.start]
         # Fond caméra : interrupteur (capture et affiche l'image de la caméra sous la grille, pour placer le
         # travail sur la vraie matière) et bouton pour la recapturer, sans passer par la fenêtre Caméra.
         self.camera_toggle = QAction(tr("ui.vector_camera_toggle"), self)

@@ -11,7 +11,6 @@ from PyQt6.QtCore import QTimer
 
 from laser_studio.controllers.generators import GeneratorsController
 from laser_studio.controllers.layout import LayoutController
-from laser_studio.controllers.library import LibraryController
 from laser_studio.controllers.vector_editor import VectorEditorController
 from laser_studio.ui.utils import busy_cursor
 from laser_studio.ui.vector_editor.canvas import VectorCanvasView
@@ -28,7 +27,6 @@ class VectorEditor:
     controller: VectorEditorController
     generators: GeneratorsController
     layout: LayoutController
-    library: LibraryController
     properties: VectorPropertiesPanel
 
 
@@ -82,11 +80,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     controller = VectorEditorController(document, canvas, layers, machine, dialogs, parent, forms=forms,
                                         overscan_margin=overscan_margin)
     layout = LayoutController(controller, forms, busy=busy_cursor, grbl=grbl)
-    # Bibliothèque de modèles (resources/library/) : une page de la fenêtre des générateurs.
-    library = LibraryController(layers, bed_height=lambda: machine.bed_h,
-                                add_to_vector_editor=controller.import_objects, dialogs=dialogs)
     generators = GeneratorsController(controller, layout, forms, image_frame=image_frame, busy=busy_cursor,
-                                      library=library, place_image=place_image, job_offset=job_offset,
+                                      place_image=place_image, job_offset=job_offset,
                                       set_job_offset=set_job_offset)
     tab = VectorEditorTab(canvas)
     commands = {**controller.commands(), **generators.commands(), **layout.commands()}
@@ -116,4 +111,4 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     machine.changed.connect(lambda fields: canvas.set_work_area(machine.bed_w, machine.bed_h)
                             if {"bed_w", "bed_h"} & set(fields) else None)
     canvas.set_work_area(machine.bed_w, machine.bed_h)
-    return VectorEditor(tab, canvas, controller, generators, layout, library, properties)
+    return VectorEditor(tab, canvas, controller, generators, layout, properties)
