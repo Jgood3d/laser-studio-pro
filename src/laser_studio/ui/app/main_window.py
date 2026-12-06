@@ -320,7 +320,6 @@ class FullLaserStudio(QMainWindow):
         # Menus abonnés une fois toute la fenêtre construite.
         self._connect_app_actions(self.app_actions)
         self.project.refresh_recent_projects()
-        self.window_controller.schedule_stencil_preload()
 
     def _connect_app_actions(self, actions):
         """Abonne les parties de la fenêtre aux signaux du menu et de la barre d'outils (AppActions)."""

@@ -37,9 +37,6 @@ class MainWindowTests(unittest.TestCase):
         cls.stores = cls._memory.__enter__()
         cls._language = language._current_lang
         language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
-        # Préchauffage de Stencil Studio (QTimer 3 s) : QtWebEngine plante hors écran.
-        cls._preload = mock.patch("stencil_studio.controllers.studio.StencilStudioController.preload")
-        cls._preload.start()
         # Sauvegarde automatique dans un dossier vide : celle d'un Laser Studio ouvert sur ce poste ferait
         # apparaître la question de récupération, qui attendrait une réponse sans fin.
         cls._autosave_dir = tempfile.mkdtemp()
@@ -54,7 +51,6 @@ class MainWindowTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls._preload.stop()
         cls._autosave.stop()
         destroy_window(cls)                # pas de close() : il demanderait d'enregistrer le projet
         language._current_lang = cls._language
