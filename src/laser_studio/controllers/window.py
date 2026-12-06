@@ -72,7 +72,11 @@ class WindowController(QObject):
     def schedule_stencil_preload(self):
         """Préchauffe Stencil Studio en arrière-plan une fois la fenêtre
         affichée : « Outils > Stencil Studio » s'ouvre ensuite sans attente."""
-        QTimer.singleShot(STENCIL_PRELOAD_DELAY_MS, lambda: self.stencil().preload())
+        # Méthode et non lambda : PyQt annule le minuteur si la fenêtre est détruite avant (tests, fermeture rapide).
+        QTimer.singleShot(STENCIL_PRELOAD_DELAY_MS, self._preload_stencil)
+
+    def _preload_stencil(self):
+        self.stencil().preload()
 
     def change_theme(self, theme_name):
         """Bascule de thème à la volée et mémorise le code.
