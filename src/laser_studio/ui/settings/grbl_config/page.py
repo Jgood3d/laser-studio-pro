@@ -35,7 +35,7 @@ class GrblConfigPage(QWidget):
         page.scan_offset_changed.connect(self._schedule_layer_persist)
 
     Les champs restent lisibles directement (laser_cmd_combo, smax_spin,
-    homing_check, overscan_check, safe_cut_order_check, piece_by_piece_check,
+    homing_check, overscan_check, safe_cut_order_check, piece_by_piece_check, merge_edges_check,
     overscan_mode_combo, overscan_dist_spin, overscan_pct_spin,
     scan_offset_spin, start_gcode_edit, end_gcode_edit,
     grbl_settings_edit, rotary_check, rotary_axis_combo, rotary_drive_combo, rotary_object_spin,
@@ -68,6 +68,7 @@ class GrblConfigPage(QWidget):
         layout.addRow("", self.overscan_check)
         layout.addRow("", self._safe_cut_order_check())
         layout.addRow("", self._piece_by_piece_check())
+        layout.addRow("", self._merge_edges_check())
         layout.addRow(tr("ui.overscan_mode_label"), self.overscan_mode_combo)
         layout.addRow(tr("ui.overscan_value_label"), self._overscan_stack)
         layout.addRow(tr("ui.scan_offset_label"), self._scan_offset_spin())
@@ -174,6 +175,11 @@ class GrblConfigPage(QWidget):
         self.piece_by_piece_check.setToolTip(tr("ui.piece_by_piece_tip"))
         return self.piece_by_piece_check
 
+    def _merge_edges_check(self):
+        self.merge_edges_check = QCheckBox(tr("ui.merge_edges"))
+        self.merge_edges_check.setToolTip(tr("ui.merge_edges_tip"))
+        return self.merge_edges_check
+
     def _frame_power_spin(self):
         """Puissance du laser pendant le cadrage (% du S-Max), propre à la machine (mémorisée dans son
         profil) : une diode qui ne s'allume pas à 0,5 % se règle plus haut."""
@@ -237,6 +243,7 @@ class GrblConfigPage(QWidget):
                               (self.overscan_check, "overscan_enabled"),
                               (self.safe_cut_order_check, "safe_cut_order"),
                               (self.piece_by_piece_check, "piece_by_piece"),
+                              (self.merge_edges_check, "merge_edges"),
                               (self.overscan_mode_combo, "overscan_mode"),
                               (self.overscan_dist_spin, "overscan_dist_mm"),
                               (self.overscan_pct_spin, "overscan_pct"),

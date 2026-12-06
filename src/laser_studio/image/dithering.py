@@ -168,12 +168,35 @@ def apply_bayer_dither(arr_in, algo):
     return np.where(arr_in > tiled, 255, 0).astype(np.uint8)
 
 
+def apply_tone(img, brightness=0, contrast=0):
+    """Luminosité et contraste sur une image PIL (tout mode). Même échelle que ImageSettings :
+    −100…+100 (0 = inchangé). Renvoie une nouvelle image (ou `img` si les deux sont nuls)."""
+    brightness = int(brightness or 0)
+    contrast = int(contrast or 0)
+    if brightness == 0 and contrast == 0:
+        return img
+    out = img
+    if brightness != 0:
+        out = ImageEnhance.Brightness(out).enhance(1.0 + brightness / 100.0)
+    if contrast != 0:
+        out = ImageEnhance.Contrast(out).enhance(1.0 + contrast / 100.0)
+    return out
+
+
+def apply_tone_array(arr, brightness=0, contrast=0):
+    """Comme `apply_tone`, sur un tableau uint8 (niveaux de gris ou RGB)."""
+    brightness = int(brightness or 0)
+    contrast = int(contrast or 0)
+    if brightness == 0 and contrast == 0:
+        return arr
+    from PIL import Image
+    img = Image.fromarray(arr)
+    return np.asarray(apply_tone(img, brightness, contrast), dtype=np.uint8)
+
+
 def _adjust_tones(img, bright, contrast, gamma):
     """Luminosité et contraste (PIL), puis gamma : tableau float32."""
-    if bright != 0:
-        img = ImageEnhance.Brightness(img).enhance(1.0 + bright / 100.0)
-    if contrast != 0:
-        img = ImageEnhance.Contrast(img).enhance(1.0 + contrast / 100.0)
+    img = apply_tone(img, bright, contrast)
     arr = np.array(img, dtype=np.float32)
     if gamma != 1.0:
         arr = 255.0 * ((arr / 255.0) ** (1.0 / gamma))

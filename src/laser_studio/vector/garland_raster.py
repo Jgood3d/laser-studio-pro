@@ -20,8 +20,9 @@ MAX_PIXELS = 36_000_000
 ART_KINDS = ("letter", "word")        # pièces qui reçoivent l'image (ni les pieds ni les socles plats)
 
 
-def flatten_gray(path: str, invert: bool = False) -> Image.Image:
-    """L'image en niveaux de gris ; transparent = blanc. Lève GarlandError('image_unreadable')."""
+def flatten_gray(path: str, invert: bool = False, brightness: int = 0, contrast: int = 0) -> Image.Image:
+    """L'image en niveaux de gris ; transparent = blanc. Lève GarlandError('image_unreadable').
+    `brightness` / `contrast` (−100…+100) : mêmes tons que ImageSettings, appliqués après l'inversion."""
     try:
         img = Image.open(path)
         if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
@@ -30,7 +31,12 @@ def flatten_gray(path: str, invert: bool = False) -> Image.Image:
         img = img.convert("L")
     except Exception as e:
         raise gl.GarlandError("image_unreadable", file=path, reason=str(e)) from e
-    return ImageOps.invert(img) if invert else img
+    if invert:
+        img = ImageOps.invert(img)
+    if brightness or contrast:
+        from laser_studio.image.dithering import apply_tone
+        img = apply_tone(img, brightness, contrast)
+    return img
 
 
 def _box(polys: Sequence[gl.Polygon]) -> tuple[float, float, float, float]:
@@ -80,12 +86,13 @@ def choose_ppm(density_px_per_mm: float, width_mm: float, height_mm: float) -> f
 
 def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0, scope: str = "letter",
                    dx_pct: float = 0.0, dy_pct: float = 0.0, margin_mm: float = 0.0, invert: bool = False,
-                   ppm: float = 0.0) -> tuple[Image.Image, float, float] | None:
+                   ppm: float = 0.0, brightness: int = 0, contrast: int = 0) -> tuple[Image.Image, float, float] | None:
     """(image « L », largeur mm, hauteur mm) ou None s'il n'y a aucune pièce à décorer.
 
     scope « letter » : l'image recouvre chaque lettre ; « line » : elle recouvre toute la ligne (les lettres en
-    montrent chacune leur morceau). `margin_mm` : l'image reste à cette distance du bord de la pièce."""
-    src = flatten_gray(path, invert)
+    montrent chacune leur morceau). `margin_mm` : l'image reste à cette distance du bord de la pièce.
+    `brightness` / `contrast` (−100…+100) : tons de la gravure, appliqués à la source avant composition."""
+    src = flatten_gray(path, invert, brightness=brightness, contrast=contrast)
     iw, ih = src.size
     if iw < 1 or ih < 1:
         raise gl.GarlandError("image_empty", file=path)

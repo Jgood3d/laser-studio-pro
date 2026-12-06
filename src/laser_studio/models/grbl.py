@@ -26,6 +26,8 @@ class GrblConfig(SettingsModel):
     - safe_cut_order : découpe des formes intérieures d'abord ;
     - piece_by_piece : calques vectoriels pièce par pièce (chaque pièce gravée puis découpée avant la suivante),
       enregistré dans le projet ;
+    - merge_edges : une arête commune à deux contours de découpe n'est coupée qu'une fois (vector/merge_edges.py),
+      enregistré dans le projet ;
     - countdown_s : compte à rebours avant la gravure, en secondes (0 : aucun), pour mettre ses lunettes ;
     - rotary_enabled, rotary_axis, rotary_drive, rotary_object_mm, rotary_roller_mm, rotary_mm_per_turn :
       axe rotatif (voir gcode/rotary.py) ; `rotary_enabled` n'est PAS enregistré dans les profils : il
@@ -49,6 +51,7 @@ class GrblConfig(SettingsModel):
         "frame_power_pct": (float, 0.5),
         "safe_cut_order": (bool, True),
         "piece_by_piece": (bool, False),
+        "merge_edges": (bool, False),
         # Secondes de compte à rebours avant la gravure (le temps de mettre ses lunettes) ; 0 : aucun.
         "countdown_s": (int, 5),
         "start_gcode": (str, DEFAULT_START_GCODE),
@@ -81,15 +84,17 @@ class GrblConfig(SettingsModel):
     PROFILE_FIELDS = ("start_gcode", "end_gcode", "grbl_settings") + MECHANICAL_FIELDS
 
     def to_project(self):
-        """Réglages enregistrés dans un projet : l'ordre de découpe sûr et le travail pièce par pièce (le reste
-        suit le profil machine)."""
-        return {"safe_cut_order": self.safe_cut_order, "piece_by_piece": self.piece_by_piece}
+        """Réglages enregistrés dans un projet : l'ordre de découpe sûr, le travail pièce par pièce et la coupe
+        unique des arêtes communes (le reste suit le profil machine)."""
+        return {"safe_cut_order": self.safe_cut_order, "piece_by_piece": self.piece_by_piece,
+                "merge_edges": self.merge_edges}
 
     def load_project(self, data):
         """Réapplique les réglages d'un projet ; absents (ancien projet) : ordre sûr, toute la gravure avant la
         découpe (les valeurs par défaut)."""
         return self.update(safe_cut_order=data.get("safe_cut_order", True),
-                           piece_by_piece=data.get("piece_by_piece", False))
+                           piece_by_piece=data.get("piece_by_piece", False),
+                           merge_edges=data.get("merge_edges", False))
 
     def mechanical_values(self):
         """Réglages mécaniques, au format d'un profil machine."""

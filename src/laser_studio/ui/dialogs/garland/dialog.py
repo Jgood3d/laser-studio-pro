@@ -26,7 +26,8 @@ DEFAULT_SETTINGS = {field: getattr(gl.GarlandParams(), field) for field in (
     "hole_d_mm", "hole_wall_mm", "socle", "joined", "thickness_mm", "clearance_mm", "plinth_h_mm",
     "notch_depth_mm", "foot_width_mm", "foot_height_mm", "feet_per_piece", "plate_depth_mm", "plate_margin_mm",
     "decor", "decor_layout", "decor_mode", "decor_size_mm", "decor_gap_mm", "decor_margin_mm", "decor_svg",
-    "decor_image", "decor_invert", "decor_zoom_pct", "decor_scope", "decor_dx_pct", "decor_dy_pct", "decor_raster")}
+    "decor_image", "decor_invert", "decor_brightness", "decor_contrast",
+    "decor_zoom_pct", "decor_scope", "decor_dx_pct", "decor_dy_pct", "decor_raster")}
 DEFAULT_SETTINGS.update({"font": TEXT_FONT, "bold": True, "italic": False, "raster_algo": ""})
 
 PIECE_COLORS = {"letter": "#d4b896", "word": "#d4b896", "foot": "#b9c98f", "plate": "#c9b08f"}
@@ -231,6 +232,12 @@ class GarlandGeneratorDialog(QDialog):
         self.chk_invert = QCheckBox(tr("garland.invert"))
         self.chk_invert.setChecked(bool(saved["decor_invert"]))
         decor_form.addRow("", self.chk_invert)
+        self.spin_brightness = self._spin(decor_form, "gen.brightness", -100, 100,
+                                          saved.get("decor_brightness", 0), 0)
+        self.spin_brightness.setToolTip(tr("gen.brightness_tip"))
+        self.spin_contrast = self._spin(decor_form, "gen.contrast", -100, 100,
+                                        saved.get("decor_contrast", 0), 0)
+        self.spin_contrast.setToolTip(tr("gen.contrast_tip"))
         self._decor_form = decor_form
         self._svg_row = svg_row
         self._image_row = image_row
@@ -312,6 +319,7 @@ class GarlandGeneratorDialog(QDialog):
             (self.spin_dx, "valueChanged"), (self.spin_dy, "valueChanged"),
             (self.combo_render, "currentIndexChanged"), (self.combo_algo, "currentIndexChanged"),
             (self.spin_hole_wall, "valueChanged"), (self.edit_image, "textChanged"), (self.chk_invert, "toggled"),
+            (self.spin_brightness, "valueChanged"), (self.spin_contrast, "valueChanged"),
             (self.combo_socle, "currentIndexChanged"), (self.chk_joined, "toggled"), (self.chk_bar, "toggled"),
             (self.spin_thickness, "valueChanged"), (self.spin_clearance, "valueChanged"),
             (self.spin_plinth, "valueChanged"), (self.spin_notch, "valueChanged"),
@@ -417,6 +425,8 @@ class GarlandGeneratorDialog(QDialog):
         self._show_row(dform, self._svg_row, decor == "svg")
         self._show_row(dform, self._image_row, decor == "image")
         self._show_row(dform, self.chk_invert, decor == "image")
+        self._show_row(dform, self.spin_brightness, decor == "image")
+        self._show_row(dform, self.spin_contrast, decor == "image")
 
     def _browse_svg(self):
         path, _ = QFileDialog.getOpenFileName(self, tr("garland.svg_file"), self.edit_svg.text(),
@@ -460,6 +470,8 @@ class GarlandGeneratorDialog(QDialog):
             decor_size_mm=self.spin_decor_size.value(), decor_gap_mm=self.spin_decor_gap.value(),
             decor_margin_mm=self.spin_decor_margin.value(), decor_svg=self.edit_svg.text().strip(),
             decor_image=self.edit_image.text().strip(), decor_invert=self.chk_invert.isChecked(),
+            decor_brightness=int(self.spin_brightness.value()),
+            decor_contrast=int(self.spin_contrast.value()),
             decor_zoom_pct=self.spin_zoom.value(), decor_scope=self.combo_scope.currentData(),
             decor_dx_pct=self.spin_dx.value(), decor_dy_pct=self.spin_dy.value(),
             decor_raster=self.combo_render.currentData() is True and self.combo_render.isVisibleTo(self))
@@ -491,8 +503,9 @@ class GarlandGeneratorDialog(QDialog):
                           (self.spin_plate_d, "plate_depth_mm"), (self.spin_plate_m, "plate_margin_mm"),
                           (self.spin_decor_size, "decor_size_mm"), (self.spin_decor_gap, "decor_gap_mm"),
                           (self.spin_decor_margin, "decor_margin_mm"), (self.spin_zoom, "decor_zoom_pct"),
-                          (self.spin_dx, "decor_dx_pct"), (self.spin_dy, "decor_dy_pct")):
-            spin.setValue(d[key])
+                          (self.spin_dx, "decor_dx_pct"), (self.spin_dy, "decor_dy_pct"),
+                          (self.spin_brightness, "decor_brightness"), (self.spin_contrast, "decor_contrast")):
+            spin.setValue(d.get(key, 0) if key in ("decor_brightness", "decor_contrast") else d[key])
         self.chk_bridge.setChecked(d["bridge_parts"])
         self.chk_joined.setChecked(d["joined"])
         self.chk_bar.setChecked(d["plinth_bar"])
@@ -507,7 +520,9 @@ class GarlandGeneratorDialog(QDialog):
         try:
             composed = garland_raster.compose_raster(
                 result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,
-                params.decor_dy_pct, params.decor_margin_mm, params.decor_invert, ppm)
+                params.decor_dy_pct, params.decor_margin_mm, params.decor_invert, ppm,
+                brightness=getattr(params, "decor_brightness", 0),
+                contrast=getattr(params, "decor_contrast", 0))
         except Exception:  # noqa: BLE001  fichier illisible : pas de filigrane, l'erreur sortira à l'import
             return None
         if composed is None:

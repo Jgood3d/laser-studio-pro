@@ -164,6 +164,8 @@ def _clone(res, fn):
         x1, y1 = fn((x + w, y + h))
         out.image_box = (min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0))
         out.crop_px = getattr(res, "crop_px", (0, 0, 0, 0))
+    out.brightness = int(getattr(res, "brightness", 0) or 0)
+    out.contrast = int(getattr(res, "contrast", 0) or 0)
     return out
 
 
@@ -188,6 +190,11 @@ def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
             return np.ones((size[1], size[0]), dtype=np.uint8) * 255
 
     img = flatten_gray(res.image_path)
+    bright = int(getattr(res, "brightness", 0) or 0)
+    contrast = int(getattr(res, "contrast", 0) or 0)
+    if bright or contrast:
+        from laser_studio.image.dithering import apply_tone
+        img = apply_tone(img, bright, contrast)
     left, top, right, bottom = res.crop_px
     if right - left < 1 or bottom - top < 1:
         raise SheetError("image_unreadable", error="zone vide")

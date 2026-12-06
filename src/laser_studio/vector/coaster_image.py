@@ -50,6 +50,8 @@ class ImageCoasterParams:
     offset_y_mm: float = 0.0
     # False (défaut) : taille libre, la découpe rogne le surplus. True : réduit pour tout garder dedans.
     fit_inside: bool = False
+    brightness: int = 0               # luminosité de la gravure (−100…+100), comme ImageSettings
+    contrast: int = 0                 # contraste de la gravure (−100…+100)
     vectorize: object | None = None
 
 
@@ -72,6 +74,10 @@ def _validate_image(p: ImageCoasterParams) -> None:
         raise CoasterError("image_height", value=p.height_mm)
     if not (-80.0 <= p.offset_x_mm <= 80.0 and -80.0 <= p.offset_y_mm <= 80.0):
         raise CoasterError("offset", value=max(abs(p.offset_x_mm), abs(p.offset_y_mm)))
+    if not (-100 <= int(p.brightness) <= 100):
+        raise CoasterError("brightness", value=p.brightness)
+    if not (-100 <= int(p.contrast) <= 100):
+        raise CoasterError("contrast", value=p.contrast)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -129,13 +135,14 @@ def _usable_shape(params: CoasterParams) -> tuple[float, float]:
 # ----------------------------------------------------------------------------------------------------------------
 # Vectorisation
 # ----------------------------------------------------------------------------------------------------------------
-def _vector_polygons(path: str, settings, warnings: list[str]):
+def _vector_polygons(path: str, settings, warnings: list[str], brightness: int = 0, contrast: int = 0):
     """Tracés fermés de l'image vectorisée, en mm (Y vers le bas), à la hauteur VECTOR_REF_HEIGHT_MM, avec la taille
     (largeur, hauteur) de l'image dans ce repère. Résultat gardé en cache : bouger ou zoomer l'image ne vectorise pas
     de nouveau. Renvoie None en cas d'échec (l'avertissement est dans `warnings`)."""
     try:
         from PIL import Image
         import numpy as np
+        from laser_studio.image.dithering import apply_tone
         from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
         from laser_studio.vector.keychain_image import svg_closed_polygons
     except Exception as e:
@@ -148,9 +155,10 @@ def _vector_polygons(path: str, settings, warnings: list[str]):
     s = ConversionSettings(**{**base.__dict__, "mode": "bw", "render_mode": "fill", "centerline": False,
                               "output_height_mm": VECTOR_REF_HEIGHT_MM, "output_width_mm": None,
                               "keep_aspect_ratio": True})
+    brightness, contrast = int(brightness or 0), int(contrast or 0)
     try:
         stat = os.stat(path)
-        key = (os.path.abspath(path), stat.st_mtime_ns, stat.st_size, repr(s))
+        key = (os.path.abspath(path), stat.st_mtime_ns, stat.st_size, repr(s), brightness, contrast)
     except OSError as e:
         warnings.append(f"vectorize_failed:{e}")
         return None
@@ -163,6 +171,7 @@ def _vector_polygons(path: str, settings, warnings: list[str]):
         image = Image.open(path).convert("RGBA")
         # Comme le raster : le transparent est du blanc (il ne brûle pas), pas du noir
         flat = Image.alpha_composite(Image.new("RGBA", image.size, (255, 255, 255, 255)), image)
+        flat = apply_tone(flat, brightness, contrast)
         result = convert_image_to_svg(np.array(flat), s)
         polygons = svg_closed_polygons(result.svg_text)
         value = (polygons, float(result.output_width_mm), float(result.output_height_mm))
@@ -251,7 +260,8 @@ def _image_art(
 
     art: list[Polygon] = []
     if img.engrave == "vector":
-        vec = _vector_polygons(img.image_path, img.vectorize, warnings)
+        vec = _vector_polygons(img.image_path, img.vectorize, warnings,
+                              brightness=img.brightness, contrast=img.contrast)
         if vec is not None:
             polygons, out_w, out_h = vec
             # Échelle uniforme (l'image garde ses proportions), repère de l'image → boîte ; Y vers le haut
@@ -296,6 +306,8 @@ def build_image_coaster(
             offset_x_mm=float(getattr(img, "offset_x_mm", 0.0)),
             offset_y_mm=float(getattr(img, "offset_y_mm", 0.0)),
             fit_inside=bool(getattr(img, "fit_inside", False)),
+            brightness=int(getattr(img, "brightness", 0) or 0),
+            contrast=int(getattr(img, "contrast", 0) or 0),
             vectorize=getattr(img, "vectorize", None),
         )
 
@@ -337,7 +349,7 @@ def build_image_coaster(
     geo = _image_art(params, img, outer, hole)
     warnings.extend(w for w in geo.warnings if w not in warnings)
 
-    return CoasterResult(
+    result = CoasterResult(
         base_contours=base,
         text_contours=[shift(p) for p in text_raw],
         width=max_x - min_x,
@@ -349,6 +361,9 @@ def build_image_coaster(
         engrave=geo.engrave,
         warnings=warnings,
     )
+    result.brightness = int(img.brightness)
+    result.contrast = int(img.contrast)
+    return result
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -392,6 +407,11 @@ def compose_piece_raster(result, ppm: float = 0.0):
         src = sheet.flatten_gray(path)           # transparent = blanc, comme la planche
     except Exception:  # image illisible : pas de composition raster
         return None
+    bright = int(getattr(result, "brightness", 0) or 0)
+    contrast = int(getattr(result, "contrast", 0) or 0)
+    if bright or contrast:
+        from laser_studio.image.dithering import apply_tone
+        src = apply_tone(src, bright, contrast)
 
     mx, my = piece_origin(result)
     box_x, box_y, box_w, box_h = box

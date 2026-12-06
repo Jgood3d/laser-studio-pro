@@ -1,6 +1,6 @@
 """Fenêtre de réglage de l'imbrication automatique (placement des pièces sur la feuille)."""
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QScrollArea,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QScrollArea,
     QVBoxLayout, QWidget,
 )
 
@@ -46,6 +46,21 @@ class NestingDialog(QDialog):
         for value, name in ((2.0, "nest.prec_fast"), (1.0, "nest.prec_normal"), (0.5, "nest.prec_precise")):
             self.combo_precision.addItem(tr(name), value)
         self.combo_precision.setCurrentIndex(max(0, self.combo_precision.findData(init.get("cell", 1.0))))
+        self.check_voids = QCheckBox(tr("nest.fill_voids"))
+        self.check_voids.setChecked(bool(init.get("fill_voids", True)))
+        self.check_voids.setToolTip(tr("nest.fill_voids_tip"))
+        self.spin_min_void = mm_spin(1, 100, init.get("min_void", nesting.MIN_VOID_MM), decimals=1, step=0.5)
+        self.spin_min_void.setToolTip(tr("nest.min_void_tip"))
+        self.check_touch = QCheckBox(tr("nest.touch"))
+        self.check_touch.setChecked(bool(init.get("touch", False)))
+        self.check_touch.setToolTip(tr("nest.touch_tip"))
+        self.spin_touch_gap = mm_spin(0, 5, init.get("touch_gap", init.get("kerf_gap", 0.0)), decimals=2, step=0.05)
+        self.spin_touch_gap.setToolTip(tr("nest.touch_gap_tip"))
+        self.check_merge = QCheckBox(tr("ui.merge_edges"))
+        self.check_merge.setChecked(bool(init.get("merge_edges", False)))
+        self.check_merge.setToolTip(tr("ui.merge_edges_tip"))
+        self.check_voids.toggled.connect(self._sync)
+        self.check_touch.toggled.connect(self._sync)
 
         info = QLabel(tr("nest.count_info").format(selected=n_selected, total=n_total))
         info.setWordWrap(True)
@@ -59,6 +74,11 @@ class NestingDialog(QDialog):
         form.addRow(tr("nest.margin"), self.spin_margin)
         form.addRow(tr("nest.rotations"), self.combo_rotations)
         form.addRow(tr("nest.precision"), self.combo_precision)
+        form.addRow(self.check_voids)
+        form.addRow(tr("nest.min_void"), self.spin_min_void)
+        form.addRow(self.check_touch)
+        form.addRow(tr("nest.touch_gap"), self.spin_touch_gap)
+        form.addRow(self.check_merge)
         hint = QLabel(tr("nest.hint"))
         hint.setWordWrap(True)
         form.addRow(hint)
@@ -68,6 +88,11 @@ class NestingDialog(QDialog):
         buttons.rejected.connect(self.reject)
         outer.addWidget(buttons)
         self.buttons = buttons
+        self._sync()
+
+    def _sync(self, *_):
+        self.spin_min_void.setEnabled(self.check_voids.isChecked())
+        self.spin_touch_gap.setEnabled(self.check_touch.isChecked())
 
     def scope(self):
         return self.combo_scope.currentData()
@@ -80,10 +105,15 @@ class NestingDialog(QDialog):
             "spacing": self.spin_spacing.value(), "margin": self.spin_margin.value(),
             "angles": nesting.ANGLE_SETS[self.combo_rotations.currentData()],
             "cell": self.combo_precision.currentData(),
+            "fill_voids": self.check_voids.isChecked(), "min_void": self.spin_min_void.value(),
+            "touch": self.check_touch.isChecked(), "touch_gap": self.spin_touch_gap.value(),
+            "merge_edges": self.check_merge.isChecked(),
         }
 
     def settings(self):
         return {"scope": self.scope(), "sheet_w": self.spin_sheet_w.value(), "sheet_h": self.spin_sheet_h.value(),
                 "origin_x": self.spin_origin_x.value(), "origin_y": self.spin_origin_y.value(),
                 "spacing": self.spin_spacing.value(), "margin": self.spin_margin.value(),
-                "rotations": self.combo_rotations.currentData(), "cell": self.combo_precision.currentData()}
+                "rotations": self.combo_rotations.currentData(), "cell": self.combo_precision.currentData(),
+                "fill_voids": self.check_voids.isChecked(), "min_void": self.spin_min_void.value(),
+                "touch": self.check_touch.isChecked(), "touch_gap": self.spin_touch_gap.value()}

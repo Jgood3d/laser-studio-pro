@@ -35,6 +35,8 @@ def bundled_icon(name, fallback):
 # Extensions proposées dans « Fichier > Enregistrer le G-Code », une par
 # entrée.
 GCODE_EXPORT_EXTENSIONS = (".gcode", ".nc", ".gc")
+# Formats de l'export du dessin vectoriel (controllers/vector_export.py).
+VECTOR_EXPORT_FORMATS = ("svg", "dxf")
 
 
 class AppActions(QObject):
@@ -56,6 +58,7 @@ class AppActions(QObject):
     open_project_requested = pyqtSignal()
     recent_project_requested = pyqtSignal(str)  # chemin du projet
     gcode_export_requested = pyqtSignal(str)  # extension : ".gcode"…
+    vector_export_requested = pyqtSignal(str)  # format du dessin vectoriel : "svg", "dxf"
     # Enregistrement du G-Code possible ou non (sous-menu du menu Fichier)
     gcode_export_enabled_changed = pyqtSignal(bool)
     quit_requested = pyqtSignal()
@@ -210,6 +213,12 @@ class AppActions(QObject):
         # Rien à enregistrer avant la première génération.
         for action in self.gcode_export_actions.values():
             action.setEnabled(False)
+        # Le dessin vectoriel s'exporte à tout moment (sans rien à générer d'abord).
+        self.vector_export_icon = self.gcode_export_icon
+        self.vector_export_actions = {
+            fmt: self._action(QIcon(), f"{fmt.upper()}…", self.vector_export_requested, fmt)
+            for fmt in VECTOR_EXPORT_FORMATS
+        }
 
     def _create_view_actions(self):
         # Plein écran de l'onglet affiché, quel qu'il soit (barre d'outils,

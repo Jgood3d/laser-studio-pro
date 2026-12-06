@@ -324,6 +324,7 @@ class FullLaserStudio(QMainWindow):
         actions.save_project_requested.connect(self.project.save)
         actions.gcode_export_requested.connect(
             lambda extension: self.job.export_gcode(extension, self.tab_console_gcode.gcode()))
+        actions.vector_export_requested.connect(self.vector_editor.exporter.export)
         actions.open_project_requested.connect(self.project.open)
         actions.recent_project_requested.connect(self.project.open_path)
         actions.quit_requested.connect(self.close)

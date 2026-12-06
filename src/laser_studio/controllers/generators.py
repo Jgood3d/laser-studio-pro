@@ -344,12 +344,13 @@ class GeneratorsController:
             algo = choice.settings.get("raster_algo")
         return (algo or "").strip()
 
-    def _piece_images(self, path, crop_px, box, layer_id, algo=""):
+    def _piece_images(self, path, crop_px, box, layer_id, algo="", brightness=0, contrast=0):
         """Fabrique d'images liées aux pièces : renvoie `raster_for(res, offset_x, offset_y)` -> RasterObject ou
         None, qui découpe dans l'image `path` (zone `crop_px`, posée dans le cadre `box` = x, y, largeur, hauteur
         en mm, repère des contours) la part de la pièce `res` : son cadre, blanchi hors de sa découpe. Une seule
         image sert une pièce seule comme chaque pièce d'une planche ou d'un lot. None si l'image est illisible.
-        `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une image »)."""
+        `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une image »).
+        `brightness` / `contrast` (−100…+100) : tons appliqués à la source avant découpe par pièce."""
         import math
 
         import numpy as np
@@ -364,6 +365,9 @@ class GeneratorsController:
         except Exception as e:
             self.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
             return None
+        if brightness or contrast:
+            from laser_studio.image.dithering import apply_tone
+            image = apply_tone(image, brightness, contrast)
         left, top, right, bottom = crop_px
         if right - left >= 1 and bottom - top >= 1:
             sheet = Image.new("L", (right - left, bottom - top), 255)
@@ -410,7 +414,9 @@ class GeneratorsController:
             # Chaque pièce (porte-clés seul, de lot ou de planche) porte son image : elle la suit partout.
             raster_for = self._piece_images(
                 result.image_path, result.crop_px, result.image_box, choice.engrave_layer,
-                algo=self._raster_algo(choice))
+                algo=self._raster_algo(choice),
+                brightness=getattr(result, "brightness", 0),
+                contrast=getattr(result, "contrast", 0))
             if raster_for is None:
                 return False
         objects = keychain_to_objects(
@@ -565,9 +571,13 @@ class GeneratorsController:
             except Exception as e:
                 self.dialogs.warning(tr("coaster.title"), str(e))
                 return False
+            # compose_piece_raster a déjà appliqué les tons ; sur l'image source, on les applique ici
+            tone_b = getattr(result, "brightness", 0) if already_full else 0
+            tone_c = getattr(result, "contrast", 0) if already_full else 0
             raster_for = self._piece_images(
                 img_path, full_crop, full_box, choice.engrave_layer,
-                algo=self._raster_algo(choice))
+                algo=self._raster_algo(choice),
+                brightness=tone_b, contrast=tone_c)
             if raster_for is None:
                 return False
         objects = coaster_to_objects(
@@ -615,7 +625,9 @@ class GeneratorsController:
             with self._busy():
                 composed = garland_raster.compose_raster(
                     result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,
-                    params.decor_dy_pct, params.decor_margin_mm, params.decor_invert)
+                    params.decor_dy_pct, params.decor_margin_mm, params.decor_invert,
+                    brightness=getattr(params, "decor_brightness", 0),
+                    contrast=getattr(params, "decor_contrast", 0))
                 if composed is None:
                     return None
                 image, w_mm, h_mm = composed

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import OrderedDict
 from dataclasses import dataclass, field
 
 import cv2
@@ -38,6 +39,8 @@ RING_POSITIONS = ("Gauche", "Droite", "Haut", "Aucun")
 ENGRAVE_MODES = ("vector", "raster", "none")
 SHAPES = ("silhouette", "envelope", "rectangle", "rounded", "ellipse")
 MASK_SOURCES = ("auto", "ai", "ai_text")
+VECTOR_CACHE_MAX = 8                # vectorisations récentes (aperçu live : anneau / offset ne revectorisent pas)
+_VECTOR_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
 
 
 class KeychainImageError(ValueError):
@@ -69,6 +72,8 @@ class ImageKeychainParams:
     invert: bool = False              # fond sombre / objet clair
     offset_x_mm: float = 0.0          # décalage de l'image dans la découpe (mm, vers la droite)
     offset_y_mm: float = 0.0          # idem, vers le haut
+    brightness: int = 0               # luminosité de la gravure (−100…+100), comme ImageSettings
+    contrast: int = 0                 # contraste de la gravure (−100…+100)
     engrave: str = "vector"
     vectorize: object | None = None   # image.vectorize.ConversionSettings (None = réglages par défaut)
 
@@ -111,6 +116,10 @@ def _validate(p: ImageKeychainParams) -> None:
         raise KeychainImageError("corner", value=p.corner_mm)
     if not (-100.0 <= p.offset_x_mm <= 100.0 and -100.0 <= p.offset_y_mm <= 100.0):
         raise KeychainImageError("offset", value=max(abs(p.offset_x_mm), abs(p.offset_y_mm)))
+    if not (-100 <= int(p.brightness) <= 100):
+        raise KeychainImageError("brightness", value=p.brightness)
+    if not (-100 <= int(p.contrast) <= 100):
+        raise KeychainImageError("contrast", value=p.contrast)
     if p.ring_position != "Aucun":
         if not (4.0 <= p.ring_outer_d <= 40.0):
             raise KeychainImageError("ring_outer", value=p.ring_outer_d)
@@ -413,10 +422,12 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     def shift(polys):
         return [[(x - min_x, y - min_y) for x, y in poly] for poly in polys]
 
-    # Gravure vectorielle : même vectorisation que l'onglet PNG -> SVG, recalée dans le repère de la pièce
+    # Gravure vectorielle : même vectorisation que l'onglet PNG -> SVG, recalée dans le repère de la pièce.
+    # Cache : bouger l'anneau / le décalage ne revectorise pas (seuls fichier, hauteur, tons, réglages vectorize).
     art: list[Polygon] = []
     warnings: list[str] = []
     if p.engrave == "vector":
+        from laser_studio.image.dithering import apply_tone_array
         from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
         s = p.vectorize if isinstance(p.vectorize, ConversionSettings) else ConversionSettings()
         if s.centerline:                                     # les lignes ouvertes ne se gravent pas en remplissage
@@ -424,9 +435,28 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
         s = ConversionSettings(**{**s.__dict__, "mode": "bw", "render_mode": "fill", "centerline": False,
                                   "output_height_mm": p.height_mm, "output_width_mm": None,
                                   "keep_aspect_ratio": True})
-        # la vectorisation travaille sur le fichier d'origine, comme le masque : même objet, même taille
-        svg = convert_image_to_svg(rgba, s)
-        raw = svg_closed_polygons(svg.svg_text)
+        bright, contrast = int(p.brightness or 0), int(p.contrast or 0)
+        try:
+            import os
+            st = os.stat(p.image_path)
+            cache_key = (os.path.abspath(p.image_path), st.st_mtime_ns, st.st_size,
+                         p.height_mm, bright, contrast, repr(s))
+        except OSError:
+            cache_key = None
+        cached = _VECTOR_CACHE.get(cache_key) if cache_key else None
+        if cached is not None:
+            _VECTOR_CACHE.move_to_end(cache_key)
+            raw, out_w, out_h = cached
+        else:
+            # tons de gravure (luminosité / contraste) avant vectorisation ; le masque de découpe reste inchangé
+            art_src = apply_tone_array(rgba, bright, contrast)
+            svg = convert_image_to_svg(art_src, s)
+            raw = svg_closed_polygons(svg.svg_text)
+            out_w, out_h = float(svg.output_width_mm), float(svg.output_height_mm)
+            if cache_key is not None:
+                _VECTOR_CACHE[cache_key] = (raw, out_w, out_h)
+                while len(_VECTOR_CACHE) > VECTOR_CACHE_MAX:
+                    _VECTOR_CACHE.popitem(last=False)
         art = [[(x + pad_mm + p.offset_x_mm, canvas_h_mm - (y + pad_mm) + p.offset_y_mm) for x, y in poly]
                for poly in raw]
         art = shift(art)
@@ -487,4 +517,6 @@ def build_image_keychain(p: ImageKeychainParams):
     result.image_path = g.image_path
     result.engrave = g.engrave
     result.warnings = g.warnings
+    result.brightness = int(p.brightness)
+    result.contrast = int(p.contrast)
     return result

@@ -152,6 +152,11 @@ def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     from laser_studio.vector.keychain_image import piece_mask
 
     img = _flatten_gray(res.image_path)
+    bright = int(getattr(res, "brightness", 0) or 0)
+    contrast = int(getattr(res, "contrast", 0) or 0)
+    if bright or contrast:
+        from laser_studio.image.dithering import apply_tone
+        img = apply_tone(img, bright, contrast)
     left, top, right, bottom = res.crop_px
     if right - left < 1 or bottom - top < 1:
         raise SheetError("image_unreadable", error="zone vide")
