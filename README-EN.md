@@ -62,6 +62,32 @@ sudo apt install ./laser-studio-pro_<version>_all.deb
 
 The package uses the system's Python libraries (PyQt6, OpenCV, NumPy…) and installs the menu entry. Ubuntu 24.04, too old for PyQt6 6.7, uses the AppImage. Building and choosing a package: `packaging/debian/README.md`.
 
+### RHEL, Rocky Linux and AlmaLinux 9 (AppImage or pip)
+
+These distributions do not ship PyQt6: there is no RPM package, but two other ways to install Laser Studio Pro (x86_64).
+
+**AppImage** (releases after 3.0.2): download `LaserStudioPro-<version>-x86_64.AppImage` from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page, then:
+
+```bash
+sudo dnf install fuse-libs                 # FUSE 2, to mount the AppImage
+chmod +x LaserStudioPro-<version>-x86_64.AppImage
+./LaserStudioPro-<version>-x86_64.AppImage
+```
+
+Without `fuse-libs`, the `--appimage-extract-and-run` option starts the AppImage without mounting it.
+
+**pip**, with the distribution's Python 3.12 (the default Python 3.9 is too old). Some of the xcb libraries Qt needs come from [EPEL](https://docs.fedoraproject.org/en-US/epel/):
+
+```bash
+sudo dnf install epel-release
+sudo dnf install python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
+    xcb-util-renderutil libxkbcommon-x11
+python3.12 -m venv ~/laser-studio-pro-venv
+~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
+```
+
+then start `main.py` from the project folder with `~/laser-studio-pro-venv/bin/python` (see below). Either way, access to the serial port requires membership of the `dialout` group (see below).
+
 ### With pip (Windows, Linux, macOS)
 
 Python 3.10 to 3.14 works: the Python shipped with the distribution is enough (Ubuntu 22.04 and later, Debian 12 and 13, recent Fedora). Install the dependencies for your system:

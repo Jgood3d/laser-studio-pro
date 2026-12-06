@@ -7,9 +7,13 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 ## [Non publié]
 
 ### Modifié
+**L'AppImage tourne aussi sous RHEL, Rocky Linux et AlmaLinux 9.** Elle est maintenant construite dans un conteneur Rocky Linux 9 (glibc 2.34) au lieu d'Ubuntu 22.04 (glibc 2.35) ; elle reste compatible avec Ubuntu 22.04+, Debian 12+ et les Fedora récentes. Installation sous RHEL 9 (AppImage ou pip avec Python 3.12) : `README.md`.
+
 **Une dépendance de moins : scikit-image.** La vectorisation « ligne centrale » (PNG→SVG) utilise maintenant l'amincissement d'OpenCV (module `ximgproc`), suivi du retrait des marches d'escalier : même tracé qu'avant. En contrepartie, OpenCV s'installe en variante contrib : `opencv-contrib-python-headless` remplace `opencv-python-headless` (`pyproject.toml`, `requirements-*.txt`, macOS). Installation existante : `pip uninstall opencv-python-headless scikit-image` puis `pip install -r requirements-linux.txt` (ou `-windows`). `scipy`, qui n'arrivait qu'avec scikit-image, est désormais écrit dans les fichiers `requirements`. Paquets Fedora et Debian : `python3-opencv` contient déjà ces modules, `python3-skimage` n'est plus demandé (scikit-image n'existe pas dans EPEL 10). Code : `image/vectorize.py` (`_skeletonize`). Test : `test_vectorize_skeleton.py`.
 
 ### Corrigé
+**L'exécutable Windows et l'AppImage plantaient au démarrage** (`No module named 'laser_studio_plugins'`) depuis le passage des outils en plugins : le spec PyInstaller partagé ne trouvait pas les plugins à embarquer. Test : `test_bundle_filter.py`.
+
 **Découpe en plusieurs passes : le départ change à chaque passe.** Avant, chaque passe d'un calque de découpe repartait du même point de chaque contour : le départ et l'arrivée (là où la tête accélère, ralentit, et où le contour se referme sur lui-même) recevaient toute l'énergie de toutes les passes, d'où une marque brûlée à cet endroit. Maintenant la passe *k* sur *n* repart de *k/n* du périmètre, ramené au milieu du côté droit où il tombe (jamais dans un coin) ; la première passe garde son départ. Les arcs d'entrée/sortie suivent le nouveau départ (recalculés à chaque passe, avec leur place disponible). Sans effet à une seule passe, sur les tracés ouverts, les tronçons de ponts, le marquage et la perforation. Le G-Code le signale (`; Départ décalé à chaque passe`). Code : `vector/contour.py` (`restart_at`), `vector/lead.py` (`lead_context`, `origins`), `gcode/vector.py`. Tests : `test_cut_lead.py`.
 
 ### Ajouté
