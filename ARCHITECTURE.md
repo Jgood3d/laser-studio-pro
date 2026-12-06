@@ -308,7 +308,8 @@ laser-studio-pro/
 │   ├── signal_map.py                 # carte des signaux → docs/architecture/signaux.svg / .png
 │   ├── screenshots.py                # captures de l'interface → docs/screenshots/
 │   ├── guide_screenshots.py          # captures du guide de démarrage (parcours réel, graveur simulé) → docs/guide/images/
-│   └── menu_tools_puzzle.md          # mémo : ajouter un outil (plugin de laser_studio_plugins/tools/)
+│   ├── move_texts.py                 # déplace des clés de i18n/texts/ vers le texts.py d'un plugin (migration des outils)
+│   └── menu_tools_puzzle.md          # mémo : ajouter un outil (plugin de laser_studio_plugins/tools/) ; règles complètes : skill .claude/skills/plugins/
 ├── BUILD.md
 ├── MACOS_AUDIT.md / RELEASE_NOTES_2.x.0.md
 ├── claude.md / gemini.md             # consignes pour les assistants de code

@@ -59,9 +59,8 @@ peux écrire `date +%s > .git/claude-verif-a-jour` (valable 15 minutes).
   correspond à son rôle (voir la section 3).
 - Les outils de l'éditeur vectoriel (boîte, puzzle, porte-clés…) sont des
   plugins : un dossier par outil dans `src/laser_studio_plugins/tools/`. Pour
-  modifier un outil, on travaille dans son dossier ; pour en ajouter un, on
-  suit `tools/menu_tools_puzzle.md`. Un plugin n'importe de l'application que
-  `laser_studio.plugin_api` et `laser_studio.plugin_ui`.
+  créer, modifier ou déplacer un outil, suis le skill `plugins` (règles de
+  séparation entre l'application et ses plugins).
 - À la racine, seuls restent `main.py` (qui ajoute `src/` au chemin), les
   `tests/`, les `tools/`, le `packaging/` et la documentation : pas de code
   de l'application à la racine, sinon il manque dans les paquets (RPM, pip).
