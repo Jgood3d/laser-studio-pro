@@ -85,9 +85,11 @@ Release).
 6. à chaque version, un approbateur valide la demande de signature dans
    SignPath.
 
-L'AppImage est compilée sur Ubuntu 22.04 : elle tourne sur les
-distributions dont la glibc est au moins 2.35 (Ubuntu 22.04+, Debian 12,
-Fedora 36+). L'utilisateur doit être dans le groupe `dialout` pour accéder
+L'AppImage est compilée dans un conteneur Rocky Linux 9 : elle tourne sur
+les distributions dont la glibc est au moins 2.34 (RHEL, Rocky Linux et
+AlmaLinux 9+, Ubuntu 22.04+, Debian 12+, Fedora 35+). Pas de base plus
+ancienne : les roues PyQt6 de PyPI demandent la glibc 2.34
+(`manylinux_2_34`). L'utilisateur doit être dans le groupe `dialout` pour accéder
 au port série.
 
 ---

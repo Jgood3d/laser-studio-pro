@@ -94,6 +94,32 @@ sudo dnf install laser-studio-pro
 
 Le Copr fournit aussi deux bibliothèques absentes d’EPEL 10 (`python3-pyqtgraph`, `python3-svg-path`). La détection du sujet par IA de Stencil Studio n’est pas disponible : `onnxruntime` n’existe pas dans EPEL 10. Le reste (menu, `dialout`) est comme sous Fedora.
 
+### RHEL, Rocky Linux et AlmaLinux 9 (AppImage ou pip)
+
+Ces distributions n’ont pas PyQt6 dans leurs dépôts : pas de paquet RPM, mais deux autres façons d’installer Laser Studio Pro (x86_64).
+
+**AppImage** (versions publiées après la 3.0.2) : téléchargez `LaserStudioPro-<version>-x86_64.AppImage` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
+
+```bash
+sudo dnf install fuse-libs                 # FUSE 2, pour monter l’AppImage
+chmod +x LaserStudioPro-<version>-x86_64.AppImage
+./LaserStudioPro-<version>-x86_64.AppImage
+```
+
+Sans `fuse-libs`, l’option `--appimage-extract-and-run` lance l’AppImage sans la monter.
+
+**pip**, avec le Python 3.12 de la distribution (le Python 3.9 par défaut est trop ancien). Les bibliothèques xcb demandées par Qt viennent en partie d’[EPEL](https://docs.fedoraproject.org/fr/epel/) :
+
+```bash
+sudo dnf install epel-release
+sudo dnf install python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
+    xcb-util-renderutil libxkbcommon-x11
+python3.12 -m venv ~/laser-studio-pro-venv
+~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
+```
+
+puis lancez `main.py` depuis le dossier du projet avec `~/laser-studio-pro-venv/bin/python` (voir plus bas). Dans les deux cas, l’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
+
 ### Debian et Ubuntu (.deb)
 
 Sous Debian 13 (trixie) ou Ubuntu 25.04 et plus récentes, téléchargez `laser-studio-pro_<version>_all.deb` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
