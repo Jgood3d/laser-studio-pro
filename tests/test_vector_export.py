@@ -77,6 +77,15 @@ class SvgTests(unittest.TestCase):
         d = self.groups[1].findall(f"{SVG}path")[1].get("d")
         self.assertEqual(d, "M0 200 L5 200")
 
+    def test_svg_1_1_without_title_when_none_is_given(self):
+        self.assertEqual(self.root.get("version"), "1.1")
+        self.assertIsNone(self.root.find(f"{SVG}title"))
+
+    def test_title_comes_first_and_is_escaped(self):
+        root = ET.fromstring(ex.svg_text(sample_layers(), 100, 200, title="Plaque <1> & co"))
+        self.assertEqual(root[0].tag, f"{SVG}title")
+        self.assertEqual(root[0].text, "Plaque <1> & co")
+
     def test_layer_name_is_escaped(self):
         layer = ex.ExportLayer('A "b" <c> & d', "#000000", False, [[rect(0, 0, 1, 1)]])
         root = ET.fromstring(ex.svg_text([layer], 10, 10))
@@ -96,7 +105,8 @@ class DxfTests(unittest.TestCase):
         _text, drawing = self.read(join=False)
         self.assertEqual(drawing.scale_to_mm, 1.0)   # unités en mm
         self.assertEqual(len(drawing.paths), 4)      # contour + trou, cercle, trait
-        outer = next(p for p in drawing.paths if len(p.points) == 4 and p.layer == "Gravure" and p.points[0] == (10, 20))
+        outer = next(p for p in drawing.paths
+                     if len(p.points) == 4 and p.layer == "Gravure" and p.points[0] == (10, 20))
         self.assertTrue(outer.closed)
         self.assertEqual(sorted(outer.points), [(10, 20), (10, 40), (30, 20), (30, 40)])
 

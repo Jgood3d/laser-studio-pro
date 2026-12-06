@@ -129,6 +129,7 @@ class ExportAdapterTests(unittest.TestCase):
         self.assertEqual(path, target + ".svg")
         root = ET.parse(path).getroot()
         self.assertEqual(root.get("width"), "300mm")
+        self.assertEqual(root.find(f"{SVG}title").text, "essai")      # le nom du fichier
         self.assertEqual(len(root.findall(f"{SVG}g")), 1)
         kinds = [call[0] for call in editor.dialogs.calls]
         self.assertEqual(kinds, ["save_file", "notify"])

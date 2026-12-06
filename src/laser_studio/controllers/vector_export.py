@@ -11,6 +11,8 @@ Ce qui part dans le fichier est ce que le G-Code gravera : les objets des calque
 désactivé n'y sont pas ; un objet masqué par l'œil, lui, y est (il reste gravé). Les images gravées (raster)
 ne sont pas exportées : le fichier est vectoriel, et l'utilisateur en est prévenu.
 """
+import os
+
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.models.layers import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF
@@ -108,7 +110,9 @@ class VectorExporter:
         if not path.lower().endswith(f".{kind}"):
             path += f".{kind}"
         try:
-            text = write(layers, editor.machine.bed_w, editor.machine.bed_h)
+            # SVG : le nom du fichier devient le titre du document (<title>) ; le DXF R12 n'en a pas.
+            title = {"title": os.path.splitext(os.path.basename(path))[0]} if kind == "svg" else {}
+            text = write(layers, editor.machine.bed_w, editor.machine.bed_h, **title)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
         except Exception as e:  # disque plein, dossier protégé… : on le dit, le dessin n'est pas touché

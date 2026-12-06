@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT
@@ -23,6 +24,9 @@ from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
 from laser_studio.ui.widgets.csv_import import add_csv_button
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin
+
+
+log = get_logger()
 
 
 class KeychainPreview(QWidget):
@@ -192,6 +196,7 @@ class KeychainPreview(QWidget):
                 if qimg.isNull():
                     qimg = None
         except Exception:
+            log.warning("Porte-clés : miniature de l'image impossible", exc_info=True)
             qimg = None
         self._thumb = (key, qimg)
         return qimg

@@ -71,7 +71,7 @@ class CsvNamesTests(unittest.TestCase):
     def test_read_names_file(self):
         import tempfile
         with tempfile.NamedTemporaryFile("wb", suffix=".csv", delete=False) as f:
-            f.write("Prénom;Ville\nLéa;Reims\nLéa;Metz\nTom;Nancy\n".encode("utf-8"))
+            f.write("Prénom;Ville\nLéa;Reims\nLéa;Metz\nTom;Nancy\n".encode())
         try:
             self.assertEqual(cn.read_names_file(f.name, unique=True)[0], ["Léa", "Tom"])
         finally:
