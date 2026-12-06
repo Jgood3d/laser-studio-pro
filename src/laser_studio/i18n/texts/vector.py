@@ -1088,18 +1088,6 @@ TEXTS = {
         "de": "Abstand messen: auf der Zeichenfläche klicken und ziehen.",
         "es": "Medir una distancia: haga clic y arrastre en el lienzo.",
     },
-    "ui.vector_keychain_generator": {
-        "fr": "Porte-clés",
-        "en": "Keychain",
-        "de": "Anhänger",
-        "es": "Llavero",
-    },
-    "ui.vector_keychain_generator_tip": {
-        "fr": "Générer un porte-clés prénom personnalisé (base découpée + texte gravé)",
-        "en": "Generate a custom name keychain (cut base + engraved text)",
-        "de": "Personalisierten Namens-Schlüsselanhänger erstellen (Schnittbasis + gravierter Text)",
-        "es": "Generar un llavero con nombre personalizado (base cortada + texto grabado)",
-    },
     # --- Liste des objets (ObjectsPanel) ---
     "objects.box": {
         "fr": "Objets",

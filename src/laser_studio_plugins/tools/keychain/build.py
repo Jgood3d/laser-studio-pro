@@ -1,8 +1,8 @@
 """Porte-clés prénom ou image : arguments de la fenêtre et fabrication des pièces (seule ou en planche)."""
-from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
-from laser_studio.plugin_api import GENERATOR_OFFSET_MM, piece_images, place_at_job_offset, raster_algo
-from laser_studio.vector.importers import keychain_to_objects
+from laser_studio.plugin_api import (
+    GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, group_piece_image, merge_path_objects,
+    path_object, piece_images, place_at_job_offset, raster_algo, tr,
+)
 
 
 def request(ctx, saved):
@@ -13,7 +13,7 @@ def request(ctx, saved):
 def build(ctx, choice):
     """La base découpée et la gravure. Avec une planche (`choice.sheet_entries` : les modèles ajoutés dans la
     fenêtre, ou le modèle affiché en plusieurs exemplaires), tous les modèles sont rangés ensemble sur la feuille."""
-    from laser_studio.vector import keychain_generator   # à la première utilisation (polices)
+    from . import generator as keychain_generator   # à la première utilisation (polices)
 
     entries = getattr(choice, "sheet_entries", None)
     if entries:
@@ -31,7 +31,7 @@ def build(ctx, choice):
 def _sheet_place(ctx, entries, choice):
     """Range tous les modèles de la planche sur la feuille (imbrication) et les pose : découpes, gravures
     vectorielles et, s'il y a des images raster, une image liée à chaque pièce."""
-    from laser_studio.vector import keychain_sheet
+    from . import sheet as keychain_sheet
 
     sheet_w, sheet_h = ctx.sheet_default()
     try:
@@ -75,3 +75,90 @@ def place(ctx, result, choice):
         done_key = "keychain.done"
     ctx.dialogs.notify(tr(done_key).format(w=result.width, h=result.height))
     return True
+
+
+def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, raster_for=None):
+    """Porte-clés -> objets vectoriels.
+
+    Mode classique :
+      - trou + contour extérieur de la base sur `cut_layer_id`
+      - texte (remplissage) sur `engrave_layer_id`
+
+    Mode 2 couches (deux porte-clés côte à côte par prénom) :
+      - GAUCHE (fond) : base découpe + contour prénom en gravure (guide)
+      - DROITE (dessus) : base découpe + lettres solides en découpe
+
+    Mode lettres à coller (deux pièces côte à côte par prénom) :
+      - GAUCHE : base découpe + prénom gravé (remplissage) : le repère de placement
+      - DROITE : les lettres seules, en découpe, à coller sur la gravure
+
+    En mode lot (plusieurs prénoms), chaque prénom est traité comme une pièce
+    indépendante pour que l'imbrication automatique les regroupe correctement.
+
+    `raster_for(res, offset_x, offset_y)` : image raster d'une pièce (RasterObject) ou None ; elle est liée à sa
+    plaque dans un groupe (voir plugin_api.group_piece_image).
+    """
+    objects = []
+
+    def _add_merged(contours, closed, tag, layer_id, ox, oy):
+        if not contours:
+            return
+        objs = [
+            o for o in (path_object(c, closed, tag, layer_id, ox, oy)
+                        for c in contours)
+            if o is not None
+        ]
+        if not objs:
+            return
+        merged = merge_path_objects(objs, tag)
+        objects.append(merged if merged is not None else objs[0])
+
+    def _add_base(base_contours, tag_prefix, ox, oy):
+        """Contour extérieur + trou(s) dans UN seul objet (imbrication les garde ensemble)."""
+        if not base_contours:
+            return
+        # Un seul SvgPathObject compound : la plaque et son anneau restent liés
+        obj = compound_path_object(
+            base_contours, f"{tag_prefix}:plate", cut_layer_id, ox, oy
+        )
+        if obj is not None:
+            objects.append(obj)
+
+    def _emit_one(res, ox, oy):
+        """Émet les objets d'un seul porte-clés (éventuellement 2 couches)."""
+        start = len(objects)
+        two = getattr(res, "two_layers", False)
+        if two:
+            _add_base(res.base_contours, "keychain:bottom", ox, oy)
+            _add_merged(
+                getattr(res, "outline_contours", None) or [],
+                True, "keychain:glue_guide", engrave_layer_id, ox, oy
+            )
+            _add_base(getattr(res, "top_base_contours", None) or [], "keychain:top", ox, oy)
+            _add_merged(
+                getattr(res, "top_text_contours", None) or [],
+                True, "keychain:letters", cut_layer_id, ox, oy
+            )
+        else:
+            if res.text_contours:
+                _add_merged(res.text_contours, True, "keychain:text", engrave_layer_id, ox, oy)
+            _add_base(res.base_contours, "keychain", ox, oy)
+            if getattr(res, "glue_letters", False):
+                _add_merged(
+                    getattr(res, "top_text_contours", None) or [],
+                    True, "keychain:letters", cut_layer_id, ox, oy
+                )
+        if raster_for is not None:
+            multi = two or getattr(res, "glue_letters", False)
+            group_piece_image(objects, start, raster_for(res, ox, oy), only_plate=multi)
+
+    pieces = getattr(result, "pieces", None) or []
+    if pieces:
+        # Lot : chaque prénom a déjà ses coordonnées locales ; on applique seulement le décalage global
+        for res in pieces:
+            _emit_one(res, offset_x_mm, offset_y_mm)
+    else:
+        # Un seul prénom
+        _emit_one(result, offset_x_mm, offset_y_mm)
+
+    return objects

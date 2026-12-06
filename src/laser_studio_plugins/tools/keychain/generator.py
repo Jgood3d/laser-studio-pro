@@ -54,7 +54,7 @@ class KeychainParams:
         glue_letters: bool = False,
         image=None,
     ):
-        # Porte-clés d'après une image (vector.keychain_image.ImageKeychainParams) : remplace le prénom
+        # Porte-clés d'après une image (image.ImageKeychainParams) : remplace le prénom
         self.image = image
         self.text = text or ""
         self.text_height_mm = float(text_height_mm)
@@ -341,7 +341,7 @@ def build_keychain(
     - Plusieurs prénoms (un par ligne) → grille (max 4 par rangée), 5 mm d'écart.
     """
     if getattr(params, "image", None) is not None:
-        from laser_studio.vector.keychain_image import build_image_keychain
+        from .image import build_image_keychain
         return build_image_keychain(params.image)
 
     names = [ln.strip() for ln in (params.text or "").splitlines() if ln.strip()]

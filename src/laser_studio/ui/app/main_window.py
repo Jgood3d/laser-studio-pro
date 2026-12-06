@@ -509,7 +509,7 @@ class FullLaserStudio(QMainWindow):
 
         from laser_studio.controllers.image import open_grayscale_image
         if self.image.has_image() and not self.dialogs.confirm_yes_no(
-                tr("keychain.raster_replace_title"), tr("keychain.raster_replace_question")):
+                tr("image.raster_replace_title"), tr("image.raster_replace_question")):
             return None
         try:
             image, _dpi = open_grayscale_image(path)

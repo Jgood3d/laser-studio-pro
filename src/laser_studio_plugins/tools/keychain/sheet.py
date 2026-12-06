@@ -1,6 +1,6 @@
 """Planche de porte-clés : plusieurs modèles (prénoms, images vectorielles ou raster) rangés sur la même feuille.
 
-Sans Qt. Chaque modèle est un `KeychainResult` simple (`keychain_generator.build_keychain`), avec un nombre
+Sans Qt. Chaque modèle est un `KeychainResult` simple (`generator.build_keychain`), avec un nombre
 d'exemplaires. La découpe de chaque exemplaire (plaque, anneau, pièces à coller) est une pièce rigide donnée à
 l'imbrication (`vector.nesting.nest`, la même que l'imbrication de l'éditeur : forme réelle, rotations, emboîtement).
 Tout ce qui est gravé suit sa pièce :
@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image, ImageChops
 
-from laser_studio.vector import nesting as ng
+from laser_studio.plugin_api import nesting as ng
 
 Polygon = list[tuple[float, float]]
 
@@ -64,7 +64,7 @@ class SheetPlan:
 
 
 class SheetKeychain:
-    """Porte-clés de la planche : mêmes attributs que `keychain_generator.KeychainResult` (que `importers.
+    """Porte-clés de la planche : mêmes attributs que `generator.KeychainResult` (que `build.
     keychain_to_objects` et le contrôleur lisent par `getattr`), sans importer Qt."""
 
     def __init__(self, base_contours, text_contours, width, height, outline_contours=None, two_layers=False,
@@ -149,13 +149,15 @@ def _flatten_gray(path: str) -> Image.Image:
 def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     """Image raster d'UN porte-clés, prête à poser : recadrée sur la pièce entière (le blanc complète), blanchie
     hors de la découpe, ramenée à `ppm_target` pixels / mm. Renvoie (image, kx, ky) = pixels / mm de cette image."""
-    from laser_studio.vector.image_masks import piece_mask
+    from laser_studio.plugin_api import image_masks
+    piece_mask = image_masks.piece_mask
 
     img = _flatten_gray(res.image_path)
     bright = int(getattr(res, "brightness", 0) or 0)
     contrast = int(getattr(res, "contrast", 0) or 0)
     if bright or contrast:
-        from laser_studio.image.dithering import apply_tone
+        from laser_studio.plugin_api import dithering
+        apply_tone = dithering.apply_tone
         img = apply_tone(img, bright, contrast)
     left, top, right, bottom = res.crop_px
     if right - left < 1 or bottom - top < 1:

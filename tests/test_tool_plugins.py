@@ -15,7 +15,7 @@ TOOLS_DIR = os.path.join(SRC, "laser_studio_plugins", "tools")
 PLUGIN_API = {"laser_studio.plugin_api", "laser_studio.plugin_ui"}
 # Outils dont la fenêtre, le calcul et les textes sont encore dans laser_studio/ (migration en cours) :
 # la liste ne fait que raccourcir.
-NOT_YET_MOVED = {"keychain", "coaster", "garland"}
+NOT_YET_MOVED = {"coaster", "garland"}
 
 from laser_studio.i18n.translations import SUPPORTED_LANGUAGES, TRANSLATIONS  # noqa: E402
 from laser_studio.plugin_api import ToolPlugin  # noqa: E402

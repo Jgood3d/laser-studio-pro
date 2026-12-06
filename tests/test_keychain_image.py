@@ -12,7 +12,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
 from laser_studio.vector import image_masks  # noqa: E402
-from laser_studio.vector import keychain_image as ki  # noqa: E402
+from laser_studio_plugins.tools.keychain import image as ki  # noqa: E402
 
 
 def area(poly):

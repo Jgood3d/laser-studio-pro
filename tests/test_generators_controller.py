@@ -23,7 +23,8 @@ try:
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector import jig
     from laser_studio_plugins.tools.box import geometry as box_generator
-    from laser_studio.vector import keychain_generator, keychain_image
+    from laser_studio_plugins.tools.keychain import generator as keychain_generator
+    from laser_studio_plugins.tools.keychain import image as keychain_image
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
     GeneratorsController = None

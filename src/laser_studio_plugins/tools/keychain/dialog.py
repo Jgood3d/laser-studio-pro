@@ -10,20 +10,14 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from laser_studio.core.debug_log import get_logger
-from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
-from laser_studio.models.layer_modes import MODE_CUT
-from laser_studio.models.layers import ENGRAVE_MODE, layer_label
-from laser_studio.vector import keychain_generator as kg
-from laser_studio.vector import keychain_image as ki
-from laser_studio.vector import plate_3d, plate_texture
-from laser_studio.ui.app.theme import theme_color
-from laser_studio.ui.fonts import TEXT_FONT
-from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
-from laser_studio.ui.widgets.csv_import import add_csv_button
-from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
-from laser_studio.ui.widgets.spin_boxes import double_spin
+from laser_studio.plugin_api import MODE_CUT, generator_error_text, get_logger, plate_3d, plate_texture, tr
+from laser_studio.plugin_ui import (
+    ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, add_csv_button, double_spin, fit_scroll_width, layer_label,
+    texture_from_pil, theme_color,
+)
+
+from . import generator as kg
+from . import image as ki
 
 
 log = get_logger()
@@ -179,7 +173,8 @@ class KeychainPreview(QWidget):
         try:
             if bright or contrast:
                 from PIL import Image as PilImage
-                from laser_studio.image.dithering import apply_tone
+                from laser_studio.plugin_api import dithering
+                apply_tone = dithering.apply_tone
                 pil = PilImage.open(path)
                 if pil.mode in ("RGBA", "LA") or (pil.mode == "P" and "transparency" in pil.info):
                     pil = PilImage.alpha_composite(
@@ -264,7 +259,8 @@ class KeychainGeneratorDialog(QDialog):
 
         self.combo_algo = QComboBox()
         self.combo_algo.addItem(tr("gen.raster_algo.default"), "")
-        from laser_studio.image.dithering import ALGORITHMS
+        from laser_studio.plugin_api import dithering
+        ALGORITHMS = dithering.ALGORITHMS
         for name in ALGORITHMS:
             self.combo_algo.addItem(name, name)
         self._select(self.combo_algo, saved.get("raster_algo", ""))
@@ -572,7 +568,7 @@ class KeychainGeneratorDialog(QDialog):
     def _current_entry(self):
         """Le modèle affiché, avec ses exemplaires, prêt pour la planche ; None si le modèle est invalide (l'aperçu
         montre alors l'erreur)."""
-        from laser_studio.vector.keychain_sheet import SheetEntry
+        from .sheet import SheetEntry
 
         try:
             family, bold, italic = self.font_options()

@@ -1,6 +1,6 @@
 """Porte-clés à partir d'une image : silhouette de découpe + gravure de l'image (sans Qt).
 
-Même repère que `keychain_generator` : mm, Y vers le haut, coin bas-gauche de la pièce en (0, 0). Tout le calcul se
+Même repère que `generator.py` : mm, Y vers le haut, coin bas-gauche de la pièce en (0, 0). Tout le calcul se
 fait sur un masque (OpenCV) : image -> masque de l'objet -> bordure (dilatation) -> vides comblés -> îlots reliés ->
 anneau -> contours. Pas de QPainterPath, donc testable sans interface.
 
@@ -15,7 +15,7 @@ Deux façons de graver l'image dans la silhouette (`ImageKeychainParams.engrave`
   - "none"   : silhouette seule.
 
 Le résultat est un `ImageKeychainGeometry` ; `build_image_keychain()` en fait un `KeychainResult` (importé à la
-demande : `keychain_generator` charge Qt).
+demande : `generator.py` charge Qt).
 """
 from __future__ import annotations
 
@@ -27,7 +27,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from laser_studio.vector.image_masks import object_mask, svg_closed_polygons
+from laser_studio.plugin_api import image_masks
+object_mask, svg_closed_polygons = image_masks.object_mask, image_masks.svg_closed_polygons
 
 Point = tuple[float, float]
 Polygon = list[Point]
@@ -211,7 +212,8 @@ def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams) -> np.ndarray:
         return cv2.bitwise_or(ai, extra)
     binary_fn = None
     if p.vectorize is not None and p.engrave == "vector":    # même seuillage que la vectorisation de la gravure
-        from laser_studio.image.vectorize import _binary_mask
+        from laser_studio.plugin_api import vectorize
+        _binary_mask = vectorize._binary_mask
         settings = p.vectorize
         binary_fn = lambda gray: _binary_mask(gray, settings)           # noqa: E731
     return object_mask(rgba, p.invert if binary_fn is None else False, binary_fn, p.threshold)
@@ -386,8 +388,10 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     art: list[Polygon] = []
     warnings: list[str] = []
     if p.engrave == "vector":
-        from laser_studio.image.dithering import apply_tone_array
-        from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
+        from laser_studio.plugin_api import dithering
+        apply_tone_array = dithering.apply_tone_array
+        from laser_studio.plugin_api import vectorize
+        ConversionSettings, convert_image_to_svg = vectorize.ConversionSettings, vectorize.convert_image_to_svg
         s = p.vectorize if isinstance(p.vectorize, ConversionSettings) else ConversionSettings()
         if s.centerline:                                     # les lignes ouvertes ne se gravent pas en remplissage
             warnings.append("centerline_ignored")
@@ -446,7 +450,7 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
 def build_image_keychain(p: ImageKeychainParams):
     """`KeychainResult` (le même type que le porte-clés prénom) : `base_contours` en Découpe, `text_contours` =
     gravure vectorielle de l'image en Gravure. Attributs en plus : `image_box`, `image_path`, `engrave`."""
-    from laser_studio.vector.keychain_generator import KeychainError, KeychainResult
+    from .generator import KeychainError, KeychainResult
 
     try:
         g = image_keychain_geometry(p)

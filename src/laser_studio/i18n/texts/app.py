@@ -857,12 +857,6 @@ TEXTS = {
         "de": "Kamera…",
         "es": "Cámara…",
     },
-    "menu.tools.keychain": {
-        "fr": "Générateur de porte-clés...",
-        "en": "Keychain generator...",
-        "de": "Schlüsselanhänger-Generator...",
-        "es": "Generador de llaveros...",
-    },
     "ui.zoom_in_tip": {"fr": "Zoom avant (Ctrl++)", "en": "Zoom in (Ctrl++)", "de": "Vergrößern (Strg++)",
                        "es": "Acercar (Ctrl++)"},
     "ui.zoom_out_tip": {"fr": "Zoom arrière (Ctrl+-)", "en": "Zoom out (Ctrl+-)", "de": "Verkleinern (Strg+-)",
