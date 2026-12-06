@@ -56,6 +56,29 @@ sudo dnf install laser-studio-pro
 
 L’application apparaît dans le menu des applications (Stencil Studio par un clic droit sur son icône) et se lance aussi avec `laser-studio-pro`. Les mises à jour arrivent avec celles du système. La détection du sujet par IA de Stencil Studio est facultative : `sudo dnf install --setopt=install_weak_deps=False python3-onnxruntime`. L’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
 
+### RHEL, CentOS Stream, Rocky Linux et AlmaLinux 10 (Copr)
+
+Sous les distributions de la famille Red Hat Enterprise Linux 10 (x86_64 et aarch64), le même dépôt Copr fournit Laser Studio Pro. Il s’appuie sur [EPEL](https://docs.fedoraproject.org/fr/epel/), qui demande aussi le dépôt CRB. Activer d’abord EPEL et CRB :
+
+```bash
+# CentOS Stream, Rocky Linux, AlmaLinux
+sudo dnf config-manager --set-enabled crb
+sudo dnf install epel-release
+
+# Red Hat Enterprise Linux
+sudo subscription-manager repos --enable codeready-builder-for-rhel-10-$(arch)-rpms
+sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
+```
+
+Puis, sur toutes ces distributions :
+
+```bash
+sudo dnf copr enable alemorvan/laser-studio-pro epel-10-$(arch)
+sudo dnf install laser-studio-pro
+```
+
+Le Copr fournit aussi deux bibliothèques absentes d’EPEL 10 (`python3-pyqtgraph`, `python3-svg-path`). La détection du sujet par IA de Stencil Studio n’est pas disponible : `onnxruntime` n’existe pas dans EPEL 10. Le reste (menu, `dialout`) est comme sous Fedora.
+
 ### Debian et Ubuntu (.deb)
 
 Sous Debian 13 (trixie) ou Ubuntu 25.04 et plus récentes, téléchargez `laser-studio-pro_<version>_all.deb` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
