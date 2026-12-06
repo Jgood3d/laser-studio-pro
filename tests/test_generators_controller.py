@@ -327,7 +327,8 @@ class LayoutTests(GeneratorsTests.__base__):
         for part in parts:
             self.canvas.add_object(part)
         options = {"sheet_w": 100.0, "sheet_h": 100.0, "spacing": 2.0, "margin": 2.0, "angles": (0.0,),
-                   "cell": 1.0, "origin": (0.0, 0.0)}
+                   "cell": 1.0, "origin": (0.0, 0.0), "fill_voids": False, "min_void": 0.0, "touch": False,
+                   "touch_gap": 0.0, "merge_edges": False}
         self.forms.answers["nesting"] = SimpleNamespace(scope="all", options=options, settings={})
         self.layout.open_nesting()
         for part in parts:

@@ -112,7 +112,8 @@ def extract_names(rows, column=0, has_header=False, unique=False, limit=MAX_NAME
 
 
 def read_names_file(path, column=None, has_header=None, unique=False, limit=MAX_NAMES):
-    """Raccourci : lit `path` et rend (noms, abandonnés, doublons) ; colonne et en-tête devinés si on ne les donne pas."""
+    """Raccourci : lit `path` et rend (noms, abandonnés, doublons) ; colonne et en-tête devinés si on ne les
+    donne pas."""
     with open(path, "rb") as handle:
         rows = parse_table(decode_bytes(handle.read()))
     header = looks_like_header(rows) if has_header is None else has_header
