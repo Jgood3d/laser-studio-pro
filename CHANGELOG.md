@@ -6,6 +6,9 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 
 ## [Non publié]
 
+### Ajouté
+**Laser Studio Compagnon s'installe aussi sous Fedora et RHEL 10** (Rocky Linux, AlmaLinux, CentOS Stream 10) : nouveau paquet RPM `laser-studio-compagnon`, construit dans le même dépôt Copr que Laser Studio (`sudo dnf install laser-studio-compagnon`, puis `sudo systemctl enable --now laser-studio-compagnon`). Même service que le paquet Debian : utilisateur dédié, HTTPS, certificat créé à l'installation, règle polkit contre la mise en veille, mise à jour refusée pendant une gravure. Caméras : installer `python3-opencv` en plus. Code : `packaging/compagnon/laser-studio-compagnon.spec`, `.copr/Makefile`. Détails : `packaging/compagnon/README.md`.
+
 ## [3.0.3] — 2026-12-06
 
 ### Modifié
