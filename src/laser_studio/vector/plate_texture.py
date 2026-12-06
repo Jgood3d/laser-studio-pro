@@ -1,4 +1,5 @@
-"""Images raster à poser sur le dessus d'une plaque dans l'aperçu 3D (porte-clés, dessous de verre) : sans Qt.
+"""Images raster à poser sur le dessus d'une plaque dans l'aperçu 3D, sans Qt : porte-clés ici, dessous de verre
+par `image.coaster_texture` de son plugin (qui reprend `limit_size`).
 
 Chaque fonction rend (image « L » en niveaux de gris, x, y, largeur, hauteur) : le coin bas-gauche de l'image est en
 (x, y) dans le repère des contours de la pièce, et elle mesure largeur x hauteur mm. Blanc = pas de gravure."""
@@ -18,7 +19,7 @@ def _flatten_gray(path: str) -> Image.Image:
     return img.convert("L")
 
 
-def _limited(image: Image.Image) -> Image.Image:
+def limit_size(image: Image.Image) -> Image.Image:
     longest = max(image.size)
     if longest <= MAX_SIDE_PX:
         return image
@@ -42,20 +43,4 @@ def keychain_texture(result) -> Texture | None:
         sheet = Image.new("L", (right - left, bottom - top), 255)
         sheet.paste(image, (-left, -top))
         image = sheet
-    return _limited(image), float(box[0]), float(box[1]), float(box[2]), float(box[3])
-
-
-def coaster_texture(piece) -> Texture | None:
-    """Dessous de verre gravé en raster : la pièce entière, comme la gravure (`compose_piece_raster`)."""
-    if getattr(piece, "engrave", "") != "raster":
-        return None
-    from laser_studio.vector.coaster_image import compose_piece_raster, piece_origin
-    try:
-        composed = compose_piece_raster(piece)
-    except Exception:  # noqa: BLE001
-        return None
-    if composed is None:
-        return None
-    image, width, height = composed
-    x0, y0 = piece_origin(piece)
-    return _limited(image), x0, y0, float(width), float(height)
+    return limit_size(image), float(box[0]), float(box[1]), float(box[2]), float(box[3])

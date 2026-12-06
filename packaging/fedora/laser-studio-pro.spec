@@ -20,14 +20,19 @@
 
 Name:           laser-studio-pro
 Version:        %{base_version}%{?snapinfo}
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
 # Code: GPL-3.0-or-later. Breeze and Cortex icons (Cortex is a recolored Breeze, resources/icons/): LGPL-3.0-or-later.
 # Sports models of the design library (resources/library/*/*-modele-[12]/): CC-BY-SA-4.0, with
 # Material Symbols pictograms from Google (models 1) under Apache-2.0.
-# Bundled fonts (OFL-1.1): removed, replaced by the system ones (see %%prep).
+# Bundled fonts Rubik and Dancing Script (OFL-1.1): on Fedora, removed and replaced by the system
+# ones (see %%prep); kept on EPEL 10, which does not ship them yet.
+%if 0%{?fedora}
 License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0
+%else
+License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0 AND OFL-1.1
+%endif
 URL:            %{forgeurl}
 Source:         %{forgeurl}/archive/v%{base_version}/%{name}-%{base_version}.tar.gz
 
@@ -39,16 +44,25 @@ BuildRequires:  libappstream-glib
 %if %{with tests}
 # Fonts checked by the tests (tests/test_bundled_fonts.py, Stencil Studio).
 BuildRequires:  font(dejavusans)
+%if 0%{?fedora}
 BuildRequires:  font(rubik)
 BuildRequires:  font(dancingscript)
+%endif
 BuildRequires:  appstream
 %endif
 
 # Fonts of the design library and Stencil Studio: the system ones, not copies
 # (see %%prep and %%install). Qt finds them under the same name.
 Requires:       font(dejavusans)
+%if 0%{?fedora}
 Requires:       font(rubik)
 Requires:       font(dancingscript)
+%else
+# shortcut: bundled until google-rubik-fonts and impallari-dancing-script-fonts have an epel10 branch,
+# then drop these conditionals.
+Provides:       bundled(font(rubik))
+Provides:       bundled(font(dancingscript))
+%endif
 Requires:       hicolor-icon-theme
 # AI subject detection in Stencil Studio is optional. Suggests rather than
 # Recommends: onnxruntime requires sympy, which recommends LaTeX and matplotlib
@@ -68,14 +82,16 @@ calibration and machine control.
 
 %prep
 %autosetup -p1 -n %{name}-%{base_version}
-# Fedora ships OpenCV as "opencv" (python3-opencv), without a headless variant.
-sed -i 's/"opencv-python-headless"/"opencv"/' pyproject.toml
+# Fedora ships OpenCV as "opencv" (python3-opencv, contrib modules included), without a headless variant.
+sed -i 's/"opencv-contrib-python-headless"/"opencv"/' pyproject.toml
 # Stencil Studio's background removal model: downloaded on first use into the
 # user's profile, since the installed directory is read-only.
 rm src/stencil_studio/resources/models/u2netp.onnx
 # Bundled fonts (Rubik, Dancing Script): the Fedora font packages are required
 # instead. Without this directory, the application uses the system fonts.
+%if 0%{?fedora}
 rm -r src/laser_studio/resources/fonts
+%endif
 # Modules runnable on their own from the source tree: once installed, they are not scripts.
 for f in $(grep -rl --include='*.py' '^#!' src); do
     sed -i '1{/^#!/d}' "$f"
@@ -97,7 +113,7 @@ done
 ln -sf %{_datadir}/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf \
     %{buildroot}%{python3_sitelib}/stencil_studio/resources/fonts/DejaVuSans-Bold.ttf
 
-%pyproject_save_files -L laser_studio laser_common stencil_studio
+%pyproject_save_files -L laser_studio laser_common laser_studio_plugins stencil_studio
 
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications \
     packaging/linux/%{app_id}.desktop
@@ -127,6 +143,9 @@ done
 %license LICENSE
 %license src/laser_studio/resources/icons/breeze/COPYING.LGPL-3
 %license src/laser_studio/resources/library/medailles/medaille-sportive-modele-1/LICENCE-material-symbols.txt
+%if ! 0%{?fedora}
+%license src/laser_studio/resources/fonts/OFL-*.txt
+%endif
 %doc README.md CHANGELOG.md
 %{_bindir}/laser-studio-pro
 %{_datadir}/applications/%{app_id}.desktop
@@ -135,6 +154,10 @@ done
 
 
 %changelog
+* Sun Dec 06 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.2-2
+- Use OpenCV thinning instead of scikit-image (not in EPEL 10)
+- EPEL 10: keep the bundled Rubik and Dancing Script fonts
+
 * Fri Dec 04 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.2-1
 - Version 3.0.2
 

@@ -1,0 +1,36 @@
+"""Bibliothèque : modèles prêts à graver ou découper (trophées, médailles…), importés dans l'éditeur.
+
+Les modèles sont des données, pas du code : un dossier par modèle dans resources/library/ (.svg, info.json,
+photo), lus par catalog.py. Ce plugin n'y charge jamais de Python : le dossier est modifiable par l'utilisateur.
+
+    catalog.py      catalogue des modèles, sans Qt
+    dialog.py       grille des modèles et fiche d'un modèle
+    thumbnails.py   vignettes et aperçus
+    build.py        arguments de la page et import du modèle choisi
+    texts.py        traductions
+"""
+from types import SimpleNamespace
+
+from laser_studio.plugin_api import ToolPlugin
+
+from . import build
+from .texts import TEXTS
+
+
+def _dialog(parent, categories, icon_size, on_icon_size):
+    from .dialog import LibraryDialog   # à la première ouverture (vignettes)
+    dialog = LibraryDialog(parent, categories, icon_size)
+    dialog.icon_size_changed.connect(on_icon_size)
+    return dialog
+
+
+def _choice(dialog):
+    item, variants, texts = dialog.chosen()
+    return SimpleNamespace(item=item, variants=variants, texts=texts, settings=None)
+
+
+# Avant les outils (order=0) ; « library » : identifiant de son bouton déjà enregistré dans les barres d'outils.
+PLUGIN = ToolPlugin("library", "ui.vector_library", "menu.tools.library", "view-app-grid",
+                    dialog=_dialog, choice=_choice, request=build.request, build=build.build,
+                    order=0, texts=TEXTS, toolbar_key="library", unavailable="library.empty",
+                    start="vector.empty_library", tip="ui.vector_library_tip")

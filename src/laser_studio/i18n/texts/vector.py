@@ -132,31 +132,6 @@ TEXTS = {
         "fr": "Côtés (polygone) :", "en": "Sides (polygon):",
         "de": "Seiten (Polygon):", "es": "Lados (polígono):",
     },
-    # --- Import DXF et générateur de boîte ---
-    "ui.vector_box_generator": {
-        "fr": "📦 Générateur de boîte",
-        "en": "📦 Box generator",
-        "de": "📦 Box-Generator",
-        "es": "📦 Generador de cajas",
-    },
-    "ui.vector_box_generator_tip": {
-        "fr": "Crée une boîte à encoches de dimensions X, Y, Z, avec un décor texte ou SVG sur les faces.",
-        "en": "Creates a finger-joint box with the X, Y, Z dimensions you choose, with text or SVG decoration on its faces.",
-        "de": "Erstellt eine Fingerzinken-Box mit frei wählbaren Maßen X, Y, Z und Text- oder SVG-Dekor auf den Seiten.",
-        "es": "Crea una caja con encastres de dimensiones X, Y, Z, con decoración de texto o SVG en las caras.",
-    },
-    "ui.vector_puzzle_generator": {
-        "fr": "🧩 Puzzle",
-        "en": "🧩 Puzzle",
-        "de": "🧩 Puzzle",
-        "es": "🧩 Puzzle",
-    },
-    "ui.vector_puzzle_generator_tip": {
-        "fr": "Créer une grille de puzzle découpée (tenons / mortaises)",
-        "en": "Create a cut jigsaw puzzle grid (tabs / slots)",
-        "de": "Ausgeschnittenes Puzzle-Gitter erzeugen (Zapfen / Nuten)",
-        "es": "Crear una rejilla de puzzle recortada (lengüetas / ranuras)",
-    },
     "vector.import_filter": {
         "fr": "Vectoriel SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
         "en": "Vector SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
@@ -241,12 +216,6 @@ TEXTS = {
         "de": "oder ein fertiges Teil erstellen:",
         "es": "o crear una pieza lista:",
     },
-    "vector.empty_library": {
-        "fr": "Bibliothèque de modèles",
-        "en": "Design library",
-        "de": "Vorlagenbibliothek",
-        "es": "Biblioteca de modelos",
-    },
     "ui.vector_import_drop": {
         "fr": "Importer SVG / DXF\n(ou glisser-déposer)",
         "en": "Import SVG / DXF\n(or drag & drop)",
@@ -277,18 +246,6 @@ TEXTS = {
         "de": "Ein fertiges Teil erstellen: Box, Puzzle, Weihnachtskugel, Schlüsselanhänger.",
         "es": "Crear una pieza lista: caja, puzle, bola de Navidad, llavero.",
     },
-    "ui.vector_library": {
-        "fr": "Bibliothèque",
-        "en": "Library",
-        "de": "Bibliothek",
-        "es": "Biblioteca",
-    },
-    "ui.vector_library_tip": {
-        "fr": "Bibliothèque de modèles prêts à graver ou découper (trophées, médailles…), à importer dans l'éditeur.",
-        "en": "Ready-to-engrave or cut designs (trophies, medals…), to import into the editor.",
-        "de": "Fertige Vorlagen zum Gravieren oder Schneiden (Trophäen, Medaillen…), zum Import in den Editor.",
-        "es": "Modelos listos para grabar o cortar (trofeos, medallas…), para importar al editor.",
-    },
     "ui.vector_camera_toggle": {
         "fr": "Fond caméra",
         "en": "Camera background",
@@ -312,18 +269,6 @@ TEXTS = {
         "en": "Captures the camera again and updates the background (after placing or moving the material).",
         "de": "Nimmt die Kamera erneut auf und aktualisiert den Hintergrund (nach dem Auflegen oder Verschieben des Materials).",
         "es": "Vuelve a capturar la cámara y actualiza el fondo (tras colocar o mover el material).",
-    },
-    "ui.vector_ornament_generator": {
-        "fr": "🎄 Boule de Noël",
-        "en": "🎄 Ornament",
-        "de": "🎄 Weihnachtskugel",
-        "es": "🎄 Bola de Navidad",
-    },
-    "ui.vector_ornament_generator_tip": {
-        "fr": "Créer une boule de Noël découpée avec un prénom et des flocons",
-        "en": "Create a cut Christmas ornament with a name and snowflakes",
-        "de": "Ausgeschnittene Weihnachtskugel mit Namen und Schneeflocken erzeugen",
-        "es": "Crear una bola de Navidad recortada con un nombre y copos de nieve",
     },
 
     # --- Imbrication automatique ---
@@ -1124,18 +1069,6 @@ TEXTS = {
         "en": "Measure a distance: click and drag on the canvas.",
         "de": "Abstand messen: auf der Zeichenfläche klicken und ziehen.",
         "es": "Medir una distancia: haga clic y arrastre en el lienzo.",
-    },
-    "ui.vector_keychain_generator": {
-        "fr": "Porte-clés",
-        "en": "Keychain",
-        "de": "Anhänger",
-        "es": "Llavero",
-    },
-    "ui.vector_keychain_generator_tip": {
-        "fr": "Générer un porte-clés prénom personnalisé (base découpée + texte gravé)",
-        "en": "Generate a custom name keychain (cut base + engraved text)",
-        "de": "Personalisierten Namens-Schlüsselanhänger erstellen (Schnittbasis + gravierter Text)",
-        "es": "Generar un llavero con nombre personalizado (base cortada + texto grabado)",
     },
     # --- Liste des objets (ObjectsPanel) ---
     "objects.box": {

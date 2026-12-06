@@ -1,4 +1,4 @@
-"""Géométrie pure de la guirlande et du prénom à poser (vector/garland_layout.py), sans Qt."""
+"""Géométrie pure de la guirlande et du prénom à poser (plugin garland, layout.py), sans Qt."""
 import math
 import os
 import sys
@@ -9,7 +9,7 @@ import numpy as np
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from laser_studio.vector import garland_layout as gl  # noqa: E402
+from laser_studio_plugins.tools.garland import layout as gl  # noqa: E402
 
 
 def area(poly):
@@ -220,7 +220,7 @@ class RasterComposeTests(unittest.TestCase):
     def setUp(self):
         import tempfile
         from PIL import Image
-        from laser_studio.vector import garland_raster
+        from laser_studio_plugins.tools.garland import raster as garland_raster
         self.gr = garland_raster
 
         def sq(x0, y0, x1, y1):

@@ -396,7 +396,7 @@ class GeometryTests(unittest.TestCase):
 
 @unittest.skipIf(import_svg_tree is None, "PyQt6 non importable ici")
 class BoxDecorTests(unittest.TestCase):
-    """Décor SVG d'une face de boîte (vector/importers.py) : lu par l'importeur conforme à la spécification."""
+    """Décor SVG d'une face de boîte (plugin de la boîte, build.py) : lu par l'importeur conforme à la spécification."""
 
     @classmethod
     def setUpClass(cls):
@@ -404,7 +404,8 @@ class BoxDecorTests(unittest.TestCase):
 
     def test_transforms_hidden_parts_and_defs(self):
         from types import SimpleNamespace
-        from laser_studio.vector.importers import BoxDecor, decor_to_objects
+        from laser_studio_plugins.tools.box.build import decor_to_objects
+        from laser_studio_plugins.tools.box.geometry import BoxDecor
         handle, path = tempfile.mkstemp(suffix=".svg")
         with os.fdopen(handle, "w", encoding="utf-8") as f:
             f.write('<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">'

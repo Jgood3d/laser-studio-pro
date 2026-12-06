@@ -147,4 +147,18 @@ def start_memory_preferences(cls):
     autosave = mock.patch("laser_studio.controllers.project.get_autosave_dir", return_value=tempfile.mkdtemp())
     autosave.start()
     cls.addClassCleanup(autosave.stop)
+    cls.addClassCleanup(destroy_window, cls)          # avant le retour des vraies préférences (ordre inverse)
     return stores
+
+
+def destroy_window(cls):
+    """Détruit la fenêtre `cls.win` à la fin de la classe de tests. Laissée vivante jusqu'à la sortie de Python,
+    PyQt6 la détruisait dans le désordre et Python plantait (segfault) une fois sur quinze environ sous
+    Fedora 45 (Python 3.15), après des tests tous réussis. Pas de close() : il demanderait d'enregistrer."""
+    win = cls.__dict__.get("win")
+    if win is None:
+        return
+    from PyQt6.QtCore import QCoreApplication, QEvent
+    win.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    del cls.win

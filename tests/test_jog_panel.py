@@ -249,8 +249,6 @@ class WindowWiringTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp, "XDG_DATA_HOME": tmp}):
             from laser_studio.ui.app import main_window
             cls.app = QApplication.instance() or QApplication([])
-            # Préchauffage de Stencil Studio (QTimer 3 s) : QtWebEngine plante hors écran.
-            mock.patch("stencil_studio.controllers.studio.StencilStudioController.preload").start()
             from job_fakes import start_memory_preferences
             start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
             cls.win = main_window.FullLaserStudio()

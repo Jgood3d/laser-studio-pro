@@ -5,7 +5,7 @@ QWebEngineView, aux couleurs de Laser Studio Pro.
     dialog.export_downloaded.connect(import_in_lsp)
     dialog.load("http://127.0.0.1:8765/")
 
-C'est une vue : le serveur, le préchauffage et l'ouverture sont dans
+C'est une vue : le serveur et l'ouverture sont dans
 controllers/studio.py. Les exports SVG / DXF de la page sont téléchargés
 dans un dossier temporaire puis annoncés par `export_downloaded(chemin)` ;
 les autres fichiers (PDF, PNG...) ouvrent « Enregistrer sous ».
@@ -45,7 +45,6 @@ class StudioDialog(QDialog):
         super().__init__(parent)
         self.theme = theme
         self.opened_once = False      # première ouverture visible : fenêtre maximisée
-        self.warming = False          # True : chargement invisible en arrière-plan (voir start_warm)
         self.revealed = False
         self.setWindowFlags(Qt.WindowType.Window)
         self.setWindowTitle("Stencil Studio")
@@ -67,25 +66,6 @@ class StudioDialog(QDialog):
 
     def has_page(self):
         return self.view is not None
-
-    def start_warm(self):
-        """Fenêtre affichée mais INVISIBLE (opacité 0, très loin hors écran, sans activation), pour y charger la
-        page en arrière-plan. Une fenêtre qui n'a jamais été affichée dessine mal sa page web (rectangle,
-        barres de défilement, blanc...) : ici ça se passe là où personne ne regarde."""
-        self.warming = True
-        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
-        self.setWindowOpacity(0.0)
-        self.setGeometry(-30000, -30000, 1500, 900)
-        self.show()
-
-    def leave_warm(self):
-        """Fin du chargement invisible (ou clic pendant celui-ci) : position et activation normales."""
-        self.warming = False
-        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, False)
-        parent = self.parentWidget()
-        self.resize(1500, 900)
-        if parent is not None:
-            self.move(parent.x() + 60, parent.y() + 60)
 
     def load(self, url):
         """Crée la vue web et y charge `url` (la partie lente). Séparé de __init__ pour que la fenêtre puisse
@@ -154,12 +134,7 @@ class StudioDialog(QDialog):
             log("page affichée")
             self._lay.setCurrentWidget(self.view)
             self._hide_splash()
-            if self.warming:                 # chargement en arrière-plan terminé : on range la fenêtre
-                log("préchargement terminé")
-                self.hide()
-                self.leave_warm()            # (reste à l'opacité 0 : l'ouverture la montrera proprement)
-            else:
-                self.setWindowOpacity(1.0)   # la fenêtre était invisible pendant le chargement
+            self.setWindowOpacity(1.0)       # la fenêtre était invisible pendant le chargement
 
     def _on_load_finished(self, ok=True):
         """Page chargée : on applique le thème LSP, puis on la rend visible."""

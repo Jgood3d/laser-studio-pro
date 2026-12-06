@@ -39,6 +39,21 @@ Il est distribué dans l’espoir d’être utile, mais SANS AUCUNE GARANTIE, sa
 
 ## Installation
 
+| Système | Versions | Installation |
+|---|---|---|
+| Windows | 10 et 11 | Installateur `LaserStudioPro_Setup-<version>-Windows.exe`, à télécharger sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
+| macOS | Apple Silicon (arm64) et Intel (x86_64) | Image disque `LaserStudioPro_<version>_macos_arm64.dmg` ou `…_macos_x86_64.dmg`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
+| Fedora | 43, 44, 45 | Dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) : `dnf copr enable` puis `dnf install` (voir plus bas) |
+| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 10 | Même dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/), avec EPEL et CRB (voir plus bas) |
+| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | Depuis le dépôt git, dans un environnement virtuel Python 3.12 (voir plus bas) : l'AppImage demande une glibc plus récente |
+| Ubuntu | 25.04 et plus récentes | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
+| Ubuntu | 22.04 et 24.04 | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
+| Debian | 13 (trixie) | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
+| Debian | 12 (bookworm) | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
+| Autres (Windows, Linux, macOS) | Python 3.10 à 3.14 | Depuis le dépôt git, avec pip (voir plus bas) |
+
+L'AppImage se lance sans installation : `chmod +x LaserStudioPro-<version>-x86_64.AppImage` puis `./LaserStudioPro-<version>-x86_64.AppImage`.
+
 ### Windows
 
 Télécharger le paquet fourni sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) et lancer l'exécutable d'installation.
@@ -56,6 +71,55 @@ sudo dnf install laser-studio-pro
 
 L’application apparaît dans le menu des applications (Stencil Studio par un clic droit sur son icône) et se lance aussi avec `laser-studio-pro`. Les mises à jour arrivent avec celles du système. La détection du sujet par IA de Stencil Studio est facultative : `sudo dnf install --setopt=install_weak_deps=False python3-onnxruntime`. L’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
 
+### RHEL, CentOS Stream, Rocky Linux et AlmaLinux 10 (Copr)
+
+Sous les distributions de la famille Red Hat Enterprise Linux 10 (x86_64 et aarch64), le même dépôt Copr fournit Laser Studio Pro. Il s’appuie sur [EPEL](https://docs.fedoraproject.org/fr/epel/), qui demande aussi le dépôt CRB. Activer d’abord EPEL et CRB :
+
+```bash
+# CentOS Stream, Rocky Linux, AlmaLinux
+sudo dnf config-manager --set-enabled crb
+sudo dnf install epel-release
+
+# Red Hat Enterprise Linux
+sudo subscription-manager repos --enable codeready-builder-for-rhel-10-$(arch)-rpms
+sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
+```
+
+Puis, sur toutes ces distributions :
+
+```bash
+sudo dnf copr enable alemorvan/laser-studio-pro epel-10-$(arch)
+sudo dnf install laser-studio-pro
+```
+
+Le Copr fournit aussi deux bibliothèques absentes d’EPEL 10 (`python3-pyqtgraph`, `python3-svg-path`). La détection du sujet par IA de Stencil Studio n’est pas disponible : `onnxruntime` n’existe pas dans EPEL 10. Le reste (menu, `dialout`) est comme sous Fedora.
+
+### RHEL, Rocky Linux et AlmaLinux 9 (AppImage ou pip)
+
+Ces distributions n’ont pas PyQt6 dans leurs dépôts : pas de paquet RPM, mais deux autres façons d’installer Laser Studio Pro (x86_64).
+
+**AppImage** (versions publiées après la 3.0.2) : téléchargez `LaserStudioPro-<version>-x86_64.AppImage` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
+
+```bash
+sudo dnf install fuse-libs                 # FUSE 2, pour monter l’AppImage
+chmod +x LaserStudioPro-<version>-x86_64.AppImage
+./LaserStudioPro-<version>-x86_64.AppImage
+```
+
+Sans `fuse-libs`, l’option `--appimage-extract-and-run` lance l’AppImage sans la monter.
+
+**pip**, avec le Python 3.12 de la distribution (le Python 3.9 par défaut est trop ancien). Les bibliothèques xcb demandées par Qt viennent en partie d’[EPEL](https://docs.fedoraproject.org/fr/epel/) :
+
+```bash
+sudo dnf install epel-release
+sudo dnf install python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
+    xcb-util-renderutil libxkbcommon-x11
+python3.12 -m venv ~/laser-studio-pro-venv
+~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
+```
+
+puis lancez `main.py` depuis le dossier du projet avec `~/laser-studio-pro-venv/bin/python` (voir plus bas). Dans les deux cas, l’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
+
 ### Debian et Ubuntu (.deb)
 
 Sous Debian 13 (trixie) ou Ubuntu 25.04 et plus récentes, téléchargez `laser-studio-pro_<version>_all.deb` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
@@ -65,6 +129,22 @@ sudo apt install ./laser-studio-pro_<version>_all.deb
 ```
 
 Le paquet utilise les bibliothèques Python du système (PyQt6, OpenCV, NumPy…) et installe l’entrée de menu. Ubuntu 24.04, trop ancienne pour PyQt6 6.7, utilise l’AppImage. Construction et choix du paquet : `packaging/debian/README.md`.
+
+### RHEL 9, CentOS Stream 9, Rocky Linux 9, AlmaLinux 9 (git)
+
+Le Python de base (3.9) est trop ancien : installez Python 3.12, puis Laser Studio Pro dans un environnement virtuel :
+
+```bash
+sudo dnf install git python3.12
+git clone https://github.com/Jgood3d/laser-studio-pro.git
+cd laser-studio-pro
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-linux.txt
+python main.py
+```
+
+Mise à jour : `git pull` puis `pip install -r requirements-linux.txt` dans le dossier, environnement activé. L’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
 
 ### Avec pip (Windows, Linux, macOS)
 

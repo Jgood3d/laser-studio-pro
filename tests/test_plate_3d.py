@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_3d, plate_3d
+from laser_studio.vector import plate_3d, view_3d
 
 
 def rect(x0, y0, x1, y1, ccw=True):
@@ -252,15 +252,15 @@ class DrawingOrderTests(unittest.TestCase):
 
 class MaterialTests(unittest.TestCase):
     def test_every_material_has_an_engraving_colour(self):
-        for key in box_3d.MATERIALS:
+        for key in view_3d.MATERIALS:
             self.assertIn(key, plate_3d.ENGRAVE_COLORS)
             self.assertEqual(len(plate_3d.engrave_color(key)), 3)
-        self.assertEqual(plate_3d.engrave_color("inconnu"), plate_3d.ENGRAVE_COLORS[box_3d.DEFAULT_MATERIAL])
+        self.assertEqual(plate_3d.engrave_color("inconnu"), plate_3d.ENGRAVE_COLORS[view_3d.DEFAULT_MATERIAL])
 
     def test_engraving_is_darker_on_wood_and_lighter_on_black_acrylic(self):
         for key in ("plywood", "birch", "oak", "walnut", "mdf"):
-            self.assertLess(sum(plate_3d.engrave_color(key)), sum(box_3d.MATERIALS[key][0]))
-        self.assertGreater(sum(plate_3d.engrave_color("acrylic_black")), sum(box_3d.MATERIALS["acrylic_black"][0]))
+            self.assertLess(sum(plate_3d.engrave_color(key)), sum(view_3d.MATERIALS[key][0]))
+        self.assertGreater(sum(plate_3d.engrave_color("acrylic_black")), sum(view_3d.MATERIALS["acrylic_black"][0]))
 
     def test_grain_only_on_big_wood_caps(self):
         big = plate_3d.plate_faces([rect(0, 0, 80, 30)], thickness=3.0)

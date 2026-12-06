@@ -8,7 +8,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
 from laser_studio.vector.kerf import compensate_kerf, offset_polygon, signed_area  # noqa: E402
-from laser_studio.vector.tabs import closed_points  # noqa: E402
+from laser_studio.vector.contour import closed_points  # noqa: E402
 
 try:
     from laser_studio.gcode.vector import build_vector_layers_gcode

@@ -1,5 +1,5 @@
 """Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : à propos, support, communauté, café,
-aide, historique des gravures, Laser Studio Compagnon, caméra, fenêtres de réglages, comparaison des tramages ; et ce
+aide, historique des gravures, caméra, fenêtres de réglages, comparaison des tramages ; et ce
 qui touche
 Qt directement (thème de l'application, curseur d'attente). Le contrôleur décide quoi ouvrir, cet objet
 construit les fenêtres.
@@ -73,37 +73,6 @@ class WindowForms:
         self._history_dialog.clear_requested.connect(on_clear)
         self._history_dialog.show()
 
-    def compagnon(self, controller):
-        """Laser Studio Compagnon : appairage et Compagnons connus, branchée sur `controller`
-        (CompagnonController) ; la recherche sur le réseau démarre à l'ouverture."""
-        from laser_studio.ui.dialogs.compagnon import CompagnonDialog     # chargée à la première ouverture
-
-        dialog = CompagnonDialog(self.parent)
-        dialog.set_known(controller.known())
-        dialog.refresh_requested.connect(lambda: (dialog.show_searching(), controller.refresh()))
-        dialog.check_requested.connect(controller.check)
-        dialog.pair_requested.connect(controller.pair)
-        dialog.forget_requested.connect(controller.forget)
-        # Connexions coupées à la fermeture : un résultat réseau tardif ne vise pas une fenêtre détruite.
-        links = [(controller.known_changed, dialog.set_known), (controller.discovered, dialog.set_discovered),
-                 (controller.fingerprint_ready, dialog.show_fingerprint), (controller.paired, dialog.show_paired),
-                 (controller.failed, dialog.show_error)]
-        for signal, slot in links:
-            signal.connect(slot)
-        dialog.destroyed.connect(lambda: _disconnect(links))
-        if controller.discovery_available():
-            dialog.refresh_requested.emit()
-        else:
-            dialog.set_discovery_unavailable()
-        dialog.show()
-        return dialog
-
-    def camera(self, controller):
-        """Caméra (choix de l'appareil, état, actions), sur le contrôleur `controller`."""
-        from laser_studio.ui.dialogs.camera import CameraDialog          # OpenCV : chargé à la demande
-
-        CameraDialog(controller, self.parent).exec()
-
     def camera_live(self, feed):
         """Vue caméra en direct (non modale, une seule à la fois), alimentée par `feed` (CameraLiveFeed), qui
         démarre à l'ouverture et s'arrête à la fermeture."""
@@ -149,7 +118,7 @@ class WindowForms:
         créée à la première demande puis réutilisée, ouverte sur la page `current`."""
         if "settings" not in self._settings_windows:
             self._settings_windows["settings"] = SettingsWindow(self.parent, title, SettingsCategories(pages),
-                                                                "settings", default_width=1240)
+                                                                "settings", default_width=1320)
         window = self._settings_windows["settings"]
         window.page.show_page(current)
         window.bring_to_front()

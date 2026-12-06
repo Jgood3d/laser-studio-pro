@@ -85,9 +85,11 @@ Release).
 6. à chaque version, un approbateur valide la demande de signature dans
    SignPath.
 
-L'AppImage est compilée sur Ubuntu 22.04 : elle tourne sur les
-distributions dont la glibc est au moins 2.35 (Ubuntu 22.04+, Debian 12,
-Fedora 36+). L'utilisateur doit être dans le groupe `dialout` pour accéder
+L'AppImage est compilée dans un conteneur Rocky Linux 9 : elle tourne sur
+les distributions dont la glibc est au moins 2.34 (RHEL, Rocky Linux et
+AlmaLinux 9+, Ubuntu 22.04+, Debian 12+, Fedora 35+). Pas de base plus
+ancienne : les roues PyQt6 de PyPI demandent la glibc 2.34
+(`manylinux_2_34`). L'utilisateur doit être dans le groupe `dialout` pour accéder
 au port série.
 
 ---
@@ -223,9 +225,10 @@ Ce qui est retiré :
   n'utilise que des widgets), le dossier `qml/`, les outils de développement
   de Chromium, et les traductions de Qt et de QtWebEngine autres que
   français, anglais, allemand et espagnol ;
-- **`opencv-python-headless`** au lieu d'`opencv-python` : le même OpenCV,
-  sans ses fenêtres (`cv2.imshow`…), que le code n'utilise pas. Il évite
-  d'embarquer une deuxième copie de Qt (Qt5) avec OpenCV.
+- **`opencv-contrib-python-headless`** au lieu d'`opencv-contrib-python` : le
+  même OpenCV (avec le module `ximgproc` de la vectorisation « ligne
+  centrale »), sans ses fenêtres (`cv2.imshow`…), que le code n'utilise pas.
+  Il évite d'embarquer une deuxième copie de Qt (Qt5) avec OpenCV.
 
 Ce qui reste, et pourquoi :
 
@@ -235,7 +238,7 @@ Ce qui reste, et pourquoi :
   « Graver une image » : on le garde ;
 - **QtWebEngine** (~200 Mo décompressés), un navigateur Chromium complet,
   qui ne sert qu'à l'interface HTML de Stencil Studio ;
-- **OpenCV**, scipy, numpy, scikit-image, et Qt lui-même.
+- **OpenCV**, scipy, numpy, et Qt lui-même.
 
 **À éviter : UPX**, souvent proposé pour compresser les exécutables : il
 casse régulièrement les bibliothèques Qt et déclenche de fausses alertes

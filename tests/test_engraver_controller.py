@@ -29,6 +29,13 @@ except ImportError:  # PyQt6 manquant
     EngraverController = None
 
 
+try:
+    from laser_studio.i18n import language
+    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
+except ImportError:  # PyQt6 manquant : les tests sont ignorés
+    pass
+
+
 class CommandsTests(unittest.TestCase):
     """Commandes GRBL, sans Qt."""
 
@@ -620,8 +627,6 @@ class SimulatedWindowTests(unittest.TestCase):
         cls.env.start()
         from laser_studio.ui.app import main_window
         cls.app = QApplication.instance() or QApplication([])
-        cls.stencil = mock.patch("stencil_studio.controllers.studio.StencilStudioController.preload")
-        cls.stencil.start()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
         cls.win = main_window.FullLaserStudio()
@@ -632,7 +637,6 @@ class SimulatedWindowTests(unittest.TestCase):
         # La fenêtre n'est pas fermée : closeEvent demande s'il faut enregistrer le projet.
         cls.win.connection.shutdown()
         cls.win.follows.shutdown()
-        cls.stencil.stop()
         cls.env.stop()
         cls.tmp.cleanup()
 

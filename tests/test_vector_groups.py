@@ -36,6 +36,13 @@ def inside(path, x, y):
     return path.contains(QPointF(x, y))
 
 
+try:
+    from laser_studio.i18n import language
+    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
+except ImportError:  # PyQt6 manquant : les tests sont ignorés
+    pass
+
+
 @unittest.skipIf(GroupObject is None, "PyQt6 non importable ici")
 class GroupModelTests(unittest.TestCase):
     @classmethod

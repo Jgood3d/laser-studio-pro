@@ -57,6 +57,10 @@ peux écrire `date +%s > .git/claude-verif-a-jour` (valable 15 minutes).
   Studio dans `src/stencil_studio/`, et ce qu'ils partagent dans
   `src/laser_common/`. Tout nouveau fichier Python va là, dans le dossier qui
   correspond à son rôle (voir la section 3).
+- Les outils de l'éditeur vectoriel (boîte, puzzle, porte-clés…) sont des
+  plugins : un dossier par outil dans `src/laser_studio_plugins/tools/`. Pour
+  créer, modifier ou déplacer un outil, suis le skill `plugins` (règles de
+  séparation entre l'application et ses plugins).
 - À la racine, seuls restent `main.py` (qui ajoute `src/` au chemin), les
   `tests/`, les `tools/`, le `packaging/` et la documentation : pas de code
   de l'application à la racine, sinon il manque dans les paquets (RPM, pip).
@@ -74,7 +78,7 @@ découpage ; on n'ajoute pas de nouveau mixin ni de logique dans `main_window.py
 
 | Rôle | Où | Ce qu'il fait | Ce qu'il ne fait pas |
 |---|---|---|---|
-| Calcul pur | `gcode/`, `image/`, `vector/`, `camera/`, `library/`, et `src/laser_common/` (dont `grbl/`) | géométrie, G-Code, traitement d'image, commandes GRBL | aucun import de PyQt6 (sauf exceptions déjà notées dans ARCHITECTURE.md) ; testable sans écran |
+| Calcul pur | `gcode/`, `image/`, `vector/`, `camera/`, et `src/laser_common/` (dont `grbl/`) | géométrie, G-Code, traitement d'image, commandes GRBL | aucun import de PyQt6 (sauf exceptions déjà notées dans ARCHITECTURE.md) ; testable sans écran |
 | Modèle | `models/` | les données et leur état (`QObject` qui émet un signal quand elles changent : `VectorDocument`, `LayersModel`, `MachineConfig`…) | pas de widget, pas de boîte de dialogue |
 | Vue | `ui/` (onglets `ui/tabs/`, dialogues `ui/dialogs/`, widgets `ui/widgets/`, éditeur `ui/vector_editor/`) | affiche le modèle, émet des signaux quand l'utilisateur agit | pas de calcul métier, pas d'accès au port série ni aux fichiers du projet |
 | Contrôleur | `controllers/` | reçoit les signaux de la vue, agit sur le modèle et les services (graveur, job, projet) | ne construit pas de widget ; les questions à l'utilisateur passent par `self.dialogs` (`UserDialogs`) |
@@ -89,7 +93,8 @@ En pratique :
   avant de changer quoi que ce soit (annuler / refaire).
 - Tout texte affiché passe par `tr("clé")`, avec la clé dans les quatre langues
   de `src/laser_studio/i18n/texts/` (fr, en, de, es), dans le module de la zone
-  concernée (vector, box, machine, image…).
+  concernée (vector, box, machine, image…) ; pour un outil déjà déplacé dans
+  son dossier de plugin, dans son `texts.py`.
 - Un seul style de libellé, dans les quatre langues :
   - majuscule au premier mot seulement (« Temps estimé », pas « Temps Estimé ») ;
     les noms propres gardent la leur (G-Code, GRBL, Laser Studio Pro) ;
@@ -141,7 +146,7 @@ Dans le même commit que le code, selon ce qui change :
 | Nouveau fichier, fichier déplacé ou rôle changé | `ARCHITECTURE.md` (arborescence et tableau des rôles) et la liste « Structure du projet » de `CONTRIBUTING.md` |
 | Changement du `README.md` (présentation, installation, captures) | la même chose dans `README-EN.md`, en anglais |
 | Nouvelle fonction ou fonction modifiée dans l'interface | aide intégrée `src/laser_studio/resources/doc/fr/*.md` (F1 dans l'application ; voir le `README.md` de ce dossier) |
-| Nouveau texte d'interface | clés dans `i18n/texts/<zone>.py`, dans les quatre langues |
+| Nouveau texte d'interface | clés dans `i18n/texts/<zone>.py` (ou le `texts.py` du plugin), dans les quatre langues |
 | Signaux de l'interface modifiés | `python tools/signal_map.py` régénère la carte des signaux |
 
 Écris pour l'utilisateur dans le CHANGELOG et l'aide (ce qu'il voit et ce

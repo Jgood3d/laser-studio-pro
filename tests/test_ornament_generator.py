@@ -9,12 +9,12 @@ from scipy import ndimage
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
-from laser_studio.vector import ornament_generator as og  # noqa: E402
-from laser_studio.vector import ornament_motifs as om  # noqa: E402
+from laser_studio_plugins.tools.ornament import geometry as og  # noqa: E402
+from laser_studio_plugins.tools.ornament import motifs as om  # noqa: E402
 
 try:
     from PyQt6.QtGui import QGuiApplication, QPainterPath
-    from laser_studio.vector import ornament_region as region
+    from laser_studio_plugins.tools.ornament import region
     HAS_QT = isinstance(QPainterPath, type) and "stub" not in (QPainterPath.__module__ or "").lower() \
         and callable(getattr(QPainterPath, "simplified", None))
 except Exception:  # pragma: no cover - sans Qt
@@ -554,26 +554,18 @@ class ValidationTests(unittest.TestCase):
         self.check("layout", flake_layout="Partout")
 
     def test_every_error_code_has_a_translation(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "tr_ornament", os.path.join(REPO, "src", "laser_studio", "i18n", "translations.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        from laser_studio_plugins.tools.ornament.texts import TEXTS
         for code in ("diameter", "ring_width", "hole", "flake_count", "flake_size", "bar", "name_too_long"):
-            entry = mod.TRANSLATIONS[f"ornament.err.{code}"]
+            entry = TEXTS[f"ornament.err.{code}"]
             self.assertEqual(set(entry), {"fr", "en", "de", "es"}, code)
 
     def test_every_choice_has_a_label_in_the_four_languages(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "tr_ornament2", os.path.join(REPO, "src", "laser_studio", "i18n", "translations.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        from laser_studio_plugins.tools.ornament.texts import TEXTS
         every_style = sorted({st for styles in og.MOTIF_STYLES.values() for st in styles})
         for prefix, keys in (("hanger", og.HANGERS), ("motif", og.MOTIFS), ("layout", og.FLAKE_LAYOUTS),
                              ("style", every_style), ("support", og.SUPPORTS)):
             for key in keys:
-                self.assertEqual(set(mod.TRANSLATIONS[f"ornament.{prefix}.{key}"]), {"fr", "en", "de", "es"})
+                self.assertEqual(set(TEXTS[f"ornament.{prefix}.{key}"]), {"fr", "en", "de", "es"})
 
 
 @unittest.skipUnless(HAS_QT, "PyQt6 réel requis")
@@ -653,8 +645,8 @@ class WeldingTests(unittest.TestCase):
         self.assertGreater(len(snowman), len(plain) + 3)     # yeux et boutons
 
 
-from laser_studio.vector import ornament_fills as of  # noqa: E402
-from laser_studio.vector import ornament_presets as presets  # noqa: E402
+from laser_studio_plugins.tools.ornament import fills as of  # noqa: E402
+from laser_studio_plugins.tools.ornament import presets  # noqa: E402
 
 
 class EngravedBandTests(unittest.TestCase):
@@ -845,17 +837,13 @@ class PresetTests(unittest.TestCase):
                 self.assertNotIn(key, preset.settings, preset.key)
 
     def test_each_preset_has_a_label_in_the_four_languages(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "tr_ornament3", os.path.join(REPO, "src", "laser_studio", "i18n", "translations.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        from laser_studio_plugins.tools.ornament.texts import TEXTS
         for preset in presets.PRESETS:
-            self.assertEqual(set(mod.TRANSLATIONS[f"ornament.preset.{preset.key}"]), {"fr", "en", "de", "es"})
+            self.assertEqual(set(TEXTS[f"ornament.preset.{preset.key}"]), {"fr", "en", "de", "es"})
         for prefix, keys in (("name_mode", og.NAME_MODES), ("crown", og.CROWNS), ("fill", og.FILLS),
                              ("fill_zone", og.FILL_ZONES)):
             for key in keys:
-                self.assertEqual(set(mod.TRANSLATIONS[f"ornament.{prefix}.{key}"]), {"fr", "en", "de", "es"})
+                self.assertEqual(set(TEXTS[f"ornament.{prefix}.{key}"]), {"fr", "en", "de", "es"})
 
 
 @unittest.skipUnless(HAS_QT, "PyQt6 réel requis")

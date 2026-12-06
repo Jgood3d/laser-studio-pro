@@ -1,11 +1,10 @@
-"""Stencil Studio dans Laser Studio Pro : ouverture de la fenêtre du Studio,
-préchauffage en arrière-plan, repli dans un processus séparé ou dans le
+"""Stencil Studio dans Laser Studio Pro : ouverture de la fenêtre du Studio
+(chargée au premier clic), repli dans un processus séparé ou dans le
 navigateur, thème suivi à chaud.
 
     studio = StencilStudioController(window, theme=current_colors, language="fr", dialogs=dialogs)
     studio.export_ready.connect(vector_editor.importer.import_stencil_export)
     action.triggered.connect(studio.open)
-    QTimer.singleShot(3000, studio.preload)
 
 Le contrôleur ne connaît rien de LSP : il reçoit ses couleurs
 (`theme()` -> dict, voir ui/themes.py), sa langue et ses boîtes de
@@ -15,10 +14,9 @@ SVG / DXF par `export_ready(chemin)`.
 import json
 import os
 import sys
-import threading
 import webbrowser
 
-from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject, QProcess, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 from ..timing import log, restart
@@ -27,9 +25,6 @@ from ..ui.dialog import StudioDialog
 from ..ui.themes import loading_text
 from ..ui.window import EXPORT_PREFIX
 
-# True : après le préchauffage des imports, charge aussi la page du Studio dans une fenêtre INVISIBLE :
-# « Outils > Stencil Studio » l'affiche ensuite déjà prête. False : la page ne se charge qu'au clic.
-PRECREATE_VIEW = True
 # Port fixe si libre : garde les réglages du navigateur intégré d'une session à l'autre.
 PREFERRED_PORT = 8765
 # Messages de Qt qui signalent un QtWebEngine importé trop tard (fenêtre séparée possible).
@@ -37,22 +32,10 @@ LATE_WEBENGINE_ERRORS = ("ShareOpenGLContexts", "QtWebEngineWidgets must be impo
 
 
 def _server():
-    """Module du serveur, importé à la demande : il charge OpenCV, SciPy, NumPy... (plusieurs secondes) ;
-    en différé, le démarrage de LSP ne les attend plus, preload() les charge en arrière-plan."""
+    """Module du serveur, importé au premier clic : il charge OpenCV, SciPy, NumPy..., que le démarrage
+    de LSP n'attend pas. Le modèle IA, lui, se charge au premier détourage (subject_ai.mask)."""
     from .. import server
     return server
-
-
-def _warm_imports():
-    """Dans un THREAD : charge ce qui est lourd et sans interface (aucun widget Qt ici, ils exigent le thread principal)."""
-    try:
-        _server()                                         # cv2, numpy, scipy, core, i18n...
-        from .. import subject_ai
-        model = subject_ai.MODEL_FILE
-        if subject_ai.has_runtime() and os.path.isfile(model) and os.path.getsize(model) > 1_000_000:
-            subject_ai._session()                         # modèle déjà téléchargé : chargé maintenant (jamais de téléchargement ici)
-    except Exception:
-        pass                                              # l'ouverture normale réessaiera et affichera l'erreur
 
 
 def diagnostic():
@@ -71,7 +54,6 @@ class StencilStudioController(QObject):
     `language` : langue du message de chargement ; `dialogs` : messages."""
 
     export_ready = pyqtSignal(str)
-    _imports_done = pyqtSignal()          # thread de préchauffage -> thread principal
 
     def __init__(self, window, *, theme, language, dialogs, parent=None):
         super().__init__(parent)
@@ -82,8 +64,6 @@ class StencilStudioController(QObject):
         self.dialog = None
         self._process = None
         self._server = None               # (serveur, port)
-        self._preload_started = False
-        self._imports_done.connect(self._create_hidden)
         app = QApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self.shutdown)
@@ -115,30 +95,6 @@ class StencilStudioController(QObject):
         srv.shutdown()
         srv.server_close()
 
-    # -- préchauffage
-
-    def preload(self):
-        """Préchauffe le Studio, une fois la fenêtre de LSP affichée : un thread charge les modules lourds
-        (OpenCV, SciPy, modèle IA), puis (PRECREATE_VIEW) la page est chargée dans une fenêtre invisible.
-        Sans effet si déjà fait, si QtWebEngine manque, ou si le Studio a déjà été ouvert."""
-        if not dialog_module.HAVE_WEBENGINE or self._preload_started:
-            return
-        self._preload_started = True
-
-        def run():
-            _warm_imports()
-            self._imports_done.emit()
-
-        threading.Thread(target=run, name="stencil-warmup", daemon=True).start()
-
-    def _create_hidden(self):
-        log("préchauffage : imports terminés")
-        if not PRECREATE_VIEW or self.dialog is not None:
-            return                                        # imports seulement, ou déjà ouvert entre-temps
-        dlg = self._new_dialog()
-        dlg.start_warm()                                  # page chargée dans une fenêtre invisible
-        dlg.load(self._url())
-
     # -- ouverture
 
     def open(self):
@@ -150,17 +106,12 @@ class StencilStudioController(QObject):
         log("clic : ouverture demandée")
         dlg = self.dialog or self._new_dialog()        # coque légère, la partie lente vient après l'affichage
         dlg.set_theme(self._theme())
-        if dlg.warming:                 # clic pendant le préchargement : on l'amène à l'écran, il se terminera là
-            dlg.leave_warm()
         if not dlg.opened_once:
             dlg.opened_once = True
             dlg.setWindowOpacity(0.0)    # invisible : ni flash blanc, ni page dessinée à moitié pendant le chargement
             dlg.showMaximized()
             QApplication.processEvents()
-            if dlg.revealed:             # page déjà prête (préchargée) : on la montre après un court délai de rendu
-                QTimer.singleShot(120, lambda: dlg.setWindowOpacity(1.0))
-            else:
-                dlg.show_splash()        # sinon message de chargement ; la page rend la fenêtre visible
+            dlg.show_splash()            # message de chargement ; la page rend la fenêtre visible
         else:
             dlg.showMaximized()          # réouvertures : toujours maximisé
         dlg.raise_()

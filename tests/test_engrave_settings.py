@@ -15,6 +15,13 @@ except ImportError:  # PyQt6... manquant
     make_job = None
 
 
+try:
+    from laser_studio.i18n import language
+    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
+except ImportError:  # PyQt6 manquant : les tests sont ignorés
+    pass
+
+
 @unittest.skipIf(make_job is None, "PyQt6 non importable ici")
 class EngraveSettingsTests(unittest.TestCase):
     def make(self):

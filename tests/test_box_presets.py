@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from laser_studio.vector import box_presets as bp
+from laser_studio_plugins.tools.box import presets as bp
 
 
 class PresetFileTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class PresetFileTests(unittest.TestCase):
         self.assertEqual(list(bp.load_user(self.path)), ["Gardée"])
 
     def test_builtin_presets_build(self):
-        from laser_studio.vector import box_generator as bg
+        from laser_studio_plugins.tools.box import geometry as bg
         names = {f.name for f in bg.BoxParams.__dataclass_fields__.values()}
         for key, values in bp.BUILTIN.items():
             kwargs = {k: v for k, v in values.items() if k in names}
