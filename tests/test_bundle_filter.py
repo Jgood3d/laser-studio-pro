@@ -54,6 +54,15 @@ class BundleFilterTests(unittest.TestCase):
         for name in ("requirements-linux.txt", "requirements-windows.txt"):
             self.assertIn("opencv-contrib-python-headless", read(name), name)
 
+    def test_plugins_are_found_by_the_shared_spec(self):
+        """collect_submodules ne trouve les plugins que si src/ est dans sys.path AVANT l'appel : sinon il ne
+        renvoie rien, sans erreur, et l'exécutable plante au démarrage (No module named 'laser_studio_plugins')."""
+        with open(os.path.join(REPO, "packaging", "pyinstaller", "LaserStudioPro.spec"), encoding="utf-8") as f:
+            spec = f.read()
+        src = spec.find('sys.path.insert(0, os.path.join(REPO_ROOT, "src"))')
+        self.assertNotEqual(src, -1)
+        self.assertLess(src, spec.index('hiddenimports += collect_submodules("laser_studio_plugins")'))
+
 
 if __name__ == "__main__":
     unittest.main()
