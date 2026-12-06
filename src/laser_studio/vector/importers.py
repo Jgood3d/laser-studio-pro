@@ -183,40 +183,6 @@ def apriltag_template_to_objects(targets, layer_id, bed_w_mm=None, label_mm=4.0)
     return objects
 
 
-def ornament_to_objects(contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Boule de Noël -> objets de découpe : le contour extérieur, et UN objet qui regroupe tous les contours
-    intérieurs (trou de la ficelle, contreformes des lettres, vides entre les flocons).
-
-    `contours` vient de `ornament_region.assemble` : le premier est l'extérieur. Chaque contour y est déjà
-    unique (la matière est soudée), donc rien n'est découpé deux fois."""
-    from laser_studio.vector.svg_extract import _merge_path_objects
-
-    if not contours:
-        return []
-    objects = []
-    outline = _path_object(contours[0], True, "ornament:outline", layer_id, offset_x_mm, offset_y_mm)
-    if outline is not None:
-        objects.append(outline)
-    inner = [o for o in (_path_object(c, True, "ornament:inner", layer_id, offset_x_mm, offset_y_mm)
-                         for c in contours[1:]) if o is not None]
-    if inner:
-        merged = _merge_path_objects(inner, source_tag="ornament:inner")
-        objects.append(merged if merged is not None else inner[0])
-    return objects
-
-def ornament_engrave_to_objects(name_contours, frame_contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Boule de Noël, prénom gravé -> objets de gravure : UN objet pour le prénom (ses contreformes y restent des
-    trous) et UN pour le filet de la bande. Les contours viennent de `ornament_region.assemble_engraving`, dans le
-    même repère que ceux de la découpe : la gravure tombe donc exactement sur la bande."""
-    objects = []
-    for contours, tag in ((name_contours, "ornament:name"), (frame_contours, "ornament:frame")):
-        if contours:
-            obj = _compound_path_object(contours, tag, layer_id, offset_x_mm, offset_y_mm)
-            if obj is not None:
-                objects.append(obj)
-    return objects
-
-
 def group_piece_image(objects, start, raster, only_plate=False):
     """Regroupe les objets d'une pièce (objects[start:]) avec son image raster : un groupe dont la découpe est le
     premier enfant (il en prend le calque et le contour), donc la pièce, sa gravure et son image bougent ensemble.

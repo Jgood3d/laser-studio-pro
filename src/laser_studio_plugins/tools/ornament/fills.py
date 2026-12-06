@@ -3,7 +3,7 @@
 Repère : X vers la droite, Y vers le haut, en mm, centre de la boule en (0, 0).
 
 Un remplissage est un réseau de BARRES (tiges de largeur constante) qui traversent toute une zone, d'un bord à
-l'autre : la `ornament_region` les rogne à la zone voulue (au-dessus ou au-dessous de la bande du prénom) puis au
+l'autre : `region.py` les rogne à la zone voulue (au-dessus ou au-dessous de la bande du prénom) puis au
 disque, si bien que chaque barre se retrouve soudée à l'anneau et à la bande. Rien ne peut donc tomber à la découpe.
 Les barres se recoupent librement : les polygones sont soudés par union, jamais découpés deux fois.
 """

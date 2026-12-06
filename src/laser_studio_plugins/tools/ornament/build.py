@@ -1,8 +1,7 @@
 """Boules de Noël : arguments de la fenêtre et fabrication des pièces."""
-from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
-from laser_studio.plugin_api import GENERATOR_OFFSET_MM
-from laser_studio.vector.importers import ornament_to_objects
+from laser_studio.plugin_api import (
+    GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, merge_path_objects, path_object, tr,
+)
 
 
 def request(ctx, saved):
@@ -16,9 +15,9 @@ def build(ctx, choice):
     sheet_w, sheet_h = choice.sheet
     ctx.remember_sheet(sheet_w, sheet_h)        # l'imbrication reprendra cette taille de feuille
     # Importés ici : chargés à la première boule (polices, géométrie).
-    from laser_studio.vector import ornament_batch, ornament_generator
-    from laser_studio.vector.importers import ornament_engrave_to_objects
-    from laser_studio.vector.ornament_region import build_ornament_parts
+    from . import batch as ornament_batch
+    from . import geometry as ornament_generator
+    from .region import build_ornament_parts
     family, bold, italic = choice.font
     built, failed, single_error = [], [], None
     with ctx.busy():                     # une série de boules peut prendre un moment
@@ -72,3 +71,36 @@ def build(ctx, choice):
     if ctx.dialogs.confirm_yes_no(tr("ornament.title"), message):
         # Les boules créées sont sélectionnées : l'imbrication s'ouvre avec « sélection » comme périmètre.
         ctx.nest(new_items)
+
+
+def ornament_to_objects(contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
+    """Boule de Noël -> objets de découpe : le contour extérieur, et UN objet qui regroupe tous les contours
+    intérieurs (trou de la ficelle, contreformes des lettres, vides entre les flocons).
+
+    `contours` vient de `region.assemble` : le premier est l'extérieur. Chaque contour y est déjà
+    unique (la matière est soudée), donc rien n'est découpé deux fois."""
+    if not contours:
+        return []
+    objects = []
+    outline = path_object(contours[0], True, "ornament:outline", layer_id, offset_x_mm, offset_y_mm)
+    if outline is not None:
+        objects.append(outline)
+    inner = [o for o in (path_object(c, True, "ornament:inner", layer_id, offset_x_mm, offset_y_mm)
+                         for c in contours[1:]) if o is not None]
+    if inner:
+        merged = merge_path_objects(inner, "ornament:inner")
+        objects.append(merged if merged is not None else inner[0])
+    return objects
+
+
+def ornament_engrave_to_objects(name_contours, frame_contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
+    """Boule de Noël, prénom gravé -> objets de gravure : UN objet pour le prénom (ses contreformes y restent des
+    trous) et UN pour le filet de la bande. Les contours viennent de `region.assemble_engraving`, dans le
+    même repère que ceux de la découpe : la gravure tombe donc exactement sur la bande."""
+    objects = []
+    for contours, tag in ((name_contours, "ornament:name"), (frame_contours, "ornament:frame")):
+        if contours:
+            obj = compound_path_object(contours, tag, layer_id, offset_x_mm, offset_y_mm)
+            if obj is not None:
+                objects.append(obj)
+    return objects

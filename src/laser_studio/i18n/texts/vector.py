@@ -288,18 +288,6 @@ TEXTS = {
         "de": "Nimmt die Kamera erneut auf und aktualisiert den Hintergrund (nach dem Auflegen oder Verschieben des Materials).",
         "es": "Vuelve a capturar la cámara y actualiza el fondo (tras colocar o mover el material).",
     },
-    "ui.vector_ornament_generator": {
-        "fr": "🎄 Boule de Noël",
-        "en": "🎄 Ornament",
-        "de": "🎄 Weihnachtskugel",
-        "es": "🎄 Bola de Navidad",
-    },
-    "ui.vector_ornament_generator_tip": {
-        "fr": "Créer une boule de Noël découpée avec un prénom et des flocons",
-        "en": "Create a cut Christmas ornament with a name and snowflakes",
-        "de": "Ausgeschnittene Weihnachtskugel mit Namen und Schneeflocken erzeugen",
-        "es": "Crear una bola de Navidad recortada con un nombre y copos de nieve",
-    },
 
     # --- Imbrication automatique ---
     "ui.vector_nesting": {

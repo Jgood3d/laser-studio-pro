@@ -13,7 +13,7 @@ Ce module ne dépend pas de Qt. Il décrit les FORMES, pas leur assemblage :
     text    où et à quelle échelle poser le contour du prénom
 
 La soudure de toutes ces formes (union / soustraction, y compris les contreformes des lettres a, e, o…) est
-faite par `vector.ornament_region`, avec les opérations booléennes de QPainterPath : le laser ne doit jamais
+faite par `region.py`, avec les opérations booléennes de QPainterPath : le laser ne doit jamais
 suivre un contour qui traverse de la matière, sinon il découpe l'intérieur d'une lettre ou d'un flocon.
 """
 from __future__ import annotations
@@ -22,8 +22,8 @@ import math
 import random
 from collections.abc import Sequence
 
-from laser_studio.vector.ornament_fills import FILL_KINDS, MIN_PITCH_MM, antler_shapes, fill_shapes
-from laser_studio.vector.ornament_motifs import (
+from .fills import FILL_KINDS, MIN_PITCH_MM, antler_shapes, fill_shapes
+from .motifs import (
     HOLLY_STYLES, STAR_STYLES, TREE_STYLES, UPRIGHT_BUILDERS, MotifShape, bulb_shape, star_points_for, star_polygon,
 )
 

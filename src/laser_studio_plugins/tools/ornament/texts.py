@@ -1,4 +1,4 @@
-"""Textes de l'interface : générateur de boules de Noël. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Traductions des boules de Noël : clé -> {langue: texte}, ajoutées à celles de l'application par plugin_loader."""
 
 TEXTS = {
     "ornament.title": {
@@ -842,5 +842,24 @@ TEXTS = {
         "en": "Band height must be between {lo:.0f} and {hi:.0f} mm.",
         "de": "Die Bandhöhe muss zwischen {lo:.0f} und {hi:.0f} mm liegen.",
         "es": "La altura de la banda debe estar entre {lo:.0f} y {hi:.0f} mm.",
+    },
+    # --- Générateur de boules de Noël ---
+    "menu.tools.ornament": {
+        "fr": "Boule de Noël…",
+        "en": "Christmas ornament…",
+        "de": "Weihnachtskugel…",
+        "es": "Bola de Navidad…",
+    },
+    "ui.vector_ornament_generator": {
+        "fr": "🎄 Boule de Noël",
+        "en": "🎄 Ornament",
+        "de": "🎄 Weihnachtskugel",
+        "es": "🎄 Bola de Navidad",
+    },
+    "ui.vector_ornament_generator_tip": {
+        "fr": "Créer une boule de Noël découpée avec un prénom et des flocons",
+        "en": "Create a cut Christmas ornament with a name and snowflakes",
+        "de": "Ausgeschnittene Weihnachtskugel mit Namen und Schneeflocken erzeugen",
+        "es": "Crear una bola de Navidad recortada con un nombre y copos de nieve",
     },
 }

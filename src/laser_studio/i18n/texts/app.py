@@ -380,13 +380,6 @@ TEXTS = {
         "es": "Generar prueba de ida y vuelta",
     },
 
-    # --- Générateur de boules de Noël ---
-    "menu.tools.ornament": {
-        "fr": "Boule de Noël…",
-        "en": "Christmas ornament…",
-        "de": "Weihnachtskugel…",
-        "es": "Bola de Navidad…",
-    },
         # --- Interface principale ---
     "dialog.about.description": {
         "fr": "Logiciel de pilotage GRBL pour graveur/découpeuse laser<br>"

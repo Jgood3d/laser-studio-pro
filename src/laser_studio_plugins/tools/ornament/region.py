@@ -1,6 +1,6 @@
 """Assemblage d'une boule de Noël avec les opérations booléennes de Qt.
 
-`ornament_generator` décrit les formes ; ici on les soude pour obtenir les contours que le laser suit, chacun
+`geometry.py` décrit les formes ; ici on les soude pour obtenir les contours que le laser suit, chacun
 UNE seule fois :
 
     matière = (disque ∪ accroche) − disque intérieur          l'anneau
@@ -15,7 +15,7 @@ from collections import namedtuple
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QPainterPath, QTransform
 
-from laser_studio.vector.path_ops import polygon_path
+from laser_studio.plugin_api import polygon_path
 
 # Taille de référence du texte (pixels) : grande, pour que les courbes des lettres soient précises.
 TEXT_REF_PX = 200
@@ -134,7 +134,7 @@ OrnamentParts = namedtuple("OrnamentParts", "geometry cut name frame")
 def build_ornament_parts(params, family="Sans Serif", bold=False, italic=False):
     """Comme `build_ornament_contours`, avec en plus le prénom gravé et le filet : `OrnamentParts`
     (géométrie, contours de découpe, contours du prénom gravé, contours du filet gravé)."""
-    from laser_studio.vector.ornament_generator import build_ornament
+    from .geometry import build_ornament
 
     text = text_path(params.name, family, bold, italic)
     geometry = build_ornament(params, text_bounds(text))
@@ -144,7 +144,7 @@ def build_ornament_parts(params, family="Sans Serif", bold=False, italic=False):
 
 def build_ornament_contours(params, family="Sans Serif", bold=False, italic=False):
     """Du paramétrage aux contours : (géométrie, contours). C'est le seul point d'entrée dont l'interface a besoin."""
-    from laser_studio.vector.ornament_generator import build_ornament
+    from .geometry import build_ornament
 
     text = text_path(params.name, family, bold, italic)
     geometry = build_ornament(params, text_bounds(text))

@@ -15,7 +15,7 @@ TOOLS_DIR = os.path.join(SRC, "laser_studio_plugins", "tools")
 PLUGIN_API = {"laser_studio.plugin_api", "laser_studio.plugin_ui"}
 # Outils dont la fenêtre, le calcul et les textes sont encore dans laser_studio/ (migration en cours) :
 # la liste ne fait que raccourcir.
-NOT_YET_MOVED = {"ornament", "keychain", "coaster", "garland"}
+NOT_YET_MOVED = {"keychain", "coaster", "garland"}
 
 from laser_studio.i18n.translations import SUPPORTED_LANGUAGES, TRANSLATIONS  # noqa: E402
 from laser_studio.plugin_api import ToolPlugin  # noqa: E402
@@ -129,7 +129,7 @@ class ToolRegistryTests(unittest.TestCase):
             raise unittest.SkipTest("PyQt6 non importable ici") from None
         from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
         from laser_studio.models.layers import LaserLayer
-        self.app = QApplication.instance() or QApplication([])
+        type(self).app = QApplication.instance() or QApplication([])   # gardée : les tests suivants la reprennent
         layers = [LaserLayer("Découpe", mode=MODE_CUT), LaserLayer("Gravure", mode=MODE_FILL)]
         requests = {"box": (layers, 400.0, 300.0, None), "puzzle": (layers, 400.0, 300.0, None, None),
                     "ornament": (layers, None, (300.0, 200.0)), "keychain": (layers, None, (0.0, 0.0)),

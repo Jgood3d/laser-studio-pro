@@ -130,7 +130,6 @@ textes sont encore dans `laser_studio/` :
 
 | Outil | Fenêtre | Calcul | Textes |
 |---|---|---|---|
-| ornament | `ui/dialogs/ornament/` | `vector/ornament_*.py` | `i18n/texts/ornament.py` |
 | keychain | `ui/dialogs/keychain/` | `vector/keychain_*.py` | `i18n/texts/` |
 | coaster | `ui/dialogs/coaster/` | `vector/coaster_*.py` | `i18n/texts/coaster.py` |
 | garland | `ui/dialogs/garland/` | `vector/garland_*.py` | `i18n/texts/garland.py` |
@@ -147,7 +146,7 @@ Un outil à la fois, un commit par outil :
    / `plugin_ui`. Déjà connus : `vector/keychain_image.py` (dessous de verre,
    guirlande, fenêtre principale), `vector/plate_3d.py`, `plate_texture.py`
    et `ui/widgets/plate_3d_view.py` (aperçu 3D de quatre fenêtres),
-   `vector/ornament_region.py` (guirlande, aperçu 3D), `vector/view_3d.py` (projection et matières des
+   `vector/image_masks.py`, `vector/plate_shapes.py`, `vector/path_ops.polygon_path`, `vector/view_3d.py` (projection et matières des
    aperçus 3D, prêté par `plugin_api.view_3d`). Un texte `box.*` repris par une autre fenêtre devient
    `plate3d.*` (ou une clé de l'application) avant le déplacement des textes.
 2. `git mv` pour le calcul (`geometry.py`) et la fenêtre (`dialog.py`) :

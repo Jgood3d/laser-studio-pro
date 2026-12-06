@@ -7,20 +7,16 @@ from PyQt6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from laser_studio.i18n import tr
-from laser_studio.i18n.errors import generator_error_text
-from laser_studio.models.layers import ENGRAVE_MODE, layer_label
-from laser_studio.vector import ornament_generator as og
-from laser_studio.vector import ornament_presets
-from laser_studio.vector import ornament_batch
-from laser_studio.vector import plate_3d
-from laser_studio.vector.ornament_batch import parse_names
-from laser_studio.vector.ornament_region import build_ornament_parts
-from laser_studio.ui.app.theme import theme_color
-from laser_studio.ui.fonts import TEXT_FONT
-from laser_studio.ui.widgets.csv_import import add_csv_button
-from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel
-from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
+from laser_studio.plugin_api import generator_error_text, plate_3d, tr
+from laser_studio.plugin_ui import (
+    ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, add_csv_button, double_spin, int_spin, layer_label, theme_color,
+)
+
+from . import batch as ornament_batch
+from . import geometry as og
+from . import presets as ornament_presets
+from .batch import parse_names
+from .region import build_ornament_parts
 
 # Couleurs de l'aperçu : la découpe en rouge (comme le laser la suit), la gravure en bleu.
 CUT_COLOR = QColor("#ff4b4b")

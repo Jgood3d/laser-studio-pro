@@ -7,7 +7,7 @@ sapin, bonnet du Père Noël…), son « bas » est son pied. Un motif est fait 
     cuts    découpes dans ces formes pleines (visage du Père Noël, yeux, fente du ruban…)
     late    formes pleines ajoutées APRÈS les découpes (moustache et nez dans le visage évidé)
 
-Tous les polygones sont lus par `ornament_region`, qui les met dans le sens trigonométrique avant de les
+Tous les polygones sont lus par `region.py`, qui les met dans le sens trigonométrique avant de les
 souder : l'orientation écrite ici n'a pas d'importance.
 """
 from __future__ import annotations
@@ -15,7 +15,10 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
-from laser_studio.vector.plate_shapes import circle, star_polygon  # noqa: F401  (aussi lus ici : om.star_polygon)
+from laser_studio.plugin_api import plate_shapes
+
+# Communs avec la guirlande (vector/plate_shapes.py) ; aussi lus ici : om.star_polygon.
+circle, star_polygon = plate_shapes.circle, plate_shapes.star_polygon
 
 Point = tuple[float, float]
 Polygon = list[Point]
