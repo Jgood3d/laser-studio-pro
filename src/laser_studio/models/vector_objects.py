@@ -21,6 +21,8 @@ class VectorObject:
     origine en haut-gauche de la zone de travail, Y croissant vers le bas.
     """
     kind = "generic"
+    # Objet sans géométrie propre (une image liée à sa pièce) : il suit son groupe sans compter dans son contour.
+    is_attachment = False
 
     def __init__(self, x_mm=10.0, y_mm=10.0, rotation_deg=0.0,
                  mirror_h=False, mirror_v=False, layer_id=None, obj_id=None):
@@ -63,6 +65,11 @@ class VectorObject:
         ses objets (chacun sur son calque, avec son remplissage)."""
         return [(self.layer_id, self.world_path())]
 
+    def raster_parts(self):
+        """[(objet raster, transformation)] : les images liées à cet objet, avec la transformation qui mène leur
+        repère local (voir RasterObject) au repère LOCAL de cet objet. Vide pour un objet sans image."""
+        return []
+
     def display_world_path(self):
         """Tracé monde affiché : celui de l'objet (un groupe n'y met pas ses objets masqués)."""
         return self.world_path()
@@ -104,6 +111,8 @@ class VectorObject:
         kind = d.get("kind")
         if kind == "group":
             return GroupObject.from_dict(d)
+        if kind == "raster":
+            return RasterObject.from_dict(d)
         if kind == "text":
             obj = TextObject.__new__(TextObject)
             obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
@@ -337,6 +346,85 @@ class ShapeObject(VectorObject):
         return reanchor.map(path)
 
 
+class RasterObject(VectorObject):
+    """Image gravée en raster, liée à sa pièce : elle se déplace, pivote, se retourne et s'imbrique avec le groupe
+    qui la contient, et se grave avec le moteur raster (gcode/raster_objects.py), pas comme un tracé.
+
+    L'image (niveaux de gris, 255 = blanc, intact) et son masque (la pièce : hors masque, rien n'est gravé) sont
+    enregistrés ensemble en PNG base64 (`image_b64`, voir gcode.raster_objects.encode_image). `width_mm` et
+    `height_mm` sont la taille de gravure ; `algo` le tramage propre à l'image ("" : celui de l'onglet « Graver une
+    image »). Comme une forme, son repère local a l'origine en bas à gauche (X/Y = ce coin).
+
+        group = GroupObject([RasterObject(image_b64=..., width_mm=30, height_mm=20), outline_object])
+    """
+    kind = "raster"
+    is_attachment = True
+
+    def __init__(self, image_b64="", width_mm=20.0, height_mm=15.0, algo="", name="", **kwargs):
+        super().__init__(**kwargs)
+        self.image_b64 = image_b64
+        self.width_mm = float(width_mm)
+        self.height_mm = float(height_mm)
+        self.algo = algo
+        self.name = name
+
+    def local_path(self) -> QPainterPath:
+        """Le cadre de l'image (origine locale en bas à gauche, comme un rectangle)."""
+        path = QPainterPath()
+        path.addRect(0.0, -self.height_mm, self.width_mm, self.height_mm)
+        return path
+
+    def engraving_parts(self):
+        """Rien : une image ne se grave pas comme un tracé (voir raster_parts)."""
+        return []
+
+    def display_parts(self):
+        return []
+
+    def raster_parts(self):
+        return [] if self.is_ignored() else [(self, QTransform())]
+
+    def image_arrays(self):
+        """(gris, masque) uint8 de l'image ; décodés une fois (cache)."""
+        from laser_studio.gcode.raster_objects import decode_image
+        cache = self.__dict__.get("_arrays")
+        if cache is None or cache[0] != self.image_b64:
+            cache = (self.image_b64,) + decode_image(self.image_b64)
+            self.__dict__["_arrays"] = cache
+        return cache[1], cache[2]
+
+    def set_image(self, gray, alpha=None):
+        """Remplace l'image (tableaux uint8)."""
+        from laser_studio.gcode.raster_objects import encode_image
+        self.image_b64 = encode_image(gray, alpha)
+        self.__dict__.pop("_arrays", None)
+        self.__dict__.pop("_preview", None)
+
+    def place_like(self, world):
+        """Reprend, à partir de `world` (QTransform du repère local -> plateau, miroir compris), la position, la
+        rotation et les miroirs de l'objet : pour libérer l'image d'un groupe retourné."""
+        angle = math.atan2(world.m12(), world.m11())
+        det = world.m11() * world.m22() - world.m12() * world.m21()
+        self.rotation_deg = math.degrees(angle) % 360.0
+        self.mirror_h = False
+        self.mirror_v = det > 0         # sans miroir, la matrice locale -> plateau a son déterminant négatif
+        self.x_mm, self.y_mm = world.dx(), world.dy()
+
+    def to_dict(self):
+        d = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
+        d["kind"] = self.kind
+        return d
+
+    @staticmethod
+    def from_dict(d):
+        obj = RasterObject.__new__(RasterObject)
+        obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
+        obj.__dict__.setdefault("image_b64", "")
+        obj.__dict__.setdefault("algo", "")
+        obj.__dict__.setdefault("name", "")
+        return obj
+
+
 class SvgPathObject(VectorObject):
     """Objet issu d'un import SVG « dégroupé » : un tracé FIXE (contrairement
     au texte ou aux formes simples, il n'est pas régénéré à partir de
@@ -463,6 +551,17 @@ class GroupObject(VectorObject):
     def _to_local(self):
         return QTransform(1, 0, 0, -1, -self.origin[0], self.origin[1])
 
+    def raster_parts(self):
+        """Les images des objets du groupe (sous-groupes compris), vers le repère local du groupe."""
+        to_local = self._to_local()
+        parts = []
+        for child in self.children:
+            if child.is_ignored():
+                continue
+            parts.extend((raster, transform * child.world_transform() * to_local)
+                         for raster, transform in child.raster_parts())
+        return parts
+
     def placement(self):
         """Transformation qui mène les objets de leur place au groupement à leur place actuelle."""
         return self._to_local() * self.world_transform()
@@ -555,8 +654,11 @@ class GroupObject(VectorObject):
         self.invalidate()
 
     def _active_children(self):
-        """Objets du groupe qui ne sont pas sur le calque « Ignoré »."""
-        return [child for child in self.children if not child.is_ignored()]
+        """Objets du groupe qui ne sont pas sur le calque « Ignoré » et qui ont une géométrie : une image liée
+        ne compte pas dans le contour du groupe (sauf s'il n'a qu'elle), pour que les pièces s'imbriquent."""
+        active = [child for child in self.children if not child.is_ignored()]
+        shaped = [child for child in active if not child.is_attachment]
+        return shaped or active
 
     def released_children(self):
         """Les objets du groupe, chacun à sa place actuelle (dégrouper). Un groupe retourné (miroir) donne
@@ -566,6 +668,11 @@ class GroupObject(VectorObject):
         angle = math.degrees(math.atan2(placement.m12(), placement.m11()))
         released = []
         for child in self.children:
+            if mirrored and isinstance(child, RasterObject):
+                # Une image se retourne avec le groupe : elle garde son image, avec le miroir dans sa matrice.
+                child.place_like(child.world_transform() * placement)
+                released.append(child)
+                continue
             if mirrored:
                 world = placement.map(child.world_path())
                 rect = world.boundingRect()

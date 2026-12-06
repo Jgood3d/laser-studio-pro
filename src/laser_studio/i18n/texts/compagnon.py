@@ -2,10 +2,6 @@
 i18n/translations.py."""
 
 TEXTS = {
-    "menu.tools.compagnon": {
-        "fr": "Laser Studio Compagnon…", "en": "Laser Studio Compagnon…",
-        "de": "Laser Studio Compagnon…", "es": "Laser Studio Compagnon…",
-    },
     "compagnon.title": {
         "fr": "Laser Studio Compagnon", "en": "Laser Studio Compagnon",
         "de": "Laser Studio Compagnon", "es": "Laser Studio Compagnon",
@@ -89,7 +85,6 @@ TEXTS = {
         "fr": "Code d'appairage :", "en": "Pairing code:", "de": "Kopplungscode:", "es": "Código de emparejamiento:",
     },
     "compagnon.pair": {"fr": "Appairer", "en": "Pair", "de": "Koppeln", "es": "Emparejar"},
-    "compagnon.close": {"fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar"},
     "compagnon.working": {
         "fr": "Connexion au Compagnon…", "en": "Connecting to the Compagnon…",
         "de": "Verbindung zum Compagnon…", "es": "Conectando con el Compagnon…",

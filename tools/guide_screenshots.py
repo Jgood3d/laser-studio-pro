@@ -64,7 +64,7 @@ def main():
     from laser_studio.ui.dialogs.countdown import CountdownDialog
     from laser_studio.ui.dialogs.first_steps import FirstStepsDialog
     from laser_studio.ui.dialogs.generators import GeneratorsDialog
-    from laser_studio.ui.dialogs.library.dialog import LibraryItemDialog
+    from laser_studio_plugins.tools.library.dialog import LibraryItemDialog
     from laser_studio.ui.dialogs.machine_catalog import MachineCatalogDialog
 
     window = main_window.FullLaserStudio()

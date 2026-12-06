@@ -70,3 +70,27 @@ def layer_laser_cmd(layer, global_cmd):
     """Commande laser ("M4" ou "M3") de ce calque : la sienne, sinon celle de Configuration GRBL."""
     cmd = _layer_value(layer, "laser_cmd", "")
     return cmd if cmd in ("M4", "M3") else global_cmd
+
+
+# Sens de balayage de la gravure remplie : angle (degrés, sens trigonométrique, depuis l'axe X) des lignes de
+# balayage. 0 = horizontal (le comportement historique), 90 = vertical, 45 = diagonale montante.
+# Les lignes ne sont pas orientées : l'angle est ramené dans [0, 180[.
+SCAN_ANGLE_PRESETS = (0.0, 45.0, 90.0, 135.0)
+
+
+def normalize_scan_angle(value):
+    """Angle de balayage (degrés) ramené dans [0, 180[ ; ValueError si `value` n'est pas un nombre fini."""
+    angle = float(value)
+    if angle != angle or angle in (float("inf"), float("-inf")):
+        raise ValueError(value)
+    angle = round(angle % 180.0, 6)
+    return 0.0 if angle >= 180.0 else angle
+
+
+def layer_scan_angle(layer):
+    """Angle de balayage (degrés, [0, 180[) de ce calque ; 0 s'il n'en a pas (ancien projet) ou si la valeur
+    est inutilisable."""
+    try:
+        return normalize_scan_angle(_layer_value(layer, "scan_angle", 0.0))
+    except (TypeError, ValueError):
+        return 0.0

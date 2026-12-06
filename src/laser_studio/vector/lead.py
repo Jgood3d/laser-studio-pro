@@ -22,7 +22,7 @@ import numpy as np
 
 from laser_studio.vector.kerf import signed_area
 from laser_studio.vector.order import nesting_depths
-from laser_studio.vector.tabs import closed_points, is_closed
+from laser_studio.vector.contour import closed_points, is_closed, restart_mid_longest_edge
 
 # Rayons d'essai, en fractions du rayon demandé, et plus petit rayon posé (mm) : en dessous, l'arc n'a plus
 # d'intérêt et le contour est coupé sans arc.
@@ -90,16 +90,6 @@ def _arc(p0, tangent, waste_dir, radius, theta_from, theta_to):
     return out
 
 
-def _restart_mid_longest_edge(pts):
-    """Le même contour fermé, reparti du milieu de son plus long côté : un départ au milieu d'un côté droit
-    laisse la place à l'arc des deux côtés (au coin d'un trou, l'arc d'entrée sortirait du trou)."""
-    n = len(pts) - 1
-    i = max(range(n), key=lambda k: math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]))
-    mid = ((pts[i][0] + pts[i + 1][0]) / 2.0, (pts[i][1] + pts[i + 1][1]) / 2.0)
-    body = [pts[(i + 1 + k) % n] for k in range(n)]          # de pts[i + 1] à pts[i], en faisant le tour
-    return [mid] + body + [mid]
-
-
 def _try_lead(pts, depth, radius, edges):
     """Arc d'entrée + contour + arc de sortie pour le contour fermé `pts` tel qu'il est parti, ou None."""
     orient = 1.0 if signed_area(pts[:-1]) > 0 else -1.0
@@ -136,11 +126,19 @@ def lead_path(poly, depth, radius, edges):
         return None
     led = _try_lead(pts, depth, radius, edges)
     if led is None:
-        led = _try_lead(_restart_mid_longest_edge(pts), depth, radius, edges)
+        led = _try_lead(restart_mid_longest_edge(pts), depth, radius, edges)
     return led
 
 
-def add_leads(paths, reference, radius, skip=None):
+def lead_context(reference):
+    """Profondeurs d'imbrication et côtés des contours fermés de `reference` : calculés une seule fois quand
+    `add_leads` est appelé plusieurs fois (une fois par passe) sur les mêmes contours."""
+    closed_ref = [p for p in reference if is_closed(p)]
+    depth_of = {id(p): d for p, d in zip(closed_ref, nesting_depths(closed_ref))}
+    return depth_of, _edges(closed_ref)
+
+
+def add_leads(paths, reference, radius, skip=None, origins=None, context=None):
     """Ajoute l'arc d'entrée et de sortie aux contours fermés de `paths`.
 
     paths     : tracés à couper, dans l'ordre (liste de listes de points).
@@ -149,20 +147,24 @@ def add_leads(paths, reference, radius, skip=None):
                 que s'il est l'un d'eux (même objet), les autres (tronçons de ponts) restent tels quels.
     radius    : rayon demandé (mm).
     skip      : indices de `paths` à laisser sans arc.
+    origins   : facultatif, liste parallèle à `paths` : le contour de `reference` dont chaque tracé est issu.
+                Sert quand un tracé est le même contour reparti d'un autre point (restart_at) : il n'est
+                plus « le même objet » mais reste ce contour. Par défaut, chaque tracé est son propre
+                contour.
+    context   : facultatif, résultat de `lead_context(reference)` s'il est déjà calculé.
 
     Renvoie (nouveaux tracés dans le même ordre, nombre de contours munis d'arcs, nombre de contours sans
     arc faute de place)."""
     if radius <= 0:
         return list(paths), 0, 0
-    closed_ref = [p for p in reference if is_closed(p)]
-    depth_of = {id(p): d for p, d in zip(closed_ref, nesting_depths(closed_ref))}
-    edges = _edges(closed_ref)
+    depth_of, edges = context if context is not None else lead_context(reference)
     result = list(paths)
     done = skipped = 0
     for i, path in enumerate(paths):
-        if (skip and skip[i]) or id(path) not in depth_of:
+        origin = origins[i] if origins is not None else path
+        if (skip and skip[i]) or id(origin) not in depth_of:
             continue
-        led = lead_path(path, depth_of[id(path)], radius, edges)
+        led = lead_path(path, depth_of[id(origin)], radius, edges)
         if led is None:
             skipped += 1
         else:

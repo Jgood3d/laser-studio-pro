@@ -1,4 +1,4 @@
-"""Catalogue des machines : fichiers livrés (resources/machines), lecture (library/machine_catalog.py),
+"""Catalogue des machines : fichiers livrés (resources/machines), lecture (models/machine_catalog.py),
 profil créé d'après un modèle (controllers/machine_profiles.py) et fenêtre (ui/dialogs/machine_catalog)."""
 import os
 import sys
@@ -11,7 +11,7 @@ MACHINES_DIR = os.path.join(REPO, "src", "laser_studio", "resources", "machines"
 
 try:
     import yaml
-    from laser_studio.library.machine_catalog import MachineModel, load_machine_catalog, parse_machine_file
+    from laser_studio.models.machine_catalog import MachineModel, load_machine_catalog, parse_machine_file
 except ImportError:  # PyYAML manquant
     load_machine_catalog = None
 

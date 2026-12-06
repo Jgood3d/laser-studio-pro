@@ -1,15 +1,89 @@
-# Menu Outils (ui/app/menu/)
+# Ajouter un outil au menu Outils
 
-Dans **AppActions**, ajouter une action (même style que boîte / nesting) :
+Les outils de l'éditeur vectoriel sont des plugins : un dossier par outil dans
+`src/laser_studio_plugins/tools/`. Au démarrage, `laser_studio/plugin_loader.py`
+parcourt ces dossiers ; l'outil apparaît alors tout seul dans la fenêtre des
+générateurs, le menu Outils, l'accueil du canevas vide et la liste des boutons
+de la barre d'outils. Le reste de l'application n'est pas modifié.
 
-```python
-self.action_puzzle = QAction(tr("menu.tools.puzzle"), parent)
-self.action_puzzle.triggered.connect(lambda: window.open_puzzle_generator())
-# ou signal puzzle_requested si découplé
+Modèle : `src/laser_studio_plugins/tools/puzzle/`.
+
+```
+tools/mon_outil/
+    __init__.py   déclaration (PLUGIN = ToolPlugin(...))
+    geometry.py   calcul des pièces, sans Qt (testable seul)
+    dialog.py     fenêtre de réglages
+    build.py      arguments de la fenêtre et pose des pièces dans l'éditeur
+    texts.py      traductions (TEXTS), clés commençant par « mon_outil. »
 ```
 
-Dans le **menu Outils** :
+## Règle des dépendances
+
+Un plugin n'importe de l'application que deux modules (un test le vérifie) :
+
+- `laser_studio.plugin_api` : `ToolPlugin`, `ToolContext`, `tr`,
+  `generator_error_text`, `path_object` / `merge_path_objects` (tracés →
+  objets de l'éditeur), `piece_images` (image raster liée à chaque pièce),
+  `place_at_job_offset`, `font_choice`, `sheet_choice`… ;
+- `laser_studio.plugin_ui` : aides Qt pour la fenêtre (`layer_label`,
+  `theme_color`, `double_spin`, `int_spin`).
+
+S'il manque quelque chose, on l'ajoute à l'un de ces deux modules plutôt que
+d'importer le reste de l'application. Les plugins ne s'importent pas entre eux.
+
+## build.py
 
 ```python
-menu.addAction(actions.action_puzzle)
+from laser_studio.plugin_api import GENERATOR_OFFSET_MM, path_object, tr
+
+from . import geometry
+
+
+def request(ctx, saved):
+    """Arguments de la fenêtre ; `saved` : derniers réglages validés, ou None."""
+    return ctx.layers, saved
+
+
+def build(ctx, choice):
+    """Fabrique les pièces et les pose dans l'éditeur."""
+    result = geometry.build(choice.params)
+    objects = [path_object(result.outline, True, "mon_outil:contour", choice.cut_layer,
+                           GENERATOR_OFFSET_MM, GENERATOR_OFFSET_MM)]
+    if ctx.import_objects(objects):
+        ctx.dialogs.notify(tr("mon_outil.done"))
 ```
+
+`ctx` (`ToolContext`) donne les calques, le plateau, les messages, la pose des
+objets, la feuille de matière, la position du job et le curseur d'attente.
+
+## __init__.py
+
+```python
+from types import SimpleNamespace
+
+from laser_studio.plugin_api import ToolPlugin
+
+from . import build
+from .texts import TEXTS
+
+
+def _dialog(parent, layers, saved):
+    from .dialog import MonOutilDialog   # à la première ouverture
+    return MonOutilDialog(parent=parent, layers=layers, saved_settings=saved)
+
+
+def _choice(d):
+    return SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings())
+
+
+PLUGIN = ToolPlugin("mon_outil", "mon_outil.title", "mon_outil.menu", "draw-cuboid",
+                    dialog=_dialog, choice=_choice, request=build.request, build=build.build,
+                    order=70, texts=TEXTS)
+```
+
+Les arguments de `_dialog` (après `parent`) sont ceux que renvoie `request`.
+`choice(fenêtre)` renvoie au moins `settings` (gardés pour la prochaine
+ouverture). Les traductions sont ajoutées à celles de l'application quand le
+plugin est découvert ; une clé déjà prise écarte le plugin.
+
+Pour retirer un outil : supprimer son dossier.

@@ -1,0 +1,247 @@
+"""Onglet « Gravure en relief » : le gros bouton « Charger une image » en haut, l'image source et la carte du
+relief côte à côte, puis à droite les réglages (taille, couches, laser, courbe de profondeur)."""
+from PyQt6.QtCore import QPointF, Qt, pyqtSignal
+from PyQt6.QtGui import QImage, QPen, QPolygonF
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
+
+from laser_studio.i18n import tr
+from laser_studio.ui.binding import bind
+from laser_studio.ui.utils import import_button, painted_icon
+from laser_studio.ui.widgets import StartHint, ZoomableGraphicsView
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
+from laser_studio.image.relief import GAMMA_RANGE, LEVELS_RANGE
+from laser_studio.gcode.relief import PASSES_PER_LEVEL_RANGE
+
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
+SETTINGS_WIDTH = 340
+
+
+class ReliefTab(QWidget):
+    """Gros bouton « Charger une image » (émet load_requested) ; à gauche l'image source et la carte du relief,
+    à droite les réglages, masqués tant qu'aucune image n'est chargée. Une image déposée sur l'onglet
+    émet image_dropped(chemin). Le bouton « Générer » émet generate_requested ; une largeur ou une hauteur
+    saisie émet size_changed("w" ou "h", valeur).
+
+        tab = ReliefTab()
+        tab.bind_settings(settings)          # ReliefSettings
+        relief.source_changed.connect(tab.show_source)
+        relief.preview_ready.connect(tab.show_relief)
+    """
+
+    load_requested = pyqtSignal()
+    image_dropped = pyqtSignal(str)
+    generate_requested = pyqtSignal()
+    size_changed = pyqtSignal(str, float)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAcceptDrops(True)
+        self._has_image = False
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setSpacing(4)
+        top = QHBoxLayout()
+        self.load_button = import_button(tr("img.load"), self._picture_icon())
+        self.load_button.clicked.connect(lambda: self.load_requested.emit())
+        top.addWidget(self.load_button)
+        top.addStretch()
+        layout.addLayout(top)
+        row = QHBoxLayout()
+        row.addWidget(self._previews(), 1)
+        # Aucune image : carte d'accueil au centre de la carte du relief, comme dans « Graver une image ».
+        self.start_hint = StartHint(self.relief_view, tr("img.empty_title"),
+                                    [(None, [("open", tr("img.empty_open"), "document-open")], 40)],
+                                    is_empty=lambda: not self._has_image)
+        self.start_hint.command.connect(lambda _name: self.load_requested.emit())
+        self._build_settings()
+        row.addWidget(self._settings_scroll)
+        layout.addLayout(row, 1)
+        self._settings_scroll.setVisible(False)          # affichés une fois l'image chargée (show_source)
+
+    # -- construction
+
+    @staticmethod
+    def _picture_icon_draw(painter, color):
+        painter.setPen(QPen(color, 2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(3, 5, 26, 22, 3, 3)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(color)
+        painter.drawEllipse(QPointF(22, 12), 3, 3)
+        painter.drawPolygon(QPolygonF([QPointF(5, 25), QPointF(13, 14), QPointF(19, 21), QPointF(22, 18),
+                                       QPointF(27, 25)]))
+
+    def _picture_icon(self):
+        """Icône « image » : cadre, montagnes et soleil, dans la couleur du texte du thème."""
+        return painted_icon(self.palette(), self._picture_icon_draw)
+
+    def _previews(self):
+        """Image source et carte du relief, côte à côte dans un séparateur."""
+        source_box, self.source_view = self._preview_box(tr("relief.source_box"))
+        relief_box, self.relief_view = self._preview_box(tr("relief.preview_box"))
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.addWidget(source_box)
+        splitter.addWidget(relief_box)
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 1)
+        splitter.setChildrenCollapsible(False)
+        self.preview_area = splitter
+        return splitter
+
+    @staticmethod
+    def _preview_box(title):
+        box = QGroupBox(title)
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(4, 4, 4, 4)
+        view = ZoomableGraphicsView()
+        layout.addWidget(view)
+        box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        return box, view
+
+    def _build_settings(self):
+        """Panneau de réglages à droite : taille, profondeur, laser, image, puis « Générer »."""
+        self.width_spin = double_spin(0.1, 2000.0, 100.0)
+        self.width_spin.valueChanged.connect(lambda v: self.size_changed.emit("w", v))
+        self.height_spin = double_spin(0.1, 2000.0, 100.0)
+        self.height_spin.valueChanged.connect(lambda v: self.size_changed.emit("h", v))
+        self.keep_ratio_check = QCheckBox(tr("dim.keep_ratio"))
+        self.keep_ratio_check.setChecked(True)
+        self.lines_spin = double_spin(0.5, 50.0, 10.0, decimals=1, step=0.5)
+        self.lines_spin.setToolTip(tr("ui.mat_lmm"))
+        self.levels_spin = int_spin(LEVELS_RANGE[0], LEVELS_RANGE[1], 8)
+        self.levels_spin.setToolTip(tr("relief.levels_tip"))
+        self.passes_spin = int_spin(PASSES_PER_LEVEL_RANGE[0], PASSES_PER_LEVEL_RANGE[1], 1)
+        self.passes_spin.setToolTip(tr("relief.passes_per_level_tip"))
+        self.pass_depth_spin = double_spin(0.0, 10.0, 0.0, decimals=3, step=0.01)
+        self.pass_depth_spin.setToolTip(tr("relief.pass_depth_tip"))
+        self.speed_spin = double_spin(1.0, 100000.0, 3000.0, decimals=0, step=100.0)
+        self.speed_spin.setToolTip(tr("relief.laser_tip"))
+        self.power_spin = double_spin(0.0, 100.0, 80.0, decimals=0, step=5.0)
+        self.power_spin.setToolTip(tr("relief.laser_tip"))
+        self.gamma_spin = double_spin(GAMMA_RANGE[0], GAMMA_RANGE[1], 1.0, decimals=2, step=0.1)
+        self.gamma_spin.setToolTip(tr("relief.gamma_tip"))
+        self.smoothing_spin = double_spin(0.0, 5.0, 0.0, decimals=2, step=0.05)
+        self.smoothing_spin.setToolTip(tr("relief.smoothing_tip"))
+        self.invert_check = QCheckBox(tr("relief.invert"))
+        self.invert_check.setToolTip(tr("relief.invert_tip"))
+        self.depth_label = self._note_label()
+        self.summary_label = self._note_label()
+        self.generate_button = QPushButton(tr("relief.generate"))
+        self.generate_button.setToolTip(tr("relief.generate_tip"))
+        self.generate_button.setProperty("role", "primary")
+        self.generate_button.clicked.connect(lambda: self.generate_requested.emit())
+
+        content = QWidget()
+        content.setProperty("role", "sidebar")            # panneau latéral (thèmes modernes : plus sombre, à plat)
+        column = QVBoxLayout(content)
+        size_form = QFormLayout()
+        size_form.addRow(tr("dim.width"), self.width_spin)
+        size_form.addRow(tr("dim.height"), self.height_spin)
+        size_form.addRow(self.keep_ratio_check)
+        size_form.addRow(tr("ui.mat_lmm"), self.lines_spin)
+        column.addWidget(self._group(tr("relief.size_box"), size_form))
+        depth_form = QFormLayout()
+        depth_form.addRow(tr("relief.levels"), self.levels_spin)
+        depth_form.addRow(tr("relief.passes_per_level"), self.passes_spin)
+        depth_form.addRow(tr("relief.pass_depth"), self.pass_depth_spin)
+        depth_form.addRow(self.depth_label)
+        depth_form.addRow(tr("relief.gamma"), self.gamma_spin)
+        depth_form.addRow(tr("relief.smoothing"), self.smoothing_spin)
+        depth_form.addRow(self.invert_check)
+        column.addWidget(self._group(tr("relief.depth_box"), depth_form))
+        laser_form = QFormLayout()
+        laser_form.addRow(tr("relief.speed"), self.speed_spin)
+        laser_form.addRow(tr("relief.power"), self.power_spin)
+        column.addWidget(self._group(tr("relief.laser_box"), laser_form))
+        column.addWidget(self.summary_label)
+        column.addWidget(self.generate_button)
+        hint = self._note_label()
+        hint.setText(tr("relief.hint"))
+        column.addWidget(hint)
+        column.addStretch(1)
+        self._settings_scroll = QScrollArea()
+        self._settings_scroll.setWidget(content)
+        self._settings_scroll.setWidgetResizable(True)
+        self._settings_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._settings_scroll.setFixedWidth(SETTINGS_WIDTH)
+
+    @staticmethod
+    def _group(title, form):
+        box = QGroupBox(title)
+        box.setLayout(form)
+        return box
+
+    @staticmethod
+    def _note_label():
+        label = QLabel()
+        label.setWordWrap(True)
+        return label
+
+    def bind_settings(self, settings):
+        """Lie les champs au modèle `settings` (ReliefSettings) et tient à jour la profondeur estimée."""
+        self.model = settings
+        for widget, field in ((self.width_spin, "width_mm"), (self.height_spin, "height_mm"),
+                              (self.lines_spin, "lines_mm"), (self.levels_spin, "levels"),
+                              (self.passes_spin, "passes_per_level"), (self.pass_depth_spin, "pass_depth_mm"),
+                              (self.speed_spin, "speed"), (self.power_spin, "power"),
+                              (self.gamma_spin, "gamma"), (self.smoothing_spin, "smoothing_mm"),
+                              (self.invert_check, "invert")):
+            bind(widget, settings, field)
+        settings.changed.connect(lambda _changes: self._refresh_depth())
+        self._refresh_depth()
+
+    def _refresh_depth(self):
+        s = self.model
+        if s.pass_depth_mm > 0:
+            self.depth_label.setText(tr("relief.depth_info").format(depth=s.max_depth_mm, passes=s.total_passes))
+        else:
+            self.depth_label.setText(tr("relief.depth_unknown").format(passes=s.total_passes))
+
+    # -- affichage
+
+    @staticmethod
+    def _grayscale_qimage(image):
+        """QImage d'une image PIL en niveaux de gris (copie : indépendante des octets de PIL)."""
+        data = image.convert("L").tobytes()
+        return QImage(data, image.width, image.height, image.width, QImage.Format.Format_Grayscale8).copy()
+
+    def show_source(self, image):
+        """Image chargée (PIL, niveaux de gris), ou None : les deux aperçus sont vidés."""
+        self._has_image = image is not None
+        self._settings_scroll.setVisible(self._has_image)
+        self.start_hint.refresh()
+        self.source_view.clear_image()
+        self.relief_view.clear_image()
+        if image is not None:
+            self.source_view.set_image(self._grayscale_qimage(image))
+
+    def show_relief(self, image, used, passes):
+        """Carte du relief (ReliefController.preview_ready) et ce qu'il faudra graver."""
+        self.relief_view.set_image(self._grayscale_qimage(image))
+        self.summary_label.setText(tr("relief.summary").format(used=used, levels=self.model.levels, passes=passes))
+
+    # -- glisser-déposer
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        for url in event.mimeData().urls():
+            path = url.toLocalFile()
+            if path.lower().endswith(IMAGE_EXTENSIONS):
+                event.acceptProposedAction()
+                self.image_dropped.emit(path)
+                return

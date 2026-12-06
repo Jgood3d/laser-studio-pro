@@ -1,12 +1,13 @@
-"""Bibliothèque de modèles : catalogue (library/catalog.py), fiche et import des modèles
-(vector/svg_import.py, vector/svg_tree_import.import_library_svg), fenêtres (ui/dialogs/library) et import
-dans les calques (controllers/library.py)."""
+"""Bibliothèque de modèles (plugin laser_studio_plugins/tools/library/) : catalogue (catalog.py), fiche et import
+des modèles (vector/svg_import.py, vector/svg_tree_import.import_library_svg), fenêtres (dialog.py) et import
+dans les calques (build.py)."""
 import json
 import os
 import xml.etree.ElementTree as ET
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,14 +21,14 @@ ORNAMENT = os.path.join(LIBRARY, "noel", "boule-de-noel-prenom", "boule-de-noel-
 KEYCHAIN = os.path.join(LIBRARY, "porte-clefs", "porte-clef-sportif-modele-1", "porte-clef-sportif-modele-1.svg")
 KEYCHAIN2 = os.path.join(LIBRARY, "porte-clefs", "porte-clef-sportif-modele-2", "porte-clef-sportif-modele-2.svg")
 
-from laser_studio.library.catalog import load_catalog, pretty_name  # noqa: E402
+from laser_studio_plugins.tools.library.catalog import load_catalog, pretty_name  # noqa: E402
 
 try:
     from PyQt6.QtWidgets import QApplication, QDialog
-    from laser_studio.controllers.library import LibraryController
     from laser_studio.models.layers import LayersModel
-    from laser_studio.ui.dialogs.library import LibraryDialog, LibraryItemDialog
-    from laser_studio.ui.dialogs.library.thumbnails import (
+    from laser_studio_plugins.tools.library import build as library_build
+    from laser_studio_plugins.tools.library.dialog import LibraryDialog, LibraryItemDialog
+    from laser_studio_plugins.tools.library.thumbnails import (
         BURN_COLOR, MATERIAL_COLOR, item_image, render_artwork,
     )
     from laser_studio.models.vector_objects import IGNORED_LAYER_ID
@@ -634,44 +635,38 @@ class LibraryDialogTests(unittest.TestCase):
 
 
 @unittest.skipIf(import_svg is None, "PyQt6 non importable ici")
-class LibraryControllerTests(unittest.TestCase):
+class LibraryBuildTests(unittest.TestCase):
+    """Plugin : arguments de la page (request) et import du modèle choisi (build)."""
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_import_puts_each_role_on_its_layer(self):
+    def context(self, added):
         layers = LayersModel()
         layers.load_list([])                     # les trois calques de base : gravure, découpe, marquage
+        ctx = SimpleNamespace(layer_for_role=lambda role: layers.layer_for_role(role).id, bed_h=300.0,
+                              dialogs=mock.Mock(), import_objects=added.extend)
+        return ctx, layers
+
+    def test_import_puts_each_role_on_its_layer(self):
         added = []
-        controller = LibraryController(layers, bed_height=lambda: 300.0, add_to_vector_editor=added.extend,
-                                       dialogs=mock.Mock(), roots=lambda: [LIBRARY])
-        item = next(i for c in controller.catalog() for i in c.items if i.key == "trophees/totem-sportif-modele-1")
-        objects = controller.import_item(item)
+        ctx, layers = self.context(added)
+        item = next(i for c in load_catalog([LIBRARY]) for i in c.items if i.key == "trophees/totem-sportif-modele-1")
+        objects = library_build.build(ctx, SimpleNamespace(item=item, variants=None, texts=None))
         self.assertEqual(objects, added)
         by_role = {layer.role: layer.id for layer in layers.layers if getattr(layer, "role", None)}
         layer_ids = {o.layer_id for o in leaves(objects)}
         self.assertEqual(layer_ids, {by_role["cut"], by_role["engrave"]})
 
     def test_empty_library_has_no_page_in_the_generators_window(self):
-        layers = LayersModel()
-        layers.load_list([])
         with tempfile.TemporaryDirectory() as empty:
-            controller = LibraryController(layers, bed_height=lambda: 300.0, add_to_vector_editor=list,
-                                           roots=lambda: [empty], dialogs=mock.Mock())
-            self.assertIsNone(controller.generator_request())
+            self.assertIsNone(library_build.request(None, None, roots=lambda: [empty]))
 
-    def test_chosen_model_is_imported(self):
-        layers = LayersModel()
-        layers.load_list([])
-        added = []
-        controller = LibraryController(layers, bed_height=lambda: 300.0, add_to_vector_editor=added.extend,
-                                       dialogs=mock.Mock(), roots=lambda: [LIBRARY])
-        categories, icon_size, _remember = controller.generator_request()
-        self.assertEqual(len(categories), len(controller.catalog()))
+    def test_request_gives_the_catalog_and_the_icon_size(self):
+        categories, icon_size, _remember = library_build.request(None, None, roots=lambda: [LIBRARY])
+        self.assertEqual(len(categories), len(load_catalog([LIBRARY])))
         self.assertGreater(icon_size, 0)
-        item = next(i for c in categories for i in c.items if i.key == "trophees/totem-sportif-modele-1")
-        controller.import_choice((item, None, None))
-        self.assertTrue(added)
 
 
 if __name__ == "__main__":

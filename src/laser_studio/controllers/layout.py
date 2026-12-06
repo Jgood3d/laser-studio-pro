@@ -10,7 +10,8 @@ from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import TextObject
 from laser_studio.vector import nesting
 from laser_studio.vector import serial_duplicate as serial_dup
-from laser_studio.vector.nesting_apply import apply_result, build_pieces, object_polygons
+from laser_studio.models.layer_modes import MODE_CUT
+from laser_studio.vector.nesting_apply import apply_result, build_pieces_with_flags, object_polygons
 from laser_studio.vector.serial_apply import object_bounds, plan_serial_duplicate
 
 
@@ -35,6 +36,17 @@ class LayoutController:
     def commands(self):
         """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
         return {"nesting": self.open_nesting, "serial": self.open_serial_duplicate}
+
+    def _cut_test(self):
+        """`est_decoupe(objet)` : vrai pour un objet d'un calque de découpe (seuls ses contours font des creux)."""
+        cut_ids = {layer.id for layer in self.layers.layers if layer.mode == MODE_CUT}
+        return lambda obj: obj.layer_id in cut_ids
+
+    def _kerf_gap(self):
+        """Écart (mm) des pièces jointives : le kerf du calque de découpe actif qui le compense, sinon 0."""
+        kerfs = [layer.kerf_width for layer in self.layers.layers
+                 if layer.enabled and layer.mode == MODE_CUT and layer.kerf]
+        return max(kerfs, default=0.0)
 
     # -- taille de feuille
 
@@ -61,19 +73,26 @@ class LayoutController:
             self.dialogs.info(tr("nest.title"), tr("nest.no_objects"))
             return
         sheet_w, sheet_h = self.sheet_default()
-        init = {**(self.nesting_settings or {}), "sheet_w": sheet_w, "sheet_h": sheet_h}
+        init = {**(self.nesting_settings or {}), "sheet_w": sheet_w, "sheet_h": sheet_h,
+                "kerf_gap": self._kerf_gap()}
+        if self.grbl is not None:
+            init["merge_edges"] = self.grbl.merge_edges                    # réglage du projet, pas de la fenêtre
         choice = self.forms.nesting(self.machine.bed_w, self.machine.bed_h, len(selected), len(candidates), init)
         if choice is None:
             return
         self.nesting_settings = choice.settings
         options = choice.options
+        if self.grbl is not None:
+            self.grbl.update(merge_edges=options["merge_edges"])
         self.remember_sheet(options["sheet_w"], options["sheet_h"])
         objects = selected if choice.scope == "selection" and selected else candidates
-        pieces, members = build_pieces(objects)
+        pieces, members, flags = build_pieces_with_flags(objects, self._cut_test())
         with self._busy():
             result = nesting.nest(pieces, options["sheet_w"], options["sheet_h"], spacing=options["spacing"],
                                   margin=options["margin"], angles=options["angles"], cell=options["cell"],
-                                  origin=options["origin"])
+                                  origin=options["origin"], fill_voids=options["fill_voids"], cut_flags=flags,
+                                  min_void=options["min_void"], touch=options["touch"],
+                                  touch_gap=options["touch_gap"])
         if not result.placements:
             self.dialogs.warning(tr("nest.title"), tr("nest.nothing_placed"))
             return
@@ -106,7 +125,9 @@ class LayoutController:
         box = serial_dup.union_bounds([object_bounds(o) for o in objects]) or (0.0, 0.0, 0.0, 0.0)
         saved = dict(self.serial_settings or {})
         if self.grbl is not None:
-            saved["piece_by_piece"] = self.grbl.piece_by_piece          # réglage du projet, pas de la fenêtre
+            saved["piece_by_piece"] = self.grbl.piece_by_piece          # réglages du projet, pas de la fenêtre
+            saved["merge_edges"] = self.grbl.merge_edges
+        saved["kerf_gap"] = self._kerf_gap()
         choice = self.forms.serial(texts, len(objects), box[2] - box[0], box[3] - box[1],
                                    self.machine.bed_w, self.machine.bed_h, saved)
         if choice is None:
@@ -114,7 +135,7 @@ class LayoutController:
         self.serial_settings = choice.settings
         params = choice.params
         if self.grbl is not None:
-            self.grbl.update(piece_by_piece=params["piece_by_piece"])
+            self.grbl.update(piece_by_piece=params["piece_by_piece"], merge_edges=params["merge_edges"])
         try:
             with self._busy():
                 result = self._run_serial_duplicate(objects, params)
@@ -141,7 +162,7 @@ class LayoutController:
             obstacles = None
             if params["layout"] == "nest" and params.get("avoid_existing", True):
                 obstacles = self._existing_polygons(objects)
-            result = plan_serial_duplicate(objects, params, obstacles)
+            result = plan_serial_duplicate(objects, params, obstacles, is_cut=self._cut_test())
             for copy in result.copies[1:]:
                 for obj in copy:
                     canvas.add_object(obj)

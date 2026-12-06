@@ -53,3 +53,5 @@ build/
 
 # Guide de démarrage compilé (pandoc -d pdf.yaml dans docs/guide/)
 docs/guide/*.pdf
+# Idem pour les specs des dépendances reconstruites pour EPEL 10 dans le Copr.
+!packaging/fedora/epel10/*.spec

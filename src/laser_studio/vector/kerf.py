@@ -21,7 +21,7 @@ import math
 import numpy as np
 
 from laser_studio.vector.order import nesting_depths
-from laser_studio.vector.tabs import closed_points, is_closed
+from laser_studio.vector.contour import closed_points, is_closed
 
 # Longueur maximale d'un coude, en multiples du décalage : au-delà (angle très aigu), le sommet est biseauté.
 MITER_LIMIT = 2.0

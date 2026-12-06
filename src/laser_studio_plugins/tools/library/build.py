@@ -1,0 +1,43 @@
+"""Bibliothèque : arguments de sa page (catalogue, taille des vignettes) et import du modèle choisi.
+
+Le modèle est lu comme un SVG ordinaire (plugin_api.svg_tree_import) : chaque tracé va sur le calque du rôle de
+sa couleur (découpe, gravure, marquage) ; sans calque de ce rôle, sur le calque SVG par défaut.
+"""
+from laser_studio.plugin_api import get_current_language, tr, ui_preferences
+
+from .catalog import library_roots, load_catalog
+
+# Clé de UIConfig : taille des vignettes de la bibliothèque (px).
+ICON_SIZE_SETTING = "library_icon_size"
+ICON_SIZE_DEFAULT = 160
+
+
+def request(ctx, saved, roots=library_roots):
+    """(catégories, taille des vignettes, rappel qui la mémorise), ou None si la bibliothèque est vide (pas de
+    page). `roots()` : dossiers de la bibliothèque, remplaçable pour les tests."""
+    categories = load_catalog(roots(), get_current_language())
+    if not categories:
+        return None
+    try:
+        icon_size = ui_preferences().get_int(ICON_SIZE_SETTING, ICON_SIZE_DEFAULT)
+    except (TypeError, ValueError):
+        icon_size = ICON_SIZE_DEFAULT
+    return categories, icon_size, lambda size: ui_preferences().set(ICON_SIZE_SETTING, size)
+
+
+def build(ctx, choice):
+    """Importe le modèle choisi (avec ses variantes et ses textes remplacés). Renvoie les objets ajoutés (liste
+    vide en cas d'erreur)."""
+    from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt : chargé au premier import
+
+    try:
+        objects = svg_tree_import.import_library_svg(choice.item.svg_path, ctx.layer_for_role, ctx.bed_h,
+                                                     variants=choice.variants, texts=choice.texts)
+    except svg_import.SvgImportError as e:
+        ctx.dialogs.error(tr("vector.svg_error_title"), tr("vector.svg_error").format(error=e))
+        return []
+    if not objects or all(obj.is_ignored() for obj in objects):
+        ctx.dialogs.info(tr("vector.svg_empty_title"), tr("vector.svg_empty"))
+        return []
+    ctx.import_objects(objects)
+    return objects

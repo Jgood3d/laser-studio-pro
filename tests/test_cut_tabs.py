@@ -7,7 +7,8 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from laser_studio.vector.tabs import cut_runs, effective_count, is_closed, perimeter, tab_positions  # noqa: E402
+from laser_studio.vector.contour import is_closed, perimeter  # noqa: E402
+from laser_studio.vector.tabs import cut_runs, effective_count, tab_positions  # noqa: E402
 
 try:
     from laser_studio.gcode.preview import cut_contours

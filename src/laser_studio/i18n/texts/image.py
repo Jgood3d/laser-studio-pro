@@ -949,4 +949,16 @@ TEXTS = {
         "fr": "Réinitialiser le recadrage", "en": "Reset crop",
         "de": "Ausschnitt zurücksetzen", "es": "Restablecer recorte",
     },
+    "image.raster_replace_title": {
+        "fr": "Porte-clés raster",
+        "en": "Raster keychain",
+        "de": "Raster-Schlüsselanhänger",
+        "es": "Llavero raster",
+    },
+    "image.raster_replace_question": {
+        "fr": "« Graver une image » contient déjà une image : la remplacer par celle du porte-clés ?",
+        "en": "“Engrave an image” already holds an image: replace it with the keychain's image?",
+        "de": "„Bild gravieren“ enthält bereits ein Bild: durch das Bild des Schlüsselanhängers ersetzen?",
+        "es": "«Grabar una imagen» ya contiene una imagen: ¿sustituirla por la del llavero?",
+    },
 }

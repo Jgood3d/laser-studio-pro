@@ -49,6 +49,8 @@ from laser_studio.models.job_history import JobHistory
 from laser_studio.ui.machine.job_position import JobPositionBox
 from laser_studio.ui.dialogs.macros import MacroEditorDialog
 from laser_studio.ui.settings.appearance import AppearancePage
+from laser_studio.ui.settings.camera_page import CameraPage
+from laser_studio.ui.settings.compagnon_page import CompagnonPage
 from laser_studio.ui.settings.power_page import PowerPage
 from laser_studio.controllers.power_inhibit import PowerInhibitController
 from laser_studio.ui.settings.toolbar_page import ToolbarPage
@@ -65,6 +67,7 @@ from laser_studio.ui.tabs.job_queue.builder import build_job_queue_tab
 from laser_studio.ui.tabs.layers.builder import build_layers_tab
 from laser_studio.ui.tabs.png2svg.builder import build_png2svg_tab
 from laser_studio.ui.tabs.preview_2d import Preview2DTab
+from laser_studio.ui.tabs.relief import build_relief_tab
 from laser_studio.ui.tabs.separation.builder import build_separation_tab
 from laser_studio.ui.dialogs.first_steps import open_first_steps
 from laser_studio.ui.user_dialogs import UserDialogs
@@ -303,6 +306,9 @@ class FullLaserStudio(QMainWindow):
                             "grbl": (self.tab_grbl_config, "tab.grbl_config"),
                             "appearance": (AppearancePage(self.app_actions.language_actions,
                                                           self.app_actions.theme_actions), "settings.appearance"),
+                            "camera": (CameraPage(lambda: self.window_controller.camera_controller()),
+                                       "camera.dialog_title"),
+                            "compagnon": (CompagnonPage(self.compagnon), "compagnon.title"),
                             "power": (PowerPage(self.power_inhibit), "settings.power"),
                             "toolbar": (ToolbarPage(self.app_actions,
                                                     on_apply=self.main_toolbar.rebuild),
@@ -315,7 +321,6 @@ class FullLaserStudio(QMainWindow):
         # Menus abonnés une fois toute la fenêtre construite.
         self._connect_app_actions(self.app_actions)
         self.project.refresh_recent_projects()
-        self.window_controller.schedule_stencil_preload()
 
     def _connect_app_actions(self, actions):
         """Abonne les parties de la fenêtre aux signaux du menu et de la barre d'outils (AppActions)."""
@@ -324,6 +329,7 @@ class FullLaserStudio(QMainWindow):
         actions.save_project_requested.connect(self.project.save)
         actions.gcode_export_requested.connect(
             lambda extension: self.job.export_gcode(extension, self.tab_console_gcode.gcode()))
+        actions.vector_export_requested.connect(self.vector_editor.exporter.export)
         actions.open_project_requested.connect(self.project.open)
         actions.recent_project_requested.connect(self.project.open_path)
         actions.quit_requested.connect(self.close)
@@ -339,10 +345,9 @@ class FullLaserStudio(QMainWindow):
         in_editor, generators = controller.run_in_vector_editor, self.vector_generators
         actions.vector_import_requested.connect(lambda: in_editor(self.vector_editor.importer.open_dialog))
         actions.generator_requested.connect(lambda kind: in_editor(lambda: generators.open_generators(kind)))
-        actions.camera_requested.connect(controller.open_camera_dialog)
+        actions.camera_requested.connect(lambda: controller.show_settings_window("camera"))
         actions.camera_live_requested.connect(controller.open_camera_live)
         actions.history_requested.connect(controller.show_job_history)
-        actions.compagnon_requested.connect(lambda: controller.forms.compagnon(self.compagnon))
         # Affichage
         actions.fullscreen_requested.connect(self.tabs.toggle_current_fullscreen)
         panel = self.bottom_panel
@@ -376,7 +381,7 @@ class FullLaserStudio(QMainWindow):
         actions.image_reset_requested.connect(self.image.reset_settings)
         # G-code
         actions.estimate_requested.connect(self.job.estimate)
-        actions.generate_requested.connect(self.job.generate)
+        actions.generate_requested.connect(self.generate_current)
         actions.send_job_requested.connect(lambda: self.engraver.send_job())
         actions.frame_requested.connect(self.engraver.frame)
         actions.frame_contour_requested.connect(lambda: self.engraver.frame(contour=True))
@@ -386,7 +391,7 @@ class FullLaserStudio(QMainWindow):
         actions.emergency_stop_requested.connect(self.follows.emergency_stop_all)     # et toutes les gravures suivies
         # G-Code à régénérer : mention cliquable dans la barre d'état ; une nouvelle image tramée compte aussi.
         self.job.gcode_stale_changed.connect(self.statusBar().set_gcode_stale)
-        self.statusBar().regenerate_clicked.connect(self.job.generate)
+        self.statusBar().regenerate_clicked.connect(self.generate_current)
         self.image.processed.connect(self.job.mark_stale)
         actions.gcode_import_requested.connect(self.job.import_gcode)
 
@@ -452,6 +457,8 @@ class FullLaserStudio(QMainWindow):
             self.tab_separation.preview_tabs, top_margin=34)
         self.png2svg_floating_toolbar = FloatingToolBar(
             [*rotate, None, a.image_delete], self.tab_png2svg.converter.splitter)
+        self.relief_floating_toolbar = FloatingToolBar(
+            [*rotate, None, a.image_delete], self.tab_relief.preview_area, top_margin=34)
 
     def _build_machine_panel(self):
         """Panneau machine (build_machine_panel), dans une zone qui défile : l'onglet « Graveur » du panneau
@@ -492,22 +499,23 @@ class FullLaserStudio(QMainWindow):
         self.placement.changed.connect(
             lambda changes: self.tab_matrix.set_lines_mm(changes["lines_mm"]) if "lines_mm" in changes else None)
 
-    def _place_keychain_image(self, path, crop_px, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
-        """Porte-clés avec image gravée en raster : charge `path`, sur la zone `crop_px` (gauche, haut, droite,
-        bas, en pixels, débordant de l'image : complétée de blanc), dans « Graver une image » à w_mm x h_mm, et
-        renvoie son cadre dans le repère des objets vectoriels (x, y, largeur, hauteur en mm) pour y caler la
-        découpe. None : image illisible, ou remplacement
-        refusé (l'image déjà chargée serait perdue). `origin` : position de l'image dans la pièce (la pièce déborde
-        de l'image à gauche et en dessous : bordure, anneau), `piece_width` : largeur de la pièce. Si la pièce sortait
-        du repère du job (coordonnées négatives, ou sans la marge de surbalayage), le décalage du job augmente
-        d'autant : l'image et les objets vectoriels bougent ensemble, leur alignement ne change pas. `contours` : la
-        découpe (mm, repère de la pièce) ; l'image est blanchie (elle ne brûle pas) en dehors, et dans le trou
-        d'anneau."""
+    def _place_keychain_image(self, path, crop_px, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None,
+                              algo=""):
+        """Porte-clés / dessous / guirlande avec image gravée en raster : charge `path`, sur la zone `crop_px`
+        (gauche, haut, droite, bas, en pixels, débordant de l'image : complétée de blanc), dans « Graver une image »
+        à w_mm x h_mm, et renvoie son cadre dans le repère des objets vectoriels (x, y, largeur, hauteur en mm) pour
+        y caler la découpe. None : image illisible, ou remplacement refusé (l'image déjà chargée serait perdue).
+        `origin` : position de l'image dans la pièce (la pièce déborde de l'image à gauche et en dessous : bordure,
+        anneau), `piece_width` : largeur de la pièce. Si la pièce sortait du repère du job (coordonnées négatives, ou
+        sans la marge de surbalayage), le décalage du job augmente d'autant : l'image et les objets vectoriels
+        bougent ensemble, leur alignement ne change pas. `contours` : la découpe (mm, repère de la pièce) ; l'image
+        est blanchie (elle ne brûle pas) en dehors, et dans le trou d'anneau. `algo` : tramage à poser sur
+        l'onglet « Graver une image » ("" = laisser le réglage actuel)."""
         from PIL import Image
 
         from laser_studio.controllers.image import open_grayscale_image
         if self.image.has_image() and not self.dialogs.confirm_yes_no(
-                tr("keychain.raster_replace_title"), tr("keychain.raster_replace_question")):
+                tr("image.raster_replace_title"), tr("image.raster_replace_question")):
             return None
         try:
             image, _dpi = open_grayscale_image(path)
@@ -524,11 +532,13 @@ class FullLaserStudio(QMainWindow):
         if contours:
             import numpy as np
 
-            from laser_studio.vector.keychain_image import piece_mask
+            from laser_studio.vector.image_masks import piece_mask
             pixels = np.array(image.convert("L"))
             pixels[piece_mask(contours, (origin[0], origin[1], w_mm, h_mm), image.size) == 0] = 255
             image = Image.fromarray(pixels, "L")
         self.image.set_image(image, w_mm, h_mm)
+        if algo:
+            self.image_settings.update(algorithm=algo)
         frame = self.job.image_frame_vector()
         need_x = max(0.0, self.job.overscan_margin(piece_width) - (frame[0] - origin[0]))
         need_y = max(0.0, origin[1] - frame[1])
@@ -558,11 +568,14 @@ class FullLaserStudio(QMainWindow):
         return self.image.raw_image, self.placement.width_mm
 
     def _build_center_tabs(self):
-        """Onglets du centre, dans l'ordre : Graver une image, Vectorisation, Séparation, éditeur
+        """Onglets du centre, dans l'ordre : Graver une image, Gravure en relief, Vectorisation, Séparation, éditeur
         vectoriel, Calques, Visualisation 2D (la console et la file d'attente viennent après le panneau
         machine, dont elles dépendent)."""
         tabs = self.main_tabs_view
         tabs.addTab(self.tab_previews, tr("ui.tab_image_tracing"))
+        self.tab_relief, self.relief = build_relief_tab(
+            self.job, self.placement, self.machine, self.dialogs, self.image_actions, self)
+        tabs.addTab(self.tab_relief, tr("relief.tab_title"))
         self.tab_png2svg, self.png2svg = build_png2svg_tab(
             self.layer_manager, self.machine, self.dialogs, self.image_actions, self,
             add_to_vector_editor=lambda objects: self.vector_editor.import_objects(objects))
@@ -580,7 +593,7 @@ class FullLaserStudio(QMainWindow):
             job_offset=lambda: (self.placement.offset_x, self.placement.offset_y),
             set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y), grbl=self.grbl)
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
-        self.vector_editor, self.library, self.vector_properties = editor.controller, editor.library, editor.properties
+        self.vector_editor, self.vector_properties = editor.controller, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout
         # Fond caméra de l'éditeur : capture et image projetée sur le canevas (WindowController, caméra créée à
         # la première utilisation).
@@ -703,6 +716,13 @@ class FullLaserStudio(QMainWindow):
             if file_path.lower().endswith(('.svg', '.dxf')):
                 self.vector_editor.importer.import_file(file_path)
                 break
+
+    def generate_current(self):
+        """« Générer » : le relief quand l'onglet « Gravure en relief » est affiché, sinon le job."""
+        if self.main_tabs_view.currentWidget() is self.tab_relief:
+            self.relief.generate()
+        else:
+            self.job.generate()
 
     # -- Messages : barre d'état et journal
 

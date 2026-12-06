@@ -2,7 +2,7 @@
 
 - vector/ : géométrie ; QtGui (QPainterPath, QTransform, QFont…) et les valeurs de QtCore
   (QPointF, Qt) sont acceptés comme bibliothèque de géométrie, jamais QtWidgets ;
-- gcode/, image/, camera/, library/, compagnon/ : aucun import de PyQt6, testables sans Qt.
+- gcode/, image/, camera/, compagnon/ et models/machine_catalog.py : aucun import de PyQt6, testables sans Qt.
 
 Le dialogue avec GRBL est dans laser_common/grbl/ : tests/test_laser_common_sans_qt.py vérifie que tout
 laser_common se charge sans PyQt6 ni laser_studio.
@@ -14,7 +14,9 @@ import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "laser_studio")
 # Dossiers sans aucun Qt.
-WITHOUT_QT = ("gcode", "image", "camera", "library", "compagnon")
+WITHOUT_QT = ("gcode", "image", "camera", "compagnon")
+# Fichiers sans Qt dans un dossier qui en contient (models/ : QObject à signaux).
+WITHOUT_QT_FILES = (os.path.join("models", "machine_catalog.py"),)
 # Modules Qt acceptés dans vector/ (géométrie).
 VECTOR_ALLOWED = ("PyQt6.QtCore", "PyQt6.QtGui")
 
@@ -51,6 +53,9 @@ class PureModulesTests(unittest.TestCase):
     def test_computation_folders_do_not_import_qt(self):
         for folder in WITHOUT_QT:
             self.assertEqual(qt_imports(folder), {}, folder)
+        for path in WITHOUT_QT_FILES:
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, path)), path)
+            self.assertNotIn(path, qt_imports(os.path.dirname(path)), path)
 
 
 if __name__ == "__main__":

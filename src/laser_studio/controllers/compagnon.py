@@ -4,7 +4,7 @@ contre un token, Compagnons mémorisés ; et leurs machines, proposées dans la 
 
 Le réseau peut être lent (recherche mDNS de 3 s, Compagnon éteint) : chaque échange tourne en arrière-plan et
 le résultat revient par signal, l'interface ne se fige jamais. Le travail réseau est dans laser_studio/compagnon/
-(sans Qt) ; la fenêtre est ui/dialogs/compagnon/ (WindowForms.compagnon la branche ici).
+(sans Qt) ; la vue est la page ui/settings/compagnon_page.py de la fenêtre Paramètres.
 """
 import socket
 import threading

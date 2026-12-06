@@ -1,9 +1,13 @@
 """Tests géométrie pure du générateur de dessous de verre (sans UI)."""
+import os
+import sys
 import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from PyQt6.QtWidgets import QApplication
 
-from laser_studio.vector.coaster_generator import (
+from laser_studio_plugins.tools.coaster.generator import (
     CoasterError,
     CoasterParams,
     _layout_pieces,

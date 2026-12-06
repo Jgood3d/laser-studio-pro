@@ -21,6 +21,8 @@ from PyInstaller.utils.hooks import collect_submodules
 
 REPO_ROOT = os.path.dirname(os.path.dirname(SPECPATH))  # SPECPATH = packaging/pyinstaller/
 sys.path.insert(0, SPECPATH)
+# Pour collect_submodules("laser_studio_plugins") : sans src/, il ne trouve rien et ne le dit pas.
+sys.path.insert(0, os.path.join(REPO_ROOT, "src"))
 from bundle_filter import prune  # noqa: E402
 
 ONEFILE = os.environ.get("LSP_ONEFILE") == "1"
@@ -84,6 +86,9 @@ hiddenimports = [
     "scipy.spatial",
     "scipy.ndimage",
 ] + collect_submodules("serial")
+# Plugins : chargés à l'exécution (laser_studio/plugin_loader.py), invisibles pour l'analyse de PyInstaller.
+# Sans cette ligne, l'exécutable démarre sans aucun outil.
+hiddenimports += collect_submodules("laser_studio_plugins")
 
 a = Analysis(
     [os.path.join(REPO_ROOT, "main.py")],

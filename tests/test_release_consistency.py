@@ -60,7 +60,7 @@ class ReleaseConsistencyTests(unittest.TestCase):
 
     def test_new_modules_are_documented_in_the_project_structure(self):
         structure = read("CONTRIBUTING.md")          # « Structure du projet », sortie du README
-        for module in ("vector/dxf.py", "vector/box_generator.py", "vector/importers.py", "settings_window.py"):
+        for module in ("vector/dxf.py", "vector/importers.py", "settings_window.py"):
             if os.path.exists(os.path.join(ROOT, module)):
                 self.assertIn(f"`{module}`", structure, f"{module} absent de la structure du projet (CONTRIBUTING.md)")
 

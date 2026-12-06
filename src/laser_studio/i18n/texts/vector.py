@@ -132,31 +132,6 @@ TEXTS = {
         "fr": "Côtés (polygone) :", "en": "Sides (polygon):",
         "de": "Seiten (Polygon):", "es": "Lados (polígono):",
     },
-    # --- Import DXF et générateur de boîte ---
-    "ui.vector_box_generator": {
-        "fr": "📦 Générateur de boîte",
-        "en": "📦 Box generator",
-        "de": "📦 Box-Generator",
-        "es": "📦 Generador de cajas",
-    },
-    "ui.vector_box_generator_tip": {
-        "fr": "Crée une boîte à encoches de dimensions X, Y, Z, avec un décor texte ou SVG sur les faces.",
-        "en": "Creates a finger-joint box with the X, Y, Z dimensions you choose, with text or SVG decoration on its faces.",
-        "de": "Erstellt eine Fingerzinken-Box mit frei wählbaren Maßen X, Y, Z und Text- oder SVG-Dekor auf den Seiten.",
-        "es": "Crea una caja con encastres de dimensiones X, Y, Z, con decoración de texto o SVG en las caras.",
-    },
-    "ui.vector_puzzle_generator": {
-        "fr": "🧩 Puzzle",
-        "en": "🧩 Puzzle",
-        "de": "🧩 Puzzle",
-        "es": "🧩 Puzzle",
-    },
-    "ui.vector_puzzle_generator_tip": {
-        "fr": "Créer une grille de puzzle découpée (tenons / mortaises)",
-        "en": "Create a cut jigsaw puzzle grid (tabs / slots)",
-        "de": "Ausgeschnittenes Puzzle-Gitter erzeugen (Zapfen / Nuten)",
-        "es": "Crear una rejilla de puzzle recortada (lengüetas / ranuras)",
-    },
     "vector.import_filter": {
         "fr": "Vectoriel SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
         "en": "Vector SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
@@ -241,12 +216,6 @@ TEXTS = {
         "de": "oder ein fertiges Teil erstellen:",
         "es": "o crear una pieza lista:",
     },
-    "vector.empty_library": {
-        "fr": "Bibliothèque de modèles",
-        "en": "Design library",
-        "de": "Vorlagenbibliothek",
-        "es": "Biblioteca de modelos",
-    },
     "ui.vector_import_drop": {
         "fr": "Importer SVG / DXF\n(ou glisser-déposer)",
         "en": "Import SVG / DXF\n(or drag & drop)",
@@ -277,18 +246,6 @@ TEXTS = {
         "de": "Ein fertiges Teil erstellen: Box, Puzzle, Weihnachtskugel, Schlüsselanhänger.",
         "es": "Crear una pieza lista: caja, puzle, bola de Navidad, llavero.",
     },
-    "ui.vector_library": {
-        "fr": "Bibliothèque",
-        "en": "Library",
-        "de": "Bibliothek",
-        "es": "Biblioteca",
-    },
-    "ui.vector_library_tip": {
-        "fr": "Bibliothèque de modèles prêts à graver ou découper (trophées, médailles…), à importer dans l'éditeur.",
-        "en": "Ready-to-engrave or cut designs (trophies, medals…), to import into the editor.",
-        "de": "Fertige Vorlagen zum Gravieren oder Schneiden (Trophäen, Medaillen…), zum Import in den Editor.",
-        "es": "Modelos listos para grabar o cortar (trofeos, medallas…), para importar al editor.",
-    },
     "ui.vector_camera_toggle": {
         "fr": "Fond caméra",
         "en": "Camera background",
@@ -312,18 +269,6 @@ TEXTS = {
         "en": "Captures the camera again and updates the background (after placing or moving the material).",
         "de": "Nimmt die Kamera erneut auf und aktualisiert den Hintergrund (nach dem Auflegen oder Verschieben des Materials).",
         "es": "Vuelve a capturar la cámara y actualiza el fondo (tras colocar o mover el material).",
-    },
-    "ui.vector_ornament_generator": {
-        "fr": "🎄 Boule de Noël",
-        "en": "🎄 Ornament",
-        "de": "🎄 Weihnachtskugel",
-        "es": "🎄 Bola de Navidad",
-    },
-    "ui.vector_ornament_generator_tip": {
-        "fr": "Créer une boule de Noël découpée avec un prénom et des flocons",
-        "en": "Create a cut Christmas ornament with a name and snowflakes",
-        "de": "Ausgeschnittene Weihnachtskugel mit Namen und Schneeflocken erzeugen",
-        "es": "Crear una bola de Navidad recortada con un nombre y copos de nieve",
     },
 
     # --- Imbrication automatique ---
@@ -1125,18 +1070,6 @@ TEXTS = {
         "de": "Abstand messen: auf der Zeichenfläche klicken und ziehen.",
         "es": "Medir una distancia: haga clic y arrastre en el lienzo.",
     },
-    "ui.vector_keychain_generator": {
-        "fr": "Porte-clés",
-        "en": "Keychain",
-        "de": "Anhänger",
-        "es": "Llavero",
-    },
-    "ui.vector_keychain_generator_tip": {
-        "fr": "Générer un porte-clés prénom personnalisé (base découpée + texte gravé)",
-        "en": "Generate a custom name keychain (cut base + engraved text)",
-        "de": "Personalisierten Namens-Schlüsselanhänger erstellen (Schnittbasis + gravierter Text)",
-        "es": "Generar un llavero con nombre personalizado (base cortada + texto grabado)",
-    },
     # --- Liste des objets (ObjectsPanel) ---
     "objects.box": {
         "fr": "Objets",
@@ -1352,5 +1285,90 @@ TEXTS = {
         "en": "Paths and text: explode into segments, edit nodes, text on a path, medal text",
         "de": "Pfade und Text: in Segmente zerlegen, Knoten bearbeiten, Text auf Pfad, Medaillentext",
         "es": "Trazados y textos: descomponer en segmentos, editar nodos, texto sobre trazado, texto de medalla",
+    },
+    "objects.raster": {
+        "fr": "Image gravée",
+        "en": "Engraved image",
+        "de": "Gravierte Grafik",
+        "es": "Imagen grabada",
+    },
+    "objects.raster_desc": {
+        "fr": "Image gravée ({w:.1f} × {h:.1f} mm), liée à sa pièce — Calque : {layer}",
+        "en": "Engraved image ({w:.1f} × {h:.1f} mm), linked to its piece — Layer: {layer}",
+        "de": "Gravierte Grafik ({w:.1f} × {h:.1f} mm), mit ihrem Teil verbunden — Ebene: {layer}",
+        "es": "Imagen grabada ({w:.1f} × {h:.1f} mm), ligada a su pieza — Capa: {layer}",
+    },
+    "objects.raster_edit_hint": {
+        "fr": "Cette image est liée à sa pièce : déplacez, pivotez ou retournez la pièce, l'image suit.",
+        "en": "This image is linked to its piece: move, rotate or flip the piece and the image follows.",
+        "de": "Diese Grafik ist mit ihrem Teil verbunden: Verschieben, Drehen oder Spiegeln des Teils nimmt sie mit.",
+        "es": "Esta imagen está ligada a su pieza: mueva, gire o voltee la pieza y la imagen la sigue.",
+    },
+    "gen.raster_overscan_title": {
+        "fr": "Image liée : surbalayage hors du plateau",
+        "en": "Linked image: overscan outside the bed",
+        "de": "Verbundene Grafik: Überlauf außerhalb des Betts",
+        "es": "Imagen ligada: sobrebarrido fuera de la mesa",
+    },
+    "gen.raster_overscan_body": {
+        "fr": "Une image liée à sa pièce est trop près du bord : le surbalayage ({overscan:.1f} mm) la ferait partir "
+              "à X = {start:.1f} mm. Éloignez la pièce du bord gauche, ou réduisez le surbalayage "
+              "({tab_grbl}).",
+        "en": "An image linked to its piece is too close to the edge: the overscan ({overscan:.1f} mm) would "
+              "start at X = {start:.1f} mm. Move the piece away from the left edge, or reduce the overscan "
+              "({tab_grbl}).",
+        "de": "Eine mit ihrem Teil verbundene Grafik liegt zu nah am Rand: der Überlauf ({overscan:.1f} mm) würde "
+              "bei X = {start:.1f} mm beginnen. Teil vom linken Rand wegschieben oder den Überlauf verringern "
+              "({tab_grbl}).",
+        "es": "Una imagen ligada a su pieza está demasiado cerca del borde: el sobrebarrido ({overscan:.1f} mm) "
+              "empezaría en X = {start:.1f} mm. Aleje la pieza del borde izquierdo o reduzca el sobrebarrido "
+              "({tab_grbl}).",
+    },
+    "gen.raster_count": {
+        "fr": "{n} image(s) liée(s) à leurs pièces",
+        "en": "{n} image(s) linked to their pieces",
+        "de": "{n} mit ihren Teilen verbundene Grafik(en)",
+        "es": "{n} imagen(es) ligada(s) a sus piezas",
+    },
+    "vector.export_title": {
+        "fr": "Exporter le dessin en {format}",
+        "en": "Export the drawing as {format}",
+        "de": "Zeichnung als {format} exportieren",
+        "es": "Exportar el dibujo como {format}",
+    },
+    "vector.export_default_name": {
+        "fr": "dessin", "en": "drawing", "de": "zeichnung", "es": "dibujo",
+    },
+    "vector.export_empty_title": {
+        "fr": "Rien à exporter", "en": "Nothing to export",
+        "de": "Nichts zu exportieren", "es": "Nada que exportar",
+    },
+    "vector.export_empty": {
+        "fr": "Le dessin ne contient aucun objet sur un calque actif : il n'y a rien à exporter.",
+        "en": "The drawing has no object on an active layer: there is nothing to export.",
+        "de": "Die Zeichnung enthält kein Objekt auf einer aktiven Ebene: Es gibt nichts zu exportieren.",
+        "es": "El dibujo no tiene ningún objeto en una capa activa: no hay nada que exportar.",
+    },
+    "vector.export_success": {
+        "fr": "Le dessin a été exporté :\n{path}",
+        "en": "The drawing was exported:\n{path}",
+        "de": "Die Zeichnung wurde exportiert:\n{path}",
+        "es": "El dibujo se exportó en:\n{path}",
+    },
+    "vector.export_rasters_skipped": {
+        "fr": "{n} image(s) gravée(s) (raster) ne sont pas dans le fichier : un SVG ou un DXF ne contient que des tracés.",
+        "en": "{n} engraved image(s) (raster) are not in the file: an SVG or DXF only holds paths.",
+        "de": "{n} gravierte(s) Bild(er) (Raster) sind nicht in der Datei: SVG und DXF enthalten nur Pfade.",
+        "es": "{n} imagen(es) grabada(s) (raster) no están en el archivo: un SVG o DXF solo contiene trazados.",
+    },
+    "vector.export_error_title": {
+        "fr": "Export impossible", "en": "Export failed",
+        "de": "Export fehlgeschlagen", "es": "No se pudo exportar",
+    },
+    "vector.export_error": {
+        "fr": "Le fichier n'a pas pu être enregistré :\n{error}",
+        "en": "The file could not be saved:\n{error}",
+        "de": "Die Datei konnte nicht gespeichert werden:\n{error}",
+        "es": "No se pudo guardar el archivo:\n{error}",
     },
 }

@@ -1,0 +1,88 @@
+"""Gravure en relief : G-Code d'une carte de couches, passe après passe — sans Qt.
+
+Le laser diode retire à chaque passage environ la même épaisseur de matière (voir image/relief.py) : la passe k
+grave, à vitesse et puissance constantes, tous les points dont la profondeur atteint la couche k. Chaque passe est
+une gravure d'image comme les autres (gcode.raster.raster_image_gcode : lignes balayées aller / retour,
+surbalayage, décalage des lignes retour, balayage incliné), avec le tableau de la passe (image.relief.pass_mask).
+Les passes vont de la plus large (couche 1) à la plus étroite : la matière s'enfonce d'abord sur toute la surface,
+et la tête n'a plus qu'une petite zone profonde à reprendre à la fin.
+"""
+import numpy as np
+
+from laser_studio.gcode.common import GcodeResult, job_duration, start_lines
+from laser_studio.gcode.raster import raster_image_gcode
+from laser_studio.image.relief import max_level, pass_mask
+
+# Passes par couche permises : au-delà, la matière noircit et la profondeur ne suit plus.
+PASSES_PER_LEVEL_RANGE = (1, 20)
+
+
+def relief_pass_count(level_map, passes_per_level=1):
+    """Nombre total de passes du relief `level_map` : une par couche présente, répétée `passes_per_level` fois."""
+    low, high = PASSES_PER_LEVEL_RANGE
+    return max_level(level_map) * int(min(max(passes_per_level, low), high))
+
+
+def relief_gcode(level_map, params, passes_per_level=1, progress=None):
+    """G-Code du relief `level_map` (image.relief.to_levels : uint8, 0 = surface intacte), à la taille
+    params.width_mm x params.height_mm (JobParams), coin bas-gauche en gcode.raster.image_origin(params).
+
+    `params` : réglages du job (voir JobController.build_params) dont la vitesse (speed_engrave) et la puissance
+    (power_engrave) sont celles du relief ; le tableau doit avoir une valeur par point gravé (largeur x
+    lignes/mm colonnes). `passes_per_level` : chaque couche est gravée ce nombre de fois de suite, pour creuser
+    plus profond sans ajouter de couches. `progress` : fonction appelée avec l'avancement (0 à 100).
+
+    Un relief sans aucun point à graver donne un G-Code sans passe (en-tête et fin seulement).
+
+    Renvoie un GcodeResult."""
+    level_map = np.asarray(level_map)
+    if level_map.ndim != 2 or level_map.size == 0:
+        raise ValueError("carte des couches vide")
+    low, high = PASSES_PER_LEVEL_RANGE
+    repeat = int(min(max(passes_per_level, low), high))
+    levels_present = max_level(level_map)
+    total_passes = levels_present * repeat
+
+    gcode = ["; --- GRAVURE EN RELIEF (G-CODE GRBL) ---",
+             f"; Couches : {levels_present} | Passes par couche : {repeat} | Passes en tout : {total_passes}"]
+    gcode.extend(start_lines(params.homing, params.start_gcode))
+
+    seconds = 0.0
+    power_samples = []
+    if total_passes and params.image_air:
+        gcode.append("M8 ; air assist")
+    done = 0
+    for level in range(1, levels_present + 1):
+        mask = pass_mask(level_map, level)
+        for again in range(1, repeat + 1):
+            done += 1
+            # « GRAVURE EN RELIEF » : repère de l'aperçu 2D (gcode.preview), qui additionne les passes.
+            gcode.append(f"; --- GRAVURE EN RELIEF : PASSE {done}/{total_passes}, couche {level}/{levels_present}"
+                         + (f", passage {again}/{repeat}" if repeat > 1 else "") + " ---")
+
+            def pass_progress(percent, _done=done):
+                # Chaque gravure d'image annonce 0 à 70 % : ramené à sa part du relief.
+                if progress is not None:
+                    progress(int(((_done - 1) + min(percent, 70) / 70.0) / total_passes * 100))
+
+            lines, pass_seconds, samples = raster_image_gcode(mask, params, progress=pass_progress)
+            gcode.extend(lines)
+            seconds += pass_seconds
+            power_samples.extend(samples)
+    if total_passes and params.image_air:
+        gcode.append("M9")
+
+    end_gcode = params.end_gcode.strip()
+    if end_gcode:
+        gcode.append("; --- G-Code de Fin ---")
+        gcode.append(end_gcode)
+    else:
+        if gcode[-1] != "M5":                 # chaque passe se termine déjà laser éteint
+            gcode.append("M5")
+        gcode.append("G0 X0 Y0\n; FIN DU RELIEF")
+
+    if progress is not None:
+        progress(100)
+    text = "\n".join(gcode)
+    average = float(np.mean(power_samples)) if power_samples else 0.0
+    return GcodeResult(text, len(gcode), average, job_duration(text, params.machine_limits, seconds))

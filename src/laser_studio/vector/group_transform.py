@@ -1,7 +1,7 @@
 """Transformations d'un ensemble d'objets traité comme un groupe (menu contextuel de l'éditeur vectoriel) :
 encombrement, mise à l'échelle qui garde les positions relatives, rotation d'un quart de tour, calque.
 Agit sur les objets du document ; le canevas rafraîchit ensuite leurs éléments."""
-from laser_studio.models.vector_objects import GroupObject, ShapeObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
 from laser_studio.vector.text_on_path import scaled_points
 
 
@@ -22,7 +22,7 @@ def scale_group(objects, factor_x, factor_y, origin):
     for obj in objects:
         obj.x_mm = x0 + (obj.x_mm - x0) * factor_x
         obj.y_mm = y0 + (obj.y_mm - y0) * factor_y
-        if isinstance(obj, ShapeObject):
+        if isinstance(obj, (ShapeObject, RasterObject)):
             obj.width_mm *= factor_x
             obj.height_mm *= factor_y
         elif isinstance(obj, TextObject):

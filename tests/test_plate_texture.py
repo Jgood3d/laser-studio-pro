@@ -46,7 +46,8 @@ class KeychainTextureTests(unittest.TestCase):
         self.assertLessEqual(max(image.size), plate_texture.MAX_SIDE_PX)
 
     def test_coaster_not_raster_gives_nothing(self):
-        self.assertIsNone(plate_texture.coaster_texture(SimpleNamespace(engrave="vector")))
+        from laser_studio_plugins.tools.coaster.image import coaster_texture
+        self.assertIsNone(coaster_texture(SimpleNamespace(engrave="vector")))
 
 
 if __name__ == "__main__":

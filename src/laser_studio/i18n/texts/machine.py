@@ -2013,4 +2013,16 @@ TEXTS = {
         "de": "Sekunden Countdown mit sanftem Ton zwischen der Bestätigung und dem Laserstart: Zeit, die Schutzbrille aufzusetzen. 0: kein Countdown.",
         "es": "Segundos de cuenta atrás, con un pitido suave, entre la confirmación y el arranque del láser: tiempo para ponerse las gafas. 0: sin cuenta atrás.",
     },
+    "ui.merge_edges": {
+        "fr": "Couper une seule fois les arêtes communes",
+        "en": "Cut shared edges only once",
+        "de": "Gemeinsame Kanten nur einmal schneiden",
+        "es": "Cortar una sola vez las aristas comunes",
+    },
+    "ui.merge_edges_tip": {
+        "fr": "Une arête que deux contours de découpe ont en commun (pièces rangées bord à bord, puzzle…) n'est coupée qu'une fois : moins de temps, moins de brûlure. Appliqué après la compensation du kerf ; les contours entamés deviennent des tracés ouverts, donc sans ponts ni arcs d'entrée. Sans effet pièce par pièce. Enregistré dans le projet.",
+        "en": "An edge that two cut contours share (parts placed edge to edge, puzzle…) is cut only once: less time, less scorching. Applied after kerf compensation; affected contours become open paths, so without tabs or lead-in arcs. No effect in piece-by-piece mode. Saved in the project.",
+        "de": "Eine Kante, die zwei Schnittkonturen gemeinsam haben (Kante an Kante angeordnete Teile, Puzzle…), wird nur einmal geschnitten: weniger Zeit, weniger Verbrennung. Wird nach der Schnittfugenkompensation angewendet; betroffene Konturen werden zu offenen Pfaden, also ohne Haltestege und Einlaufbögen. Ohne Wirkung Teil für Teil. Wird im Projekt gespeichert.",
+        "es": "Una arista que dos contornos de corte tienen en común (piezas colocadas borde con borde, puzle…) se corta una sola vez: menos tiempo, menos quemado. Se aplica tras la compensación del kerf; los contornos afectados pasan a ser trazados abiertos, sin puentes ni arcos de entrada. Sin efecto pieza por pieza. Se guarda en el proyecto.",
+    },
 }

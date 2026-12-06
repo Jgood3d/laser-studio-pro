@@ -9,7 +9,7 @@ origine bas-gauche, Y vers le haut ; repère local d'un SvgPathObject : ancré
 sur le coin bas-gauche de sa boîte englobante, Y vers le bas (comme
 vector/svg_tree_import.py).
 """
-from PyQt6.QtCore import QPointF
+from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QTransform
 
 from laser_studio.models.vector_objects import SvgPathObject
@@ -122,3 +122,18 @@ def bake_object(obj):
     """L'objet converti en SvgPathObject à la même place (forme ou texte à
     éditer nœud par nœud), ou None si son tracé est vide."""
     return world_path_to_svg_object(obj.world_path(), obj.layer_id, source_tag=getattr(obj, "kind", "path"))
+
+
+def polygon_path(points):
+    """Chemin fermé du polygone, toujours dans le sens trigonométrique : avec le remplissage « winding », deux
+    formes qui se chevauchent dans des sens opposés s'annuleraient au lieu de fusionner."""
+    area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(points, list(points[1:]) + [points[0]]))
+    if area < 0:
+        points = list(reversed(points))
+    path = QPainterPath()
+    path.moveTo(*points[0])
+    for x, y in points[1:]:
+        path.lineTo(x, y)
+    path.closeSubpath()
+    path.setFillRule(Qt.FillRule.WindingFill)
+    return path

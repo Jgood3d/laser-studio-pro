@@ -8,6 +8,7 @@ règles de sécurité / lisibilité décrites dans l'issue #190.
 
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
+from laser_studio.plugin_loader import tool_plugins
 
 # Clé QSettings (UIConfig).
 PREF_KEY = "toolbar/actions"
@@ -46,6 +47,7 @@ CATALOG = (
     )),
     ("settings", "menu.settings", (
         ("machine_params", "menu.file.settings"),
+        ("camera", "menu.tools.camera"),
     )),
     ("tools", "menu.tools", (
         ("test_matrix", "tab.test_matrix"),
@@ -53,12 +55,7 @@ CATALOG = (
         ("separation", "sep.tab_title"),
         ("png2svg", "png2svg.tab_title"),
         ("vector_import", "menu.tools.import_vector"),
-        ("generator_box", "menu.tools.box"),
-        ("generator_puzzle", "menu.tools.puzzle"),
-        ("generator_ornament", "menu.tools.ornament"),
-        ("generator_keychain", "menu.tools.keychain"),
-        ("library", "menu.tools.library"),
-        ("camera", "menu.tools.camera"),
+        *((tool.toolbar_id, tool.menu_title) for tool in tool_plugins() if tool.toolbar),
         ("camera_live", "menu.tools.camera_live"),
         ("history", "menu.tools.history"),
     )),
@@ -104,11 +101,7 @@ def action_for_id(actions, action_id):
         "separation": actions.separation_tab,
         "png2svg": actions.png2svg_tab,
         "vector_import": actions.vector_import,
-        "generator_box": actions.generator_actions.get("box"),
-        "generator_puzzle": actions.generator_actions.get("puzzle"),
-        "generator_ornament": actions.generator_actions.get("ornament"),
-        "generator_keychain": actions.generator_actions.get("keychain"),
-        "library": getattr(actions, "library", None),
+        **{tool.toolbar_id: actions.generator_actions.get(tool.key) for tool in tool_plugins()},
         "camera": actions.camera,
         "camera_live": actions.camera_live,
         "history": actions.history,

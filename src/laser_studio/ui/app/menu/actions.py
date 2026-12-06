@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QApplication, QStyle
 from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_VERSION
 from laser_studio.i18n import SUPPORTED_LANGUAGES, get_current_language, tr
+from laser_studio.plugin_loader import tool_plugin, tool_plugins
 from laser_studio.ui.utils import palette_icon
 
 
@@ -35,6 +36,8 @@ def bundled_icon(name, fallback):
 # Extensions proposées dans « Fichier > Enregistrer le G-Code », une par
 # entrée.
 GCODE_EXPORT_EXTENSIONS = (".gcode", ".nc", ".gc")
+# Formats de l'export du dessin vectoriel (controllers/vector_export.py).
+VECTOR_EXPORT_FORMATS = ("svg", "dxf")
 
 
 class AppActions(QObject):
@@ -56,6 +59,7 @@ class AppActions(QObject):
     open_project_requested = pyqtSignal()
     recent_project_requested = pyqtSignal(str)  # chemin du projet
     gcode_export_requested = pyqtSignal(str)  # extension : ".gcode"…
+    vector_export_requested = pyqtSignal(str)  # format du dessin vectoriel : "svg", "dxf"
     # Enregistrement du G-Code possible ou non (sous-menu du menu Fichier)
     gcode_export_enabled_changed = pyqtSignal(bool)
     quit_requested = pyqtSignal()
@@ -70,10 +74,9 @@ class AppActions(QObject):
     vector_import_requested = pyqtSignal()
     # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster », « garland »
     generator_requested = pyqtSignal(str)
-    camera_requested = pyqtSignal()  # dialogue Caméra (alignement plateau)
+    camera_requested = pyqtSignal()  # page Caméra de la fenêtre Paramètres (barre d'outils)
     camera_live_requested = pyqtSignal()  # vue caméra en direct
     history_requested = pyqtSignal()  # historique des gravures
-    compagnon_requested = pyqtSignal()  # fenêtre Laser Studio Compagnon (appairage)
     # Affichage
     fullscreen_requested = pyqtSignal()  # onglet affiché en plein écran
 
@@ -210,6 +213,12 @@ class AppActions(QObject):
         # Rien à enregistrer avant la première génération.
         for action in self.gcode_export_actions.values():
             action.setEnabled(False)
+        # Le dessin vectoriel s'exporte à tout moment (sans rien à générer d'abord).
+        self.vector_export_icon = self.gcode_export_icon
+        self.vector_export_actions = {
+            fmt: self._action(QIcon(), f"{fmt.upper()}…", self.vector_export_requested, fmt)
+            for fmt in VECTOR_EXPORT_FORMATS
+        }
 
     def _create_view_actions(self):
         # Plein écran de l'onglet affiché, quel qu'il soit (barre d'outils,
@@ -316,14 +325,9 @@ class AppActions(QObject):
         )
         # Accès direct à chaque générateur : la fenêtre des générateurs, ouverte sur sa page.
         self.generator_actions = {
-            kind: self._action(bundled_icon(icon, QStyle.StandardPixmap.SP_DirIcon), tr(key),
-                               self.generator_requested, kind)
-            for kind, key, icon in (("box", "menu.tools.box", "draw-cuboid"),
-                                    ("puzzle", "menu.tools.puzzle", "games-config-board"),
-                                    ("ornament", "menu.tools.ornament", "draw-ellipse"),
-                                    ("keychain", "menu.tools.keychain", "keychain"),
-                                    ("coaster", "menu.tools.coaster", "draw-ellipse"),
-                                    ("garland", "menu.tools.garland", "insert-text"))
+            tool.key: self._action(bundled_icon(tool.icon, QStyle.StandardPixmap.SP_DirIcon), tr(tool.menu_title),
+                                   self.generator_requested, tool.key)
+            for tool in tool_plugins()
         }
         self.camera = self._action(
             bundled_icon("camera-photo", QStyle.StandardPixmap.SP_ComputerIcon),
@@ -340,26 +344,19 @@ class AppActions(QObject):
             tr("menu.tools.history"),
             self.history_requested,
         )
-        self.compagnon = self._action(
-            bundled_icon("network-wired", QStyle.StandardPixmap.SP_DriveNetIcon),
-            tr("menu.tools.compagnon"),
-            self.compagnon_requested,
-        )
-        # Bibliothèque : la fenêtre des générateurs, sur sa première page.
-        self.library = self._action(bundled_icon("view-app-grid", QStyle.StandardPixmap.SP_DirIcon),
-                                    tr("menu.tools.library"), self.generator_requested, "library")
+        # Les pages « pour commencer » (bibliothèque) avant « Importer », les générateurs après.
+        starts = [action for key, action in self.generator_actions.items() if tool_plugin(key).start]
         self.vector_tool_actions = (
-            self.library,
+            *starts,
             self.vector_import,
-            *self.generator_actions.values(),
+            *(action for action in self.generator_actions.values() if action not in starts),
         )
-        # Caméra : placée avec les outils généraux (pas seulement vectoriel). L'historique des gravures est
-        # dans le menu Fichier, les macros dans la fenêtre Paramètres.
+        # Vue caméra en direct : avec les outils généraux (pas seulement vectoriel). L'historique des gravures
+        # est dans le menu Fichier ; les macros et les réglages de la caméra (self.camera, gardée pour la barre
+        # d'outils) dans la fenêtre Paramètres.
         self.tool_actions = (
             *self.tool_actions,
-            self.camera,
             self.camera_live,
-            self.compagnon,
         )
 
     def _create_help_actions(self, parent):

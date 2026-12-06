@@ -15,15 +15,19 @@ sudo dnf install laser-studio-pro
 
 ## Choix du paquet
 
-- **OpenCV** : Fedora le fournit sous le nom `opencv` (`python3-opencv`), sans
-  variante headless ; le spec remplace `opencv-python-headless` dans
-  `pyproject.toml` au moment de la construction.
+- **OpenCV** : Fedora le fournit sous le nom `opencv` (`python3-opencv`, avec
+  les modules contrib dont `ximgproc`), sans variante headless ; le spec
+  remplace `opencv-contrib-python-headless` dans `pyproject.toml` au moment
+  de la construction.
 - **Polices** : les règles de Fedora interdisent d'embarquer une police déjà
   empaquetée. Le dossier `resources/fonts/` (Rubik, Dancing Script, pour les
   modèles de la bibliothèque) est retiré au profit de `google-rubik-fonts` et
   `impallari-dancing-script-fonts`, que Qt trouve sous le même nom. Le
   `fonts/DejaVuSans-Bold.ttf` de Stencil Studio devient un lien vers la police
   de `dejavu-sans-fonts`.
+  Sous EPEL 10 (CentOS Stream 10, Rocky Linux 10), qui n'a pas encore ces deux
+  paquets de polices, le spec garde les copies embarquées (`%if 0%{?fedora}`,
+  licence OFL-1.1 ajoutée) ; à retirer quand elles auront une branche epel10.
 - **Modèle de détourage** (`models/u2netp.onnx`) : pas dans le paquet. Le
   dossier installé n'étant pas modifiable, Stencil Studio le télécharge de
   toute façon dans `~/.local/share/StencilStudio/models` au premier usage de
@@ -45,7 +49,7 @@ sudo dnf install laser-studio-pro
 Prérequis : `sudo dnf install rpm-build rpmlint mock`.
 
 ```bash
-# Paquet source depuis le commit courant (version 3.0.2^AAAAMMJJ.<nombre de commits>git<commit>)
+# Paquet source depuis le commit courant (version 3.0.3^AAAAMMJJ.<nombre de commits>git<commit>)
 make -f .copr/Makefile srpm outdir=dist/srpm
 
 # Construction dans un Fedora 44 propre, comme sur Copr (tests compris)
@@ -76,14 +80,21 @@ copr-cli create laser-studio-pro \
 copr-cli add-package-scm laser-studio-pro --name laser-studio-pro \
     --clone-url https://github.com/Jgood3d/laser-studio-pro --commit main \
     --method make_srpm --spec packaging/fedora/laser-studio-pro.spec \
-    --webhook-rebuild on
+    --webhook-rebuild off
 ```
 
-Construire la dernière version de `main` :
+Pas de reconstruction automatique (`--webhook-rebuild off`) : un push sur `main`
+ne lance rien. Le build se lance à la main, une fois la version vérifiée avec
+mock (voir plus haut), juste après la création du tag `v<version>` sur `main` :
 
 ```bash
 copr-cli build-package laser-studio-pro --name laser-studio-pro
 ```
+
+Le commit construit porte alors le tag de la version du spec : `.copr/Makefile`
+fait le paquet de la version publiée (`laser-studio-pro-3.0.3-1`, par exemple).
+Sans ce tag (build lancé entre deux versions), il fait une version de
+développement `<version>^AAAAMMJJ.<nombre de commits>git<commit>`.
 
 Essayer une autre branche sans changer le paquet (par exemple celle d'une pull
 request) :
@@ -93,9 +104,7 @@ copr-cli buildscm laser-studio-pro --clone-url <dépôt> --commit <branche> \
     --method make_srpm --spec packaging/fedora/laser-studio-pro.spec
 ```
 
-Pour une reconstruction automatique à chaque push sur `main`, ajouter le webhook
-indiqué par Copr (*Settings → Integrations*) dans *Settings → Webhooks* du
-dépôt GitHub. Le paquet est noarch, mais `dnf copr enable` cherche la version
+Le paquet est noarch, mais `dnf copr enable` cherche la version
 correspondant à l'architecture de la machine : d'où les chroots aarch64
 (Raspberry Pi, Mac Apple Silicon sous Asahi).
 
@@ -104,6 +113,43 @@ régulièrement des dépendances qui ne sont pas les nôtres (OpenCV, VTK), et
 l'échec bloquait le statut de chaque construction. Les versions stables
 suffisent ; on ajoutera la suivante (`copr-cli modify --chroot …`, en
 redonnant toute la liste) à sa sortie.
+
+## EPEL 10 (CentOS Stream 10, Rocky Linux 10, AlmaLinux 10)
+
+Le même spec construit pour EL 10, avec deux différences, provisoires tant
+qu'EPEL 10 n'a pas les paquets correspondants :
+
+- **Polices Rubik et Dancing Script** embarquées (voir « Choix du paquet »).
+- **Deux dépendances reconstruites dans le Copr**, qui n'ont pas de branche
+  epel10 dans Fedora :
+  - `python-svg-path`, le paquet Fedora tel quel ;
+  - `python-pyqtgraph`, d'après `epel10/python-pyqtgraph.spec` : le paquet
+    Fedora exige PyQt5 et pyopengl (absent d'EPEL 10), et ses tests
+    pytest-xvfb (absent aussi). Le spec allégé dépend de PyQt6 seulement, sans
+    documentation ni tests amont, avec un essai du graphique 2D. Sa
+    `Release: 0.1` le laisse remplacer par le paquet officiel s'il arrive.
+
+Essai en local, les trois à la chaîne :
+
+```bash
+dnf download --source python3-svg-path python3-pyqtgraph   # sources de Fedora
+spectool -g -C dist/srpm packaging/fedora/epel10/python-pyqtgraph.spec
+rpmbuild -bs packaging/fedora/epel10/python-pyqtgraph.spec \
+    --define "_sourcedir dist/srpm" --define "_srcrpmdir dist/srpm" --define "dist .el10"
+make -f .copr/Makefile srpm outdir=dist/srpm
+mock -r rocky+epel-10-x86_64 --chain --localrepo=dist/el10 \
+    python-svg-path-*.src.rpm dist/srpm/python-pyqtgraph-*.src.rpm dist/srpm/laser-studio-pro-*.src.rpm
+```
+
+Sur Copr, ajouter les chroots EPEL 10 (`copr-cli list-chroots | grep epel-10`)
+au projet, construire d'abord les deux dépendances, puis Laser Studio Pro :
+
+```bash
+copr-cli build-distgit laser-studio-pro --name python-svg-path --commit rawhide \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+copr-cli build laser-studio-pro dist/srpm/python-pyqtgraph-*.src.rpm \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+```
 
 ## À chaque nouvelle version
 

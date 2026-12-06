@@ -22,6 +22,13 @@ except ImportError:  # PyQt6, Pillow manquants
     ImageController = None
 
 
+try:
+    from laser_studio.i18n import language
+    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
+except ImportError:  # PyQt6 manquant : les tests sont ignorés
+    pass
+
+
 @unittest.skipIf(ImageController is None, "PyQt6 / Pillow non importables ici")
 class ImageControllerTests(unittest.TestCase):
     @classmethod

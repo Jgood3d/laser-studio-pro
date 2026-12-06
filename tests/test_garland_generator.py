@@ -1,4 +1,4 @@
-"""Guirlande de lettres et prénom à poser (vector/garland_generator.py) : contours calculés avec la police et
+"""Guirlande de lettres et prénom à poser (plugin garland, generator.py) : contours calculés avec la police et
 les opérations booléennes de Qt."""
 import os
 import sys
@@ -10,9 +10,9 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import TEXT_FONT, load_bundled_fonts
-    from laser_studio.vector import garland_generator as gg
-    from laser_studio.vector import garland_layout as gl
-    from laser_studio.vector.importers import garland_to_objects
+    from laser_studio_plugins.tools.garland import generator as gg
+    from laser_studio_plugins.tools.garland import layout as gl
+    from laser_studio_plugins.tools.garland.build import garland_to_objects
 except ImportError:  # PyQt6 manquant
     gg = None
 

@@ -175,7 +175,7 @@ votre profil matériau. Le test peut aussi se faire à partir d'une image.
 
 ### Caméra
 
-**Outils › Caméra…** Une caméra au-dessus du plateau affiche la plaque
+**Fichier › Paramètres › Caméra** : une caméra au-dessus du plateau affiche la plaque
 dans l'éditeur vectoriel, pour placer le dessin exactement sur la pièce.
 Deux assistants guident les réglages : la calibration de l'objectif (avec
 un damier imprimé), puis l'alignement sur le plateau (avec des repères
@@ -187,7 +187,7 @@ s'utilisent comme une webcam du poste, assistants compris. Chaque image est
 une photo prise par le Compagnon au moment de la demande.
 
 **Outils › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
-**Outils › Caméra…**, dans une fenêtre à part : on peut la garder ouverte
+**Fichier › Paramètres › Caméra**, dans une fenêtre à part : on peut la garder ouverte
 pendant la gravure, la poser sur un second écran et l'agrandir. **Corriger
 la déformation** applique la calibration de l'objectif (grisé tant qu'il
 n'est pas calibré). En bas, la taille de l'image et le nombre d'images par
@@ -212,7 +212,7 @@ depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les
 repères et paraît décalé vers les bords de l'image, et cette correction
 le remet à sa vraie place. Mettez 0 si la pièce est à plat sur le plateau.
 
-Ces deux hauteurs se règlent aussi dans **Outils › Caméra…** : « Hauteur des
+Ces deux hauteurs se règlent aussi dans **Fichier › Paramètres › Caméra** : « Hauteur des
 tags » (groupe Préparation, partagée avec l'assistant d'alignement) et
 « Épaisseur de la matière » (mémorisée, utilisée par « Actualiser l'overlay »).
 
@@ -283,8 +283,8 @@ au graveur en USB : il reçoit les gravures par le réseau et les fait
 lui-même, même quand ce poste est éteint. Il s'installe à part (paquet
 `laser-studio-compagnon`).
 
-**Outils › Laser Studio Compagnon…** l'appaire à Laser Studio, une fois
-pour toutes :
+La page **Laser Studio Compagnon** de **Fichier › Paramètres** l'appaire à
+Laser Studio, une fois pour toutes :
 
 1. Les Compagnons trouvés sur le réseau local s'affichent ; cliquez sur le
    vôtre, ou saisissez son adresse (par exemple `192.168.1.20`, ou

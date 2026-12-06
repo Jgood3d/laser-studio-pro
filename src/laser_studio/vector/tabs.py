@@ -16,36 +16,11 @@ Règles :
 """
 import math
 
+from laser_studio.vector.contour import closed_points, is_closed, lerp
+
 # Longueur minimale de coupe (en nombre de largeurs de pont) entre deux ponts : en dessous, les ponts se
 # touchent presque et la pièce n'est plus vraiment découpée.
 MIN_CUT_RUN_FACTOR = 2.0
-
-# Écart (mm) sous lequel le dernier point d'un tracé est confondu avec le premier.
-CLOSED_TOLERANCE_MM = 0.01
-
-
-def is_closed(poly, tolerance=CLOSED_TOLERANCE_MM):
-    """True si le tracé revient à son point de départ (au plus `tolerance` mm d'écart)."""
-    if len(poly) < 3:
-        return False
-    return math.hypot(poly[0][0] - poly[-1][0], poly[0][1] - poly[-1][1]) <= tolerance
-
-
-def closed_points(poly):
-    """Points du contour fermé, premier point répété à la fin, sans doublon consécutif."""
-    pts = [tuple(poly[0])]
-    for p in poly[1:]:
-        if math.hypot(p[0] - pts[-1][0], p[1] - pts[-1][1]) > 1e-9:
-            pts.append(tuple(p))
-    if math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) > 1e-9:
-        pts.append(pts[0])
-    return pts
-
-
-def perimeter(poly):
-    """Longueur (mm) du contour fermé `poly`."""
-    pts = closed_points(poly)
-    return sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1))
 
 
 def effective_count(total_length, count, width):
@@ -63,10 +38,6 @@ def effective_count(total_length, count, width):
     return max(n, 0)
 
 
-def _lerp(a, b, t):
-    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-
-
 def _slice(pts2, cum2, a, b):
     """Points du tracé entre les abscisses curvilignes a < b (tracé « doublé » : le contour deux fois de
     suite, pour pouvoir passer par le point de départ sans cas particulier)."""
@@ -77,8 +48,8 @@ def _slice(pts2, cum2, a, b):
         if s1 <= a or s0 >= b or s1 - s0 <= 1e-12:
             continue
         lo, hi = max(a, s0), min(b, s1)
-        p_lo = _lerp(pts2[i], pts2[i + 1], (lo - s0) / (s1 - s0))
-        p_hi = _lerp(pts2[i], pts2[i + 1], (hi - s0) / (s1 - s0))
+        p_lo = lerp(pts2[i], pts2[i + 1], (lo - s0) / (s1 - s0))
+        p_hi = lerp(pts2[i], pts2[i + 1], (hi - s0) / (s1 - s0))
         if not out:
             out.append(p_lo)
         out.append(p_hi)
@@ -139,6 +110,7 @@ def tab_positions(poly, count, width, offset_fraction=0.5):
         s = ((k + offset_fraction) * total / n)
         for i in range(len(pts2) - 1):
             if cum2[i] <= s <= cum2[i + 1] and cum2[i + 1] - cum2[i] > 1e-12:
-                out.append(_lerp(pts2[i], pts2[i + 1], (s - cum2[i]) / (cum2[i + 1] - cum2[i])))
+                out.append(lerp(pts2[i], pts2[i + 1], (s - cum2[i]) / (cum2[i + 1] - cum2[i])))
                 break
     return out
+

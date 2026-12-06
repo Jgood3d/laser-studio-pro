@@ -1,6 +1,6 @@
 """Appairage de Laser Studio Compagnon dans Laser Studio (lot 4b) : adresse saisie, contrôleur (recherche,
-empreinte, appairage, oubli, erreurs traduites), fenêtre (le code n'est saisissable qu'après l'empreinte) et
-branchement des deux par WindowForms. Travail « en arrière-plan » exécuté sur place : résultats déterministes."""
+empreinte, appairage, oubli, erreurs traduites), page des Paramètres (le code n'est saisissable qu'après
+l'empreinte) et branchement des deux. Travail « en arrière-plan » exécuté sur place : résultats déterministes."""
 import os
 import sys
 import unittest
@@ -13,12 +13,10 @@ from laser_studio.compagnon.client import CompagnonError
 from laser_studio.core.preferences import MemoryStore, Preferences
 
 try:
-    from PyQt6.QtCore import QCoreApplication, QEvent
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.compagnon import CompagnonController, parse_address
     from laser_studio.i18n import tr
-    from laser_studio.ui.app.window_forms import WindowForms
-    from laser_studio.ui.dialogs.compagnon import CompagnonDialog
+    from laser_studio.ui.settings.compagnon_page import CompagnonPage
 except ImportError:  # PyQt6 absent
     CompagnonController = None
 
@@ -120,14 +118,14 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(known.load(self.prefs), [])
 
     def test_fingerprint_on_two_lines(self):
-        from laser_studio.ui.dialogs.compagnon.dialog import fingerprint_lines
+        from laser_studio.ui.settings.compagnon_page import fingerprint_lines
         full = ":".join(f"{i:02X}" for i in range(32))
         first, second = fingerprint_lines(full).split("\n")
         self.assertEqual((len(first.split(":")), len(second.split(":"))), (16, 16))
         self.assertEqual(f"{first}:{second}", full)
 
-    def test_dialog_code_only_after_the_fingerprint(self):
-        dialog = CompagnonDialog()
+    def test_page_code_only_after_the_fingerprint(self):
+        dialog = CompagnonPage()
         requests = []
         dialog.pair_requested.connect(lambda *args: requests.append(args))
         self.assertFalse(dialog.code_edit.isEnabled())
@@ -141,12 +139,14 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(requests, [("192.168.1.20", 8443, FINGERPRINT, "123456")])
         dialog.set_known([])
         self.assertFalse(dialog.forget_button.isEnabled())
-        dialog.close()
 
-    def test_window_forms_wiring(self):
-        forms = WindowForms(None)
-        dialog = forms.compagnon(self.controller)
-        self.assertEqual(dialog.discovered_list.count(), 1)               # recherche lancée à l'ouverture
+    def test_page_wiring(self):
+        # Recherche simulée (browse) : elle ne dépend pas de zeroconf, absent des tests du paquet Fedora.
+        self.controller.discovery_available = lambda: True
+        dialog = CompagnonPage(self.controller)
+        self.assertEqual(dialog.discovered_list.count(), 0)               # rien tant que la page est cachée
+        dialog.show()
+        self.assertEqual(dialog.discovered_list.count(), 1)               # recherche lancée à l'affichage
         dialog.discovered_list.itemClicked.emit(dialog.discovered_list.item(0))
         self.assertEqual(dialog._target[2], FINGERPRINT)                 # empreinte lue pour le choix
         dialog.code_edit.setText("123456")
@@ -154,8 +154,6 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(dialog.status_label.text(), tr("compagnon.paired").format(name="Atelier"))
         self.assertIn("Atelier", dialog.known_list.item(0).text())
         dialog.close()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
-        self.controller.failed.emit("après la fermeture")               # plus de fenêtre : rien ne casse
 
 
 if __name__ == "__main__":

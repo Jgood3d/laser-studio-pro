@@ -8,14 +8,18 @@ qui les prépare dans le thread de l'interface."""
 import math
 
 from laser_studio.gcode.common import LaserMoves, power_value
+from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import (
     MODE_CUT as CUT_MODE, MODE_FILL as ENGRAVE_MODE, MODE_PERF as PERF_MODE, layer_laser_cmd, layer_overscan_enabled,
+    layer_scan_angle,
 )
+from laser_studio.vector.contour import is_closed, perimeter, restart_at
 from laser_studio.vector.kerf import compensate_kerf
-from laser_studio.vector.lead import add_leads
+from laser_studio.vector.lead import add_leads, lead_context
+from laser_studio.vector.merge_edges import merge_shared_edges
 from laser_studio.vector.order import nesting_depths, order_layers_for_cutting, order_polygons_inner_first
 from laser_studio.vector.perforate import perforate
-from laser_studio.vector.tabs import cut_runs, effective_count, is_closed, perimeter
+from laser_studio.vector.tabs import cut_runs, effective_count
 
 # Écart (mm) sous lequel un tracé dont le dernier point n'est pas exactement le premier est tout de même
 # considéré comme fermé (arrondis). Au-delà, c'est un vrai tracé ouvert, parcouru une seule fois.
@@ -165,7 +169,8 @@ def _tabbed_polygons(polygons, count, width):
 
 
 def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
-                               laser_cmd, s_max, overscan_dist=0.0, safe_cut_order=False, scan_offset=0.0):
+                               laser_cmd, s_max, overscan_dist=0.0, safe_cut_order=False, scan_offset=0.0,
+                              merge_edges=False):
     """Construit le G-Code (Phase "Calques Vectoriels") pour tous les calques actifs,
     à partir des données géométriques déjà extraites (voir extract_vector_layer_data).
     Les coordonnées des objets vectoriels sont déjà exprimées dans le repère
@@ -184,7 +189,10 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
 
     scan_offset : décalage (mm) des lignes de remplissage parcourues en sens retour, pour compenser le jeu
     mécanique et le délai d'allumage du laser (même réglage que pour les images ; sinon les contours des
-    remplissages sont en escalier et les petits traits se cassent)."""
+    remplissages sont en escalier et les petits traits se cassent).
+
+    merge_edges : dans un calque de découpe, une arête commune à deux contours n'est coupée qu'une fois (voir
+    vector/merge_edges.py), après la compensation du kerf."""
     gcode = []
     moves = LaserMoves(gcode)
     total_time_seconds = 0.0
@@ -211,6 +219,11 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             kerf_note = f"; Compensation du kerf : {kerf_width:g} mm ({n_shifted} contours décalés)"
             if n_skipped:
                 kerf_note += f" ; ATTENTION : {n_skipped} contour(s) trop fin(s), non compensé(s)"
+        merge_note = None
+        if merge_edges and layer["mode"] == CUT_MODE:
+            polygons, saved_mm, n_merged = merge_shared_edges(polygons)
+            if n_merged:
+                merge_note = f"; Arêtes communes coupées une seule fois : {n_merged} ({saved_mm:.1f} mm en moins)"
         if safe_cut_order and layer["mode"] == CUT_MODE:
             polygons = order_polygons_inner_first(polygons)
 
@@ -220,6 +233,8 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             gcode.append("M8 ; air assist" if air_on else "M9")
         if kerf_note:
             gcode.append(kerf_note)
+        if merge_note:
+            gcode.append(merge_note)
         if safe_cut_order and layer["mode"] == CUT_MODE:
             gcode.append("; Ordre de découpe : intérieur avant extérieur")
         speed = layer["speed"]
@@ -233,11 +248,27 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             ys = [p[1] for poly in polygons for p in poly]
             if not ys:
                 continue
+            groups = data.get("polygon_groups") or [polygons]
+            # Sens de balayage du calque : à 0° les lignes sont horizontales (comme toujours). Incliné, on
+            # balaie dans un repère tourné autour du centre du calque (gcode.scan_frame) : polygones tournés
+            # de -angle, lignes horizontales dans ce repère, chaque point écrit ramené à la machine. Le
+            # surbalayage et le décalage des lignes retour suivent donc la direction du balayage.
+            scan_angle = layer_scan_angle(layer)
+            if scan_angle:
+                xs_all = [p[0] for poly in polygons for p in poly]
+                frame = ScanFrame(scan_angle, (min(xs_all) + max(xs_all)) / 2.0, (min(ys) + max(ys)) / 2.0)
+                groups = [frame.to_scan_polygons(group) for group in groups]
+                ys = [p[1] for group in groups for poly in group for p in poly]
+                gcode.append(f"; Sens de balayage : {scan_angle:g} degrés")
+
+                def to_xy(x_mm, y_mm, _frame=frame):
+                    return to_gcode_xy(*_frame.to_machine(x_mm, y_mm))
+            else:
+                to_xy = to_gcode_xy
             y_min, y_max = min(ys), max(ys)
             step = max(layer["line_interval"], 0.02)
             y = y_min
             line_idx = 0
-            groups = data.get("polygon_groups") or [polygons]
             while y <= y_max:
                 segments = _scanline_fill_union(groups, y)
                 if segments:
@@ -252,14 +283,14 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                             # revenait en arrière pour reprendre l'élan avant la suivante.
                             first_sx, last_ex = run[0][0], run[-1][1]
                             direction = 1.0 if run[0][1] >= first_sx else -1.0
-                            pre_x, pre_y = to_gcode_xy(first_sx - direction * layer_overscan, y)
-                            post_x, post_y = to_gcode_xy(last_ex + direction * layer_overscan, y)
+                            pre_x, pre_y = to_xy(first_sx - direction * layer_overscan, y)
+                            post_x, post_y = to_xy(last_ex + direction * layer_overscan, y)
 
                             # Déplacement avant balayage avec laser éteint.
                             moves.travel(pre_x, pre_y)
                             for sx_mm, ex_mm in run:
-                                real_sx, real_sy = to_gcode_xy(sx_mm, y)
-                                real_ex, real_ey = to_gcode_xy(ex_mm, y)
+                                real_sx, real_sy = to_xy(sx_mm, y)
+                                real_ex, real_ey = to_xy(ex_mm, y)
                                 # Approche (surbalayage, ou écart depuis le segment précédent) laser à 0,
                                 # puis le segment gravé : la tête ne s'arrête pas entre les deux.
                                 moves.move(real_sx, real_sy, 0, speed)
@@ -269,14 +300,15 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                             # Sortie de balayage avec laser éteint.
                             moves.move(post_x, post_y, 0, speed)
 
-                            total_time_seconds += (abs(post_x - pre_x) / max(speed, 1)) * 60.0
+                            total_time_seconds += (math.hypot(post_x - pre_x, post_y - pre_y) / max(speed, 1)) * 60.0
                         else:
                             sx_mm, ex_mm = run[0]
-                            real_sx, real_sy = to_gcode_xy(sx_mm, y)
-                            real_ex, real_ey = to_gcode_xy(ex_mm, y)
+                            real_sx, real_sy = to_xy(sx_mm, y)
+                            real_ex, real_ey = to_xy(ex_mm, y)
                             moves.travel(real_sx, real_sy)
                             moves.move(real_ex, real_ey, power_val, speed)
-                            total_time_seconds += (abs(real_ex - real_sx) / max(speed, 1)) * 60.0
+                            length = math.hypot(real_ex - real_sx, real_ey - real_sy)
+                            total_time_seconds += (length / max(speed, 1)) * 60.0
                             power_samples.append(layer["power"])
                 y += step
                 line_idx += 1
@@ -298,16 +330,40 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             # Arcs d'entrée et de sortie (calque de découpe seulement) : sur les contours fermés qui n'ont
             # pas de ponts (un tronçon de pont démarre sur le pont même, la marque n'y gêne pas).
             lead_radius = _layer_lead(layer) if layer["mode"] == CUT_MODE else 0.0
+            # Départ décalé à chaque passe (découpe en plusieurs passes seulement) : le départ et l'arrivée d'un
+            # contour sont les points qui chauffent le plus (la tête y accélère et y ralentit, et le point de
+            # fermeture est coupé deux fois). Repartir du même point à chaque passe y cumule la brûlure ;
+            # chaque passe repart donc d'un autre point du contour (restart_at), la première restant telle
+            # quelle.
+            stagger = layer["mode"] == CUT_MODE and n_passes > 1
+            plain_paths = cut_polygons
+            lead_ctx = lead_context(polygons) if lead_radius > 0 else None
+            passes_paths, n_led, n_no_room = [], 0, 0
+            for pass_num in range(n_passes):
+                if stagger and pass_num > 0:
+                    paths = [p if is_tab_run[i] else restart_at(p, pass_num / n_passes)
+                             for i, p in enumerate(plain_paths)]
+                else:
+                    paths = plain_paths
+                if lead_radius > 0:
+                    paths, done, no_room = add_leads(paths, polygons, lead_radius, is_tab_run,
+                                                     origins=plain_paths, context=lead_ctx)
+                    if pass_num == 0:
+                        n_led = done
+                    n_no_room = max(n_no_room, no_room)
+                passes_paths.append(paths)
             if lead_radius > 0:
-                cut_polygons, n_led, n_no_room = add_leads(cut_polygons, polygons, lead_radius, is_tab_run)
                 note = f"; Arcs d'entrée/sortie : rayon {lead_radius:g} mm ({n_led} contours)"
                 if n_no_room:
                     note += f" ; ATTENTION : {n_no_room} contour(s) sans arc, faute de place"
                 gcode.append(note)
+            if stagger:
+                gcode.append("; Départ décalé à chaque passe (évite de cumuler la brûlure au même point)")
             # Perforation : le tracé est coupé par traits séparés de vides.
             if layer["mode"] == PERF_MODE:
                 perf_dash, perf_gap = _layer_perf(layer)
-                cut_polygons, n_dashes = perforate(cut_polygons, perf_dash, perf_gap)
+                passes_paths[0], n_dashes = perforate(passes_paths[0], perf_dash, perf_gap)
+                passes_paths = [passes_paths[0]] * n_passes
                 gcode.append(f"; Perforation : trait {perf_dash:g} mm, vide {perf_gap:g} mm ({n_dashes} traits)")
             ramped = n_passes > 1 and bool(layer.get("ramp", False))
             for pass_num in range(n_passes):
@@ -317,7 +373,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes} (puissance {pass_percent:.0f} %)")
                 elif n_passes > 1:
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes}")
-                for poly in cut_polygons:
+                for poly in passes_paths[pass_num]:
                     if len(poly) < 2:
                         continue
                     sx, sy = to_gcode_xy(*poly[0])

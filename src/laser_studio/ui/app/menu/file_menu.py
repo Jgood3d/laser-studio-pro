@@ -1,5 +1,6 @@
 """Menu Fichier : projets (enregistrer, ouvrir, récents), import et
-enregistrement du G-Code, historique des gravures, paramètres et quitter."""
+enregistrement du G-Code, export du dessin vectoriel (SVG, DXF), historique
+des gravures, paramètres et quitter."""
 
 import os
 
@@ -33,6 +34,12 @@ class FileMenu(QMenu):
         actions.gcode_export_enabled_changed.connect(
             self.gcode_export_menu.setEnabled
         )
+        # Le dessin de l'éditeur vectoriel en SVG ou DXF, pour un autre logiciel ou pour le partager.
+        self.vector_export_menu = self.addMenu(
+            actions.vector_export_icon, tr("menu.file.export_vector")
+        )
+        for action in actions.vector_export_actions.values():
+            self.vector_export_menu.addAction(action)
         self.addSeparator()
         self.addAction(actions.history)                      # historique des gravures
         self.addAction(actions.machine_params_window)       # « Paramètres… » : la fenêtre de tous les réglages

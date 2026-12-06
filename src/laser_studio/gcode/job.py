@@ -5,16 +5,18 @@ import numpy as np
 
 from laser_studio.gcode.common import GcodeResult, job_duration, start_lines
 from laser_studio.gcode.raster import raster_image_gcode
+from laser_studio.gcode.raster_objects import raster_objects_gcode
 from laser_studio.gcode.vector import build_vector_layers_gcode
 from laser_studio.vector.order import split_into_pieces
 
 
-def build_job_gcode(processed_array, params, vector_layers_data=None, progress=None):
+def build_job_gcode(processed_array, params, vector_layers_data=None, progress=None, raster_items=None):
     """G-Code du job.
 
     processed_array : image tramée à graver (tableau numpy), ou None.
     vector_layers_data : calques vectoriels (voir
     vector.layer_data.extract_vector_layer_data), ou None.
+    raster_items : images liées à leurs pièces (gcode.raster_objects.RasterItem), gravées après l'image, ou None.
     params : réglages du job (gcode.params.JobParams, voir JobController.build_params).
     progress : fonction appelée avec l'avancement (0 à 100), facultative.
 
@@ -43,6 +45,13 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
 
     report(70)
 
+    if raster_items:
+        gcode.append("; --- PHASE 1 : GRAVURE IMAGE (IMAGES LIÉES À LEURS PIÈCES) ---")
+        lines, seconds, samples = raster_objects_gcode(raster_items, params)
+        gcode.extend(lines)
+        total_time_seconds += seconds
+        total_power_samples.extend(samples)
+
     report(85)
 
     if vector_layers_data:
@@ -57,6 +66,7 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
                 piece, base_offset_x, base_offset_y, params.height_mm,
                 params.laser_cmd, params.s_max, overscan_dist=vector_overscan_dist,
                 safe_cut_order=params.safe_cut_order, scan_offset=params.scan_offset_mm,
+                merge_edges=params.merge_edges and not params.piece_by_piece,
             )
             gcode.extend(layer_gcode)
             total_time_seconds += layer_time

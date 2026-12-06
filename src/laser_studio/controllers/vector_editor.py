@@ -4,6 +4,7 @@ sélection (pivoter, aligner, répartir, déplacer, redimensionner, calque), dup
 Il compose des actions spécialisées, qui le reçoivent comme contexte (document, canevas, calques, boîtes de
 dialogue, signaux) :
 - importer (vector_import.py) : SVG, DXF, export de Stencil Studio ;
+- exporter (vector_export.py) : le dessin en SVG ou en DXF ;
 - grouping (grouping_actions.py) : grouper, combiner, dégrouper, éclater ;
 - text_follow (text_follow_actions.py) : texte sur contour, texte de médaille ;
 - object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe).
@@ -28,8 +29,10 @@ from laser_studio.i18n import tr
 from laser_studio.controllers.grouping_actions import GroupingActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
+from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
-from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, ShapeObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (
+    IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
 from laser_studio.vector import arrange, group_transform, placement
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S, nudge_step
 from laser_studio.vector.serial_apply import object_bounds
@@ -79,6 +82,7 @@ class VectorEditorController(QObject):
         self._overscan_margin = overscan_margin
         self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
         self.importer = VectorImporter(self)
+        self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
@@ -243,6 +247,9 @@ class VectorEditorController(QObject):
         elif isinstance(obj, GroupObject):
             # Un groupe n'a pas de boîte : ses objets se modifient une fois dégroupés.
             self.status.emit(tr("objects.group_edit_hint"))
+        elif isinstance(obj, RasterObject):
+            # Une image liée n'a pas de boîte : elle se place avec sa pièce.
+            self.status.emit(tr("objects.raster_edit_hint"))
         elif isinstance(obj, SvgPathObject):
             if self.forms.svg_properties(self.layers, obj, tr("vector.svg_properties"),
                                          before_apply=canvas.push_undo_snapshot):

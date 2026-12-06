@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.generators import GeneratorsController
+    from laser_studio.plugin_api import piece_images
     from laser_studio.controllers.layout import LayoutController
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
@@ -20,8 +21,10 @@ try:
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.models.vector_objects import ShapeObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.vector import box_generator, jig
-    from laser_studio.vector import keychain_generator, keychain_image
+    from laser_studio.vector import jig
+    from laser_studio_plugins.tools.box import geometry as box_generator
+    from laser_studio_plugins.tools.keychain import generator as keychain_generator
+    from laser_studio_plugins.tools.keychain import image as keychain_image
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
     GeneratorsController = None
@@ -85,7 +88,7 @@ class GeneratorsTests(unittest.TestCase):
         box.cut_layer = self.cut
         self.generators.open_generators("box")
         self.assertEqual(len(self.document.objects), 5)                 # boîte ouverte : 5 faces
-        self.assertEqual(self.generators.box_settings, {"w": 60})
+        self.assertEqual(self.generators.settings["box"], {"w": 60})
         self.assertEqual(self.dialogs.kinds(), ["info"])
 
     def test_box_error_is_translated(self):
@@ -108,44 +111,32 @@ class GeneratorsTests(unittest.TestCase):
         img.save(path)
         return path
 
-    def test_keychain_raster_image_is_placed_under_the_cut(self):
+    def test_keychain_raster_image_is_linked_to_its_plate(self):
         path = self._keychain_png()
         params = keychain_generator.KeychainParams(
             image=keychain_image.ImageKeychainParams(image_path=path, engrave="raster"))
         choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
                                  engrave_layer=self.cut, settings={"source": "image"})
         self.make(generators=("keychain", choice))
-        seen = {}
-
-        def place_image(image_path, crop, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
-            seen.update(path=image_path, crop=crop, size=(w_mm, h_mm), origin=origin, piece_width=piece_width,
-                        contours=contours)
-            return 5.0, 0.0, w_mm, h_mm            # l'image est ancrée à (5, 0) dans le repère vectoriel
-
-        self.generators._place_image = place_image
         self.generators.open_generators("keychain")
-        box_x, box_y, box_w, box_h = keychain_image.image_keychain_geometry(params.image).image_box
-        self.assertEqual(seen["path"], path)
-        self.assertEqual(seen["size"], (box_w, box_h))
-        self.assertEqual(seen["origin"], (box_x, box_y))
-        self.assertTrue(seen["contours"])                                # la découpe, pour ne pas graver au-delà
-        plate = self.document.objects[0]
-        self.assertEqual(len(self.document.objects), 1)                  # raster : seulement la découpe
-        self.assertGreaterEqual(plate.x_mm, 0.0)                          # anneau compris : pas de X négatif
-        self.assertGreaterEqual(plate.y_mm, 0.0)
-        self.assertAlmostEqual(plate.x_mm + box_x, 5.0, places=6)         # la découpe est calée sur l'image
-        self.assertAlmostEqual(plate.y_mm + box_y, 0.0, places=6)
+        self.assertEqual(len(self.document.objects), 1)                  # un groupe : découpe + image liée
+        group = self.document.objects[0]
+        self.assertEqual(group.kind, "group")
+        rasters = [r for r, _t in group.raster_parts()]
+        self.assertEqual(len(rasters), 1)
+        self.assertGreaterEqual(group.x_mm, -0.1)  # arrondi pixel de l'image liée (zone/ppm)
 
-    def test_keychain_raster_without_image_slot_warns_and_imports_nothing(self):
-        path = self._keychain_png()
-        params = keychain_generator.KeychainParams(
-            image=keychain_image.ImageKeychainParams(image_path=path, engrave="raster"))
-        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
-                                 engrave_layer=self.cut, settings={})
-        self.make(generators=("keychain", choice))
-        self.generators.open_generators("keychain")                      # pas de place_image
-        self.assertEqual(self.document.objects, [])
-        self.assertEqual(self.dialogs.kinds(), ["warning"])
+    def test_piece_images_cut_one_image_per_piece(self):
+        self.make()
+        raster_for = piece_images(self.generators.context(), self._keychain_png(), (0, 0, 300, 200),
+                                  (0.0, 0.0, 30.0, 20.0), self.cut)
+        left = SimpleNamespace(base_contours=[[(0, 0), (15, 0), (15, 20), (0, 20)]])
+        right = SimpleNamespace(base_contours=[[(15, 0), (30, 0), (30, 20), (15, 20)]])
+        a, b = raster_for(left, 10.0, 10.0), raster_for(right, 10.0, 10.0)
+        self.assertAlmostEqual(a.width_mm, 15.0, places=1)
+        self.assertAlmostEqual(a.x_mm, 10.0, places=1)
+        self.assertAlmostEqual(b.x_mm, 25.0, places=1)           # chaque moitié de l'image à sa place
+        self.assertIsNone(raster_for(SimpleNamespace(base_contours=[]), 0.0, 0.0))
 
     def test_keychain_vector_image_engraves_on_the_engrave_layer(self):
         path = self._keychain_png()
@@ -160,50 +151,33 @@ class GeneratorsTests(unittest.TestCase):
         self.assertEqual(tags, ["keychain:plate", "keychain:text"])      # découpe + gravure de l'image
 
     def test_garland_is_built_and_placed_one_object_per_letter(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         params = garland_layout.GarlandParams(text="EMA", text_height_mm=30)
         choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
                                  engrave_layer=self.cut, settings={"mode": "garland"})
         self.make(generators=("garland", choice))
         self.generators.open_generators("garland")
         self.assertEqual([o.source_tag for o in self.document.objects], ["garland:letter"] * 3)
-        self.assertEqual(self.generators.garland_settings, {"mode": "garland"})
+        self.assertEqual(self.generators.settings["garland"], {"mode": "garland"})
         self.assertEqual(self.dialogs.kinds(), ["notify"])
 
-    def test_garland_raster_image_is_composed_loaded_and_vectors_aligned(self):
-        from laser_studio.vector import garland_layout
+    def test_garland_raster_image_is_linked_to_each_letter(self):
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         params = garland_layout.GarlandParams(
             text="EMA", text_height_mm=30, holes=0, decor="image", decor_image=self._keychain_png(),
             decor_layout="fill", decor_mode="engrave", decor_raster=True)
         choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
                                  engrave_layer=self.cut, settings={})
         self.make(generators=("garland", choice))
-        seen = {}
-
-        def place_image(image_path, crop, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
-            seen.update(path=image_path, crop=crop, size=(w_mm, h_mm), origin=origin, contours=contours)
-            return 5.0, 0.0, w_mm, h_mm
-
-        self.generators._place_image = place_image
         self.generators.open_generators("garland")
-        self.assertEqual(seen["origin"], (0.0, 0.0))
-        self.assertIsNone(seen["contours"])                            # déjà blanchi hors des lettres
-        self.assertEqual([o.source_tag for o in self.document.objects], ["garland:letter"] * 3)   # pas de gravure vecto
-
-    def test_garland_raster_without_image_tab_warns(self):
-        from laser_studio.vector import garland_layout
-        params = garland_layout.GarlandParams(
-            text="E", text_height_mm=30, holes=0, decor="image", decor_image=self._keychain_png(),
-            decor_layout="fill", decor_mode="engrave", decor_raster=True)
-        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
-                                 engrave_layer=self.cut, settings={})
-        self.make(generators=("garland", choice))
-        self.generators.open_generators("garland")
-        self.assertEqual(self.document.objects, [])
-        self.assertEqual(self.dialogs.kinds(), ["warning"])
+        objects = self.document.objects
+        self.assertTrue(objects)
+        rasters = [r for o in objects for r, _t in o.raster_parts()]
+        self.assertTrue(rasters)                                       # l'image suit les lettres
+        self.assertTrue(all(o.kind == "group" for o in objects if o.raster_parts()))
 
     def test_garland_error_is_translated_and_imports_nothing(self):
-        from laser_studio.vector import garland_layout
+        from laser_studio_plugins.tools.garland import layout as garland_layout
         choice = SimpleNamespace(params=garland_layout.GarlandParams(text=" "), font=("Sans Serif", True, False),
                                  cut_layer=self.cut, engrave_layer=self.cut, settings={})
         self.make(generators=("garland", choice))
@@ -264,20 +238,13 @@ class GeneratorsTests(unittest.TestCase):
         self.assertEqual(state["offset"], (12.0, 7.0))
         self.assertEqual(len(self.document.objects), 2)                  # découpe + gravure vectorielle
 
-    def test_keychain_raster_sees_the_job_offset_before_placing_the_image(self):
+    def test_keychain_raster_applies_the_job_offset(self):
         choice = self._keychain_choice("raster", (12.0, 7.0))
         self.make(generators=("keychain", choice))
         state = self._job_offset_state(0.0, 0.0)
-        at_placement = []
-
-        def place_image(image_path, crop, w_mm, h_mm, origin=(0.0, 0.0), piece_width=0.0, contours=None):
-            at_placement.append(state["offset"])
-            return 5.0, 0.0, w_mm, h_mm
-
-        self.generators._place_image = place_image
         self.generators.open_generators("keychain")
-        self.assertEqual(at_placement, [(12.0, 7.0)])
         self.assertEqual(state["offset"], (12.0, 7.0))
+        self.assertEqual(len(self.document.objects), 1)
 
     def test_keychain_unchanged_offset_leaves_the_job_position_alone(self):
         choice = self._keychain_choice("vector", (2.0, 3.0))
@@ -285,15 +252,6 @@ class GeneratorsTests(unittest.TestCase):
         state = self._job_offset_state(2.0, 3.0)
         self.generators.open_generators("keychain")
         self.assertEqual(state["history"], [])
-
-    def test_keychain_refused_placement_restores_the_job_position(self):
-        choice = self._keychain_choice("raster", (12.0, 7.0))
-        self.make(generators=("keychain", choice))
-        state = self._job_offset_state(1.0, 2.0)
-        self.generators._place_image = lambda *args, **kwargs: None      # image déjà chargée, remplacement refusé
-        self.generators.open_generators("keychain")
-        self.assertEqual(self.document.objects, [])
-        self.assertEqual(state["offset"], (1.0, 2.0))
 
     def test_one_window_for_the_four_generators_reopens_on_the_last_one(self):
         class Forms(FakeForms):
@@ -310,9 +268,21 @@ class GeneratorsTests(unittest.TestCase):
                                                                    engrave_layer=None, decors=[], settings={}))
         self.generators.open_generators("puzzle")                       # l'utilisateur valide la boîte
         self.generators.open_generators()                               # rouvre sur la boîte
-        kinds = ["box", "coaster", "garland", "keychain", "ornament", "puzzle"]
+        kinds = ["box", "coaster", "garland", "keychain", "library", "ornament", "puzzle"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
         self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
+
+    def test_tool_without_request_has_no_page_and_says_why(self):
+        """Bibliothèque vide : pas de page ; demandée directement, son message `unavailable`, sans fenêtre."""
+        from unittest import mock
+        from laser_studio_plugins.tools.library import build as library_build
+        self.make()
+        with mock.patch.object(library_build, "load_catalog", return_value=[]):
+            self.generators.open_generators("library")
+            self.assertEqual(self.forms.opened, [])
+            self.assertEqual([kind for kind, _title, _text in self.dialogs.calls], ["info"])
+            self.generators.open_generators()
+        self.assertEqual(self.forms.opened, ["generators"])
 
     def test_jig_beside_the_selection(self):
         self.make()
@@ -372,7 +342,8 @@ class LayoutTests(GeneratorsTests.__base__):
         for part in parts:
             self.canvas.add_object(part)
         options = {"sheet_w": 100.0, "sheet_h": 100.0, "spacing": 2.0, "margin": 2.0, "angles": (0.0,),
-                   "cell": 1.0, "origin": (0.0, 0.0)}
+                   "cell": 1.0, "origin": (0.0, 0.0), "fill_voids": False, "min_void": 0.0, "touch": False,
+                   "touch_gap": 0.0, "merge_edges": False}
         self.forms.answers["nesting"] = SimpleNamespace(scope="all", options=options, settings={})
         self.layout.open_nesting()
         for part in parts:

@@ -20,6 +20,10 @@ TEXTS = {
         "fr": "Enregistrer le G-Code", "en": "Save G-Code",
         "de": "G-Code speichern", "es": "Guardar G-Code",
     },
+    "menu.file.export_vector": {
+        "fr": "Exporter le dessin vectoriel", "en": "Export the vector drawing",
+        "de": "Vektorzeichnung exportieren", "es": "Exportar el dibujo vectorial",
+    },
 
     # --- Menu Affichage ---
     "menu.view": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
@@ -81,18 +85,6 @@ TEXTS = {
         "en": "Import SVG / DXF…",
         "de": "SVG / DXF importieren…",
         "es": "Importar SVG / DXF…",
-    },
-    "menu.tools.box": {
-        "fr": "Générateur de boîte…",
-        "en": "Box Generator…",
-        "de": "Box-Generator…",
-        "es": "Generador de cajas…",
-    },
-    "menu.tools.puzzle": {
-        "fr": "Générateur de puzzle…",
-        "en": "Puzzle generator…",
-        "de": "Puzzle-Generator…",
-        "es": "Generador de puzzle…",
     },
 
     "menu.theme": {
@@ -388,13 +380,6 @@ TEXTS = {
         "es": "Generar prueba de ida y vuelta",
     },
 
-    # --- Générateur de boules de Noël ---
-    "menu.tools.ornament": {
-        "fr": "Boule de Noël…",
-        "en": "Christmas ornament…",
-        "de": "Weihnachtskugel…",
-        "es": "Bola de Navidad…",
-    },
         # --- Interface principale ---
     "dialog.about.description": {
         "fr": "Logiciel de pilotage GRBL pour graveur/découpeuse laser<br>"
@@ -610,12 +595,6 @@ TEXTS = {
         "en": "No selection",
         "de": "Keine Auswahl",
         "es": "Ninguna selección",
-    },
-    "menu.tools.library": {
-        "fr": "Bibliothèque…",
-        "en": "Library…",
-        "de": "Bibliothek…",
-        "es": "Biblioteca…",
     },
     "common.save": {"fr": "Enregistrer", "en": "Save", "de": "Speichern", "es": "Guardar"},
     "macros.discard": {
@@ -871,12 +850,6 @@ TEXTS = {
         "en": "Camera…",
         "de": "Kamera…",
         "es": "Cámara…",
-    },
-    "menu.tools.keychain": {
-        "fr": "Générateur de porte-clés...",
-        "en": "Keychain generator...",
-        "de": "Schlüsselanhänger-Generator...",
-        "es": "Generador de llaveros...",
     },
     "ui.zoom_in_tip": {"fr": "Zoom avant (Ctrl++)", "en": "Zoom in (Ctrl++)", "de": "Vergrößern (Strg++)",
                        "es": "Acercar (Ctrl++)"},

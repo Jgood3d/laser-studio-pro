@@ -13,7 +13,7 @@ rapport trait / vide est conservé. Un tracé plus court qu'un trait est coupé 
 """
 import math
 
-from laser_studio.vector.tabs import closed_points, is_closed
+from laser_studio.vector.contour import closed_points, is_closed
 
 _EPS = 1e-9
 

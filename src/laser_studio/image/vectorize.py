@@ -116,6 +116,24 @@ def _binary_mask(gray: np.ndarray, s: ConversionSettings) -> np.ndarray:
     return binary
 
 
+def _skeletonize(mask: np.ndarray) -> np.ndarray:
+    """Ligne centrale de 1 px (bool) d'un masque 0/255 : amincissement de Zhang-Suen d'OpenCV (module
+    ximgproc d'opencv-contrib), puis retrait des marches d'escalier qu'il laisse dans les diagonales.
+
+    Sans ce retrait, chaque marche crée une fausse jonction et coupe le trait en deux fois plus de
+    polylignes que skimage.morphology.skeletonize, que cette fonction remplace.
+    """
+    skel = np.pad(cv2.ximgproc.thinning(mask) > 0, 1)
+    for dy, dx in ((-1, 1), (-1, -1), (1, 1), (1, -1)):
+        # Pixel en coin d'un L (voisins vertical et horizontal présents, se touchant déjà en diagonale),
+        # sans rien du côté opposé : le retirer ne coupe pas le trait.
+        corner = np.roll(skel, -dy, 0) & np.roll(skel, -dx, 1)
+        back_y, back_x = np.roll(skel, dy, 0), np.roll(skel, dx, 1)
+        back = back_y | back_x | np.roll(back_y, dx, 1)
+        skel &= ~(corner & ~back)
+    return skel[1:-1, 1:-1]
+
+
 def _skeleton_to_polylines(skel: np.ndarray, min_len: int) -> list[list[tuple[int, int]]]:
     """Réduit un squelette 1px (bool array) en une liste de polylignes ouvertes,
     chaque segment n'étant parcouru qu'une seule fois (donc pas de doublage)."""
@@ -275,8 +293,6 @@ def convert_image_to_svg(source, settings: ConversionSettings | None = None) -> 
             # (un remplissage n'est jamais "doublé"). Seuls les traits fins
             # sont réduits à une ligne centrale de 1px avant vectorisation
             # -> un seul passage, pas de doublage des bords.
-            from skimage.morphology import skeletonize
-
             binary = _binary_mask(gray, s)
             k = max(3, int(round(s.fill_threshold_px)) | 1)  # taille impaire >= 3
             kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
@@ -294,7 +310,7 @@ def convert_image_to_svg(source, settings: ConversionSettings | None = None) -> 
                 )
                 path_defs.append(f'<path d="{d_thick}" fill="#000000" fill-rule="evenodd"/>')
 
-            skel = skeletonize(thin_mask > 0)
+            skel = _skeletonize(thin_mask)
             min_len = max(3, int(s.min_area ** 0.5))
             polylines = _skeleton_to_polylines(skel, min_len)
             for pts in polylines:
