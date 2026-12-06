@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QApplication, QStyle
 from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_VERSION
 from laser_studio.i18n import SUPPORTED_LANGUAGES, get_current_language, tr
+from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.utils import palette_icon
 
 
@@ -325,14 +326,9 @@ class AppActions(QObject):
         )
         # Accès direct à chaque générateur : la fenêtre des générateurs, ouverte sur sa page.
         self.generator_actions = {
-            kind: self._action(bundled_icon(icon, QStyle.StandardPixmap.SP_DirIcon), tr(key),
-                               self.generator_requested, kind)
-            for kind, key, icon in (("box", "menu.tools.box", "draw-cuboid"),
-                                    ("puzzle", "menu.tools.puzzle", "games-config-board"),
-                                    ("ornament", "menu.tools.ornament", "draw-ellipse"),
-                                    ("keychain", "menu.tools.keychain", "keychain"),
-                                    ("coaster", "menu.tools.coaster", "draw-ellipse"),
-                                    ("garland", "menu.tools.garland", "insert-text"))
+            tool.key: self._action(bundled_icon(tool.icon, QStyle.StandardPixmap.SP_DirIcon), tr(tool.menu_title),
+                                   self.generator_requested, tool.key)
+            for tool in tool_plugins()
         }
         self.camera = self._action(
             bundled_icon("camera-photo", QStyle.StandardPixmap.SP_ComputerIcon),

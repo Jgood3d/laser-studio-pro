@@ -1,0 +1,127 @@
+"""Outils de l'éditeur vectoriel en plugins : découverte des dossiers de laser_studio_plugins/tools/
+(plugin_loader), puis une seule liste lue par la fenêtre des générateurs, le menu Outils, la barre d'outils et
+GeneratorsController."""
+import os
+import sys
+import tempfile
+import textwrap
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+from laser_studio.i18n.translations import SUPPORTED_LANGUAGES, TRANSLATIONS  # noqa: E402
+from laser_studio.plugin_api import ToolPlugin  # noqa: E402
+from laser_studio.plugin_loader import discover, tool_plugin, tool_plugins  # noqa: E402
+
+PLUGIN_SOURCE = """
+from laser_studio.plugin_api import ToolPlugin
+PLUGIN = ToolPlugin({key!r}, "t", "m", "i", None, None, order={order})
+"""
+
+
+class DiscoveryTests(unittest.TestCase):
+    """Chaque sous-dossier du paquet est un plugin ; un plugin cassé est écarté sans bloquer les autres."""
+
+    def setUp(self):
+        self.root = tempfile.TemporaryDirectory()
+        self.addCleanup(self.root.cleanup)
+        sys.path.insert(0, self.root.name)
+        self.addCleanup(sys.path.remove, self.root.name)
+        self.package = f"faux_plugins_{id(self)}"
+        os.mkdir(os.path.join(self.root.name, self.package))
+        self.write("__init__.py", "")
+
+    def write(self, path, source):
+        path = os.path.join(self.root.name, self.package, path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(textwrap.dedent(source))
+
+    def plugin(self, folder, key, order=100):
+        self.write(f"{folder}/__init__.py", PLUGIN_SOURCE.format(key=key, order=order))
+
+    def test_folders_found_and_sorted_by_order(self):
+        self.plugin("zeta", "zeta", order=1)
+        self.plugin("alpha", "alpha", order=2)
+        self.write("module_seul.py", "PLUGIN = None")          # pas un dossier : ignoré
+        self.assertEqual([p.key for p in discover(self.package, ToolPlugin)], ["zeta", "alpha"])
+
+    def test_broken_plugins_are_skipped(self):
+        self.plugin("bon", "bon")
+        self.write("casse/__init__.py", "raise RuntimeError('cassé')")
+        self.write("sans_plugin/__init__.py", "")
+        self.write("mauvais_type/__init__.py", "PLUGIN = 'pas un ToolPlugin'")
+        self.plugin("doublon", "bon")
+        with self.assertLogs(level="ERROR") as logs:
+            found = discover(self.package, ToolPlugin)
+        self.assertEqual([p.key for p in found], ["bon"])
+        self.assertEqual(len(logs.records), 4)
+
+
+class ToolRegistryTests(unittest.TestCase):
+
+    def test_every_tool_folder_is_loaded(self):
+        """Aucun dossier de laser_studio_plugins/tools/ n'a été écarté au chargement."""
+        folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src",
+                              "laser_studio_plugins", "tools")
+        folders = {name for name in os.listdir(folder) if os.path.isfile(os.path.join(folder, name, "__init__.py"))}
+        self.assertEqual({tool.key for tool in tool_plugins()}, folders)
+        self.assertEqual([tool.key for tool in tool_plugins()],
+                         ["box", "puzzle", "ornament", "keychain", "coaster", "garland"])
+
+    def test_keys_are_unique(self):
+        keys = [tool.key for tool in tool_plugins()]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertNotIn("library", keys)          # la bibliothèque est une page de l'application, pas un outil
+
+    def test_texts_exist_in_every_language(self):
+        for tool in tool_plugins():
+            for key in (tool.title, tool.menu_title):
+                self.assertIn(key, TRANSLATIONS, tool.key)
+                self.assertEqual(set(TRANSLATIONS[key]), set(SUPPORTED_LANGUAGES), key)
+
+    def test_lookup(self):
+        self.assertEqual(tool_plugin("box").icon, "draw-cuboid")
+        self.assertIsNone(tool_plugin("inconnu"))
+
+    def test_saved_toolbar_ids_still_known(self):
+        """Les boutons déjà enregistrés dans les préférences des utilisateurs restent reconnus."""
+        try:
+            from laser_studio.ui.app.menu.toolbar_config import KNOWN_ACTION_IDS
+        except ImportError:
+            raise unittest.SkipTest("PyQt6 non importable ici") from None
+        for saved in ("generator_box", "generator_puzzle", "generator_ornament", "generator_keychain"):
+            self.assertIn(saved, KNOWN_ACTION_IDS)
+        for tool in tool_plugins():
+            self.assertEqual(tool.toolbar_id in KNOWN_ACTION_IDS, tool.toolbar, tool.key)
+
+    def test_every_dialog_builds_and_gives_its_choice(self):
+        """Chaque fenêtre se construit avec les arguments de GeneratorsController et renvoie ce qu'attend sa
+        fabrication."""
+        try:
+            from PyQt6.QtWidgets import QApplication
+        except ImportError:
+            raise unittest.SkipTest("PyQt6 non importable ici") from None
+        from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
+        from laser_studio.models.layers import LaserLayer
+        self.app = QApplication.instance() or QApplication([])
+        layers = [LaserLayer("Découpe", mode=MODE_CUT), LaserLayer("Gravure", mode=MODE_FILL)]
+        requests = {"box": (layers, 400.0, 300.0, None), "puzzle": (layers, 400.0, 300.0, None, None),
+                    "ornament": (layers, None, (300.0, 200.0)), "keychain": (layers, None, (0.0, 0.0)),
+                    "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None)}
+        common = {"settings", "cut_layer"}
+        for tool in tool_plugins():
+            with self.subTest(tool.key):
+                dialog = tool.dialog(None, *requests[tool.key])
+                self.assertLessEqual(common, set(vars(tool.choice(dialog))))
+                dialog.deleteLater()
+
+    def test_controller_commands_follow_the_registry(self):
+        from laser_studio.controllers.generators import GeneratorsController
+        commands = GeneratorsController.commands(GeneratorsController.__new__(GeneratorsController))
+        self.assertLessEqual({"library", "generators", "jig", *(tool.key for tool in tool_plugins())},
+                             set(commands))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -97,7 +97,7 @@ done
 ln -sf %{_datadir}/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf \
     %{buildroot}%{python3_sitelib}/stencil_studio/resources/fonts/DejaVuSans-Bold.ttf
 
-%pyproject_save_files -L laser_studio laser_common stencil_studio
+%pyproject_save_files -L laser_studio laser_common laser_studio_plugins stencil_studio
 
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications \
     packaging/linux/%{app_id}.desktop

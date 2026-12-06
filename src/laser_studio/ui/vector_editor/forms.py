@@ -16,11 +16,8 @@ from types import SimpleNamespace
 
 from PyQt6.QtWidgets import QApplication, QDialog
 
-from laser_studio.ui.dialogs.box_generator import BoxGeneratorDialog
 from laser_studio.ui.dialogs.jig import JigDialog
 from laser_studio.ui.dialogs.nesting import NestingDialog
-from laser_studio.ui.dialogs.ornament import OrnamentGeneratorDialog
-from laser_studio.ui.dialogs.puzzle import PuzzleGeneratorDialog
 from laser_studio.ui.dialogs.serial_duplicate import SerialDuplicateDialog
 from laser_studio.ui.vector_editor.assign_layer_dialog import AssignLayerDialog
 from laser_studio.ui.vector_editor.medal_dialog import MedalTextDialog
@@ -28,6 +25,7 @@ from laser_studio.ui.vector_editor.resize_dialog import GroupResizeDialog
 from laser_studio.ui.vector_editor.shape_dialog import ShapeInsertDialog
 from laser_studio.ui.vector_editor.text_dialog import TextInsertDialog
 from laser_studio.i18n import tr
+from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.utils import palette_icon
 
 
@@ -36,32 +34,9 @@ def _without_emoji(label):
     return label.split(" ", 1)[-1] if label and not label[0].isalnum() else label
 
 
-# Générateurs de la fenêtre unique, dans l'ordre de sa liste : (clé, clé du titre, icône).
-GENERATORS = (
-    ("library", "ui.vector_library", "view-app-grid"),
-    ("box", "ui.vector_box_generator", "draw-cuboid"),
-    ("puzzle", "ui.vector_puzzle_generator", "games-config-board"),
-    ("ornament", "ui.vector_ornament_generator", "draw-ellipse"),
-    ("keychain", "ui.vector_keychain_generator", "keychain"),
-    ("coaster", "ui.vector_coaster_generator", "draw-ellipse"),
-    ("garland", "ui.vector_garland_generator", "insert-text"),
-)
-
-
-def _keychain_dialog(parent, layers, saved, job_offset=None):
-    # Importé ici : la fenêtre du porte-clés charge ses polices à la première ouverture.
-    from laser_studio.ui.dialogs.keychain import KeychainGeneratorDialog
-    return KeychainGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
-
-
-def _coaster_dialog(parent, layers, saved, job_offset=None):
-    from laser_studio.ui.dialogs.coaster import CoasterGeneratorDialog
-    return CoasterGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
-
-
-def _garland_dialog(parent, layers, saved):
-    from laser_studio.ui.dialogs.garland import GarlandGeneratorDialog
-    return GarlandGeneratorDialog(parent=parent, layers=layers, saved_settings=saved)
+# Page « Bibliothèque » de la fenêtre des générateurs, avant les outils (plugin_loader.tool_plugins) : elle fait
+# partie de l'application, ce n'est pas un outil.
+LIBRARY_PAGE = ("library", "ui.vector_library", "view-app-grid")
 
 
 def _library_dialog(parent, categories, icon_size, on_icon_size):
@@ -70,47 +45,6 @@ def _library_dialog(parent, categories, icon_size, on_icon_size):
     dialog = LibraryDialog(parent, categories, icon_size)
     dialog.icon_size_changed.connect(on_icon_size)
     return dialog
-
-
-# Fenêtre de chaque générateur, à partir des arguments décrits dans EditorForms.generators.
-GENERATOR_DIALOGS = {
-    "library": _library_dialog,
-    "box": lambda parent, layers, bed_w, bed_h, saved: BoxGeneratorDialog(parent, layers, bed_w, bed_h, saved),
-    "puzzle": lambda parent, layers, bed_w, bed_h, saved, target: PuzzleGeneratorDialog(
-        parent=parent, layers=layers, bed_w=bed_w, bed_h=bed_h, saved_settings=saved, target_image_rect=target),
-    "ornament": lambda parent, layers, saved, sheet: OrnamentGeneratorDialog(
-        parent=parent, layers=layers, saved_settings=saved, sheet=sheet),
-    "keychain": _keychain_dialog,
-    "coaster": _coaster_dialog,
-    "garland": _garland_dialog,
-}
-
-
-def _ornament_choice(dialog):
-    names = dialog.names() or [""]
-    return SimpleNamespace(balls=[(name, dialog.params(name)) for name in names], font=dialog.font_options(),
-                           sheet=dialog.sheet(), cut_layer=dialog.cut_layer_id(),
-                           engrave_layer=dialog.engrave_layer_id(), settings=dialog.settings())
-
-
-# Ce que chaque fenêtre de générateur validée renvoie au contrôleur (voir EditorForms.generators).
-GENERATOR_CHOICES = {
-    "library": lambda d: d.chosen(),
-    "box": lambda d: SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(),
-                                     engrave_layer=d.engrave_layer_id(), decors=d.decors(), settings=d.settings()),
-    "puzzle": lambda d: SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings()),
-    "ornament": _ornament_choice,
-    "keychain": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
-                                          engrave_layer=d.engrave_layer_id(), settings=d.settings(),
-                                          job_offset=d.job_offset(), sheet_entries=d.sheet_entries(),
-                                          gap=d.sheet_gap()),
-    "coaster": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
-                                         engrave_layer=d.engrave_layer_id(), settings=d.settings(),
-                                         job_offset=d.job_offset(), sheet_entries=d.sheet_entries(),
-                                         gap=d.sheet_gap()),
-    "garland": lambda d: SimpleNamespace(params=d.params(), font=d.font_options(), cut_layer=d.cut_layer_id(),
-                                         engrave_layer=d.engrave_layer_id(), settings=d.settings()),
-}
 
 
 def _accepted(dialog):
@@ -193,13 +127,17 @@ class EditorForms:
         # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog
 
-        pages = [(kind, _without_emoji(tr(title_key)), palette_icon(icon, QApplication.palette()),
-                  lambda parent, kind=kind: GENERATOR_DIALOGS[kind](parent, *requests[kind]))
-                 for kind, title_key, icon in GENERATORS if kind in requests]
+        library_key, library_title, library_icon = LIBRARY_PAGE
+        entries = [(library_key, library_title, library_icon, _library_dialog, lambda d: d.chosen())]
+        entries += [(tool.key, tool.title, tool.icon, tool.dialog, tool.choice) for tool in tool_plugins()]
+        choices = {key: choice for key, _title, _icon, _make, choice in entries}
+        pages = [(key, _without_emoji(tr(title)), palette_icon(icon, QApplication.palette()),
+                  lambda parent, make=make, key=key: make(parent, *requests[key]))
+                 for key, title, icon, make, _choice in entries if key in requests]
         dialog = GeneratorsDialog(self.parent, pages, start)
         if not _accepted(dialog) or dialog.chosen is None:
             return None
-        return dialog.chosen, GENERATOR_CHOICES[dialog.chosen](dialog.page(dialog.chosen))
+        return dialog.chosen, choices[dialog.chosen](dialog.page(dialog.chosen))
 
     def jig(self, layers, obj_w, obj_h, has_selection, bed_w, bed_h, saved):
         """Gabarit : params, position_mode, position_xy, with_base, cut_layer, settings."""

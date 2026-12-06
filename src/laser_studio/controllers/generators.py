@@ -12,6 +12,7 @@ from contextlib import nullcontext
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import coaster_warning_text, garland_warning_text, generator_error_text
+from laser_studio.plugin_loader import tool_plugins
 from laser_studio.vector import box_generator, puzzle_generator
 from laser_studio.vector import jig as jig_geometry
 from laser_studio.vector import serial_duplicate as serial_dup
@@ -63,7 +64,7 @@ class GeneratorsController:
         """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
         return {"generators": self.open_generators, "jig": self.open_jig_generator,
                 **{kind: (lambda kind=kind: self.open_generators(kind))
-                   for kind in ("library", "box", "puzzle", "ornament", "keychain", "coaster", "garland")}}
+                   for kind in ("library", *(tool.key for tool in tool_plugins()))}}
 
     def open_generators(self, kind=None):
         """Fenêtre des générateurs, ouverte sur `kind` (« library », « box », « puzzle », « ornament »,
