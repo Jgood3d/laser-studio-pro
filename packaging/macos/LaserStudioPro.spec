@@ -42,17 +42,8 @@ datas = [
     (os.path.join(REPO_ROOT, 'src', 'laser_studio', 'resources'), 'resources'),
 ]
 datas += collect_data_files('pyqtgraph')
-datas += collect_data_files('skimage')
 
-hiddenimports = [
-    # Import différé dans image/vectorize.py (skimage.morphology.skeletonize),
-    # non détecté automatiquement par l'analyse statique de PyInstaller.
-    'skimage.morphology',
-    'skimage.filters',
-    'skimage.measure',
-]
-hiddenimports += collect_submodules('skimage.morphology')
-hiddenimports += collect_submodules('pyqtgraph')
+hiddenimports = collect_submodules('pyqtgraph')
 
 a = Analysis(
     [os.path.join(REPO_ROOT, 'main.py')],

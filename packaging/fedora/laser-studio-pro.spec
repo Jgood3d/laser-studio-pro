@@ -68,8 +68,8 @@ calibration and machine control.
 
 %prep
 %autosetup -p1 -n %{name}-%{base_version}
-# Fedora ships OpenCV as "opencv" (python3-opencv), without a headless variant.
-sed -i 's/"opencv-python-headless"/"opencv"/' pyproject.toml
+# Fedora ships OpenCV as "opencv" (python3-opencv, contrib modules included), without a headless variant.
+sed -i 's/"opencv-contrib-python-headless"/"opencv"/' pyproject.toml
 # Stencil Studio's background removal model: downloaded on first use into the
 # user's profile, since the installed directory is read-only.
 rm src/stencil_studio/resources/models/u2netp.onnx

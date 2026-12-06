@@ -223,9 +223,10 @@ Ce qui est retiré :
   n'utilise que des widgets), le dossier `qml/`, les outils de développement
   de Chromium, et les traductions de Qt et de QtWebEngine autres que
   français, anglais, allemand et espagnol ;
-- **`opencv-python-headless`** au lieu d'`opencv-python` : le même OpenCV,
-  sans ses fenêtres (`cv2.imshow`…), que le code n'utilise pas. Il évite
-  d'embarquer une deuxième copie de Qt (Qt5) avec OpenCV.
+- **`opencv-contrib-python-headless`** au lieu d'`opencv-contrib-python` : le
+  même OpenCV (avec le module `ximgproc` de la vectorisation « ligne
+  centrale »), sans ses fenêtres (`cv2.imshow`…), que le code n'utilise pas.
+  Il évite d'embarquer une deuxième copie de Qt (Qt5) avec OpenCV.
 
 Ce qui reste, et pourquoi :
 
@@ -235,7 +236,7 @@ Ce qui reste, et pourquoi :
   « Graver une image » : on le garde ;
 - **QtWebEngine** (~200 Mo décompressés), un navigateur Chromium complet,
   qui ne sert qu'à l'interface HTML de Stencil Studio ;
-- **OpenCV**, scipy, numpy, scikit-image, et Qt lui-même.
+- **OpenCV**, scipy, numpy, et Qt lui-même.
 
 **À éviter : UPX**, souvent proposé pour compresser les exécutables : il
 casse régulièrement les bibliothèques Qt et déclenche de fausses alertes

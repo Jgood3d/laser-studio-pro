@@ -15,9 +15,10 @@ sudo dnf install laser-studio-pro
 
 ## Choix du paquet
 
-- **OpenCV** : Fedora le fournit sous le nom `opencv` (`python3-opencv`), sans
-  variante headless ; le spec remplace `opencv-python-headless` dans
-  `pyproject.toml` au moment de la construction.
+- **OpenCV** : Fedora le fournit sous le nom `opencv` (`python3-opencv`, avec
+  les modules contrib dont `ximgproc`), sans variante headless ; le spec
+  remplace `opencv-contrib-python-headless` dans `pyproject.toml` au moment
+  de la construction.
 - **Polices** : les règles de Fedora interdisent d'embarquer une police déjà
   empaquetée. Le dossier `resources/fonts/` (Rubik, Dancing Script, pour les
   modèles de la bibliothèque) est retiré au profit de `google-rubik-fonts` et

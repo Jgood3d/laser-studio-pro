@@ -618,7 +618,7 @@ Menu Outils → Caméra (CameraDialog)
 | Séparation | `SeparationMixin` supprimé : actions (ouverture, rotation, aperçus, export) dans `SeparationController`, affichage dans `SeparationTab`, test du gain de point dans `JobController` |
 | Modes de calque | Codes indépendants de la langue (`models/layer_modes`) ; matériau choisi enregistré automatiquement |
 | G-Code | Génération sortie des threads et de `vector_layers` dans le paquet `gcode/`, sans Qt et testée seule ; G-Code inchangé. Préparation du job dans `JobController` (`controllers/job.py`), boîtes de dialogue par `UserDialogs`. Aperçu 2D : modèle `gcode/preview.py`, dessin dans `Preview2DTab` ; `GcodeGenerationMixin` supprimé. Boîtes de dialogue des contrôleurs : toutes par `UserDialogs` |
-| Build | `packaging/pyinstaller/` (spec commun, filtre), AppImage, workflows `tests.yml` / `release.yml` ; numpy 2, OpenCV headless |
+| Build | `packaging/pyinstaller/` (spec commun, filtre), AppImage, workflows `tests.yml` / `release.yml` ; numpy 2, OpenCV contrib headless (ximgproc), sans scikit-image |
 | Caméra | Module `camera/` (calibration objectif, alignement homographique du plateau) + assistants (`ui/dialogs/camera/`) + superposition sur le canevas vectoriel |
 
 ---

@@ -52,7 +52,7 @@ class BundleFilterTests(unittest.TestCase):
         self.assertIn("packaging\\pyinstaller\\LaserStudioPro.spec", read("packaging", "windows", "build.bat"))
         self.assertIn("from bundle_filter import prune", read("packaging", "macos", "LaserStudioPro.spec"))
         for name in ("requirements-linux.txt", "requirements-windows.txt"):
-            self.assertIn("opencv-python-headless", read(name), name)
+            self.assertIn("opencv-contrib-python-headless", read(name), name)
 
 
 if __name__ == "__main__":
