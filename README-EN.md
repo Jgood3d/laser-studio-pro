@@ -40,7 +40,7 @@ It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; 
 | Windows | 10 and 11 | Installer `LaserStudioPro_Setup-<version>-Windows.exe`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
 | macOS | Apple Silicon (arm64) and Intel (x86_64) | Disk image `LaserStudioPro_<version>_macos_arm64.dmg` or `…_macos_x86_64.dmg`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
 | Fedora | 43, 44, 45 | [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) repository: `dnf copr enable` then `dnf install` (see below) |
-| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 10 | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page (EPEL 10 Copr repository in preparation) |
+| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 10 | Same [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) repository, with EPEL and CRB (see below) |
 | RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | From the git repository, in a Python 3.12 virtual environment (see below): the AppImage needs a newer glibc |
 | Ubuntu | 25.04 and later | Package `laser-studio-pro_<version>_all.deb`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
 | Ubuntu | 22.04 and 24.04 | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, from the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page |
@@ -66,6 +66,29 @@ sudo dnf install laser-studio-pro
 ```
 
 The application appears in the applications menu (Stencil Studio with a right click on its icon) and can also be started with `laser-studio-pro`. Updates arrive with the system updates. Stencil Studio's AI subject detection is optional: `sudo dnf install --setopt=install_weak_deps=False python3-onnxruntime`. Access to the serial port requires membership of the `dialout` group (see below).
+
+### RHEL, CentOS Stream, Rocky Linux and AlmaLinux 10 (Copr)
+
+On the Red Hat Enterprise Linux 10 family (x86_64 and aarch64), the same Copr repository provides Laser Studio Pro. It relies on [EPEL](https://docs.fedoraproject.org/en-US/epel/), which also needs the CRB repository. Enable EPEL and CRB first:
+
+```bash
+# CentOS Stream, Rocky Linux, AlmaLinux
+sudo dnf config-manager --set-enabled crb
+sudo dnf install epel-release
+
+# Red Hat Enterprise Linux
+sudo subscription-manager repos --enable codeready-builder-for-rhel-10-$(arch)-rpms
+sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
+```
+
+Then, on all of them:
+
+```bash
+sudo dnf copr enable alemorvan/laser-studio-pro epel-10-$(arch)
+sudo dnf install laser-studio-pro
+```
+
+The Copr also provides two libraries missing from EPEL 10 (`python3-pyqtgraph`, `python3-svg-path`). Stencil Studio's AI subject detection is not available: `onnxruntime` is not in EPEL 10. Everything else (menu, `dialout`) works as on Fedora.
 
 ### Debian and Ubuntu (.deb)
 
