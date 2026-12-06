@@ -18,6 +18,8 @@ import math
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QPainterPath, QTransform
 
+from laser_studio.plugin_api import tr
+
 Point = tuple[float, float]
 Polygon = list[Point]
 
@@ -599,14 +601,14 @@ def build_coaster(
                 image=params.image,
             )
             if single.image is not None:
-                from laser_studio.vector import coaster_image
+                from . import image as coaster_image
                 pieces.append(coaster_image.build_image_coaster(single, family=family, bold=bold, italic=italic))
             else:
                 pieces.append(_build_coaster_core(single, family, bold, italic))
         return _layout_pieces(pieces)
 
     if params.image is not None:
-        from laser_studio.vector import coaster_image
+        from . import image as coaster_image
         return coaster_image.build_image_coaster(params, family=family, bold=bold, italic=italic)
 
     return _build_coaster_core(params, family, bold, italic)
@@ -614,7 +616,7 @@ def build_coaster(
 
 def coaster_faces(result, thickness=3.0):
     """Faces 3D d'un dessous (plaque + gravure texte/art). Lot : premier exemplaire."""
-    from laser_studio.vector import plate_3d
+    from laser_studio.plugin_api import plate_3d
 
     piece = result
     pieces = getattr(result, "pieces", None) or []
@@ -623,3 +625,17 @@ def coaster_faces(result, thickness=3.0):
     engrave = list(getattr(piece, "text_contours", None) or [])
     engrave += list(getattr(piece, "art_contours", None) or [])
     return plate_3d.plate_faces(piece.base_contours, engrave, thickness)
+
+
+def warning_text(warning):
+    """Texte traduit d'un avertissement de dessous de verre : `code` ou `code:détail` -> `coaster.warn.<code>`
+    (le détail remplit `{detail}`). Code inconnu : l'avertissement tel quel."""
+    code, _, detail = str(warning).partition(":")
+    key = f"coaster.warn.{code}"
+    text = tr(key)
+    if text == key:
+        return str(warning)
+    try:
+        return text.format(detail=detail)
+    except (KeyError, IndexError, ValueError):
+        return text

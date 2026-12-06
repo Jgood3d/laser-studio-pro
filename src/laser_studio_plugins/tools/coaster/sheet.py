@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image, ImageChops
 
-from laser_studio.vector import nesting as ng
+from laser_studio.plugin_api import nesting as ng
 
 Polygon = list[tuple[float, float]]
 
@@ -183,7 +183,8 @@ def flatten_gray(path: str) -> Image.Image:
 def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     """Image raster d'UN dessous, blanchie hors découpe, à ppm_target."""
     try:
-        from laser_studio.vector.image_masks import piece_mask
+        from laser_studio.plugin_api import image_masks
+        piece_mask = image_masks.piece_mask
     except Exception:
         # repli minimal si piece_mask indisponible
         def piece_mask(contours, box, size):
@@ -193,7 +194,8 @@ def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
     bright = int(getattr(res, "brightness", 0) or 0)
     contrast = int(getattr(res, "contrast", 0) or 0)
     if bright or contrast:
-        from laser_studio.image.dithering import apply_tone
+        from laser_studio.plugin_api import dithering
+        apply_tone = dithering.apply_tone
         img = apply_tone(img, bright, contrast)
     left, top, right, bottom = res.crop_px
     if right - left < 1 or bottom - top < 1:

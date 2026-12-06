@@ -15,7 +15,7 @@ import os
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
-from laser_studio.vector.coaster_generator import (
+from .generator import (
     CoasterError,
     CoasterParams,
     CoasterResult,
@@ -142,9 +142,12 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
     try:
         from PIL import Image
         import numpy as np
-        from laser_studio.image.dithering import apply_tone
-        from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
-        from laser_studio.vector.image_masks import svg_closed_polygons
+        from laser_studio.plugin_api import dithering
+        apply_tone = dithering.apply_tone
+        from laser_studio.plugin_api import vectorize
+        ConversionSettings, convert_image_to_svg = vectorize.ConversionSettings, vectorize.convert_image_to_svg
+        from laser_studio.plugin_api import image_masks
+        svg_closed_polygons = image_masks.svg_closed_polygons
     except Exception as e:
         warnings.append(f"vectorize_unavailable:{e}")
         return None
@@ -201,7 +204,8 @@ def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: 
     if inside:
         return art, []
     try:
-        from laser_studio.vector.boolean_ops import INTERSECTION, combine
+        from laser_studio.plugin_api import boolean_ops
+        INTERSECTION, combine = boolean_ops.INTERSECTION, boolean_ops.combine
         from PyQt6.QtGui import QPainterPath
 
         def region(polys):
@@ -388,14 +392,15 @@ def compose_piece_raster(result, ppm: float = 0.0):
     import numpy as np
     from PIL import Image
 
-    from laser_studio.vector import coaster_sheet as sheet
+    from . import sheet
 
     path = getattr(result, "image_path", "") or ""
     box = getattr(result, "image_box", None)
     if not path or not box:
         return None
     try:
-        from laser_studio.vector.image_masks import piece_mask
+        from laser_studio.plugin_api import image_masks
+        piece_mask = image_masks.piece_mask
     except Exception:  # module de silhouette indisponible : pas de masque, image en rectangle
         return None
 
@@ -410,7 +415,8 @@ def compose_piece_raster(result, ppm: float = 0.0):
     bright = int(getattr(result, "brightness", 0) or 0)
     contrast = int(getattr(result, "contrast", 0) or 0)
     if bright or contrast:
-        from laser_studio.image.dithering import apply_tone
+        from laser_studio.plugin_api import dithering
+        apply_tone = dithering.apply_tone
         src = apply_tone(src, bright, contrast)
 
     mx, my = piece_origin(result)
@@ -449,3 +455,19 @@ def compose_piece_raster(result, ppm: float = 0.0):
     mask = piece_mask(contours, (0.0, 0.0, w_mm, h_mm), (W, H))
     canvas[mask == 0] = 255
     return Image.fromarray(canvas, "L"), w_mm, h_mm
+
+
+def coaster_texture(piece):
+    """Dessous de verre gravé en raster : la pièce entière, comme la gravure (`compose_piece_raster`)."""
+    if getattr(piece, "engrave", "") != "raster":
+        return None
+    from laser_studio.plugin_api import plate_texture   # PIL : au premier aperçu 3D
+    try:
+        composed = compose_piece_raster(piece)
+    except Exception:  # noqa: BLE001
+        return None
+    if composed is None:
+        return None
+    image, width, height = composed
+    x0, y0 = piece_origin(piece)
+    return plate_texture.limit_size(image), x0, y0, float(width), float(height)

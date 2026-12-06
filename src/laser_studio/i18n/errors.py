@@ -19,20 +19,6 @@ def generator_error_text(prefix, error, generic_key=None):
         return text
 
 
-def coaster_warning_text(warning):
-    """Texte traduit d'un avertissement de dessous de verre : `code` ou `code:détail` -> `coaster.warn.<code>`
-    (le détail remplit `{detail}`). Code inconnu : l'avertissement tel quel."""
-    code, _, detail = str(warning).partition(":")
-    key = f"coaster.warn.{code}"
-    text = tr(key)
-    if text == key:
-        return str(warning)
-    try:
-        return text.format(detail=detail)
-    except (KeyError, IndexError, ValueError):
-        return text
-
-
 def garland_warning_text(warning):
     """Texte traduit d'un avertissement de guirlande : `code:lettre` -> `garland.warn.<code>` (la lettre remplit
     `{letter}`). Code inconnu : l'avertissement tel quel."""

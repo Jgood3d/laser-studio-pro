@@ -130,7 +130,6 @@ textes sont encore dans `laser_studio/` :
 
 | Outil | Fenêtre | Calcul | Textes |
 |---|---|---|---|
-| coaster | `ui/dialogs/coaster/` | `vector/coaster_*.py` | `i18n/texts/coaster.py` |
 | garland | `ui/dialogs/garland/` | `vector/garland_*.py` | `i18n/texts/garland.py` |
 
 Leur `build.py`, lui, est déjà dans le dossier du plugin.

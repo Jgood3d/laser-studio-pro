@@ -1,8 +1,8 @@
 """Dessous de verre : arguments de la fenêtre et fabrication des pièces (seule, en lot ou en planche)."""
-from laser_studio.i18n import tr
-from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
-from laser_studio.plugin_api import GENERATOR_OFFSET_MM, piece_images, place_at_job_offset, raster_algo
-from laser_studio.vector.importers import coaster_to_objects
+from laser_studio.plugin_api import (
+    GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, group_piece_image, merge_path_objects,
+    path_object, piece_images, place_at_job_offset, raster_algo, tr,
+)
 
 
 def request(ctx, saved):
@@ -12,7 +12,7 @@ def request(ctx, saved):
 
 def build(ctx, choice):
     """Texte, image ou les deux. Avec `choice.sheet_entries`, planche multi-modèles."""
-    from laser_studio.vector import coaster_generator   # à la première utilisation (polices)
+    from . import generator as coaster_generator   # à la première utilisation (polices)
 
     entries = getattr(choice, "sheet_entries", None)
     if entries:
@@ -32,17 +32,17 @@ def _place_with_warnings(ctx, result, choice):
     échouée…)."""
     placed = place_at_job_offset(ctx, choice, lambda: place(ctx, result, choice))
     if placed:
-        from laser_studio.vector.coaster_generator import collect_warnings
+        from .generator import collect_warnings, warning_text
 
         warnings = collect_warnings(result)
         if warnings:
-            ctx.dialogs.warning(tr("coaster.title"), "\n".join(coaster_warning_text(w) for w in warnings))
+            ctx.dialogs.warning(tr("coaster.title"), "\n".join(warning_text(w) for w in warnings))
     return placed
 
 
 def _sheet_place(ctx, entries, choice):
     """Planche de dessous de verre : imbrication + pose (raster composite éventuel)."""
-    from laser_studio.vector import coaster_sheet
+    from . import sheet as coaster_sheet
 
     sheet_w, sheet_h = ctx.sheet_default()
     try:
@@ -64,7 +64,7 @@ def _sheet_place(ctx, entries, choice):
 
 def _at_origin(res):
     """Copie de la pièce `res` ramenée à l'origine (coin bas-gauche de sa découpe), pour l'imbrication."""
-    from laser_studio.vector.coaster_generator import CoasterResult
+    from .generator import CoasterResult
 
     xs = [x for poly in (res.base_contours or []) for x, _ in poly]
     ys = [y for poly in (res.base_contours or []) for _, y in poly]
@@ -97,7 +97,7 @@ def place(ctx, result, choice):
     # Lot (un dessous par prénom) : rangé comme une planche, donc écart et plateau respectés, et raster
     # assemblé en une seule image. Une planche déjà rangée (`is_sheet`) ne l'est pas une 2e fois.
     if pieces and not getattr(result, "is_sheet", False):
-        from laser_studio.vector.coaster_sheet import SheetEntry, SheetError, build_sheet, save_image
+        from .sheet import SheetEntry, SheetError, build_sheet, save_image
 
         sheet_w, sheet_h = ctx.sheet_default()
         entries = [SheetEntry(f"#{i + 1}", _at_origin(piece), 1) for i, piece in enumerate(pieces)]
@@ -151,8 +151,8 @@ def _compose_raster(result):
     fichier temporaire : (chemin, cadre en mm, recadrage en pixels)."""
     import tempfile
 
-    from laser_studio.vector.coaster_image import compose_piece_raster
-    from laser_studio.vector.coaster_sheet import register_temp
+    from .image import compose_piece_raster
+    from .sheet import register_temp
 
     composed = compose_piece_raster(result)
     if composed is None:
@@ -164,3 +164,52 @@ def _compose_raster(result):
     img.save(path)
     width, height = img.size
     return path, (0.0, 0.0, float(w_mm), float(h_mm)), (0, 0, width, height)
+
+
+def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, raster_for=None):
+    """Dessous de verre -> objets vectoriels (découpe + gravure texte/art).
+
+    Un résultat simple ou une planche (`pieces` : un objet par exemplaire posé). `raster_for(res, offset_x,
+    offset_y)` : image raster d'une pièce (RasterObject) ou None, liée à sa pièce dans un groupe.
+    """
+    objects = []
+
+    def _add_merged(contours, closed, tag, layer_id, ox, oy):
+        if not contours:
+            return
+        objs = [
+            o for o in (path_object(c, closed, tag, layer_id, ox, oy)
+                        for c in contours)
+            if o is not None
+        ]
+        if not objs:
+            return
+        merged = merge_path_objects(objs, tag)
+        objects.append(merged if merged is not None else objs[0])
+
+    def _add_base(base_contours, tag_prefix, ox, oy):
+        if not base_contours:
+            return
+        obj = compound_path_object(
+            base_contours, f"{tag_prefix}:plate", cut_layer_id, ox, oy
+        )
+        if obj is not None:
+            objects.append(obj)
+
+    def _emit_one(res, ox, oy):
+        start = len(objects)
+        if getattr(res, "text_contours", None):
+            _add_merged(res.text_contours, True, "coaster:text", engrave_layer_id, ox, oy)
+        if getattr(res, "art_contours", None):
+            _add_merged(res.art_contours, True, "coaster:art", engrave_layer_id, ox, oy)
+        _add_base(res.base_contours, "coaster", ox, oy)
+        if raster_for is not None:
+            group_piece_image(objects, start, raster_for(res, ox, oy))
+
+    pieces = getattr(result, "pieces", None) or []
+    if pieces:
+        for res in pieces:
+            _emit_one(res, offset_x_mm, offset_y_mm)
+    else:
+        _emit_one(result, offset_x_mm, offset_y_mm)
+    return objects

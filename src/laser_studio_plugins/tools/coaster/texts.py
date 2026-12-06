@@ -1,4 +1,4 @@
-"""Traductions du générateur de dessous de verre."""
+"""Traductions du dessous de verre : clé -> {langue: texte}, ajoutées à celles de l'application par plugin_loader."""
 
 TEXTS = {
     "coaster.title": {
@@ -162,7 +162,6 @@ TEXTS = {
         "de": "Zeichenabstand",
         "es": "Espaciado",
     },
-
     "coaster.image_fit_inside": {
         "fr": "Contraindre dans la forme",
         "en": "Fit inside shape",
@@ -205,7 +204,6 @@ TEXTS = {
         "de": "Ungültige Bildgröße.",
         "es": "Tamaño de imagen no válido.",
     },
-
     "coaster.image_file": {"fr": "Image", "en": "Image", "de": "Bild", "es": "Imagen"},
     "coaster.image_placeholder": {
         "fr": "Chemin du fichier…",
@@ -359,7 +357,6 @@ TEXTS = {
         "de": "Bildversatz zu groß.",
         "es": "Desplazamiento de imagen demasiado grande.",
     },
-
     "coaster.sheet": {
         "fr": "Planche",
         "en": "Sheet",

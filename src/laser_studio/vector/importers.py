@@ -203,57 +203,6 @@ def group_piece_image(objects, start, raster, only_plate=False):
     objects.append(GroupObject(first + rest + [raster]))
 
 
-def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, raster_for=None):
-    """Dessous de verre -> objets vectoriels (découpe + gravure texte/art).
-
-    Un résultat simple ou une planche (`pieces` : un objet par exemplaire posé). `raster_for(res, offset_x,
-    offset_y)` : image raster d'une pièce (RasterObject) ou None, liée à sa pièce dans un groupe.
-    """
-    from laser_studio.vector.svg_extract import _merge_path_objects
-
-    objects = []
-
-    def _add_merged(contours, closed, tag, layer_id, ox, oy):
-        if not contours:
-            return
-        objs = [
-            o for o in (_path_object(c, closed, tag, layer_id, ox, oy)
-                        for c in contours)
-            if o is not None
-        ]
-        if not objs:
-            return
-        merged = _merge_path_objects(objs, source_tag=tag)
-        objects.append(merged if merged is not None else objs[0])
-
-    def _add_base(base_contours, tag_prefix, ox, oy):
-        if not base_contours:
-            return
-        obj = _compound_path_object(
-            base_contours, f"{tag_prefix}:plate", cut_layer_id, ox, oy
-        )
-        if obj is not None:
-            objects.append(obj)
-
-    def _emit_one(res, ox, oy):
-        start = len(objects)
-        if getattr(res, "text_contours", None):
-            _add_merged(res.text_contours, True, "coaster:text", engrave_layer_id, ox, oy)
-        if getattr(res, "art_contours", None):
-            _add_merged(res.art_contours, True, "coaster:art", engrave_layer_id, ox, oy)
-        _add_base(res.base_contours, "coaster", ox, oy)
-        if raster_for is not None:
-            group_piece_image(objects, start, raster_for(res, ox, oy))
-
-    pieces = getattr(result, "pieces", None) or []
-    if pieces:
-        for res in pieces:
-            _emit_one(res, offset_x_mm, offset_y_mm)
-    else:
-        _emit_one(result, offset_x_mm, offset_y_mm)
-    return objects
-
-
 def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, rasters=None,
                        algo=""):
     """Guirlande ou prénom à poser -> objets vectoriels : le dessin gravé de chaque pièce d'abord, puis sa découpe.
