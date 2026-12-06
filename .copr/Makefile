@@ -2,10 +2,11 @@
 #   make -f .copr/Makefile srpm outdir=<dossier> [spec=<chemin du spec>]
 #
 # Copr appelle cette cible dans un chroot, depuis une copie du dépôt git.
-# L'archive est faite à partir du commit courant (n'importe quelle branche,
-# sans attendre un tag) ; le spec en tire une version de développement
-# <version>^AAAAMMJJ.<nombre de commits>git<commit>. Aussi utilisable en local, voir
-# packaging/fedora/README.md.
+# L'archive est faite à partir du commit courant. Si ce commit porte le tag
+# v<version> du spec, le paquet est la version publiée (<version>-<release>) ;
+# sinon (n'importe quelle branche, sans attendre un tag), le spec en tire une
+# version de développement <version>^AAAAMMJJ.<nombre de commits>git<commit>.
+# Aussi utilisable en local, voir packaging/fedora/README.md.
 
 TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 spec ?= $(TOP)/packaging/fedora/laser-studio-pro.spec
@@ -16,8 +17,10 @@ outdir ?= $(TOP)/dist/srpm
 #   (cas du chroot de Copr).
 # - commit, snapdate et commitcount sont inscrits dans la copie du spec mise
 #   dans le SRPM : des --define seraient perdus quand Copr (ou mock) le reconstruit.
+#   Pas pour le commit du tag v<version> : c'est alors la version publiée.
 # - commitcount : nombre de commits, qui ordonne les versions d'un même jour.
-#   Un clone partiel (--depth) le fausserait : l'historique est alors complété.
+#   Un clone partiel (--depth) le fausserait : l'historique est alors complété,
+#   avec les tags (sinon celui de la version ne serait pas vu).
 srpm:
 	set -e; \
 	command -v git >/dev/null && command -v rpmbuild >/dev/null || dnf -y install git rpm-build; \
@@ -26,11 +29,15 @@ srpm:
 	version=$$(rpmspec -q --srpm --qf '%{version}' $(spec)); \
 	commit=$$($$git rev-parse HEAD); \
 	snapdate=$$($$git log -1 --format=%cd --date=format:%Y%m%d); \
-	if [ "$$($$git rev-parse --is-shallow-repository)" = true ]; then $$git fetch -q --unshallow; fi; \
+	if [ "$$($$git rev-parse --is-shallow-repository)" = true ]; then $$git fetch -q --unshallow --tags; fi; \
 	commitcount=$$($$git rev-list --count HEAD); \
 	work=$$(mktemp -d); \
 	$$git archive --format=tar.gz --prefix="$$name-$$version/" -o "$$work/$$name-$$version.tar.gz" HEAD; \
-	{ echo "%global commit $$commit"; echo "%global snapdate $$snapdate"; echo "%global commitcount $$commitcount"; cat $(spec); } > "$$work/$$name.spec"; \
+	if $$git tag --points-at HEAD | grep -qx "v$$version"; then \
+		cp $(spec) "$$work/$$name.spec"; \
+	else \
+		{ echo "%global commit $$commit"; echo "%global snapdate $$snapdate"; echo "%global commitcount $$commitcount"; cat $(spec); } > "$$work/$$name.spec"; \
+	fi; \
 	rpmbuild -bs "$$work/$$name.spec" --define "_sourcedir $$work" --define "_srcrpmdir $(outdir)"; \
 	rm -r "$$work"
 

@@ -207,6 +207,14 @@ Interface en anglais et en allemand (aussi en espagnol) :
 
 Toutes les captures, onglet par onglet, sont à la fin de ce document ([Captures de chaque onglet et page](#captures-de-chaque-onglet-et-page)).
 
+## Nouveautés de la version 3.0.3
+
+- **Gravure en relief** pour les lasers diode : une image en niveaux de gris gravée couche par couche, avec un mode Relief dans la matrice de test pour mesurer la profondeur.
+- **Sens de balayage réglable par calque** (0°, 45°, 90°, 135° ou n'importe quel angle) et **export du dessin vectoriel en SVG ou en DXF**.
+- **Imbrication** dans les vides des lettres, **prénoms importés d'un CSV**, **images raster liées à leurs pièces**.
+- Interface dans la **langue du système** au premier démarrage ; caméra et Compagnons dans **Fichier › Paramètres**.
+- **Paquet pour RHEL 10** et ses dérivés (Copr), AppImage compatible RHEL 9.
+
 ## Nouveautés de la version 3.0.2
 
 - **Laser Studio Compagnon** : un petit ordinateur (Raspberry Pi ou PC) branché au graveur reçoit les gravures par le réseau et les fait lui-même, même Laser Studio fermé ; ses graveuses et ses caméras s'utilisent depuis Laser Studio, et il a sa page web.
