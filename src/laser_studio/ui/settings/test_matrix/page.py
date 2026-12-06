@@ -231,7 +231,6 @@ class TestMatrixPage(QWidget):
         """Gravure et relief : plage de puissances (le relief ajoute le nombre de
         paliers de l'escalier). Découpe : une puissance et une plage de
         passes. Le test à partir d'une image n'existe qu'en gravure."""
-        engraving = index == ENGRAVING
         scanned = index in (ENGRAVING, RELIEF)          # balayage de lignes : puissances et lignes/mm
         self._min_power_label.setText(
             tr("ui.mat_min_power") if scanned else tr("ui.mat_unique_power")

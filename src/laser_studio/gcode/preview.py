@@ -150,7 +150,7 @@ def parse_preview(gcode_text, layer_colors=None):
                     kind, name, color, mode = KIND_RASTER, None, RASTER_COLOR, MODE_FILL
                 elif 'PHASE 2' in raw_line and 'DÉCOUPE VECTORIELLE SVG' in raw_line:
                     kind, name, color, mode = KIND_SVG_CUT, None, SVG_CUT_COLOR, MODE_CUT
-                elif raw_line.startswith('; --- GRAVURE EN RELIEF') or raw_line.startswith(RELIEF_MATRIX_HEADER):
+                elif raw_line.startswith(('; --- GRAVURE EN RELIEF', RELIEF_MATRIX_HEADER)):
                     # Les passes d'un relief se superposent : l'aperçu les additionne (raster_image, stacked).
                     kind, name, color, mode = KIND_RELIEF, None, RASTER_COLOR, MODE_FILL
                 elif raw_line.startswith('; --- MATRICE DE TEST LASER'):

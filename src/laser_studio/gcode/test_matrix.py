@@ -173,7 +173,8 @@ def build_test_matrix_gcode(params):
 
                 if mode == MATRIX_RELIEF:
                     steps_r = relief_steps(params)
-                    gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Power={p:.1f}% (Relief, {steps_r} paliers) ---")
+                    gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Power={p:.1f}% "
+                                 f"(Relief, {steps_r} paliers) ---")
                     relief_lines, relief_sec, _relief_samples = _relief_cell_gcode(
                         x0, y0, cell_w, lmm, steps_r, s, p, s_max, laser_cmd, overscan_dist,
                         scan_offset_mm(params.get('scan_offset_mm')))
