@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 from laser_studio.vector.lead import add_leads, lead_path, _edges  # noqa: E402
-from laser_studio.vector.tabs import closed_points  # noqa: E402
+from laser_studio.vector.tabs import closed_points, restart_at  # noqa: E402
 
 try:
     from laser_studio.gcode.preview import cut_contours
@@ -43,6 +43,39 @@ def inside(point, poly):
         if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
             hit = not hit
     return hit
+
+
+class RestartAtTests(unittest.TestCase):
+    def test_same_contour_other_start(self):
+        out = restart_at(SQUARE, 0.5)
+        self.assertEqual(out[0], out[-1])
+        self.assertAlmostEqual(length(out), 160.0, places=6)
+        self.assertNotEqual(out[0], SQUARE[0])
+
+    def test_start_snaps_to_the_middle_of_a_long_edge(self):
+        for fraction in (0.1, 0.3, 0.6, 0.9):
+            out = restart_at(SQUARE, fraction)
+            on_mid = any(math.isclose(out[0][0], x) and math.isclose(out[0][1], y)
+                         for x, y in ((20, 0), (40, 20), (20, 40), (0, 20)))
+            self.assertTrue(on_mid, (fraction, out[0]))
+
+    def test_curve_start_is_taken_as_is(self):
+        circle = [(10 * math.cos(2 * math.pi * k / 72), 10 * math.sin(2 * math.pi * k / 72)) for k in range(72)]
+        circle.append(circle[0])
+        out = restart_at(circle, 0.5)
+        self.assertAlmostEqual(math.hypot(*out[0]), 10.0, delta=0.01)
+        self.assertAlmostEqual(length(out), length(circle), places=6)
+
+    def test_zero_fraction_and_open_paths_are_unchanged(self):
+        self.assertIs(restart_at(SQUARE, 0.0), SQUARE)
+        line = [(0, 0), (10, 0), (10, 10)]
+        self.assertIs(restart_at(line, 0.5), line)
+
+    def test_direction_is_kept(self):
+        def area(p):
+            return sum(p[i][0] * p[i + 1][1] - p[i + 1][0] * p[i][1] for i in range(len(p) - 1)) / 2.0
+        self.assertAlmostEqual(area(restart_at(SQUARE, 0.4)), area(SQUARE), places=6)
+        self.assertAlmostEqual(area(restart_at(SQUARE[::-1], 0.4)), area(SQUARE[::-1]), places=6)
 
 
 class LeadGeometryTests(unittest.TestCase):
@@ -165,10 +198,45 @@ class LeadGcodeTests(unittest.TestCase):
         run = _cut_runs_of(gcode)[0]
         self.assertEqual(run[0], (-1.1, -1.1))                     # contour décalé de 0,1 : départ à (−0,1 ; −0,1)
 
-    def test_every_pass_has_its_arcs(self):
+    def test_every_pass_has_its_arcs_but_starts_elsewhere(self):
         runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE], lead=True, lead_radius=1.0, passes=2)))
         self.assertEqual(len(runs), 2)
-        self.assertEqual(runs[0][0], runs[1][0])
+        self.assertNotEqual(runs[0][0], runs[1][0])                # départ décalé : pas de brûlure cumulée
+        self.assertAlmostEqual(length(runs[0]), length(runs[1]), places=6)   # mais même longueur : arcs aux deux passes
+
+    def test_passes_start_at_different_points_without_lead(self):
+        runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE], passes=3)))
+        self.assertEqual(len(runs), 3)
+        self.assertEqual(len({r[0] for r in runs}), 3)             # trois départs différents
+        for run in runs:
+            self.assertEqual(run[0], run[-1])                      # chaque passe referme son contour
+            self.assertAlmostEqual(length(run), 160.0, places=6)   # et coupe tout le contour, une fois
+
+    def test_single_pass_keeps_its_start(self):
+        runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE], passes=1)))
+        self.assertEqual(runs[0][0], (0.0, 0.0))
+
+    def test_staggered_start_is_mid_edge_not_in_a_corner(self):
+        runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE], passes=2)))
+        self.assertEqual(runs[1][0], (40.0, 20.0))
+
+    def test_staggered_passes_keep_inner_before_outer(self):
+        gcode = _build(_data(MODE_CUT, [SQUARE, HOLE], passes=2), safe_cut_order=True)
+        runs = _cut_runs_of(gcode)
+        self.assertEqual(len(runs), 4)
+        self.assertTrue(inside(runs[0][0], HOLE) or runs[0][0] in HOLE)
+
+    def test_tabbed_passes_are_unchanged(self):
+        data = _data(MODE_CUT, [SQUARE], passes=2, tabs=True, tab_count=4, tab_width=1.0)
+        runs = _cut_runs_of(_build(data))
+        self.assertEqual(len(runs), 8)
+        self.assertEqual([r[0] for r in runs[:4]], [r[0] for r in runs[4:]])
+
+    def test_marking_passes_keep_their_start(self):
+        runs = _cut_runs_of(_build(_data(MODE_MARK, [SQUARE], passes=2)))
+        self.assertEqual(runs[0][0], (0.0, 0.0))                   # le marquage n'est pas décalé : les deux passes
+        self.assertEqual(runs[-1][-1], (0.0, 0.0))                 # s'enchaînent au même point
+        self.assertAlmostEqual(sum(length(r) for r in runs), 320.0, places=6)
 
     def test_contour_without_room_is_reported(self):
         tiny_hole = [(5, 5), (5.3, 5), (5.3, 5.3), (5, 5.3), (5, 5)]

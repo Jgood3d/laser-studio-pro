@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import coaster_warning_text, generator_error_text
 from laser_studio.ui.fonts import TEXT_FONT
@@ -38,6 +39,9 @@ from laser_studio.vector import coaster_generator as cg
 from laser_studio.vector import coaster_image as ci
 from laser_studio.vector import plate_texture
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
+
+
+log = get_logger()
 
 
 class CoasterPreview(QWidget):
@@ -90,6 +94,7 @@ class CoasterPreview(QWidget):
             from laser_studio.vector.coaster_image import compose_piece_raster
             composed = compose_piece_raster(res, ppm=8.0)  # aperçu : pas besoin du plein ppm
         except Exception:
+            log.warning("Dessous de verre : aperçu de l'image impossible", exc_info=True)
             composed = None
         if composed is None:
             self._composed = (key, None)

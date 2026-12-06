@@ -4,16 +4,17 @@ Le dessin arrive déjà découpé par calque, en mm, dans le repère du plateau 
 Y vers le haut : celui de `VectorObject.world_path`). Ce module ne connaît que des nombres :
 
     layers = [ExportLayer(name="Découpe", color="#ff3b30", filled=False, shapes=[...])]
-    svg = svg_text(layers, width_mm=300, height_mm=200)
+    svg = svg_text(layers, width_mm=300, height_mm=200, title="Plaque")
     dxf = dxf_text(layers, width_mm=300, height_mm=200)
 
 Un `shape` est un objet du dessin : une liste de sous-tracés. Un sous-tracé est une liste de segments,
 le premier est ("M", x, y), les suivants ("L", x, y) ou ("C", x1, y1, x2, y2, x, y) (Bézier cubique).
 L'adaptateur côté éditeur (controllers/vector_export.py) fait le passage QPainterPath -> segments.
 
-SVG : un groupe par calque (calque Inkscape), couleur du calque ; un calque rempli (gravure) garde son
-remplissage en règle pair-impair (les trous restent des trous), les autres sont des traits fins (0,1 mm).
-Les courbes de Bézier sont conservées, y compris celles du texte. Le fichier se relit dans LSP : l'import
+SVG 1.1, écrit avec ElementTree (bien formé et échappé par construction), avec un <title> (nom du document,
+lu par les lecteurs d'écran) : un groupe par calque (calque Inkscape), couleur du calque ; un calque rempli
+(gravure) garde son remplissage en règle pair-impair (les trous restent des trous), les autres sont des traits
+fins (0,1 mm). Les courbes de Bézier sont conservées, y compris celles du texte. Le fichier se relit dans LSP : l'import
 retrouve le calque par la couleur (rouge = découpe, vert = marquage, noir ou gris foncé = gravure) ; c'est à
 l'appelant de donner à chaque calque une couleur que LSP relit comme il faut (controllers/vector_export.py).
 
@@ -25,8 +26,11 @@ import colorsys
 import math
 import re
 import unicodedata
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from xml.sax.saxutils import quoteattr
+
+SVG_NS = "http://www.w3.org/2000/svg"
+INKSCAPE_NS = "http://www.inkscape.org/namespaces/inkscape"
 
 # Écart maximal (mm) entre une courbe de Bézier et les segments qui la remplacent dans un DXF.
 FLATNESS_MM = 0.01
@@ -152,27 +156,31 @@ def _hex_color(color):
     return "#000000"
 
 
-def svg_text(layers, width_mm, height_mm):
-    """Le dessin en SVG : 1 unité = 1 mm, `width` et `height` en mm, un groupe (calque Inkscape) par calque."""
-    lines = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
-        f'width="{_num(width_mm)}mm" height="{_num(height_mm)}mm" viewBox="0 0 {_num(width_mm)} {_num(height_mm)}">',
-    ]
+def svg_text(layers, width_mm, height_mm, title=""):
+    """Le dessin en SVG 1.1 : 1 unité = 1 mm, `width` et `height` en mm, un groupe (calque Inkscape) par calque.
+    `title` : nom du document (élément <title>), omis s'il est vide."""
+    # Espaces de noms écrits tels quels (xmlns, inkscape:…) : ET.register_namespace changerait tout le module ET.
+    root = ET.Element("svg", {
+        "xmlns": SVG_NS, "xmlns:inkscape": INKSCAPE_NS, "version": "1.1",
+        "width": f"{_num(width_mm)}mm", "height": f"{_num(height_mm)}mm",
+        "viewBox": f"0 0 {_num(width_mm)} {_num(height_mm)}",
+    })
+    if title:
+        ET.SubElement(root, "title").text = title
     for index, layer in enumerate(layers, start=1):
         color = _hex_color(layer.color)
         if layer.filled:
-            paint = f'fill="{color}" fill-rule="evenodd" stroke="none"'
+            paint = {"fill": color, "fill-rule": "evenodd", "stroke": "none"}
         else:
-            paint = f'fill="none" stroke="{color}" stroke-width="{_num(HAIRLINE_MM)}" stroke-linejoin="round"'
-        lines.append(f'<g id="layer{index}" inkscape:groupmode="layer" inkscape:label={quoteattr(layer.name)} {paint}>')
+            paint = {"fill": "none", "stroke": color, "stroke-width": _num(HAIRLINE_MM), "stroke-linejoin": "round"}
+        group = ET.SubElement(root, "g", {"id": f"layer{index}", "inkscape:groupmode": "layer",
+                                          "inkscape:label": layer.name, **paint})
         for shape in layer.shapes:
             data = _path_data(shape, height_mm)
             if data:
-                lines.append(f'<path d="{data}"/>')
-        lines.append("</g>")
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
+                ET.SubElement(group, "path", {"d": data})
+    ET.indent(root)
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
 
 
 # -- DXF
@@ -181,7 +189,7 @@ def dxf_layer_names(layers):
     """Noms de calques DXF, un par calque et tous différents : sans accents ni caractères interdits, 31
     caractères au plus ; « 0 » est réservé à AutoCAD, un nom vide devient « LAYER »."""
     names, used = [], set()
-    for index, layer in enumerate(layers, start=1):
+    for layer in layers:
         base = unicodedata.normalize("NFKD", layer.name or "").encode("ascii", "ignore").decode("ascii")
         base = re.sub(r'[<>/\\":;?*|=`,\s]+', "_", base).strip("_") or "LAYER"
         if base == "0":

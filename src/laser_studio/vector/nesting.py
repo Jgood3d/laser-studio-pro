@@ -30,7 +30,8 @@ from laser_studio.vector.kerf import compensate_kerf
 
 MIN_VOID_MM = 6.0             # un creux plus étroit que cela (trou d'accroche, œil d'un petit a) reste plein
 _GRAZE_EPS = 1e-9
-_SLACK = 1e-4                  # jeu laissé à une pièce collée (mm) : sans lui, deux pièces qui se longent se « touchent » à tort
+# Jeu laissé à une pièce collée (mm) : sans lui, deux pièces qui se longent se « touchent » à tort.
+_SLACK = 1e-4
 
 ANGLE_SETS = {
     "none": (0.0,),
@@ -194,9 +195,9 @@ class _Piece:
         for j, other in enumerate(polys):
             if depth[j] != depth[n] - 1 or j == n:
                 continue
-            if all(vo.point_in_polygon(x, y, other) for x, y in probe):
-                if best is None or vo.polygon_area(other) < vo.polygon_area(polys[best]):
-                    best = j
+            if all(vo.point_in_polygon(x, y, other) for x, y in probe) and (
+                    best is None or vo.polygon_area(other) < vo.polygon_area(polys[best])):
+                best = j
         return best
 
     def contact(self):

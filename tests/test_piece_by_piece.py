@@ -120,7 +120,8 @@ class ProjectAndDialogTests(unittest.TestCase):
     def test_saved_in_the_project_and_off_for_an_old_project(self):
         grbl = GrblConfig()
         grbl.update(piece_by_piece=True)
-        self.assertEqual(grbl.to_project(), {"safe_cut_order": True, "piece_by_piece": True})
+        self.assertEqual(grbl.to_project(), {"safe_cut_order": True, "piece_by_piece": True,
+                                              "merge_edges": False})
         grbl.load_project({"safe_cut_order": True})                 # ancien projet : toute la gravure d'abord
         self.assertFalse(grbl.piece_by_piece)
         grbl.load_project({"piece_by_piece": True})
@@ -138,15 +139,19 @@ class ProjectAndDialogTests(unittest.TestCase):
         editor = mock.Mock()
         editor.selected_objects.return_value = [mock.Mock()]
         editor.canvas.objects = editor.selected_objects.return_value
+        editor.layers.layers = []                                    # pas de calque de découpe : pas de kerf
         forms = mock.Mock()
-        forms.serial.return_value = mock.Mock(params={"piece_by_piece": True, "names": []}, settings={"count": 3})
+        forms.serial.return_value = mock.Mock(params={"piece_by_piece": True, "merge_edges": False, "names": []},
+                                              settings={"count": 3})
         layout = LayoutController(editor, forms, grbl=grbl)
         layout.serial_settings = {"count": 2}
         result = mock.Mock(n_copies=3, extent=(40, 120), unplaced=0, overflow=[])
         with mock.patch("laser_studio.controllers.layout.object_bounds", return_value=(0, 0, 40, 40)), \
                 mock.patch.object(layout, "_run_serial_duplicate", return_value=result):
             layout.open_serial_duplicate()
-        self.assertEqual(forms.serial.call_args[0][-1], {"count": 2, "piece_by_piece": False})   # valeur du projet
+        # Valeurs du projet, pas celles de la dernière fenêtre.
+        self.assertEqual(forms.serial.call_args[0][-1],
+                         {"count": 2, "piece_by_piece": False, "merge_edges": False, "kerf_gap": 0.0})
         self.assertTrue(grbl.piece_by_piece)
         self.assertNotIn("piece_by_piece", layout.serial_settings)     # réglage du projet, pas de la fenêtre
 

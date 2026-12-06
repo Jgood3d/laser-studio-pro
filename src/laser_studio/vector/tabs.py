@@ -142,3 +142,47 @@ def tab_positions(poly, count, width, offset_fraction=0.5):
                 out.append(_lerp(pts2[i], pts2[i + 1], (s - cum2[i]) / (cum2[i + 1] - cum2[i])))
                 break
     return out
+
+
+def restart_at(poly, fraction, snap_edge_mm=1.0):
+    """Le même contour fermé, reparti d'un autre point : celui qui se trouve à `fraction` (0 à 1) du périmètre
+    depuis le départ d'origine. Le tracé garde son sens et sa forme ; seul le point de départ (et d'arrivée)
+    change, pour que des passes successives ne démarrent pas, et ne finissent pas, toujours au même endroit
+    (le départ et l'arrivée sont les deux points qui reçoivent le plus d'énergie : la tête y accélère, y
+    ralentit, et le point de fermeture est touché deux fois).
+
+    Si le point tombe sur un côté droit d'au moins `snap_edge_mm`, le départ est ramené au milieu de ce côté
+    (jamais dans un coin, où la tête ralentit encore plus et où un arc d'entrée n'a pas de place). Sur une
+    courbe faite de petits côtés, le point est pris tel quel. Un tracé ouvert, ou `fraction` nulle, renvoie
+    le tracé d'origine, inchangé."""
+    if not is_closed(poly):
+        return poly
+    frac = fraction % 1.0
+    if frac <= 1e-9:
+        return poly
+    pts = closed_points(poly)
+    cum = [0.0]
+    for i in range(len(pts) - 1):
+        cum.append(cum[-1] + math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
+    total = cum[-1]
+    if total <= 0:
+        return poly
+    target = frac * total
+    i = 0
+    while i < len(pts) - 2 and cum[i + 1] < target:
+        i += 1
+    seg = cum[i + 1] - cum[i]
+    if seg <= 1e-12:
+        return poly
+    t = 0.5 if seg >= snap_edge_mm else (target - cum[i]) / seg
+    start = _lerp(pts[i], pts[i + 1], t)
+    body = pts[:-1]                                            # sommets sans le point de fermeture répété
+    rotated = [start] + [body[(i + 1 + k) % len(body)] for k in range(len(body))] + [start]
+    # Départ confondu avec un sommet (t proche de 0 ou de 1) : pas de point en double.
+    cleaned = [rotated[0]]
+    for q in rotated[1:]:
+        if math.hypot(q[0] - cleaned[-1][0], q[1] - cleaned[-1][1]) > 1e-9:
+            cleaned.append(q)
+    if math.hypot(cleaned[0][0] - cleaned[-1][0], cleaned[0][1] - cleaned[-1][1]) > 1e-9:
+        cleaned.append(cleaned[0])
+    return cleaned
