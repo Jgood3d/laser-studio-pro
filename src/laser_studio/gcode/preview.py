@@ -52,6 +52,7 @@ DEFAULT_PREVIEW_MATERIAL = "light"
 KIND_RASTER = "raster"        # « PHASE 1 : GRAVURE IMAGE »
 KIND_SVG_CUT = "svg_cut"      # « PHASE 2 : DÉCOUPE VECTORIELLE SVG »
 KIND_MATRIX = "matrix"        # « MATRICE DE TEST LASER »
+KIND_RELIEF = "relief"        # « GRAVURE EN RELIEF » ou « MATRICE DE TEST LASER (RELIEF) » : passes superposées
 KIND_LAYER = "layer"          # « CALQUE 'nom' [mode] »
 KIND_UNKNOWN = "unknown"      # G-Code sans repère (importé d'un autre logiciel)
 
@@ -59,6 +60,8 @@ RASTER_COLOR = "#ffaa00"
 SVG_CUT_COLOR = "#ff00ff"
 DEFAULT_LAYER_COLOR = "#00ff88"
 MATRIX_MODE = "matrix"
+# Première ligne de la matrice de test en relief (gcode.test_matrix : « MATRICE DE TEST LASER (RELIEF) »).
+RELIEF_MATRIX_HEADER = '; --- MATRICE DE TEST LASER (RELIEF)'
 
 # Marge du fond de matière autour du job, en mm.
 MATERIAL_BACKGROUND_MARGIN_MM = 3.0
@@ -147,6 +150,9 @@ def parse_preview(gcode_text, layer_colors=None):
                     kind, name, color, mode = KIND_RASTER, None, RASTER_COLOR, MODE_FILL
                 elif 'PHASE 2' in raw_line and 'DÉCOUPE VECTORIELLE SVG' in raw_line:
                     kind, name, color, mode = KIND_SVG_CUT, None, SVG_CUT_COLOR, MODE_CUT
+                elif raw_line.startswith('; --- GRAVURE EN RELIEF') or raw_line.startswith(RELIEF_MATRIX_HEADER):
+                    # Les passes d'un relief se superposent : l'aperçu les additionne (raster_image, stacked).
+                    kind, name, color, mode = KIND_RELIEF, None, RASTER_COLOR, MODE_FILL
                 elif raw_line.startswith('; --- MATRICE DE TEST LASER'):
                     kind, name, color, mode = KIND_MATRIX, None, DEFAULT_LAYER_COLOR, MATRIX_MODE
                 elif raw_line.startswith('; --- CALQUE'):
@@ -232,11 +238,11 @@ def is_raster_group(group, matrix_engrave):
     """True si les traits du groupe sont affichés comme une image (gravure
     balayée), False s'ils restent des traits (contours).
 
-    - image de l'application, calque en gravure remplie : image ;
+    - image de l'application, relief (passes superposées), calque en gravure remplie : image ;
     - matrice de test : image en mode gravure (`matrix_engrave`), sinon traits ;
     - découpe SVG, calques en découpe, marquage ou perforation : traits ;
     - G-Code importé sans repère : image s'il ressemble à un balayage."""
-    if group.kind == KIND_RASTER:
+    if group.kind in (KIND_RASTER, KIND_RELIEF):
         return True
     if group.kind == KIND_MATRIX:
         return bool(matrix_engrave)
@@ -353,10 +359,11 @@ def material_background_rect(raster_stroke_lists, segment_lists, margin=MATERIAL
     return x0, y0, max_x + margin - x0, max_y + margin - y0
 
 
-def _power_grid(data):
+def _power_grid(data, stacked=False):
     """Grille de puissance (0-1) de traits HORIZONTAUX `data` (n, 5 : x1, y1, x2, y2, S), ligne 0 = Y le plus
     petit. Renvoie (grille, (x, y, largeur, hauteur) en mm, pixels par mm en X, en Y), ou None s'il y a moins
-    de deux lignes de balayage.
+    de deux lignes de balayage. `stacked` : les passages se superposent (relief) : leurs puissances
+    s'additionnent, ramenées à 1 pour le point le plus gravé, au lieu de garder la plus forte.
 
     Chaque ligne de balayage est placée à sa position Y RÉELLE : sinon, les espaces vides entre motifs (ex. les
     cases d'une matrice de test) seraient comprimés comme les lignes serrées d'un motif."""
@@ -393,7 +400,7 @@ def _power_grid(data):
         max_s = 1.0
 
     # power[ligne, colonne] : puissance normalisée (0-1), ligne 0 = Y le plus
-    # petit. Les chevauchements gardent la puissance la plus forte. Calcul en
+    # petit. Les chevauchements gardent la puissance la plus forte (ou s'additionnent : `stacked`). Calcul en
     # tableaux : chaque trait devient la suite des pixels qu'il couvre.
     burned = s_vals > 0
     row_idx = np.clip(np.round((row_ys - min_y_data) * px_per_mm_y).astype(np.int64), 0, img_h - 1)[row_of]
@@ -405,7 +412,13 @@ def _power_grid(data):
     first = np.repeat(np.cumsum(lengths) - lengths, lengths)
     pixels = np.repeat(starts, lengths) + (np.arange(int(lengths.sum())) - first)
     power_arr = np.zeros(img_h * img_w, dtype=np.float32)
-    np.maximum.at(power_arr, pixels, np.repeat(powers, lengths))
+    if stacked:
+        np.add.at(power_arr, pixels, np.repeat(powers, lengths))
+        deepest = float(power_arr.max())
+        if deepest > 0:
+            power_arr /= deepest
+    else:
+        np.maximum.at(power_arr, pixels, np.repeat(powers, lengths))
     return power_arr.reshape(img_h, img_w), (min_x, min_y_data, bbox_w, bbox_h), px_per_mm_x, px_per_mm_y
 
 
@@ -434,7 +447,7 @@ def _snap_rows(values, tolerance=0.008):
     return out
 
 
-def _power_grid_inclined(data, angle):
+def _power_grid_inclined(data, angle, stacked=False):
     """Comme _power_grid pour des traits inclinés de `angle` degrés : la grille est construite dans le repère
     de balayage (lignes horizontales), puis rééchantillonnée sur une grille alignée sur les axes de la
     machine. Renvoie (grille, rectangle) ou None."""
@@ -455,7 +468,7 @@ def _power_grid_inclined(data, angle):
             if float(np.abs(lattice - distinct).max()) < 0.02:
                 rows = lattice[np.searchsorted(distinct, rows)]
     scan_data = np.column_stack([u1, rows, u2, rows, data[:, 4]])
-    grid = _power_grid(scan_data)
+    grid = _power_grid(scan_data, stacked)
     if grid is None:
         return None
     scan_arr, (min_u, min_v, _w, _h), ppm_u, ppm_v = grid
@@ -476,7 +489,7 @@ def _power_grid_inclined(data, angle):
 
 
 def raster_image(raster_strokes, material_rgb, burn_rgb, gamma=1.0, negative=False,
-                 transparent_unburned=False, flip=False):
+                 transparent_unburned=False, flip=False, stacked=False):
     """Image de la gravure reconstituée à partir des traits (position +
     puissance S), façon LaserGRBL : (tableau prêt pour pyqtgraph, rectangle
     (x, y, largeur, hauteur) en mm), ou None s'il y a moins de deux lignes.
@@ -490,16 +503,17 @@ def raster_image(raster_strokes, material_rgb, burn_rgb, gamma=1.0, negative=Fal
     `gamma` < 1 relève les faibles puissances (aperçu seulement) ; `negative`
     inverse zones gravées et non gravées ; `transparent_unburned` : seule la
     brûlure est peinte (la matière est dessinée dessous), son opacité suivant
-    la puissance ; `flip` retourne l'image verticalement."""
+    la puissance ; `flip` retourne l'image verticalement ; `stacked` : les passages superposés d'un relief
+    s'additionnent (le plus profond est le plus sombre) au lieu de garder la puissance la plus forte."""
     data = np.asarray(raster_strokes, dtype=np.float64).reshape(-1, 5)
     angle = _scan_direction(data)
     if angle is None:
-        grid = _power_grid(data)
+        grid = _power_grid(data, stacked)
         if grid is None:
             return None
         power_arr, rect = grid[0], grid[1]
     else:
-        grid = _power_grid_inclined(data, angle)
+        grid = _power_grid_inclined(data, angle, stacked)
         if grid is None:
             return None
         power_arr, rect = grid

@@ -11,7 +11,8 @@ from PyQt6.QtWidgets import (
 import numpy as np
 
 from laser_studio.gcode.preview import (
-    DEFAULT_PREVIEW_MATERIAL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_SVG_CUT, KIND_UNKNOWN, PREVIEW_MATERIALS,
+    DEFAULT_PREVIEW_MATERIAL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN,
+    PREVIEW_MATERIALS,
     PREVIEW_MATERIAL_ORDER, BurnTracker, cut_contours, is_cut_group, is_raster_group,
     material_background_rect, parse_preview_cached, raster_image,
 )
@@ -444,6 +445,8 @@ class Preview2DTab(QWidget):
     def _group_label(group):
         if group.kind == KIND_RASTER:
             return tr("gen.legend_raster")
+        if group.kind == KIND_RELIEF:
+            return tr("gen.legend_relief")
         if group.kind == KIND_MATRIX:
             return tr("gen.legend_test_matrix")
         if group.kind == KIND_SVG_CUT:
@@ -473,7 +476,7 @@ class Preview2DTab(QWidget):
             label = self._group_label(group)
             n_segs = len(group.xs) // 3
             if group.key in raster_keys:
-                swatch = (raster_swatch if group.kind in (KIND_RASTER, KIND_MATRIX, KIND_UNKNOWN)
+                swatch = (raster_swatch if group.kind in (KIND_RASTER, KIND_RELIEF, KIND_MATRIX, KIND_UNKNOWN)
                           else f'<span style="color:{group.color}">■</span>')
                 rows += f'<div>{swatch} {tr("gen.legend_layer_raster_note").format(label=label, n=n_segs)}</div>'
             else:
@@ -520,7 +523,7 @@ class Preview2DTab(QWidget):
             preset = self.material_preset()
             # Image, matrice de test et G-Code importé sans repère : couleur de brûlure de la
             # matière ; un calque : teinté de sa couleur.
-            if group.kind in (KIND_RASTER, KIND_MATRIX, KIND_UNKNOWN):
+            if group.kind in (KIND_RASTER, KIND_RELIEF, KIND_MATRIX, KIND_UNKNOWN):
                 burn_rgb = preset["burn_rgb"]
             else:
                 burn_rgb = pg.mkColor(group.color).getRgb()[:3]
@@ -528,7 +531,7 @@ class Preview2DTab(QWidget):
             gamma = 0.5 if group.kind == KIND_MATRIX else 1.0
             result = raster_image(group.strokes, preset["material_rgb"], burn_rgb, gamma=gamma,
                                   negative=self._negative(), transparent_unburned=transparent_unburned,
-                                  flip=self.flip_check.isChecked())
+                                  flip=self.flip_check.isChecked(), stacked=group.kind == KIND_RELIEF)
             if result is None:
                 return
             pixels, rect = result

@@ -123,6 +123,7 @@ main.py
         ├─ png2svg       = Png2SvgController      envoi du SVG vers l'éditeur vectoriel
         ├─ job_queue     = JobQueueController     file d'attente (graveur : interface Engraver)
         ├─ image         = ImageController        « Graver une image » : image source, taille, tramage dans un thread, comparaison des algorithmes (vue : ui/tabs/image/)
+        ├─ relief        = ReliefController       « Gravure en relief » : image, carte des couches (image/relief.py), aperçu, génération par passes via JobController.generate_relief (vue : ui/tabs/relief/)
         ├─ separation    = SeparationController   séparation couleur : image, tonalité, aperçus, export (vue : ui/tabs/separation/)
         └─ camera        = CameraController       créé à la demande par WindowController : capture, calibration optique, alignement plateau
 ```

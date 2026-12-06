@@ -15,14 +15,15 @@ from laser_studio.i18n import tr
 from laser_studio.ui.settings.test_matrix.image_test_group import HINT_STYLE, ImageTestGroup
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
-ENGRAVING, CUTTING = 0, 1
+ENGRAVING, CUTTING, RELIEF = 0, 1, 2
 
 
 class TestMatrixPage(QWidget):
     """Réglages de la matrice de test : puissances, passes, vitesses, cases.
 
     En gravure, elle propose aussi un test à partir d'une image : chaque
-    case grave la même zone de l'image, choisie dans un aperçu. Elle ne
+    case grave la même zone de l'image, choisie dans un aperçu. En relief, chaque case est un escalier de
+    profondeur (vitesse x puissance, `relief_steps` paliers). Elle ne
     génère rien et ne charge aucun fichier : ses boutons émettent des
     signaux, et la fenêtre lui transmet l'image source :
 
@@ -76,8 +77,12 @@ class TestMatrixPage(QWidget):
     # -- valeurs lues par la fenêtre / le contrôleur
 
     def is_engraving(self):
-        """Vrai en mode gravure, faux en mode découpe."""
+        """Vrai en mode gravure, faux en mode découpe ou relief."""
         return self.mode_combo.currentIndex() == ENGRAVING
+
+    def is_relief(self):
+        """Vrai en mode relief : chaque case est un escalier de profondeur."""
+        return self.mode_combo.currentIndex() == RELIEF
 
     def image_test_enabled(self):
         """Vrai si chaque case doit graver une zone de l'image."""
@@ -114,6 +119,7 @@ class TestMatrixPage(QWidget):
             "matrix_offset_y": self.offset_y_spin.value(),
             "laser_cmd": self.laser_cmd_combo.currentText().split()[0],
             "homing": self.homing_check.isChecked(),
+            "relief_steps": self.relief_steps_spin.value(),
         }
 
     # -- construction
@@ -124,6 +130,7 @@ class TestMatrixPage(QWidget):
             [
                 tr("ui.material_mode_engraving"),
                 tr("ui.material_mode_cutting"),
+                tr("relief.matrix_mode"),
             ]
         )
         self.offset_x_spin = double_spin(-1000.0, 1000.0, 0.0)
@@ -135,6 +142,11 @@ class TestMatrixPage(QWidget):
         self.min_passes_spin = int_spin(1, 20, 1)
         self.max_passes_spin = int_spin(1, 20, 5)
         self.passes_steps_spin = int_spin(2, 20, 5)
+        self.relief_note = QLabel(tr("relief.matrix_note"))
+        self.relief_note.setWordWrap(True)
+        self.relief_note.setStyleSheet(HINT_STYLE)
+        self.relief_steps_spin = int_spin(2, 12, 5)
+        self.relief_steps_spin.setToolTip(tr("relief.matrix_steps_tip"))
         self.min_speed_spin = int_spin(100, 20000, 1000)
         self.max_speed_spin = int_spin(100, 20000, 5000)
         self.speed_steps_spin = int_spin(2, 20, 5)
@@ -156,6 +168,8 @@ class TestMatrixPage(QWidget):
         form.addRow(self._min_power_label, self.min_power_spin)
         form.addRow(tr("ui.mat_max_power"), self.max_power_spin)
         form.addRow(tr("ui.mat_power_step"), self.power_steps_spin)
+        form.addRow(self.relief_note)
+        form.addRow(tr("relief.matrix_steps"), self.relief_steps_spin)
         form.addRow(tr("ui.mat_min_passes"), self.min_passes_spin)
         form.addRow(tr("ui.mat_max_passes"), self.max_passes_spin)
         form.addRow(tr("ui.mat_passes_step"), self.passes_steps_spin)
@@ -214,25 +228,28 @@ class TestMatrixPage(QWidget):
         self._dpi_label.setText(f"≈ {value * 25.4:.0f} DPI")
 
     def _on_mode_changed(self, index):
-        """Gravure : plage de puissances. Découpe : une puissance et une
-        plage de passes. Le test à partir d'une image n'existe qu'en
-        gravure."""
+        """Gravure et relief : plage de puissances (le relief ajoute le nombre de
+        paliers de l'escalier). Découpe : une puissance et une plage de
+        passes. Le test à partir d'une image n'existe qu'en gravure."""
         engraving = index == ENGRAVING
+        scanned = index in (ENGRAVING, RELIEF)          # balayage de lignes : puissances et lignes/mm
         self._min_power_label.setText(
-            tr("ui.mat_min_power") if engraving else tr("ui.mat_unique_power")
+            tr("ui.mat_min_power") if scanned else tr("ui.mat_unique_power")
         )
         for field in (self.max_power_spin, self.power_steps_spin):
-            self._set_row_visible(field, engraving)
+            self._set_row_visible(field, scanned)
         for field in (
             self.min_passes_spin,
             self.max_passes_spin,
             self.passes_steps_spin,
         ):
-            self._set_row_visible(field, not engraving)
-        self.lines_mm_spin.setVisible(engraving)
-        self._dpi_label.setVisible(engraving)
+            self._set_row_visible(field, not scanned)
+        self._set_row_visible(self.relief_steps_spin, index == RELIEF)
+        self.relief_note.setVisible(index == RELIEF)
+        self.lines_mm_spin.setVisible(scanned)
+        self._dpi_label.setVisible(scanned)
         self._form.labelForField(self._lines_mm_row_layout).setVisible(
-            engraving
+            scanned
         )
         self._update_image_test_state()
 
