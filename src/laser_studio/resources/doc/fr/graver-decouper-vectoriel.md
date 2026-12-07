@@ -166,7 +166,19 @@ Dégrouper).
 
 - Panneau des propriétés : position **X / Y**, **Largeur**, **Hauteur**,
   **Rotation**, et **Ancrage** (le coin qui reste en place quand la taille
-  change).
+  change, pour une forme). Largeur et hauteur s'appliquent à tout objet
+  (tracé importé, texte, image, groupe) et à plusieurs objets à la fois :
+  l'ensemble change de taille, son coin bas-gauche reste en place. Le bouton
+  chaîne à droite des deux valeurs **conserve le ratio** : la hauteur suit
+  la largeur, et inversement.
+- Pour un texte, le panneau montre aussi son **texte**, sa **police**,
+  **gras** et **italique**, sa **taille**, l'**espacement des lettres** et
+  son **étirement** (en %) : modifiables directement, le canevas suit à
+  chaque frappe. Changer sa hauteur change aussi sa taille de police ; sa
+  largeur aussi si le ratio est conservé, sinon le texte s'étire (lettres
+  plus larges ou plus étroites, même hauteur). Un texte sur un cercle ou le
+  long d'un tracé ne s'étire pas : le ratio reste alors conservé. L'arc, le texte
+  sur un tracé et les préréglages restent dans la fenêtre Texte (double-clic).
 - **Pivoter 90°**, **Dupliquer**, **Supprimer**, **Tout supprimer**.
 - **Annuler** (Ctrl+Z) et **Refaire** (Ctrl+Y).
 - **Zoom avant** (Ctrl++) et **Zoom arrière** (Ctrl+-) : les loupes au bout

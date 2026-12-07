@@ -18,10 +18,10 @@ règle le canevas directement. Le panneau des propriétés
 (`objects_panel`) émet ses propres signaux.
 """
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QAction
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout,
-                             QLabel, QMenu, QSplitter, QStyle, QToolBar, QToolButton, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QGridLayout, QGroupBox,
+                             QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
+                             QVBoxLayout, QWidget)
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -285,7 +285,8 @@ class VectorEditorTab(QWidget):
 
     def _properties_box(self):
         """Propriétés de la sélection, sous la liste des objets : description, position, rotation, calque ;
-        taille et ancrage (formes seulement). Masquées sans sélection ; remplies par VectorPropertiesPanel."""
+        taille (avec « conserver le ratio ») et ancrage (formes seulement). Masquées sans sélection ; remplies
+        par VectorPropertiesPanel."""
         box = QGroupBox(tr("ui.selection_props_box"))
         form = QVBoxLayout(box)
         form.setContentsMargins(8, 6, 8, 6)
@@ -315,7 +316,39 @@ class VectorEditorTab(QWidget):
         grid.setColumnStretch(1, 1)
         form.addLayout(grid)
 
-        # Taille + ancrage (masqués pour texte / SVG / groupe)
+        # Texte seul : ses réglages, comme dans sa boîte (sauf la disposition : arc, tracé).
+        text_row = QWidget()
+        text_grid = QGridLayout(text_row)
+        text_grid.setContentsMargins(0, 0, 0, 0)
+        text_grid.setHorizontalSpacing(6)
+        text_grid.setVerticalSpacing(4)
+        text_edit = QLineEdit()
+        font = QFontComboBox()
+        bold, italic = QCheckBox(tr("vector.dlg.bold")), QCheckBox(tr("vector.dlg.italic"))
+        style = QHBoxLayout()
+        style.setContentsMargins(0, 0, 0, 0)
+        style.addWidget(bold)
+        style.addWidget(italic)
+        style.addStretch(1)
+        font_size, spacing = self._spin(1.0, 500.0, 2, 110, " mm"), self._spin(-5.0, 500.0, 2, 110, " mm")
+        stretch = self._spin(10.0, 1000.0, 1, 110, " %")
+        for row, (key, widget) in enumerate((("vector.dlg.text_label", text_edit), ("vector.dlg.font", font),
+                                              ("vector.dlg.style", style), ("vector.dlg.size_height", font_size),
+                                              ("vector.dlg.letter_spacing", spacing),
+                                              ("ui.vector_text_stretch", stretch))):
+            text_grid.addWidget(QLabel(tr(key)), row, 0)
+            if isinstance(widget, QHBoxLayout):
+                text_grid.addLayout(widget, row, 1)
+            elif widget in (font_size, spacing, stretch):
+                text_grid.addWidget(widget, row, 1, Qt.AlignmentFlag.AlignLeft)
+            else:
+                text_grid.addWidget(widget, row, 1)
+        text_grid.setColumnStretch(1, 1)
+        text_row.setVisible(False)
+        form.addWidget(text_row)
+
+        # Taille de la sélection, avec le bouton « conserver le ratio » à droite des deux champs ; ancrage pour une
+        # forme seule (les autres objets gardent le coin bas-gauche de leur encombrement).
         size_row = QWidget()
         size = QGridLayout(size_row)
         size.setContentsMargins(0, 0, 0, 0)
@@ -326,11 +359,27 @@ class VectorEditorTab(QWidget):
         size.addWidget(width, 0, 1)
         size.addWidget(QLabel(tr("ui.vector_height_mm")), 1, 0)
         size.addWidget(height, 1, 1)
+        ratio_lock = QToolButton()
+        ratio_lock.setCheckable(True)
+        # Chaîne fermée : ratio conservé ; chaîne ouverte barrée : libre. L'état se voit quel que soit le thème
+        # (un bouton enfoncé ne se distingue pas toujours d'un bouton relâché).
+        ratio_icon = QIcon()
+        for name, state in (("edit-link", QIcon.State.On), ("remove-link", QIcon.State.Off)):
+            ratio_icon.addPixmap(palette_icon(name, self.palette()).pixmap(QSize(22, 22)), QIcon.Mode.Normal, state)
+        ratio_lock.setIcon(ratio_icon)
+        ratio_lock.setToolTip(tr("ui.vector_keep_ratio_tip"))
+        ratio_lock.setAccessibleName(tr("ui.vector_keep_ratio"))
+        size.addWidget(ratio_lock, 0, 2, 2, 1)
+        anchor_row = QWidget()
+        anchor_grid = QGridLayout(anchor_row)
+        anchor_grid.setContentsMargins(0, 0, 0, 0)
+        anchor_grid.setHorizontalSpacing(6)
+        anchor_grid.setVerticalSpacing(4)
         anchor_lock = QCheckBox(tr("ui.vector_anchor_lock"))
         anchor_lock.setChecked(True)
         anchor_lock.setToolTip(tr("ui.vector_anchor_lock_tip"))
-        size.addWidget(anchor_lock, 2, 0, 1, 2)
-        size.addWidget(QLabel(tr("ui.vector_anchor")), 3, 0)
+        anchor_grid.addWidget(anchor_lock, 0, 0, 1, 2)
+        anchor_grid.addWidget(QLabel(tr("ui.vector_anchor")), 1, 0)
         anchor = QComboBox()
         for anchor_id, key in (("origin", "ui.vector_anchor_origin"), ("bl", "ui.vector_anchor_bl"),
                                ("br", "ui.vector_anchor_br"), ("tl", "ui.vector_anchor_tl"),
@@ -338,8 +387,10 @@ class VectorEditorTab(QWidget):
             anchor.addItem(tr(key), anchor_id)
         anchor.setCurrentIndex(0)
         anchor.setToolTip(tr("ui.vector_anchor_tip"))
-        size.addWidget(anchor, 3, 1)
-        size.setColumnStretch(1, 1)
+        anchor_grid.addWidget(anchor, 1, 1)
+        anchor_grid.setColumnStretch(1, 1)
+        size.addWidget(anchor_row, 2, 0, 1, 3)
+        size.setColumnStretch(3, 1)
         size_row.setVisible(False)
         form.addWidget(size_row)
         self.align_toolbar.setVisible(False)
@@ -348,8 +399,11 @@ class VectorEditorTab(QWidget):
         box.setEnabled(False)
         box.setVisible(False)
         self.properties_widgets = PropertiesWidgets(
-            label=label, box=box, x=x, y=y, rotation=rotation, layer=layer, size_row=size_row,
-            width=width, height=height, anchor_lock=anchor_lock, anchor=anchor, align_row=self.align_toolbar)
+            label=label, box=box, x=x, y=y, rotation=rotation, layer=layer, text_row=text_row, text=text_edit,
+            font=font, bold=bold, italic=italic, font_size=font_size, letter_spacing=spacing, stretch=stretch,
+            size_row=size_row,
+            width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
+            anchor=anchor, align_row=self.align_toolbar)
         return box
 
     @staticmethod

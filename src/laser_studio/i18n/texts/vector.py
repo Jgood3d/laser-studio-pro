@@ -1010,6 +1010,28 @@ TEXTS = {
         "de": "Anker:",
         "es": "Anclaje:",
     },
+    "ui.vector_keep_ratio": {
+        "fr": "Conserver le ratio",
+        "en": "Keep aspect ratio",
+        "de": "Seitenverhältnis beibehalten",
+        "es": "Mantener la proporción",
+    },
+    "ui.vector_keep_ratio_tip": {
+        "fr": "Conserver le ratio : la hauteur suit la largeur (et inversement).",
+        "en": "Keep aspect ratio: the height follows the width (and the other way round).",
+        "de": "Seitenverhältnis beibehalten: Die Höhe folgt der Breite (und umgekehrt).",
+        "es": "Mantener la proporción: el alto sigue al ancho (y al revés).",
+    },
+    "ui.vector_text_stretch": {
+        "fr": "Étirement :", "en": "Stretch:", "de": "Streckung:", "es": "Estiramiento:",
+    },
+    "ui.vector_keep_ratio_text_tip": {
+        "fr": "Ratio toujours conservé avec un texte sur un cercle ou un tracé : il ne s'étire pas en largeur.",
+        "en": "Aspect ratio always kept with text on a circle or a path: it does not stretch in width.",
+        "de": "Seitenverhältnis bei Text auf Kreis oder Pfad immer beibehalten: Er lässt sich nicht in der Breite "
+              "strecken.",
+        "es": "Proporción siempre mantenida con un texto sobre un círculo o un trazado: no se estira a lo ancho.",
+    },
     "ui.vector_anchor_lock": {
         "fr": "Verrouiller l'ancrage",
         "en": "Lock anchor",

@@ -81,6 +81,7 @@ class VectorEditorController(QObject):
         self.forms = forms
         self._overscan_margin = overscan_margin
         self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
+        self._last_text_edit = (None, None, -1e9)   # (texte, réglages, heure) de la dernière saisie (set_text_…)
         self.importer = VectorImporter(self)
         self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
@@ -418,6 +419,54 @@ class VectorEditorController(QObject):
             return None
         with self.changing([obj], show=False):
             arrange.resize_shape(obj, width_mm, height_mm, anchor_id)
+        return obj
+
+    def resize_selection(self, width_mm, height_mm, anchor_id=None):
+        """Largeur / hauteur saisies dans le panneau des propriétés. Une forme seule change sa propre taille
+        (resize_selected_shape, avec son ancrage) ; sinon toute la sélection est mise à l'échelle comme un
+        groupe, coin bas-gauche de son encombrement fixe (positions relatives conservées). Renvoie les objets
+        modifiés, ou [] si rien n'a changé."""
+        objects = self.selected_objects()
+        if not objects or any(obj.is_ignored() for obj in objects):
+            return []
+        if len(objects) == 1 and getattr(objects[0], "kind", None) == "shape":
+            shape = self.resize_selected_shape(width_mm, height_mm, anchor_id)
+            return [shape] if shape is not None else []
+        left, bottom, right, top = arrange.group_bounds(objects)
+        # Un côté nul (trait horizontal ou vertical) ne s'étire pas : facteur 1.
+        factor_x = width_mm / (right - left) if right - left > 1e-6 else 1.0
+        factor_y = height_mm / (top - bottom) if top - bottom > 1e-6 else 1.0
+        if abs(factor_x - 1.0) < 1e-9 and abs(factor_y - 1.0) < 1e-9:
+            return []
+        with self.changing(objects, show=False):
+            group_transform.scale_group(objects, factor_x, factor_y, (left, bottom))
+        return objects
+
+    TEXT_FIELDS = ("text", "font_family", "bold", "italic", "size_mm", "letter_spacing_mm", "stretch_x")
+
+    def set_text_properties(self, keep_step=False, **values):
+        """Réglages du texte sélectionné (seul), saisis dans le panneau des propriétés : texte, police, gras,
+        italique, taille, espacement des lettres, étirement ; appliqués tout de suite, frappe par frappe. Les
+        frappes d'un même réglage forment une seule étape d'annulation : rapprochées (comme les flèches,
+        NUDGE_UNDO_WINDOW_S), ou toute une saisie avec `keep_step` (le texte, jusqu'à Entrée). Un texte vide est
+        refusé. Renvoie le texte modifié, ou None si rien n'a changé."""
+        objects = self.selected_objects()
+        if len(objects) != 1 or not isinstance(objects[0], TextObject):
+            return None
+        obj = objects[0]
+        changes = {k: v for k, v in values.items() if k in self.TEXT_FIELDS and getattr(obj, k, None) != v}
+        if not changes or changes.get("text", "x") == "":
+            return None
+        now = time.monotonic()
+        last_obj, last_keys, last_time = self._last_text_edit
+        same = last_obj is obj and last_keys == set(changes)
+        if not (same and (keep_step or now - last_time <= NUDGE_UNDO_WINDOW_S)):
+            self.canvas.push_undo_snapshot()
+        self._last_text_edit = (obj, set(changes), now)
+        for key, value in changes.items():
+            setattr(obj, key, value)
+        self.document.notify_changed([obj])
+        self.canvas.follow_handle.sync()
         return obj
 
     def align(self, mode):

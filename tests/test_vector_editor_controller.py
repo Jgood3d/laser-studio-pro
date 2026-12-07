@@ -153,6 +153,42 @@ class EditorTests(unittest.TestCase):
         self.assertIsNone(self.editor.resize_selected_shape(30.0, 10.0))
         self.assertFalse(self.document.can_undo())
 
+    def test_resize_selection_scales_the_whole_selection(self):
+        a, b = self.add(rect(10, 10), rect(40, 30))                 # encombrement 50 × 30, coin (10, 10)
+        self.select(a, b)
+        self.assertCountEqual(self.editor.resize_selection(100.0, 30.0), [a, b])
+        self.assertEqual(arrange.group_bounds([a, b]), (10.0, 10.0, 110.0, 40.0))   # coin bas-gauche fixe
+        self.assertEqual((b.x_mm, b.width_mm, b.height_mm), (70.0, 40.0, 10.0))     # position relative gardée
+        self.assertEqual(self.editor.resize_selection(100.0, 30.0), [])            # même taille : rien
+        self.assertEqual(len(self.document._undo_stack), 1)
+
+    def test_resize_selection_of_a_shape_uses_its_own_size(self):
+        (a,) = self.add(rect(10, 10))
+        self.select(a)
+        self.assertEqual(self.editor.resize_selection(40.0, 25.0, "bl"), [a])
+        self.assertEqual((a.width_mm, a.height_mm, a.x_mm, a.y_mm), (40.0, 25.0, 10.0, 10.0))
+
+    def test_resize_selection_keeps_a_flat_side(self):
+        a, b = self.add(rect(0, 10, h=0.0), rect(30, 10, h=0.0))        # deux traits sur la même ligne
+        self.select(a, b)
+        self.editor.resize_selection(100.0, 5.0)
+        self.assertEqual((a.height_mm, b.height_mm), (0.0, 0.0))        # pas d'étirement infini
+        self.assertEqual(b.x_mm, 60.0)
+
+    def test_set_text_properties(self):
+        text, = self.add(TextObject("ABC", layer_id="L1"))
+        self.select(text)
+        self.assertIs(self.editor.set_text_properties(size_mm=20.0, bold=True, letter_spacing_mm=1.5), text)
+        self.assertEqual((text.size_mm, text.bold, text.letter_spacing_mm), (20.0, True, 1.5))
+        self.assertEqual(len(self.document._undo_stack), 1)                # une étape pour le tout
+        self.assertIsNone(self.editor.set_text_properties(size_mm=20.0))    # même valeur : rien
+        self.editor.set_text_properties(size_mm=2.0)
+        self.editor.set_text_properties(size_mm=25.0)                       # « 2 » puis « 25 » : une étape
+        self.assertEqual(len(self.document._undo_stack), 2)
+        self.assertIsNone(self.editor.set_text_properties(text=""))         # texte vide refusé
+        self.assertIsNone(self.editor.set_text_properties(rotation_deg=45.0))   # pas un réglage du texte
+        self.assertEqual((text.text, text.rotation_deg), ("ABC", 0.0))
+
     # -- rotation, absence de sélection, calques
 
     def test_rotate_without_selection_says_so(self):
