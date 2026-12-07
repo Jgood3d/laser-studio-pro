@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.ui.binding import bind
+from laser_studio.ui.machine.job_position import JobPositionBox
 from laser_studio.ui.utils import import_button, painted_icon
 from laser_studio.ui.widgets import StartHint, ZoomableGraphicsView
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
@@ -155,6 +156,9 @@ class ReliefTab(QWidget):
         size_form.addRow(self.keep_ratio_check)
         size_form.addRow(tr("ui.mat_lmm"), self.lines_spin)
         column.addWidget(self._group(tr("relief.size_box"), size_form))
+        # Position du relief sur le plateau : la même que celle du job (origine et décalage X / Y du placement).
+        self.position_box = JobPositionBox()
+        column.addWidget(self.position_box)
         depth_form = QFormLayout()
         depth_form.addRow(tr("relief.levels"), self.levels_spin)
         depth_form.addRow(tr("relief.passes_per_level"), self.passes_spin)

@@ -22,6 +22,7 @@ def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
     placement.changed.connect(
         lambda changes: settings.update(lines_mm=changes["lines_mm"]) if "lines_mm" in changes else None)
     tab.bind_settings(settings)
+    tab.position_box.bind_placement(placement)          # origine et décalage X / Y : ceux du job
     relief = ReliefController(settings, job, machine, dialogs, keep_ratio=tab.keep_ratio_check.isChecked,
                               tab_title=tr("relief.tab_title"), parent=parent)
     tab.load_requested.connect(relief.open_image)
