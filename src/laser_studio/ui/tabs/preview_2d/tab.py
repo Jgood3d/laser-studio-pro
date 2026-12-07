@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 import numpy as np
 
 from laser_studio.gcode.preview import (
-    DEFAULT_PREVIEW_MATERIAL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN,
+    DEFAULT_PREVIEW_MATERIAL, KIND_LABEL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN,
     PREVIEW_MATERIALS,
     PREVIEW_MATERIAL_ORDER, BurnTracker, cut_contours, is_cut_group, is_raster_group,
     material_background_rect, parse_preview_cached, raster_image,
@@ -449,6 +449,8 @@ class Preview2DTab(QWidget):
             return tr("gen.legend_relief")
         if group.kind == KIND_MATRIX:
             return tr("gen.legend_test_matrix")
+        if group.kind == KIND_LABEL:
+            return tr("gen.legend_matrix_labels")
         if group.kind == KIND_SVG_CUT:
             return tr("gen.legend_svg_cut")
         if group.kind == KIND_LAYER:

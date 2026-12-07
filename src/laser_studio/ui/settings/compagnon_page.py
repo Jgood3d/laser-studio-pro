@@ -1,4 +1,5 @@
-"""Page « Laser Studio Compagnon » de la fenêtre Paramètres : Compagnons appairés (et « Oublier »), puis
+"""Page « Laser Studio Compagnon » de la fenêtre Paramètres : Compagnons appairés (« Oublier », « Redémarrer… »,
+« Éteindre… »), puis
 appairage d'un nouveau Compagnon en trois temps : le choisir dans la liste trouvée sur le réseau ou saisir son
 adresse, vérifier l'empreinte de son certificat, saisir le code à 6 chiffres. C'est une vue : elle émet des
 signaux, le contrôleur (controllers/compagnon.py) fait le travail et lui renvoie les résultats.
@@ -30,6 +31,7 @@ class CompagnonPage(QWidget):
     check_requested = pyqtSignal(str)                      # adresse saisie ou choisie
     pair_requested = pyqtSignal(str, int, str, str)        # hôte, port, empreinte vérifiée, code
     forget_requested = pyqtSignal(str)                     # identifiant du Compagnon
+    power_requested = pyqtSignal(str, str)                 # identifiant du Compagnon, « reboot » ou « poweroff »
 
     def __init__(self, controller=None, parent=None):
         super().__init__(parent)
@@ -44,9 +46,17 @@ class CompagnonPage(QWidget):
         self.known_list.setMaximumHeight(110)        # la place va à l'aide de l'appairage
         self.forget_button = QPushButton(tr("compagnon.forget"))
         self.forget_button.clicked.connect(self._forget_selected)
+        self.reboot_button = QPushButton(tr("compagnon.reboot"))
+        self.reboot_button.clicked.connect(lambda: self._power_selected("reboot"))
+        self.poweroff_button = QPushButton(tr("compagnon.poweroff"))
+        self.poweroff_button.clicked.connect(lambda: self._power_selected("poweroff"))
+        known_buttons = QHBoxLayout()
+        known_buttons.addStretch(1)
+        for button in (self.reboot_button, self.poweroff_button, self.forget_button):
+            known_buttons.addWidget(button)
         known_layout = QVBoxLayout(known_box)
         known_layout.addWidget(self.known_list)
-        known_layout.addWidget(self.forget_button, alignment=Qt.AlignmentFlag.AlignRight)
+        known_layout.addLayout(known_buttons)
 
         add_box = QGroupBox(tr("compagnon.add_box"))
         self.discovery_label = QLabel(tr("compagnon.discovered"))
@@ -111,6 +121,8 @@ class CompagnonPage(QWidget):
         self.check_requested.connect(controller.check)
         self.pair_requested.connect(controller.pair)
         self.forget_requested.connect(controller.forget)
+        self.power_requested.connect(controller.power)
+        controller.power_sent.connect(self.status_label.setText)
         controller.known_changed.connect(self.set_known)
         controller.discovered.connect(self.set_discovered)
         controller.fingerprint_ready.connect(self.show_fingerprint)
@@ -138,7 +150,8 @@ class CompagnonPage(QWidget):
             placeholder = QListWidgetItem(tr("compagnon.none"))
             placeholder.setFlags(Qt.ItemFlag.NoItemFlags)
             self.known_list.addItem(placeholder)
-        self.forget_button.setEnabled(bool(compagnons))
+        for button in (self.forget_button, self.reboot_button, self.poweroff_button):
+            button.setEnabled(bool(compagnons))
 
     def show_searching(self):
         self.discovery_label.setText(tr("compagnon.searching"))
@@ -190,11 +203,19 @@ class CompagnonPage(QWidget):
         self._set_busy(True)
         self.pair_requested.emit(host, port, fingerprint, self.code_edit.text())
 
-    def _forget_selected(self):
+    def _selected_known(self):
         item = self.known_list.currentItem()
-        compagnon_id = item.data(Qt.ItemDataRole.UserRole) if item else None
+        return item.data(Qt.ItemDataRole.UserRole) if item else None
+
+    def _forget_selected(self):
+        compagnon_id = self._selected_known()
         if compagnon_id:
             self.forget_requested.emit(compagnon_id)
+
+    def _power_selected(self, action):
+        compagnon_id = self._selected_known()
+        if compagnon_id:
+            self.power_requested.emit(compagnon_id, action)
 
     # --- état des champs
 

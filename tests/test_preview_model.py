@@ -9,7 +9,8 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from laser_studio.gcode.preview import (
-    KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_SVG_CUT, KIND_UNKNOWN, BurnTracker, is_cut_group,
+    KIND_LABEL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN, BurnTracker,
+    is_cut_group,
     is_raster_group, material_background_rect, parse_preview, raster_image,
 )
 
@@ -180,6 +181,38 @@ class BurnTrackerTests(unittest.TestCase):
         t = BurnTracker()
         self.assertFalse(t.update(1.0, 1.0))
         self.assertEqual(len(t.points()[0]), 0)
+
+
+class MatrixLabelTests(unittest.TestCase):
+    """Les étiquettes de texte d'une matrice de test (vitesse, puissance) restent des traits : jamais écrasées dans
+    l'image tramée des cases, y compris pour la matrice de test en relief."""
+
+    @staticmethod
+    def matrix(header):
+        return "\n".join([
+            header, "G21", "G90",
+            "; --- Étiquette Texte: '20%' ---", "M3 S0", "G0 X23 Y9", "G1 X25 F2000 S400", "Y7", "M5",
+            "\n; --- Carré Speed=1000 mm/min | Power=20.0% ---", "M4 S0", "G0 X22 Y14",
+            "G1 X32 F1000 S200", "G1 X22 Y14.1 S0", "G1 X32 Y14.1 S200",
+        ])
+
+    def test_labels_are_a_separate_group_in_a_relief_matrix(self):
+        p = parse_preview(self.matrix("; --- MATRICE DE TEST LASER (RELIEF) ---"))
+        self.assertEqual([(g.kind, len(g.strokes)) for g in p.groups], [(KIND_LABEL, 2), (KIND_RELIEF, 2)])
+        label = p.groups[0]
+        self.assertFalse(is_raster_group(label, True))
+        self.assertTrue(is_raster_group(p.groups[1], False))
+
+    def test_labels_are_a_separate_group_in_an_engraving_matrix(self):
+        p = parse_preview(self.matrix("; --- MATRICE DE TEST LASER (ENGRAVE) ---"))
+        self.assertEqual([g.kind for g in p.groups], [KIND_LABEL, KIND_MATRIX])
+        self.assertTrue(is_raster_group(p.groups[1], True))
+        self.assertFalse(is_raster_group(p.groups[0], True))
+
+    def test_label_marker_outside_a_matrix_changes_nothing(self):
+        p = parse_preview("\n".join([
+            "; --- PHASE 1 : GRAVURE IMAGE ---", "; --- Étiquette Texte: 'A' ---", "G1 X5 F1000 S300", "G1 X9 S300"]))
+        self.assertEqual([g.kind for g in p.groups], [KIND_RASTER])
 
 
 if __name__ == "__main__":

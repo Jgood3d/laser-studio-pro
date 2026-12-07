@@ -50,6 +50,7 @@ class VectorCanvasView(QGraphicsView):
     selection_changed = pyqtSignal(object)  # VectorObject ou None
     object_moved = pyqtSignal(object)       # VectorObject déplacé à la souris
     edit_requested = pyqtSignal(object)     # double-clic sur un objet
+    nodes_mode_changed = pyqtSignal(bool)   # édition des nœuds commencée (True) ou finie (False)
     insert_text_requested = pyqtSignal(float, float)  # clic droit > Texte (x_mm, y_mm)
     serial_duplicate_requested = pyqtSignal()        # clic droit > Dupliquer en série...
     jig_requested = pyqtSignal()                     # clic droit > Gabarit de placement...
@@ -315,7 +316,7 @@ class VectorCanvasView(QGraphicsView):
             else:
                 self.set_draw_tool(None)
             return True
-        if key == Qt.Key.Key_Escape and self.nodes.active:
+        if key in (Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.nodes.active:
             self.nodes.exit()
             return True
         if self.drawing.key(event):                    # dimensions saisies pendant un tracé

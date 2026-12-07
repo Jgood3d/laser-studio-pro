@@ -164,9 +164,27 @@ Dégrouper).
 
 **Modifier**
 
+- Un objet en **gravure remplie** a l'intérieur grisé et se sélectionne d'un
+  clic n'importe où dedans. Un objet en **découpe**, **marquage** ou
+  **perforation** se sélectionne d'un clic sur son trait : un clic à
+  l'intérieur d'un contour de découpe atteint ce qu'il entoure (le texte
+  d'un porte-clés, par exemple).
+
 - Panneau des propriétés : position **X / Y**, **Largeur**, **Hauteur**,
   **Rotation**, et **Ancrage** (le coin qui reste en place quand la taille
-  change).
+  change, pour une forme). Largeur et hauteur s'appliquent à tout objet
+  (tracé importé, texte, image, groupe) et à plusieurs objets à la fois :
+  l'ensemble change de taille, son coin bas-gauche reste en place. Le bouton
+  chaîne à droite des deux valeurs **conserve le ratio** : la hauteur suit
+  la largeur, et inversement.
+- Pour un texte, le panneau montre aussi son **texte**, sa **police**,
+  **gras** et **italique**, sa **taille**, l'**espacement des lettres** et
+  son **étirement** (en %) : modifiables directement, le canevas suit à
+  chaque frappe. Changer sa hauteur change aussi sa taille de police ; sa
+  largeur aussi si le ratio est conservé, sinon le texte s'étire (lettres
+  plus larges ou plus étroites, même hauteur). Un texte sur un cercle ou le
+  long d'un tracé ne s'étire pas : le ratio reste alors conservé. L'arc, le texte
+  sur un tracé et les préréglages restent dans la fenêtre Texte (double-clic).
 - **Pivoter 90°**, **Dupliquer**, **Supprimer**, **Tout supprimer**.
 - **Annuler** (Ctrl+Z) et **Refaire** (Ctrl+Y).
 - **Zoom avant** (Ctrl++) et **Zoom arrière** (Ctrl+-) : les loupes au bout
@@ -174,7 +192,12 @@ Dégrouper).
 - **Éditer les nœuds** pour déplacer les points d'un tracé, ou **Exploser
   en segments** pour le découper en morceaux : clic droit, ou le menu
   **Tracés et textes** de la barre d'édition (avec le texte sur un tracé et
-  le texte de médaille).
+  le texte de médaille). Plus court : un **double-clic sur un tracé** passe
+  en édition des nœuds ; **Entrée** ou **Échap** pour en sortir. Le bouton
+  **Nœuds**, sous la flèche **Sélection** de la barre d'outils du canevas,
+  fait de même (puis un clic sur un tracé) ; la flèche ramène à la sélection. Un
+  double-clic sur un texte ouvre sa fenêtre Texte, sur une forme sa fenêtre
+  Forme ; les propriétés d'un tracé importé restent dans **Modifier**.
 
 **Organiser**
 

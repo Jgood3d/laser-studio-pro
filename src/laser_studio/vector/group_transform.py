@@ -5,6 +5,12 @@ from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeO
 from laser_studio.vector.text_on_path import scaled_points
 
 
+def is_straight_text(obj):
+    """Texte droit (ni sur un cercle ni le long d'un tracé, vertical compris) : le seul qui s'étire en largeur."""
+    return isinstance(obj, TextObject) and (obj.vertical or not (getattr(obj, "follow_points", None)
+                                                                or getattr(obj, "arc_radius_mm", 0.0) > 0))
+
+
 def group_bounds(objects):
     """(x_min, y_min, largeur, hauteur) en mm de l'encombrement commun des objets (repère monde)."""
     boxes = [obj.world_path().boundingRect() for obj in objects]
@@ -28,6 +34,8 @@ def scale_group(objects, factor_x, factor_y, origin):
         elif isinstance(obj, TextObject):
             obj.size_mm *= factor_y
             obj.letter_spacing_mm *= factor_x
+            if is_straight_text(obj):              # étiré en largeur ; sur un cercle ou un tracé, l'espacement suit
+                obj.stretch_x = getattr(obj, "stretch_x", 1.0) * factor_x / max(factor_y, 1e-6)
             obj.arc_radius_mm = getattr(obj, "arc_radius_mm", 0.0) * factor_y
             if getattr(obj, "follow_points", None):
                 obj.follow_points = scaled_points(obj.follow_points, factor_x, factor_y)

@@ -24,13 +24,16 @@ from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
 from laser_studio.gcode.raster_objects import item_bounds, raster_extent
 from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT
 from laser_studio.gcode.params import JobParams
+from laser_studio.gcode.relief import relief_cut_polygon
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode
 from laser_common.gcode.timing import MachineLimits, straight_lines_seconds
 from laser_common.grbl.commands import parse_grbl_settings
 from laser_studio.gcode.test_matrix import matrix_cell_at
 from laser_studio.i18n import tr
 from laser_studio.i18n.durations import duration_text
-from laser_studio.models.layer_modes import MODE_FILL, layer_laser_cmd, layer_overscan_enabled, layer_scan_angle
+from laser_studio.models.layer_modes import (
+    MODE_CUT, MODE_FILL, layer_laser_cmd, layer_overscan_enabled, layer_scan_angle,
+)
 from laser_studio.vector import placement
 from laser_studio.models.layers import BASE_LAYER_DEFAULTS, layer_label
 from laser_studio.vector.layer_data import extract_raster_items, extract_vector_layer_data
@@ -506,8 +509,13 @@ class JobController(QObject):
                         overscan=overscan, offset=params.offset_x, start=start,
                         tab_dims=tab_title, tab_grbl=tr("tab.grbl_config")))
                 return False
+        cut = None
+        if settings.cut:
+            cut = self._relief_cut(settings, params)
+            if cut is None:
+                return False
         self.relief_worker = ReliefGCodeWorker(level_map, params, settings.passes_per_level,
-                                               layer_colors=self.layers.colors_by_name())
+                                               layer_colors=self.layers.colors_by_name(), cut=cut)
         self.relief_worker.finished.connect(self.generated)
         # Après generated (qui oublie le G-Code suivi) : ce relief-ci est suivi, à jour.
         self.relief_worker.finished.connect(lambda gcode, *_rest: self._set_job_gcode(gcode))
@@ -516,6 +524,26 @@ class JobController(QObject):
         self.started.emit()
         self.relief_worker.start()
         return True
+
+    def _relief_cut(self, settings, params):
+        """Découpe autour du relief (voir gcode.relief.relief_gcode) : réglages du premier calque de découpe
+        (vitesse, puissance, passes, kerf, ponts, arcs d'entrée), forme et marge de `settings`. Renvoie None, avec
+        un message, s'il n'y a pas de calque de découpe ou si le contour sort du plateau."""
+        layer = self.layers.layer_for_role("cut")
+        if layer is None or layer.mode != MODE_CUT:
+            self.dialogs.warning(tr("relief.cut_no_layer_title"), tr("relief.cut_no_layer_body"))
+            return None
+        x0, y0 = image_origin(params)
+        outline = relief_cut_polygon(settings.cut_shape, x0, y0, params.width_mm, params.height_mm,
+                                     settings.cut_margin_mm)
+        xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+        rotary = RotaryConfig.from_settings(self.grbl)
+        bed_w, bed_h = self.machine.bed_w, self.machine.bed_h
+        if min(xs) < 0 or max(xs) > bed_w or (not rotary.active and (min(ys) < 0 or max(ys) > bed_h)):
+            self.dialogs.warning(tr("relief.cut_outside_title"), tr("relief.cut_outside_body").format(
+                x_min=min(xs), x_max=max(xs), y_min=min(ys), y_max=max(ys), bed_w=bed_w, bed_h=bed_h))
+            return None
+        return {"layer": layer.to_dict(), "shape": settings.cut_shape, "margin": settings.cut_margin_mm}
 
     # -- estimation rapide
 

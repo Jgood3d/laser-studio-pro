@@ -358,6 +358,22 @@ TEXTS = {
         "de": "Wähle zuerst ein Objekt auf der Zeichenfläche aus.",
         "es": "Selecciona primero un objeto en el lienzo.",
     },
+    "vector.nodes_pick": {
+        "fr": "Édition des nœuds : clique sur un tracé pour faire apparaître ses points.",
+        "en": "Node editing: click a path to show its points.",
+        "de": "Knotenbearbeitung: Auf einen Pfad klicken, um seine Punkte anzuzeigen.",
+        "es": "Edición de nodos: haz clic en un trazado para mostrar sus puntos.",
+    },
+    "vector.nodes_hint": {
+        "fr": "Édition des nœuds : glisse un point pour le déplacer, double-clique sur un trait pour en ajouter "
+              "un, Suppr pour en retirer ; Entrée ou Échap pour terminer.",
+        "en": "Node editing: drag a point to move it, double-click a line to add one, Delete to remove one; "
+              "Enter or Esc to finish.",
+        "de": "Knotenbearbeitung: Punkt ziehen, um ihn zu verschieben, Doppelklick auf eine Linie fügt einen hinzu, "
+              "Entf entfernt einen; Eingabe oder Esc zum Beenden.",
+        "es": "Edición de nodos: arrastra un punto para moverlo, doble clic en una línea para añadir uno, Supr "
+              "para quitarlo; Intro o Esc para terminar.",
+    },
     "vector.svg_properties": {
         "fr": "Propriétés de l'élément SVG (calque, taille)",
         "en": "SVG Element Properties (layer, size)",
@@ -459,6 +475,18 @@ TEXTS = {
         "en": "Selection tool (move, multi-select)",
         "de": "Auswahlwerkzeug (verschieben, Mehrfachauswahl)",
         "es": "Herramienta de selección (mover, selección múltiple)",
+    },
+    "ui.vector_tool_nodes": {
+        "fr": "Nœuds",
+        "en": "Nodes",
+        "de": "Knoten",
+        "es": "Nodos",
+    },
+    "ui.vector_tool_nodes_tip": {
+        "fr": "Édition des nœuds d'un tracé (Entrée ou Échap pour revenir à la sélection)",
+        "en": "Edit the nodes of a path (Enter or Esc to go back to selection)",
+        "de": "Knoten eines Pfads bearbeiten (Eingabe oder Esc für die Auswahl)",
+        "es": "Editar los nodos de un trazado (Intro o Esc para volver a la selección)",
     },
     "ui.vector_tool_line": {
         "fr": "Ligne",
@@ -1009,6 +1037,28 @@ TEXTS = {
         "en": "Anchor:",
         "de": "Anker:",
         "es": "Anclaje:",
+    },
+    "ui.vector_keep_ratio": {
+        "fr": "Conserver le ratio",
+        "en": "Keep aspect ratio",
+        "de": "Seitenverhältnis beibehalten",
+        "es": "Mantener la proporción",
+    },
+    "ui.vector_keep_ratio_tip": {
+        "fr": "Conserver le ratio : la hauteur suit la largeur (et inversement).",
+        "en": "Keep aspect ratio: the height follows the width (and the other way round).",
+        "de": "Seitenverhältnis beibehalten: Die Höhe folgt der Breite (und umgekehrt).",
+        "es": "Mantener la proporción: el alto sigue al ancho (y al revés).",
+    },
+    "ui.vector_text_stretch": {
+        "fr": "Étirement :", "en": "Stretch:", "de": "Streckung:", "es": "Estiramiento:",
+    },
+    "ui.vector_keep_ratio_text_tip": {
+        "fr": "Ratio toujours conservé avec un texte sur un cercle ou un tracé : il ne s'étire pas en largeur.",
+        "en": "Aspect ratio always kept with text on a circle or a path: it does not stretch in width.",
+        "de": "Seitenverhältnis bei Text auf Kreis oder Pfad immer beibehalten: Er lässt sich nicht in der Breite "
+              "strecken.",
+        "es": "Proporción siempre mantenida con un texto sobre un círculo o un trazado: no se estira a lo ancho.",
     },
     "ui.vector_anchor_lock": {
         "fr": "Verrouiller l'ancrage",
