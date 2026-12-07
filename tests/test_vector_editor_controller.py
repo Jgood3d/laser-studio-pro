@@ -292,6 +292,38 @@ class SelectionCommandsTests(unittest.TestCase):
         self.assertEqual(self.document.objects, [traced])            # tracé inchangé, rien à annuler
         self.assertFalse(self.document.can_undo())
 
+    def test_node_bar_commands(self):
+        traced = self.traced()                                       # rectangle : quatre coins durs
+        commands = self.editor.commands()
+        hints = []
+        self.editor.status.connect(hints.append)
+        commands["node_smooth"]()                                    # pas en édition des nœuds : on le dit
+        self.assertEqual(hints, [tr("vector.nodes_pick_node")])
+        self.editor.edit_object(traced)
+        nodes = self.canvas.nodes
+        nodes.selected = {(0, 1)}
+        commands["node_smooth"]()
+        corner = nodes.subpaths[0].nodes[1]
+        self.assertEqual(corner.kind, "smooth")
+        self.assertIsNotNone(corner.handle_in)                       # coin arrondi : poignées créées
+        path = traced.local_path()
+        self.assertTrue(any(path.elementAt(i).type == QPainterPath.ElementType.CurveToElement
+                            for i in range(path.elementCount())))
+        commands["segment_line"]()                                   # les deux segments du coin : droites
+        self.assertIsNone(nodes.subpaths[0].segment(0)[1])
+        self.assertIsNone(nodes.subpaths[0].segment(1)[1])
+        steps = len(self.document._undo_stack)
+        commands["segment_curve"]()
+        self.assertIsNotNone(nodes.subpaths[0].segment(1)[1])
+        self.assertEqual(len(self.document._undo_stack), steps + 1)  # un bouton : une étape d'annulation
+        nodes.select_all()
+        commands["node_auto"]()                                      # tous les nœuds choisis à la fois
+        self.assertEqual({n.kind for n in nodes.subpaths[0].nodes}, {"auto"})
+        nodes.selected = {(0, 0), (0, 1)}
+        commands["segment_line"]()                                   # le seul segment entre les deux
+        self.assertIsNone(nodes.subpaths[0].segment(0)[1])
+        self.assertIsNotNone(nodes.subpaths[0].segment(1)[1])
+
     def traced(self):
         path = QPainterPath()
         path.addRect(0, 0, 20, 10)

@@ -84,6 +84,17 @@ DRAW_TOOLS = (
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
     ("measure", "ui.vector_tool_measure", "measure"),
 )
+# Barre des nœuds, en haut du canevas pendant l'édition des nœuds (comme dans Inkscape) : type du nœud choisi,
+# puis ses segments. (commande, clé du libellé, icône) ; None = séparateur.
+NODE_ACTIONS = (
+    ("node_cusp", "ui.vector_node_cusp", "node-type-cusp"),
+    ("node_smooth", "ui.vector_node_smooth", "node-type-smooth"),
+    ("node_symmetric", "ui.vector_node_symmetric", "node-type-symmetric"),
+    ("node_auto", "ui.vector_node_auto", "node-type-auto-smooth"),
+    None,
+    ("segment_line", "ui.vector_segment_line", "node-segment-line"),
+    ("segment_curve", "ui.vector_segment_curve", "node-segment-curve"),
+)
 # Alignement, dans les propriétés quand plusieurs objets sont choisis : (commande, clé du libellé) ; None = séparateur.
 ALIGN_ACTIONS = (
     ("align_left", "ui.vector_align_left"),
@@ -99,7 +110,7 @@ ALIGN_ACTIONS = (
 )
 # Toutes les commandes émises par l'onglet.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
-    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS if entry)
+    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + NODE_ACTIONS if entry)
 
 
 def _grouped(entries, actions, make_menu):
@@ -181,6 +192,9 @@ class VectorEditorTab(QWidget):
         select, nodes, *draw = self.draw_buttons.values()
         self.create_toolbar = FloatingToolBar([select, nodes, None, *self._create_actions, None, *draw],
                                               self.canvas, anchor="left")
+        self.nodes_toolbar = FloatingToolBar(self._actions(NODE_ACTIONS, lambda name, key, icon: self._action(
+            tr(key), tr(f"{key}_tip"), name, icon)), self.canvas, anchor="top")
+        self.nodes_toolbar.setVisible(False)               # seulement pendant l'édition des nœuds
         self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, bibliothèque
         self.empty_hint.command.connect(
             lambda name: self.vectorize_requested.emit() if name == "vectorize" else self.command.emit(name))
@@ -424,6 +438,12 @@ class VectorEditorTab(QWidget):
         blocked = self.camera_toggle.blockSignals(True)
         self.camera_toggle.setChecked(shown)
         self.camera_toggle.blockSignals(blocked)
+
+    def show_nodes_toolbar(self, active):
+        """Barre des nœuds visible pendant l'édition des nœuds (canvas.nodes_mode_changed)."""
+        self.nodes_toolbar.setVisible(active)
+        if active:
+            self.nodes_toolbar.place()
 
     def show_draw_tool(self, tool):
         """Coche le bouton de l'outil de la souris `tool` (None : sélection), sans émettre de demande."""

@@ -198,6 +198,24 @@ Dégrouper).
   fait de même (puis un clic sur un tracé) ; la flèche ramène à la sélection. Un
   double-clic sur un texte ouvre sa fenêtre Texte, sur une forme sa fenêtre
   Forme ; les propriétés d'un tracé importé restent dans **Modifier**.
+  En édition des nœuds, une courbe montre ses vrais nœuds (quatre pour une
+  ellipse) : la glisser par un nœud garde la courbe, et un double-clic sur
+  elle ajoute un nœud sans la déformer. Un clic sur un nœud le choisit (il
+  passe en bleu) et montre ses **poignées de courbe** : les glisser change
+  la courbe. **Maj + clic** ajoute ou retire un nœud du choix, un cadre
+  tiré dans le vide choisit les nœuds qu'il contient et **Ctrl + A** les
+  choisit tous ; glisser l'un d'eux les déplace ensemble. **Suppr** retire
+  les nœuds choisis en gardant au mieux la forme. La barre qui apparaît en
+  haut du canevas change les nœuds choisis, comme dans Inkscape :
+  - **Nœud dur** : ses deux poignées bougent séparément (un angle) ;
+  - **Nœud doux** : ses poignées restent alignées (la courbe passe sans
+    angle) ; sur un coin, des poignées apparaissent et l'arrondissent ;
+  - **Nœud symétrique** : alignées et de même longueur ;
+  - **Lissage automatique** : poignées placées d'après les nœuds voisins,
+    et replacées quand on les déplace (tirer une poignée à la main en fait
+    un nœud doux) ;
+  - **Segments en droites** ou **en courbes** : les segments entre deux
+    nœuds choisis, ou à défaut ceux qui touchent le nœud choisi.
 
 **Organiser**
 

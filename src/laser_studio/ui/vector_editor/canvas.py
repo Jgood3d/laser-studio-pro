@@ -325,6 +325,9 @@ class VectorCanvasView(QGraphicsView):
             self.nodes.delete_key()
             return True
         if event.matches(QKeySequence.StandardKey.SelectAll):
+            if self.nodes.active:
+                self.nodes.select_all()
+                return True
             self.items.select_all_active()
             return True
         zoom = shortcuts.zoom_direction(event)

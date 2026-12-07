@@ -121,7 +121,16 @@ class VectorEditorController(QObject):
         }
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
+        for kind in ("cusp", "smooth", "symmetric", "auto"):
+            commands[f"node_{kind}"] = lambda kind=kind: self.on_node(canvas.nodes.set_node_kind, kind)
+        commands["segment_line"] = lambda: self.on_node(canvas.nodes.set_segments, False)
+        commands["segment_curve"] = lambda: self.on_node(canvas.nodes.set_segments, True)
         return commands
+
+    def on_node(self, action, value):
+        """Bouton de la barre des nœuds : agit sur le nœud choisi, ou dit d'en choisir un."""
+        if not action(value):
+            self.status.emit(tr("vector.nodes_pick_node"))
 
     def choose_draw_tool(self, tool):
         """Outil de dessin à la souris sur le canevas.

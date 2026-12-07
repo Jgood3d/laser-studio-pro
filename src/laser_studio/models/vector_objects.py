@@ -5,7 +5,7 @@ import math
 import uuid
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QTransform, QPolygonF
-from laser_studio.vector import boolean_ops
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
@@ -456,8 +456,9 @@ class SvgPathObject(VectorObject):
     def to_dict(self):
         d = dict(self.__dict__)
         d["kind"] = self.kind
-        # Le QPainterPath ne se sérialise pas tel quel : on le réduit en une
-        # liste de polygones (mêmes points, robuste pour un save/load JSON).
+        # Le QPainterPath ne se sérialise pas tel quel : ses nœuds, courbes comprises (`_local_nodes`), et
+        # aussi ses polygones (`_local_polys`, courbes aplaties), seuls lus par Laser Studio 3.0.3 et avant.
+        d["_local_nodes"] = bezier_nodes.to_data(bezier_path.path_to_subpaths(self._local_path_data))
         polys = self._local_path_data.toSubpathPolygons(QTransform())
         d["_local_polys"] = [[(p.x(), p.y()) for p in poly] for poly in polys]
         d.pop("_local_path_data", None)
@@ -468,14 +469,18 @@ class SvgPathObject(VectorObject):
         obj = SvgPathObject.__new__(SvgPathObject)
         data = dict(d)
         polys = data.pop("_local_polys", [])
+        nodes = data.pop("_local_nodes", None)
         data.pop("kind", None)
-        path = QPainterPath()
-        for poly in polys:
-            if not poly:
-                continue
-            path.moveTo(poly[0][0], poly[0][1])
-            for (x, y) in poly[1:]:
-                path.lineTo(x, y)
+        if nodes is not None:
+            path = bezier_path.subpaths_to_path(bezier_nodes.from_data(nodes))
+        else:                                       # projet d'avant les nœuds : courbes déjà aplaties
+            path = QPainterPath()
+            for poly in polys:
+                if not poly:
+                    continue
+                path.moveTo(poly[0][0], poly[0][1])
+                for (x, y) in poly[1:]:
+                    path.lineTo(x, y)
         obj.__dict__.update(data)
         obj._local_path_data = path
         obj.scale_x = data.get("scale_x", 1.0)
