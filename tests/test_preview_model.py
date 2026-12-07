@@ -210,7 +210,8 @@ class MatrixLabelTests(unittest.TestCase):
         self.assertFalse(is_raster_group(p.groups[0], True))
 
     def test_label_marker_outside_a_matrix_changes_nothing(self):
-        p = parse_preview("; --- PHASE 1 : GRAVURE IMAGE ---\n; --- Étiquette Texte: 'A' ---\nG1 X5 F1000 S300\nG1 X9 S300")
+        p = parse_preview("\n".join([
+            "; --- PHASE 1 : GRAVURE IMAGE ---", "; --- Étiquette Texte: 'A' ---", "G1 X5 F1000 S300", "G1 X9 S300"]))
         self.assertEqual([g.kind for g in p.groups], [KIND_RASTER])
 
 
