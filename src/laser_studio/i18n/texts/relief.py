@@ -128,6 +128,64 @@ TEXTS = {
         "de": "Ein Diodenlaser hat keine einstellbare Tiefe: Er trägt bei jedem Durchgang etwa die gleiche Dicke ab. Das Relief wird deshalb schichtweise graviert, wie beim 3D-Druck: Je dunkler ein Punkt, desto öfter wird er graviert. Stelle Geschwindigkeit und Leistung mit der Relief-Testmatrix ein (Werkzeuge › Testmatrix › Relief).",
         "es": "Un láser de diodo no tiene profundidad regulable: retira aproximadamente el mismo espesor en cada pasada. El relieve se graba por tanto por capas, como en la impresión 3D: cuanto más oscuro es un punto, más veces se graba. Ajusta velocidad y potencia con la matriz de prueba en relieve (Herramientas › Matriz de prueba › Relieve).",
     },
+    # --- Découpe autour du relief ---
+    "relief.cut_box": {
+        "fr": "Découpe", "en": "Cutting", "de": "Ausschneiden", "es": "Corte",
+    },
+    "relief.cut_enable": {
+        "fr": "Découper autour du relief", "en": "Cut around the relief",
+        "de": "Um das Relief ausschneiden", "es": "Cortar alrededor del relieve",
+    },
+    "relief.cut_enable_tip": {
+        "fr": "Après la gravure de toutes les couches, découpe un contour autour du relief.",
+        "en": "After all layers are engraved, cuts an outline around the relief.",
+        "de": "Schneidet nach dem Gravieren aller Schichten eine Kontur um das Relief.",
+        "es": "Tras grabar todas las capas, corta un contorno alrededor del relieve.",
+    },
+    "relief.cut_shape": {
+        "fr": "Forme :", "en": "Shape:", "de": "Form:", "es": "Forma:",
+    },
+    "relief.cut_shape_rect": {
+        "fr": "Rectangle", "en": "Rectangle", "de": "Rechteck", "es": "Rectángulo",
+    },
+    "relief.cut_shape_ellipse": {
+        "fr": "Cercle / ellipse", "en": "Circle / ellipse", "de": "Kreis / Ellipse", "es": "Círculo / elipse",
+    },
+    "relief.cut_margin": {
+        "fr": "Marge (mm) :", "en": "Margin (mm):", "de": "Rand (mm):", "es": "Margen (mm):",
+    },
+    "relief.cut_margin_tip": {
+        "fr": "Distance entre le bord du relief et la découpe. Le cercle ou l'ellipse est inscrit dans la taille du relief, agrandi de cette marge.",
+        "en": "Distance between the edge of the relief and the cut. The circle or ellipse is inscribed in the relief size, enlarged by this margin.",
+        "de": "Abstand zwischen Reliefrand und Schnitt. Kreis oder Ellipse liegen in der Reliefgröße und werden um diesen Rand vergrößert.",
+        "es": "Distancia entre el borde del relieve y el corte. El círculo o la elipse se inscribe en el tamaño del relieve, ampliado con este margen.",
+    },
+    "relief.cut_hint": {
+        "fr": "Vitesse, puissance, passes, compensation du kerf, ponts et arcs d'entrée : ceux du calque de découpe (onglet Calques). La découpe se fait après la gravure.",
+        "en": "Speed, power, passes, kerf compensation, tabs and lead-in arcs: those of the cut layer (Layers tab). The cut is made after the engraving.",
+        "de": "Geschwindigkeit, Leistung, Durchgänge, Schnittfugenausgleich, Stege und Ein-/Auslaufbögen: die der Schneidebene (Reiter Ebenen). Der Schnitt erfolgt nach dem Gravieren.",
+        "es": "Velocidad, potencia, pasadas, compensación del kerf, puentes y arcos de entrada: los de la capa de corte (pestaña Capas). El corte se hace después del grabado.",
+    },
+    "relief.cut_no_layer_title": {
+        "fr": "Découpe autour du relief", "en": "Cutting around the relief",
+        "de": "Ausschneiden um das Relief", "es": "Corte alrededor del relieve",
+    },
+    "relief.cut_no_layer_body": {
+        "fr": "Aucun calque en mode Découpe : ajoute-en un dans l'onglet Calques, ou décoche « Découper autour du relief ».",
+        "en": "There is no layer in Cut mode: add one in the Layers tab, or untick \"Cut around the relief\".",
+        "de": "Es gibt keine Ebene im Schneidemodus: Füge im Reiter Ebenen eine hinzu oder deaktiviere „Um das Relief ausschneiden“.",
+        "es": "No hay ninguna capa en modo Corte: añade una en la pestaña Capas o desmarca «Cortar alrededor del relieve».",
+    },
+    "relief.cut_outside_title": {
+        "fr": "Découpe hors du plateau", "en": "Cut outside the bed",
+        "de": "Schnitt außerhalb des Tisches", "es": "Corte fuera de la mesa",
+    },
+    "relief.cut_outside_body": {
+        "fr": "La découpe irait de X {x_min:.1f} à {x_max:.1f} mm et de Y {y_min:.1f} à {y_max:.1f} mm, hors du plateau ({bed_w:g} x {bed_h:g} mm). Réduis la marge, ou déplace le relief (cadre « Position du job »).",
+        "en": "The cut would run from X {x_min:.1f} to {x_max:.1f} mm and Y {y_min:.1f} to {y_max:.1f} mm, outside the bed ({bed_w:g} x {bed_h:g} mm). Reduce the margin, or move the relief (\"Job position\" box).",
+        "de": "Der Schnitt ginge von X {x_min:.1f} bis {x_max:.1f} mm und Y {y_min:.1f} bis {y_max:.1f} mm, außerhalb des Tisches ({bed_w:g} x {bed_h:g} mm). Verkleinere den Rand oder verschiebe das Relief (Feld „Jobposition“).",
+        "es": "El corte iría de X {x_min:.1f} a {x_max:.1f} mm y de Y {y_min:.1f} a {y_max:.1f} mm, fuera de la mesa ({bed_w:g} x {bed_h:g} mm). Reduce el margen o mueve el relieve (cuadro «Posición del trabajo»).",
+    },
     "relief.no_image_title": {
         "fr": "Gravure en relief", "en": "Relief engraving", "de": "Reliefgravur", "es": "Grabado en relieve",
     },

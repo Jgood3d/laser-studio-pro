@@ -149,17 +149,19 @@ class ReliefGCodeWorker(QThread):
     progress = pyqtSignal(int)  # 0-100 : avancement de la génération
     error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
 
-    def __init__(self, level_map, params, passes_per_level=1, layer_colors=None):
+    def __init__(self, level_map, params, passes_per_level=1, layer_colors=None, cut=None):
         super().__init__()
         self.level_map = level_map
         self.params = params
         self.passes_per_level = passes_per_level
+        self.cut = cut                   # découpe autour du relief (voir gcode.relief.relief_gcode) ou None
         # Couleurs de l'aperçu 2D : l'aperçu est lu ici, hors de l'interface (voir parse_preview_cached).
         self.layer_colors = layer_colors
 
     def run(self):
         try:
-            result = relief_gcode(self.level_map, self.params, self.passes_per_level, progress=self.progress.emit)
+            result = relief_gcode(self.level_map, self.params, self.passes_per_level, progress=self.progress.emit,
+                                  cut=self.cut)
             if self.layer_colors is not None:
                 parse_preview_cached(result[0], self.layer_colors)
             self.finished.emit(*result)

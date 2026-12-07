@@ -55,6 +55,7 @@ KIND_MATRIX = "matrix"        # « MATRICE DE TEST LASER »
 KIND_RELIEF = "relief"        # « GRAVURE EN RELIEF » ou « MATRICE DE TEST LASER (RELIEF) » : passes superposées
 KIND_LAYER = "layer"          # « CALQUE 'nom' [mode] »
 KIND_UNKNOWN = "unknown"      # G-Code sans repère (importé d'un autre logiciel)
+KIND_LABEL = "label"          # étiquettes de texte d'une matrice de test (vitesse, puissance) : toujours des traits
 
 RASTER_COLOR = "#ffaa00"
 SVG_CUT_COLOR = "#ff00ff"
@@ -62,6 +63,9 @@ DEFAULT_LAYER_COLOR = "#00ff88"
 MATRIX_MODE = "matrix"
 # Première ligne de la matrice de test en relief (gcode.test_matrix : « MATRICE DE TEST LASER (RELIEF) »).
 RELIEF_MATRIX_HEADER = '; --- MATRICE DE TEST LASER (RELIEF)'
+# Commentaire qui précède chaque étiquette de texte (vector.font.VectorFont.generate_text_gcode).
+LABEL_MARKER = "; --- Étiquette Texte"
+LABEL_COLOR = "#ff3355"
 
 # Marge du fond de matière autour du job, en mm.
 MATERIAL_BACKGROUND_MARGIN_MM = 3.0
@@ -134,6 +138,9 @@ def parse_preview(gcode_text, layer_colors=None):
     last_modal_g = None
     last_modal_s = None
     stream_count = 0
+    # Section à retrouver après une étiquette de texte (matrice de test) : le texte reste en traits, jamais dans
+    # l'image tramée des cases (les traits de lettres, non horizontaux, y seraient écrasés).
+    section_before_label = None
 
     for line in gcode_text.split('\n'):
         raw_line = line.strip()
@@ -146,7 +153,14 @@ def parse_preview(gcode_text, layer_colors=None):
 
         try:
             if raw_line.startswith(';'):
-                if 'PHASE 1' in raw_line and 'GRAVURE IMAGE' in raw_line:
+                if section_before_label is not None and not raw_line.startswith(LABEL_MARKER):
+                    kind, name, color, mode = section_before_label
+                    section_before_label = None
+                if raw_line.startswith(LABEL_MARKER):
+                    if kind in (KIND_MATRIX, KIND_RELIEF):
+                        section_before_label = (kind, name, color, mode)
+                        kind, name, color, mode = KIND_LABEL, None, LABEL_COLOR, MATRIX_MODE
+                elif 'PHASE 1' in raw_line and 'GRAVURE IMAGE' in raw_line:
                     kind, name, color, mode = KIND_RASTER, None, RASTER_COLOR, MODE_FILL
                 elif 'PHASE 2' in raw_line and 'DÉCOUPE VECTORIELLE SVG' in raw_line:
                     kind, name, color, mode = KIND_SVG_CUT, None, SVG_CUT_COLOR, MODE_CUT
@@ -239,11 +253,13 @@ def is_raster_group(group, matrix_engrave):
     balayée), False s'ils restent des traits (contours).
 
     - image de l'application, relief (passes superposées), calque en gravure remplie : image ;
-    - matrice de test : image en mode gravure (`matrix_engrave`), sinon traits ;
+    - matrice de test : image en mode gravure (`matrix_engrave`), sinon traits ; ses étiquettes de texte : traits ;
     - découpe SVG, calques en découpe, marquage ou perforation : traits ;
     - G-Code importé sans repère : image s'il ressemble à un balayage."""
     if group.kind in (KIND_RASTER, KIND_RELIEF):
         return True
+    if group.kind == KIND_LABEL:
+        return False
     if group.kind == KIND_MATRIX:
         return bool(matrix_engrave)
     if group.kind == KIND_SVG_CUT:

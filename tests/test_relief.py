@@ -5,7 +5,8 @@ import numpy as np
 from PIL import Image
 
 from laser_studio.gcode import JobParams, MATRIX_RELIEF, relief_gcode
-from laser_studio.gcode.relief import relief_pass_count
+from laser_studio.gcode.relief import CUT_ELLIPSE, CUT_RECT, relief_cut_polygon, relief_pass_count
+from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.image import relief as engine
 from laser_studio.models.relief import ReliefSettings
 
@@ -87,6 +88,56 @@ class MatrixTests(unittest.TestCase):
         from laser_studio.gcode import test_matrix as tm
         self.assertEqual(tm.relief_steps({"relief_steps": 99}), tm.RELIEF_STEPS_RANGE[1])
         self.assertEqual(tm.MATRIX_RELIEF, MATRIX_RELIEF)
+
+
+def _cut(shape=CUT_RECT, margin=1.0, **layer):
+    base = {"name": "Découpe", "mode": MODE_CUT, "speed": 300, "power": 90.0, "passes": 2}
+    base.update(layer)
+    return {"layer": base, "shape": shape, "margin": margin}
+
+
+class CutAroundTests(unittest.TestCase):
+    def levels(self):
+        levels = np.zeros((8, 8), np.uint8)
+        levels[:, :4] = 2
+        return levels
+
+    def test_rectangle_polygon_with_margin(self):
+        poly = relief_cut_polygon(CUT_RECT, 10, 20, 4, 6, 1.0)
+        self.assertEqual(poly, [(9, 19), (15, 19), (15, 27), (9, 27), (9, 19)])
+
+    def test_ellipse_polygon_is_closed_and_centered(self):
+        poly = relief_cut_polygon(CUT_ELLIPSE, 10, 20, 4, 6, 1.0)
+        self.assertEqual(poly[0], poly[-1])
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        self.assertAlmostEqual(min(xs), 9.0, places=2)
+        self.assertAlmostEqual(max(xs), 15.0, places=2)
+        self.assertAlmostEqual(min(ys), 19.0, places=2)
+        self.assertAlmostEqual(max(ys), 27.0, places=2)
+        with self.assertRaises(ValueError):
+            relief_cut_polygon("triangle", 0, 0, 4, 4)
+
+    def test_no_cut_by_default(self):
+        self.assertNotIn("DÉCOUPE", relief_gcode(self.levels(), _params()).gcode)
+
+    def test_cut_comes_after_the_engraving_passes(self):
+        text = relief_gcode(self.levels(), _params(offset_x=5, offset_y=5), cut=_cut()).gcode
+        self.assertLess(text.rindex("GRAVURE EN RELIEF : PASSE"), text.index("DÉCOUPE AUTOUR DU RELIEF"))
+        self.assertIn("[cut]", text)
+        self.assertEqual(text.count("Passe 1/2") + text.count("Passe 2/2"), 2)    # passes du calque de découpe
+        self.assertTrue(text.rstrip().endswith("FIN DU RELIEF"))
+        self.assertIn("F300", text)
+
+    def test_rectangle_cut_stays_on_the_margin_box(self):
+        text = relief_gcode(self.levels(), _params(offset_x=5, offset_y=5), cut=_cut(margin=1.0)).gcode
+        cut_part = text[text.index("DÉCOUPE AUTOUR DU RELIEF"):]
+        self.assertIn("X4 Y4", cut_part.replace("G0 ", "").replace("G1 ", ""))
+        self.assertIn("X10", cut_part)
+
+    def test_ellipse_cut_has_many_segments(self):
+        text = relief_gcode(self.levels(), _params(offset_x=5, offset_y=5), cut=_cut(CUT_ELLIPSE, passes=1)).gcode
+        cut_part = text[text.index("DÉCOUPE AUTOUR DU RELIEF"):]
+        self.assertGreater(cut_part.count("\n"), 300)
 
 
 if __name__ == "__main__":
