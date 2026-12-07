@@ -90,6 +90,7 @@ NODE_ACTIONS = (
     ("node_cusp", "ui.vector_node_cusp", "node-type-cusp"),
     ("node_smooth", "ui.vector_node_smooth", "node-type-smooth"),
     ("node_symmetric", "ui.vector_node_symmetric", "node-type-symmetric"),
+    ("node_auto", "ui.vector_node_auto", "node-type-auto-smooth"),
     None,
     ("segment_line", "ui.vector_segment_line", "node-segment-line"),
     ("segment_curve", "ui.vector_segment_curve", "node-segment-curve"),

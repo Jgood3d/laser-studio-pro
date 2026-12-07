@@ -121,7 +121,7 @@ class VectorEditorController(QObject):
         }
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
-        for kind in ("cusp", "smooth", "symmetric"):
+        for kind in ("cusp", "smooth", "symmetric", "auto"):
             commands[f"node_{kind}"] = lambda kind=kind: self.on_node(canvas.nodes.set_node_kind, kind)
         commands["segment_line"] = lambda: self.on_node(canvas.nodes.set_segments, False)
         commands["segment_curve"] = lambda: self.on_node(canvas.nodes.set_segments, True)

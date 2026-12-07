@@ -1,6 +1,7 @@
 """Nœuds de Bézier d'un tracé (vector/bezier_nodes.py, vector/bezier_path.py) : une courbe garde ses vrais nœuds
 et ses poignées, à l'édition comme à l'enregistrement du projet. Un nœud ajouté sur une courbe ne la déforme
 pas ; un projet d'avant (polygones seulement) se relit encore."""
+import math
 import os
 import sys
 import unittest
@@ -96,6 +97,18 @@ class BezierNodesTests(unittest.TestCase):
         self.assertPointEqual(node.handle_in, (10 - step, -step))
         self.assertPointEqual(node.handle_out, (10 + step, step))       # alignées de part et d'autre
         self.assertIsNotNone(corner.segment(0)[1])                          # les droites deviennent des courbes
+
+    def test_auto_smooth(self):
+        sub = Subpath([Node(0, 0), Node(10, 0), Node(20, 10)])
+        bezier_nodes.set_kind(sub, 1, "auto")
+        node = sub.nodes[1]
+        self.assertAlmostEqual(math.hypot(node.handle_in[0] - 10, node.handle_in[1]), 10 / 3)   # au tiers
+        self.assertAlmostEqual(math.hypot(node.handle_out[0] - 10, node.handle_out[1] - 0), 200 ** 0.5 / 3)
+        bezier_nodes.move_node(sub, 2, 20, -10)                       # un voisin bouge : les poignées suivent
+        self.assertLess(node.handle_out[1], 0)
+        self.assertEqual(node.kind, "auto")
+        bezier_nodes.move_handle(sub, 1, "out", 15, 0)                # tirée à la main : nœud doux
+        self.assertEqual(node.kind, "smooth")
 
     def test_segments(self):
         sub = Subpath([Node(0, 0), Node(9, 0)])

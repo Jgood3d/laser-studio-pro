@@ -2,8 +2,9 @@
 courbe (ou aucune). Un segment entre deux nœuds est une droite si aucun des deux n'a de poignée de son côté,
 sinon une courbe de Bézier cubique (une poignée absente vaut le point du nœud).
 
-Type d'un nœud (`kind`) : "cusp" (dur, poignées indépendantes), "smooth" (doux, poignées alignées) ou
-"symmetric" (alignées et de même longueur). Il n'est pas enregistré : `infer_kinds` le déduit de la forme.
+Type d'un nœud (`kind`) : "cusp" (dur, poignées indépendantes), "smooth" (doux, poignées alignées),
+"symmetric" (alignées et de même longueur) ou "auto" (lissage automatique : poignées recalculées d'après les
+voisins quand l'un d'eux bouge). Il n'est pas enregistré : `infer_kinds` le déduit de la forme.
 
 Calcul pur, sans Qt : la conversion depuis et vers un QPainterPath est dans vector/path_ops.py. Coordonnées en
 mm, dans le repère local du tracé.
@@ -11,7 +12,7 @@ mm, dans le repère local du tracé.
 import math
 from dataclasses import dataclass, field
 
-KINDS = ("cusp", "smooth", "symmetric")
+KINDS = ("cusp", "smooth", "symmetric", "auto")
 _EPS = 1e-9
 
 
@@ -100,7 +101,7 @@ def split_segment(sub, i, t):
 
 
 def move_node(sub, i, x, y):
-    """Déplace le nœud i ; ses poignées le suivent."""
+    """Déplace le nœud i ; ses poignées le suivent. Lui et ses voisins en lissage automatique se relissent."""
     node = sub.nodes[i]
     dx, dy = x - node.x, y - node.y
     node.x, node.y = x, y
@@ -108,6 +109,10 @@ def move_node(sub, i, x, y):
         node.handle_in = (node.handle_in[0] + dx, node.handle_in[1] + dy)
     if node.handle_out is not None:
         node.handle_out = (node.handle_out[0] + dx, node.handle_out[1] + dy)
+    n = len(sub.nodes)
+    for j in {(i - 1) % n, i, (i + 1) % n}:
+        if sub.nodes[j].kind == "auto":
+            _auto_smooth(sub, j)
 
 
 def delete_node(sub, i):
@@ -220,6 +225,9 @@ def set_kind(sub, i, kind):
     une courbe, comme dans Inkscape."""
     node = sub.nodes[i]
     node.kind = kind
+    if kind == "auto":
+        _auto_smooth(sub, i)
+        return
     if kind == "cusp":
         return
     prev, nxt = sub.neighbours(i)
@@ -244,14 +252,40 @@ def set_kind(sub, i, kind):
         node.handle_out = (here[0] + direction[0] * length_out, here[1] + direction[1] * length_out)
 
 
+def _auto_smooth(sub, i):
+    """Lissage automatique d'Inkscape : poignées alignées sur la bissectrice des directions des voisins, chacune
+    au tiers de la distance à son voisin (les poignées actuelles sont ignorées)."""
+    node = sub.nodes[i]
+    here = (node.x, node.y)
+    prev, nxt = sub.neighbours(i)
+    to_prev = _sub((prev.x, prev.y), here) if prev else None
+    to_next = _sub((nxt.x, nxt.y), here) if nxt else None
+    if to_prev and to_next:
+        u, v = _unit(to_prev), _unit(to_next)
+        direction = _unit((v[0] - u[0], v[1] - u[1]))
+    elif to_prev or to_next:
+        direction = _unit(to_next) if to_next else _unit((-to_prev[0], -to_prev[1]))
+    else:
+        return
+    if to_prev:
+        length = math.hypot(*to_prev) / 3.0
+        node.handle_in = (here[0] - direction[0] * length, here[1] - direction[1] * length)
+    if to_next:
+        length = math.hypot(*to_next) / 3.0
+        node.handle_out = (here[0] + direction[0] * length, here[1] + direction[1] * length)
+
+
 def _add(p, v):
     return p[0] + v[0], p[1] + v[1]
 
 
 def move_handle(sub, i, side, x, y):
     """Place la poignée `side` ("in" ou "out") du nœud i en (x, y). Nœud doux : l'autre poignée reste alignée
-    (sa longueur gardée) ; symétrique : elle est son reflet. Dur : elle ne bouge pas."""
+    (sa longueur gardée) ; symétrique : elle est son reflet. Dur : elle ne bouge pas. Un nœud en lissage
+    automatique devient doux."""
     node = sub.nodes[i]
+    if node.kind == "auto":
+        node.kind = "smooth"                 # tirée à la main, comme dans Inkscape
     setattr(node, f"handle_{side}", (x, y))
     other = "out" if side == "in" else "in"
     if node.kind == "cusp" or getattr(node, f"handle_{other}") is None:

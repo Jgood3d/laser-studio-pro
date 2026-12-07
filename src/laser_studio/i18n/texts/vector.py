@@ -365,17 +365,18 @@ TEXTS = {
         "es": "Edición de nodos: haz clic en un trazado para mostrar sus puntos.",
     },
     "vector.nodes_hint": {
-        "fr": "Édition des nœuds : clique sur un point pour voir ses poignées de courbe, glisse un point ou une "
-              "poignée, double-clique sur un trait pour ajouter un point, Suppr pour retirer le point choisi ; "
-              "Entrée ou Échap pour terminer.",
-        "en": "Node editing: click a point to show its curve handles, drag a point or a handle, double-click a "
-              "line to add a point, Delete to remove the chosen point; Enter or Esc to finish.",
-        "de": "Knotenbearbeitung: Auf einen Punkt klicken, um seine Kurvenanfasser zu zeigen, Punkt oder Anfasser "
-              "ziehen, Doppelklick auf eine Linie fügt einen Punkt hinzu, Entf entfernt den gewählten Punkt; "
-              "Eingabe oder Esc zum Beenden.",
-        "es": "Edición de nodos: haz clic en un punto para ver sus tiradores de curva, arrastra un punto o un "
-              "tirador, doble clic en una línea para añadir un punto, Supr para quitar el punto elegido; Intro o "
-              "Esc para terminar.",
+        "fr": "Édition des nœuds : clique sur un point pour voir ses poignées de courbe (Maj+clic ou un cadre pour "
+              "en choisir plusieurs, Ctrl+A pour tous), glisse les points ou une poignée, double-clique sur un trait "
+              "pour ajouter un point, Suppr pour retirer les points choisis ; Entrée ou Échap pour terminer.",
+        "en": "Node editing: click a point to show its curve handles (Shift+click or a frame to pick several, "
+              "Ctrl+A for all), drag the points or a handle, double-click a line to add a point, Delete to remove "
+              "the chosen points; Enter or Esc to finish.",
+        "de": "Knotenbearbeitung: Auf einen Punkt klicken, um seine Kurvenanfasser zu zeigen (Umschalt+Klick oder "
+              "ein Rahmen für mehrere, Strg+A für alle), Punkte oder Anfasser ziehen, Doppelklick auf eine Linie "
+              "fügt einen Punkt hinzu, Entf entfernt die gewählten Punkte; Eingabe oder Esc zum Beenden.",
+        "es": "Edición de nodos: haz clic en un punto para ver sus tiradores de curva (Mayús+clic o un marco para "
+              "elegir varios, Ctrl+A para todos), arrastra los puntos o un tirador, doble clic en una línea para "
+              "añadir un punto, Supr para quitar los puntos elegidos; Intro o Esc para terminar.",
     },
     "vector.nodes_pick_node": {
         "fr": "Clique d'abord sur un point du tracé.",
@@ -507,6 +508,15 @@ TEXTS = {
         "en": "Symmetric node: its two handles stay aligned and of the same length",
         "de": "Symmetrischer Knoten: Beide Anfasser bleiben in einer Linie und gleich lang",
         "es": "Nodo simétrico: sus dos tiradores quedan alineados y de la misma longitud",
+    },
+    "ui.vector_node_auto": {
+        "fr": "Lissage automatique", "en": "Auto-smooth", "de": "Automatisch glätten", "es": "Suavizado automático",
+    },
+    "ui.vector_node_auto_tip": {
+        "fr": "Lissage automatique : poignées alignées, recalculées d'après les nœuds voisins quand ils bougent",
+        "en": "Auto-smooth: aligned handles, recomputed from the neighbouring nodes when they move",
+        "de": "Automatisch glätten: Ausgerichtete Anfasser, neu berechnet aus den Nachbarknoten, wenn sie sich bewegen",
+        "es": "Suavizado automático: tiradores alineados, recalculados a partir de los nodos vecinos cuando se mueven",
     },
     "ui.vector_segment_line": {
         "fr": "Segments en droites", "en": "Segments to lines", "de": "Segmente zu Linien",

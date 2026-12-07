@@ -1,12 +1,14 @@
 """Édition des nœuds d'un tracé (SvgPathObject), comme dans Inkscape : un point sur chaque nœud ; un clic choisit un
 nœud et montre ses poignées de courbe (et celles de ses voisins de son côté), à glisser pour changer la courbe ;
-glisser un nœud le déplace avec ses poignées ; double-clic sur un segment pour ajouter un nœud, Suppr pour retirer
-le nœud choisi (la courbe garde sa forme), Échap ou Entrée pour sortir. Les boutons de la barre des nœuds changent le
-type du nœud choisi (dur, doux, symétrique) et ses segments (droite, courbe). Une forme ou un texte est d'abord
-converti en tracé. Les nœuds sont ceux du tracé (vector/bezier_nodes.py) : une courbe reste une courbe."""
-from PyQt6.QtCore import QLineF, QPointF, Qt
+Maj+clic ajoute ou retire un nœud du choix, un cadre tiré dans le vide choisit les nœuds qu'il contient, Ctrl+A les
+choisit tous ; glisser un nœud choisi déplace tous les nœuds choisis avec leurs poignées ; double-clic sur un segment
+pour ajouter un nœud, Suppr pour retirer les nœuds choisis (la courbe garde sa forme), Échap ou Entrée pour sortir.
+Les boutons de la barre des nœuds changent le type des nœuds choisis (dur, doux, symétrique, lissage automatique) et
+leurs segments (droite, courbe). Une forme ou un texte est d'abord converti en tracé. Les nœuds sont ceux du tracé
+(vector/bezier_nodes.py) : une courbe reste une courbe."""
+from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QCursor, QPen, QTransform
-from PyQt6.QtWidgets import QGraphicsEllipseItem, QGraphicsItem, QGraphicsLineItem
+from PyQt6.QtWidgets import QGraphicsEllipseItem, QGraphicsItem, QGraphicsLineItem, QGraphicsRectItem
 
 from laser_studio.models.vector_objects import SvgPathObject
 from laser_studio.vector import bezier_nodes, bezier_path, path_ops
@@ -27,7 +29,8 @@ class NodeEditor:
         self.handles = []           # points des nœuds
         self.controls = []          # poignées de courbe du nœud choisi et leurs traits
         self.subpaths = []          # list[bezier_nodes.Subpath] en coordonnées locales objet (mm)
-        self.selected = None        # (sous-tracé, nœud) choisi d'un clic
+        self.selected = set()       # {(sous-tracé, nœud)} choisis
+        self.rubber = None          # (point de départ scène, cadre) pendant le cadre de choix
         self.drag_index = None      # (sous-tracé, nœud) pendant un drag
         self.drag_control = None    # (sous-tracé, nœud, "in" | "out") pendant le glisser d'une poignée
         self.drag_pushed_undo = False
@@ -83,7 +86,8 @@ class NodeEditor:
         self.active = False
         self.target_item = None
         self.subpaths = []
-        self.selected = None
+        self.selected = set()
+        self._end_rubber()
         self.drag_index = None
         self.drag_control = None
         self.drag_pushed_undo = False
@@ -145,24 +149,25 @@ class NodeEditor:
         r = self._handle_radius()
         for pi, sub in enumerate(self.subpaths):
             for vi, node in enumerate(sub.nodes):
-                color = SELECTED_COLOR if self.selected == (pi, vi) else NODE_COLOR
+                color = SELECTED_COLOR if (pi, vi) in self.selected else NODE_COLOR
                 self.handles.append(self._dot(node.x, node.y, r, color, ("node", pi, vi), 2000))
         self.rebuild_controls()
 
     def visible_controls(self):
-        """(sous-tracé, nœud, côté) des poignées montrées : celles du nœud choisi, et celles de ses voisins
-        tournées vers lui (elles règlent les deux segments qui le touchent)."""
-        if self.selected is None:
-            return []
-        pi, vi = self.selected
-        sub = self.subpaths[pi]
-        n = len(sub.nodes)
-        shown = [(vi, "in"), (vi, "out")]
-        if vi > 0 or sub.closed:
-            shown.append(((vi - 1) % n, "out"))
-        if vi < n - 1 or sub.closed:
-            shown.append(((vi + 1) % n, "in"))
-        return [(pi, j, side) for j, side in shown if getattr(sub.nodes[j], f"handle_{side}") is not None]
+        """(sous-tracé, nœud, côté) des poignées montrées : celles des nœuds choisis, et celles de leurs voisins
+        tournées vers eux (elles règlent les segments qui les touchent)."""
+        shown = []
+        for pi, vi in sorted(self.selected):
+            sub = self.subpaths[pi]
+            n = len(sub.nodes)
+            around = [(vi, "in"), (vi, "out")]
+            if vi > 0 or sub.closed:
+                around.append(((vi - 1) % n, "out"))
+            if vi < n - 1 or sub.closed:
+                around.append(((vi + 1) % n, "in"))
+            shown += [(pi, j, side) for j, side in around
+                      if getattr(sub.nodes[j], f"handle_{side}") is not None and (pi, j, side) not in shown]
+        return shown
 
     def rebuild_controls(self):
         """Poignées de courbe du nœud choisi et leurs traits (seuls redessinés pendant un glisser)."""
@@ -239,58 +244,77 @@ class NodeEditor:
         return best
 
     def delete_selected_node(self):
-        """Supprime le nœud en cours de glisser, sinon le nœud choisi, en gardant la forme de la courbe ; un
+        """Supprime les nœuds choisis (ou celui en cours de glisser) en gardant la forme de la courbe ; un
         sous-tracé réduit à un seul nœud disparaît entier, et l'objet s'il ne lui reste rien."""
         canvas = self.canvas
-        target = self.drag_index or self.selected
-        if not self.active or target is None:
-            return False
-        pi, vi = target
-        if pi >= len(self.subpaths) or vi >= len(self.subpaths[pi].nodes):
+        targets = set(self.selected)
+        if self.drag_index is not None:
+            targets.add(self.drag_index)
+        targets = [(pi, vi) for pi, vi in targets
+                   if pi < len(self.subpaths) and vi < len(self.subpaths[pi].nodes)]
+        if not self.active or not targets:
             return False
         canvas.push_undo_snapshot()
-        self.drag_index = self.selected = None
-        if not bezier_nodes.delete_node(self.subpaths[pi], vi):
-            self.subpaths.pop(pi)
-            if not self.subpaths:
-                # Plus rien : supprimer l'objet
-                item = self.target_item
-                self.exit()
-                if item is not None:
-                    canvas.document.remove(item.obj)
-                return True
+        self.drag_index = None
+        self.selected = set()
+        dead = set()
+        # Du dernier au premier : les indices qui restent à traiter ne bougent pas.
+        for pi, vi in sorted(targets, reverse=True):
+            if pi not in dead and not bezier_nodes.delete_node(self.subpaths[pi], vi):
+                dead.add(pi)
+                self.subpaths.pop(pi)
+        if not self.subpaths:
+            # Plus rien : supprimer l'objet
+            item = self.target_item
+            self.exit()
+            if item is not None:
+                canvas.document.remove(item.obj)
+            return True
         self.apply_subpaths()
         return True
+
+    def select_all(self):
+        """Ctrl+A : tous les nœuds du tracé."""
+        self.selected = {(pi, vi) for pi, sub in enumerate(self.subpaths) for vi in range(len(sub.nodes))}
+        self.rebuild_handles()
 
     # -- barre des nœuds (commandes node_cusp, node_smooth…, VectorEditorController)
 
     def set_node_kind(self, kind):
-        """Type du nœud choisi : "cusp", "smooth" ou "symmetric". Faux sans nœud choisi."""
-        if not self.active or self.selected is None:
+        """Type des nœuds choisis : "cusp", "smooth", "symmetric" ou "auto". Faux sans nœud choisi."""
+        if not self.active or not self.selected:
             return False
-        pi, vi = self.selected
         self.canvas.push_undo_snapshot()
-        bezier_nodes.set_kind(self.subpaths[pi], vi, kind)
+        for pi, vi in sorted(self.selected):
+            bezier_nodes.set_kind(self.subpaths[pi], vi, kind)
         self.apply_subpaths()
         return True
 
+    def chosen_segments(self):
+        """(sous-tracé, segment) visés par les boutons de segment : ceux entre deux nœuds choisis, comme dans
+        Inkscape ; à défaut (un seul nœud choisi), ceux qui touchent les nœuds choisis."""
+        between, around = set(), set()
+        for pi, vi in self.selected:
+            sub = self.subpaths[pi]
+            n = len(sub.nodes)
+            for i in ((vi - 1) % n, vi) if sub.closed else (vi - 1, vi):
+                if 0 <= i < sub.segment_count():
+                    around.add((pi, i))
+                    if {(pi, i), (pi, (i + 1) % n)} <= self.selected:
+                        between.add((pi, i))
+        return between or around
+
     def set_segments(self, curve):
-        """Les segments qui touchent le nœud choisi deviennent des courbes (`curve`) ou des droites. Faux sans
-        nœud choisi."""
-        if not self.active or self.selected is None:
+        """Les segments choisis (chosen_segments) deviennent des courbes (`curve`) ou des droites. Faux sans
+        segment visé."""
+        if not self.active:
             return False
-        pi, vi = self.selected
-        sub = self.subpaths[pi]
-        n = len(sub.nodes)
-        if sub.closed:
-            segments = {(vi - 1) % n, vi}
-        else:
-            segments = {i for i in (vi - 1, vi) if 0 <= i < n - 1}
+        segments = self.chosen_segments()
         if not segments:
             return False
         self.canvas.push_undo_snapshot()
-        for i in segments:
-            bezier_nodes.set_segment(sub, i, curve)
+        for pi, i in segments:
+            bezier_nodes.set_segment(self.subpaths[pi], i, curve)
         self.apply_subpaths()
         return True
 
@@ -298,8 +322,10 @@ class NodeEditor:
 
     def press(self, event):
         """Clic gauche : sur une poignée de courbe, début de son glisser ; sur un nœud, il devient le nœud choisi
-        (ses poignées apparaissent) et son glisser commence ; ailleurs, plus de nœud choisi."""
+        (ses poignées apparaissent ; Maj : ajouté ou retiré du choix) et le glisser des nœuds choisis commence ;
+        ailleurs, début d'un cadre de choix (sans Maj, plus de nœud choisi)."""
         scene_pos = self.canvas.mapToScene(event.position().toPoint())
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         control = self.hit_control(scene_pos)
         if control is not None:
             self.drag_control = control
@@ -307,16 +333,43 @@ class NodeEditor:
             event.accept()
             return
         hit = self.hit_handle(scene_pos)
-        if hit is not None:
+        if hit is None:
+            if not shift:
+                self.selected = set()
+            self._start_rubber(scene_pos)
+        elif shift:
+            self.selected ^= {hit}
+        elif hit not in self.selected:
+            self.selected = {hit}
+        if hit is not None and hit in self.selected:
             self.drag_index = hit
             self.drag_pushed_undo = False
-        if hit != self.selected:
-            self.selected = hit
-            self.rebuild_handles()
+        self.rebuild_handles()
         event.accept()
 
+    def _start_rubber(self, scene_pos):
+        self._end_rubber()
+        frame = QGraphicsRectItem(QRectF(scene_pos, scene_pos))
+        pen = QPen(SELECTED_COLOR, 0)
+        pen.setStyle(Qt.PenStyle.DashLine)
+        frame.setPen(pen)
+        frame.setZValue(2002)
+        self.canvas.scene_obj.addItem(frame)
+        self.rubber = (scene_pos, frame)
+
+    def _end_rubber(self):
+        if self.rubber is not None:
+            self._remove([self.rubber[1]])
+            self.rubber = None
+
     def move(self, event):
-        """Glisser d'un nœud ou d'une poignée. Renvoie True si l'événement est traité."""
+        """Glisser des nœuds choisis, d'une poignée ou du cadre de choix. Renvoie True si l'événement est
+        traité."""
+        if self.rubber is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            start, frame = self.rubber
+            frame.setRect(QRectF(start, self.canvas.mapToScene(event.position().toPoint())).normalized())
+            event.accept()
+            return True
         dragging = self.drag_index is not None or self.drag_control is not None
         if not (self.active and dragging and event.buttons() & Qt.MouseButton.LeftButton):
             return False
@@ -333,14 +386,20 @@ class NodeEditor:
             if pi >= len(self.subpaths) or vi >= len(self.subpaths[pi].nodes):
                 event.accept()
                 return True
-            bezier_nodes.move_node(self.subpaths[pi], vi, local.x(), local.y())
-            # Mise à jour légère : seule la poignée du nœud déplacé
+            grabbed = self.subpaths[pi].nodes[vi]
+            dx, dy = local.x() - grabbed.x, local.y() - grabbed.y
+            moved = self.selected | {(pi, vi)}
+            for mi, mv in moved:
+                node = self.subpaths[mi].nodes[mv]
+                bezier_nodes.move_node(self.subpaths[mi], mv, node.x + dx, node.y + dy)
+            # Mise à jour légère : seuls les points des nœuds déplacés
+            r = self._handle_radius()
             for h in self.handles:
-                if h.data(0) == ("node", pi, vi):
-                    r = self._handle_radius()
-                    sp = self.local_to_scene(local)
+                data = h.data(0)
+                if data and data[0] == "node" and tuple(data[1:]) in moved:
+                    node = self.subpaths[data[1]].nodes[data[2]]
+                    sp = self.local_to_scene(QPointF(node.x, node.y))
                     h.setRect(sp.x() - r, sp.y() - r, 2 * r, 2 * r)
-                    break
         item = self.target_item
         if item is not None and isinstance(item.obj, SvgPathObject):
             self._store_subpaths()
@@ -349,6 +408,12 @@ class NodeEditor:
         return True
 
     def release(self, event):
+        if self.rubber is not None:
+            rect = self.rubber[1].rect()
+            self._end_rubber()
+            self.selected |= {(pi, vi) for pi, sub in enumerate(self.subpaths) for vi, node in enumerate(sub.nodes)
+                              if rect.contains(self.local_to_scene(QPointF(node.x, node.y)))}
+            self.rebuild_handles()
         if self.drag_index is not None or self.drag_control is not None:
             self.rebuild_handles()
             self.drag_index = None
@@ -370,15 +435,15 @@ class NodeEditor:
         pi, segment, t = hit
         self.canvas.push_undo_snapshot()
         index = bezier_nodes.split_segment(self.subpaths[pi], segment, t)     # la courbe garde sa forme
-        self.selected = (pi, index)
+        self.selected = {(pi, index)}
         self.apply_subpaths()
         event.accept()
         return True
 
     def delete_key(self):
-        """Suppr / Retour arrière : supprime le nœud en cours de glisser, sinon le nœud choisi, sinon celui sous la
+        """Suppr / Retour arrière : supprime le nœud en cours de glisser et les nœuds choisis, sinon celui sous la
         souris."""
-        if self.drag_index is not None or self.selected is not None:
+        if self.drag_index is not None or self.selected:
             self.delete_selected_node()
             return
         scene_pos = self.canvas.mapToScene(self.canvas.mapFromGlobal(QCursor.pos()))
