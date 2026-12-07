@@ -1,12 +1,13 @@
-"""Édition des nœuds d'un tracé (SvgPathObject) : poignées sur chaque sommet, glisser un sommet,
+"""Édition des nœuds d'un tracé (SvgPathObject) : poignées sur chaque nœud, glisser un nœud,
 double-clic sur un segment pour en ajouter un, Suppr pour le retirer, Échap pour sortir. Une forme ou
-un texte est d'abord converti en tracé."""
+un texte est d'abord converti en tracé. Les nœuds sont ceux du tracé (vector/bezier_nodes.py) : une courbe
+reste une courbe, avec ses vrais nœuds, au lieu d'être découpée en petites droites."""
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QBrush, QColor, QCursor, QPen, QTransform
 from PyQt6.QtWidgets import QGraphicsEllipseItem, QGraphicsItem
 
 from laser_studio.models.vector_objects import SvgPathObject
-from laser_studio.vector import path_ops
+from laser_studio.vector import bezier_nodes, bezier_path, path_ops
 
 
 class NodeEditor:
@@ -17,8 +18,8 @@ class NodeEditor:
         self.active = False
         self.target_item = None
         self.handles = []
-        self.polylines = []         # list[list[QPointF]] en coordonnées locales objet
-        self.drag_index = None      # (poly_idx, pt_idx) pendant un drag
+        self.subpaths = []          # list[bezier_nodes.Subpath] en coordonnées locales objet (mm)
+        self.drag_index = None      # (sous-tracé, nœud) pendant un drag
         self.drag_pushed_undo = False
 
     def enter(self, item=None):
@@ -68,7 +69,7 @@ class NodeEditor:
         self.clear_handles()
         self.active = False
         self.target_item = None
-        self.polylines = []
+        self.subpaths = []
         self.drag_index = None
         self.drag_pushed_undo = False
         if not self.canvas.draw_tool:
@@ -110,11 +111,11 @@ class NodeEditor:
         item = self.target_item
         if item is None or not isinstance(item.obj, SvgPathObject):
             return
-        # Polylignes en coords locales (avec scale_x/y déjà appliqué via local_path)
-        self.polylines = path_ops.path_to_polylines(item.obj.local_path())
-        for pi, pts in enumerate(self.polylines):
-            for vi, pt in enumerate(pts):
-                scene_pt = self.local_to_scene(pt)
+        # Nœuds en coords locales (avec scale_x/y déjà appliqué via local_path)
+        self.subpaths = bezier_path.path_to_subpaths(item.obj.local_path())
+        for pi, sub in enumerate(self.subpaths):
+            for vi, node in enumerate(sub.nodes):
+                scene_pt = self.local_to_scene(QPointF(node.x, node.y))
                 r = self._handle_radius()
                 handle = QGraphicsEllipseItem(scene_pt.x() - r, scene_pt.y() - r, 2 * r, 2 * r)
                 handle.setBrush(QBrush(QColor("#ffcc00")))
@@ -126,11 +127,11 @@ class NodeEditor:
                 self.canvas.scene_obj.addItem(handle)
                 self.handles.append(handle)
 
-    def _store_polylines(self):
-        """Polylignes -> tracé de l'objet. Si scale_x/y != 1, local_path applique le scale : on stocke le
+    def _store_subpaths(self):
+        """Nœuds -> tracé de l'objet. Si scale_x/y != 1, local_path applique le scale : on stocke le
         tracé « non scalé »."""
         item = self.target_item
-        path = path_ops.polylines_to_path(self.polylines)
+        path = bezier_path.subpaths_to_path(self.subpaths)
         sx = getattr(item.obj, "scale_x", 1.0) or 1.0
         sy = getattr(item.obj, "scale_y", 1.0) or 1.0
         if abs(sx - 1.0) > 1e-9 or abs(sy - 1.0) > 1e-9:
@@ -140,11 +141,11 @@ class NodeEditor:
         item.obj._local_path_data = path
         item.refresh()
 
-    def apply_polylines(self):
+    def apply_subpaths(self):
         item = self.target_item
         if item is None or not isinstance(item.obj, SvgPathObject):
             return
-        self._store_polylines()
+        self._store_subpaths()
         self.rebuild_handles()
 
     def hit_handle(self, scene_pos):
@@ -164,59 +165,38 @@ class NodeEditor:
         return best
 
     def hit_segment(self, scene_pos):
-        """Renvoie (poly_idx, insert_after_idx, local_point) si proche d'un segment."""
-        if not self.polylines:
-            return None
-        max_dist_scene = 8.0 / max(self.canvas.transform().m11(), 0.01)
+        """Renvoie (sous-tracé, segment, t) du segment (droite ou courbe) proche de `scene_pos`, ou None."""
+        max_dist = 8.0 / max(self.canvas.transform().m11(), 0.01) / max(self.canvas.px_per_mm, 1e-6)
         local_pos = self.scene_to_local(scene_pos)
-        best = None
-        best_d = max_dist_scene / max(self.canvas.px_per_mm, 1e-6)
-        best_d = best_d * best_d
-        for pi, pts in enumerate(self.polylines):
-            for i in range(len(pts) - 1):
-                a, b = pts[i], pts[i + 1]
-                # Projection du point sur le segment
-                abx, aby = b.x() - a.x(), b.y() - a.y()
-                len2 = abx * abx + aby * aby
-                if len2 < 1e-12:
-                    continue
-                t = ((local_pos.x() - a.x()) * abx + (local_pos.y() - a.y()) * aby) / len2
-                t = max(0.0, min(1.0, t))
-                proj = QPointF(a.x() + t * abx, a.y() + t * aby)
-                dx, dy = local_pos.x() - proj.x(), local_pos.y() - proj.y()
-                d = dx * dx + dy * dy
+        best, best_d = None, max_dist * max_dist
+        for pi, sub in enumerate(self.subpaths):
+            for i in range(sub.segment_count()):
+                t, d = bezier_nodes.nearest_t(sub.segment(i), local_pos.x(), local_pos.y())
                 if d < best_d:
-                    best_d = d
-                    best = (pi, i, proj)
+                    best, best_d = (pi, i, t), d
         return best
 
     def delete_selected_node(self):
-        """Supprime le nœud cliqué (drag_index) ; une polyligne de deux points disparaît entière, et
+        """Supprime le nœud cliqué (drag_index) ; un sous-tracé réduit à un seul nœud disparaît entier, et
         l'objet s'il ne lui reste rien."""
         canvas = self.canvas
         if not self.active or self.drag_index is None:
             return False
         pi, vi = self.drag_index
-        if pi >= len(self.polylines):
+        if pi >= len(self.subpaths) or vi >= len(self.subpaths[pi].nodes):
             return False
-        pts = self.polylines[pi]
-        if len(pts) <= 2:
-            # Trop peu de points : supprimer toute la polyligne
-            canvas.push_undo_snapshot()
-            self.polylines.pop(pi)
-            if not self.polylines:
+        canvas.push_undo_snapshot()
+        self.drag_index = None
+        if not bezier_nodes.delete_node(self.subpaths[pi], vi):
+            self.subpaths.pop(pi)
+            if not self.subpaths:
                 # Plus rien : supprimer l'objet
                 item = self.target_item
                 self.exit()
                 if item is not None:
                     canvas.document.remove(item.obj)
                 return True
-            self.apply_polylines()
-            return True
-        canvas.push_undo_snapshot()
-        pts.pop(vi)
-        self.drag_index = None
-        self.apply_polylines()
+        self.apply_subpaths()
         return True
 
     # -- événements (mode nœuds actif)
@@ -239,12 +219,12 @@ class NodeEditor:
             self.drag_pushed_undo = True
         local = self.scene_to_local(canvas.mapToScene(event.position().toPoint()))
         pi, vi = self.drag_index
-        if pi < len(self.polylines) and vi < len(self.polylines[pi]):
-            self.polylines[pi][vi] = local
+        if pi < len(self.subpaths) and vi < len(self.subpaths[pi].nodes):
+            bezier_nodes.move_node(self.subpaths[pi], vi, local.x(), local.y())
             # Mise à jour légère : tracé de l'objet + seule la poignée concernée
             item = self.target_item
             if item is not None and isinstance(item.obj, SvgPathObject):
-                self._store_polylines()
+                self._store_subpaths()
                 for h in self.handles:
                     data = h.data(0)
                     if data and data[0] == "node" and data[1] == pi and data[2] == vi:
@@ -272,10 +252,10 @@ class NodeEditor:
         hit = self.hit_segment(scene_pos)
         if hit is None:
             return False
-        pi, after_i, proj = hit
+        pi, segment, t = hit
         self.canvas.push_undo_snapshot()
-        self.polylines[pi].insert(after_i + 1, proj)
-        self.apply_polylines()
+        bezier_nodes.split_segment(self.subpaths[pi], segment, t)     # la courbe garde sa forme
+        self.apply_subpaths()
         event.accept()
         return True
 

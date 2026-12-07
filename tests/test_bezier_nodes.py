@@ -1,0 +1,125 @@
+"""Nœuds de Bézier d'un tracé (vector/bezier_nodes.py, vector/bezier_path.py) : une courbe garde ses vrais nœuds
+et ses poignées, à l'édition comme à l'enregistrement du projet. Un nœud ajouté sur une courbe ne la déforme
+pas ; un projet d'avant (polygones seulement) se relit encore."""
+import os
+import sys
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+from laser_studio.vector import bezier_nodes
+from laser_studio.vector.bezier_nodes import Node, Subpath
+
+try:
+    from PyQt6.QtGui import QPainterPath
+    from PyQt6.QtWidgets import QApplication
+    from laser_studio.models.vector_objects import SvgPathObject, VectorObject
+    from laser_studio.vector.bezier_path import path_to_subpaths, subpaths_to_path
+except ImportError:  # PyQt6 absent
+    QPainterPath = None
+
+
+def curve():
+    """Un segment courbe de (0, 0) à (30, 0), bombé vers le haut."""
+    return Subpath([Node(0.0, 0.0, handle_out=(10.0, 20.0)), Node(30.0, 0.0, handle_in=(20.0, 20.0))])
+
+
+class BezierNodesTests(unittest.TestCase):
+    def assertPointEqual(self, p, q, places=6):
+        self.assertAlmostEqual(p[0], q[0], places=places)
+        self.assertAlmostEqual(p[1], q[1], places=places)
+
+    def test_split_keeps_the_curve(self):
+        sub = curve()
+        before = [bezier_nodes.point_at(sub.segment(0), t / 10) for t in range(11)]
+        self.assertEqual(bezier_nodes.split_segment(sub, 0, 0.5), 1)
+        self.assertEqual(len(sub.nodes), 3)
+        self.assertPointEqual((sub.nodes[1].x, sub.nodes[1].y), before[5])
+        # Chaque moitié reprend exactement l'ancienne courbe.
+        for t in range(6):
+            self.assertPointEqual(bezier_nodes.point_at(sub.segment(0), t / 5), before[t])
+            self.assertPointEqual(bezier_nodes.point_at(sub.segment(1), t / 5), before[5 + t])
+
+    def test_split_a_line_stays_a_line(self):
+        sub = Subpath([Node(0.0, 0.0), Node(10.0, 0.0)])
+        bezier_nodes.split_segment(sub, 0, 0.25)
+        self.assertEqual((sub.nodes[1].x, sub.nodes[1].handle_in, sub.segment(1)[1]), (2.5, None, None))
+
+    def test_nearest_t(self):
+        t, d = bezier_nodes.nearest_t(curve().segment(0), 15.0, 16.0)
+        self.assertAlmostEqual(t, 0.5, places=3)                 # sommet de la bosse : (15, 15)
+        self.assertAlmostEqual(d, 1.0, places=3)
+        t, d = bezier_nodes.nearest_t(Subpath([Node(0, 0), Node(10, 0)]).segment(0), 4.0, 3.0)
+        self.assertEqual((t, d), (0.4, 9.0))
+
+    def test_move_and_delete(self):
+        sub = curve()
+        bezier_nodes.move_node(sub, 0, 5.0, 1.0)
+        self.assertEqual(sub.nodes[0].handle_out, (15.0, 21.0))         # la poignée suit son nœud
+        closed = Subpath([Node(0, 0), Node(1, 0), Node(1, 1)], closed=True)
+        self.assertTrue(bezier_nodes.delete_node(closed, 2))
+        self.assertFalse(closed.closed)                                  # deux nœuds : plus de forme fermée
+        self.assertFalse(bezier_nodes.delete_node(closed, 0))            # un nœud : plus de tracé
+
+    def test_data_round_trip(self):
+        subs = [curve(), Subpath([Node(0, 0), Node(1, 0), Node(1, 1)], closed=True)]
+        self.assertEqual(bezier_nodes.from_data(bezier_nodes.to_data(subs)), subs)
+
+
+@unittest.skipIf(QPainterPath is None, "PyQt6 non importable ici")
+class BezierPathTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def ellipse(self):
+        path = QPainterPath()
+        path.addEllipse(0.0, 0.0, 40.0, 20.0)
+        return path
+
+    def assertSamePath(self, a, b):
+        for i in range(21):
+            p, q = a.pointAtPercent(i / 20), b.pointAtPercent(i / 20)
+            self.assertAlmostEqual(p.x(), q.x(), places=6)
+            self.assertAlmostEqual(p.y(), q.y(), places=6)
+
+    def test_an_ellipse_has_four_smooth_nodes(self):
+        subs = path_to_subpaths(self.ellipse())
+        self.assertEqual(len(subs), 1)
+        self.assertTrue(subs[0].closed)
+        self.assertEqual(len(subs[0].nodes), 4)                          # pas des dizaines de petites droites
+        self.assertTrue(all(n.handle_in and n.handle_out for n in subs[0].nodes))
+        self.assertSamePath(subpaths_to_path(subs), self.ellipse())
+
+    def test_lines_and_open_paths(self):
+        path = QPainterPath()
+        path.moveTo(0, 0)
+        path.lineTo(10, 0)
+        path.lineTo(10, 5)
+        subs = path_to_subpaths(path)
+        self.assertEqual([(n.x, n.y) for n in subs[0].nodes], [(0, 0), (10, 0), (10, 5)])
+        self.assertFalse(subs[0].closed)
+        self.assertSamePath(subpaths_to_path(subs), path)
+
+    def test_project_keeps_the_curves(self):
+        obj = SvgPathObject(local_path_data=self.ellipse(), layer_id="L1")
+        data = obj.to_dict()
+        self.assertIn("_local_polys", data)                            # encore lisible par la 3.0.3
+        loaded = VectorObject.from_dict(data)
+        path = loaded.local_path()
+        self.assertTrue(any(path.elementAt(i).type == QPainterPath.ElementType.CurveToElement
+                            for i in range(path.elementCount())))
+        self.assertSamePath(path, self.ellipse())
+        self.assertNotIn("_local_nodes", loaded.__dict__)
+
+    def test_old_project_without_nodes(self):
+        data = SvgPathObject(local_path_data=self.ellipse(), layer_id="L1").to_dict()
+        del data["_local_nodes"]
+        path = VectorObject.from_dict(data).local_path()
+        self.assertGreater(path.elementCount(), 10)                      # courbes aplaties, comme avant
+        self.assertAlmostEqual(path.boundingRect().width(), 40.0, places=1)
+
+
+if __name__ == "__main__":
+    unittest.main()

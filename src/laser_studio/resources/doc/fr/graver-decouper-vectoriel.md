@@ -198,6 +198,9 @@ Dégrouper).
   fait de même (puis un clic sur un tracé) ; la flèche ramène à la sélection. Un
   double-clic sur un texte ouvre sa fenêtre Texte, sur une forme sa fenêtre
   Forme ; les propriétés d'un tracé importé restent dans **Modifier**.
+  En édition des nœuds, une courbe montre ses vrais nœuds (quatre pour une
+  ellipse) : la glisser par un nœud garde la courbe, et un double-clic sur
+  elle ajoute un nœud sans la déformer.
 
 **Organiser**
 

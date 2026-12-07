@@ -15,8 +15,8 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "laser_studio")
 # Dossiers sans aucun Qt.
 WITHOUT_QT = ("gcode", "image", "camera", "compagnon")
-# Fichiers sans Qt dans un dossier qui en contient (models/ : QObject à signaux).
-WITHOUT_QT_FILES = (os.path.join("models", "machine_catalog.py"),)
+# Fichiers sans Qt dans un dossier qui en contient (models/ : QObject à signaux ; vector/ : nœuds de Bézier).
+WITHOUT_QT_FILES = (os.path.join("models", "machine_catalog.py"), os.path.join("vector", "bezier_nodes.py"))
 # Modules Qt acceptés dans vector/ (géométrie).
 VECTOR_ALLOWED = ("PyQt6.QtCore", "PyQt6.QtGui")
 
