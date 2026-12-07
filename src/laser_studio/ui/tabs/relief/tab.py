@@ -4,6 +4,7 @@ from PyQt6.QtCore import QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QImage, QPen, QPolygonF
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -23,10 +24,12 @@ from laser_studio.ui.utils import import_button, painted_icon
 from laser_studio.ui.widgets import StartHint, ZoomableGraphicsView
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.image.relief import GAMMA_RANGE, LEVELS_RANGE
-from laser_studio.gcode.relief import PASSES_PER_LEVEL_RANGE
+from laser_studio.gcode.relief import CUT_ELLIPSE, CUT_MARGIN_RANGE, CUT_RECT, PASSES_PER_LEVEL_RANGE
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 SETTINGS_WIDTH = 340
+# Formes de la découpe autour du relief, dans l'ordre de la liste, et leur clé de traduction.
+CUT_SHAPE_CHOICES = ((CUT_RECT, "relief.cut_shape_rect"), (CUT_ELLIPSE, "relief.cut_shape_ellipse"))
 
 
 class ReliefTab(QWidget):
@@ -140,6 +143,14 @@ class ReliefTab(QWidget):
         self.smoothing_spin.setToolTip(tr("relief.smoothing_tip"))
         self.invert_check = QCheckBox(tr("relief.invert"))
         self.invert_check.setToolTip(tr("relief.invert_tip"))
+        self.cut_check = QCheckBox(tr("relief.cut_enable"))
+        self.cut_check.setToolTip(tr("relief.cut_enable_tip"))
+        self.cut_shape_combo = QComboBox()
+        for code, key in CUT_SHAPE_CHOICES:
+            self.cut_shape_combo.addItem(tr(key), code)
+        self.cut_margin_spin = double_spin(CUT_MARGIN_RANGE[0], CUT_MARGIN_RANGE[1], 2.0, decimals=1, step=0.5)
+        self.cut_margin_spin.setToolTip(tr("relief.cut_margin_tip"))
+        self.cut_check.toggled.connect(self._refresh_cut_enabled)
         self.depth_label = self._note_label()
         self.summary_label = self._note_label()
         self.generate_button = QPushButton(tr("relief.generate"))
@@ -172,6 +183,14 @@ class ReliefTab(QWidget):
         laser_form.addRow(tr("relief.speed"), self.speed_spin)
         laser_form.addRow(tr("relief.power"), self.power_spin)
         column.addWidget(self._group(tr("relief.laser_box"), laser_form))
+        cut_form = QFormLayout()
+        cut_form.addRow(self.cut_check)
+        cut_form.addRow(tr("relief.cut_shape"), self.cut_shape_combo)
+        cut_form.addRow(tr("relief.cut_margin"), self.cut_margin_spin)
+        cut_note = self._note_label()
+        cut_note.setText(tr("relief.cut_hint"))
+        cut_form.addRow(cut_note)
+        column.addWidget(self._group(tr("relief.cut_box"), cut_form))
         column.addWidget(self.summary_label)
         column.addWidget(self.generate_button)
         hint = self._note_label()
@@ -206,8 +225,19 @@ class ReliefTab(QWidget):
                               (self.gamma_spin, "gamma"), (self.smoothing_spin, "smoothing_mm"),
                               (self.invert_check, "invert")):
             bind(widget, settings, field)
+        bind(self.cut_check, settings, "cut")
+        bind(self.cut_margin_spin, settings, "cut_margin_mm")
+        codes = [code for code, _key in CUT_SHAPE_CHOICES]
+        bind(self.cut_shape_combo, settings, "cut_shape", to_widget=codes.index, from_widget=codes.__getitem__)
         settings.changed.connect(lambda _changes: self._refresh_depth())
         self._refresh_depth()
+        self._refresh_cut_enabled()
+
+    def _refresh_cut_enabled(self, *_args):
+        """Forme et marge de la découpe ne se règlent que si la découpe est cochée."""
+        on = self.cut_check.isChecked()
+        self.cut_shape_combo.setEnabled(on)
+        self.cut_margin_spin.setEnabled(on)
 
     def _refresh_depth(self):
         s = self.model

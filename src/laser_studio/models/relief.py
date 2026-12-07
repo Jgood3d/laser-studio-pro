@@ -7,7 +7,7 @@ la carte des couches les lisent ici, jamais dans les widgets.
     levels = to_levels(image, settings.levels, gamma=settings.gamma)
 """
 from laser_studio.image.relief import GAMMA_RANGE, LEVELS_RANGE
-from laser_studio.gcode.relief import PASSES_PER_LEVEL_RANGE
+from laser_studio.gcode.relief import CUT_MARGIN_RANGE, CUT_RECT, CUT_SHAPES, PASSES_PER_LEVEL_RANGE
 from laser_studio.models.settings import SettingsModel
 
 
@@ -21,7 +21,10 @@ class ReliefSettings(SettingsModel):
       profondeur maximale ; 0 : inconnue) ;
     - gamma : courbe de profondeur (1 = linéaire) ;
     - smoothing_mm : lissage qui adoucit les marches entre couches (mm) ;
-    - invert : le clair est le plus profond (carte de hauteur d'un creux, d'un moule).
+    - invert : le clair est le plus profond (carte de hauteur d'un creux, d'un moule) ;
+    - cut : découper autour du relief après la gravure (vitesse, puissance, passes… : ceux du calque de découpe) ;
+    - cut_shape : forme de la découpe, « rect » (rectangle) ou « ellipse » (cercle si la taille est carrée) ;
+    - cut_margin_mm : marge entre le bord du relief et la découpe (mm).
     """
 
     LABEL = "Gravure en relief"
@@ -37,14 +40,19 @@ class ReliefSettings(SettingsModel):
         "gamma": (float, 1.0),
         "smoothing_mm": (float, 0.0),
         "invert": (bool, False),
+        "cut": (bool, False),
+        "cut_shape": (str, CUT_RECT),
+        "cut_margin_mm": (float, 2.0),
     }
+    CHOICES = {"cut_shape": CUT_SHAPES}
 
     def update(self, **fields):
         """Comme SettingsModel.update, avec les bornes de la gravure en relief : couches, passes par couche et
         courbe de profondeur sont ramenées dans leurs plages, vitesse et puissance restent positives."""
         bounds = {"levels": LEVELS_RANGE, "passes_per_level": PASSES_PER_LEVEL_RANGE, "gamma": GAMMA_RANGE,
                   "power": (0.0, 100.0), "speed": (1.0, 100000.0), "lines_mm": (0.5, 50.0),
-                  "smoothing_mm": (0.0, 5.0), "pass_depth_mm": (0.0, 10.0)}
+                  "smoothing_mm": (0.0, 5.0), "pass_depth_mm": (0.0, 10.0),
+                  "cut_margin_mm": CUT_MARGIN_RANGE}
         for name, (low, high) in bounds.items():
             if name in fields:
                 try:
