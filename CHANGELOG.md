@@ -4,7 +4,8 @@ Toutes les modifications notables du projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) —
 versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 
-## [Non publié]
+Les changements pas encore publiés sont dans [`changelog.d/`](changelog.d/), un fichier par
+changement ; `python tools/release.py --apercu` les montre comme ils apparaîtront ici.
 
 ## [3.0.3] — 2026-12-06
 

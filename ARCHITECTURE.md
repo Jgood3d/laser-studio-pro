@@ -2,7 +2,7 @@
 
 > Document mis à jour pour faciliter la prise en main et la modification du projet.  
 > Branche de référence : **Dev** — dépôt : https://github.com/Jgood3d/laser-studio-pro  
-> Version applicative : **3.0.3** (voir `core/version.py`)
+> Version applicative : `APP_VERSION` dans `core/version.py`
 
 Ce fichier regroupe :
 0. Le glossaire : chaque objet du code, en une phrase
@@ -303,11 +303,13 @@ laser-studio-pro/
 │   ├── check_ui_attributes.py
 │   ├── run_tests.py                  # suite de tests ; --strict (CI) : échoue sur un test ignoré hors « environnement : »
 │   ├── project_files.py              # liste des fichiers Python de l'application (src/laser_studio)
-│   ├── signal_map.py                 # carte des signaux → docs/architecture/signaux.svg / .png
+│   ├── signal_map.py                 # carte des signaux → docs/architecture/signaux.svg / .png (régénérée par release.py)
+│   ├── release.py                    # prépare une version : APP_VERSION, CHANGELOG (fragments de changelog.d/), spec RPM, AppStream, brouillons des notes
 │   ├── screenshots.py                # captures de l'interface → docs/screenshots/
 │   ├── guide_screenshots.py          # captures du guide de démarrage (parcours réel, graveur simulé) → docs/guide/images/
 │   ├── move_texts.py                 # déplace des clés de i18n/texts/ vers le texts.py d'un plugin (migration des outils)
 │   └── menu_tools_puzzle.md          # mémo : ajouter un outil (plugin de laser_studio_plugins/tools/) ; règles complètes : skill .claude/skills/plugins/
+├── changelog.d/                      # changements pas encore publiés, un fichier par changement (README.md : format) ; rangés dans CHANGELOG.md par tools/release.py
 ├── BUILD.md
 ├── MACOS_AUDIT.md / RELEASE_NOTES_2.x.0.md
 ├── claude.md / gemini.md             # consignes pour les assistants de code
