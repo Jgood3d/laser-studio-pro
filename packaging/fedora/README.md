@@ -49,7 +49,7 @@ sudo dnf install laser-studio-pro
 Prérequis : `sudo dnf install rpm-build rpmlint mock`.
 
 ```bash
-# Paquet source depuis le commit courant (version 3.0.2^AAAAMMJJ.<nombre de commits>git<commit>)
+# Paquet source depuis le commit courant (version 3.0.3^AAAAMMJJ.<nombre de commits>git<commit>)
 make -f .copr/Makefile srpm outdir=dist/srpm
 
 # Construction dans un Fedora 44 propre, comme sur Copr (tests compris)
@@ -80,14 +80,21 @@ copr-cli create laser-studio-pro \
 copr-cli add-package-scm laser-studio-pro --name laser-studio-pro \
     --clone-url https://github.com/Jgood3d/laser-studio-pro --commit main \
     --method make_srpm --spec packaging/fedora/laser-studio-pro.spec \
-    --webhook-rebuild on
+    --webhook-rebuild off
 ```
 
-Construire la dernière version de `main` :
+Pas de reconstruction automatique (`--webhook-rebuild off`) : un push sur `main`
+ne lance rien. Le build se lance à la main, une fois la version vérifiée avec
+mock (voir plus haut), juste après la création du tag `v<version>` sur `main` :
 
 ```bash
 copr-cli build-package laser-studio-pro --name laser-studio-pro
 ```
+
+Le commit construit porte alors le tag de la version du spec : `.copr/Makefile`
+fait le paquet de la version publiée (`laser-studio-pro-3.0.3-1`, par exemple).
+Sans ce tag (build lancé entre deux versions), il fait une version de
+développement `<version>^AAAAMMJJ.<nombre de commits>git<commit>`.
 
 Essayer une autre branche sans changer le paquet (par exemple celle d'une pull
 request) :
@@ -97,9 +104,7 @@ copr-cli buildscm laser-studio-pro --clone-url <dépôt> --commit <branche> \
     --method make_srpm --spec packaging/fedora/laser-studio-pro.spec
 ```
 
-Pour une reconstruction automatique à chaque push sur `main`, ajouter le webhook
-indiqué par Copr (*Settings → Integrations*) dans *Settings → Webhooks* du
-dépôt GitHub. Le paquet est noarch, mais `dnf copr enable` cherche la version
+Le paquet est noarch, mais `dnf copr enable` cherche la version
 correspondant à l'architecture de la machine : d'où les chroots aarch64
 (Raspberry Pi, Mac Apple Silicon sous Asahi).
 

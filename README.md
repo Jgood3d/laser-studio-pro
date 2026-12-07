@@ -45,7 +45,7 @@ Il est distribué dans l’espoir d’être utile, mais SANS AUCUNE GARANTIE, sa
 | macOS | Apple Silicon (arm64) et Intel (x86_64) | Image disque `LaserStudioPro_<version>_macos_arm64.dmg` ou `…_macos_x86_64.dmg`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
 | Fedora | 43, 44, 45 | Dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) : `dnf copr enable` puis `dnf install` (voir plus bas) |
 | RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 10 | Même dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/), avec EPEL et CRB (voir plus bas) |
-| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | Depuis le dépôt git, dans un environnement virtuel Python 3.12 (voir plus bas) : l'AppImage demande une glibc plus récente |
+| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | AppImage `LaserStudioPro-<version>-x86_64.AppImage` (versions publiées après la 3.0.2), sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), ou depuis le dépôt git avec Python 3.12 (voir plus bas) |
 | Ubuntu | 25.04 et plus récentes | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
 | Ubuntu | 22.04 et 24.04 | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
 | Debian | 13 (trixie) | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
@@ -112,13 +112,15 @@ Sans `fuse-libs`, l’option `--appimage-extract-and-run` lance l’AppImage san
 
 ```bash
 sudo dnf install epel-release
-sudo dnf install python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
+sudo dnf install git python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
     xcb-util-renderutil libxkbcommon-x11
+git clone https://github.com/Jgood3d/laser-studio-pro.git
+cd laser-studio-pro
 python3.12 -m venv ~/laser-studio-pro-venv
 ~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
 ```
 
-puis lancez `main.py` depuis le dossier du projet avec `~/laser-studio-pro-venv/bin/python` (voir plus bas). Dans les deux cas, l’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
+puis lancez `main.py` depuis le dossier du projet avec `~/laser-studio-pro-venv/bin/python` (voir plus bas). Mise à jour : `git pull` puis la même commande `pip install`. Dans les deux cas, l’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
 
 ### Debian et Ubuntu (.deb)
 
@@ -129,22 +131,6 @@ sudo apt install ./laser-studio-pro_<version>_all.deb
 ```
 
 Le paquet utilise les bibliothèques Python du système (PyQt6, OpenCV, NumPy…) et installe l’entrée de menu. Ubuntu 24.04, trop ancienne pour PyQt6 6.7, utilise l’AppImage. Construction et choix du paquet : `packaging/debian/README.md`.
-
-### RHEL 9, CentOS Stream 9, Rocky Linux 9, AlmaLinux 9 (git)
-
-Le Python de base (3.9) est trop ancien : installez Python 3.12, puis Laser Studio Pro dans un environnement virtuel :
-
-```bash
-sudo dnf install git python3.12
-git clone https://github.com/Jgood3d/laser-studio-pro.git
-cd laser-studio-pro
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-linux.txt
-python main.py
-```
-
-Mise à jour : `git pull` puis `pip install -r requirements-linux.txt` dans le dossier, environnement activé. L’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
 
 ### Avec pip (Windows, Linux, macOS)
 
@@ -220,6 +206,14 @@ Interface en anglais et en allemand (aussi en espagnol) :
 ![Interface en allemand](docs/screenshots/31-interface-en-allemand.png)
 
 Toutes les captures, onglet par onglet, sont à la fin de ce document ([Captures de chaque onglet et page](#captures-de-chaque-onglet-et-page)).
+
+## Nouveautés de la version 3.0.3
+
+- **Gravure en relief** pour les lasers diode : une image en niveaux de gris gravée couche par couche, avec un mode Relief dans la matrice de test pour mesurer la profondeur.
+- **Sens de balayage réglable par calque** (0°, 45°, 90°, 135° ou n'importe quel angle) et **export du dessin vectoriel en SVG ou en DXF**.
+- **Imbrication** dans les vides des lettres, **prénoms importés d'un CSV**, **images raster liées à leurs pièces**.
+- Interface dans la **langue du système** au premier démarrage ; caméra et Compagnons dans **Fichier › Paramètres**.
+- **Paquet pour RHEL 10** et ses dérivés (Copr), AppImage compatible RHEL 9.
 
 ## Nouveautés de la version 3.0.2
 

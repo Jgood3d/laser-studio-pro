@@ -90,6 +90,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="3.0.3" date="2026-12-06">
+      <description>
+        <p>Relief engraving for diode lasers (layer by layer, with a relief mode in the test matrix), adjustable scan angle per layer, SVG and DXF export of the vector drawing, nesting inside the holes of letters, names imported from a CSV file, raster images attached to their pieces, the interface starts in the system language, camera and Compagnon settings moved to the Settings window, and a package for RHEL 10 and its derivatives.</p>
+      </description>
+    </release>
     <release version="3.0.2" date="2026-12-04">
       <description>
         <p>Laser Studio Compagnon (a small computer next to the engraver receives jobs over the network and runs them itself), engraving on several engravers at once with one follow-up tab per job, engrave and cut piece by piece in serial duplication, a button that points the laser at the center of the job, new garland / name and coaster generators, live camera view, Rubik as the default font of the generators.</p>
