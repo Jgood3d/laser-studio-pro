@@ -155,26 +155,40 @@ class VectorGraphicsItem(QGraphicsPathItem):
             return QBrush(ENGRAVE_FILL)
         return QBrush(Qt.BrushStyle.NoBrush)
 
-    def shape(self):
-        """Zone qui répond à la souris : l'intérieur d'une gravure remplie, sinon le voisinage du trait (à
-        HIT_TOLERANCE_PX à l'écran, quel que soit le zoom). Un contour de découpe ne cache donc plus ce qu'il
-        entoure : un texte à l'intérieur se sélectionne d'un clic sur ses lettres."""
-        if self.inactive:
-            return QPainterPath()
+    def _hit_parts(self):
+        """[(voisinage du trait, intérieur rempli ou None)] de chaque tracé, pour le zoom de la vue (mis en cache)."""
         zoom = abs(self.canvas.transform().m11()) or 1.0
         if self._shape_cache is not None and self._shape_cache[0] == zoom:
             return self._shape_cache[1]
         stroker = QPainterPathStroker()
         stroker.setWidth(2 * HIT_TOLERANCE_PX / zoom)
         parts = [(path, brush) for path, _pen, brush in self._parts] or [(self.path(), self.brush())]
+        hits = [(stroker.createStroke(path), None if brush.style() == Qt.BrushStyle.NoBrush else path)
+                for path, brush in parts]
+        self._shape_cache = (zoom, hits)
+        return hits
+
+    def contains(self, point):
+        """Clic : près d'un trait (à HIT_TOLERANCE_PX à l'écran, quel que soit le zoom) ou dans l'intérieur d'une
+        gravure remplie, chaque tracé avec sa règle (un trou de lettre reste vide). Un contour de découpe ne cache
+        donc pas ce qu'il entoure : un texte à l'intérieur se sélectionne d'un clic sur ses lettres."""
+        if self.inactive:
+            return False
+        return any(stroke.contains(point) or (fill is not None and fill.contains(point))
+                   for stroke, fill in self._hit_parts())
+
+    def shape(self):
+        """Même zone que contains, pour le cadre de sélection et les collisions : traits et intérieurs juxtaposés
+        (règle « non nul », sans union : l'union de Qt peut tourner des minutes sur un tracé de dizaines de
+        milliers de nœuds et figer l'application)."""
         area = QPainterPath()
-        # Union (et non addPath, que la règle pair / impair annulerait là où trait et intérieur se recouvrent) ;
-        # chaque tracé garde sa règle : un trou de lettre reste vide.
-        for path, brush in parts:
-            area = area.united(stroker.createStroke(path))
-            if brush.style() != Qt.BrushStyle.NoBrush:
-                area = area.united(path)
-        self._shape_cache = (zoom, area)
+        if self.inactive:
+            return area
+        area.setFillRule(Qt.FillRule.WindingFill)
+        for stroke, fill in self._hit_parts():
+            area.addPath(stroke)
+            if fill is not None:
+                area.addPath(fill)
         return area
 
     def boundingRect(self):
