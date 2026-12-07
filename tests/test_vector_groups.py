@@ -325,6 +325,22 @@ class EditorGroupTests(unittest.TestCase):
         self.canvas.select_objects([self.a])                          # puis le choix de l'utilisateur revient
         self.assertTrue(w.ratio_lock.isEnabled() and not w.ratio_lock.isChecked())
 
+    def test_node_bar_shows_only_while_editing_nodes(self):
+        from laser_studio.ui.vector_editor.tab import NODE_ACTIONS, VectorEditorTab
+        tab = VectorEditorTab(self.canvas)
+        self.addCleanup(tab.deleteLater)
+        self.assertTrue(tab.nodes_toolbar.isHidden())
+        tab.show_nodes_toolbar(True)
+        self.assertFalse(tab.nodes_toolbar.isHidden())
+        sent = []
+        tab.command.connect(sent.append)
+        for action in tab.nodes_toolbar.actions():
+            if not action.isSeparator():
+                action.trigger()
+        self.assertEqual(sent, [entry[0] for entry in NODE_ACTIONS if entry])
+        tab.show_nodes_toolbar(False)
+        self.assertTrue(tab.nodes_toolbar.isHidden())
+
     def test_text_settings_in_the_properties(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab
         from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel

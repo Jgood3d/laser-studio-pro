@@ -2,7 +2,7 @@
 canevas et qu'enregistre le projet. Les courbes restent des courbes, dans les deux sens."""
 from PyQt6.QtGui import QPainterPath
 
-from laser_studio.vector.bezier_nodes import Node, Subpath
+from laser_studio.vector.bezier_nodes import Node, Subpath, infer_kinds
 
 _SAME_POINT = 1e-9
 
@@ -31,7 +31,10 @@ def path_to_subpaths(path):
             first.handle_in = last.handle_in
             sub.nodes.pop()
             sub.closed = True
-    return [sub for sub in subpaths if len(sub.nodes) >= 2]
+    subpaths = [sub for sub in subpaths if len(sub.nodes) >= 2]
+    for sub in subpaths:
+        infer_kinds(sub)
+    return subpaths
 
 
 def subpaths_to_path(subpaths):

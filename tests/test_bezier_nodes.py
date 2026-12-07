@@ -62,6 +62,48 @@ class BezierNodesTests(unittest.TestCase):
         self.assertFalse(closed.closed)                                  # deux nœuds : plus de forme fermée
         self.assertFalse(bezier_nodes.delete_node(closed, 0))            # un nœud : plus de tracé
 
+    def test_delete_keeps_the_shape(self):
+        sub = curve()
+        before = [bezier_nodes.point_at(sub.segment(0), t / 20) for t in range(21)]
+        bezier_nodes.split_segment(sub, 0, 0.3)
+        self.assertTrue(bezier_nodes.delete_node(sub, 1))           # comme dans Inkscape : la forme reste
+        self.assertEqual(len(sub.nodes), 2)
+        self.assertLess(max(bezier_nodes.nearest_t(sub.segment(0), *p)[1] for p in before), 0.01 ** 2)
+        straight = Subpath([Node(0, 0), Node(5, 5), Node(10, 0)])
+        bezier_nodes.delete_node(straight, 1)
+        self.assertIsNone(straight.segment(0)[1])                    # entre deux droites : une droite
+
+    def test_kinds(self):
+        smooth = Subpath([Node(0, 0), Node(10, 0, handle_in=(5, 0), handle_out=(20, 0)), Node(30, 5)])
+        bezier_nodes.infer_kinds(smooth)
+        self.assertEqual([n.kind for n in smooth.nodes], ["cusp", "smooth", "cusp"])
+        bezier_nodes.move_handle(smooth, 1, "out", 10, 4)            # doux : l'autre poignée s'aligne
+        self.assertPointEqual(smooth.nodes[1].handle_in, (10, -5))  # sa longueur (5) gardée
+        bezier_nodes.set_kind(smooth, 1, "symmetric")
+        self.assertPointEqual(smooth.nodes[1].handle_in, (10, -4.5))
+        self.assertPointEqual(smooth.nodes[1].handle_out, (10, 4.5))
+        bezier_nodes.move_handle(smooth, 1, "out", 12, 0)            # symétrique : reflet
+        self.assertPointEqual(smooth.nodes[1].handle_in, (8, 0))
+        bezier_nodes.set_kind(smooth, 1, "cusp")
+        bezier_nodes.move_handle(smooth, 1, "out", 10, 9)            # dur : l'autre ne bouge pas
+        self.assertPointEqual(smooth.nodes[1].handle_in, (8, 0))
+
+    def test_smooth_corner_gets_handles(self):
+        corner = Subpath([Node(0, 0), Node(10, 0), Node(10, 10)])
+        bezier_nodes.set_kind(corner, 1, "smooth")
+        node = corner.nodes[1]
+        step = 10 / 3 / 2 ** 0.5                     # au tiers de chaque segment, sur la bissectrice du coin
+        self.assertPointEqual(node.handle_in, (10 - step, -step))
+        self.assertPointEqual(node.handle_out, (10 + step, step))       # alignées de part et d'autre
+        self.assertIsNotNone(corner.segment(0)[1])                          # les droites deviennent des courbes
+
+    def test_segments(self):
+        sub = Subpath([Node(0, 0), Node(9, 0)])
+        bezier_nodes.set_segment(sub, 0, True)
+        self.assertEqual(sub.segment(0), ((0, 0), (3, 0), (6, 0), (9, 0)))
+        bezier_nodes.set_segment(sub, 0, False)
+        self.assertIsNone(sub.segment(0)[1])
+
     def test_data_round_trip(self):
         subs = [curve(), Subpath([Node(0, 0), Node(1, 0), Node(1, 1)], closed=True)]
         self.assertEqual(bezier_nodes.from_data(bezier_nodes.to_data(subs)), subs)
@@ -90,6 +132,7 @@ class BezierPathTests(unittest.TestCase):
         self.assertTrue(subs[0].closed)
         self.assertEqual(len(subs[0].nodes), 4)                          # pas des dizaines de petites droites
         self.assertTrue(all(n.handle_in and n.handle_out for n in subs[0].nodes))
+        self.assertEqual({n.kind for n in subs[0].nodes}, {"symmetric"})
         self.assertSamePath(subpaths_to_path(subs), self.ellipse())
 
     def test_lines_and_open_paths(self):

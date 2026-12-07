@@ -200,6 +200,32 @@ class CanvasToolsTests(unittest.TestCase):
         self.drag(x, y, x + 5, y)
         self.assertEqual(curves(), 5)                           # le glisser d'un nœud garde les courbes
 
+    def test_node_handles(self):
+        path = QPainterPath()
+        path.addEllipse(0, 0, 40, 20)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        obj = self.last()
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(obj))
+        self.assertEqual(nodes.controls, [])                    # aucune poignée avant de choisir un nœud
+        x, y = self.canvas.scene_to_mm(nodes.handles[0].rect().center())
+        self.click(x, y)
+        self.assertEqual(nodes.selected, (0, 0))
+        dots = [c for c in nodes.controls if isinstance(c, QGraphicsEllipseItem)]
+        self.assertEqual(len(dots), 4)                          # ses deux poignées et celles de ses voisins
+        node = nodes.subpaths[0].nodes[0]
+        before_in = node.handle_in
+        hx, hy = self.canvas.scene_to_mm(next(c for c in dots if c.data(0) == ("ctrl", 0, 0, "out")).rect().center())
+        self.drag(hx, hy, hx + 3, hy + 3)                       # nœud symétrique : l'autre poignée suit
+        self.assertNotEqual(node.handle_in, before_in)
+        self.assertAlmostEqual(node.handle_in[0] - node.x, node.x - node.handle_out[0], places=6)
+        self.assertAlmostEqual(node.handle_in[1] - node.y, node.y - node.handle_out[1], places=6)
+        width = obj.world_path().boundingRect().width()
+        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)          # le nœud choisi, la forme gardée au mieux
+        self.assertEqual(len(nodes.handles), 3)
+        self.assertAlmostEqual(obj.world_path().boundingRect().width(), width, delta=width * 0.2)
+
 
 if __name__ == "__main__":
     unittest.main()

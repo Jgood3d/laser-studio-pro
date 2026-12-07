@@ -134,10 +134,11 @@ class VectorToolbarTests(unittest.TestCase):
             self.assertIn(pair, pairs)
         with open(os.path.join(ROOT, "ui", "vector_editor", "tab.py"), encoding="utf-8") as f:
             src = f.read()
-        # Une seule barre flottante sur le canevas : l'édition est dans la rangée du haut, l'alignement dans
-        # les propriétés.
-        self.assertEqual(src.count("FloatingToolBar("), 1)
+        # Une seule barre flottante permanente sur le canevas : l'édition est dans la rangée du haut, l'alignement
+        # dans les propriétés. La barre des nœuds n'apparaît que pendant l'édition des nœuds.
+        self.assertEqual(src.count("FloatingToolBar("), 2)
         self.assertIn('self.canvas, anchor="left")', src)
+        self.assertIn("self.nodes_toolbar.setVisible(False)", src)
         # Alignement : pictogramme seul sur le bouton, action complète en infobulle (4 langues).
         self.assertIn('tr(key).split(" ", 1)[0], tr(f"{key}_tip")', src)
 

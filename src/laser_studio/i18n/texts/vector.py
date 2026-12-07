@@ -365,14 +365,23 @@ TEXTS = {
         "es": "Edición de nodos: haz clic en un trazado para mostrar sus puntos.",
     },
     "vector.nodes_hint": {
-        "fr": "Édition des nœuds : glisse un point pour le déplacer, double-clique sur un trait pour en ajouter "
-              "un, Suppr pour en retirer ; Entrée ou Échap pour terminer.",
-        "en": "Node editing: drag a point to move it, double-click a line to add one, Delete to remove one; "
-              "Enter or Esc to finish.",
-        "de": "Knotenbearbeitung: Punkt ziehen, um ihn zu verschieben, Doppelklick auf eine Linie fügt einen hinzu, "
-              "Entf entfernt einen; Eingabe oder Esc zum Beenden.",
-        "es": "Edición de nodos: arrastra un punto para moverlo, doble clic en una línea para añadir uno, Supr "
-              "para quitarlo; Intro o Esc para terminar.",
+        "fr": "Édition des nœuds : clique sur un point pour voir ses poignées de courbe, glisse un point ou une "
+              "poignée, double-clique sur un trait pour ajouter un point, Suppr pour retirer le point choisi ; "
+              "Entrée ou Échap pour terminer.",
+        "en": "Node editing: click a point to show its curve handles, drag a point or a handle, double-click a "
+              "line to add a point, Delete to remove the chosen point; Enter or Esc to finish.",
+        "de": "Knotenbearbeitung: Auf einen Punkt klicken, um seine Kurvenanfasser zu zeigen, Punkt oder Anfasser "
+              "ziehen, Doppelklick auf eine Linie fügt einen Punkt hinzu, Entf entfernt den gewählten Punkt; "
+              "Eingabe oder Esc zum Beenden.",
+        "es": "Edición de nodos: haz clic en un punto para ver sus tiradores de curva, arrastra un punto o un "
+              "tirador, doble clic en una línea para añadir un punto, Supr para quitar el punto elegido; Intro o "
+              "Esc para terminar.",
+    },
+    "vector.nodes_pick_node": {
+        "fr": "Clique d'abord sur un point du tracé.",
+        "en": "Click a point of the path first.",
+        "de": "Zuerst auf einen Punkt des Pfads klicken.",
+        "es": "Haz clic primero en un punto del trazado.",
     },
     "vector.svg_properties": {
         "fr": "Propriétés de l'élément SVG (calque, taille)",
@@ -475,6 +484,49 @@ TEXTS = {
         "en": "Selection tool (move, multi-select)",
         "de": "Auswahlwerkzeug (verschieben, Mehrfachauswahl)",
         "es": "Herramienta de selección (mover, selección múltiple)",
+    },
+    "ui.vector_node_cusp": {"fr": "Nœud dur", "en": "Cusp node", "de": "Spitzer Knoten", "es": "Nodo agudo"},
+    "ui.vector_node_cusp_tip": {
+        "fr": "Nœud dur : ses deux poignées bougent séparément, pour faire un angle",
+        "en": "Cusp node: its two handles move independently, to make a corner",
+        "de": "Spitzer Knoten: Beide Anfasser bewegen sich unabhängig, für eine Ecke",
+        "es": "Nodo agudo: sus dos tiradores se mueven por separado, para hacer un ángulo",
+    },
+    "ui.vector_node_smooth": {"fr": "Nœud doux", "en": "Smooth node", "de": "Glatter Knoten", "es": "Nodo suave"},
+    "ui.vector_node_smooth_tip": {
+        "fr": "Nœud doux : ses deux poignées restent alignées, la courbe passe sans angle",
+        "en": "Smooth node: its two handles stay aligned, the curve has no corner",
+        "de": "Glatter Knoten: Beide Anfasser bleiben in einer Linie, die Kurve hat keine Ecke",
+        "es": "Nodo suave: sus dos tiradores quedan alineados, la curva pasa sin ángulo",
+    },
+    "ui.vector_node_symmetric": {
+        "fr": "Nœud symétrique", "en": "Symmetric node", "de": "Symmetrischer Knoten", "es": "Nodo simétrico",
+    },
+    "ui.vector_node_symmetric_tip": {
+        "fr": "Nœud symétrique : ses deux poignées restent alignées et de même longueur",
+        "en": "Symmetric node: its two handles stay aligned and of the same length",
+        "de": "Symmetrischer Knoten: Beide Anfasser bleiben in einer Linie und gleich lang",
+        "es": "Nodo simétrico: sus dos tiradores quedan alineados y de la misma longitud",
+    },
+    "ui.vector_segment_line": {
+        "fr": "Segments en droites", "en": "Segments to lines", "de": "Segmente zu Linien",
+        "es": "Segmentos a rectas",
+    },
+    "ui.vector_segment_line_tip": {
+        "fr": "Les segments qui touchent le point choisi deviennent des droites",
+        "en": "The segments touching the chosen point become straight lines",
+        "de": "Die Segmente am gewählten Punkt werden zu geraden Linien",
+        "es": "Los segmentos que tocan el punto elegido se vuelven rectas",
+    },
+    "ui.vector_segment_curve": {
+        "fr": "Segments en courbes", "en": "Segments to curves", "de": "Segmente zu Kurven",
+        "es": "Segmentos a curvas",
+    },
+    "ui.vector_segment_curve_tip": {
+        "fr": "Les segments qui touchent le point choisi deviennent des courbes, avec des poignées à glisser",
+        "en": "The segments touching the chosen point become curves, with handles to drag",
+        "de": "Die Segmente am gewählten Punkt werden zu Kurven, mit Anfassern zum Ziehen",
+        "es": "Los segmentos que tocan el punto elegido se vuelven curvas, con tiradores para arrastrar",
     },
     "ui.vector_tool_nodes": {
         "fr": "Nœuds",

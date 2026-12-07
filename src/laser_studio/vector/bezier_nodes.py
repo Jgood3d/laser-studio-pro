@@ -2,10 +2,17 @@
 courbe (ou aucune). Un segment entre deux nœuds est une droite si aucun des deux n'a de poignée de son côté,
 sinon une courbe de Bézier cubique (une poignée absente vaut le point du nœud).
 
+Type d'un nœud (`kind`) : "cusp" (dur, poignées indépendantes), "smooth" (doux, poignées alignées) ou
+"symmetric" (alignées et de même longueur). Il n'est pas enregistré : `infer_kinds` le déduit de la forme.
+
 Calcul pur, sans Qt : la conversion depuis et vers un QPainterPath est dans vector/path_ops.py. Coordonnées en
 mm, dans le repère local du tracé.
 """
+import math
 from dataclasses import dataclass, field
+
+KINDS = ("cusp", "smooth", "symmetric")
+_EPS = 1e-9
 
 
 @dataclass
@@ -14,6 +21,7 @@ class Node:
     y: float
     handle_in: tuple | None = None       # poignée vers le nœud précédent
     handle_out: tuple | None = None      # poignée vers le nœud suivant
+    kind: str = "cusp"
 
 
 @dataclass
@@ -24,6 +32,13 @@ class Subpath:
     def segment_count(self):
         n = len(self.nodes)
         return n if self.closed and n > 1 else max(n - 1, 0)
+
+    def neighbours(self, i):
+        """(nœud précédent, nœud suivant) de i, None au bout d'un tracé ouvert."""
+        n = len(self.nodes)
+        prev = self.nodes[i - 1] if i > 0 or self.closed else None
+        nxt = self.nodes[(i + 1) % n] if i < n - 1 or self.closed else None
+        return prev, nxt
 
     def segment(self, i):
         """(p0, c1, c2, p3) du segment qui part du nœud i ; c1 et c2 valent None pour une droite."""
@@ -78,7 +93,7 @@ def split_segment(sub, i, t):
     else:
         q0, q1, q2 = _lerp(p0, c1, t), _lerp(c1, c2, t), _lerp(c2, p3, t)
         r0, r1 = _lerp(q0, q1, t), _lerp(q1, q2, t)
-        node = Node(*_lerp(r0, r1, t), handle_in=r0, handle_out=r1)
+        node = Node(*_lerp(r0, r1, t), handle_in=r0, handle_out=r1, kind="smooth")
         a.handle_out, b.handle_in = q0, q2
     sub.nodes.insert(i + 1, node)
     return i + 1
@@ -96,12 +111,170 @@ def move_node(sub, i, x, y):
 
 
 def delete_node(sub, i):
-    """Retire le nœud i ; ses voisins gardent leurs poignées. Un tracé fermé de moins de trois nœuds s'ouvre,
-    et un tracé de moins de deux nœuds n'a plus de raison d'être : renvoie False dans ce cas."""
+    """Retire le nœud i en gardant la forme, comme Inkscape : la courbe qui passait par lui est remplacée par
+    une seule courbe ajustée au plus près (même départ et même arrivée, mêmes tangentes aux deux voisins). Un
+    tracé fermé de moins de trois nœuds s'ouvre, et un tracé de moins de deux nœuds n'a plus de raison d'être :
+    renvoie False dans ce cas."""
+    n = len(sub.nodes)
+    interior = sub.closed or 0 < i < n - 1
+    if interior and n > 2:
+        before, after = sub.segment((i - 1) % n), sub.segment(i)
+        if before[1] is not None or after[1] is not None:
+            points = [point_at(before, k / 12) for k in range(12)] + [point_at(after, k / 12) for k in range(13)]
+            prev, nxt = sub.nodes[(i - 1) % n], sub.nodes[(i + 1) % n]
+            t1 = _unit(_sub(before[1], before[0]) if before[1] is not None else _sub(before[3], before[0]))
+            t2 = _unit(_sub(after[2], after[3]) if after[2] is not None else _sub(after[0], after[3]))
+            c1, c2 = fit_cubic(points, t1, t2)
+            prev.handle_out, nxt.handle_in = c1, c2
     del sub.nodes[i]
     if sub.closed and len(sub.nodes) < 3:
         sub.closed = False
     return len(sub.nodes) >= 2
+
+
+def _sub(p, q):
+    return p[0] - q[0], p[1] - q[1]
+
+
+def _unit(v):
+    length = math.hypot(*v)
+    return (0.0, 0.0) if length < _EPS else (v[0] / length, v[1] / length)
+
+
+def fit_cubic(points, t1, t2, iterations=10):
+    """Poignées (c1, c2) de la cubique qui part de points[0] dans la direction t1, arrive à points[-1] depuis
+    la direction t2 (vecteur unitaire vers l'intérieur de la courbe) et passe au plus près des autres points :
+    moindres carrés sur la longueur des deux poignées (méthode de Schneider), puis recalage des paramètres. Le
+    recalage peut s'éloigner quand une seule courbe ne peut pas suivre les points : la meilleure est gardée."""
+    p0, p3 = points[0], points[-1]
+    chord = math.hypot(*_sub(p3, p0))
+    lengths = [0.0]
+    for a, b in zip(points, points[1:]):
+        lengths.append(lengths[-1] + math.hypot(*_sub(b, a)))
+    total = lengths[-1] or 1.0
+    params = [length / total for length in lengths]
+
+    def handles(a1, a2):
+        return (p0[0] + t1[0] * a1, p0[1] + t1[1] * a1), (p3[0] + t2[0] * a2, p3[1] + t2[1] * a2)
+
+    best = handles(chord / 3.0, chord / 3.0)
+    best_error = sum(nearest_t((p0, *best, p3), px, py)[1] for px, py in points)
+    for _ in range(iterations):
+        c11 = c12 = c22 = x1 = x2 = 0.0
+        for (px, py), u in zip(points, params):
+            b0, b1, b2, b3 = (1 - u) ** 3, 3 * u * (1 - u) ** 2, 3 * u * u * (1 - u), u ** 3
+            a_1, a_2 = (t1[0] * b1, t1[1] * b1), (t2[0] * b2, t2[1] * b2)
+            rx = px - (b0 + b1) * p0[0] - (b2 + b3) * p3[0]
+            ry = py - (b0 + b1) * p0[1] - (b2 + b3) * p3[1]
+            c11 += a_1[0] * a_1[0] + a_1[1] * a_1[1]
+            c12 += a_1[0] * a_2[0] + a_1[1] * a_2[1]
+            c22 += a_2[0] * a_2[0] + a_2[1] * a_2[1]
+            x1 += a_1[0] * rx + a_1[1] * ry
+            x2 += a_2[0] * rx + a_2[1] * ry
+        det = c11 * c22 - c12 * c12
+        if abs(det) < _EPS:
+            break
+        a1, a2 = (x1 * c22 - x2 * c12) / det, (c11 * x2 - c12 * x1) / det
+        if a1 <= _EPS or a2 <= _EPS:                     # ajustement dégénéré : on garde la meilleure
+            break
+        candidate = handles(a1, a2)
+        fits = [nearest_t((p0, *candidate, p3), px, py) for px, py in points]
+        error = sum(d for _t, d in fits)
+        if error < best_error:
+            best, best_error = candidate, error
+        params = [t for t, _d in fits]
+    return best
+
+
+# -- types de nœud et poignées ------------------------------------------------------------------------------
+
+def _tangents(sub, i):
+    """Directions (vers le nœud précédent, vers le suivant) au nœud i : sa poignée, sinon le voisin (droite)."""
+    node = sub.nodes[i]
+    prev, nxt = sub.neighbours(i)
+    back = node.handle_in or ((prev.x, prev.y) if prev else None)
+    ahead = node.handle_out or ((nxt.x, nxt.y) if nxt else None)
+    return (None if back is None else _sub(back, (node.x, node.y)),
+            None if ahead is None else _sub(ahead, (node.x, node.y)))
+
+
+def infer_kinds(sub, tolerance=1e-3):
+    """Type de chaque nœud d'après sa forme : doux si ses deux tangentes sont opposées (et qu'il a au moins une
+    poignée), symétrique si en plus ses deux poignées ont la même longueur, dur sinon."""
+    for i, node in enumerate(sub.nodes):
+        node.kind = "cusp"
+        back, ahead = _tangents(sub, i)
+        if back is None or ahead is None or (node.handle_in is None and node.handle_out is None):
+            continue
+        u, v = _unit(back), _unit(ahead)
+        if abs(u[0] * v[1] - u[1] * v[0]) < tolerance and u[0] * v[0] + u[1] * v[1] < 0:
+            node.kind = "smooth"
+            if node.handle_in and node.handle_out and abs(math.hypot(*back) - math.hypot(*ahead)) < tolerance * (
+                    1.0 + math.hypot(*back)):
+                node.kind = "symmetric"
+
+
+def set_kind(sub, i, kind):
+    """Change le type du nœud i. Doux ou symétrique : ses poignées sont alignées (direction moyenne, longueurs
+    gardées, ou leur moyenne en symétrique) ; une poignée absente est créée au tiers du segment, qui devient
+    une courbe, comme dans Inkscape."""
+    node = sub.nodes[i]
+    node.kind = kind
+    if kind == "cusp":
+        return
+    prev, nxt = sub.neighbours(i)
+    here = (node.x, node.y)
+    back, ahead = _tangents(sub, i)
+    if back is None and ahead is None:
+        return
+    if back is None or ahead is None:
+        direction = _unit(ahead) if back is None else _unit(_sub(here, _add(here, back)))
+    else:
+        u, v = _unit(back), _unit(ahead)
+        direction = _unit((v[0] - u[0], v[1] - u[1]))
+    length_in = (math.hypot(*_sub(node.handle_in, here)) if node.handle_in
+                 else math.hypot(*_sub((prev.x, prev.y), here)) / 3.0 if prev else 0.0)
+    length_out = (math.hypot(*_sub(node.handle_out, here)) if node.handle_out
+                  else math.hypot(*_sub((nxt.x, nxt.y), here)) / 3.0 if nxt else 0.0)
+    if kind == "symmetric" and prev and nxt:
+        length_in = length_out = (length_in + length_out) / 2.0
+    if prev:
+        node.handle_in = (here[0] - direction[0] * length_in, here[1] - direction[1] * length_in)
+    if nxt:
+        node.handle_out = (here[0] + direction[0] * length_out, here[1] + direction[1] * length_out)
+
+
+def _add(p, v):
+    return p[0] + v[0], p[1] + v[1]
+
+
+def move_handle(sub, i, side, x, y):
+    """Place la poignée `side` ("in" ou "out") du nœud i en (x, y). Nœud doux : l'autre poignée reste alignée
+    (sa longueur gardée) ; symétrique : elle est son reflet. Dur : elle ne bouge pas."""
+    node = sub.nodes[i]
+    setattr(node, f"handle_{side}", (x, y))
+    other = "out" if side == "in" else "in"
+    if node.kind == "cusp" or getattr(node, f"handle_{other}") is None:
+        return
+    v = (x - node.x, y - node.y)
+    length = math.hypot(*v)
+    if length < _EPS:
+        return
+    if node.kind == "smooth":
+        keep = math.hypot(*_sub(getattr(node, f"handle_{other}"), (node.x, node.y)))
+        v = (v[0] / length * keep, v[1] / length * keep)
+    setattr(node, f"handle_{other}", (node.x - v[0], node.y - v[1]))
+
+
+def set_segment(sub, i, curve):
+    """Le segment qui part du nœud i devient une droite (`curve` faux : poignées retirées) ou une courbe
+    (poignées au tiers de la droite, la forme ne change pas encore)."""
+    a, b = sub.nodes[i], sub.nodes[(i + 1) % len(sub.nodes)]
+    if not curve:
+        a.handle_out = b.handle_in = None
+    elif a.handle_out is None and b.handle_in is None:
+        a.handle_out = (a.x + (b.x - a.x) / 3.0, a.y + (b.y - a.y) / 3.0)
+        b.handle_in = (b.x - (b.x - a.x) / 3.0, b.y - (b.y - a.y) / 3.0)
 
 
 # -- sauvegarde (projet JSON) ----------------------------------------------------------------------------
