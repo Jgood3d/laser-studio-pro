@@ -51,6 +51,13 @@ l'utilisateur `laser-compagnon`, et à lui seul ; `polkitd` doit être installé
 gravure, la mise en veille reste permise : un Compagnon en veille ne répond plus, désactiver alors la veille
 du PC s'il doit rester joignable.
 
+**Arrêt et redémarrage à distance** : un administrateur de l'API éteint ou redémarre l'ordinateur du Compagnon
+(`POST /api/1/system/power`, `{"action": "poweroff"}` ou `"reboot"` ; dans Laser Studio, boutons de
+*Fichier › Paramètres › Laser Studio Compagnon*). Refusé pendant une gravure. La même règle polkit permet ces
+deux actions à l'utilisateur `laser-compagnon`, même avec d'autres sessions ouvertes, mais jamais malgré le
+blocage d'un autre programme (une mise à jour en cours, par exemple). Après une mise à jour depuis une version
+sans cette règle, polkit refuse (`power_refused`) jusqu'à ce que le paquet soit à jour.
+
 **Mise à jour pendant une gravure** : refusée (l'arrêt du service arrêterait la gravure). Attendre la fin, ou
 annuler la gravure, puis relancer `apt upgrade` ; pour passer outre : `sudo LASER_COMPAGNON_FORCE=1 apt upgrade`.
 

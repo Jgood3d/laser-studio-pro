@@ -43,6 +43,7 @@ class NodeEditor:
         item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
         self.rebuild_handles()
         canvas.setCursor(Qt.CursorShape.CrossCursor)
+        canvas.nodes_mode_changed.emit(True)
         return True
 
     def _as_path_item(self, item):
@@ -58,6 +59,7 @@ class NodeEditor:
         return self.canvas.item_for(baked)
 
     def exit(self):
+        was_active = self.active
         if self.target_item is not None:
             try:
                 self.target_item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
@@ -71,6 +73,8 @@ class NodeEditor:
         self.drag_pushed_undo = False
         if not self.canvas.draw_tool:
             self.canvas.setCursor(Qt.CursorShape.ArrowCursor)
+        if was_active:
+            self.canvas.nodes_mode_changed.emit(False)
 
     def clear_handles(self):
         for h in self.handles:

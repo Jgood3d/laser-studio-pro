@@ -137,7 +137,7 @@ class TextObject(VectorObject):
                  letter_spacing_mm=0.0, arc_radius_mm=0.0, arc_inside=False,
                  arc_center_deg=None, follow_points=None, follow_closed=False, follow_center=0.5,
                  follow_reverse=False, follow_gap_mm=0.0, text_anchor="above", follow_guide_id=None,
-                 **kwargs):
+                 stretch_x=1.0, **kwargs):
         super().__init__(**kwargs)
         self.text = text
         self.font_family = font_family
@@ -146,6 +146,9 @@ class TextObject(VectorObject):
         self.italic = italic
         self.vertical = vertical
         self.letter_spacing_mm = letter_spacing_mm
+        # Étirement horizontal du texte droit (1 = largeur naturelle des lettres) ; sans effet sur un cercle ou
+        # un tracé.
+        self.stretch_x = stretch_x
         # Texte sur un cercle : rayon de la ligne de base (0 = texte droit), côté (extérieur / intérieur)
         # et angle où le texte est centré (None = en haut pour l'extérieur, en bas pour l'intérieur).
         self.arc_radius_mm = arc_radius_mm
@@ -207,6 +210,8 @@ class TextObject(VectorObject):
         if not self.vertical and getattr(self, "arc_radius_mm", 0.0) > 0:
             return self._arc_path(font, metrics, scale)
 
+        # getattr : un projet enregistré avant l'étirement n'a pas ce champ.
+        stretch = max(getattr(self, "stretch_x", 1.0), 1e-3)
         raw_path = QPainterPath()
         if not self.vertical:
             raw_path.addText(0, 0, font, self.text)
@@ -214,7 +219,7 @@ class TextObject(VectorObject):
                 # Espacement additionnel : reconstruit lettre par lettre
                 raw_path = QPainterPath()
                 cursor_x = 0.0
-                extra_advance = self.letter_spacing_mm / max(scale, 1e-6)
+                extra_advance = self.letter_spacing_mm / max(scale * stretch, 1e-6)   # mm réels, après étirement
                 for ch in self.text:
                     p = QPainterPath()
                     p.addText(cursor_x, 0, font, ch)
@@ -241,7 +246,7 @@ class TextObject(VectorObject):
         reanchor = QTransform()
         reanchor.translate(-bbox.left(), -bbox.bottom())
         path = reanchor.map(raw_path)
-        return QTransform().scale(scale, scale).map(path)
+        return QTransform().scale(scale * stretch, scale).map(path)
 
 
     def _arc_path(self, font, metrics, scale) -> QPainterPath:

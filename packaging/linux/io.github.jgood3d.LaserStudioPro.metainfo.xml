@@ -2,8 +2,8 @@
 <!-- Fiche AppStream : ce que GNOME Logiciels, Discover ou Flathub affichent de
      l'application. À valider après chaque modification avec appstreamcli
      (commande exacte dans BUILD.md, partie Linux).
-     À chaque nouvelle version, ajouter une ligne <release> en tête de <releases>
-     (le test tests/test_desktop_entry.py le vérifie). -->
+     À chaque nouvelle version, tools/release.py ajoute une ligne <release> en tête de <releases>
+     (le test tests/test_desktop_entry.py le vérifie) ; sa description, en anglais, est à écrire. -->
 <component type="desktop-application">
   <id>io.github.jgood3d.LaserStudioPro</id>
   <metadata_license>CC0-1.0</metadata_license>

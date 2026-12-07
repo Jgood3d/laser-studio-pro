@@ -4,7 +4,8 @@ Toutes les modifications notables du projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) —
 versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 
-## [Non publié]
+Les changements pas encore publiés sont dans [`changelog.d/`](changelog.d/), un fichier par
+changement ; `python tools/release.py --apercu` les montre comme ils apparaîtront ici.
 
 ### Modifié
 **L'AppImage tourne aussi sous RHEL, Rocky Linux et AlmaLinux 9.** Elle est maintenant construite dans un conteneur Rocky Linux 9 (glibc 2.34) au lieu d'Ubuntu 22.04 (glibc 2.35) ; elle reste compatible avec Ubuntu 22.04+, Debian 12+ et les Fedora récentes. Installation sous RHEL 9 (AppImage ou pip avec Python 3.12) : `README.md`.
