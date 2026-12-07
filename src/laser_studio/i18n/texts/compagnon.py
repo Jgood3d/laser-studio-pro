@@ -25,6 +25,28 @@ TEXTS = {
         "de": "Kein gekoppelter Compagnon.", "es": "Ningún Compagnon emparejado.",
     },
     "compagnon.forget": {"fr": "Oublier", "en": "Forget", "de": "Vergessen", "es": "Olvidar"},
+    "compagnon.reboot": {"fr": "Redémarrer…", "en": "Restart…", "de": "Neu starten…", "es": "Reiniciar…"},
+    "compagnon.poweroff": {"fr": "Éteindre…", "en": "Shut down…", "de": "Herunterfahren…", "es": "Apagar…"},
+    "compagnon.reboot_question": {
+        "fr": "Redémarrer l'ordinateur du Compagnon « {name} » ? Il sera injoignable pendant une à deux minutes.",
+        "en": "Restart the computer of the Compagnon “{name}”? It will be unreachable for one or two minutes.",
+        "de": "Den Rechner des Compagnons „{name}“ neu starten? Er ist ein bis zwei Minuten nicht erreichbar.",
+        "es": "¿Reiniciar el ordenador del Compagnon «{name}»? Estará inaccesible uno o dos minutos.",
+    },
+    "compagnon.poweroff_question": {
+        "fr": "Éteindre l'ordinateur du Compagnon « {name} » ? Il faudra le rallumer sur place.",
+        "en": "Shut down the computer of the Compagnon “{name}”? It will have to be switched on again on site.",
+        "de": "Den Rechner des Compagnons „{name}“ herunterfahren? Er muss vor Ort wieder eingeschaltet werden.",
+        "es": "¿Apagar el ordenador del Compagnon «{name}»? Habrá que volver a encenderlo allí mismo.",
+    },
+    "compagnon.reboot_sent": {
+        "fr": "Le Compagnon « {name} » redémarre.", "en": "The Compagnon “{name}” is restarting.",
+        "de": "Der Compagnon „{name}“ startet neu.", "es": "El Compagnon «{name}» se está reiniciando.",
+    },
+    "compagnon.poweroff_sent": {
+        "fr": "Le Compagnon « {name} » s'éteint.", "en": "The Compagnon “{name}” is shutting down.",
+        "de": "Der Compagnon „{name}“ fährt herunter.", "es": "El Compagnon «{name}» se está apagando.",
+    },
     "compagnon.forget_question": {
         "fr": "Oublier le Compagnon « {name} » ? Il faudra l'appairer de nouveau pour l'utiliser.",
         "en": "Forget the Compagnon “{name}”? It will have to be paired again to be used.",
@@ -122,6 +144,36 @@ TEXTS = {
               "abgebrochen.",
         "es": "El Compagnon presenta otro certificado que en la comprobación: emparejamiento cancelado por "
               "seguridad.",
+    },
+    "compagnon.err.admin_only": {
+        "fr": "Réservé à l'administrateur du Compagnon : appaire ce poste avec un code de "
+              "« sudo laser-compagnon pair --admin ».",
+        "en": "Reserved for the Compagnon administrator: pair this computer with a code from "
+              "“sudo laser-compagnon pair --admin”.",
+        "de": "Nur für den Administrator des Compagnons: diesen Rechner mit einem Code von "
+              "„sudo laser-compagnon pair --admin“ koppeln.",
+        "es": "Reservado al administrador del Compagnon: empareja este ordenador con un código de "
+              "«sudo laser-compagnon pair --admin».",
+    },
+    "compagnon.err.job_running": {
+        "fr": "Une gravure est en cours sur le Compagnon : attends la fin ou annule-la d'abord.",
+        "en": "A job is running on the Compagnon: wait for the end or cancel it first.",
+        "de": "Auf dem Compagnon läuft ein Auftrag: das Ende abwarten oder ihn zuerst abbrechen.",
+        "es": "Hay un grabado en curso en el Compagnon: espera a que termine o cancélalo antes.",
+    },
+    "compagnon.err.power_refused": {
+        "fr": "Le système du Compagnon a refusé ({message}). Le paquet du Compagnon est-il à jour (règle polkit) ?",
+        "en": "The Compagnon's system refused ({message}). Is the Compagnon package up to date (polkit rule)?",
+        "de": "Das System des Compagnons hat abgelehnt ({message}). Ist das Compagnon-Paket aktuell "
+              "(polkit-Regel)?",
+        "es": "El sistema del Compagnon lo ha rechazado ({message}). ¿Está actualizado el paquete del Compagnon "
+              "(regla polkit)?",
+    },
+    "compagnon.err.power_unsupported": {
+        "fr": "Le Compagnon ne sait pas éteindre ni redémarrer ce système.",
+        "en": "The Compagnon cannot shut down or restart this system.",
+        "de": "Der Compagnon kann dieses System nicht herunterfahren oder neu starten.",
+        "es": "El Compagnon no sabe apagar ni reiniciar este sistema.",
     },
     "compagnon.err.other": {
         "fr": "Le Compagnon a refusé : {message}", "en": "The Compagnon refused: {message}",

@@ -26,7 +26,11 @@ log = get_logger()
 WATCH_INTERVAL_MS = 30_000
 
 ERROR_KEYS = {"network": "compagnon.err.network", "pairing_refused": "compagnon.err.pairing_refused",
-              "certificate_mismatch": "compagnon.err.certificate_mismatch"}
+              "certificate_mismatch": "compagnon.err.certificate_mismatch", "job_running": "compagnon.err.job_running",
+              "power_refused": "compagnon.err.power_refused", "power_unsupported": "compagnon.err.power_unsupported"}
+# Action de POST /system/power -> (question de confirmation, message une fois acceptée).
+POWER_TEXTS = {"poweroff": ("compagnon.poweroff_question", "compagnon.poweroff_sent"),
+               "reboot": ("compagnon.reboot_question", "compagnon.reboot_sent")}
 
 
 def parse_address(text):
@@ -56,7 +60,9 @@ def parse_address(text):
 def error_text(error):
     """Message traduit d'une erreur du Compagnon (code de l'API)."""
     key = ERROR_KEYS.get(getattr(error, "code", None))
-    return tr(key) if key else tr("compagnon.err.other").format(message=error)
+    if key is None and getattr(error, "status", None) == 403:      # rôle insuffisant (token d'opérateur)
+        key = "compagnon.err.admin_only"
+    return tr(key or "compagnon.err.other").format(message=error)
 
 
 def _in_background(task):
@@ -66,13 +72,15 @@ def _in_background(task):
 class CompagnonController(QObject):
     """Signaux (émis depuis un thread d'arrière-plan, reçus dans celui de l'interface) :
     known_changed(liste) ; discovered(liste) ; fingerprint_ready(hôte, port, empreinte) ; paired(nom) ;
-    failed(message traduit) ; machines_changed() : les machines des Compagnons ont été relues."""
+    failed(message traduit) ; machines_changed() : les machines des Compagnons ont été relues ;
+    power_sent(message traduit) : arrêt ou redémarrage accepté par le Compagnon."""
     machines_changed = pyqtSignal()
     known_changed = pyqtSignal(list)
     discovered = pyqtSignal(list)
     fingerprint_ready = pyqtSignal(str, int, str)
     paired = pyqtSignal(str)
     failed = pyqtSignal(str)
+    power_sent = pyqtSignal(str)
 
     def __init__(self, preferences, dialogs, browse=discovery.browse, fetch=fetch_fingerprint,
                  client_factory=CompagnonClient, run=_in_background, parent=None):
@@ -163,6 +171,22 @@ class CompagnonController(QObject):
                                            tr("compagnon.forget_question").format(name=compagnon["name"])):
             known.forget(self.preferences, compagnon_id)
             self.known_changed.emit(self.known())
+
+    def power(self, compagnon_id, action):
+        """Éteint (« poweroff ») ou redémarre (« reboot ») l'ordinateur du Compagnon, après confirmation.
+        Le Compagnon le refuse pendant une gravure, et à un token d'opérateur."""
+        compagnon = next((c for c in self.known() if c["id"] == compagnon_id), None)
+        if compagnon is None or action not in POWER_TEXTS:
+            return
+        question, sent = POWER_TEXTS[action]
+        if not self.dialogs.confirm_default_no(tr("compagnon.title"), tr(question).format(name=compagnon["name"])):
+            return
+
+        def work():
+            self.client(compagnon).power(action)
+            log.info("Compagnon %s : %s demandé", compagnon["name"], action)
+            self.power_sent.emit(tr(sent).format(name=compagnon["name"]))
+        self._guarded(work)
 
     # --- machines des Compagnons (liste des ports du graveur)
 

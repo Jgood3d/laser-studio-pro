@@ -296,7 +296,11 @@ Laser Studio, une fois pour toutes :
 3. Saisissez le code (valable 5 minutes), puis **Appairer**.
 
 Le Compagnon rejoint la liste des Compagnons appairés ; **Oublier** le
-retire. Laser Studio vérifie son certificat à chaque connexion : s'il
+retire. **Redémarrer…** et **Éteindre…** redémarrent ou éteignent
+l'ordinateur du Compagnon choisi dans la liste, après confirmation : il faut
+pour cela l'avoir appairé avec un code administrateur
+(`sudo laser-compagnon pair --admin`), et aucune gravure ne doit être en
+cours. Un Compagnon éteint se rallume sur place. Laser Studio vérifie son certificat à chaque connexion : s'il
 change, la connexion est refusée. S'il change d'adresse sur le réseau, il
 est retrouvé sans nouvel appairage.
 
