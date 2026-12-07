@@ -184,7 +184,10 @@ class FullLaserStudio(QMainWindow):
         # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
         self.compagnon.machines_changed.connect(
             lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))
-        self.compagnon.refresh_machines()
+        # Compagnons relus maintenant, puis régulièrement et à chaque actualisation de la liste des ports : un
+        # Compagnon allumé après Laser Studio y apparaît.
+        self.compagnon.watch()
+        self.machine_panel.connection_panel.refresh_requested.connect(self.compagnon.rediscover)
         self.state.load_machine_settings()
         self.tabs.load_splitter_sizes()
         self.image.restore_remembered_algorithm()

@@ -304,7 +304,9 @@ est retrouvé sans nouvel appairage.
 
 Une fois appairé, chaque graveuse branchée au Compagnon apparaît dans la
 liste des ports du panneau **Graveur**, sous la forme « Compagnon Atelier /
-Phecda ». **Connecter** s'y relie comme à un graveur USB : position en
+Phecda ». Un Compagnon allumé après Laser Studio, ou une graveuse qu'on
+vient de lui brancher, y apparaît en moins de 30 secondes, ou tout de suite
+avec le bouton d'actualisation à côté de la liste. **Connecter** s'y relie comme à un graveur USB : position en
 direct, déplacements, prise d'origine, déverrouillage, origine de travail,
 cadrage, pause, reprise et arrêt d'urgence fonctionnent comme d'habitude.
 

@@ -110,6 +110,40 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(known.load(self.prefs)[0]["host"], "192.168.1.20")
         self.assertEqual([name for name, _ in self.events], ["known_changed", "discovered"])
 
+    def test_rediscover_adds_a_compagnon_started_later(self):
+        known.remember(self.prefs, {**ATELIER, "fingerprint": FINGERPRINT, "token": "t"})
+        online = []
+
+        def factory(host, port, fingerprint, token=None):
+            if not online:
+                raise CompagnonError("network", "injoignable")
+            return FakeClient(host, port, fingerprint, token)
+        controller = CompagnonController(self.prefs, Dialogs(True), browse=list, client_factory=factory,
+                                         run=lambda task: task())
+        changed = []
+        controller.machines_changed.connect(lambda: changed.append(True))
+        controller.rediscover()                                        # Compagnon éteint : rien
+        self.assertEqual((controller.remote_ports(), changed), ([], []))
+        online.append(True)
+        controller.rediscover()                                        # allumé après Laser Studio
+        self.assertEqual(controller.remote_ports(), ["compagnon:abc/m1 - Compagnon Atelier / Phecda"])
+        controller.rediscover()                                        # rien de nouveau : pas de signal
+        self.assertEqual(changed, [True])
+
+    def test_rediscover_follows_a_compagnon_that_moved(self):
+        known.remember(self.prefs, {**ATELIER, "host": "192.168.1.99", "fingerprint": FINGERPRINT, "token": "t"})
+
+        def factory(host, port, fingerprint, token=None):
+            if host != ATELIER["host"]:
+                raise CompagnonError("network", "injoignable")
+            return FakeClient(host, port, fingerprint, token)
+        controller = CompagnonController(self.prefs, Dialogs(True), browse=lambda: self.found,
+                                         client_factory=factory, run=lambda task: task())
+        controller.discovery_available = lambda: True
+        controller.rediscover()
+        self.assertEqual(known.load(self.prefs)[0]["host"], ATELIER["host"])
+        self.assertEqual(len(controller.remote_ports()), 1)
+
     def test_forget_asks_first(self):
         known.remember(self.prefs, {**ATELIER, "fingerprint": FINGERPRINT, "token": "t"})
         self.make_controller(answer=False).forget("abc")
