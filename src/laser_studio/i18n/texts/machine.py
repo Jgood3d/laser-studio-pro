@@ -1661,6 +1661,12 @@ TEXTS = {
         "de": "Testmatrix",
         "es": "Matriz de prueba",
     },
+    "gen.legend_matrix_labels": {
+        "fr": "Étiquettes de la matrice",
+        "en": "Matrix labels",
+        "de": "Matrixbeschriftungen",
+        "es": "Etiquetas de la matriz",
+    },
     "gen.legend_layer": {
         "fr": "Calque « {name} »",
         "en": "Layer “{name}”",

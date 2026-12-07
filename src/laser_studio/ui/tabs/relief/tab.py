@@ -119,7 +119,10 @@ class ReliefTab(QWidget):
         self.keep_ratio_check = QCheckBox(tr("dim.keep_ratio"))
         self.keep_ratio_check.setChecked(True)
         self.lines_spin = double_spin(0.5, 50.0, 10.0, decimals=1, step=0.5)
-        self.lines_spin.setToolTip(tr("ui.mat_lmm"))
+        # Comme la matrice de test : repris de « Graver une image » (focale du profil machine, DPI ou lignes/mm),
+        # pour que toute la gravure et le relief aient le même écart entre lignes ; pas modifiable ici.
+        self.lines_spin.setEnabled(False)
+        self.lines_spin.setToolTip(tr("ui.mat_lmm_auto_tooltip"))
         self.levels_spin = int_spin(LEVELS_RANGE[0], LEVELS_RANGE[1], 8)
         self.levels_spin.setToolTip(tr("relief.levels_tip"))
         self.passes_spin = int_spin(PASSES_PER_LEVEL_RANGE[0], PASSES_PER_LEVEL_RANGE[1], 1)

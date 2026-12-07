@@ -10,13 +10,17 @@ from laser_studio.ui.tabs.relief.tab import ReliefTab
 
 
 def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
-    """Le G-Code est généré par `job` (JobController.generate_relief) ; la résolution de départ est celle de
-    `placement` (JobPlacement) ; taille réduite au plateau de `machine` ; pivoter et supprimer : inscrits dans
-    `image_actions` (pas de miroirs : la carte du relief n'en tient pas compte). Renvoie (ReliefTab,
+    """Le G-Code est généré par `job` (JobController.generate_relief) ; la résolution (lignes/mm) est celle de
+    `placement` (JobPlacement), qu'elle suit ; taille réduite au plateau de `machine` ; pivoter et supprimer :
+    inscrits dans `image_actions` (pas de miroirs : la carte du relief n'en tient pas compte). Renvoie (ReliefTab,
     ReliefController) ; les réglages sont `controller.settings`."""
     tab = ReliefTab()
     settings = ReliefSettings(parent)
+    # Lignes/mm : celles du placement (« Graver une image » : focale du profil machine, DPI ou lignes/mm), reprises
+    # à chaque changement, comme la matrice de test.
     settings.update(lines_mm=placement.lines_mm)
+    placement.changed.connect(
+        lambda changes: settings.update(lines_mm=changes["lines_mm"]) if "lines_mm" in changes else None)
     tab.bind_settings(settings)
     relief = ReliefController(settings, job, machine, dialogs, keep_ratio=tab.keep_ratio_check.isChecked,
                               tab_title=tr("relief.tab_title"), parent=parent)
