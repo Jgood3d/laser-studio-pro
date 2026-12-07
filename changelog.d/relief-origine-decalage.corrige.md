@@ -1,0 +1,1 @@
+**Gravure en relief : l'origine et le décalage X / Y se règlent dans l'onglet.** Le cadre « Position du job sur le plateau » (origine, décalage X, décalage Y) est ajouté sous la taille ; il est lié au placement du job, comme celui de la Visualisation 2D : les deux cadres restent identiques. Code : `ui/tabs/relief/tab.py`, `ui/tabs/relief/builder.py`.
