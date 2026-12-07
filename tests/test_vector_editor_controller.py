@@ -11,12 +11,14 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtGui import QKeyEvent, QPainterPath
     from PyQt6.QtWidgets import QApplication, QToolButton
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
-    from laser_studio.models.vector_objects import ShapeObject, TextObject
+    from laser_studio.models.vector_objects import ShapeObject, SvgPathObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector import arrange
     from laser_studio.i18n import tr
@@ -265,11 +267,69 @@ class SelectionCommandsTests(unittest.TestCase):
         self.addCleanup(self.canvas.deleteLater)
         self.editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(),
                                              FakeDialogs(), forms=FakeForms())
+        self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)       # comme builder.py
+        self.canvas.selection_changed.connect(self.editor.on_selection_for_nodes)
 
     def add(self, *objects):
         for obj in objects:
             self.canvas.add_object(obj)
         return objects
+
+    def test_double_click_on_a_path_edits_its_nodes_until_enter(self):
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        traced, = self.add(SvgPathObject(local_path_data=path, source_tag="g", layer_id="L1", x_mm=50, y_mm=50))
+        hints = []
+        self.editor.status.connect(hints.append)
+        self.editor.edit_object(traced)
+        nodes = self.canvas.nodes
+        self.assertTrue(nodes.active)
+        self.assertIs(nodes.target_item.obj, traced)
+        self.editor.edit_object(traced)                              # double-clic sur un sommet : pas relancé
+        self.assertEqual(hints, [tr("vector.nodes_hint")])
+        self.canvas.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier))
+        self.assertFalse(nodes.active)
+        self.assertEqual(self.document.objects, [traced])            # tracé inchangé, rien à annuler
+        self.assertFalse(self.document.can_undo())
+
+    def traced(self):
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        traced, = self.add(SvgPathObject(local_path_data=path, source_tag="g", layer_id="L1", x_mm=50, y_mm=50))
+        return traced
+
+    def test_nodes_button_follows_the_node_editing(self):
+        traced = self.traced()
+        tools = []
+        self.editor.draw_tool_changed.connect(tools.append)
+        self.canvas.select_objects([traced])
+        self.editor.choose_draw_tool("nodes")                      # tracé sélectionné : ses nœuds tout de suite
+        self.assertTrue(self.canvas.nodes.active)
+        self.canvas.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Enter, Qt.KeyboardModifier.NoModifier))
+        self.assertEqual(tools[-1], None)                            # Entrée : retour à la flèche
+        self.editor.edit_object(traced)                              # double-clic : le bouton se coche aussi
+        self.assertEqual(tools[-1], "nodes")
+        self.editor.choose_draw_tool(None)                           # bouton Sélection : sortie
+        self.assertFalse(self.canvas.nodes.active)
+
+    def test_nodes_button_waits_for_a_path(self):
+        traced = self.traced()
+        shape, = self.add(rect(0, 0))
+        self.canvas.select_objects([shape])
+        self.editor.choose_draw_tool("nodes")                      # une forme n'est pas convertie en tracé
+        self.assertFalse(self.canvas.nodes.active)
+        self.assertIn(shape, self.document.objects)
+        self.canvas.select_objects([traced])                       # clic sur un tracé : ses nœuds
+        self.assertTrue(self.canvas.nodes.active)
+        self.assertIs(self.canvas.nodes.target_item.obj, traced)
+
+    def test_double_click_on_a_text_opens_its_box(self):
+        text, = self.add(TextObject("ABC", layer_id="L1"))
+        shown = []
+        self.editor.properties_changed.connect(shown.append)
+        self.editor.edit_object(text)                                # FakeForms.text : boîte validée
+        self.assertEqual(shown, [text])
+        self.assertFalse(self.canvas.nodes.active)
 
     def test_copy_paste_duplicate_delete(self):
         a, = self.add(rect(0, 0))

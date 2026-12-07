@@ -87,6 +87,9 @@ class VectorEditorController(QObject):
         self.grouping = GroupingActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
+        # Outil « Nœuds » choisi sans tracé sélectionné : le prochain tracé choisi passe en édition des nœuds.
+        # (branché par ui/vector_editor/builder.py : canvas.selection_changed et canvas.nodes_mode_changed)
+        self._nodes_tool = False
 
     @contextmanager
     def changing(self, objects, show=True):
@@ -126,12 +129,41 @@ class VectorEditorController(QObject):
         tool: None/'select', 'line', 'rect', 'circle', 'ellipse', 'measure'. Rectangle : 3 points. Cercle (du
         centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser. Échap ou clic
         droit annule l'outil. Sans calque, l'outil n'est pas activé (message)."""
+        if tool == "nodes":
+            self.choose_nodes_tool()
+            return
+        self._nodes_tool = False
+        if self.canvas.nodes.active:
+            self.canvas.nodes.exit()
         resolved = None if tool in (None, "select") else tool
         if resolved and not self.require_layers():
             resolved = None
         layer = self.layers.default_svg_layer() if self.layers.layers else None
         self.canvas.set_draw_tool(resolved, layer_id=layer.id if layer else None)
         self.draw_tool_changed.emit(resolved)
+
+    def choose_nodes_tool(self):
+        """Bouton « Nœuds » (comme dans Inkscape) : le tracé sélectionné passe en édition de ses nœuds ; sans tracé
+        sélectionné, l'outil attend qu'on en choisisse un. Une forme ou un texte n'est pas converti en tracé
+        (le menu « Éditer les nœuds » le fait, à la demande)."""
+        self.canvas.set_draw_tool(None)
+        selected = [item.obj for item in self.canvas.selected_items_vector()]
+        if len(selected) == 1 and isinstance(selected[0], SvgPathObject):
+            self.edit_object(selected[0])
+            return
+        self._nodes_tool = True
+        self.draw_tool_changed.emit("nodes")
+        self.status.emit(tr("vector.nodes_pick"))
+
+    def on_selection_for_nodes(self, obj):
+        """Sélection changée : l'outil « Nœuds » en attente prend le tracé choisi."""
+        if self._nodes_tool and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
+            self.edit_object(obj)
+
+    def on_nodes_mode_changed(self, active):
+        """Le bouton « Nœuds » suit l'édition des nœuds, quelle que soit la façon d'y entrer ou d'en sortir."""
+        self._nodes_tool = active
+        self.draw_tool_changed.emit("nodes" if active else None)
 
     def require_layers(self):
         """Vrai s'il existe au moins un calque ; sinon, le dit."""
@@ -232,8 +264,16 @@ class VectorEditorController(QObject):
         self.edit_dialog(item, obj)
 
     def edit_object(self, obj):
-        """Double-clic sur un objet du canevas."""
-        self.edit_dialog(self.canvas.item_for(obj), obj)
+        """Double-clic sur un objet du canevas : un tracé passe en édition des nœuds (Entrée ou Échap pour en
+        sortir ; ses propriétés restent dans « Modifier ») ; les autres ouvrent leur boîte (texte, forme…)."""
+        item = self.canvas.item_for(obj)
+        if isinstance(obj, SvgPathObject):
+            nodes = self.canvas.nodes
+            # Déjà en édition de ce tracé : le double-clic sur un sommet ne la relance pas.
+            if not (nodes.active and nodes.target_item is item) and nodes.enter(item):
+                self.status.emit(tr("vector.nodes_hint"))
+            return
+        self.edit_dialog(item, obj)
 
     def edit_dialog(self, item, obj):
         """Boîte de modification de l'objet : texte, tracé importé ou forme."""

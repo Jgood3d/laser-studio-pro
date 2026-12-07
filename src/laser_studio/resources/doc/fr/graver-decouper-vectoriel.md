@@ -164,6 +164,12 @@ Dégrouper).
 
 **Modifier**
 
+- Un objet en **gravure remplie** a l'intérieur grisé et se sélectionne d'un
+  clic n'importe où dedans. Un objet en **découpe**, **marquage** ou
+  **perforation** se sélectionne d'un clic sur son trait : un clic à
+  l'intérieur d'un contour de découpe atteint ce qu'il entoure (le texte
+  d'un porte-clés, par exemple).
+
 - Panneau des propriétés : position **X / Y**, **Largeur**, **Hauteur**,
   **Rotation**, et **Ancrage** (le coin qui reste en place quand la taille
   change, pour une forme). Largeur et hauteur s'appliquent à tout objet
@@ -186,7 +192,12 @@ Dégrouper).
 - **Éditer les nœuds** pour déplacer les points d'un tracé, ou **Exploser
   en segments** pour le découper en morceaux : clic droit, ou le menu
   **Tracés et textes** de la barre d'édition (avec le texte sur un tracé et
-  le texte de médaille).
+  le texte de médaille). Plus court : un **double-clic sur un tracé** passe
+  en édition des nœuds ; **Entrée** ou **Échap** pour en sortir. Le bouton
+  **Nœuds**, sous la flèche **Sélection** de la barre d'outils du canevas,
+  fait de même (puis un clic sur un tracé) ; la flèche ramène à la sélection. Un
+  double-clic sur un texte ouvre sa fenêtre Texte, sur une forme sa fenêtre
+  Forme ; les propriétés d'un tracé importé restent dans **Modifier**.
 
 **Organiser**
 

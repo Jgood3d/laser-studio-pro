@@ -77,6 +77,7 @@ CREATE_ACTIONS = (
 # Outils de la souris (un seul coché à la fois) : (outil, clé du libellé, icône).
 DRAW_TOOLS = (
     (None, "ui.vector_tool_select", "tool-pointer"),
+    ("nodes", "ui.vector_tool_nodes", "format-node-curve"),
     ("line", "ui.vector_tool_line", "draw-line"),
     ("rect", "ui.vector_tool_rect", "draw-rectangle"),
     ("circle", "ui.vector_tool_circle", "draw-circle"),
@@ -176,9 +177,9 @@ class VectorEditorTab(QWidget):
         self.splitter.setSizes([100000, SIDE_WIDTH])
         layout.addWidget(self.splitter, 1)  # stretch: occupe l'espace restant
         # Après le séparateur : la barre flottante est enfant du premier parent du canevas qui n'en est pas un.
-        # Sélection en tête : l'outil dont on se sert le plus.
-        select, *draw = self.draw_buttons.values()
-        self.create_toolbar = FloatingToolBar([select, None, *self._create_actions, None, *draw],
+        # Sélection et nœuds en tête (comme dans Inkscape) : les outils dont on se sert le plus.
+        select, nodes, *draw = self.draw_buttons.values()
+        self.create_toolbar = FloatingToolBar([select, nodes, None, *self._create_actions, None, *draw],
                                               self.canvas, anchor="left")
         self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, bibliothèque
         self.empty_hint.command.connect(

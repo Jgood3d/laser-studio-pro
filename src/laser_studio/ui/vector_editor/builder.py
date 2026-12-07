@@ -102,6 +102,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     properties = VectorPropertiesPanel(tab.properties_widgets, layers, canvas, controller, parent=parent)
     _connect_objects_panel(tab.objects_panel, document, canvas, layers, controller)
     canvas.edit_requested.connect(controller.edit_object)
+    canvas.nodes_mode_changed.connect(controller.on_nodes_mode_changed)
+    canvas.selection_changed.connect(controller.on_selection_for_nodes)
     canvas.insert_text_requested.connect(controller.insert_text)
     canvas.serial_duplicate_requested.connect(layout.open_serial_duplicate)
     canvas.jig_requested.connect(generators.open_jig_generator)
