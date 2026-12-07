@@ -7,7 +7,7 @@
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 %global app_id io.github.jgood3d.LaserStudioPro
-%global base_version 3.0.2
+%global base_version 3.0.3
 
 %bcond tests 1
 
@@ -20,7 +20,7 @@
 
 Name:           laser-studio-pro
 Version:        %{base_version}%{?snapinfo}
-Release:        2%{?dist}
+Release:        1%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
 # Code: GPL-3.0-or-later. Breeze and Cortex icons (Cortex is a recolored Breeze, resources/icons/): LGPL-3.0-or-later.
@@ -154,6 +154,9 @@ done
 
 
 %changelog
+* Sun Dec 06 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.3-1
+- Version 3.0.3
+
 * Sun Dec 06 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.2-2
 - Use OpenCV thinning instead of scikit-image (not in EPEL 10)
 - EPEL 10: keep the bundled Rubik and Dancing Script fonts
