@@ -9,10 +9,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 try:
+    import time
+
     from PyQt6.QtCore import QPointF, Qt
+    from PyQt6.QtGui import QPainterPath
     from PyQt6.QtWidgets import QApplication
     from laser_studio.models.layers import LayersModel
-    from laser_studio.models.vector_objects import ShapeObject
+    from laser_studio.models.vector_objects import ShapeObject, SvgPathObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.ui.vector_editor.item import ENGRAVE_FILL
 except ImportError:  # PyQt6 absent
@@ -54,6 +57,30 @@ class HitAreaTests(unittest.TestCase):
         center = self.engraved.mapToScene(self.local(self.engraved, 10.0, 5.0))
         picked = [item for item in self.canvas.scene_obj.items(center) if item in (self.contour, self.engraved)]
         self.assertEqual(picked, [self.engraved])
+
+    def test_a_letter_hole_stays_empty(self):
+        ring = QPainterPath()
+        ring.addRect(0, 0, 30, 30)
+        ring.addRect(10, 10, 10, 10)                     # règle pair / impair : un trou
+        item = self.canvas.add_object(SvgPathObject(local_path_data=ring, layer_id=self.engraved.obj.layer_id,
+                                                    x_mm=150.0, y_mm=50.0))
+        rect = item.path().boundingRect()
+        self.assertFalse(item.contains(rect.center()))
+        self.assertTrue(item.contains(rect.topLeft() + (rect.center() - rect.topLeft()) / 3))
+
+    def test_a_huge_path_does_not_freeze(self):
+        # Un tracé importé de dizaines de milliers de nœuds : l'union de Qt (QPathClipper) y tournait des minutes.
+        path = QPainterPath()
+        path.moveTo(0, 0)
+        for i in range(1, 40000):
+            path.lineTo(i % 200 * 0.5, (i * 7919) % 150 * 0.5)
+        path.closeSubpath()
+        item = self.canvas.add_object(SvgPathObject(local_path_data=path, layer_id=self.engraved.obj.layer_id,
+                                                    x_mm=0.0, y_mm=0.0))
+        start = time.monotonic()
+        item.shape()
+        item.contains(QPointF(1.0, -1.0))
+        self.assertLess(time.monotonic() - start, 2.0)
 
 
 if __name__ == "__main__":
