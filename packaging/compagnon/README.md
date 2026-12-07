@@ -1,4 +1,9 @@
-# Paquet Debian de Laser Studio Compagnon
+# Paquets de Laser Studio Compagnon (Debian, RPM)
+
+Deux paquets : `.deb` pour Debian et Raspberry Pi OS (ci-dessous), RPM pour Fedora et RHEL 10 (Rocky Linux,
+AlmaLinux, CentOS Stream ; voir [Paquet RPM](#paquet-rpm-fedora-rhel-10)).
+
+## Paquet Debian
 
 `build-deb.sh` construit `laser-studio-compagnon_<version>_all.deb` : un seul paquet pour Raspberry Pi
 (arm64) et PC (amd64), avec les bibliothèques Python de Debian (Flask, cryptography, zeroconf, Gunicorn…).
@@ -9,7 +14,7 @@ script ; à mettre à jour ensemble).
 
 **Systèmes pris en charge** : Debian 13 (trixie) et plus récentes, donc Raspberry Pi OS actuel (64 bits).
 
-## Installer
+### Installer
 
 ```bash
 sudo apt install ./laser-studio-compagnon_0.1.0_all.deb
@@ -67,7 +72,7 @@ Graveur simulé, pour essayer sans machine : `sudo systemctl edit laser-studio-c
 `apt remove` garde les données ; `apt purge` efface les données et le certificat (les clients devront être
 appairés de nouveau après une réinstallation).
 
-## Construire
+### Construire
 
 ```bash
 packaging/compagnon/build-deb.sh            # → dist/deb/laser-studio-compagnon_<version>_all.deb
@@ -81,3 +86,52 @@ packaging/compagnon/build-deb.sh --test     # puis installe, lance et interroge 
   version de développement `<version>~git<AAAAMMJJ>.<nombre de commits>.<commit>`.
 - La CI de release (`.github/workflows/release.yml`, job `debian`) construit ce paquet avec celui de Laser
   Studio, vérifie que le service répond, et le joint à la release.
+
+## Paquet RPM (Fedora, RHEL 10)
+
+`laser-studio-compagnon.spec` fait le même service pour Fedora et EPEL 10 (Rocky Linux, AlmaLinux, CentOS
+Stream 10), avec les bibliothèques Python de la distribution. Il est construit dans le Copr de Laser Studio
+(`alemorvan/laser-studio-pro`, voir `packaging/fedora/README.md`) :
+
+```bash
+sudo dnf copr enable alemorvan/laser-studio-pro     # sous RHEL 10, d'abord : sudo dnf install epel-release
+sudo dnf install laser-studio-compagnon
+sudo systemctl enable --now laser-studio-compagnon
+sudo firewall-cmd --permanent --add-port=8443/tcp --add-service=mdns && sudo firewall-cmd --reload
+sudo laser-compagnon pair --admin
+```
+
+Différences avec le `.deb` :
+
+- **Bibliothèques embarquées** : APIFlask, et trois de ses dépendances absentes de Fedora et d'EPEL
+  (`apispec`, `webargs`, `flask-marshmallow` 1.3.0, la dernière qui accepte marshmallow 3). Leurs roues sont
+  des sources du spec, téléchargées de PyPI par `.copr/Makefile` et vérifiées par leur empreinte SHA-256 dans
+  `%prep` (versions et empreintes à changer ensemble dans le spec).
+- **Sous EPEL 10**, `python3-flask-httpauth` et `python3-zeroconf` manquent aussi : ce sont les paquets Fedora,
+  reconstruits tels quels dans le Copr.
+- **Service** : installé, mais ni activé ni démarré (règle de Fedora) ; `systemctl enable --now`, et ouvrir le
+  port dans firewalld (8443, et mDNS pour que Laser Studio le trouve).
+- **Caméras** : `python3-opencv` est seulement suggéré (celui de Fedora tire VTK et Qt, environ 600 paquets) :
+  `sudo dnf install python3-opencv` pour s'en servir.
+- **Utilisateur** `laser-compagnon` : créé par `sysusers.d` (`laser-compagnon.sysusers`) ; sous EL 10, par
+  `%pre` (le rpm d'EL 10 ne le créerait qu'en fin d'installation, après le certificat).
+- `dnf remove` garde les données et le certificat (pas de purge en RPM) : effacer `/var/lib/laser-compagnon`
+  et `/etc/laser-compagnon/tls` à la main pour repartir de zéro. La mise à jour pendant une gravure est
+  refusée de la même façon (`sudo LASER_COMPAGNON_FORCE=1 dnf upgrade` pour passer outre).
+
+Construire et essayer en local (même principe que le paquet de Laser Studio) :
+
+```bash
+make -f .copr/Makefile srpm outdir=dist/srpm spec=packaging/compagnon/laser-studio-compagnon.spec
+mock -r fedora-44-x86_64 --resultdir=dist/rpm --rebuild dist/srpm/laser-studio-compagnon-*.src.rpm
+```
+
+Sous EPEL 10, construire d'abord les deux dépendances (sources Fedora), puis le Compagnon par-dessus :
+
+```bash
+dnf download --source python3-flask-httpauth python3-zeroconf
+mock -r rocky+epel-10-x86_64 --chain --localrepo=dist/el10 \
+    python-flask-httpauth-*.src.rpm python-zeroconf-*.src.rpm dist/srpm/laser-studio-compagnon-*.src.rpm
+```
+
+`%check` importe chaque module du service : une dépendance manquante fait échouer la construction.

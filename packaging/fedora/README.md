@@ -151,6 +151,32 @@ copr-cli build laser-studio-pro dist/srpm/python-pyqtgraph-*.src.rpm \
     --chroot epel-10-x86_64 --chroot epel-10-aarch64
 ```
 
+## Laser Studio Compagnon
+
+Le Compagnon a son propre spec (`packaging/compagnon/laser-studio-compagnon.spec`, détails dans
+`packaging/compagnon/README.md`), construit dans le même Copr par le même `.copr/Makefile`. À ajouter une
+fois au projet, sans reconstruction automatique comme Laser Studio :
+
+```bash
+copr-cli add-package-scm laser-studio-pro --name laser-studio-compagnon \
+    --clone-url https://github.com/Jgood3d/laser-studio-pro --commit main \
+    --method make_srpm --spec packaging/compagnon/laser-studio-compagnon.spec \
+    --webhook-rebuild off
+```
+
+Pour EPEL 10, construire d'abord ses deux dépendances absentes d'EPEL, puis le Compagnon :
+
+```bash
+copr-cli build-distgit laser-studio-pro --name python-flask-httpauth --commit f44 \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+copr-cli build-distgit laser-studio-pro --name python-zeroconf --commit f44 \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+copr-cli build-package laser-studio-pro --name laser-studio-compagnon
+```
+
+Sur un tag `v*` de Laser Studio, le paquet est la version publiée du Compagnon (celle de
+`src/laser_compagnon/__init__.py`, vérifiée par le spec) ; sinon une version de développement.
+
 ## À chaque nouvelle version
 
 `python tools/release.py X.Y.Z` (voir `BUILD.md`) met `laser-studio-pro.spec` à
