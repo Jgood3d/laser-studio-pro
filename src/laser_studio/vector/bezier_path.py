@@ -7,9 +7,10 @@ from laser_studio.vector.bezier_nodes import Node, Subpath, infer_kinds
 _SAME_POINT = 1e-9
 
 
-def path_to_subpaths(path):
+def path_to_subpaths(path, kinds=True):
     """Nœuds (vector/bezier_nodes.py) d'un QPainterPath, courbes comprises : une courbe garde ses poignées au
-    lieu d'être découpée en petites droites. Un sous-tracé qui revient à son départ est fermé."""
+    lieu d'être découpée en petites droites. Un sous-tracé qui revient à son départ est fermé. `kinds` : déduire
+    le type des nœuds (inutile pour enregistrer, il n'est pas gardé)."""
     subpaths = []
     i, count = 0, path.elementCount()
     while i < count:
@@ -32,7 +33,7 @@ def path_to_subpaths(path):
             sub.nodes.pop()
             sub.closed = True
     subpaths = [sub for sub in subpaths if len(sub.nodes) >= 2]
-    for sub in subpaths:
+    for sub in subpaths if kinds else ():
         infer_kinds(sub)
     return subpaths
 
