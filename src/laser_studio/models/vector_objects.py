@@ -5,7 +5,7 @@ import math
 import uuid
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QTransform, QPolygonF
-from laser_studio.vector import boolean_ops
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
@@ -137,7 +137,7 @@ class TextObject(VectorObject):
                  letter_spacing_mm=0.0, arc_radius_mm=0.0, arc_inside=False,
                  arc_center_deg=None, follow_points=None, follow_closed=False, follow_center=0.5,
                  follow_reverse=False, follow_gap_mm=0.0, text_anchor="above", follow_guide_id=None,
-                 **kwargs):
+                 stretch_x=1.0, **kwargs):
         super().__init__(**kwargs)
         self.text = text
         self.font_family = font_family
@@ -146,6 +146,9 @@ class TextObject(VectorObject):
         self.italic = italic
         self.vertical = vertical
         self.letter_spacing_mm = letter_spacing_mm
+        # Étirement horizontal du texte droit (1 = largeur naturelle des lettres) ; sans effet sur un cercle ou
+        # un tracé.
+        self.stretch_x = stretch_x
         # Texte sur un cercle : rayon de la ligne de base (0 = texte droit), côté (extérieur / intérieur)
         # et angle où le texte est centré (None = en haut pour l'extérieur, en bas pour l'intérieur).
         self.arc_radius_mm = arc_radius_mm
@@ -207,6 +210,8 @@ class TextObject(VectorObject):
         if not self.vertical and getattr(self, "arc_radius_mm", 0.0) > 0:
             return self._arc_path(font, metrics, scale)
 
+        # getattr : un projet enregistré avant l'étirement n'a pas ce champ.
+        stretch = max(getattr(self, "stretch_x", 1.0), 1e-3)
         raw_path = QPainterPath()
         if not self.vertical:
             raw_path.addText(0, 0, font, self.text)
@@ -214,7 +219,7 @@ class TextObject(VectorObject):
                 # Espacement additionnel : reconstruit lettre par lettre
                 raw_path = QPainterPath()
                 cursor_x = 0.0
-                extra_advance = self.letter_spacing_mm / max(scale, 1e-6)
+                extra_advance = self.letter_spacing_mm / max(scale * stretch, 1e-6)   # mm réels, après étirement
                 for ch in self.text:
                     p = QPainterPath()
                     p.addText(cursor_x, 0, font, ch)
@@ -241,7 +246,7 @@ class TextObject(VectorObject):
         reanchor = QTransform()
         reanchor.translate(-bbox.left(), -bbox.bottom())
         path = reanchor.map(raw_path)
-        return QTransform().scale(scale, scale).map(path)
+        return QTransform().scale(scale * stretch, scale).map(path)
 
 
     def _arc_path(self, font, metrics, scale) -> QPainterPath:
@@ -451,8 +456,9 @@ class SvgPathObject(VectorObject):
     def to_dict(self):
         d = dict(self.__dict__)
         d["kind"] = self.kind
-        # Le QPainterPath ne se sérialise pas tel quel : on le réduit en une
-        # liste de polygones (mêmes points, robuste pour un save/load JSON).
+        # Le QPainterPath ne se sérialise pas tel quel : ses nœuds, courbes comprises (`_local_nodes`), et
+        # aussi ses polygones (`_local_polys`, courbes aplaties), seuls lus par Laser Studio 3.0.3 et avant.
+        d["_local_nodes"] = bezier_nodes.to_data(bezier_path.path_to_subpaths(self._local_path_data))
         polys = self._local_path_data.toSubpathPolygons(QTransform())
         d["_local_polys"] = [[(p.x(), p.y()) for p in poly] for poly in polys]
         d.pop("_local_path_data", None)
@@ -463,14 +469,18 @@ class SvgPathObject(VectorObject):
         obj = SvgPathObject.__new__(SvgPathObject)
         data = dict(d)
         polys = data.pop("_local_polys", [])
+        nodes = data.pop("_local_nodes", None)
         data.pop("kind", None)
-        path = QPainterPath()
-        for poly in polys:
-            if not poly:
-                continue
-            path.moveTo(poly[0][0], poly[0][1])
-            for (x, y) in poly[1:]:
-                path.lineTo(x, y)
+        if nodes is not None:
+            path = bezier_path.subpaths_to_path(bezier_nodes.from_data(nodes))
+        else:                                       # projet d'avant les nœuds : courbes déjà aplaties
+            path = QPainterPath()
+            for poly in polys:
+                if not poly:
+                    continue
+                path.moveTo(poly[0][0], poly[0][1])
+                for (x, y) in poly[1:]:
+                    path.lineTo(x, y)
         obj.__dict__.update(data)
         obj._local_path_data = path
         obj.scale_x = data.get("scale_x", 1.0)

@@ -17,6 +17,7 @@ import os
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from laser_studio.controllers.image import open_grayscale_image
+from laser_studio.gcode.relief import CUT_SILHOUETTE, relief_estimate
 from laser_studio.i18n import tr
 from laser_studio.image import relief as engine
 from laser_studio.image.size import natural_size_mm
@@ -38,13 +39,14 @@ class ReliefController(QObject):
 
     Signaux :
     - source_changed(image ou None) : image chargée, pivotée ou retirée ;
-    - preview_ready(image de relief, couches utilisées, passes) : aperçu à afficher (clair = surface, sombre
-      = profond) et ce qu'il faudra graver ;
+    - preview_ready(image de relief, couches utilisées, passes, secondes) : aperçu à afficher (clair = surface,
+      sombre = profond) et ce qu'il faudra graver, avec une estimation du temps de gravure (-1 si elle est
+      impossible) ;
     - status(texte, infobulle) : message pour la barre d'état.
     """
 
     source_changed = pyqtSignal(object)
-    preview_ready = pyqtSignal(object, int, int)
+    preview_ready = pyqtSignal(object, int, int, float)
     status = pyqtSignal(str, str)
 
     def __init__(self, settings, job, machine, dialogs, *, keep_ratio, tab_title, parent=None):
@@ -158,6 +160,9 @@ class ReliefController(QObject):
         if max_px is not None:
             lines_mm = min(lines_mm, max_px / max(s.width_mm, s.height_mm))
         grid = engine.resample(self.source, s.width_mm, s.height_mm, lines_mm)
+        depths = s.depth_values
+        if depths:
+            return engine.to_levels_measured(grid, depths, invert=s.invert, smoothing_px=s.smoothing_mm * lines_mm)
         return engine.to_levels(grid, s.levels, invert=s.invert, gamma=s.gamma,
                                 smoothing_px=s.smoothing_mm * lines_mm)
 
@@ -172,7 +177,15 @@ class ReliefController(QObject):
             return
         used = engine.max_level(level_map)
         self.preview_ready.emit(engine.depth_preview(level_map, self.settings.levels), used,
-                                used * self.settings.passes_per_level)
+                                used * self.settings.passes_per_level, self._estimated_seconds(level_map))
+
+    def _estimated_seconds(self, level_map):
+        """Temps de gravure estimé (gcode.relief.relief_estimate) aux réglages actuels, -1 s'il n'est pas calculable."""
+        try:
+            params = self.job.relief_params(self.settings)
+            return relief_estimate(level_map, params, self.settings.passes_per_level)[1]
+        except Exception:
+            return -1.0
 
     # -- G-Code
 
@@ -192,7 +205,11 @@ class ReliefController(QObject):
         if used == 0:
             self.dialogs.warning(tr("relief.no_image_title"), tr("relief.nothing_body"))
             return False
-        if not self.job.generate_relief(level_map, self.settings, self._tab_title):
+        silhouette = None
+        if self.settings.cut and self.settings.cut_shape == CUT_SILHOUETTE:
+            silhouette = engine.silhouette_outline(self.source, self.settings.width_mm, self.settings.height_mm,
+                                                   self.settings.cut_margin_mm)
+        if not self.job.generate_relief(level_map, self.settings, self._tab_title, silhouette):
             return False
         s = self.settings
         self.status.emit(tr("relief.started").format(passes=used * s.passes_per_level, used=used,

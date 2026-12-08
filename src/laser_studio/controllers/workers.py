@@ -13,7 +13,7 @@ from PyQt6.QtCore import QThread, pyqtSignal
 
 from laser_studio.gcode.job import build_job_gcode
 from laser_studio.gcode.preview import parse_preview_cached
-from laser_studio.gcode.relief import relief_gcode
+from laser_studio.gcode.relief import HATCH_SAME, relief_gcode
 from laser_studio.gcode.test_matrix import build_test_matrix_gcode
 from laser_common.grbl.workers import GcodeStreamer, StatusPoller, reconnect, send_commands
 from laser_studio.i18n import tr
@@ -149,11 +149,13 @@ class ReliefGCodeWorker(QThread):
     progress = pyqtSignal(int)  # 0-100 : avancement de la génération
     error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
 
-    def __init__(self, level_map, params, passes_per_level=1, layer_colors=None, cut=None):
+    def __init__(self, level_map, params, passes_per_level=1, layer_colors=None, cut=None,
+                 hatch=HATCH_SAME):
         super().__init__()
         self.level_map = level_map
         self.params = params
         self.passes_per_level = passes_per_level
+        self.hatch = hatch               # sens des lignes de chaque passe (gcode.relief.HATCH_MODES)
         self.cut = cut                   # découpe autour du relief (voir gcode.relief.relief_gcode) ou None
         # Couleurs de l'aperçu 2D : l'aperçu est lu ici, hors de l'interface (voir parse_preview_cached).
         self.layer_colors = layer_colors
@@ -161,7 +163,7 @@ class ReliefGCodeWorker(QThread):
     def run(self):
         try:
             result = relief_gcode(self.level_map, self.params, self.passes_per_level, progress=self.progress.emit,
-                                  cut=self.cut)
+                                  cut=self.cut, hatch=self.hatch)
             if self.layer_colors is not None:
                 parse_preview_cached(result[0], self.layer_colors)
             self.finished.emit(*result)

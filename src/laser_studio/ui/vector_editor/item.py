@@ -2,11 +2,11 @@
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QBrush, QTransform
+from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPainterPathStroker, QPen, QBrush, QTransform
 from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsItem
 from laser_studio.gcode.raster_objects import preview_bgra
 from laser_studio.core.debug_log import get_logger
-from laser_studio.models.layers import LayersModel
+from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 
@@ -14,6 +14,12 @@ if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView  # noqa: F401
 
 log = get_logger()
+
+# Intérieur d'une gravure remplie : gris moyen translucide, lisible sur les thèmes clair et sombre, qui laisse voir
+# ce qu'il recouvre.
+ENGRAVE_FILL = QColor(128, 128, 128, 80)
+# Un contour (découpe, marquage…) répond au clic à cette distance de son trait, en pixels d'écran.
+HIT_TOLERANCE_PX = 6.0
 
 
 class VectorGraphicsItem(QGraphicsPathItem):
@@ -45,6 +51,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._images = []          # [(QImage, QTransform image -> repère local en px)] : images liées à la pièce
         self._image_rect = QRectF()
         self._ghost = None
+        self._shape_cache = None   # (zoom de la vue, zone cliquable)
         self.inactive = False
         self.refresh()
 
@@ -93,11 +100,12 @@ class VectorGraphicsItem(QGraphicsPathItem):
 
         pen = self._layer_pen(self.obj.layer_id)
         self.setPen(pen)
-        self.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+        self.setBrush(self._layer_brush(self.obj.layer_id))
         # Simple groupe : chaque objet dans la couleur de son calque (paint).
         parts = getattr(self.obj, "local_parts", list)()
         scale = QTransform().scale(s, s)
-        self._parts = [(scale.map(path), self._layer_pen(layer)) for layer, path in parts]
+        self._parts = [(scale.map(path), self._layer_pen(layer), self._layer_brush(layer)) for layer, path in parts]
+        self._shape_cache = None
         self._load_images(s)
 
     def _load_images(self, s):
@@ -140,13 +148,55 @@ class VectorGraphicsItem(QGraphicsPathItem):
         pen.setCosmetic(True)
         return pen
 
-    def shape(self):
+    def _layer_brush(self, layer_id):
+        """Gravure remplie : l'intérieur, en gris (il brûle) ; les autres modes ne suivent que le trait."""
+        layer = self.layer_manager.get(layer_id)
+        if layer is not None and layer.mode == ENGRAVE_MODE:
+            return QBrush(ENGRAVE_FILL)
+        return QBrush(Qt.BrushStyle.NoBrush)
+
+    def _hit_parts(self):
+        """[(voisinage du trait, intérieur rempli ou None)] de chaque tracé, pour le zoom de la vue (mis en cache)."""
+        zoom = abs(self.canvas.transform().m11()) or 1.0
+        if self._shape_cache is not None and self._shape_cache[0] == zoom:
+            return self._shape_cache[1]
+        stroker = QPainterPathStroker()
+        stroker.setWidth(2 * HIT_TOLERANCE_PX / zoom)
+        parts = [(path, brush) for path, _pen, brush in self._parts] or [(self.path(), self.brush())]
+        hits = [(stroker.createStroke(path), None if brush.style() == Qt.BrushStyle.NoBrush else path)
+                for path, brush in parts]
+        self._shape_cache = (zoom, hits)
+        return hits
+
+    def contains(self, point):
+        """Clic : près d'un trait (à HIT_TOLERANCE_PX à l'écran, quel que soit le zoom) ou dans l'intérieur d'une
+        gravure remplie, chaque tracé avec sa règle (un trou de lettre reste vide). Un contour de découpe ne cache
+        donc pas ce qu'il entoure : un texte à l'intérieur se sélectionne d'un clic sur ses lettres."""
         if self.inactive:
-            return QPainterPath()
-        return super().shape()
+            return False
+        return any(stroke.contains(point) or (fill is not None and fill.contains(point))
+                   for stroke, fill in self._hit_parts())
+
+    def shape(self):
+        """Même zone que contains, pour le cadre de sélection et les collisions : traits et intérieurs juxtaposés
+        (règle « non nul », sans union : l'union de Qt peut tourner des minutes sur un tracé de dizaines de
+        milliers de nœuds et figer l'application)."""
+        area = QPainterPath()
+        if self.inactive:
+            return area
+        area.setFillRule(Qt.FillRule.WindingFill)
+        for stroke, fill in self._hit_parts():
+            area.addPath(stroke)
+            if fill is not None:
+                area.addPath(fill)
+        return area
 
     def boundingRect(self):
-        rect = super().boundingRect().united(self._image_rect)
+        # Le tracé et son trait, comme avant : QGraphicsPathItem le tirerait de shape(), élargie de la marge de
+        # clic, et l'objet paraîtrait plus grand (cadre de sélection, place sur le plateau).
+        half_pen = self.pen().widthF() / 2
+        rect = self.path().controlPointRect().adjusted(-half_pen, -half_pen, half_pen, half_pen)
+        rect = rect.united(self._image_rect)
         return rect.united(self._ghost.boundingRect()) if self._ghost is not None else rect
 
     def paint(self, painter, option, widget=None):
@@ -163,9 +213,9 @@ class VectorGraphicsItem(QGraphicsPathItem):
         if not self._parts:
             super().paint(painter, option, widget)
             return
-        for path, pen in self._parts:
+        for path, pen, brush in self._parts:
             painter.setPen(pen)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setBrush(brush)
             painter.drawPath(path)
         if self.isSelected():
             # Cadre de sélection, comme QGraphicsPathItem.

@@ -9,7 +9,7 @@ le résultat revient par signal, l'interface ne se fige jamais. Le travail rése
 import socket
 import threading
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from laser_common.camera.capture import CameraDevice
 from laser_studio.compagnon import discovery, known
@@ -21,8 +21,16 @@ from laser_studio.i18n import tr
 
 log = get_logger()
 
+# Relecture des Compagnons appairés (rediscover) : un Compagnon allumé après Laser Studio apparaît dans la liste
+# des ports au plus tard après ce délai.
+WATCH_INTERVAL_MS = 30_000
+
 ERROR_KEYS = {"network": "compagnon.err.network", "pairing_refused": "compagnon.err.pairing_refused",
-              "certificate_mismatch": "compagnon.err.certificate_mismatch"}
+              "certificate_mismatch": "compagnon.err.certificate_mismatch", "job_running": "compagnon.err.job_running",
+              "power_refused": "compagnon.err.power_refused", "power_unsupported": "compagnon.err.power_unsupported"}
+# Action de POST /system/power -> (question de confirmation, message une fois acceptée).
+POWER_TEXTS = {"poweroff": ("compagnon.poweroff_question", "compagnon.poweroff_sent"),
+               "reboot": ("compagnon.reboot_question", "compagnon.reboot_sent")}
 
 
 def parse_address(text):
@@ -52,7 +60,9 @@ def parse_address(text):
 def error_text(error):
     """Message traduit d'une erreur du Compagnon (code de l'API)."""
     key = ERROR_KEYS.get(getattr(error, "code", None))
-    return tr(key) if key else tr("compagnon.err.other").format(message=error)
+    if key is None and getattr(error, "status", None) == 403:      # rôle insuffisant (token d'opérateur)
+        key = "compagnon.err.admin_only"
+    return tr(key or "compagnon.err.other").format(message=error)
 
 
 def _in_background(task):
@@ -62,13 +72,15 @@ def _in_background(task):
 class CompagnonController(QObject):
     """Signaux (émis depuis un thread d'arrière-plan, reçus dans celui de l'interface) :
     known_changed(liste) ; discovered(liste) ; fingerprint_ready(hôte, port, empreinte) ; paired(nom) ;
-    failed(message traduit) ; machines_changed() : les machines des Compagnons ont été relues."""
+    failed(message traduit) ; machines_changed() : les machines des Compagnons ont été relues ;
+    power_sent(message traduit) : arrêt ou redémarrage accepté par le Compagnon."""
     machines_changed = pyqtSignal()
     known_changed = pyqtSignal(list)
     discovered = pyqtSignal(list)
     fingerprint_ready = pyqtSignal(str, int, str)
     paired = pyqtSignal(str)
     failed = pyqtSignal(str)
+    power_sent = pyqtSignal(str)
 
     def __init__(self, preferences, dialogs, browse=discovery.browse, fetch=fetch_fingerprint,
                  client_factory=CompagnonClient, run=_in_background, parent=None):
@@ -81,6 +93,8 @@ class CompagnonController(QObject):
         self._run = run
         self._machines = {}                 # id du Compagnon -> machines (dernière lecture réussie)
         self._cameras = {}                  # id du Compagnon -> caméras (idem)
+        self._rediscovering = False         # une relecture (rediscover) est en cours
+        self._watch_timer = None
 
     def known(self):
         return known.load(self.preferences)
@@ -109,17 +123,22 @@ class CompagnonController(QObject):
         """Recherche sur le réseau ; un Compagnon connu vu à une autre adresse garde son appairage."""
         def work():
             found = self._browse()
-            known_ids = {c["id"]: c for c in self.known()}
-            moved = False
-            for item in found:
-                memory = known_ids.get(item["id"])
-                if memory and (memory["host"], memory["port"]) != (item["host"], item["port"]):
-                    known.update_address(self.preferences, item["id"], item["host"], item["port"])
-                    moved = True
-            if moved:
-                self.known_changed.emit(self.known())
+            self._follow_moves(found)
             self.discovered.emit(found)
         self._guarded(work)
+
+    def _follow_moves(self, found):
+        """Nouvelle adresse des Compagnons connus vus ailleurs sur le réseau ; vrai si l'une a changé."""
+        known_ids = {c["id"]: c for c in self.known()}
+        moved = False
+        for item in found:
+            memory = known_ids.get(item["id"])
+            if memory and (memory["host"], memory["port"]) != (item["host"], item["port"]):
+                known.update_address(self.preferences, item["id"], item["host"], item["port"])
+                moved = True
+        if moved:
+            self.known_changed.emit(self.known())
+        return moved
 
     def check(self, address):
         """Lit l'empreinte du certificat à l'adresse saisie (ou choisie dans la liste)."""
@@ -153,6 +172,22 @@ class CompagnonController(QObject):
             known.forget(self.preferences, compagnon_id)
             self.known_changed.emit(self.known())
 
+    def power(self, compagnon_id, action):
+        """Éteint (« poweroff ») ou redémarre (« reboot ») l'ordinateur du Compagnon, après confirmation.
+        Le Compagnon le refuse pendant une gravure, et à un token d'opérateur."""
+        compagnon = next((c for c in self.known() if c["id"] == compagnon_id), None)
+        if compagnon is None or action not in POWER_TEXTS:
+            return
+        question, sent = POWER_TEXTS[action]
+        if not self.dialogs.confirm_default_no(tr("compagnon.title"), tr(question).format(name=compagnon["name"])):
+            return
+
+        def work():
+            self.client(compagnon).power(action)
+            log.info("Compagnon %s : %s demandé", compagnon["name"], action)
+            self.power_sent.emit(tr(sent).format(name=compagnon["name"]))
+        self._guarded(work)
+
     # --- machines des Compagnons (liste des ports du graveur)
 
     def client(self, compagnon):
@@ -162,15 +197,55 @@ class CompagnonController(QObject):
         """Relit en arrière-plan les machines de chaque Compagnon appairé ; un Compagnon injoignable garde sa
         dernière liste (il réapparaîtra quand il répondra)."""
         def task():
-            for compagnon in self.known():
-                try:
-                    client = self.client(compagnon)
-                    self._machines[compagnon["id"]] = client.machines()
-                    self._cameras[compagnon["id"]] = client.cameras()
-                except CompagnonError as e:
-                    log.info("Compagnon %s injoignable (%s) : machines non relues", compagnon["name"], e.code)
+            self._read_machines(self.known())
             self.machines_changed.emit()
         self._run(task)
+
+    def _read_machines(self, compagnons):
+        """Lit machines et caméras de `compagnons` ; renvoie ceux qui n'ont pas répondu."""
+        unreachable = []
+        for compagnon in compagnons:
+            try:
+                client = self.client(compagnon)
+                self._machines[compagnon["id"]] = client.machines()
+                self._cameras[compagnon["id"]] = client.cameras()
+            except CompagnonError as e:
+                log.info("Compagnon %s injoignable (%s) : machines non relues", compagnon["name"], e.code)
+                unreachable.append(compagnon)
+        return unreachable
+
+    def rediscover(self):
+        """Relit en arrière-plan les Compagnons appairés (démarrage, bouton d'actualisation des ports, toutes
+        les WATCH_INTERVAL_MS) : un Compagnon allumé après Laser Studio, ou une machine ajoutée, apparaît alors
+        dans la liste des ports. Un Compagnon qui ne répond pas à son adresse est cherché sur le réseau (il a
+        pu changer d'adresse), puis relu. machines_changed seulement si quelque chose a changé ; sans effet si
+        la relecture précédente n'est pas finie."""
+        if self._rediscovering:
+            return
+        self._rediscovering = True
+
+        def task():
+            try:
+                before = (dict(self._machines), dict(self._cameras))
+                unreachable = self._read_machines(self.known())
+                if unreachable and self.discovery_available() and self._follow_moves(self._browse()):
+                    ids = {c["id"] for c in unreachable}
+                    self._read_machines([c for c in self.known() if c["id"] in ids])
+                if (self._machines, self._cameras) != before:
+                    self.machines_changed.emit()
+            except Exception:                                 # jamais une erreur muette dans un thread
+                log.exception("Compagnon : relecture impossible")
+            finally:
+                self._rediscovering = False
+        self._run(task)
+
+    def watch(self, interval_ms=WATCH_INTERVAL_MS):
+        """Relit les Compagnons appairés maintenant, puis toutes les `interval_ms`."""
+        if self._watch_timer is None:
+            self._watch_timer = QTimer(self)
+            self._watch_timer.timeout.connect(self.rediscover)
+        self._watch_timer.start(interval_ms)
+        self.rediscover()
 
     def remote_ports(self):
         """Libellés « port - description » des machines des Compagnons, comme ceux des ports USB."""

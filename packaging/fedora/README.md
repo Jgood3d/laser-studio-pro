@@ -49,7 +49,7 @@ sudo dnf install laser-studio-pro
 Prérequis : `sudo dnf install rpm-build rpmlint mock`.
 
 ```bash
-# Paquet source depuis le commit courant (version 3.0.3^AAAAMMJJ.<nombre de commits>git<commit>)
+# Paquet source depuis le commit courant (version X.Y.Z^AAAAMMJJ.<nombre de commits>git<commit>)
 make -f .copr/Makefile srpm outdir=dist/srpm
 
 # Construction dans un Fedora 44 propre, comme sur Copr (tests compris)
@@ -92,7 +92,7 @@ copr-cli build-package laser-studio-pro --name laser-studio-pro
 ```
 
 Le commit construit porte alors le tag de la version du spec : `.copr/Makefile`
-fait le paquet de la version publiée (`laser-studio-pro-3.0.3-1`, par exemple).
+fait le paquet de la version publiée (`laser-studio-pro-X.Y.Z-1`).
 Sans ce tag (build lancé entre deux versions), il fait une version de
 développement `<version>^AAAAMMJJ.<nombre de commits>git<commit>`.
 
@@ -151,9 +151,36 @@ copr-cli build laser-studio-pro dist/srpm/python-pyqtgraph-*.src.rpm \
     --chroot epel-10-x86_64 --chroot epel-10-aarch64
 ```
 
+## Laser Studio Compagnon
+
+Le Compagnon a son propre spec (`packaging/compagnon/laser-studio-compagnon.spec`, détails dans
+`packaging/compagnon/README.md`), construit dans le même Copr par le même `.copr/Makefile`. À ajouter une
+fois au projet, sans reconstruction automatique comme Laser Studio :
+
+```bash
+copr-cli add-package-scm laser-studio-pro --name laser-studio-compagnon \
+    --clone-url https://github.com/Jgood3d/laser-studio-pro --commit main \
+    --method make_srpm --spec packaging/compagnon/laser-studio-compagnon.spec \
+    --webhook-rebuild off
+```
+
+Pour EPEL 10, construire d'abord ses deux dépendances absentes d'EPEL, puis le Compagnon :
+
+```bash
+copr-cli build-distgit laser-studio-pro --name python-flask-httpauth --commit f44 \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+copr-cli build-distgit laser-studio-pro --name python-zeroconf --commit f44 \
+    --chroot epel-10-x86_64 --chroot epel-10-aarch64
+copr-cli build-package laser-studio-pro --name laser-studio-compagnon
+```
+
+Sur un tag `v*` de Laser Studio, le paquet est la version publiée du Compagnon (celle de
+`src/laser_compagnon/__init__.py`, vérifiée par le spec) ; sinon une version de développement.
+
 ## À chaque nouvelle version
 
-Dans `laser-studio-pro.spec` : `base_version` égale à `APP_VERSION`, `Release:`
-remise à `1%{?dist}`, et une entrée en tête du `%changelog` (en anglais). Une
+`python tools/release.py X.Y.Z` (voir `BUILD.md`) met `laser-studio-pro.spec` à
+jour : `base_version` égale à `APP_VERSION`, `Release:` remise à `1%{?dist}`, et
+une entrée « Version X.Y.Z » en tête du `%changelog` (en anglais). Une
 version de développement (Copr) ajoute `^AAAAMMJJ.<nombre de commits>git<commit>`
 à la version, comme le demandent les règles Fedora pour les instantanés. Le reste (archive, dépendances) suit tout seul.

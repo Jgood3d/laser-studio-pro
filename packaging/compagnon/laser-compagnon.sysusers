@@ -1,0 +1,2 @@
+# Utilisateur système du service Laser Studio Compagnon (paquet RPM) : jamais root.
+u laser-compagnon - "Laser Studio Compagnon" /var/lib/laser-compagnon -

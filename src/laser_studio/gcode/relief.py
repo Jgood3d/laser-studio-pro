@@ -8,12 +8,13 @@ Les passes vont de la plus large (couche 1) à la plus étroite : la matière s'
 et la tête n'a plus qu'une petite zone profonde à reprendre à la fin. Une découpe autour du relief (rectangle ou
 ellipse) peut suivre, avec les réglages d'un calque de découpe : la pièce ne bouge plus quand elle est coupée.
 """
+import dataclasses
 import math
 
 import numpy as np
 
 from laser_studio.gcode.common import GcodeResult, job_duration, start_lines
-from laser_studio.gcode.raster import image_origin, raster_image_gcode
+from laser_studio.gcode.raster import image_origin, image_overscan_distance, image_scan_angle, raster_image_gcode
 from laser_studio.gcode.vector import build_vector_layers_gcode
 from laser_studio.image.relief import max_level, pass_mask
 
@@ -21,11 +22,16 @@ from laser_studio.image.relief import max_level, pass_mask
 PASSES_PER_LEVEL_RANGE = (1, 20)
 
 # Formes de la découpe autour du relief.
-CUT_RECT, CUT_ELLIPSE = "rect", "ellipse"
-CUT_SHAPES = (CUT_RECT, CUT_ELLIPSE)
+CUT_RECT, CUT_ELLIPSE, CUT_SILHOUETTE = "rect", "ellipse", "silhouette"
+CUT_SHAPES = (CUT_RECT, CUT_ELLIPSE, CUT_SILHOUETTE)
 CUT_MARGIN_RANGE = (0.0, 50.0)
 # Côtés de l'ellipse : un par degré, bien assez fin pour un trait de laser.
 ELLIPSE_SEGMENTS = 360
+
+# Sens des lignes de chaque passe : toujours le même, 0° puis 90° en alternance (hachures croisées), ou 0°, 45°, 90°,
+# 135° à tour de rôle. La valeur est le décalage (degrés) ajouté au sens de balayage du calque, passe après passe.
+HATCH_SAME, HATCH_CROSS, HATCH_ROTATE = "same", "cross", "rotate"
+HATCH_MODES = {HATCH_SAME: (0.0,), HATCH_CROSS: (0.0, 90.0), HATCH_ROTATE: (0.0, 45.0, 90.0, 135.0)}
 
 
 def relief_pass_count(level_map, passes_per_level=1):
@@ -53,7 +59,7 @@ def relief_cut_polygon(shape, x0, y0, width_mm, height_mm, margin_mm=0.0):
     return points + [points[0]]
 
 
-def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None):
+def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None, hatch=HATCH_SAME):
     """G-Code du relief `level_map` (image.relief.to_levels : uint8, 0 = surface intacte), à la taille
     params.width_mm x params.height_mm (JobParams), coin bas-gauche en gcode.raster.image_origin(params).
 
@@ -82,6 +88,8 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None)
     if total_passes and params.image_air:
         gcode.append("M8 ; air assist")
     done = 0
+    angles = HATCH_MODES.get(hatch, HATCH_MODES[HATCH_SAME])
+    base_angle = image_scan_angle(params)
     for level in range(1, levels_present + 1):
         mask = pass_mask(level_map, level)
         for again in range(1, repeat + 1):
@@ -95,7 +103,11 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None)
                 if progress is not None:
                     progress(int(((_done - 1) + min(percent, 70) / 70.0) / total_passes * 100))
 
-            lines, pass_seconds, samples = raster_image_gcode(mask, params, progress=pass_progress)
+            pass_params = params
+            if len(angles) > 1:
+                angle = base_angle + angles[(done - 1) % len(angles)]
+                pass_params = dataclasses.replace(params, image_scan_angle=angle)
+            lines, pass_seconds, samples = raster_image_gcode(mask, pass_params, progress=pass_progress)
             gcode.extend(lines)
             seconds += pass_seconds
             power_samples.extend(samples)
@@ -104,7 +116,11 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None)
 
     if cut is not None:
         x0, y0 = image_origin(params)
-        outline = relief_cut_polygon(cut["shape"], x0, y0, params.width_mm, params.height_mm, cut.get("margin", 0.0))
+        if cut["shape"] == CUT_SILHOUETTE:
+            outline = [(x0 + x, y0 + y) for x, y in cut["outline"]]
+        else:
+            outline = relief_cut_polygon(cut["shape"], x0, y0, params.width_mm, params.height_mm,
+                                         cut.get("margin", 0.0))
         gcode.append("; --- DÉCOUPE AUTOUR DU RELIEF ---")
         cut_lines, cut_seconds, cut_samples = build_vector_layers_gcode(
             {"relief_cut": {"layer": cut["layer"], "polygons": [outline], "polygon_groups": [[outline]]}},
@@ -127,3 +143,26 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None)
     text = "\n".join(gcode)
     average = float(np.mean(power_samples)) if power_samples else 0.0
     return GcodeResult(text, len(gcode), average, job_duration(text, params.machine_limits, seconds))
+
+
+def relief_estimate(level_map, params, passes_per_level=1):
+    """Estimation rapide de la gravure d'un relief, sans générer le G-Code : (passes, secondes). Le temps compte la
+    longueur gravée de chaque passe et le surbalayage de chaque ligne qui a quelque chose à graver, mais ni les
+    accélérations ni les déplacements à vide : le temps exact est celui du G-Code généré. Les fractions de points et de
+    lignes gravés ne dépendent pas de la résolution : une carte réduite (aperçu) donne la même estimation."""
+    level_map = np.asarray(level_map)
+    if level_map.ndim != 2 or level_map.size == 0:
+        return 0, 0.0
+    low, high = PASSES_PER_LEVEL_RANGE
+    repeat = int(min(max(passes_per_level, low), high))
+    levels_present = max_level(level_map)
+    speed = max(float(params.speed_engrave), 1.0)
+    rows_total = max(1.0, params.height_mm * params.lines_mm)                     # lignes de la gravure
+    overscan = image_overscan_distance(params) if params.image_overscan_enabled else 0.0
+    seconds = 0.0
+    for level in range(1, levels_present + 1):
+        burned = level_map >= level
+        burned_length = float(burned.mean()) * params.width_mm * rows_total          # mm gravés par cette passe
+        active_rows = float(burned.any(axis=1).mean()) * rows_total
+        seconds += repeat * (burned_length + 2.0 * overscan * active_rows) / speed * 60.0
+    return levels_present * repeat, seconds

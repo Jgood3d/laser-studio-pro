@@ -175,6 +175,84 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertFalse(self.canvas.nodes.active)
         self.assertEqual(handles(), [])
 
+    def test_node_edit_keeps_the_curves(self):
+        path = QPainterPath()
+        path.addEllipse(0, 0, 40, 20)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        obj = self.last()
+        self.assertTrue(self.canvas.nodes.enter(self.canvas.item_for(obj)))
+        nodes = self.canvas.nodes
+
+        def curves():
+            p = obj.local_path()
+            return sum(p.elementAt(i).type == QPainterPath.ElementType.CurveToElement for i in range(p.elementCount()))
+
+        self.assertEqual(len(nodes.handles), 4)                 # les 4 nœuds de l'ellipse, pas des dizaines
+        top = obj.world_path().pointAtPercent(0.125)            # sur la courbe, entre deux nœuds
+        before = obj.world_path().boundingRect()
+        QTest.mouseDClick(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at(top.x(), top.y()))
+        self.assertEqual((len(nodes.handles), curves()), (5, 5))  # nœud ajouté, courbe coupée sans la déformer
+        after = obj.world_path().boundingRect()
+        self.assertAlmostEqual(after.width(), before.width(), delta=0.3)
+        self.assertAlmostEqual(after.height(), before.height(), delta=0.3)
+        x, y = self.canvas.scene_to_mm(nodes.handles[0].rect().center())
+        self.drag(x, y, x + 5, y)
+        self.assertEqual(curves(), 5)                           # le glisser d'un nœud garde les courbes
+
+    def test_node_handles(self):
+        path = QPainterPath()
+        path.addEllipse(0, 0, 40, 20)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        obj = self.last()
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(obj))
+        self.assertEqual(nodes.controls, [])                    # aucune poignée avant de choisir un nœud
+        x, y = self.canvas.scene_to_mm(nodes.handles[0].rect().center())
+        self.click(x, y)
+        self.assertEqual(nodes.selected, {(0, 0)})
+        dots = [c for c in nodes.controls if isinstance(c, QGraphicsEllipseItem)]
+        self.assertEqual(len(dots), 4)                          # ses deux poignées et celles de ses voisins
+        node = nodes.subpaths[0].nodes[0]
+        before_in = node.handle_in
+        hx, hy = self.canvas.scene_to_mm(next(c for c in dots if c.data(0) == ("ctrl", 0, 0, "out")).rect().center())
+        self.drag(hx, hy, hx + 3, hy + 3)                       # nœud symétrique : l'autre poignée suit
+        self.assertNotEqual(node.handle_in, before_in)
+        self.assertAlmostEqual(node.handle_in[0] - node.x, node.x - node.handle_out[0], places=6)
+        self.assertAlmostEqual(node.handle_in[1] - node.y, node.y - node.handle_out[1], places=6)
+        width = obj.world_path().boundingRect().width()
+        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)          # le nœud choisi, la forme gardée au mieux
+        self.assertEqual(len(nodes.handles), 3)
+        self.assertAlmostEqual(obj.world_path().boundingRect().width(), width, delta=width * 0.2)
+
+    def test_several_nodes(self):
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        obj = self.last()
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(obj))
+        at = [self.canvas.scene_to_mm(h.rect().center()) for h in nodes.handles]
+        xs, ys = [p[0] for p in at], [p[1] for p in at]
+        left = min(xs)
+        self.drag(left - 3, min(ys) - 3, left + 3, max(ys) + 3)          # cadre : les deux nœuds de gauche
+        self.assertEqual({vi for _pi, vi in nodes.selected}, {i for i, p in enumerate(at) if p[0] < left + 1})
+        right = next(i for i, p in enumerate(at) if p[0] > left + 1)
+        self.click(*at[right], Qt.KeyboardModifier.ShiftModifier)        # Maj + clic : un de plus
+        self.assertEqual(len(nodes.selected), 3)
+        before = [(n.x, n.y) for n in nodes.subpaths[0].nodes]
+        grabbed = next(vi for _pi, vi in nodes.selected)
+        self.drag(*at[grabbed], at[grabbed][0] + 5, at[grabbed][1])     # ils bougent ensemble
+        for vi, node in enumerate(nodes.subpaths[0].nodes):
+            moved = 5 if (0, vi) in nodes.selected else 0
+            self.assertAlmostEqual(node.x - before[vi][0], moved, delta=0.6)
+        QTest.keyClick(self.canvas, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(len(nodes.selected), 4)                         # Ctrl+A : tous les nœuds
+        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # plus aucun nœud : plus d'objet
+        self.assertNotIn(obj, self.canvas.objects)
+
 
 if __name__ == "__main__":
     unittest.main()

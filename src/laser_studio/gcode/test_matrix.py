@@ -41,20 +41,21 @@ def relief_steps(params):
         return RELIEF_STEPS_DEFAULT
 
 
-def _relief_cell_gcode(x0, y0, size, lines_mm, steps, speed, power_pct, s_max, laser_cmd, overscan_dist,
+def _relief_cell_gcode(x0, y0, width, height, lines_mm, steps, speed, power_pct, s_max, laser_cmd, overscan_dist,
                        scan_offset):
-    """G-Code d'une case en relief : un escalier de `steps` bandes verticales de même largeur, la bande k étant
+    """G-Code d'une case en relief (`width` x `height` mm) : un escalier de `steps` bandes verticales de même
+    largeur, la bande k étant
     gravée k fois (passe p : toutes les bandes de p à `steps`). Sur la matière, la profondeur de chaque bande
     donne l'épaisseur retirée par 1, 2, ... `steps` passages à cette vitesse et cette puissance.
     Renvoie (lignes, durée en secondes, puissances en % des segments gravés)."""
-    cols = max(steps, int(round(size * lines_mm)))
-    rows = max(1, int(round(size * lines_mm)))
+    cols = max(steps, int(round(width * lines_mm)))
+    rows = max(1, int(round(height * lines_mm)))
     level_map = staircase_levels(cols, rows, steps)
     lines, seconds, samples = [], 0.0, []
     for number in range(1, steps + 1):
         lines.append(f"; Passe {number}/{steps}")
         pass_lines, pass_seconds, pass_samples = tile_raster_gcode(
-            pass_mask(level_map, number), x0, y0, size, size, speed, power_pct, s_max, laser_cmd,
+            pass_mask(level_map, number), x0, y0, width, height, speed, power_pct, s_max, laser_cmd,
             overscan_dist=overscan_dist, scan_offset=scan_offset)
         lines.extend(pass_lines)
         seconds += pass_seconds
@@ -176,7 +177,7 @@ def build_test_matrix_gcode(params):
                     gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Power={p:.1f}% "
                                  f"(Relief, {steps_r} paliers) ---")
                     relief_lines, relief_sec, _relief_samples = _relief_cell_gcode(
-                        x0, y0, cell_w, lmm, steps_r, s, p, s_max, laser_cmd, overscan_dist,
+                        x0, y0, cell_w, cell_h, lmm, steps_r, s, p, s_max, laser_cmd, overscan_dist,
                         scan_offset_mm(params.get('scan_offset_mm')))
                     moves.extend(relief_lines)
                     total_time_sec += relief_sec

@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -24,12 +25,19 @@ from laser_studio.ui.utils import import_button, painted_icon
 from laser_studio.ui.widgets import StartHint, ZoomableGraphicsView
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.image.relief import GAMMA_RANGE, LEVELS_RANGE
-from laser_studio.gcode.relief import CUT_ELLIPSE, CUT_MARGIN_RANGE, CUT_RECT, PASSES_PER_LEVEL_RANGE
+from laser_studio.gcode.relief import (
+    CUT_ELLIPSE, CUT_MARGIN_RANGE, CUT_RECT, CUT_SILHOUETTE, HATCH_CROSS, HATCH_ROTATE, HATCH_SAME,
+    PASSES_PER_LEVEL_RANGE,
+)
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 SETTINGS_WIDTH = 340
 # Formes de la découpe autour du relief, dans l'ordre de la liste, et leur clé de traduction.
-CUT_SHAPE_CHOICES = ((CUT_RECT, "relief.cut_shape_rect"), (CUT_ELLIPSE, "relief.cut_shape_ellipse"))
+CUT_SHAPE_CHOICES = ((CUT_RECT, "relief.cut_shape_rect"), (CUT_ELLIPSE, "relief.cut_shape_ellipse"),
+                     (CUT_SILHOUETTE, "relief.cut_shape_silhouette"))
+# Sens des lignes de chaque passe (gcode.relief.HATCH_MODES) et clé de traduction.
+HATCH_CHOICES = ((HATCH_SAME, "relief.hatch_same"), (HATCH_CROSS, "relief.hatch_cross"),
+                 (HATCH_ROTATE, "relief.hatch_rotate"))
 
 
 class ReliefTab(QWidget):
@@ -151,6 +159,14 @@ class ReliefTab(QWidget):
         self.cut_margin_spin = double_spin(CUT_MARGIN_RANGE[0], CUT_MARGIN_RANGE[1], 2.0, decimals=1, step=0.5)
         self.cut_margin_spin.setToolTip(tr("relief.cut_margin_tip"))
         self.cut_check.toggled.connect(self._refresh_cut_enabled)
+        self.measured_edit = QLineEdit()
+        self.measured_edit.setPlaceholderText(tr("relief.measured_placeholder"))
+        self.measured_edit.setToolTip(tr("relief.measured_tip"))
+        self.measured_label = self._note_label()
+        self.hatch_combo = QComboBox()
+        for code, key in HATCH_CHOICES:
+            self.hatch_combo.addItem(tr(key), code)
+        self.hatch_combo.setToolTip(tr("relief.hatch_tip"))
         self.depth_label = self._note_label()
         self.summary_label = self._note_label()
         self.generate_button = QPushButton(tr("relief.generate"))
@@ -178,10 +194,13 @@ class ReliefTab(QWidget):
         depth_form.addRow(tr("relief.gamma"), self.gamma_spin)
         depth_form.addRow(tr("relief.smoothing"), self.smoothing_spin)
         depth_form.addRow(self.invert_check)
+        depth_form.addRow(tr("relief.measured"), self.measured_edit)
+        depth_form.addRow(self.measured_label)
         column.addWidget(self._group(tr("relief.depth_box"), depth_form))
         laser_form = QFormLayout()
         laser_form.addRow(tr("relief.speed"), self.speed_spin)
         laser_form.addRow(tr("relief.power"), self.power_spin)
+        laser_form.addRow(tr("relief.hatch"), self.hatch_combo)
         column.addWidget(self._group(tr("relief.laser_box"), laser_form))
         cut_form = QFormLayout()
         cut_form.addRow(self.cut_check)
@@ -225,6 +244,9 @@ class ReliefTab(QWidget):
                               (self.gamma_spin, "gamma"), (self.smoothing_spin, "smoothing_mm"),
                               (self.invert_check, "invert")):
             bind(widget, settings, field)
+        bind(self.measured_edit, settings, "measured_depths")
+        hatch_codes = [code for code, _key in HATCH_CHOICES]
+        bind(self.hatch_combo, settings, "hatch", to_widget=hatch_codes.index, from_widget=hatch_codes.__getitem__)
         bind(self.cut_check, settings, "cut")
         bind(self.cut_margin_spin, settings, "cut_margin_mm")
         codes = [code for code, _key in CUT_SHAPE_CHOICES]
@@ -241,7 +263,19 @@ class ReliefTab(QWidget):
 
     def _refresh_depth(self):
         s = self.model
-        if s.pass_depth_mm > 0:
+        measured = s.depth_values
+        typed = bool(s.measured_depths.strip())
+        for spin in (self.levels_spin, self.passes_spin, self.gamma_spin, self.pass_depth_spin):
+            spin.setEnabled(not measured)          # la courbe mesurée donne les couches, les passes et la profondeur
+        if measured:
+            self.measured_label.setText(tr("relief.measured_ok").format(count=len(measured), depth=measured[-1]))
+        elif typed:
+            self.measured_label.setText(tr("relief.measured_invalid"))
+        else:
+            self.measured_label.setText(tr("relief.measured_none"))
+        if measured:
+            self.depth_label.setText(tr("relief.depth_info").format(depth=s.max_depth_mm, passes=s.total_passes))
+        elif s.pass_depth_mm > 0:
             self.depth_label.setText(tr("relief.depth_info").format(depth=s.max_depth_mm, passes=s.total_passes))
         else:
             self.depth_label.setText(tr("relief.depth_unknown").format(passes=s.total_passes))
@@ -264,10 +298,15 @@ class ReliefTab(QWidget):
         if image is not None:
             self.source_view.set_image(self._grayscale_qimage(image))
 
-    def show_relief(self, image, used, passes):
-        """Carte du relief (ReliefController.preview_ready) et ce qu'il faudra graver."""
+    def show_relief(self, image, used, passes, seconds=-1.0):
+        """Carte du relief (ReliefController.preview_ready), ce qu'il faudra graver et le temps estimé."""
         self.relief_view.set_image(self._grayscale_qimage(image))
-        self.summary_label.setText(tr("relief.summary").format(used=used, levels=self.model.levels, passes=passes))
+        text = tr("relief.summary").format(used=used, levels=self.model.levels, passes=passes)
+        if seconds >= 0:
+            minutes = int(round(seconds / 60.0))
+            text += " " + tr("relief.estimate").format(duration=f"{minutes // 60} h {minutes % 60:02d} min"
+                                                        if minutes >= 60 else f"{max(minutes, 1)} min")
+        self.summary_label.setText(text)
 
     # -- glisser-déposer
 

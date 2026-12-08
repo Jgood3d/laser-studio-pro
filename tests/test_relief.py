@@ -5,7 +5,11 @@ import numpy as np
 from PIL import Image
 
 from laser_studio.gcode import JobParams, MATRIX_RELIEF, relief_gcode
-from laser_studio.gcode.relief import CUT_ELLIPSE, CUT_RECT, relief_cut_polygon, relief_pass_count
+from laser_studio.gcode.relief import (
+    CUT_ELLIPSE, CUT_RECT, CUT_SILHOUETTE, HATCH_CROSS, HATCH_ROTATE, relief_cut_polygon, relief_estimate,
+    relief_pass_count,
+)
+from laser_studio.gcode.test_matrix import LABELS_OFFSET_X, build_test_matrix_gcode
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.image import relief as engine
 from laser_studio.models.relief import ReliefSettings
@@ -138,6 +142,136 @@ class CutAroundTests(unittest.TestCase):
         text = relief_gcode(self.levels(), _params(offset_x=5, offset_y=5), cut=_cut(CUT_ELLIPSE, passes=1)).gcode
         cut_part = text[text.index("DÉCOUPE AUTOUR DU RELIEF"):]
         self.assertGreater(cut_part.count("\n"), 300)
+
+
+class MeasuredCurveTests(unittest.TestCase):
+    def test_parse_depths(self):
+        self.assertEqual(engine.parse_depths("0,05 0,11; 0.16\n0,20"), [0.05, 0.11, 0.16, 0.20])
+        for bad in ("", "abc", "0,1", "0,1 0,05", "0 0,1", "0,1 x"):
+            self.assertIsNone(engine.parse_depths(bad), bad)
+
+    def test_levels_follow_the_measured_depths(self):
+        # 1 passe : 0,10 mm ; 2 : 0,15 mm ; 3 : 0,30 mm (le laser enlève moins à la 2e passe qu'à la 1re)
+        depths = [0.10, 0.15, 0.30]
+        gray = np.array([[255, 191, 128, 64, 0]], np.uint8)          # profondeur voulue : 0, 25 %, 50 %, 75 %, 100 %
+        levels = engine.to_levels_measured(gray, depths).tolist()[0]
+        self.assertEqual(levels[0], 0)
+        self.assertEqual(levels[-1], 3)
+        self.assertEqual(levels, sorted(levels))
+        self.assertEqual(engine.to_levels_measured(gray, depths, invert=True).tolist()[0], levels[::-1])
+
+    def test_linear_depths_match_the_plain_levels(self):
+        gray = np.arange(0, 256, 5, dtype=np.uint8).reshape(1, -1)
+        self.assertEqual(engine.to_levels_measured(gray, [1.0, 2.0, 3.0, 4.0]).tolist(),
+                         engine.to_levels(gray, 4).tolist())
+
+    def test_settings_take_levels_and_passes_from_the_curve(self):
+        s = ReliefSettings()
+        s.update(levels=20, passes_per_level=3, measured_depths="0,05 0,11 0,16 0,20")
+        self.assertEqual((s.levels, s.passes_per_level), (4, 1))
+        self.assertAlmostEqual(s.max_depth_mm, 0.20)
+        s.update(measured_depths="")
+        self.assertIsNone(s.depth_values)
+
+
+class SilhouetteTests(unittest.TestCase):
+    @staticmethod
+    def disc():
+        yy, xx = np.mgrid[0:200, 0:300]
+        gray = np.zeros((200, 300), np.uint8)                      # fond noir
+        gray[(xx - 150) ** 2 + (yy - 100) ** 2 < 80 ** 2] = 140     # sujet gris, plus sombre au centre
+        gray[(xx - 150) ** 2 + (yy - 100) ** 2 < 20 ** 2] = 0       # trou noir au milieu : rempli
+        return Image.fromarray(gray, "L")
+
+    def test_outline_surrounds_the_subject_in_mm(self):
+        outline = engine.silhouette_outline(self.disc(), 60.0, 40.0)
+        xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+        self.assertEqual(outline[0], outline[-1])
+        self.assertAlmostEqual(min(xs), 14.0, delta=0.4)          # 150 - 80 = 70 px sur 300 = 14 mm
+        self.assertAlmostEqual(max(xs), 46.0, delta=0.4)
+        self.assertAlmostEqual(min(ys), 4.0, delta=0.4)           # Y vers le haut : 20 / 200 x 40
+        self.assertAlmostEqual(max(ys), 36.0, delta=0.4)
+
+    def test_margin_grows_the_outline(self):
+        plain = engine.silhouette_outline(self.disc(), 60.0, 40.0)
+        wide = engine.silhouette_outline(self.disc(), 60.0, 40.0, margin_mm=3.0)
+        self.assertAlmostEqual(min(p[0] for p in plain) - min(p[0] for p in wide), 3.0, delta=0.5)
+
+    def test_uniform_image_has_no_silhouette(self):
+        self.assertIsNone(engine.silhouette_outline(Image.new("L", (50, 50), 255), 10.0, 10.0))
+
+
+class HatchAndEstimateTests(unittest.TestCase):
+    @staticmethod
+    def levels():
+        levels = np.zeros((8, 8), np.uint8)
+        levels[:, :4] = 2
+        levels[:2, :] = 3
+        return levels
+
+    def test_hatching_changes_the_scan_direction_pass_after_pass(self):
+        same = relief_gcode(self.levels(), _params()).gcode
+        cross = relief_gcode(self.levels(), _params(), hatch=HATCH_CROSS).gcode
+        rotate = relief_gcode(self.levels(), _params(), hatch=HATCH_ROTATE).gcode
+        self.assertNotEqual(same, cross)
+        self.assertNotEqual(cross, rotate)
+        self.assertEqual(relief_gcode(self.levels(), _params(), hatch="inconnu").gcode, same)
+
+    def test_estimate_counts_passes_and_grows_with_repeats_and_slowness(self):
+        passes, seconds = relief_estimate(self.levels(), _params())
+        self.assertEqual(passes, 3)
+        self.assertGreater(seconds, 0)
+        self.assertEqual(relief_estimate(self.levels(), _params(), 2)[0], 6)
+        self.assertAlmostEqual(relief_estimate(self.levels(), _params(), 2)[1], 2 * seconds)
+        self.assertAlmostEqual(relief_estimate(self.levels(), _params(speed_engrave=500))[1], 2 * seconds)
+
+    def test_estimate_does_not_depend_on_the_resolution_of_the_map(self):
+        small = relief_estimate(np.kron(self.levels(), np.ones((2, 2), np.uint8)), _params())[1]
+        self.assertAlmostEqual(small, relief_estimate(self.levels(), _params())[1], places=6)
+
+    def test_empty_relief_costs_nothing(self):
+        self.assertEqual(relief_estimate(np.zeros((4, 4), np.uint8), _params()), (0, 0.0))
+
+
+class SilhouetteCutTests(unittest.TestCase):
+    def test_silhouette_outline_is_cut_at_the_relief_position(self):
+        levels = np.full((8, 8), 1, np.uint8)
+        outline = [(0.0, 0.0), (3.0, 0.0), (3.0, 3.0), (0.0, 0.0)]
+        cut = {"layer": {"name": "Découpe", "mode": MODE_CUT, "speed": 300, "power": 90.0, "passes": 1},
+               "shape": CUT_SILHOUETTE, "margin": 0.0, "outline": outline}
+        text = relief_gcode(levels, _params(offset_x=10, offset_y=20), cut=cut).gcode
+        cut_part = text[text.index("DÉCOUPE AUTOUR DU RELIEF"):]
+        self.assertIn("X10", cut_part)
+        self.assertIn("Y20", cut_part)
+        self.assertIn("X13", cut_part)
+        self.assertIn("Y23", cut_part)
+
+
+class FineMatrixTests(unittest.TestCase):
+    @staticmethod
+    def params(**kw):
+        base = dict(mode=MATRIX_RELIEF, min_speed=2500, max_speed=3500, steps_speed=2, min_power=40, max_power=60,
+                    steps_power=2, size_square=10, gap=3, lines_mm=5, matrix_offset_x=0, matrix_offset_y=0,
+                    laser_cmd="M4", homing=False, s_max=1000, relief_steps=8, single_power=40, min_passes=1,
+                    max_passes=2, steps_passes=2)
+        base.update(kw)
+        return base
+
+    @staticmethod
+    def cells_max_x(text):
+        """X le plus loin gravé par les cases (après le premier « Carré » : les étiquettes sont avant)."""
+        cells = text[text.index("; --- Carré"):]
+        return max(float(part[1:]) for line in cells.split("\n") if line.startswith(("G0", "G1"))
+                   for part in line.split() if part[0] == "X")
+
+    def test_wide_cells_are_steps_times_band_wide(self):
+        text = build_test_matrix_gcode(self.params(cell_w=8 * 4.0, cell_h=10.0)).gcode
+        self.assertAlmostEqual(self.cells_max_x(text), LABELS_OFFSET_X + 32.0 + 3.0 + 32.0, delta=0.5)
+        self.assertIn("8 paliers", text)
+
+    def test_square_cells_by_default(self):
+        text = build_test_matrix_gcode(self.params()).gcode
+        self.assertAlmostEqual(self.cells_max_x(text), LABELS_OFFSET_X + 10.0 + 3.0 + 10.0, delta=0.5)
 
 
 if __name__ == "__main__":

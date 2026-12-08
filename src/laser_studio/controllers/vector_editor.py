@@ -81,11 +81,15 @@ class VectorEditorController(QObject):
         self.forms = forms
         self._overscan_margin = overscan_margin
         self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
+        self._last_text_edit = (None, None, -1e9)   # (texte, réglages, heure) de la dernière saisie (set_text_…)
         self.importer = VectorImporter(self)
         self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
+        # Outil « Nœuds » choisi sans tracé sélectionné : le prochain tracé choisi passe en édition des nœuds.
+        # (branché par ui/vector_editor/builder.py : canvas.selection_changed et canvas.nodes_mode_changed)
+        self._nodes_tool = False
 
     @contextmanager
     def changing(self, objects, show=True):
@@ -117,7 +121,16 @@ class VectorEditorController(QObject):
         }
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
+        for kind in ("cusp", "smooth", "symmetric", "auto"):
+            commands[f"node_{kind}"] = lambda kind=kind: self.on_node(canvas.nodes.set_node_kind, kind)
+        commands["segment_line"] = lambda: self.on_node(canvas.nodes.set_segments, False)
+        commands["segment_curve"] = lambda: self.on_node(canvas.nodes.set_segments, True)
         return commands
+
+    def on_node(self, action, value):
+        """Bouton de la barre des nœuds : agit sur le nœud choisi, ou dit d'en choisir un."""
+        if not action(value):
+            self.status.emit(tr("vector.nodes_pick_node"))
 
     def choose_draw_tool(self, tool):
         """Outil de dessin à la souris sur le canevas.
@@ -125,12 +138,41 @@ class VectorEditorController(QObject):
         tool: None/'select', 'line', 'rect', 'circle', 'ellipse', 'measure'. Rectangle : 3 points. Cercle (du
         centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser. Échap ou clic
         droit annule l'outil. Sans calque, l'outil n'est pas activé (message)."""
+        if tool == "nodes":
+            self.choose_nodes_tool()
+            return
+        self._nodes_tool = False
+        if self.canvas.nodes.active:
+            self.canvas.nodes.exit()
         resolved = None if tool in (None, "select") else tool
         if resolved and not self.require_layers():
             resolved = None
         layer = self.layers.default_svg_layer() if self.layers.layers else None
         self.canvas.set_draw_tool(resolved, layer_id=layer.id if layer else None)
         self.draw_tool_changed.emit(resolved)
+
+    def choose_nodes_tool(self):
+        """Bouton « Nœuds » (comme dans Inkscape) : le tracé sélectionné passe en édition de ses nœuds ; sans tracé
+        sélectionné, l'outil attend qu'on en choisisse un. Une forme ou un texte n'est pas converti en tracé
+        (le menu « Éditer les nœuds » le fait, à la demande)."""
+        self.canvas.set_draw_tool(None)
+        selected = [item.obj for item in self.canvas.selected_items_vector()]
+        if len(selected) == 1 and isinstance(selected[0], SvgPathObject):
+            self.edit_object(selected[0])
+            return
+        self._nodes_tool = True
+        self.draw_tool_changed.emit("nodes")
+        self.status.emit(tr("vector.nodes_pick"))
+
+    def on_selection_for_nodes(self, obj):
+        """Sélection changée : l'outil « Nœuds » en attente prend le tracé choisi."""
+        if self._nodes_tool and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
+            self.edit_object(obj)
+
+    def on_nodes_mode_changed(self, active):
+        """Le bouton « Nœuds » suit l'édition des nœuds, quelle que soit la façon d'y entrer ou d'en sortir."""
+        self._nodes_tool = active
+        self.draw_tool_changed.emit("nodes" if active else None)
 
     def require_layers(self):
         """Vrai s'il existe au moins un calque ; sinon, le dit."""
@@ -231,8 +273,16 @@ class VectorEditorController(QObject):
         self.edit_dialog(item, obj)
 
     def edit_object(self, obj):
-        """Double-clic sur un objet du canevas."""
-        self.edit_dialog(self.canvas.item_for(obj), obj)
+        """Double-clic sur un objet du canevas : un tracé passe en édition des nœuds (Entrée ou Échap pour en
+        sortir ; ses propriétés restent dans « Modifier ») ; les autres ouvrent leur boîte (texte, forme…)."""
+        item = self.canvas.item_for(obj)
+        if isinstance(obj, SvgPathObject):
+            nodes = self.canvas.nodes
+            # Déjà en édition de ce tracé : le double-clic sur un sommet ne la relance pas.
+            if not (nodes.active and nodes.target_item is item) and nodes.enter(item):
+                self.status.emit(tr("vector.nodes_hint"))
+            return
+        self.edit_dialog(item, obj)
 
     def edit_dialog(self, item, obj):
         """Boîte de modification de l'objet : texte, tracé importé ou forme."""
@@ -418,6 +468,54 @@ class VectorEditorController(QObject):
             return None
         with self.changing([obj], show=False):
             arrange.resize_shape(obj, width_mm, height_mm, anchor_id)
+        return obj
+
+    def resize_selection(self, width_mm, height_mm, anchor_id=None):
+        """Largeur / hauteur saisies dans le panneau des propriétés. Une forme seule change sa propre taille
+        (resize_selected_shape, avec son ancrage) ; sinon toute la sélection est mise à l'échelle comme un
+        groupe, coin bas-gauche de son encombrement fixe (positions relatives conservées). Renvoie les objets
+        modifiés, ou [] si rien n'a changé."""
+        objects = self.selected_objects()
+        if not objects or any(obj.is_ignored() for obj in objects):
+            return []
+        if len(objects) == 1 and getattr(objects[0], "kind", None) == "shape":
+            shape = self.resize_selected_shape(width_mm, height_mm, anchor_id)
+            return [shape] if shape is not None else []
+        left, bottom, right, top = arrange.group_bounds(objects)
+        # Un côté nul (trait horizontal ou vertical) ne s'étire pas : facteur 1.
+        factor_x = width_mm / (right - left) if right - left > 1e-6 else 1.0
+        factor_y = height_mm / (top - bottom) if top - bottom > 1e-6 else 1.0
+        if abs(factor_x - 1.0) < 1e-9 and abs(factor_y - 1.0) < 1e-9:
+            return []
+        with self.changing(objects, show=False):
+            group_transform.scale_group(objects, factor_x, factor_y, (left, bottom))
+        return objects
+
+    TEXT_FIELDS = ("text", "font_family", "bold", "italic", "size_mm", "letter_spacing_mm", "stretch_x")
+
+    def set_text_properties(self, keep_step=False, **values):
+        """Réglages du texte sélectionné (seul), saisis dans le panneau des propriétés : texte, police, gras,
+        italique, taille, espacement des lettres, étirement ; appliqués tout de suite, frappe par frappe. Les
+        frappes d'un même réglage forment une seule étape d'annulation : rapprochées (comme les flèches,
+        NUDGE_UNDO_WINDOW_S), ou toute une saisie avec `keep_step` (le texte, jusqu'à Entrée). Un texte vide est
+        refusé. Renvoie le texte modifié, ou None si rien n'a changé."""
+        objects = self.selected_objects()
+        if len(objects) != 1 or not isinstance(objects[0], TextObject):
+            return None
+        obj = objects[0]
+        changes = {k: v for k, v in values.items() if k in self.TEXT_FIELDS and getattr(obj, k, None) != v}
+        if not changes or changes.get("text", "x") == "":
+            return None
+        now = time.monotonic()
+        last_obj, last_keys, last_time = self._last_text_edit
+        same = last_obj is obj and last_keys == set(changes)
+        if not (same and (keep_step or now - last_time <= NUDGE_UNDO_WINDOW_S)):
+            self.canvas.push_undo_snapshot()
+        self._last_text_edit = (obj, set(changes), now)
+        for key, value in changes.items():
+            setattr(obj, key, value)
+        self.document.notify_changed([obj])
+        self.canvas.follow_handle.sync()
         return obj
 
     def align(self, mode):

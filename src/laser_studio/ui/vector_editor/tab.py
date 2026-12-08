@@ -18,10 +18,10 @@ règle le canevas directement. Le panneau des propriétés
 (`objects_panel`) émet ses propres signaux.
 """
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QAction
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout,
-                             QLabel, QMenu, QSplitter, QStyle, QToolBar, QToolButton, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QGridLayout, QGroupBox,
+                             QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
+                             QVBoxLayout, QWidget)
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -77,11 +77,23 @@ CREATE_ACTIONS = (
 # Outils de la souris (un seul coché à la fois) : (outil, clé du libellé, icône).
 DRAW_TOOLS = (
     (None, "ui.vector_tool_select", "tool-pointer"),
+    ("nodes", "ui.vector_tool_nodes", "format-node-curve"),
     ("line", "ui.vector_tool_line", "draw-line"),
     ("rect", "ui.vector_tool_rect", "draw-rectangle"),
     ("circle", "ui.vector_tool_circle", "draw-circle"),
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
     ("measure", "ui.vector_tool_measure", "measure"),
+)
+# Barre des nœuds, en haut du canevas pendant l'édition des nœuds (comme dans Inkscape) : type du nœud choisi,
+# puis ses segments. (commande, clé du libellé, icône) ; None = séparateur.
+NODE_ACTIONS = (
+    ("node_cusp", "ui.vector_node_cusp", "node-type-cusp"),
+    ("node_smooth", "ui.vector_node_smooth", "node-type-smooth"),
+    ("node_symmetric", "ui.vector_node_symmetric", "node-type-symmetric"),
+    ("node_auto", "ui.vector_node_auto", "node-type-auto-smooth"),
+    None,
+    ("segment_line", "ui.vector_segment_line", "node-segment-line"),
+    ("segment_curve", "ui.vector_segment_curve", "node-segment-curve"),
 )
 # Alignement, dans les propriétés quand plusieurs objets sont choisis : (commande, clé du libellé) ; None = séparateur.
 ALIGN_ACTIONS = (
@@ -98,7 +110,7 @@ ALIGN_ACTIONS = (
 )
 # Toutes les commandes émises par l'onglet.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
-    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS if entry)
+    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + NODE_ACTIONS if entry)
 
 
 def _grouped(entries, actions, make_menu):
@@ -176,10 +188,13 @@ class VectorEditorTab(QWidget):
         self.splitter.setSizes([100000, SIDE_WIDTH])
         layout.addWidget(self.splitter, 1)  # stretch: occupe l'espace restant
         # Après le séparateur : la barre flottante est enfant du premier parent du canevas qui n'en est pas un.
-        # Sélection en tête : l'outil dont on se sert le plus.
-        select, *draw = self.draw_buttons.values()
-        self.create_toolbar = FloatingToolBar([select, None, *self._create_actions, None, *draw],
+        # Sélection et nœuds en tête (comme dans Inkscape) : les outils dont on se sert le plus.
+        select, nodes, *draw = self.draw_buttons.values()
+        self.create_toolbar = FloatingToolBar([select, nodes, None, *self._create_actions, None, *draw],
                                               self.canvas, anchor="left")
+        self.nodes_toolbar = FloatingToolBar(self._actions(NODE_ACTIONS, lambda name, key, icon: self._action(
+            tr(key), tr(f"{key}_tip"), name, icon)), self.canvas, anchor="top")
+        self.nodes_toolbar.setVisible(False)               # seulement pendant l'édition des nœuds
         self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, bibliothèque
         self.empty_hint.command.connect(
             lambda name: self.vectorize_requested.emit() if name == "vectorize" else self.command.emit(name))
@@ -285,7 +300,8 @@ class VectorEditorTab(QWidget):
 
     def _properties_box(self):
         """Propriétés de la sélection, sous la liste des objets : description, position, rotation, calque ;
-        taille et ancrage (formes seulement). Masquées sans sélection ; remplies par VectorPropertiesPanel."""
+        taille (avec « conserver le ratio ») et ancrage (formes seulement). Masquées sans sélection ; remplies
+        par VectorPropertiesPanel."""
         box = QGroupBox(tr("ui.selection_props_box"))
         form = QVBoxLayout(box)
         form.setContentsMargins(8, 6, 8, 6)
@@ -315,7 +331,39 @@ class VectorEditorTab(QWidget):
         grid.setColumnStretch(1, 1)
         form.addLayout(grid)
 
-        # Taille + ancrage (masqués pour texte / SVG / groupe)
+        # Texte seul : ses réglages, comme dans sa boîte (sauf la disposition : arc, tracé).
+        text_row = QWidget()
+        text_grid = QGridLayout(text_row)
+        text_grid.setContentsMargins(0, 0, 0, 0)
+        text_grid.setHorizontalSpacing(6)
+        text_grid.setVerticalSpacing(4)
+        text_edit = QLineEdit()
+        font = QFontComboBox()
+        bold, italic = QCheckBox(tr("vector.dlg.bold")), QCheckBox(tr("vector.dlg.italic"))
+        style = QHBoxLayout()
+        style.setContentsMargins(0, 0, 0, 0)
+        style.addWidget(bold)
+        style.addWidget(italic)
+        style.addStretch(1)
+        font_size, spacing = self._spin(1.0, 500.0, 2, 110, " mm"), self._spin(-5.0, 500.0, 2, 110, " mm")
+        stretch = self._spin(10.0, 1000.0, 1, 110, " %")
+        for row, (key, widget) in enumerate((("vector.dlg.text_label", text_edit), ("vector.dlg.font", font),
+                                              ("vector.dlg.style", style), ("vector.dlg.size_height", font_size),
+                                              ("vector.dlg.letter_spacing", spacing),
+                                              ("ui.vector_text_stretch", stretch))):
+            text_grid.addWidget(QLabel(tr(key)), row, 0)
+            if isinstance(widget, QHBoxLayout):
+                text_grid.addLayout(widget, row, 1)
+            elif widget in (font_size, spacing, stretch):
+                text_grid.addWidget(widget, row, 1, Qt.AlignmentFlag.AlignLeft)
+            else:
+                text_grid.addWidget(widget, row, 1)
+        text_grid.setColumnStretch(1, 1)
+        text_row.setVisible(False)
+        form.addWidget(text_row)
+
+        # Taille de la sélection, avec le bouton « conserver le ratio » à droite des deux champs ; ancrage pour une
+        # forme seule (les autres objets gardent le coin bas-gauche de leur encombrement).
         size_row = QWidget()
         size = QGridLayout(size_row)
         size.setContentsMargins(0, 0, 0, 0)
@@ -326,11 +374,27 @@ class VectorEditorTab(QWidget):
         size.addWidget(width, 0, 1)
         size.addWidget(QLabel(tr("ui.vector_height_mm")), 1, 0)
         size.addWidget(height, 1, 1)
+        ratio_lock = QToolButton()
+        ratio_lock.setCheckable(True)
+        # Chaîne fermée : ratio conservé ; chaîne ouverte barrée : libre. L'état se voit quel que soit le thème
+        # (un bouton enfoncé ne se distingue pas toujours d'un bouton relâché).
+        ratio_icon = QIcon()
+        for name, state in (("edit-link", QIcon.State.On), ("remove-link", QIcon.State.Off)):
+            ratio_icon.addPixmap(palette_icon(name, self.palette()).pixmap(QSize(22, 22)), QIcon.Mode.Normal, state)
+        ratio_lock.setIcon(ratio_icon)
+        ratio_lock.setToolTip(tr("ui.vector_keep_ratio_tip"))
+        ratio_lock.setAccessibleName(tr("ui.vector_keep_ratio"))
+        size.addWidget(ratio_lock, 0, 2, 2, 1)
+        anchor_row = QWidget()
+        anchor_grid = QGridLayout(anchor_row)
+        anchor_grid.setContentsMargins(0, 0, 0, 0)
+        anchor_grid.setHorizontalSpacing(6)
+        anchor_grid.setVerticalSpacing(4)
         anchor_lock = QCheckBox(tr("ui.vector_anchor_lock"))
         anchor_lock.setChecked(True)
         anchor_lock.setToolTip(tr("ui.vector_anchor_lock_tip"))
-        size.addWidget(anchor_lock, 2, 0, 1, 2)
-        size.addWidget(QLabel(tr("ui.vector_anchor")), 3, 0)
+        anchor_grid.addWidget(anchor_lock, 0, 0, 1, 2)
+        anchor_grid.addWidget(QLabel(tr("ui.vector_anchor")), 1, 0)
         anchor = QComboBox()
         for anchor_id, key in (("origin", "ui.vector_anchor_origin"), ("bl", "ui.vector_anchor_bl"),
                                ("br", "ui.vector_anchor_br"), ("tl", "ui.vector_anchor_tl"),
@@ -338,8 +402,10 @@ class VectorEditorTab(QWidget):
             anchor.addItem(tr(key), anchor_id)
         anchor.setCurrentIndex(0)
         anchor.setToolTip(tr("ui.vector_anchor_tip"))
-        size.addWidget(anchor, 3, 1)
-        size.setColumnStretch(1, 1)
+        anchor_grid.addWidget(anchor, 1, 1)
+        anchor_grid.setColumnStretch(1, 1)
+        size.addWidget(anchor_row, 2, 0, 1, 3)
+        size.setColumnStretch(3, 1)
         size_row.setVisible(False)
         form.addWidget(size_row)
         self.align_toolbar.setVisible(False)
@@ -348,8 +414,11 @@ class VectorEditorTab(QWidget):
         box.setEnabled(False)
         box.setVisible(False)
         self.properties_widgets = PropertiesWidgets(
-            label=label, box=box, x=x, y=y, rotation=rotation, layer=layer, size_row=size_row,
-            width=width, height=height, anchor_lock=anchor_lock, anchor=anchor, align_row=self.align_toolbar)
+            label=label, box=box, x=x, y=y, rotation=rotation, layer=layer, text_row=text_row, text=text_edit,
+            font=font, bold=bold, italic=italic, font_size=font_size, letter_spacing=spacing, stretch=stretch,
+            size_row=size_row,
+            width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
+            anchor=anchor, align_row=self.align_toolbar)
         return box
 
     @staticmethod
@@ -369,6 +438,12 @@ class VectorEditorTab(QWidget):
         blocked = self.camera_toggle.blockSignals(True)
         self.camera_toggle.setChecked(shown)
         self.camera_toggle.blockSignals(blocked)
+
+    def show_nodes_toolbar(self, active):
+        """Barre des nœuds visible pendant l'édition des nœuds (canvas.nodes_mode_changed)."""
+        self.nodes_toolbar.setVisible(active)
+        if active:
+            self.nodes_toolbar.place()
 
     def show_draw_tool(self, tool):
         """Coche le bouton de l'outil de la souris `tool` (None : sélection), sans émettre de demande."""

@@ -40,6 +40,13 @@ class FakeClient:
     def discover(self):
         return {"id": "abc", "name": "Atelier"}
 
+    def power(self, action):
+        if self.token == "operateur":
+            raise CompagnonError("http_error", "Forbidden", 403)
+        if self.token == "occupe":
+            raise CompagnonError("job_running", "Gravure en cours", 409)
+        return {"action": action}
+
     def pair(self, code, client_name):
         if code != "123456":
             raise CompagnonError("pairing_refused", "code faux", 403)
@@ -109,6 +116,73 @@ class AppairageTests(unittest.TestCase):
         self.controller.refresh()
         self.assertEqual(known.load(self.prefs)[0]["host"], "192.168.1.20")
         self.assertEqual([name for name, _ in self.events], ["known_changed", "discovered"])
+
+    def test_rediscover_adds_a_compagnon_started_later(self):
+        known.remember(self.prefs, {**ATELIER, "fingerprint": FINGERPRINT, "token": "t"})
+        online = []
+
+        def factory(host, port, fingerprint, token=None):
+            if not online:
+                raise CompagnonError("network", "injoignable")
+            return FakeClient(host, port, fingerprint, token)
+        controller = CompagnonController(self.prefs, Dialogs(True), browse=list, client_factory=factory,
+                                         run=lambda task: task())
+        changed = []
+        controller.machines_changed.connect(lambda: changed.append(True))
+        controller.rediscover()                                        # Compagnon éteint : rien
+        self.assertEqual((controller.remote_ports(), changed), ([], []))
+        online.append(True)
+        controller.rediscover()                                        # allumé après Laser Studio
+        self.assertEqual(controller.remote_ports(), ["compagnon:abc/m1 - Compagnon Atelier / Phecda"])
+        controller.rediscover()                                        # rien de nouveau : pas de signal
+        self.assertEqual(changed, [True])
+
+    def test_rediscover_follows_a_compagnon_that_moved(self):
+        known.remember(self.prefs, {**ATELIER, "host": "192.168.1.99", "fingerprint": FINGERPRINT, "token": "t"})
+
+        def factory(host, port, fingerprint, token=None):
+            if host != ATELIER["host"]:
+                raise CompagnonError("network", "injoignable")
+            return FakeClient(host, port, fingerprint, token)
+        controller = CompagnonController(self.prefs, Dialogs(True), browse=lambda: self.found,
+                                         client_factory=factory, run=lambda task: task())
+        controller.discovery_available = lambda: True
+        controller.rediscover()
+        self.assertEqual(known.load(self.prefs)[0]["host"], ATELIER["host"])
+        self.assertEqual(len(controller.remote_ports()), 1)
+
+    def test_power_asks_first_then_reports(self):
+        known.remember(self.prefs, {**ATELIER, "fingerprint": FINGERPRINT, "token": "t"})
+        sent = []
+        for answer in (False, True):
+            controller = self.make_controller(answer=answer)
+            controller.power_sent.connect(sent.append)
+            controller.power("abc", "reboot")
+        self.assertEqual(sent, [tr("compagnon.reboot_sent").format(name="Atelier")])
+        controller.power("abc", "suspend")                             # action inconnue : rien
+        self.assertEqual(len(sent), 1)
+
+    def test_power_refusals_are_translated(self):
+        for token, key in (("operateur", "compagnon.err.admin_only"), ("occupe", "compagnon.err.job_running")):
+            with self.subTest(token=token):
+                known.remember(self.prefs, {**ATELIER, "fingerprint": FINGERPRINT, "token": token})
+                controller = self.make_controller()
+                failed = []
+                controller.failed.connect(failed.append)
+                controller.power("abc", "poweroff")
+                self.assertEqual(failed, [tr(key)])
+
+    def test_page_power_buttons(self):
+        page = CompagnonPage()
+        requests = []
+        page.power_requested.connect(lambda *args: requests.append(args))
+        page.set_known([])
+        self.assertFalse(page.poweroff_button.isEnabled())
+        page.set_known([{**ATELIER, "fingerprint": FINGERPRINT}])
+        page.known_list.setCurrentRow(0)
+        page.reboot_button.click()
+        page.poweroff_button.click()
+        self.assertEqual(requests, [("abc", "reboot"), ("abc", "poweroff")])
 
     def test_forget_asks_first(self):
         known.remember(self.prefs, {**ATELIER, "fingerprint": FINGERPRINT, "token": "t"})

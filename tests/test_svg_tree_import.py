@@ -27,7 +27,8 @@ try:
     from laser_studio.vector.svg_import import ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK
     from laser_studio.vector.svg_import import _document_transform
     from laser_studio.vector.svg_style import StyleSheet, computed_style, parse_color
-    from laser_studio.vector.svg_tree_import import LIGHT, color_role, import_svg_tree, svg_tree_counts
+    from laser_studio.vector.svg_tree_import import (LIGHT, color_role, even_odd_equivalent, import_svg_tree,
+                                                     svg_tree_counts)
     import xml.etree.ElementTree as ET
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
@@ -230,6 +231,24 @@ class SpecTests(unittest.TestCase):
         nonzero, evenodd = self.objects[2], self.objects[3]
         self.assertTrue(nonzero.world_path().contains(QPointF(15, 100 - 35)))     # nonzero : centre plein
         self.assertFalse(evenodd.world_path().contains(QPointF(55, 100 - 35)))    # evenodd : centre vide
+
+    def test_nonzero_keeps_the_curves_when_both_rules_agree(self):
+        def curves(path):
+            return sum(path.elementAt(i).type == QPainterPath.ElementType.CurveToElement
+                       for i in range(path.elementCount()))
+        ring = QPainterPath()
+        ring.addEllipse(0, 0, 40, 40)
+        hole = QPainterPath()
+        hole.addEllipse(10, 10, 20, 20)
+        ring.addPath(hole.toReversed())                     # trou en sens inverse, comme Inkscape
+        kept = even_odd_equivalent(ring, "nonzero")
+        self.assertEqual(kept.elementCount(), ring.elementCount())   # pas aplatie en petites droites
+        self.assertGreater(curves(kept), 0)
+        self.assertFalse(kept.contains(QPointF(20, 20)))
+        same_way = QPainterPath()
+        same_way.addEllipse(0, 0, 40, 40)
+        same_way.addEllipse(10, 10, 20, 20)                 # même sens : nonzero remplit le trou
+        self.assertTrue(even_odd_equivalent(same_way, "nonzero").contains(QPointF(20, 20)))
 
     def test_use_symbol_switch_and_nested_svg(self):
         circle, symbol, switch, nested = self.objects[4:8]

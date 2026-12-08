@@ -11,12 +11,14 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtGui import QKeyEvent, QPainterPath
     from PyQt6.QtWidgets import QApplication, QToolButton
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
-    from laser_studio.models.vector_objects import ShapeObject, TextObject
+    from laser_studio.models.vector_objects import ShapeObject, SvgPathObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector import arrange
     from laser_studio.i18n import tr
@@ -153,6 +155,42 @@ class EditorTests(unittest.TestCase):
         self.assertIsNone(self.editor.resize_selected_shape(30.0, 10.0))
         self.assertFalse(self.document.can_undo())
 
+    def test_resize_selection_scales_the_whole_selection(self):
+        a, b = self.add(rect(10, 10), rect(40, 30))                 # encombrement 50 × 30, coin (10, 10)
+        self.select(a, b)
+        self.assertCountEqual(self.editor.resize_selection(100.0, 30.0), [a, b])
+        self.assertEqual(arrange.group_bounds([a, b]), (10.0, 10.0, 110.0, 40.0))   # coin bas-gauche fixe
+        self.assertEqual((b.x_mm, b.width_mm, b.height_mm), (70.0, 40.0, 10.0))     # position relative gardée
+        self.assertEqual(self.editor.resize_selection(100.0, 30.0), [])            # même taille : rien
+        self.assertEqual(len(self.document._undo_stack), 1)
+
+    def test_resize_selection_of_a_shape_uses_its_own_size(self):
+        (a,) = self.add(rect(10, 10))
+        self.select(a)
+        self.assertEqual(self.editor.resize_selection(40.0, 25.0, "bl"), [a])
+        self.assertEqual((a.width_mm, a.height_mm, a.x_mm, a.y_mm), (40.0, 25.0, 10.0, 10.0))
+
+    def test_resize_selection_keeps_a_flat_side(self):
+        a, b = self.add(rect(0, 10, h=0.0), rect(30, 10, h=0.0))        # deux traits sur la même ligne
+        self.select(a, b)
+        self.editor.resize_selection(100.0, 5.0)
+        self.assertEqual((a.height_mm, b.height_mm), (0.0, 0.0))        # pas d'étirement infini
+        self.assertEqual(b.x_mm, 60.0)
+
+    def test_set_text_properties(self):
+        text, = self.add(TextObject("ABC", layer_id="L1"))
+        self.select(text)
+        self.assertIs(self.editor.set_text_properties(size_mm=20.0, bold=True, letter_spacing_mm=1.5), text)
+        self.assertEqual((text.size_mm, text.bold, text.letter_spacing_mm), (20.0, True, 1.5))
+        self.assertEqual(len(self.document._undo_stack), 1)                # une étape pour le tout
+        self.assertIsNone(self.editor.set_text_properties(size_mm=20.0))    # même valeur : rien
+        self.editor.set_text_properties(size_mm=2.0)
+        self.editor.set_text_properties(size_mm=25.0)                       # « 2 » puis « 25 » : une étape
+        self.assertEqual(len(self.document._undo_stack), 2)
+        self.assertIsNone(self.editor.set_text_properties(text=""))         # texte vide refusé
+        self.assertIsNone(self.editor.set_text_properties(rotation_deg=45.0))   # pas un réglage du texte
+        self.assertEqual((text.text, text.rotation_deg), ("ABC", 0.0))
+
     # -- rotation, absence de sélection, calques
 
     def test_rotate_without_selection_says_so(self):
@@ -229,11 +267,101 @@ class SelectionCommandsTests(unittest.TestCase):
         self.addCleanup(self.canvas.deleteLater)
         self.editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(),
                                              FakeDialogs(), forms=FakeForms())
+        self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)       # comme builder.py
+        self.canvas.selection_changed.connect(self.editor.on_selection_for_nodes)
 
     def add(self, *objects):
         for obj in objects:
             self.canvas.add_object(obj)
         return objects
+
+    def test_double_click_on_a_path_edits_its_nodes_until_enter(self):
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        traced, = self.add(SvgPathObject(local_path_data=path, source_tag="g", layer_id="L1", x_mm=50, y_mm=50))
+        hints = []
+        self.editor.status.connect(hints.append)
+        self.editor.edit_object(traced)
+        nodes = self.canvas.nodes
+        self.assertTrue(nodes.active)
+        self.assertIs(nodes.target_item.obj, traced)
+        self.editor.edit_object(traced)                              # double-clic sur un sommet : pas relancé
+        self.assertEqual(hints, [tr("vector.nodes_hint")])
+        self.canvas.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier))
+        self.assertFalse(nodes.active)
+        self.assertEqual(self.document.objects, [traced])            # tracé inchangé, rien à annuler
+        self.assertFalse(self.document.can_undo())
+
+    def test_node_bar_commands(self):
+        traced = self.traced()                                       # rectangle : quatre coins durs
+        commands = self.editor.commands()
+        hints = []
+        self.editor.status.connect(hints.append)
+        commands["node_smooth"]()                                    # pas en édition des nœuds : on le dit
+        self.assertEqual(hints, [tr("vector.nodes_pick_node")])
+        self.editor.edit_object(traced)
+        nodes = self.canvas.nodes
+        nodes.selected = {(0, 1)}
+        commands["node_smooth"]()
+        corner = nodes.subpaths[0].nodes[1]
+        self.assertEqual(corner.kind, "smooth")
+        self.assertIsNotNone(corner.handle_in)                       # coin arrondi : poignées créées
+        path = traced.local_path()
+        self.assertTrue(any(path.elementAt(i).type == QPainterPath.ElementType.CurveToElement
+                            for i in range(path.elementCount())))
+        commands["segment_line"]()                                   # les deux segments du coin : droites
+        self.assertIsNone(nodes.subpaths[0].segment(0)[1])
+        self.assertIsNone(nodes.subpaths[0].segment(1)[1])
+        steps = len(self.document._undo_stack)
+        commands["segment_curve"]()
+        self.assertIsNotNone(nodes.subpaths[0].segment(1)[1])
+        self.assertEqual(len(self.document._undo_stack), steps + 1)  # un bouton : une étape d'annulation
+        nodes.select_all()
+        commands["node_auto"]()                                      # tous les nœuds choisis à la fois
+        self.assertEqual({n.kind for n in nodes.subpaths[0].nodes}, {"auto"})
+        nodes.selected = {(0, 0), (0, 1)}
+        commands["segment_line"]()                                   # le seul segment entre les deux
+        self.assertIsNone(nodes.subpaths[0].segment(0)[1])
+        self.assertIsNotNone(nodes.subpaths[0].segment(1)[1])
+
+    def traced(self):
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        traced, = self.add(SvgPathObject(local_path_data=path, source_tag="g", layer_id="L1", x_mm=50, y_mm=50))
+        return traced
+
+    def test_nodes_button_follows_the_node_editing(self):
+        traced = self.traced()
+        tools = []
+        self.editor.draw_tool_changed.connect(tools.append)
+        self.canvas.select_objects([traced])
+        self.editor.choose_draw_tool("nodes")                      # tracé sélectionné : ses nœuds tout de suite
+        self.assertTrue(self.canvas.nodes.active)
+        self.canvas.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Enter, Qt.KeyboardModifier.NoModifier))
+        self.assertEqual(tools[-1], None)                            # Entrée : retour à la flèche
+        self.editor.edit_object(traced)                              # double-clic : le bouton se coche aussi
+        self.assertEqual(tools[-1], "nodes")
+        self.editor.choose_draw_tool(None)                           # bouton Sélection : sortie
+        self.assertFalse(self.canvas.nodes.active)
+
+    def test_nodes_button_waits_for_a_path(self):
+        traced = self.traced()
+        shape, = self.add(rect(0, 0))
+        self.canvas.select_objects([shape])
+        self.editor.choose_draw_tool("nodes")                      # une forme n'est pas convertie en tracé
+        self.assertFalse(self.canvas.nodes.active)
+        self.assertIn(shape, self.document.objects)
+        self.canvas.select_objects([traced])                       # clic sur un tracé : ses nœuds
+        self.assertTrue(self.canvas.nodes.active)
+        self.assertIs(self.canvas.nodes.target_item.obj, traced)
+
+    def test_double_click_on_a_text_opens_its_box(self):
+        text, = self.add(TextObject("ABC", layer_id="L1"))
+        shown = []
+        self.editor.properties_changed.connect(shown.append)
+        self.editor.edit_object(text)                                # FakeForms.text : boîte validée
+        self.assertEqual(shown, [text])
+        self.assertFalse(self.canvas.nodes.active)
 
     def test_copy_paste_duplicate_delete(self):
         a, = self.add(rect(0, 0))

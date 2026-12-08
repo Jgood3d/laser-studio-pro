@@ -35,7 +35,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPainterPath, QTransform
+from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QTransform
 
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
 from laser_studio.vector.boolean_ops import paint_region
@@ -61,6 +61,8 @@ DARK_VALUE = 0.25
 LIGHT_LUMINANCE = 0.8
 # Échelle des conversions de règle de remplissage (Qt aplatit les courbes à environ une unité près).
 FILL_RULE_SCALE = 100.0
+# Côté (pixels) de l'image qui compare les deux règles de remplissage d'un tracé.
+FILL_RULE_PROBE_PX = 1024
 # Éléments de forme (SVG 1.1 § 9).
 SHAPES = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}
 # Éléments qui regroupent leur contenu.
@@ -104,16 +106,42 @@ def element_name(elem):
 def even_odd_equivalent(path, fill_rule):
     """Tracé à remplir en pair-impair qui couvre la même surface que `path` rempli avec `fill_rule`
     (« nonzero » ou « evenodd »)."""
-    if (fill_rule or "nonzero").strip().lower() == "evenodd":
+    if (fill_rule or "nonzero").strip().lower() == "evenodd" or not _rules_differ(path):
+        # Les deux règles remplissent pareil (cas courant : trous tracés en sens inverse) : courbes gardées.
         result = type(path)(path)
         result.setFillRule(Qt.FillRule.OddEvenFill)
         return result
+    # simplified() aplatit les courbes en petites droites : seulement quand la surface change vraiment.
     up = QTransform.fromScale(FILL_RULE_SCALE, FILL_RULE_SCALE)
     scaled = up.map(path)
     scaled.setFillRule(Qt.FillRule.WindingFill)
     result = QTransform.fromScale(1 / FILL_RULE_SCALE, 1 / FILL_RULE_SCALE).map(scaled.simplified())
     result.setFillRule(Qt.FillRule.OddEvenFill)
     return result
+
+
+def _rules_differ(path):
+    """Vrai si `path` ne couvre pas la même surface en « nonzero » qu'en pair-impair (des contours qui se
+    recouvrent dans le même sens), comparé sur une image de FILL_RULE_PROBE_PX de côté."""
+    box = path.boundingRect()
+    if box.isEmpty():
+        return False
+    scale = FILL_RULE_PROBE_PX / max(box.width(), box.height())
+    to_image = QTransform.fromScale(scale, scale) * QTransform.fromTranslate(-box.left() * scale,
+                                                                              -box.top() * scale)
+    pictures = []
+    for rule in (Qt.FillRule.WindingFill, Qt.FillRule.OddEvenFill):
+        # Largeur multiple de 4 : pas d'octets de bourrage en fin de ligne (jamais effacés, ils fausseraient
+        # la comparaison).
+        image = QImage(FILL_RULE_PROBE_PX + 4, FILL_RULE_PROBE_PX + 4, QImage.Format.Format_Grayscale8)
+        image.fill(0)
+        filled = to_image.map(path)
+        filled.setFillRule(rule)
+        painter = QPainter(image)
+        painter.fillPath(filled, QColor(255, 255, 255))
+        painter.end()
+        pictures.append(image.constBits().asstring(image.sizeInBytes()))
+    return pictures[0] != pictures[1]
 
 
 class _TreeImport:

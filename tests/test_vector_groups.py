@@ -21,7 +21,7 @@ try:
     from laser_studio.models.vector_objects import IGNORED_LAYER_ID
     from laser_studio.ui.vector_editor.objects_panel import (
         DELETE_COLUMN, EYE_COLUMN, IGNORE_COLUMN, LAYER_COLUMN, NAME_COLUMN, ObjectsPanel, object_label)
-    from laser_studio.vector import boolean_ops
+    from laser_studio.vector import arrange, boolean_ops
     from laser_studio.vector.layer_data import extract_vector_layer_data
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
@@ -292,6 +292,97 @@ class EditorGroupTests(unittest.TestCase):
         self.assertFalse(align.isHidden())
         self.canvas.select_objects([])
         self.assertTrue(align.isHidden())
+
+    def test_size_in_the_properties_with_ratio(self):
+        from laser_studio.ui.vector_editor.tab import VectorEditorTab
+        from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
+        tab = VectorEditorTab(self.canvas)
+        self.addCleanup(tab.deleteLater)
+        panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)  # noqa: F841
+        w = tab.properties_widgets
+        self.canvas.select_objects([self.a, self.b])
+        left, bottom, right, top = arrange.group_bounds([self.a, self.b])
+        self.assertFalse(w.size_row.isHidden())                       # plusieurs objets : taille de l'ensemble
+        self.assertTrue(w.anchor_row.isHidden())                      # l'ancrage reste propre aux formes seules
+        self.assertAlmostEqual(w.width.value(), right - left, places=2)
+        ratio = (right - left) / (top - bottom)
+        w.ratio_lock.setChecked(True)
+        w.width.setValue(2 * (right - left))
+        self.assertAlmostEqual(w.height.value(), 2 * (right - left) / ratio, places=2)
+        new_left, new_bottom, new_right, new_top = arrange.group_bounds([self.a, self.b])
+        self.assertAlmostEqual(new_right - new_left, 2 * (right - left), places=2)
+        self.assertAlmostEqual(new_top - new_bottom, 2 * (top - bottom), places=2)
+        self.assertAlmostEqual((new_left, new_bottom), (left, bottom))
+        w.ratio_lock.setChecked(False)
+        w.height.setValue(10.0)                                       # sans le ratio : la largeur ne bouge pas
+        self.assertAlmostEqual(w.width.value(), 2 * (right - left), places=2)
+        text = self.canvas.add_object(TextObject("ABC", layer_id="L1")).obj
+        self.canvas.select_objects([text])                            # texte droit : il s'étire, ratio libre
+        self.assertTrue(w.ratio_lock.isEnabled())
+        arc = self.canvas.add_object(TextObject("ABC", arc_radius_mm=30.0, layer_id="L1")).obj
+        self.canvas.select_objects([arc])                             # texte sur un cercle : ratio d'office
+        self.assertTrue(w.ratio_lock.isChecked() and not w.ratio_lock.isEnabled())
+        self.canvas.select_objects([self.a])                          # puis le choix de l'utilisateur revient
+        self.assertTrue(w.ratio_lock.isEnabled() and not w.ratio_lock.isChecked())
+
+    def test_node_bar_shows_only_while_editing_nodes(self):
+        from laser_studio.ui.vector_editor.tab import NODE_ACTIONS, VectorEditorTab
+        tab = VectorEditorTab(self.canvas)
+        self.addCleanup(tab.deleteLater)
+        self.assertTrue(tab.nodes_toolbar.isHidden())
+        tab.show_nodes_toolbar(True)
+        self.assertFalse(tab.nodes_toolbar.isHidden())
+        sent = []
+        tab.command.connect(sent.append)
+        for action in tab.nodes_toolbar.actions():
+            if not action.isSeparator():
+                action.trigger()
+        self.assertEqual(sent, [entry[0] for entry in NODE_ACTIONS if entry])
+        tab.show_nodes_toolbar(False)
+        self.assertTrue(tab.nodes_toolbar.isHidden())
+
+    def test_text_settings_in_the_properties(self):
+        from laser_studio.ui.vector_editor.tab import VectorEditorTab
+        from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
+        tab = VectorEditorTab(self.canvas)
+        self.addCleanup(tab.deleteLater)
+        panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)  # noqa: F841
+        w = tab.properties_widgets
+        text = self.canvas.add_object(TextObject("ABC", size_mm=8.0, layer_id="L1")).obj
+        self.canvas.select_objects([self.a])
+        self.assertTrue(w.text_row.isHidden())                        # pas un texte : pas de réglages de texte
+        self.canvas.select_objects([text])
+        self.assertFalse(w.text_row.isHidden())
+        self.assertEqual((w.text.text(), w.font_size.value()), ("ABC", 8.0))
+        width_before = w.width.value()
+        w.font_size.setValue(16.0)
+        w.bold.setChecked(True)
+        self.assertEqual((text.size_mm, text.bold), (16.0, True))
+        self.assertGreater(w.width.value(), width_before)              # la taille affichée suit le texte
+        steps = len(self.document._undo_stack)
+        for typed in ("ABCD", "ABCDE"):                               # lettre par lettre : le canevas suit
+            w.text.setText(typed)
+            w.text.textEdited.emit(typed)
+            self.assertEqual(text.text, typed)
+        w.text.editingFinished.emit()
+        self.assertEqual(len(self.document._undo_stack), steps + 1)   # toute la saisie : une étape
+        w.text.setText("")
+        w.text.textEdited.emit("")
+        w.text.editingFinished.emit()                                 # texte vidé : refusé, le champ le rend
+        self.assertEqual((text.text, w.text.text()), ("ABCDE", "ABCDE"))
+        w.ratio_lock.setChecked(True)
+        w.width.setValue(w.width.value() * 2)                         # largeur doublée : la police aussi
+        self.assertAlmostEqual(w.font_size.value(), 32.0, places=1)
+        self.assertAlmostEqual(text.size_mm, 32.0, places=1)
+        w.ratio_lock.setChecked(False)
+        width, height = w.width.value(), w.height.value()
+        w.width.setValue(width * 1.5)                                 # sans le ratio : le texte s'étire
+        self.assertAlmostEqual(text.size_mm, 32.0, places=1)
+        self.assertAlmostEqual(text.stretch_x, 1.5, places=2)
+        self.assertAlmostEqual(w.stretch.value(), 150.0, places=0)
+        self.assertAlmostEqual(w.height.value(), height, places=2)
+        w.stretch.setValue(100.0)                                     # étirement saisi : largeur d'origine
+        self.assertAlmostEqual(w.width.value(), width, places=1)
 
     def test_trash(self):
         self.editor.object_list.delete(None, self.c)
