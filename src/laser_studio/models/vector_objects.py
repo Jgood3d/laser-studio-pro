@@ -458,7 +458,7 @@ class SvgPathObject(VectorObject):
         d["kind"] = self.kind
         # Le QPainterPath ne se sérialise pas tel quel : ses nœuds, courbes comprises (`_local_nodes`), et
         # aussi ses polygones (`_local_polys`, courbes aplaties), seuls lus par Laser Studio 3.0.3 et avant.
-        d["_local_nodes"] = bezier_nodes.to_data(bezier_path.path_to_subpaths(self._local_path_data))
+        d["_local_nodes"] = bezier_nodes.to_data(bezier_path.path_to_subpaths(self._local_path_data, kinds=False))
         polys = self._local_path_data.toSubpathPolygons(QTransform())
         d["_local_polys"] = [[(p.x(), p.y()) for p in poly] for poly in polys]
         d.pop("_local_path_data", None)
