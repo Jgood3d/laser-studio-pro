@@ -153,17 +153,13 @@ def main():
 
     print("Boîtes de dialogue")
     from laser_studio.ui.about import AboutDialog
-    from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeDialog
     from laser_studio_plugins.tools.box.dialog import BoxGeneratorDialog
     from laser_studio.ui.dialogs.first_steps import FirstStepsDialog
     from laser_studio.ui.dialogs.nesting import NestingDialog
-    from laser_studio.ui.support import SupportDialog
 
     bed = (window.machine.bed_w, window.machine.bed_h)
     dialogs = (
         AboutDialog(window),
-        SupportDialog(window),
-        BuyMeACoffeeDialog(window),
         BoxGeneratorDialog(window, window.layer_manager.layers, *bed, None),
         NestingDialog(window, *bed, 0, 0),
         FirstStepsDialog(True, window),
