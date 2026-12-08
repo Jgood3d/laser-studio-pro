@@ -10,9 +10,15 @@ Ce module contient la partie « pure » (testable sans interface) :
 
 * `resample` : image mise à la taille de gravure (une valeur par ligne et par colonne de gravure) ;
 * `to_levels` : image en niveaux de gris -> carte des couches (0 = surface intacte) ;
+* `parse_depths`, `to_levels_measured` : carte des couches d'après les profondeurs mesurées sur la matrice ;
+* `silhouette_outline` : contour du sujet d'une image sur fond uni (découpe autour du relief) ;
 * `pass_mask` : tableau d'une passe, au format de gcode.raster.raster_image_gcode (0 = gravé, 255 = intact) ;
 * `staircase_levels` : escalier de test (matrice de test en relief).
 """
+import math
+import re
+
+import cv2
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -62,6 +68,83 @@ def to_levels(gray, levels, *, invert=False, gamma=1.0, smoothing_px=0.0):
     depth = brightness if invert else 1.0 - brightness
     depth = np.power(depth, min(max(float(gamma), GAMMA_RANGE[0]), GAMMA_RANGE[1]))
     return np.rint(depth * levels).astype(np.uint8)
+
+
+def parse_depths(text):
+    """Profondeurs mesurées (mm) sur la matrice de test en relief : la bande de 1 passe, de 2 passes, etc. `text` :
+    nombres séparés par des espaces, des points-virgules ou des retours à la ligne (la virgule est une virgule
+    décimale : « 0,05 0,11 0,16 »). Renvoie la liste croissante, ou None si le texte est vide, illisible, décroissant,
+    de moins de LEVELS_RANGE[0] valeurs ou de plus de LEVELS_RANGE[1]."""
+    parts = [part for part in re.split(r"[;\s]+", str(text or "").strip()) if part]
+    try:
+        depths = [float(part.replace(",", ".")) for part in parts]
+    except ValueError:
+        return None
+    low, high = LEVELS_RANGE
+    if not low <= len(depths) <= high or depths[0] <= 0 or any(b < a for a, b in zip(depths, depths[1:])):
+        return None
+    return depths
+
+
+def to_levels_measured(gray, depths, *, invert=False, smoothing_px=0.0):
+    """Comme to_levels, mais la profondeur voulue (de 0 à la dernière mesure, noir = le plus profond) est
+    convertie en nombre de passes d'après les profondeurs réellement mesurées (parse_depths) : un relief linéaire
+    en millimètres, quelle que soit la façon dont le laser enlève la matière. Tableau uint8 de 0 à len(depths)."""
+    image = gray if isinstance(gray, Image.Image) else Image.fromarray(np.asarray(gray, dtype=np.uint8), "L")
+    image = image.convert("L")
+    if smoothing_px > 0:
+        image = image.filter(ImageFilter.GaussianBlur(smoothing_px))
+    brightness = np.asarray(image, dtype=np.float64) / 255.0
+    wanted = (brightness if invert else 1.0 - brightness) * depths[-1]
+    passes = np.interp(wanted, [0.0] + list(depths), np.arange(len(depths) + 1))
+    return np.rint(passes).astype(np.uint8)
+
+
+def background_mask(gray, tolerance=12):
+    """Masque (bool, True = le sujet) d'une image en niveaux de gris sur fond uni : le fond est la valeur
+    médiane du pourtour ; est sujet tout point qui s'en écarte de plus de `tolerance` (sur 255), les trous
+    intérieurs remplis. Sert de silhouette à la découpe autour du relief."""
+    arr = np.asarray(gray.convert("L") if isinstance(gray, Image.Image) else gray, dtype=np.uint8)
+    border = np.concatenate([arr[0, :], arr[-1, :], arr[:, 0], arr[:, -1]])
+    background = float(np.median(border))
+    mask = (np.abs(arr.astype(np.float64) - background) > tolerance).astype(np.uint8)
+    if not mask.any():
+        return mask.astype(bool)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled = np.zeros_like(mask)
+    cv2.drawContours(filled, contours, -1, 1, thickness=cv2.FILLED)
+    return filled.astype(bool)
+
+
+def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, max_side_px=1600):
+    """Contour fermé (points en mm, origine bas-gauche du relief, Y vers le haut) du sujet de `gray` étiré sur
+    `width_mm` x `height_mm`, agrandi de `margin_mm`. Le plus grand objet est retenu ; le contour est simplifié
+    (écart de 0,05 mm au plus). None si l'image est unie (rien à entourer)."""
+    image = gray.convert("L")
+    scale = min(1.0, max_side_px / max(image.size))
+    if scale < 1.0:
+        image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
+                             Image.Resampling.LANCZOS)
+    mask = background_mask(image, tolerance).astype(np.uint8)
+    if not mask.any():
+        return None
+    px_per_mm_x, px_per_mm_y = image.width / width_mm, image.height / height_mm
+    pad = int(math.ceil(max(margin_mm, 0.0) * max(px_per_mm_x, px_per_mm_y))) + 2
+    mask = cv2.copyMakeBorder(mask, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
+    if margin_mm > 0:
+        radius = max(1, int(round(margin_mm * (px_per_mm_x + px_per_mm_y) / 2.0)))
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+        mask = cv2.dilate(mask, kernel)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    biggest = max(contours, key=cv2.contourArea)
+    epsilon = 0.05 * (px_per_mm_x + px_per_mm_y) / 2.0
+    biggest = cv2.approxPolyDP(biggest, epsilon, True)[:, 0, :].astype(np.float64)
+    xs = (biggest[:, 0] - pad + 0.5) / px_per_mm_x
+    ys = height_mm - (biggest[:, 1] - pad + 0.5) / px_per_mm_y          # l'image a Y vers le bas
+    points = list(zip(xs.tolist(), ys.tolist()))
+    return points + [points[0]]
 
 
 def max_level(level_map):

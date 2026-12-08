@@ -24,7 +24,7 @@ from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
 from laser_studio.gcode.raster_objects import item_bounds, raster_extent
 from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT
 from laser_studio.gcode.params import JobParams
-from laser_studio.gcode.relief import relief_cut_polygon
+from laser_studio.gcode.relief import CUT_SILHOUETTE, relief_cut_polygon
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode
 from laser_common.gcode.timing import MachineLimits, straight_lines_seconds
 from laser_common.grbl.commands import parse_grbl_settings
@@ -475,20 +475,21 @@ class JobController(QObject):
             self.build_params(), width_mm=settings.width_mm, height_mm=settings.height_mm,
             speed_engrave=settings.speed, power_engrave=settings.power, lines_mm=settings.lines_mm, algo="")
 
-    def generate_relief(self, level_map, settings, tab_title):
+    def generate_relief(self, level_map, settings, tab_title, silhouette=None):
         """Contrôle le relief puis lance la génération de son G-Code dans un thread. `level_map` : carte des
         couches (image.relief.to_levels) ; `settings` : ReliefSettings ; `tab_title` : nom de l'onglet, cité dans
-        les messages. Comme pour le job : taille comparée au plateau, vitesse à la limite de la machine,
-        surbalayage qui ne doit pas sortir du plateau. Renvoie True si la génération a démarré."""
+        les messages. `silhouette` : contour de la découpe en forme de silhouette (image.relief.silhouette_outline).
+        Comme pour le job : taille comparée au plateau, vitesse à la limite de la machine, surbalayage qui ne doit
+        pas sortir du plateau. Renvoie True si la génération a démarré."""
         try:
-            return self._generate_relief(level_map, settings, tab_title)
+            return self._generate_relief(level_map, settings, tab_title, silhouette)
         except Exception as e:
             error_text = f"{e}\n\n{traceback.format_exc()}"
             self.log.emit(f"\n; ERREUR AVANT GÉNÉRATION :\n; {error_text}")
             self.dialogs.error(tr("laser.error"), tr("gen.start_failed").format(error=error_text))
             return False
 
-    def _generate_relief(self, level_map, settings, tab_title):
+    def _generate_relief(self, level_map, settings, tab_title, silhouette=None):
         if not self._fits_bed(settings.width_mm, settings.height_mm, tab_title):
             return False
         if settings.speed > self.machine.max_speed and not self.dialogs.ask_yes_no(
@@ -511,11 +512,12 @@ class JobController(QObject):
                 return False
         cut = None
         if settings.cut:
-            cut = self._relief_cut(settings, params)
+            cut = self._relief_cut(settings, params, silhouette)
             if cut is None:
                 return False
         self.relief_worker = ReliefGCodeWorker(level_map, params, settings.passes_per_level,
-                                               layer_colors=self.layers.colors_by_name(), cut=cut)
+                                               layer_colors=self.layers.colors_by_name(), cut=cut,
+                                               hatch=settings.hatch)
         self.relief_worker.finished.connect(self.generated)
         # Après generated (qui oublie le G-Code suivi) : ce relief-ci est suivi, à jour.
         self.relief_worker.finished.connect(lambda gcode, *_rest: self._set_job_gcode(gcode))
@@ -525,7 +527,7 @@ class JobController(QObject):
         self.relief_worker.start()
         return True
 
-    def _relief_cut(self, settings, params):
+    def _relief_cut(self, settings, params, silhouette=None):
         """Découpe autour du relief (voir gcode.relief.relief_gcode) : réglages du premier calque de découpe
         (vitesse, puissance, passes, kerf, ponts, arcs d'entrée), forme et marge de `settings`. Renvoie None, avec
         un message, s'il n'y a pas de calque de découpe ou si le contour sort du plateau."""
@@ -534,8 +536,14 @@ class JobController(QObject):
             self.dialogs.warning(tr("relief.cut_no_layer_title"), tr("relief.cut_no_layer_body"))
             return None
         x0, y0 = image_origin(params)
-        outline = relief_cut_polygon(settings.cut_shape, x0, y0, params.width_mm, params.height_mm,
-                                     settings.cut_margin_mm)
+        if settings.cut_shape == CUT_SILHOUETTE:
+            if not silhouette:
+                self.dialogs.warning(tr("relief.cut_no_layer_title"), tr("relief.cut_no_silhouette_body"))
+                return None
+            outline = [(x0 + x, y0 + y) for x, y in silhouette]
+        else:
+            outline = relief_cut_polygon(settings.cut_shape, x0, y0, params.width_mm, params.height_mm,
+                                         settings.cut_margin_mm)
         xs, ys = [p[0] for p in outline], [p[1] for p in outline]
         rotary = RotaryConfig.from_settings(self.grbl)
         bed_w, bed_h = self.machine.bed_w, self.machine.bed_h
@@ -543,7 +551,8 @@ class JobController(QObject):
             self.dialogs.warning(tr("relief.cut_outside_title"), tr("relief.cut_outside_body").format(
                 x_min=min(xs), x_max=max(xs), y_min=min(ys), y_max=max(ys), bed_w=bed_w, bed_h=bed_h))
             return None
-        return {"layer": layer.to_dict(), "shape": settings.cut_shape, "margin": settings.cut_margin_mm}
+        return {"layer": layer.to_dict(), "shape": settings.cut_shape, "margin": settings.cut_margin_mm,
+                "outline": silhouette}
 
     # -- estimation rapide
 

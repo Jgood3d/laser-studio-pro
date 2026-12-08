@@ -99,8 +99,33 @@ class TestMatrixPage(QWidget):
         largeur et hauteur de la zone en mm, centre choisi dans l'aperçu)."""
         return self._image_group.tile_settings()
 
+    def is_fine_relief(self):
+        """Vrai en mode relief avec « Relief affiné » coché : grille resserrée autour d'un réglage, cases larges."""
+        return self.is_relief() and self.fine_check.isChecked()
+
     def matrix_params(self):
         """Réglages de la matrice, en valeurs métier (%, mm, mm/min)."""
+        params = self._base_matrix_params()
+        if self.is_fine_relief():
+            params.update(self._fine_relief_params())
+        return params
+
+    def _fine_relief_params(self):
+        """Plages et taille des cases du relief affiné : vitesse et puissance de départ, plus ou moins leur écart
+        (en %), et des cases larges de `relief_steps` bandes de `fine_band_spin` mm (cellule plus facile à mesurer)."""
+        speed, power = self.fine_speed_spin.value(), self.fine_power_spin.value()
+        speed_span, power_span = self.fine_speed_span_spin.value() / 100.0, self.fine_power_span_spin.value() / 100.0
+        return {
+            "min_speed": max(100, round(speed * (1 - speed_span))),
+            "max_speed": min(20000, round(speed * (1 + speed_span))),
+            "min_power": max(1, round(power * (1 - power_span))),
+            "max_power": min(100, round(power * (1 + power_span))),
+            "single_power": max(1, round(power * (1 - power_span))),
+            "cell_w": self.relief_steps_spin.value() * self.fine_band_spin.value(),
+            "cell_h": self.square_size_spin.value(),
+        }
+
+    def _base_matrix_params(self):
         return {
             "min_power": self.min_power_spin.value(),
             "max_power": self.max_power_spin.value(),
@@ -147,6 +172,18 @@ class TestMatrixPage(QWidget):
         self.relief_note.setStyleSheet(HINT_STYLE)
         self.relief_steps_spin = int_spin(2, 12, 5)
         self.relief_steps_spin.setToolTip(tr("relief.matrix_steps_tip"))
+        # Relief affiné : grille resserrée autour d'un bon réglage (trouvé avec la première matrice), cases larges.
+        self.fine_check = QCheckBox(tr("relief.fine"))
+        self.fine_check.setToolTip(tr("relief.fine_tip"))
+        self.fine_speed_spin = int_spin(100, 20000, 3000)
+        self.fine_power_spin = int_spin(5, 100, 50)
+        self.fine_speed_span_spin = int_spin(1, 90, 15)
+        self.fine_power_span_spin = int_spin(1, 90, 15)
+        self.fine_band_spin = double_spin(1.0, 20.0, 4.0)
+        self.fine_band_spin.setToolTip(tr("relief.fine_band_tip"))
+        self._fine_fields = (self.fine_speed_spin, self.fine_power_spin, self.fine_speed_span_spin,
+                             self.fine_power_span_spin, self.fine_band_spin)
+        self.fine_check.toggled.connect(lambda _on: self._on_mode_changed(self.mode_combo.currentIndex()))
         self.min_speed_spin = int_spin(100, 20000, 1000)
         self.max_speed_spin = int_spin(100, 20000, 5000)
         self.speed_steps_spin = int_spin(2, 20, 5)
@@ -170,6 +207,12 @@ class TestMatrixPage(QWidget):
         form.addRow(tr("ui.mat_power_step"), self.power_steps_spin)
         form.addRow(self.relief_note)
         form.addRow(tr("relief.matrix_steps"), self.relief_steps_spin)
+        form.addRow(self.fine_check)
+        form.addRow(tr("relief.fine_speed"), self.fine_speed_spin)
+        form.addRow(tr("relief.fine_power"), self.fine_power_spin)
+        form.addRow(tr("relief.fine_speed_span"), self.fine_speed_span_spin)
+        form.addRow(tr("relief.fine_power_span"), self.fine_power_span_spin)
+        form.addRow(tr("relief.fine_band"), self.fine_band_spin)
         form.addRow(tr("ui.mat_min_passes"), self.min_passes_spin)
         form.addRow(tr("ui.mat_max_passes"), self.max_passes_spin)
         form.addRow(tr("ui.mat_passes_step"), self.passes_steps_spin)
@@ -245,6 +288,14 @@ class TestMatrixPage(QWidget):
             self._set_row_visible(field, not scanned)
         self._set_row_visible(self.relief_steps_spin, index == RELIEF)
         self.relief_note.setVisible(index == RELIEF)
+        fine = index == RELIEF and self.fine_check.isChecked()
+        self.fine_check.setVisible(index == RELIEF)
+        for field in self._fine_fields:
+            self._set_row_visible(field, fine)
+        # Relief affiné : les plages viennent du réglage de départ, pas des champs min / max.
+        for field in (self.min_power_spin, self.min_speed_spin, self.max_speed_spin):
+            self._set_row_visible(field, not fine)
+        self._set_row_visible(self.max_power_spin, scanned and not fine)
         self.lines_mm_spin.setVisible(scanned)
         self._dpi_label.setVisible(scanned)
         self._form.labelForField(self._lines_mm_row_layout).setVisible(
