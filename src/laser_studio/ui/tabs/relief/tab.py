@@ -26,8 +26,8 @@ from laser_studio.ui.widgets import StartHint, ZoomableGraphicsView
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.image.relief import GAMMA_RANGE, LEVELS_RANGE
 from laser_studio.gcode.relief import (
-    CUT_ELLIPSE, CUT_MARGIN_RANGE, CUT_RECT, CUT_SILHOUETTE, HATCH_CROSS, HATCH_ROTATE, HATCH_SAME,
-    PASSES_PER_LEVEL_RANGE,
+    CUT_ELLIPSE, CUT_MARGIN_RANGE, CUT_RECT, CUT_SILHOUETTE, HATCH_CROSS, HATCH_REVERSE, HATCH_ROTATE,
+    HATCH_SAME, PASSES_PER_LEVEL_RANGE,
 )
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
@@ -36,8 +36,8 @@ SETTINGS_WIDTH = 340
 CUT_SHAPE_CHOICES = ((CUT_RECT, "relief.cut_shape_rect"), (CUT_ELLIPSE, "relief.cut_shape_ellipse"),
                      (CUT_SILHOUETTE, "relief.cut_shape_silhouette"))
 # Sens des lignes de chaque passe (gcode.relief.HATCH_MODES) et clé de traduction.
-HATCH_CHOICES = ((HATCH_SAME, "relief.hatch_same"), (HATCH_CROSS, "relief.hatch_cross"),
-                 (HATCH_ROTATE, "relief.hatch_rotate"))
+HATCH_CHOICES = ((HATCH_REVERSE, "relief.hatch_reverse"), (HATCH_SAME, "relief.hatch_same"),
+                 (HATCH_CROSS, "relief.hatch_cross"), (HATCH_ROTATE, "relief.hatch_rotate"))
 
 
 class ReliefTab(QWidget):

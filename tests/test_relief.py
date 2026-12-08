@@ -6,8 +6,8 @@ from PIL import Image
 
 from laser_studio.gcode import JobParams, MATRIX_RELIEF, relief_gcode
 from laser_studio.gcode.relief import (
-    CUT_ELLIPSE, CUT_RECT, CUT_SILHOUETTE, HATCH_CROSS, HATCH_ROTATE, relief_cut_polygon, relief_estimate,
-    relief_pass_count,
+    CUT_ELLIPSE, CUT_RECT, CUT_SILHOUETTE, HATCH_CROSS, HATCH_REVERSE, HATCH_ROTATE, HATCH_SAME, relief_cut_polygon,
+    relief_estimate, relief_pass_count,
 )
 from laser_studio.gcode.test_matrix import LABELS_OFFSET_X, build_test_matrix_gcode
 from laser_studio.models.layer_modes import MODE_CUT
@@ -210,12 +210,32 @@ class HatchAndEstimateTests(unittest.TestCase):
         return levels
 
     def test_hatching_changes_the_scan_direction_pass_after_pass(self):
-        same = relief_gcode(self.levels(), _params()).gcode
+        same = relief_gcode(self.levels(), _params(), hatch=HATCH_SAME).gcode
+        reverse = relief_gcode(self.levels(), _params(), hatch=HATCH_REVERSE).gcode
         cross = relief_gcode(self.levels(), _params(), hatch=HATCH_CROSS).gcode
         rotate = relief_gcode(self.levels(), _params(), hatch=HATCH_ROTATE).gcode
-        self.assertNotEqual(same, cross)
-        self.assertNotEqual(cross, rotate)
-        self.assertEqual(relief_gcode(self.levels(), _params(), hatch="inconnu").gcode, same)
+        self.assertEqual(len({same, reverse, cross, rotate}), 4)
+        self.assertEqual(relief_gcode(self.levels(), _params()).gcode, reverse)           # par défaut : sens inversé
+        self.assertEqual(relief_gcode(self.levels(), _params(), hatch="inconnu").gcode, reverse)
+
+    @staticmethod
+    def first_burn_x(gcode_text, pass_number):
+        """X du premier trait gravé (S > 0) de la passe `pass_number` : le bord d'où part la 1re ligne."""
+        part = gcode_text.split("; --- GRAVURE EN RELIEF : PASSE")[pass_number]
+        for line in part.split("\n"):
+            if line.startswith("G1") and " X" in line and " S" in line and not line.endswith("S0"):
+                return float(line.split(" X")[1].split()[0])
+        raise AssertionError("aucun trait gravé")
+
+    def test_same_always_starts_each_pass_on_the_same_side(self):
+        text = relief_gcode(self.levels(), _params(), hatch=HATCH_SAME).gcode
+        self.assertEqual(self.first_burn_x(text, 1), self.first_burn_x(text, 2))
+
+    def test_reverse_starts_each_pass_on_the_other_side(self):
+        text = relief_gcode(self.levels(), _params(), hatch=HATCH_REVERSE).gcode
+        first, second, third = (self.first_burn_x(text, n) for n in (1, 2, 3))
+        self.assertNotEqual(first, second)
+        self.assertEqual(first, third)
 
     def test_estimate_counts_passes_and_grows_with_repeats_and_slowness(self):
         passes, seconds = relief_estimate(self.levels(), _params())

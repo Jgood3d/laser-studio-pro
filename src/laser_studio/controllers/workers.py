@@ -13,7 +13,7 @@ from PyQt6.QtCore import QThread, pyqtSignal
 
 from laser_studio.gcode.job import build_job_gcode
 from laser_studio.gcode.preview import parse_preview_cached
-from laser_studio.gcode.relief import HATCH_SAME, relief_gcode
+from laser_studio.gcode.relief import HATCH_REVERSE, relief_gcode
 from laser_studio.gcode.test_matrix import build_test_matrix_gcode
 from laser_common.grbl.workers import GcodeStreamer, StatusPoller, reconnect, send_commands
 from laser_studio.i18n import tr
@@ -150,7 +150,7 @@ class ReliefGCodeWorker(QThread):
     error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
 
     def __init__(self, level_map, params, passes_per_level=1, layer_colors=None, cut=None,
-                 hatch=HATCH_SAME):
+                 hatch=HATCH_REVERSE):
         super().__init__()
         self.level_map = level_map
         self.params = params

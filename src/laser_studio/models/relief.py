@@ -8,7 +8,7 @@ la carte des couches les lisent ici, jamais dans les widgets.
 """
 from laser_studio.image.relief import GAMMA_RANGE, LEVELS_RANGE, parse_depths
 from laser_studio.gcode.relief import (
-    CUT_MARGIN_RANGE, CUT_RECT, CUT_SHAPES, HATCH_MODES, HATCH_SAME, PASSES_PER_LEVEL_RANGE,
+    CUT_MARGIN_RANGE, CUT_RECT, CUT_SHAPES, HATCH_MODES, HATCH_REVERSE, PASSES_PER_LEVEL_RANGE,
 )
 from laser_studio.models.settings import SettingsModel
 
@@ -27,7 +27,8 @@ class ReliefSettings(SettingsModel):
     - measured_depths : profondeurs (mm) mesurées sur la matrice de test en relief pour 1, 2, 3… passes (texte, voir
       image.relief.parse_depths) ; si elles sont valides, la carte des couches suit cette courbe, avec autant de
       couches que de mesures et une passe par couche (levels, passes_per_level et gamma n'ont plus d'effet) ;
-    - hatch : sens des lignes de chaque passe (gcode.relief.HATCH_MODES) ;
+    - hatch : sens des lignes de chaque passe (gcode.relief.HATCH_MODES) : par défaut, les mêmes lignes parcourues
+      dans l'autre sens à chaque passe ;
     - cut : découper autour du relief après la gravure (vitesse, puissance, passes… : ceux du calque de découpe) ;
     - cut_shape : forme de la découpe, « rect » (rectangle), « ellipse » (cercle si la taille est carrée) ou
       « silhouette » (contour du sujet de l'image) ;
@@ -48,7 +49,7 @@ class ReliefSettings(SettingsModel):
         "smoothing_mm": (float, 0.0),
         "invert": (bool, False),
         "measured_depths": (str, ""),
-        "hatch": (str, HATCH_SAME),
+        "hatch": (str, HATCH_REVERSE),
         "cut": (bool, False),
         "cut_shape": (str, CUT_RECT),
         "cut_margin_mm": (float, 2.0),

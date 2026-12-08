@@ -204,11 +204,17 @@ TEXTS = {
         "de": "Linienrichtung:",
         "es": "Dirección de las líneas:",
     },
+    "relief.hatch_reverse": {
+        "fr": "Sens inversé à chaque passe",
+        "en": "Direction reversed on each pass",
+        "de": "Richtung bei jedem Durchgang umgekehrt",
+        "es": "Sentido invertido en cada pasada",
+    },
     "relief.hatch_same": {
-        "fr": "Toujours le même",
-        "en": "Always the same",
-        "de": "Immer gleich",
-        "es": "Siempre la misma",
+        "fr": "Toujours dans le même sens",
+        "en": "Always the same direction",
+        "de": "Immer in dieselbe Richtung",
+        "es": "Siempre en el mismo sentido",
     },
     "relief.hatch_cross": {
         "fr": "Alterné 0° / 90° (hachures croisées)",
@@ -223,10 +229,10 @@ TEXTS = {
         "es": "Giratorio 0° / 45° / 90° / 135°",
     },
     "relief.hatch_tip": {
-        "fr": "Change le sens des lignes de gravure d'une passe à l'autre : la chaleur se répartit mieux et les stries des lignes se voient moins. Les sens inclinés sont plus longs à graver.",
-        "en": "Changes the direction of the engraving lines from one pass to the next: heat is spread better and line streaks are less visible. Angled directions take longer to engrave.",
-        "de": "Ändert die Richtung der Gravurlinien von Durchgang zu Durchgang: Die Wärme verteilt sich besser und Linienstreifen fallen weniger auf. Schräge Richtungen dauern länger.",
-        "es": "Cambia la dirección de las líneas de grabado de una pasada a otra: el calor se reparte mejor y las estrías se notan menos. Las direcciones inclinadas tardan más.",
+        "fr": "Sens de gravure des lignes d'une passe à l'autre. Inverser le sens à chaque passe (par défaut) répartit la chaleur et évite que les mêmes lignes soient toujours brûlées dans le même sens, ce qui laisse des traces. Les hachures croisées et les sens inclinés sont plus longs à graver.",
+        "en": "Engraving direction of the lines from one pass to the next. Reversing the direction on every pass (default) spreads the heat and keeps the same lines from always being burned the same way, which leaves marks. Cross-hatching and angled directions take longer to engrave.",
+        "de": "Gravurrichtung der Linien von Durchgang zu Durchgang. Die Richtung bei jedem Durchgang umzukehren (Standard) verteilt die Wärme und verhindert, dass dieselben Linien immer gleich gebrannt werden, was Spuren hinterlässt. Kreuzschraffur und schräge Richtungen dauern länger.",
+        "es": "Sentido de grabado de las líneas de una pasada a otra. Invertir el sentido en cada pasada (por defecto) reparte el calor y evita que las mismas líneas se quemen siempre igual, lo que deja marcas. El rayado cruzado y los sentidos inclinados tardan más.",
     },
     "relief.measured": {
         "fr": "Profondeurs mesurées (mm) :",
