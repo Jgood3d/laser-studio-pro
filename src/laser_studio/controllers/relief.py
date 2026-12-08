@@ -184,7 +184,7 @@ class ReliefController(QObject):
         try:
             params = self.job.relief_params(self.settings)
             return relief_estimate(level_map, params, self.settings.passes_per_level)[1]
-        except Exception:
+        except Exception:  # réglages pas encore calculables : le temps estimé n'est alors pas affiché
             return -1.0
 
     # -- G-Code

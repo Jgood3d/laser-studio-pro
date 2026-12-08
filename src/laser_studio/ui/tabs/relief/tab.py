@@ -273,9 +273,7 @@ class ReliefTab(QWidget):
             self.measured_label.setText(tr("relief.measured_invalid"))
         else:
             self.measured_label.setText(tr("relief.measured_none"))
-        if measured:
-            self.depth_label.setText(tr("relief.depth_info").format(depth=s.max_depth_mm, passes=s.total_passes))
-        elif s.pass_depth_mm > 0:
+        if measured or s.pass_depth_mm > 0:
             self.depth_label.setText(tr("relief.depth_info").format(depth=s.max_depth_mm, passes=s.total_passes))
         else:
             self.depth_label.setText(tr("relief.depth_unknown").format(passes=s.total_passes))
