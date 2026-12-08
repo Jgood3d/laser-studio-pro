@@ -1,4 +1,4 @@
-"""Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : à propos, support, communauté, café,
+"""Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : « à propos et soutien »,
 aide, historique des gravures, caméra, fenêtres de réglages, comparaison des tramages ; et ce
 qui touche
 Qt directement (thème de l'application, curseur d'attente). Le contrôleur décide quoi ouvrir, cet objet
@@ -13,12 +13,9 @@ from PyQt6.QtWidgets import QApplication
 
 from laser_studio.ui.about import AboutDialog
 from laser_studio.ui.app.theme import apply_app_theme
-from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeDialog
-from laser_studio.ui.community import CommunityDialog
 from laser_studio.ui.help import HelpDialog
 from laser_studio.ui.settings.categories import SettingsCategories
 from laser_studio.ui.settings.window import SettingsWindow
-from laser_studio.ui.support import SupportDialog
 from laser_studio.ui.utils import busy_cursor
 
 
@@ -36,16 +33,8 @@ class WindowForms:
     # -- fenêtres d'information
 
     def about(self):
-        AboutDialog(self.parent).exec()
-
-    def support(self):
-        SupportDialog(self.parent).exec()
-
-    def community(self):
-        CommunityDialog(self.parent).exec()
-
-    def coffee(self):
-        BuyMeACoffeeDialog(self.parent).exec()
+        """« À propos et soutien » ; son lien vers la documentation ouvre l'aide."""
+        AboutDialog(self.parent, on_documentation=self.help).exec()
 
     def help(self, page="index.md"):
         """Documentation (une seule fenêtre, réutilisée), ouverte sur `page`."""

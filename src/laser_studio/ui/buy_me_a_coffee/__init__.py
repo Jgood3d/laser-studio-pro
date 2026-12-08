@@ -1,14 +1,12 @@
-"""« Buy me a coffee » : boîte de dialogue et bouton de la barre d'outils.
+"""« Buy me a coffee » : bouton de la barre d'outils, qui ouvre la page ko-fi.
 
 Utilisation :
 
-    from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeButton, BuyMeACoffeeDialog
+    from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeButton
 
-    BuyMeACoffeeDialog(self).exec()
     toolbar.addWidget(BuyMeACoffeeButton(icon_size=24))
 """
 
 from laser_studio.ui.buy_me_a_coffee.button import BuyMeACoffeeButton
-from laser_studio.ui.buy_me_a_coffee.dialog import BuyMeACoffeeDialog
 
-__all__ = ["BuyMeACoffeeButton", "BuyMeACoffeeDialog"]
+__all__ = ["BuyMeACoffeeButton"]

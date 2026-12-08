@@ -1,4 +1,4 @@
-"""Boîte de dialogue « À propos ».
+"""Fenêtre « À propos et soutien » (présentation, support, communauté WhatsApp, ko-fi).
 
 Utilisation :
 

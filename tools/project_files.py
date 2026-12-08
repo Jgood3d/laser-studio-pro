@@ -33,7 +33,7 @@ def python_files(root=ROOT):
 def display_name(path, root=ROOT):
     """Nom à afficher dans un rapport : chemin relatif à la racine.
 
-    ui/about/dialog.py et ui/support/dialog.py restent ainsi distincts.
+    ui/about/dialog.py et ui/help/dialog.py restent ainsi distincts.
     """
     path = os.path.abspath(path)
     if path.startswith(os.path.abspath(root) + os.sep):

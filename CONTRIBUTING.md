@@ -60,10 +60,8 @@ On lance l’application avec `python main.py` depuis le dépôt, ou `python -m 
 - `ui/app/tabs.py` — onglets du centre (`MainTabs`) : affichage, croix des onglets ouverts par le menu Outils (`set_closable`), plein écran, séparateurs mémorisés
 - `ui/app/job_display.py` — affichage des résultats du job et de l’état du graveur (`JobDisplay`) : console, statistiques, aperçu 2D, position, suivi de l’envoi
 - `ui/app/image_actions.py` — « Pivoter », « Supprimer » et miroirs de la barre d’outils, sur l’image de l’onglet affiché (`ImageToolbarActions`)
-- `ui/about/` — boîte « À propos » (`AboutDialog`, `AboutBannerPixmap`, `AboutLabel`)
-- `ui/support/` — boîte « Support » (`SupportDialog`, `SupportLabel`)
-- `ui/community/` — boîte « Rejoindre la communauté WhatsApp » (`CommunityDialog`) : QR code et lien
-- `ui/buy_me_a_coffee/` — boîte « Buy me a coffee » (`BuyMeACoffeeDialog`, `BuyMeACoffeeLabel`) et bouton ko-fi de la barre d’outils (`BuyMeACoffeeButton`)
+- `ui/about/` — fenêtre « À propos et soutien » (`AboutDialog`, `AboutBannerPixmap`) : présentation, puis support par e-mail, communauté WhatsApp (QR code et lien) et ko-fi
+- `ui/buy_me_a_coffee/` — bouton ko-fi de la barre d’outils (`BuyMeACoffeeButton`)
 - `ui/machine/` — `MachinePanel`, panneau machine sous les onglets : assemble le G-Code envoyé, la connexion, le pilotage et les actions de job, puis la barre de progression ; `set_status(état, x, y, z)` répartit l’état (cadre Connexion) et la position (sous le pilotage)
 - `ui/machine/connection/` — panneau « Connexion » `ConnectionPanel` : port (modèle partagé avec la page des matériaux), actualisation, connexion, état GRBL et console directe (émet `refresh_requested`, `connect_requested`, `unlock_requested`, `command_submitted`)
 - `ui/machine/status/` — `MachineStateView` (état GRBL coloré, « Déverrouiller » en alarme) et `AxisPositionRow` (X / Y / Z sur une ligne, sous le pilotage)

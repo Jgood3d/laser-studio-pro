@@ -9,7 +9,6 @@ from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QIcon, QKeySequence
 from PyQt6.QtWidgets import QApplication, QStyle
 
-from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_VERSION
 from laser_studio.i18n import SUPPORTED_LANGUAGES, get_current_language, tr
 from laser_studio.plugin_loader import tool_plugin, tool_plugins
@@ -85,10 +84,7 @@ class AppActions(QObject):
     # Aide
     documentation_requested = pyqtSignal()
     first_steps_requested = pyqtSignal()
-    about_requested = pyqtSignal()
-    support_requested = pyqtSignal()
-    community_requested = pyqtSignal()
-    coffee_requested = pyqtSignal()
+    about_requested = pyqtSignal()      # « À propos et soutien » : présentation, support, communauté, ko-fi
     # Image
     image_undo_requested = pyqtSignal()
     image_redo_requested = pyqtSignal()
@@ -389,21 +385,6 @@ class AppActions(QObject):
             ),
             tr("menu.help.about"),
             self.about_requested,
-        )
-        # Support : contact par e-mail (voir ui.support_body).
-        self.support = self._action(
-            standard_icon(QIcon.ThemeIcon.MailMessageNew),
-            tr("menu.help.support"),
-            self.support_requested,
-        )
-        # Communauté WhatsApp : QR code et lien (ui/community).
-        self.community = self._action(QIcon(), tr("menu.help.community"), self.community_requested)
-        # Buy me a coffee : même logo que le bouton de soutien.
-        coffee_path = find_resource("buy_me_a_coffee.png")
-        self.coffee = self._action(
-            QIcon(coffee_path) if coffee_path else QIcon(),
-            tr("menu.help.coffee"),
-            self.coffee_requested,
         )
 
     def _create_image_actions(self):
