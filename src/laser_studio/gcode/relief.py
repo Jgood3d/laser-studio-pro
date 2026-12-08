@@ -28,10 +28,17 @@ CUT_MARGIN_RANGE = (0.0, 50.0)
 # Côtés de l'ellipse : un par degré, bien assez fin pour un trait de laser.
 ELLIPSE_SEGMENTS = 360
 
-# Sens des lignes de chaque passe : toujours le même, 0° puis 90° en alternance (hachures croisées), ou 0°, 45°, 90°,
-# 135° à tour de rôle. La valeur est le décalage (degrés) ajouté au sens de balayage du calque, passe après passe.
-HATCH_SAME, HATCH_CROSS, HATCH_ROTATE = "same", "cross", "rotate"
-HATCH_MODES = {HATCH_SAME: (0.0,), HATCH_CROSS: (0.0, 90.0), HATCH_ROTATE: (0.0, 45.0, 90.0, 135.0)}
+# Sens des lignes de chaque passe : toujours le même (« same »), les mêmes lignes mais parcourues dans l'autre sens
+# à chaque passe (« reverse »), 0° puis 90° en alternance (hachures croisées, « cross »), ou 0°, 45°, 90°, 135° à
+# tour de rôle (« rotate »). Chaque mode : (décalages d'angle, en degrés, ajoutés au sens de balayage du calque passe
+# après passe ; le sens de parcours s'inverse-t-il d'une passe à l'autre ?).
+HATCH_SAME, HATCH_REVERSE, HATCH_CROSS, HATCH_ROTATE = "same", "reverse", "cross", "rotate"
+HATCH_MODES = {
+    HATCH_SAME: ((0.0,), False),
+    HATCH_REVERSE: ((0.0,), True),
+    HATCH_CROSS: ((0.0, 90.0), True),
+    HATCH_ROTATE: ((0.0, 45.0, 90.0, 135.0), True),
+}
 
 
 def relief_pass_count(level_map, passes_per_level=1):
@@ -59,7 +66,7 @@ def relief_cut_polygon(shape, x0, y0, width_mm, height_mm, margin_mm=0.0):
     return points + [points[0]]
 
 
-def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None, hatch=HATCH_SAME):
+def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None, hatch=HATCH_REVERSE):
     """G-Code du relief `level_map` (image.relief.to_levels : uint8, 0 = surface intacte), à la taille
     params.width_mm x params.height_mm (JobParams), coin bas-gauche en gcode.raster.image_origin(params).
 
@@ -88,7 +95,7 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None,
     if total_passes and params.image_air:
         gcode.append("M8 ; air assist")
     done = 0
-    angles = HATCH_MODES.get(hatch, HATCH_MODES[HATCH_SAME])
+    angles, flip = HATCH_MODES.get(hatch, HATCH_MODES[HATCH_REVERSE])
     base_angle = image_scan_angle(params)
     for level in range(1, levels_present + 1):
         mask = pass_mask(level_map, level)
@@ -107,7 +114,8 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None,
             if len(angles) > 1:
                 angle = base_angle + angles[(done - 1) % len(angles)]
                 pass_params = dataclasses.replace(params, image_scan_angle=angle)
-            lines, pass_seconds, samples = raster_image_gcode(mask, pass_params, progress=pass_progress)
+            lines, pass_seconds, samples = raster_image_gcode(mask, pass_params, progress=pass_progress,
+                                                           reverse=flip and done % 2 == 0)
             gcode.extend(lines)
             seconds += pass_seconds
             power_samples.extend(samples)
