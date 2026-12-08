@@ -5,10 +5,13 @@ choisit tous ; glisser un nœud choisi déplace tous les nœuds choisis avec leu
 pour ajouter un nœud, Suppr pour retirer les nœuds choisis (la courbe garde sa forme), Échap ou Entrée pour sortir.
 Les boutons de la barre des nœuds changent le type des nœuds choisis (dur, doux, symétrique, lissage automatique) et
 leurs segments (droite, courbe). Une forme ou un texte est d'abord converti en tracé. Les nœuds sont ceux du tracé
-(vector/bezier_nodes.py) : une courbe reste une courbe."""
+(vector/bezier_nodes.py) : une courbe reste une courbe.
+
+Gros tracés (des dizaines de milliers de nœuds) : tous les points sont dessinés par un seul élément (NodeOverlay) et
+seuls les sous-tracés touchés sont recalculés pendant un glisser."""
 from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt
-from PyQt6.QtGui import QBrush, QColor, QCursor, QPen, QTransform
-from PyQt6.QtWidgets import QGraphicsEllipseItem, QGraphicsItem, QGraphicsLineItem, QGraphicsRectItem
+from PyQt6.QtGui import QColor, QCursor, QPainterPath, QPen, QPolygonF, QTransform
+from PyQt6.QtWidgets import QGraphicsItem, QGraphicsRectItem
 
 from laser_studio.models.vector_objects import SvgPathObject
 from laser_studio.vector import bezier_nodes, bezier_path, path_ops
@@ -17,6 +20,61 @@ NODE_COLOR = QColor("#ffcc00")
 SELECTED_COLOR = QColor("#2a7fff")
 CONTROL_COLOR = QColor("#2a7fff")
 CONTROL_LINE = QColor(42, 127, 255, 170)
+OUTLINE_COLOR = QColor("#222222")
+NODE_PX = 10.0              # diamètre à l'écran d'un point de nœud
+CONTROL_PX = 8.0            # … d'une poignée de courbe
+HIT_PX = 8.0                # distance de clic à l'écran
+
+
+def _dot_pen(color, size):
+    pen = QPen(color, size)
+    pen.setCosmetic(True)                       # taille constante à l'écran, quel que soit le zoom
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)    # un point rond
+    return pen
+
+
+class NodeOverlay(QGraphicsItem):
+    """Points des nœuds et poignées de courbe du tracé édité, en un seul élément enfant de celui du tracé (dans son
+    repère, en px) : un élément Qt par point devenait très lent au-delà de quelques milliers de nœuds."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        self.nodes = QPolygonF()        # nœuds non choisis
+        self.chosen = QPolygonF()       # nœuds choisis
+        self.handles = QPolygonF()      # poignées de courbe montrées
+        self.lines = []                 # [QLineF] nœud -> poignée
+        self._rect = QRectF()
+
+    def update_points(self):
+        self.prepareGeometryChange()
+        rect = QRectF()
+        for polygon in (self.nodes, self.chosen, self.handles):
+            if not polygon.isEmpty():
+                rect = rect.united(polygon.boundingRect())
+        self._rect = rect
+        self.update()
+
+    def boundingRect(self):
+        # Les points débordent de leur centre de NODE_PX à l'écran : marge au zoom de la vue.
+        views = self.scene().views() if self.scene() is not None else []
+        zoom = abs(views[0].transform().m11()) if views else 1.0
+        m = (NODE_PX + 2) / max(zoom, 0.01)
+        return self._rect.adjusted(-m, -m, m, m)
+
+    def paint(self, painter, option, widget=None):
+        if self.lines:
+            pen = QPen(CONTROL_LINE, 0)
+            painter.setPen(pen)
+            painter.drawLines(self.lines)
+        for polygon, color, size in ((self.handles, CONTROL_COLOR, CONTROL_PX), (self.nodes, NODE_COLOR, NODE_PX),
+                                     (self.chosen, SELECTED_COLOR, NODE_PX)):
+            if polygon.isEmpty():
+                continue
+            painter.setPen(_dot_pen(OUTLINE_COLOR, size + 2))
+            painter.drawPoints(polygon)
+            painter.setPen(_dot_pen(color, size))
+            painter.drawPoints(polygon)
 
 
 class NodeEditor:
@@ -26,9 +84,10 @@ class NodeEditor:
         self.canvas = canvas
         self.active = False
         self.target_item = None
-        self.handles = []           # points des nœuds
-        self.controls = []          # poignées de courbe du nœud choisi et leurs traits
+        self.overlay = None         # NodeOverlay : points des nœuds et poignées
+        self.controls = []          # (sous-tracé, nœud, côté) des poignées de courbe montrées
         self.subpaths = []          # list[bezier_nodes.Subpath] en coordonnées locales objet (mm)
+        self._sub_paths = []        # QPainterPath de chaque sous-tracé (mm), recalculés seulement s'ils changent
         self.selected = set()       # {(sous-tracé, nœud)} choisis
         self.rubber = None          # (point de départ scène, cadre) pendant le cadre de choix
         self.drag_index = None      # (sous-tracé, nœud) pendant un drag
@@ -58,6 +117,7 @@ class NodeEditor:
         # Nœuds en coords locales (avec scale_x/y déjà appliqué via local_path) ; gardés pendant toute l'édition,
         # avec leur type (dur, doux, symétrique), que le tracé ne garde pas.
         self.subpaths = bezier_path.path_to_subpaths(item.obj.local_path())
+        self._sub_paths = []
         self.rebuild_handles()
         canvas.setCursor(Qt.CursorShape.CrossCursor)
         canvas.nodes_mode_changed.emit(True)
@@ -86,6 +146,7 @@ class NodeEditor:
         self.active = False
         self.target_item = None
         self.subpaths = []
+        self._sub_paths = []
         self.selected = set()
         self._end_rubber()
         self.drag_index = None
@@ -104,8 +165,9 @@ class NodeEditor:
                 pass
 
     def clear_handles(self):
-        self._remove(self.handles + self.controls)
-        self.handles = []
+        if self.overlay is not None:
+            self._remove([self.overlay])
+            self.overlay = None
         self.controls = []
 
     def local_to_scene(self, local_pt: QPointF):
@@ -125,38 +187,47 @@ class NodeEditor:
         p_item = item.mapFromScene(scene_pt)
         return QPointF(p_item.x() / s, p_item.y() / s)
 
-    def _handle_radius(self, pixels=5.0):
-        """Rayon (coords scène) d'une poignée : taille constante à l'écran, quel que soit le zoom."""
-        return pixels / max(self.canvas.transform().m11(), 0.01)
+    def _hit_radius(self):
+        """Distance de clic, en mm du repère local (HIT_PX à l'écran, quel que soit le zoom)."""
+        return HIT_PX / max(self.canvas.transform().m11(), 0.01) / max(self.canvas.px_per_mm, 1e-6)
 
-    def _dot(self, x, y, radius, color, data, z):
-        centre = self.local_to_scene(QPointF(x, y))
-        dot = QGraphicsEllipseItem(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius)
-        dot.setBrush(QBrush(color))
-        dot.setPen(QPen(QColor("#222222"), 0))
-        dot.setZValue(z)
-        dot.setData(0, data)
-        dot.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
-        dot.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
-        self.canvas.scene_obj.addItem(dot)
-        return dot
+    def node_scene_point(self, pi, vi):
+        """Position (scène) du nœud vi du sous-tracé pi."""
+        node = self.subpaths[pi].nodes[vi]
+        return self.local_to_scene(QPointF(node.x, node.y))
+
+    def control_scene_point(self, pi, vi, side):
+        """Position (scène) de la poignée `side` ("in" ou "out") du nœud vi du sous-tracé pi."""
+        return self.local_to_scene(QPointF(*getattr(self.subpaths[pi].nodes[vi], f"handle_{side}")))
+
+    def _points(self, keys):
+        s = self.canvas.px_per_mm
+        return QPolygonF([QPointF(self.subpaths[pi].nodes[vi].x * s, self.subpaths[pi].nodes[vi].y * s)
+                          for pi, vi in keys])
 
     def rebuild_handles(self):
-        self.clear_handles()
+        """Tous les points : nœuds choisis ou non, et poignées."""
         item = self.target_item
         if item is None or not isinstance(item.obj, SvgPathObject):
+            self.clear_handles()
             return
-        r = self._handle_radius()
-        for pi, sub in enumerate(self.subpaths):
-            for vi, node in enumerate(sub.nodes):
-                color = SELECTED_COLOR if (pi, vi) in self.selected else NODE_COLOR
-                self.handles.append(self._dot(node.x, node.y, r, color, ("node", pi, vi), 2000))
+        try:
+            stale = self.overlay is None or self.overlay.parentItem() is not item
+        except RuntimeError:                    # supprimé avec l'ancien élément du tracé
+            self.overlay, stale = None, True
+        if stale:
+            self.clear_handles()
+            self.overlay = NodeOverlay(item)
+        s = self.canvas.px_per_mm
+        self.overlay.nodes = QPolygonF([QPointF(node.x * s, node.y * s)
+                                        for pi, sub in enumerate(self.subpaths) for vi, node in enumerate(sub.nodes)
+                                        if (pi, vi) not in self.selected])
         self.rebuild_controls()
 
     def visible_controls(self):
         """(sous-tracé, nœud, côté) des poignées montrées : celles des nœuds choisis, et celles de leurs voisins
         tournées vers eux (elles règlent les segments qui les touchent)."""
-        shown = []
+        shown = {}                  # dict : sans doublon, dans l'ordre
         for pi, vi in sorted(self.selected):
             sub = self.subpaths[pi]
             n = len(sub.nodes)
@@ -165,32 +236,40 @@ class NodeEditor:
                 around.append(((vi - 1) % n, "out"))
             if vi < n - 1 or sub.closed:
                 around.append(((vi + 1) % n, "in"))
-            shown += [(pi, j, side) for j, side in around
-                      if getattr(sub.nodes[j], f"handle_{side}") is not None and (pi, j, side) not in shown]
-        return shown
+            for j, side in around:
+                if getattr(sub.nodes[j], f"handle_{side}") is not None:
+                    shown[(pi, j, side)] = None
+        return list(shown)
 
     def rebuild_controls(self):
-        """Poignées de courbe du nœud choisi et leurs traits (seuls redessinés pendant un glisser)."""
-        self._remove(self.controls)
-        self.controls = []
-        r = self._handle_radius(4.0)
-        pen = QPen(CONTROL_LINE, 0)
-        for pi, j, side in self.visible_controls():
+        """Nœuds choisis, leurs poignées de courbe et leurs traits (seuls redessinés pendant un glisser)."""
+        overlay = self.overlay
+        if overlay is None:
+            return
+        s = self.canvas.px_per_mm
+        self.controls = self.visible_controls()
+        overlay.chosen = self._points(sorted(self.selected))
+        handles, lines = QPolygonF(), []
+        for pi, j, side in self.controls:
             node = self.subpaths[pi].nodes[j]
             hx, hy = getattr(node, f"handle_{side}")
-            line = QGraphicsLineItem(QLineF(self.local_to_scene(QPointF(node.x, node.y)),
-                                            self.local_to_scene(QPointF(hx, hy))))
-            line.setPen(pen)
-            line.setZValue(1999)
-            self.canvas.scene_obj.addItem(line)
-            self.controls.append(line)
-            self.controls.append(self._dot(hx, hy, r, CONTROL_COLOR, ("ctrl", pi, j, side), 2001))
+            handles.append(QPointF(hx * s, hy * s))
+            lines.append(QLineF(node.x * s, node.y * s, hx * s, hy * s))
+        overlay.handles, overlay.lines = handles, lines
+        overlay.update_points()
 
-    def _store_subpaths(self):
-        """Nœuds -> tracé de l'objet. Si scale_x/y != 1, local_path applique le scale : on stocke le
-        tracé « non scalé »."""
+    def _store_subpaths(self, changed=None):
+        """Nœuds -> tracé de l'objet ; `changed` : indices des seuls sous-tracés modifiés (None : tous). Si
+        scale_x/y != 1, local_path applique le scale : on stocke le tracé « non scalé »."""
         item = self.target_item
-        path = bezier_path.subpaths_to_path(self.subpaths)
+        if changed is None or len(self._sub_paths) != len(self.subpaths):
+            self._sub_paths = [bezier_path.subpaths_to_path([sub]) for sub in self.subpaths]
+        else:
+            for pi in changed:
+                self._sub_paths[pi] = bezier_path.subpaths_to_path([self.subpaths[pi]])
+        path = QPainterPath()
+        for part in self._sub_paths:
+            path.addPath(part)
         sx = getattr(item.obj, "scale_x", 1.0) or 1.0
         sy = getattr(item.obj, "scale_y", 1.0) or 1.0
         if abs(sx - 1.0) > 1e-9 or abs(sy - 1.0) > 1e-9:
@@ -207,38 +286,46 @@ class NodeEditor:
         self._store_subpaths()
         self.rebuild_handles()
 
-    def _hit(self, scene_pos, kind):
-        hit_r = 8.0 / max(self.canvas.transform().m11(), 0.01)
-        best = None
-        best_d = hit_r * hit_r
-        for h in (self.controls if kind == "ctrl" else self.handles):
-            data = h.data(0)
-            if not data or data[0] != kind:
-                continue
-            c = h.rect().center()
-            # rect is in item coords = scene for these items
-            d = (c.x() - scene_pos.x()) ** 2 + (c.y() - scene_pos.y()) ** 2
-            if d <= best_d:
-                best_d = d
-                best = tuple(data[1:])
-        return best
-
     def hit_handle(self, scene_pos):
         """(sous-tracé, nœud) du point de nœud sous `scene_pos`, ou None."""
-        return self._hit(scene_pos, "node")
+        local = self.scene_to_local(scene_pos)
+        x, y = local.x(), local.y()
+        r = self._hit_radius()
+        best, best_d = None, r * r
+        for pi, sub in enumerate(self.subpaths):
+            for vi, node in enumerate(sub.nodes):
+                dx, dy = node.x - x, node.y - y
+                if abs(dx) <= r and abs(dy) <= r and dx * dx + dy * dy <= best_d:
+                    best, best_d = (pi, vi), dx * dx + dy * dy
+        return best
 
     def hit_control(self, scene_pos):
         """(sous-tracé, nœud, côté) de la poignée de courbe sous `scene_pos`, ou None."""
-        return self._hit(scene_pos, "ctrl")
+        local = self.scene_to_local(scene_pos)
+        r = self._hit_radius()
+        best, best_d = None, r * r
+        for pi, j, side in self.controls:
+            hx, hy = getattr(self.subpaths[pi].nodes[j], f"handle_{side}")
+            d = (hx - local.x()) ** 2 + (hy - local.y()) ** 2
+            if d <= best_d:
+                best, best_d = (pi, j, side), d
+        return best
 
     def hit_segment(self, scene_pos):
         """Renvoie (sous-tracé, segment, t) du segment (droite ou courbe) proche de `scene_pos`, ou None."""
         max_dist = 8.0 / max(self.canvas.transform().m11(), 0.01) / max(self.canvas.px_per_mm, 1e-6)
         local_pos = self.scene_to_local(scene_pos)
         best, best_d = None, max_dist * max_dist
+        x, y = local_pos.x(), local_pos.y()
         for pi, sub in enumerate(self.subpaths):
             for i in range(sub.segment_count()):
-                t, d = bezier_nodes.nearest_t(sub.segment(i), local_pos.x(), local_pos.y())
+                segment = sub.segment(i)
+                points = [p for p in segment if p is not None]
+                # La courbe reste dans l'enveloppe de ses points de contrôle : on écarte vite les segments loin.
+                if (x < min(p[0] for p in points) - max_dist or x > max(p[0] for p in points) + max_dist
+                        or y < min(p[1] for p in points) - max_dist or y > max(p[1] for p in points) + max_dist):
+                    continue
+                t, d = bezier_nodes.nearest_t(segment, x, y)
                 if d < best_d:
                     best, best_d = (pi, i, t), d
         return best
@@ -392,17 +479,11 @@ class NodeEditor:
             for mi, mv in moved:
                 node = self.subpaths[mi].nodes[mv]
                 bezier_nodes.move_node(self.subpaths[mi], mv, node.x + dx, node.y + dy)
-            # Mise à jour légère : seuls les points des nœuds déplacés
-            r = self._handle_radius()
-            for h in self.handles:
-                data = h.data(0)
-                if data and data[0] == "node" and tuple(data[1:]) in moved:
-                    node = self.subpaths[data[1]].nodes[data[2]]
-                    sp = self.local_to_scene(QPointF(node.x, node.y))
-                    h.setRect(sp.x() - r, sp.y() - r, 2 * r, 2 * r)
         item = self.target_item
         if item is not None and isinstance(item.obj, SvgPathObject):
-            self._store_subpaths()
+            # Mise à jour légère : seuls les sous-tracés touchés, les nœuds choisis et les poignées.
+            touched = {self.drag_control[0]} if self.drag_control is not None else {mi for mi, _mv in moved}
+            self._store_subpaths(touched)
             self.rebuild_controls()
         event.accept()
         return True
@@ -411,8 +492,14 @@ class NodeEditor:
         if self.rubber is not None:
             rect = self.rubber[1].rect()
             self._end_rubber()
+            # Le cadre ramené dans le repère local (il peut y être tourné) : un seul passage de repère.
+            frame = QPolygonF([self.scene_to_local(corner) for corner in
+                               (rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft())])
+            box = frame.boundingRect()
+            rule = Qt.FillRule.OddEvenFill
             self.selected |= {(pi, vi) for pi, sub in enumerate(self.subpaths) for vi, node in enumerate(sub.nodes)
-                              if rect.contains(self.local_to_scene(QPointF(node.x, node.y)))}
+                              if box.left() <= node.x <= box.right() and box.top() <= node.y <= box.bottom()
+                              and frame.containsPoint(QPointF(node.x, node.y), rule)}
             self.rebuild_handles()
         if self.drag_index is not None or self.drag_control is not None:
             self.rebuild_handles()

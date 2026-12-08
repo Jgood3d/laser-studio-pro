@@ -3,6 +3,7 @@ souris et clavier sur un VectorCanvasView hors écran : dessin, dimensions au cl
 mesure, déplacement avec grille, panoramique, édition des nœuds."""
 import os
 import sys
+import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +13,7 @@ try:
     from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
     from PyQt6.QtGui import QMouseEvent, QPainterPath
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication, QGraphicsEllipseItem, QGraphicsSimpleTextItem
+    from PyQt6.QtWidgets import QApplication, QGraphicsSimpleTextItem
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.vector_objects import ShapeObject, SvgPathObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
@@ -151,13 +152,13 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertTrue(self.canvas.nodes.enter())
         self.assertTrue(self.canvas.nodes.active)
 
+        nodes = self.canvas.nodes
+
         def handles():
-            return sorted((h for h in self.canvas.scene_obj.items() if isinstance(h, QGraphicsEllipseItem)
-                           and isinstance(h.data(0), tuple) and h.data(0)[0] == "node"),
-                          key=lambda h: h.data(0)[1:])
+            return [(pi, vi) for pi, sub in enumerate(nodes.subpaths) for vi in range(len(sub.nodes))]
 
         def mm(h):
-            return self.canvas.scene_to_mm(h.rect().center())
+            return self.canvas.scene_to_mm(nodes.node_scene_point(*h))
 
         count = len(handles())
         a, b = mm(handles()[1]), mm(handles()[2])
@@ -173,7 +174,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(len(handles()), count)                 # sommet retiré
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         self.assertFalse(self.canvas.nodes.active)
-        self.assertEqual(handles(), [])
+        self.assertIsNone(nodes.overlay)                        # plus aucun point sur le canevas
 
     def test_node_edit_keeps_the_curves(self):
         path = QPainterPath()
@@ -188,15 +189,15 @@ class CanvasToolsTests(unittest.TestCase):
             p = obj.local_path()
             return sum(p.elementAt(i).type == QPainterPath.ElementType.CurveToElement for i in range(p.elementCount()))
 
-        self.assertEqual(len(nodes.handles), 4)                 # les 4 nœuds de l'ellipse, pas des dizaines
+        self.assertEqual(len(nodes.subpaths[0].nodes), 4)       # les 4 nœuds de l'ellipse, pas des dizaines
         top = obj.world_path().pointAtPercent(0.125)            # sur la courbe, entre deux nœuds
         before = obj.world_path().boundingRect()
         QTest.mouseDClick(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at(top.x(), top.y()))
-        self.assertEqual((len(nodes.handles), curves()), (5, 5))  # nœud ajouté, courbe coupée sans la déformer
+        self.assertEqual((len(nodes.subpaths[0].nodes), curves()), (5, 5))  # nœud ajouté, courbe intacte
         after = obj.world_path().boundingRect()
         self.assertAlmostEqual(after.width(), before.width(), delta=0.3)
         self.assertAlmostEqual(after.height(), before.height(), delta=0.3)
-        x, y = self.canvas.scene_to_mm(nodes.handles[0].rect().center())
+        x, y = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
         self.drag(x, y, x + 5, y)
         self.assertEqual(curves(), 5)                           # le glisser d'un nœud garde les courbes
 
@@ -209,21 +210,20 @@ class CanvasToolsTests(unittest.TestCase):
         nodes = self.canvas.nodes
         nodes.enter(self.canvas.item_for(obj))
         self.assertEqual(nodes.controls, [])                    # aucune poignée avant de choisir un nœud
-        x, y = self.canvas.scene_to_mm(nodes.handles[0].rect().center())
+        x, y = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
         self.click(x, y)
         self.assertEqual(nodes.selected, {(0, 0)})
-        dots = [c for c in nodes.controls if isinstance(c, QGraphicsEllipseItem)]
-        self.assertEqual(len(dots), 4)                          # ses deux poignées et celles de ses voisins
+        self.assertEqual(len(nodes.controls), 4)                # ses deux poignées et celles de ses voisins
         node = nodes.subpaths[0].nodes[0]
         before_in = node.handle_in
-        hx, hy = self.canvas.scene_to_mm(next(c for c in dots if c.data(0) == ("ctrl", 0, 0, "out")).rect().center())
+        hx, hy = self.canvas.scene_to_mm(nodes.control_scene_point(0, 0, "out"))
         self.drag(hx, hy, hx + 3, hy + 3)                       # nœud symétrique : l'autre poignée suit
         self.assertNotEqual(node.handle_in, before_in)
         self.assertAlmostEqual(node.handle_in[0] - node.x, node.x - node.handle_out[0], places=6)
         self.assertAlmostEqual(node.handle_in[1] - node.y, node.y - node.handle_out[1], places=6)
         width = obj.world_path().boundingRect().width()
         QTest.keyClick(self.canvas, Qt.Key.Key_Delete)          # le nœud choisi, la forme gardée au mieux
-        self.assertEqual(len(nodes.handles), 3)
+        self.assertEqual(len(nodes.subpaths[0].nodes), 3)
         self.assertAlmostEqual(obj.world_path().boundingRect().width(), width, delta=width * 0.2)
 
     def test_several_nodes(self):
@@ -234,7 +234,7 @@ class CanvasToolsTests(unittest.TestCase):
         obj = self.last()
         nodes = self.canvas.nodes
         nodes.enter(self.canvas.item_for(obj))
-        at = [self.canvas.scene_to_mm(h.rect().center()) for h in nodes.handles]
+        at = [self.canvas.scene_to_mm(nodes.node_scene_point(0, vi)) for vi in range(4)]
         xs, ys = [p[0] for p in at], [p[1] for p in at]
         left = min(xs)
         self.drag(left - 3, min(ys) - 3, left + 3, max(ys) + 3)          # cadre : les deux nœuds de gauche
@@ -252,6 +252,23 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(len(nodes.selected), 4)                         # Ctrl+A : tous les nœuds
         QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # plus aucun nœud : plus d'objet
         self.assertNotIn(obj, self.canvas.objects)
+
+    def test_a_big_path_stays_quick(self):
+        # Un tracé importé peut avoir des dizaines de milliers de nœuds : un seul élément dessine tous les points,
+        # et Ctrl+A (qui montrait toutes les poignées en temps quadratique) reste immédiat.
+        path = QPainterPath()
+        path.moveTo(0, 0)
+        for i in range(1, 10000):
+            path.cubicTo(i * 0.01, 1, i * 0.01 + 0.005, 1, i * 0.01 + 0.01, 0)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=10, y_mm=10))
+        nodes = self.canvas.nodes
+        start = time.monotonic()
+        nodes.enter(self.canvas.item_for(self.last()))
+        nodes.select_all()
+        self.assertLess(time.monotonic() - start, 3.0)
+        self.assertEqual(len(nodes.overlay.chosen), 10000)
+        self.assertEqual(self.canvas.scene_obj.items().count(nodes.overlay), 1)
 
 
 if __name__ == "__main__":
