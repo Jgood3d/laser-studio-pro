@@ -11,7 +11,9 @@ Ce module contient la partie « pure » (testable sans interface) :
 * `resample` : image mise à la taille de gravure (une valeur par ligne et par colonne de gravure) ;
 * `to_levels` : image en niveaux de gris -> carte des couches (0 = surface intacte) ;
 * `parse_depths`, `to_levels_measured` : carte des couches d'après les profondeurs mesurées sur la matrice ;
-* `silhouette_outline` : contour du sujet d'une image sur fond uni (découpe autour du relief) ;
+* `subject_mask`, `fit_mask`, `silhouette_outline` : le sujet d'une image sur un fond lisse (ignorer le fond ; découpe
+  autour du relief) ;
+* `auto_points`, `stretch_levels` : point noir et point blanc (étirer le contraste de l'image) ;
 * `pass_mask` : tableau d'une passe, au format de gcode.raster.raster_image_gcode (0 = gravé, 255 = intact) ;
 * `staircase_levels` : escalier de test (matrice de test en relief).
 """
@@ -100,22 +102,85 @@ def to_levels_measured(gray, depths, *, invert=False, smoothing_px=0.0):
     return np.rint(passes).astype(np.uint8)
 
 
-def background_mask(gray, tolerance=12):
-    """Masque (bool, True = le sujet) d'une image en niveaux de gris sur fond uni : le fond est la valeur
-    médiane du pourtour ; est sujet tout point qui s'en écarte de plus de `tolerance` (sur 255), les trous
-    intérieurs remplis. Sert de silhouette à la découpe autour du relief."""
+# Taille maximale (pixels du plus grand côté) à laquelle le sujet d'une image est cherché : assez fin pour un contour
+# net, assez petit pour rester instantané.
+SUBJECT_MAX_SIDE = 1000
+# Écart type local (niveaux de gris, sur 255) au-delà duquel un point appartient au sujet.
+SUBJECT_TEXTURE = 3.0
+
+
+def subject_mask(gray, tolerance=12):
+    """Masque (bool, True = le sujet) d'une image en niveaux de gris sur un fond lisse : le sujet est ce qui a du
+    détail (écart type local au-dessus de SUBJECT_TEXTURE) ou des bords, ce qui marche aussi quand le fond n'est pas
+    uni (noir dans les coins, dégradé gris ailleurs, comme sur une carte de profondeur). Le plus grand objet est
+    retenu, ses trous sont remplis. Un sujet sans bord net, plus de 98 % de l'image, ou une image sans détail se
+    départagent par l'écart (> `tolerance`) à la valeur médiane du pourtour. Même taille que `gray`."""
     arr = np.asarray(gray.convert("L") if isinstance(gray, Image.Image) else gray, dtype=np.uint8)
-    border = np.concatenate([arr[0, :], arr[-1, :], arr[:, 0], arr[:, -1]])
-    background = float(np.median(border))
-    mask = (np.abs(arr.astype(np.float64) - background) > tolerance).astype(np.uint8)
-    if not mask.any():
-        return mask.astype(bool)
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    height, width = arr.shape
+    scale = min(1.0, SUBJECT_MAX_SIDE / max(height, width))
+    small = cv2.resize(arr, (max(1, round(width * scale)), max(1, round(height * scale))),
+                       interpolation=cv2.INTER_AREA) if scale < 1.0 else arr
+    values = small.astype(np.float32)
+    mean = cv2.blur(values, (9, 9))
+    std = np.sqrt(np.maximum(cv2.blur(values * values, (9, 9)) - mean * mean, 0.0))
+    detail = (std > SUBJECT_TEXTURE).astype(np.uint8)
+    side = max(small.shape)
+    close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(2, side // 80) + 1,) * 2)
+    mask = _largest_filled(cv2.morphologyEx(detail, cv2.MORPH_CLOSE, close))
+    # La fenêtre de 9 points déborde de 4 points autour du bord réel : on la rogne pour retrouver le contour.
+    mask = cv2.erode(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    if mask.mean() < 0.02:                                     # pas de détail : écart au fond du pourtour
+        border = np.concatenate([small[0, :], small[-1, :], small[:, 0], small[:, -1]])
+        apart = (np.abs(small.astype(np.float64) - float(np.median(border))) > tolerance).astype(np.uint8)
+        close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        mask = _largest_filled(cv2.morphologyEx(apart, cv2.MORPH_CLOSE, close))
+    if mask.shape != arr.shape:
+        mask = cv2.resize(mask, (width, height), interpolation=cv2.INTER_NEAREST)
+    return mask.astype(bool)
+
+
+def _largest_filled(mask):
+    """Plus grand objet de `mask` (uint8, 0 ou 1), trous remplis ; tableau de zéros s'il n'y a rien."""
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     filled = np.zeros_like(mask)
-    cv2.drawContours(filled, contours, -1, 1, thickness=cv2.FILLED)
-    return filled.astype(bool)
+    if contours:
+        cv2.drawContours(filled, [max(contours, key=cv2.contourArea)], -1, 1, thickness=cv2.FILLED)
+    return filled
+
+
+def fit_mask(mask, size, margin_px=0):
+    """`mask` (bool) mis à la `size` (largeur, hauteur) de la carte de gravure, puis agrandi (ou réduit si négatif) de
+    `margin_px` points : le sujet et sa marge, True là où le relief doit être gravé."""
+    width, height = size
+    fitted = cv2.resize(mask.astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST)
+    radius = int(round(abs(margin_px)))
+    if radius:
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+        fitted = cv2.dilate(fitted, kernel) if margin_px > 0 else cv2.erode(fitted, kernel)
+    return fitted.astype(bool)
+
+
+def auto_points(gray, mask=None, low=1.0, high=99.0):
+    """(point noir, point blanc) automatiques : les valeurs sous lesquelles se trouvent `low` % et `high` % des points
+    (de ceux de `mask` s'il est donné, sinon de toute l'image). Un écart d'au moins 8 niveaux est garanti."""
+    arr = np.asarray(gray.convert("L") if isinstance(gray, Image.Image) else gray, dtype=np.uint8)
+    values = arr[mask] if mask is not None and mask.any() else arr.ravel()
+    black = int(np.floor(np.percentile(values, low)))
+    white = int(np.ceil(np.percentile(values, high)))
+    if white - black < 8:
+        black, white = max(0, min(black, 247)), max(black + 8, white)
+    return black, min(white, 255)
+
+
+def stretch_levels(gray, black, white):
+    """Image en niveaux de gris dont les valeurs ≤ `black` deviennent 0 (le plus profond), celles ≥ `white` 255 (la
+    surface), le reste étant étalé entre les deux. Image PIL « L »."""
+    image = gray.convert("L")
+    if black <= 0 and white >= 255:
+        return image
+    arr = np.asarray(image, dtype=np.float64)
+    stretched = np.clip((arr - black) / max(white - black, 1) * 255.0, 0.0, 255.0)
+    return Image.fromarray(np.rint(stretched).astype(np.uint8), "L")
 
 
 def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, max_side_px=1600):
@@ -127,7 +192,7 @@ def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, m
     if scale < 1.0:
         image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
                              Image.Resampling.LANCZOS)
-    mask = background_mask(image, tolerance).astype(np.uint8)
+    mask = subject_mask(image, tolerance).astype(np.uint8)
     if not mask.any():
         return None
     px_per_mm_x, px_per_mm_y = image.width / width_mm, image.height / height_mm

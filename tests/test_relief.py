@@ -294,5 +294,76 @@ class FineMatrixTests(unittest.TestCase):
         self.assertAlmostEqual(self.cells_max_x(text), LABELS_OFFSET_X + 10.0 + 3.0 + 10.0, delta=0.5)
 
 
+class BackgroundAndContrastTests(unittest.TestCase):
+    @staticmethod
+    def textured_disc_on_gradient():
+        """Disque détaillé (grain) sur un fond qui n'est pas uni : noir en haut, gris dégradé en bas."""
+        rng = np.random.default_rng(3)
+        yy, xx = np.mgrid[0:300, 0:400]
+        gray = (yy / 300.0 * 120.0).astype(np.float64)                         # fond : dégradé 0 -> 120
+        disc = (xx - 200) ** 2 + (yy - 150) ** 2 < 120 ** 2
+        gray[disc] = 140 + rng.normal(0, 18, disc.sum())                          # sujet : gris détaillé
+        return Image.fromarray(np.clip(gray, 0, 255).astype(np.uint8), "L"), disc
+
+    def test_subject_is_found_on_a_gradient_background(self):
+        image, disc = self.textured_disc_on_gradient()
+        mask = engine.subject_mask(image)
+        self.assertEqual(mask.shape, disc.shape)
+        self.assertGreater((mask & disc).sum() / disc.sum(), 0.97)               # le disque est bien retenu
+        self.assertLess((mask & ~disc).sum() / (~disc).sum(), 0.08)              # le fond ne l'est presque pas
+
+    def test_uniform_image_has_no_subject(self):
+        self.assertFalse(engine.subject_mask(Image.new("L", (80, 60), 200)).any())
+
+    def test_fit_mask_resizes_and_grows_by_the_margin(self):
+        mask = np.zeros((10, 10), bool)
+        mask[4:6, 4:6] = True
+        fitted = engine.fit_mask(mask, (20, 20))
+        self.assertEqual(fitted.shape, (20, 20))
+        self.assertEqual(int(fitted.sum()), 16)
+        self.assertGreater(engine.fit_mask(mask, (20, 20), 2).sum(), fitted.sum())
+        block = np.zeros((10, 10), bool)
+        block[2:8, 2:8] = True
+        shrunk = engine.fit_mask(block, (20, 20), -3)
+        self.assertTrue(shrunk[10, 10])
+        self.assertFalse(shrunk[4, 4])                                           # le bord est rogné de 3 points
+
+    def test_auto_points_and_stretch(self):
+        gray = np.linspace(30, 220, 1000).astype(np.uint8).reshape(10, 100)
+        black, white = engine.auto_points(gray)
+        self.assertTrue(30 <= black <= 40 and 210 <= white <= 220)
+        stretched = np.asarray(engine.stretch_levels(Image.fromarray(gray, "L"), black, white))
+        self.assertEqual(int(stretched.min()), 0)
+        self.assertEqual(int(stretched.max()), 255)
+        self.assertEqual(np.asarray(engine.stretch_levels(Image.fromarray(gray, "L"), 0, 255)).tolist(),
+                         gray.tolist())
+
+    def test_a_depth_map_without_white_engraves_everything_until_stretched(self):
+        gray = np.linspace(20, 224, 1000).astype(np.uint8).reshape(10, 100)       # aucun point blanc
+        plain = engine.to_levels(gray, 8)
+        self.assertEqual(float((plain >= 1).mean()), 1.0)                         # 1re couche : toute la surface
+        stretched = engine.to_levels(engine.stretch_levels(Image.fromarray(gray, "L"), *engine.auto_points(gray)), 8)
+        self.assertLess(float((stretched >= 1).mean()), 0.97)
+
+    def test_auto_points_use_only_the_subject_when_a_mask_is_given(self):
+        gray = np.zeros((10, 100), np.uint8)
+        gray[:, 50:] = np.linspace(100, 200, 50).astype(np.uint8)
+        mask = np.zeros(gray.shape, bool)
+        mask[:, 50:] = True
+        self.assertGreaterEqual(engine.auto_points(gray, mask)[0], 98)
+        self.assertEqual(engine.auto_points(gray)[0], 0)
+
+
+class ContrastSettingsTests(unittest.TestCase):
+    def test_white_point_stays_above_the_black_point(self):
+        s = ReliefSettings()
+        s.update(black_point=200, white_point=100)
+        self.assertGreater(s.white_point, s.black_point)
+        s.update(white_point=50)
+        self.assertLess(s.black_point, s.white_point)
+        s.update(black_point=999, white_point=5000)
+        self.assertEqual((s.black_point, s.white_point), (254, 255))
+
+
 if __name__ == "__main__":
     unittest.main()
