@@ -9,6 +9,7 @@ from contextlib import nullcontext
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import TextObject
 from laser_studio.vector import nesting
+from laser_studio.vector.circular_apply import circular_copies
 from laser_studio.vector import serial_duplicate as serial_dup
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.vector.nesting_apply import apply_result, build_pieces_with_flags, object_polygons
@@ -32,10 +33,12 @@ class LayoutController:
         # Derniers réglages de chaque fenêtre, repris à sa prochaine ouverture.
         self.nesting_settings = None
         self.serial_settings = None
+        self.circular_settings = None
 
     def commands(self):
         """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
-        return {"nesting": self.open_nesting, "serial": self.open_serial_duplicate}
+        return {"nesting": self.open_nesting, "serial": self.open_serial_duplicate,
+                "circular": self.open_circular_array}
 
     def _cut_test(self):
         """`est_decoupe(objet)` : vrai pour un objet d'un calque de découpe (seuls ses contours font des creux)."""
@@ -47,6 +50,33 @@ class LayoutController:
         kerfs = [layer.kerf_width for layer in self.layers.layers
                  if layer.enabled and layer.mode == MODE_CUT and layer.kerf]
         return max(kerfs, default=0.0)
+
+    # -- réseau circulaire
+
+    def open_circular_array(self):
+        """« Réseau circulaire… » : copie la sélection sur un cercle (vector/circular_array.py). Une seule étape
+        d'annulation ; les copies sont sélectionnées avec l'original. Renvoie les copies."""
+        objects = self.editor.selected_objects()
+        if not objects:
+            self.dialogs.info(tr("vector.selection_title"), tr("vector.no_selection"))
+            return []
+        settings = self.forms.circular_array(self.circular_settings)
+        if settings is None:
+            return []
+        self.circular_settings = settings
+        copies = circular_copies(objects, settings["count"], settings["radius_mm"], settings["sweep_deg"],
+                                 settings["rotate_copies"])
+        if not copies:
+            self.dialogs.warning(tr("vector.circular_title"), tr("vector.circular_empty"))
+            return []
+        self.canvas.push_undo_snapshot()
+        for copy in copies:
+            self.canvas.add_object(copy)
+        self.canvas.scene_obj.clearSelection()
+        for item in (self.canvas.item_for(obj) for obj in (*objects, *copies)):   # l'original reste choisi
+            if item is not None:
+                item.setSelected(True)
+        return copies
 
     # -- taille de feuille
 

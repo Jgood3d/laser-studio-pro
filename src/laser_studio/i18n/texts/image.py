@@ -407,6 +407,12 @@ TEXTS = {
               "Hacer clic en una miniatura selecciona ese algoritmo.",
     },
     "preview.display_box": {"fr": "Affichage", "en": "Display", "de": "Anzeige", "es": "Visualización"},
+    "preview.simulate_speed_tip": {
+        "fr": "Durée de la simulation : {seconds} s (cliquer pour changer). Une durée longue laisse le temps de vérifier l'ordre de coupe.",
+        "en": "Simulation length: {seconds} s (click to change). A longer run lets you check the cutting order.",
+        "de": "Dauer der Simulation: {seconds} s (zum Ändern klicken). Eine längere Dauer erleichtert die Prüfung der Schnittreihenfolge.",
+        "es": "Duración de la simulación: {seconds} s (clic para cambiar). Una duración larga permite revisar el orden de corte.",
+    },
     "preview.simulate_tip": {
         "fr": "Simuler : rejoue le parcours du laser dans l'ordre du G-Code, avant de lancer la gravure",
         "en": "Simulate: replays the laser path in G-Code order, before starting the job",

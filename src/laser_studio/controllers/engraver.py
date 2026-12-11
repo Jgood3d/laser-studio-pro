@@ -104,7 +104,8 @@ class EngraverController(QObject):
 
     def __init__(self, connection, grbl, dialogs, *, selected_port=lambda: "", current_gcode=lambda: "",
                  job_geometry=None, set_homing_available=lambda available, tip: False,
-                 gcode_stale=lambda gcode_text: False, remote_ports=list, parent=None):
+                 gcode_stale=lambda gcode_text: False, launch_checks=lambda gcode_text: [], remote_ports=list,
+                 parent=None):
         super().__init__(parent)
         # Machines des Compagnons appairés, ajoutées à la liste des ports (CompagnonController.remote_ports).
         self._remote_ports = remote_ports
@@ -128,6 +129,8 @@ class EngraverController(QObject):
         self._homing_supported = None        # d'après $22 à la connexion ; None : pas encore lu
         # G-Code généré avant un changement de réglage ? (JobController.is_stale)
         self._gcode_stale = gcode_stale
+        # Points à vérifier en plus avant un envoi (phrases traduites) : launch_checks(gcode_text) -> liste.
+        self._launch_checks = launch_checks
         connection.reconnected.connect(self._on_reconnect_result)
         # Envoi en cours (G-Code, lignes acquittées, dernière position de la tête) et job arrêté avant la fin,
         # à reprendre (resume_job) : (G-Code, lignes acquittées, position de la tête à l'arrêt ou None).
@@ -467,6 +470,8 @@ class EngraverController(QObject):
             lines = commands.risky_lines(gcode_text, self.grbl.smax)
             if lines:
                 warnings.append(tr("laser.check_risky").format(smax=self.grbl.smax, lines="\n    ".join(lines)))
+        if gcode_text is not None:
+            warnings.extend(self._launch_checks(gcode_text))
         if not self.connection.homed:
             warnings.append(tr("laser.check_not_homed"))
         return warnings

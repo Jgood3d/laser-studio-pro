@@ -47,12 +47,14 @@ EDIT_ACTIONS = (
     ("rotate", "ui.vector_rotate_90", "object-rotate-right"),
     ("duplicate", "ui.vector_duplicate", "edit-duplicate"),
     ("serial", "ui.vector_serial_duplicate", "view-grid"),
+    ("circular", "vector.circular_array", "vector-circular-array"),
     ("nesting", "ui.vector_nesting", "object-group"),
     ("jig", "ui.vector_jig", "draw-rectangle"),
     ("delete", "ui.vector_delete", "edit-delete"),
     ("delete_all", "ui.vector_delete_all", "edit-clear-all"),
     None,
     ("explode", "vector.explode_path", "object-ungroup"),
+    ("offset", "vector.offset_path", "vector-offset"),
     ("nodes", "vector.edit_nodes", "format-node-curve"),
     ("text_follow", "vector.text_follow", "text-follow-path"),
     ("medal", "vector.medal", "insert-text"),
@@ -66,8 +68,8 @@ EDIT_ACTIONS = (
 # Outils plus rares de la barre d'édition, rangés dans un bouton à menu nommé (la barre passe de 19 à 12 icônes) :
 # groupe -> (clé du libellé, icône, commandes). Le bouton prend la place du premier outil du groupe.
 EDIT_GROUPS = {
-    "arrange": ("vector.group_arrange", "view-grid", ("serial", "nesting", "jig")),
-    "paths": ("vector.group_paths", "format-node-curve", ("explode", "nodes", "text_follow", "medal")),
+    "arrange": ("vector.group_arrange", "view-grid", ("serial", "circular", "nesting", "jig")),
+    "paths": ("vector.group_paths", "format-node-curve", ("explode", "offset", "nodes", "text_follow", "medal")),
 }
 # Barre de gauche : ajouter un objet, puis la bibliothèque de modèles.
 CREATE_ACTIONS = (

@@ -137,6 +137,7 @@ class FullLaserStudio(QMainWindow):
             set_homing_available=lambda available, tip: set_homing_available(
                 (self.tab_grbl_config.homing_check, self.tab_matrix.homing_check), available, tip),
             gcode_stale=self.job.is_stale,
+            launch_checks=self.job.launch_notes,
             remote_ports=self.compagnon.remote_ports,
             parent=self,
         )

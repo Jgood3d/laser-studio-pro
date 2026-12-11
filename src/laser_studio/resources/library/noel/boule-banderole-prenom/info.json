@@ -1,0 +1,25 @@
+{
+  "title": {
+    "fr": "Boule de Noël - banderole prénom",
+    "en": "Christmas ornament - name banner",
+    "de": "Weihnachtskugel - Namensband",
+    "es": "Bola de Navidad - banda con nombre"
+  },
+  "description": {
+    "fr": "Boule de Noël ajourée avec une banderole centrale pour le prénom, et une attache pour la suspendre. Saisissez le prénom avant l'import.",
+    "en": "Openwork Christmas ornament with a central banner for the name, and a hanging loop. Type the name before import.",
+    "de": "Durchbrochene Weihnachtskugel mit Mittelband für den Vornamen und Aufhängeöse. Vornamen vor dem Import eingeben.",
+    "es": "Bola de Navidad calada con una banda central para el nombre y una anilla. Escriba el nombre antes de importar."
+  },
+  "tags": [
+    "noël",
+    "christmas",
+    "boule",
+    "ornament",
+    "prénom",
+    "banderole",
+    "banner"
+  ],
+  "author": "",
+  "license": ""
+}
