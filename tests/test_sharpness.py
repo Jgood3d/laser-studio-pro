@@ -136,7 +136,7 @@ class IntegrationSourceTests(unittest.TestCase):
 
     def test_project_saves_and_restores_it_with_a_default(self):
         pj = project_state_source()
-        self.assertIn("return (w.placement, w.machine, w.image_settings, w.grbl, w.job)", pj)
+        self.assertIn("return (w.placement, w.machine, w.image_settings, w.grbl, w.job, w.relief.settings)", pj)
         self.assertIn("model.load_project(data)", pj)
         from laser_studio.models.image_settings import ImageSettings
         settings = ImageSettings()
