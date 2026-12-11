@@ -198,6 +198,12 @@ TEXTS = {
         "de": "Datei importieren",
         "es": "Importar un archivo",
     },
+    "vector.empty_blank": {
+        "fr": "Canevas vide",
+        "en": "Blank canvas",
+        "de": "Leere Zeichenfläche",
+        "es": "Lienzo vacío",
+    },
     "vector.empty_shape": {
         "fr": "Dessiner une forme",
         "en": "Draw a shape",
@@ -550,17 +556,29 @@ TEXTS = {
         "de": "Knoten eines Pfads bearbeiten (Eingabe oder Esc für die Auswahl)",
         "es": "Editar los nodos de un trazado (Intro o Esc para volver a la selección)",
     },
-    "ui.vector_tool_line": {
-        "fr": "Ligne",
-        "en": "Line",
-        "de": "Linie",
-        "es": "Línea",
+    "ui.vector_tool_polyline": {
+        "fr": "Trait",
+        "en": "Polyline",
+        "de": "Linienzug",
+        "es": "Polilínea",
     },
-    "ui.vector_tool_line_tip": {
-        "fr": "Tracer une ligne : clic-glisser sur le canevas (Échap pour annuler)",
-        "en": "Draw a line: click-drag on the canvas (Esc to cancel)",
-        "de": "Linie zeichnen: Klicken und ziehen (Esc zum Abbrechen)",
-        "es": "Dibujar una línea: clic y arrastrar (Esc para cancelar)",
+    "ui.vector_tool_polyline_tip": {
+        "fr": "Tracer des segments droits : un clic par point, Entrée pour terminer (Échap pour annuler)",
+        "en": "Draw straight segments: one click per point, Enter to finish (Esc to cancel)",
+        "de": "Gerade Segmente zeichnen: ein Klick pro Punkt, Eingabe zum Beenden (Esc zum Abbrechen)",
+        "es": "Dibujar segmentos rectos: un clic por punto, Intro para terminar (Esc para cancelar)",
+    },
+    "ui.vector_tool_bezier": {
+        "fr": "Courbe de Bézier",
+        "en": "Bézier curve",
+        "de": "Bézierkurve",
+        "es": "Curva de Bézier",
+    },
+    "ui.vector_tool_bezier_tip": {
+        "fr": "Tracer une courbe : un clic par point, Entrée pour terminer (Échap pour annuler)",
+        "en": "Draw a curve: one click per point, Enter to finish (Esc to cancel)",
+        "de": "Kurve zeichnen: ein Klick pro Punkt, Eingabe zum Beenden (Esc zum Abbrechen)",
+        "es": "Dibujar una curva: un clic por punto, Intro para terminar (Esc para cancelar)",
     },
     "ui.vector_tool_rect": {
         "fr": "Rectangle",
@@ -1147,6 +1165,12 @@ TEXTS = {
         "en": "Explode into segments",
         "de": "In Segmente zerlegen",
         "es": "Explotar en segmentos",
+    },
+    "vector.close_path": {
+        "fr": "Fermer la forme",
+        "en": "Close shape",
+        "de": "Form schließen",
+        "es": "Cerrar la forma",
     },
     "vector.edit_nodes": {
         "fr": "Éditer les nœuds",

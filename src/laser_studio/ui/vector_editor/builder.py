@@ -96,6 +96,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.objects_moved.connect(controller.text_follow.resync_linked)
     tab.draw_tool_requested.connect(controller.choose_draw_tool)
     controller.draw_tool_changed.connect(tab.show_draw_tool)
+    canvas.draw_tool_changed.connect(tab.show_draw_tool)        # Échap ou Entrée : retour à la flèche
     controller.show_editor.connect(lambda: show_tab(tab))
     controller.status.connect(status)
     # Panneau des propriétés : rempli d'après la sélection, saisies transmises au contrôleur.

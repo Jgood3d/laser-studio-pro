@@ -100,6 +100,79 @@ def split_segment(sub, i, t):
     return i + 1
 
 
+def sub_curve(segment, t0, t1):
+    """(p0, c1, c2, p3) de la portion t0 -> t1 de la courbe `segment` (de Casteljau ; t0 > t1 la parcourt à
+    l'envers)."""
+    if t0 > t1:
+        p0, c1, c2, p3 = sub_curve(segment, t1, t0)
+        return p3, c2, c1, p0
+    p0, c1, c2, p3 = segment
+    if t1 < 1.0 - _EPS:                     # garde [0, t1]
+        q0, q1, q2 = _lerp(p0, c1, t1), _lerp(c1, c2, t1), _lerp(c2, p3, t1)
+        r0, r1 = _lerp(q0, q1, t1), _lerp(q1, q2, t1)
+        p0, c1, c2, p3 = p0, q0, r0, _lerp(r0, r1, t1)
+        t0 = t0 / t1 if t1 > _EPS else 0.0
+    if t0 > _EPS:                           # puis [t0, 1] de ce morceau
+        q0, q1, q2 = _lerp(p0, c1, t0), _lerp(c1, c2, t0), _lerp(c2, p3, t0)
+        r0, r1 = _lerp(q0, q1, t0), _lerp(q1, q2, t0)
+        p0, c1, c2 = _lerp(r0, r1, t0), r1, q2
+    return p0, c1, c2, p3
+
+
+def restore_curves(subpaths, curves, tolerance=0.02):
+    """Rend leurs courbes aux `subpaths` aplatis (résultat d'une opération booléenne de Qt, en petites
+    droites) : une suite de nœuds posés sur une même courbe de `curves` [(p0, c1, c2, p3)…], dans un sens, est
+    remplacée par la portion de cette courbe. `tolerance` : écart admis (mm) d'un nœud à la courbe (les
+    points de croisement calculés par Qt sont sur les petites droites, pas tout à fait sur la courbe)."""
+    tol2 = tolerance * tolerance
+    boxes = [(min(p[0] for p in c) - tolerance, min(p[1] for p in c) - tolerance,
+              max(p[0] for p in c) + tolerance, max(p[1] for p in c) + tolerance) for c in curves]
+
+    def on_curves(node):
+        """{courbe: t} des courbes qui passent par le nœud."""
+        found = {}
+        for k, (x0, y0, x1, y1) in enumerate(boxes):
+            if x0 <= node.x <= x1 and y0 <= node.y <= y1:
+                t, d2 = nearest_t(curves[k], node.x, node.y)
+                if d2 <= tol2:
+                    found[k] = t
+        return found
+
+    for sub in subpaths:
+        nodes = sub.nodes
+        n = len(nodes)
+        if n < 2 or not curves:
+            continue
+        hits = [on_curves(node) for node in nodes]
+        kept = [Node(nodes[0].x, nodes[0].y, nodes[0].handle_in, nodes[0].handle_out)]
+        i, last = 0, n if sub.closed else n - 1          # segments i -> i + 1
+        while i < last:
+            j = (i + 1) % n
+            common = [k for k in hits[i] if k in hits[j] and abs(hits[i][k] - hits[j][k]) > _EPS]
+            if not common:
+                kept.append(Node(nodes[j].x, nodes[j].y))
+                i += 1
+                continue
+            k = common[0]
+            direction = hits[j][k] > hits[i][k]
+            end = i + 1                                   # la portion s'étend tant que t avance dans le même sens
+            while end < last:
+                b = (end + 1) % n
+                t_a, t_b = hits[end % n].get(k), hits[b].get(k)
+                if t_a is None or t_b is None or (t_b > t_a) != direction or abs(t_b - t_a) <= _EPS:
+                    break
+                end += 1
+            _p0, c1, c2, _p3 = sub_curve(curves[k], hits[i][k], hits[end % n][k])
+            kept[-1].handle_out = c1
+            target = nodes[end % n]
+            kept.append(Node(target.x, target.y, handle_in=c2))
+            i = end
+        if sub.closed and len(kept) > 1:                  # le dernier nœud ajouté est le premier, refait le tour
+            kept[0].handle_in = kept.pop().handle_in
+        sub.nodes = kept
+    return subpaths
+
+
 def move_node(sub, i, x, y):
     """Déplace le nœud i ; ses poignées le suivent. Lui et ses voisins en lissage automatique se relissent."""
     node = sub.nodes[i]
@@ -298,6 +371,36 @@ def move_handle(sub, i, side, x, y):
         keep = math.hypot(*_sub(getattr(node, f"handle_{other}"), (node.x, node.y)))
         v = (v[0] / length * keep, v[1] / length * keep)
     setattr(node, f"handle_{other}", (node.x - v[0], node.y - v[1]))
+
+
+def drawn_subpath(points, smooth):
+    """Sous-tracé ouvert qui passe par `points` [(x, y)…] : droites, ou courbe lissée (`smooth`, nœuds en lissage
+    automatique) comme le tracent les outils Courbe et Trait de l'éditeur."""
+    sub = Subpath([Node(x, y) for x, y in points])
+    for i in range(len(sub.nodes)) if smooth else ():
+        set_kind(sub, i, "auto")
+    return sub
+
+
+def can_close(sub):
+    """Le sous-tracé ouvert peut-il être fermé ? Il faut 3 nœuds, ou 2 reliés par une courbe."""
+    n = len(sub.nodes)
+    return not sub.closed and (n >= 3 or n == 2 and sub.segment(0)[1] is not None)
+
+
+def close_subpaths(subpaths):
+    """Ferme les sous-tracés ouverts (le dernier nœud est relié au premier) ; renvoie vrai si l'un l'a été. Une
+    courbe se ferme en courbe : ses deux bouts passent en lissage automatique ; un tracé droit, par une droite."""
+    closed = False
+    for sub in subpaths:
+        if not can_close(sub):
+            continue
+        sub.closed = closed = True
+        for i in (0, len(sub.nodes) - 1):
+            node = sub.nodes[i]
+            if node.handle_in is not None or node.handle_out is not None:
+                set_kind(sub, i, "auto")
+    return closed
 
 
 def set_segment(sub, i, curve):

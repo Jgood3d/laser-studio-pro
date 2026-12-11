@@ -80,7 +80,8 @@ CREATE_ACTIONS = (
 DRAW_TOOLS = (
     (None, "ui.vector_tool_select", "tool-pointer"),
     ("nodes", "ui.vector_tool_nodes", "format-node-curve"),
-    ("line", "ui.vector_tool_line", "draw-line"),
+    ("polyline", "ui.vector_tool_polyline", "draw-polyline"),
+    ("bezier", "ui.vector_tool_bezier", "draw-bezier-curves"),
     ("rect", "ui.vector_tool_rect", "draw-rectangle"),
     ("circle", "ui.vector_tool_circle", "draw-circle"),
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
