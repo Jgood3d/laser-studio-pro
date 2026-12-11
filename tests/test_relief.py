@@ -87,6 +87,35 @@ class SettingsTests(unittest.TestCase):
         self.assertAlmostEqual(s.max_depth_mm, 1.2)
 
 
+class ProjectTests(unittest.TestCase):
+    def test_settings_round_trip_through_a_project(self):
+        s = ReliefSettings()
+        s.update(width_mm=42, levels=12, power=55, invert=True, cut=True, cut_shape=CUT_ELLIPSE,
+                 measured_depths="0.1, 0.25, 0.4")
+        data = s.to_project()
+        self.assertEqual(list(data), ["relief"])
+        self.assertNotIn("lines_mm", data["relief"])          # suit le placement du job, pas le projet
+        other = ReliefSettings()
+        other.update(lines_mm=20)
+        other.load_project(data)
+        for name in data["relief"]:
+            self.assertEqual(other.get(name), s.get(name), name)
+        self.assertEqual(other.lines_mm, 20)
+
+    def test_old_project_without_relief_gives_defaults(self):
+        s = ReliefSettings()
+        s.update(width_mm=42, power=10, cut=True)
+        s.load_project({"w_mm": 100})                          # projet d'avant : aucune clé « relief »
+        self.assertEqual((s.width_mm, s.power, s.cut), (100.0, 80.0, False))
+
+    def test_unreadable_values_are_ignored(self):
+        s = ReliefSettings()
+        s.load_project({"relief": {"power": "beaucoup", "cut_shape": "triangle", "levels": 20}})
+        self.assertEqual((s.power, s.cut_shape, s.levels), (80.0, CUT_RECT, 20))
+        s.load_project(None)
+        s.load_project({"relief": "x"})
+
+
 class MatrixTests(unittest.TestCase):
     def test_relief_matrix_header_and_steps(self):
         from laser_studio.gcode import test_matrix as tm

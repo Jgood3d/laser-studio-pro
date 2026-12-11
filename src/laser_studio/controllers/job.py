@@ -37,6 +37,11 @@ from laser_studio.models.layer_modes import (
 from laser_studio.vector import placement
 from laser_studio.models.layers import BASE_LAYER_DEFAULTS, layer_label
 from laser_studio.vector.layer_data import extract_raster_items, extract_vector_layer_data
+from laser_studio.gcode import preflight
+from laser_studio.gcode.preview import parse_preview_cached
+from laser_studio.models.vector_objects import IGNORED_LAYER_ID
+from laser_studio.vector import path_checks
+from laser_studio.vector.path_checks import path_issues, remove_duplicates
 from laser_studio.controllers.workers import AdvancedGCodeWorker, ReliefGCodeWorker, TestMatrixWorker
 from laser_studio.image.gain_test import build_gain_test_array
 from laser_studio.core.debug_log import get_logger
@@ -130,6 +135,10 @@ class JobController(QObject):
         # de test ou un fichier importé ne dépendent pas des réglages suivis : jamais marqués.
         self._job_gcode = None
         self._stale = False
+        # Points à signaler avant l'envoi du dernier job généré (launch_notes) : calculés à la génération
+        # (_pending_notes), repris par le job quand il est prêt (_set_job_gcode).
+        self._pending_notes = []
+        self._launch_notes = []
         self.generated.connect(lambda *_result: self._set_job_gcode(None))
         self.imported.connect(lambda *_args: self._set_job_gcode(None))
         for signal in (layers.changed, placement.changed, image_settings.changed, document.object_added,
@@ -152,6 +161,7 @@ class JobController(QObject):
 
     def _set_job_gcode(self, gcode_text):
         self._job_gcode = gcode_text
+        self._launch_notes = list(self._pending_notes) if gcode_text is not None else []
         if self._stale:
             self._stale = False
             self.gcode_stale_changed.emit(False)
@@ -322,6 +332,79 @@ class JobController(QObject):
             self.dialogs.error(tr("laser.error"), tr("gen.start_failed").format(error=error_text))
             return False
 
+    def launch_notes(self, gcode_text):
+        """Points à vérifier avant d'envoyer `gcode_text` (phrases déjà traduites), en plus de ceux du graveur :
+        ceux relevés à la génération (objets sur un calque désactivé, petits contours intérieurs découpés sans
+        pont) et le dépassement du plateau. Vide pour un autre G-Code que le dernier job généré (matrice,
+        fichier importé, G-Code modifié à la main : ses coordonnées ne sont pas celles du job)."""
+        if gcode_text is None or gcode_text != self._job_gcode:
+            return []
+        return list(self._launch_notes) + self._bed_notes(gcode_text)
+
+    def _bed_notes(self, gcode_text):
+        if RotaryConfig.from_settings(self.grbl).active:
+            return []                      # axe rotatif : Y fait le tour de l'objet, pas de limite de plateau
+        try:
+            extent = preflight.segments_extent(parse_preview_cached(gcode_text).burn_segments)
+        except Exception:                  # un contrôle de plus ne doit jamais empêcher d'envoyer le job
+            log.warning("Contrôle du plateau : G-Code illisible", exc_info=True)
+            return []
+        over = preflight.outside_bed(extent, self.machine.bed_w, self.machine.bed_h)
+        if not over:
+            return []
+        sides = ", ".join(f"{tr('laser.side_' + side)} {value:.1f} mm" for side, value in over.items())
+        return [tr("laser.check_outside_bed").format(
+            sides=sides, bed_w=self.machine.bed_w, bed_h=self.machine.bed_h)]
+
+    def _generation_notes(self, objects, layers_data):
+        """Points à signaler au lancement, relevés dans le dessin au moment de générer."""
+        notes = []
+        by_id = {layer.id: layer for layer in self.layers.layers}
+        disabled = {}
+        for obj in objects:
+            for layer_id, _path in obj.engraving_parts():
+                layer = by_id.get(layer_id)
+                if layer_id != IGNORED_LAYER_ID and layer is not None and layer_id not in layers_data:
+                    disabled[layer.name] = disabled.get(layer.name, 0) + 1
+        for name, count in disabled.items():
+            notes.append(tr("laser.check_disabled_layer").format(name=name, count=count))
+        for data in layers_data.values():
+            layer = data["layer"]
+            if layer.get("mode") != MODE_CUT or layer.get("tabs"):
+                continue
+            small = preflight.small_inner_contours(data["polygons"])
+            if small:
+                notes.append(tr("laser.check_small_inner").format(
+                    name=layer["name"], count=len(small), size=preflight.SMALL_INNER_MM))
+        return notes
+
+    def _check_vector_paths(self, layers_data):
+        """Tracés en double ou presque fermés (vector/path_checks.py) : la génération s'arrête sur une question
+        (retirer les doublons, continuer tel quel, ou annuler) ; rien n'est demandé si tout est en ordre.
+        Renvoie False si l'utilisateur annule. Les doublons retirés le sont de ce G-Code seulement, le dessin
+        n'est pas modifié."""
+        issues = path_issues(layers_data)
+        if not issues:
+            return True
+        lines = []
+        for issue in issues:
+            if issue["duplicates"]:
+                lines.append(tr("gen.paths_line_duplicates").format(name=issue["name"], count=issue["duplicates"]))
+            if issue["nearly_closed"]:
+                lines.append(tr("gen.paths_line_open").format(
+                    name=issue["name"], count=issue["nearly_closed"], gap=path_checks.MAX_GAP_MM))
+        has_duplicates = any(issue["duplicates"] for issue in issues)
+        choices = [("remove", tr("gen.paths_remove"))] if has_duplicates else []
+        choices.append(("keep", tr("gen.paths_keep")))
+        answer = self.dialogs.choose(tr("gen.paths_title"), tr("gen.paths_body").format(lines="\n".join(lines)),
+                                     choices)
+        if answer is None:
+            return False
+        if answer == "remove":
+            removed = remove_duplicates(layers_data)
+            log.info("Génération : %d tracé(s) en double retiré(s) du G-Code", removed)
+        return True
+
     def _fits_bed(self, job_w, job_h, tab_dims):
         """Vrai si un travail de job_w x job_h mm tient sur le plateau ; sinon un avertissement (qui cite l'onglet
         `tab_dims` où régler la taille) et faux."""
@@ -406,6 +489,9 @@ class JobController(QObject):
         # ici dans le thread principal (Qt requis), le résultat est du texte/nombres
         # purs, sans risque pour le thread qui va s'en servir.
         vector_layers_data = extract_vector_layer_data(objects, self.layers, optimize_path=self.placement.optimize_path)
+        if not self._check_vector_paths(vector_layers_data):
+            return False
+        self._pending_notes = self._generation_notes(objects, vector_layers_data)
         # Images liées à leurs pièces : gravées comme l'image de l'onglet « Graver une image », chacune à sa place.
         raster_items = extract_raster_items(objects)
         if raster_items:
@@ -490,6 +576,7 @@ class JobController(QObject):
             return False
 
     def _generate_relief(self, level_map, settings, tab_title, silhouette=None):
+        self._pending_notes = []
         if not self._fits_bed(settings.width_mm, settings.height_mm, tab_title):
             return False
         if settings.speed > self.machine.max_speed and not self.dialogs.ask_yes_no(

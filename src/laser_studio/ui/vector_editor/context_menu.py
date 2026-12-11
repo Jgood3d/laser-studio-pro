@@ -48,6 +48,9 @@ def add_selection_entries(menu, canvas, selected):
         menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
     if any(path_ops.can_explode(o) for o in objects):
         menu.addAction(tr("vector.explode_path")).triggered.connect(command("explode"))
+    if any(path_ops.can_offset(o) for o in objects):
+        menu.addAction(tr("vector.offset_path")).triggered.connect(command("offset"))
+    menu.addAction(tr("vector.circular_array") + label_suffix).triggered.connect(command("circular"))
 
     pair = text_follow.text_follow_pair(objects)
     if pair is not None:

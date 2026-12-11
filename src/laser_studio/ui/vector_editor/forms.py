@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 from PyQt6.QtWidgets import QApplication, QDialog
 
+from laser_studio.ui.dialogs.circular_array import CircularArrayDialog
 from laser_studio.ui.dialogs.jig import JigDialog
 from laser_studio.ui.dialogs.nesting import NestingDialog
 from laser_studio.ui.dialogs.serial_duplicate import SerialDuplicateDialog
@@ -148,3 +149,8 @@ class EditorForms:
         if not _accepted(dialog):
             return None
         return SimpleNamespace(params=dialog.params(), settings=dialog.settings())
+
+    def circular_array(self, saved):
+        """Réseau circulaire : réglages choisis (count, radius_mm, sweep_deg, rotate_copies), ou None."""
+        dialog = CircularArrayDialog(self.parent, saved)
+        return dialog.settings() if _accepted(dialog) else None

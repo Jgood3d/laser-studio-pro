@@ -1,0 +1,2 @@
+**Les réglages de « Gravure en relief » sont enregistrés dans le projet.** Taille, couches, passes, courbe de profondeur mesurée, découpe autour du relief… reviennent à la réouverture d'un projet ; un ancien projet reprend les valeurs par défaut. L'image source et les lignes/mm (celles du placement) ne sont pas enregistrées.
+Code : `models/relief.py`, `ui/app/window_state.py`. Tests : `test_relief.py`.

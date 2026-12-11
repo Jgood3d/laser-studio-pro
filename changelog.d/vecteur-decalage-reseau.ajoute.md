@@ -1,0 +1,2 @@
+**Décaler le contour et Réseau circulaire dans l'éditeur vectoriel.** « Décaler le contour… » ajoute le contour décalé (positif : vers l'extérieur, négatif : vers l'intérieur ; les trous vont dans l'autre sens). « Réseau circulaire… » copie la sélection sur un cercle (nombre, rayon, arc, copies qui tournent ou non). Barre d'édition et clic droit.
+Code : `vector/kerf.py` (`offset_contours`), `vector/path_ops.py`, `vector/circular_array.py`, `vector/circular_apply.py`. Tests : `test_circular_array.py`.

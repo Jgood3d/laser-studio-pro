@@ -210,7 +210,7 @@ class WindowState(QObject):
     def _project_models(self):
         """Modèles enregistrés dans un projet, chacun par to_project / load_project."""
         w = self.window
-        return (w.placement, w.machine, w.image_settings, w.grbl, w.job)
+        return (w.placement, w.machine, w.image_settings, w.grbl, w.job, w.relief.settings)
 
     def restore_project(self, data, image):
         """Réapplique un projet ouvert (voir _restore_project_state), sans recopier ses calques

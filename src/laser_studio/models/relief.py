@@ -95,6 +95,27 @@ class ReliefSettings(SettingsModel):
             changes.update(super().update(levels=len(depths), passes_per_level=1))
         return changes
 
+    # Clé du projet enregistré : tous les réglages du relief sont rangés sous elle, pour ne jamais se mêler à ceux
+    # des autres modèles (vitesse, puissance, taille…).
+    PROJECT_KEY = "relief"
+    # Réglage non enregistré : les lignes/mm sont celles du placement du job (reprises à chaque changement).
+    NOT_SAVED = ("lines_mm",)
+
+    def to_project(self):
+        """Réglages au format d'un projet enregistré : {\"relief\": {nom: valeur}}. L'image source n'est pas
+        enregistrée ; les lignes/mm non plus, elles suivent celles du placement."""
+        return {self.PROJECT_KEY: {name: value for name, value in self._values.items()
+                                   if name not in self.NOT_SAVED}}
+
+    def load_project(self, data):
+        """Réapplique un projet ; sans clé « relief » (ancien projet) ou pour un réglage absent, la valeur par
+        défaut. Un réglage illisible est ignoré (SettingsModel.update). Renvoie ce qui a changé."""
+        saved = data.get(self.PROJECT_KEY) if isinstance(data, dict) else None
+        saved = saved if isinstance(saved, dict) else {}
+        fields = {name: saved.get(name, default) for name, (_cast, default) in self.FIELDS.items()
+                  if name not in self.NOT_SAVED}
+        return self.update(**fields)
+
     @property
     def depth_values(self):
         """Profondeurs mesurées valides (mm, croissantes), ou None s'il n'y en a pas (champ vide ou illisible)."""

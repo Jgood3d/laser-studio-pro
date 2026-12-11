@@ -12,7 +12,9 @@ vector/svg_tree_import.py).
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QTransform
 
-from laser_studio.models.vector_objects import SvgPathObject
+from laser_studio.models.vector_objects import RasterObject, SvgPathObject
+from laser_studio.vector.contour import is_closed
+from laser_studio.vector.kerf import offset_contours
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
 
 
@@ -116,6 +118,38 @@ def explode_object(obj):
             if child is not None:
                 segments.append(child)
     return segments
+
+
+def can_offset(obj):
+    """True si l'objet a au moins un contour fermé à décaler (forme, tracé fermé, texte) ; ni une image, ni un objet
+    sur le calque « Ignoré »."""
+    if isinstance(obj, RasterObject) or obj.is_ignored():
+        return False
+    return any(is_closed(pts) for pts in _tuples(obj.world_path()))
+
+
+def _tuples(path):
+    return [[(p.x(), p.y()) for p in pts] for pts in path_to_polylines(path)]
+
+
+def offset_object(obj, distance):
+    """Contour de `obj` décalé de `distance` mm (positif : vers l'extérieur, négatif : vers l'intérieur ; les trous
+    vont dans l'autre sens, voir vector.kerf.offset_contours), sur le même calque, en un seul objet : (objet, nombre
+    de contours impossibles à décaler). L'objet est None si rien n'a pu être décalé (tracé ouvert, détail plus fin
+    que le décalage). `obj` n'est pas modifié."""
+    shifted, _done, failed = offset_contours(_tuples(obj.world_path()), distance)
+    path = QPainterPath()
+    for poly in shifted:
+        if poly is None:
+            continue
+        path.moveTo(*poly[0])
+        for x, y in poly[1:]:
+            path.lineTo(x, y)
+        path.closeSubpath()
+    if path.isEmpty():
+        return None, failed
+    path.setFillRule(Qt.FillRule.OddEvenFill)
+    return world_path_to_svg_object(path, obj.layer_id, source_tag="path"), failed
 
 
 def bake_object(obj):
