@@ -151,6 +151,18 @@ class ReliefTab(QWidget):
         self.smoothing_spin.setToolTip(tr("relief.smoothing_tip"))
         self.invert_check = QCheckBox(tr("relief.invert"))
         self.invert_check.setToolTip(tr("relief.invert_tip"))
+        self.auto_levels_check = QCheckBox(tr("relief.auto_levels"))
+        self.auto_levels_check.setToolTip(tr("relief.auto_levels_tip"))
+        self.black_point_spin = int_spin(0, 254, 0)
+        self.black_point_spin.setToolTip(tr("relief.points_tip"))
+        self.white_point_spin = int_spin(1, 255, 255)
+        self.white_point_spin.setToolTip(tr("relief.points_tip"))
+        self.ignore_bg_check = QCheckBox(tr("relief.ignore_bg"))
+        self.ignore_bg_check.setToolTip(tr("relief.ignore_bg_tip"))
+        self.bg_margin_spin = double_spin(-10.0, 20.0, 0.0, decimals=1, step=0.5)
+        self.bg_margin_spin.setToolTip(tr("relief.bg_margin_tip"))
+        self.auto_levels_check.toggled.connect(self._refresh_image_enabled)
+        self.ignore_bg_check.toggled.connect(self._refresh_image_enabled)
         self.cut_check = QCheckBox(tr("relief.cut_enable"))
         self.cut_check.setToolTip(tr("relief.cut_enable_tip"))
         self.cut_shape_combo = QComboBox()
@@ -186,6 +198,13 @@ class ReliefTab(QWidget):
         # Position du relief sur le plateau : la même que celle du job (origine et décalage X / Y du placement).
         self.position_box = JobPositionBox()
         column.addWidget(self.position_box)
+        image_form = QFormLayout()
+        image_form.addRow(self.auto_levels_check)
+        image_form.addRow(tr("relief.black_point"), self.black_point_spin)
+        image_form.addRow(tr("relief.white_point"), self.white_point_spin)
+        image_form.addRow(self.ignore_bg_check)
+        image_form.addRow(tr("relief.bg_margin"), self.bg_margin_spin)
+        column.addWidget(self._group(tr("relief.image_box"), image_form))
         depth_form = QFormLayout()
         depth_form.addRow(tr("relief.levels"), self.levels_spin)
         depth_form.addRow(tr("relief.passes_per_level"), self.passes_spin)
@@ -247,6 +266,11 @@ class ReliefTab(QWidget):
         bind(self.measured_edit, settings, "measured_depths")
         hatch_codes = [code for code, _key in HATCH_CHOICES]
         bind(self.hatch_combo, settings, "hatch", to_widget=hatch_codes.index, from_widget=hatch_codes.__getitem__)
+        bind(self.auto_levels_check, settings, "auto_levels")
+        bind(self.black_point_spin, settings, "black_point")
+        bind(self.white_point_spin, settings, "white_point")
+        bind(self.ignore_bg_check, settings, "ignore_background")
+        bind(self.bg_margin_spin, settings, "background_margin_mm")
         bind(self.cut_check, settings, "cut")
         bind(self.cut_margin_spin, settings, "cut_margin_mm")
         codes = [code for code, _key in CUT_SHAPE_CHOICES]
@@ -254,6 +278,14 @@ class ReliefTab(QWidget):
         settings.changed.connect(lambda _changes: self._refresh_depth())
         self._refresh_depth()
         self._refresh_cut_enabled()
+        self._refresh_image_enabled()
+
+    def _refresh_image_enabled(self, *_args):
+        """Points noir et blanc : à la main seulement sans contraste automatique ; marge : si le fond est ignoré."""
+        manual = not self.auto_levels_check.isChecked()
+        self.black_point_spin.setEnabled(manual)
+        self.white_point_spin.setEnabled(manual)
+        self.bg_margin_spin.setEnabled(self.ignore_bg_check.isChecked())
 
     def _refresh_cut_enabled(self, *_args):
         """Forme et marge de la découpe ne se règlent que si la découpe est cochée."""

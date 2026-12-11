@@ -58,6 +58,7 @@ class ReliefController(QObject):
         self._keep_ratio = keep_ratio
         self._tab_title = tab_title
         self.source = None
+        self._subject = None                # (image, masque du sujet) : voir _subject_mask
         # Vrai pendant que le contrôleur pose lui-même la taille : la règle des proportions ne doit pas la corriger.
         self._applying_size = False
         self._timer = QTimer(self)
@@ -160,11 +161,28 @@ class ReliefController(QObject):
         if max_px is not None:
             lines_mm = min(lines_mm, max_px / max(s.width_mm, s.height_mm))
         grid = engine.resample(self.source, s.width_mm, s.height_mm, lines_mm)
+        keep = None                                     # points à graver (le sujet et sa marge), None : tous
+        if s.ignore_background:
+            keep = engine.fit_mask(self._subject_mask(), grid.size, s.background_margin_mm * lines_mm)
+        black, white = s.black_point, s.white_point
+        if s.auto_levels:
+            black, white = engine.auto_points(grid, keep)
+        grid = engine.stretch_levels(grid, black, white)
         depths = s.depth_values
         if depths:
-            return engine.to_levels_measured(grid, depths, invert=s.invert, smoothing_px=s.smoothing_mm * lines_mm)
-        return engine.to_levels(grid, s.levels, invert=s.invert, gamma=s.gamma,
-                                smoothing_px=s.smoothing_mm * lines_mm)
+            levels = engine.to_levels_measured(grid, depths, invert=s.invert, smoothing_px=s.smoothing_mm * lines_mm)
+        else:
+            levels = engine.to_levels(grid, s.levels, invert=s.invert, gamma=s.gamma,
+                                      smoothing_px=s.smoothing_mm * lines_mm)
+        if keep is not None:
+            levels[~keep] = 0                           # le fond reste à la surface
+        return levels
+
+    def _subject_mask(self):
+        """Sujet de l'image (image.relief.subject_mask), calculé une fois par image."""
+        if self._subject is None or self._subject[0] is not self.source:
+            self._subject = (self.source, engine.subject_mask(self.source))
+        return self._subject[1]
 
     def refresh_preview(self):
         """Calcule l'aperçu du relief et le publie (preview_ready) ; sans image, ou en cas de taille invalide,
