@@ -47,3 +47,34 @@ class RasterObjectModelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RasterSettingsTests(unittest.TestCase):
+    """Réglages photo propres à chaque image (luminosité, contraste, gamma, netteté, inversion)."""
+
+    def test_neutral_settings_keep_the_image(self):
+        from laser_studio.image.dithering import apply_settings
+        gray = np.arange(256, dtype=np.uint8).reshape(16, 16)
+        self.assertIs(apply_settings(gray, {}, 10.0), gray)
+        self.assertIs(apply_settings(gray, {"gamma": 100, "invert": False}, 10.0), gray)
+
+    def test_invert_and_brightness(self):
+        from laser_studio.image.dithering import apply_settings
+        gray = np.full((4, 4), 100, np.uint8)
+        self.assertTrue((apply_settings(gray, {"invert": True}, 10.0) == 155).all())
+        self.assertGreater(apply_settings(gray, {"brightness": 50}, 10.0).mean(), 100)
+
+    def test_settings_survive_a_save_and_old_projects_have_none(self):
+        raster = make_raster(settings={"contrast": 20})
+        copy = VectorObject.from_dict(raster.to_dict())
+        self.assertEqual(copy.settings, {"contrast": 20})
+        data = raster.to_dict()
+        data.pop("settings")
+        self.assertEqual(VectorObject.from_dict(data).settings, {})
+        raster.engraving_gray()
+        self.assertNotIn("_engraving", raster.to_dict())
+
+    def test_the_job_engraves_the_adjusted_image(self):
+        raster = make_raster(settings={"invert": True})
+        (item,) = extract_raster_items([raster])
+        self.assertEqual((item.gray[0, 0], item.gray[-1, 0]), (255, 0))

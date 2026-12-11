@@ -1,7 +1,7 @@
 """Panneau des propriétés de la sélection, sous le canevas de l'éditeur
 vectoriel : description, position X / Y, rotation, calque, largeur / hauteur
-(avec « conserver le ratio » ; point d'ancrage pour une forme seule), et pour
-plusieurs objets aligner et répartir.
+(avec « conserver le ratio » ; point d'ancrage pour une forme seule), réglages
+d'un texte ou d'une image seuls, et pour plusieurs objets aligner et répartir.
 
 Les widgets sont construits par la fenêtre ; ce panneau les remplit d'après
 la sélection (refresh) et transmet les saisies au contrôleur de l'éditeur
@@ -12,12 +12,14 @@ la sélection (refresh) et transmet les saisies au contrôleur de l'éditeur
 """
 from dataclasses import dataclass
 
-from PyQt6.QtCore import QObject
+from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QLabel, QLineEdit,
                              QToolButton, QWidget)
 
 from laser_studio.i18n import tr
+from laser_studio.models.image_settings import ImageSettings
+from laser_studio.ui.tabs.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
 from laser_studio.models.layers import layer_label
 from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
 from laser_studio.vector import arrange, group_transform
@@ -40,6 +42,7 @@ class PropertiesWidgets:
     font_size: QDoubleSpinBox
     letter_spacing: QDoubleSpinBox
     stretch: QDoubleSpinBox
+    image_row: QWidget            # réglages d'une image seule : ImageSettingsPanel de « Graver une image »
     size_row: QWidget             # largeur / hauteur (toute sélection qui peut bouger)
     width: QDoubleSpinBox
     height: QDoubleSpinBox
@@ -59,7 +62,10 @@ def _has_curved_text(objects):
 
 class VectorPropertiesPanel(QObject):
     """Remplit le panneau d'après la sélection du canevas et transmet les
-    saisies au contrôleur de l'éditeur."""
+    saisies au contrôleur de l'éditeur. Signal image_selected(image ou None) : l'image sélectionnée seule (la
+    barre de l'image suit)."""
+
+    image_selected = pyqtSignal(object)
 
     def __init__(self, widgets, layers, canvas, editor, parent=None):
         super().__init__(parent)
@@ -87,6 +93,13 @@ class VectorPropertiesPanel(QObject):
         widgets.font_size.valueChanged.connect(lambda v: self._set_text(size_mm=v))
         widgets.letter_spacing.valueChanged.connect(lambda v: self._set_text(letter_spacing_mm=v))
         widgets.stretch.valueChanged.connect(lambda v: self._set_text(stretch_x=v / 100.0))
+        # Image : les champs de « Graver une image » liés à un modèle de réglages qui reflète l'image choisie ;
+        # ce que l'utilisateur y change va à l'image (editor.images).
+        self.image_settings = ImageSettings(self)
+        self._showing_image = False
+        widgets.image_row.bind_settings(self.image_settings)
+        self.image_settings.changed.connect(self._on_image_settings_changed)
+        widgets.image_row.resolution_changed.connect(self._on_resolution_changed)
         canvas.selection_changed.connect(self.refresh)
         canvas.object_moved.connect(self.on_object_moved)
         editor.properties_changed.connect(self.refresh)
@@ -107,6 +120,8 @@ class VectorPropertiesPanel(QObject):
             w.box.setVisible(False)
             w.size_row.setVisible(False)
             w.align_row.setVisible(False)
+            w.image_row.setVisible(False)
+            self.image_selected.emit(None)
             return
 
         group_left, group_bottom, group_right, group_top = arrange.group_bounds(objects)
@@ -173,6 +188,11 @@ class VectorPropertiesPanel(QObject):
         w.text_row.setVisible(text is not None)
         if text is not None:
             self._show_text(text)
+        image = objects[0] if len(objects) == 1 and isinstance(objects[0], RasterObject) else None
+        w.image_row.setVisible(image is not None)
+        if image is not None:
+            self._show_image(image)
+        self.image_selected.emit(image)
 
         w.layer.blockSignals(True)
         w.layer.clear()
@@ -206,6 +226,28 @@ class VectorPropertiesPanel(QObject):
         w.stretch.setEnabled(group_transform.is_straight_text(obj))
         for widget in self._text_widgets():
             widget.blockSignals(False)
+
+    def _show_image(self, obj):
+        """Réglages de l'image `obj` dans les champs, sans les renvoyer au contrôleur."""
+        values = self.editor.images.values(obj)
+        box = self.w.image_row.resolution_box
+        self._showing_image = True
+        try:
+            self.image_settings.update(**{k: v for k, v in values.items() if k in ImageSettings.FIELDS})
+            if values["lines_mm"] > 0:
+                box.restore_state(RESOLUTION_LMM, None, values["lines_mm"])
+            else:                                        # pas encore choisie : celle de la focale, comme l'onglet
+                box.restore_state(RESOLUTION_FOCAL, None, None)
+        finally:
+            self._showing_image = False
+
+    def _on_image_settings_changed(self, changes):
+        if not self._showing_image:
+            self.editor.images.set_properties(**changes)
+
+    def _on_resolution_changed(self, lines_mm):
+        if not self._showing_image:
+            self.editor.images.set_properties(lines_mm=lines_mm)
 
     def _set_text(self, keep_step=False, **values):
         if self.editor.set_text_properties(keep_step=keep_step, **values) is not None:

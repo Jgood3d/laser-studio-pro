@@ -18,7 +18,7 @@ try:
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
-    from laser_studio.models.vector_objects import ShapeObject, SvgPathObject, TextObject
+    from laser_studio.models.vector_objects import RasterObject, ShapeObject, SvgPathObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector import arrange
     from laser_studio.i18n import tr
@@ -226,6 +226,45 @@ class EditorTests(unittest.TestCase):
         self.assertEqual((shown, self.dialogs.kinds()), ([True], ["notify"]))
         self.document.undo()
         self.assertEqual(self.document.objects, [])
+
+    def test_import_image_puts_it_on_the_canvas(self):
+        from PIL import Image
+        from job_fakes import memory_preferences
+        memory_preferences(self)
+        path = os.path.join(tempfile.mkdtemp(), "photo.png")
+        Image.new("L", (96, 48), 128).save(path, dpi=(96, 96))
+        self.editor.importer.import_file(path)
+        (obj,) = self.document.objects
+        self.assertIsInstance(obj, RasterObject)
+        self.assertAlmostEqual(obj.width_mm, 25.4, places=1)            # 96 px à 96 DPI = 1 pouce
+        self.assertEqual(obj.name, "photo.png")
+        self.assertAlmostEqual(obj.lines_mm(), 10.0)                      # focale de 0,1 mm : 10 lignes/mm
+        self.assertEqual(obj.layer_id, self.layers.layer_for_role("engrave").id)
+
+    def test_image_settings_are_one_undo_step_per_slider(self):
+        from PIL import Image
+        from job_fakes import memory_preferences
+        memory_preferences(self)                                        # dernier algorithme : celui par défaut
+        path = os.path.join(tempfile.mkdtemp(), "photo.png")
+        Image.new("L", (40, 20), 128).save(path)
+        self.editor.importer.import_file(path)
+        (obj,) = self.document.objects
+        self.select(obj)
+        obj.settings = {}
+        images = self.editor.images
+        for value in (10, 20, 30):                                      # un curseur glissé
+            images.set_properties(brightness=value)
+        images.set_properties(algorithm="Atkinson")
+        self.assertEqual((obj.settings, obj.algo), ({"brightness": 30}, "Atkinson"))
+        self.assertIsNone(images.set_properties(brightness=30))         # rien ne change
+        images.set_properties(brightness=0)                             # valeur neutre : rien d'enregistré
+        self.assertEqual(obj.settings, {})
+        self.document.undo()
+        self.document.undo()
+        self.assertNotEqual(self.document.objects[0].algo, "Atkinson")
+        self.assertEqual(self.document.objects[0].settings, {"brightness": 30})
+        self.document.undo()
+        self.assertEqual(self.document.objects[0].settings, {})
 
     def test_unreadable_dxf_is_reported(self):
         path = os.path.join(tempfile.mkdtemp(), "casse.dxf")

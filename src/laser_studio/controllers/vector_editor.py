@@ -7,7 +7,8 @@ dialogue, signaux) :
 - exporter (vector_export.py) : le dessin en SVG ou en DXF ;
 - grouping (grouping_actions.py) : grouper, combiner, dégrouper, éclater ;
 - text_follow (text_follow_actions.py) : texte sur contour, texte de médaille ;
-- object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe).
+- object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe) ;
+- images (image_object_actions.py) : réglages et boutons d'une image du canevas.
 Les générateurs sont dans controllers/generators.py, l'imbrication et la série dans controllers/layout.py.
 
 Il modifie le document (VectorDocument) et s'appuie sur le canevas pour la sélection et le cadrage. Il ne
@@ -27,6 +28,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.controllers.grouping_actions import GroupingActions
+from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
@@ -96,6 +98,7 @@ class VectorEditorController(QObject):
         self.grouping = GroupingActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
+        self.images = ImageObjectActions(self)
         # Outil « Nœuds » choisi sans tracé sélectionné : le prochain tracé choisi passe en édition des nœuds.
         # (branché par ui/vector_editor/builder.py : canvas.selection_changed et canvas.nodes_mode_changed)
         self._nodes_tool = False
@@ -136,6 +139,7 @@ class VectorEditorController(QObject):
             commands[f"node_{kind}"] = lambda kind=kind: self.on_node(canvas.nodes.set_node_kind, kind)
         commands["segment_line"] = lambda: self.on_node(canvas.nodes.set_segments, False)
         commands["segment_curve"] = lambda: self.on_node(canvas.nodes.set_segments, True)
+        commands.update(self.images.commands())
         return commands
 
     def on_node(self, action, value):
@@ -560,17 +564,22 @@ class VectorEditorController(QObject):
         changes = {k: v for k, v in values.items() if k in self.TEXT_FIELDS and getattr(obj, k, None) != v}
         if not changes or changes.get("text", "x") == "":
             return None
+        self._undo_step(obj, changes, keep_step)
+        for key, value in changes.items():
+            setattr(obj, key, value)
+        self.document.notify_changed([obj])
+        self.canvas.follow_handle.sync()
+        return obj
+
+    def _undo_step(self, obj, changes, keep_step=False):
+        """Étape d'annulation d'un réglage saisi dans le panneau des propriétés, sauf s'il continue le précédent
+        (même objet, mêmes réglages, rapproché ou `keep_step`) : un curseur glissé est une seule étape."""
         now = time.monotonic()
         last_obj, last_keys, last_time = self._last_text_edit
         same = last_obj is obj and last_keys == set(changes)
         if not (same and (keep_step or now - last_time <= NUDGE_UNDO_WINDOW_S)):
             self.canvas.push_undo_snapshot()
         self._last_text_edit = (obj, set(changes), now)
-        for key, value in changes.items():
-            setattr(obj, key, value)
-        self.document.notify_changed([obj])
-        self.canvas.follow_handle.sync()
-        return obj
 
     def align(self, mode):
         """Aligne les objets sélectionnés les uns sur les autres (au moins 2)."""

@@ -27,7 +27,7 @@ vous voyez d'un coup d'œil ce qui sera gravé, marqué ou découpé.
 
 ## Importer un dessin
 
-**Importer SVG / DXF** (ou glisser-déposer le fichier sur l'éditeur). Un
+**Importer SVG / DXF / image** (ou glisser-déposer le fichier sur l'éditeur). Un
 SVG arrive tel que votre logiciel de dessin (Inkscape, Illustrator…) le
 montre :
 
@@ -82,6 +82,32 @@ calques différents à ses parties, **dégroupez-le** : clic droit ›
 
 Pour traiter plusieurs objets comme un seul, groupez-les (voir
 ci-dessous) : chacun garde son calque.
+
+## Importer une image à graver
+
+**Importer SVG / DXF / image** accepte aussi une photo ou un dessin en
+PNG, JPEG, BMP, WebP ou TIFF (ou glissez-déposez l'image sur le canevas
+quand l'éditeur est affiché). L'image arrive en noir et blanc à sa taille
+d'origine (d'après sa résolution, 96 DPI à défaut), réduite si elle
+dépasse le plateau, sur le calque de **gravure**. On la déplace, la tourne
+et la redimensionne comme tout objet.
+
+Sélectionnée seule, l'image montre dans le panneau des propriétés les
+réglages de l'onglet **Graver une image** : **luminosité**, **contraste**,
+**gamma**, **netteté**, **appliquer un filtre** (effet BD), **matière**
+(avec **+** pour enregistrer vos réglages comme matière et **−** pour
+supprimer la vôtre), **négatif**, **algorithme** de tramage, **image déjà
+tramée** et **résolution** (lignes/mm, DPI ou focale). Ils sont propres à
+chaque image : deux photos d'un même projet peuvent avoir des réglages
+différents, enregistrés avec le projet.
+
+Une barre apparaît en haut du canevas avec les boutons de l'onglet :
+**recadrer**, **pivoter** à gauche ou à droite, **miroirs** horizontal et
+vertical, **réinitialiser** les réglages, **supprimer**, **comparer les
+algorithmes** et **afficher l'originale**. Le canevas montre l'image
+tramée telle qu'elle sera gravée ; **afficher l'originale** la montre sans
+réglages ni tramage. Recadrer garde l'image entière dans le projet : vous
+pouvez élargir le cadre ensuite.
 
 ## La liste des objets
 

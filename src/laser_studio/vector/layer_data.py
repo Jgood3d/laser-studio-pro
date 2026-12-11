@@ -99,6 +99,7 @@ def extract_raster_items(objects, layer_manager=None):
     À appeler dans le thread principal. Une image sur le calque « Ignoré » n'est pas gravée ; masquée d'un œil,
     elle l'est, comme un tracé."""
     from laser_studio.gcode.raster_objects import RasterItem
+    from laser_studio.image.dithering import THRESHOLD
 
     items = []
     for obj in objects:
@@ -106,9 +107,12 @@ def extract_raster_items(objects, layer_manager=None):
             continue
         for raster, local in obj.raster_parts():
             world = local * obj.world_transform()
-            gray, alpha = raster.image_arrays()
+            _gray, alpha = raster.cropped_arrays()
+            gray = raster.engraving_gray()              # avec ses réglages photo
+            as_is = bool(raster.settings.get("as_is"))
             items.append(RasterItem(
                 gray=gray, alpha=alpha, w_mm=raster.width_mm, h_mm=raster.height_mm,
                 affine=(world.m11(), world.m12(), world.m21(), world.m22(), world.dx(), world.dy()),
-                algo=raster.algo, name=getattr(raster, "name", "") or ""))
+                algo=THRESHOLD if as_is else raster.algo, name=getattr(raster, "name", "") or "",
+                lines_mm=raster.lines_mm(), as_is=as_is))
     return items
