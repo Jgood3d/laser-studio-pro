@@ -1,5 +1,4 @@
 """Réseau circulaire (vector/circular_array.py) et décalage des contours (vector/kerf.offset_contours), sans Qt."""
-import math
 import os
 import sys
 import unittest
