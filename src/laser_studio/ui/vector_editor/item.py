@@ -11,6 +11,8 @@ from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 
+HOVER_COLOR = QColor(61, 139, 253, 170)     # objet sous la souris, outil de sélection actif
+
 if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView  # noqa: F401
 
@@ -78,7 +80,20 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._shape_cache = None   # (zoom de la vue, zone cliquable)
         self.inactive = False
         self.locked = False
+        self.hovered = False
+        self.setAcceptHoverEvents(True)
         self.refresh()
+
+    # Survol : l'objet qu'un clic choisirait s'éclaire, avec l'outil de sélection seulement.
+    def hoverEnterEvent(self, event):
+        self.hovered = True
+        self.update()
+        super().hoverEnterEvent(event)
+
+    def hoverLeaveEvent(self, event):
+        self.hovered = False
+        self.update()
+        super().hoverLeaveEvent(event)
 
     def mouseDoubleClickEvent(self, event):
         if self._on_double_click is not None:
@@ -246,6 +261,10 @@ class VectorGraphicsItem(QGraphicsPathItem):
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawPath(self._ghost)
             return
+        if self.hovered and not self.isSelected() and not self.locked and self.canvas.draw_tool is None:
+            hover = QPen(HOVER_COLOR, 3)
+            hover.setCosmetic(True)
+            painter.strokePath(self.path(), hover)
         if self._images:
             self._paint_images(painter)
         if not self._parts:

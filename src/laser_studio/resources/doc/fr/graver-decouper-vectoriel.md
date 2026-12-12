@@ -237,7 +237,7 @@ geste : les appuyer ou les relâcher change l'aperçu.
 | Cercle, polygone | sommet par pas de 15° (polygone) | depuis un bord : le diamètre | sans accroche |
 | Trait, courbe | segment par pas de 15° (horizontal, vertical, 45°…) | — | sans accroche |
 | Déplacer à la souris | sur un seul axe | laisse une copie à la place de départ | sans la grille |
-| Clic sur un objet | ajouter ou retirer de la sélection | — | ajouter ou retirer |
+| Clic sur un objet | ajouter ou retirer de la sélection | l'objet du dessous | ajouter ou retirer |
 | Flèches | 10 mm | 0,1 mm | — |
 | Molette | défilement horizontal | — | — |
 
@@ -517,7 +517,10 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
 - **Choisir à la souris** : un **cadre tiré vers la droite** (bleu) choisit
   les objets entièrement dedans ; **vers la gauche** (vert), ceux qu'il
   touche. **Alt + glisser** dans le vide trace un **lasso** à main levée
-  (**Maj** ajoute à la sélection). **Tab** / **Maj + Tab** passent à
+  (**Maj** ajoute à la sélection). **Alt + clic** sur un objet choisit
+  celui qui est **dessous** (chaque clic descend d'un cran, puis revient au
+  premier). Au survol, l'objet qu'un clic choisirait s'éclaire en bleu.
+  **Tab** / **Maj + Tab** passent à
   l'objet suivant ou précédent (Échap vide la sélection, et Tab quitte
   alors le canevas).
 - Clic droit › **Sélectionner** : les objets de **même calque**, **même
@@ -529,10 +532,15 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   (Fin). L'ordre compte pour une différence.
 - **Ctrl + Maj + V** colle à la même place que l'original (Ctrl + V le
   décale de 5 mm).
-- **Alignement / Distribution** : dès que deux objets sont sélectionnés,
-  une rangée de boutons apparaît sous leurs propriétés pour les aligner à
-  gauche, au centre, en haut…, ou les répartir à intervalles égaux (trois
-  objets au moins).
+- **Alignement / Distribution** : une rangée de boutons, sous les
+  propriétés de la sélection, aligne les objets à gauche, au centre, en
+  haut…, ou les répartit à intervalles égaux (trois objets au moins). Le
+  bouton **⋯** choisit sur quoi aligner : **l'ensemble de la sélection**
+  (par défaut), **le premier objet choisi** (il ne bouge pas, les autres
+  viennent à lui) ou **le plateau** (un seul objet suffit : à droite du
+  plateau, centré…). Il propose aussi de **répartir avec un écart** tapé
+  en millimètres, horizontalement ou verticalement (deux objets au moins,
+  le plus à gauche ou le plus bas reste en place).
   Au clavier : **Ctrl + Alt + flèche** aligne sur le bord correspondant,
   **Ctrl + Alt + C** centre (Alt + flèche seul reste le petit déplacement).
 - **Accroche à la grille** pour placer les objets au millimètre.

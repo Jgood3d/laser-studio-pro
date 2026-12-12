@@ -146,9 +146,16 @@ ALIGN_ACTIONS = (
     ("distribute_h", "ui.vector_distribute_h"),
     ("distribute_v", "ui.vector_distribute_v"),
 )
+# Menu « ⋯ » de l'alignement : référence (choix exclusif, la première par défaut), puis répartir avec un écart.
+ALIGN_REFERENCES = (("align_ref_selection", "ui.vector_align_ref_selection"),
+                    ("align_ref_first", "ui.vector_align_ref_first"),
+                    ("align_ref_bed", "ui.vector_align_ref_bed"))
+ALIGN_MENU = ALIGN_REFERENCES + (None, ("distribute_gap_h", "ui.vector_distribute_gap_h"),
+                                 ("distribute_gap_v", "ui.vector_distribute_gap_v"))
 # Toutes les commandes émises par l'onglet.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
-    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + NODE_ACTIONS + IMAGE_ACTIONS if entry)
+    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + ALIGN_MENU + NODE_ACTIONS + IMAGE_ACTIONS
+    if entry)
 
 
 def _grouped(entries, actions, make_menu):
@@ -346,6 +353,25 @@ class VectorEditorTab(QWidget):
         self.group_actions[group] = action
         return action
 
+    def _align_menu(self):
+        """Bouton « ⋯ » de l'alignement : aligner sur la sélection, le premier objet choisi ou le plateau ;
+        répartir avec un écart tapé."""
+        button = self._action("⋯", tr("ui.vector_align_more_tip"))
+        menu = QMenu(self)
+        group = QActionGroup(menu)
+        for entry in ALIGN_MENU:
+            if entry is None:
+                menu.addSeparator()
+                continue
+            action = menu.addAction(tr(entry[1]))
+            action.triggered.connect(lambda _checked=False, name=entry[0]: self.command.emit(name))
+            if entry in ALIGN_REFERENCES:
+                action.setCheckable(True)
+                action.setChecked(entry is ALIGN_REFERENCES[0])
+                group.addAction(action)
+        button.setMenu(menu)
+        return button
+
     @staticmethod
     def _actions(entries, make):
         """Actions d'une barre d'outils : make(*entrée) pour chaque entrée, None (séparateur) gardé tel quel."""
@@ -474,7 +500,9 @@ class VectorEditorTab(QWidget):
             self.edit_actions[name].triggered.connect(lambda _checked=False: self.operation_hovered.emit(""))
         for group in self.group_actions.values():          # un clic ouvre le menu (pas d'action par défaut)
             self.edit_toolbar.widgetForAction(group).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.align_toolbar = _toolbar(align_actions)
+        more = self._align_menu()
+        self.align_toolbar = _toolbar(align_actions + [None, more])
+        self.align_toolbar.widgetForAction(more).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.align_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         # Pictogrammes plus grands que le texte courant, pour rester lisibles.
         self.align_toolbar.setStyleSheet("QToolButton { font-size: 16px; padding: 2px 2px; }")

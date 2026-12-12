@@ -22,6 +22,7 @@ class MoveTool:
         self.drag_origin = None
         self.drag_start = {}            # {élément : (x_mm, y_mm) au début du glisser}
         self.pending_toggle = None      # Maj/Ctrl + clic sur un objet choisi : retiré si pas déplacé
+        self.alt_current = False        # Alt + clic : l'objet choisi sous le pointeur avant le clic (None : aucun)
         self.duplicated = False
         self.moved = False
         self.start_box = None           # encombrement (mm) de la sélection au début du glisser
@@ -81,6 +82,9 @@ class MoveTool:
         if not isinstance(item_at, VectorGraphicsItem):
             return False
         self.pending_toggle = None
+        # Alt + clic sans déplacement : l'objet du dessous de celui choisi avant le clic (release_drag).
+        self.alt_current = canvas.selecting.current_below(event.position().toPoint()) \
+            if modifiers.alt(event) else False
         if modifiers.shift(event) or modifiers.ctrl(event):
             if item_at.isSelected():
                 self.pending_toggle = item_at
@@ -201,6 +205,8 @@ class MoveTool:
             toggled.setSelected(False)
         if not self.moved:
             self.canvas.document.drop_last_snapshot()       # un simple clic n'ajoute pas d'étape d'annulation
+            if self.alt_current is not False:
+                self.canvas.selecting.pick_below(event.position().toPoint(), self.alt_current)
         for item in moved_items:
             self.canvas.object_moved.emit(item.obj)
         event.accept()

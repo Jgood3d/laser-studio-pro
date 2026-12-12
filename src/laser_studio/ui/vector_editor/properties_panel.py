@@ -175,7 +175,7 @@ class VectorPropertiesPanel(QObject):
         movable = not any(obj.is_ignored() for obj in objects)
         for spin in (w.x, w.y, w.rotation):
             spin.setEnabled(movable)
-        w.align_row.setVisible(movable and len(objects) > 1)     # aligner demande au moins 2 objets
+        w.align_row.setVisible(movable)       # un seul objet : aligner sur le plateau (menu « ⋯ »)
 
         spins = (w.x, w.y, w.rotation, w.width, w.height)
         for spin in spins:

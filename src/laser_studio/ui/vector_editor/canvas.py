@@ -118,6 +118,7 @@ class VectorCanvasView(QGraphicsView):
         # Outil de la souris : None = sélection, sinon "rect" / "circle" / "ellipse" / "bezier" / "polyline" /
         # "measure".
         self._draw_tool = None
+        self._selection_order = []          # éléments sélectionnés, dans l'ordre où ils l'ont été
         self.snap = EndpointSnap(self)
         self.drawing = DrawingTool(self, self.snap)
         self.path_draw = PathDrawTool(self, self.snap, self.drawing)
@@ -333,6 +334,14 @@ class VectorCanvasView(QGraphicsView):
         transformation et les repères des outils sont traversés."""
         return next((it for it in QGraphicsView.items(self, view_pos) if isinstance(it, VectorGraphicsItem)), None)
 
+    def objects_at(self, view_pos):
+        """Éléments d'objets sous `view_pos`, du plus haut au plus bas (Alt + clic : celui du dessous)."""
+        return [it for it in QGraphicsView.items(self, view_pos) if isinstance(it, VectorGraphicsItem)]
+
+    def first_selected(self):
+        """Objet choisi en premier dans la sélection en cours (référence de l'alignement), ou None."""
+        return self._selection_order[0].obj if self._selection_order else None
+
     def select_objects(self, objects):
         """Sélectionne exactement `objects` (choisis dans la liste des objets) ; renvoie ceux sélectionnés."""
         selected = self.items.select(objects)
@@ -348,6 +357,11 @@ class VectorCanvasView(QGraphicsView):
         return VectorGraphicsItem(obj, self.layer_manager, self, on_double_click=lambda: self.edit_requested.emit(obj))
 
     def _on_selection_changed(self):
+        current = self.items.selected()
+        kept = set(current)
+        self._selection_order = [it for it in self._selection_order if it in kept]
+        known = set(self._selection_order)
+        self._selection_order += [it for it in current if it not in known]
         _item, obj = self.items.selected_object()
         self.selection_changed.emit(obj)
         self.follow_handle.sync()

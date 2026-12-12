@@ -98,6 +98,8 @@ class VectorEditorController(QObject):
         self.paths = PathActions(self)
         self.transforms = TransformActions(self)
         self.shapes = ShapeActions(self)
+        self.align_reference = "selection"
+        self._distribute_gap = 5.0
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
@@ -134,6 +136,11 @@ class VectorEditorController(QObject):
             "zoom_out": canvas.navigation.zoom_out,
             "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
+            "distribute_gap_h": lambda: self.distribute_with_gap("h"),
+            "distribute_gap_v": lambda: self.distribute_with_gap("v"),
+            "align_ref_selection": lambda: self.set_align_reference("selection"),
+            "align_ref_first": lambda: self.set_align_reference("first"),
+            "align_ref_bed": lambda: self.set_align_reference("bed"),
             "mirror_h": lambda: self.mirror_selected("h"), "mirror_v": lambda: self.mirror_selected("v"),
             "rotate_step_ccw": lambda: self.rotate_selection(ROTATE_STEP_DEG),
             "rotate_step_cw": lambda: self.rotate_selection(-ROTATE_STEP_DEG),
@@ -651,22 +658,47 @@ class VectorEditorController(QObject):
         self._last_text_edit = (obj, set(changes), now)
 
     def align(self, mode):
-        """Aligne les objets sélectionnés les uns sur les autres (au moins 2)."""
+        """Aligne les objets sélectionnés (au moins 2) sur leur ensemble ou sur le premier choisi, selon
+        `align_reference` ; sur le plateau, un seul suffit."""
         objects = self.selected_objects()
-        if len(objects) < 2:
+        bounds = None
+        if self.align_reference == "bed":
+            bounds = (0.0, 0.0, self.canvas.work_w_mm, self.canvas.work_h_mm)
+        elif len(objects) < 2:
             return
-        offsets = arrange.align_offsets(objects, mode)
+        elif self.align_reference == "first" and self.canvas.first_selected() in objects:
+            bounds = arrange.group_bounds([self.canvas.first_selected()])
+        if not objects:
+            return
+        offsets = arrange.align_offsets(objects, mode, bounds)
         with self.changing(objects):
             for obj, (dx, dy) in zip(objects, offsets):
                 obj.x_mm += dx
                 obj.y_mm += dy
 
-    def distribute(self, axis):
-        """Répartit les objets sélectionnés à espacement égal (au moins 3)."""
-        objects = self.selected_objects()
-        if len(objects) < 3:
+    def distribute_with_gap(self, axis):
+        """Répartir avec un écart tapé (mm) entre deux objets voisins."""
+        if len(self.selected_objects()) < 2:
+            self.status.emit(tr("vector.distribute_gap_hint"))
             return
-        moves = arrange.distribute_offsets(objects, axis)
+        values = self.dialogs.ask_values(tr("vector.distribute_gap"), [
+            (tr("vector.distribute_gap_label"), self._distribute_gap, -1000.0, 1000.0, 2)])
+        if values is None:
+            return
+        self._distribute_gap = values[0]
+        self.distribute(axis, values[0])
+
+    def set_align_reference(self, reference):
+        """Référence de l'alignement : "selection" (l'ensemble), "first" (le premier objet choisi), "bed"."""
+        self.align_reference = reference
+
+    def distribute(self, axis, gap=None):
+        """Répartit les objets sélectionnés à espacement égal (au moins 3), ou à l'écart `gap` en mm (au moins
+        2, le plus à gauche ou le plus bas restant en place)."""
+        objects = self.selected_objects()
+        if len(objects) < (3 if gap is None else 2):
+            return
+        moves = arrange.distribute_offsets(objects, axis, gap)
         with self.changing(objects):
             for obj, delta in moves:
                 if axis == "h":

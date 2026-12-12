@@ -723,6 +723,19 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.document.undo()
         self.assertEqual(len(self.canvas.objects), 1)
 
+    def test_alt_click_picks_the_object_underneath_in_turn(self):
+        alt = Qt.KeyboardModifier.AltModifier
+        self.canvas.add_object(ShapeObject("Rectangle", 40, 40, layer_id=self.layer, x_mm=10, y_mm=10))
+        self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=25, y_mm=25))
+        below, above = self.canvas.objects                              # hors du pivot, au centre du cadre
+        self.click(28, 27)
+        self.assertEqual([i.obj for i in self.canvas.items.selected()], [above])
+        self.click(28, 27, alt)
+        self.assertEqual([i.obj for i in self.canvas.items.selected()], [below])
+        self.click(28, 27, alt)                                         # en boucle
+        self.assertEqual([i.obj for i in self.canvas.items.selected()], [above])
+        self.assertEqual(len(self.canvas.objects), 2)                   # un clic sans glisser : pas de copie
+
     def test_shift_click_adds_and_removes_from_the_selection(self):
         shift = Qt.KeyboardModifier.ShiftModifier
         for x in (20, 80):
