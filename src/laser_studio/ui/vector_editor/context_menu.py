@@ -56,6 +56,8 @@ def add_selection_entries(menu, canvas, selected):
         menu.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
     if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
         menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
+    if any(isinstance(o, SvgPathObject) for o in objects):
+        menu.addAction(tr("vector.weld")).triggered.connect(command("weld"))
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
         menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
     if any(path_ops.can_explode(o) for o in objects):

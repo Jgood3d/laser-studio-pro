@@ -1,12 +1,13 @@
 """Groupes de l'éditeur vectoriel : grouper (chaque objet reste entier), combiner (union, différence…),
-changer l'opération d'un groupe, aplatir un groupe combiné, diviser en régions, dégrouper, éclater en segments.
+changer l'opération d'un groupe, aplatir un groupe combiné, souder un tracé, diviser en régions, dégrouper, éclater en
+segments.
 Chacune est une étape d'annulation ; les opérations géométriques sont dans vector/boolean_ops.py et vector/path_ops.py.
 
     grouping = GroupingActions(editor)        # editor.grouping
     grouping.group_selection(boolean_ops.UNION)
 """
-from laser_studio.models.vector_objects import GroupObject
-from laser_studio.vector import boolean_ops, path_ops
+from laser_studio.models.vector_objects import GroupObject, SvgPathObject
+from laser_studio.vector import boolean_ops, fill_rule, path_ops
 
 
 class GroupingActions:
@@ -70,6 +71,19 @@ class GroupingActions:
             document.replace([group], [baked])
         editor.canvas.select_objects([baked for _group, baked in flat])
         return [baked for _group, baked in flat]
+
+    def weld_selection(self):
+        """« Souder » : les parties qui se recouvrent dans un même tracé (plume qui se recoupe, morceaux joints)
+        deviennent une seule surface, gravée sans trou. Renvoie les tracés changés (aucun si rien à souder)."""
+        paths = [obj for obj in self.editor.selected_objects()
+                 if isinstance(obj, SvgPathObject) and fill_rule.rules_differ(obj._local_path_data)]
+        if not paths:
+            return []
+        self.editor.canvas.push_undo_snapshot()
+        for obj in paths:
+            obj._local_path_data = fill_rule.welded(obj._local_path_data)
+        self.editor.document.notify_changed(paths)
+        return paths
 
     def divide_selection(self):
         """« Diviser » : les objets choisis (au moins 2) qui se chevauchent sont remplacés par toutes les régions

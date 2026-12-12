@@ -636,7 +636,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
         keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
-                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten",
+                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten", "weld",
                     "paste_in_place", "select_invert", "select_open", "select_next", "select_previous", "raise",
                     "lower", "raise_top", "lower_bottom", "align_center", "select_same_layer", "select_same_kind",
                     "select_same_size"}

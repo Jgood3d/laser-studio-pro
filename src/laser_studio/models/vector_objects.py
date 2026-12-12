@@ -5,7 +5,7 @@ import math
 import uuid
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QTransform, QPolygonF
-from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rule
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
@@ -157,6 +157,14 @@ class VectorObject:
         return obj
 
 
+# Champs qui placent un objet sans changer son tracé local (clé du cache des textes soudés).
+_PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
+                     "hidden", "locked", "name", "construction", "tab_points"}
+# Tracés des textes soudés, par réglages du texte ; les plus anciens partent au-delà de _WELDED_TEXT_MAX.
+_WELDED_TEXT = {}
+_WELDED_TEXT_MAX = 256
+
+
 class TextObject(VectorObject):
     """Texte vectoriel basé sur une vraie police système (contours réels, pas de
     police 5x7). Prend en charge miroir H/V et orientation horizontale/verticale."""
@@ -233,6 +241,19 @@ class TextObject(VectorObject):
         return max(radius, 0.1)
 
     def local_path(self) -> QPainterPath:
+        """Lettres soudées : là où deux lettres se touchent (espacement serré, police manuscrite), la règle
+        pair-impair de l'éditeur laisserait un trou non gravé (vector.fill_rule). Mis en cache : le canevas
+        redemande le tracé à chaque affichage, et la soudure compare deux images."""
+        key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
+                    if name not in _PLACEMENT_FIELDS)
+        path = _WELDED_TEXT.get(key)
+        if path is None:
+            if len(_WELDED_TEXT) >= _WELDED_TEXT_MAX:
+                _WELDED_TEXT.pop(next(iter(_WELDED_TEXT)))
+            path = _WELDED_TEXT[key] = fill_rule.welded(self._glyph_path())
+        return QPainterPath(path)
+
+    def _glyph_path(self) -> QPainterPath:
         font, metrics, scale = self._font_metrics_scale()
 
         # getattr : un projet enregistré avant le texte sur arc / sur tracé n'a pas ces champs.

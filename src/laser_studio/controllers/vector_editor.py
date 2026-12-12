@@ -135,6 +135,7 @@ class VectorEditorController(QObject):
             "lock": lambda: self.set_selection_locked(True), "unlock_all": self.unlock_all,
             "construction": self.toggle_construction,
             "divide": self.grouping.divide_selection, "flatten": self.grouping.flatten_selection,
+            "weld": self.grouping.weld_selection,
         }
         selection = self.selection
         commands.update({

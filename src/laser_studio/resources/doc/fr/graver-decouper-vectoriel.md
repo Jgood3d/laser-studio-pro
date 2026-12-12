@@ -189,6 +189,12 @@ canevas (actifs dès deux objets choisis), ou au clavier **Alt + +**,
 - **Aplatir en tracé** (clic droit sur un groupe combiné) : le groupe
   devient un simple tracé, à éditer nœud par nœud ; ses objets ne se
   retrouvent plus.
+- **Souder les parties qui se recouvrent** (clic droit sur un tracé) :
+  une étoile tracée d'un seul trait qui se recoupe, ou des morceaux joints
+  qui se chevauchent, laissent un trou là où ils se recouvrent (le canevas
+  le montre). Souder en fait une seule surface, gravée en entier. Les
+  textes sont soudés d'office : des lettres serrées qui se touchent ne
+  laissent plus de trou, et l'intérieur d'un « o » reste vide.
 
 ## Les outils de l'éditeur
 

@@ -38,6 +38,7 @@ On lance l’application avec `python main.py` depuis le dépôt, ou `python -m 
 - `vector/` — géométrie vectorielle :
   - `vector/boolean_ops.py` — opérations booléennes des groupes de l’éditeur (union, différence, intersection, exclusion, division en régions), sans widget
   - `vector/path_edit.py` — retouches de tracés sans Qt : ajuster, prolonger, congé, chanfrein
+  - `vector/fill_rule.py` — soudure des parties d'un même objet qui se recouvrent (texte d'office, « Souder » pour un tracé) : plus de trou à la gravure remplie
   - `vector/geometry_check.py` — contrôle de la géométrie par objet (hors plateau, tracé ouvert à remplir, doublon, découpes croisées), sans Qt
   - `vector/svg_tree_import.py`, `vector/svg_style.py` — import SVG du bouton « Importer », conforme à la spécification : groupes et textes gardés, calque d’après la couleur, objets blancs et cachés sur le calque « Ignoré »
   - `vector/order.py` — ordre de découpe sûr (gravure avant découpe, intérieur avant extérieur)

@@ -1784,6 +1784,12 @@ TEXTS = {
         "de": 'Zu Pfad abflachen',
         "es": 'Aplanar en trazado',
     },
+    "vector.weld": {
+        "fr": 'Souder les parties qui se recouvrent',
+        "en": 'Weld overlapping parts',
+        "de": 'Überlappende Teile verschweißen',
+        "es": 'Soldar las partes superpuestas',
+    },
     "vector.select_menu": {
         "fr": 'Sélectionner',
         "en": 'Select',
