@@ -19,7 +19,7 @@ from laser_studio.vector.lead import add_leads, lead_context
 from laser_studio.vector.merge_edges import merge_shared_edges
 from laser_studio.vector.order import nesting_depths, order_layers_for_cutting, order_polygons_inner_first
 from laser_studio.vector.perforate import perforate
-from laser_studio.vector.tabs import cut_runs, effective_count
+from laser_studio.vector.tabs import cut_runs, cut_runs_at, effective_count, manual_centres
 
 # Écart (mm) sous lequel un tracé dont le dernier point n'est pas exactement le premier est tout de même
 # considéré comme fermé (arrondis). Au-delà, c'est un vrai tracé ouvert, parcouru une seule fois.
@@ -84,6 +84,9 @@ def _overscan_runs(segments, overscan):
     return runs
 
 
+DEFAULT_MANUAL_TAB_MM = 0.5      # largeur d'un pont posé à la souris si le calque n'en donne pas
+
+
 def _layer_tabs(layer):
     """(nombre de ponts par contour, largeur en mm) du calque ; (0, 0.0) si le calque n'en a pas
     (ponts désactivés, ancien projet, valeurs inutilisables)."""
@@ -95,6 +98,15 @@ def _layer_tabs(layer):
     except (TypeError, ValueError):
         return 0, 0.0
     return (count, width) if count > 0 and width > 0 else (0, 0.0)
+
+
+def _layer_tab_width(layer):
+    """Largeur (mm) des ponts posés à la souris : celle du calque, même si ses ponts répartis sont coupés."""
+    try:
+        width = float(layer.get("tab_width") or 0.0)
+    except (TypeError, ValueError):
+        width = 0.0
+    return width if width > 0 else DEFAULT_MANUAL_TAB_MM
 
 
 def _pass_power(layer, pass_num, n_passes):
@@ -143,7 +155,7 @@ def _layer_lead(layer):
         return 0.0
 
 
-def _tabbed_polygons(polygons, count, width):
+def _tabbed_polygons(polygons, count, width, manual=()):
     """Tracés de découpe avec leurs ponts de maintien : (nouvelle liste de tracés, nombre de ponts posés,
     liste parallèle : True pour un tronçon issu d'un contour à ponts).
 
@@ -155,7 +167,14 @@ def _tabbed_polygons(polygons, count, width):
     depths = nesting_depths(polygons)
     result, placed, is_run = [], 0, []
     for poly, depth in zip(polygons, depths):
-        if depth % 2 == 0 and is_closed(poly):
+        centres = manual_centres(poly, manual) if manual else []
+        if centres:                     # ponts posés à la souris : à leur place, trou compris
+            runs = cut_runs_at(poly, centres, width)
+            result.extend(runs)
+            is_run.extend([True] * len(runs))
+            placed += len(centres)
+            continue
+        if count > 0 and depth % 2 == 0 and is_closed(poly):
             n = effective_count(perimeter(poly), count, width)
             if n:
                 runs = cut_runs(poly, count, width)
@@ -166,6 +185,59 @@ def _tabbed_polygons(polygons, count, width):
         result.append(poly)
         is_run.append(False)
     return result, placed, is_run
+
+
+def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
+    """Contours d'un calque prêts à suivre : kerf compensé et arêtes communes réunies (découpe), puis ordre de
+    coupe sûr. Renvoie (contours, note du kerf ou None, note des arêtes ou None)."""
+    # Compensation du kerf (calque de découpe seulement) : avant l'ordre de coupe et les ponts, qui
+    # travaillent sur les contours décalés.
+    kerf_note = None
+    kerf_width = _layer_kerf(layer) if layer["mode"] == CUT_MODE else 0.0
+    if kerf_width > 0:
+        polygons, n_shifted, n_skipped = compensate_kerf(polygons, kerf_width)
+        kerf_note = f"; Compensation du kerf : {kerf_width:g} mm ({n_shifted} contours décalés)"
+        if n_skipped:
+            kerf_note += f" ; ATTENTION : {n_skipped} contour(s) trop fin(s), non compensé(s)"
+    merge_note = None
+    if merge_edges and layer["mode"] == CUT_MODE:
+        polygons, saved_mm, n_merged = merge_shared_edges(polygons)
+        if n_merged:
+            merge_note = f"; Arêtes communes coupées une seule fois : {n_merged} ({saved_mm:.1f} mm en moins)"
+    if safe_cut_order and layer["mode"] == CUT_MODE:
+        polygons = order_polygons_inner_first(polygons)
+    return polygons, kerf_note, merge_note
+
+
+def _cut_polygons(layer, polygons, manual=()):
+    """Tronçons coupés d'un calque de contours, ponts de maintien retirés (découpe) : (tronçons, nombre de ponts,
+    liste parallèle True pour un tronçon issu d'un contour à ponts, largeur des ponts). `manual` : ponts posés à
+    la souris (x, y), valables même si les ponts répartis du calque sont coupés."""
+    tab_count, tab_width = _layer_tabs(layer)
+    if manual and tab_width <= 0:
+        tab_width = _layer_tab_width(layer)
+    if layer["mode"] == CUT_MODE and (tab_count > 0 or manual):
+        cut, n_tabs, is_tab_run = _tabbed_polygons(polygons, tab_count, tab_width, manual)
+        return cut, n_tabs, is_tab_run, tab_width
+    return polygons, 0, [False] * len(polygons), tab_width
+
+
+def contour_preview(layers_data, safe_cut_order=False, merge_edges=False):
+    """Ce que le laser suit sur les calques de contours (découpe, marquage, perforation), comme le G-Code :
+    [(calque, [tronçon, …])] dans l'ordre d'exécution, kerf compensé et ponts retirés (première passe, sans
+    arcs d'entrée ni perforation). Sert à la vue laser de l'éditeur."""
+    items = list(layers_data.items())
+    if safe_cut_order:
+        items = order_layers_for_cutting(items)
+    result = []
+    for _layer_id, data in items:
+        layer, polygons = data["layer"], data["polygons"]
+        if not polygons or layer["mode"] == ENGRAVE_MODE:
+            continue
+        polygons, _kerf, _merge = _prepared_polygons(layer, polygons, safe_cut_order, merge_edges)
+        cut = _cut_polygons(layer, polygons, data.get("tab_points", ()))[0]
+        result.append((layer, [p for p in cut if len(p) >= 2]))
+    return result
 
 
 def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
@@ -210,22 +282,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
         polygons = data["polygons"]
         if not polygons:
             continue
-        # Compensation du kerf (calque de découpe seulement) : avant l'ordre de coupe et les ponts, qui
-        # travaillent sur les contours décalés.
-        kerf_note = None
-        kerf_width = _layer_kerf(layer) if layer["mode"] == CUT_MODE else 0.0
-        if kerf_width > 0:
-            polygons, n_shifted, n_skipped = compensate_kerf(polygons, kerf_width)
-            kerf_note = f"; Compensation du kerf : {kerf_width:g} mm ({n_shifted} contours décalés)"
-            if n_skipped:
-                kerf_note += f" ; ATTENTION : {n_skipped} contour(s) trop fin(s), non compensé(s)"
-        merge_note = None
-        if merge_edges and layer["mode"] == CUT_MODE:
-            polygons, saved_mm, n_merged = merge_shared_edges(polygons)
-            if n_merged:
-                merge_note = f"; Arêtes communes coupées une seule fois : {n_merged} ({saved_mm:.1f} mm en moins)"
-        if safe_cut_order and layer["mode"] == CUT_MODE:
-            polygons = order_polygons_inner_first(polygons)
+        polygons, kerf_note, merge_note = _prepared_polygons(layer, polygons, safe_cut_order, merge_edges)
 
         gcode.append(f"; --- CALQUE '{layer['name']}' [{layer['mode']}] ---")
         if bool(layer.get("air", False)) != air_on:
@@ -319,14 +376,9 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             # était bien présente. On force au moins 1 passe.
             n_passes = max(1, int(layer.get("passes") or 1))
             # Ponts de maintien (calque de découpe seulement) : voir _tabbed_polygons.
-            tab_count, tab_width = _layer_tabs(layer)
-            is_tab_run = [False] * len(polygons)
-            if layer["mode"] == CUT_MODE and tab_count > 0:
-                cut_polygons, n_tabs, is_tab_run = _tabbed_polygons(polygons, tab_count, tab_width)
-                if n_tabs:
-                    gcode.append(f"; Ponts de maintien : {n_tabs} (largeur {tab_width:g} mm)")
-            else:
-                cut_polygons = polygons
+            cut_polygons, n_tabs, is_tab_run, tab_width = _cut_polygons(layer, polygons, data.get("tab_points", ()))
+            if n_tabs:
+                gcode.append(f"; Ponts de maintien : {n_tabs} (largeur {tab_width:g} mm)")
             # Arcs d'entrée et de sortie (calque de découpe seulement) : sur les contours fermés qui n'ont
             # pas de ponts (un tronçon de pont démarre sur le pont même, la marque n'y gêne pas).
             lead_radius = _layer_lead(layer) if layer["mode"] == CUT_MODE else 0.0

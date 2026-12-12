@@ -608,6 +608,23 @@ class TabCommandsTests(unittest.TestCase):
         pasted, = commands["paste_in_place"]()
         self.assertEqual((pasted.x_mm, pasted.y_mm), (c.x_mm, c.y_mm))
 
+    def test_laser_view_shows_order_and_problems(self):
+        from laser_studio.controllers.laser_view import LaserViewController
+        from laser_studio.models.layer_modes import MODE_CUT
+        cut = next(layer for layer in self.layers.layers if layer.mode == MODE_CUT)
+        for x in (10, 10):                                              # le même carré deux fois
+            self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=cut.id, x_mm=x, y_mm=10))
+        laser = LaserViewController(self.editor, None)
+        messages = []
+        self.editor.status.connect(messages.append)
+        laser.set_enabled(True)
+        self.assertEqual([code for _obj, code in laser.issues], ["duplicate"])
+        self.assertIs(laser.issues[0][0], self.canvas.objects[1])
+        self.assertTrue(self.canvas.laser_view.items)                   # tracés, numéros, flèches, cerne rouge
+        self.assertIn("1", messages[-1])
+        laser.set_enabled(False)
+        self.assertEqual(self.canvas.laser_view.items, [])
+
     def test_every_command_of_the_tab_has_an_action(self):
         from laser_studio.ui.vector_editor.tab import COMMANDS
         from laser_studio.controllers.generators import GeneratorsController

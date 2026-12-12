@@ -92,3 +92,16 @@ class DivideTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ManualTabsTests(unittest.TestCase):
+    def test_tabs_placed_by_hand_split_the_outline(self):
+        from laser_studio.vector import tabs
+        ring = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
+        centres = tabs.manual_centres(ring, [(5, 0.3), (10.2, 5), (50, 50)])   # le dernier est loin : ignoré
+        self.assertEqual([round(c, 3) for c in centres], [5.0, 15.0])
+        runs = tabs.cut_runs_at(ring, centres, 2.0)
+        self.assertEqual(len(runs), 2)
+        self.assertEqual(runs[0][0], (6.0, 0.0))                   # après le premier pont
+        self.assertAlmostEqual(sum(math.dist(a, b) for run in runs for a, b in zip(run, run[1:])), 36.0)
+        self.assertEqual(tabs.cut_runs_at(ring, [], 2.0), [ring])

@@ -34,6 +34,7 @@ from laser_studio.ui.vector_editor.guides import GuideLines
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
 from laser_studio.ui.vector_editor.navigation import ViewNavigator
 from laser_studio.ui.vector_editor.scene_layers import CameraLayer, WorkAreaLayer
+from laser_studio.ui.vector_editor.laser_view import LaserView
 from laser_studio.ui.vector_editor.tools.drawing import SHAPE_TOOLS, TOOL_VARIANTS, DrawingTool
 from laser_studio.ui.vector_editor.tools.follow_handle import FollowHandle
 from laser_studio.ui.vector_editor.tools.measure import MeasureTool
@@ -43,6 +44,7 @@ from laser_studio.ui.vector_editor.tools.selecting import SelectionGestures
 from laser_studio.ui.vector_editor.tools.node_edit import NodeEditor
 from laser_studio.ui.vector_editor.tools.path_draw import PATH_TOOLS, PathDrawTool
 from laser_studio.ui.vector_editor.tools.snapping import EndpointSnap
+from laser_studio.ui.vector_editor.tools.text_typing import TextTypingTool
 from laser_studio.ui.vector_editor.tools.transform_frame import TransformFrame
 from laser_studio.vector import path_ops
 from laser_studio.vector.work_area import WorkArea
@@ -76,6 +78,7 @@ class VectorCanvasView(QGraphicsView):
     hint_changed = pyqtSignal(str)                   # indice de l'outil, sous le canevas
     view_changed = pyqtSignal()                      # zoom ou défilement : les règles se redessinent
     cursor_moved = pyqtSignal(float, float)          # position du curseur (mm), marquée sur les règles
+    text_typed = pyqtSignal(str, float, float)       # outil Texte : texte tapé sur le canevas, coin bas-gauche (mm)
 
     def __init__(self, layer_manager: LayersModel, parent=None, document=None):
         super().__init__(parent)
@@ -109,12 +112,14 @@ class VectorCanvasView(QGraphicsView):
         self.path_draw = PathDrawTool(self, self.snap, self.drawing)
         self.measure = MeasureTool(self, self.snap, self.drawing.preview_pen)
         self.modify = ModifyTool(self)
+        self.text_typing = TextTypingTool(self)
         self.nodes = NodeEditor(self)
         self.moving = MoveTool(self)
         self.selecting = SelectionGestures(self)
         self.follow_handle = FollowHandle(self)
         self.frame = TransformFrame(self)
         self.guides = GuideLines(self)
+        self.laser_view = LaserView(self)      # vue laser : ordre, sens, kerf, problèmes (controllers/laser_view.py)
         self._view_key = None
         self.document.objects_changed.connect(lambda _objects: self.frame.sync())
         for signal in (self.document.object_added, self.document.object_removed, self.document.objects_changed,
@@ -277,6 +282,7 @@ class VectorCanvasView(QGraphicsView):
         rect : 3 points (base en 2 clics, puis profondeur) ; circle : du centre vers le rayon ; ellipse :
         d'un coin du cadre à l'autre. Cercle et ellipse se tracent d'un seul geste (clic-glisser) ou en
         2 clics."""
+        self.text_typing.commit()                      # changer d'outil termine le texte en cours
         self.drawing.cancel_preview()
         self.path_draw.cancel()
         self.measure.clear_temp()
@@ -305,6 +311,8 @@ class VectorCanvasView(QGraphicsView):
             return self.measure
         if self._draw_tool in MODIFY_TOOLS:
             return self.modify
+        if self._draw_tool == "text":
+            return self.text_typing
         return None
 
     def gesture_in_progress(self):
@@ -375,6 +383,10 @@ class VectorCanvasView(QGraphicsView):
         if left and self._draw_tool in MODIFY_TOOLS:
             self.modify.press(event)
             return
+        if left and self._draw_tool == "text":
+            if not self.text_typing.press(event):
+                super().mousePressEvent(event)         # dans la zone de saisie : le curseur de texte y va
+            return
         if left and not self._draw_tool and not self.nodes.active and self.selecting.press(event):
             return                                     # Alt + glisser dans le vide : lasso
         if left and self.moving.press_select(event):
@@ -424,6 +436,8 @@ class VectorCanvasView(QGraphicsView):
             return
         if self.drawing.release(event):
             return
+        if self.modify.release(event):                 # pont de maintien glissé ou retiré
+            return
         if left and self._draw_tool in SHAPE_TOOLS + PATH_TOOLS + MODIFY_TOOLS + ("measure",):
             event.accept()                             # outils à clics : rien à finir au relâchement
             return
@@ -469,6 +483,8 @@ class VectorCanvasView(QGraphicsView):
         """Traite la touche si elle concerne le canevas ; True si c'est le cas. Mêmes touches pour tous les
         outils (tools/base.py) : Échap annule le geste puis quitte l'outil, Entrée valide, Retour arrière et
         Ctrl+Z retirent le dernier point."""
+        if self.text_typing.in_progress():
+            return self.text_typing.handle_key(event)  # le reste va à la zone de saisie (QGraphicsView)
         key = event.key()
         enter = key in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
         tool = self.active_tool()

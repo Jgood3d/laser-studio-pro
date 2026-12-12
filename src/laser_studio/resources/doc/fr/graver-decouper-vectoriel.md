@@ -278,8 +278,12 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
 
 **Ajouter et dessiner**
 
-- **+ Texte** : un texte modifiable (police, gras, italique, taille,
-  espacement des lettres), droit ou courbé sur un cercle.
+- **+ Texte** (ou **T**) : cliquez sur le canevas là où écrire et tapez
+  directement ; **Entrée**, **Échap** ou un clic ailleurs termine
+  (**Maj + Entrée** : nouvelle ligne). Un double-clic sur le texte ouvre
+  ensuite sa fenêtre : police, gras, italique, taille, espacement des
+  lettres, droit ou courbé sur un cercle. Clic droit › Ajouter une forme ›
+  Texte ouvre directement cette fenêtre.
 - Formes, dans la barre d'outils à gauche du canevas : **Rectangle**,
   **Polygone**, **Cercle** et **Ellipse**, au clic-glisser sur le canevas
   ou en deux clics (Échap pour annuler). Le rectangle et l'ellipse vont
@@ -341,6 +345,11 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   - **Décaler** : un clic choisit l'objet, la souris règle la distance
     (vers l'extérieur ou l'intérieur), ou tapez-la ; un second clic ou
     **Entrée** ajoute le contour décalé.
+  - **Pont de maintien** : un clic sur un contour fermé d'un objet en
+    découpe y pose un pont (la pièce reste tenue à la plaque) ; un clic sur
+    un pont le retire, le glisser le déplace le long du contour. Les ponts
+    posés à la main remplacent, sur ce contour, ceux répartis par le
+    calque, et suivent l'objet quand il bouge ou change de taille.
   Une forme retouchée devient un tracé.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (icône en
   tête de la barre d'édition, à droite du canevas : boîte, puzzle, boule de
@@ -411,6 +420,21 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
     un nœud doux) ;
   - **Segments en droites** ou **en courbes** : les segments entre deux
     nœuds choisis, ou à défaut ceux qui touchent le nœud choisi.
+
+**Vue laser**
+
+La case **Vue laser**, en haut à droite du canevas, montre par-dessus le
+dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
+
+- le trait réellement suivi par le laser sur les calques de contour, en
+  pointillés orange : décalé du kerf si la compensation est active, ouvert
+  aux ponts de maintien ;
+- l'**ordre de découpe** (un numéro au départ de chaque tracé, l'intérieur
+  avant l'extérieur si l'ordre sûr est actif) et le **sens** (une flèche) ;
+- en rouge, les **problèmes de géométrie**, avec la raison à côté : objet
+  **hors du plateau**, **tracé ouvert** sur un calque de remplissage (il ne
+  sera pas rempli), objet **en double** (coupé deux fois), **contours de
+  découpe croisés**. Cliquez l'objet pour le choisir et le corriger.
 
 **Organiser**
 

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from PyQt6.QtCore import QTimer
 
 from laser_studio.controllers.generators import GeneratorsController
+from laser_studio.controllers.laser_view import LaserViewController
 from laser_studio.controllers.layout import LayoutController
 from laser_studio.controllers.vector_editor import VectorEditorController
 from laser_studio.models.image_materials import ImageMaterials
@@ -127,6 +128,11 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
                                       job_offset=job_offset,
                                       set_job_offset=set_job_offset)
     tab = VectorEditorTab(canvas)
+    laser_view = LaserViewController(controller, grbl, parent=controller)      # vit avec l'éditeur
+    tab.laser_view_check.toggled.connect(laser_view.set_enabled)
+    for signal in (document.object_added, document.object_removed, document.objects_changed,
+                   document.objects_reset, document.order_changed, layers.changed, machine.changed):
+        signal.connect(laser_view.schedule)
     commands = {**controller.commands(), **generators.commands(), **layout.commands()}
     tab.command.connect(lambda name: commands[name]())
     # Clavier et clic droit du canevas : mêmes commandes que les boutons de l'onglet.
@@ -155,6 +161,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.nodes_mode_changed.connect(tab.show_nodes_toolbar)
     canvas.selection_changed.connect(controller.on_selection_for_nodes)
     canvas.insert_text_requested.connect(controller.insert_text)
+    canvas.text_typed.connect(controller.add_typed_text)
     canvas.serial_duplicate_requested.connect(layout.open_serial_duplicate)
     canvas.jig_requested.connect(generators.open_jig_generator)
     canvas.medal_text_requested.connect(controller.text_follow.medal)

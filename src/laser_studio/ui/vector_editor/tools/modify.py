@@ -6,7 +6,9 @@ actif. Au survol, ce qui va changer s'affiche en rouge ; le clic l'applique (une
 - congé (« fillet ») et chanfrein (« chamfer ») : arrondit ou coupe le coin le plus proche (Maj : tous les coins
   du contour), au rayon ou à la distance tapés au clavier ;
 - décaler (« offset ») : un clic choisit l'objet, la souris règle la distance (ou on la tape), un second clic
-  ou Entrée ajoute le contour décalé.
+  ou Entrée ajoute le contour décalé ;
+- pont (« tab ») : un clic sur un contour fermé y pose un pont de maintien (calque de découpe), un clic sur un
+  pont le retire, le glisser le déplace le long du contour (VectorObject.world_tab_points).
 
 La géométrie est dans vector/path_edit.py ; l'objet retouché devient un tracé (path_ops.subpaths_object).
 """
@@ -19,7 +21,7 @@ from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.vector import bezier_path, path_edit, path_ops
-from laser_studio.vector.bezier_nodes import Node, Subpath
+from laser_studio.vector.bezier_nodes import Node, Subpath, point_at
 
 MODIFY_TOOLS = TOOL_VARIANTS["trim"]
 # Cote tapée de chaque mode, et sa valeur de départ (mm).
@@ -43,6 +45,7 @@ class ModifyTool(CanvasTool):
         self.offset_target = None      # décalage : l'objet choisi au premier clic
         self.offset_live = 0.0
         self.cursor = None             # dernier point survolé, en mm
+        self.tab_drag = None           # pont : [objet, n° du pont, déplacé ?] pendant un glisser
 
     # -- contrat des outils (tools/base.py)
 
@@ -52,10 +55,11 @@ class ModifyTool(CanvasTool):
         self.fields.reset([FIELDS[self.mode]] if self.mode in FIELDS else [])
 
     def in_progress(self):
-        return self.offset_target is not None or self.fields.typed()
+        return self.offset_target is not None or self.fields.typed() or self.tab_drag is not None
 
     def cancel(self):
         self.offset_target = None
+        self.tab_drag = None
         self.fields.reset()
         self._clear_preview()
         self.label.hide()
@@ -173,11 +177,93 @@ class ModifyTool(CanvasTool):
 
     # -- événements
 
+    # -- ponts de maintien
+
+    def _tab_at(self, pos):
+        """(objet, n° du pont) du pont posé près de `pos` (mm), ou None."""
+        for obj, _subs, _lines in self.entries():
+            if obj.is_locked():
+                continue
+            for index, (x, y) in enumerate(obj.world_tab_points()):
+                if ((x - pos[0]) ** 2 + (y - pos[1]) ** 2) ** 0.5 <= self._tolerance():
+                    return obj, index
+        return None
+
+    def _tab_spot(self, pos, only=None):
+        """(objet, point) du contour fermé le plus proche de `pos` où poser un pont (de `only` s'il est donné)."""
+        best = None
+        for obj, subs, _lines in self.entries():
+            if obj.is_locked() or (only is not None and obj is not only):
+                continue
+            for sub in subs:
+                if not sub.closed:
+                    continue
+                u, dist = path_edit.nearest_position(sub, *pos)
+                if (only is not None or dist <= self._tolerance()) and (best is None or dist < best[2]):
+                    i = min(int(u), sub.segment_count() - 1)
+                    best = (obj, point_at(sub.segment(i), u - i), dist)
+        return None if best is None else best[:2]
+
+    def _press_tab(self, pos):
+        canvas = self.canvas
+        hit = self._tab_at(pos)
+        if hit is not None:
+            canvas.push_undo_snapshot()
+            self.tab_drag = [hit[0], hit[1], False]
+            return
+        spot = self._tab_spot(pos)
+        if spot is None:
+            return
+        obj, point = spot
+        canvas.push_undo_snapshot()
+        obj.set_world_tab_points(obj.world_tab_points() + [point])
+        canvas.document.notify_changed([obj])
+
+    def _drag_tab(self, pos):
+        obj, index, _moved = self.tab_drag
+        spot = self._tab_spot(pos, only=obj)
+        if spot is None:
+            return
+        points = obj.world_tab_points()
+        points[index] = spot[1]
+        obj.set_world_tab_points(points)
+        self.tab_drag[2] = True
+        self.canvas.document.notify_changed([obj])
+
+    def release(self, event):
+        """Fin d'un glisser de pont : un simple clic sur un pont le retire. True si l'événement est pris."""
+        if self.tab_drag is None or event.button() != Qt.MouseButton.LeftButton:
+            return False
+        obj, index, moved = self.tab_drag
+        self.tab_drag = None
+        if not moved:
+            points = obj.world_tab_points()
+            del points[index]
+            obj.set_world_tab_points(points)
+            self.canvas.document.notify_changed([obj])
+        self._update(self.cursor)
+        event.accept()
+        return True
+
+    def _preview_tabs(self, pos):
+        """Les ponts déjà posés, et l'endroit où un clic en poserait un."""
+        radius = self._tolerance() * 0.5
+        path = QPainterPath()
+        for obj, _subs, _lines in self.entries():
+            for x, y in obj.world_tab_points():
+                path.addEllipse(QPointF(x, y), radius, radius)
+        spot = None if self._tab_at(pos) is not None else self._tab_spot(pos)
+        if spot is not None:
+            path.addRect(spot[1][0] - radius, spot[1][1] - radius, 2 * radius, 2 * radius)
+        self._show_path(path)
+
     def move(self, event):
         if self.canvas.draw_tool not in MODIFY_TOOLS:
             return False
-        self._update(self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint())),
-                     bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+        pos = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
+        if self.tab_drag is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self._drag_tab(pos)
+        self._update(pos, bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
         event.accept()
         return True
 
@@ -185,6 +271,10 @@ class ModifyTool(CanvasTool):
         pos = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         event.accept()
+        if self.mode == "tab":
+            self._press_tab(pos)
+            self._update(pos)
+            return
         if self.mode == "offset":
             if self.offset_target is not None:
                 self._apply_offset()
@@ -241,6 +331,9 @@ class ModifyTool(CanvasTool):
             return
         if self.mode == "offset":
             self._preview_offset(pos)
+            return
+        if self.mode == "tab":
+            self._preview_tabs(pos)
             return
         planned = self.plan(pos, all_corners)
         self._show([] if planned is None else planned[2])

@@ -858,6 +858,53 @@ class CanvasToolsTests(unittest.TestCase):
         QTest.keyClick(self.canvas, Qt.Key.Key_Tab)
         self.assertEqual(got, ["select_next"])
 
+    def test_text_typed_on_the_canvas(self):
+        """Lot 9 : outil Texte, on clique puis on tape ; les lettres d'outils et Espace vont au texte, Entrée
+        termine, l'outil reste actif."""
+        typed = []
+        self.canvas.text_typed.connect(lambda text, x, y: typed.append((text, round(x), round(y))))
+        self.canvas.set_draw_tool("text", self.layer)
+        self.click(40, 60)
+        self.assertTrue(self.canvas.text_typing.in_progress())
+        for ch in "Le rv":                                      # « r » et « v » : pas d'outil Rectangle / Sélection
+            QTest.keyClick(self.canvas, ch)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        self.assertEqual(typed, [("Le rv", 40, 60)])
+        self.assertEqual(self.canvas.draw_tool, "text")
+        self.click(80, 60)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # rien de tapé : rien de créé
+        self.assertEqual(len(typed), 1)
+        self.assertFalse(self.canvas.text_typing.in_progress())
+
+    def test_tabs_placed_moved_and_removed_by_mouse(self):
+        """Lot 9 : Modifier › Pont. Un clic sur un contour pose un pont, le glisser le déplace, un clic dessus le
+        retire ; le G-Code coupe autour (gcode/vector.contour_preview), et le pont suit l'objet déplacé."""
+        from laser_studio.gcode.vector import contour_preview
+        from laser_studio.models.layer_modes import MODE_CUT
+        from laser_studio.models.vector_objects import VectorObject
+        from laser_studio.vector.layer_data import extract_vector_layer_data
+        cut = next(layer for layer in self.layers.layers if layer.mode == MODE_CUT)
+        rect = self.canvas.add_object(ShapeObject("Rectangle", 40, 20, layer_id=cut.id, x_mm=50, y_mm=50)).obj
+        self.canvas.set_draw_tool("tab", self.layer)
+        self.click(60, 50)
+        (x, y), = rect.world_tab_points()
+        self.assertAlmostEqual(x, 60.0, delta=0.6)
+        self.assertAlmostEqual(y, 50.0, delta=0.01)                 # sur le bord du bas
+        self.drag(60, 50, 75, 49)
+        (x, y), = rect.world_tab_points()
+        self.assertAlmostEqual(x, 75.0, delta=0.6)
+        self.assertAlmostEqual(y, 50.0, delta=0.01)                 # reste sur le contour
+        data = extract_vector_layer_data(self.canvas.objects, self.layers)
+        (_layer, paths), = [entry for entry in contour_preview(data) if entry[0]["mode"] == MODE_CUT]
+        self.assertEqual(len(paths), 1)                             # le contour s'ouvre au pont
+        self.assertNotEqual(paths[0][0], paths[0][-1])
+        copy = VectorObject.from_dict(rect.to_dict())               # enregistré avec le projet
+        rect.x_mm += 10
+        self.assertAlmostEqual(rect.world_tab_points()[0][0], 85.0, delta=0.6)
+        self.assertEqual(copy.tab_points, rect.tab_points)
+        self.click(85, 50)
+        self.assertEqual(rect.world_tab_points(), [])
+
     def test_space_held_pans_the_view(self):
         bar = self.canvas.horizontalScrollBar()
         before = bar.value()

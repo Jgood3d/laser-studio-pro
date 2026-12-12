@@ -60,6 +60,28 @@ class VectorObject:
     def world_path(self) -> QPainterPath:
         return self.world_transform().map(self.local_path())
 
+    # Ponts de maintien posés à la souris (outil Modifier › Pont) : gardés en fractions de la boîte du tracé local,
+    # pour suivre l'objet quand il bouge, tourne ou change de taille ; relus par vector/layer_data.py.
+    def world_tab_points(self):
+        """Ponts posés à la souris, en mm (repère monde)."""
+        fractions = getattr(self, "tab_points", None)
+        if not fractions:
+            return []
+        box, transform = self.local_path().boundingRect(), self.world_transform()
+        points = (transform.map(QPointF(box.left() + u * box.width(), box.top() + v * box.height()))
+                  for u, v in fractions)
+        return [(p.x(), p.y()) for p in points]
+
+    def set_world_tab_points(self, points):
+        """Remplace les ponts posés à la souris par `points` ((x, y) en mm, repère monde)."""
+        inverse, ok = self.world_transform().inverted()
+        box = self.local_path().boundingRect()
+        if not ok or box.width() <= 0 or box.height() <= 0:
+            self.tab_points = []
+            return
+        local = (inverse.map(QPointF(*point)) for point in points)
+        self.tab_points = [[(p.x() - box.left()) / box.width(), (p.y() - box.top()) / box.height()] for p in local]
+
     def engraving_parts(self):
         """[(calque, tracé monde)] à graver : l'objet entier sur son calque. Un simple groupe donne ceux de
         ses objets (chacun sur son calque, avec son remplissage). Rien pour une ligne de construction."""

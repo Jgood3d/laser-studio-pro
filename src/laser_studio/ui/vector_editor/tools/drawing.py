@@ -32,7 +32,7 @@ SHAPE_TOOLS = ("rect", "rect3", "slot", "polygon", "star", "circle", "circle2", 
 # Modes de chaque bouton de la barre : le premier est celui de sa lettre ; la retaper passe au suivant.
 TOOL_VARIANTS = {"rect": ("rect", "rect3", "slot"), "polygon": ("polygon", "star"),
                  "circle": ("circle", "circle2", "circle3", "arc3"),
-                 "trim": ("trim", "extend", "fillet", "chamfer", "offset")}   # retouches : tools/modify.py
+                 "trim": ("trim", "extend", "fillet", "chamfer", "offset", "tab")}   # retouches : tools/modify.py
 # Formes d'un seul geste (clic-glisser), celles d'un cadre (coin à coin), celles tracées depuis leur centre, et
 # celles en trois points (deux clics, puis un troisième point).
 ONE_GESTURE = ("rect", "polygon", "star", "circle", "circle2", "ellipse")

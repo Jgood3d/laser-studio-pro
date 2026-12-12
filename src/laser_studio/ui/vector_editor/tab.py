@@ -366,6 +366,10 @@ class VectorEditorTab(QWidget):
             self.snap_actions[kind] = action
         self.snap_button.setMenu(snap_menu)
         row.addWidget(self.snap_button)
+        # Vue laser : ordre et sens de découpe, kerf, ponts et problèmes de géométrie, par-dessus le dessin.
+        self.laser_view_check = QCheckBox(tr("ui.vector_laser_view"))
+        self.laser_view_check.setToolTip(tr("ui.vector_laser_view_tip"))
+        row.addWidget(self.laser_view_check)
         self.snap_check = QCheckBox(tr("ui.vector_snap_enable"))
         self.snap_check.toggled.connect(self.canvas.set_snap_enabled)
         row.addWidget(self.snap_check)

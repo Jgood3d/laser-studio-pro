@@ -127,7 +127,7 @@ class VectorEditorController(QObject):
             "text_follow": self.text_follow.follow_selection, "medal": self.text_follow.medal,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
-            "text": self.insert_text,
+            "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
             "mirror_h": lambda: self.mirror_selected("h"), "mirror_v": lambda: self.mirror_selected("v"),
             "rotate_step_ccw": lambda: self.rotate_selection(ROTATE_STEP_DEG),
@@ -304,6 +304,18 @@ class VectorEditorController(QObject):
             self.document.remove(obj)
             self.document.drop_last_snapshot()
             canvas.follow_handle.sync()
+
+    def add_typed_text(self, text, x_mm, y_mm):
+        """Outil Texte : le texte tapé sur le canevas devient un objet texte, sur le calque de gravure, coin
+        bas-gauche au point cliqué ; une étape d'annulation. Ses réglages : double-clic (fenêtre Texte)."""
+        engrave = self.layers.engrave_layer()
+        layer = engrave if engrave is not None else self.layers.layers[0]
+        obj = TextObject(text=text, layer_id=layer.id, x_mm=x_mm, y_mm=y_mm)
+        self.canvas.push_undo_snapshot()
+        self.canvas.add_object(obj)
+        self.canvas.select_objects([obj])
+        self.status.emit(tr("vector.text_typed_hint"))
+        return obj
 
     def edit_selected(self):
         item, obj = self.canvas.items.selected_object()
