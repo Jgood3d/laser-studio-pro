@@ -57,7 +57,8 @@ On lance l’application avec `python main.py` depuis le dépôt, ou `python -m 
 - `controllers/first_steps.py` — Premiers pas au premier démarrage (`FirstStepsController` : catalogue, connexion, homing, cadrage), fenêtre dans `ui/dialogs/first_steps/`
 - `controllers/window.py` — contrôleur de la fenêtre (`WindowController`), qui fait ouvrir ses fenêtres par `ui/app/window_forms.py` (`WindowForms`) : abonnement aux signaux du menu et de la barre d’outils, thème, langue, aide, caméra, fenêtres de réglages, résolution et focale, Stencil Studio
 - `ui/app/window_state.py` — ce que la fenêtre enregistre et restaure (`WindowState`) : réglages machine, champs d’un profil machine, état d’un projet, recopie automatique des calques dans le matériau choisi
-- `ui/app/tabs.py` — onglets du centre (`MainTabs`) : affichage, croix des onglets ouverts par le menu Outils (`set_closable`), plein écran, séparateurs mémorisés
+- `ui/app/header.py` — en-tête de la fenêtre (`AppHeader`) : badge LSP, nom du projet modifiable, étapes en boutons à la place de la barre d’onglets (émet `step_requested`, `close_requested`, `name_edited`)
+- `ui/app/tabs.py` — onglets du centre (`MainTabs`, dont `bind_header` qui les montre en boutons dans l’en-tête) : affichage, croix des onglets ouverts par le menu Outils (`set_closable`), plein écran, séparateurs mémorisés
 - `ui/app/job_display.py` — affichage des résultats du job et de l’état du graveur (`JobDisplay`) : console, statistiques, aperçu 2D, position, suivi de l’envoi
 - `ui/app/image_actions.py` — « Pivoter », « Supprimer » et miroirs de la barre d’outils, sur l’image de l’onglet affiché (`ImageToolbarActions`)
 - `ui/about/` — fenêtre « À propos et soutien » (`AboutDialog`, `AboutBannerPixmap`) : présentation, puis support par e-mail, communauté WhatsApp (QR code et lien) et ko-fi

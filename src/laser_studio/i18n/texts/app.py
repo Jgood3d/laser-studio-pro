@@ -490,6 +490,26 @@ TEXTS = {
         "de": "Laserprojekt speichern",
         "es": "Guardar proyecto láser",
     },
+    "header.untitled": {
+        "fr": "Sans titre", "en": "Untitled", "de": "Ohne Titel", "es": "Sin título",
+    },
+    "header.rename_tip": {
+        "fr": "Nom du projet : cliquez pour le changer, il est proposé à l'enregistrement",
+        "en": "Project name: click to change it; it is suggested when saving",
+        "de": "Projektname: zum Ändern klicken; er wird beim Speichern vorgeschlagen",
+        "es": "Nombre del proyecto: haga clic para cambiarlo; se propone al guardar",
+    },
+    "header.not_saved": {
+        "fr": "Pas encore enregistré", "en": "Not saved yet", "de": "Noch nicht gespeichert",
+        "es": "Aún no guardado",
+    },
+    "header.bed": {
+        "fr": "plateau {w:g} × {h:g} mm", "en": "bed {w:g} × {h:g} mm", "de": "Arbeitsfläche {w:g} × {h:g} mm",
+        "es": "área {w:g} × {h:g} mm",
+    },
+    "header.close_step": {
+        "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",
+    },
     "project.file_filter": {
         "fr": "Projet laser (*.json)",
         "en": "Laser project (*.json)",

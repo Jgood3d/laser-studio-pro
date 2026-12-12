@@ -285,6 +285,34 @@ class FollowTabViewTests(unittest.TestCase):
         view.tabCloseRequested.emit(1)
         self.assertEqual(view.count(), 1)
 
+    def test_header_buttons_follow_the_tabs(self):
+        from laser_studio.ui.app.header import AppHeader
+        view, header = QTabWidget(), AppHeader()
+        self.addCleanup(view.deleteLater)
+        self.addCleanup(header.deleteLater)
+        tabs = MainTabs(view, QWidget(), splitter=None, bottom_panel=None, preview_splitter=None,
+                        vector_editor=None, recenter_vector_editor=None, png2svg=None)
+        extra, editor, layers = QWidget(), QWidget(), QWidget()
+        for widget, title in ((extra, "Relief"), (editor, "1 - Préparer"), (layers, "2 - Configurer")):
+            view.addTab(widget, title)
+        tabs.bind_header(header)
+        tabs.set_closable((extra,))
+        self.assertTrue(view.tabBar().isHidden())                             # les boutons remplacent les onglets
+        self.assertEqual([b.text() for b in header.buttons.values()], ["1 - Préparer", "2 - Configurer", "Relief"])
+        header.buttons[layers].click()
+        self.assertIs(view.currentWidget(), layers)
+        self.assertTrue(header.buttons[layers].isChecked())
+        header.close_requested.emit(extra)                                    # croix : onglet masqué
+        self.assertEqual(list(header.buttons), [editor, layers])
+        tabs.show(extra)                                                      # menu Outils : de retour
+        self.assertIn(extra, header.buttons)
+        tab = QWidget()
+        tabs.add_removable(tab, "Phecda", on_close=lambda: True)
+        tabs.set_title(tab, "Phecda — 10 %")
+        self.assertEqual(header.buttons[tab].text(), "Phecda — 10 %")
+        header.close_requested.emit(tab)
+        self.assertNotIn(tab, header.buttons)
+
 
 if __name__ == "__main__":
     unittest.main()

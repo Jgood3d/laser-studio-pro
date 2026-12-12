@@ -122,6 +122,18 @@ class MainWindowTests(unittest.TestCase):
             self.assertTrue(self.visible(tab))
             self.assertIs(self.tabs.currentWidget(), tab)
 
+    def test_header_shows_the_project_and_the_steps(self):
+        w = self.win
+        self.assertEqual(w.header.name_edit.placeholderText(), tr("header.untitled"))
+        w.header.name_edit.setText("Atelier")
+        w.header.name_edit.editingFinished.emit()
+        self.assertEqual(w.project.name, "Atelier")
+        w.machine.update(bed_w=410.0)
+        self.assertIn("410", w.header.subtitle.text())
+        titles = [b.text() for b in w.header.buttons.values()]
+        self.assertEqual(titles[:3], ["1 - Préparer", "2 - Configurer", "3 - Graver"])
+        w.project.set_name("")
+
     def test_image_tab_is_gone_and_the_tabs_are_numbered(self):
         titles = [self.tabs.tabText(i) for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)]
         self.assertEqual([t for t in titles if t[:1].isdigit()], ["1 - Préparer", "2 - Configurer", "3 - Graver"])

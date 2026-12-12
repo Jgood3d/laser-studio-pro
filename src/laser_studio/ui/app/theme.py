@@ -1065,6 +1065,119 @@ def _apply_font(app, modern):
     app.setFont(font)
 
 
+def _rgba(hex_color, alpha):
+    """Couleur `#rrggbb` en rgba(), d'opacité `alpha` (0 à 1), pour la feuille de style."""
+    color = QColor(hex_color)
+    return f"rgba({color.red()}, {color.green()}, {color.blue()}, {alpha})"
+
+
+def _shell_stylesheet(c: dict) -> str:
+    """En-tête de la fenêtre (badge, nom du projet, étapes en boutons, ui/app/header.py) et barre d'outils de
+    gauche de l'éditeur (`tool_rail`), pour tous les thèmes."""
+    sidebar = c.get("sidebar", c["base"])
+    edge = c.get("panel_border", c["border"])
+    return f"""
+    QWidget#app_header {{
+        background-color: {sidebar};
+        border-bottom: 1px solid {edge};
+    }}
+    QLabel#app_badge {{
+        background-color: {c["accent"]};
+        color: {c["on_accent"]};
+        font-weight: 700;
+        font-size: 13px;
+        border-radius: 7px;
+        min-width: 38px;
+        max-width: 38px;
+        min-height: 34px;
+        max-height: 34px;
+    }}
+    QLineEdit#project_name {{
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 14px;
+        padding: 0px 2px;
+    }}
+    QLineEdit#project_name:hover {{
+        border-color: {c["border"]};
+    }}
+    QLineEdit#project_name:focus {{
+        background-color: {c["input_bg"]};
+        border-color: {c["accent"]};
+    }}
+    QLabel#project_subtitle {{
+        color: {c["muted"]};
+        font-size: 11px;
+        padding-left: 3px;
+    }}
+    QWidget#step_bar {{
+        background-color: {c["base"]};
+        border: 1px solid {edge};
+        border-radius: 8px;
+    }}
+    QWidget#step_bar QWidget {{
+        background: transparent;
+    }}
+    QToolButton#step_button {{
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 16px;
+        color: {c["muted"]};
+    }}
+    QToolButton#step_button:hover {{
+        color: {c["text"]};
+    }}
+    QToolButton#step_button:checked {{
+        background-color: {_rgba(c["accent"], 0.22)};
+        color: {c["text"]};
+        font-weight: 600;
+    }}
+    QToolButton#step_button[closable="true"] {{
+        padding-right: 6px;
+    }}
+    QToolButton#step_close {{
+        background: transparent;
+        border: none;
+        border-radius: 4px;
+        color: {c["muted"]};
+        padding: 2px 6px;
+        margin-right: 4px;
+    }}
+    QToolButton#step_close:hover {{
+        background-color: {c["button_hover"]};
+        color: {c["text"]};
+    }}
+    QToolBar#tool_rail {{
+        background-color: {sidebar};
+        border: none;
+        border-right: 1px solid {edge};
+        padding: 8px 6px;
+        spacing: 4px;
+    }}
+    QToolBar#tool_rail QToolButton {{
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        padding: 7px;
+        margin: 1px 0px;
+    }}
+    QToolBar#tool_rail QToolButton:hover {{
+        background-color: {c["button_hover"]};
+    }}
+    QToolBar#tool_rail QToolButton:checked {{
+        background-color: {_rgba(c["accent"], 0.22)};
+    }}
+    QToolBar#tool_rail::separator {{
+        background-color: {edge};
+        height: 1px;
+        margin: 6px 8px;
+    }}
+    """
+
+
 def apply_app_theme(app: QApplication, theme_name: str):
     """Applique un thème nommé à toute l'application."""
     app.setStyle("Fusion")
@@ -1077,6 +1190,7 @@ def apply_app_theme(app: QApplication, theme_name: str):
     style = _build_stylesheet(colors)
     if colors.get("modern"):
         style += _modern_stylesheet(colors)
+    style += _shell_stylesheet(colors)
     app.setStyleSheet(style)
     _apply_font(app, colors.get("modern"))
     # Icônes : pack Cortex (cyan) uniquement pour ce thème ; sinon Breeze.

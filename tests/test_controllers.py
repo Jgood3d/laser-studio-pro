@@ -417,6 +417,28 @@ class ProjectControllerTests(_QtTest):
         self.assertEqual(data["bright"], 12)
         self.assertEqual(image.size, (8, 4))
 
+    def test_project_name_is_suggested_saved_and_read_back(self):
+        shown = []
+        self.project._show_name = lambda name, path: shown.append((name, path))
+        self.project.set_name("  Porte-clés atelier ")
+        self.assertEqual(shown[-1], ("Porte-clés atelier", ""))
+        path = os.path.join(self.dir, "atelier.json")
+        with mock.patch.object(QFileDialog, "getSaveFileName", return_value=(path, "")) as dialog:
+            self.project.save()
+        self.assertEqual(dialog.call_args.args[2], "Porte-clés atelier.json")          # nom proposé
+        self.assertEqual(shown[-1], ("Porte-clés atelier", path))
+        self.project.set_name("")
+        self.project.open_path(path)
+        self.assertEqual(self.restored[-1][0]["project_name"], "Porte-clés atelier")
+        self.assertEqual(shown[-1], ("Porte-clés atelier", path))                      # nom enregistré
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        del data["project_name"]                                                        # ancien projet
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        self.project.open_path(path)
+        self.assertEqual(shown[-1], ("atelier", path))                                  # nom du fichier
+
     def test_a_broken_file_changes_nothing(self):
         path = os.path.join(self.dir, "casse.lsp")
         with open(path, "w", encoding="utf-8") as f:
@@ -438,6 +460,8 @@ class ProjectControllerTests(_QtTest):
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
             self.project.offer_autosave_recovery()
         self.assertFalse(os.path.exists(autosave))
+        # Récupéré mais pas enregistré : ni fichier, ni le nom de la sauvegarde automatique.
+        self.assertEqual((self.project.name, self.project.path), ("", ""))
         self.assertEqual(self.restored[-1][0]["bright"], 12)
 
     def test_data_without_image(self):

@@ -38,6 +38,7 @@ from laser_studio.ui.app.image_actions import ImageToolbarActions
 from laser_studio.ui.app.job_display import JobDisplay, set_homing_available
 from laser_studio.ui.app.menu import AppActions, AppMenuBar, AppToolBar
 from laser_studio.ui.app.bottom_panel import BottomPanel
+from laser_studio.ui.app.header import AppHeader
 from laser_studio.ui.app.tabs import MainTabs
 from laser_studio.controllers.window import WindowController
 from laser_studio.ui.app.window_forms import WindowForms
@@ -163,6 +164,7 @@ class FullLaserStudio(QMainWindow):
             ),
             log_to_console=self.log_message,
             dialogs=self.dialogs,
+            show_name=lambda name, path: self.header.set_project(name, path, self.machine.bed_w, self.machine.bed_h),
         )
         self.autosave_timer = QTimer()
         self.autosave_timer.setInterval(5 * 60 * 1000)
@@ -249,6 +251,15 @@ class FullLaserStudio(QMainWindow):
             vector_editor=self.tab_vector_editor, recenter_vector_editor=self.vector_canvas.navigation.request_recenter,
             png2svg=self.tab_png2svg, parent=self,
         )
+        # En-tête : badge, nom du projet (modifiable sur place) et les étapes en boutons, à la place des onglets.
+        self.header = AppHeader()
+        center_panel.insertWidget(0, self.header)
+        self.tabs.bind_header(self.header)
+        self.header.name_edited.connect(self.project.set_name)
+        self.header.set_project(self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
+        self.machine.changed.connect(lambda changes: self.header.set_project(
+            self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
+            if {"bed_w", "bed_h"} & set(changes) else None)
         self._build_job_display()
         # Onglet Séparation affiché : ses aperçus, en retard, sont refaits.
         self.main_tabs_view.currentChanged.connect(
