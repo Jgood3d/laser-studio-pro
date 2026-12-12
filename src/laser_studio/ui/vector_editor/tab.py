@@ -1,6 +1,7 @@
-"""Onglet « Graver une image vectorielle » : en haut, Importer et la grille
-magnétique ; le canevas avec sa barre flottante (sélection, créer et
-dessiner) ; à droite, la barre d'édition (générateurs compris) contre la
+"""Onglet « 1 - Préparer » (éditeur vectoriel) : en haut, Importer et la grille
+magnétique ; le canevas avec sa barre flottante (sélection, texte, outils de
+dessin et de formes) ; à droite, la barre d'édition (générateurs compris, fond
+caméra au bout) contre la
 liste des objets (ObjectsPanel), avec les propriétés de la sélection en
 dessous (alignement compris, pour plusieurs objets).
 
@@ -33,7 +34,7 @@ from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.widgets import FloatingToolBar
-from laser_studio.ui.widgets.spin_boxes import double_spin
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 # Largeur de la colonne de droite (barre d'édition, liste des objets et propriétés), en px.
 SIDE_WIDTH = 420
@@ -73,10 +74,9 @@ EDIT_GROUPS = {
     "arrange": ("vector.group_arrange", "view-grid", ("serial", "circular", "nesting", "jig")),
     "paths": ("vector.group_paths", "format-node-curve", ("explode", "offset", "nodes", "text_follow", "medal")),
 }
-# Barre de gauche : ajouter un objet, puis la bibliothèque de modèles.
+# Barre de gauche : ajouter un texte (les formes se dessinent avec les outils de la souris).
 CREATE_ACTIONS = (
     ("text", "ui.vector_add_text", "insert-text"),
-    ("shape", "ui.vector_add_shape", "shape-choose"),
 )
 # Outils de la souris (un seul coché à la fois) : (outil, clé du libellé, icône).
 DRAW_TOOLS = (
@@ -85,6 +85,7 @@ DRAW_TOOLS = (
     ("polyline", "ui.vector_tool_polyline", "draw-polyline"),
     ("bezier", "ui.vector_tool_bezier", "draw-bezier-curves"),
     ("rect", "ui.vector_tool_rect", "draw-rectangle"),
+    ("polygon", "ui.vector_tool_polygon", "draw-polygon"),
     ("circle", "ui.vector_tool_circle", "draw-circle"),
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
     ("measure", "ui.vector_tool_measure", "measure"),
@@ -226,8 +227,17 @@ class VectorEditorTab(QWidget):
         self.image_toolbar = FloatingToolBar(self._image_actions(), self.canvas, anchor="top")
         self.image_toolbar.setVisible(False)               # seulement quand une image est sélectionnée seule
         self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, bibliothèque
-        self.empty_hint.command.connect(
-            lambda name: self.vectorize_requested.emit() if name == "vectorize" else self.command.emit(name))
+        self.empty_hint.command.connect(self._empty_hint_command)
+
+    def _empty_hint_command(self, name):
+        """Bouton de l'accueil du canevas vide : « Dessiner une forme » prend l'outil rectangle, « Vectoriser » ouvre
+        la vectorisation, les autres sont des commandes de l'onglet."""
+        if name == "vectorize":
+            self.vectorize_requested.emit()
+        elif name == "shape":
+            self.draw_tool_requested.emit("rect")
+        else:
+            self.command.emit(name)
 
     # -- construction
 
@@ -314,13 +324,13 @@ class VectorEditorTab(QWidget):
             tr(key), tr(key).lstrip("↻↶↷🧩 "), name, icon))
         edit_actions[0].setToolTip(tr("ui.vector_generators_tip"))
         self.edit_actions = {entry[0]: action for entry, action in zip(EDIT_ACTIONS, edit_actions) if entry}
-        # Créer et dessiner : texte et forme ajoutent un objet, les outils « pour commencer » (ToolPlugin.start : la
-        # bibliothèque) aussi ; les outils de la souris sont cochables, un seul à la fois (show_draw_tool).
-        create_actions = [self._action(tr(key), tr(key).lstrip("+ "), name, icon) for name, key, icon in CREATE_ACTIONS]
-        create_actions += [self._action(tr(tool.title), tr(tool.tip or tool.title), tool.key, tool.icon)
-                           for tool in tool_plugins() if tool.start]
+        # Créer et dessiner : le texte ajoute un objet ; les outils de la souris (formes comprises) sont cochables,
+        # un seul à la fois (show_draw_tool).
+        self._create_actions = [self._action(tr(key), tr(key).lstrip("+ "), name, icon)
+                                for name, key, icon in CREATE_ACTIONS]
         # Fond caméra : interrupteur (capture et affiche l'image de la caméra sous la grille, pour placer le
-        # travail sur la vraie matière) et bouton pour la recapturer, sans passer par la fenêtre Caméra.
+        # travail sur la vraie matière) et bouton pour la recapturer, sans passer par la fenêtre Caméra ; au bout de
+        # la barre d'édition, à droite.
         self.camera_toggle = QAction(tr("ui.vector_camera_toggle"), self)
         self.camera_toggle.setToolTip(tr("ui.vector_camera_toggle_tip"))
         self.camera_toggle.setIcon(palette_icon("camera-photo", self.palette(),
@@ -330,8 +340,6 @@ class VectorEditorTab(QWidget):
         camera_refresh = self._action(tr("ui.vector_camera_refresh"), tr("ui.vector_camera_refresh_tip"),
                                       icon_name="view-refresh")
         camera_refresh.triggered.connect(lambda _checked=False: self.camera_refresh_requested.emit())
-        create_actions += [self.camera_toggle, camera_refresh]
-        self._create_actions = create_actions
         self.draw_buttons = {}
         for tool, key, icon in DRAW_TOOLS:
             action = self._action(tr(key), f"{tr(key)} — {tr(key + '_tip')}", icon_name=icon)
@@ -345,7 +353,8 @@ class VectorEditorTab(QWidget):
             tr(key).split(" ", 1)[0], tr(f"{key}_tip"), name))
         # Édition : colonne d'icônes contre la liste des objets ; ce qui ne tient pas passe dans le menu ».
         self.group_actions = {}
-        self.edit_toolbar = _toolbar(_grouped(EDIT_ACTIONS, edit_actions, self._group_action))
+        self.edit_toolbar = _toolbar(_grouped(EDIT_ACTIONS, edit_actions, self._group_action)
+                                     + [None, self.camera_toggle, camera_refresh])
         self.edit_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.edit_toolbar.setIconSize(QSize(20, 20))
         for group in self.group_actions.values():          # un clic ouvre le menu (pas d'action par défaut)
@@ -473,6 +482,16 @@ class VectorEditorTab(QWidget):
         size.setColumnStretch(3, 1)
         size_row.setVisible(False)
         form.addWidget(size_row)
+        # Polygone régulier seul : son nombre de côtés.
+        sides_row = QWidget()
+        sides_layout = QHBoxLayout(sides_row)
+        sides_layout.setContentsMargins(0, 0, 0, 0)
+        sides_layout.addWidget(QLabel(tr("vector.dlg.sides")))
+        sides = int_spin(3, 24, 6)
+        sides_layout.addWidget(sides)
+        sides_layout.addStretch(1)
+        sides_row.setVisible(False)
+        form.addWidget(sides_row)
         self.align_toolbar.setVisible(False)
         form.addWidget(self.align_toolbar)
 
@@ -483,7 +502,7 @@ class VectorEditorTab(QWidget):
             font=font, bold=bold, italic=italic, font_size=font_size, letter_spacing=spacing, stretch=stretch,
             image_row=image_row, size_row=size_row,
             width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
-            anchor=anchor, align_row=self.align_toolbar)
+            anchor=anchor, sides_row=sides_row, sides=sides, align_row=self.align_toolbar)
         return box
 
     @staticmethod

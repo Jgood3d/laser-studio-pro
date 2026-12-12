@@ -1,20 +1,42 @@
-"""Outils de dessin à la souris : rectangle (3 points), cercle, ellipse (les traits et courbes point par point
-sont dans path_draw.py).
+"""Outils de dessin à la souris : rectangle (3 points), polygone régulier, cercle, ellipse (les traits et
+courbes point par point sont dans path_draw.py).
 
-Rectangle : base en deux clics, puis profondeur tirée (ou saisie). Cercle (du
-centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser, ou deux clics.
+Rectangle : base en deux clics, puis profondeur tirée (ou saisie). Cercle et polygone (du centre vers le
+bord, ou un sommet) et ellipse (d'un coin du cadre à l'autre ; Ctrl enfoncé : un cercle) : un seul
+clic-glisser, ou deux clics.
 Après le premier point, des dimensions peuvent être tapées au clavier (« 25 », « 30x20 ») puis
 validées par Entrée ; après la base d'un rectangle, sa profondeur.
 """
 import math
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QPainterPath, QPen, QPolygonF
 
 from laser_studio.models.vector_objects import ShapeObject
 
 # Outils qui tracent une forme (la mesure est à part, voir measure.py).
-SHAPE_TOOLS = ("rect", "circle", "ellipse")
+SHAPE_TOOLS = ("rect", "polygon", "circle", "ellipse")
+# Formes d'un seul geste (clic-glisser), et celles tracées depuis leur centre.
+ONE_GESTURE = ("polygon", "circle", "ellipse")
+CENTERED = ("polygon", "circle")
+DEFAULT_SIDES = 6
+
+
+def regular_polygon(cx, cy, radius, layer_id, sides=DEFAULT_SIDES):
+    """Polygone régulier de centre (cx, cy) mm, inscrit dans un cercle de rayon `radius`, un sommet en haut."""
+    angles = [-math.pi / 2 + 2 * math.pi * i / sides for i in range(sides)]
+    # Le coin bas-gauche de l'objet est celui de l'encombrement du polygone (voir ShapeObject.local_path).
+    left = min(radius * math.cos(a) for a in angles)
+    bottom = max(radius * math.sin(a) for a in angles)
+    return ShapeObject(shape_type=ShapeObject.POLYGON, width_mm=2 * radius, height_mm=2 * radius, sides=sides,
+                       layer_id=layer_id, x_mm=cx + left, y_mm=cy - bottom)
+
+
+def square_end(start, end):
+    """Point `end` ramené pour que le cadre (start, end) soit un carré, du côté du curseur (ellipse + Ctrl)."""
+    dx, dy = end.x() - start.x(), end.y() - start.y()
+    side = max(abs(dx), abs(dy))
+    return QPointF(start.x() + math.copysign(side, dx), start.y() + math.copysign(side, dy))
 
 
 class DrawingTool:
@@ -40,6 +62,7 @@ class DrawingTool:
         # clic à l'écran pour distinguer un simple clic (2 clics) d'un glissé.
         self.pressed = False
         self.press_screen = None
+        self.square = False             # Ctrl enfoncé : l'ellipse est un cercle
 
     @property
     def tool(self):
@@ -98,6 +121,13 @@ class DrawingTool:
 
     # -- événements
 
+    def _read_modifiers(self, event):
+        self.square = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+
+    def _end(self, start, end):
+        """Second point d'une forme d'un seul geste : carré pour l'ellipse quand Ctrl est enfoncé."""
+        return square_end(start, end) if self.tool == "ellipse" and self.square else end
+
     def press(self, event):
         """Clic gauche avec un outil de forme (SHAPE_TOOLS) : point suivant de la forme."""
         canvas = self.canvas
@@ -108,6 +138,7 @@ class DrawingTool:
         pt, snapped = self.snap.snap(raw)
         if snapped:
             self.snap.show(pt)
+        self._read_modifiers(event)
 
         phase = self.phase
 
@@ -122,10 +153,10 @@ class DrawingTool:
 
         # --- Phase p1 : 2e CLIC (pas de tiré) → place le 2e nœud ---
         if phase == "p1" and self.start_scene is not None:
-            if self.tool in ("circle", "ellipse"):
+            if self.tool in ONE_GESTURE:
                 start = self.start_scene
                 self.cancel_preview()
-                obj = self.create_drawn_object(start, pt)
+                obj = self.create_drawn_object(start, self._end(start, pt))
                 if obj is not None:
                     self._add(obj)
                 event.accept()
@@ -153,7 +184,7 @@ class DrawingTool:
         if phase is None:
             self.start_scene = pt
             self.phase = "p1"
-            self.pressed = self.tool in ("circle", "ellipse")
+            self.pressed = self.tool in ONE_GESTURE
             self.press_screen = event.position().toPoint()
             self.awaiting_second = True
             self.awaiting_depth = False
@@ -200,8 +231,9 @@ class DrawingTool:
                 and self.preview_item is not None):
             end = self.snap.follow(canvas.mapToScene(event.position().toPoint()))
             self.last_cursor_scene = end
-            if self.tool in ("circle", "ellipse"):
-                path = self.shape_preview_path(self.tool, self.start_scene, end)
+            self._read_modifiers(event)
+            if self.tool in ONE_GESTURE:
+                path = self.shape_preview_path(self.tool, self.start_scene, self._end(self.start_scene, end))
             else:
                 path = QPainterPath()
                 path.moveTo(self.start_scene)
@@ -220,16 +252,17 @@ class DrawingTool:
             return False
         # Cercle / ellipse : relâchement après un clic-glisser = forme terminée, d'un seul geste. Un simple
         # clic sans glisser laisse l'outil en attente du 2e clic.
-        if self.tool in ("circle", "ellipse") and self.phase == "p1" and self.pressed:
+        if self.tool in ONE_GESTURE and self.phase == "p1" and self.pressed:
             self.pressed = False
             moved = 0
             if self.press_screen is not None:
                 moved = (event.position().toPoint() - self.press_screen).manhattanLength()
             if moved >= 4 and self.start_scene is not None:
                 pt, _ = self.snap.snap(canvas.mapToScene(event.position().toPoint()))
+                self._read_modifiers(event)
                 start = self.start_scene
                 self.cancel_preview()
-                obj = self.create_drawn_object(start, pt)
+                obj = self.create_drawn_object(start, self._end(start, pt))
                 if obj is not None:
                     self._add(obj)
             event.accept()
@@ -283,11 +316,13 @@ class DrawingTool:
         if not layer_id:
             return None
 
-        if self.tool == "circle":
-            # Cercle : 1er point = centre, 2e point = un point du cercle.
+        if self.tool in CENTERED:
+            # Cercle, polygone : 1er point = centre, 2e point = un point du cercle (un sommet du polygone).
             radius = math.hypot(x2 - x1, y2 - y1)
             if radius < 0.05:
                 return None
+            if self.tool == "polygon":
+                return regular_polygon(x1, y1, radius, layer_id)
             return ShapeObject(shape_type="Ellipse", width_mm=2 * radius, height_mm=2 * radius, layer_id=layer_id,
                                x_mm=x1 - radius, y_mm=y1 - radius)
 
@@ -314,11 +349,13 @@ class DrawingTool:
         if not layer_id:
             return None
 
-        if self.tool == "circle":
-            # Cercle : la valeur saisie est le rayon, le 1er point est le centre.
+        if self.tool in CENTERED:
+            # Cercle, polygone : la valeur saisie est le rayon, le 1er point est le centre.
             radius = abs(float(dims[0]))
             if radius < 0.05:
                 return None
+            if self.tool == "polygon":
+                return regular_polygon(x1, y1, radius, layer_id)
             return ShapeObject(shape_type="Ellipse", width_mm=2 * radius, height_mm=2 * radius, layer_id=layer_id,
                                x_mm=x1 - radius, y_mm=y1 - radius)
 
@@ -382,7 +419,7 @@ class DrawingTool:
 
         if not self.awaiting_second or self.start_scene is None:
             return False
-        if (self.tool == "circle" and len(dims) >= 1
+        if (self.tool in CENTERED and len(dims) >= 1
                 or self.tool in ("rect", "ellipse") and len(dims) >= 2):
             pass
         elif self.tool in ("rect", "ellipse") and len(dims) == 1:
@@ -398,12 +435,17 @@ class DrawingTool:
 
     @staticmethod
     def shape_preview_path(tool, start_scene, end_scene):
-        """Aperçu scène d'un cercle (centre = 1er point, passe par le curseur) ou d'une ellipse (cadre
-        d'un coin à l'autre)."""
+        """Aperçu scène d'un cercle (centre = 1er point, passe par le curseur), d'un polygone (même chose, un
+        sommet en haut) ou d'une ellipse (cadre d'un coin à l'autre)."""
         path = QPainterPath()
+        radius = math.hypot(end_scene.x() - start_scene.x(), end_scene.y() - start_scene.y())
         if tool == "circle":
-            radius = math.hypot(end_scene.x() - start_scene.x(), end_scene.y() - start_scene.y())
             path.addEllipse(start_scene, radius, radius)
+        elif tool == "polygon":
+            points = [QPointF(start_scene.x() + radius * math.cos(a), start_scene.y() + radius * math.sin(a))
+                      for a in (-math.pi / 2 + 2 * math.pi * i / DEFAULT_SIDES for i in range(DEFAULT_SIDES))]
+            path.addPolygon(QPolygonF(points))
+            path.closeSubpath()
         else:
             path.addEllipse(QRectF(start_scene, end_scene).normalized())
         return path

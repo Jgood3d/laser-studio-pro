@@ -207,8 +207,8 @@ imprimés sur une feuille à plat sur le plateau, l'épaisseur de la matière
 s'ils sont gravés dessus. Les repères imprimés restent en place : on ne
 refait pas l'alignement à chaque pièce.
 
-**Fond caméra** : dans l'éditeur vectoriel, l'interrupteur « Fond caméra »
-affiche l'image de la caméra sous la grille, et « Actualiser l'image
+**Fond caméra** : dans l'éditeur vectoriel, au bas de la barre d'icônes à
+droite du canevas, l'interrupteur « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
 caméra » la recapture (après avoir posé ou déplacé la matière). Le
 logiciel demande à chaque fois l'**épaisseur de la matière**, mesurée
 depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les

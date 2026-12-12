@@ -33,7 +33,7 @@ class CameraBackgroundButtonsTests(unittest.TestCase):
     def test_toggle_and_refresh_emit(self):
         self.tab.camera_toggle.trigger()
         self.assertEqual(self.toggled, [True])
-        refresh = next(a for a in self.tab.create_toolbar.actions() if a.text() == tr("ui.vector_camera_refresh"))
+        refresh = next(a for a in self.tab.edit_toolbar.actions() if a.text() == tr("ui.vector_camera_refresh"))
         refresh.trigger()
         self.assertEqual(self.refreshed, [True])
 
@@ -59,6 +59,8 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         got, vectorize = [], []
         self.tab.command.connect(got.append)
         self.tab.vectorize_requested.connect(lambda: vectorize.append(True))
+        tools = []
+        self.tab.draw_tool_requested.connect(tools.append)
         hint = self.tab.empty_hint
         self.assertFalse(hint.isHidden())
         hint.buttons["blank"].click()                                          # « Canevas vide » : place au dessin
@@ -69,8 +71,9 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
             button.click()
         # Pour commencer, puis un bouton par outil du registre (sa page de la fenêtre des générateurs).
         from laser_studio.plugin_loader import tool_plugins
-        self.assertEqual(got, ["import", "shape", "library", *(tool.key for tool in tool_plugins() if not tool.start)])
+        self.assertEqual(got, ["import", "library", *(tool.key for tool in tool_plugins() if not tool.start)])
         self.assertEqual(vectorize, [True])                                    # l'onglet Vectorisation
+        self.assertEqual(tools, ["rect"])                                      # « Dessiner une forme » : rectangle
         self.canvas.add_object(ShapeObject("Rectangle", 10, 10))
         self.assertTrue(hint.isHidden())                                       # un objet : l'accueil s'efface
         self.canvas.document.load([])                                          # « Tout supprimer »
@@ -84,6 +87,23 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
 
     def test_selection_tool_comes_first(self):
         self.assertIs(self.tab.create_toolbar.actions()[0], self.tab.draw_buttons[None])
+
+    def test_left_bar_draws_the_shapes_and_the_camera_is_on_the_right(self):
+        left = [a.text() for a in self.tab.create_toolbar.actions() if not a.isSeparator()]
+        self.assertEqual(left, [tr(key) for key in ("ui.vector_tool_select", "ui.vector_tool_nodes",
+                                                    "ui.vector_add_text", "ui.vector_tool_polyline",
+                                                    "ui.vector_tool_bezier", "ui.vector_tool_rect",
+                                                    "ui.vector_tool_polygon", "ui.vector_tool_circle",
+                                                    "ui.vector_tool_ellipse", "ui.vector_tool_measure")])
+        # Ni « + Forme » ni la bibliothèque (menu Outils, accueil du canevas vide) ; la caméra au bout de la
+        # barre d'édition, à droite.
+        self.assertNotIn(self.tab.camera_toggle, self.tab.create_toolbar.actions())
+        self.assertIs(self.tab.edit_toolbar.actions()[-2], self.tab.camera_toggle)
+
+    def test_polygon_sides_field(self):
+        widgets = self.tab.properties_widgets
+        self.assertEqual((widgets.sides.minimum(), widgets.sides.maximum()), (3, 24))
+        self.assertFalse(widgets.sides_row.isVisibleTo(self.tab))
 
 
 if __name__ == "__main__":

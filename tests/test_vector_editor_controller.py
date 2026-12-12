@@ -207,7 +207,7 @@ class EditorTests(unittest.TestCase):
 
     def test_no_layer_blocks_insertion_and_import(self):
         self.layers.layers.clear()
-        self.editor.insert_shape()
+        self.assertIsNone(self.editor.add_basic_shape("Cercle", 10.0, 10.0))
         self.editor.importer.import_file("dessin.svg")
         self.assertEqual(self.dialogs.kinds(), ["warning", "warning"])
         self.assertEqual(self.document.objects, [])
@@ -291,11 +291,8 @@ class EditorTests(unittest.TestCase):
 class FakeForms:
     """Répond à la place des fenêtres de saisie (EditorForms)."""
 
-    def __init__(self, resize=None, medal=None, text=True, shape=None):
-        self.resize, self.medal_values, self.text_answer, self.shape_answer = resize, medal, text, shape
-
-    def shape(self, layers, obj=None, before_apply=lambda: None):
-        return self.shape_answer
+    def __init__(self, resize=None, medal=None, text=True):
+        self.resize, self.medal_values, self.text_answer = resize, medal, text
 
     def group_resize(self, width_mm, height_mm):
         return self.resize
@@ -442,19 +439,25 @@ class SelectionCommandsTests(unittest.TestCase):
         self.assertEqual((shape.shape_type, shape.x_mm, shape.y_mm), ("Ellipse", 45.0, 45.0))
         self.assertEqual(self.editor.selected_objects(), [shape])
 
-    def test_new_lines_are_traces(self):
-        """Clic droit › Ajouter › Ligne et + Forme › Ligne : un trait (tracé à deux nœuds), plus une forme ligne."""
-        from laser_studio.vector.bezier_path import path_to_subpaths
-        line = self.editor.add_basic_shape("Ligne", 50.0, 50.0, size_mm=20.0)
-        self.assertIsInstance(line, SvgPathObject)
-        a, b = path_to_subpaths(line.world_path())[0].nodes
-        self.assertEqual((round(a.x, 6), round(a.y, 6), round(b.x, 6), round(b.y, 6)), (35.0, 50.0, 65.0, 50.0))
-        self.editor.forms.shape_answer = ShapeObject("Ligne", 40.0, 0.1, layer_id="L1", x_mm=10.0, y_mm=20.0)
-        self.editor.insert_shape()
-        self.assertIsInstance(self.document.objects[-1], SvgPathObject)
-        self.editor.forms.shape_answer = rect(0, 0)                         # un rectangle reste une forme
-        self.editor.insert_shape()
-        self.assertIsInstance(self.document.objects[-1], ShapeObject)
+    def test_polygon_sides_change_in_one_undo_step(self):
+        poly, = self.add(ShapeObject(ShapeObject.POLYGON, 20.0, 20.0, sides=6, layer_id="L1"))
+        self.canvas.select_objects([poly])
+        self.editor.set_selected_sides(7)
+        self.editor.set_selected_sides(8)                            # clics rapprochés : une seule étape
+        self.assertEqual(poly.sides, 8)
+        self.document.undo()
+        self.assertEqual(self.document.objects[0].sides, 6)
+        a, = self.add(rect(0, 0))
+        self.canvas.select_objects([a])
+        self.editor.set_selected_sides(5)                            # pas un polygone : rien ne change
+        self.assertEqual(a.sides, 6)
+
+    def test_double_click_on_a_shape_points_to_the_properties(self):
+        messages = []
+        self.editor.status.connect(messages.append)
+        a, = self.add(rect(0, 0))
+        self.editor.edit_object(a)
+        self.assertEqual(messages, [tr("objects.shape_edit_hint")])
 
     def test_resize_through_the_form(self):
         a, b = self.add(rect(0, 0), rect(30, 0))
@@ -543,11 +546,11 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(got, ["import", "generators", "nesting", "rotate"])
 
     def test_rare_tools_are_grouped_in_named_menus(self):
-        # Barre d'édition : 12 boutons au lieu de 19 ; les outils plus rares sont dans « Disposer » et
-        # « Tracés et textes », chacun avec son nom écrit dans le menu.
+        # Barre d'édition : 12 boutons au lieu de 19, plus les deux de la caméra au bout ; les outils plus rares
+        # sont dans « Disposer » et « Tracés et textes », chacun avec son nom écrit dans le menu.
         bar = self.tab.edit_toolbar
         buttons = [a for a in bar.actions() if not a.isSeparator()]
-        self.assertEqual(len(buttons), 12)
+        self.assertEqual(len(buttons), 14)
         arrange, paths = self.tab.group_actions["arrange"], self.tab.group_actions["paths"]
         self.assertIn(arrange, buttons)
         self.assertEqual([a.text() for a in arrange.menu().actions()],

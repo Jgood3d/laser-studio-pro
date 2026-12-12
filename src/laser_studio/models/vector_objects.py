@@ -309,7 +309,9 @@ class TextObject(VectorObject):
 class ShapeObject(VectorObject):
     """Formes géométriques simples : rectangle, ellipse, ligne, polygone régulier."""
     kind = "shape"
-    SHAPE_TYPES = ["Rectangle", "Ellipse", "Ligne", "Polygone Régulier"]
+    # Types : "Rectangle", "Ellipse", POLYGON ; "Ligne" ne se crée plus (outil Trait retiré), relue dans les anciens
+    # projets.
+    POLYGON = "Polygone Régulier"
 
     def __init__(self, shape_type="Rectangle", width_mm=20.0, height_mm=15.0,
                  sides=6, **kwargs):
