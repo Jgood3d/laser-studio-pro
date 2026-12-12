@@ -1,7 +1,7 @@
 """Onglet « Séparation Couleur / Verre » (vue SeparationTab), ses réglages (SeparationSettings) et
 sa logique (SeparationController), reliés à l'image du canevas qui reçoit la tonalité (SeparationImage).
 
-    tab, separation = build_separation_tab(image, document, job, dialogs, image_actions, parent)
+    tab, separation = build_separation_tab(image, job, dialogs, image_actions, parent)
 """
 from laser_studio.controllers.separation import SeparationController
 from laser_studio.models.separation import SeparationSettings
@@ -9,9 +9,9 @@ from laser_studio.ui.tabs.separation.tab import SeparationTab
 from laser_studio.ui.utils import busy_cursor
 
 
-def build_separation_tab(image, document, job, dialogs, image_actions, parent):
+def build_separation_tab(image, job, dialogs, image_actions, parent):
     """La tonalité de l'image devient une image du canevas (`image`, SeparationImage), dont le calque noir revient
-    aux aperçus ; ses réglages se changent dans le canevas (`document` prévient de chaque changement). Test du
+    aux aperçus ; ses réglages se changent dans le canevas (signaux de `image`). Test du
     gain de point par `job`. Pivoter, miroirs, supprimer : inscrits dans `image_actions`.
     Renvoie (SeparationTab, SeparationController) ; les réglages sont `controller.settings`."""
     tab = SeparationTab()
@@ -46,20 +46,8 @@ def build_separation_tab(image, document, job, dialogs, image_actions, parent):
     separation.previews_invalidated.connect(separation.refresh_previews)
     separation.engrave_dpi_changed.connect(tab.set_engrave_dpi)
     separation.tone_ready.connect(image.show)
-    # L'image du canevas a changé (nouvelle tonalité, réglages, miroirs) : calque noir et aperçus à refaire ; une
-    # nouvelle résolution change aussi la densité de la tonalité, renvoyée.
-    last_lines_mm = [image.lines_mm()]
-
-    def canvas_changed(objects):
-        obj = image.current()
-        if obj is None or obj not in objects:
-            return
-        if image.lines_mm() != last_lines_mm[0]:
-            last_lines_mm[0] = image.lines_mm()
-            separation.resolution_changed()
-        separation.engraved_changed()
-
-    document.objects_changed.connect(canvas_changed)
-    document.object_added.connect(lambda obj: canvas_changed([obj]))
+    # L'image du canevas a changé : calque noir et aperçus à refaire ; sa résolution : tonalité renvoyée.
+    image.resolution_changed.connect(separation.resolution_changed)
+    image.engraved_changed.connect(separation.engraved_changed)
     tab.set_engrave_dpi(separation.engrave_dpi())
     return tab, separation

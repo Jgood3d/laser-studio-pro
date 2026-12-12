@@ -1,0 +1,2 @@
+**Séparation couleur / verre : Annuler ne crée plus une seconde image.** Après un Ctrl+Z, la tonalité suivante créait une nouvelle image « Séparation » sur le canevas au lieu de mettre à jour la première ; elle est maintenant retrouvée. Les mises à jour rapprochées de la tonalité (un curseur glissé dans la Séparation) ne font qu'une étape d'annulation.
+Code : `controllers/separation_image.py`. Tests : `test_separation_image.py`.

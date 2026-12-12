@@ -102,7 +102,7 @@ class ImageObjectActions:
         changes = {k: v for k, v in values.items() if k in current and current[k] != v}
         if not changes:
             return None
-        self.editor._undo_step(obj, changes)
+        self.editor.undo_step(obj, changes)
         self._apply(obj, changes)
         self.editor.document.notify_changed([obj])
         if changes.get("as_is"):
