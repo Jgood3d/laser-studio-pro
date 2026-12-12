@@ -1,9 +1,13 @@
-"""Guides du canevas : lignes d'aide verticales ou horizontales tirées d'une règle (rulers.py), qui accrochent le
-dessin (tools/snapping.py). Un guide se déplace à la souris ; relâché hors du plateau, il est retiré. Les guides
-vivent dans le document (VectorDocument.guides) : enregistrés dans le projet, jamais gravés."""
+"""Guides du canevas : lignes d'aide verticales ou horizontales tirées d'une règle (rulers.py), ou inclinées
+(clic droit > « Ajouter un guide… »), qui accrochent le dessin (tools/snapping.py). Un guide se déplace à la
+souris ; relâché hors du plateau, il est retiré ; un double-clic dessus permet de taper sa position et son angle.
+Les guides vivent dans le document (VectorDocument.guides, géométrie dans vector/guide_lines.py) : enregistrés
+dans le projet, jamais gravés."""
 from PyQt6.QtCore import QLineF, Qt
 from PyQt6.QtGui import QColor, QPen
 from PyQt6.QtWidgets import QGraphicsLineItem
+
+from laser_studio.vector import guide_lines
 
 GUIDE_COLOR = "#00c8c8"
 HIT_PX = 5
@@ -19,12 +23,18 @@ class GuideLines:
         self.dragged = None     # n° du guide déplacé à la souris
         canvas.document.guides_changed.connect(self.redraw)
 
-    def _line(self, orientation, value, dashed=False):
+    def _line(self, guide, dashed=False):
         canvas = self.canvas
         rect = canvas.sceneRect()
-        point = canvas.mm_to_scene(value, value)
-        line = QGraphicsLineItem(QLineF(point.x(), rect.top(), point.x(), rect.bottom()) if orientation == "v"
-                                 else QLineF(rect.left(), point.y(), rect.right(), point.y()))
+        if guide[0] == "a":
+            left, top = canvas.scene_to_mm(rect.topLeft())
+            right, bottom = canvas.scene_to_mm(rect.bottomRight())
+            a, b = guide_lines.segment_in(guide, left, bottom, right, top)
+            line = QGraphicsLineItem(QLineF(canvas.mm_to_scene(*a), canvas.mm_to_scene(*b)))
+        else:
+            point = canvas.mm_to_scene(guide[1], guide[1])
+            line = QGraphicsLineItem(QLineF(point.x(), rect.top(), point.x(), rect.bottom()) if guide[0] == "v"
+                                     else QLineF(rect.left(), point.y(), rect.right(), point.y()))
         pen = QPen(QColor(GUIDE_COLOR), 1, Qt.PenStyle.DashLine if dashed else Qt.PenStyle.SolidLine)
         pen.setCosmetic(True)
         line.setPen(pen)
@@ -43,7 +53,7 @@ class GuideLines:
         guides = list(self.canvas.document.guides)
         if self.preview is not None:
             guides.append(self.preview)
-        self.lines = [self._line(o, v, dashed=(o, v) == self.preview) for o, v in guides]
+        self.lines = [self._line(guide, dashed=guide == self.preview) for guide in guides]
 
     def show_preview(self, orientation, value_mm):
         """Guide tiré d'une règle, suivi en pointillés jusqu'au relâchement (None : retiré)."""
@@ -56,10 +66,10 @@ class GuideLines:
     def at(self, view_pos):
         """N° du guide sous `view_pos` (coordonnées de la vue), ou None."""
         canvas = self.canvas
-        for index, (orientation, value) in enumerate(canvas.document.guides):
-            point = canvas.mapFromScene(canvas.mm_to_scene(value, value))
-            distance = abs(view_pos.x() - point.x()) if orientation == "v" else abs(view_pos.y() - point.y())
-            if distance <= HIT_PX:
+        pos = canvas.scene_to_mm(canvas.mapToScene(view_pos))
+        px_per_mm = canvas.px_per_mm * max(abs(canvas.transform().m11()), 1e-6)
+        for index, guide in enumerate(canvas.document.guides):
+            if guide_lines.project(guide, pos)[1] * px_per_mm <= HIT_PX:
                 return index
         return None
 
@@ -76,9 +86,8 @@ class GuideLines:
     def move(self, event):
         if self.dragged is None:
             return False
-        orientation, _value = self.canvas.document.guides[self.dragged]
-        x, y = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
-        self.canvas.document.move_guide(self.dragged, x if orientation == "v" else y)
+        self.canvas.document.move_guide(self.dragged, self.canvas.scene_to_mm(
+            self.canvas.mapToScene(event.position().toPoint())))
         event.accept()
         return True
 
@@ -96,6 +105,7 @@ class GuideLines:
         index = self.at(event.position().toPoint())
         if index is None:
             return False
-        vertical = self.canvas.document.guides[index][0] == "v"
-        self.canvas.viewport().setCursor(Qt.CursorShape.SplitHCursor if vertical else Qt.CursorShape.SplitVCursor)
+        kind = self.canvas.document.guides[index][0]
+        self.canvas.viewport().setCursor({"v": Qt.CursorShape.SplitHCursor, "h": Qt.CursorShape.SplitVCursor}.get(
+            kind, Qt.CursorShape.SizeAllCursor))
         return True

@@ -1,0 +1,1 @@
+**Texte variable, pochoirs, détails trop fins.** Un texte peut contenir `{date}`, `{heure}`, `{annee}` ou `{n}` (numéro de l'exemplaire dans *Dupliquer en série*), remplacés au dessin et à la gravure. Le clic droit pose des **ponts de pochoir** qui retiennent l'intérieur des lettres fermées. La vue laser signale les détails plus fins que le spot du laser.

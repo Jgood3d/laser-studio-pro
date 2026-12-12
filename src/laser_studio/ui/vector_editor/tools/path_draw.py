@@ -5,8 +5,10 @@ et l'aperçu se ferme, quand le curseur est assez près pour fermer la forme.
 Courbe : un tracé de Bézier lissé qui passe par les points ; Trait : des segments droits. L'outil reste actif
 pour le tracé suivant ; hors de l'outil, Entrée sur le tracé sélectionné ouvre ses nœuds, pour en tirer les
 poignées. Maj enfoncé, le segment depuis le point précédent suit un angle multiple de 15° (horizontal, vertical,
-45°…) ; la grille magnétique et l'accroche aux extrémités s'appliquent aux points, Ctrl les coupe. Le tracé est un
-SvgPathObject ; clic droit > « Fermer la forme » relie son dernier point au premier."""
+45°…) ; la grille magnétique et l'accroche aux extrémités s'appliquent aux points, Ctrl les coupe. Dans le Trait,
+la touche A bascule entre droite et arc tangent au segment précédent pour les segments suivants (comme les
+polylignes de Fusion ou d'AutoCAD). Le tracé est un SvgPathObject ; clic droit > « Fermer la forme » relie son
+dernier point au premier."""
 from PyQt6.QtCore import QLineF, QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QPolygonF
 
@@ -39,6 +41,8 @@ class PathDrawTool(CanvasTool):
         self.fields = DimensionInput(["length", "angle"])   # longueur et angle tapés du segment suivant
         self.label = DimensionLabel(canvas)
         self.cursor = None          # dernier point visé (scène), accroche et Maj compris
+        self.arc_mode = False       # Trait : les segments suivants sont des arcs tangents (touche A)
+        self.arcs = set()           # indices des points atteints par un arc tangent
 
     @property
     def smooth(self):
@@ -61,6 +65,8 @@ class PathDrawTool(CanvasTool):
                 pass
             self.overlay = None
         self.points = []
+        self.arcs = set()
+        self.arc_mode = False
         self.snap.hide()
         self.label.hide()
         self.fields.reset()
@@ -88,6 +94,8 @@ class PathDrawTool(CanvasTool):
     def _add_point(self, pt):
         if not self.points or self._far_enough(self.points[-1], pt):
             self.points.append(pt)
+            if self.arc_mode and not self.smooth:
+                self.arcs.add(len(self.points) - 1)
         self.fields.reset()
         self._show(self.points)
         self._show_label(pt)
@@ -131,7 +139,10 @@ class PathDrawTool(CanvasTool):
         """Longueur et angle du segment suivant, tapés ; Tab passe de l'un à l'autre."""
         if not self.points:
             return False
-        if event.key() == Qt.Key.Key_Tab:
+        if event.key() == Qt.Key.Key_A and not self.smooth and not event.modifiers():
+            self.arc_mode = not self.arc_mode
+            self.canvas.refresh_hint()
+        elif event.key() == Qt.Key.Key_Tab:
             self.fields.tab()
         elif event.key() == Qt.Key.Key_Backtab:
             self.fields.tab(back=True)
@@ -152,29 +163,44 @@ class PathDrawTool(CanvasTool):
             return
         if self.points:
             self.points.pop()
+            self.arcs.discard(len(self.points))
         if self.points:
             self._show(self.points)
         else:
             self.cancel()
 
     def hint(self):
-        return f"{tr('hint.path_2')} {tr('hint.fields')}" if self.points else tr("hint.path_1")
+        if not self.points:
+            return tr("hint.path_1")
+        arc = "" if self.smooth else " " + tr("hint.path_arc_on" if self.arc_mode else "hint.path_arc_off")
+        return f"{tr('hint.path_2')} {tr('hint.fields')}{arc}"
+
+    def _subpath(self, points, closing=False):
+        """Sous-tracé par `points` (x, y) : courbe lissée, ou droites et arcs tangents (Trait) ; le point qui suit
+        le curseur, au-delà des points posés, prend le mode en cours."""
+        if self.smooth:
+            sub = bezier_nodes.drawn_subpath(points, True)
+        else:
+            arcs = set(self.arcs)
+            if self.arc_mode and len(points) > len(self.points):
+                arcs.add(len(points) - 1)
+            sub = bezier_nodes.polyline_with_arcs(points, arcs)
+        if closing:
+            bezier_nodes.close_subpaths([sub])
+        return sub
 
     def finish(self, closed=False):
         """Tracé terminé (fermé si `closed`) : ajouté au document (une étape d'annulation) et sélectionné ; l'outil
         reste actif."""
         canvas = self.canvas
         points = [canvas.scene_to_mm(p) for p in self.points]
-        smooth = self.smooth
-        self.cancel()
         layer_id = self.drawing.default_layer_id()
-        if len(points) < 2 or not layer_id:
-            return
-        x0, y0 = points[0]
+        x0, y0 = points[0] if points else (0.0, 0.0)
         # Repère local du tracé : origine au 1er point, Y vers le bas (VectorObject.world_transform le retourne).
-        sub = bezier_nodes.drawn_subpath([(x - x0, y0 - y) for x, y in points], smooth)
-        if closed:
-            bezier_nodes.close_subpaths([sub])
+        sub = self._subpath([(x - x0, y0 - y) for x, y in points], closing=closed) if len(points) >= 2 else None
+        self.cancel()
+        if sub is None or not layer_id:
+            return
         obj = SvgPathObject(bezier_path.subpaths_to_path([sub]), source_tag="path", layer_id=layer_id,
                             x_mm=x0, y_mm=y0)
         canvas.push_undo_snapshot()
@@ -209,11 +235,11 @@ class PathDrawTool(CanvasTool):
             self.overlay.setZValue(1001)
             scene.addItem(self.overlay)
         # Le lissage ne dépend pas de l'échelle : il est calculé directement sur les points de la scène.
-        sub = bezier_nodes.drawn_subpath([(p.x(), p.y()) for p in points], self.smooth)
-        if closing:
-            bezier_nodes.close_subpaths([sub])
+        sub = self._subpath([(p.x(), p.y()) for p in points], closing)
         self.preview_item.setPath(bezier_path.subpaths_to_path([sub]))
-        placed = sub.nodes[:len(self.points)]           # sans le point qui suit le curseur
+        # Points posés, sans celui qui suit le curseur (un arc ajoute des nœuds entre deux points posés).
+        placed = (sub.nodes[:len(self.points)] if self.smooth else
+                  [bezier_nodes.Node(p.x(), p.y()) for p in self.points])
         overlay = self.overlay
         overlay.chosen = QPolygonF([QPointF(placed[0].x, placed[0].y)] if closing else [])
         overlay.nodes = QPolygonF([QPointF(n.x, n.y) for n in placed[1 if closing else 0:]])

@@ -18,14 +18,11 @@ def group_bounds(objects):
             max(b.right() for b in boxes), max(b.bottom() for b in boxes))
 
 
-def align_offsets(objects, mode):
-    """Déplacement (dx, dy) de chaque objet pour les aligner les uns sur les
-    autres (mode : ALIGN_MODES), d'après la boîte de l'ensemble."""
+def align_offsets(objects, mode, bounds=None):
+    """Déplacement (dx, dy) de chaque objet pour les aligner (mode : ALIGN_MODES) sur `bounds` (gauche, bas,
+    droite, haut) en mm : le premier objet choisi, le plateau ; par défaut la boîte de l'ensemble."""
     boxes = [obj.world_path().boundingRect() for obj in objects]
-    group_left = min(b.left() for b in boxes)
-    group_right = max(b.right() for b in boxes)
-    group_bottom = min(b.top() for b in boxes)
-    group_top = max(b.bottom() for b in boxes)
+    group_left, group_bottom, group_right, group_top = bounds or group_bounds(objects)
     offsets = []
     for b in boxes:
         dx = dy = 0.0
@@ -45,17 +42,18 @@ def align_offsets(objects, mode):
     return offsets
 
 
-def distribute_offsets(objects, axis):
+def distribute_offsets(objects, axis, gap=None):
     """[(objet, déplacement)] pour répartir les objets à espacement égal sur
     l'axe `axis` ("h" : déplacement en X, sinon en Y), les deux objets des
-    extrémités restant en place."""
+    extrémités restant en place ; avec `gap` (mm), cet écart entre deux objets, le premier restant en place."""
     boxes = [(obj, obj.world_path().boundingRect()) for obj in objects]
     moves = []
     if axis == "h":
         boxes.sort(key=lambda pair: pair[1].left())
         span = boxes[-1][1].right() - boxes[0][1].left()
         total_size = sum(b.width() for _, b in boxes)
-        gap = (span - total_size) / (len(boxes) - 1)
+        if gap is None:
+            gap = (span - total_size) / (len(boxes) - 1)
         cursor = boxes[0][1].left()
         for obj, b in boxes:
             moves.append((obj, cursor - b.left()))
@@ -64,7 +62,8 @@ def distribute_offsets(objects, axis):
         boxes.sort(key=lambda pair: pair[1].top())  # bas -> haut, en mm
         span = boxes[-1][1].bottom() - boxes[0][1].top()
         total_size = sum(b.height() for _, b in boxes)
-        gap = (span - total_size) / (len(boxes) - 1)
+        if gap is None:
+            gap = (span - total_size) / (len(boxes) - 1)
         cursor = boxes[0][1].top()
         for obj, b in boxes:
             moves.append((obj, cursor - b.top()))

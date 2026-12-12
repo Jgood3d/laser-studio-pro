@@ -28,19 +28,22 @@ from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
 
 # Outils qui tracent une forme (la mesure est à part, voir measure.py).
-SHAPE_TOOLS = ("rect", "rect3", "slot", "polygon", "star", "circle", "circle2", "circle3", "arc3", "ellipse")
+SHAPE_TOOLS = ("rect", "rect3", "slot", "polygon", "star", "spiral", "circle", "circle2", "circle3", "arc3",
+               "ellipse")
 # Modes de chaque bouton de la barre : le premier est celui de sa lettre ; la retaper passe au suivant.
-TOOL_VARIANTS = {"rect": ("rect", "rect3", "slot"), "polygon": ("polygon", "star"),
+TOOL_VARIANTS = {"rect": ("rect", "rect3", "slot"), "polygon": ("polygon", "star", "spiral"),
                  "circle": ("circle", "circle2", "circle3", "arc3"),
-                 "trim": ("trim", "extend", "fillet", "chamfer", "offset", "tab")}   # retouches : tools/modify.py
+                 # retouches : tools/modify.py
+                 "trim": ("trim", "extend", "fillet", "chamfer", "offset", "tab", "region")}
 # Formes d'un seul geste (clic-glisser), celles d'un cadre (coin à coin), celles tracées depuis leur centre, et
 # celles en trois points (deux clics, puis un troisième point).
-ONE_GESTURE = ("rect", "polygon", "star", "circle", "circle2", "ellipse")
+ONE_GESTURE = ("rect", "polygon", "star", "spiral", "circle", "circle2", "ellipse")
 FRAME_TOOLS = ("rect", "ellipse")
-CENTERED = ("polygon", "star", "circle", "circle2")
+CENTERED = ("polygon", "star", "spiral", "circle", "circle2")
 THREE_POINTS = ("rect3", "slot", "circle3", "arc3")
 DEFAULT_SIDES = 6
 DEFAULT_BRANCHES = 5
+DEFAULT_TURNS = 4
 OUTSIDE_COLOR = QColor("#ff4040")       # aperçu d'une forme qui sort du plateau
 PREVIEW_FILL_ALPHA = 60                 # remplissage de l'aperçu, couleur du calque
 
@@ -70,9 +73,18 @@ def regular_star(cx, cy, radius, layer_id, branches=DEFAULT_BRANCHES, rotation_d
     return shape
 
 
+def spiral(cx, cy, radius, layer_id, turns=DEFAULT_TURNS, rotation_deg=0.0):
+    """Spirale d'Archimède de centre (cx, cy) mm, de rayon extérieur `radius`, en `turns` tours."""
+    shape = ShapeObject(shape_type=ShapeObject.SPIRAL, width_mm=2 * radius, height_mm=2 * radius, sides=turns,
+                        layer_id=layer_id, rotation_deg=rotation_deg)
+    _center_on(shape, cx, cy)
+    return shape
+
+
 def _center_on(shape, cx, cy):
-    """Place `shape` (polygone ou étoile) pour que le centre de ses sommets soit en (cx, cy) mm, sa rotation
-    comprise : l'objet tourne autour de son origine, coin bas-gauche de l'encombrement de ses sommets."""
+    """Place `shape` (polygone, étoile, spirale) pour que le point (0, 0) de ses sommets (leur centre) soit en
+    (cx, cy) mm, sa rotation comprise : l'objet tourne autour de son origine, coin bas-gauche de l'encombrement
+    de ses sommets."""
     vertices = shape.vertices()
     vx, vy = -min(x for x, _y in vertices), max(y for _x, y in vertices)
     t = math.radians(shape.rotation_deg)
@@ -299,7 +311,7 @@ class DrawingTool(CanvasTool):
             if self.from_center:
                 start = QPointF(2 * start.x() - end.x(), 2 * start.y() - end.y())
             return start, end
-        if self.square and self.tool in ("polygon", "star"):
+        if self.square and self.tool in ("polygon", "star", "spiral"):
             end = modifiers.snap_angle(start, end)
         if self.from_center:
             start = QPointF((start.x() + end.x()) / 2, (start.y() + end.y()) / 2)
@@ -336,7 +348,7 @@ class DrawingTool(CanvasTool):
         if self.tool == "circle2":
             radius /= 2                                 # la cote tapée est le diamètre
         (ax, ay), (bx, by) = self._mm(a), self._mm(b)
-        ux, uy = _unit(bx - ax, by - ay, (0.0, 1.0) if self.tool in ("polygon", "star") else (1.0, 0.0))
+        ux, uy = _unit(bx - ax, by - ay, (0.0, 1.0) if self.tool in ("polygon", "star", "spiral") else (1.0, 0.0))
         radius = abs(radius)
         sx, sy = self._mm(self.start_scene)
         cx, cy = (sx + ux * radius, sy + uy * radius) if self.from_center else (sx, sy)
@@ -536,6 +548,8 @@ class DrawingTool(CanvasTool):
                 return regular_polygon(x1, y1, radius, layer_id, rotation_deg=rotation)
             if tool == "star":
                 return regular_star(x1, y1, radius, layer_id, rotation_deg=rotation)
+            if tool == "spiral":
+                return spiral(x1, y1, radius, layer_id, rotation_deg=rotation)
             return ShapeObject(shape_type="Ellipse", width_mm=2 * radius, height_mm=2 * radius, layer_id=layer_id,
                                x_mm=x1 - radius, y_mm=y1 - radius)
 
@@ -567,6 +581,13 @@ class DrawingTool(CanvasTool):
                       for i, r in enumerate(radii)]
             path.addPolygon(QPolygonF(points))
             path.closeSubpath()
+        elif tool == "spiral":
+            count = DEFAULT_TURNS * 36
+            path.moveTo(start_scene)
+            for k in range(1, count + 1):
+                angle = first + 2 * math.pi * k / 36
+                path.lineTo(start_scene.x() + radius * k / count * math.cos(angle),
+                            start_scene.y() + radius * k / count * math.sin(angle))
         elif tool == "rect":
             path.addRect(QRectF(start_scene, end_scene).normalized())
         else:

@@ -151,7 +151,7 @@ class CanvasToolsTests(unittest.TestCase):
         rect = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)
         self.canvas.add_object(rect)
         self.canvas.select_objects([rect])
-        self.assertEqual(len(self.canvas.frame.handles), 9)
+        self.assertEqual(len(self.canvas.frame.handles), 10)              # 8 tailles, rotation, ancrage
         before = rect.world_path().boundingRect()
         self.drag_px(self.handle((1, 1)), self.at(110, 70))     # coin haut droit : +20 mm vers la droite
         after = rect.world_path().boundingRect()
@@ -172,6 +172,64 @@ class CanvasToolsTests(unittest.TestCase):
                      Qt.KeyboardModifier.ShiftModifier)                             # quart de tour, par 15°
         self.assertAlmostEqual(rect.rotation_deg, 270.0, delta=0.01)                 # horaire = -90°
         self.assertAlmostEqual(rect.world_path().boundingRect().center().x(), box.center().x(), delta=0.01)
+
+    def test_frame_skew_typed_values_and_pivot(self):
+        """Ctrl + milieu d'un côté : inclinaison ; un nombre tapé pendant le geste fixe la valeur ; le point
+        d'ancrage se déplace et sert de centre de rotation."""
+        rect = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)
+        self.canvas.add_object(rect)
+        self.canvas.select_objects([rect])
+        ctrl = Qt.KeyboardModifier.ControlModifier
+        self.drag_px(self.handle((0, 1)), self.at(90, 70), ctrl)       # haut tiré de 20 mm vers la droite
+        skewed, = self.canvas.objects
+        self.assertEqual(skewed.kind, "svg_path")
+        box = skewed.world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), 60.0, delta=0.8)
+        self.assertAlmostEqual(box.height(), 20.0, delta=0.05)
+        self.canvas.document.undo()
+        rect = self.canvas.objects[0]
+        self.canvas.select_objects([rect])
+        start = self.handle((1, 0))
+        QTest.mousePress(self.vp, L, Qt.KeyboardModifier.NoModifier, start)
+        p = start + QPoint(30, 0)
+        QApplication.sendEvent(self.vp, QMouseEvent(QEvent.Type.MouseMove, QPointF(p), QPointF(self.vp.mapToGlobal(p)),
+                                                    Qt.MouseButton.NoButton, L, Qt.KeyboardModifier.NoModifier))
+        for ch in "55":
+            QTest.keyClick(self.canvas, ch)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)                  # Entrée termine le geste
+        QTest.mouseRelease(self.vp, L, Qt.KeyboardModifier.NoModifier, p)
+        self.assertAlmostEqual(rect.world_path().boundingRect().width(), 55.0, delta=0.01)
+        self.canvas.document.undo()
+        rect = self.canvas.objects[0]
+        self.canvas.select_objects([rect])
+        self.drag_px(self.handle("pivot"), self.at(50, 50))             # ancrage sur le coin bas gauche
+        self.assertAlmostEqual(self.canvas.frame.pivot[0], 50.0, delta=0.5)
+        self.drag_px(self.handle("rotate"), self.at(50, 100), Qt.KeyboardModifier.ShiftModifier)
+        corner = rect.world_path().boundingRect()
+        self.assertAlmostEqual(corner.top(), 50.0, delta=0.6)             # tourné autour du coin, pas du centre
+        self.assertAlmostEqual(corner.left(), 50.0 - 20 * 0.7071, delta=0.8)
+
+    def test_angled_guide_iso_grid_and_equal_spacing(self):
+        """Lot 5 : un point s'accroche à un guide incliné ; la grille isométrique cale le déplacement ; une
+        troisième pièce se place au même écart que les deux autres."""
+        self.canvas.document.set_guide(-1, ("a", 0.0, 0.0, 45.0))
+        pos, snapped = self.canvas.snap.snap(self.canvas.mm_to_scene(50.5, 49.5))
+        x, y = self.canvas.scene_to_mm(pos)
+        self.assertTrue(snapped)
+        self.assertAlmostEqual(x, y, delta=0.05)                        # sur la diagonale
+        self.canvas.document.set_guides([])
+        self.canvas.set_snap_enabled(True)
+        self.canvas.set_snap_step(10.0)
+        self.canvas.set_grid_kind("iso")
+        self.assertAlmostEqual(self.canvas.grid_point(4.0, 9.0)[0], 5.0)
+        self.canvas.set_snap_enabled(False)
+        a = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=20, y_mm=20)).obj
+        self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=40, y_mm=20))
+        c = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=80, y_mm=20)).obj
+        self.canvas.snap.set_kind("align", True)
+        self.drag(85, 25, 65.4, 25)                                     # écart voulu : 10 mm après b, c en 60
+        self.assertAlmostEqual(c.x_mm, 60.0, delta=0.05)
+        self.assertEqual(a.x_mm, 20)
 
     def test_locked_object_is_not_clicked_nor_framed(self):
         rect = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)
@@ -665,6 +723,19 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.document.undo()
         self.assertEqual(len(self.canvas.objects), 1)
 
+    def test_alt_click_picks_the_object_underneath_in_turn(self):
+        alt = Qt.KeyboardModifier.AltModifier
+        self.canvas.add_object(ShapeObject("Rectangle", 40, 40, layer_id=self.layer, x_mm=10, y_mm=10))
+        self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=25, y_mm=25))
+        below, above = self.canvas.objects                              # hors du pivot, au centre du cadre
+        self.click(28, 27)
+        self.assertEqual([i.obj for i in self.canvas.items.selected()], [above])
+        self.click(28, 27, alt)
+        self.assertEqual([i.obj for i in self.canvas.items.selected()], [below])
+        self.click(28, 27, alt)                                         # en boucle
+        self.assertEqual([i.obj for i in self.canvas.items.selected()], [above])
+        self.assertEqual(len(self.canvas.objects), 2)                   # un clic sans glisser : pas de copie
+
     def test_shift_click_adds_and_removes_from_the_selection(self):
         shift = Qt.KeyboardModifier.ShiftModifier
         for x in (20, 80):
@@ -824,6 +895,25 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(95, 60)
         box = self.canvas.objects[-1].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 50.0, delta=0.8)
+
+    def test_region_mode_fills_the_cell_closed_by_crossing_lines(self):
+        """Modifier › Région : un clic dans la case fermée par quatre traits qui se croisent y crée sa forme."""
+        from laser_studio.vector import path_ops
+        from laser_studio.vector.bezier_nodes import Node, Subpath
+        like = ShapeObject("Rectangle", 1, 1, layer_id=self.layer)
+        for (x0, y0), (x1, y1) in (((40, 50), (80, 50)), ((40, 60), (80, 60)), ((50, 40), (50, 70)),
+                                   ((70, 40), (70, 70))):
+            self.canvas.add_object(path_ops.subpaths_object([Subpath([Node(x0, y0), Node(x1, y1)])], like))
+        self.canvas.set_draw_tool("region", self.layer)
+        self.move(60, 55)
+        self.assertFalse(self.canvas.modify.preview.path().isEmpty())
+        self.click(60, 55)
+        self.assertEqual(len(self.canvas.objects), 5)
+        box = self.canvas.objects[-1].world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), 20.0, delta=0.3)
+        self.assertAlmostEqual(box.height(), 10.0, delta=0.3)
+        self.click(45, 55)                                      # case ouverte : rien
+        self.assertEqual(len(self.canvas.objects), 5)
 
     def test_box_direction_lasso_and_tab(self):
         """Lot 8 : cadre de gauche à droite = objets contenus, de droite à gauche = objets touchés ; Alt + glisser

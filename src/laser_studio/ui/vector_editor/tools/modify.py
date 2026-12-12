@@ -8,12 +8,14 @@ actif. Au survol, ce qui va changer s'affiche en rouge ; le clic l'applique (une
 - décaler (« offset ») : un clic choisit l'objet, la souris règle la distance (ou on la tape), un second clic
   ou Entrée ajoute le contour décalé ;
 - pont (« tab ») : un clic sur un contour fermé y pose un pont de maintien (calque de découpe), un clic sur un
-  pont le retire, le glisser le déplace le long du contour (VectorObject.world_tab_points).
+  pont le retire, le glisser le déplace le long du contour (VectorObject.world_tab_points) ;
+- région (« region ») : un clic dans une zone fermée par des traits qui se croisent y crée la forme de cette zone
+  (vector/region_fill.py), sur le calque des formes dessinées.
 
 La géométrie est dans vector/path_edit.py ; l'objet retouché devient un tracé (path_ops.subpaths_object).
 """
 from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QColor, QPainterPath, QPen, QTransform
+from PyQt6.QtGui import QColor, QPainterPath, QPen, QPolygonF, QTransform
 
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import RasterObject
@@ -21,6 +23,7 @@ from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.vector import bezier_path, path_edit, path_ops
+from laser_studio.vector.region_fill import RegionMap
 from laser_studio.vector.bezier_nodes import Node, Subpath, point_at
 
 MODIFY_TOOLS = TOOL_VARIANTS["trim"]
@@ -46,6 +49,7 @@ class ModifyTool(CanvasTool):
         self.offset_live = 0.0
         self.cursor = None             # dernier point survolé, en mm
         self.tab_drag = None           # pont : [objet, n° du pont, déplacé ?] pendant un glisser
+        self._regions = None           # région : image des contours (RegionMap), refaite quand le dessin change
 
     # -- contrat des outils (tools/base.py)
 
@@ -101,6 +105,7 @@ class ModifyTool(CanvasTool):
     def invalidate(self, *_args):
         """Le document a changé : contours à relire au prochain survol."""
         self._entries = None
+        self._regions = None
 
     # -- contours du dessin
 
@@ -275,6 +280,10 @@ class ModifyTool(CanvasTool):
             self._press_tab(pos)
             self._update(pos)
             return
+        if self.mode == "region":
+            self._fill_region(pos)
+            self._update(pos)
+            return
         if self.mode == "offset":
             if self.offset_target is not None:
                 self._apply_offset()
@@ -303,6 +312,27 @@ class ModifyTool(CanvasTool):
         else:
             canvas.document.replace([obj], [new])
         self.invalidate()
+
+    def _region_path(self, pos):
+        """Tracé de la zone fermée sous `pos` (mm), vide hors d'une zone fermée."""
+        if self._regions is None:
+            self._regions = RegionMap([line for _obj, _subs, lines in self.entries() for line in lines])
+        path = QPainterPath()
+        path.setFillRule(Qt.FillRule.OddEvenFill)
+        for contour in self._regions.region_at(*pos) or ():
+            path.addPolygon(QPolygonF([QPointF(x, y) for x, y in contour]))
+            path.closeSubpath()
+        return path
+
+    def _fill_region(self, pos):
+        path = self._region_path(pos)
+        if path.isEmpty():
+            return False
+        obj = path_ops.world_path_to_svg_object(path, self.canvas.drawing.default_layer_id(), source_tag="path")
+        self.canvas.push_undo_snapshot()
+        self.canvas.document.add(obj)
+        self.invalidate()
+        return True
 
     def _offset_distance(self):
         typed = self.fields.value(0)
@@ -334,6 +364,9 @@ class ModifyTool(CanvasTool):
             return
         if self.mode == "tab":
             self._preview_tabs(pos)
+            return
+        if self.mode == "region":
+            self._show_path(self._region_path(pos))
             return
         planned = self.plan(pos, all_corners)
         self._show([] if planned is None else planned[2])

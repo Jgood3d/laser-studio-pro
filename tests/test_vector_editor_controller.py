@@ -31,6 +31,14 @@ def rect(x, y, w=20.0, h=10.0, layer="L1"):
     return ShapeObject("Rectangle", w, h, layer_id=layer, x_mm=x, y_mm=y)
 
 
+def _polyline(points):
+    path = QPainterPath()
+    path.moveTo(*points[0])
+    for x, y in points[1:]:
+        path.lineTo(x, y)
+    return path
+
+
 @unittest.skipIf(VectorEditorController is None, "PyQt6 non importable ici")
 class EditorTests(unittest.TestCase):
     @classmethod
@@ -576,6 +584,118 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(flat.kind, "svg_path")
         self.assertAlmostEqual(flat.world_path().boundingRect().width(), 15.0, places=3)
 
+    def test_path_retouches_replace_the_path_in_one_undo_step(self):
+        from laser_studio.vector import path_ops
+        commands = self.editor.commands()
+        layer = self.layers.layers[0].id
+        line = path_ops.world_path_to_svg_object(_polyline([(0, 0), (5, 0.01), (10, 0), (10, 10)]), layer, "path")
+        self.canvas.add_object(line)
+        self.canvas.select_objects([line])
+        commands["simplify"]()
+        simple, = self.canvas.objects
+        self.assertEqual(simple.world_path().elementCount(), 3)
+        self.canvas.document.undo()
+        self.assertEqual(self.canvas.objects[0].world_path().elementCount(), 4)
+        self.canvas.select_objects(list(self.canvas.objects))
+        self.dialogs.number = 2.0
+        commands["stroke_outline"]()
+        band, = self.canvas.objects
+        self.assertAlmostEqual(band.world_path().boundingRect().height(), 12.0, places=1)   # trait de 2 mm
+
+    def test_close_gaps_joins_separate_lines(self):
+        from laser_studio.vector import path_ops
+        layer = self.layers.layers[0].id
+        parts = [path_ops.world_path_to_svg_object(_polyline(pts), layer, "path")
+                 for pts in ([(0, 0), (10, 0)], [(10.2, 0), (10, 10)], [(0, 0.1), (10, 10)])]
+        for part in parts:
+            self.canvas.add_object(part)
+        self.canvas.select_objects(parts)
+        self.dialogs.number = 0.5
+        self.editor.commands()["close_gaps"]()
+        joined, = self.canvas.objects
+        self.assertTrue(path_ops.can_offset(joined))                     # contour fermé
+
+    def test_punch_cut_with_line_and_open_group(self):
+        from laser_studio.vector import boolean_ops, path_ops
+        from laser_studio.models.vector_objects import GroupObject
+        commands = self.editor.commands()
+        layer = self.layers.layers[0].id
+        plate = ShapeObject("Rectangle", 20, 20, layer_id=layer, x_mm=0, y_mm=0)
+        hole = ShapeObject("Rectangle", 4, 4, layer_id=layer, x_mm=8, y_mm=8)
+        for obj in (plate, hole):
+            self.canvas.add_object(obj)
+        self.canvas.select_objects([plate, hole])
+        commands["punch"]()
+        pierced, = self.canvas.objects                                    # l'outil disparaît
+        self.assertEqual(len(path_ops._tuples(pierced.world_path())), 2)  # contour et trou
+        line = path_ops.world_path_to_svg_object(_polyline([(4, -5), (4, 25)]), layer, "path")
+        self.canvas.add_object(line)
+        self.canvas.select_objects([pierced, line])
+        pieces = commands["cut_with_line"]()
+        self.assertEqual(len(pieces), 2)
+        self.assertEqual(len(self.canvas.objects), 3)                     # deux morceaux et le trait
+        self.canvas.select_objects(pieces)
+        commands["union"]()
+        group = next(o for o in self.canvas.objects if isinstance(o, GroupObject))
+        self.editor.edit_object(group)                                    # double-clic : le groupe s'ouvre
+        self.assertFalse(any(isinstance(o, GroupObject) for o in self.canvas.objects))
+        self.assertEqual(len(self.canvas.objects), 3)
+        self.canvas.scene_obj.clearSelection()
+        commands["close_group"]()
+        again = next(o for o in self.canvas.objects if isinstance(o, GroupObject))
+        self.assertEqual(again.operation, boolean_ops.UNION)
+
+    def test_hovering_a_boolean_button_previews_the_result(self):
+        layer = self.layers.layers[0].id
+        a = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=0, y_mm=0)
+        b = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=5, y_mm=0)
+        for obj in (a, b):
+            self.canvas.add_object(obj)
+        self.canvas.select_objects([a, b])
+        self.editor.grouping.preview_operation("union")
+        self.assertTrue(self.canvas._overlay.isVisible())
+        self.editor.grouping.preview_operation("")
+        self.assertFalse(self.canvas._overlay.isVisible())
+
+    def test_transform_window_with_copies_and_scale_by_measure(self):
+        layer = self.layers.layers[0].id
+        square = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=0, y_mm=0)
+        self.canvas.add_object(square)
+        self.canvas.select_objects([square])
+        self.dialogs.values = [20.0, 0.0, 50.0, 0.0, 0.0, 2]          # 2 copies, 20 mm à droite, moitié de taille
+        copies = self.editor.commands()["transform"]()
+        self.assertEqual(len(self.canvas.objects), 3)
+        widths = [round(o.world_path().boundingRect().width(), 2) for o in copies]
+        self.assertEqual(widths, [5.0, 2.5])
+        self.canvas.document.undo()
+        square = self.canvas.objects[0]
+        self.canvas.select_objects([square])
+        self.canvas.measure.last_length = 5.0                          # la mesure prise sur le canevas
+        self.dialogs.number = 20.0
+        self.assertTrue(self.editor.commands()["scale_by_measure"]())
+        self.assertAlmostEqual(square.world_path().boundingRect().width(), 40.0, places=3)
+
+    def test_typed_and_angled_guides(self):
+        self.dialogs.values = [10.0, 20.0, 30.0]
+        self.editor.transforms.edit_guide(-1, 0.0, 0.0)
+        self.assertEqual(self.canvas.document.guides, [("a", 10.0, 20.0, 30.0)])
+        self.dialogs.values = [0.0, 15.0, 0.0]                         # angle 0 : devient horizontal
+        self.editor.transforms.edit_guide(0, 0.0, 0.0)
+        self.assertEqual(self.canvas.document.guides, [("h", 15.0)])
+        self.canvas.document.set_guides([["a", 0, 0, 45], ["v", 5]])          # tel qu'enregistré dans le projet
+        self.assertEqual(self.canvas.document.guides, [("a", 0.0, 0.0, 45.0), ("v", 5.0)])
+
+    def test_offset_makes_several_copies(self):
+        layer = self.layers.layers[0].id
+        square = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=20, y_mm=20)
+        self.canvas.add_object(square)
+        self.canvas.select_objects([square])
+        self.dialogs.values = [1.0, 3]
+        self.editor.commands()["offset"]()
+        self.assertEqual(len(self.canvas.objects), 4)
+        widths = sorted(round(o.world_path().boundingRect().width(), 1) for o in self.canvas.objects)
+        self.assertEqual(widths, [10.0, 12.0, 14.0, 16.0])
+
     def test_select_similar_invert_open_order_and_paste_in_place(self):
         from laser_studio.vector import path_ops
         from laser_studio.vector.bezier_nodes import Node, Subpath
@@ -637,6 +757,8 @@ class TabCommandsTests(unittest.TestCase):
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
         keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
                     "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten", "weld",
+                    "punch", "cut_with_line", "close_group", "transform", "scale_by_measure", "concentric", "notches",
+                    "stencil_bridges", "simplify", "smooth", "reverse", "close_gaps", "stroke_outline",
                     "paste_in_place", "select_invert", "select_open", "select_next", "select_previous", "raise",
                     "lower", "raise_top", "lower_bottom", "align_center", "select_same_layer", "select_same_kind",
                     "select_same_size"}

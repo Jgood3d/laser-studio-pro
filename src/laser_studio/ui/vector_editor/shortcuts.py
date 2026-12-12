@@ -21,9 +21,11 @@ STANDARD_COMMANDS = (
     (QKeySequence.StandardKey.Paste, "paste"),
 )
 # Ctrl + touche, et touche seule.
-CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate", Qt.Key.Key_I: "select_invert"}
+# Ctrl+L : simplifier le tracé, comme dans Inkscape.
+CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate", Qt.Key.Key_I: "select_invert",
+                    Qt.Key.Key_L: "simplify"}
 # Ctrl+Maj : coller sur place.
-CONTROL_SHIFT_COMMANDS = {Qt.Key.Key_V: "paste_in_place"}
+CONTROL_SHIFT_COMMANDS = {Qt.Key.Key_V: "paste_in_place", Qt.Key.Key_M: "transform"}   # Ctrl+Maj+M : Inkscape
 # Ctrl+Alt + flèche : aligner sur un bord ; Ctrl+Alt+C : centrer (Alt + flèche seul reste le petit pas).
 CONTROL_ALT_COMMANDS = {Qt.Key.Key_Left: "align_left", Qt.Key.Key_Right: "align_right", Qt.Key.Key_Up: "align_top",
                         Qt.Key.Key_Down: "align_bottom", Qt.Key.Key_C: "align_center"}

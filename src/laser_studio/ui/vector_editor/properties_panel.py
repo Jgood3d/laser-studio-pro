@@ -57,6 +57,7 @@ class PropertiesWidgets:
     inner_ratio: QSpinBox         # étoile : rayon intérieur (% du rayon extérieur)
     inner_label: QLabel
     corner_radius: QDoubleSpinBox
+    corner_label: QLabel
     align_row: QWidget            # aligner / répartir (plusieurs objets)
 
 
@@ -174,7 +175,7 @@ class VectorPropertiesPanel(QObject):
         movable = not any(obj.is_ignored() for obj in objects)
         for spin in (w.x, w.y, w.rotation):
             spin.setEnabled(movable)
-        w.align_row.setVisible(movable and len(objects) > 1)     # aligner demande au moins 2 objets
+        w.align_row.setVisible(movable)       # un seul objet : aligner sur le plateau (menu « ⋯ »)
 
         spins = (w.x, w.y, w.rotation, w.width, w.height)
         for spin in spins:
@@ -188,14 +189,17 @@ class VectorPropertiesPanel(QObject):
         w.size_row.setVisible(movable)
         w.anchor_row.setVisible(len(objects) == 1 and getattr(objects[0], "kind", None) == "shape")
         shape_type = getattr(objects[0], "shape_type", None) if len(objects) == 1 else None
-        polygon = shape_type in (ShapeObject.POLYGON, ShapeObject.STAR)
+        polygon = shape_type in ShapeObject.COUNTED
         star = shape_type == ShapeObject.STAR
-        w.sides_row.setVisible(shape_type in ShapeObject.ROUNDABLE)
+        w.sides_row.setVisible(shape_type in ShapeObject.ROUNDABLE + (ShapeObject.SPIRAL,))
         for widget in (w.sides, w.sides_label):
             widget.setVisible(polygon)
         for widget in (w.inner_ratio, w.inner_label):
             widget.setVisible(star)
-        w.sides_label.setText(tr("vector.star_branches" if star else "vector.dlg.sides"))
+        for widget in (w.corner_radius, w.corner_label):
+            widget.setVisible(shape_type in ShapeObject.ROUNDABLE)
+        w.sides_label.setText(tr("vector.star_branches" if star else "vector.spiral_turns"
+                                 if shape_type == ShapeObject.SPIRAL else "vector.dlg.sides"))
         if polygon:
             self._set_quietly(w.sides, objects[0].sides)
         if star:

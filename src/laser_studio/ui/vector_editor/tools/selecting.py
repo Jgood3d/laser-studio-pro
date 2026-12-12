@@ -3,6 +3,8 @@
 - Cadre tiré de gauche à droite : les objets entièrement dedans (cadre bleu) ; de droite à gauche : ceux qu'il
   touche (cadre vert), comme dans Fusion et AutoCAD. Le cadre lui-même est celui de QGraphicsView.
 - Alt + glisser dans le vide : lasso à main levée, les objets entièrement dedans ; Maj l'ajoute à la sélection.
+- Alt + clic sur un objet, sans le déplacer : choisit celui du dessous (puis le suivant à chaque clic, en boucle) ;
+  Alt + glisser reste la copie (tools/moving.py, qui appelle pick_below au relâchement).
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPalette, QPen, QPolygonF
@@ -55,6 +57,21 @@ class SelectionGestures:
         canvas.setDragMode(QGraphicsView.DragMode.NoDrag)
         event.accept()
         return True
+
+    def current_below(self, view_pos):
+        """Élément choisi le plus haut sous `view_pos`, ou None : à noter avant que le clic change la sélection."""
+        return next((item for item in self.canvas.objects_at(view_pos) if item.isSelected()), None)
+
+    def pick_below(self, view_pos, current=None):
+        """Choisit seul, parmi les objets empilés sous `view_pos`, celui sous `current` (le premier sous le pointeur
+        si `current` n'y est pas, en boucle). Renvoie son élément, ou None sans objet."""
+        stack = self.canvas.objects_at(view_pos)
+        if not stack:
+            return None
+        item = stack[(stack.index(current) + 1) % len(stack)] if current in stack else stack[0]
+        self.canvas.scene_obj.clearSelection()
+        item.setSelected(True)
+        return item
 
     def move(self, event):
         if self.lasso is None:

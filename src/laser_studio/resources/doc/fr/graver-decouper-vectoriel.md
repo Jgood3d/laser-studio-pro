@@ -189,6 +189,17 @@ canevas (actifs dès deux objets choisis), ou au clavier **Alt + +**,
 - **Aplatir en tracé** (clic droit sur un groupe combiné) : le groupe
   devient un simple tracé, à éditer nœud par nœud ; ses objets ne se
   retrouvent plus.
+- **Aperçu** : au survol d'un bouton booléen, le résultat s'affiche en bleu
+  sur le canevas, avant de cliquer.
+- **Percer avec l'objet du dessus** (clic droit, deux objets ou plus) :
+  l'objet le plus haut découpe sa forme dans chacun des autres, qui restent
+  séparés, puis disparaît.
+- **Couper avec le trait** (clic droit sur un trait ouvert et des formes) :
+  le trait coupe les formes qu'il traverse de part en part ; chaque morceau
+  devient un objet. Le trait reste, pour couper encore.
+- **Modifier les objets d'un groupe** : un double-clic sur un groupe
+  l'ouvre ; ses objets se modifient un par un. **Échap** (sans rien de
+  sélectionné) le referme, avec la même opération.
 - **Souder les parties qui se recouvrent** (clic droit sur un tracé) :
   une étoile tracée d'un seul trait qui se recoupe, ou des morceaux joints
   qui se chevauchent, laissent un trou là où ils se recouvrent (le canevas
@@ -226,7 +237,7 @@ geste : les appuyer ou les relâcher change l'aperçu.
 | Cercle, polygone | sommet par pas de 15° (polygone) | depuis un bord : le diamètre | sans accroche |
 | Trait, courbe | segment par pas de 15° (horizontal, vertical, 45°…) | — | sans accroche |
 | Déplacer à la souris | sur un seul axe | laisse une copie à la place de départ | sans la grille |
-| Clic sur un objet | ajouter ou retirer de la sélection | — | ajouter ou retirer |
+| Clic sur un objet | ajouter ou retirer de la sélection | l'objet du dessous | ajouter ou retirer |
 | Flèches | 10 mm | 0,1 mm | — |
 | Molette | défilement horizontal | — | — |
 
@@ -239,13 +250,26 @@ d'un de ces points (ligne rose en pointillés), puis sur un guide, puis sur
 la **grille magnétique** (case de la barre de l'éditeur). Le menu
 **Accroche** de la barre choisit les cibles ; **Ctrl** maintenu les coupe
 toutes. En déplaçant des objets, leurs bords et leur centre se calent sur
-ceux des autres objets (décocher « Alignement » pour l'éviter).
+ceux des autres objets (décocher « Alignement » pour l'éviter), et une pièce
+se place au **même écart** que deux autres pièces voisines (les deux écarts
+égaux s'affichent en rose).
+
+Dans le même menu : le **rayon d'accroche** (petit, moyen, grand : la
+distance à l'écran à laquelle le curseur est attiré) et la forme de la
+**grille magnétique** : carrée, **isométrique** (triangles, pour dessiner en
+perspective) ou **polaire** (cercles et rayons tous les 15° autour du centre
+du plateau). Les nœuds des grilles isométrique et polaire s'affichent en
+léger quand la grille magnétique est cochée.
 
 **Règles et guides.** Des règles en mm bordent le canevas, la position du
 curseur y est marquée en rouge. Tirer depuis la règle du haut pose un
 guide horizontal, depuis celle de gauche un guide vertical ; un guide se
-déplace à la souris et disparaît s'il est relâché hors du plateau. Les
-guides sont enregistrés avec le projet et ne sont jamais gravés. Sous
+déplace à la souris et disparaît s'il est relâché hors du plateau. Un
+**double-clic** sur un guide permet de taper sa position et son angle ;
+clic droit > **Ajouter un guide…** en pose un au point cliqué, horizontal
+(0°), vertical (90°) ou **incliné** (tout autre angle), qui accroche le
+dessin comme les autres. Les guides sont enregistrés avec le projet et ne
+sont jamais gravés. Sous
 Linux, Alt + glisser déplace parfois la fenêtre entière : le bureau
 (KDE, GNOME) garde ce geste ; il se règle dans ses paramètres.
 
@@ -254,11 +278,28 @@ huit poignées carrées et un rond au-dessus :
 
 - un **coin** change largeur et hauteur ensemble (**Maj** : en gardant les
   proportions), un **milieu** une seule direction ; le côté opposé reste en
-  place, ou le centre avec **Alt** ;
-- le **rond** fait tourner la sélection autour de son centre (**Maj** : par
-  pas de 15°) ;
-- la taille ou l'angle s'affichent près du curseur, **Échap** pendant le
-  geste remet tout en place, **Ctrl+Z** l'annule ensuite d'un coup.
+  place, ou le point d'ancrage avec **Alt** ;
+- **Ctrl** + un **milieu** incline la sélection (le côté opposé reste en
+  place) ; les objets inclinés deviennent des tracés ;
+- le **rond** fait tourner la sélection autour du point d'ancrage (**Maj** :
+  par pas de 15°) ;
+- le **point d'ancrage** (la croix au centre, sur un cadre assez grand) se
+  glisse où l'on veut : rotation et Alt partent de lui. Il revient au centre
+  quand la sélection change ;
+- la taille, l'angle ou l'inclinaison s'affichent près du curseur. Pendant
+  le geste, **tapez la valeur** voulue (« 55 », « 5cm », « 30° », Tab pour
+  la cote suivante) puis **Entrée** ; **Échap** remet tout en place,
+  **Ctrl+Z** l'annule ensuite d'un coup.
+
+**Transformer…** (**Ctrl+Maj+M**, ou clic droit) : déplacement, échelle en
+%, rotation et inclinaison chiffrés. Avec des **copies**, chaque copie
+reçoit la transformation de la précédente : une rangée de pièces qui
+rétrécissent, une spirale de copies qui tournent.
+
+**Mettre à l'échelle d'après une mesure.** Un plan importé à la mauvaise
+échelle : mesurez une cote connue avec l'outil **Mesure**, sélectionnez le
+dessin, puis clic droit > *Mettre à l'échelle d'après la mesure…* et tapez
+la vraie longueur.
 
 Au clavier : **Maj+H** miroir gauche-droite, **Maj+V** miroir haut-bas
 (autour du centre de la sélection), **Maj+R** quart de tour, **[** et
@@ -290,6 +331,14 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   ensuite sa fenêtre : police, gras, italique, taille, espacement des
   lettres, droit ou courbé sur un cercle. Clic droit › Ajouter une forme ›
   Texte ouvre directement cette fenêtre.
+  **Texte variable** : des champs entre accolades sont remplacés au dessin
+  et à la gravure : `{date}` (12/12/2026), `{heure}`, `{annee}` et `{n}`, le
+  numéro de l'exemplaire dans **Dupliquer en série** (`{n:03}` l'écrit sur
+  trois chiffres : 001, 002…). « Lot {n} — {date} » se met à jour seul.
+- **Ponts de pochoir** (clic droit sur un texte ou une forme) : pour un
+  pochoir, l'intérieur des lettres fermées (O, A, B, D…) tomberait à la
+  découpe ; une barre de matière, de la largeur choisie, le relie au reste.
+  Le texte devient un tracé.
 - Formes, dans la barre d'outils à gauche du canevas : **Rectangle**,
   **Polygone**, **Cercle** et **Ellipse**, au clic-glisser sur le canevas
   ou en deux clics (Échap pour annuler). Le rectangle et l'ellipse vont
@@ -302,8 +351,9 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   - Rectangle : **2 coins**, **3 points** (base puis profondeur, pour un
     rectangle incliné), **fente** (les deux centres, puis la largeur : un
     oblong pour les tenons et les rainures) ;
-  - Polygone : **polygone régulier** ou **étoile** (cinq branches au
-    départ) ;
+  - Polygone : **polygone régulier**, **étoile** (cinq branches au
+    départ) ou **spirale** (depuis le centre jusqu'au rayon extérieur, quatre
+    tours au départ, réglables dans les propriétés) ;
   - Cercle : **centre et rayon**, **2 points** (le diamètre),
     **3 points** (le cercle qui passe par trois points, pour retrouver un
     trou sur la photo de la caméra), **arc 3 points** (début, fin, puis un
@@ -331,6 +381,17 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   ses nœuds, pour tirer les poignées d'une courbe ; puis retour à la
   sélection, et ainsi de suite. Ce va-et-vient marche aussi après un
   rectangle, un polygone, un cercle ou une ellipse.
+- Dans le **Trait**, la touche **A** bascule entre droite et **arc
+  tangent** : le segment suivant part dans le prolongement du précédent et
+  s'arrondit jusqu'au point cliqué (pratique pour les bords arrondis d'une
+  pièce). **A** à nouveau revient aux droites.
+- Formes toutes prêtes, au **clic droit › Ajouter** sur le canevas : un
+  **point** (petit cercle de 0,5 mm sur le calque de découpe, pour marquer
+  un perçage) et un **trou de vis** (M2 à M8, au diamètre de passage). Sur
+  une sélection, le clic droit propose aussi **Cercles concentriques…**
+  (autour d'un cercle : nombre et écart, négatif vers l'intérieur) et
+  **Ajouter des encoches…** sur un rectangle (créneaux d'emboîtement :
+  largeur des créneaux, profondeur égale à l'épaisseur du matériau).
 - **Fermer la forme** (clic droit sur un trait ou une courbe ouverte) :
   relie le dernier point au premier, par une droite pour un trait, en
   courbe pour une courbe.
@@ -356,7 +417,24 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
     un pont le retire, le glisser le déplace le long du contour. Les ponts
     posés à la main remplacent, sur ce contour, ceux répartis par le
     calque, et suivent l'objet quand il bouge ou change de taille.
+  - **Remplir une région** : un clic dans une zone fermée par plusieurs
+    traits qui se croisent (même s'ils sont des objets séparés) y crée la
+    forme de cette zone, sur le calque des formes dessinées.
   Une forme retouchée devient un tracé.
+- **Retouches d'un tracé entier** (clic droit > *Tracé*) :
+  - **Simplifier** (**Ctrl + L**, à répéter) : moins de nœuds, à un dixième
+    de millimètre près ; utile après une vectorisation ou un import ;
+  - **Lisser** : un tracé anguleux devient une courbe douce qui passe par
+    les mêmes nœuds ;
+  - **Inverser le sens** : le laser parcourt le contour dans l'autre sens ;
+  - **Fermer les trous…** : relie les bouts presque joints (un DXF importé
+    trait par trait devient un contour fermé, que l'on peut graver rempli) ;
+  - **Contour du trait…** : un trait devient la surface de sa largeur, à
+    graver ou à découper.
+- **Point de départ** (barre des nœuds) : le nœud choisi devient le point
+  où le laser entre dans le contour.
+- **Décaler le contour…** demande aussi un nombre de copies : 3 copies à
+  2 mm donnent des contours à 2, 4 et 6 mm.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (icône en
   tête de la barre d'édition, à droite du canevas : boîte, puzzle, boule de
   Noël, porte-clés) : voir [Les outils](outils.md).
@@ -439,7 +517,10 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   avant l'extérieur si l'ordre sûr est actif) et le **sens** (une flèche) ;
 - en rouge, les **problèmes de géométrie**, avec la raison à côté : objet
   **hors du plateau**, **tracé ouvert** sur un calque de remplissage (il ne
-  sera pas rempli), objet **en double** (coupé deux fois), **contours de
+  sera pas rempli), **détail plus fin que le spot** du laser (un trait à
+  remplir plus mince que lui, un trou à découper plus petit que deux fois
+  lui : il ne restera qu'un point brûlé ; taille du spot dans les réglages
+  de la machine), objet **en double** (coupé deux fois), **contours de
   découpe croisés**. Cliquez l'objet pour le choisir et le corriger.
 
 **Organiser**
@@ -447,7 +528,10 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
 - **Choisir à la souris** : un **cadre tiré vers la droite** (bleu) choisit
   les objets entièrement dedans ; **vers la gauche** (vert), ceux qu'il
   touche. **Alt + glisser** dans le vide trace un **lasso** à main levée
-  (**Maj** ajoute à la sélection). **Tab** / **Maj + Tab** passent à
+  (**Maj** ajoute à la sélection). **Alt + clic** sur un objet choisit
+  celui qui est **dessous** (chaque clic descend d'un cran, puis revient au
+  premier). Au survol, l'objet qu'un clic choisirait s'éclaire en bleu.
+  **Tab** / **Maj + Tab** passent à
   l'objet suivant ou précédent (Échap vide la sélection, et Tab quitte
   alors le canevas).
 - Clic droit › **Sélectionner** : les objets de **même calque**, **même
@@ -459,10 +543,15 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   (Fin). L'ordre compte pour une différence.
 - **Ctrl + Maj + V** colle à la même place que l'original (Ctrl + V le
   décale de 5 mm).
-- **Alignement / Distribution** : dès que deux objets sont sélectionnés,
-  une rangée de boutons apparaît sous leurs propriétés pour les aligner à
-  gauche, au centre, en haut…, ou les répartir à intervalles égaux (trois
-  objets au moins).
+- **Alignement / Distribution** : une rangée de boutons, sous les
+  propriétés de la sélection, aligne les objets à gauche, au centre, en
+  haut…, ou les répartit à intervalles égaux (trois objets au moins). Le
+  bouton **⋯** choisit sur quoi aligner : **l'ensemble de la sélection**
+  (par défaut), **le premier objet choisi** (il ne bouge pas, les autres
+  viennent à lui) ou **le plateau** (un seul objet suffit : à droite du
+  plateau, centré…). Il propose aussi de **répartir avec un écart** tapé
+  en millimètres, horizontalement ou verticalement (deux objets au moins,
+  le plus à gauche ou le plus bas reste en place).
   Au clavier : **Ctrl + Alt + flèche** aligne sur le bord correspondant,
   **Ctrl + Alt + C** centre (Alt + flèche seul reste le petit déplacement).
 - **Accroche à la grille** pour placer les objets au millimètre.

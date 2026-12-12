@@ -10,7 +10,7 @@ tous les autres.
 from functools import reduce
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPainterPath, QTransform
+from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
 from laser_studio.vector import bezier_nodes, bezier_path
 
@@ -119,3 +119,60 @@ def divide(paths):
         regions = [region for region in split if _has_area(region)]
     return [_even_odd(_with_curves(_scaled(region.simplified(), 1 / BOOLEAN_SCALE), sources, 1 / BOOLEAN_SCALE))
             for region in regions]
+
+
+def islands(path):
+    """Les pièces séparées d'un tracé, chacune avec ses trous : un contour extérieur (profondeur paire) garde les
+    contours qu'il contient directement. Sert à « Couper avec le trait », dont le résultat tombe en morceaux."""
+    polygons = [poly for poly in path.toSubpathPolygons() if len(poly) >= 3]
+
+    def inside(inner, outer):
+        return outer.containsPoint(inner[0], Qt.FillRule.OddEvenFill)
+
+    depth = [sum(1 for j, other in enumerate(polygons) if j != i and inside(poly, other))
+             for i, poly in enumerate(polygons)]
+    pieces = {i: [i] for i, d in enumerate(depth) if d % 2 == 0}
+    for i, d in enumerate(depth):
+        if d % 2:
+            # Le trou va au contour extérieur qui le contient d'un niveau au-dessus.
+            owner = next((j for j in pieces if depth[j] == d - 1 and inside(polygons[i], polygons[j])), None)
+            if owner is not None:
+                pieces[owner].append(i)
+    result = []
+    for members in pieces.values():
+        piece = QPainterPath()
+        for i in members:
+            piece.addPolygon(polygons[i])
+            piece.closeSubpath()
+        result.append(_even_odd(piece))
+    return result
+
+
+def stencil_bridges(path, width):
+    """Pochoir : chaque îlot (l'intérieur d'un « O », d'un « A ») tomberait à la découpe. Une barre verticale de
+    `width` mm, retirée du tracé, le relie à la matière autour, en haut et en bas. None sans îlot."""
+    polygons = [poly for poly in path.toSubpathPolygons() if len(poly) >= 3]
+    bars = QPainterPath()
+    for i, poly in enumerate(polygons):
+        owners = [other for j, other in enumerate(polygons)
+                  if j != i and other.containsPoint(poly[0], Qt.FillRule.OddEvenFill)]
+        if len(owners) % 2:                    # profondeur impaire : un trou, donc un îlot dedans
+            box, outer = poly.boundingRect(), min(owners, key=lambda o: o.boundingRect().height()).boundingRect()
+            bars.addRect(box.center().x() - width / 2, outer.top() - 1, width, outer.height() + 2)
+    if bars.isEmpty():
+        return None
+    return _even_odd(path).subtracted(bars)
+
+
+def cut_with_lines(path, lines, width=0.02):
+    """`path` (surface) coupé le long des traits `lines` (QPainterPath ouverts) : ses morceaux, séparés d'une
+    fente de `width` mm (invisible au laser). Liste vide si les traits ne le traversent pas."""
+    stroker = QPainterPathStroker()
+    stroker.setWidth(width * BOOLEAN_SCALE)
+    slit = QPainterPath()
+    slit.setFillRule(Qt.FillRule.WindingFill)
+    for line in lines:
+        slit.addPath(stroker.createStroke(_scaled(line, BOOLEAN_SCALE)))
+    cut = _scaled(_even_odd(path), BOOLEAN_SCALE).subtracted(slit.simplified())
+    pieces = [piece for piece in islands(_scaled(cut.simplified(), 1 / BOOLEAN_SCALE)) if _has_area(piece)]
+    return pieces if len(pieces) >= 2 else []

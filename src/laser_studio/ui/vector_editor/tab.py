@@ -18,8 +18,8 @@ règle le canevas directement. Le panneau des propriétés
 (VectorPropertiesPanel) remplit `properties_widgets` ; la liste des objets
 (`objects_panel`) émet ses propres signaux.
 """
-from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QAction, QActionGroup, QIcon
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout, QGroupBox,
                              QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
                              QScrollArea, QVBoxLayout, QWidget)
@@ -31,6 +31,7 @@ from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
 from laser_studio.models.vector_objects import GroupObject
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
+from laser_studio.ui.vector_editor.tools.snapping import RADIUS_PX
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
@@ -113,6 +114,8 @@ NODE_ACTIONS = (
     None,
     ("segment_line", "ui.vector_segment_line", "node-segment-line"),
     ("segment_curve", "ui.vector_segment_curve", "node-segment-curve"),
+    None,
+    ("node_start", "ui.vector_node_start", "go-home"),
 )
 # Barre de l'image sélectionnée, en haut du canevas.
 # (commande, clé du libellé, icône) ; None = séparateur. « Afficher l'originale » est ajouté à la fin.
@@ -143,9 +146,16 @@ ALIGN_ACTIONS = (
     ("distribute_h", "ui.vector_distribute_h"),
     ("distribute_v", "ui.vector_distribute_v"),
 )
+# Menu « ⋯ » de l'alignement : référence (choix exclusif, la première par défaut), puis répartir avec un écart.
+ALIGN_REFERENCES = (("align_ref_selection", "ui.vector_align_ref_selection"),
+                    ("align_ref_first", "ui.vector_align_ref_first"),
+                    ("align_ref_bed", "ui.vector_align_ref_bed"))
+ALIGN_MENU = ALIGN_REFERENCES + (None, ("distribute_gap_h", "ui.vector_distribute_gap_h"),
+                                 ("distribute_gap_v", "ui.vector_distribute_gap_v"))
 # Toutes les commandes émises par l'onglet.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
-    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + NODE_ACTIONS + IMAGE_ACTIONS if entry)
+    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + ALIGN_MENU + NODE_ACTIONS + IMAGE_ACTIONS
+    if entry)
 
 
 def _grouped(entries, actions, make_menu):
@@ -181,6 +191,7 @@ class VectorEditorTab(QWidget):
     """`canvas` : VectorCanvasView, placé dans l'onglet sous la rangée des outils."""
 
     command = pyqtSignal(str)
+    operation_hovered = pyqtSignal(str)       # bouton booléen survolé (aperçu du résultat) ; "" : plus survolé
     draw_tool_requested = pyqtSignal(object)
     camera_background_toggled = pyqtSignal(bool)
     camera_refresh_requested = pyqtSignal()
@@ -316,6 +327,12 @@ class VectorEditorTab(QWidget):
         self.show_original_action.toggled.connect(self.canvas.show_original_images)
         return [*actions, self.show_original_action]
 
+    def eventFilter(self, watched, event):
+        name = self._hover_buttons.get(watched) if hasattr(self, "_hover_buttons") else None
+        if name is not None and event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
+            self.operation_hovered.emit(name if event.type() == QEvent.Type.Enter and watched.isEnabled() else "")
+        return super().eventFilter(watched, event)
+
     def enable_combine(self, _obj=None):
         """Boutons booléens actifs dès deux objets choisis (ou un groupe, dont ils changent l'opération) ;
         « Diviser » demande deux objets."""
@@ -335,6 +352,25 @@ class VectorEditorTab(QWidget):
         action.setMenu(QMenu(tr(key), self))
         self.group_actions[group] = action
         return action
+
+    def _align_menu(self):
+        """Bouton « ⋯ » de l'alignement : aligner sur la sélection, le premier objet choisi ou le plateau ;
+        répartir avec un écart tapé."""
+        button = self._action("⋯", tr("ui.vector_align_more_tip"))
+        menu = QMenu(self)
+        group = QActionGroup(menu)
+        for entry in ALIGN_MENU:
+            if entry is None:
+                menu.addSeparator()
+                continue
+            action = menu.addAction(tr(entry[1]))
+            action.triggered.connect(lambda _checked=False, name=entry[0]: self.command.emit(name))
+            if entry in ALIGN_REFERENCES:
+                action.setCheckable(True)
+                action.setChecked(entry is ALIGN_REFERENCES[0])
+                group.addAction(action)
+        button.setMenu(menu)
+        return button
 
     @staticmethod
     def _actions(entries, make):
@@ -371,6 +407,21 @@ class VectorEditorTab(QWidget):
             action.setChecked(kind in self.canvas.snap.kinds)
             action.toggled.connect(lambda on, kind=kind: self.canvas.snap.set_kind(kind, on))
             self.snap_actions[kind] = action
+        # Rayon d'accroche et forme de la grille magnétique : un choix parmi trois, chacun dans son sous-menu.
+        self.snap_choices = {}
+        for title, choices, apply in (
+                ("snap.radius_menu", tuple(RADIUS_PX), lambda key: setattr(self.canvas.snap, "radius_px",
+                                                                          RADIUS_PX[key])),
+                ("snap.grid_menu", snap_targets.GRID_KINDS, self.canvas.set_grid_kind)):
+            submenu = snap_menu.addMenu(tr(title))
+            group = QActionGroup(submenu)
+            for key in choices:
+                action = submenu.addAction(tr(f"{title[:-5]}_{key}"))
+                action.setCheckable(True)
+                action.setChecked(key in ("medium", "square"))
+                action.triggered.connect(lambda _checked=False, key=key, apply=apply: apply(key))
+                group.addAction(action)
+                self.snap_choices[key] = action
         self.snap_button.setMenu(snap_menu)
         row.addWidget(self.snap_button)
         # Vue laser : ordre et sens de découpe, kerf, ponts et problèmes de géométrie, par-dessus le dessin.
@@ -440,9 +491,18 @@ class VectorEditorTab(QWidget):
                                      + [None, self.camera_toggle, camera_refresh])
         self.edit_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.edit_toolbar.setIconSize(QSize(20, 20))
+        self._hover_buttons = {}
+        for name in COMBINE_COMMANDS:                      # survol : aperçu du résultat sur le canevas
+            button = self.edit_toolbar.widgetForAction(self.edit_actions[name])
+            if button is not None:
+                button.installEventFilter(self)
+                self._hover_buttons[button] = name
+            self.edit_actions[name].triggered.connect(lambda _checked=False: self.operation_hovered.emit(""))
         for group in self.group_actions.values():          # un clic ouvre le menu (pas d'action par défaut)
             self.edit_toolbar.widgetForAction(group).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.align_toolbar = _toolbar(align_actions)
+        more = self._align_menu()
+        self.align_toolbar = _toolbar(align_actions + [None, more])
+        self.align_toolbar.widgetForAction(more).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.align_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         # Pictogrammes plus grands que le texte courant, pour rester lisibles.
         self.align_toolbar.setStyleSheet("QToolButton { font-size: 16px; padding: 2px 2px; }")
@@ -579,7 +639,8 @@ class VectorEditorTab(QWidget):
         inner_ratio = int_spin(5, 95, 50)
         inner_ratio.setSuffix(" %")
         sides_layout.addWidget(inner_ratio, 1, 1)
-        sides_layout.addWidget(QLabel(tr("vector.corner_radius")), 2, 0)
+        corner_label = QLabel(tr("vector.corner_radius"))
+        sides_layout.addWidget(corner_label, 2, 0)
         corner_radius = double_spin(0.0, 500.0, 0.0, suffix=" mm")
         sides_layout.addWidget(corner_radius, 2, 1)
         sides_layout.setColumnStretch(2, 1)
@@ -596,7 +657,8 @@ class VectorEditorTab(QWidget):
             image_row=image_row, size_row=size_row,
             width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
             anchor=anchor, sides_row=sides_row, sides=sides, sides_label=sides_label, inner_ratio=inner_ratio,
-            inner_label=inner_label, corner_radius=corner_radius, align_row=self.align_toolbar)
+            inner_label=inner_label, corner_radius=corner_radius, corner_label=corner_label,
+            align_row=self.align_toolbar)
         return box
 
     @staticmethod

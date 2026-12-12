@@ -31,6 +31,9 @@ from laser_studio.controllers.grouping_actions import GroupingActions
 from laser_studio.controllers.selection_actions import SIMILAR, SelectionActions
 from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
+from laser_studio.controllers.path_actions import PathActions
+from laser_studio.controllers.shape_actions import ShapeActions
+from laser_studio.controllers.transform_actions import TransformActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
@@ -86,13 +89,17 @@ class VectorEditorController(QObject):
         self.dialogs = dialogs
         self.forms = forms
         self._overscan_margin = overscan_margin
-        self._offset_mm = 2.0                 # dernier décalage de contour saisi (mm)
         self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
         self._last_text_edit = (None, None, -1e9)   # (texte, réglages, heure) de la dernière saisie (set_text_…)
         self.importer = VectorImporter(self)
         self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
         self.selection = SelectionActions(self)
+        self.paths = PathActions(self)
+        self.transforms = TransformActions(self)
+        self.shapes = ShapeActions(self)
+        self.align_reference = "selection"
+        self._distribute_gap = 5.0
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
@@ -119,7 +126,7 @@ class VectorEditorController(QObject):
         commands = {
             "import": self.importer.open_dialog, "edit": self.edit_selected, "rotate": self.rotate_selected,
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
-            "explode": self.grouping.explode_selection, "offset": self.offset_selection,
+            "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
             "nodes": canvas.nodes.enter,
             "copy": self.copy_selected, "paste": self.paste_clipboard, "group": self.grouping.group_selection,
             "ungroup": self.grouping.ungroup_selection, "resize": self.resize_group,
@@ -129,13 +136,26 @@ class VectorEditorController(QObject):
             "zoom_out": canvas.navigation.zoom_out,
             "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
+            "distribute_gap_h": lambda: self.distribute_with_gap("h"),
+            "distribute_gap_v": lambda: self.distribute_with_gap("v"),
+            "align_ref_selection": lambda: self.set_align_reference("selection"),
+            "align_ref_first": lambda: self.set_align_reference("first"),
+            "align_ref_bed": lambda: self.set_align_reference("bed"),
             "mirror_h": lambda: self.mirror_selected("h"), "mirror_v": lambda: self.mirror_selected("v"),
             "rotate_step_ccw": lambda: self.rotate_selection(ROTATE_STEP_DEG),
             "rotate_step_cw": lambda: self.rotate_selection(-ROTATE_STEP_DEG),
             "lock": lambda: self.set_selection_locked(True), "unlock_all": self.unlock_all,
             "construction": self.toggle_construction,
             "divide": self.grouping.divide_selection, "flatten": self.grouping.flatten_selection,
-            "weld": self.grouping.weld_selection,
+            "weld": self.grouping.weld_selection, "punch": self.grouping.punch_selection,
+            "cut_with_line": self.grouping.cut_with_line_selection, "close_group": self.grouping.close_group,
+            "simplify": self.paths.simplify_selection, "smooth": self.paths.smooth_selection,
+            "reverse": self.paths.reverse_selection, "close_gaps": self.paths.close_gaps_selection,
+            "stroke_outline": self.paths.stroke_outline_selection,
+            "stencil_bridges": self.paths.stencil_bridges_selection,
+            "concentric": self.shapes.concentric_selection, "notches": self.shapes.notch_selection,
+            "transform": self.transforms.transform_dialog, "scale_by_measure": self.transforms.scale_by_measure,
+            "node_start": lambda: self.on_node(canvas.nodes.set_start, None),
         }
         selection = self.selection
         commands.update({
@@ -348,8 +368,8 @@ class VectorEditorController(QObject):
                 self.properties_changed.emit(obj)
             canvas.follow_handle.sync()
         elif isinstance(obj, GroupObject):
-            # Un groupe n'a pas de boîte : ses objets se modifient une fois dégroupés.
-            self.status.emit(tr("objects.group_edit_hint"))
+            # Un groupe n'a pas de boîte : il s'ouvre, ses objets se modifient un par un (Échap le referme).
+            self.grouping.enter_group(obj)
         elif isinstance(obj, RasterObject):
             # Une image liée n'a pas de boîte : elle se place avec sa pièce.
             self.status.emit(tr("objects.raster_edit_hint"))
@@ -422,33 +442,6 @@ class VectorEditorController(QObject):
         self.canvas.push_undo_snapshot()
         return self.document.duplicate(objects)
 
-    def offset_selection(self):
-        """« Décaler le contour… » : ajoute, pour chaque objet choisi, son contour décalé de la distance saisie
-        (positif : vers l'extérieur, négatif : vers l'intérieur), sur le même calque. L'original reste. Une seule
-        étape d'annulation ; les nouveaux contours sont sélectionnés. Renvoie les objets créés."""
-        objects = [obj for obj in self.selected_objects() if path_ops.can_offset(obj)]
-        if not objects:
-            self.dialogs.info(tr("vector.selection_title"), tr("vector.offset_nothing"))
-            return []
-        distance = self.dialogs.ask_number(tr("vector.offset_title"), tr("vector.offset_label"),
-                                           self._offset_mm, -500.0, 500.0, 2)
-        if distance is None or distance == 0:
-            return []
-        self._offset_mm = distance
-        created, failed = [], 0
-        for obj in objects:
-            shifted, bad = path_ops.offset_object(obj, distance)
-            failed += bad
-            if shifted is not None:
-                created.append(shifted)
-        if not created:
-            self.dialogs.warning(tr("vector.offset_title"), tr("vector.offset_failed"))
-            return []
-        self.add_objects(created, select=True)
-        if failed:
-            self.status.emit(tr("vector.offset_partial").format(count=failed))
-        return created
-
     def delete_selected(self):
         """Supprime les objets sélectionnés (Suppr). Annulable."""
         objects = self.selected_objects()
@@ -514,7 +507,9 @@ class VectorEditorController(QObject):
 
     def add_basic_shape(self, kind, cx_mm, cy_mm, size_mm=20.0):
         """Clic droit › Ajouter : un carré ou un cercle centré sur (cx_mm, cy_mm), sur le calque SVG par
-        défaut, sélectionné. Renvoie l'objet, ou None sans calque."""
+        défaut, sélectionné ; un point ou un trou de vis (ShapeActions). Renvoie l'objet, ou None sans calque."""
+        if kind in ("Point", "Vis"):
+            return (self.shapes.add_point if kind == "Point" else self.shapes.add_screw_hole)(cx_mm, cy_mm)
         if not self.require_layers():
             return None
         layer_id = self.layers.default_svg_layer().id
@@ -591,7 +586,7 @@ class VectorEditorController(QObject):
         """Nombre de côtés du polygone régulier sélectionné seul (panneau des propriétés). Des clics rapprochés
         sur le champ forment une seule étape d'annulation."""
         objects = self.selected_objects()
-        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in (ShapeObject.POLYGON, ShapeObject.STAR):
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.COUNTED:
             return
         self.set_selected_shape_value("sides", int(sides))
 
@@ -599,7 +594,8 @@ class VectorEditorController(QObject):
         """Réglage `name` (« sides », « inner_ratio », « corner_radius_mm ») de la forme sélectionnée seule
         (panneau des propriétés). Des clics rapprochés sur le champ forment une seule étape d'annulation."""
         objects = self.selected_objects()
-        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.ROUNDABLE:
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.ROUNDABLE + (
+                ShapeObject.SPIRAL,):
             return
         obj = objects[0]
         if getattr(obj, name, None) == value:
@@ -663,22 +659,47 @@ class VectorEditorController(QObject):
         self._last_text_edit = (obj, set(changes), now)
 
     def align(self, mode):
-        """Aligne les objets sélectionnés les uns sur les autres (au moins 2)."""
+        """Aligne les objets sélectionnés (au moins 2) sur leur ensemble ou sur le premier choisi, selon
+        `align_reference` ; sur le plateau, un seul suffit."""
         objects = self.selected_objects()
-        if len(objects) < 2:
+        bounds = None
+        if self.align_reference == "bed":
+            bounds = (0.0, 0.0, self.canvas.work_w_mm, self.canvas.work_h_mm)
+        elif len(objects) < 2:
             return
-        offsets = arrange.align_offsets(objects, mode)
+        elif self.align_reference == "first" and self.canvas.first_selected() in objects:
+            bounds = arrange.group_bounds([self.canvas.first_selected()])
+        if not objects:
+            return
+        offsets = arrange.align_offsets(objects, mode, bounds)
         with self.changing(objects):
             for obj, (dx, dy) in zip(objects, offsets):
                 obj.x_mm += dx
                 obj.y_mm += dy
 
-    def distribute(self, axis):
-        """Répartit les objets sélectionnés à espacement égal (au moins 3)."""
-        objects = self.selected_objects()
-        if len(objects) < 3:
+    def distribute_with_gap(self, axis):
+        """Répartir avec un écart tapé (mm) entre deux objets voisins."""
+        if len(self.selected_objects()) < 2:
+            self.status.emit(tr("vector.distribute_gap_hint"))
             return
-        moves = arrange.distribute_offsets(objects, axis)
+        values = self.dialogs.ask_values(tr("vector.distribute_gap"), [
+            (tr("vector.distribute_gap_label"), self._distribute_gap, -1000.0, 1000.0, 2)])
+        if values is None:
+            return
+        self._distribute_gap = values[0]
+        self.distribute(axis, values[0])
+
+    def set_align_reference(self, reference):
+        """Référence de l'alignement : "selection" (l'ensemble), "first" (le premier objet choisi), "bed"."""
+        self.align_reference = reference
+
+    def distribute(self, axis, gap=None):
+        """Répartit les objets sélectionnés à espacement égal (au moins 3), ou à l'écart `gap` en mm (au moins
+        2, le plus à gauche ou le plus bas restant en place)."""
+        objects = self.selected_objects()
+        if len(objects) < (3 if gap is None else 2):
+            return
+        moves = arrange.distribute_offsets(objects, axis, gap)
         with self.changing(objects):
             for obj, delta in moves:
                 if axis == "h":

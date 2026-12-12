@@ -60,6 +60,11 @@ class FakeDialogs:
         self._record("ask_number", title, label)
         return getattr(self, "number", value)
 
+    def ask_values(self, title, fields):
+        """Renvoie `self.values` (None = annulé), sinon les valeurs proposées."""
+        self._record("ask_values", title, None)
+        return getattr(self, "values", [field[1] for field in fields])
+
     def ask_yes_no(self, title, text):
         self._record("ask_yes_no", title, text)
         return self.answer

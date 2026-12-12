@@ -42,6 +42,9 @@ def add_selection_entries(menu, canvas, selected):
         action.triggered.connect(lambda _checked=False, lid=layer.id: canvas.layer_requested.emit(lid))
 
     menu.addAction(tr("vector.resize_ellipsis") + label_suffix).triggered.connect(command("resize"))
+    menu.addAction(with_shortcut(tr("vector.transform"), "transform")).triggered.connect(command("transform"))
+    if canvas.measure.last_length:
+        menu.addAction(tr("vector.scale_measure_ellipsis")).triggered.connect(command("scale_by_measure"))
 
     if n >= 2:
         menu.addAction(tr("vector.group_objects").format(n=n)).triggered.connect(command("group"))
@@ -54,10 +57,26 @@ def add_selection_entries(menu, canvas, selected):
                 lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
     if n >= 2:
         menu.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
+        menu.addAction(tr("vector.punch")).triggered.connect(command("punch"))
+    closed = [path_ops.can_offset(o) for o in objects]
+    if any(closed) and any(not c and path_ops.can_retouch(o) for c, o in zip(closed, objects)):
+        menu.addAction(tr("vector.cut_with_line")).triggered.connect(command("cut_with_line"))
     if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
         menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
-    if any(isinstance(o, SvgPathObject) for o in objects):
-        menu.addAction(tr("vector.weld")).triggered.connect(command("weld"))
+    kinds = {getattr(o, "shape_type", None) for o in objects}
+    if "Ellipse" in kinds:
+        menu.addAction(tr("vector.concentric_ellipsis")).triggered.connect(command("concentric"))
+    if "Rectangle" in kinds:
+        menu.addAction(tr("vector.notches_ellipsis")).triggered.connect(command("notches"))
+    if any(path_ops.can_offset(o) for o in objects):
+        menu.addAction(tr("vector.stencil_bridges_ellipsis")).triggered.connect(command("stencil_bridges"))
+    if any(path_ops.can_retouch(o) for o in objects):
+        # Retouches du tracé entier (controllers/path_actions.py).
+        path_menu = menu.addMenu(tr("vector.path_menu"))
+        for name in ("simplify", "smooth", "reverse", "close_gaps", "stroke_outline"):
+            path_menu.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(command(name))
+        if any(isinstance(o, SvgPathObject) for o in objects):
+            path_menu.addAction(tr("vector.weld")).triggered.connect(command("weld"))
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
         menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
     if any(path_ops.can_explode(o) for o in objects):
@@ -123,8 +142,11 @@ def add_insert_entries(menu, canvas, click_mm):
     x_mm, y_mm = click_mm
     add_menu.addAction(tr("vector.ctx_text")).triggered.connect(
         lambda checked=False: canvas.insert_text_requested.emit(x_mm, y_mm))
-    for key, kind in (("vector.ctx_square", "Carré"), ("vector.ctx_circle", "Cercle")):
+    for key, kind in (("vector.ctx_square", "Carré"), ("vector.ctx_circle", "Cercle"), ("vector.ctx_point", "Point"),
+                      ("vector.ctx_screw", "Vis")):
         add_menu.addAction(tr(key)).triggered.connect(
             lambda checked=False, kind=kind: canvas.shape_requested.emit(kind, x_mm, y_mm))
     add_menu.addSeparator()
     add_menu.addAction(tr("ui.vector_jig")).triggered.connect(lambda checked=False: canvas.jig_requested.emit())
+    menu.addAction(tr("vector.add_guide")).triggered.connect(
+        lambda checked=False: canvas.guide_requested.emit(-1, x_mm, y_mm))

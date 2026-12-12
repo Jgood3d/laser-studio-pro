@@ -430,3 +430,57 @@ def from_data(data):
     return [Subpath([Node(float(x), float(y), handle(h_in), handle(h_out)) for x, y, h_in, h_out in sub["nodes"]],
                     bool(sub.get("closed")))
             for sub in data]
+
+
+# -- arcs tangents (outil Trait, touche A) -------------------------------------------------------------------
+
+def tangent_arc(p0, direction, p1):
+    """Arc de cercle qui part de `p0` tangent à `direction` et arrive en `p1` : [(c1, c2, fin)] en courbes de
+    Bézier cubiques (une par quart de tour au plus), et la direction d'arrivée. Une droite (aucune courbe) si
+    `p1` est dans le prolongement de `direction`."""
+    tx, ty = _unit(direction)
+    cx, cy = p1[0] - p0[0], p1[1] - p0[1]
+    chord = math.hypot(cx, cy)
+    phi = math.atan2(tx * cy - ty * cx, tx * cx + ty * cy)       # angle de la tangente à la corde
+    if chord < _EPS or abs(math.sin(phi)) < 1e-6 or abs(phi) > math.pi - 1e-3:
+        return [], (cx, cy)
+    radius = chord / (2 * abs(math.sin(phi)))
+    side = 1.0 if phi > 0 else -1.0
+    center = (p0[0] - side * ty * radius, p0[1] + side * tx * radius)
+    sweep = 2 * phi
+    pieces = max(1, math.ceil(abs(sweep) / (math.pi / 2)))
+    step = sweep / pieces
+    handle = 4.0 / 3.0 * math.tan(abs(step) / 4) * radius
+    start = math.atan2(p0[1] - center[1], p0[0] - center[0])
+    out = []
+    for k in range(pieces):
+        a0, a1 = start + k * step, start + (k + 1) * step
+        q0 = (center[0] + radius * math.cos(a0), center[1] + radius * math.sin(a0))
+        q1 = (center[0] + radius * math.cos(a1), center[1] + radius * math.sin(a1))
+        if k == pieces - 1:
+            q1 = (p1[0], p1[1])
+        t0 = (-math.sin(a0) * side, math.cos(a0) * side)
+        t1 = (-math.sin(a1) * side, math.cos(a1) * side)
+        out.append(((q0[0] + t0[0] * handle, q0[1] + t0[1] * handle),
+                     (q1[0] - t1[0] * handle, q1[1] - t1[1] * handle), q1))
+    end_angle = start + sweep
+    return out, (-math.sin(end_angle) * side, math.cos(end_angle) * side)
+
+
+def polyline_with_arcs(points, arcs):
+    """Sous-tracé ouvert par `points` [(x, y)…] : droites, sauf les segments d'arrivée aux indices `arcs`, qui
+    sont des arcs tangents au segment précédent (le premier segment reste droit : il n'a pas de tangente)."""
+    sub = Subpath([Node(*points[0])] if points else [])
+    direction = None
+    for i in range(1, len(points)):
+        p0, p1 = points[i - 1], points[i]
+        pieces, end_direction = tangent_arc(p0, direction, p1) if i in arcs and direction else ([], None)
+        if not pieces:
+            sub.nodes.append(Node(*p1))
+            direction = (p1[0] - p0[0], p1[1] - p0[1])
+            continue
+        for c1, c2, end in pieces:
+            sub.nodes[-1].handle_out = c1
+            sub.nodes.append(Node(end[0], end[1], handle_in=c2))
+        direction = end_direction
+    return sub

@@ -10,6 +10,8 @@ monde (xmin, ymin, xmax, ymax), Y vers le haut, ou None si l'objet n'a aucun tra
 """
 import math
 
+from laser_studio.vector import text_fields
+
 MAX_COPIES = 500
 _EPS = 0.01          # tolérance (mm) pour décider qu'un texte dépasse du contour
 
@@ -64,11 +66,15 @@ def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, 
     """Liste d'exemplaires ; `copies[0]` est la liste des objets d'origine (le texte est modifié en place).
 
     text_index : position, dans `objects`, du texte à personnaliser (None = pas de personnalisation).
-    names      : un texte par exemplaire (voir parse_names)."""
+    names      : un texte par exemplaire (voir parse_names). Sans noms, un texte qui contient {n} est numéroté
+                 (vector/text_fields.py) : « N° {n} » devient « N° 1 », « N° 2 »…"""
     objects = list(objects)
     names = list(names or [])
     if text_index is None:
         names = []
+    elif not names and text_fields.has_number(objects[text_index].text):
+        template = objects[text_index].text
+        names = [text_fields.expand(template, number=i + 1) for i in range(copy_count([], count))]
     copies = [objects]
     for _ in range(copy_count(names, count) - 1):
         copies.append([clone(o) for o in objects])

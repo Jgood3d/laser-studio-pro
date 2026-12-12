@@ -14,7 +14,7 @@ from PyQt6.QtGui import QColor, QCursor, QPainterPath, QPen, QPolygonF, QTransfo
 from PyQt6.QtWidgets import QGraphicsItem, QGraphicsRectItem
 
 from laser_studio.models.vector_objects import SvgPathObject
-from laser_studio.vector import bezier_nodes, bezier_path, path_ops
+from laser_studio.vector import bezier_nodes, bezier_path, path_cleanup, path_ops
 
 NODE_COLOR = QColor("#ffcc00")
 SELECTED_COLOR = QColor("#2a7fff")
@@ -383,6 +383,21 @@ class NodeEditor:
         for pi, vi in sorted(self.selected):
             bezier_nodes.set_kind(self.subpaths[pi], vi, kind)
         self.apply_subpaths()
+        return True
+
+    def set_start(self, _value=None):
+        """Le nœud choisi devient le point de départ de son contour fermé (là où le laser entre). Faux sans un
+        seul nœud choisi sur un contour fermé."""
+        if not self.active or len(self.selected) != 1:
+            return False
+        (pi, vi), = self.selected
+        if not self.subpaths[pi].closed or vi == 0:
+            return vi == 0 and self.subpaths[pi].closed
+        self.canvas.push_undo_snapshot()
+        self.subpaths[pi] = path_cleanup.set_start(self.subpaths[pi], vi)
+        self.selected = {(pi, 0)}
+        self.apply_subpaths()
+        self.rebuild_controls()
         return True
 
     def chosen_segments(self):

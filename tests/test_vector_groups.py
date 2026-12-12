@@ -279,7 +279,7 @@ class EditorGroupTests(unittest.TestCase):
         self.assertEqual({c.layer_id for c in group.children}, {cut})
         self.assertFalse(self.canvas.item_for(group).inactive)
 
-    def test_alignment_shows_in_the_properties_from_two_objects(self):
+    def test_alignment_shows_in_the_properties_from_one_object(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab
         from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
         tab = VectorEditorTab(self.canvas)
@@ -287,7 +287,7 @@ class EditorGroupTests(unittest.TestCase):
         panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)  # noqa: F841
         align = tab.properties_widgets.align_row
         self.canvas.select_objects([self.a])
-        self.assertTrue(align.isHidden())                                      # aligner demande 2 objets
+        self.assertFalse(align.isHidden())                                     # un seul : aligner sur le plateau
         self.canvas.select_objects([self.a, self.b])
         self.assertFalse(align.isHidden())
         self.canvas.select_objects([])
