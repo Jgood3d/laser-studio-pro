@@ -657,6 +657,24 @@ class TabCommandsTests(unittest.TestCase):
         self.editor.grouping.preview_operation("")
         self.assertFalse(self.canvas._overlay.isVisible())
 
+    def test_transform_window_with_copies_and_scale_by_measure(self):
+        layer = self.layers.layers[0].id
+        square = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=0, y_mm=0)
+        self.canvas.add_object(square)
+        self.canvas.select_objects([square])
+        self.dialogs.values = [20.0, 0.0, 50.0, 0.0, 0.0, 2]          # 2 copies, 20 mm à droite, moitié de taille
+        copies = self.editor.commands()["transform"]()
+        self.assertEqual(len(self.canvas.objects), 3)
+        widths = [round(o.world_path().boundingRect().width(), 2) for o in copies]
+        self.assertEqual(widths, [5.0, 2.5])
+        self.canvas.document.undo()
+        square = self.canvas.objects[0]
+        self.canvas.select_objects([square])
+        self.canvas.measure.last_length = 5.0                          # la mesure prise sur le canevas
+        self.dialogs.number = 20.0
+        self.assertTrue(self.editor.commands()["scale_by_measure"]())
+        self.assertAlmostEqual(square.world_path().boundingRect().width(), 40.0, places=3)
+
     def test_offset_makes_several_copies(self):
         layer = self.layers.layers[0].id
         square = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=20, y_mm=20)
@@ -729,7 +747,7 @@ class TabCommandsTests(unittest.TestCase):
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
         keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
                     "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten", "weld",
-                    "punch", "cut_with_line", "close_group",
+                    "punch", "cut_with_line", "close_group", "transform", "scale_by_measure",
                     "simplify", "smooth", "reverse", "close_gaps", "stroke_outline",
                     "paste_in_place", "select_invert", "select_open", "select_next", "select_previous", "raise",
                     "lower", "raise_top", "lower_bottom", "align_center", "select_same_layer", "select_same_kind",

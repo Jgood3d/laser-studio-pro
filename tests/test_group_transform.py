@@ -40,6 +40,15 @@ class GroupTransformTests(unittest.TestCase):
         group_transform.mirror_group(objects, "h", group_transform.group_center(objects))
         self.assertEqual((a.mirror_h, round(a.rotation_deg, 6)), (False, 30.0))   # deux miroirs : retour
 
+    def test_scale_factors_from_an_anchor_and_skew_angles(self):
+        from laser_studio.ui.vector_editor.tools.transform_frame import skew_angles
+        bounds = (0.0, 0.0, 40.0, 20.0)
+        fx, fy, fixed = scale_factors((1, 0), bounds, (70.0, 0.0), from_center=True, anchor=(10.0, 10.0))
+        self.assertEqual((fx, fixed), (2.0, (10.0, 10.0)))          # bord droit de 40 à 70, ancrage à 10
+        sx, sy, fixed = skew_angles((0, 1), bounds, (40.0, 30.0))   # haut tiré de 20 mm à droite du centre
+        self.assertAlmostEqual(sx, 45.0)
+        self.assertEqual((sy, fixed), (0.0, (20.0, 0.0)))
+
     def test_scale_factors(self):
         bounds = (0.0, 0.0, 40.0, 20.0)
         self.assertEqual(scale_factors((1, 1), bounds, (60.0, 30.0)), (1.5, 1.5, (0.0, 0.0)))

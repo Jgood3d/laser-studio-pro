@@ -265,11 +265,28 @@ huit poignées carrées et un rond au-dessus :
 
 - un **coin** change largeur et hauteur ensemble (**Maj** : en gardant les
   proportions), un **milieu** une seule direction ; le côté opposé reste en
-  place, ou le centre avec **Alt** ;
-- le **rond** fait tourner la sélection autour de son centre (**Maj** : par
-  pas de 15°) ;
-- la taille ou l'angle s'affichent près du curseur, **Échap** pendant le
-  geste remet tout en place, **Ctrl+Z** l'annule ensuite d'un coup.
+  place, ou le point d'ancrage avec **Alt** ;
+- **Ctrl** + un **milieu** incline la sélection (le côté opposé reste en
+  place) ; les objets inclinés deviennent des tracés ;
+- le **rond** fait tourner la sélection autour du point d'ancrage (**Maj** :
+  par pas de 15°) ;
+- le **point d'ancrage** (la croix au centre, sur un cadre assez grand) se
+  glisse où l'on veut : rotation et Alt partent de lui. Il revient au centre
+  quand la sélection change ;
+- la taille, l'angle ou l'inclinaison s'affichent près du curseur. Pendant
+  le geste, **tapez la valeur** voulue (« 55 », « 5cm », « 30° », Tab pour
+  la cote suivante) puis **Entrée** ; **Échap** remet tout en place,
+  **Ctrl+Z** l'annule ensuite d'un coup.
+
+**Transformer…** (**Ctrl+Maj+M**, ou clic droit) : déplacement, échelle en
+%, rotation et inclinaison chiffrés. Avec des **copies**, chaque copie
+reçoit la transformation de la précédente : une rangée de pièces qui
+rétrécissent, une spirale de copies qui tournent.
+
+**Mettre à l'échelle d'après une mesure.** Un plan importé à la mauvaise
+échelle : mesurez une cote connue avec l'outil **Mesure**, sélectionnez le
+dessin, puis clic droit > *Mettre à l'échelle d'après la mesure…* et tapez
+la vraie longueur.
 
 Au clavier : **Maj+H** miroir gauche-droite, **Maj+V** miroir haut-bas
 (autour du centre de la sélection), **Maj+R** quart de tour, **[** et

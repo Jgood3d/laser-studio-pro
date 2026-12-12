@@ -42,6 +42,9 @@ def add_selection_entries(menu, canvas, selected):
         action.triggered.connect(lambda _checked=False, lid=layer.id: canvas.layer_requested.emit(lid))
 
     menu.addAction(tr("vector.resize_ellipsis") + label_suffix).triggered.connect(command("resize"))
+    menu.addAction(with_shortcut(tr("vector.transform"), "transform")).triggered.connect(command("transform"))
+    if canvas.measure.last_length:
+        menu.addAction(tr("vector.scale_measure_ellipsis")).triggered.connect(command("scale_by_measure"))
 
     if n >= 2:
         menu.addAction(tr("vector.group_objects").format(n=n)).triggered.connect(command("group"))

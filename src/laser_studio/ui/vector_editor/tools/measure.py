@@ -24,6 +24,7 @@ class MeasureTool(CanvasTool):
         self.p1 = None
         self.preview = None
         self.labels = []       # annotations persistantes jusqu'à nouvel outil
+        self.last_length = None  # longueur (mm) de la dernière mesure : « Mettre à l'échelle d'après la mesure »
         self.text = None       # texte qui suit le trait pendant qu'on le tire
         self.press_px = None   # position écran du premier appui (pour reconnaître un glissé)
         self.fields = DimensionInput(["length", "angle"])   # longueur et angle tapés : le second point
@@ -86,6 +87,7 @@ class MeasureTool(CanvasTool):
             except RuntimeError:
                 pass
         self.labels = []
+        self.last_length = None
 
     # -- événements
 
@@ -199,3 +201,6 @@ class MeasureTool(CanvasTool):
         scene.addItem(text_item)
         self.place_text(text_item, p1_scene, p2_scene)
         self.labels.extend([line_item, text_item])
+        x1, y1 = self.canvas.scene_to_mm(p1_scene)
+        x2, y2 = self.canvas.scene_to_mm(p2_scene)
+        self.last_length = math.hypot(x2 - x1, y2 - y1) or None

@@ -528,6 +528,8 @@ class VectorCanvasView(QGraphicsView):
             else:
                 self.command_requested.emit("close_group")   # un groupe ouvert au double-clic se referme
             return True
+        if self.frame.key(event):                      # valeur tapée pendant un geste du cadre
+            return True
         if enter and self.nodes.active:
             self.nodes.exit()
             return True

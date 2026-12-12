@@ -32,6 +32,7 @@ from laser_studio.controllers.selection_actions import SIMILAR, SelectionActions
 from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.path_actions import PathActions
+from laser_studio.controllers.transform_actions import TransformActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
@@ -94,6 +95,7 @@ class VectorEditorController(QObject):
         self.grouping = GroupingActions(self)
         self.selection = SelectionActions(self)
         self.paths = PathActions(self)
+        self.transforms = TransformActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
@@ -141,6 +143,7 @@ class VectorEditorController(QObject):
             "simplify": self.paths.simplify_selection, "smooth": self.paths.smooth_selection,
             "reverse": self.paths.reverse_selection, "close_gaps": self.paths.close_gaps_selection,
             "stroke_outline": self.paths.stroke_outline_selection,
+            "transform": self.transforms.transform_dialog, "scale_by_measure": self.transforms.scale_by_measure,
             "node_start": lambda: self.on_node(canvas.nodes.set_start, None),
         }
         selection = self.selection

@@ -4,6 +4,8 @@ d'un point, miroir, calque.
 Agit sur les objets du document ; le canevas rafraîchit ensuite leurs éléments."""
 import math
 
+from PyQt6.QtGui import QTransform
+
 from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
 from laser_studio.vector.text_on_path import scaled_points
 
@@ -93,6 +95,18 @@ def mirror_group(objects, axis, pivot):
             obj.y_mm = 2 * py - obj.y_mm
             obj.mirror_v = not obj.mirror_v
         obj.rotation_deg = (-obj.rotation_deg) % 360.0
+
+
+def skewed_objects(objects, angle_x_deg, angle_y_deg, pivot):
+    """Les objets inclinés autour de `pivot` (x, y) mm : `angle_x_deg` penche les verticales (le haut part vers la
+    droite pour un angle positif), `angle_y_deg` les horizontales. Un objet n'a pas d'inclinaison à lui : chacun
+    devient un tracé incliné, sur son calque (nouveaux objets, ceux reçus ne changent pas)."""
+    from laser_studio.vector import path_ops     # path_ops importe les objets : import ici, pas de boucle
+    px, py = pivot
+    kx, ky = math.tan(math.radians(angle_x_deg)), math.tan(math.radians(angle_y_deg))
+    shear = QTransform(1, ky, kx, 1, -kx * py, -ky * px)    # x' = x + kx·(y - py), y' = y + ky·(x - px)
+    return [path_ops.world_path_to_svg_object(shear.map(obj.world_path()), obj.layer_id, source_tag="path")
+            for obj in objects]
 
 
 def assign_layer(objects, layer_id):
