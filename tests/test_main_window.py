@@ -90,7 +90,7 @@ class MainWindowTests(unittest.TestCase):
         return getattr(QMessageBox.StandardButton, name)
 
     def load_image(self):
-        """Une image sur le canevas vide de « 1 - Préparer »."""
+        """Une image sur le canevas vide de « Préparer »."""
         self.win.vector_document.load(None)
         self.win.vector_editor.importer.import_file(self.image_path)
         self.pump(0.2)
@@ -131,12 +131,13 @@ class MainWindowTests(unittest.TestCase):
         w.machine.update(bed_w=410.0)
         self.assertIn("410", w.header.subtitle.text())
         titles = [b.text() for b in w.header.buttons.values()]
-        self.assertEqual(titles[:3], ["1 - Préparer", "2 - Configurer", "3 - Graver"])
+        self.assertEqual(titles[:3], ["Préparer", "Configurer", "Graver"])
         w.project.set_name("")
 
-    def test_image_tab_is_gone_and_the_tabs_are_numbered(self):
+    def test_image_tab_is_gone_and_the_steps_are_in_order(self):
         titles = [self.tabs.tabText(i) for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)]
-        self.assertEqual([t for t in titles if t[:1].isdigit()], ["1 - Préparer", "2 - Configurer", "3 - Graver"])
+        self.assertEqual([t for t in titles if t in ("Préparer", "Configurer", "Graver")],
+                         ["Préparer", "Configurer", "Graver"])                 # dans l'ordre du travail, sans numéro
 
     def test_bottom_panel_opens_on_the_engraver_when_an_alarm_comes(self):
         panel = self.win.bottom_panel

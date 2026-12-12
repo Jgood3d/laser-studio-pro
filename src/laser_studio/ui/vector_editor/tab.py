@@ -1,4 +1,4 @@
-"""Onglet « 1 - Préparer » (éditeur vectoriel) : en haut, Importer et la grille
+"""Onglet « Préparer » (éditeur vectoriel) : en haut, Importer et la grille
 magnétique ; le canevas avec, à sa gauche, la barre fixe des outils (sélection,
 texte, outils de dessin et de formes) ; à droite, la barre d'édition (générateurs compris, fond
 caméra au bout) contre la

@@ -350,7 +350,7 @@ class MenuStructureTests(unittest.TestCase):
 
     def test_other_tabs_are_still_there(self):
         src = ui_source()
-        # Origine et décalage : cadre « Position du job », dans l'onglet « 3 - Graver » ; Calques : onglet central.
+        # Origine et décalage : cadre « Position du job », dans l'onglet « Graver » ; Calques : onglet central.
         self.assertIn("layout.addWidget(self.job_position_box)", src)
         self.assertIn('layout.addRow(tr("dim.origin"), self.origin_combo)', src)
         self.assertIn('bind(combo, placement, "origin", to_widget=combo.findData', src)   # code, pas le libellé

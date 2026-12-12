@@ -293,12 +293,12 @@ class FollowTabViewTests(unittest.TestCase):
         tabs = MainTabs(view, QWidget(), splitter=None, bottom_panel=None, preview_splitter=None,
                         vector_editor=None, recenter_vector_editor=None, png2svg=None)
         extra, editor, layers = QWidget(), QWidget(), QWidget()
-        for widget, title in ((extra, "Relief"), (editor, "1 - Préparer"), (layers, "2 - Configurer")):
+        for widget, title in ((extra, "Relief"), (editor, "Préparer"), (layers, "Configurer")):
             view.addTab(widget, title)
         tabs.bind_header(header)
         tabs.set_closable((extra,))
         self.assertTrue(view.tabBar().isHidden())                             # les boutons remplacent les onglets
-        self.assertEqual([b.text() for b in header.buttons.values()], ["1 - Préparer", "2 - Configurer", "Relief"])
+        self.assertEqual([b.text() for b in header.buttons.values()], ["Préparer", "Configurer", "Relief"])
         header.buttons[layers].click()
         self.assertIs(view.currentWidget(), layers)
         self.assertTrue(header.buttons[layers].isChecked())

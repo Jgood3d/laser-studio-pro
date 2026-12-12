@@ -362,8 +362,8 @@ TEXTS = {
         "de": "GRBL-Konfiguration", "es": "Configuración GRBL",
     },
     "tab.layers": {
-        "fr": "2 - Configurer", "en": "2 - Configure",
-        "de": "2 - Konfigurieren", "es": "2 - Configurar",
+        "fr": "Configurer", "en": "Configure",
+        "de": "Konfigurieren", "es": "Configurar",
     },
     "project.autosave_failed": {
         "fr": "Sauvegarde automatique impossible : {error}", "en": "Automatic save failed: {error}",
@@ -631,16 +631,16 @@ TEXTS = {
         "es": "(No se encontró el banner, buscado aquí:\n{paths})",
     },
     "ui.tab_vector_editor": {
-        "fr": "1 - Préparer",
-        "en": "1 - Prepare",
-        "de": "1 - Vorbereiten",
-        "es": "1 - Preparar",
+        "fr": "Préparer",
+        "en": "Prepare",
+        "de": "Vorbereiten",
+        "es": "Preparar",
     },
     "ui.tab_2d_preview": {
-        "fr": "3 - Graver",
-        "en": "3 - Engrave",
-        "de": "3 - Gravieren",
-        "es": "3 - Grabar",
+        "fr": "Graver",
+        "en": "Engrave",
+        "de": "Gravieren",
+        "es": "Grabar",
     },
     "ui.selection_props_box": {
         "fr": "Propriétés de l'objet sélectionné",

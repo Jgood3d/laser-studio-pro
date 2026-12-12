@@ -32,7 +32,7 @@ cliquer depuis l'ordinateur) et la page ko-fi.
 >   votre laser, et faites-les porter aux personnes présentes.
 > - Aérez ou aspirez les fumées. Ne gravez jamais de PVC ni de vinyle :
 >   ils dégagent des gaz toxiques et corrosifs.
-> - Vérifiez le tracé dans l'onglet *3 - Graver* avant de
+> - Vérifiez le tracé dans l'onglet *Graver* avant de
 >   lancer un travail.
 >
 > L'utilisateur reste seul responsable des fichiers envoyés à sa machine.
@@ -48,9 +48,9 @@ cliquer depuis l'ordinateur) et la page ko-fi.
 
 ## Premiers pas
 
-1. **Importez une image** dans l'onglet *1 - Préparer*.
+1. **Importez une image** dans l'onglet *Préparer*.
 2. **Réglez** la taille, le contraste et le mode de tramage.
-3. **Générez le G-code**, puis vérifiez-le dans l'onglet *3 - Graver*.
+3. **Générez le G-code**, puis vérifiez-le dans l'onglet *Graver*.
 4. **Connectez le graveur** et lancez le travail.
 
 Si le câble USB est débranché, la pastille passe à « Graveur déconnecté » :
@@ -88,7 +88,7 @@ Trois calques de base existent toujours : **Gravure**, **Découpe** et
 servent pas). Vous pouvez en ajouter d'autres, par exemple deux gravures
 plus ou moins foncées.
 
-Chaque calque a ses réglages, dans l'onglet *2 - Configurer* :
+Chaque calque a ses réglages, dans l'onglet *Configurer* :
 
 ![L'onglet Calques](images/onglet-calques.jpg)
 
@@ -124,7 +124,7 @@ gravure](modes-de-gravure.md).
 
 ## Les trois onglets principaux
 
-**1 - Préparer** : l'éditeur. Importez un fichier
+**Préparer** : l'éditeur. Importez un fichier
 SVG, DXF ou une image (photo, dessin, logo), ajoutez du texte et des formes, arrangez le tout sur le
 plateau, puis attribuez chaque élément à un calque de gravure, de découpe
 ou de marquage. Voir [Comment graver ou découper avec une image
@@ -132,7 +132,7 @@ vectorielle](graver-decouper-vectoriel.md) et [Comment graver une
 image](graver-une-image.md) ; pour comprendre ce qu'est un
 dessin vectoriel, lisez la page [Images vectorielles](images-vectorielles.md).
 
-**2 - Configurer** : la gestion des calques et des **profils
+**Configurer** : la gestion des calques et des **profils
 matériaux**. Un profil matériau (bois, bambou, cuir, verre, ardoise…)
 regroupe les réglages de tous les calques pour ce support. Créez un profil
 par matière, ajustez chaque calque, puis il suffit de choisir la matière
@@ -140,7 +140,7 @@ pour retrouver les bons réglages. Les profils s'exportent et s'importent
 pour les partager. Voir [Comprendre les calques et les
 matériaux](calques-et-materiaux.md).
 
-**3 - Graver** : l'aperçu du G-Code généré, la position du job sur le
+**Graver** : l'aperçu du G-Code généré, la position du job sur le
 plateau et la durée estimée, avant de lancer la gravure.
 
 D'autres onglets s'ouvrent depuis le menu *Outils* et se ferment par leur
@@ -160,7 +160,7 @@ replié, et se déplie tout seul quand une gravure démarre et en cas d'alarme.
 Une fois tout réglé, il reste à **générer le G-code** : Laser Studio Pro
 transforme l'image et les éléments vectoriels en commandes GRBL, la langue
 que comprend votre graveur laser (déplacements, vitesse, puissance). Avant
-de lancer le travail, vérifiez le tracé dans l'onglet *3 - Graver* : vous y voyez le chemin du laser et la durée estimée.
+de lancer le travail, vérifiez le tracé dans l'onglet *Graver* : vous y voyez le chemin du laser et la durée estimée.
 
 Le bouton **Simuler** (▶, à droite de l'aperçu) rejoue le parcours du laser
 en une quinzaine de secondes, dans l'ordre où il sera gravé.

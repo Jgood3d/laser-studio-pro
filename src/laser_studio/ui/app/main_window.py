@@ -214,7 +214,7 @@ class FullLaserStudio(QMainWindow):
         # Plus de colonne de gauche : les pages de réglages s'ouvrent dans des fenêtres (menu
         # Paramètres), les réglages d'une image sont dans l'éditeur, la position du job dans l'aperçu 2D.
         # Le centre occupe toute la largeur.
-        # Origine et décalage du job, liés au placement (affichés dans l'onglet « 3 - Graver »).
+        # Origine et décalage du job, liés au placement (affichés dans l'onglet « Graver »).
         self.job_position_box = JobPositionBox()
         self.job_position_box.bind_placement(self.placement)
         self._build_settings_pages()
@@ -627,7 +627,7 @@ class FullLaserStudio(QMainWindow):
     def dropEvent(self, event: QDropEvent):
         for url in event.mimeData().urls():
             file_path = url.toLocalFile()
-            # Dessin ou image : sur le canevas de « 1 - Préparer » (import_objects affiche l'onglet).
+            # Dessin ou image : sur le canevas de « Préparer » (import_objects affiche l'onglet).
             if file_path.lower().endswith(('.svg', '.dxf') + IMAGE_EXTENSIONS):
                 self.vector_editor.importer.import_file(file_path)
                 break

@@ -4,7 +4,7 @@ les étapes du travail en boutons, à la place de la barre d'onglets.
     header = AppHeader()
     header.name_edited.connect(project.set_name)
     header.set_project("Porte-clés atelier", "/chemin/porte-cles.json", 410.0, 400.0)
-    header.set_steps([(tab, "1 - Préparer", False), (relief, "Gravure en relief", True)], current=tab)
+    header.set_steps([(tab, "Préparer", False), (relief, "Gravure en relief", True)], current=tab)
 
 C'est une vue : `step_requested(onglet)` quand on clique une étape, `close_requested(onglet)` sur sa croix
 (onglets fermables : relief, vectorisation, séparation, suivi d'une gravure), `name_edited(nom)` quand le

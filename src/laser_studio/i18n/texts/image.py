@@ -815,10 +815,10 @@ TEXTS = {
     },
     # --- Séparation Couleur : clés ajoutées pour la version PyQt (à coller avant le "}" final de TRANSLATIONS) ---
     "sep.black_info": {
-        "fr": "Luminosité, contraste, gamma, tramage, négatif, miroir et résolution (spot laser) se règlent sur l'image « Séparation » du canevas de « 1 - Préparer ».",
-        "en": "Brightness, contrast, gamma, dithering, negative, mirror and resolution (laser spot) are set on the “Séparation” image of the “1 - Prepare” canvas.",
-        "de": "Helligkeit, Kontrast, Gamma, Rasterung, Negativ, Spiegelung und Auflösung (Laser-Spot) werden am Bild „Séparation“ auf der Arbeitsfläche von „1 - Vorbereiten“ eingestellt.",
-        "es": "El brillo, contraste, gamma, tramado, negativo, espejo y resolución (punto láser) se ajustan en la imagen «Séparation» del lienzo de «1 - Preparar».",
+        "fr": "Luminosité, contraste, gamma, tramage, négatif, miroir et résolution (spot laser) se règlent sur l'image « Séparation » du canevas de « Préparer ».",
+        "en": "Brightness, contrast, gamma, dithering, negative, mirror and resolution (laser spot) are set on the “Séparation” image of the “Prepare” canvas.",
+        "de": "Helligkeit, Kontrast, Gamma, Rasterung, Negativ, Spiegelung und Auflösung (Laser-Spot) werden am Bild „Séparation“ auf der Arbeitsfläche von „Vorbereiten“ eingestellt.",
+        "es": "El brillo, contraste, gamma, tramado, negativo, espejo y resolución (punto láser) se ajustan en la imagen «Séparation» del lienzo de «Preparar».",
     },
     "sep.engrave_dpi": {
         "fr": "Résolution de gravure : {dpi} DPI (celle de l'image « Séparation » du canevas)",

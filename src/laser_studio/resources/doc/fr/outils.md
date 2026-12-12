@@ -162,7 +162,7 @@ sur la vignette qui vous plaît pour choisir cet algorithme.
 L'onglet **Séparation couleur / verre** prépare une image en couleur sur
 verre : la partie sombre est gravée sur le verre, la couleur est imprimée
 sur un film transparent collé au dos. La partie à graver arrive sur le
-canevas de *1 - Préparer* comme une image, avec les réglages du verre (fond
+canevas de *Préparer* comme une image, avec les réglages du verre (fond
 noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
 rétro-éclairé, et une grille de test aide à régler le gain de point.
 
