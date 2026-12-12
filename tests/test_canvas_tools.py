@@ -183,6 +183,29 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.select_objects([rect])                     # choisi dans la liste : pas de cadre
         self.assertEqual(self.canvas.frame.handles, {})
 
+    def test_snap_to_midpoint_guide_and_alignment_while_moving(self):
+        """Lot 5 : le trait s'accroche au milieu d'un côté et à un guide ; un objet déplacé s'aligne."""
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        self.canvas.add_object(ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50))
+        self.canvas.document.add_guide("v", 150.0)
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(70.8, 50.6)                                  # près du milieu du bas
+        self.click(150.9, 100.0)                                # près du guide
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        sub, = path_to_subpaths(self.last().world_path())
+        self.assertEqual((round(sub.nodes[0].x, 6), round(sub.nodes[0].y, 6)), (70.0, 50.0))
+        self.assertAlmostEqual(sub.nodes[1].x, 150.0, places=6)
+        self.canvas.set_draw_tool(None)
+        self.drag(150, 170, 320, 170)                           # guide rendu hors du plateau : retiré
+        self.assertEqual(self.canvas.document.guides, [])
+        self.canvas.document.set_guides([["h", 12], ["x", 3]])  # projet : une entrée illisible est ignorée
+        self.assertEqual(self.canvas.document.guides, [("h", 12.0)])
+
+        other = ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=150, y_mm=150)
+        self.canvas.add_object(other)
+        self.drag(155, 155, 95.6, 125)                          # son bord gauche près du bord droit du rectangle
+        self.assertAlmostEqual(other.x_mm, 90.0, places=6)
+
     def test_polyline_and_bezier_point_by_point(self):
         """Trait et Courbe : un point par clic, Entrée termine ; la courbe passe en édition de ses nœuds."""
         from laser_studio.vector.bezier_path import path_to_subpaths

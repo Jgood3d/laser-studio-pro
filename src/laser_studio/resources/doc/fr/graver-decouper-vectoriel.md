@@ -211,8 +211,22 @@ geste : les appuyer ou les relâcher change l'aperçu.
 | Flèches | 10 mm | 0,1 mm | — |
 | Molette | défilement horizontal | — | — |
 
-L'accroche aux extrémités et la **grille magnétique** (case de la barre
-de l'éditeur) placent aussi les points des tracés et des formes. Sous
+**Accroche.** Pendant un tracé ou une mesure, le curseur s'accroche aux
+points des objets, chacun avec son symbole et son nom à côté : extrémité
+ou coin (carré), milieu d'un côté ou d'un arc (triangle), centre (rond),
+quadrant d'un cercle ou d'une ellipse (losange), intersection de deux
+contours (croix). À défaut, il s'aligne sur la verticale ou l'horizontale
+d'un de ces points (ligne rose en pointillés), puis sur un guide, puis sur
+la **grille magnétique** (case de la barre de l'éditeur). Le menu
+**Accroche** de la barre choisit les cibles ; **Ctrl** maintenu les coupe
+toutes. En déplaçant des objets, leurs bords et leur centre se calent sur
+ceux des autres objets (décocher « Alignement » pour l'éviter).
+
+**Règles et guides.** Des règles en mm bordent le canevas, la position du
+curseur y est marquée en rouge. Tirer depuis la règle du haut pose un
+guide horizontal, depuis celle de gauche un guide vertical ; un guide se
+déplace à la souris et disparaît s'il est relâché hors du plateau. Les
+guides sont enregistrés avec le projet et ne sont jamais gravés. Sous
 Linux, Alt + glisser déplace parfois la fenêtre entière : le bureau
 (KDE, GNOME) garde ce geste ; il se règle dans ses paramètres.
 

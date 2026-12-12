@@ -30,6 +30,7 @@ from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.vector_editor import shortcuts
 from laser_studio.ui.vector_editor.context_menu import build_context_menu
 from laser_studio.ui.vector_editor.document_items import DocumentItems
+from laser_studio.ui.vector_editor.guides import GuideLines
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
 from laser_studio.ui.vector_editor.navigation import ViewNavigator
 from laser_studio.ui.vector_editor.scene_layers import CameraLayer, WorkAreaLayer
@@ -71,6 +72,8 @@ class VectorCanvasView(QGraphicsView):
     objects_moved = pyqtSignal(list)                 # objets déplacés à la souris (textes liés à recaler)
     tool_requested = pyqtSignal(object)              # lettre d'un outil : "select", "rect"… (contrôleur)
     hint_changed = pyqtSignal(str)                   # indice de l'outil, sous le canevas
+    view_changed = pyqtSignal()                      # zoom ou défilement : les règles se redessinent
+    cursor_moved = pyqtSignal(float, float)          # position du curseur (mm), marquée sur les règles
 
     def __init__(self, layer_manager: LayersModel, parent=None, document=None):
         super().__init__(parent)
@@ -107,7 +110,12 @@ class VectorCanvasView(QGraphicsView):
         self.moving = MoveTool(self)
         self.follow_handle = FollowHandle(self)
         self.frame = TransformFrame(self)
+        self.guides = GuideLines(self)
+        self._view_key = None
         self.document.objects_changed.connect(lambda _objects: self.frame.sync())
+        for signal in (self.document.object_added, self.document.object_removed, self.document.objects_changed,
+                       self.document.objects_reset):
+            signal.connect(self.snap.invalidate)
         self.document.objects_reset.connect(self.frame.sync)
         self.document.object_removed.connect(lambda _obj: self.frame.sync())
         self._context_menu_blocked_until = 0.0
@@ -147,10 +155,12 @@ class VectorCanvasView(QGraphicsView):
         self.grid.show(self.work_area)
         if resized:
             self.items.refresh()                       # leur Y d'écran dépend de la hauteur du plateau
+            self.snap.invalidate()
         plate = self.grid.bounds()
         self.scene_obj.setSceneRect(plate.adjusted(-50, -50, 50, 50))
         if fit:
             self.fitInView(plate, Qt.AspectRatioMode.KeepAspectRatio)
+        self.guides.redraw()                           # les guides traversent tout le plateau
 
     def scene_to_mm(self, scene_pos):
         """Point de la scène Qt (Y vers le bas) -> (x, y) en mm machine (origine bas-gauche, Y vers le haut)."""
@@ -171,6 +181,15 @@ class VectorCanvasView(QGraphicsView):
     def set_snap_step(self, step_mm):
         """Pas de la grille magnétique, en mm."""
         self.snap_step_mm = float(step_mm)
+
+    def drawForeground(self, painter, rect):
+        super().drawForeground(painter, rect)
+        # Zoom ou défilement changé depuis le dernier dessin : les règles suivent (les deux passent par ici).
+        t = self.transform()
+        key = (t.m11(), t.m22(), self.horizontalScrollBar().value(), self.verticalScrollBar().value())
+        if key != self._view_key:
+            self._view_key = key
+            self.view_changed.emit()
 
     def changeEvent(self, event):
         # Thème changé à la volée : fond et grille reprennent ses couleurs.
@@ -333,6 +352,9 @@ class VectorCanvasView(QGraphicsView):
             return
         if left and self.frame.press(event):
             return
+        if left and not self._draw_tool and not self.nodes.active and self.object_at(event.position().toPoint()) \
+                is None and self.guides.press(event):
+            return
         if left and self._draw_tool == "measure":
             self.measure.press(event)
             return
@@ -348,7 +370,9 @@ class VectorCanvasView(QGraphicsView):
 
     def mouseMoveEvent(self, event):
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
-        if self.moving.move_pan(event) or self.follow_handle.move(event) or self.frame.move(event):
+        self.cursor_moved.emit(*self.scene_to_mm(self.mapToScene(event.position().toPoint())))
+        if self.moving.move_pan(event) or self.follow_handle.move(event) or self.frame.move(event) \
+                or self.guides.move(event):
             return
         if self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
                 or self.measure.move(event):
@@ -358,13 +382,15 @@ class VectorCanvasView(QGraphicsView):
         if self.moving.move_drag(event):
             self.frame.sync()
             return
-        if not self._draw_tool and not event.buttons() and not self.frame.hover(event):
+        if not self._draw_tool and not event.buttons() and not self.frame.hover(event) \
+                and not (self.object_at(event.position().toPoint()) is None and self.guides.hover(event)):
             self.viewport().unsetCursor()
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
-        if self.follow_handle.release(event) or self.measure.release(event) or self.frame.release(event):
+        if self.follow_handle.release(event) or self.measure.release(event) or self.frame.release(event) \
+                or self.guides.release(event):
             self.refresh_hint()
             return
         self._release(event)

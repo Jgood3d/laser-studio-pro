@@ -50,7 +50,11 @@ class VectorDocument(QObject):
       les vues les redessinent ;
     - objects_reset() : toute la liste a changé (annuler, refaire, charger) ;
     - order_changed() : l'ordre a changé (monter, descendre) : du dessous (début de
-      la liste) vers le dessus.
+      la liste) vers le dessus ;
+    - guides_changed() : les guides ont changé.
+
+    `guides` : lignes d'aide tirées des règles du canevas, [("v", x mm) ou ("h", y mm)] ; enregistrées dans le
+    projet, jamais gravées, hors annuler / refaire.
 
     `objects` se lit librement ; pour le modifier, passer par add, remove,
     replace ou load, pour que les vues suivent.
@@ -61,6 +65,7 @@ class VectorDocument(QObject):
     objects_changed = pyqtSignal(list)
     objects_reset = pyqtSignal()
     order_changed = pyqtSignal()
+    guides_changed = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -70,6 +75,7 @@ class VectorDocument(QObject):
         self.max_undo = MAX_UNDO
         # Objets copiés (Ctrl+C), en dictionnaires : propres à l'éditeur, pas le presse-papiers système.
         self.clipboard = None
+        self.guides = []
 
     # -- liste
 
@@ -111,6 +117,25 @@ class VectorDocument(QObject):
             self.objects[:] = order
             self.order_changed.emit()
         return changed
+
+    # -- guides
+
+    def set_guides(self, guides):
+        """Remplace les guides (projet ouvert) ; une entrée illisible est ignorée."""
+        self.guides = [(str(o), float(v)) for o, v in (guides or []) if o in ("h", "v")]
+        self.guides_changed.emit()
+
+    def add_guide(self, orientation, value_mm):
+        self.guides.append((orientation, float(value_mm)))
+        self.guides_changed.emit()
+
+    def move_guide(self, index, value_mm):
+        self.guides[index] = (self.guides[index][0], float(value_mm))
+        self.guides_changed.emit()
+
+    def remove_guide(self, index):
+        del self.guides[index]
+        self.guides_changed.emit()
 
     def notify_changed(self, objects):
         """Signale que `objects` ont été modifiés (les vues les redessinent)."""

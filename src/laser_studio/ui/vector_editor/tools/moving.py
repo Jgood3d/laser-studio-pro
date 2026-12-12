@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt
 from laser_studio.models.vector_document import clone_object
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
 from laser_studio.ui.vector_editor.tools import modifiers
+from laser_studio.vector import group_transform, snap_targets
 
 
 class MoveTool:
@@ -23,6 +24,8 @@ class MoveTool:
         self.pending_toggle = None      # Maj/Ctrl + clic sur un objet choisi : retiré si pas déplacé
         self.duplicated = False
         self.moved = False
+        self.start_box = None           # encombrement (mm) de la sélection au début du glisser
+        self.other_boxes = []           # ceux des autres objets : lignes d'alignement
 
     # -- panoramique (bouton du milieu)
 
@@ -96,6 +99,9 @@ class MoveTool:
         self.drag_last_scene_pos = canvas.mapToScene(event.position().toPoint())
         self.drag_origin = self.drag_last_scene_pos
         self.drag_start = {item: (item.obj.x_mm, item.obj.y_mm) for item in selected}
+        self.start_box = group_transform.group_bounds([item.obj for item in selected])
+        others = [item.obj for item in canvas.items.all() if item not in selected and not item.inactive]
+        self.other_boxes = [group_transform.group_bounds([obj]) for obj in others]
         self.duplicated = False
         self.moved = False
         event.accept()
@@ -130,12 +136,34 @@ class MoveTool:
             dy_mm = round((ay + dy_mm) / step) * step - ay
             if modifiers.shift(event):
                 dx_mm, dy_mm = modifiers.along_axis(dx_mm, dy_mm)
+        dx_mm, dy_mm = self._align(dx_mm, dy_mm, event)
         for item in self.drag_items:
             x0, y0 = self.drag_start[item]
             item.obj.x_mm, item.obj.y_mm = x0 + dx_mm, y0 + dy_mm
             item.refresh()
         event.accept()
         return True
+
+    def _align(self, dx_mm, dy_mm, event):
+        """Lignes d'alignement : la sélection déplacée se cale sur les bords et centres des autres objets (pas
+        avec Ctrl, ni si « Alignement » est décoché dans l'accroche). Renvoie le déplacement recalé."""
+        snap = self.canvas.snap
+        if modifiers.ctrl(event) or snap_targets.ALIGN not in snap.kinds or not self.other_boxes:
+            snap.hide()
+            return dx_mm, dy_mm
+        x, y, w, h = self.start_box
+        moved = (x + dx_mm, y + dy_mm, w, h)
+        ddx, ddy, at_x, at_y = snap_targets.align_box(moved, self.other_boxes, snap.radius_mm())
+        if modifiers.shift(event):                      # sur un axe : l'autre reste fixe
+            if dy_mm == 0:
+                ddy, at_y = 0.0, None
+            else:
+                ddx, at_x = 0.0, None
+        plate_w, plate_h = self.canvas.work_w_mm, self.canvas.work_h_mm
+        lines = ([((at_x, 0.0), (at_x, plate_h))] if at_x is not None else []) + \
+                ([((0.0, at_y), (plate_w, at_y))] if at_y is not None else [])
+        snap.show_lines(lines)
+        return dx_mm + ddx, dy_mm + ddy
 
     def _leave_copies(self):
         """Alt + glisser : une copie de chaque objet reste à sa place de départ, les objets choisis se déplacent
@@ -158,6 +186,8 @@ class MoveTool:
         self.drag_anchor_item = None
         self.drag_start = {}
         self.pending_toggle = None
+        self.other_boxes = []
+        self.canvas.snap.hide()
         if toggled is not None and not self.moved:
             toggled.setSelected(False)
         if not self.moved:

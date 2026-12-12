@@ -32,9 +32,11 @@ from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
+from laser_studio.ui.vector_editor.rulers import Ruler
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.widgets import FloatingToolBar
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
+from laser_studio.vector import snap_targets
 
 # Largeur de la colonne de droite (barre d'édition, liste des objets et propriétés), en px.
 SIDE_WIDTH = 420
@@ -218,7 +220,15 @@ class VectorEditorTab(QWidget):
         canvas_column = QVBoxLayout()
         canvas_column.setContentsMargins(0, 0, 0, 0)
         canvas_column.setSpacing(0)
-        canvas_column.addWidget(canvas, 1)
+        # Règles en mm en haut et à gauche (on en tire les guides), le canevas dans l'angle qu'elles forment.
+        self.rulers = (Ruler(canvas, horizontal=True), Ruler(canvas, horizontal=False))
+        ruled = QGridLayout()
+        ruled.setContentsMargins(0, 0, 0, 0)
+        ruled.setSpacing(0)
+        ruled.addWidget(self.rulers[0], 0, 1)
+        ruled.addWidget(self.rulers[1], 1, 0)
+        ruled.addWidget(canvas, 1, 1)
+        canvas_column.addLayout(ruled, 1)
         canvas_column.addWidget(self.hint_label)
         canvas_row.addLayout(canvas_column, 1)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -320,6 +330,21 @@ class VectorEditorTab(QWidget):
         row.addWidget(vectorize)
         self.top_buttons = {"import": button, "vectorize": vectorize}
         row.addStretch()
+        # Cibles de l'accroche du dessin, à cocher ; Ctrl maintenu les coupe toutes le temps d'un geste.
+        self.snap_button = QToolButton()
+        self.snap_button.setText(tr("snap.menu"))
+        self.snap_button.setToolTip(tr("snap.menu_tip"))
+        self.snap_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        snap_menu = QMenu(self.snap_button)
+        self.snap_actions = {}
+        for kind in snap_targets.KINDS:
+            action = snap_menu.addAction(tr(f"snap.{kind}"))
+            action.setCheckable(True)
+            action.setChecked(kind in self.canvas.snap.kinds)
+            action.toggled.connect(lambda on, kind=kind: self.canvas.snap.set_kind(kind, on))
+            self.snap_actions[kind] = action
+        self.snap_button.setMenu(snap_menu)
+        row.addWidget(self.snap_button)
         self.snap_check = QCheckBox(tr("ui.vector_snap_enable"))
         self.snap_check.toggled.connect(self.canvas.set_snap_enabled)
         row.addWidget(self.snap_check)

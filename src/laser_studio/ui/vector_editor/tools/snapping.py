@@ -1,87 +1,179 @@
-"""Accroche aux extrémités (et sommets) des tracés pendant le dessin et la mesure."""
-from PyQt6.QtCore import QPointF
-from PyQt6.QtGui import QBrush, QColor, QPen, QTransform
-from PyQt6.QtWidgets import QGraphicsEllipseItem
+"""Accroche du dessin et de la mesure : extrémités et coins, milieux, centres, quadrants, intersections, lignes
+d'alignement sur ces points, guides, puis grille magnétique. Chaque cible a son symbole à l'écran (carré :
+extrémité, triangle : milieu, rond : centre, losange : quadrant, croix : intersection) et son nom près du
+curseur. Les cibles (vector/snap_targets.py) sont calculées une fois, et oubliées quand le document change."""
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen, QTransform
+from PyQt6.QtWidgets import QGraphicsItem, QGraphicsLineItem, QGraphicsPathItem, QGraphicsSimpleTextItem
 
-from laser_studio.ui.vector_editor.item import VectorGraphicsItem
+from laser_studio.i18n import tr
+from laser_studio.vector.snap_targets import ALIGN, CENTER, END, INTERSECTION, KINDS, MID, QUADRANT, SnapTargets
+
+GUIDE = "guide"
+SNAP_COLOR = "#ffc800"
+ALIGN_COLOR = "#ff5ad2"
+
+
+def _symbol(kind):
+    """Symbole d'une cible, en pixels écran, centré sur (0, 0)."""
+    path = QPainterPath()
+    r = 5.0
+    if kind == END:
+        path.addRect(-r, -r, 2 * r, 2 * r)
+    elif kind == MID:
+        path.moveTo(0, -r - 1)
+        path.lineTo(r + 1, r)
+        path.lineTo(-r - 1, r)
+        path.closeSubpath()
+    elif kind == CENTER:
+        path.addEllipse(QPointF(0, 0), r, r)
+    elif kind == QUADRANT:
+        path.moveTo(0, -r - 1)
+        path.lineTo(r + 1, 0)
+        path.lineTo(0, r + 1)
+        path.lineTo(-r - 1, 0)
+        path.closeSubpath()
+    else:                                           # intersection, alignement, guide : une croix
+        path.moveTo(-r, -r)
+        path.lineTo(r, r)
+        path.moveTo(-r, r)
+        path.lineTo(r, -r)
+    return path
 
 
 class EndpointSnap:
-    """`canvas` : VectorCanvasView. `enabled`, `radius_px` : accroche active, rayon en pixels écran."""
+    """`canvas` : VectorCanvasView. `kinds` : cibles actives (menu « Accroche » de la barre de l'éditeur) ;
+    `radius_px` : rayon en pixels écran ; `suspended` : Ctrl enfoncé, rien n'accroche le temps du geste."""
 
     def __init__(self, canvas):
         self.canvas = canvas
         self.enabled = True
-        self.suspended = False      # Ctrl enfoncé : pas d'accroche le temps du geste
+        self.suspended = False
         self.radius_px = 12.0
-        self._indicator = None  # marqueur visuel du point d'accroche
+        self.kinds = set(KINDS)
+        self.kind = None            # genre de la dernière accroche (symbole montré par show)
+        self.refs = []              # cibles alignées de la dernière accroche (lignes pointillées)
+        self._targets = None
+        self._marker = None
+        self._label = None
+        self._lines = []
 
-    def _points(self):
-        """Extrémités (et coins) de tous les objets vectoriels, en coords scène."""
-        canvas = self.canvas
-        pts = []
-        for item in canvas.scene_obj.items():
-            if not isinstance(item, VectorGraphicsItem):
-                continue
-            try:
-                world = item.obj.world_path()
-            except Exception:   # objet sans tracé calculable : rien à accrocher
-                continue
-            for poly in world.toSubpathPolygons(QTransform()):
-                if poly.count() < 1:
-                    continue
-                # Extrémités de polyligne
-                for idx in (0, poly.count() - 1):
-                    p = poly.at(idx)
-                    # world_path est déjà en mm monde Y-haut
-                    pts.append(canvas.mm_to_scene(p.x(), p.y()))
-                # Tous les sommets (utile pour repartir d'un coin d'encoche)
-                for i in range(poly.count()):
-                    p = poly.at(i)
-                    pts.append(canvas.mm_to_scene(p.x(), p.y()))
-        return pts
+    def invalidate(self, *_args):
+        """Le document a changé : cibles à recalculer à la prochaine accroche."""
+        self._targets = None
+
+    def targets(self):
+        if self._targets is None:
+            items = [item for item in self.canvas.items.all() if not item.inactive]
+            self._targets = SnapTargets.build([item.obj for item in items])
+        return self._targets
+
+    def set_kind(self, kind, on):
+        (self.kinds.add if on else self.kinds.discard)(kind)
 
     def snap(self, scene_pos):
-        """(position, accrochée ?) : scene_pos accrochée à l'extrémité / sommet le plus proche si dans le rayon ;
-        sinon, grille magnétique active, au nœud de grille le plus proche (sans repère : False). Rien pendant que
-        Ctrl est enfoncé (`suspended`, posé par le canevas à chaque événement de la souris)."""
+        """(position, accrochée ?) de `scene_pos` : sur la cible la plus proche dans le rayon, sinon alignée sur
+        la verticale ou l'horizontale d'une cible ou sur un guide, sinon (grille magnétique active) au nœud de
+        grille le plus proche, sans repère (False)."""
+        self.kind, self.refs = None, []
         if not self.enabled or self.suspended:
             return scene_pos, False
-        view_scale = max(abs(self.canvas.transform().m11()), 0.01)
-        max_d = self.radius_px / view_scale
-        best = None
-        best_d2 = max_d * max_d
-        for p in self._points():
-            dx = p.x() - scene_pos.x()
-            dy = p.y() - scene_pos.y()
-            d2 = dx * dx + dy * dy
-            if d2 <= best_d2:
-                best_d2 = d2
-                best = p
-        if best is not None:
-            return QPointF(best), True
         canvas = self.canvas
+        pos = canvas.scene_to_mm(scene_pos)
+        radius = self.radius_mm()
+        found = self.targets().nearest(pos, radius, self.kinds)
+        if found is not None:
+            (x, y), self.kind = found
+            return canvas.mm_to_scene(x, y), True
+        x, y = pos
+        guided = False
+        if ALIGN in self.kinds:
+            aligned = self.targets().align(pos, radius)
+            if aligned is not None:
+                (x, y), self.refs = aligned
+                self.kind = ALIGN
+        for orientation, value in canvas.document.guides:
+            if orientation == "v" and abs(value - pos[0]) <= radius:
+                x, guided = value, True
+            elif orientation == "h" and abs(value - pos[1]) <= radius:
+                y, guided = value, True
+        if guided and self.kind is None:
+            self.kind = GUIDE
+        if self.kind is not None:
+            return canvas.mm_to_scene(x, y), True
         step = canvas.snap_step_mm
         if canvas.snap_enabled and step > 0:
-            x, y = canvas.scene_to_mm(scene_pos)
             return canvas.mm_to_scene(round(x / step) * step, round(y / step) * step), False
         return scene_pos, False
 
+    # -- repères à l'écran
+
+    def _make(self):
+        scene = self.canvas.scene_obj
+        self._marker = QGraphicsPathItem()
+        self._marker.setPen(QPen(QColor("#222222"), 1))
+        self._marker.setBrush(QBrush(QColor(SNAP_COLOR)))
+        self._marker.setZValue(3000)
+        self._marker.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        scene.addItem(self._marker)
+        self._label = QGraphicsSimpleTextItem()
+        self._label.setBrush(QBrush(QColor(SNAP_COLOR)))
+        self._label.setZValue(3000)
+        self._label.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        scene.addItem(self._label)
+        pen = QPen(QColor(ALIGN_COLOR), 1, Qt.PenStyle.DashLine)
+        pen.setCosmetic(True)
+        for _ in range(2):
+            line = QGraphicsLineItem()
+            line.setPen(pen)
+            line.setZValue(2990)
+            scene.addItem(line)
+            self._lines.append(line)
+
     def show(self, scene_pos):
-        view_scale = max(abs(self.canvas.transform().m11()), 0.01)
-        r = 6.0 / view_scale
-        if self._indicator is None:
-            self._indicator = QGraphicsEllipseItem()
-            self._indicator.setBrush(QBrush(QColor(255, 200, 0, 180)))
-            self._indicator.setPen(QPen(QColor("#222222"), 0))
-            self._indicator.setZValue(3000)
-            self.canvas.scene_obj.addItem(self._indicator)
-        self._indicator.setRect(scene_pos.x() - r, scene_pos.y() - r, 2 * r, 2 * r)
-        self._indicator.setVisible(True)
+        """Symbole de la dernière accroche sur `scene_pos`, son nom à côté, et les lignes d'alignement."""
+        if self._marker is None:
+            self._make()
+        kind = self.kind or END
+        self._marker.setPath(_symbol(kind))
+        self._marker.setBrush(QBrush(QColor(SNAP_COLOR)) if kind not in (INTERSECTION, ALIGN, GUIDE)
+                              else QBrush(Qt.BrushStyle.NoBrush))
+        self._marker.setPen(QPen(QColor(ALIGN_COLOR if kind in (ALIGN, GUIDE) else "#222222"),
+                                 2 if kind in (INTERSECTION, ALIGN, GUIDE) else 1))
+        self._marker.setPos(scene_pos)
+        self._marker.setVisible(True)
+        self._label.setText(tr(f"snap.{kind}"))
+        self._label.setPos(scene_pos)
+        self._label.setTransform(QTransform.fromTranslate(10, -22))
+        self._label.setVisible(True)
+        canvas = self.canvas
+        for i, line in enumerate(self._lines):
+            if i < len(self.refs):
+                ref = canvas.mm_to_scene(*self.refs[i])
+                line.setLine(ref.x(), ref.y(), scene_pos.x(), scene_pos.y())
+                line.setVisible(True)
+            else:
+                line.setVisible(False)
+
+    def show_lines(self, lines):
+        """Lignes d'alignement d'un déplacement : [((x1, y1), (x2, y2))] en mm (deux au plus)."""
+        if self._marker is None:
+            self._make()
+        canvas = self.canvas
+        for i, line in enumerate(self._lines):
+            if i < len(lines):
+                a, b = canvas.mm_to_scene(*lines[i][0]), canvas.mm_to_scene(*lines[i][1])
+                line.setLine(a.x(), a.y(), b.x(), b.y())
+            line.setVisible(i < len(lines))
+
+    def radius_mm(self):
+        canvas = self.canvas
+        return self.radius_px / max(abs(canvas.transform().m11()) * canvas.px_per_mm, 1e-6)
 
     def hide(self):
-        if self._indicator is not None:
-            self._indicator.setVisible(False)
+        for item in [self._marker, self._label, *self._lines]:
+            if item is not None:
+                item.setVisible(False)
 
     def follow(self, scene_pos):
         """Position accrochée de scene_pos, repère montré si accrochée, caché sinon (survol, glissé)."""
@@ -91,3 +183,4 @@ class EndpointSnap:
         else:
             self.hide()
         return pos
+
