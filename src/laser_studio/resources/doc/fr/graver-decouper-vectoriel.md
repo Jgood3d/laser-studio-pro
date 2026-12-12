@@ -565,19 +565,31 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
 Pour une pièce technique (boîte, support, gabarit), un **croquis** garde les
 liens entre les traits : on change une mesure, et le reste suit.
 
-1. Dessinez la pièce avec les traits droits, rectangles, polygones et
-   cercles, choisissez-la, puis clic droit › **Rendre paramétrique
-   (croquis)**. Les traits horizontaux et verticaux le restent, les bouts
-   qui se touchent ne font plus qu'un point. Un tracé courbe reste à part.
+1. **Commencer un croquis**, de deux façons :
+   - le bouton **+ Croquis** (ou clic droit › Ajouter une forme ›
+     **+ Croquis**) ouvre un croquis vide, le **Trait** prêt. Dessinez
+     dedans avec le Trait (**L**), le Rectangle (**R**), le Polygone
+     (**P**) ou le Cercle (**C**) : chaque forme tracée rejoint le croquis
+     au lieu de devenir un objet à part. Un trait qui part d'un point du
+     croquis s'y raccroche (l'accroche le montre), et un trait presque
+     horizontal ou vertical (à 3° près) le devient. **Échap** revient au
+     choix, sans quitter le croquis ; un outil de courbes (Bézier,
+     ellipse…) le ferme. Un croquis quitté vide disparaît ;
+   - ou dessinez la pièce comme d'habitude (traits droits, rectangles,
+     polygones, cercles), choisissez-la, puis clic droit › **Rendre
+     paramétrique (croquis)**. Les traits horizontaux et verticaux le
+     restent, les bouts qui se touchent ne font plus qu'un point. Un tracé
+     courbe reste à part.
 2. Le croquis s'ouvre (plus tard : double-clic dessus). Un clic choisit un
    point, un trait ou un cercle, **Maj + clic** en ajoute. Glisser un
    point ou un trait le déplace : le croquis se recalcule en gardant ses
    contraintes.
-3. Posez les **contraintes** sur le choix, au clavier ou au clic droit :
-   **H** horizontal, **V** vertical, **P** parallèles, **L**
-   perpendiculaires, **E** même longueur (ou même diamètre), **M** au
-   milieu d'un trait (un point, ou le centre d'un cercle, et un trait),
-   **F** fixer un point. **Suppr** retire les contraintes du choix. Une
+3. Posez les **contraintes** sur le choix, au clic droit ou avec **Maj** et
+   une lettre (les lettres seules restent celles des outils de dessin) :
+   **Maj + H** horizontal, **Maj + V** vertical, **Maj + P** parallèles,
+   **Maj + L** perpendiculaires, **Maj + E** même longueur (ou même
+   diamètre), **Maj + M** au milieu d'un trait (un point, ou le centre d'un
+   cercle, et un trait), **Maj + F** fixer un point. **Suppr** retire les contraintes du choix. Une
    contrainte qui contredit les autres est refusée.
 4. **D** pose une **cote** : un trait (longueur), deux points (distance)
    ou un cercle (diamètre). Tapez un nombre ou une expression des

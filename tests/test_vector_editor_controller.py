@@ -764,7 +764,7 @@ class TabCommandsTests(unittest.TestCase):
                     "select_same_size"}
         keyboard |= {f"sketch_{name}" for name in ("horizontal", "vertical", "parallel", "perpendicular", "equal",
                                                    "midpoint", "fix", "make", "edit", "dimension", "unconstrain",
-                                                   "parameters", "exit")}                # croquis : clavier, clic droit
+                                                   "parameters", "exit", "curves_refused")}     # croquis
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 

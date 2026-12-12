@@ -326,6 +326,17 @@ class VectorCanvasView(QGraphicsView):
         self.document.add(obj)
         return self.items.item_for(obj)
 
+    def add_drawn(self, obj):
+        """Forme terminée par un outil de dessin : ajoutée (une étape d'annulation) et sélectionnée ; pendant
+        l'édition d'un croquis, ses traits rejoignent le croquis à la place (tools/sketch_edit.py)."""
+        if self.sketch.active:
+            self.sketch.absorb(obj)
+            return
+        self.push_undo_snapshot()
+        item = self.add_object(obj)
+        self.scene_obj.clearSelection()
+        item.setSelected(True)
+
     def item_for(self, obj):
         """Élément graphique de `obj`, ou None."""
         return self.items.item_for(obj)
@@ -421,7 +432,7 @@ class VectorCanvasView(QGraphicsView):
         """Indice affiché sous le canevas : celui de l'outil actif, des nœuds, ou de la sélection."""
         if self.nodes.active:
             return tr("hint.nodes")
-        if self.sketch.active:
+        if self.sketch.active and not self._draw_tool:
             return tr("hint.sketch")
         tool = self.active_tool()
         return tool.hint() if tool is not None else tr("hint.select")
@@ -464,7 +475,7 @@ class VectorCanvasView(QGraphicsView):
         if left and self.nodes.active:
             self.nodes.press(event)
             return
-        if left and self.sketch.active:
+        if left and self.sketch.active and not self._draw_tool:
             self.sketch.press(event)
             return
         if left and not self._draw_tool and self.follow_handle.press(event):
@@ -537,7 +548,7 @@ class VectorCanvasView(QGraphicsView):
         if left and self.nodes.active:
             self.nodes.release(event)
             return
-        if left and self.sketch.active:
+        if left and self.sketch.active and not self._draw_tool:
             self.sketch.release(event)
             return
         if self.drawing.release(event):
@@ -610,12 +621,12 @@ class VectorCanvasView(QGraphicsView):
                 pass
             elif self.nodes.active:
                 self.nodes.escape()
-            elif self.sketch.active:
-                self.sketch.escape()
             elif busy:
                 tool.cancel()
             elif self._draw_tool:
                 self.set_draw_tool(None)
+            elif self.sketch.active:
+                self.sketch.escape()
             elif self.items.selected():
                 self.scene_obj.clearSelection()
             else:
@@ -626,8 +637,8 @@ class VectorCanvasView(QGraphicsView):
         if enter and self.nodes.active:
             self.nodes.exit()
             return True
-        if self.sketch.active:
-            if enter:
+        if self.sketch.active and not busy:
+            if enter and not self._draw_tool:
                 self.sketch.exit()
                 return True
             if self.sketch.key(event):

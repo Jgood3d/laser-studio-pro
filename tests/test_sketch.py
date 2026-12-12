@@ -12,13 +12,14 @@ from laser_studio.vector import sketch as sk  # noqa: E402
 
 try:
     from PyQt6.QtCore import QPoint, Qt
+    from PyQt6.QtGui import QPainterPath
     from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument, clone_object
-    from laser_studio.models.vector_objects import ShapeObject, SketchObject, VectorObject
+    from laser_studio.models.vector_objects import ShapeObject, SketchObject, SvgPathObject, VectorObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.i18n import tr
     from laser_studio.vector import group_transform
@@ -160,7 +161,7 @@ class SketchEditorTests(unittest.TestCase):
         obj = self.make()
         self.canvas.setFocus()
         self.canvas.sketch.chosen = {("l", 0), ("l", 2)}
-        QTest.keyClick(self.canvas, Qt.Key.Key_E)                   # côtés opposés : même longueur (déjà vrai)
+        QTest.keyClick(self.canvas, Qt.Key.Key_E, Qt.KeyboardModifier.ShiftModifier)    # côtés opposés : égaux
         self.assertIn("equal", [c["type"] for c in self.canvas.sketch.obj.sketch["constraints"]])
         start = self.view_point(obj, 2)
         QTest.mousePress(self.canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
@@ -187,6 +188,46 @@ class SketchEditorTests(unittest.TestCase):
         self.canvas.select_objects([obj])
         self.assertIn("4", tab.properties_widgets.label.text())
         self.assertEqual(object_label(obj), tr("sketch.title"))
+
+    def view_mm(self, x, y):
+        return self.canvas.mapFromScene(self.canvas.mm_to_scene(x, y))
+
+    def drag(self, a, b):
+        vp = self.canvas.viewport()
+        QTest.mousePress(vp, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, self.view_mm(*a))
+        QTest.mouseMove(vp, self.view_mm(*b))
+        QTest.mouseRelease(vp, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, self.view_mm(*b))
+
+    def test_drawing_in_a_new_sketch_joins_the_shapes(self):
+        before = list(self.document.objects)
+        obj = self.commands["sketch_new"]()
+        self.assertEqual(self.canvas.draw_tool, "polyline")              # le Trait est prêt
+        self.editor.choose_draw_tool("rect")
+        self.assertTrue(self.canvas.sketch.active)                        # le rectangle dessine dans le croquis
+        self.drag((150, 20), (190, 50))
+        self.assertEqual(self.document.objects, before + [obj])           # pas d'objet en plus
+        self.assertEqual(len(obj.sketch["lines"]), 4)
+        self.assertEqual(sorted(c["type"] for c in obj.sketch["constraints"]), ["horizontal"] * 2 + ["vertical"] * 2)
+        # Un trait dessiné presque à plat depuis un coin : raccroché au coin, rendu horizontal.
+        corner = obj.sketch_to_world(*obj.sketch["points"][2])
+        stroke = QPainterPath()                                            # ce que le Trait passe à add_drawn
+        stroke.moveTo(0, 0)
+        stroke.lineTo(30, -1)                                              # 2° de pente
+        self.canvas.add_drawn(SvgPathObject(local_path_data=stroke, layer_id=obj.layer_id, x_mm=corner[0],
+                                            y_mm=corner[1]))
+        self.assertEqual(len(obj.sketch["points"]), 5)                     # le coin est partagé
+        self.assertEqual(obj.sketch["constraints"][-1]["type"], "horizontal")
+        self.assertAlmostEqual(obj.sketch["points"][4][1], obj.sketch["points"][2][1], places=6)
+        self.document.undo()
+        self.assertEqual(len(self.canvas.sketch.obj.sketch["points"]), 4)
+
+    def test_curves_are_refused_and_other_tools_leave_the_sketch(self):
+        obj = self.commands["sketch_new"]()
+        self.canvas.add_drawn(ShapeObject("Ellipse", 30, 10, layer_id=obj.layer_id, x_mm=150, y_mm=20))
+        self.assertEqual(obj.sketch["points"], [])
+        self.editor.choose_draw_tool("bezier")                             # courbes : on sort du croquis
+        self.assertFalse(self.canvas.sketch.active)
+        self.assertNotIn(obj, self.document.objects)                       # resté vide : retiré
 
     def test_frame_scaling_keeps_dimensions(self):
         obj = self.make()

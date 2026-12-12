@@ -203,10 +203,7 @@ class PathDrawTool(CanvasTool):
             return
         obj = SvgPathObject(bezier_path.subpaths_to_path([sub]), source_tag="path", layer_id=layer_id,
                             x_mm=x0, y_mm=y0)
-        canvas.push_undo_snapshot()
-        item = canvas.add_object(obj)
-        canvas.scene_obj.clearSelection()
-        item.setSelected(True)
+        canvas.add_drawn(obj)
 
     def _far_enough(self, a, b):
         (ax, ay), (bx, by) = self.canvas.scene_to_mm(a), self.canvas.scene_to_mm(b)

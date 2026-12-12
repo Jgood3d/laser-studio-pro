@@ -1,6 +1,7 @@
 """Menu du clic droit sur le canevas vectoriel : actions sur la sélection (calque, taille, groupe, texte sur
 contour, nœuds, rotation, duplication…) puis, toujours, « Ajouter une forme » à l'endroit cliqué. Chaque
 entrée émet un signal du canevas (traité par VectorEditorController), sauf le mode nœuds, outil du canevas."""
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QMenu
 
@@ -48,7 +49,9 @@ def build_sketch_menu(canvas):
         name, key = entry
         label = tr(key)
         if name in letters:
-            label += "\t" + QKeySequence(letters[name].value).toString(QKeySequence.SequenceFormat.NativeText)
+            key_code, shift = letters[name]
+            code = key_code.value | (Qt.KeyboardModifier.ShiftModifier.value if shift else 0)
+            label += "\t" + QKeySequence(code).toString(QKeySequence.SequenceFormat.NativeText)
         action = menu.addAction(label)
         action.triggered.connect(lambda _checked=False, n=name: canvas.command_requested.emit(n))
     return menu
@@ -178,6 +181,8 @@ def add_insert_entries(menu, canvas, click_mm):
                       ("vector.ctx_screw", "Vis")):
         add_menu.addAction(tr(key)).triggered.connect(
             lambda checked=False, kind=kind: canvas.shape_requested.emit(kind, x_mm, y_mm))
+    add_menu.addAction(tr("ui.vector_sketch_new")).triggered.connect(
+        lambda checked=False: canvas.command_requested.emit("sketch_new"))
     add_menu.addSeparator()
     add_menu.addAction(tr("ui.vector_jig")).triggered.connect(lambda checked=False: canvas.jig_requested.emit())
     menu.addAction(tr("vector.add_guide")).triggered.connect(

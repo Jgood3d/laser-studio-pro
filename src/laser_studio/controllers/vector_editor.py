@@ -195,11 +195,14 @@ class VectorEditorController(QObject):
         Cercle (du centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser. Échap
         ou clic droit annule l'outil. Sans calque, l'outil n'est pas activé (message)."""
         if tool == "nodes":
+            self.canvas.sketch.exit()
             self.choose_nodes_tool()
             return
         self._nodes_tool = False
         if self.canvas.nodes.active:
             self.canvas.nodes.exit()
+        if self.canvas.sketch.active and not self.canvas.sketch.accepts(tool):
+            self.canvas.sketch.exit()                   # outil qui ne dessine pas en croquis : on en sort
         resolved = None if tool in (None, "select") else tool
         if resolved and not self.require_layers():
             resolved = None

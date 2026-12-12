@@ -2475,16 +2475,35 @@ TEXTS = {
         "es": 'Croquis: {count} grado(s) de libertad restante(s), en azul lo que aún puede moverse.',
     },
     "hint.sketch": {
-        "fr": 'Croquis : clic pour choisir (Maj : ajouter), glisser pour déplacer. H, V, P (parallèles), L (perpendiculaires), E (égaux), M (milieu), F (fixer), D (coter), Suppr (retirer). Double-clic sur une cote pour la changer, Échap ou Entrée pour sortir.',
-        "en": 'Sketch: click to choose (Shift: add), drag to move. H, V, P (parallel), L (perpendicular), E (equal), M (middle), F (fix), D (dimension), Del (remove). Double-click a dimension to change it, Esc or Enter to leave.',
-        "de": 'Skizze: Klicken zum Wählen (Umschalt: hinzufügen), Ziehen zum Verschieben. H, V, P (parallel), L (senkrecht), E (gleich), M (Mitte), F (fixieren), D (bemaßen), Entf (entfernen). Doppelklick auf eine Bemaßung zum Ändern, Esc oder Enter zum Verlassen.',
-        "es": 'Croquis: clic para elegir (Mayús: añadir), arrastrar para mover. H, V, P (paralelos), L (perpendiculares), E (iguales), M (centro), F (fijar), D (acotar), Supr (quitar). Doble clic en una cota para cambiarla, Esc o Intro para salir.',
+        "fr": 'Croquis : clic pour choisir (Maj : ajouter), glisser pour déplacer ; L, R, P, C pour dessiner dedans. Contraintes : Maj + H, V, P (parallèles), L (perpendiculaires), E (égaux), M (milieu), F (fixer) ; D coter, Suppr retirer. Double-clic sur une cote pour la changer, Échap ou Entrée pour sortir.',
+        "en": 'Sketch: click to choose (Shift: add), drag to move; L, R, P, C to draw in it. Constraints: Shift + H, V, P (parallel), L (perpendicular), E (equal), M (middle), F (fix); D dimension, Del remove. Double-click a dimension to change it, Esc or Enter to leave.',
+        "de": 'Skizze: Klicken zum Wählen (Umschalt: hinzufügen), Ziehen zum Verschieben; L, R, P, C zum Zeichnen darin. Bedingungen: Umschalt + H, V, P (parallel), L (senkrecht), E (gleich), M (Mitte), F (fixieren); D bemaßen, Entf entfernen. Doppelklick auf eine Bemaßung zum Ändern, Esc oder Enter zum Verlassen.',
+        "es": 'Croquis: clic para elegir (Mayús: añadir), arrastrar para mover; L, R, P, C para dibujar en él. Restricciones: Mayús + H, V, P (paralelos), L (perpendiculares), E (iguales), M (centro), F (fijar); D acotar, Supr quitar. Doble clic en una cota para cambiarla, Esc o Intro para salir.',
     },
+
     "sketch.desc": {
         "fr": 'Croquis : {lines} trait(s), {circles} cercle(s), {constraints} contrainte(s) — Calque : {layer}. Double-clic pour le modifier.',
         "en": 'Sketch: {lines} line(s), {circles} circle(s), {constraints} constraint(s) — Layer: {layer}. Double-click to edit it.',
         "de": 'Skizze: {lines} Linie(n), {circles} Kreis(e), {constraints} Bedingung(en) — Ebene: {layer}. Doppelklick zum Bearbeiten.',
         "es": 'Croquis: {lines} trazo(s), {circles} círculo(s), {constraints} restricción(es) — Capa: {layer}. Doble clic para editarlo.',
+    },
+    "ui.vector_sketch_new": {
+        "fr": '+ Croquis',
+        "en": '+ Sketch',
+        "de": '+ Skizze',
+        "es": '+ Croquis',
+    },
+    "sketch.new_hint": {
+        "fr": "Nouveau croquis : tracez avec le Trait (L), le Rectangle (R), le Polygone (P) ou le Cercle (C). Les traits se raccrochent aux points touchés, et deviennent horizontaux ou verticaux s'ils le sont presque. Échap revient au choix, Échap encore quitte le croquis.",
+        "en": 'New sketch: draw with the Line (L), Rectangle (R), Polygon (P) or Circle (C). Lines snap to the points they touch, and become horizontal or vertical when they nearly are. Esc goes back to choosing, Esc again leaves the sketch.',
+        "de": 'Neue Skizze: Zeichnen Sie mit Linie (L), Rechteck (R), Polygon (P) oder Kreis (C). Linien rasten an berührten Punkten ein und werden horizontal oder vertikal, wenn sie es fast sind. Esc kehrt zur Auswahl zurück, erneut Esc verlässt die Skizze.',
+        "es": 'Nuevo croquis: dibuje con el Trazo (L), el Rectángulo (R), el Polígono (P) o el Círculo (C). Los trazos se enganchan a los puntos que tocan y pasan a horizontales o verticales si casi lo son. Esc vuelve a la selección, Esc otra vez sale del croquis.',
+    },
+    "sketch.curves_refused": {
+        "fr": "Le croquis ne prend que des traits droits et des cercles : cette forme n'est pas ajoutée.",
+        "en": 'The sketch only takes straight lines and circles: this shape is not added.',
+        "de": 'Die Skizze nimmt nur gerade Linien und Kreise: Diese Form wird nicht hinzugefügt.',
+        "es": 'El croquis solo admite trazos rectos y círculos: esta forma no se añade.',
     },
     "vector.weld": {
         "fr": 'Souder les parties qui se recouvrent',

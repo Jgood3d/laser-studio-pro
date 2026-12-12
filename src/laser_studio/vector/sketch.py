@@ -32,6 +32,7 @@ TYPES = ("horizontal", "vertical", "parallel", "perpendicular", "equal", "length
 DIMENSIONS = ("length", "distance", "diameter")
 MERGE_TOL_MM = 0.01            # deux bouts plus proches que cela deviennent un seul point
 AXIS_TOL_DEG = 0.5             # segment presque horizontal / vertical : contrainte posée à la conversion
+DRAWN_AXIS_TOL_DEG = 3.0       # … et dessiné à la main dans le croquis (comme Fusion : presque à plat, c'est à plat)
 SOLVED_TOL = 1e-6              # résidu maximal d'un croquis résolu (mm)
 
 
@@ -112,7 +113,14 @@ def from_geometry(polylines, closed, circles, tol=MERGE_TOL_MM):
     """Croquis d'après des contours droits (`polylines` [[(x, y)]], `closed` [bool]) et des cercles [(cx, cy, r)] :
     les bouts confondus ne font qu'un point, les segments presque horizontaux ou verticaux le deviennent, et deux
     segments qui se suivent presque d'équerre (hors axes) reçoivent « perpendiculaire »."""
-    sketch = empty()
+    return merge(empty(), polylines, closed, circles, tol)
+
+
+def merge(sketch, polylines, closed, circles, tol=MERGE_TOL_MM, angle_tol=AXIS_TOL_DEG):
+    """Copie de `sketch` avec ces contours et cercles en plus (dessinés dans le croquis ouvert), mêmes règles que
+    from_geometry : un bout posé sur un point du croquis s'y raccroche ; `angle_tol` (degrés) : écart toléré pour
+    poser horizontal, vertical et perpendiculaire."""
+    sketch = copy_sketch(sketch)
 
     def point(x, y):
         for i, (px, py) in enumerate(sketch["points"]):
@@ -136,16 +144,16 @@ def from_geometry(polylines, closed, circles, tol=MERGE_TOL_MM):
         axis = {}
         for k in lines:
             angle = _line_angle(sketch, k) % 180.0
-            if min(angle, 180.0 - angle) <= AXIS_TOL_DEG:
+            if min(angle, 180.0 - angle) <= angle_tol:
                 axis[k] = "horizontal"
-            elif abs(angle - 90.0) <= AXIS_TOL_DEG:
+            elif abs(angle - 90.0) <= angle_tol:
                 axis[k] = "vertical"
             if k in axis:
                 sketch["constraints"].append({"type": axis[k], "refs": [["l", k]]})
         neighbours = list(zip(lines, lines[1:])) + ([(lines[-1], lines[0])] if is_closed and len(lines) > 2 else [])
         for a, b in neighbours:
             turn = abs((_line_angle(sketch, a) - _line_angle(sketch, b)) % 180.0 - 90.0)
-            if turn <= AXIS_TOL_DEG and not (a in axis and b in axis):
+            if turn <= angle_tol and not (a in axis and b in axis):
                 sketch["constraints"].append({"type": "perpendicular", "refs": [["l", a], ["l", b]]})
     for cx, cy, r in circles:
         sketch["circles"].append([point(cx, cy), float(r)])

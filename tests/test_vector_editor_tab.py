@@ -91,7 +91,8 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
     def test_left_bar_draws_the_shapes_and_the_camera_is_on_the_right(self):
         left = [a.text() for a in self.tab.create_toolbar.actions() if not a.isSeparator()]
         self.assertEqual(left, [tr(key) for key in ("ui.vector_tool_select", "ui.vector_tool_nodes",
-                                                    "ui.vector_add_text", "ui.vector_tool_polyline",
+                                                    "ui.vector_add_text", "ui.vector_sketch_new",
+                                                    "ui.vector_tool_polyline",
                                                     "ui.vector_tool_bezier", "ui.vector_tool_rect",
                                                     "ui.vector_tool_polygon", "ui.vector_tool_circle",
                                                     "ui.vector_tool_ellipse", "ui.vector_tool_measure",

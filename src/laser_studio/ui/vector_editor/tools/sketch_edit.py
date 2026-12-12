@@ -6,9 +6,12 @@ double-clic sur le croquis pour y entrer, Échap ou Entrée pour en sortir.
   les cotes en clair à côté de leur trait.
 - Un clic choisit un point, un trait ou un cercle (Maj : en ajoute) ; glisser un point, un trait ou un cercle le
   déplace et le croquis se recalcule à chaque mouvement, contraintes tenues. Un point fixé ne bouge pas.
-- Les contraintes et les cotes se posent sur le choix depuis le clavier ou le clic droit : la vue émet la commande
-  (canvas.command_requested, « sketch_horizontal »…), controllers/sketch_actions.py l'applique. Double-clic sur une
-  cote : la modifier (canvas.sketch_dimension_requested).
+- Les contraintes et les cotes se posent sur le choix depuis le clavier (Maj + lettre : les lettres seules gardent
+  les outils de dessin) ou le clic droit : la vue émet la commande (canvas.command_requested, « sketch_horizontal »…),
+  controllers/sketch_actions.py l'applique. Double-clic sur une cote : la modifier (canvas.sketch_dimension_requested).
+- Dessiner dans le croquis : les outils de SKETCH_TOOLS (trait, rectangle, polygone, cercle) restent utilisables ; la
+  forme tracée n'est pas un nouvel objet, ses traits rejoignent le croquis (absorb), raccrochés aux points touchés,
+  avec horizontal, vertical et perpendiculaire posés d'office.
 """
 import math
 
@@ -16,9 +19,9 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPen
 from PyQt6.QtWidgets import QGraphicsItem
 
-from laser_studio.models.vector_objects import SketchObject
+from laser_studio.models.vector_objects import ShapeObject, SketchObject
 from laser_studio.ui.app.theme import theme_color
-from laser_studio.vector import sketch as sketch_model
+from laser_studio.vector import path_ops, sketch as sketch_model
 
 FREE_COLOR = QColor("#3d8bfd")
 CHOSEN_COLOR = QColor("#ff8c1a")
@@ -29,11 +32,17 @@ HIT_PX = 7.0
 LABEL_OFFSET_PX = 14.0
 GLYPHS = {"horizontal": "H", "vertical": "V", "parallel": "∥", "perpendicular": "⊥", "equal": "=",
           "midpoint": "◇", "fix": "⚓"}
-# Touches des contraintes et des cotes, pendant l'édition d'un croquis : commande de controllers/sketch_actions.py.
-KEYS = {Qt.Key.Key_H: "sketch_horizontal", Qt.Key.Key_V: "sketch_vertical", Qt.Key.Key_P: "sketch_parallel",
-        Qt.Key.Key_L: "sketch_perpendicular", Qt.Key.Key_E: "sketch_equal", Qt.Key.Key_M: "sketch_midpoint",
-        Qt.Key.Key_F: "sketch_fix", Qt.Key.Key_D: "sketch_dimension",
-        Qt.Key.Key_Delete: "sketch_unconstrain", Qt.Key.Key_Backspace: "sketch_unconstrain"}
+# Touches des contraintes et des cotes, pendant l'édition d'un croquis : (touche, Maj enfoncée) -> commande de
+# controllers/sketch_actions.py. Les contraintes demandent Maj : les lettres seules restent celles des outils (L trait,
+# R rectangle, C cercle, P polygone, V sélection).
+SHIFT = True
+KEYS = {(Qt.Key.Key_H, SHIFT): "sketch_horizontal", (Qt.Key.Key_V, SHIFT): "sketch_vertical",
+        (Qt.Key.Key_P, SHIFT): "sketch_parallel", (Qt.Key.Key_L, SHIFT): "sketch_perpendicular",
+        (Qt.Key.Key_E, SHIFT): "sketch_equal", (Qt.Key.Key_M, SHIFT): "sketch_midpoint",
+        (Qt.Key.Key_F, SHIFT): "sketch_fix", (Qt.Key.Key_D, False): "sketch_dimension",
+        (Qt.Key.Key_Delete, False): "sketch_unconstrain", (Qt.Key.Key_Backspace, False): "sketch_unconstrain"}
+# Outils qui dessinent dans le croquis ouvert (traits droits et cercles) ; un autre outil ferme le croquis.
+SKETCH_TOOLS = ("polyline", "rect", "rect3", "polygon", "star", "circle", "circle2", "circle3", "measure")
 
 
 def _pen(color, width):
@@ -141,9 +150,17 @@ class SketchEditor:
         canvas.sketch_mode_changed.emit(True)
         return True
 
+    def accepts(self, tool):
+        """Vrai si l'outil `tool` dessine dans le croquis ouvert (None : le choix à la souris)."""
+        return tool in (None, "select") or tool in SKETCH_TOOLS
+
     def exit(self):
         if not self.active:
             return
+        obj = self.obj
+        if obj is not None and not obj.sketch["points"]:
+            # Croquis neuf resté vide : retiré (sans étape d'annulation : celle de sa création le précède).
+            self.canvas.document.remove(obj)
         if self.overlay is not None and self.overlay.scene() is not None:
             self.canvas.scene_obj.removeItem(self.overlay)
         self.overlay, self.active, self.obj_id, self.chosen, self._drag = None, False, None, set(), None
@@ -339,7 +356,7 @@ class SketchEditor:
 
     def double_click(self, event):
         """Double-clic sur une cote : la modifier. True si l'événement est pris (en édition, toujours)."""
-        if not self.active:
+        if not self.active or self.canvas.draw_tool:
             return False
         pos = QPointF(event.position().toPoint())
         for box, index in getattr(self, "_dimension_boxes", []):
@@ -349,12 +366,40 @@ class SketchEditor:
         return True
 
     def key(self, event):
-        """Lettres des contraintes (KEYS) : True si la touche est prise."""
-        command = KEYS.get(event.key())
-        if command is None or event.modifiers() & (Qt.KeyboardModifier.ControlModifier
-                                                   | Qt.KeyboardModifier.AltModifier):
+        """Touches des contraintes (KEYS) : True si la touche est prise."""
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if modifiers & ~Qt.KeyboardModifier.ShiftModifier:
+            return False
+        command = KEYS.get((event.key(), bool(modifiers & Qt.KeyboardModifier.ShiftModifier)))
+        if command is None:
             return False
         self.canvas.command_requested.emit(command)
+        return True
+
+    def absorb(self, obj):
+        """Forme `obj` (pas encore dans le document) tracée pendant l'édition : ses traits droits et cercles rejoignent
+        le croquis (une étape d'annulation). False si elle a des courbes : rien n'est ajouté, un message le dit."""
+        target = self.obj
+        circle = isinstance(obj, ShapeObject) and obj.shape_type == "Ellipse" \
+            and abs(obj.width_mm - obj.height_mm) < 1e-6
+        polylines, closed, circles = [], [], []
+        if circle:
+            c = obj.world_path().boundingRect().center()
+            x, y = target.world_to_sketch(c.x(), c.y())
+            circles.append((x, y, obj.width_mm / 2))
+        else:
+            for sub in path_ops.world_subpaths(obj):
+                if any(n.handle_in is not None or n.handle_out is not None for n in sub.nodes):
+                    self.canvas.command_requested.emit("sketch_curves_refused")    # message du contrôleur
+                    return False
+                polylines.append([target.world_to_sketch(n.x, n.y) for n in sub.nodes])
+                closed.append(sub.closed)
+        merged = sketch_model.merge(target.sketch, polylines, closed, circles,
+                                    angle_tol=sketch_model.DRAWN_AXIS_TOL_DEG)
+        result = sketch_model.solve(merged, self.canvas.document.parameters)
+        self.canvas.push_undo_snapshot()
+        target.sketch = result.sketch if result.ok else merged
+        self.canvas.document.notify_changed([target])
         return True
 
     def chosen_refs(self):

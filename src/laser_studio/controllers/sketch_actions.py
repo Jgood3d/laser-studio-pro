@@ -33,7 +33,9 @@ class SketchActions:
     def commands(self):
         commands = {f"sketch_{kind}": (lambda kind=kind: self.constrain(kind))
                     for kind in ("horizontal", "vertical", "parallel", "perpendicular", "equal", "midpoint", "fix")}
-        commands.update({"sketch_make": self.make_from_selection, "sketch_edit": self.edit_selection,
+        commands.update({"sketch_new": self.new_sketch,
+                         "sketch_curves_refused": lambda: self.editor.status.emit(tr("sketch.curves_refused")),
+                         "sketch_make": self.make_from_selection, "sketch_edit": self.edit_selection,
                          "sketch_dimension": self.dimension, "sketch_unconstrain": self.unconstrain,
                          "sketch_parameters": self.edit_parameters, "sketch_exit": self.tool.exit})
         return commands
@@ -76,6 +78,20 @@ class SketchActions:
         self.tool.enter(obj)
         if curved:
             editor.status.emit(tr("sketch.make_curved").format(count=curved))
+        return obj
+
+    def new_sketch(self):
+        """« Nouveau croquis » : un croquis vide s'ouvre, l'outil Trait prêt ; les formes tracées le remplissent.
+        Quitté vide, il disparaît."""
+        editor = self.editor
+        if not editor.require_layers():
+            return None
+        obj = SketchObject(layer_id=editor.layers.default_svg_layer().id)
+        editor.canvas.push_undo_snapshot()
+        editor.document.add(obj)
+        self.tool.enter(obj)
+        editor.choose_draw_tool("polyline")
+        editor.status.emit(tr("sketch.new_hint"))
         return obj
 
     def edit_selection(self):

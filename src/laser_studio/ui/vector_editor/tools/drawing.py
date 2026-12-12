@@ -277,12 +277,8 @@ class DrawingTool(CanvasTool):
         self.preview_item.setPath(path)
 
     def _add(self, obj):
-        """Forme terminée : une étape d'annulation, ajoutée au document et sélectionnée."""
-        canvas = self.canvas
-        canvas.push_undo_snapshot()
-        item = canvas.add_object(obj)
-        canvas.scene_obj.clearSelection()
-        item.setSelected(True)
+        """Forme terminée : une étape d'annulation, ajoutée au document et sélectionnée (canvas.add_drawn)."""
+        self.canvas.add_drawn(obj)
 
     # -- repères
 
