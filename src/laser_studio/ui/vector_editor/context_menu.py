@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QMenu
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
+from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_ops, text_follow
 
 
@@ -16,6 +17,12 @@ def build_context_menu(canvas, selected, click_mm):
         add_selection_entries(menu, canvas, selected)
         menu.addSeparator()
     add_insert_entries(menu, canvas, click_mm)
+    if canvas.objects:
+        add_select_entries(menu, canvas, selected)
+    if any(obj.is_locked() for obj in canvas.objects):
+        # Un objet verrouillé ne se clique plus : il se libère d'ici (ou du cadenas de la liste).
+        menu.addAction(tr("vector.unlock_all")).triggered.connect(
+            lambda _checked=False: canvas.command_requested.emit("unlock_all"))
     return menu
 
 
@@ -42,8 +49,15 @@ def add_selection_entries(menu, canvas, selected):
         # Opérations booléennes : grouper en combinant (ou changer l'opération d'un groupe).
         combine = menu.addMenu(tr("objects.boolean_menu"))
         for operation in boolean_ops.OPERATIONS:
-            combine.addAction(tr(f"objects.op.{operation}")).triggered.connect(
+            label = tr(f"objects.op.{operation}")
+            combine.addAction(with_shortcut(label, operation) if n >= 2 else label).triggered.connect(
                 lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
+    if n >= 2:
+        menu.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
+    if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
+        menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
+    if any(isinstance(o, SvgPathObject) for o in objects):
+        menu.addAction(tr("vector.weld")).triggered.connect(command("weld"))
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
         menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
     if any(path_ops.can_explode(o) for o in objects):
@@ -75,12 +89,32 @@ def add_selection_entries(menu, canvas, selected):
         menu.addAction(tr("vector.delete_node")).triggered.connect(canvas.nodes.delete_selected_node)
 
     menu.addSeparator()
-    menu.addAction(tr("ui.vector_rotate_90")).triggered.connect(command("rotate"))
+    menu.addAction(with_shortcut(tr("ui.vector_rotate_90"), "rotate")).triggered.connect(command("rotate"))
+    menu.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")).triggered.connect(command("mirror_h"))
+    menu.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")).triggered.connect(command("mirror_v"))
+    order = menu.addMenu(tr("vector.order_menu"))
+    for name in ("raise_top", "raise", "lower", "lower_bottom"):
+        order.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(command(name))
+    menu.addAction(tr("vector.lock")).triggered.connect(command("lock"))
+    construction = menu.addAction(with_shortcut(tr("vector.construction"), "construction"))
+    construction.setCheckable(True)
+    construction.setChecked(all(obj.is_construction() for obj in objects))
+    construction.triggered.connect(command("construction"))
     menu.addAction(tr("ui.vector_duplicate")).triggered.connect(command("duplicate"))
     menu.addAction(tr("ui.vector_serial_duplicate")).triggered.connect(
         lambda: canvas.serial_duplicate_requested.emit())
     menu.addAction(tr("ui.vector_jig")).triggered.connect(lambda: canvas.jig_requested.emit())
     menu.addAction(tr("ui.vector_delete")).triggered.connect(command("delete"))
+
+
+def add_select_entries(menu, canvas, selected):
+    """Sous-menu « Sélectionner » : semblables à la sélection (calque, type, taille), inverser, tracés ouverts."""
+    select = menu.addMenu(tr("vector.select_menu"))
+    names = (["select_same_layer", "select_same_kind", "select_same_size"] if selected else []) \
+        + ["select_invert", "select_open"]
+    for name in names:
+        select.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(
+            lambda _checked=False, name=name: canvas.command_requested.emit(name))
 
 
 def add_insert_entries(menu, canvas, click_mm):

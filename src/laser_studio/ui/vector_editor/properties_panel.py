@@ -51,8 +51,12 @@ class PropertiesWidgets:
     anchor_row: QWidget           # ancrage (forme seule)
     anchor_lock: QCheckBox
     anchor: QComboBox
-    sides_row: QWidget            # nombre de côtés (polygone régulier seul)
+    sides_row: QWidget            # forme seule : côtés ou branches, rayon intérieur, rayon des coins
     sides: QSpinBox
+    sides_label: QLabel
+    inner_ratio: QSpinBox         # étoile : rayon intérieur (% du rayon extérieur)
+    inner_label: QLabel
+    corner_radius: QDoubleSpinBox
     align_row: QWidget            # aligner / répartir (plusieurs objets)
 
 
@@ -86,6 +90,8 @@ class VectorPropertiesPanel(QObject):
         widgets.height.valueChanged.connect(self.on_height_changed)
         widgets.ratio_lock.toggled.connect(self.on_ratio_lock_toggled)
         widgets.sides.valueChanged.connect(editor.set_selected_sides)
+        widgets.inner_ratio.valueChanged.connect(lambda v: editor.set_selected_shape_value("inner_ratio", v / 100))
+        widgets.corner_radius.valueChanged.connect(lambda v: editor.set_selected_shape_value("corner_radius_mm", v))
         # Texte : appliqué lettre par lettre ; toute la saisie (jusqu'à Entrée ou la sortie du champ) est une seule
         # étape d'annulation.
         self._typing = False
@@ -181,10 +187,21 @@ class VectorPropertiesPanel(QObject):
         # sélection.
         w.size_row.setVisible(movable)
         w.anchor_row.setVisible(len(objects) == 1 and getattr(objects[0], "kind", None) == "shape")
-        polygon = len(objects) == 1 and getattr(objects[0], "shape_type", None) == ShapeObject.POLYGON
-        w.sides_row.setVisible(polygon)
+        shape_type = getattr(objects[0], "shape_type", None) if len(objects) == 1 else None
+        polygon = shape_type in (ShapeObject.POLYGON, ShapeObject.STAR)
+        star = shape_type == ShapeObject.STAR
+        w.sides_row.setVisible(shape_type in ShapeObject.ROUNDABLE)
+        for widget in (w.sides, w.sides_label):
+            widget.setVisible(polygon)
+        for widget in (w.inner_ratio, w.inner_label):
+            widget.setVisible(star)
+        w.sides_label.setText(tr("vector.star_branches" if star else "vector.dlg.sides"))
         if polygon:
             self._set_quietly(w.sides, objects[0].sides)
+        if star:
+            self._set_quietly(w.inner_ratio, round(100 * getattr(objects[0], "inner_ratio", 0.5)))
+        if shape_type in ShapeObject.ROUNDABLE:
+            self._set_quietly(w.corner_radius, getattr(objects[0], "corner_radius_mm", 0.0) or 0.0)
         width, height = self._size_of(objects, group_left, group_bottom, group_right, group_top)
         w.width.setValue(width)
         w.height.setValue(height)

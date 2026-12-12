@@ -28,13 +28,17 @@ from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.vector_editor.image.settings_panel import ImageSettingsPanel
 from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
+from laser_studio.models.vector_objects import GroupObject
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
-from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
+from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
+from laser_studio.ui.vector_editor.rulers import Ruler
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
+from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.ui.widgets import FloatingToolBar
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
+from laser_studio.vector import boolean_ops, snap_targets
 
 # Largeur de la colonne de droite (barre d'édition, liste des objets et propriétés), en px.
 SIDE_WIDTH = 420
@@ -56,6 +60,12 @@ EDIT_ACTIONS = (
     ("delete", "ui.vector_delete", "edit-delete"),
     ("delete_all", "ui.vector_delete_all", "edit-clear-all"),
     None,
+    ("union", "objects.op.union", None),
+    ("difference", "objects.op.difference", None),
+    ("intersection", "objects.op.intersection", None),
+    ("exclusion", "objects.op.exclusion", None),
+    ("divide", "vector.divide", None),
+    None,
     ("explode", "vector.explode_path", "object-ungroup"),
     ("offset", "vector.offset_path", "vector-offset"),
     ("nodes", "vector.edit_nodes", "format-node-curve"),
@@ -68,6 +78,8 @@ EDIT_ACTIONS = (
     ("zoom_in", "ui.vector_zoom_in", "zoom-in"),
     ("zoom_out", "ui.vector_zoom_out", "zoom-out"),
 )
+# Boutons des opérations booléennes et de « Diviser » (icônes dessinées) : actifs dès deux objets choisis.
+COMBINE_COMMANDS = (*boolean_ops.BOOLEAN_OPERATIONS, "divide")
 # Outils plus rares de la barre d'édition, rangés dans un bouton à menu nommé (la barre passe de 19 à 12 icônes) :
 # groupe -> (clé du libellé, icône, commandes). Le bouton prend la place du premier outil du groupe.
 EDIT_GROUPS = {
@@ -89,6 +101,7 @@ DRAW_TOOLS = (
     ("circle", "ui.vector_tool_circle", "draw-circle"),
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
     ("measure", "ui.vector_tool_measure", "measure"),
+    ("trim", "ui.vector_tool_modify", None),            # icône dessinée : objects_panel.modify_icon
 )
 # Barre des nœuds, en haut du canevas pendant l'édition des nœuds (comme dans Inkscape) : type du nœud choisi,
 # puis ses segments. (commande, clé du libellé, icône) ; None = séparateur.
@@ -181,6 +194,8 @@ class VectorEditorTab(QWidget):
         layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(4)
         self._toolbars()
+        canvas.selection_changed.connect(self.enable_combine)
+        self.enable_combine()
         layout.addLayout(self._top_row())
         # Canevas à gauche ; à droite la liste des objets, et sous elle les propriétés de la sélection.
         self.objects_panel = ObjectsPanel()
@@ -211,7 +226,24 @@ class VectorEditorTab(QWidget):
         canvas_row.setContentsMargins(0, 0, 0, 0)
         canvas_row.setSpacing(0)
         canvas_row.addWidget(self.create_toolbar)
-        canvas_row.addWidget(canvas, 1)
+        # Sous le canevas, l'indice de l'outil actif : que faire maintenant, et avec quelles touches.
+        self.hint_label = QLabel()
+        self.hint_label.setObjectName("canvas_hint")
+        self.hint_label.setWordWrap(True)
+        canvas_column = QVBoxLayout()
+        canvas_column.setContentsMargins(0, 0, 0, 0)
+        canvas_column.setSpacing(0)
+        # Règles en mm en haut et à gauche (on en tire les guides), le canevas dans l'angle qu'elles forment.
+        self.rulers = (Ruler(canvas, horizontal=True), Ruler(canvas, horizontal=False))
+        ruled = QGridLayout()
+        ruled.setContentsMargins(0, 0, 0, 0)
+        ruled.setSpacing(0)
+        ruled.addWidget(self.rulers[0], 0, 1)
+        ruled.addWidget(self.rulers[1], 1, 0)
+        ruled.addWidget(canvas, 1, 1)
+        canvas_column.addLayout(ruled, 1)
+        canvas_column.addWidget(self.hint_label)
+        canvas_row.addLayout(canvas_column, 1)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(canvas_area)
         # Colonne de droite à défilement vertical : quand la hauteur manque (police ou échelle d'écran agrandie), les
@@ -284,6 +316,14 @@ class VectorEditorTab(QWidget):
         self.show_original_action.toggled.connect(self.canvas.show_original_images)
         return [*actions, self.show_original_action]
 
+    def enable_combine(self, _obj=None):
+        """Boutons booléens actifs dès deux objets choisis (ou un groupe, dont ils changent l'opération) ;
+        « Diviser » demande deux objets."""
+        objects = [item.obj for item in self.canvas.selected_items_vector()]
+        one_group = len(objects) == 1 and isinstance(objects[0], GroupObject)
+        for name in COMBINE_COMMANDS:
+            self.edit_actions[name].setEnabled(len(objects) >= 2 or (one_group and name != "divide"))
+
     def show_image_toolbar(self, visible):
         """Barre de l'image : affichée quand une image est sélectionnée seule (VectorPropertiesPanel)."""
         self.image_toolbar.setVisible(bool(visible))
@@ -318,6 +358,25 @@ class VectorEditorTab(QWidget):
         row.addWidget(vectorize)
         self.top_buttons = {"import": button, "vectorize": vectorize}
         row.addStretch()
+        # Cibles de l'accroche du dessin, à cocher ; Ctrl maintenu les coupe toutes le temps d'un geste.
+        self.snap_button = QToolButton()
+        self.snap_button.setText(tr("snap.menu"))
+        self.snap_button.setToolTip(tr("snap.menu_tip"))
+        self.snap_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        snap_menu = QMenu(self.snap_button)
+        self.snap_actions = {}
+        for kind in snap_targets.KINDS:
+            action = snap_menu.addAction(tr(f"snap.{kind}"))
+            action.setCheckable(True)
+            action.setChecked(kind in self.canvas.snap.kinds)
+            action.toggled.connect(lambda on, kind=kind: self.canvas.snap.set_kind(kind, on))
+            self.snap_actions[kind] = action
+        self.snap_button.setMenu(snap_menu)
+        row.addWidget(self.snap_button)
+        # Vue laser : ordre et sens de découpe, kerf, ponts et problèmes de géométrie, par-dessus le dessin.
+        self.laser_view_check = QCheckBox(tr("ui.vector_laser_view"))
+        self.laser_view_check.setToolTip(tr("ui.vector_laser_view_tip"))
+        row.addWidget(self.laser_view_check)
         self.snap_check = QCheckBox(tr("ui.vector_snap_enable"))
         self.snap_check.toggled.connect(self.canvas.set_snap_enabled)
         row.addWidget(self.snap_check)
@@ -332,6 +391,10 @@ class VectorEditorTab(QWidget):
             tr(key), tr(key).lstrip("↻↶↷🧩 "), name, icon))
         edit_actions[0].setToolTip(tr("ui.vector_generators_tip"))
         self.edit_actions = {entry[0]: action for entry, action in zip(EDIT_ACTIONS, edit_actions) if entry}
+        for name in COMBINE_COMMANDS:
+            self.edit_actions[name].setIcon(operation_icon(self.palette(), name))
+            self.edit_actions[name].setToolTip(with_shortcut(tr(f"objects.op.{name}_tip")
+                                                             if name != "divide" else tr("vector.divide_tip"), name))
         # Créer et dessiner : le texte ajoute un objet ; les outils de la souris (formes comprises) sont cochables,
         # un seul à la fois (show_draw_tool).
         self._create_actions = [self._action(tr(key), tr(key).lstrip("+ "), name, icon)
@@ -349,11 +412,23 @@ class VectorEditorTab(QWidget):
                                       icon_name="view-refresh")
         camera_refresh.triggered.connect(lambda _checked=False: self.camera_refresh_requested.emit())
         self.draw_buttons = {}
+        self.draw_modes = {}                # bouton à plusieurs modes : le mode qu'il reprend
         for tool, key, icon in DRAW_TOOLS:
             action = self._action(tr(key), f"{tr(key)} — {tr(key + '_tip')}", icon_name=icon)
             action.setCheckable(True)
-            action.triggered.connect(lambda _checked=False, t=tool: self.draw_tool_requested.emit(t))
+            action.triggered.connect(lambda _checked=False, t=tool: self.draw_tool_requested.emit(
+                self.draw_modes.get(t, t)))
             self.draw_buttons[tool] = action
+            if tool in TOOL_VARIANTS:
+                # Modes du bouton (rectangle 3 points, fente…) : clic maintenu, ou sa lettre tapée à nouveau.
+                self.draw_modes[tool] = tool
+                menu = QMenu(self)
+                for mode in TOOL_VARIANTS[tool]:
+                    menu.addAction(tr(f"ui.vector_mode_{mode}")).triggered.connect(
+                        lambda _checked=False, m=mode: self.draw_tool_requested.emit(m))
+                action.setMenu(menu)
+                action.setToolTip(f"{action.toolTip()} {tr('ui.vector_modes_tip')}")
+        self.draw_buttons["trim"].setIcon(modify_icon(self.palette()))
         self.draw_buttons[None].setChecked(True)
         # Alignement / répartition : le bouton ne garde que le pictogramme du libellé (« ⊢ ») ; l'infobulle
         # dit l'action (« Aligner à gauche »).
@@ -490,14 +565,24 @@ class VectorEditorTab(QWidget):
         size.setColumnStretch(3, 1)
         size_row.setVisible(False)
         form.addWidget(size_row)
-        # Polygone régulier seul : son nombre de côtés.
+        # Polygone ou étoile seuls : côtés ou branches, rayon intérieur de l'étoile ; rectangle, polygone, étoile :
+        # rayon des coins.
         sides_row = QWidget()
-        sides_layout = QHBoxLayout(sides_row)
+        sides_layout = QGridLayout(sides_row)
         sides_layout.setContentsMargins(0, 0, 0, 0)
-        sides_layout.addWidget(QLabel(tr("vector.dlg.sides")))
+        sides_label = QLabel(tr("vector.dlg.sides"))
+        sides_layout.addWidget(sides_label, 0, 0)
         sides = int_spin(3, 24, 6)
-        sides_layout.addWidget(sides)
-        sides_layout.addStretch(1)
+        sides_layout.addWidget(sides, 0, 1)
+        inner_label = QLabel(tr("vector.star_inner"))
+        sides_layout.addWidget(inner_label, 1, 0)
+        inner_ratio = int_spin(5, 95, 50)
+        inner_ratio.setSuffix(" %")
+        sides_layout.addWidget(inner_ratio, 1, 1)
+        sides_layout.addWidget(QLabel(tr("vector.corner_radius")), 2, 0)
+        corner_radius = double_spin(0.0, 500.0, 0.0, suffix=" mm")
+        sides_layout.addWidget(corner_radius, 2, 1)
+        sides_layout.setColumnStretch(2, 1)
         sides_row.setVisible(False)
         form.addWidget(sides_row)
         self.align_toolbar.setVisible(False)
@@ -510,7 +595,8 @@ class VectorEditorTab(QWidget):
             font=font, bold=bold, italic=italic, font_size=font_size, letter_spacing=spacing, stretch=stretch,
             image_row=image_row, size_row=size_row,
             width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
-            anchor=anchor, sides_row=sides_row, sides=sides, align_row=self.align_toolbar)
+            anchor=anchor, sides_row=sides_row, sides=sides, sides_label=sides_label, inner_ratio=inner_ratio,
+            inner_label=inner_label, corner_radius=corner_radius, align_row=self.align_toolbar)
         return box
 
     @staticmethod
@@ -537,9 +623,17 @@ class VectorEditorTab(QWidget):
         if active:
             self.nodes_toolbar.place()
 
+    def show_hint(self, text):
+        """Indice de l'outil actif, sous le canevas (VectorCanvasView.hint_changed)."""
+        self.hint_label.setText(text)
+
     def show_draw_tool(self, tool):
-        """Coche le bouton de l'outil de la souris `tool` (None : sélection), sans émettre de demande."""
+        """Coche le bouton de l'outil de la souris `tool` (None : sélection ; un mode coche son bouton, qui le
+        reprendra), sans émettre de demande."""
+        family = next((name for name, modes in TOOL_VARIANTS.items() if tool in modes), tool)
+        if family in self.draw_modes:
+            self.draw_modes[family] = tool
         for key, action in self.draw_buttons.items():
             blocked = action.blockSignals(True)
-            action.setChecked(key == tool)
+            action.setChecked(key == family)
             action.blockSignals(blocked)

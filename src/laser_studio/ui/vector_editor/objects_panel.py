@@ -23,8 +23,9 @@ from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeO
 from laser_studio.ui.utils import painted_icon, palette_icon
 from laser_studio.vector import boolean_ops
 
-# Colonnes : œil, laser (gravé ou ignoré), nom, calque, poubelle.
-EYE_COLUMN, IGNORE_COLUMN, NAME_COLUMN, LAYER_COLUMN, DELETE_COLUMN = range(5)
+# Colonnes : œil, cadenas, laser (gravé ou ignoré), nom, calque, poubelle.
+EYE_COLUMN, LOCK_COLUMN, IGNORE_COLUMN, NAME_COLUMN, LAYER_COLUMN, DELETE_COLUMN = range(6)
+COLUMNS = 6
 # Couleur du calque « Ignoré » dans la liste.
 IGNORED_COLOR = "#7a7a7a"
 OBJECT_ROLE = Qt.ItemDataRole.UserRole
@@ -56,21 +57,45 @@ def object_label(obj):
 
 
 def operation_icon(palette, operation):
-    """Deux carrés qui se chevauchent, la surface gardée par `operation` remplie."""
+    """Deux carrés qui se chevauchent, la surface gardée par `operation` remplie ; « divide » : les trois régions,
+    de teintes alternées."""
     a, b = QPainterPath(), QPainterPath()
     a.addRect(QRectF(3, 3, 18, 18))
     b.addRect(QRectF(11, 11, 18, 18))
 
     def draw(painter, color):
-        fill = QColor(color)
-        fill.setAlphaF(0.75)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(fill)
-        painter.drawPath(boolean_ops.combine([a, b], operation))
+        if operation == "divide":
+            regions = ((a.subtracted(b), 0.35), (a.intersected(b), 0.8), (b.subtracted(a), 0.35))
+        else:
+            regions = ((boolean_ops.combine([a, b], operation), 0.75),)
+        for region, alpha in regions:
+            fill = QColor(color)
+            fill.setAlphaF(alpha)
+            painter.setBrush(fill)
+            painter.drawPath(region)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(color, 1.5))
         painter.drawPath(a)
         painter.drawPath(b)
+    return painted_icon(palette, draw)
+
+
+def modify_icon(palette):
+    """Outil Modifier : un coin arrondi (congé), son ancienne pointe en pointillés."""
+    def draw(painter, color):
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        corner = QPainterPath()
+        corner.moveTo(4, 28)
+        corner.lineTo(4, 14)
+        corner.quadTo(4, 4, 14, 4)
+        corner.lineTo(28, 4)
+        painter.setPen(QPen(color, 2.5))
+        painter.drawPath(corner)
+        dashed = QPen(color, 1.2)
+        dashed.setStyle(Qt.PenStyle.DashLine)
+        painter.setPen(dashed)
+        painter.drawPolyline(QPointF(4, 14), QPointF(4, 4), QPointF(14, 4))
     return painted_icon(palette, draw)
 
 
@@ -89,6 +114,25 @@ def eye_icon(palette, open_eye):
             painter.drawEllipse(QPointF(16, 16), 4.5, 4.5)
         else:
             painter.drawLine(QPointF(5, 27), QPointF(27, 5))
+    return painted_icon(palette, draw)
+
+
+def lock_icon(palette, locked):
+    """Cadenas fermé (objet verrouillé) ou ouvert et pâle (libre)."""
+    def draw(painter, color):
+        shade = QColor(color)
+        if not locked:
+            shade.setAlphaF(0.35)
+        painter.setPen(QPen(shade, 2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        shackle = QPainterPath()
+        shackle.moveTo(10, 15)
+        shackle.lineTo(10, 10)
+        shackle.arcTo(10, 4, 12, 12, 180, -180)
+        shackle.lineTo(22, 15 if locked else 11)
+        painter.drawPath(shackle)
+        painter.setBrush(shade)
+        painter.drawRoundedRect(QRectF(7, 15, 18, 13), 2, 2)
     return painted_icon(palette, draw)
 
 
@@ -142,6 +186,7 @@ class ObjectsPanel(QWidget):
     rename_requested = pyqtSignal(object, str)
     visibility_requested = pyqtSignal(object, bool)
     ignore_requested = pyqtSignal(object)
+    lock_requested = pyqtSignal(object)
     delete_requested = pyqtSignal(object, object)
 
     def __init__(self, parent=None):
@@ -149,17 +194,18 @@ class ObjectsPanel(QWidget):
         self._updating = False
         self._expanded = set()
         self.tree = QTreeWidget()
-        self.tree.setColumnCount(5)
-        headers = [""] * 5
+        self.tree.setColumnCount(COLUMNS)
+        headers = [""] * COLUMNS
         headers[NAME_COLUMN], headers[LAYER_COLUMN] = tr("objects.col_name"), tr("objects.col_layer")
         self.tree.setHeaderLabels(headers)
         header = self.tree.header()
-        for column in range(5):
+        for column in range(COLUMNS):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch if column == NAME_COLUMN
                                         else QHeaderView.ResizeMode.ResizeToContents)
         header.setStretchLastSection(False)
         self.tree.headerItem().setToolTip(EYE_COLUMN, tr("objects.eye_tip"))
         self.tree.headerItem().setToolTip(IGNORE_COLUMN, tr("objects.ignore_tip"))
+        self.tree.headerItem().setToolTip(LOCK_COLUMN, tr("objects.lock_tip"))
         self.tree.headerItem().setToolTip(DELETE_COLUMN, tr("objects.delete_tip"))
         # L'arbre (flèche des groupes) est dans la colonne du nom, après l'œil et le laser.
         self.tree.setTreePosition(NAME_COLUMN)
@@ -190,6 +236,7 @@ class ObjectsPanel(QWidget):
         for operation in boolean_ops.BOOLEAN_OPERATIONS:
             self._icons[operation] = operation_icon(self.palette(), operation)
         self._eye_icons = {shown: eye_icon(self.palette(), shown) for shown in (True, False)}
+        self._lock_icons = {locked: lock_icon(self.palette(), locked) for locked in (True, False)}
         self._ignore_icons = {ignored: ignore_icon(self.palette(), ignored) for ignored in (True, False)}
         self._delete_icon = palette_icon("edit-delete", self.palette())
 
@@ -289,7 +336,7 @@ class ObjectsPanel(QWidget):
         item.setExpanded(id(obj) in self._expanded)
 
     def _item(self, obj, parent, layer_of, top):
-        item = QTreeWidgetItem([""] * 5)
+        item = QTreeWidgetItem([""] * COLUMNS)
         item.setText(NAME_COLUMN, object_label(obj))
         item.setData(0, OBJECT_ROLE, obj)
         item.setData(0, PARENT_ROLE, parent)
@@ -301,6 +348,10 @@ class ObjectsPanel(QWidget):
         # Œil : pour chaque objet, groupes compris (affichage seulement, l'objet reste gravé).
         item.setIcon(EYE_COLUMN, self._eye_icons[not hidden])
         item.setToolTip(EYE_COLUMN, tr("objects.show_tip" if hidden else "objects.hide_tip"))
+        if parent is None:                  # le cadenas agit sur ce qui se clique au canevas : le dessus de la pile
+            locked = obj.is_locked()
+            item.setIcon(LOCK_COLUMN, self._lock_icons[locked])
+            item.setToolTip(LOCK_COLUMN, tr("objects.unlock_tip" if locked else "objects.lock_tip"))
         item.setIcon(IGNORE_COLUMN, self._ignore_icons[ignored])
         item.setIcon(DELETE_COLUMN, self._delete_icon)
         item.setToolTip(DELETE_COLUMN, tr("objects.delete_tip" if parent is None else "objects.delete_child_tip"))
@@ -383,6 +434,8 @@ class ObjectsPanel(QWidget):
         obj, parent = item.data(0, OBJECT_ROLE), item.data(0, PARENT_ROLE)
         if column == EYE_COLUMN:
             self.visibility_requested.emit(obj, obj.is_hidden())
+        elif column == LOCK_COLUMN and parent is None:
+            self.lock_requested.emit(obj)
         elif column == IGNORE_COLUMN:
             self.ignore_requested.emit(obj)
         elif column == DELETE_COLUMN:

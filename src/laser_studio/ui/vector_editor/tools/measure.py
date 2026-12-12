@@ -6,15 +6,19 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen
 from PyQt6.QtWidgets import QGraphicsSimpleTextItem
 
+from laser_studio.i18n import tr
+from laser_studio.ui.vector_editor.tools.base import CanvasTool
+from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, polar_target
+
 # Glissé minimal (pixels écran) pour qu'un relâchement termine la mesure.
 DRAG_MIN_PX = 8
 
 
-class MeasureTool:
+class MeasureTool(CanvasTool):
     """`canvas` : VectorCanvasView ; `snap` : EndpointSnap ; `pen()` : stylo du trait provisoire."""
 
     def __init__(self, canvas, snap, pen):
-        self.canvas = canvas
+        super().__init__(canvas)
         self.snap = snap
         self._pen = pen
         self.p1 = None
@@ -22,10 +26,50 @@ class MeasureTool:
         self.labels = []       # annotations persistantes jusqu'à nouvel outil
         self.text = None       # texte qui suit le trait pendant qu'on le tire
         self.press_px = None   # position écran du premier appui (pour reconnaître un glissé)
+        self.fields = DimensionInput(["length", "angle"])   # longueur et angle tapés : le second point
+        self.cursor = None
+
+    # -- contrat des outils (tools/base.py)
+
+    def in_progress(self):
+        return self.p1 is not None
+
+    def cancel(self):
+        self.clear_temp()
+
+    def hint(self):
+        return f"{tr('hint.measure_2')} {tr('hint.fields')}" if self.p1 is not None else tr("hint.measure_1")
+
+    def commit(self):
+        """Entrée : longueur ou angle tapés, la mesure se termine au point qu'ils donnent."""
+        if self.p1 is None or not self.fields.typed() or self.cursor is None:
+            return False
+        self.end(polar_target(self.canvas, self.p1, self.cursor, self.fields)[0])
+        return True
+
+    def undo_step(self):
+        if self.fields.backspace():
+            self._follow(self.cursor)
+        else:
+            self.cancel()
+
+    def key(self, event):
+        if self.p1 is None:
+            return False
+        if event.key() == Qt.Key.Key_Tab:
+            self.fields.tab()
+        elif event.key() == Qt.Key.Key_Backtab:
+            self.fields.tab(back=True)
+        elif not (event.text() and self.fields.type(event.text())):
+            return False
+        self._follow(self.cursor)
+        return True
 
     def clear_temp(self):
         self.p1 = None
         self.press_px = None
+        self.cursor = None
+        self.fields.reset()
         for attr in ("preview", "text"):
             item = getattr(self, attr)
             if item is not None:
@@ -52,29 +96,35 @@ class MeasureTool:
         if snapped:
             self.snap.show(pt)
         if self.p1 is None:
-            self.p1 = pt
+            self.p1 = self.cursor = pt
             self.press_px = event.position().toPoint()
             if self.preview is None:
                 self.preview = canvas.scene_obj.addPath(QPainterPath(), self._pen())
                 self.preview.setZValue(1000)
         else:
-            self.end(pt)
+            self.end(polar_target(canvas, self.p1, pt, self.fields)[0])
         event.accept()
 
     def move(self, event):
         """Trait et distance provisoires vers le curseur. Renvoie True si l'événement est traité."""
         if self.canvas.draw_tool != "measure" or self.p1 is None:
             return False
-        end = self.snap.follow(self.canvas.mapToScene(event.position().toPoint()))
+        self._follow(self.snap.follow(self.canvas.mapToScene(event.position().toPoint())))
+        event.accept()
+        return True
+
+    def _follow(self, cursor):
+        """Trait provisoire jusqu'au curseur (ou au point des cotes tapées), et sa mesure à côté."""
+        self.cursor = cursor
+        if self.p1 is None or cursor is None:
+            return
+        end = polar_target(self.canvas, self.p1, cursor, self.fields)[0]
         if self.preview is not None:
             path = QPainterPath()
             path.moveTo(self.p1)
             path.lineTo(end)
             self.preview.setPath(path)
-        # La mesure s'affiche pendant qu'on tire le trait, à côté de lui.
         self.update_text(self.p1, end)
-        event.accept()
-        return True
 
     def release(self, event):
         """Un trait tiré (appui, glissé, relâché) se termine au relâchement. Un simple clic ne termine

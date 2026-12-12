@@ -1181,6 +1181,12 @@ def _shell_stylesheet(c: dict) -> str:
         height: 1px;
         margin: 6px 8px;
     }}
+    QLabel#canvas_hint {{
+        background-color: {sidebar};
+        border-top: 1px solid {edge};
+        color: {c["muted"]};
+        padding: 4px 10px;
+    }}
     """
 
 

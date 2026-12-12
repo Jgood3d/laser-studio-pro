@@ -68,19 +68,26 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
     for layer in layer_manager.layers:
         if not layer.enabled:
             continue
-        layers_data[layer.id] = {"layer": layer.to_dict(), "polygons": [], "polygon_groups": []}
+        layers_data[layer.id] = {"layer": layer.to_dict(), "polygons": [], "polygon_groups": [], "tab_points": []}
 
     # Un simple groupe donne chacun de ses objets, sur son calque ; un groupe booléen (union, différence…)
     # donne son tracé résultant (GroupObject.engraving_parts).
-    for layer_id, path in (part for obj in objects for part in obj.engraving_parts()):
-        if layer_id not in layers_data:
-            continue
-        poly_points = _path_polygons(path)
-        if poly_points:
-            layers_data[layer_id]["polygons"].extend(poly_points)
-            # Un groupe par objet : le remplissage applique la règle pair-impair DANS un objet (trous),
-            # puis réunit les objets entre eux (voir _scanline_fill_union).
-            layers_data[layer_id]["polygon_groups"].append(poly_points)
+    # Les ponts posés à la souris (VectorObject.world_tab_points) vont aux calques de l'objet : gcode/vector.py les
+    # pose sur le contour qui passe dessus.
+    for obj in objects:
+        parts = obj.engraving_parts()
+        tabs = obj.world_tab_points() if parts else []
+        for layer_id, path in parts:
+            if layer_id not in layers_data:
+                continue
+            poly_points = _path_polygons(path)
+            if poly_points:
+                layers_data[layer_id]["polygons"].extend(poly_points)
+                # Un groupe par objet : le remplissage applique la règle pair-impair DANS un objet (trous),
+                # puis réunit les objets entre eux (voir _scanline_fill_union).
+                layers_data[layer_id]["polygon_groups"].append(poly_points)
+            if tabs and tabs[0] not in layers_data[layer_id]["tab_points"]:
+                layers_data[layer_id]["tab_points"].extend(tabs)
 
     if optimize_path:
         for _layer_id, data in layers_data.items():

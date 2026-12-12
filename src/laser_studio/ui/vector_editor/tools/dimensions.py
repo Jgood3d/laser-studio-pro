@@ -1,0 +1,162 @@
+"""Cotes tapées pendant un tracé, comme dans Fusion : après le premier point, taper un nombre remplit la cote
+active, Tab (ou « x ») passe à la suivante, Entrée applique. Une cote tapée est verrouillée : la souris ne change
+plus que les autres. Les valeurs acceptent les unités (« 2.5cm », « 1in », « 30° ») et les calculs (« 30/2 »,
+« 10+3 ») ; la virgule vaut le point.
+
+    field = DimensionInput(["width", "height"])
+    field.type("3"); field.type("0"); field.tab()
+    field.values([12.0, 8.0])          # [30.0, 8.0] : la largeur tapée, la hauteur du curseur
+
+DimensionLabel montre les cotes à côté du curseur, à taille constante à l'écran."""
+import ast
+import math
+import operator
+import re
+
+from PyQt6.QtGui import QBrush, QColor
+from PyQt6.QtWidgets import QGraphicsSimpleTextItem
+
+from laser_studio.i18n import tr
+
+UNITS = {"mm": 1.0, "cm": 10.0, "m": 1000.0, "in": 25.4, "°": 1.0}
+_NUMBER = re.compile(r"(\d+(?:\.\d*)?|\.\d+)\s*(mm|cm|in|m|°)?")
+_ALLOWED = set("0123456789.,+-*/() cmin°")
+_OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+# Unité affichée de chaque cote.
+ANGLES = ("angle",)
+
+
+def _evaluate(node):
+    if isinstance(node, ast.Expression):
+        return _evaluate(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPERATORS:
+        return _OPERATORS[type(node.op)](_evaluate(node.left), _evaluate(node.right))
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        value = _evaluate(node.operand)
+        return -value if isinstance(node.op, ast.USub) else value
+    raise ValueError("expression refusée")
+
+
+def parse_value(text):
+    """Valeur d'une cote tapée, en mm (ou en degrés), ou None si elle ne se lit pas encore (« 30/ »)."""
+    text = (text or "").strip().lower().replace(",", ".")
+    if not text or not set(text) <= _ALLOWED:
+        return None
+    expression = _NUMBER.sub(lambda m: f"({m.group(1)}*{UNITS[m.group(2) or 'mm']})", text)
+    if re.search(r"[a-z°]", expression):
+        return None                                      # une unité inconnue, ou des lettres seules
+    try:
+        return _evaluate(ast.parse(expression, mode="eval"))
+    except (SyntaxError, ValueError, ZeroDivisionError):
+        return None
+
+
+class DimensionInput:
+    """Les cotes d'une étape d'un tracé : `names` (« width », « height », « radius », « length », « angle »,
+    « depth »), le texte tapé de chacune et la cote active."""
+
+    def __init__(self, names=()):
+        self.reset(names)
+
+    def reset(self, names=None):
+        if names is not None:
+            self.names = list(names)
+        self.texts = [""] * len(self.names)
+        self.active = 0
+
+    def typed(self):
+        return any(self.texts)
+
+    def type(self, char):
+        """Un caractère tapé ; « x » ou Tab passent à la cote suivante. False s'il ne sert pas à une cote."""
+        if not self.names:
+            return False
+        if char in ("x", "X", "\t"):
+            self.tab()
+            return True
+        if char not in _ALLOWED or char == " ":
+            return False
+        self.texts[self.active] += char
+        return True
+
+    def tab(self, back=False):
+        if self.names:
+            self.active = (self.active + (-1 if back else 1)) % len(self.names)
+
+    def backspace(self):
+        """Retire le dernier caractère tapé (de la cote active, sinon de la précédente). False s'il n'y a rien."""
+        if not self.typed():
+            return False
+        if not self.texts[self.active]:
+            self.active = max(i for i, text in enumerate(self.texts) if text)
+        self.texts[self.active] = self.texts[self.active][:-1]
+        return True
+
+    def value(self, index):
+        """Valeur tapée de la cote `index`, ou None (rien de tapé, ou illisible)."""
+        return parse_value(self.texts[index]) if index < len(self.texts) else None
+
+    def values(self, live):
+        """Les cotes à appliquer : chaque valeur tapée, sinon celle du curseur (`live`)."""
+        result = []
+        for i, current in enumerate(live):
+            typed = self.value(i)
+            result.append(current if typed is None else typed)
+        return result
+
+    def display(self, live):
+        """Texte des cotes : « Largeur 30 mm   [Hauteur 12.5▏] mm », la cote active entre crochets."""
+        parts = []
+        for i, name in enumerate(self.names):
+            unit = "°" if name in ANGLES else " mm"
+            shown = self.texts[i] or (f"{live[i]:.1f}" if i < len(live) and live[i] is not None else "")
+            part = f"{tr('cote.' + name)} {shown}{unit}"
+            parts.append(f"[{part}]" if i == self.active else part)
+        return "   ".join(parts)
+
+
+def polar_target(canvas, start, cursor, fields):
+    """Point au bout d'un segment depuis `start` (scène) : longueur et angle tapés dans `fields` (« length »,
+    « angle », en mm et en degrés, sens trigonométrique), sinon ceux du curseur. Renvoie (point, [longueur,
+    angle] du curseur)."""
+    sx, sy = canvas.scene_to_mm(start)
+    cx, cy = canvas.scene_to_mm(cursor)
+    live = [math.hypot(cx - sx, cy - sy), math.degrees(math.atan2(cy - sy, cx - sx))]
+    if not fields.typed():
+        return cursor, live
+    length, angle = fields.values(live)
+    t = math.radians(angle)
+    return canvas.mm_to_scene(sx + abs(length) * math.cos(t), sy + abs(length) * math.sin(t)), live
+
+
+class DimensionLabel:
+    """Texte des cotes affiché à côté du curseur, à taille constante à l'écran. `canvas` : VectorCanvasView."""
+
+    OFFSET_PX = 16
+
+    def __init__(self, canvas):
+        self.canvas = canvas
+        self.item = None
+
+    def show(self, scene_pos, text):
+        if self.item is None:
+            self.item = QGraphicsSimpleTextItem()
+            self.item.setBrush(QBrush(QColor("#ffcc66")))
+            self.item.setZValue(1600)
+            self.canvas.scene_obj.addItem(self.item)
+        scale = max(abs(self.canvas.transform().m11()), 0.01)
+        self.item.setScale(1.0 / scale)
+        self.item.setText(text)
+        offset = self.OFFSET_PX / scale
+        self.item.setPos(scene_pos.x() + offset, scene_pos.y() + offset)
+        self.item.setVisible(True)
+
+    def hide(self):
+        if self.item is not None:
+            try:
+                self.canvas.scene_obj.removeItem(self.item)
+            except RuntimeError:
+                pass
+            self.item = None

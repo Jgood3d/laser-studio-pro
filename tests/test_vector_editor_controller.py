@@ -522,6 +522,109 @@ class TabCommandsTests(unittest.TestCase):
         self.tab = VectorEditorTab(self.canvas)
         self.addCleanup(self.tab.deleteLater)
 
+    def test_mirror_rotate_and_lock_the_selection(self):
+        commands = self.editor.commands()
+        a = self.canvas.add_object(ShapeObject("Rectangle", 10, 4, layer_id=self.layers.layers[0].id, x_mm=10)).obj
+        self.canvas.select_objects([a])
+        commands["mirror_h"]()
+        self.assertTrue(a.mirror_h)
+        commands["rotate_step_ccw"]()
+        self.assertAlmostEqual(a.rotation_deg, 15.0)
+        commands["lock"]()
+        self.assertTrue(a.is_locked())
+        commands["mirror_v"]()                                    # verrouillé : plus transformé
+        self.assertFalse(a.mirror_v)
+        commands["unlock_all"]()
+        self.assertFalse(a.is_locked())
+        self.canvas.document.undo()                                # chaque action : une étape d'annulation
+        self.assertTrue(self.canvas.objects[0].is_locked())
+
+    def test_construction_and_shape_settings(self):
+        commands = self.editor.commands()
+        star = ShapeObject(ShapeObject.STAR, 20, 20, sides=5, layer_id=self.layers.layers[0].id)
+        self.canvas.add_object(star)
+        self.canvas.select_objects([star])
+        self.editor.set_selected_shape_value("corner_radius_mm", 1.5)
+        self.editor.set_selected_sides(7)
+        self.assertEqual((star.corner_radius_mm, star.sides), (1.5, 7))
+        commands["construction"]()
+        self.assertTrue(star.is_construction())
+        self.assertEqual(star.engraving_parts(), [])               # jamais gravée
+        commands["construction"]()
+        self.assertFalse(star.is_construction())
+
+    def test_boolean_buttons_divide_and_flatten(self):
+        commands = self.editor.commands()
+        layer = self.layers.layers[0].id
+        a = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=0, y_mm=0)
+        b = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=5, y_mm=5)
+        for obj in (a, b):
+            self.canvas.add_object(obj)
+        self.canvas.select_objects([a])
+        self.assertFalse(self.tab.edit_actions["union"].isEnabled())     # un seul objet : rien à combiner
+        self.canvas.select_objects([a, b])
+        self.assertTrue(self.tab.edit_actions["divide"].isEnabled())
+        commands["divide"]()
+        self.assertEqual(len(self.canvas.objects), 3)                    # trois régions
+        self.canvas.document.undo()
+        self.canvas.select_objects(list(self.canvas.objects))
+        commands["union"]()
+        group, = self.canvas.objects
+        self.assertTrue(group.is_boolean())
+        commands["flatten"]()
+        flat, = self.canvas.objects
+        self.assertEqual(flat.kind, "svg_path")
+        self.assertAlmostEqual(flat.world_path().boundingRect().width(), 15.0, places=3)
+
+    def test_select_similar_invert_open_order_and_paste_in_place(self):
+        from laser_studio.vector import path_ops
+        from laser_studio.vector.bezier_nodes import Node, Subpath
+        commands = self.editor.commands()
+        first = self.layers.layers[0].id
+        a = ShapeObject("Rectangle", 10, 10, layer_id=first, x_mm=0)
+        b = ShapeObject("Rectangle", 10, 10, layer_id=first, x_mm=20)
+        c = ShapeObject("Ellipse", 30, 10, layer_id=first, x_mm=40)
+        line = path_ops.subpaths_object([Subpath([Node(0, 50), Node(10, 50)])], a)
+        for obj in (a, b, c, line):
+            self.canvas.add_object(obj)
+
+        def chosen():                                               # l'ordre de la scène n'est pas fixe
+            return {id(obj) for obj in self.editor.selected_objects()}
+        self.canvas.select_objects([a])
+        commands["select_same_size"]()
+        self.assertEqual(chosen(), {id(a), id(b)})
+        commands["select_invert"]()
+        self.assertEqual(chosen(), {id(c), id(line)})
+        commands["select_open"]()
+        self.assertEqual(chosen(), {id(line)})
+        commands["select_next"]()                                   # Tab : le suivant, en revenant au premier
+        self.assertEqual(chosen(), {id(a)})
+        commands["raise_top"]()
+        self.assertIs(self.canvas.objects[-1], a)
+        commands["lower"]()
+        self.assertIs(self.canvas.objects[-2], a)
+        self.canvas.select_objects([c])
+        self.editor.copy_selected()
+        pasted, = commands["paste_in_place"]()
+        self.assertEqual((pasted.x_mm, pasted.y_mm), (c.x_mm, c.y_mm))
+
+    def test_laser_view_shows_order_and_problems(self):
+        from laser_studio.controllers.laser_view import LaserViewController
+        from laser_studio.models.layer_modes import MODE_CUT
+        cut = next(layer for layer in self.layers.layers if layer.mode == MODE_CUT)
+        for x in (10, 10):                                              # le même carré deux fois
+            self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=cut.id, x_mm=x, y_mm=10))
+        laser = LaserViewController(self.editor, None)
+        messages = []
+        self.editor.status.connect(messages.append)
+        laser.set_enabled(True)
+        self.assertEqual([code for _obj, code in laser.issues], ["duplicate"])
+        self.assertIs(laser.issues[0][0], self.canvas.objects[1])
+        self.assertTrue(self.canvas.laser_view.items)                   # tracés, numéros, flèches, cerne rouge
+        self.assertIn("1", messages[-1])
+        laser.set_enabled(False)
+        self.assertEqual(self.canvas.laser_view.items, [])
+
     def test_every_command_of_the_tab_has_an_action(self):
         from laser_studio.ui.vector_editor.tab import COMMANDS
         from laser_studio.controllers.generators import GeneratorsController
@@ -532,7 +635,11 @@ class TabCommandsTests(unittest.TestCase):
         names = [name for part in parts for name in part]
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
-        keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path"}
+        keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
+                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten", "weld",
+                    "paste_in_place", "select_invert", "select_open", "select_next", "select_previous", "raise",
+                    "lower", "raise_top", "lower_bottom", "align_center", "select_same_layer", "select_same_kind",
+                    "select_same_size"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 
@@ -546,11 +653,12 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(got, ["import", "generators", "nesting", "rotate"])
 
     def test_rare_tools_are_grouped_in_named_menus(self):
-        # Barre d'édition : 12 boutons au lieu de 19, plus les deux de la caméra au bout ; les outils plus rares
-        # sont dans « Disposer » et « Tracés et textes », chacun avec son nom écrit dans le menu.
+        # Barre d'édition : 12 boutons, les 5 des opérations booléennes et de « Diviser », plus les deux de la
+        # caméra au bout ; les outils plus rares sont dans « Disposer » et « Tracés et textes », chacun avec son nom
+        # écrit dans le menu.
         bar = self.tab.edit_toolbar
         buttons = [a for a in bar.actions() if not a.isSeparator()]
-        self.assertEqual(len(buttons), 14)
+        self.assertEqual(len(buttons), 19)
         arrange, paths = self.tab.group_actions["arrange"], self.tab.group_actions["paths"]
         self.assertIn(arrange, buttons)
         self.assertEqual([a.text() for a in arrange.menu().actions()],

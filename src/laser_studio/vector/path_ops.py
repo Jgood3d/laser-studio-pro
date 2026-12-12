@@ -13,6 +13,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QTransform
 
 from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject
+from laser_studio.vector import bezier_path
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.kerf import offset_contours
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
@@ -150,6 +151,21 @@ def offset_object(obj, distance):
         return None, failed
     path.setFillRule(Qt.FillRule.OddEvenFill)
     return world_path_to_svg_object(path, obj.layer_id, source_tag="path"), failed
+
+
+def world_subpaths(obj):
+    """Sous-tracés (vector/bezier_nodes.py) de l'objet en coordonnées monde, courbes comprises."""
+    return bezier_path.path_to_subpaths(obj.world_path(), kinds=False)
+
+
+def subpaths_object(subpaths, like):
+    """Tracé (SvgPathObject) fait des sous-tracés monde `subpaths`, sur le calque de `like` ; None s'il n'en reste
+    rien. Sert aux retouches de vector/path_edit.py, qui remplacent l'objet retouché."""
+    path = bezier_path.subpaths_to_path(subpaths)
+    if path.isEmpty():
+        return None
+    path.setFillRule(Qt.FillRule.OddEvenFill)
+    return world_path_to_svg_object(path, like.layer_id, source_tag="path")
 
 
 def opens_directly(obj):

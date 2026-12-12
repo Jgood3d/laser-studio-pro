@@ -5,7 +5,7 @@ import math
 import uuid
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QTransform, QPolygonF
-from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rule
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
@@ -60,10 +60,32 @@ class VectorObject:
     def world_path(self) -> QPainterPath:
         return self.world_transform().map(self.local_path())
 
+    # Ponts de maintien posés à la souris (outil Modifier › Pont) : gardés en fractions de la boîte du tracé local,
+    # pour suivre l'objet quand il bouge, tourne ou change de taille ; relus par vector/layer_data.py.
+    def world_tab_points(self):
+        """Ponts posés à la souris, en mm (repère monde)."""
+        fractions = getattr(self, "tab_points", None)
+        if not fractions:
+            return []
+        box, transform = self.local_path().boundingRect(), self.world_transform()
+        points = (transform.map(QPointF(box.left() + u * box.width(), box.top() + v * box.height()))
+                  for u, v in fractions)
+        return [(p.x(), p.y()) for p in points]
+
+    def set_world_tab_points(self, points):
+        """Remplace les ponts posés à la souris par `points` ((x, y) en mm, repère monde)."""
+        inverse, ok = self.world_transform().inverted()
+        box = self.local_path().boundingRect()
+        if not ok or box.width() <= 0 or box.height() <= 0:
+            self.tab_points = []
+            return
+        local = (inverse.map(QPointF(*point)) for point in points)
+        self.tab_points = [[(p.x() - box.left()) / box.width(), (p.y() - box.top()) / box.height()] for p in local]
+
     def engraving_parts(self):
         """[(calque, tracé monde)] à graver : l'objet entier sur son calque. Un simple groupe donne ceux de
-        ses objets (chacun sur son calque, avec son remplissage)."""
-        return [(self.layer_id, self.world_path())]
+        ses objets (chacun sur son calque, avec son remplissage). Rien pour une ligne de construction."""
+        return [] if self.is_construction() else [(self.layer_id, self.world_path())]
 
     def raster_parts(self):
         """[(objet raster, transformation)] : les images liées à cet objet, avec la transformation qui mène leur
@@ -87,6 +109,15 @@ class VectorObject:
     def is_hidden(self):
         """Masqué à l'affichage (œil de la liste des objets) ; il reste gravé."""
         return bool(getattr(self, "hidden", False))
+
+    def is_construction(self):
+        """Ligne de construction (touche X) : dessinée en pointillés, accroche le dessin, jamais gravée."""
+        return bool(getattr(self, "construction", False))
+
+    def is_locked(self):
+        """Verrouillé (cadenas de la liste des objets) : ni cliqué ni transformé sur le canevas ; il reste gravé
+        et se choisit dans la liste."""
+        return bool(getattr(self, "locked", False))
 
     def is_ignored(self):
         """Sur le calque « Ignoré » : ni affiché, ni gravé, ni découpé."""
@@ -124,6 +155,14 @@ class VectorObject:
         else:
             raise ValueError(f"Type d'objet vectoriel inconnu : {kind}")
         return obj
+
+
+# Champs qui placent un objet sans changer son tracé local (clé du cache des textes soudés).
+_PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
+                     "hidden", "locked", "name", "construction", "tab_points"}
+# Tracés des textes soudés, par réglages du texte ; les plus anciens partent au-delà de _WELDED_TEXT_MAX.
+_WELDED_TEXT = {}
+_WELDED_TEXT_MAX = 256
 
 
 class TextObject(VectorObject):
@@ -202,6 +241,19 @@ class TextObject(VectorObject):
         return max(radius, 0.1)
 
     def local_path(self) -> QPainterPath:
+        """Lettres soudées : là où deux lettres se touchent (espacement serré, police manuscrite), la règle
+        pair-impair de l'éditeur laisserait un trou non gravé (vector.fill_rule). Mis en cache : le canevas
+        redemande le tracé à chaque affichage, et la soudure compare deux images."""
+        key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
+                    if name not in _PLACEMENT_FIELDS)
+        path = _WELDED_TEXT.get(key)
+        if path is None:
+            if len(_WELDED_TEXT) >= _WELDED_TEXT_MAX:
+                _WELDED_TEXT.pop(next(iter(_WELDED_TEXT)))
+            path = _WELDED_TEXT[key] = fill_rule.welded(self._glyph_path())
+        return QPainterPath(path)
+
+    def _glyph_path(self) -> QPainterPath:
         font, metrics, scale = self._font_metrics_scale()
 
         # getattr : un projet enregistré avant le texte sur arc / sur tracé n'a pas ces champs.
@@ -307,39 +359,42 @@ class TextObject(VectorObject):
 
 
 class ShapeObject(VectorObject):
-    """Formes géométriques simples : rectangle, ellipse, ligne, polygone régulier."""
+    """Formes géométriques simples : rectangle (coins arrondis possibles), ellipse, polygone régulier, étoile."""
     kind = "shape"
-    # Types : "Rectangle", "Ellipse", POLYGON ; "Ligne" ne se crée plus (outil Trait retiré), relue dans les anciens
-    # projets.
+    # Types : "Rectangle", "Ellipse", POLYGON, STAR ; "Ligne" ne se crée plus (outil Trait retiré), relue dans les
+    # anciens projets.
     POLYGON = "Polygone Régulier"
+    STAR = "Étoile"
+    # Formes dont les coins peuvent s'arrondir (corner_radius_mm).
+    ROUNDABLE = ("Rectangle", POLYGON, STAR)
 
     def __init__(self, shape_type="Rectangle", width_mm=20.0, height_mm=15.0,
-                 sides=6, **kwargs):
+                 sides=6, corner_radius_mm=0.0, inner_ratio=0.5, **kwargs):
         super().__init__(**kwargs)
         self.shape_type = shape_type
         self.width_mm = width_mm
         self.height_mm = height_mm
-        self.sides = sides  # utilisé pour le polygone régulier
+        self.sides = sides  # polygone régulier : côtés ; étoile : branches
+        self.corner_radius_mm = corner_radius_mm
+        self.inner_ratio = inner_ratio      # étoile : rayon intérieur / rayon extérieur
 
     def local_path(self) -> QPainterPath:
         path = QPainterPath()
         w, h = self.width_mm, self.height_mm
+        radius = max(0.0, float(getattr(self, "corner_radius_mm", 0.0) or 0.0))
         if self.shape_type == "Rectangle":
-            path.addRect(0, 0, w, h)
+            radius = min(radius, w / 2, h / 2)
+            if radius > 1e-6:
+                path.addRoundedRect(0, 0, w, h, radius, radius)
+            else:
+                path.addRect(0, 0, w, h)
         elif self.shape_type == "Ellipse":
             path.addEllipse(0, 0, w, h)
         elif self.shape_type == "Ligne":
             path.moveTo(0, 0)
             path.lineTo(w, 0)
-        elif self.shape_type == "Polygone Régulier":
-            n = max(3, self.sides)
-            r = min(w, h) / 2.0
-            poly = QPolygonF()
-            for i in range(n):
-                angle = -math.pi / 2 + (2 * math.pi * i / n)
-                poly.append(QPointF(r * math.cos(angle), r * math.sin(angle)))
-            path.addPolygon(poly)
-            path.closeSubpath()
+        elif self.shape_type in (self.POLYGON, self.STAR):
+            path = rounded_polygon_path(self.vertices(), radius)
 
         # Réancre l'origine locale (0,0) sur le coin BAS-GAUCHE du bounding
         # box de la forme (cohérent avec le repère machine bas-gauche/Y-haut).
@@ -351,6 +406,48 @@ class ShapeObject(VectorObject):
         reanchor = QTransform()
         reanchor.translate(-bbox.left(), -bbox.bottom())
         return reanchor.map(path)
+
+    def vertices(self):
+        """Sommets (x, y) d'un polygone régulier ou d'une étoile autour de (0, 0), un sommet en haut (Y vers le
+        bas, repère local)."""
+        n = max(3, int(self.sides))
+        r = min(self.width_mm, self.height_mm) / 2.0
+        if self.shape_type == self.STAR:
+            inner = r * min(max(float(getattr(self, "inner_ratio", 0.5)), 0.05), 0.95)
+            return [((r if i % 2 == 0 else inner) * math.cos(-math.pi / 2 + math.pi * i / n),
+                     (r if i % 2 == 0 else inner) * math.sin(-math.pi / 2 + math.pi * i / n)) for i in range(2 * n)]
+        return [(r * math.cos(-math.pi / 2 + 2 * math.pi * i / n), r * math.sin(-math.pi / 2 + 2 * math.pi * i / n))
+                for i in range(n)]
+
+
+def rounded_polygon_path(points, radius):
+    """Polygone fermé de `points` [(x, y)], chaque coin arrondi d'un arc de `radius` (borné pour ne pas dépasser
+    la moitié des côtés voisins) ; sans rayon, le polygone tel quel."""
+    path = QPainterPath()
+    n = len(points)
+    if radius <= 1e-6 or n < 3:
+        path.addPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
+        path.closeSubpath()
+        return path
+    cuts = []
+    for i in range(n):
+        (px, py), (x, y), (qx, qy) = points[i - 1], points[i], points[(i + 1) % n]
+        a, b = (px - x, py - y), (qx - x, qy - y)
+        la, lb = math.hypot(*a), math.hypot(*b)
+        if la < 1e-9 or lb < 1e-9:
+            cuts.append(((x, y), (x, y), (x, y)))
+            continue
+        cos = max(-1.0, min(1.0, (a[0] * b[0] + a[1] * b[1]) / (la * lb)))
+        half = math.acos(cos) / 2
+        d = min(radius / max(math.tan(half), 1e-6), la / 2, lb / 2)
+        cuts.append(((x + a[0] / la * d, y + a[1] / la * d), (x, y), (x + b[0] / lb * d, y + b[1] / lb * d)))
+    path.moveTo(*cuts[0][2])
+    for i in range(1, n + 1):
+        start, corner, end = cuts[i % n]
+        path.lineTo(*start)
+        path.quadTo(QPointF(*corner), QPointF(*end))
+    path.closeSubpath()
+    return path
 
 
 class RasterObject(VectorObject):
@@ -667,6 +764,8 @@ class GroupObject(VectorObject):
                 for layer, path in child.display_parts() if layer != IGNORED_LAYER_ID]
 
     def engraving_parts(self):
+        if self.is_construction():
+            return []
         if self.is_boolean():
             return [(self.layer_id, self.world_path())]
         placement = self.placement()
