@@ -32,6 +32,7 @@ from laser_studio.controllers.selection_actions import SIMILAR, SelectionActions
 from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.path_actions import PathActions
+from laser_studio.controllers.shape_actions import ShapeActions
 from laser_studio.controllers.transform_actions import TransformActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
@@ -96,6 +97,7 @@ class VectorEditorController(QObject):
         self.selection = SelectionActions(self)
         self.paths = PathActions(self)
         self.transforms = TransformActions(self)
+        self.shapes = ShapeActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
@@ -143,6 +145,7 @@ class VectorEditorController(QObject):
             "simplify": self.paths.simplify_selection, "smooth": self.paths.smooth_selection,
             "reverse": self.paths.reverse_selection, "close_gaps": self.paths.close_gaps_selection,
             "stroke_outline": self.paths.stroke_outline_selection,
+            "concentric": self.shapes.concentric_selection, "notches": self.shapes.notch_selection,
             "transform": self.transforms.transform_dialog, "scale_by_measure": self.transforms.scale_by_measure,
             "node_start": lambda: self.on_node(canvas.nodes.set_start, None),
         }
@@ -496,7 +499,9 @@ class VectorEditorController(QObject):
 
     def add_basic_shape(self, kind, cx_mm, cy_mm, size_mm=20.0):
         """Clic droit › Ajouter : un carré ou un cercle centré sur (cx_mm, cy_mm), sur le calque SVG par
-        défaut, sélectionné. Renvoie l'objet, ou None sans calque."""
+        défaut, sélectionné ; un point ou un trou de vis (ShapeActions). Renvoie l'objet, ou None sans calque."""
+        if kind in ("Point", "Vis"):
+            return (self.shapes.add_point if kind == "Point" else self.shapes.add_screw_hole)(cx_mm, cy_mm)
         if not self.require_layers():
             return None
         layer_id = self.layers.default_svg_layer().id
@@ -573,7 +578,7 @@ class VectorEditorController(QObject):
         """Nombre de côtés du polygone régulier sélectionné seul (panneau des propriétés). Des clics rapprochés
         sur le champ forment une seule étape d'annulation."""
         objects = self.selected_objects()
-        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in (ShapeObject.POLYGON, ShapeObject.STAR):
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.COUNTED:
             return
         self.set_selected_shape_value("sides", int(sides))
 
@@ -581,7 +586,8 @@ class VectorEditorController(QObject):
         """Réglage `name` (« sides », « inner_ratio », « corner_radius_mm ») de la forme sélectionnée seule
         (panneau des propriétés). Des clics rapprochés sur le champ forment une seule étape d'annulation."""
         objects = self.selected_objects()
-        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.ROUNDABLE:
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.ROUNDABLE + (
+                ShapeObject.SPIRAL,):
             return
         obj = objects[0]
         if getattr(obj, name, None) == value:

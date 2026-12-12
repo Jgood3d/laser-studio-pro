@@ -343,8 +343,9 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   - Rectangle : **2 coins**, **3 points** (base puis profondeur, pour un
     rectangle incliné), **fente** (les deux centres, puis la largeur : un
     oblong pour les tenons et les rainures) ;
-  - Polygone : **polygone régulier** ou **étoile** (cinq branches au
-    départ) ;
+  - Polygone : **polygone régulier**, **étoile** (cinq branches au
+    départ) ou **spirale** (depuis le centre jusqu'au rayon extérieur, quatre
+    tours au départ, réglables dans les propriétés) ;
   - Cercle : **centre et rayon**, **2 points** (le diamètre),
     **3 points** (le cercle qui passe par trois points, pour retrouver un
     trou sur la photo de la caméra), **arc 3 points** (début, fin, puis un
@@ -372,6 +373,17 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   ses nœuds, pour tirer les poignées d'une courbe ; puis retour à la
   sélection, et ainsi de suite. Ce va-et-vient marche aussi après un
   rectangle, un polygone, un cercle ou une ellipse.
+- Dans le **Trait**, la touche **A** bascule entre droite et **arc
+  tangent** : le segment suivant part dans le prolongement du précédent et
+  s'arrondit jusqu'au point cliqué (pratique pour les bords arrondis d'une
+  pièce). **A** à nouveau revient aux droites.
+- Formes toutes prêtes, au **clic droit › Ajouter** sur le canevas : un
+  **point** (petit cercle de 0,5 mm sur le calque de découpe, pour marquer
+  un perçage) et un **trou de vis** (M2 à M8, au diamètre de passage). Sur
+  une sélection, le clic droit propose aussi **Cercles concentriques…**
+  (autour d'un cercle : nombre et écart, négatif vers l'intérieur) et
+  **Ajouter des encoches…** sur un rectangle (créneaux d'emboîtement :
+  largeur des créneaux, profondeur égale à l'épaisseur du matériau).
 - **Fermer la forme** (clic droit sur un trait ou une courbe ouverte) :
   relie le dernier point au premier, par une droite pour un trait, en
   courbe pour une courbe.

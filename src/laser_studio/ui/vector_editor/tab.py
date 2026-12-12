@@ -611,7 +611,8 @@ class VectorEditorTab(QWidget):
         inner_ratio = int_spin(5, 95, 50)
         inner_ratio.setSuffix(" %")
         sides_layout.addWidget(inner_ratio, 1, 1)
-        sides_layout.addWidget(QLabel(tr("vector.corner_radius")), 2, 0)
+        corner_label = QLabel(tr("vector.corner_radius"))
+        sides_layout.addWidget(corner_label, 2, 0)
         corner_radius = double_spin(0.0, 500.0, 0.0, suffix=" mm")
         sides_layout.addWidget(corner_radius, 2, 1)
         sides_layout.setColumnStretch(2, 1)
@@ -628,7 +629,8 @@ class VectorEditorTab(QWidget):
             image_row=image_row, size_row=size_row,
             width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
             anchor=anchor, sides_row=sides_row, sides=sides, sides_label=sides_label, inner_ratio=inner_ratio,
-            inner_label=inner_label, corner_radius=corner_radius, align_row=self.align_toolbar)
+            inner_label=inner_label, corner_radius=corner_radius, corner_label=corner_label,
+            align_row=self.align_toolbar)
         return box
 
     @staticmethod

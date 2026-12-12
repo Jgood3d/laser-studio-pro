@@ -358,6 +358,9 @@ class TextObject(VectorObject):
         return QTransform().scale(1, -1).map(out)
 
 
+SPIRAL_POINTS_PER_TURN = 36
+
+
 class ShapeObject(VectorObject):
     """Formes géométriques simples : rectangle (coins arrondis possibles), ellipse, polygone régulier, étoile."""
     kind = "shape"
@@ -365,6 +368,9 @@ class ShapeObject(VectorObject):
     # anciens projets.
     POLYGON = "Polygone Régulier"
     STAR = "Étoile"
+    SPIRAL = "Spirale"          # spirale d'Archimède ouverte : `sides` est son nombre de tours
+    # Formes dont le nombre (côtés, branches, tours) se règle dans les propriétés.
+    COUNTED = (POLYGON, STAR, SPIRAL)
     # Formes dont les coins peuvent s'arrondir (corner_radius_mm).
     ROUNDABLE = ("Rectangle", POLYGON, STAR)
 
@@ -395,6 +401,11 @@ class ShapeObject(VectorObject):
             path.lineTo(w, 0)
         elif self.shape_type in (self.POLYGON, self.STAR):
             path = rounded_polygon_path(self.vertices(), radius)
+        elif self.shape_type == self.SPIRAL:
+            points = self.vertices()
+            path.moveTo(*points[0])
+            for x, y in points[1:]:
+                path.lineTo(x, y)
 
         # Réancre l'origine locale (0,0) sur le coin BAS-GAUCHE du bounding
         # box de la forme (cohérent avec le repère machine bas-gauche/Y-haut).
@@ -410,8 +421,14 @@ class ShapeObject(VectorObject):
     def vertices(self):
         """Sommets (x, y) d'un polygone régulier ou d'une étoile autour de (0, 0), un sommet en haut (Y vers le
         bas, repère local)."""
-        n = max(3, int(self.sides))
         r = min(self.width_mm, self.height_mm) / 2.0
+        if self.shape_type == self.SPIRAL:
+            # Du centre vers l'extérieur, le rayon croît d'un pas égal à chaque tour ; un point tous les 10°.
+            count = max(1, int(self.sides)) * SPIRAL_POINTS_PER_TURN
+            return [(r * k / count * math.cos(-math.pi / 2 + 2 * math.pi * k / SPIRAL_POINTS_PER_TURN),
+                     r * k / count * math.sin(-math.pi / 2 + 2 * math.pi * k / SPIRAL_POINTS_PER_TURN))
+                    for k in range(count + 1)]
+        n = max(3, int(self.sides))
         if self.shape_type == self.STAR:
             inner = r * min(max(float(getattr(self, "inner_ratio", 0.5)), 0.05), 0.95)
             return [((r if i % 2 == 0 else inner) * math.cos(-math.pi / 2 + math.pi * i / n),

@@ -63,6 +63,11 @@ def add_selection_entries(menu, canvas, selected):
         menu.addAction(tr("vector.cut_with_line")).triggered.connect(command("cut_with_line"))
     if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
         menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
+    kinds = {getattr(o, "shape_type", None) for o in objects}
+    if "Ellipse" in kinds:
+        menu.addAction(tr("vector.concentric_ellipsis")).triggered.connect(command("concentric"))
+    if "Rectangle" in kinds:
+        menu.addAction(tr("vector.notches_ellipsis")).triggered.connect(command("notches"))
     if any(path_ops.can_retouch(o) for o in objects):
         # Retouches du tracé entier (controllers/path_actions.py).
         path_menu = menu.addMenu(tr("vector.path_menu"))
@@ -135,7 +140,8 @@ def add_insert_entries(menu, canvas, click_mm):
     x_mm, y_mm = click_mm
     add_menu.addAction(tr("vector.ctx_text")).triggered.connect(
         lambda checked=False: canvas.insert_text_requested.emit(x_mm, y_mm))
-    for key, kind in (("vector.ctx_square", "Carré"), ("vector.ctx_circle", "Cercle")):
+    for key, kind in (("vector.ctx_square", "Carré"), ("vector.ctx_circle", "Cercle"), ("vector.ctx_point", "Point"),
+                      ("vector.ctx_screw", "Vis")):
         add_menu.addAction(tr(key)).triggered.connect(
             lambda checked=False, kind=kind: canvas.shape_requested.emit(kind, x_mm, y_mm))
     add_menu.addSeparator()
