@@ -539,6 +539,20 @@ class TabCommandsTests(unittest.TestCase):
         self.canvas.document.undo()                                # chaque action : une étape d'annulation
         self.assertTrue(self.canvas.objects[0].is_locked())
 
+    def test_construction_and_shape_settings(self):
+        commands = self.editor.commands()
+        star = ShapeObject(ShapeObject.STAR, 20, 20, sides=5, layer_id=self.layers.layers[0].id)
+        self.canvas.add_object(star)
+        self.canvas.select_objects([star])
+        self.editor.set_selected_shape_value("corner_radius_mm", 1.5)
+        self.editor.set_selected_sides(7)
+        self.assertEqual((star.corner_radius_mm, star.sides), (1.5, 7))
+        commands["construction"]()
+        self.assertTrue(star.is_construction())
+        self.assertEqual(star.engraving_parts(), [])               # jamais gravée
+        commands["construction"]()
+        self.assertFalse(star.is_construction())
+
     def test_every_command_of_the_tab_has_an_action(self):
         from laser_studio.ui.vector_editor.tab import COMMANDS
         from laser_studio.controllers.generators import GeneratorsController
@@ -550,7 +564,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
         keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
-                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all"}
+                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 

@@ -47,6 +47,21 @@ class SnapTargetsTests(unittest.TestCase):
         dx, dy, at_x, at_y = st.align_box((10.4, 50.0, 10.0, 10.0), [(0.0, 0.0, 10.0, 10.0)], 1.0)
         self.assertEqual((round(dx, 6), dy, at_x, at_y), (-0.4, 0.0, 10.0, None))    # bord gauche sur bord droit
 
+    def test_shape_geometry(self):
+        from laser_studio.models.vector_objects import rounded_polygon_path
+        from laser_studio.ui.vector_editor.tools.drawing import arc_points, circle_through
+        self.assertEqual(tuple(round(v, 6) for v in circle_through((0, 0), (2, 0), (1, 1))), (1.0, 0.0, 1.0))
+        self.assertIsNone(circle_through((0, 0), (1, 1), (2, 2)))
+        curves = arc_points((0, 0), (2, 0), (1, -1))                 # demi-cercle par le bas
+        self.assertEqual(len(curves), 2)
+        self.assertEqual(tuple(round(v, 6) for v in curves[0][3]), (1.0, -1.0))
+        square = rounded_polygon_path([(0, 0), (10, 0), (10, 10), (0, 10)], 2.0).boundingRect()
+        self.assertEqual((square.width(), square.height()), (10.0, 10.0))
+        star = ShapeObject(ShapeObject.STAR, 20, 20, sides=5)
+        self.assertEqual(len(star.vertices()), 10)
+        rounded = ShapeObject("Rectangle", 20, 10, corner_radius_mm=5)
+        self.assertLess(rounded.local_path().length(), ShapeObject("Rectangle", 20, 10).local_path().length())
+
     def test_ruler_steps(self):
         self.assertEqual(major_step(10.0), 10)                   # 10 px / mm : une graduation tous les 10 mm
         self.assertEqual(major_step(0.5), 200)

@@ -34,6 +34,7 @@ from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
+from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.ui.widgets import FloatingToolBar
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.vector import snap_targets
@@ -376,11 +377,22 @@ class VectorEditorTab(QWidget):
                                       icon_name="view-refresh")
         camera_refresh.triggered.connect(lambda _checked=False: self.camera_refresh_requested.emit())
         self.draw_buttons = {}
+        self.draw_modes = {}                # bouton à plusieurs modes : le mode qu'il reprend
         for tool, key, icon in DRAW_TOOLS:
             action = self._action(tr(key), f"{tr(key)} — {tr(key + '_tip')}", icon_name=icon)
             action.setCheckable(True)
-            action.triggered.connect(lambda _checked=False, t=tool: self.draw_tool_requested.emit(t))
+            action.triggered.connect(lambda _checked=False, t=tool: self.draw_tool_requested.emit(
+                self.draw_modes.get(t, t)))
             self.draw_buttons[tool] = action
+            if tool in TOOL_VARIANTS:
+                # Modes du bouton (rectangle 3 points, fente…) : clic maintenu, ou sa lettre tapée à nouveau.
+                self.draw_modes[tool] = tool
+                menu = QMenu(self)
+                for mode in TOOL_VARIANTS[tool]:
+                    menu.addAction(tr(f"ui.vector_mode_{mode}")).triggered.connect(
+                        lambda _checked=False, m=mode: self.draw_tool_requested.emit(m))
+                action.setMenu(menu)
+                action.setToolTip(f"{action.toolTip()} {tr('ui.vector_modes_tip')}")
         self.draw_buttons[None].setChecked(True)
         # Alignement / répartition : le bouton ne garde que le pictogramme du libellé (« ⊢ ») ; l'infobulle
         # dit l'action (« Aligner à gauche »).
@@ -517,14 +529,24 @@ class VectorEditorTab(QWidget):
         size.setColumnStretch(3, 1)
         size_row.setVisible(False)
         form.addWidget(size_row)
-        # Polygone régulier seul : son nombre de côtés.
+        # Polygone ou étoile seuls : côtés ou branches, rayon intérieur de l'étoile ; rectangle, polygone, étoile :
+        # rayon des coins.
         sides_row = QWidget()
-        sides_layout = QHBoxLayout(sides_row)
+        sides_layout = QGridLayout(sides_row)
         sides_layout.setContentsMargins(0, 0, 0, 0)
-        sides_layout.addWidget(QLabel(tr("vector.dlg.sides")))
+        sides_label = QLabel(tr("vector.dlg.sides"))
+        sides_layout.addWidget(sides_label, 0, 0)
         sides = int_spin(3, 24, 6)
-        sides_layout.addWidget(sides)
-        sides_layout.addStretch(1)
+        sides_layout.addWidget(sides, 0, 1)
+        inner_label = QLabel(tr("vector.star_inner"))
+        sides_layout.addWidget(inner_label, 1, 0)
+        inner_ratio = int_spin(5, 95, 50)
+        inner_ratio.setSuffix(" %")
+        sides_layout.addWidget(inner_ratio, 1, 1)
+        sides_layout.addWidget(QLabel(tr("vector.corner_radius")), 2, 0)
+        corner_radius = double_spin(0.0, 500.0, 0.0, suffix=" mm")
+        sides_layout.addWidget(corner_radius, 2, 1)
+        sides_layout.setColumnStretch(2, 1)
         sides_row.setVisible(False)
         form.addWidget(sides_row)
         self.align_toolbar.setVisible(False)
@@ -537,7 +559,8 @@ class VectorEditorTab(QWidget):
             font=font, bold=bold, italic=italic, font_size=font_size, letter_spacing=spacing, stretch=stretch,
             image_row=image_row, size_row=size_row,
             width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
-            anchor=anchor, sides_row=sides_row, sides=sides, align_row=self.align_toolbar)
+            anchor=anchor, sides_row=sides_row, sides=sides, sides_label=sides_label, inner_ratio=inner_ratio,
+            inner_label=inner_label, corner_radius=corner_radius, align_row=self.align_toolbar)
         return box
 
     @staticmethod
@@ -569,8 +592,12 @@ class VectorEditorTab(QWidget):
         self.hint_label.setText(text)
 
     def show_draw_tool(self, tool):
-        """Coche le bouton de l'outil de la souris `tool` (None : sélection), sans émettre de demande."""
+        """Coche le bouton de l'outil de la souris `tool` (None : sélection ; un mode coche son bouton, qui le
+        reprendra), sans émettre de demande."""
+        family = next((name for name, modes in TOOL_VARIANTS.items() if tool in modes), tool)
+        if family in self.draw_modes:
+            self.draw_modes[family] = tool
         for key, action in self.draw_buttons.items():
             blocked = action.blockSignals(True)
-            action.setChecked(key == tool)
+            action.setChecked(key == family)
             action.blockSignals(blocked)

@@ -71,7 +71,7 @@ class CanvasToolsTests(unittest.TestCase):
         return self.canvas.objects[-1]
 
     def test_rectangle_in_three_points_and_by_dimensions(self):
-        self.canvas.set_draw_tool("rect", self.layer)
+        self.canvas.set_draw_tool("rect3", self.layer)
         self.click(60, 120)
         self.click(90, 120)                                     # base de 30 mm
         self.drag(80, 120, 80, 135)                             # profondeur tirée : 15 mm
@@ -84,7 +84,7 @@ class CanvasToolsTests(unittest.TestCase):
 
     def test_typed_dimensions_lock_what_is_typed(self):
         """Lot 3 : une cote tapée est verrouillée, la souris donne les autres ; Tab passe à la suivante."""
-        self.canvas.set_draw_tool("rect", self.layer)
+        self.canvas.set_draw_tool("rect3", self.layer)
         self.click(60, 60)
         self.move(100, 60)
         for ch in "4cm":
@@ -206,6 +206,44 @@ class CanvasToolsTests(unittest.TestCase):
         self.drag(155, 155, 95.6, 125)                          # son bord gauche près du bord droit du rectangle
         self.assertAlmostEqual(other.x_mm, 90.0, places=6)
 
+    def test_shape_modes(self):
+        """Lot 6 : rectangle 2 coins, fente, étoile, cercles 2 et 3 points, arc 3 points ; la lettre retapée
+        passe au mode suivant."""
+        from laser_studio.models.vector_objects import ShapeObject as Shape
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        self.canvas.set_draw_tool("rect", self.layer)
+        self.drag(20, 20, 50, 40)
+        self.assertEqual((round(self.last().width_mm, 1), round(self.last().height_mm, 1)), (30.0, 20.0))
+        self.canvas.set_draw_tool("slot", self.layer)
+        self.click(100, 100)
+        self.click(140, 100)
+        self.click(120, 105)                                    # largeur : deux fois 5 mm
+        box = self.last().world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), 50.0, delta=0.6)
+        self.assertAlmostEqual(box.height(), 10.0, delta=0.6)
+        self.assertAlmostEqual(self.last().corner_radius_mm, 5.0, delta=0.3)
+        self.canvas.set_draw_tool("star", self.layer)
+        self.drag(200, 100, 200, 120)
+        self.assertEqual((self.last().shape_type, self.last().sides), (Shape.STAR, 5))
+        self.canvas.set_draw_tool("circle3", self.layer)
+        for x, y in ((150, 150), (170, 170), (190, 150)):
+            self.click(x, y)
+        box = self.last().world_path().boundingRect()
+        self.assertAlmostEqual(box.center().x(), 170.0, delta=0.6)
+        self.assertAlmostEqual(box.width(), 40.0, delta=1.0)
+        self.canvas.set_draw_tool("arc3", self.layer)
+        for x, y in ((20, 150), (60, 150), (40, 170)):
+            self.click(x, y)
+        sub, = path_to_subpaths(self.last().world_path())
+        self.assertFalse(sub.closed)
+        self.assertAlmostEqual(self.last().world_path().boundingRect().top(), 150.0, delta=0.6)
+        self.assertAlmostEqual(self.last().world_path().boundingRect().bottom(), 170.0, delta=0.6)
+        asked = []
+        self.canvas.tool_requested.connect(asked.append)
+        self.canvas.set_draw_tool("circle", self.layer)
+        self.key(Qt.Key.Key_C)
+        self.assertEqual(asked, ["circle2"])
+
     def test_polyline_and_bezier_point_by_point(self):
         """Trait et Courbe : un point par clic, Entrée termine ; la courbe passe en édition de ses nœuds."""
         from laser_studio.vector.bezier_path import path_to_subpaths
@@ -258,7 +296,7 @@ class CanvasToolsTests(unittest.TestCase):
 
     def test_enter_opens_the_nodes_of_a_drawn_shape(self):
         """Rectangle, cercle : Entrée revient à la sélection, puis ouvre ses nœuds (la forme devient un tracé)."""
-        self.canvas.set_draw_tool("rect", self.layer)
+        self.canvas.set_draw_tool("rect3", self.layer)
         self.click(100, 100)
         self.click(130, 100)
         self.drag(120, 100, 120, 120)
@@ -606,7 +644,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertTrue(any(abs(n.x - 210) < 0.6 and abs(n.y - 100) < 0.6 for n in nodes))
 
     def test_shift_squares_the_rectangle(self):
-        self.canvas.set_draw_tool("rect", self.layer)
+        self.canvas.set_draw_tool("rect3", self.layer)
         self.click(40, 40)
         self.click(80, 40)                                      # base de 40 mm
         self.drag_with(60, 50, 60, 55, Qt.KeyboardModifier.ShiftModifier)
@@ -667,7 +705,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.key(Qt.Key.Key_Backspace)
         self.assertFalse(self.canvas.gesture_in_progress())
         self.assertEqual(self.canvas.objects, [])
-        self.canvas.set_draw_tool("rect", self.layer)              # rectangle : la base redevient à placer
+        self.canvas.set_draw_tool("rect3", self.layer)              # rectangle : la base redevient à placer
         self.click(40, 40)
         self.click(80, 40)
         self.assertIsNotNone(self.canvas.drawing.base_p1)
@@ -741,7 +779,7 @@ class CanvasToolsTests(unittest.TestCase):
     def test_hint_follows_the_tool_and_its_step(self):
         hints = []
         self.canvas.hint_changed.connect(hints.append)
-        self.canvas.set_draw_tool("rect", self.layer)
+        self.canvas.set_draw_tool("rect3", self.layer)
         self.assertIn("Rectangle", hints[-1])
         self.click(40, 40)
         self.click(80, 40)

@@ -127,6 +127,8 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_BracketLeft, altgr, "[")), "rotate_step_ccw")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_BracketRight, text="]")), "rotate_step_cw")
         self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_H, text="h")))
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_X, text="x")), "construction")
+        self.assertEqual(shortcuts.command_shortcut("construction"), "X")
 
     def test_zoom_and_nudge(self):
         control, shift = Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.ShiftModifier

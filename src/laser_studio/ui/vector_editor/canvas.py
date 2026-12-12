@@ -34,7 +34,7 @@ from laser_studio.ui.vector_editor.guides import GuideLines
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
 from laser_studio.ui.vector_editor.navigation import ViewNavigator
 from laser_studio.ui.vector_editor.scene_layers import CameraLayer, WorkAreaLayer
-from laser_studio.ui.vector_editor.tools.drawing import SHAPE_TOOLS, DrawingTool
+from laser_studio.ui.vector_editor.tools.drawing import SHAPE_TOOLS, TOOL_VARIANTS, DrawingTool
 from laser_studio.ui.vector_editor.tools.follow_handle import FollowHandle
 from laser_studio.ui.vector_editor.tools.measure import MeasureTool
 from laser_studio.ui.vector_editor.tools.moving import MoveTool
@@ -495,6 +495,9 @@ class VectorCanvasView(QGraphicsView):
             self.nodes.enter(selected[0])               # Entrée sur un tracé : ses nœuds (Entrée à nouveau : sortir)
             return True
         letter = None if busy else shortcuts.tool_key(event)
+        if letter in TOOL_VARIANTS and self._draw_tool in TOOL_VARIANTS[letter]:
+            modes = TOOL_VARIANTS[letter]                # la lettre retapée : le mode suivant du bouton
+            letter = modes[(modes.index(self._draw_tool) + 1) % len(modes)]
         if letter == "text":
             self.command_requested.emit("text")
             return True

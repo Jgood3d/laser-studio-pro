@@ -101,8 +101,14 @@ class VectorGraphicsItem(QGraphicsPathItem):
             self._ghost = QTransform().scale(s, s).map(full)
 
         pen = self._layer_pen(self.obj.layer_id)
+        brush = self._layer_brush(self.obj.layer_id)
+        if self.obj.is_construction():
+            # Ligne de construction : pointillés, sans remplissage ; elle n'est pas gravée.
+            pen = QPen(pen)
+            pen.setStyle(Qt.PenStyle.DashDotLine)
+            brush = QBrush(Qt.BrushStyle.NoBrush)
         self.setPen(pen)
-        self.setBrush(self._layer_brush(self.obj.layer_id))
+        self.setBrush(brush)
         # Simple groupe : chaque objet dans la couleur de son calque (paint).
         parts = getattr(self.obj, "local_parts", list)()
         scale = QTransform().scale(s, s)

@@ -269,12 +269,30 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   espacement des lettres), droit ou courbé sur un cercle.
 - Formes, dans la barre d'outils à gauche du canevas : **Rectangle**,
   **Polygone**, **Cercle** et **Ellipse**, au clic-glisser sur le canevas
-  (Échap pour annuler). Le cercle et le polygone se tracent depuis leur
+  ou en deux clics (Échap pour annuler). Le rectangle et l'ellipse vont
+  d'un coin de leur cadre à l'autre (**Maj** : carré, cercle ; **Alt** :
+  depuis le centre) ; le cercle et le polygone se tracent depuis leur
   centre (vers un sommet pour le polygone, à six côtés au départ, qui
-  suit le curseur) ; l'ellipse d'un coin de son cadre à l'autre, et
-  **Maj** enfoncé, elle devient un cercle. La taille et la position d'une forme, et le **nombre
-  de côtés** d'un polygone, se changent dans les propriétés, sous la
-  liste des objets. Pour une ligne : le **Trait**, ci-dessous.
+  suit le curseur).
+- Les boutons à petite flèche ont d'autres **modes** (clic maintenu, ou
+  retaper la lettre de l'outil pour passer au suivant) :
+  - Rectangle : **2 coins**, **3 points** (base puis profondeur, pour un
+    rectangle incliné), **fente** (les deux centres, puis la largeur : un
+    oblong pour les tenons et les rainures) ;
+  - Polygone : **polygone régulier** ou **étoile** (cinq branches au
+    départ) ;
+  - Cercle : **centre et rayon**, **2 points** (le diamètre),
+    **3 points** (le cercle qui passe par trois points, pour retrouver un
+    trou sur la photo de la caméra), **arc 3 points** (début, fin, puis un
+    point par lequel il passe).
+- La taille et la position d'une forme se changent dans les propriétés,
+  sous la liste des objets, avec le **nombre de côtés** d'un polygone, les
+  **branches** et le **rayon intérieur** d'une étoile, et le **rayon des
+  coins** d'un rectangle, d'un polygone ou d'une étoile (coins arrondis).
+- **X** sur une sélection en fait des **lignes de construction** : en
+  pointillés, elles accrochent le dessin mais ne sont jamais gravées ;
+  **X** à nouveau les rend normales (aussi dans le clic droit). Pour une
+  ligne : le **Trait**, ci-dessous.
 - **Trait** et **Courbe de Bézier** : un clic pose chaque point, **Entrée**,
   un double-clic ou un clic droit termine le tracé (**Retour arrière** retire
   le dernier point, **Échap** abandonne). Chaque point posé est marqué d'un point jaune (avec ses

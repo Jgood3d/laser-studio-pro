@@ -1,10 +1,15 @@
-"""Outils de dessin à la souris : rectangle (3 points), polygone régulier, cercle, ellipse (les traits et
-courbes point par point sont dans path_draw.py).
+"""Outils de dessin à la souris : rectangle, polygone, étoile, cercle, arc, ellipse, fente (les traits et
+courbes point par point sont dans path_draw.py). Chaque bouton a plusieurs modes (TOOL_VARIANTS), choisis dans
+son menu ou en tapant à nouveau sa lettre.
 
-Rectangle : base en deux clics, puis profondeur tirée (ou saisie) ; Maj : base par pas de 15°, puis un carré.
-Cercle et polygone (du centre vers le bord, ou un sommet, qui suit le curseur ; Maj : par pas de 15° ; Alt :
-depuis un bord, le diamètre entre les deux points) et ellipse (d'un coin du cadre à l'autre ; Maj : un cercle ;
-Alt : depuis le centre) : un seul clic-glisser, ou deux clics. Touches communes : tools/modifiers.py.
+- Rectangle (« rect ») et ellipse : d'un coin du cadre à l'autre ; Maj : un carré, un cercle ; Alt : depuis le
+  centre. Un seul clic-glisser, ou deux clics.
+- Rectangle 3 points (« rect3 », incliné) : base en deux clics, puis profondeur tirée (ou saisie) ; Maj : base
+  par pas de 15°, puis un carré. Fente (« slot ») : les deux centres, puis la largeur.
+- Cercle et polygone, étoile (du centre vers le bord, ou un sommet, qui suit le curseur ; Maj : par pas de 15° ;
+  Alt : depuis un bord) ; cercle 2 points (« circle2 ») : le diamètre entre les deux points.
+- Cercle 3 points (« circle3 ») et arc 3 points (« arc3 ») : deux points, puis un troisième par lequel passe le
+  cercle ou l'arc. Touches communes : tools/modifiers.py.
 
 Pendant le tracé, la forme finale est montrée (remplie de la couleur du calque, en rouge si elle sort du
 plateau) avec ses cotes à côté du curseur. Taper un nombre remplit la cote active (tools/dimensions.py), Tab ou
@@ -14,20 +19,27 @@ une ellipse de 30 × 20 mm ; « 30 » seul, la base d'un rectangle (puis sa prof
 import math
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen, QPolygonF
+from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen, QPolygonF, QTransform
 
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import ShapeObject
+from laser_studio.models.vector_objects import ShapeObject, SvgPathObject
 from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
 
 # Outils qui tracent une forme (la mesure est à part, voir measure.py).
-SHAPE_TOOLS = ("rect", "polygon", "circle", "ellipse")
-# Formes d'un seul geste (clic-glisser), et celles tracées depuis leur centre.
-ONE_GESTURE = ("polygon", "circle", "ellipse")
-CENTERED = ("polygon", "circle")
+SHAPE_TOOLS = ("rect", "rect3", "slot", "polygon", "star", "circle", "circle2", "circle3", "arc3", "ellipse")
+# Modes de chaque bouton de la barre : le premier est celui de sa lettre ; la retaper passe au suivant.
+TOOL_VARIANTS = {"rect": ("rect", "rect3", "slot"), "polygon": ("polygon", "star"),
+                 "circle": ("circle", "circle2", "circle3", "arc3")}
+# Formes d'un seul geste (clic-glisser), celles d'un cadre (coin à coin), celles tracées depuis leur centre, et
+# celles en trois points (deux clics, puis un troisième point).
+ONE_GESTURE = ("rect", "polygon", "star", "circle", "circle2", "ellipse")
+FRAME_TOOLS = ("rect", "ellipse")
+CENTERED = ("polygon", "star", "circle", "circle2")
+THREE_POINTS = ("rect3", "slot", "circle3", "arc3")
 DEFAULT_SIDES = 6
+DEFAULT_BRANCHES = 5
 OUTSIDE_COLOR = QColor("#ff4040")       # aperçu d'une forme qui sort du plateau
 PREVIEW_FILL_ALPHA = 60                 # remplissage de l'aperçu, couleur du calque
 
@@ -46,6 +58,62 @@ def regular_polygon(cx, cy, radius, layer_id, sides=DEFAULT_SIDES, rotation_deg=
     y0 = cy - (vx * math.sin(t) + vy * math.cos(t))
     return ShapeObject(shape_type=ShapeObject.POLYGON, width_mm=2 * radius, height_mm=2 * radius, sides=sides,
                        layer_id=layer_id, x_mm=x0, y_mm=y0, rotation_deg=rotation_deg)
+
+
+def regular_star(cx, cy, radius, layer_id, branches=DEFAULT_BRANCHES, rotation_deg=0.0, inner_ratio=0.5):
+    """Étoile de centre (cx, cy) mm et de rayon extérieur `radius`, une branche en haut, tournée de
+    `rotation_deg` autour du centre."""
+    shape = ShapeObject(shape_type=ShapeObject.STAR, width_mm=2 * radius, height_mm=2 * radius, sides=branches,
+                        inner_ratio=inner_ratio, layer_id=layer_id, rotation_deg=rotation_deg)
+    _center_on(shape, cx, cy)
+    return shape
+
+
+def _center_on(shape, cx, cy):
+    """Place `shape` (polygone ou étoile) pour que le centre de ses sommets soit en (cx, cy) mm, sa rotation
+    comprise : l'objet tourne autour de son origine, coin bas-gauche de l'encombrement de ses sommets."""
+    vertices = shape.vertices()
+    vx, vy = -min(x for x, _y in vertices), max(y for _x, y in vertices)
+    t = math.radians(shape.rotation_deg)
+    shape.x_mm = cx - (vx * math.cos(t) - vy * math.sin(t))
+    shape.y_mm = cy - (vx * math.sin(t) + vy * math.cos(t))
+
+
+def circle_through(a, b, c):
+    """(cx, cy, rayon) du cercle qui passe par les points a, b, c (mm), ou None s'ils sont alignés."""
+    (ax, ay), (bx, by), (cx, cy) = a, b, c
+    d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+    if abs(d) < 1e-9:
+        return None
+    ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d
+    uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d
+    return ux, uy, math.hypot(ax - ux, ay - uy)
+
+
+def arc_points(start, end, through):
+    """Arc de cercle de `start` à `end` passant par `through` (mm) : [(début, contrôle 1, contrôle 2, fin)] en
+    courbes de Bézier cubiques de 90° au plus, ou None si les trois points sont alignés."""
+    circle = circle_through(start, end, through)
+    if circle is None:
+        return None
+    cx, cy, r = circle
+    a0 = math.atan2(start[1] - cy, start[0] - cx)
+    a1 = math.atan2(end[1] - cy, end[0] - cx)
+    ap = math.atan2(through[1] - cy, through[0] - cx)
+    ccw = (a1 - a0) % (2 * math.pi)
+    sweep = ccw if (ap - a0) % (2 * math.pi) < ccw else ccw - 2 * math.pi
+    pieces = max(1, math.ceil(abs(sweep) / (math.pi / 2) - 1e-9))
+    step = sweep / pieces
+    k = 4 / 3 * math.tan(step / 4)
+    curves = []
+    for i in range(pieces):
+        t0, t1 = a0 + step * i, a0 + step * (i + 1)
+        p0 = (cx + r * math.cos(t0), cy + r * math.sin(t0))
+        p3 = (cx + r * math.cos(t1), cy + r * math.sin(t1))
+        c1 = (p0[0] - k * r * math.sin(t0), p0[1] + k * r * math.cos(t0))
+        c2 = (p3[0] + k * r * math.sin(t1), p3[1] - k * r * math.cos(t1))
+        curves.append((p0, c1, c2, p3))
+    return curves
 
 
 def square_end(start, end):
@@ -104,8 +172,8 @@ class DrawingTool(CanvasTool):
             return False
         cursor = self.last_cursor_scene or self.start_scene
         if self.phase == "p2":
-            self._finish_rect(cursor)
-        elif self.tool == "rect" and self.fields.value(1) is None:
+            self._finish_three(cursor)
+        elif self.tool in THREE_POINTS and self.fields.value(1) is None:
             self._set_base(self._base_end(cursor))
         else:
             self._finish(cursor)
@@ -205,6 +273,11 @@ class DrawingTool(CanvasTool):
 
     # -- repères
 
+    def _to_scene(self):
+        """Transformation du repère machine (mm) vers la scène."""
+        o, ex, ey = self._scene(0, 0), self._scene(1, 0), self._scene(0, 1)
+        return QTransform(ex.x() - o.x(), ex.y() - o.y(), ey.x() - o.x(), ey.y() - o.y(), o.x(), o.y())
+
     def _mm(self, point):
         return self.canvas.scene_to_mm(point)
 
@@ -213,18 +286,19 @@ class DrawingTool(CanvasTool):
 
     def _read_modifiers(self, event):
         self.square = modifiers.shift(event)
-        self.from_center = modifiers.alt(event)
+        # Cercle 2 points : le diamètre entre les deux points, comme le cercle avec Alt (Alt l'inverse).
+        self.from_center = modifiers.alt(event) != (self.tool == "circle2")
 
     def _points(self, start, end):
         """Les deux points qui définissent une forme d'un seul geste, d'après les touches : (coin, coin opposé)
         pour l'ellipse, (centre, point du bord) pour le cercle et le polygone."""
-        if self.tool == "ellipse":
+        if self.tool in FRAME_TOOLS:
             if self.square:
                 end = square_end(start, end)
             if self.from_center:
                 start = QPointF(2 * start.x() - end.x(), 2 * start.y() - end.y())
             return start, end
-        if self.square and self.tool == "polygon":
+        if self.square and self.tool in ("polygon", "star"):
             end = modifiers.snap_angle(start, end)
         if self.from_center:
             start = QPointF((start.x() + end.x()) / 2, (start.y() + end.y()) / 2)
@@ -252,14 +326,16 @@ class DrawingTool(CanvasTool):
     def _shape_points(self, cursor):
         """(a, b) de la forme d'un seul geste, cotes tapées comprises : cadre de l'ellipse, ou centre et point du
         bord du cercle et du polygone."""
-        if self.tool == "ellipse":
+        if self.tool in FRAME_TOOLS:
             return self._typed_frame(cursor) or self._points(self.start_scene, cursor)
         a, b = self._points(self.start_scene, cursor)
         radius = self.fields.value(0)
         if radius is None:
             return a, b
+        if self.tool == "circle2":
+            radius /= 2                                 # la cote tapée est le diamètre
         (ax, ay), (bx, by) = self._mm(a), self._mm(b)
-        ux, uy = _unit(bx - ax, by - ay, (0.0, 1.0) if self.tool == "polygon" else (1.0, 0.0))
+        ux, uy = _unit(bx - ax, by - ay, (0.0, 1.0) if self.tool in ("polygon", "star") else (1.0, 0.0))
         radius = abs(radius)
         sx, sy = self._mm(self.start_scene)
         cx, cy = (sx + ux * radius, sy + uy * radius) if self.from_center else (sx, sy)
@@ -292,7 +368,9 @@ class DrawingTool(CanvasTool):
         self.start_scene = point
         self.phase = "p1"
         self.last_cursor_scene = point
-        self.fields.reset(["width", "height"] if self.tool in ("rect", "ellipse") else ["radius"])
+        names = {"slot": ["length"], "circle3": [], "arc3": [], "circle2": ["diameter"]}
+        self.fields.reset(names.get(self.tool, ["width", "height"] if self.tool in FRAME_TOOLS + ("rect3",)
+                                    else ["radius"]))
         self._refresh()
 
     def _set_base(self, end):
@@ -301,12 +379,12 @@ class DrawingTool(CanvasTool):
         self.base_p2 = QPointF(end)
         self.phase = "p2"
         self.depth_pressed = False
-        self.fields.reset(["depth"])
+        self.fields.reset({"rect3": ["depth"], "slot": ["width"]}.get(self.tool, []))
         self._refresh()
 
     def _finish(self, cursor):
         """Forme d'un seul geste terminée (ou rectangle de cotes tapées), au curseur `cursor`."""
-        frame = self._typed_frame(cursor) if self.tool == "rect" else None
+        frame = self._typed_frame(cursor) if self.tool == "rect3" else None
         start, end = frame or self._shape_points(cursor)
         tool = self.tool
         self.cancel_preview()
@@ -314,11 +392,26 @@ class DrawingTool(CanvasTool):
         if obj is not None:
             self._add(obj)
 
-    def _finish_rect(self, cursor):
-        obj = self.create_rect_from_base(self.base_p1, self.base_p2, self._depth(cursor))
+    def _finish_three(self, cursor):
+        """Troisième point d'une forme en trois points : profondeur du rectangle, largeur de la fente, point par
+        lequel passe le cercle ou l'arc."""
+        tool = self.tool
+        if tool == "rect3":
+            obj = self.create_rect_from_base(self.base_p1, self.base_p2, self._depth(cursor))
+        elif tool == "slot":
+            obj = self.create_slot(self.base_p1, self.base_p2, self._slot_width(cursor))
+        else:
+            obj = self.create_through(tool, self.base_p1, self.base_p2, cursor)
         self.cancel_preview()
         if obj is not None:
             self._add(obj)
+
+    def _slot_width(self, cursor):
+        """Largeur de la fente : tapée, ou deux fois la distance du curseur à la ligne des centres."""
+        typed = self.fields.value(0)
+        if typed is not None:
+            return abs(typed)
+        return 2 * abs(self.depth_from_cursor(self.base_p1, self.base_p2, cursor))
 
     def _refresh(self, cursor=None):
         """Aperçu et cotes de l'étape en cours, au curseur `cursor` (le dernier connu par défaut)."""
@@ -328,11 +421,21 @@ class DrawingTool(CanvasTool):
         if self.phase is None or cursor is None:
             return
         tool = self.tool
-        if self.phase == "p2":
+        if self.phase == "p2" and tool == "rect3":
             depth = self._depth(cursor)
             self._show_preview(self.preview_path_base_depth(self.base_p1, self.base_p2, depth))
             live = [abs(depth)]
-        elif tool == "rect":
+        elif self.phase == "p2":
+            if tool == "slot":
+                width = self._slot_width(cursor)
+                obj = self.create_slot(self.base_p1, self.base_p2, width, layer_id="preview")
+                live = [width]
+            else:
+                obj = self.create_through(tool, self.base_p1, self.base_p2, cursor, layer_id="preview")
+                live = []
+            path = self._to_scene().map(obj.world_path()) if obj is not None else QPainterPath()
+            self._show_preview(path, filled=tool != "arc3")
+        elif tool in THREE_POINTS:
             frame = self._typed_frame(cursor) if self.fields.value(1) is not None else None
             path = QPainterPath()
             if frame:
@@ -347,7 +450,8 @@ class DrawingTool(CanvasTool):
             a, b = self._shape_points(cursor)
             self._show_preview(self.shape_preview_path(tool, a, b))
             (ax, ay), (bx, by) = self._mm(a), self._mm(b)
-            live = [abs(bx - ax), abs(by - ay)] if tool == "ellipse" else [math.hypot(bx - ax, by - ay)]
+            radius = math.hypot(bx - ax, by - ay) * (2 if tool == "circle2" else 1)
+            live = [abs(bx - ax), abs(by - ay)] if tool in FRAME_TOOLS else [radius]
         x, y = self._mm(cursor)
         self.label.show(cursor, f"{self.fields.display(live)}\nX {x:.1f}   Y {y:.1f}")
 
@@ -404,7 +508,7 @@ class DrawingTool(CanvasTool):
             event.accept()
             return True
         if self.phase == "p2" and self.depth_pressed:
-            self._finish_rect(pt)
+            self._finish_three(pt)
             event.accept()
             return True
         return False
@@ -425,10 +529,12 @@ class DrawingTool(CanvasTool):
             radius = math.hypot(x2 - x1, y2 - y1)
             if radius < 0.05:
                 return None
+            rotation = math.degrees(math.atan2(y2 - y1, x2 - x1)) - 90.0
             if tool == "polygon":
                 # Un sommet sur le point du bord : le polygone suit le curseur.
-                rotation = math.degrees(math.atan2(y2 - y1, x2 - x1)) - 90.0
                 return regular_polygon(x1, y1, radius, layer_id, rotation_deg=rotation)
+            if tool == "star":
+                return regular_star(x1, y1, radius, layer_id, rotation_deg=rotation)
             return ShapeObject(shape_type="Ellipse", width_mm=2 * radius, height_mm=2 * radius, layer_id=layer_id,
                                x_mm=x1 - radius, y_mm=y1 - radius)
 
@@ -449,14 +555,19 @@ class DrawingTool(CanvasTool):
         sommet sur le curseur) ou d'une ellipse (cadre d'un coin à l'autre)."""
         path = QPainterPath()
         radius = math.hypot(end_scene.x() - start_scene.x(), end_scene.y() - start_scene.y())
-        if tool == "circle":
+        first = math.atan2(end_scene.y() - start_scene.y(), end_scene.x() - start_scene.x())
+        if tool in ("circle", "circle2"):
             path.addEllipse(start_scene, radius, radius)
-        elif tool == "polygon":
-            first = math.atan2(end_scene.y() - start_scene.y(), end_scene.x() - start_scene.x())
-            points = [QPointF(start_scene.x() + radius * math.cos(a), start_scene.y() + radius * math.sin(a))
-                      for a in (first + 2 * math.pi * i / DEFAULT_SIDES for i in range(DEFAULT_SIDES))]
+        elif tool in ("polygon", "star"):
+            count = DEFAULT_SIDES if tool == "polygon" else 2 * DEFAULT_BRANCHES
+            radii = [radius if tool == "polygon" or i % 2 == 0 else radius / 2 for i in range(count)]
+            points = [QPointF(start_scene.x() + r * math.cos(first + 2 * math.pi * i / count),
+                              start_scene.y() + r * math.sin(first + 2 * math.pi * i / count))
+                      for i, r in enumerate(radii)]
             path.addPolygon(QPolygonF(points))
             path.closeSubpath()
+        elif tool == "rect":
+            path.addRect(QRectF(start_scene, end_scene).normalized())
         else:
             path.addEllipse(QRectF(start_scene, end_scene).normalized())
         return path
@@ -513,3 +624,47 @@ class DrawingTool(CanvasTool):
         # l'aperçu tout en gardant p1 comme point d'ancrage (1er point).
         return ShapeObject(shape_type="Rectangle", width_mm=width, height_mm=abs(depth_mm), layer_id=layer_id,
                            x_mm=x1, y_mm=y1, rotation_deg=angle, mirror_v=depth_mm < 0)
+
+    def create_slot(self, c1_scene, c2_scene, width_mm, layer_id=None):
+        """Fente (oblong) : deux centres et une largeur ; un rectangle aux bouts en demi-cercles."""
+        (x1, y1), (x2, y2) = self._mm(c1_scene), self._mm(c2_scene)
+        layer_id = layer_id or self.default_layer_id()
+        length = math.hypot(x2 - x1, y2 - y1)
+        if width_mm < 0.1 or not layer_id:
+            return None
+        ux, uy = _unit(x2 - x1, y2 - y1)
+        nx, ny = -uy, ux
+        half = width_mm / 2
+        # Le coin de départ du rectangle, comme create_rect_from_base : origine, longueur le long de c1→c2.
+        x0, y0 = x1 - ux * half - nx * half, y1 - uy * half - ny * half
+        return ShapeObject(shape_type="Rectangle", width_mm=length + width_mm, height_mm=width_mm,
+                           corner_radius_mm=half, layer_id=layer_id, x_mm=x0, y_mm=y0,
+                           rotation_deg=math.degrees(math.atan2(uy, ux)))
+
+    def create_through(self, tool, a_scene, b_scene, c_scene, layer_id=None):
+        """Cercle passant par trois points (« circle3 »), ou arc de a à b passant par c (« arc3 ») ; None si les
+        points sont alignés."""
+        a, b, c = self._mm(a_scene), self._mm(b_scene), self._mm(c_scene)
+        layer_id = layer_id or self.default_layer_id()
+        if not layer_id:
+            return None
+        if tool == "circle3":
+            circle = circle_through(a, b, c)
+            if circle is None or circle[2] < 0.05:
+                return None
+            cx, cy, r = circle
+            return ShapeObject(shape_type="Ellipse", width_mm=2 * r, height_mm=2 * r, layer_id=layer_id,
+                               x_mm=cx - r, y_mm=cy - r)
+        curves = arc_points(a, b, c)
+        if curves is None:
+            return None
+        # Repère local d'un tracé : origine au premier point, Y vers le bas (voir PathDrawTool.finish).
+        x0, y0 = a
+
+        def local(p):
+            return QPointF(p[0] - x0, y0 - p[1])
+
+        path = QPainterPath(local(curves[0][0]))
+        for _p0, c1, c2, p3 in curves:
+            path.cubicTo(local(c1), local(c2), local(p3))
+        return SvgPathObject(path, source_tag="path", layer_id=layer_id, x_mm=x0, y_mm=y0)

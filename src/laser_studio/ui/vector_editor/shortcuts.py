@@ -25,6 +25,8 @@ CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate"}
 PLAIN_COMMANDS = {Qt.Key.Key_Delete: "delete", Qt.Key.Key_Backspace: "delete"}
 # Maj + lettre (les lettres seules choisissent les outils) : miroirs, quart de tour.
 SHIFT_COMMANDS = {Qt.Key.Key_H: "mirror_h", Qt.Key.Key_V: "mirror_v", Qt.Key.Key_R: "rotate"}
+# Lettre seule, hors outils : X bascule la sélection en ligne de construction (comme Fusion).
+LETTER_COMMANDS = {Qt.Key.Key_X: "construction"}
 # Caractère tapé, quelle que soit la disposition du clavier (« [ » demande AltGr en AZERTY) : rotation par pas.
 TEXT_COMMANDS = {"[": "rotate_step_ccw", "]": "rotate_step_cw"}
 # Flèches : direction du déplacement fin (repère machine, Y vers le haut).
@@ -51,6 +53,9 @@ def key_command(event):
         return CONTROL_COMMANDS[event.key()]
     if event.text() in TEXT_COMMANDS:
         return TEXT_COMMANDS[event.text()]
+    plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier == Qt.KeyboardModifier.NoModifier
+    if plain and event.key() in LETTER_COMMANDS:
+        return LETTER_COMMANDS[event.key()]
     shift_only = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier == Qt.KeyboardModifier.ShiftModifier
     if shift_only and event.key() in SHIFT_COMMANDS:
         return SHIFT_COMMANDS[event.key()]
@@ -66,6 +71,7 @@ def command_shortcut(command):
     sequences += [QKeySequence(Qt.KeyboardModifier.ShiftModifier.value | key.value)
                   for key, name in SHIFT_COMMANDS.items() if name == command]
     sequences += [QKeySequence(text) for text, name in TEXT_COMMANDS.items() if name == command]
+    sequences += [QKeySequence(key.value) for key, name in LETTER_COMMANDS.items() if name == command]
     if command in PLAIN_COMMANDS.values():
         return tr("keys.delete")                                  # Qt écrirait « Del » dans toutes les langues
     sequences += {"zoom_in": [QKeySequence(QKeySequence.StandardKey.ZoomIn)],

@@ -84,6 +84,10 @@ def add_selection_entries(menu, canvas, selected):
     menu.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")).triggered.connect(command("mirror_h"))
     menu.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")).triggered.connect(command("mirror_v"))
     menu.addAction(tr("vector.lock")).triggered.connect(command("lock"))
+    construction = menu.addAction(with_shortcut(tr("vector.construction"), "construction"))
+    construction.setCheckable(True)
+    construction.setChecked(all(obj.is_construction() for obj in objects))
+    construction.triggered.connect(command("construction"))
     menu.addAction(tr("ui.vector_duplicate")).triggered.connect(command("duplicate"))
     menu.addAction(tr("ui.vector_serial_duplicate")).triggered.connect(
         lambda: canvas.serial_duplicate_requested.emit())

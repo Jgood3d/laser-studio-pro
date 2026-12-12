@@ -130,6 +130,7 @@ class VectorEditorController(QObject):
             "rotate_step_ccw": lambda: self.rotate_selection(ROTATE_STEP_DEG),
             "rotate_step_cw": lambda: self.rotate_selection(-ROTATE_STEP_DEG),
             "lock": lambda: self.set_selection_locked(True), "unlock_all": self.unlock_all,
+            "construction": self.toggle_construction,
         }
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
@@ -359,6 +360,16 @@ class VectorEditorController(QObject):
             with self.changing(objects):
                 group_transform.mirror_group(objects, axis, group_transform.group_center(objects))
 
+    def toggle_construction(self):
+        """X : la sélection devient des lignes de construction (pointillées, jamais gravées), ou le redevient
+        normale si elle l'était toute. Annulable."""
+        objects = self.selected_objects()
+        if objects:
+            on = not all(obj.is_construction() for obj in objects)
+            with self.changing(objects):
+                for obj in objects:
+                    obj.construction = on
+
     def set_selection_locked(self, locked):
         """Clic droit > Verrouiller : les objets choisis ne se cliquent ni ne se transforment plus sur le canevas
         (ils se choisissent dans la liste). Annulable."""
@@ -548,14 +559,21 @@ class VectorEditorController(QObject):
         """Nombre de côtés du polygone régulier sélectionné seul (panneau des propriétés). Des clics rapprochés
         sur le champ forment une seule étape d'annulation."""
         objects = self.selected_objects()
-        if len(objects) != 1 or getattr(objects[0], "shape_type", None) != ShapeObject.POLYGON:
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in (ShapeObject.POLYGON, ShapeObject.STAR):
+            return
+        self.set_selected_shape_value("sides", int(sides))
+
+    def set_selected_shape_value(self, name, value):
+        """Réglage `name` (« sides », « inner_ratio », « corner_radius_mm ») de la forme sélectionnée seule
+        (panneau des propriétés). Des clics rapprochés sur le champ forment une seule étape d'annulation."""
+        objects = self.selected_objects()
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.ROUNDABLE:
             return
         obj = objects[0]
-        sides = int(sides)
-        if obj.sides == sides:
+        if getattr(obj, name, None) == value:
             return
-        self.undo_step(obj, {"sides"})
-        obj.sides = sides
+        self.undo_step(obj, {name})
+        setattr(obj, name, value)
         self.document.notify_changed([obj])
 
     def resize_selection(self, width_mm, height_mm, anchor_id=None):
