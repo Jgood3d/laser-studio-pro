@@ -27,6 +27,11 @@ PLAIN_COMMANDS = {Qt.Key.Key_Delete: "delete", Qt.Key.Key_Backspace: "delete"}
 ARROWS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, 1), Qt.Key.Key_Down: (0, -1)}
 ZOOM_IN_KEYS = (Qt.Key.Key_Plus, Qt.Key.Key_Equal)   # Ctrl+= : « + » est sur la touche « = » en QWERTY
 ZOOM_OUT_KEYS = (Qt.Key.Key_Minus,)
+# Une lettre par outil, sans modificateur (comme Inkscape et Fusion) ; « select » : la flèche.
+TOOL_KEYS = {Qt.Key.Key_V: "select", Qt.Key.Key_N: "nodes", Qt.Key.Key_R: "rect", Qt.Key.Key_P: "polygon",
+             Qt.Key.Key_C: "circle", Qt.Key.Key_E: "ellipse", Qt.Key.Key_L: "polyline", Qt.Key.Key_B: "bezier",
+             Qt.Key.Key_M: "measure"}
+TEXT_KEY = Qt.Key.Key_T
 
 
 def _control(event):
@@ -77,6 +82,16 @@ def zoom_direction(event):
         if event.key() in ZOOM_OUT_KEYS:
             return -1
     return 0
+
+
+def tool_key(event):
+    """Outil choisi par sa lettre (« select », « rect »…), « text » pour T, ou None (autre touche, ou avec un
+    modificateur : Ctrl+C reste « copier »)."""
+    if event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier != Qt.KeyboardModifier.NoModifier:
+        return None
+    if event.key() == TEXT_KEY:
+        return "text"
+    return TOOL_KEYS.get(event.key())
 
 
 def arrow_nudge(event):

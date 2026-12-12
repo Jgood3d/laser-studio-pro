@@ -135,6 +135,14 @@ class NodeEditor:
         self.canvas.document.replace([obj], [baked])
         return self.canvas.item_for(baked)
 
+    def escape(self):
+        """Échap : d'abord les nœuds choisis sont désélectionnés, ensuite on sort de l'édition."""
+        if self.selected:
+            self.selected = set()
+            self.rebuild_handles()
+        else:
+            self.exit()
+
     def exit(self):
         was_active = self.active
         if self.target_item is not None:

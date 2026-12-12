@@ -1295,6 +1295,103 @@ TEXTS = {
         "de": "Abstand messen: auf der Zeichenfläche klicken und ziehen.",
         "es": "Medir una distancia: haga clic y arrastre en el lienzo.",
     },
+    # --- Indices des outils, sous le canevas (VectorCanvasView.hint) ---
+    "hint.select": {
+        "fr": 'Clic : choisir · Ctrl+clic : ajouter · cadre : plusieurs objets · Entrée : nœuds du tracé · Échap : tout désélectionner · V R P C E L B M T : outils',
+        "en": 'Click: select · Ctrl+click: add · box: several objects · Enter: path nodes · Esc: deselect all · V R P C E L B M T: tools',
+        "de": 'Klick: auswählen · Strg+Klick: hinzufügen · Rahmen: mehrere Objekte · Eingabe: Knoten des Pfads · Esc: alles abwählen · V R P C E L B M T: Werkzeuge',
+        "es": 'Clic: elegir · Ctrl+clic: añadir · recuadro: varios objetos · Intro: nodos del trazado · Esc: deseleccionar todo · V R P C E L B M T: herramientas',
+    },
+    "hint.rect_1": {
+        "fr": 'Rectangle : cliquez le début de la base. Échap : sélection.',
+        "en": 'Rectangle: click the start of the base. Esc: selection.',
+        "de": 'Rechteck: Anfang der Grundlinie anklicken. Esc: Auswahl.',
+        "es": 'Rectángulo: haga clic en el inicio de la base. Esc: selección.',
+    },
+    "hint.rect_2": {
+        "fr": 'Cliquez la fin de la base. Échap : annuler.',
+        "en": 'Click the end of the base. Esc: cancel.',
+        "de": 'Ende der Grundlinie anklicken. Esc: abbrechen.',
+        "es": 'Haga clic en el final de la base. Esc: cancelar.',
+    },
+    "hint.rect_3": {
+        "fr": 'Tirez la profondeur, ou tapez-la puis Entrée. Échap : annuler.',
+        "en": 'Drag the depth, or type it then Enter. Esc: cancel.',
+        "de": 'Tiefe ziehen oder eintippen, dann Eingabe. Esc: abbrechen.',
+        "es": 'Arrastre la profundidad, o escríbala y pulse Intro. Esc: cancelar.',
+    },
+    "hint.circle_1": {
+        "fr": 'Cercle : cliquez le centre. Échap : sélection.',
+        "en": 'Circle: click the centre. Esc: selection.',
+        "de": 'Kreis: Mittelpunkt anklicken. Esc: Auswahl.',
+        "es": 'Círculo: haga clic en el centro. Esc: selección.',
+    },
+    "hint.circle_2": {
+        "fr": 'Cliquez un point du bord, ou tapez le rayon puis Entrée. Échap : annuler.',
+        "en": 'Click a point on the edge, or type the radius then Enter. Esc: cancel.',
+        "de": 'Punkt auf dem Rand anklicken oder Radius eintippen, dann Eingabe. Esc: abbrechen.',
+        "es": 'Haga clic en un punto del borde, o escriba el radio y pulse Intro. Esc: cancelar.',
+    },
+    "hint.polygon_1": {
+        "fr": 'Polygone : cliquez le centre. Échap : sélection.',
+        "en": 'Polygon: click the centre. Esc: selection.',
+        "de": 'Polygon: Mittelpunkt anklicken. Esc: Auswahl.',
+        "es": 'Polígono: haga clic en el centro. Esc: selección.',
+    },
+    "hint.polygon_2": {
+        "fr": 'Cliquez un sommet, ou tapez le rayon puis Entrée. Échap : annuler.',
+        "en": 'Click a corner, or type the radius then Enter. Esc: cancel.',
+        "de": 'Eine Ecke anklicken oder Radius eintippen, dann Eingabe. Esc: abbrechen.',
+        "es": 'Haga clic en un vértice, o escriba el radio y pulse Intro. Esc: cancelar.',
+    },
+    "hint.ellipse_1": {
+        "fr": 'Ellipse : cliquez un coin du cadre. Échap : sélection.',
+        "en": 'Ellipse: click a corner of its frame. Esc: selection.',
+        "de": 'Ellipse: eine Ecke des Rahmens anklicken. Esc: Auswahl.',
+        "es": 'Elipse: haga clic en una esquina del marco. Esc: selección.',
+    },
+    "hint.ellipse_2": {
+        "fr": 'Cliquez le coin opposé (Ctrl : cercle), ou tapez « 30x20 » puis Entrée. Échap : annuler.',
+        "en": 'Click the opposite corner (Ctrl: circle), or type “30x20” then Enter. Esc: cancel.',
+        "de": 'Gegenüberliegende Ecke anklicken (Strg: Kreis) oder „30x20“ eintippen, dann Eingabe. Esc: abbrechen.',
+        "es": 'Haga clic en la esquina opuesta (Ctrl: círculo), o escriba «30x20» y pulse Intro. Esc: cancelar.',
+    },
+    "hint.path_1": {
+        "fr": 'Cliquez le premier point. Échap : sélection.',
+        "en": 'Click the first point. Esc: selection.',
+        "de": 'Ersten Punkt anklicken. Esc: Auswahl.',
+        "es": 'Haga clic en el primer punto. Esc: selección.',
+    },
+    "hint.path_2": {
+        "fr": 'Cliquez le point suivant. Entrée, double-clic ou clic droit : terminer. Clic sur le premier point : fermer. Retour arrière : retirer le dernier. Échap : annuler.',
+        "en": 'Click the next point. Enter, double-click or right-click: finish. Click the first point: close. Backspace: remove the last one. Esc: cancel.',
+        "de": 'Nächsten Punkt anklicken. Eingabe, Doppelklick oder Rechtsklick: beenden. Klick auf den ersten Punkt: schließen. Rücktaste: letzten entfernen. Esc: abbrechen.',
+        "es": 'Haga clic en el punto siguiente. Intro, doble clic o clic derecho: terminar. Clic en el primer punto: cerrar. Retroceso: quitar el último. Esc: cancelar.',
+    },
+    "hint.measure_1": {
+        "fr": 'Mesure : cliquez le premier point. Échap : sélection.',
+        "en": 'Measure: click the first point. Esc: selection.',
+        "de": 'Messen: ersten Punkt anklicken. Esc: Auswahl.',
+        "es": 'Medir: haga clic en el primer punto. Esc: selección.',
+    },
+    "hint.measure_2": {
+        "fr": 'Cliquez le second point. Échap : annuler.',
+        "en": 'Click the second point. Esc: cancel.',
+        "de": 'Zweiten Punkt anklicken. Esc: abbrechen.',
+        "es": 'Haga clic en el segundo punto. Esc: cancelar.',
+    },
+    "hint.nodes": {
+        "fr": 'Glissez un nœud ou une poignée. Maj+clic : plusieurs nœuds. Suppr : retirer. Échap : désélectionner les nœuds, puis sortir. Entrée : sortir.',
+        "en": 'Drag a node or a handle. Shift+click: several nodes. Del: remove. Esc: deselect the nodes, then leave. Enter: leave.',
+        "de": 'Knoten oder Anfasser ziehen. Umschalt+Klick: mehrere Knoten. Entf: entfernen. Esc: Knoten abwählen, dann verlassen. Eingabe: verlassen.',
+        "es": 'Arrastre un nodo o un tirador. Mayús+clic: varios nodos. Supr: quitar. Esc: deseleccionar los nodos y luego salir. Intro: salir.',
+    },
+    "hint.typed": {
+        "fr": 'Saisie : {value}',
+        "en": 'Typed: {value}',
+        "de": 'Eingabe: {value}',
+        "es": 'Entrada: {value}',
+    },
     # --- Liste des objets (ObjectsPanel) ---
     "objects.box": {
         "fr": "Objets",

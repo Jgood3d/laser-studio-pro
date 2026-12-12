@@ -174,6 +174,24 @@ Dégrouper).
 
 ## Les outils de l'éditeur
 
+**Les mêmes touches pour tous les outils.** Sous le canevas, une ligne dit
+ce que l'outil attend et quelles touches servent à ce moment-là.
+
+- **Échap** annule ce qui est commencé (l'outil reste choisi) ; un second
+  Échap revient à la sélection ; en sélection, il désélectionne tout. Dans
+  les nœuds, il désélectionne d'abord les nœuds choisis, puis en sort.
+- **Entrée** valide : termine un trait ou une courbe, applique les cotes
+  tapées. Rien en cours : retour à la sélection.
+- **Retour arrière** ou **Ctrl+Z** pendant un tracé retire le dernier point
+  (ou le dernier chiffre tapé).
+- **Clic droit** pendant un trait ou une courbe le termine ; pendant une
+  autre forme, il l'annule ; rien en cours, il revient à la sélection.
+- **Double-clic** termine un trait ou une courbe sur le point cliqué.
+- **Espace** maintenu : la vue suit la souris, sans lâcher le tracé.
+- Une lettre par outil : **V** sélection, **N** nœuds, **R** rectangle,
+  **P** polygone, **C** cercle, **E** ellipse, **L** trait, **B** courbe,
+  **M** mesure, **T** texte.
+
 **Ajouter et dessiner**
 
 - **+ Texte** : un texte modifiable (police, gras, italique, taille,
@@ -186,9 +204,9 @@ Dégrouper).
   devient un cercle. La taille et la position d'une forme, et le **nombre
   de côtés** d'un polygone, se changent dans les propriétés, sous la
   liste des objets. Pour une ligne : le **Trait**, ci-dessous.
-- **Trait** et **Courbe de Bézier** : un clic pose chaque point, **Entrée**
-  termine le tracé (**Retour arrière** retire le dernier point, **Échap**
-  abandonne). Chaque point posé est marqué d'un point jaune (avec ses
+- **Trait** et **Courbe de Bézier** : un clic pose chaque point, **Entrée**,
+  un double-clic ou un clic droit termine le tracé (**Retour arrière** retire
+  le dernier point, **Échap** abandonne). Chaque point posé est marqué d'un point jaune (avec ses
   poignées pour une courbe). Un clic sur le premier point ferme la forme et
   termine le tracé : il passe en bleu quand le curseur est dessus. Le
   trait relie les points par des droites ; la courbe passe par les points

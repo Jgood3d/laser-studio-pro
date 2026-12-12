@@ -463,6 +463,128 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(len(nodes.overlay.chosen), 10000)
         self.assertEqual(self.canvas.scene_obj.items().count(nodes.overlay), 1)
 
+    # -- contrat commun des outils (tools/base.py)
+
+    def key(self, key, modifiers=Qt.KeyboardModifier.NoModifier):
+        QTest.keyClick(self.canvas, key, modifiers)
+
+    def test_every_tool_answers_escape_the_same_way(self):
+        """Échap : le geste commencé est annulé (l'outil reste), puis retour à la sélection."""
+        for tool in ("rect", "polygon", "circle", "ellipse", "polyline", "bezier", "measure"):
+            with self.subTest(tool=tool):
+                self.canvas.set_draw_tool(tool, self.layer)
+                self.click(50, 50)
+                self.assertTrue(self.canvas.gesture_in_progress())
+                self.key(Qt.Key.Key_Escape)
+                self.assertFalse(self.canvas.gesture_in_progress())
+                self.assertEqual(self.canvas.draw_tool, tool)
+                self.key(Qt.Key.Key_Escape)
+                self.assertIsNone(self.canvas.draw_tool)
+        self.assertEqual(self.canvas.objects, [])
+
+    def test_backspace_and_ctrl_z_remove_the_last_point(self):
+        self.canvas.set_draw_tool("polyline", self.layer)
+        for x, y in ((40, 40), (70, 60), (100, 40)):
+            self.click(x, y)
+        self.key(Qt.Key.Key_Backspace)
+        self.key(Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(len(self.canvas.path_draw.points), 1)
+        self.key(Qt.Key.Key_Backspace)
+        self.assertFalse(self.canvas.gesture_in_progress())
+        self.assertEqual(self.canvas.objects, [])
+        self.canvas.set_draw_tool("rect", self.layer)              # rectangle : la base redevient à placer
+        self.click(40, 40)
+        self.click(80, 40)
+        self.assertIsNotNone(self.canvas.drawing.base_p1)
+        self.key(Qt.Key.Key_Backspace)
+        self.assertIsNone(self.canvas.drawing.base_p1)
+        self.assertEqual(self.canvas.drawing.phase, "p1")
+
+    def test_right_click_finishes_a_path_and_cancels_a_shape(self):
+        right = Qt.MouseButton.RightButton
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(40, 40)
+        self.click(80, 60)
+        QTest.mousePress(self.vp, right, Qt.KeyboardModifier.NoModifier, self.at(90, 90))
+        self.assertEqual(len(self.canvas.objects), 1)              # tracé terminé, l'outil reste
+        self.assertEqual(self.canvas.draw_tool, "polyline")
+        self.canvas.set_draw_tool("circle", self.layer)
+        self.click(150, 100)
+        QTest.mousePress(self.vp, right, Qt.KeyboardModifier.NoModifier, self.at(160, 100))
+        self.assertFalse(self.canvas.gesture_in_progress())
+        self.assertEqual(self.canvas.draw_tool, "circle")
+        QTest.mousePress(self.vp, right, Qt.KeyboardModifier.NoModifier, self.at(160, 100))
+        self.assertIsNone(self.canvas.draw_tool)                   # rien en cours : sélection
+        self.assertEqual(len(self.canvas.objects), 1)
+
+    def test_double_click_finishes_a_path(self):
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(40, 40)
+        self.click(80, 60)
+        QTest.mouseDClick(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at(120, 40))
+        self.assertFalse(self.canvas.gesture_in_progress())
+        self.assertEqual(len(self.canvas.objects), 1)
+
+    def test_escape_clears_the_selection_then_the_nodes(self):
+        self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=self.layer, x_mm=40, y_mm=40))
+        item = self.canvas.item_for(self.last())
+        item.setSelected(True)
+        self.key(Qt.Key.Key_Escape)
+        self.assertEqual(self.canvas.items.selected(), [])
+        path = QPainterPath()
+        path.moveTo(0, 0)
+        path.lineTo(20, 0)
+        path.lineTo(20, 20)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(self.last()))
+        nodes.select_all()
+        self.key(Qt.Key.Key_Escape)                                # les nœuds choisis d'abord
+        self.assertTrue(nodes.active)
+        self.assertEqual(nodes.selected, set())
+        self.key(Qt.Key.Key_Escape)                                # puis la sortie
+        self.assertFalse(nodes.active)
+
+    def test_tool_letters(self):
+        asked, commands = [], []
+        self.canvas.tool_requested.connect(asked.append)
+        self.canvas.command_requested.connect(commands.append)
+        for key in (Qt.Key.Key_R, Qt.Key.Key_P, Qt.Key.Key_C, Qt.Key.Key_E, Qt.Key.Key_L, Qt.Key.Key_B,
+                    Qt.Key.Key_M, Qt.Key.Key_N, Qt.Key.Key_V, Qt.Key.Key_T):
+            self.key(key)
+        self.assertEqual(asked, ["rect", "polygon", "circle", "ellipse", "polyline", "bezier", "measure", "nodes",
+                                 "select"])
+        self.assertEqual(commands, ["text"])
+        self.key(Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(commands, ["text", "copy"])               # Ctrl+C reste « copier »
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(40, 40)
+        self.key(Qt.Key.Key_R)                                     # pendant un tracé : pas de changement
+        self.assertEqual(len(asked), 9)
+
+    def test_hint_follows_the_tool_and_its_step(self):
+        hints = []
+        self.canvas.hint_changed.connect(hints.append)
+        self.canvas.set_draw_tool("rect", self.layer)
+        self.assertIn("Rectangle", hints[-1])
+        self.click(40, 40)
+        self.click(80, 40)
+        self.assertEqual(hints[-1], self.canvas.drawing.hint())
+        QTest.keyClick(self.canvas, "1")
+        self.assertIn("1", hints[-1])                              # la saisie est montrée
+        self.canvas.set_draw_tool(None)
+        self.assertEqual(hints[-1], self.canvas.current_hint())
+
+    def test_space_held_pans_the_view(self):
+        bar = self.canvas.horizontalScrollBar()
+        before = bar.value()
+        QTest.keyPress(self.canvas, Qt.Key.Key_Space)
+        self.move(150, 100)
+        self.move(140, 100)
+        QTest.keyRelease(self.canvas, Qt.Key.Key_Space)
+        self.assertGreater(bar.value(), before)
+        self.assertFalse(self.canvas.moving.space_held)
 
 if __name__ == "__main__":
     unittest.main()

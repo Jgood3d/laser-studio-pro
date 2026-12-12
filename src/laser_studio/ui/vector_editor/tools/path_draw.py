@@ -10,7 +10,9 @@ SvgPathObject ; clic droit > « Fermer la forme » relie son dernier point au pr
 from PyQt6.QtCore import QLineF, QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QPolygonF
 
+from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import SvgPathObject
+from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.node_edit import NodeOverlay
 from laser_studio.vector import bezier_nodes, bezier_path
 
@@ -20,11 +22,13 @@ MIN_STEP_MM = 0.05          # un clic sur le point précédent (double-clic) n'a
 CLOSE_PX = 8                # un clic à moins de CLOSE_PX px (écran) du premier point ferme la forme
 
 
-class PathDrawTool:
+class PathDrawTool(CanvasTool):
     """`canvas` : VectorCanvasView ; `snap` : EndpointSnap ; `drawing` : DrawingTool (calque et stylo d'aperçu)."""
 
+    FINISH_ON_RIGHT_CLICK = True
+
     def __init__(self, canvas, snap, drawing):
-        self.canvas = canvas
+        super().__init__(canvas)
         self.snap = snap
         self.drawing = drawing
         self.points = []            # points posés, en coordonnées de la scène
@@ -83,21 +87,26 @@ class PathDrawTool:
         event.accept()
         return True
 
-    def key(self, event):
-        """Entrée termine, Retour arrière retire le dernier point ; True si la touche est prise."""
+    # -- contrat des outils (tools/base.py)
+
+    def commit(self):
+        """Entrée, clic droit : tracé terminé."""
         if not self.points:
             return False
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self.finish()
-            return True
-        if event.key() == Qt.Key.Key_Backspace:
+        self.finish()
+        return True
+
+    def undo_step(self):
+        """Retour arrière : le dernier point posé."""
+        if self.points:
             self.points.pop()
-            if self.points:
-                self._show(self.points)
-            else:
-                self.cancel()
-            return True
-        return False
+        if self.points:
+            self._show(self.points)
+        else:
+            self.cancel()
+
+    def hint(self):
+        return tr("hint.path_2" if self.points else "hint.path_1")
 
     def finish(self, closed=False):
         """Tracé terminé (fermé si `closed`) : ajouté au document (une étape d'annulation) et sélectionné ; l'outil

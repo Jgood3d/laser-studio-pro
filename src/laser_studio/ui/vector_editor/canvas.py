@@ -22,6 +22,7 @@ from PyQt6.QtCore import QEvent, QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QPainter
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsView
 
+from laser_studio.i18n import tr
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.vector_document import VectorDocument
 from laser_studio.models.vector_objects import VectorObject
@@ -67,6 +68,8 @@ class VectorCanvasView(QGraphicsView):
     shape_requested = pyqtSignal(str, float, float)  # clic droit > Ajouter une forme (genre, x_mm, y_mm)
     text_resync_requested = pyqtSignal(object)       # clic droit > Recaler le texte sur son contour
     objects_moved = pyqtSignal(list)                 # objets déplacés à la souris (textes liés à recaler)
+    tool_requested = pyqtSignal(object)              # lettre d'un outil : "select", "rect"… (contrôleur)
+    hint_changed = pyqtSignal(str)                   # indice de l'outil, sous le canevas
 
     def __init__(self, layer_manager: LayersModel, parent=None, document=None):
         super().__init__(parent)
@@ -104,6 +107,8 @@ class VectorCanvasView(QGraphicsView):
         self.follow_handle = FollowHandle(self)
         self._context_menu_blocked_until = 0.0
         self._shown = False
+        self._hint = None
+        self.nodes_mode_changed.connect(lambda _active: self.refresh_hint())
 
         self.set_work_area(100.0, 100.0)
         self.scene_obj.selectionChanged.connect(self._on_selection_changed)
@@ -245,6 +250,34 @@ class VectorCanvasView(QGraphicsView):
             self.scene_obj.clearSelection()
             self.setFocus(Qt.FocusReason.OtherFocusReason)
         self.draw_tool_changed.emit(self._draw_tool)
+        self.refresh_hint()
+
+    def active_tool(self):
+        """L'outil de la souris actif (tools/base.py, CanvasTool), ou None en sélection."""
+        if self._draw_tool in SHAPE_TOOLS:
+            return self.drawing
+        if self._draw_tool in PATH_TOOLS:
+            return self.path_draw
+        if self._draw_tool == "measure":
+            return self.measure
+        return None
+
+    def gesture_in_progress(self):
+        tool = self.active_tool()
+        return tool is not None and tool.in_progress()
+
+    def current_hint(self):
+        """Indice affiché sous le canevas : celui de l'outil actif, des nœuds, ou de la sélection."""
+        if self.nodes.active:
+            return tr("hint.nodes")
+        tool = self.active_tool()
+        return tool.hint() if tool is not None else tr("hint.select")
+
+    def refresh_hint(self):
+        hint = self.current_hint()
+        if hint != self._hint:
+            self._hint = hint
+            self.hint_changed.emit(hint)
 
     @property
     def draw_tool(self):
@@ -255,13 +288,23 @@ class VectorCanvasView(QGraphicsView):
     # -- souris : chaque outil traite ses événements, dans cet ordre de priorité
 
     def mousePressEvent(self, event):
+        self._press(event)
+        self.refresh_hint()
+
+    def _press(self, event):
         left = event.button() == Qt.MouseButton.LeftButton
         if self.moving.press_pan(event):
             return
         if event.button() == Qt.MouseButton.RightButton and self._draw_tool:
-            # Clic droit en mode dessin : annule l'outil et revient à la sélection, sans menu contextuel.
+            # Clic droit avec un outil, sans menu contextuel : termine le trait ou la courbe en cours, annule une
+            # autre forme commencée ; rien en cours, retour à la sélection.
             self._context_menu_blocked_until = time.monotonic() + CONTEXT_MENU_BLOCK_S
-            self.set_draw_tool(None)
+            tool = self.active_tool()
+            if tool is not None and tool.in_progress():
+                if not (tool.FINISH_ON_RIGHT_CLICK and tool.commit()):
+                    tool.cancel()
+            else:
+                self.set_draw_tool(None)
             event.accept()
             return
         if left and self.nodes.active:
@@ -296,8 +339,10 @@ class VectorCanvasView(QGraphicsView):
 
     def mouseReleaseEvent(self, event):
         if self.follow_handle.release(event) or self.measure.release(event):
+            self.refresh_hint()
             return
         self._release(event)
+        self.refresh_hint()
         # Objets déplacés : les textes qui suivent leur contour suivent aussi, la poignée du texte est replacée.
         if event.button() == Qt.MouseButton.LeftButton:
             moved = [item.obj for item in self.items.selected()]
@@ -323,7 +368,10 @@ class VectorCanvasView(QGraphicsView):
 
     def mouseDoubleClickEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self._draw_tool in PATH_TOOLS:
-            self.path_draw.press(event)                # 2e clic rapide : un point comme un autre
+            self.path_draw.press(event)                # double-clic : le point, puis le tracé est terminé
+            if len(self.path_draw.points) >= 2:
+                self.path_draw.commit()
+            self.refresh_hint()
             return
         if self.nodes.double_click(event):
             return
@@ -336,33 +384,62 @@ class VectorCanvasView(QGraphicsView):
             event.accept()
         else:
             super().keyPressEvent(event)               # sans sélection, les flèches font défiler la vue
+        self.refresh_hint()
+
+    def keyReleaseEvent(self, event):
+        if event.key() == Qt.Key.Key_Space and not event.isAutoRepeat() and self.moving.space_held:
+            self.moving.space_pan(False)
+            event.accept()
+            return
+        super().keyReleaseEvent(event)
 
     def _handle_key(self, event):
-        """Traite la touche si elle concerne le canevas ; True si c'est le cas."""
+        """Traite la touche si elle concerne le canevas ; True si c'est le cas. Mêmes touches pour tous les
+        outils (tools/base.py) : Échap annule le geste puis quitte l'outil, Entrée valide, Retour arrière et
+        Ctrl+Z retirent le dernier point."""
         key = event.key()
-        if key == Qt.Key.Key_Escape and self._draw_tool:
-            if self.drawing.in_progress() or self.path_draw.in_progress():
-                self.drawing.cancel_preview()
-                self.path_draw.cancel()
-            elif self._draw_tool == "measure" and self.measure.p1 is not None:
-                self.measure.clear_temp()
-            else:
-                self.set_draw_tool(None)
+        enter = key in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        tool = self.active_tool()
+        busy = tool is not None and tool.in_progress()
+        if key == Qt.Key.Key_Space:
+            if not event.isAutoRepeat():
+                self.moving.space_pan(True)
             return True
-        if key in (Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.nodes.active:
+        if key == Qt.Key.Key_Escape:
+            if self.nodes.active:
+                self.nodes.escape()
+            elif busy:
+                tool.cancel()
+            elif self._draw_tool:
+                self.set_draw_tool(None)
+            else:
+                self.scene_obj.clearSelection()
+            return True
+        if enter and self.nodes.active:
             self.nodes.exit()
             return True
-        if self.path_draw.key(event):                  # Entrée termine une courbe ou un trait
-            return True
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self._draw_tool and not self.drawing.in_progress():
+        if busy:
+            if enter:
+                tool.commit()                          # sans cotes tapées, une forme attend son clic
+                return True
+            if key == Qt.Key.Key_Backspace or event.matches(QKeySequence.StandardKey.Undo):
+                tool.undo_step()
+                return True
+            if self.drawing.key(event):                # chiffres des cotes
+                return True
+        if enter and self._draw_tool:
             self.set_draw_tool(None)                   # Entrée, rien en cours : sélection (l'objet tracé reste choisi)
             return True
         selected = self.items.selected()
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not self._draw_tool and len(selected) == 1 \
-                and path_ops.opens_directly(selected[0].obj):
+        if enter and len(selected) == 1 and path_ops.opens_directly(selected[0].obj):
             self.nodes.enter(selected[0])               # Entrée sur un tracé : ses nœuds (Entrée à nouveau : sortir)
             return True
-        if self.drawing.key(event):                    # dimensions saisies pendant un tracé
+        letter = None if busy else shortcuts.tool_key(event)
+        if letter == "text":
+            self.command_requested.emit("text")
+            return True
+        if letter is not None:
+            self.tool_requested.emit(letter)
             return True
         if self.nodes.active and key in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
             self.nodes.delete_key()

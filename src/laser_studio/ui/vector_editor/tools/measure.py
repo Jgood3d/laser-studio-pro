@@ -6,15 +6,18 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen
 from PyQt6.QtWidgets import QGraphicsSimpleTextItem
 
+from laser_studio.i18n import tr
+from laser_studio.ui.vector_editor.tools.base import CanvasTool
+
 # Glissé minimal (pixels écran) pour qu'un relâchement termine la mesure.
 DRAG_MIN_PX = 8
 
 
-class MeasureTool:
+class MeasureTool(CanvasTool):
     """`canvas` : VectorCanvasView ; `snap` : EndpointSnap ; `pen()` : stylo du trait provisoire."""
 
     def __init__(self, canvas, snap, pen):
-        self.canvas = canvas
+        super().__init__(canvas)
         self.snap = snap
         self._pen = pen
         self.p1 = None
@@ -22,6 +25,17 @@ class MeasureTool:
         self.labels = []       # annotations persistantes jusqu'à nouvel outil
         self.text = None       # texte qui suit le trait pendant qu'on le tire
         self.press_px = None   # position écran du premier appui (pour reconnaître un glissé)
+
+    # -- contrat des outils (tools/base.py)
+
+    def in_progress(self):
+        return self.p1 is not None
+
+    def cancel(self):
+        self.clear_temp()
+
+    def hint(self):
+        return tr("hint.measure_2" if self.p1 is not None else "hint.measure_1")
 
     def clear_temp(self):
         self.p1 = None

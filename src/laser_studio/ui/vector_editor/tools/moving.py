@@ -12,6 +12,7 @@ class MoveTool:
     def __init__(self, canvas):
         self.canvas = canvas
         self.pan_last_pos = None
+        self.space_held = False
         self.drag_items = []
         self.drag_last_scene_pos = None
         self.drag_anchor_item = None
@@ -26,8 +27,20 @@ class MoveTool:
         event.accept()
         return True
 
+    def space_pan(self, held):
+        """Espace maintenu : la vue suit la souris, sans bouton et sans lâcher le geste en cours."""
+        self.space_held = held
+        self.pan_last_pos = None
+        if held:
+            self.canvas.setCursor(Qt.CursorShape.OpenHandCursor)
+        else:
+            self.canvas.setCursor(Qt.CursorShape.CrossCursor if self.canvas.draw_tool else Qt.CursorShape.ArrowCursor)
+
     def move_pan(self, event):
-        if self.pan_last_pos is None or not event.buttons() & Qt.MouseButton.MiddleButton:
+        if self.space_held:
+            if self.pan_last_pos is None:
+                self.pan_last_pos = event.position().toPoint()
+        elif self.pan_last_pos is None or not event.buttons() & Qt.MouseButton.MiddleButton:
             return False
         canvas = self.canvas
         new_pos = event.position().toPoint()

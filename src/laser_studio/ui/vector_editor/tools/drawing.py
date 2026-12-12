@@ -12,7 +12,9 @@ import math
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QPen, QPolygonF
 
+from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import ShapeObject
+from laser_studio.ui.vector_editor.tools.base import CanvasTool
 
 # Outils qui tracent une forme (la mesure est à part, voir measure.py).
 SHAPE_TOOLS = ("rect", "polygon", "circle", "ellipse")
@@ -39,11 +41,11 @@ def square_end(start, end):
     return QPointF(start.x() + math.copysign(side, dx), start.y() + math.copysign(side, dy))
 
 
-class DrawingTool:
+class DrawingTool(CanvasTool):
     """`canvas` : VectorCanvasView (son outil actif : canvas.draw_tool) ; `snap` : EndpointSnap."""
 
     def __init__(self, canvas, snap):
-        self.canvas = canvas
+        super().__init__(canvas)
         self.snap = snap
         self.layer_id = None            # calque des formes dessinées (None : calque SVG par défaut)
         self.start_scene = None
@@ -71,6 +73,39 @@ class DrawingTool:
     def in_progress(self):
         """Vrai si une forme est commencée (Échap l'annule au lieu de quitter l'outil)."""
         return self.phase is not None or self.awaiting_depth or self.awaiting_second
+
+    # -- contrat des outils (tools/base.py)
+
+    def cancel(self):
+        self.cancel_preview()
+
+    def commit(self):
+        """Entrée : les cotes tapées créent la forme ; sans cotes, rien (le geste continue)."""
+        return self.commit_dimensions()
+
+    def undo_step(self):
+        """Retour arrière : le dernier chiffre tapé ; sans chiffre, l'étape précédente (la base d'un rectangle
+        redevient à placer, un premier point est abandonné)."""
+        if self.dim_buffer:
+            self.dim_buffer = self.dim_buffer[:-1]
+        elif self.tool == "rect" and self.base_p1 is not None:
+            start = self.base_p1
+            self.cancel_preview()
+            self.start_scene, self.phase, self.awaiting_second = start, "p1", True
+            self.last_cursor_scene = start
+            self._ensure_preview_item()
+        else:
+            self.cancel_preview()
+
+    def hint(self):
+        tool = self.tool
+        if tool not in SHAPE_TOOLS:
+            return ""
+        step = 1 if self.phase is None else 3 if tool == "rect" and self.base_p1 is not None else 2
+        text = tr(f"hint.{tool}_{step}")
+        if self.dim_buffer:
+            text += "   " + tr("hint.typed").format(value=self.dim_buffer)
+        return text
 
     def cancel_preview(self):
         if self.preview_item is not None:
@@ -282,19 +317,11 @@ class DrawingTool:
         return False
 
     def key(self, event):
-        """Saisie de dimensions après le 1er point, ou de la profondeur après la base. Renvoie True si la
-        touche est prise."""
+        """Chiffres des cotes après le 1er point, ou de la profondeur après la base (Entrée et Retour arrière :
+        commit, undo_step). Renvoie True si la touche est prise."""
         if not ((self.awaiting_second or self.awaiting_depth) and self.tool in SHAPE_TOOLS):
             return False
-        key = event.key()
         text = event.text() or ""
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.commit_dimensions():
-            event.accept()
-            return True
-        if key == Qt.Key.Key_Backspace:
-            self.dim_buffer = self.dim_buffer[:-1]
-            event.accept()
-            return True
         if text and (text.isdigit() or text in ".,xX*-+"):
             if text in "X*":
                 text = "x"

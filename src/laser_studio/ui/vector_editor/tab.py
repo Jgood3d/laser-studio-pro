@@ -211,7 +211,16 @@ class VectorEditorTab(QWidget):
         canvas_row.setContentsMargins(0, 0, 0, 0)
         canvas_row.setSpacing(0)
         canvas_row.addWidget(self.create_toolbar)
-        canvas_row.addWidget(canvas, 1)
+        # Sous le canevas, l'indice de l'outil actif : que faire maintenant, et avec quelles touches.
+        self.hint_label = QLabel()
+        self.hint_label.setObjectName("canvas_hint")
+        self.hint_label.setWordWrap(True)
+        canvas_column = QVBoxLayout()
+        canvas_column.setContentsMargins(0, 0, 0, 0)
+        canvas_column.setSpacing(0)
+        canvas_column.addWidget(canvas, 1)
+        canvas_column.addWidget(self.hint_label)
+        canvas_row.addLayout(canvas_column, 1)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(canvas_area)
         self.splitter.addWidget(side)
@@ -529,6 +538,10 @@ class VectorEditorTab(QWidget):
         self.nodes_toolbar.setVisible(active)
         if active:
             self.nodes_toolbar.place()
+
+    def show_hint(self, text):
+        """Indice de l'outil actif, sous le canevas (VectorCanvasView.hint_changed)."""
+        self.hint_label.setText(text)
 
     def show_draw_tool(self, tool):
         """Coche le bouton de l'outil de la souris `tool` (None : sélection), sans émettre de demande."""
