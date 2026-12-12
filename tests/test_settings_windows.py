@@ -153,7 +153,7 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(self.actions.machine_params_window.text(), tr("menu.file.settings"))
         self.assertEqual(self.texts(self.menu_bar.tools_menu),
                          [tr("tab.test_matrix"), tr("menu.tools.stencil_studio"), tr("sep.tab_title"),
-                          tr("png2svg.tab_title"), tr("menu.tools.camera_live"),
+                          tr("png2svg.tab_title"), tr("relief.tab_title"), tr("menu.tools.camera_live"),
                           tr("menu.tools.library"),
                           tr("menu.tools.import_vector"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
                           tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster"),
@@ -269,10 +269,12 @@ class MenuStructureTests(unittest.TestCase):
         for key in ("gcode.estimate", "gcode.generate", "gcode.import"):   # plus dans la colonne de gauche
             self.assertEqual(src.count(f'tr("{key}")'), 1, key)
 
-    def test_separation_and_vectorization_tabs_are_hidden_at_startup(self):
+    def test_separation_vectorization_and_relief_tabs_are_hidden_at_startup(self):
         src = ui_source()
-        self.assertIn("for tab in (self.tab_separation, self.tab_png2svg):\n"
+        self.assertIn("for tab in (self.tab_separation, self.tab_png2svg, self.tab_relief):\n"
                       "            self.main_tabs_view.setTabVisible(self.main_tabs_view.indexOf(tab), False)", src)
+        self.assertIn("self.tabs.set_closable((self.tab_separation, self.tab_png2svg, self.tab_relief))", src)
+        self.assertNotIn("tabs.addTab(self.tab_previews", src)       # « Graver une image » : retiré
 
     def test_no_tab_toolbar_left(self):
         """Plus de bandeau d'outils dans les onglets : tout est dans les barres flottantes."""

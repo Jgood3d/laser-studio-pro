@@ -16,10 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from PIL import Image
-    from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
+    from PyQt6.QtWidgets import QApplication, QMessageBox
     from laser_studio.core import preferences
     from laser_studio.i18n import language, tr
-    from laser_studio.models.layers import ENGRAVE_MODE
     from laser_studio.ui.app import main_window
     from job_fakes import destroy_window
 except ImportError:  # PyQt6, Pillow manquants
@@ -91,8 +90,10 @@ class MainWindowTests(unittest.TestCase):
         return getattr(QMessageBox.StandardButton, name)
 
     def load_image(self):
-        self.win.image.load_path(self.image_path)
-        self.pump(0.5)
+        """Une image sur le canevas vide de « 1 - Préparer »."""
+        self.win.vector_document.load(None)
+        self.win.vector_editor.importer.import_file(self.image_path)
+        self.pump(0.2)
 
     def test_window_title_is_translated(self):
         self.assertEqual(self.win.windowTitle(), tr("ui.window_title"))
@@ -115,9 +116,16 @@ class MainWindowTests(unittest.TestCase):
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("machine", False))
 
     def test_tools_menu_opens_a_hidden_tab(self):
-        self.win.app_actions.main_tab_requested.emit("tab_separation")
-        self.assertTrue(self.visible(self.win.tab_separation))
-        self.assertIs(self.tabs.currentWidget(), self.win.tab_separation)
+        for name in ("tab_separation", "tab_relief"):
+            tab = getattr(self.win, name)
+            self.win.app_actions.main_tab_requested.emit(name)
+            self.assertTrue(self.visible(tab))
+            self.assertIs(self.tabs.currentWidget(), tab)
+
+    def test_image_tab_is_gone_and_the_tabs_are_numbered(self):
+        titles = [self.tabs.tabText(i) for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)]
+        self.assertNotIn(tr("ui.tab_image_tracing"), titles)
+        self.assertEqual([t for t in titles if t[:1].isdigit()], ["1 - Préparer", "2 - Configurer", "3 - Graver"])
 
     def test_bottom_panel_opens_on_the_engraver_when_an_alarm_comes(self):
         panel = self.win.bottom_panel
@@ -167,24 +175,6 @@ class MainWindowTests(unittest.TestCase):
 
     # -- barre d'outils de l'image
 
-    def test_image_toolbar_on_the_image_tab(self):
-        w, actions = self.win, self.win.app_actions
-        self.tabs.setCurrentWidget(w.tab_previews)
-        self.pump()
-        w.image.processed_array = None
-        w.image.raw_image = None
-        w.image_actions.update_state()
-        self.assertFalse(actions.image_rotate_left.isEnabled())
-        self.load_image()
-        self.assertTrue(actions.image_rotate_left.isEnabled() and actions.mirror_h.isEnabled())
-        actions.image_rotate_right.trigger()
-        self.assertEqual(w.image.raw_image.size, (100, 200))
-        with mock.patch.object(QMessageBox, "question", return_value=self.answer(YES)) as question:
-            actions.image_delete.trigger()
-        self.assertFalse(w.image.has_image())
-        self.assertEqual(question.call_count, 1)                        # une seule question
-        self.assertFalse(actions.image_rotate_left.isEnabled())
-
     def test_image_toolbar_on_the_separation_tab(self):
         w, actions = self.win, self.win.app_actions
         w.tabs.show(w.tab_separation)
@@ -198,6 +188,10 @@ class MainWindowTests(unittest.TestCase):
         with mock.patch.object(QMessageBox, "question", return_value=self.answer(YES)):
             actions.image_delete.trigger()
         self.assertFalse(w.separation.has_image())
+        sent = w.separation_image.current()                             # la tonalité est sur le canevas
+        self.assertIsNotNone(sent)
+        self.assertEqual((sent.settings["invert"], sent.mirror_h), (True, True))
+        w.vector_document.load(None)                                    # canevas vide pour les tests suivants
 
     # -- G-Code
 
@@ -212,7 +206,7 @@ class MainWindowTests(unittest.TestCase):
         end = time.time() + 20
         while w.job_display.last_gcode_text is None and time.time() < end:
             self.pump(0.1)
-        self.assertTrue(w.tab_console_gcode.gcode().strip())
+        self.assertIn("image liée à sa pièce", w.tab_console_gcode.gcode())      # l'image du canevas est gravée
         self.assertIs(self.tabs.currentWidget(), w.tab_vector_2d)
         self.assertTrue(all(a.isEnabled() for a in w.app_actions.gcode_export_actions.values()))
         w.job_display.status_updated("Run", 5.0, 6.0, 0.0)
@@ -237,19 +231,6 @@ class MainWindowTests(unittest.TestCase):
         self.pump(0.1)
         self.assertTrue(w.tab_machine_params.window().isVisible())      # bouton de la focale
         w.tab_machine_params.window().close()
-
-    def test_dither_comparison_and_engrave_layer_list(self):
-        w = self.win
-        self.load_image()
-        with mock.patch.object(QDialog, "exec", return_value=0) as dialog:
-            w.tab_previews.compare_requested.emit()
-        self.assertEqual(dialog.call_count, 1)
-        combo = w.tab_previews.settings.engrave_layer_combo
-        count = combo.count()
-        layer = w.layer_manager.add_layer()
-        w.layer_manager.update(layer.id, mode=ENGRAVE_MODE)
-        self.assertEqual(combo.count(), count + 1)                      # la liste suit les calques
-        w.layer_manager.remove_layer(layer.id)
 
     # -- thème, langue, aide
 
@@ -300,7 +281,9 @@ class MainWindowTests(unittest.TestCase):
 
     def test_project_round_trip(self):
         w = self.win
-        self.load_image()
+        # Ancien projet : une image dans l'onglet « Graver une image » (moteur encore présent, onglet retiré).
+        w.image.load_path(self.image_path)
+        self.pump(0.5)
         width = w.tab_previews.settings.width_spin
         width.setValue(42.0)
         w.machine.update(bed_w=410.0)
@@ -325,8 +308,11 @@ class MainWindowTests(unittest.TestCase):
         self.assertFalse(w.placement.optimize_path)          # case liée au placement, lue par la génération
         self.assertEqual((w.machine.bed_w, w.grbl.safe_cut_order), (410.0, False))     # chaque modèle sa partie
         self.assertEqual((w.job.cut_speed, w.job.cut_power, w.job.cut_passes), (260, 80, 4))
-        self.assertTrue(w.image.has_image())
+        images = [obj for obj in w.vector_document.objects if obj.kind == "raster"]
+        self.assertEqual(len(images), 1)                                # ancien projet : l'image sur le canevas
+        self.assertAlmostEqual(images[0].width_mm, 42.0)
         self.assertEqual(w.state._material_autosave_pause, 0)
+        w.vector_document.load(None)
 
     # -- Stencil Studio
 

@@ -18,8 +18,30 @@ from laser_studio.models.vector_objects import RasterObject
 # Réglages d'une image : ceux de l'onglet « Graver une image », plus sa résolution propre (0 : celle du job).
 DEFAULTS = {name: default for name, (_cast, default) in ImageSettings.FIELDS.items()}
 EXTRA_FIELDS = {"lines_mm": 0.0}
+# Nom de l'image reprise d'un ancien projet (onglet « Graver une image »).
+LEGACY_IMAGE_NAME = "Image"
 # Gardés par « Réinitialiser » : le cadre et la résolution ne sont pas des réglages photo.
 KEPT_BY_RESET = ("crop", "lines_mm")
+
+
+def legacy_image_object(gray, frame, values, lines_mm, layer_id):
+    """Image de l'ancien onglet « Graver une image » d'un projet (tableau uint8) en objet du canevas : à son
+    cadre `frame` (x, y, largeur, hauteur en mm, repère du canevas), avec ses réglages `values` (ImageSettings :
+    to_dict), sa résolution `lines_mm`, sur le calque `layer_id`. Ses miroirs deviennent ceux de l'objet."""
+    from laser_studio.gcode.raster_objects import encode_image   # import ici : comme RasterObject.set_image
+    x, y, width, height = frame
+    settings = {k: v for k, v in values.items()
+                if k in DEFAULTS and k not in ("algorithm", "mirror_h", "mirror_v") and v != DEFAULTS[k]}
+    if lines_mm:
+        settings["lines_mm"] = float(lines_mm)
+    obj = RasterObject(image_b64=encode_image(gray), width_mm=width, height_mm=height,
+                       algo=values.get("algorithm") or DEFAULT_ALGORITHM, name=LEGACY_IMAGE_NAME,
+                       settings=settings, layer_id=layer_id, x_mm=x, y_mm=y,
+                       mirror_h=bool(values.get("mirror_h")), mirror_v=bool(values.get("mirror_v")))
+    box = obj.world_path().boundingRect()            # un miroir retourne l'objet autour de son origine
+    obj.x_mm += x - box.x()
+    obj.y_mm += y - box.y()
+    return obj
 
 
 class ImageObjectActions:
@@ -32,6 +54,18 @@ class ImageObjectActions:
         """L'image sélectionnée seule, ou None."""
         objects = self.editor.selected_objects()
         return objects[0] if len(objects) == 1 and isinstance(objects[0], RasterObject) else None
+
+    def frame(self):
+        """(x, y, largeur, hauteur) en mm, sur le canevas, de l'image sélectionnée, sinon de la seule image du
+        dessin ; None s'il n'y en a pas (ou plusieurs, aucune choisie). Sert à caler le puzzle sur l'image."""
+        image = self.selected()
+        if image is None:
+            images = [obj for obj in self.editor.document.objects if isinstance(obj, RasterObject)]
+            image = images[0] if len(images) == 1 else None
+        if image is None:
+            return None
+        box = image.world_path().boundingRect()
+        return box.x(), box.y(), box.width(), box.height()
 
     @staticmethod
     def values(obj):

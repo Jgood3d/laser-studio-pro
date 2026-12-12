@@ -67,5 +67,5 @@ vectorielle](graver-decouper-vectoriel.md).
   en couleur.
 
 > **Astuce** : la vectorisation donne de bons résultats sur des dessins
-> nets et contrastés. Pour une photo, préférez l'onglet *Graver une image*,
-> qui grave les nuances par tramage.
+> nets et contrastés. Pour une photo, importez-la telle quelle dans
+> l'éditeur : elle grave les nuances par tramage.

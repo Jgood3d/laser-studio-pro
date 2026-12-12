@@ -100,6 +100,7 @@ def action_for_id(actions, action_id):
         "stencil_studio": actions.stencil_studio,
         "separation": actions.separation_tab,
         "png2svg": actions.png2svg_tab,
+        "relief": actions.relief_tab,
         "vector_import": actions.vector_import,
         **{tool.toolbar_id: actions.generator_actions.get(tool.key) for tool in tool_plugins()},
         "camera": actions.camera,

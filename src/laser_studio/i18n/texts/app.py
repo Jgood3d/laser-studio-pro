@@ -362,8 +362,8 @@ TEXTS = {
         "de": "GRBL-Konfiguration", "es": "Configuración GRBL",
     },
     "tab.layers": {
-        "fr": "Calques", "en": "Layers",
-        "de": "Ebenen (Layers)", "es": "Capas (Layers)",
+        "fr": "2 - Configurer", "en": "2 - Configure",
+        "de": "2 - Konfigurieren", "es": "2 - Configurar",
     },
     "project.autosave_failed": {
         "fr": "Sauvegarde automatique impossible : {error}", "en": "Automatic save failed: {error}",
@@ -610,12 +610,6 @@ TEXTS = {
         "de": "(Banner nicht gefunden, gesucht in:\n{paths})",
         "es": "(No se encontró el banner, buscado aquí:\n{paths})",
     },
-    "tab.vector_editor": {
-        "fr": "Graver une image vectorielle",
-        "en": "Engrave a Vector Image",
-        "de": "Vektorbild gravieren",
-        "es": "Grabar una imagen vectorial",
-    },
     "ui.tab_image_tracing": {
         "fr": "Graver une image",
         "en": "Engrave an Image",
@@ -623,16 +617,16 @@ TEXTS = {
         "es": "Grabar una imagen",
     },
     "ui.tab_vector_editor": {
-        "fr": "Graver une image vectorielle",
-        "en": "Engrave a Vector Image",
-        "de": "Vektorbild gravieren",
-        "es": "Grabar una imagen vectorial",
+        "fr": "1 - Préparer",
+        "en": "1 - Prepare",
+        "de": "1 - Vorbereiten",
+        "es": "1 - Preparar",
     },
     "ui.tab_2d_preview": {
-        "fr": "Visualisation 2D du G-Code",
-        "en": "2D G-Code Preview",
-        "de": "2D-G-Code-Vorschau",
-        "es": "Vista previa 2D del G-Code",
+        "fr": "3 - Graver",
+        "en": "3 - Engrave",
+        "de": "3 - Gravieren",
+        "es": "3 - Grabar",
     },
     "ui.source_image_box": {
         "fr": "Image originale (glisser pour déplacer, molette pour zoomer)",

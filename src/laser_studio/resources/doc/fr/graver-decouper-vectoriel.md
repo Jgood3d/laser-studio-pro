@@ -2,7 +2,7 @@
 
 [‹ Retour au sommaire](index.md)
 
-L'onglet **Graver une image vectorielle** est l'éditeur vectoriel. C'est
+L'onglet **1 - Préparer** est l'éditeur vectoriel. C'est
 là que l'on prépare tout travail qui mélange **gravure, marquage et
 découpe** : une pièce découpée avec un décor gravé, un texte marqué sur
 une forme, plusieurs objets sur la même plaque…
@@ -93,7 +93,7 @@ dépasse le plateau, sur le calque de **gravure**. On la déplace, la tourne
 et la redimensionne comme tout objet.
 
 Sélectionnée seule, l'image montre dans le panneau des propriétés les
-réglages de l'onglet **Graver une image** : **luminosité**, **contraste**,
+réglages d'une image : **luminosité**, **contraste**,
 **gamma**, **netteté**, **appliquer un filtre** (effet BD), **matière**
 (avec **+** pour enregistrer vos réglages comme matière et **−** pour
 supprimer la vôtre), **négatif**, **algorithme** de tramage, **image déjà
