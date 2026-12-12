@@ -21,8 +21,16 @@ STANDARD_COMMANDS = (
     (QKeySequence.StandardKey.Paste, "paste"),
 )
 # Ctrl + touche, et touche seule.
-CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate"}
+CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate", Qt.Key.Key_I: "select_invert"}
+# Ctrl+Maj : coller sur place.
+CONTROL_SHIFT_COMMANDS = {Qt.Key.Key_V: "paste_in_place"}
+# Ctrl+Alt + flèche : aligner sur un bord ; Ctrl+Alt+C : centrer (Alt + flèche seul reste le petit pas).
+CONTROL_ALT_COMMANDS = {Qt.Key.Key_Left: "align_left", Qt.Key.Key_Right: "align_right", Qt.Key.Key_Up: "align_top",
+                        Qt.Key.Key_Down: "align_bottom", Qt.Key.Key_C: "align_center"}
 PLAIN_COMMANDS = {Qt.Key.Key_Delete: "delete", Qt.Key.Key_Backspace: "delete"}
+# Ordre d'empilement, comme Inkscape : Origine tout dessus, Fin tout dessous, Page préc. / suiv. d'un cran.
+ORDER_COMMANDS = {Qt.Key.Key_Home: "raise_top", Qt.Key.Key_End: "lower_bottom", Qt.Key.Key_PageUp: "raise",
+                  Qt.Key.Key_PageDown: "lower"}
 # Maj + lettre (les lettres seules choisissent les outils) : miroirs, quart de tour.
 SHIFT_COMMANDS = {Qt.Key.Key_H: "mirror_h", Qt.Key.Key_V: "mirror_v", Qt.Key.Key_R: "rotate"}
 # Lettre seule, hors outils : X bascule la sélection en ligne de construction (comme Fusion).
@@ -49,8 +57,24 @@ def _control(event):
     return bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
 
 
+def _only(event, *wanted):
+    """Vrai si les modificateurs de `event` sont exactement `wanted` (pavé numérique mis à part)."""
+    expected = Qt.KeyboardModifier.NoModifier
+    for modifier in wanted:
+        expected |= modifier
+    return event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier == expected
+
+
 def key_command(event):
     """Commande de l'éditeur d'un raccourci clavier, ou None."""
+    control, alt, shift = (Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.AltModifier,
+                           Qt.KeyboardModifier.ShiftModifier)
+    if _only(event, control, shift) and event.key() in CONTROL_SHIFT_COMMANDS:
+        return CONTROL_SHIFT_COMMANDS[event.key()]
+    if _only(event, control, alt) and event.key() in CONTROL_ALT_COMMANDS:
+        return CONTROL_ALT_COMMANDS[event.key()]
+    if _only(event) and event.key() in ORDER_COMMANDS:
+        return ORDER_COMMANDS[event.key()]
     for sequence, command in STANDARD_COMMANDS:
         if event.matches(sequence):
             return command
@@ -80,6 +104,13 @@ def command_shortcut(command):
                   for key, name in SHIFT_COMMANDS.items() if name == command]
     sequences += [QKeySequence(Qt.KeyboardModifier.AltModifier.value | key.value)
                   for key, name in ALT_COMMANDS.items() if name == command]
+    control_shift = Qt.KeyboardModifier.ControlModifier.value | Qt.KeyboardModifier.ShiftModifier.value
+    sequences += [QKeySequence(control_shift | key.value) for key, name in CONTROL_SHIFT_COMMANDS.items()
+                  if name == command]
+    control_alt = Qt.KeyboardModifier.ControlModifier.value | Qt.KeyboardModifier.AltModifier.value
+    sequences += [QKeySequence(control_alt | key.value) for key, name in CONTROL_ALT_COMMANDS.items()
+                  if name == command]
+    sequences += [QKeySequence(key.value) for key, name in ORDER_COMMANDS.items() if name == command]
     sequences += [QKeySequence(text) for text, name in TEXT_COMMANDS.items() if name == command]
     sequences += [QKeySequence(key.value) for key, name in LETTER_COMMANDS.items() if name == command]
     if command in PLAIN_COMMANDS.values():

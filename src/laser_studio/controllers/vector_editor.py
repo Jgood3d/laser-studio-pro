@@ -28,11 +28,13 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.controllers.grouping_actions import GroupingActions
+from laser_studio.controllers.selection_actions import SIMILAR, SelectionActions
 from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
+from laser_studio.models.vector_document import PASTE_OFFSET_MM
 from laser_studio.models.vector_objects import (
     IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
 from laser_studio.vector import arrange, bezier_nodes, bezier_path, boolean_ops, group_transform, path_ops, placement
@@ -90,6 +92,7 @@ class VectorEditorController(QObject):
         self.importer = VectorImporter(self)
         self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
+        self.selection = SelectionActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
@@ -133,6 +136,18 @@ class VectorEditorController(QObject):
             "construction": self.toggle_construction,
             "divide": self.grouping.divide_selection, "flatten": self.grouping.flatten_selection,
         }
+        selection = self.selection
+        commands.update({
+            "paste_in_place": lambda: self.paste_clipboard(in_place=True),
+            "select_invert": selection.select_invert, "select_open": selection.select_open,
+            "select_next": lambda: selection.cycle(1), "select_previous": lambda: selection.cycle(-1),
+            "raise": lambda: selection.restack(1), "lower": lambda: selection.restack(-1),
+            "raise_top": lambda: selection.restack(1, to_end=True),
+            "lower_bottom": lambda: selection.restack(-1, to_end=True),
+            "align_center": lambda: (self.align("center_h"), self.align("middle_v")),
+        })
+        for criterion in SIMILAR:
+            commands[f"select_same_{criterion}"] = lambda criterion=criterion: selection.select_similar(criterion)
         for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-…
             commands[operation] = lambda operation=operation: self.grouping.group_selection(operation)
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
@@ -436,12 +451,13 @@ class VectorEditorController(QObject):
         """Ctrl+C : copie les objets sélectionnés dans le presse-papiers de l'éditeur (pas celui du système)."""
         self.document.copy(self.selected_objects())
 
-    def paste_clipboard(self):
-        """Ctrl+V : colle les objets copiés, décalés pour rester distincts de l'original, et les sélectionne."""
+    def paste_clipboard(self, in_place=False):
+        """Ctrl+V : colle les objets copiés, décalés pour rester distincts de l'original, et les sélectionne ;
+        Ctrl+Maj+V (`in_place`) : à la même place."""
         if not self.document.has_clipboard():
             return []
         self.canvas.push_undo_snapshot()
-        pasted = self.document.paste()
+        pasted = self.document.paste(offset_mm=0 if in_place else PASTE_OFFSET_MM)
         self.canvas.select_objects(pasted)
         return pasted
 

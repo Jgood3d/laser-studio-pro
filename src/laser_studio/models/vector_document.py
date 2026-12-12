@@ -235,13 +235,13 @@ class VectorDocument(QObject):
     def has_clipboard(self):
         return bool(self.clipboard)
 
-    def paste(self):
-        """Ajoute une copie décalée de chaque objet copié ; renvoie les objets
+    def paste(self, offset_mm=PASTE_OFFSET_MM):
+        """Ajoute une copie de chaque objet copié, décalée de `offset_mm` (0 : sur place) ; renvoie les objets
         ajoutés (un objet illisible est ignoré)."""
         pasted = []
         for d in self.clipboard or []:
             try:
-                clone = clone_object(d)
+                clone = clone_object(d, offset_mm)
             except Exception:
                 log.warning("Coller : objet illisible ignoré : %r", d, exc_info=True)
                 continue

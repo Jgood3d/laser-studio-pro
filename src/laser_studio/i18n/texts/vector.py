@@ -1784,6 +1784,78 @@ TEXTS = {
         "de": 'Zu Pfad abflachen',
         "es": 'Aplanar en trazado',
     },
+    "vector.select_menu": {
+        "fr": 'Sélectionner',
+        "en": 'Select',
+        "de": 'Auswählen',
+        "es": 'Seleccionar',
+    },
+    "vector.select_same_layer": {
+        "fr": 'Même calque',
+        "en": 'Same layer',
+        "de": 'Gleiche Ebene',
+        "es": 'Misma capa',
+    },
+    "vector.select_same_kind": {
+        "fr": 'Même type',
+        "en": 'Same type',
+        "de": 'Gleicher Typ',
+        "es": 'Mismo tipo',
+    },
+    "vector.select_same_size": {
+        "fr": 'Même taille',
+        "en": 'Same size',
+        "de": 'Gleiche Größe',
+        "es": 'Mismo tamaño',
+    },
+    "vector.select_invert": {
+        "fr": 'Inverser la sélection',
+        "en": 'Invert selection',
+        "de": 'Auswahl umkehren',
+        "es": 'Invertir la selección',
+    },
+    "vector.select_open": {
+        "fr": 'Tracés ouverts',
+        "en": 'Open paths',
+        "de": 'Offene Pfade',
+        "es": 'Trazados abiertos',
+    },
+    "vector.open_paths_found": {
+        "fr": 'Tracés ouverts : {count}',
+        "en": 'Open paths: {count}',
+        "de": 'Offene Pfade: {count}',
+        "es": 'Trazados abiertos: {count}',
+    },
+    "vector.order_menu": {
+        "fr": 'Ordre',
+        "en": 'Order',
+        "de": 'Reihenfolge',
+        "es": 'Orden',
+    },
+    "vector.raise_top": {
+        "fr": 'Tout dessus',
+        "en": 'Bring to front',
+        "de": 'Ganz nach vorne',
+        "es": 'Traer al frente',
+    },
+    "vector.raise": {
+        "fr": "Monter d'un cran",
+        "en": 'Bring forward',
+        "de": 'Eine Ebene nach vorne',
+        "es": 'Subir un nivel',
+    },
+    "vector.lower": {
+        "fr": "Descendre d'un cran",
+        "en": 'Send backward',
+        "de": 'Eine Ebene nach hinten',
+        "es": 'Bajar un nivel',
+    },
+    "vector.lower_bottom": {
+        "fr": 'Tout dessous',
+        "en": 'Send to back',
+        "de": 'Ganz nach hinten',
+        "es": 'Enviar al fondo',
+    },
     # --- Liste des objets (ObjectsPanel) ---
     "objects.box": {
         "fr": "Objets",

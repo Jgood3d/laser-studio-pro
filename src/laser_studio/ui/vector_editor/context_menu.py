@@ -17,6 +17,8 @@ def build_context_menu(canvas, selected, click_mm):
         add_selection_entries(menu, canvas, selected)
         menu.addSeparator()
     add_insert_entries(menu, canvas, click_mm)
+    if canvas.objects:
+        add_select_entries(menu, canvas, selected)
     if any(obj.is_locked() for obj in canvas.objects):
         # Un objet verrouillé ne se clique plus : il se libère d'ici (ou du cadenas de la liste).
         menu.addAction(tr("vector.unlock_all")).triggered.connect(
@@ -88,6 +90,9 @@ def add_selection_entries(menu, canvas, selected):
     menu.addAction(with_shortcut(tr("ui.vector_rotate_90"), "rotate")).triggered.connect(command("rotate"))
     menu.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")).triggered.connect(command("mirror_h"))
     menu.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")).triggered.connect(command("mirror_v"))
+    order = menu.addMenu(tr("vector.order_menu"))
+    for name in ("raise_top", "raise", "lower", "lower_bottom"):
+        order.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(command(name))
     menu.addAction(tr("vector.lock")).triggered.connect(command("lock"))
     construction = menu.addAction(with_shortcut(tr("vector.construction"), "construction"))
     construction.setCheckable(True)
@@ -98,6 +103,16 @@ def add_selection_entries(menu, canvas, selected):
         lambda: canvas.serial_duplicate_requested.emit())
     menu.addAction(tr("ui.vector_jig")).triggered.connect(lambda: canvas.jig_requested.emit())
     menu.addAction(tr("ui.vector_delete")).triggered.connect(command("delete"))
+
+
+def add_select_entries(menu, canvas, selected):
+    """Sous-menu « Sélectionner » : semblables à la sélection (calque, type, taille), inverser, tracés ouverts."""
+    select = menu.addMenu(tr("vector.select_menu"))
+    names = (["select_same_layer", "select_same_kind", "select_same_size"] if selected else []) \
+        + ["select_invert", "select_open"]
+    for name in names:
+        select.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(
+            lambda _checked=False, name=name: canvas.command_requested.emit(name))
 
 
 def add_insert_entries(menu, canvas, click_mm):

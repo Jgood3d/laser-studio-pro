@@ -414,10 +414,27 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
 
 **Organiser**
 
+- **Choisir à la souris** : un **cadre tiré vers la droite** (bleu) choisit
+  les objets entièrement dedans ; **vers la gauche** (vert), ceux qu'il
+  touche. **Alt + glisser** dans le vide trace un **lasso** à main levée
+  (**Maj** ajoute à la sélection). **Tab** / **Maj + Tab** passent à
+  l'objet suivant ou précédent (Échap vide la sélection, et Tab quitte
+  alors le canevas).
+- Clic droit › **Sélectionner** : les objets de **même calque**, **même
+  type** ou **même taille** que la sélection, **Inverser la sélection**
+  (Ctrl + I), et les **tracés ouverts** (un trait, un contour mal fermé
+  d'un DXF : à vérifier avant une découpe).
+- Clic droit › **Ordre** : **Tout dessus** (Origine), **Monter d'un cran**
+  (Page préc.), **Descendre d'un cran** (Page suiv.), **Tout dessous**
+  (Fin). L'ordre compte pour une différence.
+- **Ctrl + Maj + V** colle à la même place que l'original (Ctrl + V le
+  décale de 5 mm).
 - **Alignement / Distribution** : dès que deux objets sont sélectionnés,
   une rangée de boutons apparaît sous leurs propriétés pour les aligner à
   gauche, au centre, en haut…, ou les répartir à intervalles égaux (trois
   objets au moins).
+  Au clavier : **Ctrl + Alt + flèche** aligne sur le bord correspondant,
+  **Ctrl + Alt + C** centre (Alt + flèche seul reste le petit déplacement).
 - **Accroche à la grille** pour placer les objets au millimètre.
 - **Dupliquer en série**, **Imbrication auto** et **Gabarit de placement** :
   le menu **Disposer** de la barre d'édition. Ces outils et le **texte le

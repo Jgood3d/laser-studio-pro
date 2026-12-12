@@ -825,6 +825,39 @@ class CanvasToolsTests(unittest.TestCase):
         box = self.canvas.objects[-1].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 50.0, delta=0.8)
 
+    def test_box_direction_lasso_and_tab(self):
+        """Lot 8 : cadre de gauche à droite = objets contenus, de droite à gauche = objets touchés ; Alt + glisser
+        dans le vide : lasso ; Tab passe à l'objet suivant."""
+        a = self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=self.layer, x_mm=20, y_mm=20)).obj
+        b = self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=self.layer, x_mm=60, y_mm=20)).obj
+        locked = ShapeObject("Rectangle", 5, 5, layer_id=self.layer, x_mm=30, y_mm=60)
+        locked.locked = True
+        self.canvas.add_object(locked)
+
+        def chosen():
+            return [item.obj for item in self.canvas.selected_items_vector()]
+        self.drag(10, 10, 70, 70)                               # vers la droite : seul a est entièrement dedans
+        self.assertEqual(chosen(), [a])
+        self.canvas.scene_obj.clearSelection()
+        self.drag(70, 10, 10, 70)                               # vers la gauche : b est touché aussi
+        self.assertEqual(sorted(map(id, chosen())), sorted(map(id, [a, b])))
+        self.canvas.scene_obj.clearSelection()
+        alt = Qt.KeyboardModifier.AltModifier
+        QTest.mousePress(self.vp, L, alt, self.at(55, 10))
+        for x, y in ((90, 10), (90, 50), (55, 50)):
+            p = self.at(x, y)
+            QApplication.sendEvent(self.vp, QMouseEvent(QEvent.Type.MouseMove, QPointF(p),
+                                                        QPointF(self.vp.mapToGlobal(p)), Qt.MouseButton.NoButton,
+                                                        L, alt))
+        QTest.mouseRelease(self.vp, L, alt, self.at(55, 50))
+        self.assertEqual(chosen(), [b])                         # le lasso entoure b
+        self.assertTrue(all(o.x_mm in (20, 60) for o in (a, b)))   # rien n'a bougé ni été copié
+        self.assertEqual(len(self.canvas.objects), 3)
+        got = []
+        self.canvas.command_requested.connect(got.append)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Tab)
+        self.assertEqual(got, ["select_next"])
+
     def test_space_held_pans_the_view(self):
         bar = self.canvas.horizontalScrollBar()
         before = bar.value()

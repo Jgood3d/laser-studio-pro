@@ -39,6 +39,7 @@ from laser_studio.ui.vector_editor.tools.follow_handle import FollowHandle
 from laser_studio.ui.vector_editor.tools.measure import MeasureTool
 from laser_studio.ui.vector_editor.tools.modify import MODIFY_TOOLS, ModifyTool
 from laser_studio.ui.vector_editor.tools.moving import MoveTool
+from laser_studio.ui.vector_editor.tools.selecting import SelectionGestures
 from laser_studio.ui.vector_editor.tools.node_edit import NodeEditor
 from laser_studio.ui.vector_editor.tools.path_draw import PATH_TOOLS, PathDrawTool
 from laser_studio.ui.vector_editor.tools.snapping import EndpointSnap
@@ -110,6 +111,7 @@ class VectorCanvasView(QGraphicsView):
         self.modify = ModifyTool(self)
         self.nodes = NodeEditor(self)
         self.moving = MoveTool(self)
+        self.selecting = SelectionGestures(self)
         self.follow_handle = FollowHandle(self)
         self.frame = TransformFrame(self)
         self.guides = GuideLines(self)
@@ -373,6 +375,8 @@ class VectorCanvasView(QGraphicsView):
         if left and self._draw_tool in MODIFY_TOOLS:
             self.modify.press(event)
             return
+        if left and not self._draw_tool and not self.nodes.active and self.selecting.press(event):
+            return                                     # Alt + glisser dans le vide : lasso
         if left and self.moving.press_select(event):
             return
         super().mousePressEvent(event)                 # sélection rectangulaire par cliquer-glisser
@@ -381,7 +385,7 @@ class VectorCanvasView(QGraphicsView):
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         self.cursor_moved.emit(*self.scene_to_mm(self.mapToScene(event.position().toPoint())))
         if self.moving.move_pan(event) or self.follow_handle.move(event) or self.frame.move(event) \
-                or self.guides.move(event):
+                or self.guides.move(event) or self.selecting.move(event):
             return
         if self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
                 or self.measure.move(event) or self.modify.move(event):
@@ -399,7 +403,7 @@ class VectorCanvasView(QGraphicsView):
     def mouseReleaseEvent(self, event):
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         if self.follow_handle.release(event) or self.measure.release(event) or self.frame.release(event) \
-                or self.guides.release(event):
+                or self.guides.release(event) or self.selecting.release(event):
             self.refresh_hint()
             return
         self._release(event)
@@ -448,8 +452,9 @@ class VectorCanvasView(QGraphicsView):
         self.refresh_hint()
 
     def focusNextPrevChild(self, next_child):
-        # Pendant un tracé, Tab passe d'une cote à l'autre au lieu de quitter le canevas.
-        if self.gesture_in_progress():
+        # Pendant un tracé, Tab passe d'une cote à l'autre au lieu de quitter le canevas ; avec une sélection, il
+        # passe à l'objet suivant (Échap vide la sélection : Tab quitte alors le canevas).
+        if self.gesture_in_progress() or (self.items.selected() and not self.nodes.active):
             return False
         return super().focusNextPrevChild(next_child)
 
@@ -494,6 +499,9 @@ class VectorCanvasView(QGraphicsView):
             if key == Qt.Key.Key_Backspace or event.matches(QKeySequence.StandardKey.Undo):
                 tool.undo_step()
                 return True
+        if not busy and key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab) and self.items.selected():
+            self.command_requested.emit("select_previous" if key == Qt.Key.Key_Backtab else "select_next")
+            return True
         if tool is not None and tool.key(event):       # cotes tapées : chiffres, unités, Tab (congé : avant le clic)
             return True
         if enter and self._draw_tool:

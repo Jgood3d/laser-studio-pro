@@ -137,6 +137,18 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Slash, alt, "/")), "divide")
         self.assertEqual(shortcuts.zoom_direction(self.key(Qt.Key.Key_Minus, alt, "-")), 0)   # pas un zoom
         self.assertEqual(shortcuts.tool_key(self.key(Qt.Key.Key_K, text="k")), "trim")
+        control = Qt.KeyboardModifier.ControlModifier
+        control_alt = control | alt
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_V, control | shift, "V")), "paste_in_place")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_V, control, "v")), "paste")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Left, control_alt)), "align_left")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_C, control_alt, "c")), "align_center")
+        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_Left, alt)))    # Alt + flèche : petit pas
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Home)), "raise_top")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_PageDown)), "lower")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier, "i")),
+                         "select_invert")
+        self.assertEqual(shortcuts.command_shortcut("paste_in_place"), "Ctrl+Shift+V")
 
     def test_zoom_and_nudge(self):
         control, shift = Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.ShiftModifier

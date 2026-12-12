@@ -576,6 +576,38 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(flat.kind, "svg_path")
         self.assertAlmostEqual(flat.world_path().boundingRect().width(), 15.0, places=3)
 
+    def test_select_similar_invert_open_order_and_paste_in_place(self):
+        from laser_studio.vector import path_ops
+        from laser_studio.vector.bezier_nodes import Node, Subpath
+        commands = self.editor.commands()
+        first = self.layers.layers[0].id
+        a = ShapeObject("Rectangle", 10, 10, layer_id=first, x_mm=0)
+        b = ShapeObject("Rectangle", 10, 10, layer_id=first, x_mm=20)
+        c = ShapeObject("Ellipse", 30, 10, layer_id=first, x_mm=40)
+        line = path_ops.subpaths_object([Subpath([Node(0, 50), Node(10, 50)])], a)
+        for obj in (a, b, c, line):
+            self.canvas.add_object(obj)
+
+        def chosen():                                               # l'ordre de la scène n'est pas fixe
+            return {id(obj) for obj in self.editor.selected_objects()}
+        self.canvas.select_objects([a])
+        commands["select_same_size"]()
+        self.assertEqual(chosen(), {id(a), id(b)})
+        commands["select_invert"]()
+        self.assertEqual(chosen(), {id(c), id(line)})
+        commands["select_open"]()
+        self.assertEqual(chosen(), {id(line)})
+        commands["select_next"]()                                   # Tab : le suivant, en revenant au premier
+        self.assertEqual(chosen(), {id(a)})
+        commands["raise_top"]()
+        self.assertIs(self.canvas.objects[-1], a)
+        commands["lower"]()
+        self.assertIs(self.canvas.objects[-2], a)
+        self.canvas.select_objects([c])
+        self.editor.copy_selected()
+        pasted, = commands["paste_in_place"]()
+        self.assertEqual((pasted.x_mm, pasted.y_mm), (c.x_mm, c.y_mm))
+
     def test_every_command_of_the_tab_has_an_action(self):
         from laser_studio.ui.vector_editor.tab import COMMANDS
         from laser_studio.controllers.generators import GeneratorsController
@@ -587,7 +619,10 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
         keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
-                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten"}
+                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten",
+                    "paste_in_place", "select_invert", "select_open", "select_next", "select_previous", "raise",
+                    "lower", "raise_top", "lower_bottom", "align_center", "select_same_layer", "select_same_kind",
+                    "select_same_size"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 
