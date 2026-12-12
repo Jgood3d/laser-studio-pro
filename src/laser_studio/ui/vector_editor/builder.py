@@ -144,6 +144,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.text_resync_requested.connect(controller.text_follow.resync)
     canvas.objects_moved.connect(controller.text_follow.resync_linked)
     tab.draw_tool_requested.connect(controller.choose_draw_tool)
+    tab.operation_hovered.connect(controller.grouping.preview_operation)
     controller.draw_tool_changed.connect(tab.show_draw_tool)
     canvas.draw_tool_changed.connect(tab.show_draw_tool)        # Échap ou Entrée : retour à la flèche
     canvas.tool_requested.connect(controller.choose_draw_tool)  # lettre d'un outil (R, C, E…)

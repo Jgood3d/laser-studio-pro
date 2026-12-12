@@ -825,6 +825,25 @@ class CanvasToolsTests(unittest.TestCase):
         box = self.canvas.objects[-1].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 50.0, delta=0.8)
 
+    def test_region_mode_fills_the_cell_closed_by_crossing_lines(self):
+        """Modifier › Région : un clic dans la case fermée par quatre traits qui se croisent y crée sa forme."""
+        from laser_studio.vector import path_ops
+        from laser_studio.vector.bezier_nodes import Node, Subpath
+        like = ShapeObject("Rectangle", 1, 1, layer_id=self.layer)
+        for (x0, y0), (x1, y1) in (((40, 50), (80, 50)), ((40, 60), (80, 60)), ((50, 40), (50, 70)),
+                                   ((70, 40), (70, 70))):
+            self.canvas.add_object(path_ops.subpaths_object([Subpath([Node(x0, y0), Node(x1, y1)])], like))
+        self.canvas.set_draw_tool("region", self.layer)
+        self.move(60, 55)
+        self.assertFalse(self.canvas.modify.preview.path().isEmpty())
+        self.click(60, 55)
+        self.assertEqual(len(self.canvas.objects), 5)
+        box = self.canvas.objects[-1].world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), 20.0, delta=0.3)
+        self.assertAlmostEqual(box.height(), 10.0, delta=0.3)
+        self.click(45, 55)                                      # case ouverte : rien
+        self.assertEqual(len(self.canvas.objects), 5)
+
     def test_box_direction_lasso_and_tab(self):
         """Lot 8 : cadre de gauche à droite = objets contenus, de droite à gauche = objets touchés ; Alt + glisser
         dans le vide : lasso ; Tab passe à l'objet suivant."""

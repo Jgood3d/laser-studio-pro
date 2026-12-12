@@ -31,6 +31,7 @@ from laser_studio.controllers.grouping_actions import GroupingActions
 from laser_studio.controllers.selection_actions import SIMILAR, SelectionActions
 from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
+from laser_studio.controllers.path_actions import PathActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
@@ -86,13 +87,13 @@ class VectorEditorController(QObject):
         self.dialogs = dialogs
         self.forms = forms
         self._overscan_margin = overscan_margin
-        self._offset_mm = 2.0                 # dernier décalage de contour saisi (mm)
         self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
         self._last_text_edit = (None, None, -1e9)   # (texte, réglages, heure) de la dernière saisie (set_text_…)
         self.importer = VectorImporter(self)
         self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
         self.selection = SelectionActions(self)
+        self.paths = PathActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
@@ -119,7 +120,7 @@ class VectorEditorController(QObject):
         commands = {
             "import": self.importer.open_dialog, "edit": self.edit_selected, "rotate": self.rotate_selected,
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
-            "explode": self.grouping.explode_selection, "offset": self.offset_selection,
+            "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
             "nodes": canvas.nodes.enter,
             "copy": self.copy_selected, "paste": self.paste_clipboard, "group": self.grouping.group_selection,
             "ungroup": self.grouping.ungroup_selection, "resize": self.resize_group,
@@ -135,7 +136,12 @@ class VectorEditorController(QObject):
             "lock": lambda: self.set_selection_locked(True), "unlock_all": self.unlock_all,
             "construction": self.toggle_construction,
             "divide": self.grouping.divide_selection, "flatten": self.grouping.flatten_selection,
-            "weld": self.grouping.weld_selection,
+            "weld": self.grouping.weld_selection, "punch": self.grouping.punch_selection,
+            "cut_with_line": self.grouping.cut_with_line_selection, "close_group": self.grouping.close_group,
+            "simplify": self.paths.simplify_selection, "smooth": self.paths.smooth_selection,
+            "reverse": self.paths.reverse_selection, "close_gaps": self.paths.close_gaps_selection,
+            "stroke_outline": self.paths.stroke_outline_selection,
+            "node_start": lambda: self.on_node(canvas.nodes.set_start, None),
         }
         selection = self.selection
         commands.update({
@@ -348,8 +354,8 @@ class VectorEditorController(QObject):
                 self.properties_changed.emit(obj)
             canvas.follow_handle.sync()
         elif isinstance(obj, GroupObject):
-            # Un groupe n'a pas de boîte : ses objets se modifient une fois dégroupés.
-            self.status.emit(tr("objects.group_edit_hint"))
+            # Un groupe n'a pas de boîte : il s'ouvre, ses objets se modifient un par un (Échap le referme).
+            self.grouping.enter_group(obj)
         elif isinstance(obj, RasterObject):
             # Une image liée n'a pas de boîte : elle se place avec sa pièce.
             self.status.emit(tr("objects.raster_edit_hint"))
@@ -421,33 +427,6 @@ class VectorEditorController(QObject):
             return []
         self.canvas.push_undo_snapshot()
         return self.document.duplicate(objects)
-
-    def offset_selection(self):
-        """« Décaler le contour… » : ajoute, pour chaque objet choisi, son contour décalé de la distance saisie
-        (positif : vers l'extérieur, négatif : vers l'intérieur), sur le même calque. L'original reste. Une seule
-        étape d'annulation ; les nouveaux contours sont sélectionnés. Renvoie les objets créés."""
-        objects = [obj for obj in self.selected_objects() if path_ops.can_offset(obj)]
-        if not objects:
-            self.dialogs.info(tr("vector.selection_title"), tr("vector.offset_nothing"))
-            return []
-        distance = self.dialogs.ask_number(tr("vector.offset_title"), tr("vector.offset_label"),
-                                           self._offset_mm, -500.0, 500.0, 2)
-        if distance is None or distance == 0:
-            return []
-        self._offset_mm = distance
-        created, failed = [], 0
-        for obj in objects:
-            shifted, bad = path_ops.offset_object(obj, distance)
-            failed += bad
-            if shifted is not None:
-                created.append(shifted)
-        if not created:
-            self.dialogs.warning(tr("vector.offset_title"), tr("vector.offset_failed"))
-            return []
-        self.add_objects(created, select=True)
-        if failed:
-            self.status.emit(tr("vector.offset_partial").format(count=failed))
-        return created
 
     def delete_selected(self):
         """Supprime les objets sélectionnés (Suppr). Annulable."""

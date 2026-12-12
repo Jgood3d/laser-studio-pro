@@ -54,10 +54,19 @@ def add_selection_entries(menu, canvas, selected):
                 lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
     if n >= 2:
         menu.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
+        menu.addAction(tr("vector.punch")).triggered.connect(command("punch"))
+    closed = [path_ops.can_offset(o) for o in objects]
+    if any(closed) and any(not c and path_ops.can_retouch(o) for c, o in zip(closed, objects)):
+        menu.addAction(tr("vector.cut_with_line")).triggered.connect(command("cut_with_line"))
     if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
         menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
-    if any(isinstance(o, SvgPathObject) for o in objects):
-        menu.addAction(tr("vector.weld")).triggered.connect(command("weld"))
+    if any(path_ops.can_retouch(o) for o in objects):
+        # Retouches du tracé entier (controllers/path_actions.py).
+        path_menu = menu.addMenu(tr("vector.path_menu"))
+        for name in ("simplify", "smooth", "reverse", "close_gaps", "stroke_outline"):
+            path_menu.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(command(name))
+        if any(isinstance(o, SvgPathObject) for o in objects):
+            path_menu.addAction(tr("vector.weld")).triggered.connect(command("weld"))
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
         menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
     if any(path_ops.can_explode(o) for o in objects):

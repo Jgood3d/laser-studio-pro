@@ -19,7 +19,7 @@ vue : fitInView() peut annuler silencieusement un retournement posé sur une QGr
 import time
 
 from PyQt6.QtCore import QEvent, QPointF, Qt, pyqtSignal
-from PyQt6.QtGui import QKeySequence, QPainter
+from PyQt6.QtGui import QBrush, QColor, QKeySequence, QPainter, QPainterPath, QPen, QTransform
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsView
 
 from laser_studio.i18n import tr
@@ -52,6 +52,9 @@ from laser_studio.vector.work_area import WorkArea
 # Après un clic droit qui annule un outil de dessin, le menu contextuel qui suit est ignoré (s).
 CONTEXT_MENU_BLOCK_S = 0.6
 
+# Aperçu d'un résultat avant de cliquer (show_overlay) : bleu, intérieur à peine teinté.
+OVERLAY_COLOR = "#3d8bfd"
+OVERLAY_FILL = "#403d8bfd"
 
 class VectorCanvasView(QGraphicsView):
     """Vue d'édition : plateau en mm, objets déplaçables à la souris, colorés selon leur calque."""
@@ -87,6 +90,7 @@ class VectorCanvasView(QGraphicsView):
         self.document = document if document is not None else VectorDocument(self)
         self.work_area = WorkArea()
         self.scene_obj = QGraphicsScene(self)
+        self._overlay = None                  # aperçu d'un résultat (show_overlay)
         self.setScene(self.scene_obj)
         self.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         self.setBackgroundBrush(theme_color("canvas", "#1c1c1c"))
@@ -179,6 +183,23 @@ class VectorCanvasView(QGraphicsView):
     def mm_to_scene(self, x_mm, y_mm):
         """Millimètres machine (Y vers le haut) -> point de la scène Qt (Y vers le bas)."""
         return QPointF(*self.work_area.to_scene(x_mm, y_mm))
+
+    def show_overlay(self, world_path=None):
+        """Aperçu d'un résultat (bouton booléen survolé) : contour bleu par-dessus le dessin ; None l'efface."""
+        if world_path is None or world_path.isEmpty():
+            if self._overlay is not None:
+                self._overlay.hide()
+            return
+        origin, unit = self.mm_to_scene(0, 0), self.mm_to_scene(1, 1)
+        to_scene = QTransform(unit.x() - origin.x(), 0, 0, unit.y() - origin.y(), origin.x(), origin.y())
+        if self._overlay is None:
+            pen = QPen(QColor(OVERLAY_COLOR), 2.5)
+            pen.setCosmetic(True)
+            self._overlay = self.scene_obj.addPath(QPainterPath(), pen, QBrush(QColor(OVERLAY_FILL)))
+            self._overlay.setZValue(1500)
+            self._overlay.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        self._overlay.setPath(to_scene.map(world_path))
+        self._overlay.show()
 
     def set_camera_background(self, image_bgr, bed_w_mm, bed_h_mm):
         """Image de la caméra redressée sur le plateau de `bed_w_mm` × `bed_h_mm` (CameraLayer.show)."""
@@ -502,8 +523,10 @@ class VectorCanvasView(QGraphicsView):
                 tool.cancel()
             elif self._draw_tool:
                 self.set_draw_tool(None)
-            else:
+            elif self.items.selected():
                 self.scene_obj.clearSelection()
+            else:
+                self.command_requested.emit("close_group")   # un groupe ouvert au double-clic se referme
             return True
         if enter and self.nodes.active:
             self.nodes.exit()

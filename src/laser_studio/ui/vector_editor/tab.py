@@ -18,7 +18,7 @@ règle le canevas directement. Le panneau des propriétés
 (VectorPropertiesPanel) remplit `properties_widgets` ; la liste des objets
 (`objects_panel`) émet ses propres signaux.
 """
-from PyQt6.QtCore import QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QIcon
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout, QGroupBox,
                              QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
@@ -113,6 +113,8 @@ NODE_ACTIONS = (
     None,
     ("segment_line", "ui.vector_segment_line", "node-segment-line"),
     ("segment_curve", "ui.vector_segment_curve", "node-segment-curve"),
+    None,
+    ("node_start", "ui.vector_node_start", "go-home"),
 )
 # Barre de l'image sélectionnée, en haut du canevas.
 # (commande, clé du libellé, icône) ; None = séparateur. « Afficher l'originale » est ajouté à la fin.
@@ -181,6 +183,7 @@ class VectorEditorTab(QWidget):
     """`canvas` : VectorCanvasView, placé dans l'onglet sous la rangée des outils."""
 
     command = pyqtSignal(str)
+    operation_hovered = pyqtSignal(str)       # bouton booléen survolé (aperçu du résultat) ; "" : plus survolé
     draw_tool_requested = pyqtSignal(object)
     camera_background_toggled = pyqtSignal(bool)
     camera_refresh_requested = pyqtSignal()
@@ -316,6 +319,12 @@ class VectorEditorTab(QWidget):
         self.show_original_action.toggled.connect(self.canvas.show_original_images)
         return [*actions, self.show_original_action]
 
+    def eventFilter(self, watched, event):
+        name = self._hover_buttons.get(watched) if hasattr(self, "_hover_buttons") else None
+        if name is not None and event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
+            self.operation_hovered.emit(name if event.type() == QEvent.Type.Enter and watched.isEnabled() else "")
+        return super().eventFilter(watched, event)
+
     def enable_combine(self, _obj=None):
         """Boutons booléens actifs dès deux objets choisis (ou un groupe, dont ils changent l'opération) ;
         « Diviser » demande deux objets."""
@@ -440,6 +449,13 @@ class VectorEditorTab(QWidget):
                                      + [None, self.camera_toggle, camera_refresh])
         self.edit_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.edit_toolbar.setIconSize(QSize(20, 20))
+        self._hover_buttons = {}
+        for name in COMBINE_COMMANDS:                      # survol : aperçu du résultat sur le canevas
+            button = self.edit_toolbar.widgetForAction(self.edit_actions[name])
+            if button is not None:
+                button.installEventFilter(self)
+                self._hover_buttons[button] = name
+            self.edit_actions[name].triggered.connect(lambda _checked=False: self.operation_hovered.emit(""))
         for group in self.group_actions.values():          # un clic ouvre le menu (pas d'action par défaut)
             self.edit_toolbar.widgetForAction(group).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.align_toolbar = _toolbar(align_actions)

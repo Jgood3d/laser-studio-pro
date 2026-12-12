@@ -189,6 +189,17 @@ canevas (actifs dès deux objets choisis), ou au clavier **Alt + +**,
 - **Aplatir en tracé** (clic droit sur un groupe combiné) : le groupe
   devient un simple tracé, à éditer nœud par nœud ; ses objets ne se
   retrouvent plus.
+- **Aperçu** : au survol d'un bouton booléen, le résultat s'affiche en bleu
+  sur le canevas, avant de cliquer.
+- **Percer avec l'objet du dessus** (clic droit, deux objets ou plus) :
+  l'objet le plus haut découpe sa forme dans chacun des autres, qui restent
+  séparés, puis disparaît.
+- **Couper avec le trait** (clic droit sur un trait ouvert et des formes) :
+  le trait coupe les formes qu'il traverse de part en part ; chaque morceau
+  devient un objet. Le trait reste, pour couper encore.
+- **Modifier les objets d'un groupe** : un double-clic sur un groupe
+  l'ouvre ; ses objets se modifient un par un. **Échap** (sans rien de
+  sélectionné) le referme, avec la même opération.
 - **Souder les parties qui se recouvrent** (clic droit sur un tracé) :
   une étoile tracée d'un seul trait qui se recoupe, ou des morceaux joints
   qui se chevauchent, laissent un trou là où ils se recouvrent (le canevas
@@ -356,7 +367,24 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
     un pont le retire, le glisser le déplace le long du contour. Les ponts
     posés à la main remplacent, sur ce contour, ceux répartis par le
     calque, et suivent l'objet quand il bouge ou change de taille.
+  - **Remplir une région** : un clic dans une zone fermée par plusieurs
+    traits qui se croisent (même s'ils sont des objets séparés) y crée la
+    forme de cette zone, sur le calque des formes dessinées.
   Une forme retouchée devient un tracé.
+- **Retouches d'un tracé entier** (clic droit > *Tracé*) :
+  - **Simplifier** (**Ctrl + L**, à répéter) : moins de nœuds, à un dixième
+    de millimètre près ; utile après une vectorisation ou un import ;
+  - **Lisser** : un tracé anguleux devient une courbe douce qui passe par
+    les mêmes nœuds ;
+  - **Inverser le sens** : le laser parcourt le contour dans l'autre sens ;
+  - **Fermer les trous…** : relie les bouts presque joints (un DXF importé
+    trait par trait devient un contour fermé, que l'on peut graver rempli) ;
+  - **Contour du trait…** : un trait devient la surface de sa largeur, à
+    graver ou à découper.
+- **Point de départ** (barre des nœuds) : le nœud choisi devient le point
+  où le laser entre dans le contour.
+- **Décaler le contour…** demande aussi un nombre de copies : 3 copies à
+  2 mm donnent des contours à 2, 4 et 6 mm.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (icône en
   tête de la barre d'édition, à droite du canevas : boîte, puzzle, boule de
   Noël, porte-clés) : voir [Les outils](outils.md).
