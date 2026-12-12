@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPainterPathStroker, QPen, QBrush, QTransform
 from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsItem
+from laser_studio.gcode.preview import PREVIEW_MATERIALS
 from laser_studio.gcode.raster_objects import preview_bgra
 from laser_studio.core.debug_log import get_logger
 from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
@@ -20,6 +21,29 @@ log = get_logger()
 ENGRAVE_FILL = QColor(128, 128, 128, 80)
 # Un contour (découpe, marquage…) répond au clic à cette distance de son trait, en pixels d'écran.
 HIT_TOLERANCE_PX = 6.0
+
+
+
+def _preview_material(settings):
+    """Clé du preset de gcode.preview.PREVIEW_MATERIALS qui sert de fond à l'aperçu d'une image : celui de la
+    matière choisie (même clé que dans « Matière » : bois clair, ardoise…), sinon un fond clair ou noir d'après
+    le fond réglé (matière de l'utilisateur, aucune matière choisie)."""
+    key = settings.get("material", "")
+    if key in PREVIEW_MATERIALS:
+        return key
+    return "acrylic_black" if settings.get("material_bg") == "dark" or settings.get("invert") else "light"
+
+
+def _preview_colors(key):
+    """Couleurs de l'aperçu d'une image sur la matière `key` : fond et brûlure, toujours « foncé là où l'image est
+    sombre » (comme la photo) tant que le négatif est désactivé, et inversé dès qu'il est activé. Une matière
+    sombre, où le laser éclaircit (`lightens`), a donc ses deux couleurs échangées : sans cela l'inversion de ses
+    tons (négatif des matières sombres) se compenserait avec la brûlure claire et l'aperçu ressemblerait à la
+    photo, sans rien montrer du négatif."""
+    preset = PREVIEW_MATERIALS[key]
+    if preset["lightens"]:
+        return {**preset, "material_rgb": preset["burn_rgb"], "burn_rgb": preset["material_rgb"]}
+    return preset
 
 
 class VectorGraphicsItem(QGraphicsPathItem):
@@ -115,13 +139,15 @@ class VectorGraphicsItem(QGraphicsPathItem):
         for raster, local in getattr(self.obj, "raster_parts", list)():
             try:
                 original = getattr(self.canvas, "original_images", False)    # « Afficher l'originale »
-                key = (raster.image_b64, raster.algo, repr(sorted(raster.settings.items())), original)
+                material = _preview_material({} if original else raster.settings)     # l'originale : sans réglages
+                key = (raster.image_b64, raster.algo, repr(sorted(raster.settings.items())), original, material)
                 cached = raster.__dict__.get("_preview")
                 if cached is None or cached[0] != key:
                     gray, alpha = raster.cropped_arrays()
                     settings, algo = ({}, "") if original else (raster.settings, raster.algo)
                     bgra = preview_bgra(gray, alpha, settings=settings, algo=algo,
-                                        px_per_mm=gray.shape[1] / max(raster.width_mm, 1e-6))
+                                        px_per_mm=gray.shape[1] / max(raster.width_mm, 1e-6),
+                                        material=_preview_colors(material))
                     data = bgra.tobytes()          # gardé vivant jusqu'à la copie de l'image
                     image = QImage(data, bgra.shape[1], bgra.shape[0], bgra.shape[1] * 4,
                                    QImage.Format.Format_ARGB32).copy()

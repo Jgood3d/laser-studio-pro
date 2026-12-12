@@ -1,0 +1,2 @@
+**Préparer : le négatif se voit dans l'aperçu d'une image.** Avec une matière qui passe en négatif (verre peint noir, ardoise, acrylique noir…) ou en cochant « Inverser les couleurs », l'image apparaît inversée par rapport à la photo, comme sur une matière claire ; une matière sombre a ses deux couleurs (fond et gravure) échangées pour que le négatif ne se compense plus avec la brûlure claire.
+Code : `ui/vector_editor/item.py`.
