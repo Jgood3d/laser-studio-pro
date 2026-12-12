@@ -1077,6 +1077,30 @@ TEXTS = {
         "de": "Kreis",
         "es": "Círculo",
     },
+    "vector.mirror_h": {
+        "fr": "Miroir gauche-droite",
+        "en": "Flip horizontally",
+        "de": "Horizontal spiegeln",
+        "es": "Voltear horizontalmente",
+    },
+    "vector.mirror_v": {
+        "fr": "Miroir haut-bas",
+        "en": "Flip vertically",
+        "de": "Vertikal spiegeln",
+        "es": "Voltear verticalmente",
+    },
+    "vector.lock": {
+        "fr": "Verrouiller",
+        "en": "Lock",
+        "de": "Sperren",
+        "es": "Bloquear",
+    },
+    "vector.unlock_all": {
+        "fr": "Tout déverrouiller",
+        "en": "Unlock all",
+        "de": "Alle entsperren",
+        "es": "Desbloquear todo",
+    },
     "vector.offset_path": {
         "fr": "Décaler le contour…",
         "en": "Offset outline…",
@@ -1293,10 +1317,10 @@ TEXTS = {
     },
     # --- Indices des outils, sous le canevas (VectorCanvasView.hint) ---
     "hint.select": {
-        "fr": 'Clic : choisir · Maj ou Ctrl+clic : ajouter · Maj+glisser : sur un axe · Alt+glisser : copier · Ctrl+glisser : sans grille · Entrée : nœuds du tracé · Échap : tout désélectionner · V R P C E L B M T : outils',
-        "en": 'Click: select · Shift or Ctrl+click: add · Shift+drag: along one axis · Alt+drag: copy · Ctrl+drag: no grid · Enter: path nodes · Esc: deselect all · V R P C E L B M T: tools',
-        "de": 'Klick: auswählen · Umschalt oder Strg+Klick: hinzufügen · Umschalt+Ziehen: auf einer Achse · Alt+Ziehen: kopieren · Strg+Ziehen: ohne Raster · Eingabe: Knoten des Pfads · Esc: alles abwählen · V R P C E L B M T: Werkzeuge',
-        "es": 'Clic: elegir · Mayús o Ctrl+clic: añadir · Mayús+arrastrar: en un eje · Alt+arrastrar: copiar · Ctrl+arrastrar: sin cuadrícula · Intro: nodos del trazado · Esc: deseleccionar todo · V R P C E L B M T: herramientas',
+        "fr": 'Clic : choisir · Maj ou Ctrl+clic : ajouter · Maj+glisser : sur un axe · Alt+glisser : copier · Ctrl+glisser : sans grille · poignées : taille, rond : rotation · Maj+H / Maj+V : miroir · [ ] : 15° · Entrée : nœuds du tracé · Échap : tout désélectionner · V R P C E L B M T : outils',
+        "en": 'Click: select · Shift or Ctrl+click: add · Shift+drag: along one axis · Alt+drag: copy · Ctrl+drag: no grid · handles: size, circle: rotate · Shift+H / Shift+V: flip · [ ]: 15° · Enter: path nodes · Esc: deselect all · V R P C E L B M T: tools',
+        "de": 'Klick: auswählen · Umschalt oder Strg+Klick: hinzufügen · Umschalt+Ziehen: auf einer Achse · Alt+Ziehen: kopieren · Strg+Ziehen: ohne Raster · Griffe: Größe, Kreis: Drehung · Umschalt+H / Umschalt+V: spiegeln · [ ]: 15° · Eingabe: Knoten des Pfads · Esc: alles abwählen · V R P C E L B M T: Werkzeuge',
+        "es": 'Clic: elegir · Mayús o Ctrl+clic: añadir · Mayús+arrastrar: en un eje · Alt+arrastrar: copiar · Ctrl+arrastrar: sin cuadrícula · tiradores: tamaño, círculo: girar · Mayús+H / Mayús+V: voltear · [ ]: 15° · Intro: nodos del trazado · Esc: deseleccionar todo · V R P C E L B M T: herramientas',
     },
     "hint.rect_1": {
         "fr": 'Rectangle : cliquez le début de la base. Échap : sélection.',
@@ -1577,6 +1601,18 @@ TEXTS = {
         "en": "Hidden: click to show it (it is engraved anyway)",
         "de": "Ausgeblendet: klicken zum Einblenden (es wird trotzdem graviert)",
         "es": "Oculto: clic para mostrarlo (se graba de todos modos)",
+    },
+    "objects.lock_tip": {
+        "fr": "Verrouiller : l'objet ne se clique ni ne se transforme plus sur le canevas",
+        "en": "Lock: the object can no longer be clicked or transformed on the canvas",
+        "de": "Sperren: Das Objekt lässt sich auf der Arbeitsfläche nicht mehr anklicken oder verändern",
+        "es": "Bloquear: el objeto ya no se puede pulsar ni transformar en el lienzo",
+    },
+    "objects.unlock_tip": {
+        "fr": "Déverrouiller",
+        "en": "Unlock",
+        "de": "Entsperren",
+        "es": "Desbloquear",
     },
     "objects.ignore_tip": {
         "fr": "Gravé : cliquer pour l'ignorer (ni gravé ni découpé, plus affiché ; le calque est retenu)",

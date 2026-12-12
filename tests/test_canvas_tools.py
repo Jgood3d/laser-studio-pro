@@ -133,6 +133,56 @@ class CanvasToolsTests(unittest.TestCase):
         self.move(320, 50)                                      # le plateau fait 300 mm
         self.assertEqual(self.canvas.drawing.preview_item.pen().color(), QColor(OUTSIDE_COLOR))
 
+    def handle(self, key):
+        p = self.canvas.mapFromScene(self.canvas.frame.handles[key].pos())
+        return QPoint(p.x(), p.y())
+
+    def drag_px(self, start, end, modifiers=Qt.KeyboardModifier.NoModifier):
+        QTest.mousePress(self.vp, L, modifiers, start)
+        for i in range(1, 5):
+            p = start + (end - start) * (i / 4)
+            event = QMouseEvent(QEvent.Type.MouseMove, QPointF(p), QPointF(self.vp.mapToGlobal(p)),
+                                Qt.MouseButton.NoButton, L, modifiers)
+            QApplication.sendEvent(self.vp, event)
+        QTest.mouseRelease(self.vp, L, modifiers, end)
+
+    def test_transform_frame_resizes_and_rotates(self):
+        """Lot 4 : poignées de taille (le côté opposé reste en place) et de rotation, une étape d'annulation."""
+        rect = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)
+        self.canvas.add_object(rect)
+        self.canvas.select_objects([rect])
+        self.assertEqual(len(self.canvas.frame.handles), 9)
+        before = rect.world_path().boundingRect()
+        self.drag_px(self.handle((1, 1)), self.at(110, 70))     # coin haut droit : +20 mm vers la droite
+        after = rect.world_path().boundingRect()
+        self.assertAlmostEqual(after.left(), before.left(), delta=0.01)
+        self.assertAlmostEqual(after.width(), 60.0, delta=0.6)
+        self.assertAlmostEqual(after.height(), 20.0, delta=0.01)
+        self.canvas.document.undo()
+        rect = self.canvas.objects[-1]
+        self.assertAlmostEqual(rect.world_path().boundingRect().width(), 40.0, delta=0.01)
+
+        self.canvas.select_objects([rect])
+        self.drag_px(self.handle((1, 0)), self.at(100, 60), Qt.KeyboardModifier.AltModifier)   # Alt : du centre
+        box = rect.world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), 60.0, delta=0.6)
+        self.assertAlmostEqual(box.center().x(), before.center().x(), delta=0.01)
+
+        self.drag_px(self.handle("rotate"), self.at(box.center().x() + 30, box.center().y()),
+                     Qt.KeyboardModifier.ShiftModifier)                             # quart de tour, par 15°
+        self.assertAlmostEqual(rect.rotation_deg, 270.0, delta=0.01)                 # horaire = -90°
+        self.assertAlmostEqual(rect.world_path().boundingRect().center().x(), box.center().x(), delta=0.01)
+
+    def test_locked_object_is_not_clicked_nor_framed(self):
+        rect = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)
+        self.canvas.add_object(rect)
+        rect.locked = True
+        self.canvas.document.notify_changed([rect])
+        self.click(70, 60)
+        self.assertEqual(self.canvas.selected_items_vector(), [])
+        self.canvas.select_objects([rect])                     # choisi dans la liste : pas de cadre
+        self.assertEqual(self.canvas.frame.handles, {})
+
     def test_polyline_and_bezier_point_by_point(self):
         """Trait et Courbe : un point par clic, Entrée termine ; la courbe passe en édition de ses nœuds."""
         from laser_studio.vector.bezier_path import path_to_subpaths

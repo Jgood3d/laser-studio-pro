@@ -63,6 +63,7 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
     panel.rename_requested.connect(object_list.rename)
     panel.visibility_requested.connect(object_list.set_visible)
     panel.ignore_requested.connect(object_list.toggle_ignored)
+    panel.lock_requested.connect(object_list.toggle_locked)
     panel.delete_requested.connect(object_list.delete)
     refresh()
 

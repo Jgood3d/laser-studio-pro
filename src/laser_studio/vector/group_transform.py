@@ -1,6 +1,9 @@
-"""Transformations d'un ensemble d'objets traité comme un groupe (menu contextuel de l'éditeur vectoriel) :
-encombrement, mise à l'échelle qui garde les positions relatives, rotation d'un quart de tour, calque.
+"""Transformations d'un ensemble d'objets traité comme un groupe (menu contextuel de l'éditeur vectoriel, cadre de
+transformation du canevas) : encombrement, mise à l'échelle qui garde les positions relatives, rotation autour
+d'un point, miroir, calque.
 Agit sur les objets du document ; le canevas rafraîchit ensuite leurs éléments."""
+import math
+
 from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
 from laser_studio.vector.text_on_path import scaled_points
 
@@ -59,6 +62,37 @@ def rotate_quarter(objects):
     """Tourne chaque objet de 90° sur lui-même."""
     for obj in objects:
         obj.rotation_deg = (obj.rotation_deg + 90.0) % 360.0
+
+
+def group_center(objects):
+    """Centre (x, y) mm de l'encombrement commun."""
+    x, y, width, height = group_bounds(objects)
+    return x + width / 2, y + height / 2
+
+
+def rotate_group(objects, angle_deg, pivot):
+    """Tourne les objets ensemble de `angle_deg` (sens trigonométrique, repère monde Y vers le haut) autour de
+    `pivot` (x, y) mm : chaque objet tourne sur lui-même et sa position tourne autour du pivot."""
+    px, py = pivot
+    c, s = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
+    for obj in objects:
+        dx, dy = obj.x_mm - px, obj.y_mm - py
+        obj.x_mm, obj.y_mm = px + dx * c - dy * s, py + dx * s + dy * c
+        obj.rotation_deg = (obj.rotation_deg + angle_deg) % 360.0
+
+
+def mirror_group(objects, axis, pivot):
+    """Miroir des objets ensemble : `axis` "h" retourne de gauche à droite autour de la verticale passant par
+    `pivot`, "v" de haut en bas. Un miroir change le sens de la rotation de chaque objet."""
+    px, py = pivot
+    for obj in objects:
+        if axis == "h":
+            obj.x_mm = 2 * px - obj.x_mm
+            obj.mirror_h = not obj.mirror_h
+        else:
+            obj.y_mm = 2 * py - obj.y_mm
+            obj.mirror_v = not obj.mirror_v
+        obj.rotation_deg = (-obj.rotation_deg) % 360.0
 
 
 def assign_layer(objects, layer_id):

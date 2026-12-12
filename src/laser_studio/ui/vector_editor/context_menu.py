@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QMenu
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
+from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_ops, text_follow
 
 
@@ -16,6 +17,10 @@ def build_context_menu(canvas, selected, click_mm):
         add_selection_entries(menu, canvas, selected)
         menu.addSeparator()
     add_insert_entries(menu, canvas, click_mm)
+    if any(obj.is_locked() for obj in canvas.objects):
+        # Un objet verrouillé ne se clique plus : il se libère d'ici (ou du cadenas de la liste).
+        menu.addAction(tr("vector.unlock_all")).triggered.connect(
+            lambda _checked=False: canvas.command_requested.emit("unlock_all"))
     return menu
 
 
@@ -75,7 +80,10 @@ def add_selection_entries(menu, canvas, selected):
         menu.addAction(tr("vector.delete_node")).triggered.connect(canvas.nodes.delete_selected_node)
 
     menu.addSeparator()
-    menu.addAction(tr("ui.vector_rotate_90")).triggered.connect(command("rotate"))
+    menu.addAction(with_shortcut(tr("ui.vector_rotate_90"), "rotate")).triggered.connect(command("rotate"))
+    menu.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")).triggered.connect(command("mirror_h"))
+    menu.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")).triggered.connect(command("mirror_v"))
+    menu.addAction(tr("vector.lock")).triggered.connect(command("lock"))
     menu.addAction(tr("ui.vector_duplicate")).triggered.connect(command("duplicate"))
     menu.addAction(tr("ui.vector_serial_duplicate")).triggered.connect(
         lambda: canvas.serial_duplicate_requested.emit())

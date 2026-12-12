@@ -88,6 +88,11 @@ class VectorObject:
         """Masqué à l'affichage (œil de la liste des objets) ; il reste gravé."""
         return bool(getattr(self, "hidden", False))
 
+    def is_locked(self):
+        """Verrouillé (cadenas de la liste des objets) : ni cliqué ni transformé sur le canevas ; il reste gravé
+        et se choisit dans la liste."""
+        return bool(getattr(self, "locked", False))
+
     def is_ignored(self):
         """Sur le calque « Ignoré » : ni affiché, ni gravé, ni découpé."""
         return self.layer_id == IGNORED_LAYER_ID

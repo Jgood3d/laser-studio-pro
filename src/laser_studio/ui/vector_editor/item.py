@@ -53,6 +53,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._ghost = None
         self._shape_cache = None   # (zoom de la vue, zone cliquable)
         self.inactive = False
+        self.locked = False
         self.refresh()
 
     def mouseDoubleClickEvent(self, event):
@@ -92,7 +93,8 @@ class VectorGraphicsItem(QGraphicsPathItem):
         # Masqué (œil) ou sur le calque « Ignoré » : plus dessiné, et la souris le traverse (shape vide) ; il
         # reste sélectionnable depuis la liste des objets, pour changer son calque (contour gris en pointillés).
         self.inactive = self.obj.is_hidden() or self.obj.is_ignored()
-        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not self.inactive)
+        self.locked = self.obj.is_locked()
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not (self.inactive or self.locked))
         self._ghost = None
         if self.inactive:
             full = getattr(self.obj, "full_local_path", self.obj.local_path)()
@@ -176,7 +178,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         """Clic : près d'un trait (à HIT_TOLERANCE_PX à l'écran, quel que soit le zoom) ou dans l'intérieur d'une
         gravure remplie, chaque tracé avec sa règle (un trou de lettre reste vide). Un contour de découpe ne cache
         donc pas ce qu'il entoure : un texte à l'intérieur se sélectionne d'un clic sur ses lettres."""
-        if self.inactive:
+        if self.inactive or self.locked:
             return False
         return any(stroke.contains(point) or (fill is not None and fill.contains(point))
                    for stroke, fill in self._hit_parts())
@@ -186,7 +188,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         (règle « non nul », sans union : l'union de Qt peut tourner des minutes sur un tracé de dizaines de
         milliers de nœuds et figer l'application)."""
         area = QPainterPath()
-        if self.inactive:
+        if self.inactive or self.locked:
             return area
         area.setFillRule(Qt.FillRule.WindingFill)
         for stroke, fill in self._hit_parts():

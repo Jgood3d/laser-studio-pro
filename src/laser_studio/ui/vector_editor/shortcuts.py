@@ -23,6 +23,10 @@ STANDARD_COMMANDS = (
 # Ctrl + touche, et touche seule.
 CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate"}
 PLAIN_COMMANDS = {Qt.Key.Key_Delete: "delete", Qt.Key.Key_Backspace: "delete"}
+# Maj + lettre (les lettres seules choisissent les outils) : miroirs, quart de tour.
+SHIFT_COMMANDS = {Qt.Key.Key_H: "mirror_h", Qt.Key.Key_V: "mirror_v", Qt.Key.Key_R: "rotate"}
+# Caractère tapé, quelle que soit la disposition du clavier (« [ » demande AltGr en AZERTY) : rotation par pas.
+TEXT_COMMANDS = {"[": "rotate_step_ccw", "]": "rotate_step_cw"}
 # Flèches : direction du déplacement fin (repère machine, Y vers le haut).
 ARROWS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, 1), Qt.Key.Key_Down: (0, -1)}
 ZOOM_IN_KEYS = (Qt.Key.Key_Plus, Qt.Key.Key_Equal)   # Ctrl+= : « + » est sur la touche « = » en QWERTY
@@ -45,6 +49,11 @@ def key_command(event):
             return command
     if _control(event) and event.key() in CONTROL_COMMANDS:
         return CONTROL_COMMANDS[event.key()]
+    if event.text() in TEXT_COMMANDS:
+        return TEXT_COMMANDS[event.text()]
+    shift_only = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier == Qt.KeyboardModifier.ShiftModifier
+    if shift_only and event.key() in SHIFT_COMMANDS:
+        return SHIFT_COMMANDS[event.key()]
     return PLAIN_COMMANDS.get(event.key())
 
 
@@ -54,6 +63,9 @@ def command_shortcut(command):
     sequences = [QKeySequence(standard) for standard, name in STANDARD_COMMANDS if name == command]
     sequences += [QKeySequence(Qt.KeyboardModifier.ControlModifier.value | key.value)
                   for key, name in CONTROL_COMMANDS.items() if name == command]
+    sequences += [QKeySequence(Qt.KeyboardModifier.ShiftModifier.value | key.value)
+                  for key, name in SHIFT_COMMANDS.items() if name == command]
+    sequences += [QKeySequence(text) for text, name in TEXT_COMMANDS.items() if name == command]
     if command in PLAIN_COMMANDS.values():
         return tr("keys.delete")                                  # Qt écrirait « Del » dans toutes les langues
     sequences += {"zoom_in": [QKeySequence(QKeySequence.StandardKey.ZoomIn)],

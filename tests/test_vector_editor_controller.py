@@ -522,6 +522,23 @@ class TabCommandsTests(unittest.TestCase):
         self.tab = VectorEditorTab(self.canvas)
         self.addCleanup(self.tab.deleteLater)
 
+    def test_mirror_rotate_and_lock_the_selection(self):
+        commands = self.editor.commands()
+        a = self.canvas.add_object(ShapeObject("Rectangle", 10, 4, layer_id=self.layers.layers[0].id, x_mm=10)).obj
+        self.canvas.select_objects([a])
+        commands["mirror_h"]()
+        self.assertTrue(a.mirror_h)
+        commands["rotate_step_ccw"]()
+        self.assertAlmostEqual(a.rotation_deg, 15.0)
+        commands["lock"]()
+        self.assertTrue(a.is_locked())
+        commands["mirror_v"]()                                    # verrouillé : plus transformé
+        self.assertFalse(a.mirror_v)
+        commands["unlock_all"]()
+        self.assertFalse(a.is_locked())
+        self.canvas.document.undo()                                # chaque action : une étape d'annulation
+        self.assertTrue(self.canvas.objects[0].is_locked())
+
     def test_every_command_of_the_tab_has_an_action(self):
         from laser_studio.ui.vector_editor.tab import COMMANDS
         from laser_studio.controllers.generators import GeneratorsController
@@ -532,7 +549,8 @@ class TabCommandsTests(unittest.TestCase):
         names = [name for part in parts for name in part]
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
-        keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path"}
+        keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
+                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 

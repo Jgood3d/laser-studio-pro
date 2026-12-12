@@ -41,6 +41,8 @@ from laser_studio.vector.serial_apply import object_bounds
 from laser_studio.vector.serial_duplicate import union_bounds
 
 log = get_logger()
+# Pas de rotation de [ et ] (degrés).
+ROTATE_STEP_DEG = 15.0
 
 
 class VectorEditorController(QObject):
@@ -124,6 +126,10 @@ class VectorEditorController(QObject):
             "zoom_out": canvas.navigation.zoom_out,
             "text": self.insert_text,
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
+            "mirror_h": lambda: self.mirror_selected("h"), "mirror_v": lambda: self.mirror_selected("v"),
+            "rotate_step_ccw": lambda: self.rotate_selection(ROTATE_STEP_DEG),
+            "rotate_step_cw": lambda: self.rotate_selection(-ROTATE_STEP_DEG),
+            "lock": lambda: self.set_selection_locked(True), "unlock_all": self.unlock_all,
         }
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
@@ -333,6 +339,38 @@ class VectorEditorController(QObject):
             return
         with self.changing(objects):
             group_transform.rotate_quarter(objects)
+
+    def transformable(self):
+        """Objets sélectionnés que le clavier et le menu transforment : pas les verrouillés."""
+        return [obj for obj in self.selected_objects() if not obj.is_locked()]
+
+    def rotate_selection(self, angle_deg):
+        """[ et ] : la sélection tourne d'un pas, d'un bloc, autour de son centre. Annulable."""
+        objects = self.transformable()
+        if objects:
+            with self.changing(objects):
+                group_transform.rotate_group(objects, angle_deg, group_transform.group_center(objects))
+
+    def mirror_selected(self, axis):
+        """Miroir de la sélection d'un bloc autour de son centre (Maj+H : gauche-droite, Maj+V : haut-bas).
+        Annulable."""
+        objects = self.transformable()
+        if objects:
+            with self.changing(objects):
+                group_transform.mirror_group(objects, axis, group_transform.group_center(objects))
+
+    def set_selection_locked(self, locked):
+        """Clic droit > Verrouiller : les objets choisis ne se cliquent ni ne se transforment plus sur le canevas
+        (ils se choisissent dans la liste). Annulable."""
+        objects = self.selected_objects()
+        if objects:
+            self.object_list.set_locked_objects(objects, locked)
+
+    def unlock_all(self):
+        """Clic droit > Tout déverrouiller."""
+        locked = [obj for obj in self.document.objects if obj.is_locked()]
+        if locked:
+            self.object_list.set_locked_objects(locked, False)
 
     def duplicate_selected(self):
         """Copie décalée de chaque objet sélectionné (Ctrl+D). Annulable. Renvoie les copies."""

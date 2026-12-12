@@ -74,7 +74,7 @@ class MoveTool:
         sélection ; sur un objet déjà choisi, il est retiré au relâchement, s'il n'a pas été déplacé (Maj + glisser
         déplace alors toute la sélection sur un axe)."""
         canvas = self.canvas
-        item_at = canvas.itemAt(event.position().toPoint())
+        item_at = canvas.object_at(event.position().toPoint())
         if not isinstance(item_at, VectorGraphicsItem):
             return False
         self.pending_toggle = None

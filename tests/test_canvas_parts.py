@@ -118,6 +118,16 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Delete)), "delete")
         self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_G)))            # G seul : rien
 
+    def test_transform_keys(self):
+        shift = Qt.KeyboardModifier.ShiftModifier
+        altgr = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_H, shift, "H")), "mirror_h")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_V, shift, "V")), "mirror_v")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_R, shift, "R")), "rotate")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_BracketLeft, altgr, "[")), "rotate_step_ccw")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_BracketRight, text="]")), "rotate_step_cw")
+        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_H, text="h")))
+
     def test_zoom_and_nudge(self):
         control, shift = Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.ShiftModifier
         self.assertEqual(shortcuts.zoom_direction(self.key(Qt.Key.Key_Equal, control, "=")), 1)   # QWERTY
@@ -133,7 +143,7 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.command_shortcut("delete"), tr("keys.delete"))      # « Suppr », pas « Del »
         self.assertEqual(shortcuts.with_shortcut("Supprimer", "delete"), f"Supprimer ({tr('keys.delete')})")
         self.assertEqual(shortcuts.with_shortcut("Annuler (Ctrl+Z)", "undo"), "Annuler (Ctrl+Z)")   # pas deux fois
-        self.assertEqual(shortcuts.with_shortcut("Pivoter", "rotate"), "Pivoter")                  # sans raccourci
+        self.assertEqual(shortcuts.with_shortcut("Exploser", "explode"), "Exploser")              # sans raccourci
         self.assertEqual(shortcuts.with_shortcut("Fond caméra", None), "Fond caméra")
 
 

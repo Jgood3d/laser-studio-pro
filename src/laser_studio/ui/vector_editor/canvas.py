@@ -40,6 +40,7 @@ from laser_studio.ui.vector_editor.tools.moving import MoveTool
 from laser_studio.ui.vector_editor.tools.node_edit import NodeEditor
 from laser_studio.ui.vector_editor.tools.path_draw import PATH_TOOLS, PathDrawTool
 from laser_studio.ui.vector_editor.tools.snapping import EndpointSnap
+from laser_studio.ui.vector_editor.tools.transform_frame import TransformFrame
 from laser_studio.vector import path_ops
 from laser_studio.vector.work_area import WorkArea
 
@@ -105,6 +106,10 @@ class VectorCanvasView(QGraphicsView):
         self.nodes = NodeEditor(self)
         self.moving = MoveTool(self)
         self.follow_handle = FollowHandle(self)
+        self.frame = TransformFrame(self)
+        self.document.objects_changed.connect(lambda _objects: self.frame.sync())
+        self.document.objects_reset.connect(self.frame.sync)
+        self.document.object_removed.connect(lambda _obj: self.frame.sync())
         self._context_menu_blocked_until = 0.0
         self._shown = False
         self._hint = None
@@ -193,6 +198,7 @@ class VectorCanvasView(QGraphicsView):
             bar.setValue(bar.value() - (delta.y() or delta.x()))
             return
         self.navigation.wheel(event.angleDelta().y())
+        self.frame.sync()                              # la poignée de rotation garde son écart à l'écran
 
     # -- objets et sélection
 
@@ -214,6 +220,11 @@ class VectorCanvasView(QGraphicsView):
         """Éléments graphiques sélectionnés."""
         return self.items.selected()
 
+    def object_at(self, view_pos):
+        """Élément d'objet sous `view_pos` (coordonnées de la vue), le plus haut, ou None : le cadre de
+        transformation et les repères des outils sont traversés."""
+        return next((it for it in QGraphicsView.items(self, view_pos) if isinstance(it, VectorGraphicsItem)), None)
+
     def select_objects(self, objects):
         """Sélectionne exactement `objects` (choisis dans la liste des objets) ; renvoie ceux sélectionnés."""
         selected = self.items.select(objects)
@@ -232,6 +243,7 @@ class VectorCanvasView(QGraphicsView):
         _item, obj = self.items.selected_object()
         self.selection_changed.emit(obj)
         self.follow_handle.sync()
+        self.frame.sync()
 
     # -- outil de la souris
 
@@ -319,6 +331,8 @@ class VectorCanvasView(QGraphicsView):
             return
         if left and not self._draw_tool and self.follow_handle.press(event):
             return
+        if left and self.frame.press(event):
+            return
         if left and self._draw_tool == "measure":
             self.measure.press(event)
             return
@@ -334,7 +348,7 @@ class VectorCanvasView(QGraphicsView):
 
     def mouseMoveEvent(self, event):
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
-        if self.moving.move_pan(event) or self.follow_handle.move(event):
+        if self.moving.move_pan(event) or self.follow_handle.move(event) or self.frame.move(event):
             return
         if self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
                 or self.measure.move(event):
@@ -342,12 +356,15 @@ class VectorCanvasView(QGraphicsView):
         if self._draw_tool and not (event.buttons() & Qt.MouseButton.LeftButton):
             self.snap.follow(self.mapToScene(event.position().toPoint()))   # aperçu de l'accroche
         if self.moving.move_drag(event):
+            self.frame.sync()
             return
+        if not self._draw_tool and not event.buttons() and not self.frame.hover(event):
+            self.viewport().unsetCursor()
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
-        if self.follow_handle.release(event) or self.measure.release(event):
+        if self.follow_handle.release(event) or self.measure.release(event) or self.frame.release(event):
             self.refresh_hint()
             return
         self._release(event)
@@ -421,7 +438,9 @@ class VectorCanvasView(QGraphicsView):
                 self.moving.space_pan(True)
             return True
         if key == Qt.Key.Key_Escape:
-            if self.nodes.active:
+            if self.frame.cancel():
+                pass
+            elif self.nodes.active:
                 self.nodes.escape()
             elif busy:
                 tool.cancel()
@@ -488,7 +507,7 @@ class VectorCanvasView(QGraphicsView):
             return                                     # le clic droit vient d'annuler un outil de dessin
         selected = self.items.selected()
         if not selected:
-            item_at = self.itemAt(event.pos())
+            item_at = self.object_at(event.pos())
             if isinstance(item_at, VectorGraphicsItem):
                 item_at.setSelected(True)
                 selected = [item_at]

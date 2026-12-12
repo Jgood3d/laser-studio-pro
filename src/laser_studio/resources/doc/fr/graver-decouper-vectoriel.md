@@ -123,7 +123,12 @@ Sur chaque ligne :
   plus clair, y compris un objet à l'intérieur d'un groupe (le groupe est
   dessiné sans lui). Un objet masqué **reste gravé** : son nom passe en
   italique.
-- la **tête laser**, en deuxième colonne (faisceau rouge : l'objet est
+- le **cadenas**, en deuxième colonne, verrouille l'objet : il ne se clique
+  plus sur le canevas et n'a plus de cadre de transformation (pratique pour
+  un gabarit ou une image de fond). Il reste gravé et se choisit toujours
+  dans la liste ; le clic droit sur le canevas › **Tout déverrouiller** les
+  libère tous.
+- la **tête laser**, en troisième colonne (faisceau rouge : l'objet est
   gravé), met l'objet sur le calque **Ignoré** quand on clique dessus : il
   n'est plus affiché, ni gravé, ni découpé, son nom est barré et la tête
   laser aussi. L'objet retient son calque : un nouveau clic le lui rend,
@@ -210,6 +215,21 @@ L'accroche aux extrémités et la **grille magnétique** (case de la barre
 de l'éditeur) placent aussi les points des tracés et des formes. Sous
 Linux, Alt + glisser déplace parfois la fenêtre entière : le bureau
 (KDE, GNOME) garde ce geste ; il se règle dans ses paramètres.
+
+**Cadre de transformation.** La sélection est entourée d'un cadre bleu à
+huit poignées carrées et un rond au-dessus :
+
+- un **coin** change largeur et hauteur ensemble (**Maj** : en gardant les
+  proportions), un **milieu** une seule direction ; le côté opposé reste en
+  place, ou le centre avec **Alt** ;
+- le **rond** fait tourner la sélection autour de son centre (**Maj** : par
+  pas de 15°) ;
+- la taille ou l'angle s'affichent près du curseur, **Échap** pendant le
+  geste remet tout en place, **Ctrl+Z** l'annule ensuite d'un coup.
+
+Au clavier : **Maj+H** miroir gauche-droite, **Maj+V** miroir haut-bas
+(autour du centre de la sélection), **Maj+R** quart de tour, **[** et
+**]** tournent de 15° (aussi dans le clic droit).
 
 **Aperçu et cotes tapées.** Pendant un tracé, la forme finale s'affiche en
 pointillé, remplie de la couleur du calque, et passe en **rouge** si elle
