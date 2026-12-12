@@ -250,13 +250,26 @@ d'un de ces points (ligne rose en pointillés), puis sur un guide, puis sur
 la **grille magnétique** (case de la barre de l'éditeur). Le menu
 **Accroche** de la barre choisit les cibles ; **Ctrl** maintenu les coupe
 toutes. En déplaçant des objets, leurs bords et leur centre se calent sur
-ceux des autres objets (décocher « Alignement » pour l'éviter).
+ceux des autres objets (décocher « Alignement » pour l'éviter), et une pièce
+se place au **même écart** que deux autres pièces voisines (les deux écarts
+égaux s'affichent en rose).
+
+Dans le même menu : le **rayon d'accroche** (petit, moyen, grand : la
+distance à l'écran à laquelle le curseur est attiré) et la forme de la
+**grille magnétique** : carrée, **isométrique** (triangles, pour dessiner en
+perspective) ou **polaire** (cercles et rayons tous les 15° autour du centre
+du plateau). Les nœuds des grilles isométrique et polaire s'affichent en
+léger quand la grille magnétique est cochée.
 
 **Règles et guides.** Des règles en mm bordent le canevas, la position du
 curseur y est marquée en rouge. Tirer depuis la règle du haut pose un
 guide horizontal, depuis celle de gauche un guide vertical ; un guide se
-déplace à la souris et disparaît s'il est relâché hors du plateau. Les
-guides sont enregistrés avec le projet et ne sont jamais gravés. Sous
+déplace à la souris et disparaît s'il est relâché hors du plateau. Un
+**double-clic** sur un guide permet de taper sa position et son angle ;
+clic droit > **Ajouter un guide…** en pose un au point cliqué, horizontal
+(0°), vertical (90°) ou **incliné** (tout autre angle), qui accroche le
+dessin comme les autres. Les guides sont enregistrés avec le projet et ne
+sont jamais gravés. Sous
 Linux, Alt + glisser déplace parfois la fenêtre entière : le bureau
 (KDE, GNOME) garde ce geste ; il se règle dans ses paramètres.
 

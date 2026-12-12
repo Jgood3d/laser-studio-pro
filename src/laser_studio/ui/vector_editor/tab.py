@@ -19,7 +19,7 @@ règle le canevas directement. Le panneau des propriétés
 (`objects_panel`) émet ses propres signaux.
 """
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtGui import QAction, QActionGroup, QIcon
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout, QGroupBox,
                              QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
                              QScrollArea, QVBoxLayout, QWidget)
@@ -31,6 +31,7 @@ from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
 from laser_studio.models.vector_objects import GroupObject
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
+from laser_studio.ui.vector_editor.tools.snapping import RADIUS_PX
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
@@ -380,6 +381,21 @@ class VectorEditorTab(QWidget):
             action.setChecked(kind in self.canvas.snap.kinds)
             action.toggled.connect(lambda on, kind=kind: self.canvas.snap.set_kind(kind, on))
             self.snap_actions[kind] = action
+        # Rayon d'accroche et forme de la grille magnétique : un choix parmi trois, chacun dans son sous-menu.
+        self.snap_choices = {}
+        for title, choices, apply in (
+                ("snap.radius_menu", tuple(RADIUS_PX), lambda key: setattr(self.canvas.snap, "radius_px",
+                                                                          RADIUS_PX[key])),
+                ("snap.grid_menu", snap_targets.GRID_KINDS, self.canvas.set_grid_kind)):
+            submenu = snap_menu.addMenu(tr(title))
+            group = QActionGroup(submenu)
+            for key in choices:
+                action = submenu.addAction(tr(f"{title[:-5]}_{key}"))
+                action.setCheckable(True)
+                action.setChecked(key in ("medium", "square"))
+                action.triggered.connect(lambda _checked=False, key=key, apply=apply: apply(key))
+                group.addAction(action)
+                self.snap_choices[key] = action
         self.snap_button.setMenu(snap_menu)
         row.addWidget(self.snap_button)
         # Vue laser : ordre et sens de découpe, kerf, ponts et problèmes de géométrie, par-dessus le dessin.

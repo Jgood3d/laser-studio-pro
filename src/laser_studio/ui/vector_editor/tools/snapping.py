@@ -7,9 +7,12 @@ from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen, QTransform
 from PyQt6.QtWidgets import QGraphicsItem, QGraphicsLineItem, QGraphicsPathItem, QGraphicsSimpleTextItem
 
 from laser_studio.i18n import tr
+from laser_studio.vector import guide_lines
 from laser_studio.vector.snap_targets import ALIGN, CENTER, END, INTERSECTION, KINDS, MID, QUADRANT, SnapTargets
 
 GUIDE = "guide"
+# Rayon d'accroche au choix (menu « Accroche ») : pixels à l'écran, quel que soit le zoom.
+RADIUS_PX = {"small": 6.0, "medium": 12.0, "large": 20.0}
 SNAP_COLOR = "#ffc800"
 ALIGN_COLOR = "#ff5ad2"
 
@@ -49,7 +52,7 @@ class EndpointSnap:
         self.canvas = canvas
         self.enabled = True
         self.suspended = False
-        self.radius_px = 12.0
+        self.radius_px = RADIUS_PX["medium"]
         self.kinds = set(KINDS)
         self.kind = None            # genre de la dernière accroche (symbole montré par show)
         self.refs = []              # cibles alignées de la dernière accroche (lignes pointillées)
@@ -92,18 +95,22 @@ class EndpointSnap:
             if aligned is not None:
                 (x, y), self.refs = aligned
                 self.kind = ALIGN
-        for orientation, value in canvas.document.guides:
-            if orientation == "v" and abs(value - pos[0]) <= radius:
-                x, guided = value, True
-            elif orientation == "h" and abs(value - pos[1]) <= radius:
-                y, guided = value, True
+        for guide in canvas.document.guides:
+            if guide[0] == "v" and abs(guide[1] - pos[0]) <= radius:
+                x, guided = guide[1], True
+            elif guide[0] == "h" and abs(guide[1] - pos[1]) <= radius:
+                y, guided = guide[1], True
+            elif guide[0] == "a" and not guided:
+                foot, distance = guide_lines.project(guide, pos)
+                if distance <= radius:
+                    (x, y), guided = foot, True
         if guided and self.kind is None:
             self.kind = GUIDE
         if self.kind is not None:
             return canvas.mm_to_scene(x, y), True
         step = canvas.snap_step_mm
         if canvas.snap_enabled and step > 0:
-            return canvas.mm_to_scene(round(x / step) * step, round(y / step) * step), False
+            return canvas.mm_to_scene(*canvas.grid_point(x, y)), False
         return scene_pos, False
 
     # -- repères à l'écran
@@ -156,10 +163,16 @@ class EndpointSnap:
                 line.setVisible(False)
 
     def show_lines(self, lines):
-        """Lignes d'alignement d'un déplacement : [((x1, y1), (x2, y2))] en mm (deux au plus)."""
+        """Lignes d'alignement et écarts égaux d'un déplacement : [((x1, y1), (x2, y2))] en mm."""
         if self._marker is None:
             self._make()
         canvas = self.canvas
+        while len(self._lines) < len(lines):
+            extra = QGraphicsLineItem()
+            extra.setPen(self._lines[0].pen())
+            extra.setZValue(2990)
+            canvas.scene_obj.addItem(extra)
+            self._lines.append(extra)
         for i, line in enumerate(self._lines):
             if i < len(lines):
                 a, b = canvas.mm_to_scene(*lines[i][0]), canvas.mm_to_scene(*lines[i][1])

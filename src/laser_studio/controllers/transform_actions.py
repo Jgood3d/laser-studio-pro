@@ -1,13 +1,14 @@
 """Transformations chiffrées de la sélection : fenêtre « Transformer… » (Ctrl+Maj+M : déplacer, échelle,
-rotation, inclinaison, en plusieurs copies) et mise à l'échelle d'après une mesure (outil Mesure). Calcul dans
-vector/group_transform.py ; chaque action est une étape d'annulation.
+rotation, inclinaison, en plusieurs copies) et mise à l'échelle d'après une mesure (outil Mesure) ; guides tapés
+(position et angle). Calcul dans vector/group_transform.py et vector/guide_lines.py ; chaque transformation est
+une étape d'annulation.
 
     transforms = TransformActions(editor)        # editor.transforms
     transforms.transform_dialog()
 """
 from laser_studio.i18n import tr
 from laser_studio.models.vector_document import clone_object
-from laser_studio.vector import group_transform
+from laser_studio.vector import group_transform, guide_lines
 
 
 class TransformActions:
@@ -66,6 +67,19 @@ class TransformActions:
         editor.document.notify_changed(result)
         editor.canvas.select_objects(result)
         return result
+
+    def edit_guide(self, index, x_mm, y_mm):
+        """Guide tapé : `index` -1 en ajoute un passant par le point cliqué (x, y) ; sinon le guide `index`
+        (double-clic dessus) se règle. Angle 0 : horizontal, 90 : vertical, entre les deux : incliné."""
+        document = self.editor.document
+        x, y, angle = (x_mm, y_mm, 0.0) if index < 0 else guide_lines.as_angle(document.guides[index])
+        if index >= 0 and document.guides[index][0] != "a":
+            x, y = (x_mm, y) if document.guides[index][0] == "h" else (x, y_mm)
+        values = self.editor.dialogs.ask_values(tr("vector.guide_title"), [
+            (tr("vector.guide_x"), x, -10000.0, 10000.0, 2), (tr("vector.guide_y"), y, -10000.0, 10000.0, 2),
+            (tr("vector.guide_angle"), angle, -180.0, 180.0, 2)])
+        if values is not None:
+            document.set_guide(index, guide_lines.from_angle(*values))
 
     def scale_by_measure(self):
         """« Mettre à l'échelle d'après la mesure… » : la dernière mesure (outil Mesure) prise sur un objet

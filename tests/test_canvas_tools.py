@@ -209,6 +209,28 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertAlmostEqual(corner.top(), 50.0, delta=0.6)             # tourné autour du coin, pas du centre
         self.assertAlmostEqual(corner.left(), 50.0 - 20 * 0.7071, delta=0.8)
 
+    def test_angled_guide_iso_grid_and_equal_spacing(self):
+        """Lot 5 : un point s'accroche à un guide incliné ; la grille isométrique cale le déplacement ; une
+        troisième pièce se place au même écart que les deux autres."""
+        self.canvas.document.set_guide(-1, ("a", 0.0, 0.0, 45.0))
+        pos, snapped = self.canvas.snap.snap(self.canvas.mm_to_scene(50.5, 49.5))
+        x, y = self.canvas.scene_to_mm(pos)
+        self.assertTrue(snapped)
+        self.assertAlmostEqual(x, y, delta=0.05)                        # sur la diagonale
+        self.canvas.document.set_guides([])
+        self.canvas.set_snap_enabled(True)
+        self.canvas.set_snap_step(10.0)
+        self.canvas.set_grid_kind("iso")
+        self.assertAlmostEqual(self.canvas.grid_point(4.0, 9.0)[0], 5.0)
+        self.canvas.set_snap_enabled(False)
+        a = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=20, y_mm=20)).obj
+        self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=40, y_mm=20))
+        c = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=80, y_mm=20)).obj
+        self.canvas.snap.set_kind("align", True)
+        self.drag(85, 25, 65.4, 25)                                     # écart voulu : 10 mm après b, c en 60
+        self.assertAlmostEqual(c.x_mm, 60.0, delta=0.05)
+        self.assertEqual(a.x_mm, 20)
+
     def test_locked_object_is_not_clicked_nor_framed(self):
         rect = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)
         self.canvas.add_object(rect)

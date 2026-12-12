@@ -675,6 +675,16 @@ class TabCommandsTests(unittest.TestCase):
         self.assertTrue(self.editor.commands()["scale_by_measure"]())
         self.assertAlmostEqual(square.world_path().boundingRect().width(), 40.0, places=3)
 
+    def test_typed_and_angled_guides(self):
+        self.dialogs.values = [10.0, 20.0, 30.0]
+        self.editor.transforms.edit_guide(-1, 0.0, 0.0)
+        self.assertEqual(self.canvas.document.guides, [("a", 10.0, 20.0, 30.0)])
+        self.dialogs.values = [0.0, 15.0, 0.0]                         # angle 0 : devient horizontal
+        self.editor.transforms.edit_guide(0, 0.0, 0.0)
+        self.assertEqual(self.canvas.document.guides, [("h", 15.0)])
+        self.canvas.document.set_guides([["a", 0, 0, 45], ["v", 5]])          # tel qu'enregistré dans le projet
+        self.assertEqual(self.canvas.document.guides, [("a", 0.0, 0.0, 45.0), ("v", 5.0)])
+
     def test_offset_makes_several_copies(self):
         layer = self.layers.layers[0].id
         square = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=20, y_mm=20)

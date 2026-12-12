@@ -38,6 +38,7 @@ On lance l’application avec `python main.py` depuis le dépôt, ou `python -m 
 - `vector/` — géométrie vectorielle :
   - `vector/boolean_ops.py` — opérations booléennes des groupes de l’éditeur (union, différence, intersection, exclusion, division en régions), sans widget
   - `vector/path_edit.py` — retouches de tracés sans Qt : ajuster, prolonger, congé, chanfrein
+  - `vector/guide_lines.py` — guides horizontaux, verticaux ou inclinés du canevas (format du projet, projection), sans Qt
   - `vector/path_cleanup.py` — simplifier, lisser, inverser, point de départ, fermer les trous, sans Qt ; `vector/region_fill.py` — zone fermée par des traits autour d'un clic (mode « Région » de l'outil Modifier)
   - `vector/fill_rule.py` — soudure des parties d'un même objet qui se recouvrent (texte d'office, « Souder » pour un tracé) : plus de trou à la gravure remplie
   - `vector/geometry_check.py` — contrôle de la géométrie par objet (hors plateau, tracé ouvert à remplir, doublon, découpes croisées), sans Qt

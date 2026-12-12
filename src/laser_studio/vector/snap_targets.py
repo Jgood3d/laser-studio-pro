@@ -213,3 +213,73 @@ def align_box(moving, others, tolerance):
         result.append(best)
     (x, y) = result
     return (x[0] if x else 0.0), (y[0] if y else 0.0), (x[1] if x else None), (y[1] if y else None)
+
+
+# Grille magnétique : carrée, isométrique (triangles équilatéraux, pour le dessin en perspective) ou polaire
+# (cercles tous les `step` mm et rayons tous les POLAR_STEP_DEG autour du centre du plateau).
+GRID_KINDS = ("square", "iso", "polar")
+POLAR_STEP_DEG = 15.0
+_ISO_ROW = math.sqrt(3) / 2
+
+
+def grid_point(pos, step, kind="square", center=(0.0, 0.0)):
+    """Nœud de la grille magnétique le plus proche de `pos` (x, y) mm."""
+    x, y = pos
+    if kind == "iso":
+        row_h = step * _ISO_ROW
+        best = None
+        for j in (math.floor(y / row_h), math.ceil(y / row_h)):
+            shift = (j % 2) * step / 2                  # une rangée sur deux décalée d'un demi-pas
+            node = (round((x - shift) / step) * step + shift, j * row_h)
+            d = math.hypot(node[0] - x, node[1] - y)
+            if best is None or d < best[0]:
+                best = (d, node)
+        return best[1]
+    if kind == "polar":
+        dx, dy = x - center[0], y - center[1]
+        radius = round(math.hypot(dx, dy) / step) * step
+        angle = math.radians(round(math.degrees(math.atan2(dy, dx)) / POLAR_STEP_DEG) * POLAR_STEP_DEG)
+        return center[0] + radius * math.cos(angle), center[1] + radius * math.sin(angle)
+    return round(x / step) * step, round(y / step) * step
+
+
+def equal_gap(moving, others, tolerance):
+    """Espacements égaux (comme Figma) : un encombrement déplacé `moving` (x, y, largeur, hauteur) se cale pour
+    laisser, avec un voisin de sa rangée (ou de sa colonne), le même écart qu'entre deux autres objets. Renvoie
+    [(décalage, [(début, fin) des deux écarts égaux en mm]) ou None] pour x puis y."""
+    result = []
+    for axis in (0, 1):
+        cross = 1 - axis
+
+        def lo(box, a=axis):
+            return box[a]
+
+        def hi(box, a=axis):
+            return box[a] + box[a + 2]
+
+        def side_by_side(a, b, c=cross):
+            return a[c] < b[c] + b[c + 2] and b[c] < a[c] + a[c + 2]
+
+        row = [box for box in others if side_by_side(box, moving)]
+        gaps = [(lo(b) - hi(a), a, b) for a in row for b in row if lo(b) - hi(a) > 1e-6 and side_by_side(a, b)]
+        best = None
+        for gap, a, b in gaps:
+            for neighbour in row:
+                for shift in (hi(neighbour) + gap - lo(moving), lo(neighbour) - gap - hi(moving)):
+                    if abs(shift) <= tolerance and (best is None or abs(shift) < abs(best[0])):
+                        best = (shift, a, b, neighbour)
+        if best is None:
+            result.append(None)
+            continue
+        shift, a, b, neighbour = best
+        placed = list(moving)
+        placed[axis] += shift
+        mid = (max(moving[cross], neighbour[cross]) + min(moving[cross] + moving[cross + 2],
+                                                         neighbour[cross] + neighbour[cross + 2])) / 2
+        ref_mid = (max(a[cross], b[cross]) + min(a[cross] + a[cross + 2], b[cross] + b[cross + 2])) / 2
+        new_gap = (hi(neighbour), lo(placed)) if lo(placed) >= hi(neighbour) else (hi(placed), lo(neighbour))
+
+        def segment(start, end, at):
+            return ((start, at), (end, at)) if axis == 0 else ((at, start), (at, end))
+        result.append((shift, [segment(hi(a), lo(b), ref_mid), segment(*new_gap, mid)]))
+    return result

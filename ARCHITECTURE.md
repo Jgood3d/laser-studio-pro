@@ -225,7 +225,8 @@ laser-studio-pro/
 │   │   │   ├── text_on_path.py / text_on_arc.py       # texte le long d'un tracé / sur un cercle
 │   │   │   ├── text_follow.py                         # texte posé sur le contour d'un objet, textes de médaille (QtGui)
 │   │   │   ├── group_transform.py                     # sélection comme un groupe : encombrement, échelle, rotation autour d'un point, miroir, calque
-│   │   │   ├── snap_targets.py                        # cibles de l'accroche : coins, milieux, centres, quadrants, intersections, alignement
+│   │   │   ├── snap_targets.py                        # cibles de l'accroche : coins, milieux, centres, quadrants, intersections, alignement ; grille carrée, isométrique, polaire (grid_point) ; écarts égaux (equal_gap)
+│   │   │   ├── guide_lines.py                         # guides horizontaux, verticaux ou inclinés : lecture, projection, déplacement (sans Qt)
 │   │   │   ├── placement.py                           # placement d'un dessin importé : marge de surbalayage, ajouter / remplacer / à droite / au-dessus
 │   │   │   ├── view_3d.py            # aperçu 3D commun (faces, matières, projection, ordre de dessin), sans Qt
 │   │   │   ├── image_masks.py / plate_shapes.py   # communs aux outils de plaques : masques d'image (OpenCV), cercle et étoile (sans Qt)

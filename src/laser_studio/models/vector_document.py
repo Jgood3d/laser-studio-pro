@@ -18,6 +18,7 @@ import uuid
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_studio.models.vector_objects import VectorObject
+from laser_studio.vector import guide_lines
 from laser_studio.core.debug_log import get_logger
 
 log = get_logger()
@@ -121,16 +122,32 @@ class VectorDocument(QObject):
     # -- guides
 
     def set_guides(self, guides):
-        """Remplace les guides (projet ouvert) ; une entrée illisible est ignorée."""
-        self.guides = [(str(o), float(v)) for o, v in (guides or []) if o in ("h", "v")]
+        """Remplace les guides (projet ouvert) ; une entrée illisible est ignorée (vector/guide_lines.py)."""
+        self.guides = [guide for guide in map(guide_lines.normalized, guides or []) if guide is not None]
         self.guides_changed.emit()
 
     def add_guide(self, orientation, value_mm):
         self.guides.append((orientation, float(value_mm)))
         self.guides_changed.emit()
 
+    def set_guide(self, index, guide):
+        """Remplace le guide `index` (-1 : en ajoute un) par `guide`, ("h", y), ("v", x) ou ("a", x, y, angle)."""
+        guide = guide_lines.normalized(guide)
+        if guide is None:
+            return
+        if index < 0:
+            self.guides.append(guide)
+        else:
+            self.guides[index] = guide
+        self.guides_changed.emit()
+
     def move_guide(self, index, value_mm):
-        self.guides[index] = (self.guides[index][0], float(value_mm))
+        """Déplace un guide parallèlement : `value_mm` est sa nouvelle position (x ou y), ou un point (x, y)."""
+        guide = self.guides[index]
+        if isinstance(value_mm, tuple):
+            self.guides[index] = guide_lines.moved_to(guide, value_mm)
+        else:
+            self.guides[index] = (guide[0], float(value_mm))
         self.guides_changed.emit()
 
     def remove_guide(self, index):

@@ -140,3 +140,5 @@ def add_insert_entries(menu, canvas, click_mm):
             lambda checked=False, kind=kind: canvas.shape_requested.emit(kind, x_mm, y_mm))
     add_menu.addSeparator()
     add_menu.addAction(tr("ui.vector_jig")).triggered.connect(lambda checked=False: canvas.jig_requested.emit())
+    menu.addAction(tr("vector.add_guide")).triggered.connect(
+        lambda checked=False: canvas.guide_requested.emit(-1, x_mm, y_mm))

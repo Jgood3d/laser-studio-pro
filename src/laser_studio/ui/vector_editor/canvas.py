@@ -16,6 +16,7 @@ ui/vector_editor/builder.py branche sur le contrôleur.
 Repère « machine » : origine en bas à gauche, Y vers le haut. Le passage au repère Qt (Y vers le bas) est
 calculé pour la grille et pour chaque objet (VectorGraphicsItem.refresh), jamais par un retournement de la
 vue : fitInView() peut annuler silencieusement un retournement posé sur une QGraphicsView."""
+import math
 import time
 
 from PyQt6.QtCore import QEvent, QPointF, Qt, pyqtSignal
@@ -46,12 +47,16 @@ from laser_studio.ui.vector_editor.tools.path_draw import PATH_TOOLS, PathDrawTo
 from laser_studio.ui.vector_editor.tools.snapping import EndpointSnap
 from laser_studio.ui.vector_editor.tools.text_typing import TextTypingTool
 from laser_studio.ui.vector_editor.tools.transform_frame import TransformFrame
-from laser_studio.vector import path_ops
+from laser_studio.vector import path_ops, snap_targets
 from laser_studio.vector.work_area import WorkArea
 
 # Après un clic droit qui annule un outil de dessin, le menu contextuel qui suit est ignoré (s).
 CONTEXT_MENU_BLOCK_S = 0.6
 
+# Grille magnétique isométrique ou polaire : nœuds dessinés par-dessus le dessin, très discrets ; pas dessinée
+# quand ses nœuds seraient plus serrés que MIN_GRID_PX à l'écran.
+MAGNETIC_GRID_COLOR = "#30ffffff"
+MIN_GRID_PX = 6.0
 # Aperçu d'un résultat avant de cliquer (show_overlay) : bleu, intérieur à peine teinté.
 OVERLAY_COLOR = "#3d8bfd"
 OVERLAY_FILL = "#403d8bfd"
@@ -62,6 +67,7 @@ class VectorCanvasView(QGraphicsView):
     selection_changed = pyqtSignal(object)  # VectorObject ou None
     object_moved = pyqtSignal(object)       # VectorObject déplacé à la souris
     edit_requested = pyqtSignal(object)     # double-clic sur un objet
+    guide_requested = pyqtSignal(int, float, float)   # guide à taper : n° (-1 : nouveau) et point cliqué (mm)
     nodes_mode_changed = pyqtSignal(bool)   # édition des nœuds commencée (True) ou finie (False)
     draw_tool_changed = pyqtSignal(object)  # outil de la souris activé (None : sélection), Échap et Entrée compris
     insert_text_requested = pyqtSignal(float, float)  # clic droit > Texte (x_mm, y_mm)
@@ -107,6 +113,7 @@ class VectorCanvasView(QGraphicsView):
         # Accroche à la grille pendant un déplacement à la souris (tools/moving.py) : réglée depuis la barre
         # d'outils de l'éditeur (case et pas en mm).
         self.snap_enabled = False
+        self.grid_kind = "square"
         self.snap_step_mm = 5.0
         # Outil de la souris : None = sélection, sinon "rect" / "circle" / "ellipse" / "bezier" / "polyline" /
         # "measure".
@@ -208,13 +215,64 @@ class VectorCanvasView(QGraphicsView):
     def set_snap_enabled(self, enabled):
         """Grille magnétique (case de la barre de l'éditeur) : déplacements calés sur la grille."""
         self.snap_enabled = bool(enabled)
+        self.viewport().update()
 
     def set_snap_step(self, step_mm):
         """Pas de la grille magnétique, en mm."""
         self.snap_step_mm = float(step_mm)
+        self.viewport().update()
+
+    def set_grid_kind(self, kind):
+        """Grille magnétique carrée, isométrique ou polaire (snap_targets.GRID_KINDS)."""
+        self.grid_kind = kind if kind in snap_targets.GRID_KINDS else "square"
+        self.viewport().update()
+
+    def grid_point(self, x_mm, y_mm):
+        """Nœud de la grille magnétique le plus proche (la grille polaire tourne autour du centre du plateau)."""
+        return snap_targets.grid_point((x_mm, y_mm), self.snap_step_mm, self.grid_kind,
+                                       (self.work_w_mm / 2, self.work_h_mm / 2))
+
+    def _draw_magnetic_grid(self, painter, rect):
+        """Nœuds de la grille isométrique ou polaire, à peine visibles (la carrée suit les graduations)."""
+        step = self.snap_step_mm
+        zoom = abs(self.transform().m11()) * self.px_per_mm
+        if not self.snap_enabled or self.grid_kind == "square" or step <= 0 or step * zoom < MIN_GRID_PX:
+            return
+        painter.save()
+        pen = QPen(QColor(MAGNETIC_GRID_COLOR), 0)
+        painter.setPen(pen)
+        left, top = self.scene_to_mm(rect.topLeft())
+        right, bottom = self.scene_to_mm(rect.bottomRight())
+        left, right = max(left, 0.0), min(right, self.work_w_mm)
+        bottom, top = max(bottom, 0.0), min(top, self.work_h_mm)
+        if self.grid_kind == "iso":
+            row = step * math.sqrt(3) / 2
+            j = int(bottom / row)
+            while j * row <= top:
+                shift = (j % 2) * step / 2
+                i = int((left - shift) / step)
+                while i * step + shift <= right:
+                    painter.drawPoint(self.mm_to_scene(i * step + shift, j * row))
+                    i += 1
+                j += 1
+        else:
+            cx, cy = self.work_w_mm / 2, self.work_h_mm / 2
+            center = self.mm_to_scene(cx, cy)
+            reach = math.hypot(self.work_w_mm, self.work_h_mm) / 2
+            scale = self.px_per_mm
+            k = 1
+            while k * step <= reach:
+                painter.drawEllipse(center, k * step * scale, k * step * scale)
+                k += 1
+            for n in range(int(360 / snap_targets.POLAR_STEP_DEG)):
+                angle = math.radians(n * snap_targets.POLAR_STEP_DEG)
+                painter.drawLine(center, self.mm_to_scene(cx + reach * math.cos(angle),
+                                                          cy + reach * math.sin(angle)))
+        painter.restore()
 
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
+        self._draw_magnetic_grid(painter, rect)
         # Zoom ou défilement changé depuis le dernier dessin : les règles suivent (les deux passent par ici).
         t = self.transform()
         key = (t.m11(), t.m22(), self.horizontalScrollBar().value(), self.verticalScrollBar().value())
@@ -474,6 +532,12 @@ class VectorCanvasView(QGraphicsView):
             self.refresh_hint()
             return
         if self.nodes.double_click(event):
+            return
+        view_pos = event.position().toPoint()
+        guide = self.guides.at(view_pos) if self.object_at(view_pos) is None else None
+        if event.button() == Qt.MouseButton.LeftButton and guide is not None:
+            self.guide_requested.emit(guide, *self.scene_to_mm(self.mapToScene(view_pos)))
+            event.accept()
             return
         super().mouseDoubleClickEvent(event)
 

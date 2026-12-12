@@ -158,6 +158,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal,
                          materials if materials is not None else ImageMaterials())
     canvas.edit_requested.connect(controller.edit_object)
+    canvas.guide_requested.connect(controller.transforms.edit_guide)
     canvas.nodes_mode_changed.connect(controller.on_nodes_mode_changed)
     canvas.nodes_mode_changed.connect(tab.show_nodes_toolbar)
     canvas.selection_changed.connect(controller.on_selection_for_nodes)

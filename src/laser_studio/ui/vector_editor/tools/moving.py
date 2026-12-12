@@ -132,8 +132,8 @@ class MoveTool:
         anchor = self.drag_anchor_item
         if canvas.snap_enabled and step > 0 and anchor in self.drag_start and not modifiers.ctrl(event):
             ax, ay = self.drag_start[anchor]
-            dx_mm = round((ax + dx_mm) / step) * step - ax
-            dy_mm = round((ay + dy_mm) / step) * step - ay
+            gx, gy = canvas.grid_point(ax + dx_mm, ay + dy_mm)
+            dx_mm, dy_mm = gx - ax, gy - ay
             if modifiers.shift(event):
                 dx_mm, dy_mm = modifiers.along_axis(dx_mm, dy_mm)
         dx_mm, dy_mm = self._align(dx_mm, dy_mm, event)
@@ -162,6 +162,15 @@ class MoveTool:
         plate_w, plate_h = self.canvas.work_w_mm, self.canvas.work_h_mm
         lines = ([((at_x, 0.0), (at_x, plate_h))] if at_x is not None else []) + \
                 ([((0.0, at_y), (plate_w, at_y))] if at_y is not None else [])
+        # Espacements égaux, sur l'axe que l'alignement n'a pas recalé.
+        placed = (x + dx_mm + ddx, y + dy_mm + ddy, w, h)
+        gaps = snap_targets.equal_gap(placed, self.other_boxes, snap.radius_mm())
+        if gaps[0] is not None and at_x is None and not (modifiers.shift(event) and dx_mm == 0):
+            ddx += gaps[0][0]
+            lines += gaps[0][1]
+        if gaps[1] is not None and at_y is None and not (modifiers.shift(event) and dy_mm == 0):
+            ddy += gaps[1][0]
+            lines += gaps[1][1]
         snap.show_lines(lines)
         return dx_mm + ddx, dy_mm + ddy
 
