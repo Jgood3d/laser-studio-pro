@@ -53,6 +53,8 @@ def object_label(obj):
         return tr("objects.path")
     if isinstance(obj, RasterObject):
         return tr("objects.raster")
+    if obj.kind == "sketch":
+        return tr("sketch.title")
     return obj.kind
 
 

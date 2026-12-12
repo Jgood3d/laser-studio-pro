@@ -1,12 +1,14 @@
 """Menu du clic droit sur le canevas vectoriel : actions sur la sélection (calque, taille, groupe, texte sur
 contour, nœuds, rotation, duplication…) puis, toujours, « Ajouter une forme » à l'endroit cliqué. Chaque
 entrée émet un signal du canevas (traité par VectorEditorController), sauf le mode nœuds, outil du canevas."""
+from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QMenu
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import GroupObject, RasterObject, SketchObject, SvgPathObject, TextObject
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
+from laser_studio.ui.vector_editor.tools.sketch_edit import KEYS
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_ops, text_follow
 
 
@@ -26,6 +28,32 @@ def build_context_menu(canvas, selected, click_mm):
     return menu
 
 
+# Menu du clic droit pendant l'édition d'un croquis : (commande, clé du libellé) ; None = séparateur.
+SKETCH_ENTRIES = (("sketch_horizontal", "sketch.horizontal"), ("sketch_vertical", "sketch.vertical"),
+                  ("sketch_parallel", "sketch.parallel"), ("sketch_perpendicular", "sketch.perpendicular"),
+                  ("sketch_equal", "sketch.equal"), ("sketch_midpoint", "sketch.midpoint"),
+                  ("sketch_fix", "sketch.fix"), None, ("sketch_dimension", "sketch.dimension"),
+                  ("sketch_unconstrain", "sketch.unconstrain"), None, ("sketch_parameters", "sketch.parameters"),
+                  ("sketch_exit", "sketch.exit"))
+
+
+def build_sketch_menu(canvas):
+    """Contraintes et cotes à poser sur le choix du croquis édité (tools/sketch_edit.py, touches dans KEYS)."""
+    letters = {command: key for key, command in KEYS.items()}
+    menu = QMenu(canvas)
+    for entry in SKETCH_ENTRIES:
+        if entry is None:
+            menu.addSeparator()
+            continue
+        name, key = entry
+        label = tr(key)
+        if name in letters:
+            label += "\t" + QKeySequence(letters[name].value).toString(QKeySequence.SequenceFormat.NativeText)
+        action = menu.addAction(label)
+        action.triggered.connect(lambda _checked=False, n=name: canvas.command_requested.emit(n))
+    return menu
+
+
 def add_selection_entries(menu, canvas, selected):
     """Entrées qui agissent sur la sélection courante : chacune émet un signal du canevas (commande de
     l'éditeur, calque, opération booléenne…), traité par VectorEditorController."""
@@ -42,6 +70,10 @@ def add_selection_entries(menu, canvas, selected):
         action.triggered.connect(lambda _checked=False, lid=layer.id: canvas.layer_requested.emit(lid))
 
     menu.addAction(tr("vector.resize_ellipsis") + label_suffix).triggered.connect(command("resize"))
+    if any(isinstance(o, SketchObject) for o in objects):
+        menu.addAction(tr("sketch.edit")).triggered.connect(command("sketch_edit"))
+    elif any(not isinstance(o, (TextObject, RasterObject, GroupObject)) for o in objects):
+        menu.addAction(tr("sketch.make")).triggered.connect(command("sketch_make"))
     menu.addAction(with_shortcut(tr("vector.transform"), "transform")).triggered.connect(command("transform"))
     if canvas.measure.last_length:
         menu.addAction(tr("vector.scale_measure_ellipsis")).triggered.connect(command("scale_by_measure"))

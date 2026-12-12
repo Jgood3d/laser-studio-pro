@@ -5,7 +5,7 @@ import math
 import uuid
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QTransform, QPolygonF
-from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rule, text_fields
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rule, sketch as sketch_model, text_fields
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
@@ -152,6 +152,10 @@ class VectorObject:
             obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
         elif kind == "svg_path":
             obj = SvgPathObject.from_dict(d)
+        elif kind == "sketch":
+            obj = SketchObject.__new__(SketchObject)
+            obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
+            obj.sketch = sketch_model.copy_sketch(obj.sketch)
         else:
             raise ValueError(f"Type d'objet vectoriel inconnu : {kind}")
         return obj
@@ -639,6 +643,51 @@ class SvgPathObject(VectorObject):
         obj.scale_x = data.get("scale_x", 1.0)
         obj.scale_y = data.get("scale_y", 1.0)
         return obj
+
+
+class SketchObject(VectorObject):
+    """Croquis paramétrique (vector/sketch.py) : points, segments et cercles liés par des contraintes et des cotes.
+    `sketch` : le dict du croquis, points en mm dans le repère de l'objet (Y vers le haut, comme le plateau) ; le
+    tracé met bout à bout les segments qui se touchent. Toute modification remplace `sketch` (jamais modifié en
+    place : les instantanés d'annulation le partagent)."""
+    kind = "sketch"
+
+    def __init__(self, sketch=None, **kwargs):
+        kwargs.setdefault("x_mm", 0.0)
+        kwargs.setdefault("y_mm", 0.0)
+        super().__init__(**kwargs)
+        self.sketch = sketch if sketch is not None else sketch_model.empty()
+
+    def local_path(self) -> QPainterPath:
+        # Repère local en Y vers le bas (convention des objets, retournée par world_transform) : y changé de signe.
+        path = QPainterPath()
+        points = self.sketch["points"]
+        for chain, closed in sketch_model.chains(self.sketch):
+            path.moveTo(points[chain[0]][0], -points[chain[0]][1])
+            for i in chain[1:]:
+                path.lineTo(points[i][0], -points[i][1])
+            if closed:
+                path.closeSubpath()
+        for center, radius in self.sketch["circles"]:
+            x, y = points[center]
+            path.addEllipse(QPointF(x, -y), radius, radius)
+        return path
+
+    def sketch_to_world(self, x, y):
+        """Point du croquis (mm) -> plateau (mm)."""
+        p = self.world_transform().map(QPointF(x, -y))
+        return p.x(), p.y()
+
+    def world_to_sketch(self, x, y):
+        inverse, _ok = self.world_transform().inverted()
+        p = inverse.map(QPointF(x, y))
+        return p.x(), -p.y()
+
+    def to_dict(self):
+        d = dict(self.__dict__)
+        d["sketch"] = sketch_model.copy_sketch(self.sketch)
+        d["kind"] = self.kind
+        return d
 
 
 class GroupObject(VectorObject):

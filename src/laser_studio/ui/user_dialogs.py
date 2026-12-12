@@ -93,6 +93,11 @@ class UserDialogs:
         answer, ok = QInputDialog.getText(*args, text=text) if text else QInputDialog.getText(*args)
         return answer if ok else None
 
+    def ask_lines(self, title, label, text=""):
+        """Texte de plusieurs lignes (paramètres des croquis), ou None si annulé."""
+        answer, ok = QInputDialog.getMultiLineText(self.parent, title, label, text)
+        return answer if ok else None
+
     def ask_number(self, title, label, value, minimum, maximum, decimals=1):
         """Nombre saisi (entre `minimum` et `maximum`), ou None si annulé."""
         number, ok = QInputDialog.getDouble(self.parent, title, label, value, minimum, maximum, decimals)

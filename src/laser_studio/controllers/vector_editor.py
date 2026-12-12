@@ -33,13 +33,14 @@ from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.path_actions import PathActions
 from laser_studio.controllers.shape_actions import ShapeActions
+from laser_studio.controllers.sketch_actions import SketchActions
 from laser_studio.controllers.transform_actions import TransformActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
 from laser_studio.models.vector_document import PASTE_OFFSET_MM
 from laser_studio.models.vector_objects import (
-    IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
+    IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject, TextObject)
 from laser_studio.vector import arrange, bezier_nodes, bezier_path, boolean_ops, group_transform, path_ops, placement
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S, nudge_step
 from laser_studio.vector.serial_apply import object_bounds
@@ -98,6 +99,7 @@ class VectorEditorController(QObject):
         self.paths = PathActions(self)
         self.transforms = TransformActions(self)
         self.shapes = ShapeActions(self)
+        self.sketches = SketchActions(self)
         self.align_reference = "selection"
         self._distribute_gap = 5.0
         self.text_follow = TextFollowActions(self)
@@ -178,6 +180,7 @@ class VectorEditorController(QObject):
         commands["segment_line"] = lambda: self.on_node(canvas.nodes.set_segments, False)
         commands["segment_curve"] = lambda: self.on_node(canvas.nodes.set_segments, True)
         commands.update(self.images.commands())
+        commands.update(self.sketches.commands())
         return commands
 
     def on_node(self, action, value):
@@ -349,6 +352,9 @@ class VectorEditorController(QObject):
         """Double-clic sur un objet du canevas : un tracé passe en édition des nœuds (Entrée ou Échap pour en
         sortir ; ses propriétés restent dans « Modifier ») ; un texte ouvre sa boîte."""
         item = self.canvas.item_for(obj)
+        if isinstance(obj, SketchObject):
+            self.canvas.sketch.enter(obj)               # croquis : contraintes et cotes (Échap ou Entrée pour sortir)
+            return
         if isinstance(obj, SvgPathObject):
             nodes = self.canvas.nodes
             # Déjà en édition de ce tracé : le double-clic sur un sommet ne la relance pas.

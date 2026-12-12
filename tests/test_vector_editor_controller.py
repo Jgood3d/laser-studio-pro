@@ -762,6 +762,9 @@ class TabCommandsTests(unittest.TestCase):
                     "paste_in_place", "select_invert", "select_open", "select_next", "select_previous", "raise",
                     "lower", "raise_top", "lower_bottom", "align_center", "select_same_layer", "select_same_kind",
                     "select_same_size"}
+        keyboard |= {f"sketch_{name}" for name in ("horizontal", "vertical", "parallel", "perpendicular", "equal",
+                                                   "midpoint", "fix", "make", "edit", "dimension", "unconstrain",
+                                                   "parameters", "exit")}                # croquis : clavier, clic droit
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 

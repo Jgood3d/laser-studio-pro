@@ -560,6 +560,42 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   long d'un objet** sont décrits dans [Les outils](outils.md).
 - **Plein écran** pour travailler plus confortablement.
 
+## Le croquis paramétrique
+
+Pour une pièce technique (boîte, support, gabarit), un **croquis** garde les
+liens entre les traits : on change une mesure, et le reste suit.
+
+1. Dessinez la pièce avec les traits droits, rectangles, polygones et
+   cercles, choisissez-la, puis clic droit › **Rendre paramétrique
+   (croquis)**. Les traits horizontaux et verticaux le restent, les bouts
+   qui se touchent ne font plus qu'un point. Un tracé courbe reste à part.
+2. Le croquis s'ouvre (plus tard : double-clic dessus). Un clic choisit un
+   point, un trait ou un cercle, **Maj + clic** en ajoute. Glisser un
+   point ou un trait le déplace : le croquis se recalcule en gardant ses
+   contraintes.
+3. Posez les **contraintes** sur le choix, au clavier ou au clic droit :
+   **H** horizontal, **V** vertical, **P** parallèles, **L**
+   perpendiculaires, **E** même longueur (ou même diamètre), **M** au
+   milieu d'un trait (un point, ou le centre d'un cercle, et un trait),
+   **F** fixer un point. **Suppr** retire les contraintes du choix. Une
+   contrainte qui contredit les autres est refusée.
+4. **D** pose une **cote** : un trait (longueur), deux points (distance)
+   ou un cercle (diamètre). Tapez un nombre ou une expression des
+   paramètres, comme `largeur` ou `2 * epaisseur + 0,1`. Un double-clic sur
+   une cote la change.
+5. Clic droit › **Paramètres…** : un paramètre par ligne, par exemple
+   `epaisseur = 3`. Passez à `epaisseur = 5` : tous les croquis qui s'en
+   servent se recalculent. Les paramètres sont enregistrés avec le projet.
+
+**Couleurs** : ce qui peut encore bouger est **bleu** ; ce que les
+contraintes tiennent entièrement prend la couleur du dessin. La barre du bas
+dit combien de **degrés de liberté** restent. Fixez un point pour ancrer le
+croquis sur le plateau. **Échap** ou **Entrée** quitte le croquis.
+
+Le croquis se grave et se découpe comme les autres objets, sur son calque.
+Le cadre de transformation le déplace, le tourne et le met à l'échelle (les
+cotes suivent l'échelle).
+
 ## L'ordre de découpe
 
 La case **Ordre de découpe sûr** (*Fichier › Paramètres › Configuration GRBL*) fait

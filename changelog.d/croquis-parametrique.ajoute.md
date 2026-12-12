@@ -1,0 +1,1 @@
+**Croquis paramétrique.** Un dessin à traits droits et cercles devient un croquis (clic droit › *Rendre paramétrique*) : contraintes (horizontal, vertical, parallèles, perpendiculaires, même longueur, au milieu, point fixé), cotes qui pilotent la forme, et paramètres nommés (`epaisseur = 3`) dont dépendent les cotes. Ce qui peut encore bouger est en bleu, comme dans Fusion 360.
