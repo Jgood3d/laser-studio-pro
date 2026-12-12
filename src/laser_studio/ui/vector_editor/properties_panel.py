@@ -161,6 +161,9 @@ class VectorPropertiesPanel(QObject):
                 desc = f"Élément SVG importé ({obj.source_tag}) — Calque : {layer_name}"
             elif isinstance(obj, RasterObject):
                 desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
+            elif obj.kind == "sketch":
+                desc = tr("sketch.desc").format(lines=len(obj.sketch["lines"]), circles=len(obj.sketch["circles"]),
+                                                constraints=len(obj.sketch["constraints"]), layer=layer_name)
             else:
                 desc = (
                     f"Forme : {obj.shape_type} "

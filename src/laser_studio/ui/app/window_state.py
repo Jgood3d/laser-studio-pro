@@ -199,6 +199,7 @@ class WindowState(QObject):
             "layers": w.layer_manager.to_list(),
             "vector_objects": w.vector_document.serialize(),
             "vector_guides": [list(guide) for guide in w.vector_document.guides],
+            "vector_parameters": dict(w.vector_document.parameters),
         })
         return data, None
 
@@ -229,6 +230,7 @@ class WindowState(QObject):
             w.layer_manager.load_list(data["layers"])
         w.vector_document.load(data.get("vector_objects"))
         w.vector_document.set_guides(data.get("vector_guides"))
+        w.vector_document.set_parameters(data.get("vector_parameters"))
         if image is not None:
             # Ancien projet : l'image de l'onglet « Graver une image », retiré, devient une image du canevas.
             gray = np.asarray(image.convert("L"), dtype=np.uint8)

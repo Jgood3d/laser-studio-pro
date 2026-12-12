@@ -90,6 +90,7 @@ EDIT_GROUPS = {
 # Barre de gauche : ajouter un texte (les formes se dessinent avec les outils de la souris).
 CREATE_ACTIONS = (
     ("text", "ui.vector_add_text", "insert-text"),
+    ("sketch_new", "ui.vector_sketch_new", "draw-line"),
 )
 # Outils de la souris (un seul coché à la fois) : (outil, clé du libellé, icône).
 DRAW_TOOLS = (

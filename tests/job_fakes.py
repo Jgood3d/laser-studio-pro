@@ -55,6 +55,11 @@ class FakeDialogs:
         self._record("ask_text", title, label)
         return self.text
 
+    def ask_lines(self, title, label, text=""):
+        """Renvoie `self.lines` (None = annulé), sinon le texte proposé."""
+        self._record("ask_lines", title, label)
+        return getattr(self, "lines", text)
+
     def ask_number(self, title, label, value, minimum, maximum, decimals=1):
         """Renvoie `self.number` (None = annulé), sinon la valeur proposée."""
         self._record("ask_number", title, label)

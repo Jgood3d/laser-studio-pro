@@ -29,7 +29,7 @@ from laser_studio.models.vector_document import VectorDocument
 from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.vector_editor import shortcuts
-from laser_studio.ui.vector_editor.context_menu import build_context_menu
+from laser_studio.ui.vector_editor.context_menu import build_context_menu, build_sketch_menu
 from laser_studio.ui.vector_editor.document_items import DocumentItems
 from laser_studio.ui.vector_editor.guides import GuideLines
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
@@ -44,6 +44,7 @@ from laser_studio.ui.vector_editor.tools.moving import MoveTool
 from laser_studio.ui.vector_editor.tools.selecting import SelectionGestures
 from laser_studio.ui.vector_editor.tools.node_edit import NodeEditor
 from laser_studio.ui.vector_editor.tools.path_draw import PATH_TOOLS, PathDrawTool
+from laser_studio.ui.vector_editor.tools.sketch_edit import SketchEditor
 from laser_studio.ui.vector_editor.tools.snapping import EndpointSnap
 from laser_studio.ui.vector_editor.tools.text_typing import TextTypingTool
 from laser_studio.ui.vector_editor.tools.transform_frame import TransformFrame
@@ -69,6 +70,9 @@ class VectorCanvasView(QGraphicsView):
     edit_requested = pyqtSignal(object)     # double-clic sur un objet
     guide_requested = pyqtSignal(int, float, float)   # guide à taper : n° (-1 : nouveau) et point cliqué (mm)
     nodes_mode_changed = pyqtSignal(bool)   # édition des nœuds commencée (True) ou finie (False)
+    sketch_mode_changed = pyqtSignal(bool)  # édition d'un croquis commencée ou finie (tools/sketch_edit.py)
+    sketch_state_changed = pyqtSignal(int)  # degrés de liberté restants du croquis édité
+    sketch_dimension_requested = pyqtSignal(int)     # double-clic sur une cote : n° de la contrainte
     draw_tool_changed = pyqtSignal(object)  # outil de la souris activé (None : sélection), Échap et Entrée compris
     insert_text_requested = pyqtSignal(float, float)  # clic droit > Texte (x_mm, y_mm)
     serial_duplicate_requested = pyqtSignal()        # clic droit > Dupliquer en série...
@@ -126,6 +130,7 @@ class VectorCanvasView(QGraphicsView):
         self.modify = ModifyTool(self)
         self.text_typing = TextTypingTool(self)
         self.nodes = NodeEditor(self)
+        self.sketch = SketchEditor(self)
         self.moving = MoveTool(self)
         self.selecting = SelectionGestures(self)
         self.follow_handle = FollowHandle(self)
@@ -321,6 +326,17 @@ class VectorCanvasView(QGraphicsView):
         self.document.add(obj)
         return self.items.item_for(obj)
 
+    def add_drawn(self, obj):
+        """Forme terminée par un outil de dessin : ajoutée (une étape d'annulation) et sélectionnée ; pendant
+        l'édition d'un croquis, ses traits rejoignent le croquis à la place (tools/sketch_edit.py)."""
+        if self.sketch.active:
+            self.sketch.absorb(obj)
+            return
+        self.push_undo_snapshot()
+        item = self.add_object(obj)
+        self.scene_obj.clearSelection()
+        item.setSelected(True)
+
     def item_for(self, obj):
         """Élément graphique de `obj`, ou None."""
         return self.items.item_for(obj)
@@ -416,6 +432,8 @@ class VectorCanvasView(QGraphicsView):
         """Indice affiché sous le canevas : celui de l'outil actif, des nœuds, ou de la sélection."""
         if self.nodes.active:
             return tr("hint.nodes")
+        if self.sketch.active and not self._draw_tool:
+            return tr("hint.sketch")
         tool = self.active_tool()
         return tool.hint() if tool is not None else tr("hint.select")
 
@@ -457,6 +475,9 @@ class VectorCanvasView(QGraphicsView):
         if left and self.nodes.active:
             self.nodes.press(event)
             return
+        if left and self.sketch.active and not self._draw_tool:
+            self.sketch.press(event)
+            return
         if left and not self._draw_tool and self.follow_handle.press(event):
             return
         if left and self.frame.press(event):
@@ -492,7 +513,7 @@ class VectorCanvasView(QGraphicsView):
         if self.moving.move_pan(event) or self.follow_handle.move(event) or self.frame.move(event) \
                 or self.guides.move(event) or self.selecting.move(event):
             return
-        if self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
+        if self.sketch.move(event) or self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
                 or self.measure.move(event) or self.modify.move(event):
             return
         if self._draw_tool and not (event.buttons() & Qt.MouseButton.LeftButton):
@@ -527,6 +548,9 @@ class VectorCanvasView(QGraphicsView):
         if left and self.nodes.active:
             self.nodes.release(event)
             return
+        if left and self.sketch.active and not self._draw_tool:
+            self.sketch.release(event)
+            return
         if self.drawing.release(event):
             return
         if self.modify.release(event):                 # pont de maintien glissé ou retiré
@@ -545,7 +569,7 @@ class VectorCanvasView(QGraphicsView):
                 self.path_draw.commit()
             self.refresh_hint()
             return
-        if self.nodes.double_click(event):
+        if self.nodes.double_click(event) or self.sketch.double_click(event):
             return
         view_pos = event.position().toPoint()
         guide = self.guides.at(view_pos) if self.object_at(view_pos) is None else None
@@ -601,6 +625,8 @@ class VectorCanvasView(QGraphicsView):
                 tool.cancel()
             elif self._draw_tool:
                 self.set_draw_tool(None)
+            elif self.sketch.active:
+                self.sketch.escape()
             elif self.items.selected():
                 self.scene_obj.clearSelection()
             else:
@@ -611,6 +637,12 @@ class VectorCanvasView(QGraphicsView):
         if enter and self.nodes.active:
             self.nodes.exit()
             return True
+        if self.sketch.active and not busy:
+            if enter and not self._draw_tool:
+                self.sketch.exit()
+                return True
+            if self.sketch.key(event):
+                return True
         if busy:
             if enter:
                 tool.commit()                          # sans cotes tapées, une forme attend son clic
@@ -670,6 +702,9 @@ class VectorCanvasView(QGraphicsView):
         à l'endroit cliqué, y compris sur un canevas vide."""
         if time.monotonic() < self._context_menu_blocked_until:
             return                                     # le clic droit vient d'annuler un outil de dessin
+        if self.sketch.active:
+            build_sketch_menu(self).exec(event.globalPos())
+            return
         selected = self.items.selected()
         if not selected:
             item_at = self.object_at(event.pos())

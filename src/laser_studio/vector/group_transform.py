@@ -6,7 +6,9 @@ import math
 
 from PyQt6.QtGui import QTransform
 
-from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject,
+                                                TextObject)
+from laser_studio.vector import sketch as sketch_model
 from laser_studio.vector.text_on_path import scaled_points
 
 
@@ -48,6 +50,8 @@ def scale_group(objects, factor_x, factor_y, origin):
         elif isinstance(obj, SvgPathObject):
             obj.scale_x = getattr(obj, "scale_x", 1.0) * factor_x
             obj.scale_y = getattr(obj, "scale_y", 1.0) * factor_y
+        elif isinstance(obj, SketchObject):
+            obj.sketch = sketch_model.scaled(obj.sketch, factor_x, factor_y)
         elif isinstance(obj, GroupObject):
             # Les objets du groupe, à leur place au groupement, mis à l'échelle autour de son origine.
             scale_group(obj.children, factor_x, factor_y, obj.origin)

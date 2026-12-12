@@ -159,6 +159,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
                          materials if materials is not None else ImageMaterials())
     canvas.edit_requested.connect(controller.edit_object)
     canvas.guide_requested.connect(controller.transforms.edit_guide)
+    canvas.sketch_dimension_requested.connect(controller.sketches.edit_dimension)
+    canvas.sketch_state_changed.connect(controller.sketches.on_state)
     canvas.nodes_mode_changed.connect(controller.on_nodes_mode_changed)
     canvas.nodes_mode_changed.connect(tab.show_nodes_toolbar)
     canvas.selection_changed.connect(controller.on_selection_for_nodes)

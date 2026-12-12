@@ -77,6 +77,9 @@ class VectorDocument(QObject):
         # Objets copiés (Ctrl+C), en dictionnaires : propres à l'éditeur, pas le presse-papiers système.
         self.clipboard = None
         self.guides = []
+        # Paramètres nommés des croquis (vector/sketch.py) : {nom: expression}, enregistrés avec le projet.
+        # shortcut: hors de l'annulation (un paramètre changé reste changé), à y mettre si on le demande.
+        self.parameters = {}
 
     # -- liste
 
@@ -118,6 +121,10 @@ class VectorDocument(QObject):
             self.objects[:] = order
             self.order_changed.emit()
         return changed
+
+    def set_parameters(self, parameters):
+        """Remplace les paramètres nommés (projet ouvert) ; une entrée qui n'est pas « nom: texte » est ignorée."""
+        self.parameters = {str(k): str(v) for k, v in dict(parameters or {}).items() if str(k).isidentifier()}
 
     # -- guides
 
