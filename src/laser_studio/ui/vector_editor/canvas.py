@@ -186,6 +186,12 @@ class VectorCanvasView(QGraphicsView):
         self.navigation.view_resized()
 
     def wheelEvent(self, event):
+        if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+            # Maj + molette : défilement horizontal (Qt donne parfois le mouvement en x quand Maj est enfoncé).
+            delta = event.angleDelta()
+            bar = self.horizontalScrollBar()
+            bar.setValue(bar.value() - (delta.y() or delta.x()))
+            return
         self.navigation.wheel(event.angleDelta().y())
 
     # -- objets et sélection
@@ -288,6 +294,7 @@ class VectorCanvasView(QGraphicsView):
     # -- souris : chaque outil traite ses événements, dans cet ordre de priorité
 
     def mousePressEvent(self, event):
+        self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)   # Ctrl : sans accroche
         self._press(event)
         self.refresh_hint()
 
@@ -326,6 +333,7 @@ class VectorCanvasView(QGraphicsView):
         super().mousePressEvent(event)                 # sélection rectangulaire par cliquer-glisser
 
     def mouseMoveEvent(self, event):
+        self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         if self.moving.move_pan(event) or self.follow_handle.move(event):
             return
         if self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
@@ -338,6 +346,7 @@ class VectorCanvasView(QGraphicsView):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         if self.follow_handle.release(event) or self.measure.release(event):
             self.refresh_hint()
             return

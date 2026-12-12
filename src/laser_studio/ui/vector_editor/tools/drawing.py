@@ -1,9 +1,10 @@
 """Outils de dessin à la souris : rectangle (3 points), polygone régulier, cercle, ellipse (les traits et
 courbes point par point sont dans path_draw.py).
 
-Rectangle : base en deux clics, puis profondeur tirée (ou saisie). Cercle et polygone (du centre vers le
-bord, ou un sommet) et ellipse (d'un coin du cadre à l'autre ; Ctrl enfoncé : un cercle) : un seul
-clic-glisser, ou deux clics.
+Rectangle : base en deux clics, puis profondeur tirée (ou saisie) ; Maj : base par pas de 15°, puis un carré.
+Cercle et polygone (du centre vers le bord, ou un sommet, qui suit le curseur ; Maj : par pas de 15° ; Alt :
+depuis un bord, le diamètre entre les deux points) et ellipse (d'un coin du cadre à l'autre ; Maj : un cercle ;
+Alt : depuis le centre) : un seul clic-glisser, ou deux clics. Touches communes : tools/modifiers.py.
 Après le premier point, des dimensions peuvent être tapées au clavier (« 25 », « 30x20 ») puis
 validées par Entrée ; après la base d'un rectangle, sa profondeur.
 """
@@ -14,6 +15,7 @@ from PyQt6.QtGui import QColor, QPainterPath, QPen, QPolygonF
 
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import ShapeObject
+from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
 
 # Outils qui tracent une forme (la mesure est à part, voir measure.py).
@@ -24,14 +26,20 @@ CENTERED = ("polygon", "circle")
 DEFAULT_SIDES = 6
 
 
-def regular_polygon(cx, cy, radius, layer_id, sides=DEFAULT_SIDES):
-    """Polygone régulier de centre (cx, cy) mm, inscrit dans un cercle de rayon `radius`, un sommet en haut."""
+def regular_polygon(cx, cy, radius, layer_id, sides=DEFAULT_SIDES, rotation_deg=0.0):
+    """Polygone régulier de centre (cx, cy) mm, inscrit dans un cercle de rayon `radius` ; un sommet en haut,
+    tourné de `rotation_deg` (sens trigonométrique) autour du centre."""
     angles = [-math.pi / 2 + 2 * math.pi * i / sides for i in range(sides)]
     # Le coin bas-gauche de l'objet est celui de l'encombrement du polygone (voir ShapeObject.local_path).
     left = min(radius * math.cos(a) for a in angles)
     bottom = max(radius * math.sin(a) for a in angles)
+    # L'objet tourne autour de son origine (x_mm, y_mm) : elle est placée pour que le centre reste en (cx, cy).
+    vx, vy = -left, bottom
+    t = math.radians(rotation_deg)
+    x0 = cx - (vx * math.cos(t) - vy * math.sin(t))
+    y0 = cy - (vx * math.sin(t) + vy * math.cos(t))
     return ShapeObject(shape_type=ShapeObject.POLYGON, width_mm=2 * radius, height_mm=2 * radius, sides=sides,
-                       layer_id=layer_id, x_mm=cx + left, y_mm=cy - bottom)
+                       layer_id=layer_id, x_mm=x0, y_mm=y0, rotation_deg=rotation_deg)
 
 
 def square_end(start, end):
@@ -64,7 +72,8 @@ class DrawingTool(CanvasTool):
         # clic à l'écran pour distinguer un simple clic (2 clics) d'un glissé.
         self.pressed = False
         self.press_screen = None
-        self.square = False             # Ctrl enfoncé : l'ellipse est un cercle
+        self.square = False             # Maj : carré, cercle, angle par pas
+        self.from_center = False        # Alt : ellipse depuis son centre, cercle et polygone depuis un bord
 
     @property
     def tool(self):
@@ -157,11 +166,36 @@ class DrawingTool(CanvasTool):
     # -- événements
 
     def _read_modifiers(self, event):
-        self.square = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+        self.square = modifiers.shift(event)
+        self.from_center = modifiers.alt(event)
 
-    def _end(self, start, end):
-        """Second point d'une forme d'un seul geste : carré pour l'ellipse quand Ctrl est enfoncé."""
-        return square_end(start, end) if self.tool == "ellipse" and self.square else end
+    def _points(self, start, end):
+        """Les deux points qui définissent une forme d'un seul geste, d'après les touches : (coin, coin opposé)
+        pour l'ellipse, (centre, point du bord) pour le cercle et le polygone."""
+        if self.tool == "ellipse":
+            if self.square:
+                end = square_end(start, end)
+            if self.from_center:
+                start = QPointF(2 * start.x() - end.x(), 2 * start.y() - end.y())
+            return start, end
+        if self.square and self.tool == "polygon":
+            end = modifiers.snap_angle(start, end)
+        if self.from_center:
+            start = QPointF((start.x() + end.x()) / 2, (start.y() + end.y()) / 2)
+        return start, end
+
+    def _base_end(self, start, end):
+        """Fin de la base d'un rectangle : par pas de 15° avec Maj."""
+        return modifiers.snap_angle(start, end) if self.square else end
+
+    def _depth(self, cursor):
+        """Profondeur signée d'un rectangle d'après le curseur ; Maj : un carré, du côté du curseur."""
+        depth = self.depth_from_cursor(self.base_p1, self.base_p2, cursor)
+        if self.square:
+            x1, y1 = self.canvas.scene_to_mm(self.base_p1)
+            x2, y2 = self.canvas.scene_to_mm(self.base_p2)
+            depth = math.copysign(math.hypot(x2 - x1, y2 - y1), depth or 1.0)
+        return depth
 
     def press(self, event):
         """Clic gauche avec un outil de forme (SHAPE_TOOLS) : point suivant de la forme."""
@@ -189,16 +223,16 @@ class DrawingTool(CanvasTool):
         # --- Phase p1 : 2e CLIC (pas de tiré) → place le 2e nœud ---
         if phase == "p1" and self.start_scene is not None:
             if self.tool in ONE_GESTURE:
-                start = self.start_scene
+                start, end = self._points(self.start_scene, pt)
                 self.cancel_preview()
-                obj = self.create_drawn_object(start, self._end(start, pt))
+                obj = self.create_drawn_object(start, end)
                 if obj is not None:
                     self._add(obj)
                 event.accept()
                 return
             # Rectangle : largeur figée, on n'autorise le tiré QU'après ce clic
             self.base_p1 = QPointF(self.start_scene)
-            self.base_p2 = QPointF(pt)
+            self.base_p2 = self._base_end(self.start_scene, pt)
             self.phase = "p2"
             self.awaiting_second = False
             self.awaiting_depth = True
@@ -242,7 +276,8 @@ class DrawingTool(CanvasTool):
                 and self.base_p2 is not None and self.preview_item is not None):
             end = self.snap.follow(canvas.mapToScene(event.position().toPoint()))
             self.last_cursor_scene = end
-            depth = self.depth_from_cursor(self.base_p1, self.base_p2, end)
+            self._read_modifiers(event)
+            depth = self._depth(end)
             path = self.preview_path_base_depth(self.base_p1, self.base_p2, depth, ellipse=(self.tool == "ellipse"))
             self.preview_item.setPath(path)
             self.preview_item.setPen(self.preview_pen())
@@ -268,11 +303,11 @@ class DrawingTool(CanvasTool):
             self.last_cursor_scene = end
             self._read_modifiers(event)
             if self.tool in ONE_GESTURE:
-                path = self.shape_preview_path(self.tool, self.start_scene, self._end(self.start_scene, end))
+                path = self.shape_preview_path(self.tool, *self._points(self.start_scene, end))
             else:
                 path = QPainterPath()
                 path.moveTo(self.start_scene)
-                path.lineTo(end)
+                path.lineTo(self._base_end(self.start_scene, end))
             self.preview_item.setPath(path)
             self.preview_item.setPen(self.preview_pen())
             event.accept()
@@ -295,9 +330,9 @@ class DrawingTool(CanvasTool):
             if moved >= 4 and self.start_scene is not None:
                 pt, _ = self.snap.snap(canvas.mapToScene(event.position().toPoint()))
                 self._read_modifiers(event)
-                start = self.start_scene
+                start, end = self._points(self.start_scene, pt)
                 self.cancel_preview()
-                obj = self.create_drawn_object(start, self._end(start, pt))
+                obj = self.create_drawn_object(start, end)
                 if obj is not None:
                     self._add(obj)
             event.accept()
@@ -306,7 +341,8 @@ class DrawingTool(CanvasTool):
         # Rectangle : fin du TIRÉ de profondeur (relâchement)
         if self.tool == "rect" and self.depth_dragging and self.base_p1 is not None and self.base_p2 is not None:
             pt, _ = self.snap.snap(canvas.mapToScene(event.position().toPoint()))
-            depth = self.depth_from_cursor(self.base_p1, self.base_p2, pt)
+            self._read_modifiers(event)
+            depth = self._depth(pt)
             obj = self.create_rect_from_base(self.base_p1, self.base_p2, depth, ellipse=(self.tool == "ellipse"))
             self.depth_dragging = False
             self.cancel_preview()
@@ -349,7 +385,9 @@ class DrawingTool(CanvasTool):
             if radius < 0.05:
                 return None
             if self.tool == "polygon":
-                return regular_polygon(x1, y1, radius, layer_id)
+                # Un sommet sur le point du bord : le polygone suit le curseur.
+                rotation = math.degrees(math.atan2(y2 - y1, x2 - x1)) - 90.0
+                return regular_polygon(x1, y1, radius, layer_id, rotation_deg=rotation)
             return ShapeObject(shape_type="Ellipse", width_mm=2 * radius, height_mm=2 * radius, layer_id=layer_id,
                                x_mm=x1 - radius, y_mm=y1 - radius)
 
@@ -469,8 +507,9 @@ class DrawingTool(CanvasTool):
         if tool == "circle":
             path.addEllipse(start_scene, radius, radius)
         elif tool == "polygon":
+            first = math.atan2(end_scene.y() - start_scene.y(), end_scene.x() - start_scene.x())
             points = [QPointF(start_scene.x() + radius * math.cos(a), start_scene.y() + radius * math.sin(a))
-                      for a in (-math.pi / 2 + 2 * math.pi * i / DEFAULT_SIDES for i in range(DEFAULT_SIDES))]
+                      for a in (first + 2 * math.pi * i / DEFAULT_SIDES for i in range(DEFAULT_SIDES))]
             path.addPolygon(QPolygonF(points))
             path.closeSubpath()
         else:

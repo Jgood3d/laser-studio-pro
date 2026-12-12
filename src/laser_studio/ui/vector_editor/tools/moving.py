@@ -1,9 +1,11 @@
-"""Déplacement de la vue et des objets : panoramique au bouton du milieu, déplacement groupé de la
-sélection à la souris (Ctrl + clic ajoute ou retire un objet), calé sur la grille magnétique si elle
-est active."""
+"""Déplacement de la vue et des objets : panoramique au bouton du milieu ou avec Espace maintenu, déplacement
+groupé de la sélection à la souris (Maj ou Ctrl + clic ajoute ou retire un objet ; Maj : sur un axe ; Alt : laisse
+une copie ; Ctrl : sans la grille), calé sur la grille magnétique si elle est active."""
 from PyQt6.QtCore import Qt
 
+from laser_studio.models.vector_document import clone_object
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
+from laser_studio.ui.vector_editor.tools import modifiers
 
 
 class MoveTool:
@@ -16,6 +18,11 @@ class MoveTool:
         self.drag_items = []
         self.drag_last_scene_pos = None
         self.drag_anchor_item = None
+        self.drag_origin = None
+        self.drag_start = {}            # {élément : (x_mm, y_mm) au début du glisser}
+        self.pending_toggle = None      # Maj/Ctrl + clic sur un objet choisi : retiré si pas déplacé
+        self.duplicated = False
+        self.moved = False
 
     # -- panoramique (bouton du milieu)
 
@@ -63,23 +70,20 @@ class MoveTool:
 
     def press_select(self, event):
         """Clic gauche sans outil : sélection de l'objet cliqué et début du déplacement groupé. Renvoie
-        True si l'événement est traité (sinon : cadre de sélection de Qt)."""
+        True si l'événement est traité (sinon : cadre de sélection de Qt). Maj ou Ctrl + clic ajoute l'objet à la
+        sélection ; sur un objet déjà choisi, il est retiré au relâchement, s'il n'a pas été déplacé (Maj + glisser
+        déplace alors toute la sélection sur un axe)."""
         canvas = self.canvas
         item_at = canvas.itemAt(event.position().toPoint())
         if not isinstance(item_at, VectorGraphicsItem):
             return False
-        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            # Ctrl + clic : ajoute l'objet à la sélection (ou le retire s'il en faisait déjà partie), sans
-            # toucher au reste de la sélection.
-            new_state = not item_at.isSelected()
-            item_at.setSelected(new_state)
-            if not new_state:
-                # Objet désélectionné : simple bascule, pas de déplacement groupé à démarrer.
-                event.accept()
-                return True
+        self.pending_toggle = None
+        if modifiers.shift(event) or modifiers.ctrl(event):
+            if item_at.isSelected():
+                self.pending_toggle = item_at
+            else:
+                item_at.setSelected(True)
         elif not item_at.isSelected():
-            # Sans Ctrl : si l'objet cliqué ne fait pas déjà partie de la sélection, il devient l'unique
-            # objet sélectionné.
             canvas.scene_obj.clearSelection()
             item_at.setSelected(True)
 
@@ -90,50 +94,74 @@ class MoveTool:
         self.drag_items = selected
         self.drag_anchor_item = item_at
         self.drag_last_scene_pos = canvas.mapToScene(event.position().toPoint())
+        self.drag_origin = self.drag_last_scene_pos
+        self.drag_start = {item: (item.obj.x_mm, item.obj.y_mm) for item in selected}
+        self.duplicated = False
+        self.moved = False
         event.accept()
         return True
 
     def move_drag(self, event):
-        """Déplacement groupé des objets sélectionnés. Renvoie True si l'événement est traité."""
+        """Déplacement groupé des objets sélectionnés, depuis leur place de départ : Maj sur un seul axe, Alt laisse
+        une copie à la place de départ, Ctrl sans la grille magnétique. Renvoie True si l'événement est traité."""
         if not (self.drag_items and event.buttons() & Qt.MouseButton.LeftButton
                 and self.drag_last_scene_pos is not None):
             return False
         canvas = self.canvas
         current_scene_pos = canvas.mapToScene(event.position().toPoint())
-        delta = current_scene_pos - self.drag_last_scene_pos
-        if delta.x() or delta.y():
-            delta_x_mm = delta.x() / canvas.px_per_mm
-            delta_y_mm = -delta.y() / canvas.px_per_mm
-            for item in self.drag_items:
-                item.obj.x_mm += delta_x_mm
-                item.obj.y_mm += delta_y_mm
-            # Accroche à la grille : on ne recale QUE l'objet réellement cliqué (l'ancre) sur le pas de
-            # grille, puis on répercute le même petit correctif sur le reste de la sélection — plutôt que
-            # d'accrocher chaque objet indépendamment, ce qui déformerait l'agencement relatif d'une
-            # sélection multiple.
-            step = canvas.snap_step_mm
-            if canvas.snap_enabled and step > 0 and self.drag_anchor_item is not None:
-                anchor = self.drag_anchor_item
-                corr_x = round(anchor.obj.x_mm / step) * step - anchor.obj.x_mm
-                corr_y = round(anchor.obj.y_mm / step) * step - anchor.obj.y_mm
-                if corr_x or corr_y:
-                    for item in self.drag_items:
-                        item.obj.x_mm += corr_x
-                        item.obj.y_mm += corr_y
-            for item in self.drag_items:
-                item.refresh()
-            self.drag_last_scene_pos = current_scene_pos
+        if current_scene_pos == self.drag_last_scene_pos:
+            event.accept()
+            return True
+        self.drag_last_scene_pos = current_scene_pos
+        self.moved = True
+        if modifiers.alt(event) and not self.duplicated:
+            self._leave_copies()
+        dx_mm = (current_scene_pos.x() - self.drag_origin.x()) / canvas.px_per_mm
+        dy_mm = -(current_scene_pos.y() - self.drag_origin.y()) / canvas.px_per_mm
+        if modifiers.shift(event):
+            dx_mm, dy_mm = modifiers.along_axis(dx_mm, dy_mm)
+        # Accroche à la grille : on ne recale QUE l'objet réellement cliqué (l'ancre) sur le pas de grille, puis
+        # le même correctif s'applique au reste de la sélection, pour garder l'agencement relatif.
+        step = canvas.snap_step_mm
+        anchor = self.drag_anchor_item
+        if canvas.snap_enabled and step > 0 and anchor in self.drag_start and not modifiers.ctrl(event):
+            ax, ay = self.drag_start[anchor]
+            dx_mm = round((ax + dx_mm) / step) * step - ax
+            dy_mm = round((ay + dy_mm) / step) * step - ay
+            if modifiers.shift(event):
+                dx_mm, dy_mm = modifiers.along_axis(dx_mm, dy_mm)
+        for item in self.drag_items:
+            x0, y0 = self.drag_start[item]
+            item.obj.x_mm, item.obj.y_mm = x0 + dx_mm, y0 + dy_mm
+            item.refresh()
         event.accept()
         return True
 
+    def _leave_copies(self):
+        """Alt + glisser : une copie de chaque objet reste à sa place de départ, les objets choisis se déplacent
+        (même étape d'annulation que le déplacement)."""
+        self.duplicated = True
+        for item in self.drag_items:
+            copy = clone_object(item.obj, offset_mm=0.0)
+            copy.x_mm, copy.y_mm = self.drag_start[item]
+            self.canvas.document.add(copy)
+
     def release_drag(self, event):
-        """Fin du déplacement : chaque objet déplacé est annoncé (canvas.object_moved)."""
+        """Fin du déplacement : chaque objet déplacé est annoncé (canvas.object_moved). Un Maj/Ctrl + clic sans
+        déplacement sur un objet déjà choisi le retire de la sélection."""
         if event.button() != Qt.MouseButton.LeftButton or not self.drag_items:
             return False
-        moved_items = list(self.drag_items)
+        moved_items = list(self.drag_items) if self.moved else []
+        toggled = self.pending_toggle
         self.drag_items = []
         self.drag_last_scene_pos = None
         self.drag_anchor_item = None
+        self.drag_start = {}
+        self.pending_toggle = None
+        if toggled is not None and not self.moved:
+            toggled.setSelected(False)
+        if not self.moved:
+            self.canvas.document.drop_last_snapshot()       # un simple clic n'ajoute pas d'étape d'annulation
         for item in moved_items:
             self.canvas.object_moved.emit(item.obj)
         event.accept()

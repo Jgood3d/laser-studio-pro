@@ -4,14 +4,15 @@ points posés sont montrés comme dans l'édition des nœuds (et les poignées d
 et l'aperçu se ferme, quand le curseur est assez près pour fermer la forme.
 Courbe : un tracé de Bézier lissé qui passe par les points ; Trait : des segments droits. L'outil reste actif
 pour le tracé suivant ; hors de l'outil, Entrée sur le tracé sélectionné ouvre ses nœuds, pour en tirer les
-poignées. Ctrl enfoncé, le segment depuis le point précédent est horizontal ou vertical ; Maj enfoncé, le point
-est calé sur la grille (pas de la grille magnétique), les deux ensemble avancent droit, de pas en pas. Le tracé est un
+poignées. Maj enfoncé, le segment depuis le point précédent suit un angle multiple de 15° (horizontal, vertical,
+45°…) ; la grille magnétique et l'accroche aux extrémités s'appliquent aux points, Ctrl les coupe. Le tracé est un
 SvgPathObject ; clic droit > « Fermer la forme » relie son dernier point au premier."""
-from PyQt6.QtCore import QLineF, QPointF, Qt
+from PyQt6.QtCore import QLineF, QPointF
 from PyQt6.QtGui import QPainterPath, QPolygonF
 
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import SvgPathObject
+from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.node_edit import NodeOverlay
 from laser_studio.vector import bezier_nodes, bezier_path
@@ -68,7 +69,7 @@ class PathDrawTool(CanvasTool):
         pt, snapped = self.snap.snap(self.canvas.mapToScene(event.position().toPoint()))
         if snapped:
             self.snap.show(pt)
-        pt = self._constrained(self._on_grid(pt, event), event)
+        pt = self._constrained(pt, event)
         if not self.points or self._far_enough(self.points[-1], pt):
             self.points.append(pt)
         self._show(self.points)
@@ -83,7 +84,7 @@ class PathDrawTool(CanvasTool):
             self._show(self.points, closing=True)
         else:
             pt = self.snap.follow(self.canvas.mapToScene(event.position().toPoint()))
-            self._show(self.points + [self._constrained(self._on_grid(pt, event), event)])
+            self._show(self.points + [self._constrained(pt, event)])
         event.accept()
         return True
 
@@ -134,22 +135,11 @@ class PathDrawTool(CanvasTool):
         (ax, ay), (bx, by) = self.canvas.scene_to_mm(a), self.canvas.scene_to_mm(b)
         return abs(ax - bx) > MIN_STEP_MM or abs(ay - by) > MIN_STEP_MM
 
-    def _on_grid(self, pt, event):
-        """Maj enfoncé : `pt` sur le nœud de grille le plus proche (pas de la grille magnétique, en mm)."""
-        step = self.canvas.snap_step_mm
-        if not event.modifiers() & Qt.KeyboardModifier.ShiftModifier or step <= 0:
-            return pt
-        x, y = self.canvas.scene_to_mm(pt)
-        return self.canvas.mm_to_scene(round(x / step) * step, round(y / step) * step)
-
     def _constrained(self, pt, event):
-        """Ctrl enfoncé : `pt` ramené sur l'horizontale ou la verticale du point précédent (la plus proche)."""
-        if not self.points or not event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+        """Maj enfoncé : `pt` tourné autour du point précédent jusqu'au multiple de 15° le plus proche."""
+        if not self.points or not modifiers.shift(event):
             return pt
-        last = self.points[-1]
-        if abs(pt.x() - last.x()) >= abs(pt.y() - last.y()):
-            return QPointF(pt.x(), last.y())
-        return QPointF(last.x(), pt.y())
+        return modifiers.snap_angle(self.points[-1], pt)
 
     def _near_first(self, event):
         """Le curseur est-il sur le premier point, avec assez de points posés pour fermer la forme ?"""

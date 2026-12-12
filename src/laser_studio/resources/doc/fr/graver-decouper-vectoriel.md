@@ -192,6 +192,25 @@ ce que l'outil attend et quelles touches servent à ce moment-là.
   **P** polygone, **C** cercle, **E** ellipse, **L** trait, **B** courbe,
   **M** mesure, **T** texte.
 
+**Maj, Alt et Ctrl** ont le même sens partout, et se lisent pendant le
+geste : les appuyer ou les relâcher change l'aperçu.
+
+| Geste | Maj | Alt | Ctrl |
+| --- | --- | --- | --- |
+| Rectangle | base par pas de 15°, puis un carré | — | sans accroche |
+| Ellipse | un cercle | depuis le centre | sans accroche |
+| Cercle, polygone | sommet par pas de 15° (polygone) | depuis un bord : le diamètre | sans accroche |
+| Trait, courbe | segment par pas de 15° (horizontal, vertical, 45°…) | — | sans accroche |
+| Déplacer à la souris | sur un seul axe | laisse une copie à la place de départ | sans la grille |
+| Clic sur un objet | ajouter ou retirer de la sélection | — | ajouter ou retirer |
+| Flèches | 10 mm | 0,1 mm | — |
+| Molette | défilement horizontal | — | — |
+
+L'accroche aux extrémités et la **grille magnétique** (case de la barre
+de l'éditeur) placent aussi les points des tracés et des formes. Sous
+Linux, Alt + glisser déplace parfois la fenêtre entière : le bureau
+(KDE, GNOME) garde ce geste ; il se règle dans ses paramètres.
+
 **Ajouter et dessiner**
 
 - **+ Texte** : un texte modifiable (police, gras, italique, taille,
@@ -199,9 +218,9 @@ ce que l'outil attend et quelles touches servent à ce moment-là.
 - Formes, dans la barre d'outils à gauche du canevas : **Rectangle**,
   **Polygone**, **Cercle** et **Ellipse**, au clic-glisser sur le canevas
   (Échap pour annuler). Le cercle et le polygone se tracent depuis leur
-  centre (vers un sommet pour le polygone, à six côtés au départ) ;
-  l'ellipse d'un coin de son cadre à l'autre, et **Ctrl** enfoncé, elle
-  devient un cercle. La taille et la position d'une forme, et le **nombre
+  centre (vers un sommet pour le polygone, à six côtés au départ, qui
+  suit le curseur) ; l'ellipse d'un coin de son cadre à l'autre, et
+  **Maj** enfoncé, elle devient un cercle. La taille et la position d'une forme, et le **nombre
   de côtés** d'un polygone, se changent dans les propriétés, sous la
   liste des objets. Pour une ligne : le **Trait**, ci-dessous.
 - **Trait** et **Courbe de Bézier** : un clic pose chaque point, **Entrée**,
@@ -210,11 +229,10 @@ ce que l'outil attend et quelles touches servent à ce moment-là.
   poignées pour une courbe). Un clic sur le premier point ferme la forme et
   termine le tracé : il passe en bleu quand le curseur est dessus. Le
   trait relie les points par des droites ; la courbe passe par les points
-  en restant lisse. **Ctrl** enfoncé, le segment depuis le point
-  précédent reste horizontal ou vertical. **Maj** enfoncé, chaque point
-  se cale sur la grille, au pas de la grille magnétique (5 mm par défaut,
-  réglable dans la barre de l'éditeur) ; **Maj + Ctrl** avance donc droit,
-  de pas en pas. L'outil reste actif pour le
+  en restant lisse. **Maj** enfoncé, le segment depuis le point
+  précédent suit un angle multiple de 15° (horizontal, vertical, 45°…).
+  Grille magnétique active, chaque point se cale sur la grille (5 mm par
+  défaut, réglable dans la barre de l'éditeur). L'outil reste actif pour le
   tracé suivant. Ensuite, chaque **Entrée** bascule : une première fois,
   retour à la sélection (l'objet tracé reste choisi) ; puis ouverture de
   ses nœuds, pour tirer les poignées d'une courbe ; puis retour à la

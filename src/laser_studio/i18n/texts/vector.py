@@ -581,14 +581,10 @@ TEXTS = {
         "es": "Elipse",
     },
     "ui.vector_tool_ellipse_tip": {
-        "fr": "Tracer une ellipse d'un seul geste : clic-glisser d'un coin du cadre à l'autre ; Ctrl enfoncé, un "
-              "cercle (Échap pour annuler)",
-        "en": "Draw an ellipse in one go: click-drag from one corner of its frame to the opposite one; hold Ctrl for "
-              "a circle (Esc to cancel)",
-        "de": "Ellipse in einem Zug zeichnen: von einer Ecke des Rahmens zur gegenüberliegenden ziehen; mit gedrückter "
-              "Strg-Taste ein Kreis (Esc zum Abbrechen)",
-        "es": "Dibujar una elipse de un solo gesto: clic y arrastrar de una esquina del marco a la opuesta; con Ctrl "
-              "pulsado, un círculo (Esc para cancelar)",
+        "fr": "Tracer une ellipse d'un seul geste : clic-glisser d'un coin du cadre à l'autre ; Maj : un cercle ; Alt : depuis le centre (Échap pour annuler)",
+        "en": 'Draw an ellipse in one go: click-drag from one corner of its frame to the opposite one; Shift: a circle; Alt: from the centre (Esc to cancel)',
+        "de": 'Ellipse in einem Zug zeichnen: von einer Ecke des Rahmens zur gegenüberliegenden ziehen; Umschalt: ein Kreis; Alt: von der Mitte aus (Esc zum Abbrechen)',
+        "es": 'Dibujar una elipse de un solo gesto: clic y arrastrar de una esquina del marco a la opuesta; Mayús: un círculo; Alt: desde el centro (Esc para cancelar)',
     },
     "ui.vector_tool_polygon": {
         "fr": "Polygone",
@@ -1297,10 +1293,10 @@ TEXTS = {
     },
     # --- Indices des outils, sous le canevas (VectorCanvasView.hint) ---
     "hint.select": {
-        "fr": 'Clic : choisir · Ctrl+clic : ajouter · cadre : plusieurs objets · Entrée : nœuds du tracé · Échap : tout désélectionner · V R P C E L B M T : outils',
-        "en": 'Click: select · Ctrl+click: add · box: several objects · Enter: path nodes · Esc: deselect all · V R P C E L B M T: tools',
-        "de": 'Klick: auswählen · Strg+Klick: hinzufügen · Rahmen: mehrere Objekte · Eingabe: Knoten des Pfads · Esc: alles abwählen · V R P C E L B M T: Werkzeuge',
-        "es": 'Clic: elegir · Ctrl+clic: añadir · recuadro: varios objetos · Intro: nodos del trazado · Esc: deseleccionar todo · V R P C E L B M T: herramientas',
+        "fr": 'Clic : choisir · Maj ou Ctrl+clic : ajouter · Maj+glisser : sur un axe · Alt+glisser : copier · Ctrl+glisser : sans grille · Entrée : nœuds du tracé · Échap : tout désélectionner · V R P C E L B M T : outils',
+        "en": 'Click: select · Shift or Ctrl+click: add · Shift+drag: along one axis · Alt+drag: copy · Ctrl+drag: no grid · Enter: path nodes · Esc: deselect all · V R P C E L B M T: tools',
+        "de": 'Klick: auswählen · Umschalt oder Strg+Klick: hinzufügen · Umschalt+Ziehen: auf einer Achse · Alt+Ziehen: kopieren · Strg+Ziehen: ohne Raster · Eingabe: Knoten des Pfads · Esc: alles abwählen · V R P C E L B M T: Werkzeuge',
+        "es": 'Clic: elegir · Mayús o Ctrl+clic: añadir · Mayús+arrastrar: en un eje · Alt+arrastrar: copiar · Ctrl+arrastrar: sin cuadrícula · Intro: nodos del trazado · Esc: deseleccionar todo · V R P C E L B M T: herramientas',
     },
     "hint.rect_1": {
         "fr": 'Rectangle : cliquez le début de la base. Échap : sélection.',
@@ -1309,16 +1305,16 @@ TEXTS = {
         "es": 'Rectángulo: haga clic en el inicio de la base. Esc: selección.',
     },
     "hint.rect_2": {
-        "fr": 'Cliquez la fin de la base. Échap : annuler.',
-        "en": 'Click the end of the base. Esc: cancel.',
-        "de": 'Ende der Grundlinie anklicken. Esc: abbrechen.',
-        "es": 'Haga clic en el final de la base. Esc: cancelar.',
+        "fr": 'Cliquez la fin de la base (Maj : par pas de 15°). Ctrl : sans accroche. Échap : annuler.',
+        "en": 'Click the end of the base (Shift: 15° steps). Ctrl: no snapping. Esc: cancel.',
+        "de": 'Ende der Grundlinie anklicken (Umschalt: in 15°-Schritten). Strg: ohne Fangen. Esc: abbrechen.',
+        "es": 'Haga clic en el final de la base (Mayús: pasos de 15°). Ctrl: sin ajuste. Esc: cancelar.',
     },
     "hint.rect_3": {
-        "fr": 'Tirez la profondeur, ou tapez-la puis Entrée. Échap : annuler.',
-        "en": 'Drag the depth, or type it then Enter. Esc: cancel.',
-        "de": 'Tiefe ziehen oder eintippen, dann Eingabe. Esc: abbrechen.',
-        "es": 'Arrastre la profundidad, o escríbala y pulse Intro. Esc: cancelar.',
+        "fr": 'Tirez la profondeur (Maj : un carré), ou tapez-la puis Entrée. Échap : annuler.',
+        "en": 'Drag the depth (Shift: a square), or type it then Enter. Esc: cancel.',
+        "de": 'Tiefe ziehen (Umschalt: ein Quadrat) oder eintippen, dann Eingabe. Esc: abbrechen.',
+        "es": 'Arrastre la profundidad (Mayús: un cuadrado), o escríbala y pulse Intro. Esc: cancelar.',
     },
     "hint.circle_1": {
         "fr": 'Cercle : cliquez le centre. Échap : sélection.',
@@ -1327,10 +1323,10 @@ TEXTS = {
         "es": 'Círculo: haga clic en el centro. Esc: selección.',
     },
     "hint.circle_2": {
-        "fr": 'Cliquez un point du bord, ou tapez le rayon puis Entrée. Échap : annuler.',
-        "en": 'Click a point on the edge, or type the radius then Enter. Esc: cancel.',
-        "de": 'Punkt auf dem Rand anklicken oder Radius eintippen, dann Eingabe. Esc: abbrechen.',
-        "es": 'Haga clic en un punto del borde, o escriba el radio y pulse Intro. Esc: cancelar.',
+        "fr": 'Cliquez un point du bord (Alt : depuis un bord, le diamètre), ou tapez le rayon puis Entrée. Ctrl : sans accroche. Échap : annuler.',
+        "en": 'Click a point on the edge (Alt: from an edge, the diameter), or type the radius then Enter. Ctrl: no snapping. Esc: cancel.',
+        "de": 'Punkt auf dem Rand anklicken (Alt: von einem Rand aus, der Durchmesser) oder Radius eintippen, dann Eingabe. Strg: ohne Fangen. Esc: abbrechen.',
+        "es": 'Haga clic en un punto del borde (Alt: desde un borde, el diámetro), o escriba el radio y pulse Intro. Ctrl: sin ajuste. Esc: cancelar.',
     },
     "hint.polygon_1": {
         "fr": 'Polygone : cliquez le centre. Échap : sélection.',
@@ -1339,10 +1335,10 @@ TEXTS = {
         "es": 'Polígono: haga clic en el centro. Esc: selección.',
     },
     "hint.polygon_2": {
-        "fr": 'Cliquez un sommet, ou tapez le rayon puis Entrée. Échap : annuler.',
-        "en": 'Click a corner, or type the radius then Enter. Esc: cancel.',
-        "de": 'Eine Ecke anklicken oder Radius eintippen, dann Eingabe. Esc: abbrechen.',
-        "es": 'Haga clic en un vértice, o escriba el radio y pulse Intro. Esc: cancelar.',
+        "fr": 'Cliquez un sommet (Maj : par pas de 15° ; Alt : depuis un bord), ou tapez le rayon puis Entrée. Ctrl : sans accroche. Échap : annuler.',
+        "en": 'Click a corner (Shift: 15° steps; Alt: from an edge), or type the radius then Enter. Ctrl: no snapping. Esc: cancel.',
+        "de": 'Eine Ecke anklicken (Umschalt: in 15°-Schritten; Alt: von einem Rand aus) oder Radius eintippen, dann Eingabe. Strg: ohne Fangen. Esc: abbrechen.',
+        "es": 'Haga clic en un vértice (Mayús: pasos de 15°; Alt: desde un borde), o escriba el radio y pulse Intro. Ctrl: sin ajuste. Esc: cancelar.',
     },
     "hint.ellipse_1": {
         "fr": 'Ellipse : cliquez un coin du cadre. Échap : sélection.',
@@ -1351,10 +1347,10 @@ TEXTS = {
         "es": 'Elipse: haga clic en una esquina del marco. Esc: selección.',
     },
     "hint.ellipse_2": {
-        "fr": 'Cliquez le coin opposé (Ctrl : cercle), ou tapez « 30x20 » puis Entrée. Échap : annuler.',
-        "en": 'Click the opposite corner (Ctrl: circle), or type “30x20” then Enter. Esc: cancel.',
-        "de": 'Gegenüberliegende Ecke anklicken (Strg: Kreis) oder „30x20“ eintippen, dann Eingabe. Esc: abbrechen.',
-        "es": 'Haga clic en la esquina opuesta (Ctrl: círculo), o escriba «30x20» y pulse Intro. Esc: cancelar.',
+        "fr": 'Cliquez le coin opposé (Maj : cercle ; Alt : depuis le centre), ou tapez « 30x20 » puis Entrée. Ctrl : sans accroche. Échap : annuler.',
+        "en": 'Click the opposite corner (Shift: circle; Alt: from the centre), or type “30x20” then Enter. Ctrl: no snapping. Esc: cancel.',
+        "de": 'Gegenüberliegende Ecke anklicken (Umschalt: Kreis; Alt: von der Mitte aus) oder „30x20“ eintippen, dann Eingabe. Strg: ohne Fangen. Esc: abbrechen.',
+        "es": 'Haga clic en la esquina opuesta (Mayús: círculo; Alt: desde el centro), o escriba «30x20» y pulse Intro. Ctrl: sin ajuste. Esc: cancelar.',
     },
     "hint.path_1": {
         "fr": 'Cliquez le premier point. Échap : sélection.',
@@ -1363,10 +1359,10 @@ TEXTS = {
         "es": 'Haga clic en el primer punto. Esc: selección.',
     },
     "hint.path_2": {
-        "fr": 'Cliquez le point suivant. Entrée, double-clic ou clic droit : terminer. Clic sur le premier point : fermer. Retour arrière : retirer le dernier. Échap : annuler.',
-        "en": 'Click the next point. Enter, double-click or right-click: finish. Click the first point: close. Backspace: remove the last one. Esc: cancel.',
-        "de": 'Nächsten Punkt anklicken. Eingabe, Doppelklick oder Rechtsklick: beenden. Klick auf den ersten Punkt: schließen. Rücktaste: letzten entfernen. Esc: abbrechen.',
-        "es": 'Haga clic en el punto siguiente. Intro, doble clic o clic derecho: terminar. Clic en el primer punto: cerrar. Retroceso: quitar el último. Esc: cancelar.',
+        "fr": 'Cliquez le point suivant (Maj : par pas de 15° ; Ctrl : sans accroche). Entrée, double-clic ou clic droit : terminer. Clic sur le premier point : fermer. Retour arrière : retirer le dernier. Échap : annuler.',
+        "en": 'Click the next point (Shift: 15° steps; Ctrl: no snapping). Enter, double-click or right-click: finish. Click the first point: close. Backspace: remove the last one. Esc: cancel.',
+        "de": 'Nächsten Punkt anklicken (Umschalt: in 15°-Schritten; Strg: ohne Fangen). Eingabe, Doppelklick oder Rechtsklick: beenden. Klick auf den ersten Punkt: schließen. Rücktaste: letzten entfernen. Esc: abbrechen.',
+        "es": 'Haga clic en el punto siguiente (Mayús: pasos de 15°; Ctrl: sin ajuste). Intro, doble clic o clic derecho: terminar. Clic en el primer punto: cerrar. Retroceso: quitar el último. Esc: cancelar.',
     },
     "hint.measure_1": {
         "fr": 'Mesure : cliquez le premier point. Échap : sélection.',

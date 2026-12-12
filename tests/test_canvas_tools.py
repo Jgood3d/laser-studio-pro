@@ -152,20 +152,6 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertTrue(self.canvas.nodes.active)               # un cercle garde ses courbes
         self.assertTrue(all(n.handle_out is not None for n in self.canvas.nodes.subpaths[0].nodes))
 
-    def test_ctrl_keeps_a_segment_horizontal_or_vertical(self):
-        from laser_studio.vector.bezier_path import path_to_subpaths
-        ctrl = Qt.KeyboardModifier.ControlModifier
-        self.canvas.set_draw_tool("polyline", self.layer)
-        self.click(40, 40)
-        self.click(80, 45, ctrl)                                # presque horizontal : horizontal
-        self.click(83, 90, ctrl)                                # presque vertical : vertical
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
-        a, b, c = path_to_subpaths(self.last().world_path())[0].nodes
-        self.assertAlmostEqual(b.y, a.y, places=6)
-        self.assertAlmostEqual(c.x, b.x, places=6)
-        self.assertAlmostEqual(b.x, 80.0, delta=0.6)
-        self.assertAlmostEqual(c.y, 90.0, delta=0.6)
-
     def test_nodes_button_on_a_union_keeps_its_curves(self):
         """Union d'un trait et d'une courbe : le bouton Nœuds la change en tracé, courbes comprises."""
         from laser_studio.controllers.vector_editor import VectorEditorController
@@ -190,19 +176,6 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(len(subs), 1)
         self.assertLess(len(subs[0].nodes), 10)                 # pas des dizaines de petits points
         self.assertGreaterEqual(sum(1 for n in subs[0].nodes if n.handle_out is not None), 3)
-
-    def test_shift_puts_the_points_on_the_grid(self):
-        """Maj : chaque point sur la grille (pas de 5 mm) ; Maj + Ctrl : droit, de 5 en 5."""
-        from laser_studio.vector.bezier_path import path_to_subpaths
-        shift, both = Qt.KeyboardModifier.ShiftModifier, \
-            Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier
-        self.canvas.set_draw_tool("polyline", self.layer)
-        self.click(41.4, 38.6, shift)                           # -> (40, 40)
-        self.click(63.1, 44.0, both)                            # horizontal, -> (65, 40)
-        self.click(66.0, 71.8, both)                            # vertical, -> (65, 70)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
-        nodes = path_to_subpaths(self.last().world_path())[0].nodes
-        self.assertEqual([(round(n.x, 6), round(n.y, 6)) for n in nodes], [(40, 40), (65, 40), (65, 70)])
 
     def test_click_on_the_first_point_closes_the_shape(self):
         from laser_studio.vector.bezier_path import path_to_subpaths
@@ -280,22 +253,6 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertAlmostEqual((left + right) / 2, 200.0, delta=0.5)        # hexagone : centré sur le 1er point
         self.assertAlmostEqual((bottom + top) / 2, 100.0, delta=0.5)
         self.assertAlmostEqual(top - bottom, 20.0, delta=1.0)               # un sommet en haut, un en bas
-
-    def test_ctrl_turns_the_ellipse_into_a_circle(self):
-        self.canvas.set_draw_tool("ellipse", self.layer)
-        self.drag(100, 100, 140, 110)
-        self.assertAlmostEqual(self.last().width_mm, 40.0, delta=1.0)
-        self.assertAlmostEqual(self.last().height_mm, 10.0, delta=1.0)
-        ctrl = Qt.KeyboardModifier.ControlModifier
-        QTest.mousePress(self.vp, L, ctrl, self.at(100, 50))
-        p = self.at(140, 60)
-        QApplication.sendEvent(self.vp, QMouseEvent(QEvent.Type.MouseMove, QPointF(p), QPointF(self.vp.mapToGlobal(p)),
-                                                    Qt.MouseButton.NoButton, L, ctrl))
-        QTest.mouseRelease(self.vp, L, ctrl, p)
-        circle = self.last()
-        self.assertEqual(circle.shape_type, "Ellipse")
-        self.assertAlmostEqual(circle.width_mm, 40.0, delta=1.0)
-        self.assertAlmostEqual(circle.height_mm, circle.width_mm, places=6)   # Ctrl : un cercle
 
     def test_drawing_snaps_to_existing_corners(self):
         self.canvas.add_object(ShapeObject("Rectangle", 30, 20, layer_id=self.layer, x_mm=20, y_mm=20))
@@ -462,6 +419,100 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertLess(time.monotonic() - start, 3.0)
         self.assertEqual(len(nodes.overlay.chosen), 10000)
         self.assertEqual(self.canvas.scene_obj.items().count(nodes.overlay), 1)
+
+    # -- touches de modification (tools/modifiers.py)
+
+    def drag_with(self, x1, y1, x2, y2, mods):
+        QTest.mousePress(self.vp, L, mods, self.at(x1, y1))
+        p = self.at(x2, y2)
+        QApplication.sendEvent(self.vp, QMouseEvent(QEvent.Type.MouseMove, QPointF(p), QPointF(self.vp.mapToGlobal(p)),
+                                                    Qt.MouseButton.NoButton, L, mods))
+        QTest.mouseRelease(self.vp, L, mods, p)
+
+    def test_shift_keeps_segments_on_15_degree_steps(self):
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        shift = Qt.KeyboardModifier.ShiftModifier
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(40, 40)
+        self.click(80, 42, shift)                               # presque horizontal : horizontal
+        self.click(83, 90, shift)                               # presque vertical : vertical
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        a, b, c = path_to_subpaths(self.last().world_path())[0].nodes
+        self.assertAlmostEqual(b.y, a.y, delta=1e-6)
+        self.assertAlmostEqual(c.x, b.x, delta=0.05)
+
+    def test_magnetic_grid_places_the_points_and_ctrl_frees_them(self):
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        self.canvas.set_snap_enabled(True)
+        self.canvas.set_snap_step(5.0)
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(41.4, 38.6)                                  # -> (40, 40)
+        self.click(63.1, 71.8, Qt.KeyboardModifier.ControlModifier)   # Ctrl : pas d'accroche
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        a, b = path_to_subpaths(self.last().world_path())[0].nodes
+        self.assertEqual((round(a.x, 6), round(a.y, 6)), (40, 40))
+        self.assertNotEqual(round(b.x, 3) % 5, 0)
+
+    def test_shift_makes_a_circle_and_alt_draws_from_the_centre(self):
+        self.canvas.set_draw_tool("ellipse", self.layer)
+        self.drag(100, 100, 140, 110)
+        self.assertAlmostEqual(self.last().width_mm, 40.0, delta=1.0)
+        self.assertAlmostEqual(self.last().height_mm, 10.0, delta=1.0)
+        self.drag_with(100, 50, 140, 60, Qt.KeyboardModifier.ShiftModifier)
+        circle = self.last()
+        self.assertAlmostEqual(circle.width_mm, 40.0, delta=1.0)
+        self.assertAlmostEqual(circle.height_mm, circle.width_mm, places=6)
+        self.drag_with(200, 100, 220, 110, Qt.KeyboardModifier.AltModifier)   # depuis le centre
+        ellipse = self.last()
+        self.assertAlmostEqual(ellipse.width_mm, 40.0, delta=1.0)
+        self.assertAlmostEqual(ellipse.x_mm + ellipse.width_mm / 2, 200.0, delta=0.5)
+
+    def test_alt_draws_a_circle_from_its_edge(self):
+        self.canvas.set_draw_tool("circle", self.layer)
+        self.drag_with(100, 100, 120, 100, Qt.KeyboardModifier.AltModifier)   # diamètre entre les deux points
+        circle = self.last()
+        self.assertAlmostEqual(circle.width_mm, 20.0, delta=0.5)
+        self.assertAlmostEqual(circle.x_mm, 100.0, delta=0.5)
+
+    def test_polygon_turns_with_the_cursor(self):
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        self.canvas.set_draw_tool("polygon", self.layer)
+        self.drag(200, 100, 210, 100)                           # un sommet à droite du centre
+        nodes = path_to_subpaths(self.last().world_path())[0].nodes
+        self.assertTrue(any(abs(n.x - 210) < 0.6 and abs(n.y - 100) < 0.6 for n in nodes))
+
+    def test_shift_squares_the_rectangle(self):
+        self.canvas.set_draw_tool("rect", self.layer)
+        self.click(40, 40)
+        self.click(80, 40)                                      # base de 40 mm
+        self.drag_with(60, 50, 60, 55, Qt.KeyboardModifier.ShiftModifier)
+        rect = self.last()
+        self.assertAlmostEqual(rect.height_mm, rect.width_mm, places=6)
+
+    def test_shift_drags_along_one_axis_and_alt_leaves_a_copy(self):
+        self.canvas.add_object(ShapeObject("Rectangle", 30, 20, layer_id=self.layer, x_mm=20, y_mm=20))
+        rect = self.last()
+        self.drag_with(30, 30, 60, 34, Qt.KeyboardModifier.ShiftModifier)
+        self.assertAlmostEqual(rect.y_mm, 20.0, places=6)               # sur l'axe X seulement
+        self.assertAlmostEqual(rect.x_mm, 50.0, delta=0.6)
+        self.drag_with(60, 30, 60, 80, Qt.KeyboardModifier.AltModifier)
+        self.assertEqual(len(self.canvas.objects), 2)                   # une copie reste en place
+        copy = [o for o in self.canvas.objects if o is not rect][0]
+        self.assertAlmostEqual(copy.x_mm, rect.x_mm, places=6)
+        self.assertGreater(rect.y_mm, copy.y_mm + 40)
+        self.canvas.document.undo()
+        self.assertEqual(len(self.canvas.objects), 1)
+
+    def test_shift_click_adds_and_removes_from_the_selection(self):
+        shift = Qt.KeyboardModifier.ShiftModifier
+        for x in (20, 80):
+            self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=self.layer, x_mm=x, y_mm=20))
+        self.click(30, 30)
+        self.click(90, 30, shift)
+        self.assertEqual(len(self.canvas.items.selected()), 2)
+        self.click(90, 30, shift)                                       # sans déplacer : retiré
+        self.assertEqual(len(self.canvas.items.selected()), 1)
+        self.assertEqual(self.canvas.document._undo_stack, [])          # de simples clics : rien à annuler
 
     # -- contrat commun des outils (tools/base.py)
 

@@ -12,6 +12,7 @@ class EndpointSnap:
     def __init__(self, canvas):
         self.canvas = canvas
         self.enabled = True
+        self.suspended = False      # Ctrl enfoncé : pas d'accroche le temps du geste
         self.radius_px = 12.0
         self._indicator = None  # marqueur visuel du point d'accroche
 
@@ -41,8 +42,10 @@ class EndpointSnap:
         return pts
 
     def snap(self, scene_pos):
-        """(position, accrochée ?) : scene_pos accrochée à l'extrémité / sommet le plus proche si dans le rayon."""
-        if not self.enabled:
+        """(position, accrochée ?) : scene_pos accrochée à l'extrémité / sommet le plus proche si dans le rayon ;
+        sinon, grille magnétique active, au nœud de grille le plus proche (sans repère : False). Rien pendant que
+        Ctrl est enfoncé (`suspended`, posé par le canevas à chaque événement de la souris)."""
+        if not self.enabled or self.suspended:
             return scene_pos, False
         view_scale = max(abs(self.canvas.transform().m11()), 0.01)
         max_d = self.radius_px / view_scale
@@ -57,6 +60,11 @@ class EndpointSnap:
                 best = p
         if best is not None:
             return QPointF(best), True
+        canvas = self.canvas
+        step = canvas.snap_step_mm
+        if canvas.snap_enabled and step > 0:
+            x, y = canvas.scene_to_mm(scene_pos)
+            return canvas.mm_to_scene(round(x / step) * step, round(y / step) * step), False
         return scene_pos, False
 
     def show(self, scene_pos):
