@@ -1,5 +1,6 @@
-"""Images du canevas avec les réglages et les boutons de « Graver une image » (controllers/image_object_actions.py,
-panneau et barre de l'image dans ui/vector_editor), et leur gravure (gcode/raster_objects.py)."""
+"""Images du canevas, avec les réglages et les boutons de l'ancien onglet « Graver une image »
+(controllers/image_object_actions.py, panneau et barre de l'image dans ui/vector_editor), et leur gravure
+(gcode/raster_objects.py)."""
 import os
 import tempfile
 import unittest
@@ -103,6 +104,37 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertIn("Atkinson", self.forms.compared)
         self.assertEqual(self.image.algo, "Atkinson")
         self.assertEqual(self.preferences["UIConfig"].values.get("image_algorithm"), "Atkinson")
+
+    def test_matrix_test_uses_the_canvas_image_and_its_settings(self):
+        self.images.set_properties(contrast=30, algorithm="Stucki")
+        image, width_mm = self.images.matrix_image()
+        self.assertEqual((image.size, width_mm), ((40, 20), 80.0))
+        params = self.images.matrix_settings()
+        self.assertEqual((params["contrast"], params["algo"]), (30, "Stucki"))
+        self.canvas.select_objects([])                       # seule image du dessin : reprise quand même
+        self.assertIsNotNone(self.images.matrix_image())
+        self.canvas.add_object(picture())                    # deux images, aucune choisie : rien
+        self.assertIsNone(self.images.matrix_image())
+        self.assertEqual(self.images.matrix_settings()["contrast"], 0)   # réglages neutres
+
+    def test_as_is_warns_when_the_image_is_not_black_and_white(self):
+        messages = []
+        self.editor.status.connect(messages.append)
+        self.images.set_properties(as_is=True)               # noir et blanc : rien à dire
+        self.assertEqual(messages, [])
+        self.images.set_properties(as_is=False)
+        gray = np.tile(np.arange(40, dtype=np.uint8) * 6, (20, 1))   # dégradé
+        self.image.set_image(gray)
+        self.images.set_properties(as_is=True)
+        self.assertEqual(len(messages), 1)
+
+    def test_tools_default_to_the_last_chosen_algorithm(self):
+        from types import SimpleNamespace
+        from laser_studio.plugin_api import raster_algo
+        self.assertEqual(raster_algo(SimpleNamespace(raster_algo="")), "Floyd-Steinberg")
+        self.images.choose_algorithm("Atkinson")
+        self.assertEqual(raster_algo(SimpleNamespace(raster_algo="")), "Atkinson")
+        self.assertEqual(raster_algo(SimpleNamespace(raster_algo="Stucki")), "Stucki")
 
     def test_pixel_resolution_for_an_image_engraved_as_is(self):
         self.assertAlmostEqual(self.images.pixel_resolution(), 0.5)    # 40 px sur 80 mm

@@ -24,9 +24,7 @@ from laser_studio.image.dithering import ALGORITHMS, comparison_thumbnails, is_b
 from laser_studio.image.size import natural_size_mm, read_dpi
 from laser_studio.controllers.workers import ImageProcessingWorker
 from laser_studio.core.preferences import ui_preferences
-
-# Clé de UIConfig : dernier algorithme de tramage choisi par l'utilisateur.
-ALGORITHM_SETTING = "image_algorithm"
+from laser_studio.controllers.image_object_actions import ALGORITHM_SETTING  # noqa: F401 (relu par les tests)
 # Délai (ms) avant le traitement : plusieurs changements rapprochés, un seul traitement.
 PROCESSING_DELAY_MS = 150
 

@@ -9,11 +9,14 @@ n'en fait qu'une.
 from PIL import Image
 from PyQt6.QtCore import QPointF
 
-from laser_studio.controllers.image import ALGORITHM_SETTING
 from laser_studio.core.preferences import ui_preferences
-from laser_studio.image.dithering import comparison_thumbnails
-from laser_studio.models.image_settings import DEFAULT_ALGORITHM, ImageSettings
+from laser_studio.i18n import tr
+from laser_studio.image.dithering import ALGORITHMS, comparison_thumbnails, is_binary
+from laser_studio.models.image_settings import DEFAULT_ALGORITHM, ImageSettings, processing_params
 from laser_studio.models.vector_objects import RasterObject
+
+# Clé de UIConfig : dernier algorithme de tramage choisi par l'utilisateur.
+ALGORITHM_SETTING = "image_algorithm"
 
 # Réglages d'une image : ceux de l'onglet « Graver une image », plus sa résolution propre (0 : celle du job).
 DEFAULTS = {name: default for name, (_cast, default) in ImageSettings.FIELDS.items()}
@@ -22,6 +25,13 @@ EXTRA_FIELDS = {"lines_mm": 0.0}
 LEGACY_IMAGE_NAME = "Image"
 # Gardés par « Réinitialiser » : le cadre et la résolution ne sont pas des réglages photo.
 KEPT_BY_RESET = ("crop", "lines_mm")
+
+
+def remembered_algorithm():
+    """Dernier algorithme de tramage choisi par l'utilisateur (liste ou comparaison), s'il existe encore ; sinon
+    celui par défaut. C'est celui des images importées ou fabriquées par un outil."""
+    algorithm = ui_preferences().get(ALGORITHM_SETTING, "")
+    return algorithm if algorithm in ALGORITHMS else DEFAULT_ALGORITHM
 
 
 def legacy_image_object(gray, frame, values, lines_mm, layer_id):
@@ -55,13 +65,19 @@ class ImageObjectActions:
         objects = self.editor.selected_objects()
         return objects[0] if len(objects) == 1 and isinstance(objects[0], RasterObject) else None
 
-    def frame(self):
-        """(x, y, largeur, hauteur) en mm, sur le canevas, de l'image sélectionnée, sinon de la seule image du
-        dessin ; None s'il n'y en a pas (ou plusieurs, aucune choisie). Sert à caler le puzzle sur l'image."""
+    def _image_or_only_one(self):
+        """L'image sélectionnée, sinon la seule image du dessin ; None s'il n'y en a pas (ou plusieurs, aucune
+        choisie)."""
         image = self.selected()
         if image is None:
             images = [obj for obj in self.editor.document.objects if isinstance(obj, RasterObject)]
             image = images[0] if len(images) == 1 else None
+        return image
+
+    def frame(self):
+        """(x, y, largeur, hauteur) en mm, sur le canevas, de l'image sélectionnée, sinon de la seule image du
+        dessin ; None s'il n'y en a pas (ou plusieurs, aucune choisie). Sert à caler le puzzle sur l'image."""
+        image = self._image_or_only_one()
         if image is None:
             return None
         box = image.world_path().boundingRect()
@@ -72,7 +88,7 @@ class ImageObjectActions:
         """Réglages de `obj` aux noms de ImageSettings (plus `lines_mm`), valeurs par défaut comprises."""
         values = {**DEFAULTS, **EXTRA_FIELDS,
                   **{k: v for k, v in obj.settings.items() if k in DEFAULTS or k in EXTRA_FIELDS}}
-        values.update(algorithm=obj.algo or DEFAULT_ALGORITHM, mirror_h=bool(obj.mirror_h),
+        values.update(algorithm=obj.algo or remembered_algorithm(), mirror_h=bool(obj.mirror_h),
                       mirror_v=bool(obj.mirror_v))
         return values
 
@@ -89,7 +105,16 @@ class ImageObjectActions:
         self.editor._undo_step(obj, changes)
         self._apply(obj, changes)
         self.editor.document.notify_changed([obj])
+        if changes.get("as_is"):
+            self.warn_if_not_binary(obj)
         return obj
+
+    def warn_if_not_binary(self, obj):
+        """Image à graver telle quelle (« déjà tramée ») qui n'est pas en noir et blanc : elle sera seuillée, ce que
+        dit la barre d'état."""
+        gray, _alpha = obj.cropped_arrays()
+        if not is_binary(Image.fromarray(gray)):
+            self.editor.status.emit(tr("image.as_is_not_binary"))
 
     def _apply(self, obj, changes):
         settings = dict(obj.settings)
@@ -235,6 +260,24 @@ class ImageObjectActions:
         self.set_properties(algorithm=algorithm)
         if algorithm:
             ui_preferences().set(ALGORITHM_SETTING, algorithm)
+
+    # -- matrice de test à partir d'une image
+
+    def matrix_image(self):
+        """(image recadrée en PIL, largeur en mm) de l'image sélectionnée, sinon de la seule image du dessin ;
+        ou None."""
+        obj = self._image_or_only_one()
+        if obj is None:
+            return None
+        gray, _alpha = obj.cropped_arrays()
+        return Image.fromarray(gray), obj.width_mm
+
+    def matrix_settings(self):
+        """Réglages de cette même image au format de ImageProcessingWorker ; sans image, les réglages neutres
+        et l'algorithme mémorisé."""
+        obj = self._image_or_only_one()
+        values = self.values(obj) if obj is not None else {**DEFAULTS, "algorithm": remembered_algorithm()}
+        return processing_params(values)
 
     def pixel_resolution(self):
         """Lignes/mm qui font d'un pixel de l'image une ligne de gravure (image gravée telle quelle), ou None."""

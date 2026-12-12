@@ -118,10 +118,10 @@ class WindowState(QObject):
              "h": w.machine.bed_h},
         )
 
-        # Résolution mémorisée, puis recalcul dans tous les cas de l'écart lignes/mm et de la
-        # pastille de qualité à partir de l'état chargé, quel que soit le mode.
+        # Résolution par défaut des images (matrice de test, relief, image sans résolution propre) : celle de la
+        # focale du laser. Le champ qui la réglait était dans l'onglet « Graver une image », qui n'est plus affiché.
         w.resolution_box.set_focal(w.machine.focal)
-        w.resolution_box.restore_state(prefs.get("lmm_mode_index"), prefs.get("lmm_dpi_value"), prefs.get("lmm_value"))
+        w.resolution_box.apply_focal()
         # À partir d'ici seulement, un changement de calque est mémorisé.
         w.machines.persist_ready = True
 

@@ -70,18 +70,10 @@ TEXTS = {
         "de": "Spotgröße (Fokus):", "es": "Tamaño del punto (focal):",
     },
     "mach.focal_help": {
-        "fr": "Diamètre du point focal de ton laser (ex: 0.06 mm pour un module\n"
-              "type Phecda). Utilisé dans les réglages de l'onglet « Graver une image »\n"
-              "pour proposer un intervalle de lignes calé sur cette taille de spot.",
-        "en": "Diameter of your laser's focal point (e.g. 0.06 mm for a Phecda-type\n"
-              "module). Used in the settings of the \"Engrave an Image\" tab to suggest\n"
-              "a line interval matched to this spot size.",
-        "de": "Durchmesser des Laser-Brennpunkts (z. B. 0,06 mm bei einem Phecda-Modul).\n"
-              "Wird in den Einstellungen des Tabs „Bild gravieren“ genutzt, um einen\n"
-              "zu dieser Spotgröße passenden Zeilenabstand vorzuschlagen.",
-        "es": "Diámetro del punto focal de tu láser (ej.: 0,06 mm para un módulo tipo\n"
-              "Phecda). Se usa en los ajustes de la pestaña «Grabar una imagen» para\n"
-              "proponer un intervalo de líneas ajustado a ese tamaño de punto.",
+        "fr": "Diamètre du point focal de ton laser (ex: 0.06 mm pour un module\ntype Phecda). Sert à proposer pour les images un intervalle de lignes\ncalé sur cette taille de spot.",
+        "en": "Diameter of your laser's focal point (e.g. 0.06 mm for a Phecda-type\nmodule). Used to suggest a line interval for images matched to this\nspot size.",
+        "de": "Durchmesser des Laser-Brennpunkts (z. B. 0,06 mm bei einem Phecda-Modul).\nDient dazu, für Bilder einen zu dieser Spotgröße passenden\nZeilenabstand vorzuschlagen.",
+        "es": "Diámetro del punto focal de tu láser (ej.: 0,06 mm para un módulo tipo\nPhecda). Sirve para proponer para las imágenes un intervalo de líneas\najustado a ese tamaño de punto.",
     },
     "mach.limits_box": {
         "fr": "Limites de la machine (pour information)", "en": "Machine limits (for information)",

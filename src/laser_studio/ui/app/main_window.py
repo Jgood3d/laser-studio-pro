@@ -479,8 +479,8 @@ class FullLaserStudio(QMainWindow):
             focal_changed=lambda focal: self.window_controller.machine_focal_changed(focal))
         self.tab_matrix, self.matrix_image = build_test_matrix_page(
             self.placement.lines_mm, generate=lambda: self.window_controller.generate_test_matrix_and_show(),
-            loaded_image=self._loaded_image_and_width,
-            image_settings=self.image_settings.processing_params)
+            loaded_image=lambda: self.vector_editor.images.matrix_image(),
+            image_settings=lambda: self.vector_editor.images.matrix_settings())
         self.tab_grbl_config = build_grbl_config_page(self.grbl, self.job, self.engraver, self.machines)
         # Résolution de « Graver une image » reprise par la matrice de test (même densité de lignes).
         self.placement.changed.connect(
@@ -499,12 +499,6 @@ class FullLaserStudio(QMainWindow):
         # Origine et décalage du job, liés au placement (affichés dans l'onglet Visualisation 2D).
         self.job_position_box = JobPositionBox()
         self.job_position_box.bind_placement(self.placement)
-
-    def _loaded_image_and_width(self):
-        """(image, largeur en mm) de « Graver une image », ou None."""
-        if not self.image.has_image():
-            return None
-        return self.image.raw_image, self.placement.width_mm
 
     def _build_center_tabs(self):
         """Onglets du centre, dans l'ordre : Graver une image, Gravure en relief, Vectorisation, Séparation, éditeur

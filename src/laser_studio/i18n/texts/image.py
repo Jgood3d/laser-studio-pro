@@ -875,16 +875,16 @@ TEXTS = {
     },
     # --- Séparation Couleur : clés ajoutées pour la version PyQt (à coller avant le "}" final de TRANSLATIONS) ---
     "sep.black_info": {
-        "fr": "Luminosité, contraste, gamma, tramage, négatif, miroir et résolution (spot laser) se règlent à gauche de l'onglet « Graver une image ».",
-        "en": "Brightness, contrast, gamma, dithering, negative, mirror and resolution (laser spot) are set on the left of the \"Engrave an Image\" tab.",
-        "de": "Helligkeit, Kontrast, Gamma, Rasterung, Negativ, Spiegelung und Auflösung (Laser-Spot) werden links im Tab „Bild gravieren“ eingestellt.",
-        "es": "El brillo, contraste, gamma, tramado, negativo, espejo y resolución (punto láser) se ajustan a la izquierda de la pestaña «Grabar una imagen».",
+        "fr": "Luminosité, contraste, gamma, tramage, négatif, miroir et résolution (spot laser) se règlent sur l'image « Séparation » du canevas de « 1 - Préparer ».",
+        "en": "Brightness, contrast, gamma, dithering, negative, mirror and resolution (laser spot) are set on the “Séparation” image of the “1 - Prepare” canvas.",
+        "de": "Helligkeit, Kontrast, Gamma, Rasterung, Negativ, Spiegelung und Auflösung (Laser-Spot) werden am Bild „Séparation“ auf der Arbeitsfläche von „1 - Vorbereiten“ eingestellt.",
+        "es": "El brillo, contraste, gamma, tramado, negativo, espejo y resolución (punto láser) se ajustan en la imagen «Séparation» del lienzo de «1 - Preparar».",
     },
     "sep.engrave_dpi": {
-        "fr": "Résolution de gravure : {dpi} DPI (réglée dans l'onglet « Graver une image »)",
-        "en": "Engraving resolution: {dpi} DPI (set in the \"Engrave an Image\" tab)",
-        "de": "Gravurauflösung: {dpi} DPI (im Tab „Bild gravieren“ eingestellt)",
-        "es": "Resolución de grabado: {dpi} DPI (ajustada en la pestaña «Grabar una imagen»)",
+        "fr": "Résolution de gravure : {dpi} DPI (celle de l'image « Séparation » du canevas)",
+        "en": "Engraving resolution: {dpi} DPI (that of the “Séparation” canvas image)",
+        "de": "Gravurauflösung: {dpi} DPI (die des Bildes „Séparation“ auf der Arbeitsfläche)",
+        "es": "Resolución de grabado: {dpi} DPI (la de la imagen «Séparation» del lienzo)",
     },
     "sep.gain": {
         "fr": "Engraissement du point (%) :", "en": "Dot gain (%):",
@@ -903,10 +903,10 @@ TEXTS = {
         "es": "Marca si la película se pega con la tinta hacia fuera del vidrio (imagen vista a través de la película).",
     },
     "sep.sync_note": {
-        "fr": "Les dimensions de la plaque sont reportées dans la taille de l'image (onglet « Graver une image ») : les calques noir et couleur ont ainsi exactement la même taille.",
-        "en": "The plate size is copied to the image size (\"Engrave an Image\" tab), so the black and colour layers have exactly the same size.",
-        "de": "Die Plattengröße wird in die Bildgröße übernommen (Tab „Bild gravieren“), damit schwarze und Farbebene exakt gleich groß sind.",
-        "es": "Las dimensiones de la placa se copian al tamaño de la imagen (pestaña «Grabar una imagen»), así las capas negra y de color tienen exactamente el mismo tamaño.",
+        "fr": "Les dimensions de la plaque sont celles de l'image « Séparation » du canevas : les calques noir et couleur ont ainsi exactement la même taille.",
+        "en": "The plate size is that of the “Séparation” canvas image, so the black and colour layers have exactly the same size.",
+        "de": "Die Plattengröße ist die des Bildes „Séparation“ auf der Arbeitsfläche, damit schwarze und Farbebene exakt gleich groß sind.",
+        "es": "Las dimensiones de la placa son las de la imagen «Séparation» del lienzo, así las capas negra y de color tienen exactamente el mismo tamaño.",
     },
     "sep.not_ready": {
         "fr": "Le calque noir est en cours de calcul, réessaie dans un instant.",
@@ -960,11 +960,5 @@ TEXTS = {
         "en": "Raster keychain",
         "de": "Raster-Schlüsselanhänger",
         "es": "Llavero raster",
-    },
-    "image.raster_replace_question": {
-        "fr": "« Graver une image » contient déjà une image : la remplacer par celle du porte-clés ?",
-        "en": "“Engrave an image” already holds an image: replace it with the keychain's image?",
-        "de": "„Bild gravieren“ enthält bereits ein Bild: durch das Bild des Schlüsselanhängers ersetzen?",
-        "es": "«Grabar una imagen» ya contiene una imagen: ¿sustituirla por la del llavero?",
     },
 }

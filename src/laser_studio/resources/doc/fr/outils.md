@@ -173,7 +173,8 @@ rétro-éclairé, et une grille de test aide à régler le gain de point.
 **Outils › Matrice de test** grave une grille de cases, chacune avec une
 puissance et une vitesse différentes. Sur une chute de votre matériau,
 elle montre d'un coup d'œil le bon réglage, que vous reportez ensuite dans
-votre profil matériau. Le test peut aussi se faire à partir d'une image.
+votre profil matériau. Le test peut aussi se faire à partir d'une image : un fichier choisi, ou
+l'image sélectionnée sur le canevas (ou la seule du canevas), avec ses réglages.
 
 ### Caméra
 

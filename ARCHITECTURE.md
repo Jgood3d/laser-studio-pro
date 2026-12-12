@@ -40,7 +40,7 @@ détail de chaque fichier est plus bas, section 2.
 | `GroupingActions` | grouper, combiner, dégrouper, éclater en segments | `controllers/grouping_actions.py` |
 | `TextFollowActions` | le texte qui suit un contour, le texte de médaille | `controllers/text_follow_actions.py` |
 | `ObjectListActions` | les actions de la liste des objets : ordre, nom, œil, ignorer, poubelle | `controllers/object_list_actions.py` |
-| `ImageObjectActions` | les réglages et les boutons d'une image du canevas ; `frame()` (cadre de l'image pour les outils), `legacy_image_object()` (image d'un ancien projet ou de la séparation devenue objet du canevas) | `controllers/image_object_actions.py` |
+| `ImageObjectActions` | les réglages et les boutons d'une image du canevas ; `frame()` (cadre de l'image pour les outils), `legacy_image_object()` (image d'un ancien projet ou de la séparation devenue objet du canevas), `matrix_image()` / `matrix_settings()` (matrice de test à partir d'une image), `remembered_algorithm()` (dernier tramage choisi, celui des images importées ou fabriquées par un outil) | `controllers/image_object_actions.py` |
 | `GeneratorsController`, `LayoutController` | les générateurs (boîte, puzzle, boule, porte-clés…) ; l'imbrication et la duplication en série | `controllers/generators.py`, `controllers/layout.py` |
 
 **Les réglages (modèles)**
@@ -119,7 +119,7 @@ main.py
         ├─ vector_editor = VectorEditorController éditeur vectoriel : import, insertion, alignement, générateurs, imbrication, série
         ├─ project       = ProjectController      fichier du projet, récents, sauvegarde automatique
         ├─ machines      = MachineProfilesController profils machine (champs : ProfileFields)
-        ├─ matrix_image  = MatrixImageController  matrice de test à partir d'une image
+        ├─ matrix_image  = MatrixImageController  matrice de test à partir d'une image (fichier, ou image du canevas : editor.images)
         ├─ materials     = MaterialsController    profils matériaux (modèle MaterialsModel)
         ├─ png2svg       = Png2SvgController      envoi du SVG vers l'éditeur vectoriel
         ├─ job_queue     = JobQueueController     file d'attente (graveur : interface Engraver)

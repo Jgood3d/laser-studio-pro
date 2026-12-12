@@ -35,6 +35,12 @@ PROJECT_KEYS = {
 }
 
 
+
+def processing_params(values):
+    """Réglages `values` (noms de ImageSettings) au format des paramètres de ImageProcessingWorker
+    (bright, contrast, gamma, sharp, cartoon_r, cartoon_k, invert, mirror_h, mirror_v, algo)."""
+    return {key: values[name] for name, key in PROJECT_KEYS.items() if name not in ("material_bg", "material")}
+
 class ImageSettings(SettingsModel):
     """Réglages du tramage.
 
@@ -118,10 +124,8 @@ class ImageSettings(SettingsModel):
         return self.update(**defaults)
 
     def processing_params(self):
-        """Réglages au format des paramètres de ImageProcessingWorker
-        (bright, contrast, gamma, sharp, cartoon_r, cartoon_k, invert, mirror_h, mirror_v, algo)."""
-        return {key: self._values[name] for name, key in PROJECT_KEYS.items()
-                if name not in ("material_bg", "material")}
+        """Réglages au format des paramètres de ImageProcessingWorker (voir processing_params)."""
+        return processing_params(self._values)
 
     def to_project(self):
         """Réglages au format d'un projet enregistré."""

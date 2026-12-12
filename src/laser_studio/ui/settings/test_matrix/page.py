@@ -190,7 +190,7 @@ class TestMatrixPage(QWidget):
         self.square_size_spin = double_spin(2.0, 50.0, 10.0)
         self.gap_spin = double_spin(0.5, 20.0, 3.0)
         self.lines_mm_spin = double_spin(1.0, 50.0, lines_mm)
-        # Repris de « Graver une image » (set_lines_mm), pas modifiable ici.
+        # Résolution par défaut des images, celle de la focale (set_lines_mm) : pas modifiable ici.
         self.lines_mm_spin.setEnabled(False)
         self.lines_mm_spin.setToolTip(tr("ui.mat_lmm_auto_tooltip"))
         self.laser_cmd_combo = QComboBox()
