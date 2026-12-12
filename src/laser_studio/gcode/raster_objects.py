@@ -251,11 +251,14 @@ def raster_extent(items: Sequence[RasterItem], params):
 
 
 def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), max_side: int = 700,
-                 settings=None, px_per_mm: float = 10.0, algo: str = "") -> np.ndarray:
+                 settings=None, px_per_mm: float = 10.0, algo: str = "", material=None) -> np.ndarray:
     """Aperçu de l'image sur le canevas : tableau uint8 (hauteur, largeur, 4) en B, G, R, A (QImage ARGB32), où ce
     qui brûle (sombre, dans la pièce) a la couleur `color_rgb` et le reste est transparent, quel que soit le fond.
     Réduit à `max_side` points au plus, puis avec ses réglages photo `settings` (image.dithering.apply_settings ;
-    `px_per_mm` : résolution de `gray`) et tramé à cette taille par `algo` ("" : tons seulement)."""
+    `px_per_mm` : résolution de `gray`) et tramé à cette taille par `algo` ("" : tons seulement).
+    `material` (preset de gcode.preview.PREVIEW_MATERIALS : `material_rgb`, `burn_rgb`) : l'image est alors
+    dessinée comme la matière gravée (fond de la matière, trait de brûlure par-dessus), opaque là où l'image l'est ;
+    sans lui, seul ce qui brûle est dessiné, dans `color_rgb`."""
     h, w = gray.shape
     scale = min(1.0, max_side / float(max(h, w)))
     if scale < 1.0:
@@ -271,6 +274,14 @@ def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), 
         gray = apply_error_diffusion(gray.astype(np.float32), algo)
     burn = (255.0 - gray.astype(np.float32)) / 255.0 * (alpha.astype(np.float32) / 255.0)
     out = np.empty(gray.shape + (4,), np.uint8)
+    if material is not None:
+        base = np.array(material["material_rgb"], np.float32)
+        burnt = np.array(material["burn_rgb"], np.float32)
+        tone = (255.0 - gray.astype(np.float32)) / 255.0                          # 1 : brûlé à fond
+        rgb = base + (burnt - base) * np.clip(tone, 0.0, 1.0)[..., None]          # R, G, B
+        out[..., :3] = np.clip(rgb[..., ::-1], 0, 255).astype(np.uint8)       # B, G, R
+        out[..., 3] = alpha
+        return out
     out[..., 0], out[..., 1], out[..., 2] = color_rgb[2], color_rgb[1], color_rgb[0]
     out[..., 3] = np.clip(burn * 230.0, 0, 255).astype(np.uint8)
     return out
