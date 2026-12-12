@@ -116,18 +116,6 @@ TEXTS = {
         "fr": "Hauteur :", "en": "Height:",
         "de": "Höhe:", "es": "Alto:",
     },
-    "vector.dlg.shape_title_new": {
-        "fr": "Insérer une forme", "en": "Insert a shape",
-        "de": "Form einfügen", "es": "Insertar una forma",
-    },
-    "vector.dlg.shape_title_edit": {
-        "fr": "Modifier la forme", "en": "Edit shape",
-        "de": "Form bearbeiten", "es": "Editar forma",
-    },
-    "vector.dlg.shape_type": {
-        "fr": "Type :", "en": "Type:",
-        "de": "Typ:", "es": "Tipo:",
-    },
     "vector.dlg.sides": {
         "fr": "Côtés (polygone) :", "en": "Sides (polygon):",
         "de": "Seiten (Polygon):", "es": "Lados (polígono):",
@@ -474,12 +462,6 @@ TEXTS = {
         "de": "+ Text",
         "es": "+ Texto",
     },
-    "ui.vector_add_shape": {
-        "fr": "+ Forme",
-        "en": "+ Shape",
-        "de": "+ Form",
-        "es": "+ Forma",
-    },
     "ui.vector_tool_select": {
         "fr": "Sélection",
         "en": "Select",
@@ -599,10 +581,39 @@ TEXTS = {
         "es": "Elipse",
     },
     "ui.vector_tool_ellipse_tip": {
-        "fr": "Tracer une ellipse d'un seul geste : clic-glisser d'un coin du cadre à l'autre (Échap pour annuler)",
-        "en": "Draw an ellipse in one go: click-drag from one corner of its frame to the opposite one (Esc to cancel)",
-        "de": "Ellipse in einem Zug zeichnen: von einer Ecke des Rahmens zur gegenüberliegenden ziehen (Esc zum Abbrechen)",
-        "es": "Dibujar una elipse de un solo gesto: clic y arrastrar de una esquina del marco a la opuesta (Esc para cancelar)",
+        "fr": "Tracer une ellipse d'un seul geste : clic-glisser d'un coin du cadre à l'autre ; Ctrl enfoncé, un "
+              "cercle (Échap pour annuler)",
+        "en": "Draw an ellipse in one go: click-drag from one corner of its frame to the opposite one; hold Ctrl for "
+              "a circle (Esc to cancel)",
+        "de": "Ellipse in einem Zug zeichnen: von einer Ecke des Rahmens zur gegenüberliegenden ziehen; mit gedrückter "
+              "Strg-Taste ein Kreis (Esc zum Abbrechen)",
+        "es": "Dibujar una elipse de un solo gesto: clic y arrastrar de una esquina del marco a la opuesta; con Ctrl "
+              "pulsado, un círculo (Esc para cancelar)",
+    },
+    "ui.vector_tool_polygon": {
+        "fr": "Polygone",
+        "en": "Polygon",
+        "de": "Polygon",
+        "es": "Polígono",
+    },
+    "ui.vector_tool_polygon_tip": {
+        "fr": "Tracer un polygone régulier d'un seul geste : clic-glisser du centre vers un sommet ; le nombre de "
+              "côtés se change dans les propriétés (Échap pour annuler)",
+        "en": "Draw a regular polygon in one go: click-drag from the centre to a corner; change the number of sides "
+              "in the properties (Esc to cancel)",
+        "de": "Regelmäßiges Polygon in einem Zug zeichnen: vom Mittelpunkt zu einer Ecke ziehen; die Anzahl der "
+              "Seiten wird in den Eigenschaften geändert (Esc zum Abbrechen)",
+        "es": "Dibujar un polígono regular de un solo gesto: clic y arrastrar del centro a un vértice; el número de "
+              "lados se cambia en las propiedades (Esc para cancelar)",
+    },
+    "objects.shape_edit_hint": {
+        "fr": "Une forme se règle dans les propriétés, sous la liste des objets : taille, position, côtés d'un "
+              "polygone.",
+        "en": "A shape is adjusted in the properties, below the object list: size, position, sides of a polygon.",
+        "de": "Eine Form wird in den Eigenschaften unter der Objektliste eingestellt: Größe, Position, Seiten eines "
+              "Polygons.",
+        "es": "Una forma se ajusta en las propiedades, bajo la lista de objetos: tamaño, posición, lados de un "
+              "polígono.",
     },
     "ui.vector_tool_circle": {
         "fr": "Cercle",
@@ -1057,12 +1068,6 @@ TEXTS = {
         "en": "Text",
         "de": "Text",
         "es": "Texto",
-    },
-    "vector.ctx_line": {
-        "fr": "Ligne",
-        "en": "Line",
-        "de": "Linie",
-        "es": "Línea",
     },
     "vector.ctx_square": {
         "fr": "Carré",

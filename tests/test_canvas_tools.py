@@ -269,6 +269,34 @@ class CanvasToolsTests(unittest.TestCase):
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # rien en cours : retour à la sélection
         self.assertIsNone(self.canvas.draw_tool)
 
+    def test_polygon_from_its_centre(self):
+        from laser_studio.vector import arrange
+        self.canvas.set_draw_tool("polygon", self.layer)
+        self.drag(200, 100, 200, 110)                           # centre, puis un sommet à 10 mm
+        obj = self.last()
+        self.assertEqual((obj.shape_type, obj.sides), ("Polygone Régulier", 6))
+        self.assertAlmostEqual(obj.width_mm, 20.0, delta=1.0)
+        left, bottom, right, top = arrange.group_bounds([obj])
+        self.assertAlmostEqual((left + right) / 2, 200.0, delta=0.5)        # hexagone : centré sur le 1er point
+        self.assertAlmostEqual((bottom + top) / 2, 100.0, delta=0.5)
+        self.assertAlmostEqual(top - bottom, 20.0, delta=1.0)               # un sommet en haut, un en bas
+
+    def test_ctrl_turns_the_ellipse_into_a_circle(self):
+        self.canvas.set_draw_tool("ellipse", self.layer)
+        self.drag(100, 100, 140, 110)
+        self.assertAlmostEqual(self.last().width_mm, 40.0, delta=1.0)
+        self.assertAlmostEqual(self.last().height_mm, 10.0, delta=1.0)
+        ctrl = Qt.KeyboardModifier.ControlModifier
+        QTest.mousePress(self.vp, L, ctrl, self.at(100, 50))
+        p = self.at(140, 60)
+        QApplication.sendEvent(self.vp, QMouseEvent(QEvent.Type.MouseMove, QPointF(p), QPointF(self.vp.mapToGlobal(p)),
+                                                    Qt.MouseButton.NoButton, L, ctrl))
+        QTest.mouseRelease(self.vp, L, ctrl, p)
+        circle = self.last()
+        self.assertEqual(circle.shape_type, "Ellipse")
+        self.assertAlmostEqual(circle.width_mm, 40.0, delta=1.0)
+        self.assertAlmostEqual(circle.height_mm, circle.width_mm, places=6)   # Ctrl : un cercle
+
     def test_drawing_snaps_to_existing_corners(self):
         self.canvas.add_object(ShapeObject("Rectangle", 30, 20, layer_id=self.layer, x_mm=20, y_mm=20))
         self.canvas.set_draw_tool("polyline", self.layer)

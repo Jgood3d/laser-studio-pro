@@ -15,13 +15,14 @@ from dataclasses import dataclass
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QLabel, QLineEdit,
-                             QToolButton, QWidget)
+                             QSpinBox, QToolButton, QWidget)
 
 from laser_studio.i18n import tr
 from laser_studio.models.image_settings import ImageSettings
 from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject,
+                                               SvgPathObject, TextObject)
 from laser_studio.vector import arrange, group_transform
 
 
@@ -50,6 +51,8 @@ class PropertiesWidgets:
     anchor_row: QWidget           # ancrage (forme seule)
     anchor_lock: QCheckBox
     anchor: QComboBox
+    sides_row: QWidget            # nombre de côtés (polygone régulier seul)
+    sides: QSpinBox
     align_row: QWidget            # aligner / répartir (plusieurs objets)
 
 
@@ -82,6 +85,7 @@ class VectorPropertiesPanel(QObject):
         widgets.width.valueChanged.connect(self.on_width_changed)
         widgets.height.valueChanged.connect(self.on_height_changed)
         widgets.ratio_lock.toggled.connect(self.on_ratio_lock_toggled)
+        widgets.sides.valueChanged.connect(editor.set_selected_sides)
         # Texte : appliqué lettre par lettre ; toute la saisie (jusqu'à Entrée ou la sortie du champ) est une seule
         # étape d'annulation.
         self._typing = False
@@ -119,6 +123,7 @@ class VectorPropertiesPanel(QObject):
             w.box.setEnabled(False)
             w.box.setVisible(False)
             w.size_row.setVisible(False)
+            w.sides_row.setVisible(False)
             w.align_row.setVisible(False)
             w.image_row.setVisible(False)
             self.image_selected.emit(None)
@@ -176,6 +181,10 @@ class VectorPropertiesPanel(QObject):
         # sélection.
         w.size_row.setVisible(movable)
         w.anchor_row.setVisible(len(objects) == 1 and getattr(objects[0], "kind", None) == "shape")
+        polygon = len(objects) == 1 and getattr(objects[0], "shape_type", None) == ShapeObject.POLYGON
+        w.sides_row.setVisible(polygon)
+        if polygon:
+            self._set_quietly(w.sides, objects[0].sides)
         width, height = self._size_of(objects, group_left, group_bottom, group_right, group_top)
         w.width.setValue(width)
         w.height.setValue(height)

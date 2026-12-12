@@ -43,14 +43,6 @@ from laser_studio.vector.serial_duplicate import union_bounds
 log = get_logger()
 
 
-def _line_as_trace(obj):
-    """Une nouvelle ligne (+ Forme, clic droit › Ajouter) devient un trait, comme celui de l'outil Trait : un tracé
-    à deux nœuds ; les autres formes restent des formes."""
-    if isinstance(obj, ShapeObject) and obj.shape_type == "Ligne":
-        return path_ops.bake_object(obj) or obj
-    return obj
-
-
 class VectorEditorController(QObject):
     """Logique de l'éditeur vectoriel.
 
@@ -130,7 +122,7 @@ class VectorEditorController(QObject):
             "text_follow": self.text_follow.follow_selection, "medal": self.text_follow.medal,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
-            "text": self.insert_text, "shape": self.insert_shape,
+            "text": self.insert_text,
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
         }
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
@@ -288,14 +280,6 @@ class VectorEditorController(QObject):
             self.document.drop_last_snapshot()
             canvas.follow_handle.sync()
 
-    def insert_shape(self):
-        if not self.require_layers():
-            return
-        obj = self.forms.shape(self.layers)
-        if obj is not None:
-            self.canvas.push_undo_snapshot()
-            self.canvas.add_object(_line_as_trace(obj))
-
     def edit_selected(self):
         item, obj = self.canvas.items.selected_object()
         if obj is None:
@@ -305,7 +289,7 @@ class VectorEditorController(QObject):
 
     def edit_object(self, obj):
         """Double-clic sur un objet du canevas : un tracé passe en édition des nœuds (Entrée ou Échap pour en
-        sortir ; ses propriétés restent dans « Modifier ») ; les autres ouvrent leur boîte (texte, forme…)."""
+        sortir ; ses propriétés restent dans « Modifier ») ; un texte ouvre sa boîte."""
         item = self.canvas.item_for(obj)
         if isinstance(obj, SvgPathObject):
             nodes = self.canvas.nodes
@@ -316,7 +300,7 @@ class VectorEditorController(QObject):
         self.edit_dialog(item, obj)
 
     def edit_dialog(self, item, obj):
-        """Boîte de modification de l'objet : texte, tracé importé ou forme."""
+        """Boîte de modification de l'objet : texte ou tracé importé ; une forme se règle dans les propriétés."""
         canvas = self.canvas
         if isinstance(obj, TextObject):
             # La boîte remet le texte dans son état d'origine avant d'appliquer : l'annulation est prise entre les deux.
@@ -337,9 +321,7 @@ class VectorEditorController(QObject):
                 item.refresh()
                 self.properties_changed.emit(obj)
         else:
-            if self.forms.shape(self.layers, obj, before_apply=canvas.push_undo_snapshot) is not None:
-                item.refresh()
-                self.properties_changed.emit(obj)
+            self.status.emit(tr("objects.shape_edit_hint"))
 
     # -- sélection
 
@@ -450,18 +432,14 @@ class VectorEditorController(QObject):
             group_transform.resize_group(objects, *size)
 
     def add_basic_shape(self, kind, cx_mm, cy_mm, size_mm=20.0):
-        """Clic droit › Ajouter : une ligne, un carré ou un cercle centré sur (cx_mm, cy_mm), sur le calque
-        SVG par défaut, sélectionné. Renvoie l'objet, ou None sans calque."""
+        """Clic droit › Ajouter : un carré ou un cercle centré sur (cx_mm, cy_mm), sur le calque SVG par
+        défaut, sélectionné. Renvoie l'objet, ou None sans calque."""
         if not self.require_layers():
             return None
         layer_id = self.layers.default_svg_layer().id
-        if kind == "Ligne":
-            obj = _line_as_trace(ShapeObject(shape_type="Ligne", width_mm=size_mm * 1.5, height_mm=0.1,
-                                             layer_id=layer_id, x_mm=cx_mm - size_mm * 0.75, y_mm=cy_mm))
-        else:
-            shape_type = "Ellipse" if kind == "Cercle" else "Rectangle"
-            obj = ShapeObject(shape_type=shape_type, width_mm=size_mm, height_mm=size_mm,
-                              layer_id=layer_id, x_mm=cx_mm - size_mm / 2.0, y_mm=cy_mm - size_mm / 2.0)
+        shape_type = "Ellipse" if kind == "Cercle" else "Rectangle"
+        obj = ShapeObject(shape_type=shape_type, width_mm=size_mm, height_mm=size_mm,
+                          layer_id=layer_id, x_mm=cx_mm - size_mm / 2.0, y_mm=cy_mm - size_mm / 2.0)
         self.canvas.push_undo_snapshot()
         self.document.add(obj)
         self.canvas.select_objects([obj])
@@ -527,6 +505,20 @@ class VectorEditorController(QObject):
         with self.changing([obj], show=False):
             arrange.resize_shape(obj, width_mm, height_mm, anchor_id)
         return obj
+
+    def set_selected_sides(self, sides):
+        """Nombre de côtés du polygone régulier sélectionné seul (panneau des propriétés). Des clics rapprochés
+        sur le champ forment une seule étape d'annulation."""
+        objects = self.selected_objects()
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) != ShapeObject.POLYGON:
+            return
+        obj = objects[0]
+        sides = int(sides)
+        if obj.sides == sides:
+            return
+        self.undo_step(obj, {"sides"})
+        obj.sides = sides
+        self.document.notify_changed([obj])
 
     def resize_selection(self, width_mm, height_mm, anchor_id=None):
         """Largeur / hauteur saisies dans le panneau des propriétés. Une forme seule change sa propre taille

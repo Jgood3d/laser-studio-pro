@@ -84,12 +84,12 @@ def add_selection_entries(menu, canvas, selected):
 
 
 def add_insert_entries(menu, canvas, click_mm):
-    """Sous-menu « Ajouter une forme » : texte, ligne, carré, cercle, centrés sur le point cliqué."""
+    """Sous-menu « Ajouter une forme » : texte, carré, cercle, centrés sur le point cliqué."""
     add_menu = menu.addMenu(tr("vector.ctx_add_shape"))
     x_mm, y_mm = click_mm
     add_menu.addAction(tr("vector.ctx_text")).triggered.connect(
         lambda checked=False: canvas.insert_text_requested.emit(x_mm, y_mm))
-    for key, kind in (("vector.ctx_line", "Ligne"), ("vector.ctx_square", "Carré"), ("vector.ctx_circle", "Cercle")):
+    for key, kind in (("vector.ctx_square", "Carré"), ("vector.ctx_circle", "Cercle")):
         add_menu.addAction(tr(key)).triggered.connect(
             lambda checked=False, kind=kind: canvas.shape_requested.emit(kind, x_mm, y_mm))
     add_menu.addSeparator()

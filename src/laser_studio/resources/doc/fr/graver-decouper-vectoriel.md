@@ -178,11 +178,14 @@ Dégrouper).
 
 - **+ Texte** : un texte modifiable (police, gras, italique, taille,
   espacement des lettres), droit ou courbé sur un cercle.
-- **+ Forme** : rectangle, ellipse, ligne ou polygone régulier (une ligne
-  est créée comme un trait, éditable nœud par nœud).
-- Outils de tracé : **Rectangle**, **Ellipse**, **Cercle**, au
-  clic-glisser sur le canevas (Échap pour annuler). Pour une ligne : le
-  **Trait**, ci-dessous.
+- Formes, dans la barre d'outils à gauche du canevas : **Rectangle**,
+  **Polygone**, **Cercle** et **Ellipse**, au clic-glisser sur le canevas
+  (Échap pour annuler). Le cercle et le polygone se tracent depuis leur
+  centre (vers un sommet pour le polygone, à six côtés au départ) ;
+  l'ellipse d'un coin de son cadre à l'autre, et **Ctrl** enfoncé, elle
+  devient un cercle. La taille et la position d'une forme, et le **nombre
+  de côtés** d'un polygone, se changent dans les propriétés, sous la
+  liste des objets. Pour une ligne : le **Trait**, ci-dessous.
 - **Trait** et **Courbe de Bézier** : un clic pose chaque point, **Entrée**
   termine le tracé (**Retour arrière** retire le dernier point, **Échap**
   abandonne). Chaque point posé est marqué d'un point jaune (avec ses
@@ -198,7 +201,7 @@ Dégrouper).
   retour à la sélection (l'objet tracé reste choisi) ; puis ouverture de
   ses nœuds, pour tirer les poignées d'une courbe ; puis retour à la
   sélection, et ainsi de suite. Ce va-et-vient marche aussi après un
-  rectangle, un cercle ou une ellipse.
+  rectangle, un polygone, un cercle ou une ellipse.
 - **Fermer la forme** (clic droit sur un trait ou une courbe ouverte) :
   relie le dernier point au premier, par une droite pour un trait, en
   courbe pour une courbe.
@@ -252,8 +255,8 @@ Dégrouper).
   Une forme ou un groupe combiné (union…) est d'abord changé en tracé ; un
   texte ne l'est que par le clic droit › **Éditer les nœuds**, pour rester
   un texte modifiable. Un
-  double-clic sur un texte ouvre sa fenêtre Texte, sur une forme sa fenêtre
-  Forme ; les propriétés d'un tracé importé restent dans **Modifier**.
+  double-clic sur un texte ouvre sa fenêtre Texte ; une forme se règle dans
+  les propriétés, sous la liste des objets ; les propriétés d'un tracé importé restent dans **Modifier**.
   En édition des nœuds, une courbe montre ses vrais nœuds (quatre pour une
   ellipse) : la glisser par un nœud garde la courbe, et un double-clic sur
   elle ajoute un nœud sans la déformer. Un clic sur un nœud le choisit (il
