@@ -94,7 +94,8 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
                                                     "ui.vector_add_text", "ui.vector_tool_polyline",
                                                     "ui.vector_tool_bezier", "ui.vector_tool_rect",
                                                     "ui.vector_tool_polygon", "ui.vector_tool_circle",
-                                                    "ui.vector_tool_ellipse", "ui.vector_tool_measure")])
+                                                    "ui.vector_tool_ellipse", "ui.vector_tool_measure",
+                                                    "ui.vector_tool_modify")])
         # Ni « + Forme » ni la bibliothèque (menu Outils, accueil du canevas vide) ; la caméra au bout de la
         # barre d'édition, à droite.
         self.assertNotIn(self.tab.camera_toggle, self.tab.create_toolbar.actions())

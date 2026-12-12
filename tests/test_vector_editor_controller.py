@@ -553,6 +553,29 @@ class TabCommandsTests(unittest.TestCase):
         commands["construction"]()
         self.assertFalse(star.is_construction())
 
+    def test_boolean_buttons_divide_and_flatten(self):
+        commands = self.editor.commands()
+        layer = self.layers.layers[0].id
+        a = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=0, y_mm=0)
+        b = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=5, y_mm=5)
+        for obj in (a, b):
+            self.canvas.add_object(obj)
+        self.canvas.select_objects([a])
+        self.assertFalse(self.tab.edit_actions["union"].isEnabled())     # un seul objet : rien à combiner
+        self.canvas.select_objects([a, b])
+        self.assertTrue(self.tab.edit_actions["divide"].isEnabled())
+        commands["divide"]()
+        self.assertEqual(len(self.canvas.objects), 3)                    # trois régions
+        self.canvas.document.undo()
+        self.canvas.select_objects(list(self.canvas.objects))
+        commands["union"]()
+        group, = self.canvas.objects
+        self.assertTrue(group.is_boolean())
+        commands["flatten"]()
+        flat, = self.canvas.objects
+        self.assertEqual(flat.kind, "svg_path")
+        self.assertAlmostEqual(flat.world_path().boundingRect().width(), 15.0, places=3)
+
     def test_every_command_of_the_tab_has_an_action(self):
         from laser_studio.ui.vector_editor.tab import COMMANDS
         from laser_studio.controllers.generators import GeneratorsController
@@ -564,7 +587,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
         keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
-                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction"}
+                    "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 
@@ -578,11 +601,12 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(got, ["import", "generators", "nesting", "rotate"])
 
     def test_rare_tools_are_grouped_in_named_menus(self):
-        # Barre d'édition : 12 boutons au lieu de 19, plus les deux de la caméra au bout ; les outils plus rares
-        # sont dans « Disposer » et « Tracés et textes », chacun avec son nom écrit dans le menu.
+        # Barre d'édition : 12 boutons, les 5 des opérations booléennes et de « Diviser », plus les deux de la
+        # caméra au bout ; les outils plus rares sont dans « Disposer » et « Tracés et textes », chacun avec son nom
+        # écrit dans le menu.
         bar = self.tab.edit_toolbar
         buttons = [a for a in bar.actions() if not a.isSeparator()]
-        self.assertEqual(len(buttons), 14)
+        self.assertEqual(len(buttons), 19)
         arrange, paths = self.tab.group_actions["arrange"], self.tab.group_actions["paths"]
         self.assertIn(arrange, buttons)
         self.assertEqual([a.text() for a in arrange.menu().actions()],

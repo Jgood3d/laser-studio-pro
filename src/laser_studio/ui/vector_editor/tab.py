@@ -28,16 +28,17 @@ from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.vector_editor.image.settings_panel import ImageSettingsPanel
 from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
+from laser_studio.models.vector_objects import GroupObject
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
-from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
+from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.ui.widgets import FloatingToolBar
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
-from laser_studio.vector import snap_targets
+from laser_studio.vector import boolean_ops, snap_targets
 
 # Largeur de la colonne de droite (barre d'édition, liste des objets et propriétés), en px.
 SIDE_WIDTH = 420
@@ -59,6 +60,12 @@ EDIT_ACTIONS = (
     ("delete", "ui.vector_delete", "edit-delete"),
     ("delete_all", "ui.vector_delete_all", "edit-clear-all"),
     None,
+    ("union", "objects.op.union", None),
+    ("difference", "objects.op.difference", None),
+    ("intersection", "objects.op.intersection", None),
+    ("exclusion", "objects.op.exclusion", None),
+    ("divide", "vector.divide", None),
+    None,
     ("explode", "vector.explode_path", "object-ungroup"),
     ("offset", "vector.offset_path", "vector-offset"),
     ("nodes", "vector.edit_nodes", "format-node-curve"),
@@ -71,6 +78,8 @@ EDIT_ACTIONS = (
     ("zoom_in", "ui.vector_zoom_in", "zoom-in"),
     ("zoom_out", "ui.vector_zoom_out", "zoom-out"),
 )
+# Boutons des opérations booléennes et de « Diviser » (icônes dessinées) : actifs dès deux objets choisis.
+COMBINE_COMMANDS = (*boolean_ops.BOOLEAN_OPERATIONS, "divide")
 # Outils plus rares de la barre d'édition, rangés dans un bouton à menu nommé (la barre passe de 19 à 12 icônes) :
 # groupe -> (clé du libellé, icône, commandes). Le bouton prend la place du premier outil du groupe.
 EDIT_GROUPS = {
@@ -92,6 +101,7 @@ DRAW_TOOLS = (
     ("circle", "ui.vector_tool_circle", "draw-circle"),
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
     ("measure", "ui.vector_tool_measure", "measure"),
+    ("trim", "ui.vector_tool_modify", None),            # icône dessinée : objects_panel.modify_icon
 )
 # Barre des nœuds, en haut du canevas pendant l'édition des nœuds (comme dans Inkscape) : type du nœud choisi,
 # puis ses segments. (commande, clé du libellé, icône) ; None = séparateur.
@@ -184,6 +194,8 @@ class VectorEditorTab(QWidget):
         layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(4)
         self._toolbars()
+        canvas.selection_changed.connect(self.enable_combine)
+        self.enable_combine()
         layout.addLayout(self._top_row())
         # Canevas à gauche ; à droite la liste des objets, et sous elle les propriétés de la sélection.
         self.objects_panel = ObjectsPanel()
@@ -297,6 +309,14 @@ class VectorEditorTab(QWidget):
         self.show_original_action.toggled.connect(self.canvas.show_original_images)
         return [*actions, self.show_original_action]
 
+    def enable_combine(self, _obj=None):
+        """Boutons booléens actifs dès deux objets choisis (ou un groupe, dont ils changent l'opération) ;
+        « Diviser » demande deux objets."""
+        objects = [item.obj for item in self.canvas.selected_items_vector()]
+        one_group = len(objects) == 1 and isinstance(objects[0], GroupObject)
+        for name in COMBINE_COMMANDS:
+            self.edit_actions[name].setEnabled(len(objects) >= 2 or (one_group and name != "divide"))
+
     def show_image_toolbar(self, visible):
         """Barre de l'image : affichée quand une image est sélectionnée seule (VectorPropertiesPanel)."""
         self.image_toolbar.setVisible(bool(visible))
@@ -360,6 +380,10 @@ class VectorEditorTab(QWidget):
             tr(key), tr(key).lstrip("↻↶↷🧩 "), name, icon))
         edit_actions[0].setToolTip(tr("ui.vector_generators_tip"))
         self.edit_actions = {entry[0]: action for entry, action in zip(EDIT_ACTIONS, edit_actions) if entry}
+        for name in COMBINE_COMMANDS:
+            self.edit_actions[name].setIcon(operation_icon(self.palette(), name))
+            self.edit_actions[name].setToolTip(with_shortcut(tr(f"objects.op.{name}_tip")
+                                                             if name != "divide" else tr("vector.divide_tip"), name))
         # Créer et dessiner : le texte ajoute un objet ; les outils de la souris (formes comprises) sont cochables,
         # un seul à la fois (show_draw_tool).
         self._create_actions = [self._action(tr(key), tr(key).lstrip("+ "), name, icon)
@@ -393,6 +417,7 @@ class VectorEditorTab(QWidget):
                         lambda _checked=False, m=mode: self.draw_tool_requested.emit(m))
                 action.setMenu(menu)
                 action.setToolTip(f"{action.toolTip()} {tr('ui.vector_modes_tip')}")
+        self.draw_buttons["trim"].setIcon(modify_icon(self.palette()))
         self.draw_buttons[None].setChecked(True)
         # Alignement / répartition : le bouton ne garde que le pictogramme du libellé (« ⊢ ») ; l'infobulle
         # dit l'action (« Aligner à gauche »).

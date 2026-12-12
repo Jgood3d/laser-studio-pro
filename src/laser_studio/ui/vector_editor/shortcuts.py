@@ -27,6 +27,11 @@ PLAIN_COMMANDS = {Qt.Key.Key_Delete: "delete", Qt.Key.Key_Backspace: "delete"}
 SHIFT_COMMANDS = {Qt.Key.Key_H: "mirror_h", Qt.Key.Key_V: "mirror_v", Qt.Key.Key_R: "rotate"}
 # Lettre seule, hors outils : X bascule la sélection en ligne de construction (comme Fusion).
 LETTER_COMMANDS = {Qt.Key.Key_X: "construction"}
+# Alt + signe : opérations booléennes (comme LightBurn ; Ctrl++ et Ctrl+- restent le zoom). « ^ » est une touche
+# morte en AZERTY : la touche morte compte aussi.
+ALT_COMMANDS = {Qt.Key.Key_Plus: "union", Qt.Key.Key_Minus: "difference", Qt.Key.Key_Asterisk: "intersection",
+                Qt.Key.Key_AsciiCircum: "exclusion", Qt.Key.Key_Dead_Circumflex: "exclusion",
+                Qt.Key.Key_Slash: "divide"}
 # Caractère tapé, quelle que soit la disposition du clavier (« [ » demande AltGr en AZERTY) : rotation par pas.
 TEXT_COMMANDS = {"[": "rotate_step_ccw", "]": "rotate_step_cw"}
 # Flèches : direction du déplacement fin (repère machine, Y vers le haut).
@@ -36,7 +41,7 @@ ZOOM_OUT_KEYS = (Qt.Key.Key_Minus,)
 # Une lettre par outil, sans modificateur (comme Inkscape et Fusion) ; « select » : la flèche.
 TOOL_KEYS = {Qt.Key.Key_V: "select", Qt.Key.Key_N: "nodes", Qt.Key.Key_R: "rect", Qt.Key.Key_P: "polygon",
              Qt.Key.Key_C: "circle", Qt.Key.Key_E: "ellipse", Qt.Key.Key_L: "polyline", Qt.Key.Key_B: "bezier",
-             Qt.Key.Key_M: "measure"}
+             Qt.Key.Key_M: "measure", Qt.Key.Key_K: "trim"}
 TEXT_KEY = Qt.Key.Key_T
 
 
@@ -51,6 +56,9 @@ def key_command(event):
             return command
     if _control(event) and event.key() in CONTROL_COMMANDS:
         return CONTROL_COMMANDS[event.key()]
+    alt = event.modifiers() & Qt.KeyboardModifier.AltModifier
+    if alt and not _control(event) and event.key() in ALT_COMMANDS:     # Maj permise : « + » en AZERTY
+        return ALT_COMMANDS[event.key()]
     if event.text() in TEXT_COMMANDS:
         return TEXT_COMMANDS[event.text()]
     plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier == Qt.KeyboardModifier.NoModifier
@@ -70,6 +78,8 @@ def command_shortcut(command):
                   for key, name in CONTROL_COMMANDS.items() if name == command]
     sequences += [QKeySequence(Qt.KeyboardModifier.ShiftModifier.value | key.value)
                   for key, name in SHIFT_COMMANDS.items() if name == command]
+    sequences += [QKeySequence(Qt.KeyboardModifier.AltModifier.value | key.value)
+                  for key, name in ALT_COMMANDS.items() if name == command]
     sequences += [QKeySequence(text) for text, name in TEXT_COMMANDS.items() if name == command]
     sequences += [QKeySequence(key.value) for key, name in LETTER_COMMANDS.items() if name == command]
     if command in PLAIN_COMMANDS.values():

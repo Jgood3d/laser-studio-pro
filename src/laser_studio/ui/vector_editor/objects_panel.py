@@ -57,21 +57,45 @@ def object_label(obj):
 
 
 def operation_icon(palette, operation):
-    """Deux carrés qui se chevauchent, la surface gardée par `operation` remplie."""
+    """Deux carrés qui se chevauchent, la surface gardée par `operation` remplie ; « divide » : les trois régions,
+    de teintes alternées."""
     a, b = QPainterPath(), QPainterPath()
     a.addRect(QRectF(3, 3, 18, 18))
     b.addRect(QRectF(11, 11, 18, 18))
 
     def draw(painter, color):
-        fill = QColor(color)
-        fill.setAlphaF(0.75)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(fill)
-        painter.drawPath(boolean_ops.combine([a, b], operation))
+        if operation == "divide":
+            regions = ((a.subtracted(b), 0.35), (a.intersected(b), 0.8), (b.subtracted(a), 0.35))
+        else:
+            regions = ((boolean_ops.combine([a, b], operation), 0.75),)
+        for region, alpha in regions:
+            fill = QColor(color)
+            fill.setAlphaF(alpha)
+            painter.setBrush(fill)
+            painter.drawPath(region)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(color, 1.5))
         painter.drawPath(a)
         painter.drawPath(b)
+    return painted_icon(palette, draw)
+
+
+def modify_icon(palette):
+    """Outil Modifier : un coin arrondi (congé), son ancienne pointe en pointillés."""
+    def draw(painter, color):
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        corner = QPainterPath()
+        corner.moveTo(4, 28)
+        corner.lineTo(4, 14)
+        corner.quadTo(4, 4, 14, 4)
+        corner.lineTo(28, 4)
+        painter.setPen(QPen(color, 2.5))
+        painter.drawPath(corner)
+        dashed = QPen(color, 1.2)
+        dashed.setStyle(Qt.PenStyle.DashLine)
+        painter.setPen(dashed)
+        painter.drawPolyline(QPointF(4, 14), QPointF(4, 4), QPointF(14, 4))
     return painted_icon(palette, draw)
 
 

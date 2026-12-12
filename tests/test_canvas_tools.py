@@ -790,6 +790,41 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_draw_tool(None)
         self.assertEqual(hints[-1], self.canvas.current_hint())
 
+    def test_modify_tool_trims_rounds_and_offsets(self):
+        """Lot 7 : outil Modifier (K). Ajuster retire le morceau entre deux croisements, le congé arrondit au rayon
+        tapé, le décalage se règle à la souris ; chaque clic est une étape d'annulation, l'outil reste actif."""
+        from laser_studio.vector import path_ops
+        from laser_studio.vector.bezier_nodes import Node, Subpath
+        rect = self.canvas.add_object(ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)).obj
+        line = path_ops.subpaths_object([Subpath([Node(70, 40), Node(70, 80)])], rect)
+        self.canvas.add_object(line)
+        QTest.keyClick(self.canvas, "k")
+        self.app.processEvents()
+        self.assertEqual(self.canvas.draw_tool, None)          # la lettre passe par le contrôleur (tool_requested)
+        self.canvas.set_draw_tool("trim", self.layer)
+        self.move(55, 50)                                       # survol du bas, à gauche de la droite
+        self.assertFalse(self.canvas.modify.preview.path().isEmpty())
+        self.click(55, 50)
+        trimmed = self.canvas.objects[-1]
+        box = trimmed.world_path().boundingRect()
+        self.assertAlmostEqual(box.left(), 70.0, delta=0.05)    # la moitié gauche du rectangle est partie
+        self.assertEqual(self.canvas.draw_tool, "trim")
+        self.canvas.document.undo()
+        self.assertEqual(self.canvas.objects[0].world_path().boundingRect().left(), 50.0)
+        self.canvas.set_draw_tool("fillet", self.layer)
+        QTest.keyClick(self.canvas, "3")
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # rayon gardé pour les clics suivants
+        self.assertEqual(self.canvas.modify.values["fillet"], 3.0)
+        self.click(50, 70)                                      # coin haut gauche
+        rounded = [o for o in self.canvas.objects if o is not line][0]
+        self.assertFalse(rounded.world_path().contains(QPointF(50.3, 69.7)))
+        self.canvas.set_draw_tool("offset", self.layer)
+        self.click(90, 60)                                      # le bord droit du rectangle arrondi
+        self.move(95, 60)                                       # 5 mm à l'extérieur
+        self.click(95, 60)
+        box = self.canvas.objects[-1].world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), 50.0, delta=0.8)
+
     def test_space_held_pans_the_view(self):
         bar = self.canvas.horizontalScrollBar()
         before = bar.value()

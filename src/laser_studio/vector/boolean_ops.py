@@ -97,3 +97,25 @@ def paint_region(items):
     if region is None:
         return QPainterPath()
     return _even_odd(_scaled(region.simplified(), 1 / BOOLEAN_SCALE))
+
+
+def _has_area(path):
+    box = path.boundingRect()
+    return not path.isEmpty() and box.width() > 1e-3 and box.height() > 1e-3
+
+
+def divide(paths):
+    """Toutes les régions distinctes que découpent des tracés qui se chevauchent (comme « Division » dans
+    Inkscape) : chaque zone couverte par une même combinaison de tracés devient un tracé à part. Sert au
+    marquetage et aux pochoirs. Régions en mm, règle pair-impair ; l'ordre des tracés ne compte pas."""
+    sources = [_scaled(_even_odd(p), BOOLEAN_SCALE) for p in paths]
+    regions, covered = [], QPainterPath()
+    for path in sources:
+        split = []
+        for region in regions:
+            split += [region.intersected(path), region.subtracted(path)]
+        split.append(path.subtracted(covered))
+        covered = covered.united(path)
+        regions = [region for region in split if _has_area(region)]
+    return [_even_odd(_with_curves(_scaled(region.simplified(), 1 / BOOLEAN_SCALE), sources, 1 / BOOLEAN_SCALE))
+            for region in regions]

@@ -37,6 +37,7 @@ from laser_studio.ui.vector_editor.scene_layers import CameraLayer, WorkAreaLaye
 from laser_studio.ui.vector_editor.tools.drawing import SHAPE_TOOLS, TOOL_VARIANTS, DrawingTool
 from laser_studio.ui.vector_editor.tools.follow_handle import FollowHandle
 from laser_studio.ui.vector_editor.tools.measure import MeasureTool
+from laser_studio.ui.vector_editor.tools.modify import MODIFY_TOOLS, ModifyTool
 from laser_studio.ui.vector_editor.tools.moving import MoveTool
 from laser_studio.ui.vector_editor.tools.node_edit import NodeEditor
 from laser_studio.ui.vector_editor.tools.path_draw import PATH_TOOLS, PathDrawTool
@@ -106,6 +107,7 @@ class VectorCanvasView(QGraphicsView):
         self.drawing = DrawingTool(self, self.snap)
         self.path_draw = PathDrawTool(self, self.snap, self.drawing)
         self.measure = MeasureTool(self, self.snap, self.drawing.preview_pen)
+        self.modify = ModifyTool(self)
         self.nodes = NodeEditor(self)
         self.moving = MoveTool(self)
         self.follow_handle = FollowHandle(self)
@@ -116,6 +118,7 @@ class VectorCanvasView(QGraphicsView):
         for signal in (self.document.object_added, self.document.object_removed, self.document.objects_changed,
                        self.document.objects_reset):
             signal.connect(self.snap.invalidate)
+            signal.connect(self.modify.invalidate)
         self.document.objects_reset.connect(self.frame.sync)
         self.document.object_removed.connect(lambda _obj: self.frame.sync())
         self._context_menu_blocked_until = 0.0
@@ -275,6 +278,7 @@ class VectorCanvasView(QGraphicsView):
         self.drawing.cancel_preview()
         self.path_draw.cancel()
         self.measure.clear_temp()
+        self.modify.set_mode(tool)
         if tool in (None, "", "select"):
             self._draw_tool = None
             self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
@@ -297,6 +301,8 @@ class VectorCanvasView(QGraphicsView):
             return self.path_draw
         if self._draw_tool == "measure":
             return self.measure
+        if self._draw_tool in MODIFY_TOOLS:
+            return self.modify
         return None
 
     def gesture_in_progress(self):
@@ -364,6 +370,9 @@ class VectorCanvasView(QGraphicsView):
         if left and self._draw_tool in PATH_TOOLS:
             self.path_draw.press(event)
             return
+        if left and self._draw_tool in MODIFY_TOOLS:
+            self.modify.press(event)
+            return
         if left and self.moving.press_select(event):
             return
         super().mousePressEvent(event)                 # sélection rectangulaire par cliquer-glisser
@@ -375,7 +384,7 @@ class VectorCanvasView(QGraphicsView):
                 or self.guides.move(event):
             return
         if self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
-                or self.measure.move(event):
+                or self.measure.move(event) or self.modify.move(event):
             return
         if self._draw_tool and not (event.buttons() & Qt.MouseButton.LeftButton):
             self.snap.follow(self.mapToScene(event.position().toPoint()))   # aperçu de l'accroche
@@ -411,7 +420,7 @@ class VectorCanvasView(QGraphicsView):
             return
         if self.drawing.release(event):
             return
-        if left and self._draw_tool in SHAPE_TOOLS + PATH_TOOLS + ("measure",):
+        if left and self._draw_tool in SHAPE_TOOLS + PATH_TOOLS + MODIFY_TOOLS + ("measure",):
             event.accept()                             # outils à clics : rien à finir au relâchement
             return
         if self.moving.release_drag(event):
@@ -485,8 +494,8 @@ class VectorCanvasView(QGraphicsView):
             if key == Qt.Key.Key_Backspace or event.matches(QKeySequence.StandardKey.Undo):
                 tool.undo_step()
                 return True
-            if tool.key(event):                        # cotes tapées : chiffres, unités, Tab
-                return True
+        if tool is not None and tool.key(event):       # cotes tapées : chiffres, unités, Tab (congé : avant le clic)
+            return True
         if enter and self._draw_tool:
             self.set_draw_tool(None)                   # Entrée, rien en cours : sélection (l'objet tracé reste choisi)
             return True

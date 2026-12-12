@@ -35,7 +35,7 @@ from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
 from laser_studio.models.vector_objects import (
     IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
-from laser_studio.vector import arrange, bezier_nodes, bezier_path, group_transform, path_ops, placement
+from laser_studio.vector import arrange, bezier_nodes, bezier_path, boolean_ops, group_transform, path_ops, placement
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S, nudge_step
 from laser_studio.vector.serial_apply import object_bounds
 from laser_studio.vector.serial_duplicate import union_bounds
@@ -131,7 +131,10 @@ class VectorEditorController(QObject):
             "rotate_step_cw": lambda: self.rotate_selection(-ROTATE_STEP_DEG),
             "lock": lambda: self.set_selection_locked(True), "unlock_all": self.unlock_all,
             "construction": self.toggle_construction,
+            "divide": self.grouping.divide_selection, "flatten": self.grouping.flatten_selection,
         }
+        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-…
+            commands[operation] = lambda operation=operation: self.grouping.group_selection(operation)
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
         for kind in ("cusp", "smooth", "symmetric", "auto"):

@@ -1,0 +1,281 @@
+"""Outil « Modifier » (lettre K, comme le menu Modifier de Fusion) : retouches des tracés au clic, l'outil reste
+actif. Au survol, ce qui va changer s'affiche en rouge ; le clic l'applique (une étape d'annulation).
+
+- ajuster (« trim ») : retire le morceau de contour entre les deux croisements qui encadrent le clic ;
+- prolonger (« extend ») : allonge l'extrémité la plus proche jusqu'au contour suivant ;
+- congé (« fillet ») et chanfrein (« chamfer ») : arrondit ou coupe le coin le plus proche (Maj : tous les coins
+  du contour), au rayon ou à la distance tapés au clavier ;
+- décaler (« offset ») : un clic choisit l'objet, la souris règle la distance (ou on la tape), un second clic
+  ou Entrée ajoute le contour décalé.
+
+La géométrie est dans vector/path_edit.py ; l'objet retouché devient un tracé (path_ops.subpaths_object).
+"""
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtGui import QColor, QPainterPath, QPen, QTransform
+
+from laser_studio.i18n import tr
+from laser_studio.models.vector_objects import RasterObject
+from laser_studio.ui.vector_editor.tools.base import CanvasTool
+from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
+from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
+from laser_studio.vector import bezier_path, path_edit, path_ops
+from laser_studio.vector.bezier_nodes import Node, Subpath
+
+MODIFY_TOOLS = TOOL_VARIANTS["trim"]
+# Cote tapée de chaque mode, et sa valeur de départ (mm).
+FIELDS = {"fillet": "radius", "chamfer": "distance", "offset": "distance"}
+DEFAULTS = {"fillet": 2.0, "chamfer": 1.0}
+PICK_PX = 10           # distance au curseur (pixels écran) pour viser un contour ou un coin
+PREVIEW_COLOR = "#ff4d4d"
+
+
+class ModifyTool(CanvasTool):
+    """`canvas` : VectorCanvasView."""
+
+    def __init__(self, canvas):
+        super().__init__(canvas)
+        self.mode = None
+        self.values = dict(DEFAULTS)
+        self.fields = DimensionInput()
+        self.label = DimensionLabel(canvas)
+        self.preview = None
+        self._entries = None           # [(objet, sous-tracés monde, polylignes)] des objets visibles
+        self.offset_target = None      # décalage : l'objet choisi au premier clic
+        self.offset_live = 0.0
+        self.cursor = None             # dernier point survolé, en mm
+
+    # -- contrat des outils (tools/base.py)
+
+    def set_mode(self, mode):
+        self.cancel()
+        self.mode = mode if mode in MODIFY_TOOLS else None
+        self.fields.reset([FIELDS[self.mode]] if self.mode in FIELDS else [])
+
+    def in_progress(self):
+        return self.offset_target is not None or self.fields.typed()
+
+    def cancel(self):
+        self.offset_target = None
+        self.fields.reset()
+        self._clear_preview()
+        self.label.hide()
+
+    def commit(self):
+        if self.mode == "offset" and self.offset_target is not None:
+            return self._apply_offset()
+        if self.fields.typed():                 # rayon ou distance tapés : gardés pour les clics suivants
+            value = self.fields.value(0)
+            if value is not None and value > 0:
+                self.values[self.mode] = value
+            self.fields.reset()
+            self._update(self.cursor)
+            return True
+        return False
+
+    def undo_step(self):
+        if not self.fields.backspace():
+            self.cancel()
+        self._update(self.cursor)
+
+    def key(self, event):
+        if self.mode not in FIELDS or not (event.text() and self.fields.type(event.text())):
+            return False
+        self._update(self.cursor)
+        return True
+
+    def hint(self):
+        if self.mode is None:
+            return ""
+        if self.mode == "offset":
+            text = tr("hint.offset_2" if self.offset_target is not None else "hint.offset_1")
+        else:
+            text = tr(f"hint.{self.mode}")
+        if self.mode in DEFAULTS:
+            text += "   " + self.fields.display([self.values[self.mode]])
+        return text
+
+    def invalidate(self, *_args):
+        """Le document a changé : contours à relire au prochain survol."""
+        self._entries = None
+
+    # -- contours du dessin
+
+    def entries(self):
+        if self._entries is None:
+            self._entries = []
+            for item in self.canvas.items.all():
+                if item.inactive or isinstance(item.obj, RasterObject):
+                    continue
+                try:
+                    subs = path_ops.world_subpaths(item.obj)
+                except Exception:   # objet sans tracé calculable : ni retouché, ni limite
+                    continue
+                self._entries.append((item.obj, subs, [path_edit.polyline(sub) for sub in subs]))
+        return self._entries
+
+    def _others(self, obj, index):
+        """Polylignes de tous les contours, sauf le sous-tracé `index` de `obj`."""
+        return [line for other, _subs, lines in self.entries() for k, line in enumerate(lines)
+                if not (other is obj and k == index)]
+
+    def _tolerance(self):
+        scale = max(abs(self.canvas.transform().m11()), 1e-6)
+        return PICK_PX / (self.canvas.px_per_mm * scale)
+
+    def _nearest(self, pos):
+        """(objet, n° du sous-tracé, u, distance) du contour modifiable le plus proche de `pos` (mm), ou None."""
+        best = None
+        for obj, subs, _lines in self.entries():
+            if obj.is_locked():
+                continue
+            for k, sub in enumerate(subs):
+                u, dist = path_edit.nearest_position(sub, *pos)
+                if dist <= self._tolerance() and (best is None or dist < best[3]):
+                    best = (obj, k, u, dist)
+        return best
+
+    # -- ce que le clic changerait
+
+    def plan(self, pos, all_corners=False):
+        """(objet, nouveaux sous-tracés, aperçu [sous-tracés]) du clic en `pos` (mm), ou None."""
+        hit = self._nearest(pos)
+        if hit is None:
+            return None
+        obj, k, u, _dist = hit
+        subs = next(s for o, s, _l in self.entries() if o is obj)
+        sub = subs[k]
+        if self.mode == "trim":
+            cuts = path_edit.crossings(sub, self._others(obj, k))
+            removed = path_edit.removed_piece(sub, u, cuts)
+            return obj, subs[:k] + path_edit.trim(sub, u, cuts) + subs[k + 1:], [removed] if removed else []
+        if self.mode == "extend":
+            at_end = u > sub.segment_count() / 2
+            longer = path_edit.extend(sub, at_end, self._others(obj, k))
+            if longer is None:
+                return None
+            old, new = (sub.nodes[-1], longer.nodes[-1]) if at_end else (sub.nodes[0], longer.nodes[0])
+            added = Subpath([Node(old.x, old.y), Node(new.x, new.y)])
+            return obj, subs[:k] + [longer] + subs[k + 1:], [added]
+        if self.mode in ("fillet", "chamfer"):
+            operation = path_edit.fillet if self.mode == "fillet" else path_edit.chamfer
+            value = self.fields.value(0) or self.values[self.mode]
+            if all_corners:
+                new = path_edit.corners_applied(sub, operation, value)
+            else:
+                i = min(range(len(sub.nodes)), key=lambda n: (sub.nodes[n].x - pos[0]) ** 2
+                        + (sub.nodes[n].y - pos[1]) ** 2)
+                near = ((sub.nodes[i].x - pos[0]) ** 2 + (sub.nodes[i].y - pos[1]) ** 2) ** 0.5
+                new = operation(sub, i, value) if near <= self._tolerance() * 2 else None
+            if new is None:
+                return None
+            return obj, subs[:k] + [new] + subs[k + 1:], [new]
+        return None
+
+    # -- événements
+
+    def move(self, event):
+        if self.canvas.draw_tool not in MODIFY_TOOLS:
+            return False
+        self._update(self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint())),
+                     bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+        event.accept()
+        return True
+
+    def press(self, event):
+        pos = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        event.accept()
+        if self.mode == "offset":
+            if self.offset_target is not None:
+                self._apply_offset()
+            else:
+                hit = self._nearest(pos)
+                if hit is not None and path_ops.can_offset(hit[0]):
+                    self.offset_target = hit[0]
+                    self.fields.reset()
+            self._update(pos)
+            return
+        planned = self.plan(pos, shift)
+        if planned is None:
+            return
+        obj, subs, _preview = planned
+        self._replace(obj, subs)
+        self._update(pos, shift)
+
+    # -- application
+
+    def _replace(self, obj, subs):
+        canvas = self.canvas
+        canvas.push_undo_snapshot()
+        new = path_ops.subpaths_object(subs, obj)
+        if new is None:
+            canvas.document.remove(obj)
+        else:
+            canvas.document.replace([obj], [new])
+        self.invalidate()
+
+    def _offset_distance(self):
+        typed = self.fields.value(0)
+        return typed if typed is not None else self.offset_live
+
+    def _apply_offset(self):
+        obj, distance = self.offset_target, self._offset_distance()
+        self.offset_target = None
+        self.fields.reset()
+        if not distance:
+            return False
+        shifted, _failed = path_ops.offset_object(obj, distance)
+        if shifted is None:                     # détail plus fin que le décalage : l'aperçu était déjà vide
+            return False
+        self.canvas.push_undo_snapshot()
+        self.canvas.document.add(shifted)
+        self.invalidate()
+        return True
+
+    # -- aperçu
+
+    def _update(self, pos, all_corners=False):
+        self.cursor = pos
+        if pos is None or self.mode is None:
+            self._clear_preview()
+            return
+        if self.mode == "offset":
+            self._preview_offset(pos)
+            return
+        planned = self.plan(pos, all_corners)
+        self._show([] if planned is None else planned[2])
+
+    def _preview_offset(self, pos):
+        if self.offset_target is None:
+            hit = self._nearest(pos)
+            self._show_path(hit[0].world_path() if hit is not None else QPainterPath())
+            return
+        obj = self.offset_target
+        dist = min(path_edit.nearest_position(sub, *pos)[1] for sub in path_ops.world_subpaths(obj))
+        self.offset_live = -dist if obj.world_path().contains(QPointF(*pos)) else dist
+        distance = self._offset_distance()
+        shifted = path_ops.offset_object(obj, distance)[0] if distance else None
+        self._show_path(shifted.world_path() if shifted is not None else QPainterPath())
+        self.label.show(self.canvas.mm_to_scene(*pos), self.fields.display([self.offset_live]))
+
+    def _show(self, subpaths):
+        self._show_path(bezier_path.subpaths_to_path([s for s in subpaths if s is not None]))
+
+    def _show_path(self, world_path):
+        canvas = self.canvas
+        origin, unit = canvas.mm_to_scene(0, 0), canvas.mm_to_scene(1, 1)
+        to_scene = QTransform(unit.x() - origin.x(), 0, 0, unit.y() - origin.y(), origin.x(), origin.y())
+        if self.preview is None:
+            pen = QPen(QColor(PREVIEW_COLOR), 2.5)
+            pen.setCosmetic(True)
+            self.preview = canvas.scene_obj.addPath(QPainterPath(), pen)
+            self.preview.setZValue(1500)
+        self.preview.setPath(to_scene.map(world_path))
+
+    def _clear_preview(self):
+        if self.preview is not None:
+            try:
+                self.canvas.scene_obj.removeItem(self.preview)
+            except RuntimeError:
+                pass
+            self.preview = None

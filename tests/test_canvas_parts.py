@@ -129,6 +129,14 @@ class ShortcutsTests(unittest.TestCase):
         self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_H, text="h")))
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_X, text="x")), "construction")
         self.assertEqual(shortcuts.command_shortcut("construction"), "X")
+        alt, alt_shift = Qt.KeyboardModifier.AltModifier, Qt.KeyboardModifier.AltModifier | shift
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Plus, alt_shift, "+")), "union")   # AZERTY
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Minus, alt, "-")), "difference")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Asterisk, alt, "*")), "intersection")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Dead_Circumflex, alt)), "exclusion")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Slash, alt, "/")), "divide")
+        self.assertEqual(shortcuts.zoom_direction(self.key(Qt.Key.Key_Minus, alt, "-")), 0)   # pas un zoom
+        self.assertEqual(shortcuts.tool_key(self.key(Qt.Key.Key_K, text="k")), "trim")
 
     def test_zoom_and_nudge(self):
         control, shift = Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.ShiftModifier

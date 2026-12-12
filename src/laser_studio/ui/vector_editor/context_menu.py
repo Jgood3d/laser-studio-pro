@@ -47,8 +47,13 @@ def add_selection_entries(menu, canvas, selected):
         # Opérations booléennes : grouper en combinant (ou changer l'opération d'un groupe).
         combine = menu.addMenu(tr("objects.boolean_menu"))
         for operation in boolean_ops.OPERATIONS:
-            combine.addAction(tr(f"objects.op.{operation}")).triggered.connect(
+            label = tr(f"objects.op.{operation}")
+            combine.addAction(with_shortcut(label, operation) if n >= 2 else label).triggered.connect(
                 lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
+    if n >= 2:
+        menu.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
+    if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
+        menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
         menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
     if any(path_ops.can_explode(o) for o in objects):

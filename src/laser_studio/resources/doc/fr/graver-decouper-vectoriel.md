@@ -177,6 +177,19 @@ canevas, et dans le clic droit sur la liste quand plusieurs objets y sont
 sélectionnés (Groupe, Union, Différence, Intersection, Exclusion,
 Dégrouper).
 
+Plus direct : les quatre boutons **Union**, **Différence**,
+**Intersection** et **Exclusion** de la barre d'édition, à droite du
+canevas (actifs dès deux objets choisis), ou au clavier **Alt + +**,
+**Alt + -**, **Alt + \*** et **Alt + ^**.
+
+- **Diviser** (bouton suivant, ou **Alt + /**) : les objets qui se
+  chevauchent sont remplacés par toutes les zones qu'ils découpent, une par
+  objet ; deux cercles qui se croisent donnent trois pièces. Pratique pour
+  le marquetage et les pochoirs.
+- **Aplatir en tracé** (clic droit sur un groupe combiné) : le groupe
+  devient un simple tracé, à éditer nœud par nœud ; ses objets ne se
+  retrouvent plus.
+
 ## Les outils de l'éditeur
 
 **Les mêmes touches pour tous les outils.** Sous le canevas, une ligne dit
@@ -195,7 +208,7 @@ ce que l'outil attend et quelles touches servent à ce moment-là.
 - **Espace** maintenu : la vue suit la souris, sans lâcher le tracé.
 - Une lettre par outil : **V** sélection, **N** nœuds, **R** rectangle,
   **P** polygone, **C** cercle, **E** ellipse, **L** trait, **B** courbe,
-  **M** mesure, **T** texte.
+  **M** mesure, **K** modifier, **T** texte.
 
 **Maj, Alt et Ctrl** ont le même sens partout, et se lisent pendant le
 geste : les appuyer ou les relâcher change l'aperçu.
@@ -312,6 +325,23 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   relie le dernier point au premier, par une droite pour un trait, en
   courbe pour une courbe.
 - **Mesure** : mesurer une distance sur le canevas.
+- **Modifier** (**K**, sous la Mesure) retouche les tracés au clic,
+  comme le menu Modifier de Fusion. Au survol, ce qui va changer s'affiche
+  en rouge ; l'outil reste actif, et chaque clic s'annule par Ctrl+Z. Ses
+  modes (clic maintenu sur le bouton, ou **K** à nouveau) :
+  - **Ajuster** : un clic retire le morceau de contour entre les deux
+    croisements qui l'encadrent (un contour qui ne croise rien part en
+    entier) ;
+  - **Prolonger** : un clic près d'une extrémité d'un trait l'allonge
+    jusqu'au contour suivant ;
+  - **Congé** et **Chanfrein** : un clic sur un coin l'arrondit ou le
+    coupe ; **Maj + clic** traite tous les coins du contour. Tapez le
+    rayon (ou la distance) puis **Entrée** : il reste pour les clics
+    suivants (2 mm et 1 mm au départ) ;
+  - **Décaler** : un clic choisit l'objet, la souris règle la distance
+    (vers l'extérieur ou l'intérieur), ou tapez-la ; un second clic ou
+    **Entrée** ajoute le contour décalé.
+  Une forme retouchée devient un tracé.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (icône en
   tête de la barre d'édition, à droite du canevas : boîte, puzzle, boule de
   Noël, porte-clés) : voir [Les outils](outils.md).
