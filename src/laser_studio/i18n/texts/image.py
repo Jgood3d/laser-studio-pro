@@ -2,9 +2,7 @@
 
 TEXTS = {
 
-    # --- Onglet Image & Filtres ---
-    "img.properties_box": {"fr": "Propriétés de l'image", "en": "Image properties", "de": "Bildeigenschaften",
-                           "es": "Propiedades de la imagen"},
+    # --- Images du canevas (réglages, recadrage, filtres) ---
     "img.empty_title": {
         "fr": "Aucune image : glisse-dépose un fichier ici, ou", "en": "No image yet: drop a file here, or",
         "de": "Noch kein Bild: Datei hierher ziehen, oder", "es": "Ninguna imagen: suelta un archivo aquí, o",
@@ -43,20 +41,6 @@ TEXTS = {
     "img.material_bg": {
         "fr": "Matière :", "en": "Material:",
         "de": "Material:", "es": "Material:",
-    },
-    "img.engrave_layer": {
-        "fr": "Calque de gravure :", "en": "Engraving layer:",
-        "de": "Gravurebene:", "es": "Capa de grabado:",
-    },
-    "img.engrave_layer_tip": {
-        "fr": "Calque dont la vitesse et la puissance servent à graver l'image. Seuls les calques en mode « Gravure Remplie » sont proposés ; ses réglages se modifient dans l'onglet Calques.",
-        "en": "Layer whose speed and power are used to engrave the image. Only layers in \"Fill Engraving\" mode are listed; edit its settings in the Layers tab.",
-        "de": "Ebene, deren Geschwindigkeit und Leistung zum Gravieren des Bildes dienen. Nur Ebenen im Modus „Gefüllte Gravur“ werden angeboten; ihre Einstellungen ändern Sie im Reiter Ebenen.",
-        "es": "Capa cuya velocidad y potencia se usan para grabar la imagen. Solo se ofrecen las capas en modo «Grabado relleno»; sus ajustes se cambian en la pestaña Capas.",
-    },
-    "img.engrave_layer_none": {
-        "fr": "(aucun calque de gravure)", "en": "(no engraving layer)",
-        "de": "(keine Gravurebene)", "es": "(ninguna capa de grabado)",
     },
     "img.material_placeholder": {
         "fr": "Choisir une matière…",
@@ -310,14 +294,6 @@ TEXTS = {
         "fr": "Réinitialiser les réglages de l'image", "en": "Reset image settings",
         "de": "Bildeinstellungen zurücksetzen", "es": "Restablecer ajustes de imagen",
     },
-    "ui.img_undo": {
-        "fr": "Annuler un réglage image (Ctrl+Z)", "en": "Undo Image Setting (Ctrl+Z)",
-        "de": "Bildeinstellung rückgängig (Strg+Z)", "es": "Deshacer ajuste de imagen (Ctrl+Z)",
-    },
-    "ui.img_redo": {
-        "fr": "Refaire un réglage image (Ctrl+Y)", "en": "Redo Image Setting (Ctrl+Y)",
-        "de": "Bildeinstellung wiederholen (Strg+Y)", "es": "Rehacer ajuste de imagen (Ctrl+Y)",
-    },
     "img.brightness": {"fr": "Luminosité :", "en": "Brightness:", "de": "Helligkeit:", "es": "Brillo:"},
     "img.contrast": {"fr": "Contraste :", "en": "Contrast:", "de": "Kontrast:", "es": "Contraste:"},
     "img.gamma": {"fr": "Gamma :", "en": "Gamma:", "de": "Gamma:", "es": "Gamma:"},
@@ -361,30 +337,6 @@ TEXTS = {
         "en": "This image is not black and white: engraved as is, it will be thresholded (light grey → white, dark grey → black). Uncheck \"Already dithered image\" to dither it.",
         "de": "Dieses Bild ist nicht schwarzweiß: unverändert graviert wird es binarisiert (helles Grau → Weiß, dunkles Grau → Schwarz). Deaktivieren Sie \"Bereits gerastertes Bild\", um es zu rastern.",
         "es": "Esta imagen no es en blanco y negro: grabada tal cual se umbralizará (gris claro → blanco, gris oscuro → negro). Desmarque \"Imagen ya tramada\" para tramarla.",
-    },
-    "img.preview_tones": {
-        "fr": "Aperçu avec les réglages",
-        "en": "Preview with adjustments",
-        "de": "Vorschau mit Einstellungen",
-        "es": "Vista previa con ajustes",
-    },
-    "img.preview_invert": {
-        "fr": "Inverser l'aperçu",
-        "en": "Invert preview",
-        "de": "Vorschau invertieren",
-        "es": "Invertir vista previa",
-    },
-    "img.preview_invert_tip": {
-        "fr": "Affiche l'image originale en négatif, pour la comparer au rendu. Aperçu seulement : indépendant de « Inverser Couleurs » et sans effet sur la gravure.",
-        "en": "Shows the original image as a negative, to compare it with the result. Preview only: independent of \"Invert colours\" and without effect on the engraving.",
-        "de": "Zeigt das Originalbild als Negativ, zum Vergleich mit dem Ergebnis. Nur Vorschau: unabhängig von \"Farben invertieren\" und ohne Einfluss auf die Gravur.",
-        "es": "Muestra la imagen original en negativo, para compararla con el resultado. Solo vista previa: independiente de \"Invertir colores\" y sin efecto en el grabado.",
-    },
-    "img.preview_tones_tip": {
-        "fr": "Applique à l'image originale la luminosité, le contraste, le gamma et la netteté, pour voir l'effet des réglages avant le tramage. N'affecte pas la gravure.",
-        "en": "Applies brightness, contrast, gamma and sharpness to the original image to see the effect of the settings before dithering. Does not affect the engraving.",
-        "de": "Wendet Helligkeit, Kontrast, Gamma und Schärfe auf das Originalbild an, um die Wirkung der Einstellungen vor der Rasterung zu sehen. Hat keinen Einfluss auf die Gravur.",
-        "es": "Aplica brillo, contraste, gamma y nitidez a la imagen original para ver el efecto de los ajustes antes del tramado. No afecta al grabado.",
     },
     "img.show_original_tip": {
         "fr": "Afficher l'image originale à côté du rendu tramé.",
@@ -640,18 +592,6 @@ TEXTS = {
         "en": "Unable to load the image:\n{error}",
         "de": "Das Bild konnte nicht geladen werden:\n{error}",
         "es": "No se puede cargar la imagen:\n{error}",
-    },
-    "image.compare_title": {
-        "fr": "Comparer les algorithmes",
-        "en": "Compare Algorithms",
-        "de": "Algorithmen vergleichen",
-        "es": "Comparar algoritmos",
-    },
-    "image.compare_empty": {
-        "fr": "Charge d'abord une image.",
-        "en": "Load an image first.",
-        "de": "Lade zuerst ein Bild.",
-        "es": "Primero carga una imagen.",
     },
     "image.compare_dialog_title": {
         "fr": "Comparaison des algorithmes de tramage",

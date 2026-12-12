@@ -72,7 +72,7 @@ class ReliefTab(QWidget):
         layout.addLayout(top)
         row = QHBoxLayout()
         row.addWidget(self._previews(), 1)
-        # Aucune image : carte d'accueil au centre de la carte du relief, comme dans « Graver une image ».
+        # Aucune image : carte d'accueil au centre de la carte du relief, comme dans l'éditeur vectoriel.
         self.start_hint = StartHint(self.relief_view, tr("img.empty_title"),
                                     [(None, [("open", tr("img.empty_open"), "document-open")], 40)],
                                     is_empty=lambda: not self._has_image)
@@ -131,7 +131,7 @@ class ReliefTab(QWidget):
         self.keep_ratio_check = QCheckBox(tr("dim.keep_ratio"))
         self.keep_ratio_check.setChecked(True)
         self.lines_spin = double_spin(0.5, 50.0, 10.0, decimals=1, step=0.5)
-        # Comme la matrice de test : repris de « Graver une image » (focale du profil machine, DPI ou lignes/mm),
+        # Comme la matrice de test : repris du placement du job (d'après la focale du profil machine),
         # pour que toute la gravure et le relief aient le même écart entre lignes ; pas modifiable ici.
         self.lines_spin.setEnabled(False)
         self.lines_spin.setToolTip(tr("ui.mat_lmm_auto_tooltip"))

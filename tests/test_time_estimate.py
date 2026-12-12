@@ -1,5 +1,5 @@
-"""Estimation rapide du temps de gravure (JobController.estimate) : le surbalayage est compté comme à la
-génération — désactivé, distance fixe ou pourcentage de la largeur."""
+"""Estimation rapide du temps de gravure (JobController.estimate) d'une image du canevas : lignes vides sautées et
+surbalayage comptés comme à la génération (désactivé, distance fixe ou pourcentage de la largeur)."""
 import os
 import sys
 import unittest
@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from laser_studio.controllers.job import estimate_duration_text
+    from laser_studio.models.vector_objects import RasterObject
     from job_fakes import make_job
 except ImportError:  # PyQt6 manquant
     make_job = None
@@ -21,9 +22,14 @@ except ImportError:  # PyQt6 manquant
 class TimeEstimateOverscanTests(unittest.TestCase):
     def estimate(self, enabled, mode_index=0, dist=2.5, pct=5.0, array=None):
         arr = np.zeros((10, 100), np.uint8) if array is None else array
-        # 10 lignes de 100 mm à 600 mm/min : 100 s sans surbalayage.
-        job, dialogs = make_job(image=arr, geometry_kw={'width_mm': 100.0, 'height_mm': 10.0})
-        job.layers.update(job.layers.engrave_layer().id, speed=600)
+        # 10 lignes de 100 mm à 600 mm/min : 100 s sans surbalayage. Image déjà tramée, 1 ligne/mm : 1 px = 1 mm.
+        job, dialogs = make_job()
+        layer = job.layers.engrave_layer()
+        image = RasterObject(width_mm=100.0, height_mm=10.0, layer_id=layer.id,
+                             settings={"lines_mm": 1.0, "as_is": True})
+        image.set_image(arr)
+        job.holder["objects"].append(image)
+        job.layers.update(layer.id, speed=600)
         job.grbl.update(overscan_enabled=enabled, overscan_mode=mode_index,   # 0 : distance fixe, 1 : %
                         overscan_dist_mm=dist, overscan_pct=pct)
         job.estimate()

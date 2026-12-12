@@ -53,7 +53,7 @@ class TestMatrixPage(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_lines_mm(self, value):
-        """Lignes/mm de la gravure, reprises de « Graver une image »."""
+        """Lignes/mm de la gravure, reprises du placement du job."""
         self.lines_mm_spin.setValue(value)
 
     @property
@@ -91,7 +91,7 @@ class TestMatrixPage(QWidget):
 
     def image_test_invert(self):
         """Vrai si le test image doit être gravé en négatif (indépendant
-        de l'onglet « Graver une image »)."""
+        de l'image du canevas)."""
         return self._image_group.invert_enabled()
 
     def tile_settings(self):

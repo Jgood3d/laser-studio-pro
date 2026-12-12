@@ -119,7 +119,7 @@ class ToolContext:
     - `import_objects(objets, keep_position=False)` : pose les pièces (une étape d'annulation) ; renvoie les
       éléments créés, vide si l'utilisateur a renoncé ;
     - `busy()` : curseur d'attente pendant un calcul long (gestionnaire de contexte) ;
-    - `image_frame()` : (x, y, largeur, hauteur) en mm de l'image de « Graver une image », ou None ;
+    - `image_frame()` : (x, y, largeur, hauteur) en mm de l'image du canevas (sélectionnée, ou la seule), ou None ;
     - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
     - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
       `set_job_offset(x, y)` les change ;
@@ -234,7 +234,7 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
     import numpy as np
     from PIL import Image
 
-    from laser_studio.controllers.image import open_grayscale_image
+    from laser_studio.image.size import open_grayscale_image
     from laser_studio.models.vector_objects import RasterObject
     from laser_studio.vector.image_masks import piece_mask
 

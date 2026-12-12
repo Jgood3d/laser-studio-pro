@@ -13,8 +13,8 @@ from laser_studio.controllers.generators import GeneratorsController
 from laser_studio.controllers.layout import LayoutController
 from laser_studio.controllers.vector_editor import VectorEditorController
 from laser_studio.models.image_materials import ImageMaterials
-from laser_studio.ui.tabs.image.builder import connect_settings_actions
-from laser_studio.ui.tabs.image.resolution_box import RESOLUTION_LMM
+from laser_studio.ui.vector_editor.image.settings_actions import connect_settings_actions
+from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_LMM
 from laser_studio.ui.utils import busy_cursor
 from laser_studio.ui.vector_editor.canvas import VectorCanvasView
 from laser_studio.ui.vector_editor.forms import EditorForms
@@ -68,7 +68,7 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
 
 
 def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal, library):
-    """Réglages et barre d'une image du canevas : le panneau de « Graver une image » (matières, filtre,
+    """Réglages et barre d'une image du canevas : le panneau ImageSettingsPanel (matières, filtre,
     résolution, « telle quelle ») sur l'image sélectionnée, et la barre de l'image qui la suit."""
     panel = tab.properties_widgets.image_row
     images = controller.images

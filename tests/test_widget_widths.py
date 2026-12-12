@@ -62,13 +62,13 @@ class WidgetWidthTests(unittest.TestCase):
     def test_the_material_selector_is_guarded_whatever_its_labels(self):
         """Les libellés fournis sont courts, mais le nom d'une matière de l'utilisateur est libre (donc
         possiblement long) : la liste garde sa politique de taille sans dépendre de libellés traduits longs."""
-        with open(os.path.join(ROOT, "ui", "tabs", "image", "material_combo.py"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "ui", "vector_editor", "image", "material_combo.py"), encoding="utf-8") as f:
             combo = f.read()
         self.assertRegex(combo, r"self\.setSizeAdjustPolicy\(")
         self.assertRegex(combo, r"self\.setMinimumContentsLength\(")
 
     def test_material_selector_uses_a_short_minimum_width(self):
-        with open(os.path.join(ROOT, "ui", "tabs", "image", "material_combo.py"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "ui", "vector_editor", "image", "material_combo.py"), encoding="utf-8") as f:
             combo = f.read()
         self.assertIn("self.setSizeAdjustPolicy(\n"
                       "            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon", combo)

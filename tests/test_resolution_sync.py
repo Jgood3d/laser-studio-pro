@@ -14,7 +14,7 @@ try:
     from laser_studio.controllers.separation import SeparationController
     from laser_studio.models.image_settings import ImageSettings
     from laser_studio.models.separation import SeparationSettings
-    from laser_studio.ui.tabs.image.resolution_box import (
+    from laser_studio.ui.vector_editor.image.resolution_box import (
         RESOLUTION_DPI, RESOLUTION_FOCAL, RESOLUTION_LMM, ResolutionBox,
     )
     from job_fakes import FakeDialogs

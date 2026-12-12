@@ -39,7 +39,7 @@ def build_separation_tab(image, job, dialogs, image_actions, parent):
     image_actions.add(
         tab, has_image=separation.has_image,
         rotate=lambda clockwise: separation.rotate_image(-90 if clockwise else 90),   # PIL : positif = antihoraire
-        clear=separation.clear, mirrors=False)
+        clear=separation.clear)
     separation.image_loaded.connect(tab.fit_plate_to_image)
     separation.image_rotated.connect(tab.swap_plate_size)
     separation.preview_ready.connect(tab.show_preview)

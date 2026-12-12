@@ -25,8 +25,8 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
-from laser_studio.ui.tabs.image.settings_panel import ImageSettingsPanel
-from laser_studio.ui.tabs.image.tab import crop_icon, original_icon
+from laser_studio.ui.vector_editor.image.settings_panel import ImageSettingsPanel
+from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
@@ -100,7 +100,7 @@ NODE_ACTIONS = (
     ("segment_line", "ui.vector_segment_line", "node-segment-line"),
     ("segment_curve", "ui.vector_segment_curve", "node-segment-curve"),
 )
-# Barre de l'image sélectionnée, en haut du canevas : les boutons de l'onglet « Graver une image ».
+# Barre de l'image sélectionnée, en haut du canevas.
 # (commande, clé du libellé, icône) ; None = séparateur. « Afficher l'originale » est ajouté à la fin.
 IMAGE_ACTIONS = (
     ("image_crop", "img.crop_tip", None),
@@ -236,7 +236,7 @@ class VectorEditorTab(QWidget):
         return action
 
     def _image_actions(self):
-        """Boutons de l'onglet « Graver une image » pour l'image sélectionnée : recadrer, pivoter, miroirs,
+        """Boutons pour l'image sélectionnée : recadrer, pivoter, miroirs,
         réinitialiser, supprimer, comparer les algorithmes, afficher l'originale (sans réglages ni tramage)."""
         self.image_actions = {}
         actions = []
@@ -413,13 +413,10 @@ class VectorEditorTab(QWidget):
         text_row.setVisible(False)
         form.addWidget(text_row)
 
-        # Image seule : le panneau de réglages de l'onglet « Graver une image » (sa taille et son calque sont ceux
-        # de l'objet, au-dessus et en dessous).
+        # Image seule : ses réglages photo, de tramage et de résolution (sa taille et son calque sont ceux de
+        # l'objet, au-dessus et en dessous).
         image_row = ImageSettingsPanel()
         image_row.layout().setContentsMargins(0, 0, 0, 0)
-        for widget in (image_row.width_spin, image_row.height_spin, image_row.keep_ratio_check,
-                       image_row.engrave_layer_combo):
-            image_row.layout().setRowVisible(widget, False)
         image_row.setVisible(False)
         form.addWidget(image_row)
 

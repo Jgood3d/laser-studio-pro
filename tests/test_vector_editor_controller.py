@@ -241,6 +241,20 @@ class EditorTests(unittest.TestCase):
         self.assertAlmostEqual(obj.lines_mm(), 10.0)                      # focale de 0,1 mm : 10 lignes/mm
         self.assertEqual(obj.layer_id, self.layers.layer_for_role("engrave").id)
 
+    def test_photo_larger_than_the_bed_is_reduced_and_it_is_said(self):
+        from PIL import Image
+        from job_fakes import memory_preferences
+        memory_preferences(self)
+        self.editor.machine.update(bed_w=400.0, bed_h=400.0)
+        messages = []
+        self.editor.status.connect(lambda text, *_: messages.append(text))
+        path = os.path.join(tempfile.mkdtemp(), "grande.png")
+        Image.new("L", (4000, 3000), 128).save(path, dpi=(72, 72))
+        obj = self.editor.importer.import_image(path)
+        self.assertAlmostEqual(obj.width_mm, 400.0, delta=0.01)
+        self.assertAlmostEqual(obj.height_mm, 300.0, delta=0.01)
+        self.assertTrue(any("400.0 x 300.0" in m and "1411" in m for m in messages), messages)
+
     def test_image_settings_are_one_undo_step_per_slider(self):
         from PIL import Image
         from job_fakes import memory_preferences

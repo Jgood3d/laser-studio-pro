@@ -85,7 +85,7 @@ class Preview2DTab(QWidget):
         self.job_stats_panel = JobStatsPanel()
         self._create_options()
         self.side_panel = self._side_panel()
-        # Comme « Graver une image » et l'éditeur vectoriel : le graphique, une barre verticale (loupes) contre
+        # Comme l'éditeur vectoriel : le graphique, une barre verticale (loupes) contre
         # la colonne de droite (options d'affichage, position du job, statistiques).
         self.zoom_in_action = self._zoom_action("zoom-in", "ui.zoom_in_tip", self.zoom_in)
         self.zoom_out_action = self._zoom_action("zoom-out", "ui.zoom_out_tip", self.zoom_out)
@@ -302,7 +302,7 @@ class Preview2DTab(QWidget):
         return PREVIEW_MATERIALS.get(key) or PREVIEW_MATERIALS[DEFAULT_PREVIEW_MATERIAL]
 
     def select_material(self, key):
-        """Affiche le preset matière `key` (celui d'une matière choisie dans « Graver une image » : même
+        """Affiche le preset matière `key` (celui d'une matière choisie pour une image du canevas : même
         clé). Sans effet si l'aperçu n'a pas ce preset (matière de l'utilisateur, fond noir générique) ou
         s'il est déjà affiché ; sinon le choix est mémorisé et l'aperçu redessiné, comme un choix à la main."""
         index = self.material_combo.findData(key)

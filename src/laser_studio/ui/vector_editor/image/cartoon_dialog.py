@@ -1,4 +1,4 @@
-"""Fenêtre « Effet BD » de l'onglet « Graver une image » : rayon du masque et pourcentage de noir.
+"""Fenêtre « Effet BD » d'une image du canevas : rayon du masque et pourcentage de noir.
 
 Chaque mouvement d'un curseur met à jour le modèle (ImageSettings), donc l'aperçu tramé, en direct.
 « Annuler » remet les réglages d'avant l'ouverture ; « OK » garde l'effet.

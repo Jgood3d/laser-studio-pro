@@ -18,7 +18,7 @@ from laser_studio.models.vector_objects import RasterObject
 # Clé de UIConfig : dernier algorithme de tramage choisi par l'utilisateur.
 ALGORITHM_SETTING = "image_algorithm"
 
-# Réglages d'une image : ceux de l'onglet « Graver une image », plus sa résolution propre (0 : celle du job).
+# Réglages d'une image : ceux de ImageSettings, plus sa résolution propre (0 : celle du job).
 DEFAULTS = {name: default for name, (_cast, default) in ImageSettings.FIELDS.items()}
 EXTRA_FIELDS = {"lines_mm": 0.0}
 # Nom de l'image reprise d'un ancien projet (onglet « Graver une image »).
@@ -161,7 +161,7 @@ class ImageObjectActions:
 
     def reset(self):
         """« Réinitialiser » : réglages photo, matière et miroirs par défaut ; le tramage, le cadre et la
-        résolution restent (comme dans l'onglet « Graver une image »)."""
+        résolution restent."""
         obj = self.selected()
         if obj is None:
             return

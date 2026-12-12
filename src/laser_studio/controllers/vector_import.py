@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from laser_studio.controllers.image import open_grayscale_image
+from laser_studio.image.size import open_grayscale_image
 from laser_studio.controllers.image_object_actions import remembered_algorithm
 from laser_studio.controllers.stencil_import import (
     import_summary, remove_temporary_export, route_objects, route_tree,
@@ -84,13 +84,22 @@ class VectorImporter:
         except Exception as e:
             editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
             return None
-        w_mm, h_mm, _dpi, _shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
+        w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
         # Dernier algorithme choisi, résolution calée sur la focale du laser.
         obj = RasterObject(image_b64=encode_image(np.asarray(gray, dtype=np.uint8)), width_mm=w_mm,
                            height_mm=h_mm, algo=remembered_algorithm(),
                            name=os.path.basename(path), settings={"lines_mm": focal_to_lmm(editor.machine.focal)},
                            layer_id=editor.layers.layer_for_role("engrave").id, x_mm=0.0, y_mm=0.0)
-        return obj if editor.import_objects([obj]) else None
+        if not editor.import_objects([obj]):
+            return None
+        # Barre d'état : nom du fichier, taille d'origine (et si elle a été réduite au plateau).
+        if shrunk:
+            full_w, full_h, _, _ = natural_size_mm(*gray.size, dpi)
+            size = tr("image.natural_size_fit").format(w=w_mm, h=h_mm, ow=full_w, oh=full_h, dpi=used_dpi)
+        else:
+            size = tr("image.natural_size").format(w=w_mm, h=h_mm, dpi=used_dpi)
+        editor.status.emit(f"{tr('image.loaded').format(path=os.path.basename(path))} — {size}")
+        return obj
 
     def import_stencil_export(self, path):
         """Fichier SVG ou DXF exporté par Stencil Studio : objets rangés dans les calques de LSP d'après leur

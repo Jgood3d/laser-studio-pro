@@ -1,4 +1,4 @@
-"""Fenêtre « Recadrer » de l'onglet « Graver une image » : l'image entière (telle que chargée ou pivotée)
+"""Fenêtre « Recadrer » d'une image du canevas : l'image entière (telle que chargée ou pivotée)
 et le cadre à garder, tracé à la souris.
 
 - glisser hors du cadre : trace un nouveau cadre ;

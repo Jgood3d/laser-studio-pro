@@ -32,8 +32,8 @@ PREVIEW_MATERIALS = {
     "tile_black_paint": {"material_rgb": (22, 22, 24), "burn_rgb": (238, 238, 232), "lightens": True},
     # Carrelage blanc + blanc de titane : le laser noircit le pigment (TiO2 réduit), trait sombre sur fond blanc.
     "tile_titanium_white": {"material_rgb": (240, 240, 237), "burn_rgb": (45, 45, 50), "lightens": False},
-    # Les autres matières de « Graver une image » (même clé que dans models/image_materials.BUILTIN) :
-    # choisir l'une d'elles là-bas affiche le même fond ici (Preview2DTab.select_material).
+    # Les autres matières des images du canevas (même clé que dans models/image_materials.BUILTIN) :
+    # choisir l'une d'elles pour une image affiche le même fond ici (Preview2DTab.select_material).
     "leather": {"material_rgb": (150, 98, 60), "burn_rgb": (45, 28, 18), "lightens": False},
     "cork": {"material_rgb": (200, 160, 112), "burn_rgb": (80, 55, 35), "lightens": False},
     "aluminium_anodized": {"material_rgb": (32, 32, 37), "burn_rgb": (205, 207, 212), "lightens": True},

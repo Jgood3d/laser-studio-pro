@@ -1,4 +1,4 @@
-"""Liste « Matière » de l'onglet « Graver une image »."""
+"""Liste « Matière » des réglages d'une image du canevas."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QComboBox

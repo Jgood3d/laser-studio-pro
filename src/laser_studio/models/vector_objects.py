@@ -357,8 +357,8 @@ class RasterObject(VectorObject):
 
     L'image (niveaux de gris, 255 = blanc, intact) et son masque (la pièce : hors masque, rien n'est gravé) sont
     enregistrés ensemble en PNG base64 (`image_b64`, voir gcode.raster_objects.encode_image). `width_mm` et
-    `height_mm` sont la taille de gravure ; `algo` le tramage propre à l'image ("" : celui de l'onglet « Graver une
-    image ») ; `settings` ses réglages, aux noms de l'onglet « Graver une image » (models/image_settings) : réglages
+    `height_mm` sont la taille de gravure ; `algo` le tramage propre à l'image ("" : le dernier
+    choisi) ; `settings` ses réglages, aux noms de models/image_settings.ImageSettings : réglages
     photo (image.dithering.IMAGE_SETTINGS, dont l'effet bande dessinée et « telle quelle »), matière, recadrage
     `crop` et résolution `lines_mm` ; vide : image neutre. Ils s'appliquent à l'aperçu et à la gravure sans
     toucher à l'image enregistrée ; les miroirs sont ceux de l'objet (mirror_h, mirror_v).
