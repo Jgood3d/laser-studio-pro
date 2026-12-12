@@ -125,14 +125,35 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertTrue(tab.image_toolbar.isHidden())
 
     def test_show_original_ignores_the_settings(self):
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
+
+        def rgb(image):
+            color = image.pixelColor(0, 0)
+            return (color.red(), color.green(), color.blue())
+
         self.image.settings = {"invert": True}
         self.canvas.show_original_images(True)
         item = self.canvas.item_for(self.image)
         image = item._images[0][0]
-        self.assertGreater(image.pixelColor(0, 0).alpha(), 0)          # le noir de l'originale brûle
+        self.assertEqual(rgb(image), PREVIEW_MATERIALS["light"]["burn_rgb"])        # le noir de l'originale brûle
         self.canvas.show_original_images(False)
         image = item._images[0][0]
-        self.assertEqual(image.pixelColor(0, 0).alpha(), 0)            # en négatif, il ne brûle plus
+        # en négatif, il ne brûle plus : le fond de la matière sombre, aux couleurs échangées (voir _preview_colors)
+        self.assertEqual(rgb(image), PREVIEW_MATERIALS["acrylic_black"]["burn_rgb"])
+
+    def test_negative_shows_an_inverted_picture_whatever_the_material(self):
+        """Le négatif se voit : l'image est inversée par rapport à la photo, sur une matière claire comme sur une
+        matière sombre (dont les couleurs sont échangées)."""
+        def luminance(settings):
+            self.image.settings = settings
+            self.canvas.show_original_images(True)
+            self.canvas.show_original_images(False)
+            color = self.canvas.item_for(self.image)._images[0][0].pixelColor(0, 0)       # pixel noir de la photo
+            return color.red() + color.green() + color.blue()
+        for material, negative_material in (("wood", "glass_painted_black"), ("wood", "slate")):
+            positive = luminance({"material": material, "material_bg": "light", "invert": False})
+            negative = luminance({"material": negative_material, "material_bg": "dark", "invert": True})
+            self.assertLess(positive, negative, negative_material)       # foncé sur la photo, clair en négatif
 
 
 @unittest.skipIf(VectorEditorController is None, "PyQt6 non importable ici")
