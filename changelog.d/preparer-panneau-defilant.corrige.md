@@ -1,0 +1,2 @@
+**Préparer : les réglages d'une image ne se chevauchent plus.** Quand la hauteur manque (écran à l'échelle agrandie, police plus grande), les lignes Luminosité, Contraste, Gamma, Matière, Algorithme… se superposaient dans le panneau « Propriétés de l'objet sélectionné ». La colonne de droite (liste des objets et propriétés) défile maintenant verticalement et garde la taille de ses réglages.
+Code : `ui/vector_editor/tab.py`.

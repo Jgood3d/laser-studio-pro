@@ -551,8 +551,12 @@ class FullLaserStudio(QMainWindow):
         self.tab_vector_2d.plot_clicked.connect(self.job.apply_matrix_cell)
         # Matière choisie dans « Graver une image » (par l'utilisateur) : même matière dans l'aperçu 2D, quand
         # il la connaît (matières fournies et « Fond clair » ; pas « Fond noir » ni les matières de l'utilisateur).
-        material_combo = self.tab_previews.settings.material_combo
-        material_combo.activated.connect(lambda _index: self.tab_vector_2d.select_material(material_combo.material()))
+        # Deux listes de matières : celle de l'onglet « Graver une image » et celle du panneau des images de
+        # l'éditeur vectoriel (onglet Préparer), qui est celle qu'on utilise au quotidien.
+        for material_combo in (self.tab_previews.settings.material_combo,
+                               self.tab_vector_editor.properties_widgets.image_row.material_combo):
+            material_combo.activated.connect(
+                lambda _index, combo=material_combo: self.tab_vector_2d.select_material(combo.material()))
         self.tab_vector_2d.log.connect(self.log_message)
         tabs.addTab(self.tab_vector_2d, tr("ui.tab_2d_preview"))
 
