@@ -128,7 +128,7 @@ class VectorToolbarTests(unittest.TestCase):
     def test_create_and_draw_tools_float_on_the_left_with_icons(self):
         pairs = {(key, icon) for _name, key, icon in vector_tab.CREATE_ACTIONS + vector_tab.DRAW_TOOLS}
         for pair in (("ui.vector_add_text", "insert-text"), ("ui.vector_add_shape", "shape-choose"),
-                     ("ui.vector_tool_select", "tool-pointer"), ("ui.vector_tool_line", "draw-line"),
+                     ("ui.vector_tool_select", "tool-pointer"), ("ui.vector_tool_polyline", "draw-polyline"),
                      ("ui.vector_tool_rect", "draw-rectangle"), ("ui.vector_tool_circle", "draw-circle"),
                      ("ui.vector_tool_ellipse", "draw-ellipse"), ("ui.vector_tool_measure", "measure")):
             self.assertIn(pair, pairs)

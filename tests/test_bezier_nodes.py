@@ -31,6 +31,37 @@ class BezierNodesTests(unittest.TestCase):
         self.assertAlmostEqual(p[0], q[0], places=places)
         self.assertAlmostEqual(p[1], q[1], places=places)
 
+    def test_sub_curve_and_restore_curves(self):
+        """Une courbe aplatie en petites droites (résultat d'une opération booléenne) retrouve ses poignées."""
+        seg = curve().segment(0)
+        part = bezier_nodes.sub_curve(seg, 0.25, 0.75)
+        for u in (0.0, 0.3, 1.0):
+            self.assertPointEqual(bezier_nodes.point_at(part, u), bezier_nodes.point_at(seg, 0.25 + 0.5 * u))
+        back = bezier_nodes.sub_curve(seg, 0.75, 0.25)          # à l'envers
+        self.assertPointEqual(bezier_nodes.point_at(back, 0.0), bezier_nodes.point_at(seg, 0.75))
+        # La courbe en 20 droites, refermée par une base droite qui descend sous elle.
+        flat = [bezier_nodes.point_at(seg, k / 20) for k in range(21)] + [(30.0, -10.0), (0.0, -10.0)]
+        sub = Subpath([Node(x, y) for x, y in flat], closed=True)
+        bezier_nodes.restore_curves([sub], [seg])
+        self.assertEqual(len(sub.nodes), 4)                     # 2 bouts de la courbe + 2 coins
+        start, end = sub.nodes[0], sub.nodes[1]
+        self.assertPointEqual(start.handle_out, (10.0, 20.0))
+        self.assertPointEqual(end.handle_in, (20.0, 20.0))
+        self.assertIsNone(sub.nodes[2].handle_out)              # la base reste droite
+
+    def test_close_subpaths(self):
+        """« Fermer la forme » : un trait se ferme par une droite, une courbe en courbe (bouts lissés)."""
+        straight = bezier_nodes.drawn_subpath([(0, 0), (10, 0), (10, 10)], smooth=False)
+        smooth = bezier_nodes.drawn_subpath([(0, 0), (10, 0), (10, 10)], smooth=True)
+        single = bezier_nodes.drawn_subpath([(0, 0), (10, 0)], smooth=False)
+        self.assertFalse(bezier_nodes.can_close(single))        # 2 points en droite : rien à fermer
+        self.assertTrue(bezier_nodes.close_subpaths([straight, smooth, single]))
+        self.assertTrue(straight.closed and smooth.closed)
+        self.assertFalse(single.closed)
+        self.assertIsNone(straight.segment(2)[1])               # droite du dernier point au premier
+        self.assertIsNotNone(smooth.segment(2)[1])              # courbe
+        self.assertFalse(bezier_nodes.close_subpaths([straight]))
+
     def test_split_keeps_the_curve(self):
         sub = curve()
         before = [bezier_nodes.point_at(sub.segment(0), t / 10) for t in range(11)]

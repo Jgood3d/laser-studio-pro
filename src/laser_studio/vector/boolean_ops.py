@@ -12,6 +12,8 @@ from functools import reduce
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPainterPath, QTransform
 
+from laser_studio.vector import bezier_nodes, bezier_path
+
 GROUP = "group"                  # simple groupe : chaque objet garde son remplissage et son calque
 UNION = "union"                  # la surface couverte par au moins un objet
 DIFFERENCE = "difference"        # l'objet du dessous moins ceux du dessus
@@ -23,6 +25,8 @@ BOOLEAN_OPERATIONS = OPERATIONS[1:]
 # Qt aplatit les courbes des opérations booléennes avec une tolérance d'environ une unité : en mm, un
 # cercle de 5 mm s'écarterait de 0,1 mm. Les tracés sont donc combinés à cette échelle, puis ramenés en mm.
 BOOLEAN_SCALE = 100.0
+# Courbes des objets combinés au-delà desquelles elles ne sont plus retrouvées dans le résultat (temps de calcul).
+MAX_CURVES = 2000
 
 
 def _even_odd(path):
@@ -63,7 +67,19 @@ def combine(paths, operation):
         result = reduce(lambda a, b: a.intersected(b), paths)
     else:
         result = reduce(_xor, paths)
-    return _even_odd(_scaled(result.simplified(), 1 / BOOLEAN_SCALE))
+    return _even_odd(_with_curves(_scaled(result.simplified(), 1 / BOOLEAN_SCALE), paths, 1 / BOOLEAN_SCALE))
+
+
+def _with_curves(result, sources, factor):
+    """`result`, aplati en petites droites par Qt, avec les courbes de Bézier des tracés `sources` (à l'échelle
+    `factor`) retrouvées là où il les suit : une union de courbes reste éditable courbe par courbe."""
+    curves = [seg for path in sources for sub in bezier_path.path_to_subpaths(_scaled(path, factor), kinds=False)
+              for seg in (sub.segment(i) for i in range(sub.segment_count())) if seg[1] is not None]
+    # shortcut: au-delà de MAX_CURVES (gros textes), les courbes ne sont pas retrouvées ; à revoir si c'est lent.
+    if not curves or len(curves) > MAX_CURVES:
+        return result
+    subpaths = bezier_nodes.restore_curves(bezier_path.path_to_subpaths(result, kinds=False), curves)
+    return bezier_path.subpaths_to_path(subpaths)
 
 
 def paint_region(items):

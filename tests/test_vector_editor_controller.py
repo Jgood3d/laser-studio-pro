@@ -238,8 +238,11 @@ class EditorTests(unittest.TestCase):
 class FakeForms:
     """Répond à la place des fenêtres de saisie (EditorForms)."""
 
-    def __init__(self, resize=None, medal=None, text=True):
-        self.resize, self.medal_values, self.text_answer = resize, medal, text
+    def __init__(self, resize=None, medal=None, text=True, shape=None):
+        self.resize, self.medal_values, self.text_answer, self.shape_answer = resize, medal, text, shape
+
+    def shape(self, layers, obj=None, before_apply=lambda: None):
+        return self.shape_answer
 
     def group_resize(self, width_mm, height_mm):
         return self.resize
@@ -346,9 +349,9 @@ class SelectionCommandsTests(unittest.TestCase):
 
     def test_nodes_button_waits_for_a_path(self):
         traced = self.traced()
-        shape, = self.add(rect(0, 0))
+        shape, = self.add(TextObject("ABC", layer_id="L1"))
         self.canvas.select_objects([shape])
-        self.editor.choose_draw_tool("nodes")                      # une forme n'est pas convertie en tracé
+        self.editor.choose_draw_tool("nodes")                      # un texte n'est pas converti en tracé
         self.assertFalse(self.canvas.nodes.active)
         self.assertIn(shape, self.document.objects)
         self.canvas.select_objects([traced])                       # clic sur un tracé : ses nœuds
@@ -385,6 +388,20 @@ class SelectionCommandsTests(unittest.TestCase):
         shape = self.editor.add_basic_shape("Cercle", 50.0, 50.0, size_mm=10.0)
         self.assertEqual((shape.shape_type, shape.x_mm, shape.y_mm), ("Ellipse", 45.0, 45.0))
         self.assertEqual(self.editor.selected_objects(), [shape])
+
+    def test_new_lines_are_traces(self):
+        """Clic droit › Ajouter › Ligne et + Forme › Ligne : un trait (tracé à deux nœuds), plus une forme ligne."""
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        line = self.editor.add_basic_shape("Ligne", 50.0, 50.0, size_mm=20.0)
+        self.assertIsInstance(line, SvgPathObject)
+        a, b = path_to_subpaths(line.world_path())[0].nodes
+        self.assertEqual((round(a.x, 6), round(a.y, 6), round(b.x, 6), round(b.y, 6)), (35.0, 50.0, 65.0, 50.0))
+        self.editor.forms.shape_answer = ShapeObject("Ligne", 40.0, 0.1, layer_id="L1", x_mm=10.0, y_mm=20.0)
+        self.editor.insert_shape()
+        self.assertIsInstance(self.document.objects[-1], SvgPathObject)
+        self.editor.forms.shape_answer = rect(0, 0)                         # un rectangle reste une forme
+        self.editor.insert_shape()
+        self.assertIsInstance(self.document.objects[-1], ShapeObject)
 
     def test_resize_through_the_form(self):
         a, b = self.add(rect(0, 0), rect(30, 0))
@@ -459,7 +476,7 @@ class TabCommandsTests(unittest.TestCase):
         names = [name for part in parts for name in part]
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
-        keyboard = {"copy", "paste", "group", "ungroup", "resize"}
+        keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 
@@ -494,7 +511,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(self.canvas.draw_tool, "circle")
         self.assertEqual([k for k, a in self.tab.draw_buttons.items() if a.isChecked()], ["circle"])
         self.layers.layers.clear()                              # sans calque : outil refusé, sélection cochée
-        self.tab.draw_buttons["line"].trigger()
+        self.tab.draw_buttons["polyline"].trigger()
         self.assertIsNone(self.canvas.draw_tool)
         self.assertEqual([k for k, a in self.tab.draw_buttons.items() if a.isChecked()], [None])
         self.assertEqual(self.dialogs.kinds(), ["warning"])

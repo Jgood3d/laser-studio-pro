@@ -37,7 +37,9 @@ from laser_studio.ui.vector_editor.tools.follow_handle import FollowHandle
 from laser_studio.ui.vector_editor.tools.measure import MeasureTool
 from laser_studio.ui.vector_editor.tools.moving import MoveTool
 from laser_studio.ui.vector_editor.tools.node_edit import NodeEditor
+from laser_studio.ui.vector_editor.tools.path_draw import PATH_TOOLS, PathDrawTool
 from laser_studio.ui.vector_editor.tools.snapping import EndpointSnap
+from laser_studio.vector import path_ops
 from laser_studio.vector.work_area import WorkArea
 
 # Après un clic droit qui annule un outil de dessin, le menu contextuel qui suit est ignoré (s).
@@ -51,6 +53,7 @@ class VectorCanvasView(QGraphicsView):
     object_moved = pyqtSignal(object)       # VectorObject déplacé à la souris
     edit_requested = pyqtSignal(object)     # double-clic sur un objet
     nodes_mode_changed = pyqtSignal(bool)   # édition des nœuds commencée (True) ou finie (False)
+    draw_tool_changed = pyqtSignal(object)  # outil de la souris activé (None : sélection), Échap et Entrée compris
     insert_text_requested = pyqtSignal(float, float)  # clic droit > Texte (x_mm, y_mm)
     serial_duplicate_requested = pyqtSignal()        # clic droit > Dupliquer en série...
     jig_requested = pyqtSignal()                     # clic droit > Gabarit de placement...
@@ -77,6 +80,8 @@ class VectorCanvasView(QGraphicsView):
         self.setBackgroundBrush(theme_color("canvas", "#1c1c1c"))
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        # Survol sans bouton reçu : aperçu des outils de dessin qui suit le curseur, repère de l'accroche.
+        self.viewport().setMouseTracking(True)
 
         self.grid = WorkAreaLayer(self.scene_obj)
         self.camera = CameraLayer(self.scene_obj)
@@ -87,15 +92,18 @@ class VectorCanvasView(QGraphicsView):
         # d'outils de l'éditeur (case et pas en mm).
         self.snap_enabled = False
         self.snap_step_mm = 5.0
-        # Outil de la souris : None = sélection, sinon "line" / "rect" / "circle" / "ellipse" / "measure".
+        # Outil de la souris : None = sélection, sinon "rect" / "circle" / "ellipse" / "bezier" / "polyline" /
+        # "measure".
         self._draw_tool = None
         self.snap = EndpointSnap(self)
         self.drawing = DrawingTool(self, self.snap)
+        self.path_draw = PathDrawTool(self, self.snap, self.drawing)
         self.measure = MeasureTool(self, self.snap, self.drawing.preview_pen)
         self.nodes = NodeEditor(self)
         self.moving = MoveTool(self)
         self.follow_handle = FollowHandle(self)
         self._context_menu_blocked_until = 0.0
+        self._shown = False
 
         self.set_work_area(100.0, 100.0)
         self.scene_obj.selectionChanged.connect(self._on_selection_changed)
@@ -154,6 +162,13 @@ class VectorCanvasView(QGraphicsView):
             self.grid.show(self.work_area)
         super().changeEvent(event)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._shown:
+            # Le plateau est cadré à sa création, quand la vue n'a pas encore sa taille : recadré une fois affichée.
+            self._shown = True
+            self.navigation.request_recenter()
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.navigation.view_resized()
@@ -203,12 +218,13 @@ class VectorCanvasView(QGraphicsView):
     # -- outil de la souris
 
     def set_draw_tool(self, tool, layer_id=None):
-        """Active un outil : None/'select', 'line', 'rect', 'circle', 'ellipse', 'measure'.
+        """Active un outil : None/'select', 'rect', 'circle', 'ellipse', 'bezier', 'polyline', 'measure'.
 
         rect : 3 points (base en 2 clics, puis profondeur) ; circle : du centre vers le rayon ; ellipse :
         d'un coin du cadre à l'autre. Cercle et ellipse se tracent d'un seul geste (clic-glisser) ou en
         2 clics."""
         self.drawing.cancel_preview()
+        self.path_draw.cancel()
         self.measure.clear_temp()
         if tool in (None, "", "select"):
             self._draw_tool = None
@@ -221,10 +237,12 @@ class VectorCanvasView(QGraphicsView):
             self.setCursor(Qt.CursorShape.CrossCursor)
             self.scene_obj.clearSelection()
             self.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.draw_tool_changed.emit(self._draw_tool)
 
     @property
     def draw_tool(self):
-        """Outil de la souris actif : None (sélection), 'line', 'rect', 'circle', 'ellipse', 'measure'."""
+        """Outil de la souris actif : None (sélection), 'rect', 'circle', 'ellipse', 'bezier', 'polyline',
+        'measure'."""
         return self._draw_tool
 
     # -- souris : chaque outil traite ses événements, dans cet ordre de priorité
@@ -250,6 +268,9 @@ class VectorCanvasView(QGraphicsView):
         if left and self._draw_tool in SHAPE_TOOLS:
             self.drawing.press(event)
             return
+        if left and self._draw_tool in PATH_TOOLS:
+            self.path_draw.press(event)
+            return
         if left and self.moving.press_select(event):
             return
         super().mousePressEvent(event)                 # sélection rectangulaire par cliquer-glisser
@@ -257,7 +278,8 @@ class VectorCanvasView(QGraphicsView):
     def mouseMoveEvent(self, event):
         if self.moving.move_pan(event) or self.follow_handle.move(event):
             return
-        if self.nodes.move(event) or self.drawing.move(event) or self.measure.move(event):
+        if self.nodes.move(event) or self.drawing.move(event) or self.path_draw.move(event) \
+                or self.measure.move(event):
             return
         if self._draw_tool and not (event.buttons() & Qt.MouseButton.LeftButton):
             self.snap.follow(self.mapToScene(event.position().toPoint()))   # aperçu de l'accroche
@@ -285,7 +307,7 @@ class VectorCanvasView(QGraphicsView):
             return
         if self.drawing.release(event):
             return
-        if left and self._draw_tool in SHAPE_TOOLS + ("measure",):
+        if left and self._draw_tool in SHAPE_TOOLS + PATH_TOOLS + ("measure",):
             event.accept()                             # outils à clics : rien à finir au relâchement
             return
         if self.moving.release_drag(event):
@@ -293,6 +315,9 @@ class VectorCanvasView(QGraphicsView):
         super().mouseReleaseEvent(event)
 
     def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self._draw_tool in PATH_TOOLS:
+            self.path_draw.press(event)                # 2e clic rapide : un point comme un autre
+            return
         if self.nodes.double_click(event):
             return
         super().mouseDoubleClickEvent(event)
@@ -309,8 +334,9 @@ class VectorCanvasView(QGraphicsView):
         """Traite la touche si elle concerne le canevas ; True si c'est le cas."""
         key = event.key()
         if key == Qt.Key.Key_Escape and self._draw_tool:
-            if self.drawing.in_progress():
+            if self.drawing.in_progress() or self.path_draw.in_progress():
                 self.drawing.cancel_preview()
+                self.path_draw.cancel()
             elif self._draw_tool == "measure" and self.measure.p1 is not None:
                 self.measure.clear_temp()
             else:
@@ -318,6 +344,16 @@ class VectorCanvasView(QGraphicsView):
             return True
         if key in (Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.nodes.active:
             self.nodes.exit()
+            return True
+        if self.path_draw.key(event):                  # Entrée termine une courbe ou un trait
+            return True
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self._draw_tool and not self.drawing.in_progress():
+            self.set_draw_tool(None)                   # Entrée, rien en cours : sélection (l'objet tracé reste choisi)
+            return True
+        selected = self.items.selected()
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not self._draw_tool and len(selected) == 1 \
+                and path_ops.opens_directly(selected[0].obj):
+            self.nodes.enter(selected[0])               # Entrée sur un tracé : ses nœuds (Entrée à nouveau : sortir)
             return True
         if self.drawing.key(event):                    # dimensions saisies pendant un tracé
             return True

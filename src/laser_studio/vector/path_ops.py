@@ -12,7 +12,7 @@ vector/svg_tree_import.py).
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QTransform
 
-from laser_studio.models.vector_objects import RasterObject, SvgPathObject
+from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.kerf import offset_contours
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
@@ -150,6 +150,13 @@ def offset_object(obj, distance):
         return None, failed
     path.setFillRule(Qt.FillRule.OddEvenFill)
     return world_path_to_svg_object(path, obj.layer_id, source_tag="path"), failed
+
+
+def opens_directly(obj):
+    """Le bouton Nœuds et Entrée ouvrent-ils les nœuds de `obj` ? Un tracé, ou une forme ou un groupe combiné
+    (union…), changés en tracé ; un texte reste un texte modifiable (clic droit › Éditer les nœuds le convertit,
+    à la demande)."""
+    return isinstance(obj, (SvgPathObject, ShapeObject)) or isinstance(obj, GroupObject) and obj.is_boolean()
 
 
 def bake_object(obj):

@@ -155,6 +155,18 @@ class CanvasTests(unittest.TestCase):
         canvas.set_work_area(300, 400)
         self.assertAlmostEqual(canvas.scene_to_mm(item.sceneBoundingRect().bottomLeft())[1], 10, delta=0.5)
 
+    def test_the_bed_fills_the_view_once_shown(self):
+        """Le plateau, cadré à la création de la vue (pas encore à sa taille), est recadré à son affichage."""
+        from PyQt6.QtTest import QTest
+        canvas = VectorCanvasView(LayersModel())
+        self.addCleanup(canvas.deleteLater)
+        canvas.set_work_area(400.0, 400.0)
+        canvas.resize(1200, 900)
+        canvas.show()
+        QTest.qWait(300)                                       # cadrage différé (ViewNavigator)
+        shown = canvas.mapFromScene(canvas.grid.bounds()).boundingRect()
+        self.assertGreater(shown.height(), canvas.viewport().height() * 0.8)
+
     def test_arrow_keys_ask_to_nudge_the_selection(self):
         layers = LayersModel()
         canvas = VectorCanvasView(layers)
