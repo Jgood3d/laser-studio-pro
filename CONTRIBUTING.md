@@ -42,7 +42,8 @@ On lance l’application avec `python main.py` depuis le dépôt, ou `python -m 
   - `vector/shape_helpers.py` — trous de vis, cercles concentriques, rectangle à encoches, sans Qt
   - `vector/path_cleanup.py` — simplifier, lisser, inverser, point de départ, fermer les trous, sans Qt ; `vector/region_fill.py` — zone fermée par des traits autour d'un clic (mode « Région » de l'outil Modifier)
   - `vector/fill_rule.py` — soudure des parties d'un même objet qui se recouvrent (texte d'office, « Souder » pour un tracé) : plus de trou à la gravure remplie
-  - `vector/geometry_check.py` — contrôle de la géométrie par objet (hors plateau, tracé ouvert à remplir, doublon, découpes croisées), sans Qt
+  - `vector/geometry_check.py` — contrôle de la géométrie par objet (hors plateau, tracé ouvert à remplir, plus fin que le spot, doublon, découpes croisées), sans Qt
+  - `vector/text_fields.py` — texte variable ({date}, {heure}, {annee}, {n}), sans Qt
   - `vector/svg_tree_import.py`, `vector/svg_style.py` — import SVG du bouton « Importer », conforme à la spécification : groupes et textes gardés, calque d’après la couleur, objets blancs et cachés sur le calque « Ignoré »
   - `vector/order.py` — ordre de découpe sûr (gravure avant découpe, intérieur avant extérieur)
   - `vector/nesting.py` — imbrication automatique des pièces sur une feuille (sans Qt) ; `vector/nesting_apply.py` reporte le résultat sur les objets (sans canevas)

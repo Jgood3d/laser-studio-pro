@@ -331,6 +331,14 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   ensuite sa fenêtre : police, gras, italique, taille, espacement des
   lettres, droit ou courbé sur un cercle. Clic droit › Ajouter une forme ›
   Texte ouvre directement cette fenêtre.
+  **Texte variable** : des champs entre accolades sont remplacés au dessin
+  et à la gravure : `{date}` (12/12/2026), `{heure}`, `{annee}` et `{n}`, le
+  numéro de l'exemplaire dans **Dupliquer en série** (`{n:03}` l'écrit sur
+  trois chiffres : 001, 002…). « Lot {n} — {date} » se met à jour seul.
+- **Ponts de pochoir** (clic droit sur un texte ou une forme) : pour un
+  pochoir, l'intérieur des lettres fermées (O, A, B, D…) tomberait à la
+  découpe ; une barre de matière, de la largeur choisie, le relie au reste.
+  Le texte devient un tracé.
 - Formes, dans la barre d'outils à gauche du canevas : **Rectangle**,
   **Polygone**, **Cercle** et **Ellipse**, au clic-glisser sur le canevas
   ou en deux clics (Échap pour annuler). Le rectangle et l'ellipse vont
@@ -509,7 +517,10 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   avant l'extérieur si l'ordre sûr est actif) et le **sens** (une flèche) ;
 - en rouge, les **problèmes de géométrie**, avec la raison à côté : objet
   **hors du plateau**, **tracé ouvert** sur un calque de remplissage (il ne
-  sera pas rempli), objet **en double** (coupé deux fois), **contours de
+  sera pas rempli), **détail plus fin que le spot** du laser (un trait à
+  remplir plus mince que lui, un trou à découper plus petit que deux fois
+  lui : il ne restera qu'un point brûlé ; taille du spot dans les réglages
+  de la machine), objet **en double** (coupé deux fois), **contours de
   découpe croisés**. Cliquez l'objet pour le choisir et le corriger.
 
 **Organiser**

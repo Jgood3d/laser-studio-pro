@@ -1,14 +1,16 @@
 """Retouches d'un tracé entier, depuis le clic droit > Tracé (et Ctrl+L) : simplifier, lisser, inverser le sens,
-fermer les trous, contour du trait, décalage en plusieurs copies. Calcul dans vector/path_cleanup.py et
-vector/path_ops.py ; chaque retouche est une étape d'annulation et remplace l'objet retouché par un tracé.
+fermer les trous, contour du trait, décalage en plusieurs copies, ponts de pochoir. Calcul dans
+vector/path_cleanup.py, vector/path_ops.py et vector/boolean_ops.py ; chaque retouche est une étape d'annulation
+et remplace l'objet retouché par un tracé.
 
     paths = PathActions(editor)                # editor.paths
     paths.simplify_selection()
 """
 from laser_studio.i18n import tr
-from laser_studio.vector import path_cleanup, path_ops
+from laser_studio.vector import boolean_ops, path_cleanup, path_ops
 
 STROKE_WIDTH_MM = 1.0
+STENCIL_BRIDGE_MM = 1.5
 
 
 class PathActions:
@@ -19,6 +21,7 @@ class PathActions:
         self._stroke_mm = STROKE_WIDTH_MM
         self._gap_mm = path_cleanup.CLOSE_GAP_MM
         self._offset = (2.0, 1)
+        self._bridge_mm = STENCIL_BRIDGE_MM
 
     def _targets(self):
         return [obj for obj in self.editor.selected_objects() if path_ops.can_retouch(obj)]
@@ -83,6 +86,26 @@ class PathActions:
             return []
         self._stroke_mm = width
         return self._replace([(obj, path_ops.stroke_outline(obj, width)) for obj in objects])
+
+    def stencil_bridges_selection(self):
+        """« Ponts de pochoir » : l'intérieur des lettres fermées (O, A, B…) et de toute forme à trou reste relié
+        au pochoir par une barre de matière. Un texte devient un tracé ; un objet sans îlot ne change pas."""
+        objects = [obj for obj in self.editor.selected_objects() if path_ops.can_offset(obj)]
+        if not objects:
+            return []
+        width = self.editor.dialogs.ask_number(tr("vector.stencil_bridges"), tr("vector.stencil_bridges_label"),
+                                               self._bridge_mm, 0.1, 50.0, 2)
+        if not width:
+            return []
+        self._bridge_mm = width
+        pairs = []
+        for obj in objects:
+            bridged = boolean_ops.stencil_bridges(obj.world_path(), width)
+            if bridged is not None:
+                pairs.append((obj, path_ops.world_path_to_svg_object(bridged, obj.layer_id, source_tag="path")))
+        if not pairs:
+            self.editor.status.emit(tr("vector.stencil_bridges_none"))
+        return self._replace(pairs)
 
     def offset_selection(self):
         """« Décaler le contour… » : chaque contour choisi reçoit `copies` contours décalés, à `distance`,

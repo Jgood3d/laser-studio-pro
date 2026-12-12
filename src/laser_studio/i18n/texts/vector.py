@@ -2216,6 +2216,36 @@ TEXTS = {
         "de": 'Wählen Sie mindestens zwei Objekte.',
         "es": 'Elija al menos dos objetos.',
     },
+    "vector.stencil_bridges": {
+        "fr": 'Ponts de pochoir',
+        "en": 'Stencil bridges',
+        "de": 'Schablonenstege',
+        "es": 'Puentes de plantilla',
+    },
+    "vector.stencil_bridges_ellipsis": {
+        "fr": 'Ponts de pochoir…',
+        "en": 'Stencil bridges…',
+        "de": 'Schablonenstege…',
+        "es": 'Puentes de plantilla…',
+    },
+    "vector.stencil_bridges_label": {
+        "fr": 'Largeur des ponts (mm) :',
+        "en": 'Bridge width (mm):',
+        "de": 'Stegbreite (mm):',
+        "es": 'Ancho de los puentes (mm):',
+    },
+    "vector.stencil_bridges_none": {
+        "fr": "Aucun îlot à relier : rien ne tomberait.",
+        "en": 'No island to connect: nothing would fall out.',
+        "de": 'Keine Insel zu verbinden: nichts würde herausfallen.',
+        "es": 'Ninguna isla que unir: nada se caería.',
+    },
+    "check.too_fine": {
+        "fr": 'Plus fin que le spot du laser',
+        "en": 'Finer than the laser spot',
+        "de": 'Feiner als der Laserpunkt',
+        "es": 'Más fino que el punto del láser',
+    },
     "vector.weld": {
         "fr": 'Souder les parties qui se recouvrent',
         "en": 'Weld overlapping parts',

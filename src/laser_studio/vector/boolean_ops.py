@@ -148,6 +148,22 @@ def islands(path):
     return result
 
 
+def stencil_bridges(path, width):
+    """Pochoir : chaque îlot (l'intérieur d'un « O », d'un « A ») tomberait à la découpe. Une barre verticale de
+    `width` mm, retirée du tracé, le relie à la matière autour, en haut et en bas. None sans îlot."""
+    polygons = [poly for poly in path.toSubpathPolygons() if len(poly) >= 3]
+    bars = QPainterPath()
+    for i, poly in enumerate(polygons):
+        owners = [other for j, other in enumerate(polygons)
+                  if j != i and other.containsPoint(poly[0], Qt.FillRule.OddEvenFill)]
+        if len(owners) % 2:                    # profondeur impaire : un trou, donc un îlot dedans
+            box, outer = poly.boundingRect(), min(owners, key=lambda o: o.boundingRect().height()).boundingRect()
+            bars.addRect(box.center().x() - width / 2, outer.top() - 1, width, outer.height() + 2)
+    if bars.isEmpty():
+        return None
+    return _even_odd(path).subtracted(bars)
+
+
 def cut_with_lines(path, lines, width=0.02):
     """`path` (surface) coupé le long des traits `lines` (QPainterPath ouverts) : ses morceaux, séparés d'une
     fente de `width` mm (invisible au laser). Liste vide si les traits ne le traversent pas."""

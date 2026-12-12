@@ -107,6 +107,22 @@ class ShapeActionsTests(unittest.TestCase):
         self.document.undo()
         self.assertEqual(self.document.objects[0].shape_type, "Rectangle")
 
+    def test_stencil_bridges_keep_the_island_and_leave_plain_shapes(self):
+        from PyQt6.QtGui import QPainterPath
+        from laser_studio.models.vector_objects import SvgPathObject
+        ring = QPainterPath()
+        ring.addRect(0, 0, 20, 20)
+        ring.addRect(5, 5, 10, 10)
+        letter = self.canvas.add_object(SvgPathObject(local_path_data=ring, source_tag="path", layer_id=self.cut,
+                                                      x_mm=10, y_mm=40)).obj
+        plain = self.canvas.add_object(ShapeObject("Rectangle", 10.0, 10.0, layer_id=self.cut, x_mm=50)).obj
+        self.canvas.select_objects([letter, plain])
+        self.dialogs.number = 2.0
+        bridged, = self.editor.commands()["stencil_bridges"]()
+        self.assertEqual(len(self.document.objects), 2)
+        self.assertIn(plain, self.document.objects)
+        self.assertEqual(bridged.world_path().boundingRect().width(), 20.0)
+
     def test_spiral_has_its_turns_and_is_open(self):
         shape = drawing.spiral(0.0, 0.0, 20.0, self.cut, turns=3)
         self.assertEqual(len(shape.vertices()), 3 * SPIRAL_POINTS_PER_TURN + 1)

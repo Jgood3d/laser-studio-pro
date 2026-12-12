@@ -76,7 +76,8 @@ class LaserViewController(QObject):
         preview = contour_preview(layers_data, safe_cut_order=getattr(self.grbl, "safe_cut_order", True),
                                   merge_edges=getattr(self.grbl, "merge_edges", False))
         paths = [path for _layer, layer_paths in preview for path in layer_paths]
-        found = geometry_check.object_issues(self._entries(objects), editor.machine.bed_w, editor.machine.bed_h)
+        found = geometry_check.object_issues(self._entries(objects), editor.machine.bed_w, editor.machine.bed_h,
+                                             spot=editor.machine.focal)
         self.issues = [(objects[i], code) for i, code in found]
         self.view.show(paths, [(obj.world_path(), code) for obj, code in self.issues])
         editor.status.emit(tr("check.summary").format(count=len(self.issues)) if self.issues

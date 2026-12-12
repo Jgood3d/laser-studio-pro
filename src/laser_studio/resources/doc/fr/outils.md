@@ -116,7 +116,8 @@ le dessin, ou barre d'outils de l'éditeur).
 Reproduit la sélection en plusieurs exemplaires, rangés en grille ou
 imbriqués automatiquement. Chaque exemplaire peut recevoir son propre
 texte : saisissez une liste de prénoms, un par ligne, et vous obtenez un
-porte-clés par prénom.
+porte-clés par prénom. Sans liste, un texte qui contient `{n}` est
+numéroté : « N° {n} » donne « N° 1 », « N° 2 »… (`{n:03}` : 001, 002…).
 
 La case **Graver et découper pièce par pièce** fait graver puis découper
 chaque exemplaire avant de passer au suivant (voir *L'ordre de découpe*

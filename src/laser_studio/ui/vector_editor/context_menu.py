@@ -68,6 +68,8 @@ def add_selection_entries(menu, canvas, selected):
         menu.addAction(tr("vector.concentric_ellipsis")).triggered.connect(command("concentric"))
     if "Rectangle" in kinds:
         menu.addAction(tr("vector.notches_ellipsis")).triggered.connect(command("notches"))
+    if any(path_ops.can_offset(o) for o in objects):
+        menu.addAction(tr("vector.stencil_bridges_ellipsis")).triggered.connect(command("stencil_bridges"))
     if any(path_ops.can_retouch(o) for o in objects):
         # Retouches du tracé entier (controllers/path_actions.py).
         path_menu = menu.addMenu(tr("vector.path_menu"))

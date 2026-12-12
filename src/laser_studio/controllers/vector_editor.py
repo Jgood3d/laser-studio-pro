@@ -152,6 +152,7 @@ class VectorEditorController(QObject):
             "simplify": self.paths.simplify_selection, "smooth": self.paths.smooth_selection,
             "reverse": self.paths.reverse_selection, "close_gaps": self.paths.close_gaps_selection,
             "stroke_outline": self.paths.stroke_outline_selection,
+            "stencil_bridges": self.paths.stencil_bridges_selection,
             "concentric": self.shapes.concentric_selection, "notches": self.shapes.notch_selection,
             "transform": self.transforms.transform_dialog, "scale_by_measure": self.transforms.scale_by_measure,
             "node_start": lambda: self.on_node(canvas.nodes.set_start, None),

@@ -5,7 +5,7 @@ import math
 import uuid
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QTransform, QPolygonF
-from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rule
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rule, text_fields
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
@@ -225,7 +225,7 @@ class TextObject(VectorObject):
     def text_advances_mm(self):
         """Largeur de chaque lettre, en mm (sans espacement)."""
         _font, metrics, scale = self._font_metrics_scale()
-        return [metrics.horizontalAdvance(ch) * scale for ch in self.text]
+        return [metrics.horizontalAdvance(ch) * scale for ch in self.shown_text]
 
     def _anchor_shift_mm(self, metrics, scale):
         """Décalage de la ligne de base selon `text_anchor`, le long du haut des lettres."""
@@ -240,12 +240,17 @@ class TextObject(VectorObject):
         radius = self.arc_radius_mm - shift if getattr(self, "arc_inside", False) else self.arc_radius_mm + shift
         return max(radius, 0.1)
 
+    @property
+    def shown_text(self):
+        """Le texte dessiné et gravé : ses champs ({date}, {n}…) remplacés (vector/text_fields.py)."""
+        return text_fields.expand(self.text)
+
     def local_path(self) -> QPainterPath:
         """Lettres soudées : là où deux lettres se touchent (espacement serré, police manuscrite), la règle
         pair-impair de l'éditeur laisserait un trou non gravé (vector.fill_rule). Mis en cache : le canevas
         redemande le tracé à chaque affichage, et la soudure compare deux images."""
         key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
-                    if name not in _PLACEMENT_FIELDS)
+                    if name not in _PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
         path = _WELDED_TEXT.get(key)
         if path is None:
             if len(_WELDED_TEXT) >= _WELDED_TEXT_MAX:
@@ -266,13 +271,13 @@ class TextObject(VectorObject):
         stretch = max(getattr(self, "stretch_x", 1.0), 1e-3)
         raw_path = QPainterPath()
         if not self.vertical:
-            raw_path.addText(0, 0, font, self.text)
+            raw_path.addText(0, 0, font, self.shown_text)
             if self.letter_spacing_mm:
                 # Espacement additionnel : reconstruit lettre par lettre
                 raw_path = QPainterPath()
                 cursor_x = 0.0
                 extra_advance = self.letter_spacing_mm / max(scale * stretch, 1e-6)   # mm réels, après étirement
-                for ch in self.text:
+                for ch in self.shown_text:
                     p = QPainterPath()
                     p.addText(cursor_x, 0, font, ch)
                     raw_path.addPath(p)
@@ -282,7 +287,7 @@ class TextObject(VectorObject):
             line_height = metrics.ascent() + metrics.descent()
             extra = self.letter_spacing_mm / max(scale, 1e-6)
             cursor_y = 0.0
-            for ch in self.text:
+            for ch in self.shown_text:
                 if ch == " ":
                     cursor_y += line_height + extra
                     continue
@@ -305,7 +310,7 @@ class TextObject(VectorObject):
         """Texte posé sur un cercle : chaque lettre reste rigide, placée et tournée selon
         `vector.text_on_arc.arc_placements` (le calcul pur est testé sans Qt). Le chemin est construit
         en Y vers le haut, comme le repère monde, puis remis en Y vers le bas (repère local Qt)."""
-        chars = list(self.text)
+        chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
         spots = arc_placements(advances, self.arc_baseline_radius_mm(),
                                getattr(self, "arc_center_deg", None),
@@ -333,7 +338,7 @@ class TextObject(VectorObject):
         """Texte posé le long d'un tracé quelconque (copie du contour d'un autre objet) : chaque lettre reste
         rigide, placée et tournée selon `vector.text_on_path.path_placements` (calcul pur, testé sans Qt).
         Pas de réancrage : l'origine de l'objet reste celle du tracé, donc modifier le texte ne le décale pas."""
-        chars = list(self.text)
+        chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
         try:
             spots = path_placements(advances, self.follow_points,
