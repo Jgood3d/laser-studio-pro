@@ -81,10 +81,10 @@ TEXTS = {
     "menu.tools.stencil_studio": {"fr": "Stencil Studio", "en": "Stencil Studio",
                                   "de": "Stencil Studio", "es": "Stencil Studio"},
     "menu.tools.import_vector": {
-        "fr": "Importer SVG / DXF…",
-        "en": "Import SVG / DXF…",
-        "de": "SVG / DXF importieren…",
-        "es": "Importar SVG / DXF…",
+        "fr": "Importer SVG / DXF / image…",
+        "en": "Import SVG / DXF / image…",
+        "de": "SVG / DXF / Bild importieren…",
+        "es": "Importar SVG / DXF / imagen…",
     },
 
     "menu.theme": {

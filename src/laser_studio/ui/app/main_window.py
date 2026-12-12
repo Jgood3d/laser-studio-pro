@@ -19,6 +19,7 @@ from laser_studio.controllers.compagnon_files import CompagnonFilesController
 from laser_studio.controllers.engraver import EngraverController
 from laser_studio.controllers.first_steps import FirstStepsController
 from laser_studio.controllers.job import JobController
+from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
 from laser_studio.controllers.machine_connection import MachineConnection
 from laser_studio.controllers.project import ProjectController
@@ -592,7 +593,8 @@ class FullLaserStudio(QMainWindow):
             image_frame=self.job.image_frame, overscan_margin=self.job.overscan_margin, status=self.show_status_message,
             show_tab=tabs.setCurrentWidget, place_image=self._place_keychain_image,
             job_offset=lambda: (self.placement.offset_x, self.placement.offset_y),
-            set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y), grbl=self.grbl)
+            set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y), grbl=self.grbl,
+            configure_focal=lambda: self.window_controller.goto_focal_settings())
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
         self.vector_editor, self.vector_properties = editor.controller, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout
@@ -711,8 +713,12 @@ class FullLaserStudio(QMainWindow):
     def dropEvent(self, event: QDropEvent):
         for url in event.mimeData().urls():
             file_path = url.toLocalFile()
-            if file_path.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp')):
+            on_canvas = self.main_tabs_view.currentWidget() is self.tab_vector_editor
+            if file_path.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp')) and not on_canvas:
                 self.image.load_path(file_path)
+                break
+            if on_canvas and file_path.lower().endswith(IMAGE_EXTENSIONS):
+                self.vector_editor.importer.import_file(file_path)     # une image posée sur le canevas
                 break
             if file_path.lower().endswith(('.svg', '.dxf')):
                 self.vector_editor.importer.import_file(file_path)

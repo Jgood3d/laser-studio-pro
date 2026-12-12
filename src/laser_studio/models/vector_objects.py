@@ -358,20 +358,25 @@ class RasterObject(VectorObject):
     L'image (niveaux de gris, 255 = blanc, intact) et son masque (la pièce : hors masque, rien n'est gravé) sont
     enregistrés ensemble en PNG base64 (`image_b64`, voir gcode.raster_objects.encode_image). `width_mm` et
     `height_mm` sont la taille de gravure ; `algo` le tramage propre à l'image ("" : celui de l'onglet « Graver une
-    image »). Comme une forme, son repère local a l'origine en bas à gauche (X/Y = ce coin).
+    image ») ; `settings` ses réglages, aux noms de l'onglet « Graver une image » (models/image_settings) : réglages
+    photo (image.dithering.IMAGE_SETTINGS, dont l'effet bande dessinée et « telle quelle »), matière, recadrage
+    `crop` et résolution `lines_mm` ; vide : image neutre. Ils s'appliquent à l'aperçu et à la gravure sans
+    toucher à l'image enregistrée ; les miroirs sont ceux de l'objet (mirror_h, mirror_v).
+    Comme une forme, son repère local a l'origine en bas à gauche (X/Y = ce coin).
 
         group = GroupObject([RasterObject(image_b64=..., width_mm=30, height_mm=20), outline_object])
     """
     kind = "raster"
     is_attachment = True
 
-    def __init__(self, image_b64="", width_mm=20.0, height_mm=15.0, algo="", name="", **kwargs):
+    def __init__(self, image_b64="", width_mm=20.0, height_mm=15.0, algo="", name="", settings=None, **kwargs):
         super().__init__(**kwargs)
         self.image_b64 = image_b64
         self.width_mm = float(width_mm)
         self.height_mm = float(height_mm)
         self.algo = algo
         self.name = name
+        self.settings = dict(settings or {})
 
     def local_path(self) -> QPainterPath:
         """Le cadre de l'image (origine locale en bas à gauche, comme un rectangle)."""
@@ -397,6 +402,32 @@ class RasterObject(VectorObject):
             cache = (self.image_b64,) + decode_image(self.image_b64)
             self.__dict__["_arrays"] = cache
         return cache[1], cache[2]
+
+    def cropped_arrays(self):
+        """(gris, masque) de la partie gardée de l'image : son recadrage `settings["crop"]` (gauche, haut, droite,
+        bas, en pixels de l'image enregistrée, qui reste entière pour pouvoir élargir le cadre ensuite)."""
+        gray, alpha = self.image_arrays()
+        crop = self.settings.get("crop")
+        if crop:
+            left, top, right, bottom = (int(v) for v in crop)
+            gray, alpha = gray[top:bottom, left:right], alpha[top:bottom, left:right]
+        return gray, alpha
+
+    def engraving_gray(self):
+        """Image à graver : la partie gardée avec ses réglages photo (`settings`), à sa résolution ; en cache."""
+        # import ici : le modèle reste chargeable sans PIL ni numba (tests, démarrage)
+        from laser_studio.image.dithering import apply_settings
+        gray, _alpha = self.cropped_arrays()
+        key = (self.image_b64, repr(sorted(self.settings.items())))
+        cache = self.__dict__.get("_engraving")
+        if cache is None or cache[0] != key:
+            cache = (key, apply_settings(gray, self.settings, gray.shape[1] / max(self.width_mm, 1e-6)))
+            self.__dict__["_engraving"] = cache
+        return cache[1]
+
+    def lines_mm(self):
+        """Résolution de gravure propre à l'image (lignes/mm), ou 0 : celle du job."""
+        return float(self.settings.get("lines_mm") or 0.0)
 
     def set_image(self, gray, alpha=None):
         """Remplace l'image (tableaux uint8)."""
@@ -427,6 +458,7 @@ class RasterObject(VectorObject):
         obj.__dict__.setdefault("image_b64", "")
         obj.__dict__.setdefault("algo", "")
         obj.__dict__.setdefault("name", "")
+        obj.__dict__["settings"] = dict(d.get("settings") or {})
         return obj
 
 

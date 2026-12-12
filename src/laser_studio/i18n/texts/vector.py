@@ -133,10 +133,10 @@ TEXTS = {
         "de": "Seiten (Polygon):", "es": "Lados (polígono):",
     },
     "vector.import_filter": {
-        "fr": "Vectoriel SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
-        "en": "Vector SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
-        "de": "Vektor SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
-        "es": "Vectorial SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
+        "fr": "Fichiers pris en charge (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
+        "en": "Supported files (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
+        "de": "Unterstützte Dateien (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Bilder (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
+        "es": "Archivos compatibles (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Imágenes (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
     },
     "vector.dxf_title": {
         "fr": "Import DXF",
@@ -223,10 +223,10 @@ TEXTS = {
         "es": "o crear una pieza lista:",
     },
     "ui.vector_import_drop": {
-        "fr": "Importer SVG / DXF\n(ou glisser-déposer)",
-        "en": "Import SVG / DXF\n(or drag & drop)",
-        "de": "SVG / DXF importieren\n(oder per Drag & Drop)",
-        "es": "Importar SVG / DXF\n(o arrastrar y soltar)",
+        "fr": "Importer SVG / DXF / image\n(ou glisser-déposer)",
+        "en": "Import SVG / DXF / image\n(or drag & drop)",
+        "de": "SVG / DXF / Bild importieren\n(oder per Drag & Drop)",
+        "es": "Importar SVG / DXF / imagen\n(o arrastrar y soltar)",
     },
     "ui.vector_vectorize": {
         "fr": "Vectoriser une image\n(PNG, JPEG → SVG)",
@@ -409,10 +409,10 @@ TEXTS = {
         "es": "✕ Cerrar pantalla completa (volver a la ventana normal)",
     },
     "vector.import_title": {
-        "fr": "Importer un SVG ou un DXF (multi-calques)",
-        "en": "Import SVG or DXF (multi-layer)",
-        "de": "SVG oder DXF importieren (mehrere Ebenen)",
-        "es": "Importar SVG o DXF (multicapa)",
+        "fr": "Importer un SVG, un DXF ou une image",
+        "en": "Import an SVG, DXF or image",
+        "de": "SVG, DXF oder Bild importieren",
+        "es": "Importar un SVG, un DXF o una imagen",
     },
     "vector.svg_error_title": {
         "fr": "Erreur d'import SVG",
@@ -815,10 +815,10 @@ TEXTS = {
         "es": "Separar del contorno (vuelve a ser texto recto)",
     },
     "ui.vector_import_svg": {
-        "fr": "📥 Importer SVG / DXF (multi-calques)",
-        "en": "📥 Import SVG / DXF (multi-layer)",
-        "de": "📥 SVG / DXF importieren (Mehrfach-Ebenen)",
-        "es": "📥 Importar SVG / DXF (multicapa)",
+        "fr": "📥 Importer un SVG ou un DXF (multi-calques), ou une image à graver",
+        "en": "📥 Import an SVG or DXF (multi-layer), or an image to engrave",
+        "de": "📥 SVG oder DXF (mehrere Ebenen) oder ein Bild zum Gravieren importieren",
+        "es": "📥 Importar un SVG o DXF (multicapa), o una imagen para grabar",
     },
     "ui.vector_edit_selection": {
         "fr": "Modifier la sélection",

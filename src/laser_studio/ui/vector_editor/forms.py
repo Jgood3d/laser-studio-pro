@@ -83,6 +83,24 @@ class EditorForms:
         dialog = MedalTextDialog(layers, parent=self.parent)
         return dialog.values() if dialog.exec() else None
 
+    def crop_image(self, image, box, mm_per_px, on_accept):
+        """Fenêtre de recadrage de l'onglet « Graver une image », non modale (GNOME accrocherait une fenêtre
+        modale à la fenêtre principale) ; validée, `on_accept(cadre)` (None : image entière)."""
+        from laser_studio.ui.tabs.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
+
+        dialog = CropDialog(image, box, mm_per_px, self.parent)
+        dialog.accepted.connect(lambda: on_accept(dialog.box()))
+        dialog.show()
+        return dialog
+
+    def dither_comparison(self, thumbnails, on_choose):
+        """Vignettes des algorithmes de tramage ; un clic appelle `on_choose(algorithme)`."""
+        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog   # import ici : à l'ouverture
+
+        dialog = DitherComparisonDialog(self.parent, thumbnails)
+        dialog.algorithm_chosen.connect(on_choose)
+        dialog.exec()
+
     def group_resize(self, width_mm, height_mm):
         """Nouvelle taille (largeur, hauteur) en mm de la sélection, à partir de sa taille actuelle, ou None."""
         dialog = GroupResizeDialog(width_mm, height_mm, self.parent)

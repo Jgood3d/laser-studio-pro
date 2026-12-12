@@ -122,6 +122,13 @@ class VectorCanvasView(QGraphicsView):
     def work_h_mm(self):
         return self.work_area.height_mm
 
+    # Bouton « Afficher l'originale » de la barre de l'image : les images sans réglages ni tramage.
+    original_images = False
+
+    def show_original_images(self, on):
+        self.original_images = bool(on)
+        self.items.refresh()
+
     def set_work_area(self, w_mm, h_mm, fit=True):
         """Plateau de `w_mm` × `h_mm` (taille de la machine) : grille redessinée, objets replacés dans le
         nouveau repère, vue cadrée sur le plateau si `fit`."""
