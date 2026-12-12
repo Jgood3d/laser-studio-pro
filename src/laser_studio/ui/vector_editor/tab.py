@@ -20,9 +20,9 @@ règle le canevas directement. Le panneau des propriétés
 """
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QIcon
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QGridLayout, QGroupBox,
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout, QGroupBox,
                              QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
-                             QVBoxLayout, QWidget)
+                             QScrollArea, QVBoxLayout, QWidget)
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -202,11 +202,18 @@ class VectorEditorTab(QWidget):
         side_layout.addWidget(self.properties_box)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(canvas)
-        self.splitter.addWidget(side)
+        # Colonne de droite à défilement vertical : quand la hauteur manque (police ou échelle d'écran agrandie), les
+        # réglages d'une image gardent leur taille au lieu de se chevaucher ; la liste des objets reste extensible.
+        side_scroll = QScrollArea()
+        side_scroll.setWidget(side)
+        side_scroll.setWidgetResizable(True)
+        side_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.splitter.addWidget(side_scroll)
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 0)
         self.splitter.setChildrenCollapsible(False)
-        side.setMinimumWidth(SIDE_MIN_WIDTH)
+        side_scroll.setMinimumWidth(SIDE_MIN_WIDTH)
         self.splitter.setSizes([100000, SIDE_WIDTH])
         layout.addWidget(self.splitter, 1)  # stretch: occupe l'espace restant
         # Après le séparateur : la barre flottante est enfant du premier parent du canevas qui n'en est pas un.

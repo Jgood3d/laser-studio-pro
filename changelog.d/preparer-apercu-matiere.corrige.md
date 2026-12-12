@@ -1,0 +1,2 @@
+**Préparer : l'aperçu d'une image montre la matière choisie.** Une image sur « Bois clair » apparaît comme du bois gravé (fond brun clair, zones gravées en brun foncé), comme dans la visualisation 2D, au lieu d'un négatif orange sur fond sombre. Une matière sombre (ardoise, acrylique noir…) garde un fond sombre et des zones gravées claires ; sans matière choisie, le fond suit le réglage clair / noir de l'image.
+Code : `ui/vector_editor/item.py`, `gcode/raster_objects.py` (`preview_bgra(…, material=)`).

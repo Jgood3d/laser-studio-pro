@@ -1,0 +1,15 @@
+{
+  "title": {
+    "fr": "Boule de Noël - prénom découpé",
+    "en": "Christmas ornament - cut-out name",
+    "de": "Weihnachtskugel - ausgeschnittener Vorname",
+    "es": "Bola de Navidad - nombre recortado"
+  },
+  "description": {
+    "fr": "Boule de Noël ajourée (branches de sapin, houx, pommes de pin, lune, flocons) avec une attache pour la suspendre. Le prénom, à saisir avant l'import, reste en matière dans la fenêtre vide, posé sur la barre du milieu.",
+    "en": "Openwork Christmas ornament (fir branches, holly, pine cones, moon, snowflakes) with a hanging loop. The name, to type before import, stays as material in the empty window, resting on the middle bar.",
+    "de": "Durchbrochene Weihnachtskugel (Tannenzweige, Stechpalme, Tannenzapfen, Mond, Schneeflocken) mit Aufhängeöse. Der vor dem Import einzugebende Vorname bleibt als Material im leeren Fenster stehen, auf dem Mittelsteg ruhend.",
+    "es": "Bola de Navidad calada (ramas de abeto, acebo, piñas, luna, copos de nieve) con una anilla para colgarla. El nombre, a escribir antes de importar, queda como material en la ventana vacía, apoyado en la barra central."
+  },
+  "tags": ["noël", "christmas", "boule", "ornament", "sapin", "prénom", "découpé", "cadeau", "houx", "pomme de pin"]
+}
