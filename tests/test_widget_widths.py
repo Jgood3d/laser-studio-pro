@@ -128,17 +128,19 @@ class VectorToolbarTests(unittest.TestCase):
     def test_create_and_draw_tools_float_on_the_left_with_icons(self):
         pairs = {(key, icon) for _name, key, icon in vector_tab.CREATE_ACTIONS + vector_tab.DRAW_TOOLS}
         for pair in (("ui.vector_add_text", "insert-text"), ("ui.vector_add_shape", "shape-choose"),
-                     ("ui.vector_tool_select", "tool-pointer"), ("ui.vector_tool_line", "draw-line"),
+                     ("ui.vector_tool_select", "tool-pointer"), ("ui.vector_tool_polyline", "draw-polyline"),
                      ("ui.vector_tool_rect", "draw-rectangle"), ("ui.vector_tool_circle", "draw-circle"),
                      ("ui.vector_tool_ellipse", "draw-ellipse"), ("ui.vector_tool_measure", "measure")):
             self.assertIn(pair, pairs)
         with open(os.path.join(ROOT, "ui", "vector_editor", "tab.py"), encoding="utf-8") as f:
             src = f.read()
         # Une seule barre flottante permanente sur le canevas : l'édition est dans la rangée du haut, l'alignement
-        # dans les propriétés. La barre des nœuds n'apparaît que pendant l'édition des nœuds.
-        self.assertEqual(src.count("FloatingToolBar("), 2)
+        # dans les propriétés. La barre des nœuds n'apparaît que pendant l'édition des nœuds, celle de l'image quand
+        # une image est sélectionnée seule.
+        self.assertEqual(src.count("FloatingToolBar("), 3)
         self.assertIn('self.canvas, anchor="left")', src)
         self.assertIn("self.nodes_toolbar.setVisible(False)", src)
+        self.assertIn("self.image_toolbar.setVisible(False)", src)
         # Alignement : pictogramme seul sur le bouton, action complète en infobulle (4 langues).
         self.assertIn('tr(key).split(" ", 1)[0], tr(f"{key}_tip")', src)
 

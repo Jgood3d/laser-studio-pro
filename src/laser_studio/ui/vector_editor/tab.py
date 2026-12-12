@@ -25,6 +25,8 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
+from laser_studio.ui.tabs.image.settings_panel import ImageSettingsPanel
+from laser_studio.ui.tabs.image.tab import crop_icon, original_icon
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
@@ -80,7 +82,8 @@ CREATE_ACTIONS = (
 DRAW_TOOLS = (
     (None, "ui.vector_tool_select", "tool-pointer"),
     ("nodes", "ui.vector_tool_nodes", "format-node-curve"),
-    ("line", "ui.vector_tool_line", "draw-line"),
+    ("polyline", "ui.vector_tool_polyline", "draw-polyline"),
+    ("bezier", "ui.vector_tool_bezier", "draw-bezier-curves"),
     ("rect", "ui.vector_tool_rect", "draw-rectangle"),
     ("circle", "ui.vector_tool_circle", "draw-circle"),
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
@@ -97,6 +100,22 @@ NODE_ACTIONS = (
     ("segment_line", "ui.vector_segment_line", "node-segment-line"),
     ("segment_curve", "ui.vector_segment_curve", "node-segment-curve"),
 )
+# Barre de l'image sélectionnée, en haut du canevas : les boutons de l'onglet « Graver une image ».
+# (commande, clé du libellé, icône) ; None = séparateur. « Afficher l'originale » est ajouté à la fin.
+IMAGE_ACTIONS = (
+    ("image_crop", "img.crop_tip", None),
+    None,
+    ("image_rotate_left", "img.rotate_left", "object-rotate-left"),
+    ("image_rotate_right", "img.rotate_right", "object-rotate-right"),
+    None,
+    ("image_mirror_h", "img.mirror_h", "object-flip-horizontal"),
+    ("image_mirror_v", "img.mirror_v", "object-flip-vertical"),
+    None,
+    ("image_reset", "img.reset", "document-revert"),
+    ("delete", "img.delete", "edit-delete"),
+    None,
+    ("image_compare", "img.compare_algos", "view-app-grid"),
+)
 # Alignement, dans les propriétés quand plusieurs objets sont choisis : (commande, clé du libellé) ; None = séparateur.
 ALIGN_ACTIONS = (
     ("align_left", "ui.vector_align_left"),
@@ -112,7 +131,7 @@ ALIGN_ACTIONS = (
 )
 # Toutes les commandes émises par l'onglet.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
-    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + NODE_ACTIONS if entry)
+    entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + NODE_ACTIONS + IMAGE_ACTIONS if entry)
 
 
 def _grouped(entries, actions, make_menu):
@@ -197,6 +216,8 @@ class VectorEditorTab(QWidget):
         self.nodes_toolbar = FloatingToolBar(self._actions(NODE_ACTIONS, lambda name, key, icon: self._action(
             tr(key), tr(f"{key}_tip"), name, icon)), self.canvas, anchor="top")
         self.nodes_toolbar.setVisible(False)               # seulement pendant l'édition des nœuds
+        self.image_toolbar = FloatingToolBar(self._image_actions(), self.canvas, anchor="top")
+        self.image_toolbar.setVisible(False)               # seulement quand une image est sélectionnée seule
         self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, bibliothèque
         self.empty_hint.command.connect(
             lambda name: self.vectorize_requested.emit() if name == "vectorize" else self.command.emit(name))
@@ -213,6 +234,34 @@ class VectorEditorTab(QWidget):
         if command is not None:
             action.triggered.connect(lambda _checked=False, name=command: self.command.emit(name))
         return action
+
+    def _image_actions(self):
+        """Boutons de l'onglet « Graver une image » pour l'image sélectionnée : recadrer, pivoter, miroirs,
+        réinitialiser, supprimer, comparer les algorithmes, afficher l'originale (sans réglages ni tramage)."""
+        self.image_actions = {}
+        actions = []
+        for entry in IMAGE_ACTIONS:
+            if entry is None:
+                actions.append(None)
+                continue
+            command, key, icon = entry
+            action = self._action(tr(key), tr("img.compare_algos_tip" if command == "image_compare" else key),
+                                  command, icon)
+            if command == "image_crop":
+                action.setIcon(crop_icon(self.palette()))
+            if command in ("image_mirror_h", "image_mirror_v"):
+                action.setCheckable(True)                # coché : l'image est retournée (comme dans l'onglet)
+            self.image_actions[command] = action
+            actions.append(action)
+        self.show_original_action = QAction(original_icon(self.palette()), tr("img.show_original"), self)
+        self.show_original_action.setToolTip(tr("img.show_original_tip"))
+        self.show_original_action.setCheckable(True)
+        self.show_original_action.toggled.connect(self.canvas.show_original_images)
+        return [*actions, self.show_original_action]
+
+    def show_image_toolbar(self, visible):
+        """Barre de l'image : affichée quand une image est sélectionnée seule (VectorPropertiesPanel)."""
+        self.image_toolbar.setVisible(bool(visible))
 
     def _group_action(self, group):
         """Bouton à menu d'un groupe d'outils (EDIT_GROUPS) : icône, libellé en infobulle, menu titré."""
@@ -364,6 +413,16 @@ class VectorEditorTab(QWidget):
         text_row.setVisible(False)
         form.addWidget(text_row)
 
+        # Image seule : le panneau de réglages de l'onglet « Graver une image » (sa taille et son calque sont ceux
+        # de l'objet, au-dessus et en dessous).
+        image_row = ImageSettingsPanel()
+        image_row.layout().setContentsMargins(0, 0, 0, 0)
+        for widget in (image_row.width_spin, image_row.height_spin, image_row.keep_ratio_check,
+                       image_row.engrave_layer_combo):
+            image_row.layout().setRowVisible(widget, False)
+        image_row.setVisible(False)
+        form.addWidget(image_row)
+
         # Taille de la sélection, avec le bouton « conserver le ratio » à droite des deux champs ; ancrage pour une
         # forme seule (les autres objets gardent le coin bas-gauche de leur encombrement).
         size_row = QWidget()
@@ -418,7 +477,7 @@ class VectorEditorTab(QWidget):
         self.properties_widgets = PropertiesWidgets(
             label=label, box=box, x=x, y=y, rotation=rotation, layer=layer, text_row=text_row, text=text_edit,
             font=font, bold=bold, italic=italic, font_size=font_size, letter_spacing=spacing, stretch=stretch,
-            size_row=size_row,
+            image_row=image_row, size_row=size_row,
             width=width, height=height, ratio_lock=ratio_lock, anchor_row=anchor_row, anchor_lock=anchor_lock,
             anchor=anchor, align_row=self.align_toolbar)
         return box

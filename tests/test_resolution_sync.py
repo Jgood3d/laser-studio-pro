@@ -129,24 +129,18 @@ class SeparationFollowsTheResolutionTests(unittest.TestCase):
 
 
 class SeparationHooksStillPresentTests(unittest.TestCase):
-    """Garde-fou : les liaisons « Graver une image » <-> Séparation ne doivent pas disparaître
+    """Garde-fou : les liaisons image du canevas <-> Séparation ne doivent pas disparaître
     quand ui/app/main_window.py ou window_controller.py est remplacé par une autre version."""
 
     def source(self, *parts):
         with open(os.path.join(REPO, "src", "laser_studio", *parts), encoding="utf-8") as f:
             return f.read()
 
-    def test_load_image_releases_the_separation_settings(self):
-        self.assertIn("image.loading_file.connect(separation.release_glass_settings)",
-                      self.source("ui", "tabs", "separation", "builder.py"))
-
-    def test_reset_forgets_the_separation_state(self):
-        self.assertIn("image.resetting.connect(separation.forget_glass_settings)",
-                      self.source("ui", "tabs", "separation", "builder.py"))
-
-    def test_resolution_reaches_the_separation(self):
+    def test_canvas_image_changes_reach_the_separation(self):
+        builder = self.source("ui", "tabs", "separation", "builder.py")
+        self.assertIn("document.objects_changed.connect(canvas_changed)", builder)
+        self.assertIn("separation.resolution_changed()", builder)
         main = self.source("ui", "app", "main_window.py")
-        self.assertIn("settings.resolution_changed.connect(lambda _lmm: self.separation.resolution_changed())", main)
         # Matrice de test : lignes/mm du placement du job (modèle), pas du champ.
         self.assertIn('self.tab_matrix.set_lines_mm(changes["lines_mm"]) if "lines_mm" in changes', main)
         self.assertIn("self.pages.test_matrix.set_lines_mm(self.placement.lines_mm)",

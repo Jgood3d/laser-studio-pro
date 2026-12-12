@@ -13,8 +13,10 @@ passées en fonctions aux contrôleurs qui décident quand enregistrer
 """
 from contextlib import contextmanager
 
+import numpy as np
 from PyQt6.QtCore import QObject
 
+from laser_studio.controllers.image_object_actions import legacy_image_object
 from laser_studio.controllers.layer_memory import apply_saved_layers
 from laser_studio.controllers.materials import (DEFAULT_MATERIALS_DB, apply_material_to_layers,
                                                 capture_material_layers)
@@ -222,11 +224,6 @@ class WindowState(QObject):
         """Réapplique un projet ouvert (voir capture_project). Les clés
         absentes (anciens projets) prennent leur valeur par défaut."""
         w = self.window
-        # Le projet impose ses propres réglages matière / négatif / miroir :
-        # l'état mémorisé par l'onglet Séparation est oublié, sinon un
-        # chargement d'image ultérieur le « rendrait » par-dessus.
-        w.separation.forget_glass_settings()
-
         # Chaque modèle relit sa partie (load_project) ; une clé absente (ancien projet) prend sa valeur
         # par défaut. Les calques sont rechargés plus bas : ils font foi sur la gravure d'image.
         for model in self._project_models():
@@ -235,11 +232,14 @@ class WindowState(QObject):
         if "materials_db" in data:
             w.materials.set_materials(data["materials_db"])
 
-        if image is not None:
-            w.image.restore_image(image)
-
         if "layers" in data:
             w.layer_manager.load_list(data["layers"])
         w.vector_document.load(data.get("vector_objects"))
+        if image is not None:
+            # Ancien projet : l'image de l'onglet « Graver une image », retiré, devient une image du canevas.
+            gray = np.asarray(image.convert("L"), dtype=np.uint8)
+            w.vector_canvas.add_object(legacy_image_object(
+                gray, w.job.image_frame_vector(), w.image_settings.to_dict(), w.placement.lines_mm,
+                w.layer_manager.layer_for_role("engrave").id))
 
         w.image.schedule_processing()

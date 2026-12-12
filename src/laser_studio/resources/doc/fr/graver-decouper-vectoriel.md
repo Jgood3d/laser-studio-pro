@@ -2,7 +2,7 @@
 
 [‹ Retour au sommaire](index.md)
 
-L'onglet **Graver une image vectorielle** est l'éditeur vectoriel. C'est
+L'onglet **1 - Préparer** est l'éditeur vectoriel. C'est
 là que l'on prépare tout travail qui mélange **gravure, marquage et
 découpe** : une pièce découpée avec un décor gravé, un texte marqué sur
 une forme, plusieurs objets sur la même plaque…
@@ -27,7 +27,7 @@ vous voyez d'un coup d'œil ce qui sera gravé, marqué ou découpé.
 
 ## Importer un dessin
 
-**Importer SVG / DXF** (ou glisser-déposer le fichier sur l'éditeur). Un
+**Importer SVG / DXF / image** (ou glisser-déposer le fichier sur l'éditeur). Un
 SVG arrive tel que votre logiciel de dessin (Inkscape, Illustrator…) le
 montre :
 
@@ -83,6 +83,32 @@ calques différents à ses parties, **dégroupez-le** : clic droit ›
 Pour traiter plusieurs objets comme un seul, groupez-les (voir
 ci-dessous) : chacun garde son calque.
 
+## Importer une image à graver
+
+**Importer SVG / DXF / image** accepte aussi une photo ou un dessin en
+PNG, JPEG, BMP, WebP ou TIFF (ou glissez-déposez l'image sur le canevas
+quand l'éditeur est affiché). L'image arrive en noir et blanc à sa taille
+d'origine (d'après sa résolution, 96 DPI à défaut), réduite si elle
+dépasse le plateau, sur le calque de **gravure**. On la déplace, la tourne
+et la redimensionne comme tout objet.
+
+Sélectionnée seule, l'image montre dans le panneau des propriétés les
+réglages d'une image : **luminosité**, **contraste**,
+**gamma**, **netteté**, **appliquer un filtre** (effet BD), **matière**
+(avec **+** pour enregistrer vos réglages comme matière et **−** pour
+supprimer la vôtre), **négatif**, **algorithme** de tramage, **image déjà
+tramée** et **résolution** (lignes/mm, DPI ou focale). Ils sont propres à
+chaque image : deux photos d'un même projet peuvent avoir des réglages
+différents, enregistrés avec le projet.
+
+Une barre apparaît en haut du canevas avec les boutons de l'onglet :
+**recadrer**, **pivoter** à gauche ou à droite, **miroirs** horizontal et
+vertical, **réinitialiser** les réglages, **supprimer**, **comparer les
+algorithmes** et **afficher l'originale**. Le canevas montre l'image
+tramée telle qu'elle sera gravée ; **afficher l'originale** la montre sans
+réglages ni tramage. Recadrer garde l'image entière dans le projet : vous
+pouvez élargir le cadre ensuite.
+
 ## La liste des objets
 
 À droite du canevas, la liste **Objets** montre tout ce qui est sur la
@@ -134,6 +160,10 @@ Les boutons sous la liste :
 | Intersection | Seulement la partie commune à tous les objets |
 | Exclusion | Ce que couvre un seul objet ; les chevauchements restent vides |
 
+Les courbes des objets restent des courbes dans le résultat : une union
+d'une courbe de Bézier et d'un trait, passée en édition des nœuds, garde
+les nœuds et les poignées de la courbe.
+
 Pour une différence, l'ordre compte : dépliez le groupe et utilisez
 **Monter** / **Descendre** sur ses objets. Choisir une autre opération
 avec le groupe sélectionné la change ; **Grouper** revient à un simple
@@ -148,9 +178,30 @@ Dégrouper).
 
 - **+ Texte** : un texte modifiable (police, gras, italique, taille,
   espacement des lettres), droit ou courbé sur un cercle.
-- **+ Forme** : rectangle, ellipse, ligne ou polygone régulier.
-- Outils de tracé : **Ligne**, **Rectangle**, **Ellipse**, **Cercle**, au
-  clic-glisser sur le canevas (Échap pour annuler).
+- **+ Forme** : rectangle, ellipse, ligne ou polygone régulier (une ligne
+  est créée comme un trait, éditable nœud par nœud).
+- Outils de tracé : **Rectangle**, **Ellipse**, **Cercle**, au
+  clic-glisser sur le canevas (Échap pour annuler). Pour une ligne : le
+  **Trait**, ci-dessous.
+- **Trait** et **Courbe de Bézier** : un clic pose chaque point, **Entrée**
+  termine le tracé (**Retour arrière** retire le dernier point, **Échap**
+  abandonne). Chaque point posé est marqué d'un point jaune (avec ses
+  poignées pour une courbe). Un clic sur le premier point ferme la forme et
+  termine le tracé : il passe en bleu quand le curseur est dessus. Le
+  trait relie les points par des droites ; la courbe passe par les points
+  en restant lisse. **Ctrl** enfoncé, le segment depuis le point
+  précédent reste horizontal ou vertical. **Maj** enfoncé, chaque point
+  se cale sur la grille, au pas de la grille magnétique (5 mm par défaut,
+  réglable dans la barre de l'éditeur) ; **Maj + Ctrl** avance donc droit,
+  de pas en pas. L'outil reste actif pour le
+  tracé suivant. Ensuite, chaque **Entrée** bascule : une première fois,
+  retour à la sélection (l'objet tracé reste choisi) ; puis ouverture de
+  ses nœuds, pour tirer les poignées d'une courbe ; puis retour à la
+  sélection, et ainsi de suite. Ce va-et-vient marche aussi après un
+  rectangle, un cercle ou une ellipse.
+- **Fermer la forme** (clic droit sur un trait ou une courbe ouverte) :
+  relie le dernier point au premier, par une droite pour un trait, en
+  courbe pour une courbe.
 - **Mesure** : mesurer une distance sur le canevas.
 - **Bibliothèque** (barre de gauche du canevas) et **Générateurs** (icône en
   tête de la barre d'édition, à droite du canevas : boîte, puzzle, boule de
@@ -158,7 +209,8 @@ Dégrouper).
 - **Vectoriser une image**, à côté d'*Importer SVG / DXF* : ouvre l'onglet
   *Vectorisation d'image*, pour transformer une photo ou un dessin en tracé.
 - Sur un canevas vide, de gros boutons proposent de commencer :
-  **Importer un fichier**, **Dessiner une forme**, ouvrir la
+  **Canevas vide** (les boutons s'effacent pour laisser dessiner à la
+  main ; ils reviennent quand le canevas est vidé), **Importer un fichier**, **Dessiner une forme**, ouvrir la
   **Bibliothèque de modèles**, **Vectoriser une image**, ou créer une pièce
   avec l'un des quatre générateurs (boîte, puzzle, boule de Noël, porte-clés).
 
@@ -192,10 +244,14 @@ Dégrouper).
 - **Éditer les nœuds** pour déplacer les points d'un tracé, ou **Exploser
   en segments** pour le découper en morceaux : clic droit, ou le menu
   **Tracés et textes** de la barre d'édition (avec le texte sur un tracé et
-  le texte de médaille). Plus court : un **double-clic sur un tracé** passe
-  en édition des nœuds ; **Entrée** ou **Échap** pour en sortir. Le bouton
-  **Nœuds**, sous la flèche **Sélection** de la barre d'outils du canevas,
-  fait de même (puis un clic sur un tracé) ; la flèche ramène à la sélection. Un
+  le texte de médaille). Plus court : un **double-clic sur un tracé**, ou
+  **Entrée** sur l'objet sélectionné, passe en édition des nœuds ;
+  **Entrée** ou **Échap** pour en sortir. Le bouton **Nœuds**, sous la
+  flèche **Sélection** de la barre d'outils du canevas, fait de même (sans
+  sélection, puis un clic sur un tracé) ; la flèche ramène à la sélection.
+  Une forme ou un groupe combiné (union…) est d'abord changé en tracé ; un
+  texte ne l'est que par le clic droit › **Éditer les nœuds**, pour rester
+  un texte modifiable. Un
   double-clic sur un texte ouvre sa fenêtre Texte, sur une forme sa fenêtre
   Forme ; les propriétés d'un tracé importé restent dans **Modifier**.
   En édition des nœuds, une courbe montre ses vrais nœuds (quatre pour une

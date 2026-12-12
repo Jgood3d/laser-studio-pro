@@ -5,8 +5,8 @@ from PyQt6.QtWidgets import QMenu
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import GroupObject, TextObject
-from laser_studio.vector import boolean_ops, path_ops, text_follow
+from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_ops, text_follow
 
 
 def build_context_menu(canvas, selected, click_mm):
@@ -64,6 +64,9 @@ def add_selection_entries(menu, canvas, selected):
     if text_follow.medal_guide(objects) is not None:
         menu.addAction(tr("vector.medal")).triggered.connect(canvas.medal_text_requested.emit)
 
+    if n == 1 and isinstance(objects[0], SvgPathObject) and any(
+            bezier_nodes.can_close(sub) for sub in bezier_path.path_to_subpaths(objects[0].local_path(), kinds=False)):
+        menu.addAction(tr("vector.close_path")).triggered.connect(command("close_path"))
     if n == 1:
         menu.addAction(tr("vector.edit_nodes")).triggered.connect(lambda: canvas.nodes.enter(selected[0]))
     if canvas.nodes.active:

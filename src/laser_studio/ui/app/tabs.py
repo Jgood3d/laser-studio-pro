@@ -175,7 +175,7 @@ class MainTabs(QObject):
         def restore(_result=None):
             dlg_layout.removeWidget(tab)
             tab.setParent(None)
-            self.view.insertTab(idx, tab, tr("tab.vector_editor"))
+            self.view.insertTab(idx, tab, tr("ui.tab_vector_editor"))
             self.view.setCurrentWidget(tab)
             tab.setVisible(True)
             self.refresh_close_buttons()

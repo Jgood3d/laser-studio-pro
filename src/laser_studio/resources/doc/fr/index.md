@@ -15,9 +15,10 @@ essayer un cadrage. Chaque étape se coche quand elle est faite. Elle revient
 tant que « Afficher au démarrage » reste coché, et s'ouvre aussi par
 **Aide › Premiers pas**.
 
-Pour poser une question ou partager vos gravures, **Aide › Rejoindre la
-communauté WhatsApp** affiche un QR code à scanner avec votre téléphone, et
-le lien à cliquer depuis l'ordinateur.
+Pour poser une question, partager vos gravures ou soutenir le projet,
+**Aide › À propos et soutien** réunit l'adresse e-mail du support, le QR code
+de la communauté WhatsApp (à scanner avec votre téléphone, ou son lien à
+cliquer depuis l'ordinateur) et la page ko-fi.
 
 ## ⚠ Avertissement de sécurité
 
@@ -31,7 +32,7 @@ le lien à cliquer depuis l'ordinateur.
 >   votre laser, et faites-les porter aux personnes présentes.
 > - Aérez ou aspirez les fumées. Ne gravez jamais de PVC ni de vinyle :
 >   ils dégagent des gaz toxiques et corrosifs.
-> - Vérifiez le tracé dans l'onglet *Visualisation 2D du G-Code* avant de
+> - Vérifiez le tracé dans l'onglet *3 - Graver* avant de
 >   lancer un travail.
 >
 > L'utilisateur reste seul responsable des fichiers envoyés à sa machine.
@@ -47,10 +48,9 @@ le lien à cliquer depuis l'ordinateur.
 
 ## Premiers pas
 
-1. **Ouvrez une image** dans l'onglet *Graver une image*.
+1. **Importez une image** dans l'onglet *1 - Préparer*.
 2. **Réglez** la taille, le contraste et le mode de tramage.
-3. **Générez le G-code**, puis vérifiez-le dans l'onglet *Visualisation 2D du
-   G-Code*.
+3. **Générez le G-code**, puis vérifiez-le dans l'onglet *3 - Graver*.
 4. **Connectez le graveur** et lancez le travail.
 
 Si le câble USB est débranché, la pastille passe à « Graveur déconnecté » :
@@ -88,7 +88,7 @@ Trois calques de base existent toujours : **Gravure**, **Découpe** et
 servent pas). Vous pouvez en ajouter d'autres, par exemple deux gravures
 plus ou moins foncées.
 
-Chaque calque a ses réglages, dans l'onglet *Calques* :
+Chaque calque a ses réglages, dans l'onglet *2 - Configurer* :
 
 ![L'onglet Calques](images/onglet-calques.jpg)
 
@@ -124,21 +124,15 @@ gravure](modes-de-gravure.md).
 
 ## Les trois onglets principaux
 
-**Graver une image** : chargez une photo ou un dessin, réglez la taille, la
-luminosité, le contraste, la netteté, puis choisissez l'algorithme de
-tramage (Floyd-Steinberg, Jarvis, Stucki, Atkinson…) qui transforme les
-nuances de gris en points gravés. Le bouton de comparaison montre le
-résultat de chaque algorithme côte à côte. Voir [Comment graver une
-image](graver-une-image.md).
-
-**Graver une image vectorielle** : l'éditeur vectoriel. Importez un fichier
-SVG ou DXF, ajoutez du texte et des formes, arrangez le tout sur le
+**1 - Préparer** : l'éditeur. Importez un fichier
+SVG, DXF ou une image (photo, dessin, logo), ajoutez du texte et des formes, arrangez le tout sur le
 plateau, puis attribuez chaque élément à un calque de gravure, de découpe
 ou de marquage. Voir [Comment graver ou découper avec une image
-vectorielle](graver-decouper-vectoriel.md) ; pour comprendre ce qu'est un
+vectorielle](graver-decouper-vectoriel.md) et [Comment graver une
+image](graver-une-image.md) ; pour comprendre ce qu'est un
 dessin vectoriel, lisez la page [Images vectorielles](images-vectorielles.md).
 
-**Calques** : la gestion des calques et des **profils
+**2 - Configurer** : la gestion des calques et des **profils
 matériaux**. Un profil matériau (bois, bambou, cuir, verre, ardoise…)
 regroupe les réglages de tous les calques pour ce support. Créez un profil
 par matière, ajustez chaque calque, puis il suffit de choisir la matière
@@ -146,9 +140,12 @@ pour retrouver les bons réglages. Les profils s'exportent et s'importent
 pour les partager. Voir [Comprendre les calques et les
 matériaux](calques-et-materiaux.md).
 
-D'autres onglets complètent ces trois-là : *Vectorisation d'image* (une
-image devient un dessin vectoriel), *Séparation couleur / verre* et
-*Visualisation 2D du G-Code*.
+**3 - Graver** : l'aperçu du G-Code généré, la position du job sur le
+plateau et la durée estimée, avant de lancer la gravure.
+
+D'autres onglets s'ouvrent depuis le menu *Outils* et se ferment par leur
+croix : *Vectorisation d'image* (une image devient un dessin vectoriel),
+*Séparation couleur / verre* et *Gravure en relief*.
 
 **Le panneau du bas**, comme celui de VS Code, reste sous les onglets :
 **Graveur** (connexion, déplacements de la tête, lancement et suivi du
@@ -163,8 +160,7 @@ replié, et se déplie tout seul quand une gravure démarre et en cas d'alarme.
 Une fois tout réglé, il reste à **générer le G-code** : Laser Studio Pro
 transforme l'image et les éléments vectoriels en commandes GRBL, la langue
 que comprend votre graveur laser (déplacements, vitesse, puissance). Avant
-de lancer le travail, vérifiez le tracé dans l'onglet *Visualisation 2D du
-G-Code* : vous y voyez le chemin du laser et la durée estimée.
+de lancer le travail, vérifiez le tracé dans l'onglet *3 - Graver* : vous y voyez le chemin du laser et la durée estimée.
 
 Le bouton **Simuler** (▶, à droite de l'aperçu) rejoue le parcours du laser
 en une quinzaine de secondes, dans l'ordre où il sera gravé.

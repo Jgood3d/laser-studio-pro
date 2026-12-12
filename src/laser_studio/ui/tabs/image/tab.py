@@ -25,6 +25,24 @@ from laser_studio.ui.widgets import FloatingToolBar, ZoomableGraphicsView
 from laser_studio.ui.widgets.start_hint import StartHint
 
 
+def crop_icon(palette):
+    """Recadrer : deux équerres croisées, dans la couleur du texte du thème (aussi pour l'éditeur vectoriel)."""
+    def draw(painter, color):
+        painter.setPen(QPen(color, 2.5))
+        painter.drawPolyline(QPolygonF([QPointF(9, 3), QPointF(9, 23), QPointF(29, 23)]))
+        painter.drawPolyline(QPolygonF([QPointF(3, 9), QPointF(23, 9), QPointF(23, 29)]))
+    return painted_icon(palette, draw)
+
+
+def original_icon(palette):
+    """Afficher l'originale : deux cadres côte à côte, dans la couleur du texte du thème."""
+    def draw(painter, color):
+        painter.setPen(QPen(color, 2.5))
+        painter.drawRect(3, 7, 11, 18)
+        painter.drawRect(18, 7, 11, 18)
+    return painted_icon(palette, draw)
+
+
 class ImageTab(QWidget):
     """« Charger Image » en haut (émet load_requested), aperçus original et tramé, puis à droite la barre
     d'édition `edit_toolbar` (verticale, remplie par la fenêtre : recadrer, pivoter, miroirs, annuler, loupes)
@@ -122,12 +140,7 @@ class ImageTab(QWidget):
         self.crop_action.setEnabled(bool(enabled))
 
     def _crop_icon(self):
-        """Recadrer : deux équerres croisées, dans la couleur du texte du thème."""
-        def draw(painter, color):
-            painter.setPen(QPen(color, 2.5))
-            painter.drawPolyline(QPolygonF([QPointF(9, 3), QPointF(9, 23), QPointF(29, 23)]))
-            painter.drawPolyline(QPolygonF([QPointF(3, 9), QPointF(23, 9), QPointF(23, 29)]))
-        return painted_icon(self.palette(), draw)
+        return crop_icon(self.palette())
 
     def _zoom_action(self, icon, tip_key, slot):
         action = QAction(palette_icon(icon, self.palette()), tr(tip_key), self)
@@ -162,12 +175,7 @@ class ImageTab(QWidget):
         return painted_icon(self.palette(), draw)
 
     def _original_icon(self):
-        """Afficher l'originale : deux cadres côte à côte, dans la couleur du texte du thème."""
-        def draw(painter, color):
-            painter.setPen(QPen(color, 2.5))
-            painter.drawRect(3, 7, 11, 18)
-            painter.drawRect(18, 7, 11, 18)
-        return painted_icon(self.palette(), draw)
+        return original_icon(self.palette())
 
     def _previews(self):
         """Image originale et rendu tramé, côte à côte dans un séparateur."""

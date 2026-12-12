@@ -7,7 +7,8 @@ dialogue, signaux) :
 - exporter (vector_export.py) : le dessin en SVG ou en DXF ;
 - grouping (grouping_actions.py) : grouper, combiner, dégrouper, éclater ;
 - text_follow (text_follow_actions.py) : texte sur contour, texte de médaille ;
-- object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe).
+- object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe) ;
+- images (image_object_actions.py) : réglages et boutons d'une image du canevas.
 Les générateurs sont dans controllers/generators.py, l'imbrication et la série dans controllers/layout.py.
 
 Il modifie le document (VectorDocument) et s'appuie sur le canevas pour la sélection et le cadrage. Il ne
@@ -27,18 +28,27 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.controllers.grouping_actions import GroupingActions
+from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
 from laser_studio.models.vector_objects import (
     IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
-from laser_studio.vector import arrange, group_transform, path_ops, placement
+from laser_studio.vector import arrange, bezier_nodes, bezier_path, group_transform, path_ops, placement
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S, nudge_step
 from laser_studio.vector.serial_apply import object_bounds
 from laser_studio.vector.serial_duplicate import union_bounds
 
 log = get_logger()
+
+
+def _line_as_trace(obj):
+    """Une nouvelle ligne (+ Forme, clic droit › Ajouter) devient un trait, comme celui de l'outil Trait : un tracé
+    à deux nœuds ; les autres formes restent des formes."""
+    if isinstance(obj, ShapeObject) and obj.shape_type == "Ligne":
+        return path_ops.bake_object(obj) or obj
+    return obj
 
 
 class VectorEditorController(QObject):
@@ -88,6 +98,7 @@ class VectorEditorController(QObject):
         self.grouping = GroupingActions(self)
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
+        self.images = ImageObjectActions(self)
         # Outil « Nœuds » choisi sans tracé sélectionné : le prochain tracé choisi passe en édition des nœuds.
         # (branché par ui/vector_editor/builder.py : canvas.selection_changed et canvas.nodes_mode_changed)
         self._nodes_tool = False
@@ -115,6 +126,7 @@ class VectorEditorController(QObject):
             "nodes": canvas.nodes.enter,
             "copy": self.copy_selected, "paste": self.paste_clipboard, "group": self.grouping.group_selection,
             "ungroup": self.grouping.ungroup_selection, "resize": self.resize_group,
+            "close_path": self.close_selected_path,
             "text_follow": self.text_follow.follow_selection, "medal": self.text_follow.medal,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
@@ -127,6 +139,7 @@ class VectorEditorController(QObject):
             commands[f"node_{kind}"] = lambda kind=kind: self.on_node(canvas.nodes.set_node_kind, kind)
         commands["segment_line"] = lambda: self.on_node(canvas.nodes.set_segments, False)
         commands["segment_curve"] = lambda: self.on_node(canvas.nodes.set_segments, True)
+        commands.update(self.images.commands())
         return commands
 
     def on_node(self, action, value):
@@ -137,9 +150,9 @@ class VectorEditorController(QObject):
     def choose_draw_tool(self, tool):
         """Outil de dessin à la souris sur le canevas.
 
-        tool: None/'select', 'line', 'rect', 'circle', 'ellipse', 'measure'. Rectangle : 3 points. Cercle (du
-        centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser. Échap ou clic
-        droit annule l'outil. Sans calque, l'outil n'est pas activé (message)."""
+        tool: None/'select', 'rect', 'circle', 'ellipse', 'polyline', 'bezier', 'measure'. Rectangle : 3 points.
+        Cercle (du centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser. Échap
+        ou clic droit annule l'outil. Sans calque, l'outil n'est pas activé (message)."""
         if tool == "nodes":
             self.choose_nodes_tool()
             return
@@ -153,14 +166,30 @@ class VectorEditorController(QObject):
         self.canvas.set_draw_tool(resolved, layer_id=layer.id if layer else None)
         self.draw_tool_changed.emit(resolved)
 
+    def close_selected_path(self):
+        """Clic droit > « Fermer la forme » : le dernier point de chaque tracé ouvert de l'objet sélectionné est
+        relié au premier (une étape d'annulation)."""
+        selected = self.selected_objects()
+        if len(selected) != 1 or not isinstance(selected[0], SvgPathObject):
+            return
+        obj = selected[0]
+        subpaths = bezier_path.path_to_subpaths(obj._local_path_data)
+        if not any(bezier_nodes.can_close(sub) for sub in subpaths):
+            return
+        self.canvas.push_undo_snapshot()
+        bezier_nodes.close_subpaths(subpaths)
+        obj._local_path_data = bezier_path.subpaths_to_path(subpaths)
+        self.canvas.document.notify_changed([obj])
+
     def choose_nodes_tool(self):
-        """Bouton « Nœuds » (comme dans Inkscape) : le tracé sélectionné passe en édition de ses nœuds ; sans tracé
-        sélectionné, l'outil attend qu'on en choisisse un. Une forme ou un texte n'est pas converti en tracé
-        (le menu « Éditer les nœuds » le fait, à la demande)."""
+        """Bouton « Nœuds » (comme dans Inkscape) : le tracé sélectionné passe en édition de ses nœuds (un groupe
+        combiné, une union…, est d'abord changé en tracé) ; sinon l'outil attend qu'on choisisse un tracé. Une
+        forme ou un texte n'est pas converti (le menu « Éditer les nœuds » le fait, à la demande)."""
         self.canvas.set_draw_tool(None)
-        selected = [item.obj for item in self.canvas.selected_items_vector()]
-        if len(selected) == 1 and isinstance(selected[0], SvgPathObject):
-            self.edit_object(selected[0])
+        selected = self.canvas.selected_items_vector()
+        self._nodes_tool = False            # la conversion change la sélection : pas d'attente à ce moment-là
+        if len(selected) == 1 and path_ops.opens_directly(selected[0].obj) and self.canvas.nodes.enter(selected[0]):
+            self.status.emit(tr("vector.nodes_hint"))
             return
         self._nodes_tool = True
         self.draw_tool_changed.emit("nodes")
@@ -265,7 +294,7 @@ class VectorEditorController(QObject):
         obj = self.forms.shape(self.layers)
         if obj is not None:
             self.canvas.push_undo_snapshot()
-            self.canvas.add_object(obj)
+            self.canvas.add_object(_line_as_trace(obj))
 
     def edit_selected(self):
         item, obj = self.canvas.items.selected_object()
@@ -427,8 +456,8 @@ class VectorEditorController(QObject):
             return None
         layer_id = self.layers.default_svg_layer().id
         if kind == "Ligne":
-            obj = ShapeObject(shape_type="Ligne", width_mm=size_mm * 1.5, height_mm=0.1,
-                              layer_id=layer_id, x_mm=cx_mm - size_mm * 0.75, y_mm=cy_mm)
+            obj = _line_as_trace(ShapeObject(shape_type="Ligne", width_mm=size_mm * 1.5, height_mm=0.1,
+                                             layer_id=layer_id, x_mm=cx_mm - size_mm * 0.75, y_mm=cy_mm))
         else:
             shape_type = "Ellipse" if kind == "Cercle" else "Rectangle"
             obj = ShapeObject(shape_type=shape_type, width_mm=size_mm, height_mm=size_mm,
@@ -535,17 +564,22 @@ class VectorEditorController(QObject):
         changes = {k: v for k, v in values.items() if k in self.TEXT_FIELDS and getattr(obj, k, None) != v}
         if not changes or changes.get("text", "x") == "":
             return None
+        self._undo_step(obj, changes, keep_step)
+        for key, value in changes.items():
+            setattr(obj, key, value)
+        self.document.notify_changed([obj])
+        self.canvas.follow_handle.sync()
+        return obj
+
+    def _undo_step(self, obj, changes, keep_step=False):
+        """Étape d'annulation d'un réglage saisi dans le panneau des propriétés, sauf s'il continue le précédent
+        (même objet, mêmes réglages, rapproché ou `keep_step`) : un curseur glissé est une seule étape."""
         now = time.monotonic()
         last_obj, last_keys, last_time = self._last_text_edit
         same = last_obj is obj and last_keys == set(changes)
         if not (same and (keep_step or now - last_time <= NUDGE_UNDO_WINDOW_S)):
             self.canvas.push_undo_snapshot()
         self._last_text_edit = (obj, set(changes), now)
-        for key, value in changes.items():
-            setattr(obj, key, value)
-        self.document.notify_changed([obj])
-        self.canvas.follow_handle.sync()
-        return obj
 
     def align(self, mode):
         """Aligne les objets sélectionnés les uns sur les autres (au moins 2)."""

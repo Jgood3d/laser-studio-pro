@@ -27,7 +27,7 @@ from PIL import Image
 from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT
 from laser_studio.gcode.raster import GRAYSCALE_ALGO, image_overscan_margin, image_scan_angle, raster_image_gcode
 from laser_studio.gcode.scan_frame import rotate_to_scan
-from laser_studio.image.dithering import THRESHOLD, apply_error_diffusion
+from laser_studio.image.dithering import THRESHOLD, apply_error_diffusion, apply_settings
 
 MASK_LEVEL = 128            # alpha au moins égal : dans la pièce
 MAX_OUTPUT_PIXELS = 40_000_000
@@ -78,6 +78,8 @@ class RasterItem:
     affine: tuple[float, float, float, float, float, float] = (1.0, 0.0, 0.0, -1.0, 0.0, 0.0)
     algo: str = ""                  # tramage propre à l'objet ; "" : celui de l'onglet « Graver une image »
     name: str = ""
+    lines_mm: float = 0.0           # résolution propre à l'objet (lignes/mm) ; 0 : celle du job
+    as_is: bool = False             # image déjà tramée : rééchantillonnée sans lissage, pour garder chaque point
 
 
 def _corners(item: RasterItem):
@@ -161,9 +163,9 @@ def render_item(item: RasterItem, lines_mm: float, algo: str, scan_angle: float 
 def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle: float = 0.0):
     """Comme render_item, mais renvoie (le même 5-uplet, frame) ; frame est le ScanFrame de la toile
     (None sans balayage incliné), dans le repère des objets."""
-    pitch = 1.0 / max(lines_mm, 0.1)
+    pitch = 1.0 / max(item.lines_mm or lines_mm, 0.1)
     use = item.algo or algo
-    gray, alpha, x0, y0, w_mm, h_mm = resample(item, pitch, smooth=True)
+    gray, alpha, x0, y0, w_mm, h_mm = resample(item, pitch, smooth=not item.as_is)
     frame = None
     if scan_angle:
         ox, oy, ow, oh = x0, y0, w_mm, h_mm
@@ -238,16 +240,25 @@ def raster_extent(items: Sequence[RasterItem], params):
             base_x + max(b[2] for b in boxes), base_y + max(b[3] for b in boxes))
 
 
-def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), max_side: int = 700) -> np.ndarray:
+def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), max_side: int = 700,
+                 settings=None, px_per_mm: float = 10.0, algo: str = "") -> np.ndarray:
     """Aperçu de l'image sur le canevas : tableau uint8 (hauteur, largeur, 4) en B, G, R, A (QImage ARGB32), où ce
     qui brûle (sombre, dans la pièce) a la couleur `color_rgb` et le reste est transparent, quel que soit le fond.
-    Réduit à `max_side` points au plus."""
+    Réduit à `max_side` points au plus, puis avec ses réglages photo `settings` (image.dithering.apply_settings ;
+    `px_per_mm` : résolution de `gray`) et tramé à cette taille par `algo` ("" : tons seulement)."""
     h, w = gray.shape
     scale = min(1.0, max_side / float(max(h, w)))
     if scale < 1.0:
         size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
         gray = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
         alpha = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
+    gray = apply_settings(gray, settings, px_per_mm * scale)
+    if (settings or {}).get("as_is"):
+        algo = THRESHOLD
+    if algo == THRESHOLD:
+        gray = np.where(gray > 128, 255, 0).astype(np.uint8)
+    elif algo and algo != GRAYSCALE_ALGO:
+        gray = apply_error_diffusion(gray.astype(np.float32), algo)
     burn = (255.0 - gray.astype(np.float32)) / 255.0 * (alpha.astype(np.float32) / 255.0)
     out = np.empty(gray.shape + (4,), np.uint8)
     out[..., 0], out[..., 1], out[..., 2] = color_rgb[2], color_rgb[1], color_rgb[0]

@@ -12,6 +12,9 @@ from PyQt6.QtCore import QTimer
 from laser_studio.controllers.generators import GeneratorsController
 from laser_studio.controllers.layout import LayoutController
 from laser_studio.controllers.vector_editor import VectorEditorController
+from laser_studio.models.image_materials import ImageMaterials
+from laser_studio.ui.tabs.image.builder import connect_settings_actions
+from laser_studio.ui.tabs.image.resolution_box import RESOLUTION_LMM
 from laser_studio.ui.utils import busy_cursor
 from laser_studio.ui.vector_editor.canvas import VectorCanvasView
 from laser_studio.ui.vector_editor.forms import EditorForms
@@ -64,24 +67,63 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
     refresh()
 
 
+def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal, library):
+    """Réglages et barre d'une image du canevas : le panneau de « Graver une image » (matières, filtre,
+    résolution, « telle quelle ») sur l'image sélectionnée, et la barre de l'image qui la suit."""
+    panel = tab.properties_widgets.image_row
+    images = controller.images
+    connect_settings_actions(panel, properties.image_settings, library, dialogs, parent)
+    # Algorithme choisi dans la liste par l'utilisateur : mémorisé pour les images suivantes.
+    panel.algorithm_combo.textActivated.connect(images.choose_algorithm)
+    panel.undo_requested.connect(controller.document.undo)
+    panel.redo_requested.connect(controller.document.redo)
+    if configure_focal is not None:
+        panel.configure_focal_requested.connect(configure_focal)
+    panel.resolution_box.set_focal(machine.focal)
+    machine.changed.connect(lambda fields: panel.resolution_box.set_focal(machine.focal)
+                            if "focal" in fields else None)
+
+    def as_is_clicked(checked):
+        """« Image déjà tramée » : un pixel de l'image = une ligne de gravure."""
+        lines_mm = images.pixel_resolution() if checked else None
+        if lines_mm:
+            panel.resolution_box.mode_combo.setCurrentIndex(RESOLUTION_LMM)
+            panel.resolution_box.set_lines_per_mm(lines_mm)
+
+    panel.as_is_check.clicked.connect(as_is_clicked)
+
+    def image_selected(image):
+        tab.show_image_toolbar(image is not None)
+        if image is None:
+            return
+        panel.set_user_materials(library.user_names())     # une matière enregistrée ailleurs apparaît
+        for axis in ("h", "v"):
+            action = tab.image_actions[f"image_mirror_{axis}"]
+            blocked = action.blockSignals(True)
+            action.setChecked(bool(getattr(image, f"mirror_{axis}")))
+            action.blockSignals(blocked)
+
+    properties.image_selected.connect(image_selected)
+
+
 def build_vector_editor(document, layers, machine, dialogs, parent, *, image_frame, status, show_tab,
-                        overscan_margin=lambda width_mm: 0.0, place_image=None, job_offset=None,
-                        set_job_offset=None, grbl=None):
+                        overscan_margin=lambda width_mm: 0.0, job_offset=None,
+                        set_job_offset=None, grbl=None, configure_focal=None, materials=None):
     """Éditeur de `document` (VectorDocument) sur les calques de `layers` ; plateau de `machine`.
-    `image_frame()` : cadre de l'image de « Graver une image » (puzzle) ; `status(texte)` : barre
+    `image_frame()` : cadre de l'image du canevas (puzzle) ; `status(texte)` : barre
     d'état ; `show_tab(onglet)` : affiche l'onglet (après un import, un générateur) ;
-    `overscan_margin(largeur_mm)` : marge de surbalayage devant un dessin importé ; `place_image(chemin, recadrage,
-    largeur_mm, hauteur_mm)` : charge l'image d'un porte-clés raster dans « Graver une image » (cadre ou None) ;
+    `overscan_margin(largeur_mm)` : marge de surbalayage devant un dessin importé ;
     `job_offset()` / `set_job_offset(x, y)` : lisent et changent « Position du job » (décalage X / Y en mm), que la
     fenêtre du porte-clés propose de régler. `grbl` : GrblConfig (travail pièce par pièce, réglé par la
-    duplication en série)."""
+    duplication en série). `configure_focal()` : bouton de la focale des réglages d'une image ; `materials` :
+    ImageMaterials (matières des images)."""
     canvas = VectorCanvasView(layers, document=document)
     forms = EditorForms(parent)
     controller = VectorEditorController(document, canvas, layers, machine, dialogs, parent, forms=forms,
                                         overscan_margin=overscan_margin)
     layout = LayoutController(controller, forms, busy=busy_cursor, grbl=grbl)
     generators = GeneratorsController(controller, layout, forms, image_frame=image_frame, busy=busy_cursor,
-                                      place_image=place_image, job_offset=job_offset,
+                                      job_offset=job_offset,
                                       set_job_offset=set_job_offset)
     tab = VectorEditorTab(canvas)
     commands = {**controller.commands(), **generators.commands(), **layout.commands()}
@@ -96,11 +138,14 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.objects_moved.connect(controller.text_follow.resync_linked)
     tab.draw_tool_requested.connect(controller.choose_draw_tool)
     controller.draw_tool_changed.connect(tab.show_draw_tool)
+    canvas.draw_tool_changed.connect(tab.show_draw_tool)        # Échap ou Entrée : retour à la flèche
     controller.show_editor.connect(lambda: show_tab(tab))
     controller.status.connect(status)
     # Panneau des propriétés : rempli d'après la sélection, saisies transmises au contrôleur.
     properties = VectorPropertiesPanel(tab.properties_widgets, layers, canvas, controller, parent=parent)
     _connect_objects_panel(tab.objects_panel, document, canvas, layers, controller)
+    _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal,
+                         materials if materials is not None else ImageMaterials())
     canvas.edit_requested.connect(controller.edit_object)
     canvas.nodes_mode_changed.connect(controller.on_nodes_mode_changed)
     canvas.nodes_mode_changed.connect(tab.show_nodes_toolbar)

@@ -114,14 +114,18 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._image_rect = QRectF()
         for raster, local in getattr(self.obj, "raster_parts", list)():
             try:
-                gray, alpha = raster.image_arrays()
+                original = getattr(self.canvas, "original_images", False)    # « Afficher l'originale »
+                key = (raster.image_b64, raster.algo, repr(sorted(raster.settings.items())), original)
                 cached = raster.__dict__.get("_preview")
-                if cached is None or cached[0] != raster.image_b64:
-                    bgra = preview_bgra(gray, alpha)
+                if cached is None or cached[0] != key:
+                    gray, alpha = raster.cropped_arrays()
+                    settings, algo = ({}, "") if original else (raster.settings, raster.algo)
+                    bgra = preview_bgra(gray, alpha, settings=settings, algo=algo,
+                                        px_per_mm=gray.shape[1] / max(raster.width_mm, 1e-6))
                     data = bgra.tobytes()          # gardé vivant jusqu'à la copie de l'image
                     image = QImage(data, bgra.shape[1], bgra.shape[0], bgra.shape[1] * 4,
                                    QImage.Format.Format_ARGB32).copy()
-                    cached = (raster.image_b64, image)
+                    cached = (key, image)
                     raster.__dict__["_preview"] = cached
             except Exception:
                 log.warning("Image liée illisible, aperçu ignoré", exc_info=True)

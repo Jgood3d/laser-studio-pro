@@ -1,0 +1,245 @@
+"""Actions sur une image du canevas (RasterObject) : les mêmes réglages et boutons que l'onglet « Graver une
+image », mais propres à chaque image. Chaque action est une étape d'annulation du canevas ; un curseur glissé
+n'en fait qu'une.
+
+    images = ImageObjectActions(editor)            # editor.images
+    images.set_properties(brightness=20)           # noms de models/image_settings.ImageSettings
+    images.mirror("h"); images.crop((10, 0, 200, 150)); images.reset()
+"""
+from PIL import Image
+from PyQt6.QtCore import QPointF
+
+from laser_studio.controllers.image import ALGORITHM_SETTING
+from laser_studio.core.preferences import ui_preferences
+from laser_studio.image.dithering import comparison_thumbnails
+from laser_studio.models.image_settings import DEFAULT_ALGORITHM, ImageSettings
+from laser_studio.models.vector_objects import RasterObject
+
+# Réglages d'une image : ceux de l'onglet « Graver une image », plus sa résolution propre (0 : celle du job).
+DEFAULTS = {name: default for name, (_cast, default) in ImageSettings.FIELDS.items()}
+EXTRA_FIELDS = {"lines_mm": 0.0}
+# Nom de l'image reprise d'un ancien projet (onglet « Graver une image »).
+LEGACY_IMAGE_NAME = "Image"
+# Gardés par « Réinitialiser » : le cadre et la résolution ne sont pas des réglages photo.
+KEPT_BY_RESET = ("crop", "lines_mm")
+
+
+def legacy_image_object(gray, frame, values, lines_mm, layer_id):
+    """Image de l'ancien onglet « Graver une image » d'un projet (tableau uint8) en objet du canevas : à son
+    cadre `frame` (x, y, largeur, hauteur en mm, repère du canevas), avec ses réglages `values` (ImageSettings :
+    to_dict), sa résolution `lines_mm`, sur le calque `layer_id`. Ses miroirs deviennent ceux de l'objet."""
+    from laser_studio.gcode.raster_objects import encode_image   # import ici : comme RasterObject.set_image
+    x, y, width, height = frame
+    settings = {k: v for k, v in values.items()
+                if k in DEFAULTS and k not in ("algorithm", "mirror_h", "mirror_v") and v != DEFAULTS[k]}
+    if lines_mm:
+        settings["lines_mm"] = float(lines_mm)
+    obj = RasterObject(image_b64=encode_image(gray), width_mm=width, height_mm=height,
+                       algo=values.get("algorithm") or DEFAULT_ALGORITHM, name=LEGACY_IMAGE_NAME,
+                       settings=settings, layer_id=layer_id, x_mm=x, y_mm=y,
+                       mirror_h=bool(values.get("mirror_h")), mirror_v=bool(values.get("mirror_v")))
+    box = obj.world_path().boundingRect()            # un miroir retourne l'objet autour de son origine
+    obj.x_mm += x - box.x()
+    obj.y_mm += y - box.y()
+    return obj
+
+
+class ImageObjectActions:
+    """`editor` : VectorEditorController (document, canevas, sélection, étapes d'annulation)."""
+
+    def __init__(self, editor):
+        self.editor = editor
+
+    def selected(self):
+        """L'image sélectionnée seule, ou None."""
+        objects = self.editor.selected_objects()
+        return objects[0] if len(objects) == 1 and isinstance(objects[0], RasterObject) else None
+
+    def frame(self):
+        """(x, y, largeur, hauteur) en mm, sur le canevas, de l'image sélectionnée, sinon de la seule image du
+        dessin ; None s'il n'y en a pas (ou plusieurs, aucune choisie). Sert à caler le puzzle sur l'image."""
+        image = self.selected()
+        if image is None:
+            images = [obj for obj in self.editor.document.objects if isinstance(obj, RasterObject)]
+            image = images[0] if len(images) == 1 else None
+        if image is None:
+            return None
+        box = image.world_path().boundingRect()
+        return box.x(), box.y(), box.width(), box.height()
+
+    @staticmethod
+    def values(obj):
+        """Réglages de `obj` aux noms de ImageSettings (plus `lines_mm`), valeurs par défaut comprises."""
+        values = {**DEFAULTS, **EXTRA_FIELDS,
+                  **{k: v for k, v in obj.settings.items() if k in DEFAULTS or k in EXTRA_FIELDS}}
+        values.update(algorithm=obj.algo or DEFAULT_ALGORITHM, mirror_h=bool(obj.mirror_h),
+                      mirror_v=bool(obj.mirror_v))
+        return values
+
+    def set_properties(self, **values):
+        """Réglages de l'image sélectionnée, saisis dans le panneau des propriétés (noms de ImageSettings ;
+        `algorithm` est son tramage, les miroirs ceux de l'objet). Renvoie l'image modifiée, ou None."""
+        obj = self.selected()
+        if obj is None:
+            return None
+        current = self.values(obj)
+        changes = {k: v for k, v in values.items() if k in current and current[k] != v}
+        if not changes:
+            return None
+        self.editor._undo_step(obj, changes)
+        self._apply(obj, changes)
+        self.editor.document.notify_changed([obj])
+        return obj
+
+    def _apply(self, obj, changes):
+        settings = dict(obj.settings)
+        for key, value in changes.items():
+            if key == "algorithm":
+                obj.algo = value
+            elif key in ("mirror_h", "mirror_v"):
+                self._flip(obj, key, bool(value))
+            elif value == {**DEFAULTS, **EXTRA_FIELDS}[key]:
+                settings.pop(key, None)                  # valeur neutre : rien d'enregistré
+            else:
+                settings[key] = value
+        obj.settings = settings
+
+    @staticmethod
+    def _flip(obj, attribute, value):
+        """Miroir de l'objet, sur place : son cadre ne bouge pas sur le plateau."""
+        before = obj.world_path().boundingRect().center()
+        setattr(obj, attribute, value)
+        after = obj.world_path().boundingRect().center()
+        obj.x_mm += before.x() - after.x()
+        obj.y_mm += before.y() - after.y()
+
+    def mirror(self, axis):
+        """Boutons « Miroir horizontal » (`axis` "h") et « Miroir vertical » ("v")."""
+        obj = self.selected()
+        if obj is None:
+            return
+        key = f"mirror_{axis}"
+        with self.editor.changing([obj]):
+            self._flip(obj, key, not getattr(obj, key))
+
+    def rotate(self, clockwise):
+        """Pivoter à gauche / à droite d'un quart de tour, sur place."""
+        obj = self.selected()
+        if obj is None:
+            return
+        with self.editor.changing([obj]):
+            before = obj.world_path().boundingRect().center()
+            obj.rotation_deg = (obj.rotation_deg + (-90.0 if clockwise else 90.0)) % 360.0
+            after = obj.world_path().boundingRect().center()
+            obj.x_mm += before.x() - after.x()
+            obj.y_mm += before.y() - after.y()
+
+    def reset(self):
+        """« Réinitialiser » : réglages photo, matière et miroirs par défaut ; le tramage, le cadre et la
+        résolution restent (comme dans l'onglet « Graver une image »)."""
+        obj = self.selected()
+        if obj is None:
+            return
+        kept = {k: v for k, v in obj.settings.items() if k in KEPT_BY_RESET}
+        if kept == obj.settings and not obj.mirror_h and not obj.mirror_v:
+            return
+        with self.editor.changing([obj]):
+            obj.settings = kept
+            for key in ("mirror_h", "mirror_v"):
+                self._flip(obj, key, False)
+
+    # -- recadrage
+
+    def crop_source(self):
+        """(image entière en PIL, cadre actuel ou None, mm par pixel) pour la fenêtre de recadrage, ou None."""
+        obj = self.selected()
+        if obj is None:
+            return None
+        gray, _alpha = obj.image_arrays()
+        kept, _ = obj.cropped_arrays()
+        crop = obj.settings.get("crop")
+        return Image.fromarray(gray), tuple(crop) if crop else None, obj.width_mm / max(kept.shape[1], 1)
+
+    def open_crop(self):
+        """Bouton « Recadrer » : fenêtre de recadrage sur l'image entière ; validée, crop()."""
+        source = self.crop_source()
+        if source is not None:
+            obj = self.selected()
+            self.editor.forms.crop_image(*source, on_accept=lambda box: self._crop_object(obj, box))
+
+    def _crop_object(self, obj, box):
+        """Recadrage validé : appliqué à l'image ouverte dans la fenêtre, même si la sélection a changé."""
+        if obj in self.editor.document.objects:
+            self.editor.canvas.select_objects([obj])
+            self.crop(box)
+
+    def crop(self, box):
+        """Recadre l'image sélectionnée sur `box` (gauche, haut, droite, bas, en pixels de l'image entière), ou la
+        remet entière (None). Les pixels gardés restent à leur place sur le plateau, à la même échelle."""
+        obj = self.selected()
+        if obj is None:
+            return
+        gray, _alpha = obj.image_arrays()
+        height, width = gray.shape
+        if box is not None:
+            left, top, right, bottom = (int(round(v)) for v in box)
+            left, right = max(0, min(left, right)), min(width, max(left, right))
+            top, bottom = max(0, min(top, bottom)), min(height, max(top, bottom))
+            box = (left, top, right, bottom) if right - left >= 1 and bottom - top >= 1 else None
+        if box == (0, 0, width, height):
+            box = None
+        old = tuple(obj.settings.get("crop") or (0, 0, width, height))
+        new = box or (0, 0, width, height)
+        if new == old:
+            return
+        mm_per_px = obj.width_mm / max(old[2] - old[0], 1)
+        # Repère local : X vers la droite, Y vers le bas, le bas de l'image en Y = 0.
+        origin = obj.world_transform().map(QPointF((new[0] - old[0]) * mm_per_px, (new[3] - old[3]) * mm_per_px))
+        with self.editor.changing([obj]):
+            settings = {k: v for k, v in obj.settings.items() if k != "crop"}
+            if box is not None:
+                settings["crop"] = list(box)
+            obj.settings = settings
+            obj.width_mm = (new[2] - new[0]) * mm_per_px
+            obj.height_mm = (new[3] - new[1]) * mm_per_px
+            obj.x_mm, obj.y_mm = origin.x(), origin.y()
+
+    # -- tramage
+
+    def comparison(self):
+        """[(algorithme, tableau tramé)] de l'image sélectionnée avec ses réglages, ou None."""
+        obj = self.selected()
+        if obj is None:
+            return None
+        gray, _alpha = obj.cropped_arrays()
+        v = self.values(obj)
+        return comparison_thumbnails(Image.fromarray(gray), v["brightness"], v["contrast"], v["gamma"],
+                                     v["sharpness"], v["invert"],
+                                     cartoon=(v["cartoon_radius"], v["cartoon_black"], obj.width_mm))
+
+    def compare(self):
+        """Bouton « Comparer les algorithmes » : une vignette par tramage ; un clic choisit l'algorithme."""
+        thumbnails = self.comparison()
+        if thumbnails is not None:
+            self.editor.forms.dither_comparison(thumbnails, self.choose_algorithm)
+
+    def commands(self):
+        """Commandes des boutons de l'image (VectorEditorTab.command)."""
+        return {"image_crop": self.open_crop, "image_rotate_left": lambda: self.rotate(False),
+                "image_rotate_right": lambda: self.rotate(True), "image_mirror_h": lambda: self.mirror("h"),
+                "image_mirror_v": lambda: self.mirror("v"), "image_reset": self.reset,
+                "image_compare": self.compare}
+
+    def choose_algorithm(self, algorithm):
+        """Algorithme choisi par l'utilisateur (liste ou comparaison) : appliqué et mémorisé pour la suite."""
+        self.set_properties(algorithm=algorithm)
+        if algorithm:
+            ui_preferences().set(ALGORITHM_SETTING, algorithm)
+
+    def pixel_resolution(self):
+        """Lignes/mm qui font d'un pixel de l'image une ligne de gravure (image gravée telle quelle), ou None."""
+        obj = self.selected()
+        if obj is None or obj.width_mm <= 0:
+            return None
+        gray, _alpha = obj.cropped_arrays()
+        return gray.shape[1] / obj.width_mm

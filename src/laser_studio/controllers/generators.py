@@ -26,7 +26,7 @@ class GeneratorsController:
     None ; `busy()` : curseur d'attente pendant un calcul long ; `job_offset()` / `set_job_offset(x, y)` :
     « Position du job » (porte-clés, dessous de verre)."""
 
-    def __init__(self, editor, layout, forms, image_frame=lambda: None, busy=nullcontext, place_image=None,
+    def __init__(self, editor, layout, forms, image_frame=lambda: None, busy=nullcontext,
                  job_offset=None, set_job_offset=None):
         self.editor = editor
         self.layers = editor.layers
@@ -35,7 +35,6 @@ class GeneratorsController:
         self.layout = layout
         self.forms = forms
         self._image_frame = image_frame
-        self._place_image = place_image      # porte-clés raster : (chemin, recadrage, l, h) -> cadre de l'image
         self._job_offset = job_offset        # () -> (X, Y) de « Position du job », en mm
         self._set_job_offset = set_job_offset  # (X, Y) -> change « Position du job »
         self._busy = busy

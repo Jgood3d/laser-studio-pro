@@ -1,0 +1,2 @@
+**Une seule fenêtre « À propos et soutien » dans le menu Aide.** Les entrées À propos, Support, Rejoindre la communauté WhatsApp et Buy me a coffee sont réunies : la fenêtre présente le logiciel (bannière, version, licence), puis trois cartes pour écrire au support (bouton e-mail et copie de l'adresse), rejoindre la communauté WhatsApp (QR code et lien) et offrir un café sur ko-fi. Le menu Aide passe de sept entrées à quatre.
+Code : `ui/about/dialog.py`. Tests : `test_about_dialog.py`.

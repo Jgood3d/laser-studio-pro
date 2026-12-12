@@ -341,6 +341,29 @@ class EditorGroupTests(unittest.TestCase):
         tab.show_nodes_toolbar(False)
         self.assertTrue(tab.nodes_toolbar.isHidden())
 
+    def test_image_settings_in_the_properties(self):
+        import numpy as np
+        from laser_studio.models.vector_objects import RasterObject
+        from laser_studio.ui.vector_editor.tab import VectorEditorTab
+        from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
+        tab = VectorEditorTab(self.canvas)
+        self.addCleanup(tab.deleteLater)
+        properties = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)  # noqa: F841
+        w = tab.properties_widgets
+        image = RasterObject(width_mm=20.0, height_mm=10.0, layer_id="L1", settings={"contrast": 15})
+        image.set_image(np.full((10, 20), 128, np.uint8))
+        image = self.canvas.add_object(image).obj
+        self.canvas.select_objects([self.a])
+        self.assertTrue(w.image_row.isHidden())                       # pas une image : pas de réglages photo
+        self.canvas.select_objects([image])
+        self.assertFalse(w.image_row.isHidden())
+        panel = w.image_row
+        self.assertEqual((panel.contrast_slider.value(), panel.brightness_slider.value()), (15, 0))
+        panel.contrast_slider.setValue(30)
+        panel.invert_check.setChecked(True)
+        panel.algorithm_combo.setCurrentText("Atkinson")
+        self.assertEqual((image.settings, image.algo), ({"contrast": 30, "invert": True}, "Atkinson"))
+
     def test_text_settings_in_the_properties(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab
         from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel

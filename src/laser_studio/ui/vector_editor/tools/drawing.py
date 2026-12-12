@@ -1,6 +1,7 @@
-"""Outils de dessin à la souris : ligne, rectangle (3 points), cercle, ellipse.
+"""Outils de dessin à la souris : rectangle (3 points), cercle, ellipse (les traits et courbes point par point
+sont dans path_draw.py).
 
-Ligne : deux points. Rectangle : base en deux clics, puis profondeur tirée (ou saisie). Cercle (du
+Rectangle : base en deux clics, puis profondeur tirée (ou saisie). Cercle (du
 centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser, ou deux clics.
 Après le premier point, des dimensions peuvent être tapées au clavier (« 25 », « 30x20 ») puis
 validées par Entrée ; après la base d'un rectangle, sa profondeur.
@@ -13,7 +14,7 @@ from PyQt6.QtGui import QColor, QPainterPath, QPen
 from laser_studio.models.vector_objects import ShapeObject
 
 # Outils qui tracent une forme (la mesure est à part, voir measure.py).
-SHAPE_TOOLS = ("line", "rect", "circle", "ellipse")
+SHAPE_TOOLS = ("rect", "circle", "ellipse")
 
 
 class DrawingTool:
@@ -121,7 +122,7 @@ class DrawingTool:
 
         # --- Phase p1 : 2e CLIC (pas de tiré) → place le 2e nœud ---
         if phase == "p1" and self.start_scene is not None:
-            if self.tool in ("line", "circle", "ellipse"):
+            if self.tool in ("circle", "ellipse"):
                 start = self.start_scene
                 self.cancel_preview()
                 obj = self.create_drawn_object(start, pt)
@@ -274,22 +275,13 @@ class DrawingTool:
     # -- formes
 
     def create_drawn_object(self, start_scene, end_scene):
-        """Crée un ShapeObject (ligne / rect / ellipse) à partir de deux points scène."""
+        """Crée un ShapeObject (rect / ellipse) à partir de deux points scène."""
         canvas = self.canvas
         x1, y1 = canvas.scene_to_mm(start_scene)
         x2, y2 = canvas.scene_to_mm(end_scene)
         layer_id = self.default_layer_id()
         if not layer_id:
             return None
-
-        if self.tool == "line":
-            dx, dy = x2 - x1, y2 - y1
-            length = math.hypot(dx, dy)
-            if length < 0.05:
-                return None
-            angle = math.degrees(math.atan2(dy, dx))
-            return ShapeObject(shape_type="Ligne", width_mm=length, height_mm=0.1, layer_id=layer_id,
-                               x_mm=x1, y_mm=y1, rotation_deg=angle)
 
         if self.tool == "circle":
             # Cercle : 1er point = centre, 2e point = un point du cercle.
@@ -313,7 +305,6 @@ class DrawingTool:
     def create_drawn_object_from_dims(self, start_scene, dims, direction_scene=None):
         """Crée une forme à partir du 1er point + dimensions clavier.
 
-        Ligne : dims = (length_mm,) — direction = curseur ou horizontale.
         Rect/ellipse : dims = (width_mm, height_mm) — signe selon quadrant curseur.
         Cercle : dims = (rayon_mm,) — le 1er point est le centre.
         """
@@ -322,25 +313,6 @@ class DrawingTool:
         layer_id = self.default_layer_id()
         if not layer_id:
             return None
-
-        if self.tool == "line":
-            length = float(dims[0])
-            if length < 0.05:
-                return None
-            # Direction : vers le curseur si dispo, sinon +X
-            if direction_scene is not None:
-                x2, y2 = canvas.scene_to_mm(direction_scene)
-                dx, dy = x2 - x1, y2 - y1
-                norm = math.hypot(dx, dy)
-                if norm < 1e-9:
-                    dx, dy = 1.0, 0.0
-                else:
-                    dx, dy = dx / norm, dy / norm
-            else:
-                dx, dy = 1.0, 0.0
-            angle = math.degrees(math.atan2(dy, dx))
-            return ShapeObject(shape_type="Ligne", width_mm=length, height_mm=0.1, layer_id=layer_id,
-                               x_mm=x1, y_mm=y1, rotation_deg=angle)
 
         if self.tool == "circle":
             # Cercle : la valeur saisie est le rayon, le 1er point est le centre.
@@ -410,7 +382,7 @@ class DrawingTool:
 
         if not self.awaiting_second or self.start_scene is None:
             return False
-        if (self.tool in ("line", "circle") and len(dims) >= 1
+        if (self.tool == "circle" and len(dims) >= 1
                 or self.tool in ("rect", "ellipse") and len(dims) >= 2):
             pass
         elif self.tool in ("rect", "ellipse") and len(dims) == 1:

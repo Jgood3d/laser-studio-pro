@@ -133,10 +133,10 @@ TEXTS = {
         "de": "Seiten (Polygon):", "es": "Lados (polígono):",
     },
     "vector.import_filter": {
-        "fr": "Vectoriel SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
-        "en": "Vector SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
-        "de": "Vektor SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
-        "es": "Vectorial SVG / DXF (*.svg *.dxf);;SVG (*.svg);;DXF (*.dxf)",
+        "fr": "Fichiers pris en charge (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
+        "en": "Supported files (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
+        "de": "Unterstützte Dateien (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Bilder (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
+        "es": "Archivos compatibles (*.svg *.dxf *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff);;SVG / DXF (*.svg *.dxf);;Imágenes (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)",
     },
     "vector.dxf_title": {
         "fr": "Import DXF",
@@ -198,6 +198,12 @@ TEXTS = {
         "de": "Datei importieren",
         "es": "Importar un archivo",
     },
+    "vector.empty_blank": {
+        "fr": "Canevas vide",
+        "en": "Blank canvas",
+        "de": "Leere Zeichenfläche",
+        "es": "Lienzo vacío",
+    },
     "vector.empty_shape": {
         "fr": "Dessiner une forme",
         "en": "Draw a shape",
@@ -217,10 +223,10 @@ TEXTS = {
         "es": "o crear una pieza lista:",
     },
     "ui.vector_import_drop": {
-        "fr": "Importer SVG / DXF\n(ou glisser-déposer)",
-        "en": "Import SVG / DXF\n(or drag & drop)",
-        "de": "SVG / DXF importieren\n(oder per Drag & Drop)",
-        "es": "Importar SVG / DXF\n(o arrastrar y soltar)",
+        "fr": "Importer SVG / DXF / image\n(ou glisser-déposer)",
+        "en": "Import SVG / DXF / image\n(or drag & drop)",
+        "de": "SVG / DXF / Bild importieren\n(oder per Drag & Drop)",
+        "es": "Importar SVG / DXF / imagen\n(o arrastrar y soltar)",
     },
     "ui.vector_vectorize": {
         "fr": "Vectoriser une image\n(PNG, JPEG → SVG)",
@@ -403,10 +409,10 @@ TEXTS = {
         "es": "✕ Cerrar pantalla completa (volver a la ventana normal)",
     },
     "vector.import_title": {
-        "fr": "Importer un SVG ou un DXF (multi-calques)",
-        "en": "Import SVG or DXF (multi-layer)",
-        "de": "SVG oder DXF importieren (mehrere Ebenen)",
-        "es": "Importar SVG o DXF (multicapa)",
+        "fr": "Importer un SVG, un DXF ou une image",
+        "en": "Import an SVG, DXF or image",
+        "de": "SVG, DXF oder Bild importieren",
+        "es": "Importar un SVG, un DXF o una imagen",
     },
     "vector.svg_error_title": {
         "fr": "Erreur d'import SVG",
@@ -550,17 +556,29 @@ TEXTS = {
         "de": "Knoten eines Pfads bearbeiten (Eingabe oder Esc für die Auswahl)",
         "es": "Editar los nodos de un trazado (Intro o Esc para volver a la selección)",
     },
-    "ui.vector_tool_line": {
-        "fr": "Ligne",
-        "en": "Line",
-        "de": "Linie",
-        "es": "Línea",
+    "ui.vector_tool_polyline": {
+        "fr": "Trait",
+        "en": "Polyline",
+        "de": "Linienzug",
+        "es": "Polilínea",
     },
-    "ui.vector_tool_line_tip": {
-        "fr": "Tracer une ligne : clic-glisser sur le canevas (Échap pour annuler)",
-        "en": "Draw a line: click-drag on the canvas (Esc to cancel)",
-        "de": "Linie zeichnen: Klicken und ziehen (Esc zum Abbrechen)",
-        "es": "Dibujar una línea: clic y arrastrar (Esc para cancelar)",
+    "ui.vector_tool_polyline_tip": {
+        "fr": "Tracer des segments droits : un clic par point, Entrée pour terminer (Échap pour annuler)",
+        "en": "Draw straight segments: one click per point, Enter to finish (Esc to cancel)",
+        "de": "Gerade Segmente zeichnen: ein Klick pro Punkt, Eingabe zum Beenden (Esc zum Abbrechen)",
+        "es": "Dibujar segmentos rectos: un clic por punto, Intro para terminar (Esc para cancelar)",
+    },
+    "ui.vector_tool_bezier": {
+        "fr": "Courbe de Bézier",
+        "en": "Bézier curve",
+        "de": "Bézierkurve",
+        "es": "Curva de Bézier",
+    },
+    "ui.vector_tool_bezier_tip": {
+        "fr": "Tracer une courbe : un clic par point, Entrée pour terminer (Échap pour annuler)",
+        "en": "Draw a curve: one click per point, Enter to finish (Esc to cancel)",
+        "de": "Kurve zeichnen: ein Klick pro Punkt, Eingabe zum Beenden (Esc zum Abbrechen)",
+        "es": "Dibujar una curva: un clic por punto, Intro para terminar (Esc para cancelar)",
     },
     "ui.vector_tool_rect": {
         "fr": "Rectangle",
@@ -797,10 +815,10 @@ TEXTS = {
         "es": "Separar del contorno (vuelve a ser texto recto)",
     },
     "ui.vector_import_svg": {
-        "fr": "📥 Importer SVG / DXF (multi-calques)",
-        "en": "📥 Import SVG / DXF (multi-layer)",
-        "de": "📥 SVG / DXF importieren (Mehrfach-Ebenen)",
-        "es": "📥 Importar SVG / DXF (multicapa)",
+        "fr": "📥 Importer un SVG ou un DXF (multi-calques), ou une image à graver",
+        "en": "📥 Import an SVG or DXF (multi-layer), or an image to engrave",
+        "de": "📥 SVG oder DXF (mehrere Ebenen) oder ein Bild zum Gravieren importieren",
+        "es": "📥 Importar un SVG o DXF (multicapa), o una imagen para grabar",
     },
     "ui.vector_edit_selection": {
         "fr": "Modifier la sélection",
@@ -1147,6 +1165,12 @@ TEXTS = {
         "en": "Explode into segments",
         "de": "In Segmente zerlegen",
         "es": "Explotar en segmentos",
+    },
+    "vector.close_path": {
+        "fr": "Fermer la forme",
+        "en": "Close shape",
+        "de": "Form schließen",
+        "es": "Cerrar la forma",
     },
     "vector.edit_nodes": {
         "fr": "Éditer les nœuds",

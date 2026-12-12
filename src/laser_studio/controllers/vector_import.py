@@ -1,5 +1,6 @@
-"""Import d'un dessin dans l'éditeur vectoriel : SVG ou DXF choisi ou déposé, export de Stencil Studio (objets
-rangés dans les calques d'après leur calque d'origine). La lecture est dans vector/ (svg_tree_import, dxf,
+"""Import d'un dessin dans l'éditeur vectoriel : SVG ou DXF choisi ou déposé, image (un objet image du canevas,
+avec ses propres réglages), export de Stencil Studio (objets rangés dans les calques d'après leur calque
+d'origine). La lecture est dans vector/ (svg_tree_import, dxf,
 importers), le placement du dessin par VectorEditorController.import_objects.
 
     importer = VectorImporter(editor)        # editor.importer
@@ -7,13 +8,28 @@ importers), le placement du dessin par VectorEditorController.import_objects.
     importer.import_file(path)               # glisser-déposer
     importer.import_stencil_export(path)     # signal export_ready de Stencil Studio
 """
+import os
+
+import numpy as np
+
+from laser_studio.controllers.image import ALGORITHM_SETTING, open_grayscale_image
 from laser_studio.controllers.stencil_import import (
     import_summary, remove_temporary_export, route_objects, route_tree,
 )
+from laser_studio.core.preferences import ui_preferences
+from laser_studio.gcode.raster_objects import encode_image
 from laser_studio.i18n import tr
+from laser_studio.image.dithering import ALGORITHMS
+from laser_studio.image.resolution import focal_to_lmm
+from laser_studio.image.size import natural_size_mm
+from laser_studio.models.image_settings import DEFAULT_ALGORITHM
+from laser_studio.models.vector_objects import RasterObject
 from laser_studio.vector import dxf as dxf_import
 from laser_studio.vector.importers import dxf_to_objects
 from laser_studio.vector.svg_tree_import import import_svg_tree, svg_tree_counts
+
+# Images ouvertes comme objet image du canevas (les autres fichiers : SVG ou DXF).
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 
 
 class VectorImporter:
@@ -33,9 +49,12 @@ class VectorImporter:
             self.import_file(path)
 
     def import_file(self, path):
-        """Importe le fichier SVG ou DXF `path` (aussi appelé par le glisser-déposer)."""
+        """Importe le fichier SVG, DXF ou image `path` (aussi appelé par le glisser-déposer)."""
         editor = self.editor
         if not editor.require_layers():
+            return
+        if path.lower().endswith(IMAGE_EXTENSIONS):
+            self.import_image(path)
             return
         layers = editor.layers
         default_layer = layers.default_svg_layer()
@@ -56,6 +75,25 @@ class VectorImporter:
         if not editor.import_objects(objects):
             return
         editor.dialogs.notify(tr("vector.svg_tree_success").format(**svg_tree_counts(objects, layers)))
+
+    def import_image(self, path):
+        """Image `path` comme objet image du canevas : à sa taille d'origine (d'après sa résolution, 96 DPI à
+        défaut), réduite pour tenir sur le plateau, sur le calque de gravure, réglages photo neutres. Renvoie
+        l'objet, ou None (fichier illisible, ou placement annulé)."""
+        editor = self.editor
+        try:
+            gray, dpi = open_grayscale_image(path)
+        except Exception as e:
+            editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
+            return None
+        w_mm, h_mm, _dpi, _shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
+        # Comme dans « Graver une image » : dernier algorithme choisi, résolution calée sur la focale du laser.
+        algorithm = ui_preferences().get(ALGORITHM_SETTING, "")
+        obj = RasterObject(image_b64=encode_image(np.asarray(gray, dtype=np.uint8)), width_mm=w_mm,
+                           height_mm=h_mm, algo=algorithm if algorithm in ALGORITHMS else DEFAULT_ALGORITHM,
+                           name=os.path.basename(path), settings={"lines_mm": focal_to_lmm(editor.machine.focal)},
+                           layer_id=editor.layers.layer_for_role("engrave").id, x_mm=0.0, y_mm=0.0)
+        return obj if editor.import_objects([obj]) else None
 
     def import_stencil_export(self, path):
         """Fichier SVG ou DXF exporté par Stencil Studio : objets rangés dans les calques de LSP d'après leur

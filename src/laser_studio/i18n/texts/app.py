@@ -81,10 +81,10 @@ TEXTS = {
     "menu.tools.stencil_studio": {"fr": "Stencil Studio", "en": "Stencil Studio",
                                   "de": "Stencil Studio", "es": "Stencil Studio"},
     "menu.tools.import_vector": {
-        "fr": "Importer SVG / DXF…",
-        "en": "Import SVG / DXF…",
-        "de": "SVG / DXF importieren…",
-        "es": "Importar SVG / DXF…",
+        "fr": "Importer SVG / DXF / image…",
+        "en": "Import SVG / DXF / image…",
+        "de": "SVG / DXF / Bild importieren…",
+        "es": "Importar SVG / DXF / imagen…",
     },
 
     "menu.theme": {
@@ -345,12 +345,8 @@ TEXTS = {
                        "en": "Documentation not found (resources/doc/ folder missing).",
                        "de": "Dokumentation nicht gefunden (Ordner resources/doc/ fehlt).",
                        "es": "Documentación no encontrada (falta la carpeta resources/doc/)."},
-    "menu.help.about": {"fr": "À propos", "en": "About", "de": "Über", "es": "Acerca de"},
-    "menu.help.support": {"fr": "Support", "en": "Support", "de": "Support", "es": "Soporte"},
-    "menu.help.community": {"fr": "Rejoindre la communauté WhatsApp", "en": "Join the WhatsApp community",
-                            "de": "Der WhatsApp-Community beitreten", "es": "Unirse a la comunidad de WhatsApp"},
-    "menu.help.coffee": {"fr": "Buy me a coffee", "en": "Buy me a coffee",
-                          "de": "Buy me a coffee", "es": "Buy me a coffee"},
+    "menu.help.about": {"fr": "À propos et soutien…", "en": "About and support…",
+                        "de": "Über und Unterstützung…", "es": "Acerca de y apoyo…"},
 
     # --- Onglets du panneau de réglages ---
     "tab.machine_params": {
@@ -366,8 +362,8 @@ TEXTS = {
         "de": "GRBL-Konfiguration", "es": "Configuración GRBL",
     },
     "tab.layers": {
-        "fr": "Calques", "en": "Layers",
-        "de": "Ebenen (Layers)", "es": "Capas (Layers)",
+        "fr": "2 - Configurer", "en": "2 - Configure",
+        "de": "2 - Konfigurieren", "es": "2 - Configurar",
     },
     "project.autosave_failed": {
         "fr": "Sauvegarde automatique impossible : {error}", "en": "Automatic save failed: {error}",
@@ -381,6 +377,102 @@ TEXTS = {
     },
 
         # --- Interface principale ---
+    "dialog.about.license": {
+        "fr": "Logiciel libre, sous licence GNU GPL v3.",
+        "en": "Free software, under the GNU GPL v3 license.",
+        "de": "Freie Software unter der Lizenz GNU GPL v3.",
+        "es": "Software libre, bajo licencia GNU GPL v3.",
+    },
+    "dialog.about.reach_us": {
+        "fr": "Nous joindre et soutenir le projet",
+        "en": "Contact us and support the project",
+        "de": "Kontakt und Unterstützung des Projekts",
+        "es": "Contáctanos y apoya el proyecto",
+    },
+    "dialog.about.support_title": {
+        "fr": "Écrire au support",
+        "en": "Contact support",
+        "de": "Support kontaktieren",
+        "es": "Escribir al soporte",
+    },
+    "dialog.about.support_text": {
+        "fr": "Suggestion, problème rencontré… on te répond par e-mail.",
+        "en": "A suggestion, a problem… we answer by e-mail.",
+        "de": "Vorschlag, Problem… wir antworten per E-Mail.",
+        "es": "Sugerencia, problema… te respondemos por correo.",
+    },
+    "dialog.about.copy": {
+        "fr": "Copier",
+        "en": "Copy",
+        "de": "Kopieren",
+        "es": "Copiar",
+    },
+    "dialog.about.copy_tip": {
+        "fr": "Copier l'adresse",
+        "en": "Copy the address",
+        "de": "Adresse kopieren",
+        "es": "Copiar la dirección",
+    },
+    "dialog.about.copied": {
+        "fr": "Adresse copiée",
+        "en": "Address copied",
+        "de": "Adresse kopiert",
+        "es": "Dirección copiada",
+    },
+    "dialog.about.write": {
+        "fr": "Écrire un e-mail",
+        "en": "Write an e-mail",
+        "de": "E-Mail schreiben",
+        "es": "Escribir un correo",
+    },
+    "dialog.about.community_title": {
+        "fr": "Rejoindre la communauté",
+        "en": "Join the community",
+        "de": "Der Community beitreten",
+        "es": "Unirse a la comunidad",
+    },
+    "dialog.about.community_text": {
+        "fr": "Échange avec les autres utilisateurs sur WhatsApp : scanne le code ou ouvre le lien.",
+        "en": "Talk with other users on WhatsApp: scan the code or open the link.",
+        "de": "Tausche dich mit anderen Nutzern auf WhatsApp aus: scanne den Code oder öffne den Link.",
+        "es": "Habla con otros usuarios en WhatsApp: escanea el código o abre el enlace.",
+    },
+    "dialog.about.open_link": {
+        "fr": "Ouvrir le lien",
+        "en": "Open the link",
+        "de": "Link öffnen",
+        "es": "Abrir el enlace",
+    },
+    "dialog.about.coffee_title": {
+        "fr": "Soutenir le projet",
+        "en": "Support the project",
+        "de": "Das Projekt unterstützen",
+        "es": "Apoyar el proyecto",
+    },
+    "dialog.about.coffee_text": {
+        "fr": "Si le logiciel t'est utile et que tu veux soutenir son développement, tu peux offrir un café. Merci !",
+        "en": "If this software is useful to you and you want to support its development, you can buy me a coffee. Thank you!",
+        "de": "Wenn dir die Software nützt und du ihre Entwicklung unterstützen möchtest, kannst du mir einen Kaffee spendieren. Danke!",
+        "es": "Si el programa te resulta útil y quieres apoyar su desarrollo, puedes invitarme a un café. ¡Gracias!",
+    },
+    "dialog.about.coffee_button": {
+        "fr": "Offrir un café",
+        "en": "Buy me a coffee",
+        "de": "Kaffee spendieren",
+        "es": "Invitar a un café",
+    },
+    "dialog.about.close": {
+        "fr": "Fermer",
+        "en": "Close",
+        "de": "Schließen",
+        "es": "Cerrar",
+    },
+    "dialog.about.doc_hint": {
+        "fr": "Avant d'écrire, la {documentation} (F1) répond à beaucoup de questions.",
+        "en": "Before writing, the {documentation} (F1) answers many questions.",
+        "de": "Bevor du schreibst: die {documentation} (F1) beantwortet viele Fragen.",
+        "es": "Antes de escribir, la {documentation} (F1) responde a muchas preguntas.",
+    },
     "dialog.about.description": {
         "fr": "Logiciel de pilotage GRBL pour graveur/découpeuse laser<br>"
               "Gravure image, découpe/gravure vectorielle, calques multi-usages.",
@@ -495,46 +587,16 @@ TEXTS = {
         "es": "¿Quieres guardar el proyecto antes de cerrar?",
     },
     "ui.about_title": {
-        "fr": "À propos de Laser Studio Pro",
-        "en": "About Laser Studio Pro",
-        "de": "Über Laser Studio Pro",
-        "es": "Acerca de Laser Studio Pro",
-    },
-    "ui.community_title": {
-        "fr": "Communauté WhatsApp",
-        "en": "WhatsApp community",
-        "de": "WhatsApp-Community",
-        "es": "Comunidad de WhatsApp",
-    },
-    "ui.community_scan": {
-        "fr": "Scannez ce QR code avec votre téléphone pour rejoindre la communauté Laser Studio Pro :",
-        "en": "Scan this QR code with your phone to join the Laser Studio Pro community:",
-        "de": "Scannen Sie diesen QR-Code mit Ihrem Handy, um der Laser Studio Pro-Community beizutreten:",
-        "es": "Escanee este código QR con su teléfono para unirse a la comunidad de Laser Studio Pro:",
-    },
-    "ui.community_link": {
-        "fr": "Ou cliquez sur ce lien :<br><a href=\"{url}\">{url}</a>",
-        "en": "Or click this link:<br><a href=\"{url}\">{url}</a>",
-        "de": "Oder klicken Sie auf diesen Link:<br><a href=\"{url}\">{url}</a>",
-        "es": "O haga clic en este enlace:<br><a href=\"{url}\">{url}</a>",
+        "fr": "À propos et soutien",
+        "en": "About and support",
+        "de": "Über und Unterstützung",
+        "es": "Acerca de y apoyo",
     },
     "ui.community_qr_name": {
         "fr": "QR code de la communauté WhatsApp",
         "en": "WhatsApp community QR code",
         "de": "QR-Code der WhatsApp-Community",
         "es": "Código QR de la comunidad de WhatsApp",
-    },
-    "ui.support_title": {
-        "fr": "Support",
-        "en": "Support",
-        "de": "Support",
-        "es": "Soporte",
-    },
-    "ui.coffee_title": {
-        "fr": "Buy me a coffee",
-        "en": "Buy me a coffee",
-        "de": "Buy me a coffee",
-        "es": "Buy me a coffee",
     },
     "ui.banner_unreadable": {
         "fr": "(Image trouvée mais illisible : {path})",
@@ -548,12 +610,6 @@ TEXTS = {
         "de": "(Banner nicht gefunden, gesucht in:\n{paths})",
         "es": "(No se encontró el banner, buscado aquí:\n{paths})",
     },
-    "tab.vector_editor": {
-        "fr": "Graver une image vectorielle",
-        "en": "Engrave a Vector Image",
-        "de": "Vektorbild gravieren",
-        "es": "Grabar una imagen vectorial",
-    },
     "ui.tab_image_tracing": {
         "fr": "Graver une image",
         "en": "Engrave an Image",
@@ -561,16 +617,16 @@ TEXTS = {
         "es": "Grabar una imagen",
     },
     "ui.tab_vector_editor": {
-        "fr": "Graver une image vectorielle",
-        "en": "Engrave a Vector Image",
-        "de": "Vektorbild gravieren",
-        "es": "Grabar una imagen vectorial",
+        "fr": "1 - Préparer",
+        "en": "1 - Prepare",
+        "de": "1 - Vorbereiten",
+        "es": "1 - Preparar",
     },
     "ui.tab_2d_preview": {
-        "fr": "Visualisation 2D du G-Code",
-        "en": "2D G-Code Preview",
-        "de": "2D-G-Code-Vorschau",
-        "es": "Vista previa 2D del G-Code",
+        "fr": "3 - Graver",
+        "en": "3 - Engrave",
+        "de": "3 - Gravieren",
+        "es": "3 - Grabar",
     },
     "ui.source_image_box": {
         "fr": "Image originale (glisser pour déplacer, molette pour zoomer)",
@@ -729,58 +785,6 @@ TEXTS = {
         "en": "Test mode:",
         "de": "Testmodus:",
         "es": "Modo de prueba:",
-    },
-    "ui.support_body": {
-        "fr": (
-            "Suggestion, problème rencontré... Contacte-nous à l'adresse "
-            "suivante :<br><br>"
-            "<a href=\"mailto:laserstudiopro.support@proton.me\">"
-            "laserstudiopro.support@proton.me</a>"
-        ),
-        "en": (
-            "Suggestion or problem encountered... Contact us at:"
-            "<br><br>"
-            "<a href=\"mailto:laserstudiopro.support@proton.me\">"
-            "laserstudiopro.support@proton.me</a>"
-        ),
-        "de": (
-            "Vorschlag oder Problem... Kontaktiere uns unter:"
-            "<br><br>"
-            "<a href=\"mailto:laserstudiopro.support@proton.me\">"
-            "laserstudiopro.support@proton.me</a>"
-        ),
-        "es": (
-            "Sugerencia o problema encontrado... Contáctanos en:"
-            "<br><br>"
-            "<a href=\"mailto:laserstudiopro.support@proton.me\">"
-            "laserstudiopro.support@proton.me</a>"
-        ),
-    },
-    "ui.coffee_body": {
-        "fr": (
-            "Si ce logiciel t'est utile et que tu veux soutenir son développement,"
-            "<br>tu peux m'offrir un café ici :<br><br>"
-            "{link}<br><br>"
-            "Merci !"
-        ),
-        "en": (
-            "If this software is useful to you and you want to support its "
-            "development,<br>you can buy me a coffee here:<br><br>"
-            "{link}<br><br>"
-            "Thank you!"
-        ),
-        "de": (
-            "Wenn diese Software für dich nützlich ist und du die Entwicklung "
-            "unterstützen möchtest,<br>kannst du mir hier einen Kaffee kaufen:"
-            "<br><br>{link}<br><br>"
-            "Danke!"
-        ),
-        "es": (
-            "Si este software te resulta útil y quieres apoyar su desarrollo,"
-            "<br>puedes invitarme a un café aquí:<br><br>"
-            "{link}<br><br>"
-            "¡Gracias!"
-        ),
     },
     "ui.support_button_tooltip": {
         "fr": "Soutenir le développement ☕",

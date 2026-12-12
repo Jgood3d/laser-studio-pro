@@ -61,6 +61,10 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.tab.vectorize_requested.connect(lambda: vectorize.append(True))
         hint = self.tab.empty_hint
         self.assertFalse(hint.isHidden())
+        hint.buttons["blank"].click()                                          # « Canevas vide » : place au dessin
+        self.assertTrue(hint.isHidden())
+        hint.dismissed = False
+        hint.refresh()
         for button in hint.buttons.values():
             button.click()
         # Pour commencer, puis un bouton par outil du registre (sa page de la fenêtre des générateurs).
@@ -70,7 +74,7 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.canvas.add_object(ShapeObject("Rectangle", 10, 10))
         self.assertTrue(hint.isHidden())                                       # un objet : l'accueil s'efface
         self.canvas.document.load([])                                          # « Tout supprimer »
-        self.assertFalse(hint.isHidden())
+        self.assertFalse(hint.isHidden())                                      # l'accueil revient
 
     def test_vectorize_button_asks_for_the_vectorization_tab(self):
         asked = []

@@ -70,18 +70,6 @@ class CanvasToolsTests(unittest.TestCase):
     def last(self):
         return self.canvas.objects[-1]
 
-    def test_line_by_two_clicks_and_by_length(self):
-        self.canvas.set_draw_tool("line", self.layer)
-        self.click(60, 60)
-        self.move(80, 60)
-        self.click(80, 60)
-        self.assertEqual(self.last().shape_type, "Ligne")
-        self.assertAlmostEqual(self.last().width_mm, 20.0, delta=0.6)
-        self.click(10, 150)
-        self.type("25")                                         # longueur au clavier
-        self.assertAlmostEqual(self.last().width_mm, 25.0)
-        self.assertEqual(len(self.canvas.document._undo_stack), 2)
-
     def test_rectangle_in_three_points_and_by_dimensions(self):
         self.canvas.set_draw_tool("rect", self.layer)
         self.click(60, 120)
@@ -93,6 +81,182 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(150, 150)
         self.type("30x20")
         self.assertEqual((self.last().width_mm, self.last().height_mm), (30.0, 20.0))
+
+    def test_polyline_and_bezier_point_by_point(self):
+        """Trait et Courbe : un point par clic, Entrée termine ; la courbe passe en édition de ses nœuds."""
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        self.canvas.set_draw_tool("polyline", self.layer)
+        for x, y in ((40, 40), (70, 60), (100, 40)):
+            self.click(x, y)
+        self.click(100, 40)                                     # même point (double-clic) : ignoré
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        line = self.last()
+        self.assertIsInstance(line, SvgPathObject)
+        sub, = path_to_subpaths(line.world_path())
+        self.assertEqual(len(sub.nodes), 3)
+        self.assertFalse(sub.closed)
+        self.assertTrue(all(n.handle_out is None for n in sub.nodes))   # droites
+        self.assertAlmostEqual(sub.nodes[1].x, 70.0, delta=0.6)
+        self.assertAlmostEqual(sub.nodes[1].y, 60.0, delta=0.6)
+
+        self.canvas.set_draw_tool("bezier", self.layer)
+        for x, y in ((40, 120), (70, 150), (100, 120)):
+            self.click(x, y)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        sub, = path_to_subpaths(self.last().world_path())
+        self.assertIsNotNone(sub.nodes[1].handle_in)            # nœud lissé, avec ses poignées
+        self.assertFalse(self.canvas.nodes.active)              # comme le trait : l'outil reste actif
+        self.assertEqual(self.canvas.draw_tool, "bezier")
+        self.assertEqual(len(self.canvas.objects), 2)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # retour à la sélection, la courbe choisie
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Entrée : ses nœuds
+        self.assertTrue(self.canvas.nodes.active)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Entrée à nouveau : sortie
+        self.assertFalse(self.canvas.nodes.active)
+
+    def test_enter_cycles_drawing_selection_and_nodes(self):
+        """Entrée termine le tracé, puis revient à la sélection (l'objet tracé choisi), puis ouvre ses nœuds,
+        puis revient à la sélection, et ainsi de suite."""
+        tools = []
+        self.canvas.draw_tool_changed.connect(tools.append)
+        self.canvas.set_draw_tool("polyline", self.layer)
+        for x, y in ((40, 40), (70, 60), (100, 40)):
+            self.click(x, y)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # tracé terminé, l'outil reste
+        self.assertEqual(self.canvas.draw_tool, "polyline")
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # sélection
+        self.assertIsNone(self.canvas.draw_tool)
+        self.assertEqual(tools[-1], None)                       # la barre suit
+        self.assertEqual([it.obj for it in self.canvas.items.selected()], [self.last()])
+        for active in (True, False, True):
+            QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+            self.assertEqual(self.canvas.nodes.active, active)
+
+    def test_enter_opens_the_nodes_of_a_drawn_shape(self):
+        """Rectangle, cercle : Entrée revient à la sélection, puis ouvre ses nœuds (la forme devient un tracé)."""
+        self.canvas.set_draw_tool("rect", self.layer)
+        self.click(100, 100)
+        self.click(130, 100)
+        self.drag(120, 100, 120, 120)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # sélection
+        self.assertIsNone(self.canvas.draw_tool)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # nœuds
+        self.assertTrue(self.canvas.nodes.active)
+        self.assertIsInstance(self.last(), SvgPathObject)
+        self.assertEqual(len(self.canvas.nodes.subpaths[0].nodes), 4)
+        self.canvas.nodes.exit()
+        self.canvas.set_draw_tool("circle", self.layer)
+        self.drag(200, 100, 210, 100)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        self.assertTrue(self.canvas.nodes.active)               # un cercle garde ses courbes
+        self.assertTrue(all(n.handle_out is not None for n in self.canvas.nodes.subpaths[0].nodes))
+
+    def test_ctrl_keeps_a_segment_horizontal_or_vertical(self):
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        ctrl = Qt.KeyboardModifier.ControlModifier
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(40, 40)
+        self.click(80, 45, ctrl)                                # presque horizontal : horizontal
+        self.click(83, 90, ctrl)                                # presque vertical : vertical
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        a, b, c = path_to_subpaths(self.last().world_path())[0].nodes
+        self.assertAlmostEqual(b.y, a.y, places=6)
+        self.assertAlmostEqual(c.x, b.x, places=6)
+        self.assertAlmostEqual(b.x, 80.0, delta=0.6)
+        self.assertAlmostEqual(c.y, 90.0, delta=0.6)
+
+    def test_nodes_button_on_a_union_keeps_its_curves(self):
+        """Union d'un trait et d'une courbe : le bouton Nœuds la change en tracé, courbes comprises."""
+        from laser_studio.controllers.vector_editor import VectorEditorController
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        editor = VectorEditorController(self.canvas.document, self.canvas, self.canvas.layer_manager,
+                                        machine=None, dialogs=None)
+        self.canvas.set_draw_tool("polyline", self.layer)
+        for x, y in ((20, 20), (60, 15), (70, 50), (40, 40), (20, 20)):
+            self.click(x, y)
+        self.canvas.set_draw_tool("bezier", self.layer)
+        for x, y in ((30, 30), (50, 90), (90, 80), (60, 30), (30, 30)):
+            self.click(x, y)
+        self.canvas.set_draw_tool(None)
+        for item in self.canvas.items.all():
+            item.setSelected(True)
+        editor.grouping.group_selection("union")
+        self.canvas.scene_obj.clearSelection()
+        self.canvas.item_for(self.last()).setSelected(True)
+        editor.choose_draw_tool("nodes")
+        self.assertTrue(self.canvas.nodes.active)
+        subs = path_to_subpaths(self.last().world_path())
+        self.assertEqual(len(subs), 1)
+        self.assertLess(len(subs[0].nodes), 10)                 # pas des dizaines de petits points
+        self.assertGreaterEqual(sum(1 for n in subs[0].nodes if n.handle_out is not None), 3)
+
+    def test_shift_puts_the_points_on_the_grid(self):
+        """Maj : chaque point sur la grille (pas de 5 mm) ; Maj + Ctrl : droit, de 5 en 5."""
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        shift, both = Qt.KeyboardModifier.ShiftModifier, \
+            Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(41.4, 38.6, shift)                           # -> (40, 40)
+        self.click(63.1, 44.0, both)                            # horizontal, -> (65, 40)
+        self.click(66.0, 71.8, both)                            # vertical, -> (65, 70)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        nodes = path_to_subpaths(self.last().world_path())[0].nodes
+        self.assertEqual([(round(n.x, 6), round(n.y, 6)) for n in nodes], [(40, 40), (65, 40), (65, 70)])
+
+    def test_click_on_the_first_point_closes_the_shape(self):
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        for tool in ("polyline", "bezier"):
+            self.canvas.set_draw_tool(tool, self.layer)
+            for x, y in ((40, 40), (70, 60), (100, 40), (40, 40)):
+                self.click(x, y)
+            sub, = path_to_subpaths(self.last().world_path())
+            self.assertTrue(sub.closed)
+            self.assertEqual(len(sub.nodes), 3)
+        self.assertEqual(len(self.canvas.objects), 2)
+
+    def test_drawing_shows_its_points_and_follows_the_cursor(self):
+        """Survol sans bouton : l'aperçu suit le curseur ; les points posés sont montrés, le premier en bleu (et
+        l'aperçu fermé) quand le curseur est dessus."""
+        self.assertTrue(self.vp.hasMouseTracking())
+        self.canvas.set_draw_tool("bezier", self.layer)
+        for x, y in ((40, 40), (70, 60), (100, 40)):
+            self.click(x, y)
+        tool = self.canvas.path_draw
+        self.assertEqual(tool.overlay.nodes.count(), 3)
+        self.assertGreater(tool.overlay.handles.count(), 0)    # poignées de la courbe
+        self.move(120, 80)
+        end = tool.preview_item.path().currentPosition()
+        self.assertAlmostEqual(end.x(), self.canvas.mm_to_scene(120, 80).x(), delta=2)
+        self.move(40, 40)
+        self.assertEqual(tool.overlay.chosen.count(), 1)
+        self.assertEqual(tool.overlay.nodes.count(), 2)
+
+    def test_close_shape_from_the_menu(self):
+        from laser_studio.controllers.vector_editor import VectorEditorController
+        from laser_studio.i18n import tr
+        from laser_studio.ui.vector_editor.context_menu import build_context_menu
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        editor = VectorEditorController(self.canvas.document, self.canvas, self.canvas.layer_manager,
+                                        machine=None, dialogs=None)
+        commands = editor.commands()
+        self.canvas.command_requested.connect(lambda name: commands[name]())
+        self.canvas.set_draw_tool("polyline", self.layer)
+        for x, y in ((40, 40), (70, 60), (100, 40)):
+            self.click(x, y)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        self.canvas.set_draw_tool(None)
+        item = self.canvas.item_for(self.last())
+        item.setSelected(True)
+        menu = build_context_menu(self.canvas, [item], (0.0, 0.0))
+        next(a for a in menu.actions() if a.text() == tr("vector.close_path")).trigger()
+        sub, = path_to_subpaths(self.last().world_path())
+        self.assertTrue(sub.closed)
+        self.assertEqual(len(sub.nodes), 3)
+        menu = build_context_menu(self.canvas, [self.canvas.item_for(self.last())], (0.0, 0.0))
+        self.assertNotIn(tr("vector.close_path"), [a.text() for a in menu.actions()])   # déjà fermée
+        self.canvas.document.undo()
+        self.assertFalse(path_to_subpaths(self.last().world_path())[0].closed)
 
     def test_circle_in_one_gesture_and_escape(self):
         self.canvas.set_draw_tool("circle", self.layer)
@@ -107,9 +271,10 @@ class CanvasToolsTests(unittest.TestCase):
 
     def test_drawing_snaps_to_existing_corners(self):
         self.canvas.add_object(ShapeObject("Rectangle", 30, 20, layer_id=self.layer, x_mm=20, y_mm=20))
-        self.canvas.set_draw_tool("line", self.layer)
+        self.canvas.set_draw_tool("polyline", self.layer)
         self.click(50.6, 40.4)                                  # près du coin (50, 40)
         self.click(90, 40)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         line = self.last()
         self.assertEqual((round(line.x_mm, 3), round(line.y_mm, 3)), (50.0, 40.0))
 

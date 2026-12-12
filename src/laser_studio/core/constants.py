@@ -3,8 +3,15 @@
 Les modifier ici les change partout où elles sont utilisées.
 """
 
-# Page de soutien (bouton de soutien et boîte « Buy me a coffee »).
+# Page de soutien (bouton de soutien et fenêtre « À propos et soutien »).
 KOFI_URL = "https://ko-fi.com/jb3dlaser"
+
+# Adresse du support (fenêtre « À propos et soutien »).
+SUPPORT_EMAIL = "laserstudiopro.support@proton.me"
+
+# Communauté WhatsApp : lien d'invitation et son QR code (même lien), dans resources/.
+COMMUNITY_URL = "https://chat.whatsapp.com/K18EOe4eTd3C312VQeDhnN"
+COMMUNITY_QR_IMAGE = "whatsapp_community_qr.png"
 
 # Bannière de l'application (écran de démarrage, boîte « À propos »),
 # cherchée à côté de l'exécutable puis dans le bundle PyInstaller.

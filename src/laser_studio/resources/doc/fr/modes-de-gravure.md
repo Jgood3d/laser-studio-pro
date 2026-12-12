@@ -36,7 +36,7 @@ pas de points brûlés, teinte régulière.
 
 - Pour toute la machine : **Fichier › Paramètres › Configuration GRBL**, réglage
   *Commande laser*.
-- Pour un calque : colonne **Laser** de l'onglet *Calques* :
+- Pour un calque : colonne **Laser** de l'onglet *2 - Configurer* :
   - **Auto (global)** reprend le choix de la Configuration GRBL ;
   - **M4 dynamique** ou **M3 fixe** l'impose à ce calque seulement.
 
@@ -52,7 +52,7 @@ travail.
 ### Les niveaux de gris
 
 Le tramage imite les nuances avec des points tout ou rien. L'algorithme
-**Niveaux de Gris** (onglet *Graver une image*) fait autrement : chaque
+**Niveaux de Gris** (réglages d'une image du canevas) fait autrement : chaque
 point est gravé avec une **puissance proportionnelle à son gris**. Le
 rendu est plus doux, mais dépend beaucoup de la matière : faites un essai.
 Le mode M4 est recommandé.
@@ -84,7 +84,7 @@ l'est à vitesse constante.
 - **Fichier › Paramètres › Configuration GRBL** : *Activer le surbalayage*, puis le
   mode (**Distance fixe** en mm, ou **Pourcentage** de la largeur gravée)
   et la valeur.
-- Onglet *Calques* : la case **Surbalayage** de chaque calque en
+- Onglet *2 - Configurer* : la case **Surbalayage** de chaque calque en
   gravure remplie. Elle ne sert que si le surbalayage est activé dans la
   Configuration GRBL.
 
