@@ -147,12 +147,14 @@ D'autres onglets s'ouvrent depuis le menu *Outils* et se ferment par leur
 croix : *Vectorisation d'image* (une image devient un dessin vectoriel),
 *Séparation couleur / verre* et *Gravure en relief*.
 
-**Le panneau du bas**, comme celui de VS Code, reste sous les onglets :
+**Le panneau du bas**, comme celui de VS Code, n'apparaît que sous l'étape
+**Graver** :
 **Graveur** (connexion, déplacements de la tête, lancement et suivi du
 travail), **Console G-Code** et **File d'attente**. Replié, il ne montre
 que ses onglets ; un clic sur l'un d'eux, **Ctrl+J** ou
 un clic sur la pastille du graveur, en bas à droite (son état y est écrit :
-« Prêt », « En marche », « Alarme »…), le déplie. Il démarre
+« Prêt », « En marche », « Alarme »…), le déplie, en passant à l'étape
+**Graver** s'il le faut. Il démarre
 replié, et se déplie tout seul quand une gravure démarre et en cas d'alarme.
 
 ## Le G-code

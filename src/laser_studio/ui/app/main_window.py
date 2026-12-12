@@ -10,7 +10,7 @@ ImageToolbarActions (actions de la barre d'outils sur l'image).
 from types import SimpleNamespace
 
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QMessageBox, QScrollArea, QSplitter, QTabWidget,
-                             QVBoxLayout, QWidget)
+                             QToolBar, QVBoxLayout, QWidget)
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 
@@ -233,8 +233,8 @@ class FullLaserStudio(QMainWindow):
         center_panel.addWidget(self.center_v_splitter)
         self._build_job_tabs()
 
-        # Panneau du bas, comme celui de VS Code : graveur, console G-Code et file d'attente, sous les onglets
-        # de travail sur tous les onglets ; replié ou déplié (Ctrl+J, menu Affichage).
+        # Panneau du bas, comme celui de VS Code : graveur, console G-Code et file d'attente, sous l'onglet
+        # « Graver » seulement (MainTabs.keep_bottom_panel_on) ; replié ou déplié (Ctrl+J).
         self.tab_compagnon = self._build_compagnon_tab()
         self.bottom_panel = BottomPanel(
             [("machine", tr("panel.machine"), center_bottom_scroll),
@@ -251,10 +251,20 @@ class FullLaserStudio(QMainWindow):
             vector_editor=self.tab_vector_editor, recenter_vector_editor=self.vector_canvas.navigation.request_recenter,
             png2svg=self.tab_png2svg, parent=self,
         )
-        # En-tête : badge, nom du projet (modifiable sur place) et les étapes en boutons, à la place des onglets.
+        # En-tête : badge, nom du projet (modifiable sur place) et les étapes en boutons, à la place des onglets ;
+        # tout en haut, au-dessus de la barre d'outils.
         self.header = AppHeader()
-        center_panel.insertWidget(0, self.header)
+        header_bar = QToolBar()
+        header_bar.setObjectName("header_bar")
+        header_bar.setMovable(False)
+        header_bar.setFloatable(False)
+        header_bar.toggleViewAction().setVisible(False)      # pas dans le clic droit des barres : toujours là
+        header_bar.addWidget(self.header)
+        self.insertToolBar(self.main_toolbar, header_bar)
+        self.insertToolBarBreak(self.main_toolbar)
         self.tabs.bind_header(self.header)
+        # Panneau du bas (graveur, G-Code, file d'attente) : seulement dans « Graver ».
+        self.tabs.keep_bottom_panel_on(self.tab_vector_2d)
         self.header.name_edited.connect(self.project.set_name)
         self.header.set_project(self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
         self.machine.changed.connect(lambda changes: self.header.set_project(
@@ -362,19 +372,21 @@ class FullLaserStudio(QMainWindow):
         # Affichage
         actions.fullscreen_requested.connect(self.tabs.toggle_current_fullscreen)
         panel = self.bottom_panel
-        actions.job_queue_requested.connect(lambda: panel.show_page("queue"))
-        # Ctrl+J : action de la fenêtre (plus de menu Affichage), comme dans VS Code.
+        actions.job_queue_requested.connect(lambda: self.tabs.show_bottom_page("queue"))
+        # Ctrl+J : action de la fenêtre (plus de menu Affichage), comme dans VS Code ; ailleurs que dans
+        # « Graver », celui-ci s'affiche d'abord.
         self.addAction(actions.bottom_panel)
-        actions.bottom_panel_toggled.connect(lambda shown: panel.set_collapsed(not shown))
+        actions.bottom_panel_toggled.connect(lambda shown: (
+            self.tabs.toggle_bottom_panel(shown), actions.bottom_panel.setChecked(not panel.is_collapsed())))
         actions.bottom_panel.setChecked(not panel.is_collapsed())
         panel.collapsed_changed.connect(lambda collapsed: actions.bottom_panel.setChecked(not collapsed))
-        self.statusBar().machine_clicked.connect(lambda: panel.show_page("machine"))
+        self.statusBar().machine_clicked.connect(lambda: self.tabs.show_bottom_page("machine"))
         self.tab_vector_editor.vectorize_requested.connect(lambda: self.tabs.show(self.tab_png2svg))
         # Aide
         actions.documentation_requested.connect(controller.show_documentation)
         self.first_steps = FirstStepsController(self.connection, {
             "machine": self.tab_machine_params.catalog_requested.emit,
-            "connect": lambda: (self.bottom_panel.show_page("machine"), self.engraver.ensure_connected()),
+            "connect": lambda: (self.tabs.show_bottom_page("machine"), self.engraver.ensure_connected()),
             "home": self.engraver.home,
             "frame": self.engraver.frame,
         }, ui_preferences(), parent=self)
@@ -419,7 +431,7 @@ class FullLaserStudio(QMainWindow):
             test_matrix=lambda: self.job.last_test_matrix_params,
             show_preview=lambda: self.main_tabs_view.setCurrentWidget(self.tab_vector_2d),
             log=self.log_message,
-            show_machine_panel=lambda: self.bottom_panel.show_page("machine"),
+            show_machine_panel=lambda: self.tabs.show_bottom_page("machine"),
             duration_factor=lambda: duration_factor(self.job_history.entries(), self.machines.current_name()),
             surface_y=lambda y: surface_y(y, RotaryConfig.from_settings(self.grbl)),
             parent=self,

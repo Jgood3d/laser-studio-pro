@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from PIL import Image
-    from PyQt6.QtWidgets import QApplication, QMessageBox
+    from PyQt6.QtWidgets import QApplication, QMessageBox, QToolBar
     from laser_studio.core import preferences
     from laser_studio.i18n import language, tr
     from laser_studio.ui.app import main_window
@@ -107,6 +107,7 @@ class MainWindowTests(unittest.TestCase):
         self.assertTrue(panel.is_collapsed())                     # replié au démarrage : graveur pas encore connecté
         actions.job_queue.trigger()                                           # bouton de la barre d'outils
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("queue", False))
+        self.assertIs(self.tabs.currentWidget(), w.tab_vector_2d)             # le panneau vit sous « Graver »
         self.assertTrue(actions.bottom_panel.isChecked())
         actions.bottom_panel.trigger()                                        # Ctrl+J : replié
         self.assertTrue(panel.is_collapsed())
@@ -114,6 +115,24 @@ class MainWindowTests(unittest.TestCase):
         self.assertEqual(actions.bottom_panel.shortcut().toString(), "Ctrl+J")
         w.statusBar().machine_clicked.emit()                                  # clic sur la pastille du graveur
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("machine", False))
+
+    def test_bottom_panel_only_under_the_engrave_step(self):
+        w, panel = self.win, self.win.bottom_panel
+        self.tabs.setCurrentWidget(w.tab_vector_editor)                       # Préparer
+        self.assertFalse(panel.isVisibleTo(w))
+        self.tabs.setCurrentWidget(w.tab_vector_2d)                           # Graver
+        self.assertTrue(panel.isVisibleTo(w))
+        self.tabs.setCurrentWidget(w.tab_vector_editor)
+        w.app_actions.bottom_panel.trigger()                                  # Ctrl+J ailleurs : va sous « Graver »
+        self.assertIs(self.tabs.currentWidget(), w.tab_vector_2d)
+        self.assertFalse(panel.is_collapsed())
+        self.assertTrue(w.app_actions.bottom_panel.isChecked())
+
+    def test_header_sits_above_the_toolbar(self):
+        w = self.win
+        bar = w.findChild(QToolBar, "header_bar")
+        self.assertIs(bar.widgetForAction(bar.actions()[0]), w.header)
+        self.assertLess(bar.geometry().bottom(), w.main_toolbar.geometry().bottom())
 
     def test_tools_menu_opens_a_hidden_tab(self):
         for name in ("tab_separation", "tab_relief"):
@@ -146,6 +165,7 @@ class MainWindowTests(unittest.TestCase):
         self.assertTrue(panel.is_collapsed())
         self.win.job_display.show_machine_state("Alarm", 0.0, 0.0, 0.0)
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("machine", False))
+        self.assertIs(self.tabs.currentWidget(), self.win.tab_vector_2d)     # amené sous « Graver »
         panel.set_collapsed(True)
         self.win.job_display.show_machine_state("Alarm", 0.0, 0.0, 0.0)       # toujours en alarme : rien
         self.assertTrue(panel.is_collapsed())

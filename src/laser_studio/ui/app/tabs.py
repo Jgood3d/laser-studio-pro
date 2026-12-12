@@ -42,7 +42,33 @@ class MainTabs(QObject):
         self._closable = ()
         self._removable = {}               # onglet -> on_close() : vrai si l'onglet peut être retiré
         self._header = None                # AppHeader : les étapes en boutons, à la place de la barre d'onglets
+        self._bottom_tab = None            # seul onglet sous lequel le panneau du bas apparaît (None : tous)
         view.tabCloseRequested.connect(self._close_tab)
+
+    # -- panneau du bas, sous un seul onglet
+
+    def keep_bottom_panel_on(self, tab):
+        """Le panneau du bas (graveur, G-Code, file d'attente) n'apparaît que sous l'onglet `tab` (« Graver »)."""
+        self._bottom_tab = tab
+        self.view.currentChanged.connect(lambda _index: self._place_bottom_panel())
+        self._place_bottom_panel()
+
+    def _place_bottom_panel(self):
+        self.bottom_panel.setVisible(self.view.currentWidget() is self._bottom_tab)
+
+    def show_bottom_page(self, key):
+        """Affiche l'onglet du panneau du bas, puis le panneau déplié sur sa page `key` : pastille du graveur,
+        alarme, gravure lancée, file d'attente."""
+        if self._bottom_tab is not None:
+            self.show(self._bottom_tab)
+        self.bottom_panel.show_page(key)
+
+    def toggle_bottom_panel(self, shown):
+        """Ctrl+J : déplie (`shown`) ou replie le panneau ; ailleurs que sous son onglet, l'affiche déplié."""
+        if self._bottom_tab is not None and self.view.currentWidget() is not self._bottom_tab:
+            self.show(self._bottom_tab)
+            shown = True
+        self.bottom_panel.set_collapsed(not shown)
 
     # -- étapes en boutons (en-tête de la fenêtre)
 

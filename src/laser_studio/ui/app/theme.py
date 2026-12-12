@@ -1077,6 +1077,12 @@ def _shell_stylesheet(c: dict) -> str:
     sidebar = c.get("sidebar", c["base"])
     edge = c.get("panel_border", c["border"])
     return f"""
+    QToolBar#header_bar {{
+        background-color: {sidebar};
+        border: none;
+        padding: 0px;
+        spacing: 0px;
+    }}
     QWidget#app_header {{
         background-color: {sidebar};
         border-bottom: 1px solid {edge};
