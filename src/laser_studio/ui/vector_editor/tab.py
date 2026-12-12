@@ -1,6 +1,6 @@
-"""Onglet « 1 - Préparer » (éditeur vectoriel) : en haut, Importer et la grille
-magnétique ; le canevas avec sa barre flottante (sélection, texte, outils de
-dessin et de formes) ; à droite, la barre d'édition (générateurs compris, fond
+"""Onglet « Préparer » (éditeur vectoriel) : en haut, Importer et la grille
+magnétique ; le canevas avec, à sa gauche, la barre fixe des outils (sélection,
+texte, outils de dessin et de formes) ; à droite, la barre d'édition (générateurs compris, fond
 caméra au bout) contre la
 liste des objets (ObjectsPanel), avec les propriétés de la sélection en
 dessous (alignement compris, pour plusieurs objets).
@@ -200,8 +200,20 @@ class VectorEditorTab(QWidget):
         objects_layout.addWidget(self.objects_panel)
         side_layout.addWidget(objects_box, 1)
         side_layout.addWidget(self.properties_box)
+        # Barre d'outils de gauche, fixe contre le canevas (sélection, texte, dessin) : un rail sur toute la hauteur.
+        select, nodes, *draw = self.draw_buttons.values()
+        self.create_toolbar = _toolbar([select, nodes, None, *self._create_actions, None, *draw])
+        self.create_toolbar.setObjectName("tool_rail")
+        self.create_toolbar.setOrientation(Qt.Orientation.Vertical)
+        self.create_toolbar.setIconSize(QSize(22, 22))
+        canvas_area = QWidget()
+        canvas_row = QHBoxLayout(canvas_area)
+        canvas_row.setContentsMargins(0, 0, 0, 0)
+        canvas_row.setSpacing(0)
+        canvas_row.addWidget(self.create_toolbar)
+        canvas_row.addWidget(canvas, 1)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
-        self.splitter.addWidget(canvas)
+        self.splitter.addWidget(canvas_area)
         # Colonne de droite à défilement vertical : quand la hauteur manque (police ou échelle d'écran agrandie), les
         # réglages d'une image gardent leur taille au lieu de se chevaucher ; la liste des objets reste extensible.
         side_scroll = QScrollArea()
@@ -216,11 +228,7 @@ class VectorEditorTab(QWidget):
         side_scroll.setMinimumWidth(SIDE_MIN_WIDTH)
         self.splitter.setSizes([100000, SIDE_WIDTH])
         layout.addWidget(self.splitter, 1)  # stretch: occupe l'espace restant
-        # Après le séparateur : la barre flottante est enfant du premier parent du canevas qui n'en est pas un.
-        # Sélection et nœuds en tête (comme dans Inkscape) : les outils dont on se sert le plus.
-        select, nodes, *draw = self.draw_buttons.values()
-        self.create_toolbar = FloatingToolBar([select, nodes, None, *self._create_actions, None, *draw],
-                                              self.canvas, anchor="left")
+        # Barres flottantes du haut, enfants du premier parent du canevas qui n'est pas un séparateur.
         self.nodes_toolbar = FloatingToolBar(self._actions(NODE_ACTIONS, lambda name, key, icon: self._action(
             tr(key), tr(f"{key}_tip"), name, icon)), self.canvas, anchor="top")
         self.nodes_toolbar.setVisible(False)               # seulement pendant l'édition des nœuds

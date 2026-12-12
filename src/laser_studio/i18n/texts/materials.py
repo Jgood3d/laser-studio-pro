@@ -627,10 +627,10 @@ TEXTS = {
         "es": "Ninguna imagen",
     },
     "ui.mat_image_missing_body": {
-        "fr": "Choisis d'abord une image, ou importe-en une sur le canevas de « 1 - Préparer », pour faire un test à partir d'une image.",
-        "en": "First choose an image, or import one on the “1 - Prepare” canvas, to run an image test.",
-        "de": "Wähle zuerst ein Bild oder importiere eines auf die Arbeitsfläche von „1 - Vorbereiten“, um einen Bildtest durchzuführen.",
-        "es": "Primero elige una imagen, o importa una en el lienzo de «1 - Preparar», para hacer una prueba a partir de una imagen.",
+        "fr": "Choisis d'abord une image, ou importe-en une sur le canevas de « Préparer », pour faire un test à partir d'une image.",
+        "en": "First choose an image, or import one on the “Prepare” canvas, to run an image test.",
+        "de": "Wähle zuerst ein Bild oder importiere eines auf die Arbeitsfläche von „Vorbereiten“, um einen Bildtest durchzuführen.",
+        "es": "Primero elige una imagen, o importa una en el lienzo de «Preparar», para hacer una prueba a partir de una imagen.",
     },
     "ui.mat_image_loaded_none": {
         "fr": "Aucune image sur le canevas, ou plusieurs sans qu'aucune soit sélectionnée.",

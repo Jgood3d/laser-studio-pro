@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from PIL import Image
-    from PyQt6.QtWidgets import QApplication, QMessageBox
+    from PyQt6.QtWidgets import QApplication, QMessageBox, QToolBar
     from laser_studio.core import preferences
     from laser_studio.i18n import language, tr
     from laser_studio.ui.app import main_window
@@ -90,7 +90,7 @@ class MainWindowTests(unittest.TestCase):
         return getattr(QMessageBox.StandardButton, name)
 
     def load_image(self):
-        """Une image sur le canevas vide de « 1 - Préparer »."""
+        """Une image sur le canevas vide de « Préparer »."""
         self.win.vector_document.load(None)
         self.win.vector_editor.importer.import_file(self.image_path)
         self.pump(0.2)
@@ -104,9 +104,9 @@ class MainWindowTests(unittest.TestCase):
         w, actions, panel = self.win, self.win.app_actions, self.win.bottom_panel
         self.assertEqual(self.tabs.indexOf(w.tab_job_queue), -1)              # plus des onglets de travail
         self.assertEqual(self.tabs.indexOf(w.tab_console_gcode), -1)
-        self.assertTrue(panel.is_collapsed())                     # replié au démarrage : graveur pas encore connecté
         actions.job_queue.trigger()                                           # bouton de la barre d'outils
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("queue", False))
+        self.assertIs(self.tabs.currentWidget(), w.tab_vector_2d)             # le panneau vit sous « Graver »
         self.assertTrue(actions.bottom_panel.isChecked())
         actions.bottom_panel.trigger()                                        # Ctrl+J : replié
         self.assertTrue(panel.is_collapsed())
@@ -115,6 +115,31 @@ class MainWindowTests(unittest.TestCase):
         w.statusBar().machine_clicked.emit()                                  # clic sur la pastille du graveur
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("machine", False))
 
+    def test_bottom_panel_only_under_the_engrave_step(self):
+        w, panel = self.win, self.win.bottom_panel
+        self.tabs.setCurrentWidget(w.tab_vector_editor)                       # Préparer
+        self.assertFalse(panel.isVisibleTo(w))
+        w.tabs._bottom_unfolded = False                                       # comme au démarrage
+        panel.set_collapsed(True)
+        self.tabs.setCurrentWidget(w.tab_vector_2d)                           # Graver : déplié par défaut
+        self.assertTrue(panel.isVisibleTo(w))
+        self.assertFalse(panel.is_collapsed())
+        panel.set_collapsed(True)                                             # replié à la main : il le reste
+        self.tabs.setCurrentWidget(w.tab_vector_editor)
+        self.tabs.setCurrentWidget(w.tab_vector_2d)
+        self.assertTrue(panel.is_collapsed())
+        self.tabs.setCurrentWidget(w.tab_vector_editor)
+        w.app_actions.bottom_panel.trigger()                                  # Ctrl+J ailleurs : va sous « Graver »
+        self.assertIs(self.tabs.currentWidget(), w.tab_vector_2d)
+        self.assertFalse(panel.is_collapsed())
+        self.assertTrue(w.app_actions.bottom_panel.isChecked())
+
+    def test_header_sits_above_the_toolbar(self):
+        w = self.win
+        bar = w.findChild(QToolBar, "header_bar")
+        self.assertIs(bar.widgetForAction(bar.actions()[0]), w.header)
+        self.assertLess(bar.geometry().bottom(), w.main_toolbar.geometry().bottom())
+
     def test_tools_menu_opens_a_hidden_tab(self):
         for name in ("tab_separation", "tab_relief"):
             tab = getattr(self.win, name)
@@ -122,9 +147,22 @@ class MainWindowTests(unittest.TestCase):
             self.assertTrue(self.visible(tab))
             self.assertIs(self.tabs.currentWidget(), tab)
 
-    def test_image_tab_is_gone_and_the_tabs_are_numbered(self):
+    def test_header_shows_the_project_and_the_steps(self):
+        w = self.win
+        self.assertEqual(w.header.name_edit.placeholderText(), tr("header.untitled"))
+        w.header.name_edit.setText("Atelier")
+        w.header.name_edit.editingFinished.emit()
+        self.assertEqual(w.project.name, "Atelier")
+        w.machine.update(bed_w=410.0)
+        self.assertIn("410", w.header.subtitle.text())
+        titles = [b.text() for b in w.header.buttons.values()]
+        self.assertEqual(titles[:3], ["Préparer", "Configurer", "Graver"])
+        w.project.set_name("")
+
+    def test_image_tab_is_gone_and_the_steps_are_in_order(self):
         titles = [self.tabs.tabText(i) for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)]
-        self.assertEqual([t for t in titles if t[:1].isdigit()], ["1 - Préparer", "2 - Configurer", "3 - Graver"])
+        self.assertEqual([t for t in titles if t in ("Préparer", "Configurer", "Graver")],
+                         ["Préparer", "Configurer", "Graver"])                 # dans l'ordre du travail, sans numéro
 
     def test_bottom_panel_opens_on_the_engraver_when_an_alarm_comes(self):
         panel = self.win.bottom_panel
@@ -133,6 +171,7 @@ class MainWindowTests(unittest.TestCase):
         self.assertTrue(panel.is_collapsed())
         self.win.job_display.show_machine_state("Alarm", 0.0, 0.0, 0.0)
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("machine", False))
+        self.assertIs(self.tabs.currentWidget(), self.win.tab_vector_2d)     # amené sous « Graver »
         panel.set_collapsed(True)
         self.win.job_display.show_machine_state("Alarm", 0.0, 0.0, 0.0)       # toujours en alarme : rien
         self.assertTrue(panel.is_collapsed())

@@ -15,8 +15,8 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 
 ### Bibliothèque de modèles
 
-**Outils › Bibliothèque…**, ou le bouton *Bibliothèque* de l'éditeur vectoriel
-(barre de gauche du canevas, ou canevas vide) : la première page de la fenêtre
+**Outils › Bibliothèque…**
+(ou le bouton du canevas vide) : la première page de la fenêtre
 des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
 porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
 modèle : choisissez ses options (forme, motif…), modifiez ses textes
@@ -162,7 +162,7 @@ sur la vignette qui vous plaît pour choisir cet algorithme.
 L'onglet **Séparation couleur / verre** prépare une image en couleur sur
 verre : la partie sombre est gravée sur le verre, la couleur est imprimée
 sur un film transparent collé au dos. La partie à graver arrive sur le
-canevas de *1 - Préparer* comme une image, avec les réglages du verre (fond
+canevas de *Préparer* comme une image, avec les réglages du verre (fond
 noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
 rétro-éclairé, et une grille de test aide à régler le gain de point.
 

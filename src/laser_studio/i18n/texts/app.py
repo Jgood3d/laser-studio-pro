@@ -362,8 +362,8 @@ TEXTS = {
         "de": "GRBL-Konfiguration", "es": "Configuración GRBL",
     },
     "tab.layers": {
-        "fr": "2 - Configurer", "en": "2 - Configure",
-        "de": "2 - Konfigurieren", "es": "2 - Configurar",
+        "fr": "Configurer", "en": "Configure",
+        "de": "Konfigurieren", "es": "Configurar",
     },
     "project.autosave_failed": {
         "fr": "Sauvegarde automatique impossible : {error}", "en": "Automatic save failed: {error}",
@@ -490,6 +490,26 @@ TEXTS = {
         "de": "Laserprojekt speichern",
         "es": "Guardar proyecto láser",
     },
+    "header.untitled": {
+        "fr": "Sans titre", "en": "Untitled", "de": "Ohne Titel", "es": "Sin título",
+    },
+    "header.rename_tip": {
+        "fr": "Nom du projet : cliquez pour le changer, il est proposé à l'enregistrement",
+        "en": "Project name: click to change it; it is suggested when saving",
+        "de": "Projektname: zum Ändern klicken; er wird beim Speichern vorgeschlagen",
+        "es": "Nombre del proyecto: haga clic para cambiarlo; se propone al guardar",
+    },
+    "header.not_saved": {
+        "fr": "Pas encore enregistré", "en": "Not saved yet", "de": "Noch nicht gespeichert",
+        "es": "Aún no guardado",
+    },
+    "header.bed": {
+        "fr": "plateau {w:g} × {h:g} mm", "en": "bed {w:g} × {h:g} mm", "de": "Arbeitsfläche {w:g} × {h:g} mm",
+        "es": "área {w:g} × {h:g} mm",
+    },
+    "header.close_step": {
+        "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",
+    },
     "project.file_filter": {
         "fr": "Projet laser (*.json)",
         "en": "Laser project (*.json)",
@@ -611,16 +631,16 @@ TEXTS = {
         "es": "(No se encontró el banner, buscado aquí:\n{paths})",
     },
     "ui.tab_vector_editor": {
-        "fr": "1 - Préparer",
-        "en": "1 - Prepare",
-        "de": "1 - Vorbereiten",
-        "es": "1 - Preparar",
+        "fr": "Préparer",
+        "en": "Prepare",
+        "de": "Vorbereiten",
+        "es": "Preparar",
     },
     "ui.tab_2d_preview": {
-        "fr": "3 - Graver",
-        "en": "3 - Engrave",
-        "de": "3 - Gravieren",
-        "es": "3 - Grabar",
+        "fr": "Graver",
+        "en": "Engrave",
+        "de": "Gravieren",
+        "es": "Grabar",
     },
     "ui.selection_props_box": {
         "fr": "Propriétés de l'objet sélectionné",

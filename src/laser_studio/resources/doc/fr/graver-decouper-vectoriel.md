@@ -2,7 +2,7 @@
 
 [‹ Retour au sommaire](index.md)
 
-L'onglet **1 - Préparer** est l'éditeur vectoriel. C'est
+L'onglet **Préparer** est l'éditeur vectoriel. C'est
 là que l'on prépare tout travail qui mélange **gravure, marquage et
 découpe** : une pièce découpée avec un décor gravé, un texte marqué sur
 une forme, plusieurs objets sur la même plaque…
@@ -206,7 +206,7 @@ Dégrouper).
   relie le dernier point au premier, par une droite pour un trait, en
   courbe pour une courbe.
 - **Mesure** : mesurer une distance sur le canevas.
-- **Bibliothèque** (barre de gauche du canevas) et **Générateurs** (icône en
+- **Bibliothèque** (menu *Outils*) et **Générateurs** (icône en
   tête de la barre d'édition, à droite du canevas : boîte, puzzle, boule de
   Noël, porte-clés) : voir [Les outils](outils.md).
 - **Vectoriser une image**, à côté d'*Importer SVG / DXF* : ouvre l'onglet
