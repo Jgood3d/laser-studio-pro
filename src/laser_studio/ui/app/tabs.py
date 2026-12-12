@@ -43,6 +43,7 @@ class MainTabs(QObject):
         self._removable = {}               # onglet -> on_close() : vrai si l'onglet peut être retiré
         self._header = None                # AppHeader : les étapes en boutons, à la place de la barre d'onglets
         self._bottom_tab = None            # seul onglet sous lequel le panneau du bas apparaît (None : tous)
+        self._bottom_unfolded = False      # déplié la première fois que « Graver » s'affiche
         view.tabCloseRequested.connect(self._close_tab)
 
     # -- panneau du bas, sous un seul onglet
@@ -54,7 +55,12 @@ class MainTabs(QObject):
         self._place_bottom_panel()
 
     def _place_bottom_panel(self):
-        self.bottom_panel.setVisible(self.view.currentWidget() is self._bottom_tab)
+        shown = self.view.currentWidget() is self._bottom_tab
+        self.bottom_panel.setVisible(shown)
+        if shown and not self._bottom_unfolded:
+            # Déplié par défaut, mais seulement une fois affiché : sa hauteur se règle sur celle de la fenêtre.
+            self._bottom_unfolded = True
+            self.bottom_panel.set_collapsed(False)
 
     def show_bottom_page(self, key):
         """Affiche l'onglet du panneau du bas, puis le panneau déplié sur sa page `key` : pastille du graveur,

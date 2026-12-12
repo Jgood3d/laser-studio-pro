@@ -104,7 +104,6 @@ class MainWindowTests(unittest.TestCase):
         w, actions, panel = self.win, self.win.app_actions, self.win.bottom_panel
         self.assertEqual(self.tabs.indexOf(w.tab_job_queue), -1)              # plus des onglets de travail
         self.assertEqual(self.tabs.indexOf(w.tab_console_gcode), -1)
-        self.assertTrue(panel.is_collapsed())                     # replié au démarrage : graveur pas encore connecté
         actions.job_queue.trigger()                                           # bouton de la barre d'outils
         self.assertEqual((panel.current_key(), panel.is_collapsed()), ("queue", False))
         self.assertIs(self.tabs.currentWidget(), w.tab_vector_2d)             # le panneau vit sous « Graver »
@@ -120,8 +119,15 @@ class MainWindowTests(unittest.TestCase):
         w, panel = self.win, self.win.bottom_panel
         self.tabs.setCurrentWidget(w.tab_vector_editor)                       # Préparer
         self.assertFalse(panel.isVisibleTo(w))
-        self.tabs.setCurrentWidget(w.tab_vector_2d)                           # Graver
+        w.tabs._bottom_unfolded = False                                       # comme au démarrage
+        panel.set_collapsed(True)
+        self.tabs.setCurrentWidget(w.tab_vector_2d)                           # Graver : déplié par défaut
         self.assertTrue(panel.isVisibleTo(w))
+        self.assertFalse(panel.is_collapsed())
+        panel.set_collapsed(True)                                             # replié à la main : il le reste
+        self.tabs.setCurrentWidget(w.tab_vector_editor)
+        self.tabs.setCurrentWidget(w.tab_vector_2d)
+        self.assertTrue(panel.is_collapsed())
         self.tabs.setCurrentWidget(w.tab_vector_editor)
         w.app_actions.bottom_panel.trigger()                                  # Ctrl+J ailleurs : va sous « Graver »
         self.assertIs(self.tabs.currentWidget(), w.tab_vector_2d)

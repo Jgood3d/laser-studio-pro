@@ -154,8 +154,8 @@ travail), **Console G-Code** et **File d'attente**. Replié, il ne montre
 que ses onglets ; un clic sur l'un d'eux, **Ctrl+J** ou
 un clic sur la pastille du graveur, en bas à droite (son état y est écrit :
 « Prêt », « En marche », « Alarme »…), le déplie, en passant à l'étape
-**Graver** s'il le faut. Il démarre
-replié, et se déplie tout seul quand une gravure démarre et en cas d'alarme.
+**Graver** s'il le faut. Il est
+déplié la première fois qu'on passe à **Graver**, et se déplie tout seul quand une gravure démarre et en cas d'alarme.
 
 ## Le G-code
 

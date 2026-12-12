@@ -206,7 +206,7 @@ Dégrouper).
   relie le dernier point au premier, par une droite pour un trait, en
   courbe pour une courbe.
 - **Mesure** : mesurer une distance sur le canevas.
-- **Bibliothèque** (barre de gauche du canevas) et **Générateurs** (icône en
+- **Bibliothèque** (menu *Outils*) et **Générateurs** (icône en
   tête de la barre d'édition, à droite du canevas : boîte, puzzle, boule de
   Noël, porte-clés) : voir [Les outils](outils.md).
 - **Vectoriser une image**, à côté d'*Importer SVG / DXF* : ouvre l'onglet

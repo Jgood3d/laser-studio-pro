@@ -15,8 +15,8 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 
 ### Bibliothèque de modèles
 
-**Outils › Bibliothèque…**, ou le bouton *Bibliothèque* de l'éditeur vectoriel
-(barre de gauche du canevas, ou canevas vide) : la première page de la fenêtre
+**Outils › Bibliothèque…**
+(ou le bouton du canevas vide) : la première page de la fenêtre
 des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
 porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
 modèle : choisissez ses options (forme, motif…), modifiez ses textes
