@@ -1,0 +1,2 @@
+**Bibliothèque : « Boule de Noël - prénom découpé ».** Boule ajourée (branches, houx, pommes de pin, lune, flocons) dont le prénom, à saisir dans la fiche, reste en matière dans la fenêtre, posé sur la barre du milieu. Nouvelle convention de la bibliothèque : un texte écrit en bleu est soudé, c'est-à-dire laissé en matière dans les ouvertures qu'il recouvre (les lettres sont épaissies de 0,35 mm).
+Code : `vector/library_weld.py`, `vector/svg_tree_import.py`. Tests : `test_library_weld.py`.
