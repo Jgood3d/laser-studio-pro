@@ -33,6 +33,10 @@ class CanvasTool:
         """Retire le dernier point (ou chiffre tapé) du geste en cours ; plus rien, le geste est abandonné."""
         self.cancel()
 
+    def key(self, event):
+        """Touche tapée pendant le geste (cotes : chiffres, Tab) ; True si elle est prise."""
+        return False
+
     def hint(self):
         """Indice de l'outil, d'après l'étape du geste ("" : aucun)."""
         return ""

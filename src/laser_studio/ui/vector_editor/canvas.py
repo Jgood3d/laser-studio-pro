@@ -395,6 +395,12 @@ class VectorCanvasView(QGraphicsView):
             super().keyPressEvent(event)               # sans sélection, les flèches font défiler la vue
         self.refresh_hint()
 
+    def focusNextPrevChild(self, next_child):
+        # Pendant un tracé, Tab passe d'une cote à l'autre au lieu de quitter le canevas.
+        if self.gesture_in_progress():
+            return False
+        return super().focusNextPrevChild(next_child)
+
     def keyReleaseEvent(self, event):
         if event.key() == Qt.Key.Key_Space and not event.isAutoRepeat() and self.moving.space_held:
             self.moving.space_pan(False)
@@ -434,7 +440,7 @@ class VectorCanvasView(QGraphicsView):
             if key == Qt.Key.Key_Backspace or event.matches(QKeySequence.StandardKey.Undo):
                 tool.undo_step()
                 return True
-            if self.drawing.key(event):                # chiffres des cotes
+            if tool.key(event):                        # cotes tapées : chiffres, unités, Tab
                 return True
         if enter and self._draw_tool:
             self.set_draw_tool(None)                   # Entrée, rien en cours : sélection (l'objet tracé reste choisi)

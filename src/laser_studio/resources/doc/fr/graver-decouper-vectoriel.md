@@ -211,6 +211,24 @@ de l'éditeur) placent aussi les points des tracés et des formes. Sous
 Linux, Alt + glisser déplace parfois la fenêtre entière : le bureau
 (KDE, GNOME) garde ce geste ; il se règle dans ses paramètres.
 
+**Aperçu et cotes tapées.** Pendant un tracé, la forme finale s'affiche en
+pointillé, remplie de la couleur du calque, et passe en **rouge** si elle
+sort du plateau. À côté du curseur, ses cotes suivent la souris. Il suffit
+de taper un nombre pour fixer la cote entre crochets : la souris ne règle
+plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
+**Maj+Tab** revient à la précédente, **Entrée** applique.
+
+- Rectangle et ellipse : largeur puis hauteur (« 30x20 » puis Entrée fait
+  un rectangle droit de 30 × 20 mm). Une largeur seule donne la base d'un
+  rectangle, dans la direction du curseur, puis on tape ou on tire sa
+  profondeur.
+- Cercle et polygone : le rayon.
+- Trait, courbe et mesure : la longueur, puis l'angle (0° vers la droite).
+  Entrée pose le point ; sans rien de tapé, Entrée termine le tracé.
+- Les unités se tapent après le nombre (**mm** par défaut, **cm**, **m**,
+  **in**, **°**), la virgule vaut le point, et les calculs sont permis :
+  « 2,5cm », « 1in+3 », « 120/4 ».
+
 **Ajouter et dessiner**
 
 - **+ Texte** : un texte modifiable (police, gras, italique, taille,

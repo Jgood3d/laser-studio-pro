@@ -7,13 +7,14 @@ pour le tracé suivant ; hors de l'outil, Entrée sur le tracé sélectionné ou
 poignées. Maj enfoncé, le segment depuis le point précédent suit un angle multiple de 15° (horizontal, vertical,
 45°…) ; la grille magnétique et l'accroche aux extrémités s'appliquent aux points, Ctrl les coupe. Le tracé est un
 SvgPathObject ; clic droit > « Fermer la forme » relie son dernier point au premier."""
-from PyQt6.QtCore import QLineF, QPointF
+from PyQt6.QtCore import QLineF, QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QPolygonF
 
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import SvgPathObject
 from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
+from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel, polar_target
 from laser_studio.ui.vector_editor.tools.node_edit import NodeOverlay
 from laser_studio.vector import bezier_nodes, bezier_path
 
@@ -35,6 +36,9 @@ class PathDrawTool(CanvasTool):
         self.points = []            # points posés, en coordonnées de la scène
         self.preview_item = None
         self.overlay = None         # NodeOverlay : points posés, poignées d'une courbe
+        self.fields = DimensionInput(["length", "angle"])   # longueur et angle tapés du segment suivant
+        self.label = DimensionLabel(canvas)
+        self.cursor = None          # dernier point visé (scène), accroche et Maj compris
 
     @property
     def smooth(self):
@@ -58,6 +62,9 @@ class PathDrawTool(CanvasTool):
             self.overlay = None
         self.points = []
         self.snap.hide()
+        self.label.hide()
+        self.fields.reset()
+        self.cursor = None
 
     def press(self, event):
         """Clic gauche (ou double-clic) : un point de plus ; sur le premier point (3 points posés au moins), la forme
@@ -69,11 +76,29 @@ class PathDrawTool(CanvasTool):
         pt, snapped = self.snap.snap(self.canvas.mapToScene(event.position().toPoint()))
         if snapped:
             self.snap.show(pt)
-        pt = self._constrained(pt, event)
+        self._add_point(self._target(self._constrained(pt, event)))
+        event.accept()
+
+    def _target(self, cursor):
+        """Point visé : le curseur, ou le bout du segment de longueur et d'angle tapés."""
+        if not self.points:
+            return cursor
+        return polar_target(self.canvas, self.points[-1], cursor, self.fields)[0]
+
+    def _add_point(self, pt):
         if not self.points or self._far_enough(self.points[-1], pt):
             self.points.append(pt)
+        self.fields.reset()
         self._show(self.points)
-        event.accept()
+        self._show_label(pt)
+
+    def _show_label(self, cursor):
+        self.cursor = cursor
+        if not self.points:
+            return
+        target, live = polar_target(self.canvas, self.points[-1], cursor, self.fields)
+        x, y = self.canvas.scene_to_mm(target)
+        self.label.show(cursor, f"{self.fields.display(live)}\nX {x:.1f}   Y {y:.1f}")
 
     def move(self, event):
         """Aperçu du tracé jusqu'au curseur ; True si l'événement est traité."""
@@ -83,22 +108,48 @@ class PathDrawTool(CanvasTool):
             self.snap.hide()
             self._show(self.points, closing=True)
         else:
-            pt = self.snap.follow(self.canvas.mapToScene(event.position().toPoint()))
-            self._show(self.points + [self._constrained(pt, event)])
+            pt = self._constrained(self.snap.follow(self.canvas.mapToScene(event.position().toPoint())), event)
+            self._show(self.points + [self._target(pt)])
+            self._show_label(pt)
         event.accept()
         return True
 
     # -- contrat des outils (tools/base.py)
 
     def commit(self):
-        """Entrée, clic droit : tracé terminé."""
+        """Entrée : avec une longueur ou un angle tapés, le point suivant est posé ; sinon (et au clic droit), le
+        tracé est terminé."""
         if not self.points:
             return False
+        if self.fields.typed() and self.cursor is not None:
+            self._add_point(self._target(self.cursor))
+            return True
         self.finish()
         return True
 
+    def key(self, event):
+        """Longueur et angle du segment suivant, tapés ; Tab passe de l'un à l'autre."""
+        if not self.points:
+            return False
+        if event.key() == Qt.Key.Key_Tab:
+            self.fields.tab()
+        elif event.key() == Qt.Key.Key_Backtab:
+            self.fields.tab(back=True)
+        elif not (event.text() and self.fields.type(event.text())):
+            return False
+        self._refresh()
+        return True
+
+    def _refresh(self):
+        if self.cursor is not None:
+            self._show(self.points + [self._target(self.cursor)])
+            self._show_label(self.cursor)
+
     def undo_step(self):
-        """Retour arrière : le dernier point posé."""
+        """Retour arrière : le dernier caractère tapé, sinon le dernier point posé."""
+        if self.fields.backspace():
+            self._refresh()
+            return
         if self.points:
             self.points.pop()
         if self.points:
@@ -107,7 +158,7 @@ class PathDrawTool(CanvasTool):
             self.cancel()
 
     def hint(self):
-        return tr("hint.path_2" if self.points else "hint.path_1")
+        return f"{tr('hint.path_2')} {tr('hint.fields')}" if self.points else tr("hint.path_1")
 
     def finish(self, closed=False):
         """Tracé terminé (fermé si `closed`) : ajouté au document (une étape d'annulation) et sélectionné ; l'outil

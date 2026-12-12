@@ -1382,11 +1382,47 @@ TEXTS = {
         "de": 'Knoten oder Anfasser ziehen. Umschalt+Klick: mehrere Knoten. Entf: entfernen. Esc: Knoten abwählen, dann verlassen. Eingabe: verlassen.',
         "es": 'Arrastre un nodo o un tirador. Mayús+clic: varios nodos. Supr: quitar. Esc: deseleccionar los nodos y luego salir. Intro: salir.',
     },
-    "hint.typed": {
-        "fr": 'Saisie : {value}',
-        "en": 'Typed: {value}',
-        "de": 'Eingabe: {value}',
-        "es": 'Entrada: {value}',
+    "hint.fields": {
+        "fr": 'Tapez une cote (mm, cm, in, calculs), Tab : la suivante, Entrée : appliquer.',
+        "en": 'Type a dimension (mm, cm, in, sums), Tab: the next one, Enter: apply.',
+        "de": 'Maß eintippen (mm, cm, in, Rechnungen), Tab: das nächste, Eingabe: anwenden.',
+        "es": 'Escriba una cota (mm, cm, in, cálculos), Tab: la siguiente, Intro: aplicar.',
+    },
+    "cote.width": {
+        "fr": 'Largeur',
+        "en": 'Width',
+        "de": 'Breite',
+        "es": 'Anchura',
+    },
+    "cote.height": {
+        "fr": 'Hauteur',
+        "en": 'Height',
+        "de": 'Höhe',
+        "es": 'Altura',
+    },
+    "cote.radius": {
+        "fr": 'Rayon',
+        "en": 'Radius',
+        "de": 'Radius',
+        "es": 'Radio',
+    },
+    "cote.depth": {
+        "fr": 'Profondeur',
+        "en": 'Depth',
+        "de": 'Tiefe',
+        "es": 'Profundidad',
+    },
+    "cote.length": {
+        "fr": 'Longueur',
+        "en": 'Length',
+        "de": 'Länge',
+        "es": 'Longitud',
+    },
+    "cote.angle": {
+        "fr": 'Angle',
+        "en": 'Angle',
+        "de": 'Winkel',
+        "es": 'Ángulo',
     },
     # --- Liste des objets (ObjectsPanel) ---
     "objects.box": {

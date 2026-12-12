@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 
 try:
     from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-    from PyQt6.QtGui import QMouseEvent, QPainterPath
+    from PyQt6.QtGui import QColor, QMouseEvent, QPainterPath
     from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import QApplication, QGraphicsSimpleTextItem
     from laser_studio.models.layers import LayersModel
@@ -81,6 +81,57 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(150, 150)
         self.type("30x20")
         self.assertEqual((self.last().width_mm, self.last().height_mm), (30.0, 20.0))
+
+    def test_typed_dimensions_lock_what_is_typed(self):
+        """Lot 3 : une cote tapée est verrouillée, la souris donne les autres ; Tab passe à la suivante."""
+        self.canvas.set_draw_tool("rect", self.layer)
+        self.click(60, 60)
+        self.move(100, 60)
+        for ch in "4cm":
+            QTest.keyClick(self.canvas, ch)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Tab)             # la hauteur devient la cote active
+        self.assertTrue(self.canvas.drawing.label.item.text().splitlines()[0].split("   ")[-1].startswith("["))
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # largeur seule : la base, vers le curseur
+        self.move(80, 90)
+        self.click(80, 90)                                      # profondeur : celle de la souris
+        self.assertAlmostEqual(self.last().width_mm, 40.0, delta=0.01)
+        self.assertAlmostEqual(self.last().height_mm, 30.0, delta=0.6)
+        self.click(150, 150)
+        for ch in "40\t25":
+            QTest.keyClick(self.canvas, Qt.Key.Key_Tab if ch == "\t" else ch)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # les deux : le rectangle droit
+        self.assertEqual((self.last().width_mm, self.last().height_mm), (40.0, 25.0))
+
+    def test_polyline_and_measure_take_a_typed_length_and_angle(self):
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        self.canvas.set_draw_tool("polyline", self.layer)
+        self.click(40, 40)
+        self.type("50")                                         # longueur seule : l'angle du curseur (0°)
+        self.move(90, 80)
+        for ch in "30x90":
+            QTest.keyClick(self.canvas, ch)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Entrée sans cote : le tracé est terminé
+        sub, = path_to_subpaths(self.last().world_path())
+        xy = [(round(n.x, 1), round(n.y, 1)) for n in sub.nodes]
+        self.assertEqual(xy[:2], [(40.0, 40.0), (90.0, 40.0)])
+        self.assertEqual(xy[2][0], 90.0)
+        self.assertAlmostEqual(abs(xy[2][1] - 40.0), 30.0, delta=0.01)
+
+        self.canvas.set_draw_tool("measure", self.layer)
+        self.click(10, 10)
+        self.type("1in+25.4")
+        texts = [it.text() for it in self.canvas.measure.labels if isinstance(it, QGraphicsSimpleTextItem)]
+        self.assertTrue(texts and texts[0].startswith("50.80"))
+
+    def test_preview_turns_red_outside_the_plate(self):
+        from laser_studio.ui.vector_editor.tools.drawing import OUTSIDE_COLOR
+        self.canvas.set_draw_tool("rect", self.layer)
+        self.click(20, 20)
+        self.move(60, 50)
+        self.assertNotEqual(self.canvas.drawing.preview_item.pen().color(), QColor(OUTSIDE_COLOR))
+        self.move(320, 50)                                      # le plateau fait 300 mm
+        self.assertEqual(self.canvas.drawing.preview_item.pen().color(), QColor(OUTSIDE_COLOR))
 
     def test_polyline_and_bezier_point_by_point(self):
         """Trait et Courbe : un point par clic, Entrée termine ; la courbe passe en édition de ses nœuds."""
@@ -623,7 +674,8 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(80, 40)
         self.assertEqual(hints[-1], self.canvas.drawing.hint())
         QTest.keyClick(self.canvas, "1")
-        self.assertIn("1", hints[-1])                              # la saisie est montrée
+        self.assertIn("[", self.canvas.drawing.label.item.text())  # la cote active est montrée près du curseur
+        self.assertIn("1", self.canvas.drawing.label.item.text())
         self.canvas.set_draw_tool(None)
         self.assertEqual(hints[-1], self.canvas.current_hint())
 
