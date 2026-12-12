@@ -116,10 +116,11 @@ def main():
 
     pump(0.5)
     print("Préparation : image d'exemple, G-Code, vectorisation, séparation")
-    # Séparation d'abord : elle envoie sa tonalité à « Graver une image », que l'image d'exemple remplace ensuite.
+    # Séparation d'abord : elle envoie sa tonalité au canevas, que l'image d'exemple remplace ensuite.
     window.separation.load_path(SEPARATION_IMAGE)
     pump(1.5)
-    window.image.load_path(SAMPLE_IMAGE)
+    window.vector_document.load(None)
+    window.vector_editor.importer.import_file(SAMPLE_IMAGE)
     pump(1.5)
     window.tab_png2svg.converter._load_image_path(SAMPLE_IMAGE)
     pump(1.5)

@@ -802,22 +802,26 @@ class JobController(QObject):
         self.generated.emit(*result)
         self.dialogs.info(tr("gen.bidir_test_title"), tr("gen.bidir_test_body"))
 
-    def generate_gain_test(self):
+    def generate_gain_test(self, lines_mm=None, mirror=None):
         """Génère la grille de test du gain de point (verre peint, onglet
         Séparation) : une ligne par valeur du curseur « Gain de point » (0 à
         20), une colonne par ton (0 à 100 %), avec la résolution, la vitesse,
         la puissance et la machine actuelles. Une fois gravée, on repère la
         ligne dont les cases passent régulièrement du noir au clair, et on
         règle le curseur sur la valeur écrite à gauche. Renvoie True si la
-        génération a démarré (False : grille plus grande que le plateau)."""
-        arr, w_mm, h_mm = build_gain_test_array(self.placement.lines_mm, mirror=self.image_settings.mirror_h)
+        génération a démarré (False : grille plus grande que le plateau). `lines_mm`, `mirror` : ceux de l'image
+        de la Séparation (par défaut, ceux du job)."""
+        lines_mm = self.placement.lines_mm if lines_mm is None else lines_mm
+        mirror = self.image_settings.mirror_h if mirror is None else mirror
+        arr, w_mm, h_mm = build_gain_test_array(lines_mm, mirror=mirror)
         bed_w, bed_h = self.machine.bed_w, self.machine.bed_h
         if w_mm > bed_w or h_mm > bed_h:
             self.dialogs.warning(
                 tr("sep.gain_test_title"),
                 tr("sep.gain_test_too_big").format(w=w_mm, h=h_mm, bed_w=bed_w, bed_h=bed_h))
             return False
-        params = dataclasses.replace(self.build_params(), width_mm=w_mm, height_mm=h_mm, algo="Floyd-Steinberg")
+        params = dataclasses.replace(self.build_params(), width_mm=w_mm, height_mm=h_mm, lines_mm=lines_mm,
+                                     algo="Floyd-Steinberg")
         self.gain_test_worker = AdvancedGCodeWorker(arr, params, None)
         self.gain_test_worker.finished.connect(self._on_gain_test_ready)
         self.gain_test_worker.error.connect(self.failed)

@@ -68,7 +68,7 @@ class AppActions(QObject):
     language_selected = pyqtSignal(str)  # code de langue : "fr", "en"…
     theme_selected = pyqtSignal(str)  # code de thème : "new_dusk", "new_dawn"…
     stencil_studio_requested = pyqtSignal()
-    main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg"
+    main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg", "tab_relief"
     # Outils de l'onglet « Graver une image vectorielle »
     vector_import_requested = pyqtSignal()
     # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster », « garland »
@@ -293,7 +293,7 @@ class AppActions(QObject):
             tr("menu.tools.stencil_studio"),
             self.stencil_studio_requested,
         )
-        # Raccourcis vers deux onglets centraux (voir show_main_tab).
+        # Raccourcis vers les onglets centraux ouverts à la demande (voir show_main_tab).
         self.separation_tab = self._action(
             bundled_icon("color-management", QStyle.StandardPixmap.SP_DriveNetIcon),
             tr("sep.tab_title"),
@@ -306,11 +306,18 @@ class AppActions(QObject):
             self.main_tab_requested,
             "tab_png2svg",
         )
+        self.relief_tab = self._action(
+            bundled_icon("games-config-board", QStyle.StandardPixmap.SP_FileDialogContentsView),
+            tr("relief.tab_title"),
+            self.main_tab_requested,
+            "tab_relief",
+        )
         self.tool_actions = (
             self.test_matrix_window,
             self.stencil_studio,
             self.separation_tab,
             self.png2svg_tab,
+            self.relief_tab,
         )
 
         # Outils de l'éditeur vectoriel : ouvrent d'abord son onglet.

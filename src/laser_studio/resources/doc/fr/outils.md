@@ -87,9 +87,9 @@ Avec une image ou un SVG, la disposition **Recouvre la lettre** remplit la
 lettre (ou toute la ligne) : réglez l'agrandissement (10 à 1000 %) et le
 décalage, ce qui dépasse du bord de la lettre est coupé. Elle est gravée :
 en **vectoriel** (contours), ou en **raster** (niveaux de gris) : l'image est
-alors chargée dans « Graver une image », où le **tramage** se règle (matière,
-algorithme), et la découpe est posée pile dessus. Ce chargement remplace
-l'image déjà présente dans cet onglet (confirmation demandée).
+alors posée sur le canevas, liée à sa pièce, où le **tramage** se règle
+(matière, algorithme) comme pour toute image, et la découpe est posée pile
+dessus.
 
 ### Boule de Noël
 
@@ -153,7 +153,7 @@ dans l'éditeur. Voir [Images vectorielles](images-vectorielles.md).
 
 ### Comparaison des algorithmes de tramage
 
-Dans l'onglet *Graver une image*, ce bouton affiche une vignette de votre
+Dans la barre d'une image du canevas, ce bouton affiche une vignette de votre
 image pour chaque algorithme de tramage, avec vos réglages actuels. Cliquez
 sur la vignette qui vous plaît pour choisir cet algorithme.
 
@@ -161,7 +161,9 @@ sur la vignette qui vous plaît pour choisir cet algorithme.
 
 L'onglet **Séparation couleur / verre** prépare une image en couleur sur
 verre : la partie sombre est gravée sur le verre, la couleur est imprimée
-sur un film transparent collé au dos. Une simulation montre le rendu
+sur un film transparent collé au dos. La partie à graver arrive sur le
+canevas de *1 - Préparer* comme une image, avec les réglages du verre (fond
+noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
 rétro-éclairé, et une grille de test aide à régler le gain de point.
 
 ## Régler la machine

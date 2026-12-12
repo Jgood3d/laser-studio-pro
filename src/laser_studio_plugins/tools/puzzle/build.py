@@ -5,7 +5,7 @@ from . import geometry
 
 
 def request(ctx, saved):
-    # Cadre de l'image de « Graver une image » : le puzzle se cale dessus.
+    # Cadre de l'image du canevas (sélectionnée, ou la seule) : le puzzle se cale dessus.
     return ctx.layers, ctx.bed_w, ctx.bed_h, saved, ctx.image_frame()
 
 
