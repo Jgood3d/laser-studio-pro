@@ -16,7 +16,7 @@ def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
     ReliefController) ; les réglages sont `controller.settings`."""
     tab = ReliefTab()
     settings = ReliefSettings(parent)
-    # Lignes/mm : celles du placement (« Graver une image » : focale du profil machine, DPI ou lignes/mm), reprises
+    # Lignes/mm : celles du placement (d'après la focale du profil machine), reprises
     # à chaque changement, comme la matrice de test.
     settings.update(lines_mm=placement.lines_mm)
     placement.changed.connect(
@@ -33,7 +33,7 @@ def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
     relief.source_changed.connect(image_actions.update_state)
     relief.preview_ready.connect(tab.show_relief)
     image_actions.add(
-        tab, has_image=relief.has_image, mirrors=False, confirm_clear=True,
+        tab, has_image=relief.has_image, confirm_clear=True,
         rotate=lambda clockwise: relief.rotate_image(-90 if clockwise else 90),   # PIL : positif = antihoraire
         clear=relief.clear)
     return tab, relief

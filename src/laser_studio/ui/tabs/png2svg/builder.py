@@ -19,5 +19,5 @@ def build_png2svg_tab(layers, machine, dialogs, image_actions, parent, *, add_to
     image_actions.add(
         tab, has_image=lambda: bool(converter.image_path),
         rotate=lambda clockwise: converter.rotate_image(90 if clockwise else -90),
-        clear=converter.clear_image, mirrors=False)       # la conversion n'utilise pas les miroirs
+        clear=converter.clear_image)
     return tab, png2svg

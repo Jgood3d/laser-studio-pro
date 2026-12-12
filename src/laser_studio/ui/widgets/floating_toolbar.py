@@ -23,7 +23,7 @@ class FloatingToolBar(QToolBar):
     actif / coché que partout ailleurs), des widgets (cases à cocher…), ou
     None pour un séparateur :
 
-        FloatingToolBar([a.image_undo, a.image_redo, None, a.mirror_h], preview)
+        FloatingToolBar([a.image_rotate_left, a.image_rotate_right, None, a.image_delete], preview)
         FloatingToolBar(align_actions, canvas, anchor="right",
                         button_style=Qt.ToolButtonStyle.ToolButtonTextOnly)
 

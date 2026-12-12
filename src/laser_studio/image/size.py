@@ -1,4 +1,6 @@
-"""Taille d'origine d'une image (sans Qt) à partir de la résolution (DPI) enregistrée dans le fichier."""
+"""Ouverture d'une image à graver et sa taille d'origine (sans Qt), d'après la résolution (DPI) enregistrée dans
+le fichier."""
+from PIL import Image
 
 DEFAULT_DPI = 96.0       # sans indication dans le fichier : résolution d'écran courante (celle de Inkscape, Paint...)
 MIN_VALID_DPI = 10.0     # en dessous (ex. 1 dpi écrit par certains outils), la valeur n'est pas une vraie résolution
@@ -39,3 +41,18 @@ def natural_size_mm(width_px, height_px, dpi=None, max_w=None, max_h=None, defau
     if factor < 1.0:
         w_mm, h_mm, shrunk = w_mm * factor, h_mm * factor, True
     return max(w_mm, 0.1), max(h_mm, 0.1), used, shrunk
+
+
+def open_grayscale_image(path):
+    """(image en niveaux de gris, DPI enregistrés ou None) de `path`. Les PNG avec
+    transparence (RGBA, LA, ou palette avec canal alpha) sont aplatis sur un fond
+    blanc avant la conversion : sinon PIL garde les valeurs RGB brutes des pixels
+    transparents (souvent noires), qui se retrouveraient gravées comme si elles
+    étaient opaques. Lève une exception si le fichier est illisible."""
+    img = Image.open(path)
+    file_dpi = read_dpi(img.info)          # lu avant les conversions, qui perdent les métadonnées
+    if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+        img = img.convert("RGBA")
+        background = Image.new("RGBA", img.size, (255, 255, 255, 255))
+        img = Image.alpha_composite(background, img)
+    return img.convert("L"), file_dpi

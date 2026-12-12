@@ -84,9 +84,9 @@ class EditorForms:
         return dialog.values() if dialog.exec() else None
 
     def crop_image(self, image, box, mm_per_px, on_accept):
-        """Fenêtre de recadrage de l'onglet « Graver une image », non modale (GNOME accrocherait une fenêtre
+        """Fenêtre de recadrage d'une image du canevas, non modale (GNOME accrocherait une fenêtre
         modale à la fenêtre principale) ; validée, `on_accept(cadre)` (None : image entière)."""
-        from laser_studio.ui.tabs.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
+        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
 
         dialog = CropDialog(image, box, mm_per_px, self.parent)
         dialog.accepted.connect(lambda: on_accept(dialog.box()))

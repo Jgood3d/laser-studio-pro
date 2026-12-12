@@ -68,7 +68,7 @@ def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
 
     `rasters` : {indice de la pièce: (gris, masque, x, y, largeur, hauteur)} (raster.piece_rasters) :
     l'image raster d'une pièce est liée à sa découpe dans un groupe, donc elle se déplace, pivote et s'imbrique
-    avec elle. `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une image »)."""
+    avec elle. `algo` : tramage propre à chaque RasterObject ("" = le dernier choisi)."""
     from laser_studio.plugin_api import vector_objects   # Qt : chargé à la première pièce
 
     engraved, cut = [], []

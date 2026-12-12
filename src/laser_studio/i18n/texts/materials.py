@@ -513,10 +513,10 @@ TEXTS = {
         "es": "Prueba a partir de una imagen",
     },
     "ui.mat_image_hint": {
-        "fr": "Chaque case de la matrice grave la même zone d'une image, à l'échelle réelle, avec les réglages d'image (luminosité, contraste, tramage…) de « Graver une image ». Le négatif se règle ci-dessous. Clique ou glisse sur l'aperçu pour placer la zone.",
-        "en": "Every cell of the matrix engraves the same area of an image at real scale, using the image settings (brightness, contrast, dithering…) of “Engrave an image”. Negative is set below. Click or drag on the preview to place the area.",
-        "de": "Jede Zelle der Matrix graviert denselben Bildausschnitt in Originalgröße, mit den Bildeinstellungen (Helligkeit, Kontrast, Rasterung …) von „Bild gravieren“. Das Negativ wird unten eingestellt. Klicke oder ziehe in der Vorschau, um den Ausschnitt zu platzieren.",
-        "es": "Cada casilla de la matriz graba la misma zona de una imagen a escala real, con los ajustes de imagen (brillo, contraste, tramado…) de «Grabar una imagen». El negativo se elige abajo. Haz clic o arrastra en la vista previa para colocar la zona.",
+        "fr": "Chaque case de la matrice grave la même zone d'une image, à l'échelle réelle, avec les réglages de l'image du canevas (luminosité, contraste, tramage…). Le négatif se règle ci-dessous. Clique ou glisse sur l'aperçu pour placer la zone.",
+        "en": "Every cell of the matrix engraves the same area of an image at real scale, using the settings of the canvas image (brightness, contrast, dithering…). Negative is set below. Click or drag on the preview to place the area.",
+        "de": "Jede Zelle der Matrix graviert denselben Bildausschnitt in Originalgröße, mit den Einstellungen des Bildes auf der Arbeitsfläche (Helligkeit, Kontrast, Rasterung …). Das Negativ wird unten eingestellt. Klicke oder ziehe in der Vorschau, um den Ausschnitt zu platzieren.",
+        "es": "Cada casilla de la matriz graba la misma zona de una imagen a escala real, con los ajustes de la imagen del lienzo (brillo, contraste, tramado…). El negativo se elige abajo. Haz clic o arrastra en la vista previa para colocar la zona.",
     },
     "ui.mat_image_invert": {
         "fr": "Négatif (inverser les couleurs)",
@@ -525,10 +525,10 @@ TEXTS = {
         "es": "Negativo (invertir colores)",
     },
     "ui.mat_image_invert_tip": {
-        "fr": "Inverse les tons de la zone d'image pour ce test uniquement. Indépendant de la case « Inverser Couleurs » de l'onglet Graver une image. Utile pour les matières qui s'éclaircissent sous le laser.",
-        "en": "Inverts the tones of the image area for this test only. Independent of the “Invert Colors” checkbox on the Engrave an image tab. Useful for materials that lighten under the laser.",
-        "de": "Kehrt die Töne des Bildausschnitts nur für diesen Test um. Unabhängig von „Farben invertieren“ im Reiter Bild gravieren. Nützlich bei Materialien, die unter dem Laser heller werden.",
-        "es": "Invierte los tonos de la zona de imagen solo para esta prueba. Independiente de «Invertir colores» en la pestaña Grabar una imagen. Útil en materiales que se aclaran con el láser.",
+        "fr": "Inverse les tons de la zone d'image pour ce test uniquement. Indépendant du négatif de l'image du canevas. Utile pour les matières qui s'éclaircissent sous le laser.",
+        "en": "Inverts the tones of the image area for this test only. Independent of the canvas image's negative. Useful for materials that lighten under the laser.",
+        "de": "Kehrt die Töne des Bildausschnitts nur für diesen Test um. Unabhängig vom Negativ des Bildes auf der Arbeitsfläche. Nützlich bei Materialien, die unter dem Laser heller werden.",
+        "es": "Invierte los tonos de la zona de imagen solo para esta prueba. Independiente del negativo de la imagen del lienzo. Útil en materiales que se aclaran con el láser.",
     },
     "ui.mat_image_choose": {
         "fr": "Choisir une image…",
@@ -543,10 +543,10 @@ TEXTS = {
         "es": "Imagen cargada",
     },
     "ui.mat_image_use_loaded_tip": {
-        "fr": "Utilise l'image de « Graver une image », à la taille qui lui est donnée là-bas.",
-        "en": "Uses the image of “Engrave an image”, at the size set there.",
-        "de": "Verwendet das Bild aus „Bild gravieren“ in der dort eingestellten Größe.",
-        "es": "Usa la imagen de «Grabar una imagen», con el tamaño indicado allí.",
+        "fr": "Utilise l'image sélectionnée sur le canevas (ou la seule image du canevas), à sa taille.",
+        "en": "Uses the image selected on the canvas (or the only image on the canvas), at its size.",
+        "de": "Verwendet das auf der Arbeitsfläche ausgewählte Bild (oder das einzige Bild dort) in seiner Größe.",
+        "es": "Usa la imagen seleccionada en el lienzo (o la única imagen del lienzo), con su tamaño.",
     },
     "ui.mat_image_none": {
         "fr": "Aucune image",
@@ -627,16 +627,16 @@ TEXTS = {
         "es": "Ninguna imagen",
     },
     "ui.mat_image_missing_body": {
-        "fr": "Choisis d'abord une image, ou charge-en une dans « Graver une image », pour faire un test à partir d'une image.",
-        "en": "First choose an image, or load one in “Engrave an image”, to run an image test.",
-        "de": "Wähle zuerst ein Bild oder lade eines unter „Bild gravieren“, um einen Bildtest durchzuführen.",
-        "es": "Primero elige una imagen, o carga una en «Grabar una imagen», para hacer una prueba a partir de una imagen.",
+        "fr": "Choisis d'abord une image, ou importe-en une sur le canevas de « 1 - Préparer », pour faire un test à partir d'une image.",
+        "en": "First choose an image, or import one on the “1 - Prepare” canvas, to run an image test.",
+        "de": "Wähle zuerst ein Bild oder importiere eines auf die Arbeitsfläche von „1 - Vorbereiten“, um einen Bildtest durchzuführen.",
+        "es": "Primero elige una imagen, o importa una en el lienzo de «1 - Preparar», para hacer una prueba a partir de una imagen.",
     },
     "ui.mat_image_loaded_none": {
-        "fr": "Aucune image n'est chargée dans « Graver une image ».",
-        "en": "No image is loaded in “Engrave an image”.",
-        "de": "Unter „Bild gravieren“ ist kein Bild geladen.",
-        "es": "No hay ninguna imagen cargada en «Grabar una imagen».",
+        "fr": "Aucune image sur le canevas, ou plusieurs sans qu'aucune soit sélectionnée.",
+        "en": "No image on the canvas, or several with none selected.",
+        "de": "Kein Bild auf der Arbeitsfläche, oder mehrere, ohne dass eines ausgewählt ist.",
+        "es": "No hay ninguna imagen en el lienzo, o hay varias sin ninguna seleccionada.",
     },
 
     "layers.mode.fill": {
@@ -670,9 +670,9 @@ TEXTS = {
         "es": "Haz clic para vincular este paso de relleno al tamaño del punto (actualización automática al cambiar la focal)",
     },
     "ui.mat_lmm_auto_tooltip": {
-        "fr": "Repris automatiquement des réglages de l'onglet « Graver une image »",
-        "en": "Automatically taken from the settings of the \"Engrave an Image\" tab",
-        "de": "Automatisch aus den Einstellungen des Tabs „Bild gravieren“ übernommen",
-        "es": "Tomado automáticamente de los ajustes de la pestaña «Grabar una imagen»",
+        "fr": "Repris automatiquement de la focale du laser (réglages de la machine)",
+        "en": "Automatically taken from the laser focal spot (machine settings)",
+        "de": "Automatisch aus dem Laser-Brennpunkt übernommen (Maschineneinstellungen)",
+        "es": "Tomado automáticamente del punto focal del láser (ajustes de la máquina)",
     },
 }

@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox
 
 from laser_studio.i18n import tr
 from laser_studio.models.image_settings import ImageSettings
-from laser_studio.ui.tabs.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
+from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
 from laser_studio.models.layers import layer_label
 from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
 from laser_studio.vector import arrange, group_transform
@@ -42,7 +42,7 @@ class PropertiesWidgets:
     font_size: QDoubleSpinBox
     letter_spacing: QDoubleSpinBox
     stretch: QDoubleSpinBox
-    image_row: QWidget            # réglages d'une image seule : ImageSettingsPanel de « Graver une image »
+    image_row: QWidget            # réglages d'une image seule : ImageSettingsPanel
     size_row: QWidget             # largeur / hauteur (toute sélection qui peut bouger)
     width: QDoubleSpinBox
     height: QDoubleSpinBox
@@ -93,7 +93,7 @@ class VectorPropertiesPanel(QObject):
         widgets.font_size.valueChanged.connect(lambda v: self._set_text(size_mm=v))
         widgets.letter_spacing.valueChanged.connect(lambda v: self._set_text(letter_spacing_mm=v))
         widgets.stretch.valueChanged.connect(lambda v: self._set_text(stretch_x=v / 100.0))
-        # Image : les champs de « Graver une image » liés à un modèle de réglages qui reflète l'image choisie ;
+        # Image : les champs d'ImageSettingsPanel liés à un modèle de réglages qui reflète l'image choisie ;
         # ce que l'utilisateur y change va à l'image (editor.images).
         self.image_settings = ImageSettings(self)
         self._showing_image = False

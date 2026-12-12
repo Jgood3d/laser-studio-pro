@@ -12,12 +12,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # test_gcode_bu
 
 from test_gcode_burn_map import generate_gcode, power_map, workers
 
-try:
-    from laser_studio.controllers.job import estimate_duration_text
-    from job_fakes import make_job
-except ImportError:  # PyQt6 manquant
-    make_job = None
-
 
 def disc(size=60, ring=4):
     """Anneau noir (à graver) sur fond blanc, comme une médaille : coins et bords vides."""
@@ -89,19 +83,6 @@ class RasterTrimTests(unittest.TestCase):
         swept = sum(abs(m[3] - m[1]) for m in moves(generate_gcode(arr, 2.5)) if m[0] == "G1")
         full = h * (w + 2 * 2.5)                    # ancien balayage : toute la largeur, chaque ligne
         self.assertLess(swept, 0.8 * full)
-
-
-@unittest.skipIf(make_job is None, "PyQt6 non importable ici")
-class QuickEstimateTests(unittest.TestCase):
-    def test_estimate_follows_the_trimmed_rows(self):
-        arr = np.full((10, 60), 255, np.uint8)
-        arr[[2, 7], 10:40] = 0                      # 2 lignes de 30 px (30 mm), 8 lignes vides
-        job, dialogs = make_job(image=arr, geometry_kw={'width_mm': 60.0})
-        job.layers.update(job.layers.engrave_layer().id, speed=600)
-        job.grbl.update(overscan_enabled=False)
-        job.estimate()
-        # 2 x 30 mm à 600 mm/min = 6 s (avant : 10 lignes x 60 mm = 60 s)
-        self.assertIn(estimate_duration_text(6.0), dialogs.last_text("info"))
 
 
 if __name__ == "__main__":

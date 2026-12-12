@@ -49,8 +49,7 @@ class AppActions(QObject):
         actions.save_project_requested.connect(window.project.save)
 
     L'état passe par des méthodes set_… (langue, thème, actions sur
-    l'image, enregistrement du G-Code) ; les miroirs se lisent sur
-    mirror_h / mirror_v.
+    l'image, enregistrement du G-Code).
     """
 
     # Fichier
@@ -86,12 +85,8 @@ class AppActions(QObject):
     first_steps_requested = pyqtSignal()
     about_requested = pyqtSignal()      # « À propos et soutien » : présentation, support, communauté, ko-fi
     # Image
-    image_undo_requested = pyqtSignal()
-    image_redo_requested = pyqtSignal()
     image_delete_requested = pyqtSignal()
     image_rotate_requested = pyqtSignal(bool)  # True : sens horaire
-    mirror_changed = pyqtSignal(bool, bool)  # miroir horizontal, vertical
-    image_reset_requested = pyqtSignal()
     # G-code
     estimate_requested = pyqtSignal()
     generate_requested = pyqtSignal()
@@ -143,11 +138,6 @@ class AppActions(QObject):
     def set_image_actions_enabled(self, enabled):
         """Supprimer et pivoter : actifs si l'onglet affiche une image."""
         for action in self.image_actions:
-            action.setEnabled(enabled)
-
-    def set_mirrors_enabled(self, enabled):
-        """Miroirs : actifs si l'onglet affiche une image à graver."""
-        for action in (self.mirror_h, self.mirror_v):
             action.setEnabled(enabled)
 
     # -- création
@@ -397,25 +387,8 @@ class AppActions(QObject):
     def _create_image_actions(self):
         # Icônes Breeze embarquées, dans la couleur du thème : les mêmes que dans les barres flottantes de
         # l'éditeur vectoriel (annuler, pivoter, supprimer…), quel que soit le thème d'icônes du bureau.
-        # Annuler / refaire des réglages image. Les raccourcis Ctrl+Z /
-        # Ctrl+Y restent ceux de l'onglet (QShortcut limité à l'onglet), pour
-        # ne pas entrer en conflit avec l'annulation de l'éditeur vectoriel.
-        self.image_undo = self._action(
-            bundled_icon(
-                "edit-undo", QStyle.StandardPixmap.SP_ArrowBack
-            ),
-            tr("ui.img_undo"),
-            self.image_undo_requested,
-        )
-        self.image_redo = self._action(
-            bundled_icon(
-                "edit-redo", QStyle.StandardPixmap.SP_ArrowForward
-            ),
-            tr("ui.img_redo"),
-            self.image_redo_requested,
-        )
-        # Image chargée : suppression, rotation, puis miroirs. Elles agissent
-        # sur l'image de l'onglet affiché.
+        # Image chargée : suppression, rotation. Elles agissent sur l'image de l'onglet affiché (Séparation,
+        # Vectorisation, Relief).
         self.image_delete = self._action(
             bundled_icon(
                 "edit-delete", QStyle.StandardPixmap.SP_TrashIcon
@@ -441,30 +414,6 @@ class AppActions(QObject):
             self.image_rotate_requested,
             True,
         )
-        # Miroirs cochables : ils gardent l'état.
-        self.mirror_h = self._action(
-            bundled_icon(
-                "object-flip-horizontal", QStyle.StandardPixmap.SP_ArrowLeft
-            ),
-            tr("img.mirror_h"),
-        )
-        self.mirror_v = self._action(
-            bundled_icon(
-                "object-flip-vertical", QStyle.StandardPixmap.SP_ArrowUp
-            ),
-            tr("img.mirror_v"),
-        )
-        for action in (self.mirror_h, self.mirror_v):
-            action.setCheckable(True)
-            action.toggled.connect(self._emit_mirror_changed)
-        self.image_reset = self._action(
-            bundled_icon(
-                "document-revert",
-                QStyle.StandardPixmap.SP_BrowserReload,
-            ),
-            tr("img.reset"),
-            self.image_reset_requested,
-        )
         # Actives seulement avec une image chargée, sur un onglet qui
         # l'affiche (voir update_image_actions_state).
         self.image_actions = (
@@ -473,7 +422,6 @@ class AppActions(QObject):
             self.image_rotate_right,
         )
         self.set_image_actions_enabled(False)
-        self.set_mirrors_enabled(False)
 
     def _create_gcode_actions(self):
         self.estimate = self._action(
@@ -511,8 +459,3 @@ class AppActions(QObject):
         self.emergency_stop.setShortcut(QKeySequence("F9"))
         self.emergency_stop.setObjectName("job_emergency_stop")
         self.emergency_stop.setEnabled(False)
-
-    def _emit_mirror_changed(self, _checked=False):
-        self.mirror_changed.emit(
-            self.mirror_h.isChecked(), self.mirror_v.isChecked()
-        )

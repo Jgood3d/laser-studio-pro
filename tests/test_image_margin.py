@@ -71,9 +71,6 @@ class ImageMarginTests(unittest.TestCase):
         def source(name):
             with open(os.path.join(ROOT, name), encoding="utf-8") as f:
                 return f.read()
-        gen = source(os.path.join("controllers", "job.py"))
-        check = gen[gen.index("if params.image_overscan_enabled and processed_array is not None"):]
-        self.assertIn("image_origin(params)", check[:check.index("self.dialogs.error")])    # contrôle
         frame = source(os.path.join("controllers", "engraver.py"))
         extent = frame[frame.index("    def _job_extent(self, segments):"):]
         self.assertIn("image_origin(", extent[:extent.index("return extent")])   # cadrage et centre, sans G-Code

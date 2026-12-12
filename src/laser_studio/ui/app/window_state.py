@@ -21,6 +21,7 @@ from laser_studio.controllers.layer_memory import apply_saved_layers
 from laser_studio.controllers.materials import (DEFAULT_MATERIALS_DB, apply_material_to_layers,
                                                 capture_material_layers)
 from laser_studio.core.preferences import machine_preferences
+from laser_studio.models.image_settings import project_values
 
 
 class WindowState(QObject):
@@ -95,11 +96,6 @@ class WindowState(QObject):
         name = w.machines.current_name()
         if name is not None:
             prefs.set("last_machine_profile", name)
-        # Mode de saisie et DPI : état de la boîte de résolution ; lignes/mm : le placement du job.
-        mode, dpi, _lmm = w.resolution_box.saved_state()
-        prefs.set("lmm_mode_index", mode)
-        prefs.set("lmm_dpi_value", dpi)
-        prefs.set("lmm_value", w.placement.lines_mm)
 
     def load_machine_settings(self):
         """Restaure au démarrage les réglages mémorisés par
@@ -118,10 +114,9 @@ class WindowState(QObject):
              "h": w.machine.bed_h},
         )
 
-        # Résolution mémorisée, puis recalcul dans tous les cas de l'écart lignes/mm et de la
-        # pastille de qualité à partir de l'état chargé, quel que soit le mode.
-        w.resolution_box.set_focal(w.machine.focal)
-        w.resolution_box.restore_state(prefs.get("lmm_mode_index"), prefs.get("lmm_dpi_value"), prefs.get("lmm_value"))
+        # Résolution par défaut des images (matrice de test, relief, image sans résolution propre) : celle de la
+        # focale du laser.
+        w.placement.follow_focal(w.machine.focal)
         # À partir d'ici seulement, un changement de calque est mémorisé.
         w.machines.persist_ready = True
 
@@ -183,21 +178,18 @@ class WindowState(QObject):
             w.layers_tab.link_all_to_focal()
 
     def after_machine_profile_selected(self):
-        """Après un changement de profil : lignes/mm et DPI suivent la focale
-        (même si elle n'a pas changé, ou si le profil n'en a pas), et la
-        qualité des calques est recalculée."""
+        """Après un changement de profil : la résolution par défaut des images suit la focale (même si elle
+        n'a pas changé, ou si le profil n'en a pas), et la qualité des calques est recalculée."""
         w = self.window
-        w.resolution_box.set_focal(w.machine.focal)
-        w.resolution_box.apply_focal()
+        w.placement.follow_focal(w.machine.focal)
         with self.material_autosave_paused():
             w.layers_tab.refresh_focal_quality()
 
     # -- Projet : état de la fenêtre
 
     def capture_project(self):
-        """État du projet (pour ProjectController) : réglages de l'image,
-        machine, gravure et découpe, matériaux, calques, objets vectoriels ;
-        et l'image source (PIL), encodée par le contrôleur."""
+        """État du projet (pour ProjectController) : placement, machine, gravure et découpe, matériaux,
+        calques, objets vectoriels (les images y sont). Plus d'image à part : None."""
         w = self.window
         # Chaque modèle donne sa partie (to_project).
         data = {key: value for model in self._project_models() for key, value in model.to_project().items()}
@@ -207,12 +199,12 @@ class WindowState(QObject):
             "layers": w.layer_manager.to_list(),
             "vector_objects": w.vector_document.serialize(),
         })
-        return data, w.image.raw_image
+        return data, None
 
     def _project_models(self):
         """Modèles enregistrés dans un projet, chacun par to_project / load_project."""
         w = self.window
-        return (w.placement, w.machine, w.image_settings, w.grbl, w.job, w.relief.settings)
+        return (w.placement, w.machine, w.grbl, w.job, w.relief.settings)
 
     def restore_project(self, data, image):
         """Réapplique un projet ouvert (voir _restore_project_state), sans recopier ses calques
@@ -239,7 +231,5 @@ class WindowState(QObject):
             # Ancien projet : l'image de l'onglet « Graver une image », retiré, devient une image du canevas.
             gray = np.asarray(image.convert("L"), dtype=np.uint8)
             w.vector_canvas.add_object(legacy_image_object(
-                gray, w.job.image_frame_vector(), w.image_settings.to_dict(), w.placement.lines_mm,
+                gray, w.job.image_frame_vector(), project_values(data), w.placement.lines_mm,
                 w.layer_manager.layer_for_role("engrave").id))
-
-        w.image.schedule_processing()

@@ -3,7 +3,7 @@
     controller = WindowController(window, forms=WindowForms(window), dialogs=dialogs, actions=app_actions, ...)
 
 Thème, langue, aide, historique des gravures, Stencil Studio, caméra (fond de l'éditeur vectoriel),
-fenêtres de réglages, matrice de test, résolution et focale de « Graver une image ».
+fenêtres de réglages, matrice de test, résolution du job qui suit la focale.
 
 Il reçoit à sa création ce dont il se sert (modèles, contrôleurs, pages) : la fenêtre le crée une fois
 construites toutes ses parties, et branche elle-même le menu et la barre d'outils sur ces parties
@@ -27,15 +27,15 @@ SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "camera", "compagnon"
 
 class WindowController(QObject):
     """`forms` : WindowForms ; `dialogs` : UserDialogs ; `actions` : AppActions (thème, langue cochés) ;
-    `tabs` : MainTabs ; `machine` : MachineConfig ; `job` : JobController ; `image` : ImageController ;
+    `tabs` : MainTabs ; `machine` : MachineConfig ; `job` : JobController ;
     `job_history` : JobHistory ; `vector` : éditeur vectoriel (`controller`, `canvas`, `tab`) ;
-    `pages` : pages et onglets (`machine_params`, `test_matrix`, `matrix_image`, `resolution`, `layers`,
+    `pages` : pages et onglets (`machine_params`, `test_matrix`, `matrix_image`, `layers`,
     `preview`) ; `settings_pages` : {kind: (page, clé du titre)} des fenêtres de réglages ;
     `main_tabs` : {nom: onglet} que le menu Outils peut demander ; `compagnon` : CompagnonController (caméras des
     Compagnons)."""
 
     def __init__(self, parent=None, *, forms, dialogs, actions=None, tabs=None, machine=None, job=None,
-                 image=None, job_history=None, vector=None, pages=None, settings_pages=None, main_tabs=None,
+                 job_history=None, vector=None, pages=None, settings_pages=None, main_tabs=None,
                  placement=None, compagnon=None):
         super().__init__(parent)
         self.window = parent
@@ -45,7 +45,6 @@ class WindowController(QObject):
         self.tabs = tabs
         self.machine = machine
         self.job = job
-        self.image = image
         self.job_history = job_history
         self.placement = placement
         self.vector = vector
@@ -190,7 +189,7 @@ class WindowController(QObject):
         """Génère la matrice de test, puis ferme sa fenêtre et affiche
         l'aperçu 2D, où le G-Code apparaît. En cas d'erreur, la fenêtre
         reste ouverte pour corriger les réglages."""
-        # Lignes/mm toujours identiques à l'onglet « Graver une image ».
+        # Lignes/mm toujours identiques à celles du job.
         self.sync_matrix_lines_mm()
         page = self.pages.test_matrix
         if not self.job.generate_test_matrix(page.matrix_params(), page.is_engraving(),
@@ -204,33 +203,21 @@ class WindowController(QObject):
             self.window.activateWindow()
 
     def sync_matrix_lines_mm(self):
-        """Lignes/mm de « Graver une image » reportées dans la matrice de test
+        """Lignes/mm par défaut des images reportées dans la matrice de test
         gravure : le test est fait avec la même densité de lignes que la
         gravure réelle."""
         self.pages.test_matrix.set_lines_mm(self.placement.lines_mm)
 
-    # -- onglet « Graver une image » : résolution, focale, comparaison des algorithmes
+    # -- focale du laser
 
     def machine_focal_changed(self, focal):
-        """La focale est une caractéristique physique du laser : tout
-        changement dans les Paramètres Machine recale lignes/mm, DPI et
-        l'avis sur l'écart des lignes de « Graver une image », quel que soit
-        le mode de saisie, et la qualité du pas de remplissage des calques."""
-        self.pages.resolution.set_focal(focal)
-        self.pages.resolution.apply_focal()
+        """La focale est une caractéristique physique du laser : tout changement dans les Paramètres Machine
+        recale la résolution par défaut des images et la qualité du pas de remplissage des calques."""
+        self.placement.follow_focal(focal)
         self.pages.layers.refresh_focal_quality()
 
     def goto_focal_settings(self):
         """Ouvre les Paramètres Machine sur le champ de focale (bouton de la
-        résolution de « Graver une image »)."""
+        résolution d'une image)."""
         self.show_settings_window("machine_params")
         self.pages.machine_params.focal_spin.setFocus()
-
-    def show_dither_comparison(self):
-        """Grille de vignettes comparant chaque algorithme de tramage sur l'image
-        chargée, avec les réglages actuels ; un clic choisit l'algorithme."""
-        image = self.image
-        thumbnails = image.comparison()
-        if thumbnails is None:
-            return
-        self.forms.dither_comparison(thumbnails, image.choose_algorithm)

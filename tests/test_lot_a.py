@@ -73,82 +73,27 @@ class NaturalSizeTests(unittest.TestCase):
         self.assertGreaterEqual(isz.natural_size_mm(1, 1, 5000.0)[0], 0.1)
 
 
-try:
-    from PyQt6.QtWidgets import QApplication
-    from laser_studio.controllers.image import ImageController
-    from laser_studio.models.image_settings import ImageSettings
-    from laser_studio.models.machine import MachineConfig
-    from job_fakes import FakeDialogs
-except ImportError:
-    ImageController = None
+class OpenImageTests(unittest.TestCase):
+    """Lecture d'une image importée (image/size.open_grayscale_image) : niveaux de gris et DPI du fichier."""
 
-
-class Spin:
-    def __init__(self, value=0.0):
-        self._v = value
-
-    def value(self): return self._v
-    def setValue(self, v): self._v = float(v)
-
-
-@unittest.skipIf(ImageController is None, "PyQt6 non importable ici")
-class LoadImageTests(unittest.TestCase):
-    """Chargement d'une image dans « Graver une image » (ImageController.load_path)."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
-
-    def make(self, bed=(400.0, 400.0)):
-        f = types_ns(spin_w=Spin(100.0), spin_h=Spin(100.0), console=[], machine=MachineConfig())
-        f.machine.update(bed_w=bed[0], bed_h=bed[1])
-        f.image = ImageController(
-            ImageSettings(), f.machine, FakeDialogs(),
-            size_mm=lambda: (f.spin_w.value(), f.spin_h.value()),
-            set_size=lambda w, h: (f.spin_w.setValue(w), f.spin_h.setValue(h)),
-            keep_ratio=lambda: True, lines_mm=lambda: 10.0)
-        f.image.status.connect(lambda text, _tooltip: f.console.append(text))   # barre d'état
-        return f
-
-    def load(self, image, bed=(400.0, 400.0), **save_kw):
+    def open(self, image, ext="png", **save_kw):
         with tempfile.TemporaryDirectory() as d:
-            path = os.path.join(d, "x." + save_kw.pop("ext", "png"))
+            path = os.path.join(d, "x." + ext)
             image.save(path, **save_kw)
-            f = self.make(bed)
-            f.image.load_path(path)
-            f.image.timer.stop()                       # pas de tramage dans ces tests
-        return f
+            gray, dpi = isz.open_grayscale_image(path)
+            gray.load()
+        return gray, dpi
 
-    def test_png_with_a_resolution_uses_its_real_size(self):
-        f = self.load(Image.new("L", (600, 300), 128), dpi=(300, 300))
-        self.assertAlmostEqual(f.spin_w.value(), 50.8, delta=0.05)
-        self.assertAlmostEqual(f.spin_h.value(), 25.4, delta=0.05)
-        self.assertTrue(any("50.8 x 25.4" in line for line in f.console))
+    def test_png_and_jpeg_resolution(self):
+        self.assertAlmostEqual(self.open(Image.new("L", (60, 30), 128), dpi=(300, 300))[1], 300, delta=0.1)
+        jpeg = self.open(Image.new("RGB", (60, 30), (10, 20, 30)), ext="jpg", dpi=(150, 150))
+        self.assertAlmostEqual(jpeg[1], 150, delta=0.1)
+        self.assertIsNone(self.open(Image.new("L", (60, 30), 128))[1])
 
-    def test_image_without_resolution_is_taken_at_96_dpi(self):
-        f = self.load(Image.new("L", (480, 240), 128))
-        self.assertAlmostEqual(f.spin_w.value(), 127.0, delta=0.05)
-        self.assertAlmostEqual(f.spin_h.value(), 63.5, delta=0.05)
-
-    def test_transparent_png_keeps_its_resolution_after_flattening(self):
-        f = self.load(Image.new("RGBA", (300, 150), (0, 0, 0, 0)), dpi=(150, 150))
-        self.assertAlmostEqual(f.spin_w.value(), 50.8, delta=0.05)
-
-    def test_jpeg_resolution(self):
-        f = self.load(Image.new("RGB", (1500, 750), (10, 20, 30)), ext="jpg", dpi=(150, 150))
-        self.assertAlmostEqual(f.spin_w.value(), 254.0, delta=0.1)
-
-    def test_photo_larger_than_the_bed_is_reduced_and_it_is_said(self):
-        f = self.load(Image.new("L", (4000, 3000), 128), bed=(400.0, 400.0), dpi=(72, 72))
-        self.assertAlmostEqual(f.spin_w.value(), 400.0, delta=0.01)
-        self.assertAlmostEqual(f.spin_h.value(), 300.0, delta=0.01)
-        self.assertTrue(any("400.0 x 300.0" in line and "1411" in line for line in f.console), f.console)
-
-    def test_aspect_flag_is_released_and_never_100_mm_by_default(self):
-        f = self.load(Image.new("L", (200, 100), 128), dpi=(254, 254))
-        self.assertFalse(f.image._applying_size)
-        self.assertAlmostEqual(f.spin_w.value(), 20.0, delta=0.05)
-        self.assertAlmostEqual(f.spin_h.value(), 10.0, delta=0.05)
+    def test_transparent_png_is_flattened_on_white_and_keeps_its_resolution(self):
+        gray, dpi = self.open(Image.new("RGBA", (30, 15), (0, 0, 0, 0)), dpi=(150, 150))
+        self.assertEqual((gray.mode, gray.getpixel((0, 0))), ("L", 255))
+        self.assertAlmostEqual(dpi, 150, delta=0.1)
 
 
 def types_ns(**kw):

@@ -5,7 +5,7 @@ Utilisation :
     from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog
 
     dialog = DitherComparisonDialog(self, [("Stucki", tableau), ...])
-    dialog.algorithm_chosen.connect(lambda name: self.image_settings.update(algorithm=name))
+    dialog.algorithm_chosen.connect(images.choose_algorithm)
 """
 
 from laser_studio.ui.dialogs.dither_comparison.dialog import DitherComparisonDialog

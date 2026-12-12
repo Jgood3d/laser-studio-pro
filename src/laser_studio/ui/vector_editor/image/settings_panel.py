@@ -1,4 +1,4 @@
-"""Réglages de l'onglet « Graver une image » (propriétés de l'image, à droite)."""
+"""Réglages d'une image du canevas, dans le panneau des propriétés de l'éditeur."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QShortcut
@@ -15,11 +15,9 @@ from laser_studio.i18n import tr
 from laser_studio.image.dithering import ALGORITHMS
 from laser_studio.models.image_materials import USER_PREFIX
 from laser_studio.ui.binding import bind
-from laser_studio.ui.tabs.image.engrave_layer_combo import EngraveLayerComboBox
-from laser_studio.ui.tabs.image.material_combo import MaterialComboBox
-from laser_studio.ui.tabs.image.resolution_box import ResolutionBox
+from laser_studio.ui.vector_editor.image.material_combo import MaterialComboBox
+from laser_studio.ui.vector_editor.image.resolution_box import ResolutionBox
 from laser_studio.ui.widgets import SliderWithButtons
-from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Filtres de la liste « Appliquer un filtre ».
 FILTER_NONE = ""
@@ -27,20 +25,16 @@ FILTER_CARTOON = "cartoon"
 
 
 class ImageSettingsPanel(QWidget):
-    """Taille et décalage de l'image, réglages photo, matière, tramage et
-    résolution.
+    """Réglages photo, matière, tramage et résolution d'une image.
 
-    Il ne traite pas l'image : ses champs émettent des signaux, auxquels
-    ImageController s'abonne, et les réglages du tramage sont liés au modèle
-    ImageSettings (bind_settings) :
+    Il ne traite pas l'image : ses réglages sont liés au modèle ImageSettings (bind_settings), que le panneau des
+    propriétés de l'éditeur renvoie à l'image sélectionnée :
 
         panel = ImageSettingsPanel()
         panel.bind_settings(image_settings)
-        panel.size_changed.connect(image.dimension_changed)
 
-    Les champs restent lisibles directement (width_spin, brightness_slider,
-    algorithm_combo, lines_per_mm_spin...). Ctrl+Z / Ctrl+Y, dans le
-    panneau, émettent undo_requested / redo_requested.
+    Les champs restent lisibles directement (brightness_slider, algorithm_combo, lines_per_mm_spin...).
+    Ctrl+Z / Ctrl+Y, dans le panneau, émettent undo_requested / redo_requested.
     """
 
     # Un réglage du tramage a changé (luminosité, contraste, gamma,
@@ -51,11 +45,6 @@ class ImageSettingsPanel(QWidget):
     # Boutons « + » (enregistrer les réglages comme matière) et « − » (supprimer la matière de l'utilisateur).
     material_save_requested = pyqtSignal()
     material_delete_requested = pyqtSignal()
-    # Calque de gravure choisi par l'utilisateur : son identifiant (jamais émis quand la fenêtre
-    # remplit la liste, voir EngraveLayerComboBox).
-    engrave_layer_changed = pyqtSignal(str)
-    # Taille de l'image modifiée : axe ("w" ou "h") et valeur en mm.
-    size_changed = pyqtSignal(str, float)
     # Résolution réellement utilisée, en lignes/mm (voir ResolutionBox).
     resolution_changed = pyqtSignal(float)
     configure_focal_requested = pyqtSignal()
@@ -67,10 +56,6 @@ class ImageSettingsPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = QFormLayout(self)
-        self._build_size_fields()
-        layout.addRow(tr("dim.width"), self.width_spin)
-        layout.addRow(tr("dim.height"), self.height_spin)
-        layout.addRow(self.keep_ratio_check)  # toute la largeur du panneau
         self._build_photo_fields()
         layout.addRow(tr("img.brightness"), self._brightness_row)
         layout.addRow(tr("img.contrast"), self._contrast_row)
@@ -82,14 +67,13 @@ class ImageSettingsPanel(QWidget):
         layout.addRow(tr("img.algorithm"), self._algorithm_combo())
         layout.addRow(self.as_is_check)  # toute la largeur du panneau
         layout.addRow(tr("img.resolution"), self._resolution_box())
-        layout.addRow(tr("img.engrave_layer"), self._engrave_layer_combo())
         self._shortcut(QKeySequence.StandardKey.Undo, self.undo_requested)
         self._shortcut(QKeySequence.StandardKey.Redo, self.redo_requested)
 
     def bind_settings(self, settings):
         """Lie les champs du tramage (curseurs, négatif, matière, algorithme)
-        au modèle `settings` (ImageSettings). Les miroirs, dans la barre
-        d'outils de la fenêtre, sont liés par elle."""
+        au modèle `settings` (ImageSettings). Les miroirs sont dans la barre
+        de l'image, en haut du canevas."""
         self.model = settings
         for widget, field in (
             (self.brightness_slider, "brightness"),
@@ -119,18 +103,6 @@ class ImageSettingsPanel(QWidget):
 
     def _refresh_material_buttons(self):
         self.material_delete_button.setEnabled(str(self.model.material).startswith(USER_PREFIX))
-
-    def _build_size_fields(self):
-        self.width_spin = double_spin(0.1, 2000.0, 100.0)
-        self.width_spin.valueChanged.connect(
-            lambda v: self.size_changed.emit("w", v)
-        )
-        self.height_spin = double_spin(0.1, 2000.0, 100.0)
-        self.height_spin.valueChanged.connect(
-            lambda v: self.size_changed.emit("h", v)
-        )
-        self.keep_ratio_check = QCheckBox(tr("dim.keep_ratio"))
-        self.keep_ratio_check.setChecked(True)
 
     def _build_photo_fields(self):
         self._brightness_row = self._slider_row(-100, 100, 0)
@@ -209,11 +181,6 @@ class ImageSettingsPanel(QWidget):
         """Index de la matière `key` dans la liste, -1 (texte d'invite) si aucune ou si elle n'existe plus."""
         return self.material_combo.findData(key)
 
-    def _engrave_layer_combo(self):
-        self.engrave_layer_combo = EngraveLayerComboBox()
-        self.engrave_layer_combo.layer_selected.connect(self.engrave_layer_changed)
-        return self.engrave_layer_combo
-
     def _algorithm_combo(self):
         self.algorithm_combo = QComboBox()
         self.algorithm_combo.addItems(ALGORITHMS)
@@ -236,7 +203,6 @@ class ImageSettingsPanel(QWidget):
         self.resolution_stack = box.stack
         self.resolution_quality_label = box.quality_label
         return box
-
 
     def _slider_row(self, minimum, maximum, value, **options):
         """Curseur du tramage : tout changement est à retraiter."""

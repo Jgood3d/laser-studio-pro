@@ -14,7 +14,7 @@ try:
     from laser_studio.controllers.separation import SeparationController
     from laser_studio.models.image_settings import ImageSettings
     from laser_studio.models.separation import SeparationSettings
-    from laser_studio.ui.tabs.image.resolution_box import (
+    from laser_studio.ui.vector_editor.image.resolution_box import (
         RESOLUTION_DPI, RESOLUTION_FOCAL, RESOLUTION_LMM, ResolutionBox,
     )
     from job_fakes import FakeDialogs
@@ -138,8 +138,8 @@ class SeparationHooksStillPresentTests(unittest.TestCase):
 
     def test_canvas_image_changes_reach_the_separation(self):
         builder = self.source("ui", "tabs", "separation", "builder.py")
-        self.assertIn("document.objects_changed.connect(canvas_changed)", builder)
-        self.assertIn("separation.resolution_changed()", builder)
+        self.assertIn("image.resolution_changed.connect(separation.resolution_changed)", builder)
+        self.assertIn("image.engraved_changed.connect(separation.engraved_changed)", builder)
         main = self.source("ui", "app", "main_window.py")
         # Matrice de test : lignes/mm du placement du job (modèle), pas du champ.
         self.assertIn('self.tab_matrix.set_lines_mm(changes["lines_mm"]) if "lines_mm" in changes', main)

@@ -190,8 +190,7 @@ class AppMenusTests(unittest.TestCase):
         order += [entries.index(widgets[0])]
         self.assertEqual(order, sorted(order))
         # Actions sur l'image : barre flottante des aperçus d'image.
-        for action in (a.image_undo, a.image_redo, a.image_rotate_left, a.image_rotate_right,
-                       a.mirror_h, a.mirror_v, a.image_reset, a.image_delete):
+        for action in (a.image_rotate_left, a.image_rotate_right, a.image_delete):
             self.assertNotIn(action, entries, action.text())
         self.assertNotIn(a.gcode_import, entries)          # passé dans le menu Fichier
         self.assertEqual(widgets[0].defaultWidget().text(), self.tr("gcode.generate"))
@@ -201,20 +200,10 @@ class AppMenusTests(unittest.TestCase):
     def test_image_actions_are_disabled_until_an_image_is_shown(self):
         from laser_studio.ui.app.menu import AppActions
         a = AppActions()                                 # instance neuve : état de départ
-        for action in (*a.image_actions, a.mirror_h, a.mirror_v):
+        for action in a.image_actions:
             self.assertFalse(action.isEnabled(), action.text())
         a.set_image_actions_enabled(True)
-        a.set_mirrors_enabled(True)
-        self.assertTrue(all(x.isEnabled() for x in (*a.image_actions, a.mirror_h, a.mirror_v)))
-
-    def test_mirror_changed_gives_both_mirrors(self):
-        a = self.actions
-        received = self.record(a.mirror_changed)
-        a.mirror_h.setChecked(True)
-        a.mirror_v.setChecked(True)
-        a.mirror_h.setChecked(False)
-        a.mirror_v.setChecked(False)
-        self.assertEqual(received, [(True, False), (True, True), (False, True), (False, False)])
+        self.assertTrue(all(x.isEnabled() for x in a.image_actions))
 
     def test_actions_emit_their_signal(self):
         a = self.actions
@@ -249,21 +238,15 @@ class AppMenusTests(unittest.TestCase):
 
 
 class MenuStructureTests(unittest.TestCase):
-    def test_image_settings_buttons_left_the_image_tab(self):
+    def test_image_buttons_are_in_the_editor_only(self):
         src = ui_source()
-        # Plus aucun bouton dans l'onglet Image & Filtres : seul l'aiguillage les appelle.
-        for call in ("image.rotate_left", "image.rotate_right", "clear=image.clear,"):
-            self.assertEqual(src.count(call), 1, call)
         # (la boîte de saisie d'un texte, dans l'éditeur vectoriel, a ses propres cases miroir)
         editor = os.path.join("ui", "vector_editor")
         image_src = "\n".join(read(name) for name in ui_files() if not name.startswith(editor))
         self.assertNotIn("chk_mirror", image_src)
-        # Annuler / refaire ont quitté l'onglet Image & Filtres (raccourcis conservés) ; réinitialiser
-        # et la connexion restent aussi sur leur page.
-        self.assertEqual(src.count('tr("ui.img_undo")'), 1)
-        self.assertEqual(src.count('tr("ui.img_redo")'), 1)
+        # Annuler / refaire d'une image : raccourcis du panneau, branchés sur l'annulation du canevas.
         self.assertIn("self._shortcut(QKeySequence.StandardKey.Undo, self.undo_requested)", src)
-        self.assertIn("settings.undo_requested.connect(image_history.undo)", src)
+        self.assertIn("panel.undo_requested.connect(controller.document.undo)", src)
         self.assertNotIn('QPushButton(tr("img.reset"))', src)      # seul celui de la barre d'outils reste
         self.assertNotIn("MachineProfilesPage", src)            # fenêtre Matériaux et connexion supprimée
         for key in ("gcode.estimate", "gcode.generate", "gcode.import"):   # plus dans la colonne de gauche
@@ -279,10 +262,6 @@ class MenuStructureTests(unittest.TestCase):
     def test_no_tab_toolbar_left(self):
         """Plus de bandeau d'outils dans les onglets : tout est dans les barres flottantes."""
         src = ui_source()
-        image_tab = read(os.path.join("ui", "tabs", "image", "tab.py"))
-        previews = image_tab[image_tab.index("def _view_toolbar"):image_tab.index("def _original_icon")]
-        self.assertIn('tr("img.compare_algos_tip")', previews)
-        self.assertEqual(src.count("compare=lambda: self.window_controller.show_dither_comparison()"), 1)
         self.assertEqual(src.count("TabToolBar"), 0)
         self.assertEqual(src.count("._fullscreen_control"), 0)
 
@@ -329,12 +308,6 @@ class MenuStructureTests(unittest.TestCase):
         self.assertIn('("machine", tr("panel.machine"), center_bottom_scroll)', src)
         self.assertIn("self.center_v_splitter.addWidget(self.bottom_panel)", src)
 
-    def test_original_image_is_hidden_in_the_image_tab(self):
-        src = ui_source()
-        self.assertIn("self._source_box.setVisible(False)", src)
-        # « Afficher l'originale » : bouton cochable de la barre flottante à gauche des aperçus.
-        self.assertIn("FloatingToolBar([self.compare_action, self.show_original_action], self.preview_area", src)
-
     def test_sent_gcode_is_followed_in_the_machine_panel(self):
         self.assertNotIn("SentGcodeLog()", read(os.path.join("ui", "tabs", "job_queue", "tab.py")))
         self.assertIn("self.text_edit.setReadOnly(True)",
@@ -347,12 +320,10 @@ class MenuStructureTests(unittest.TestCase):
         self.assertIn("sent_log=self.machine_panel.sent_gcode_log", ui_source())
         self.assertIn("start_stream=engraver.start_stream", ui_source())
 
-    def test_load_button_is_the_shared_import_button_and_keep_ratio_spans_the_panel(self):
+    def test_import_button_is_the_shared_import_button(self):
         # « Charger Image » et « Importer SVG / DXF » : le même gros bouton (ui.utils.import_button).
         src = ui_source()
-        self.assertIn('self.load_button = import_button(tr("img.load"), self._picture_icon())', src)
         self.assertIn('import_button(tr("ui.vector_import_drop")', src)
-        self.assertIn("layout.addRow(self.keep_ratio_check)", src)
 
     def test_load_image_button_is_on_two_lines(self):
         from laser_studio.i18n import TRANSLATIONS
@@ -361,7 +332,7 @@ class MenuStructureTests(unittest.TestCase):
 
     def test_resolution_stack_does_not_stretch(self):
         self.assertIn("self.stack.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)",
-                      " ".join(read(os.path.join("ui", "tabs", "image", "resolution_box.py")).split())
+                      " ".join(read(os.path.join("ui", "vector_editor", "image", "resolution_box.py")).split())
                       .replace("( ", "(").replace(" )", ")"))
 
     def test_pages_are_no_longer_tabs_of_the_left_column(self):
@@ -379,16 +350,13 @@ class MenuStructureTests(unittest.TestCase):
 
     def test_other_tabs_are_still_there(self):
         src = ui_source()
-        # Image & Filtres, taille de l'image : panneau de gauche de « Graver une image » ; origine et décalage :
-        # cadre « Position du job », dans l'onglet Visualisation 2D ; Calques : onglet central.
-        self.assertIn('layout.addRow(tr("dim.width"), self.width_spin)', src)
+        # Origine et décalage : cadre « Position du job », dans l'onglet « 3 - Graver » ; Calques : onglet central.
         self.assertIn("layout.addWidget(self.job_position_box)", src)
         self.assertIn('layout.addRow(tr("dim.origin"), self.origin_combo)', src)
         self.assertIn('bind(combo, placement, "origin", to_widget=combo.findData', src)   # code, pas le libellé
         for widget in ("self.offset_x_spin", "self.offset_y_spin"):
             self.assertRegex(src, rf"layout\.addRow\(tr\(\"[a-z_.]+\"\), {re.escape(widget)}\)")
         self.assertNotIn('tr("tab.dimensions")', src)
-        self.assertIn("self._settings_scroll = self._side_scroll(holder)", src)
         self.assertNotIn('tr("tab.image_filters")', src)
         self.assertIn('tabs.addTab(self.tab_vector_editor, tr("ui.tab_vector_editor"))', src)
         self.assertIn('tabs.addTab(self.tab_vector_2d, tr("ui.tab_2d_preview"))', src)
@@ -475,34 +443,22 @@ class ShowWindowTests(unittest.TestCase):
         self.assertEqual(obj.tabs.show.call_count, 1)
 
     def test_dithering_algorithm_is_remembered(self):
-        module = importlib.import_module("laser_studio.controllers.image")
+        from laser_studio.controllers import image_object_actions as module
         stored = memory_preferences(self)["UIConfig"].values
-        obj = types.SimpleNamespace(image_settings=mock.Mock())
-        controller = module.ImageController
-        controller.restore_remembered_algorithm(obj)
-        obj.image_settings.update.assert_not_called()            # rien de mémorisé : défaut
-        controller.remember_algorithm(obj, "Atkinson")
-        controller.restore_remembered_algorithm(obj)
-        obj.image_settings.update.assert_called_once_with(algorithm="Atkinson")
-        stored[module.ALGORITHM_SETTING] = "Algorithme disparu"   # plus dans la liste : ignoré
-        controller.restore_remembered_algorithm(obj)
-        self.assertEqual(obj.image_settings.update.call_count, 1)
-        obj.remember_algorithm = lambda name: controller.remember_algorithm(obj, name)
-        controller.choose_algorithm(obj, "Stucki")               # choix dans la comparaison : mémorisé
-        self.assertEqual(stored[module.ALGORITHM_SETTING], "Stucki")
-        src = read(os.path.join("ui", "app", "main_window.py"))
-        self.assertIn("settings.algorithm_combo.textActivated.connect(image.remember_algorithm)",
-                      read(os.path.join("ui", "tabs", "image", "builder.py")))
-        self.assertIn("self.image.restore_remembered_algorithm()", src)
-        # L'algorithme cliqué dans la comparaison est choisi (WindowForms branche le clic sur on_choose).
-        self.assertIn("self.forms.dither_comparison(thumbnails, image.choose_algorithm)",
-                      read(os.path.join("controllers", "window.py")))
+        self.assertEqual(module.remembered_algorithm(), "Floyd-Steinberg")     # rien de mémorisé : défaut
+        stored[module.ALGORITHM_SETTING] = "Atkinson"
+        self.assertEqual(module.remembered_algorithm(), "Atkinson")
+        stored[module.ALGORITHM_SETTING] = "Algorithme disparu"                 # plus dans la liste : ignoré
+        self.assertEqual(module.remembered_algorithm(), "Floyd-Steinberg")
+        # Choix dans la liste de l'image ou dans la comparaison : mémorisé (ImageObjectActions.choose_algorithm).
+        self.assertIn("panel.algorithm_combo.textActivated.connect(images.choose_algorithm)",
+                      read(os.path.join("ui", "vector_editor", "builder.py")))
         self.assertIn("dialog.algorithm_chosen.connect(on_choose)",
-                      read(os.path.join("ui", "app", "window_forms.py")))
+                      read(os.path.join("ui", "vector_editor", "forms.py")))
 
 
 class ImageToolbarActionsTests(unittest.TestCase):
-    """Pivoter / supprimer / miroirs : l'image de l'onglet affiché (ImageToolbarActions)."""
+    """Pivoter / supprimer : l'image de l'onglet affiché (ImageToolbarActions)."""
 
     def setUp(self):
         try:
@@ -525,27 +481,26 @@ class ImageToolbarActionsTests(unittest.TestCase):
                          clear=self.image.clear, confirm_clear=False)
         self.actions.add(self.png2svg, has_image=lambda: bool(self.converter.image_path),
                          rotate=lambda cw: self.converter.rotate_image(90 if cw else -90),
-                         clear=self.converter.clear_image, mirrors=False)
+                         clear=self.converter.clear_image)
         self.actions.add(self.separation, has_image=self.sep.has_image,
                          rotate=lambda cw: self.sep.rotate_image(-90 if cw else 90), clear=self.sep.clear)
 
-    def assert_enabled(self, tab, image_actions, mirrors):
+    def assert_enabled(self, tab, image_actions):
         self.current = tab
         self.actions.update_state()
         self.app_actions.set_image_actions_enabled.assert_called_with(image_actions)
-        self.app_actions.set_mirrors_enabled.assert_called_with(mirrors)
 
     def test_image_actions_need_an_image_on_the_current_tab(self):
         for tab in (self.previews, self.png2svg, self.separation, object()):
-            self.assert_enabled(tab, False, False)
+            self.assert_enabled(tab, False)
         self.image.has_image.return_value = True
-        self.assert_enabled(self.previews, True, True)
-        self.assert_enabled(self.separation, False, False)   # l'image d'un autre onglet ne compte pas
-        self.assert_enabled(object(), False, False)
+        self.assert_enabled(self.previews, True)
+        self.assert_enabled(self.separation, False)          # l'image d'un autre onglet ne compte pas
+        self.assert_enabled(object(), False)
         self.sep.has_image.return_value = True
-        self.assert_enabled(self.separation, True, True)
+        self.assert_enabled(self.separation, True)
         self.converter.image_path = "/tmp/a.png"
-        self.assert_enabled(self.png2svg, True, False)       # pas de miroir de gravure en PNG ⇒ SVG
+        self.assert_enabled(self.png2svg, True)
 
     def test_toolbar_rotation_targets_the_current_tab(self):
         self.current = self.previews

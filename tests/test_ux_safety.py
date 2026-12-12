@@ -5,7 +5,6 @@ import sys
 import unittest
 from unittest import mock
 
-import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,7 +66,7 @@ class StaleGcodeTests(unittest.TestCase):
         """JobController qui vient de générer `gcode` (thread de génération simulé)."""
         worker = mock.Mock()
         with mock.patch.object(job_module, "AdvancedGCodeWorker", return_value=worker):
-            job, _dialogs = make_job(image=np.zeros((4, 4), np.uint8))
+            job, _dialogs = make_job()
             self.assertTrue(job.generate())
         job.generated.emit(gcode, 1, 0.0, 0.0)
         for call in worker.finished.connect.call_args_list[1:]:             # le suivi, après generated

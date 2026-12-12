@@ -124,7 +124,6 @@ class MainWindowTests(unittest.TestCase):
 
     def test_image_tab_is_gone_and_the_tabs_are_numbered(self):
         titles = [self.tabs.tabText(i) for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)]
-        self.assertNotIn(tr("ui.tab_image_tracing"), titles)
         self.assertEqual([t for t in titles if t[:1].isdigit()], ["1 - Préparer", "2 - Configurer", "3 - Graver"])
 
     def test_bottom_panel_opens_on_the_engraver_when_an_alarm_comes(self):
@@ -216,21 +215,14 @@ class MainWindowTests(unittest.TestCase):
 
     # -- résolution, focale, comparaison
 
-    def test_resolution_reaches_the_matrix_and_focal_drives_it(self):
+    def test_focal_drives_the_resolution_and_the_matrix(self):
         w = self.win
-        w.resolution_box.mode_combo.setCurrentIndex(0)                  # lignes/mm saisies
-        w.resolution_box.set_lines_per_mm(8.0)
-        self.assertAlmostEqual(w.tab_matrix.lines_mm_spin.value(), 8.0)
-        w.resolution_box.mode_combo.setCurrentIndex(2)                  # d'après la focale
         focal = w.machine.focal
-        w.tab_machine_params.focal_spin.setValue(0.2)
+        w.tab_machine_params.focal_spin.setValue(0.2)                   # la résolution suit la focale
         self.pump()
-        self.assertAlmostEqual(w.resolution_box.lines_per_mm(), 5.0, places=2)
+        self.assertAlmostEqual(w.placement.lines_mm, 5.0, places=2)
+        self.assertAlmostEqual(w.tab_matrix.lines_mm_spin.value(), 5.0, places=2)
         w.tab_machine_params.focal_spin.setValue(focal)
-        w.resolution_box.configure_focal_requested.emit()
-        self.pump(0.1)
-        self.assertTrue(w.tab_machine_params.window().isVisible())      # bouton de la focale
-        w.tab_machine_params.window().close()
 
     # -- thème, langue, aide
 
@@ -281,11 +273,8 @@ class MainWindowTests(unittest.TestCase):
 
     def test_project_round_trip(self):
         w = self.win
-        # Ancien projet : une image dans l'onglet « Graver une image » (moteur encore présent, onglet retiré).
-        w.image.load_path(self.image_path)
-        self.pump(0.5)
-        width = w.tab_previews.settings.width_spin
-        width.setValue(42.0)
+        # Ancien projet : une image dans l'onglet « Graver une image » (retiré), taille dans le placement.
+        w.placement.update(width_mm=42.0, height_mm=21.0)
         w.machine.update(bed_w=410.0)
         w.grbl.update(safe_cut_order=False, piece_by_piece=True)
         w.job.set_cut_settings(260, 80, 4)
@@ -293,9 +282,10 @@ class MainWindowTests(unittest.TestCase):
         w.job_position_box.origin_combo.setCurrentIndex(1)
         w.tab_vector_2d.optimize_path_check.setChecked(False)
         data, image = w.state.capture_project()
+        self.assertIsNone(image)                                        # les images sont sur le canevas
         self.assertEqual((data["w_mm"], data["offset_x"], data["origin_pos"]), (42.0, 12.0, "center"))
-        width.setValue(77.0)
-        w.placement.update(offset_x=0.0, origin="bottom_left")
+        image = Image.open(self.image_path)
+        w.placement.update(width_mm=77.0, offset_x=0.0, origin="bottom_left")
         w.machine.update(bed_w=300.0)
         w.grbl.update(safe_cut_order=True, piece_by_piece=False)
         w.job.set_cut_settings(300, 90, 2)

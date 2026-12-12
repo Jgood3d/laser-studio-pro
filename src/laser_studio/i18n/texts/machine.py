@@ -70,18 +70,10 @@ TEXTS = {
         "de": "Spotgröße (Fokus):", "es": "Tamaño del punto (focal):",
     },
     "mach.focal_help": {
-        "fr": "Diamètre du point focal de ton laser (ex: 0.06 mm pour un module\n"
-              "type Phecda). Utilisé dans les réglages de l'onglet « Graver une image »\n"
-              "pour proposer un intervalle de lignes calé sur cette taille de spot.",
-        "en": "Diameter of your laser's focal point (e.g. 0.06 mm for a Phecda-type\n"
-              "module). Used in the settings of the \"Engrave an Image\" tab to suggest\n"
-              "a line interval matched to this spot size.",
-        "de": "Durchmesser des Laser-Brennpunkts (z. B. 0,06 mm bei einem Phecda-Modul).\n"
-              "Wird in den Einstellungen des Tabs „Bild gravieren“ genutzt, um einen\n"
-              "zu dieser Spotgröße passenden Zeilenabstand vorzuschlagen.",
-        "es": "Diámetro del punto focal de tu láser (ej.: 0,06 mm para un módulo tipo\n"
-              "Phecda). Se usa en los ajustes de la pestaña «Grabar una imagen» para\n"
-              "proponer un intervalo de líneas ajustado a ese tamaño de punto.",
+        "fr": "Diamètre du point focal de ton laser (ex: 0.06 mm pour un module\ntype Phecda). Sert à proposer pour les images un intervalle de lignes\ncalé sur cette taille de spot.",
+        "en": "Diameter of your laser's focal point (e.g. 0.06 mm for a Phecda-type\nmodule). Used to suggest a line interval for images matched to this\nspot size.",
+        "de": "Durchmesser des Laser-Brennpunkts (z. B. 0,06 mm bei einem Phecda-Modul).\nDient dazu, für Bilder einen zu dieser Spotgröße passenden\nZeilenabstand vorzuschlagen.",
+        "es": "Diámetro del punto focal de tu láser (ej.: 0,06 mm para un módulo tipo\nPhecda). Sirve para proponer para las imágenes un intervalo de líneas\najustado a ese tamaño de punto.",
     },
     "mach.limits_box": {
         "fr": "Limites de la machine (pour information)", "en": "Machine limits (for information)",
@@ -112,26 +104,6 @@ TEXTS = {
               "supera las capacidades de la máquina activa, y para estimar la\n"
               "duración de los grabados (si no se ha leído la config GRBL). No\n"
               "modifican los ajustes de GRBL en sí ($110/$120, etc.).",
-    },
-    "gen.material_dark": {
-        "fr": "fond noir", "en": "dark background",
-        "de": "dunkler Untergrund", "es": "fondo negro",
-    },
-    "gen.material_light": {
-        "fr": "fond clair", "en": "light background",
-        "de": "heller Untergrund", "es": "fondo claro",
-    },
-    "gen.negative_on": {
-        "fr": "négatif activé", "en": "negative on",
-        "de": "Negativ aktiv", "es": "negativo activado",
-    },
-    "gen.negative_off": {
-        "fr": "négatif désactivé", "en": "negative off",
-        "de": "Negativ inaktiv", "es": "negativo desactivado",
-    },
-    "gen.material_summary": {
-        "fr": "Matière : {bg} ({negative})", "en": "Material: {bg} ({negative})",
-        "de": "Material: {bg} ({negative})", "es": "Material: {bg} ({negative})",
     },
     "queue.save_failed": {
         "fr": "Sauvegarde de la file d'attente impossible : {error}", "en": "Could not save the job queue: {error}",
@@ -1032,12 +1004,6 @@ TEXTS = {
         "de": "Schätzung der Gravurzeit",
         "es": "Estimación del tiempo de grabado",
     },
-    "gcode.image_details": {
-        "fr": "Gravure image : {duration}",
-        "en": "Image engraving: {duration}",
-        "de": "Bildgravur: {duration}",
-        "es": "Grabado de imagen: {duration}",
-    },
     "gcode.layer_details": {
         "fr": "Calque « {name} » : {duration}",
         "en": "Layer “{name}”: {duration}",
@@ -1570,36 +1536,6 @@ TEXTS = {
         "en": "Confirm generation",
         "de": "Generierung bestätigen",
         "es": "Confirmar la generación",
-    },
-    "gen.confirm_body": {
-        "fr": "Ce job va combiner :\n\n{summary}\n\nConfirmer et générer le G-Code, ou annuler pour modifier d'abord ?",
-        "en": "This job will combine:\n\n{summary}\n\nConfirm and generate the G-code, or cancel to make changes first?",
-        "de": "Dieser Job kombiniert:\n\n{summary}\n\nBestätigen und G-Code generieren, oder abbrechen, um zuerst Änderungen vorzunehmen?",
-        "es": "Este trabajo combinará:\n\n{summary}\n\n¿Confirmar y generar el G-code, o cancelar para modificar antes?",
-    },
-    "gen.confirm_image": {
-        "fr": "• Gravure de l'image chargée",
-        "en": "• Engraving of the loaded image",
-        "de": "• Gravur des geladenen Bildes",
-        "es": "• Grabado de la imagen cargada",
-    },
-    "gen.confirm_vectors": {
-        "fr": "• {count} objet(s) vectoriel(s) sur {layers} calque(s) : {names}",
-        "en": "• {count} vector object(s) on {layers} layer(s): {names}",
-        "de": "• {count} Vektorobjekt(e) auf {layers} Ebene(n): {names}",
-        "es": "• {count} objeto(s) vectorial(es) en {layers} capa(s): {names}",
-    },
-    "gen.engrave_confirm_title": {
-        "fr": "Vérifier les réglages de gravure",
-        "en": "Check engraving settings",
-        "de": "Gravureinstellungen prüfen",
-        "es": "Comprobar los ajustes de grabado",
-    },
-    "gen.engrave_confirm_body": {
-        "fr": "Avant de générer la gravure de l'image, vérifie les réglages :\n\n• Calque : {layer}\n• Puissance : {power:.0f} %\n• Vitesse : {speed:.0f} mm/min\n• Dimensions : {width:.1f} x {height:.1f} mm\n• {material}\n\nCes valeurs te conviennent pour ce matériau ? Confirmer et générer le G-Code, ou annuler pour les modifier d'abord.",
-        "en": "Before generating the image engraving, check the settings:\n\n• Layer: {layer}\n• Power: {power:.0f} %\n• Speed: {speed:.0f} mm/min\n• Size: {width:.1f} x {height:.1f} mm\n• {material}\n\nAre these values right for this material? Confirm and generate the G-code, or cancel to change them first.",
-        "de": "Prüfe vor dem Generieren der Bildgravur die Einstellungen:\n\n• Ebene: {layer}\n• Leistung: {power:.0f} %\n• Geschwindigkeit: {speed:.0f} mm/min\n• Abmessungen: {width:.1f} x {height:.1f} mm\n• {material}\n\nPassen diese Werte für dieses Material? Bestätigen und G-Code generieren, oder abbrechen, um sie zuerst zu ändern.",
-        "es": "Antes de generar el grabado de la imagen, comprueba los ajustes:\n\n• Capa: {layer}\n• Potencia: {power:.0f} %\n• Velocidad: {speed:.0f} mm/min\n• Dimensiones: {width:.1f} x {height:.1f} mm\n• {material}\n\n¿Son correctos estos valores para este material? Confirma y genera el G-code, o cancela para modificarlos antes.",
     },
     "gen.overscan_title": {
         "fr": "Position invalide (surbalayage)",

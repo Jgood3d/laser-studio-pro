@@ -5,14 +5,17 @@ ses réglages, que l'on change dans ses propriétés comme pour toute image. La 
 
     image = SeparationImage(editor, overscan_margin=job.overscan_margin)
     separation.tone_ready.connect(image.show)
+    image.engraved_changed.connect(separation.engraved_changed)      # image ou réglages changés sur le canevas
+    image.resolution_changed.connect(separation.resolution_changed)  # sa résolution : tonalité à refaire
     image.engraved()        # tableau uint8 (0 = gravé), tel que reçu par le laser, ou None
 """
-from laser_studio.controllers.image import ALGORITHM_SETTING
-from laser_studio.controllers.image_object_actions import legacy_image_object
-from laser_studio.core.preferences import ui_preferences
-from laser_studio.image.dithering import ALGORITHMS, process_image
+from PyQt6.QtCore import QObject, pyqtSignal
+
+from laser_studio.controllers.image_object_actions import DEFAULTS, legacy_image_object, remembered_algorithm
+from laser_studio.image.dithering import process_image
 from laser_studio.image.resolution import focal_to_lmm
-from laser_studio.models.image_settings import DEFAULT_ALGORITHM
+from laser_studio.models.image_settings import processing_params
+from laser_studio.models.vector_objects import RasterObject
 
 # Réglages du verre : le laser éclaircit ce qu'il brûle (fond noir, négatif), et l'on grave le dos du verre
 # (miroir horizontal).
@@ -20,19 +23,43 @@ GLASS_SETTINGS = {"material_bg": "dark", "invert": True, "mirror_h": True}
 SEPARATION_IMAGE_NAME = "Séparation"
 
 
-class SeparationImage:
-    """`editor` : VectorEditorController ; `overscan_margin(largeur_mm)` : marge laissée à gauche au surbalayage."""
+class SeparationImage(QObject):
+    """`editor` : VectorEditorController ; `overscan_margin(largeur_mm)` : marge laissée à gauche au surbalayage.
+    Signaux : engraved_changed (l'image ou ses réglages ont changé : calque noir et aperçus à refaire),
+    resolution_changed (sa résolution a changé : la densité de la tonalité aussi)."""
 
-    def __init__(self, editor, overscan_margin=lambda width_mm: 0.0):
+    engraved_changed = pyqtSignal()
+    resolution_changed = pyqtSignal()
+
+    def __init__(self, editor, overscan_margin=lambda width_mm: 0.0, parent=None):
+        super().__init__(parent)
         self.editor = editor
         self._overscan_margin = overscan_margin
         self._obj = None
         self._cache = None
+        self._lines_mm = self.lines_mm()
+        editor.document.objects_changed.connect(self._canvas_changed)
+        editor.document.object_added.connect(lambda obj: self._canvas_changed([obj]))
+
+    def _canvas_changed(self, objects):
+        obj = self.current()
+        if obj is None or obj not in objects:
+            return
+        lines_mm = self.lines_mm()
+        if lines_mm != self._lines_mm:
+            self._lines_mm = lines_mm
+            self.resolution_changed.emit()
+        self.engraved_changed.emit()
 
     def current(self):
-        """L'image de la Séparation, ou None (pas encore envoyée, ou supprimée du canevas)."""
-        obj = self._obj
-        return obj if obj is not None and obj in self.editor.document.objects else None
+        """L'image de la Séparation, ou None (pas encore envoyée, ou supprimée du canevas). Annuler / refaire
+        recrée les objets du canevas : elle est alors retrouvée par son nom."""
+        objects = self.editor.document.objects
+        if self._obj is None or self._obj not in objects:
+            found = [obj for obj in objects
+                     if isinstance(obj, RasterObject) and obj.name == SEPARATION_IMAGE_NAME]
+            self._obj = found[-1] if found else None
+        return self._obj
 
     # Lus par la Séparation (simulation, export) : ceux de l'image, sinon ceux du verre.
     @property
@@ -48,12 +75,7 @@ class SeparationImage:
     @property
     def algorithm(self):
         obj = self.current()
-        return (obj.algo if obj is not None else "") or self._default_algorithm()
-
-    @staticmethod
-    def _default_algorithm():
-        remembered = ui_preferences().get(ALGORITHM_SETTING, "")
-        return remembered if remembered in ALGORITHMS else DEFAULT_ALGORITHM
+        return (obj.algo if obj is not None else "") or remembered_algorithm()
 
     def lines_mm(self):
         """Résolution de gravure de l'image (lignes/mm) ; sans image, celle de la focale du laser."""
@@ -69,16 +91,18 @@ class SeparationImage:
         obj = self.current()
         editor = self.editor
         if obj is None:
-            values = {**GLASS_SETTINGS, "algorithm": self._default_algorithm()}
+            values = {**GLASS_SETTINGS, "algorithm": remembered_algorithm()}
             frame = (self._overscan_margin(w_mm), 0.0, w_mm, h_mm)
             obj = legacy_image_object(gray, frame, values, focal_to_lmm(editor.machine.focal),
                                       editor.layers.layer_for_role("engrave").id)
             obj.name = SEPARATION_IMAGE_NAME
+            self._obj = obj                          # avant l'ajout : object_added la reconnaît
             editor.canvas.push_undo_snapshot()
             editor.canvas.add_object(obj)
-            self._obj = obj
             return obj
-        # Nouvelle tonalité (plaque, cadrage, gain) : même place sur le canevas, mêmes réglages.
+        # Nouvelle tonalité (plaque, cadrage, gain) : même place sur le canevas, mêmes réglages. Des envois
+        # rapprochés (un curseur glissé dans la Séparation) ne font qu'une étape d'annulation.
+        editor.undo_step(obj, {"separation_tone"})
         before = obj.world_path().boundingRect()
         obj.set_image(gray)
         obj.settings = {k: v for k, v in obj.settings.items() if k != "crop"}
@@ -101,12 +125,13 @@ class SeparationImage:
         key = (obj.image_b64, repr(sorted(obj.settings.items())), obj.algo, obj.width_mm, obj.height_mm,
                obj.mirror_h, obj.mirror_v, lines_mm)
         if self._cache is None or self._cache[0] != key:
-            params = {"w_mm": obj.width_mm, "h_mm": obj.height_mm, "lmm": lines_mm, "bright": 0, "contrast": 0,
-                      "gamma": 100, "sharp": 0, "cartoon_r": 0, "cartoon_k": 20, "invert": False,
-                      "mirror_h": bool(obj.mirror_h), "mirror_v": bool(obj.mirror_v),
-                      "algo": obj.algo or DEFAULT_ALGORITHM, "as_is": bool(obj.settings.get("as_is"))}
-            # Réglages photo déjà appliqués par engraving_gray : process_image ne fait plus que la taille, les
-            # miroirs et le tramage.
+            # Réglages photo déjà appliqués par engraving_gray : réglages neutres, process_image ne fait plus que
+            # la taille, les miroirs et le tramage.
+            params = {**processing_params({**DEFAULTS, "mirror_h": bool(obj.mirror_h),
+                                           "mirror_v": bool(obj.mirror_v),
+                                           "algorithm": obj.algo or remembered_algorithm()}),
+                      "w_mm": obj.width_mm, "h_mm": obj.height_mm, "lmm": lines_mm,
+                      "as_is": bool(obj.settings.get("as_is"))}
             result = process_image(Image.fromarray(obj.engraving_gray()), params)
             self._cache = (key, None if result is None else result[0])
         return self._cache[1]

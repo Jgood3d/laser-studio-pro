@@ -47,8 +47,6 @@ def _sheet_place(ctx, entries, choice):
     if plan.unplaced:
         ctx.dialogs.warning(tr("keychain.title"), tr("keychain.sheet.unplaced").format(
             n=len(plan.unplaced), w=sheet_w, h=sheet_h, names=", ".join(sorted(set(plan.unplaced)))))
-    if plan.image is not None:
-        ctx.dialogs.notify(tr("keychain.sheet.raster_note"))
 
 
 def place(ctx, result, choice):

@@ -610,12 +610,6 @@ TEXTS = {
         "de": "(Banner nicht gefunden, gesucht in:\n{paths})",
         "es": "(No se encontró el banner, buscado aquí:\n{paths})",
     },
-    "ui.tab_image_tracing": {
-        "fr": "Graver une image",
-        "en": "Engrave an Image",
-        "de": "Bild gravieren",
-        "es": "Grabar una imagen",
-    },
     "ui.tab_vector_editor": {
         "fr": "1 - Préparer",
         "en": "1 - Prepare",
@@ -627,18 +621,6 @@ TEXTS = {
         "en": "3 - Engrave",
         "de": "3 - Gravieren",
         "es": "3 - Grabar",
-    },
-    "ui.source_image_box": {
-        "fr": "Image originale (glisser pour déplacer, molette pour zoomer)",
-        "en": "Original image (drag to move, mouse wheel to zoom)",
-        "de": "Originalbild (ziehen zum Bewegen, Mausrad zum Zoomen)",
-        "es": "Imagen original (arrastrar para mover, rueda del ratón para ampliar)",
-    },
-    "ui.final_raster_box": {
-        "fr": "Rendu tramé final (glisser pour déplacer, molette pour zoomer)",
-        "en": "Final rasterized output (drag to move, mouse wheel to zoom)",
-        "de": "Finales gerastertes Ergebnis (ziehen zum Bewegen, Mausrad zum Zoomen)",
-        "es": "Salida rasterizada final (arrastrar para mover, rueda del ratón para ampliar)",
     },
     "ui.selection_props_box": {
         "fr": "Propriétés de l'objet sélectionné",

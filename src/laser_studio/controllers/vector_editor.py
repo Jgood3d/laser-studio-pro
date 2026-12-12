@@ -564,16 +564,17 @@ class VectorEditorController(QObject):
         changes = {k: v for k, v in values.items() if k in self.TEXT_FIELDS and getattr(obj, k, None) != v}
         if not changes or changes.get("text", "x") == "":
             return None
-        self._undo_step(obj, changes, keep_step)
+        self.undo_step(obj, changes, keep_step)
         for key, value in changes.items():
             setattr(obj, key, value)
         self.document.notify_changed([obj])
         self.canvas.follow_handle.sync()
         return obj
 
-    def _undo_step(self, obj, changes, keep_step=False):
-        """Étape d'annulation d'un réglage saisi dans le panneau des propriétés, sauf s'il continue le précédent
-        (même objet, mêmes réglages, rapproché ou `keep_step`) : un curseur glissé est une seule étape."""
+    def undo_step(self, obj, changes, keep_step=False):
+        """Étape d'annulation avant de changer `changes` (noms des réglages) de `obj`, sauf si elle continue la
+        précédente (même objet, mêmes réglages, rapprochée ou `keep_step`) : un curseur glissé est une seule
+        étape."""
         now = time.monotonic()
         last_obj, last_keys, last_time = self._last_text_edit
         same = last_obj is obj and last_keys == set(changes)
