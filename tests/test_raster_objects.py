@@ -45,6 +45,25 @@ class RasterObjectsTests(unittest.TestCase):
         self.assertEqual(bgra[-1, -1, 3], 0)
         self.assertGreater(bgra[0, 0, 3], 0)
 
+    def test_preview_on_a_material_is_dark_on_light_wood_and_light_on_slate(self):
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
+        gray = np.array([[0, 255]], np.uint8)          # un pixel brûlé à fond, un pixel intact
+        alpha = np.full(gray.shape, 255, np.uint8)
+        for key, lighter_burn in (("wood", False), ("slate", True)):
+            preset = PREVIEW_MATERIALS[key]
+            bgra = preview_bgra(gray, alpha, material=preset)
+            burnt, intact = bgra[0, 0], bgra[0, 1]
+            self.assertEqual(tuple(intact[2::-1]), preset["material_rgb"])      # le fond de la matière
+            self.assertEqual(tuple(burnt[2::-1]), preset["burn_rgb"])           # la brûlure
+            self.assertEqual(burnt[3], 255)
+            self.assertEqual(int(burnt[:3].sum()) > int(intact[:3].sum()), lighter_burn, key)
+
+    def test_preview_on_a_material_keeps_the_image_transparency(self):
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
+        alpha = np.array([[255, 0]], np.uint8)
+        bgra = preview_bgra(np.zeros((1, 2), np.uint8), alpha, material=PREVIEW_MATERIALS["wood"])
+        self.assertEqual((bgra[0, 0, 3], bgra[0, 1, 3]), (255, 0))
+
     def test_job_gcode_engraves_each_image_at_its_place(self):
         from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT
         from laser_studio.gcode.job import build_job_gcode
