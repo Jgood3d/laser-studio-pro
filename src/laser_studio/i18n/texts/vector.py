@@ -2505,6 +2505,12 @@ TEXTS = {
         "de": 'Die Skizze nimmt nur gerade Linien und Kreise: Diese Form wird nicht hinzugefügt.',
         "es": 'El croquis solo admite trazos rectos y círculos: esta forma no se añade.',
     },
+    "vector.pasted_image": {
+        "fr": "Image collée",
+        "en": "Pasted image",
+        "de": "Eingefügtes Bild",
+        "es": "Imagen pegada",
+    },
     "vector.weld": {
         "fr": 'Souder les parties qui se recouvrent',
         "en": 'Weld overlapping parts',

@@ -1,0 +1,1 @@
+**Coller une image.** Une capture d'écran ou une image copiée dans un autre logiciel se colle dans l'éditeur vectoriel par **Ctrl + V** : elle arrive au centre de la vue, à sa taille d'origine, sur le calque de gravure.

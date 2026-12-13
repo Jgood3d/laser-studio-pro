@@ -23,7 +23,8 @@ questions par UserDialogs ; il prévient la fenêtre par signaux.
 import time
 from contextlib import contextmanager
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, QObject, pyqtSignal
+from PyQt6.QtGui import QGuiApplication, QImage
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
@@ -39,6 +40,7 @@ from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
 from laser_studio.models.vector_document import PASTE_OFFSET_MM
+
 from laser_studio.models.vector_objects import (
     IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject, TextObject)
 from laser_studio.vector import arrange, bezier_nodes, bezier_path, boolean_ops, group_transform, path_ops, placement
@@ -49,6 +51,8 @@ from laser_studio.vector.serial_duplicate import union_bounds
 log = get_logger()
 # Pas de rotation de [ et ] (degrés).
 ROTATE_STEP_DEG = 15.0
+# Marque posée dans le presse-papiers du système par Ctrl+C dans l'éditeur.
+CLIPBOARD_MARK = "application/x-laser-studio-objects"
 
 
 class VectorEditorController(QObject):
@@ -463,12 +467,28 @@ class VectorEditorController(QObject):
         self.properties_changed.emit(None)
 
     def copy_selected(self):
-        """Ctrl+C : copie les objets sélectionnés dans le presse-papiers de l'éditeur (pas celui du système)."""
-        self.document.copy(self.selected_objects())
+        """Ctrl+C : copie les objets sélectionnés dans le presse-papiers de l'éditeur, et pose une marque dans
+        celui du système : un Ctrl+V qui la retrouve colle ces objets plutôt qu'une image copiée avant."""
+        objects = self.selected_objects()
+        self.document.copy(objects)
+        if objects:
+            mime = QMimeData()
+            mime.setData(CLIPBOARD_MARK, b"1")
+            QGuiApplication.clipboard().setMimeData(mime)
 
     def paste_clipboard(self, in_place=False):
         """Ctrl+V : colle les objets copiés, décalés pour rester distincts de l'original, et les sélectionne ;
-        Ctrl+Maj+V (`in_place`) : à la même place."""
+        Ctrl+Maj+V (`in_place`) : à la même place. Une image copiée ailleurs depuis (capture d'écran,
+        navigateur…) est collée à sa place, au centre de la vue."""
+        mime = QGuiApplication.clipboard().mimeData()
+        if mime is not None and mime.hasImage() and not mime.hasFormat(CLIPBOARD_MARK):
+            data = QByteArray()
+            buffer = QBuffer(data)
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            QImage(mime.imageData()).save(buffer, "PNG")
+            center = self.canvas.scene_to_mm(self.canvas.mapToScene(self.canvas.viewport().rect().center()))
+            obj = self.importer.paste_image(bytes(data), center)
+            return [obj] if obj else []
         if not self.document.has_clipboard():
             return []
         self.canvas.push_undo_snapshot()

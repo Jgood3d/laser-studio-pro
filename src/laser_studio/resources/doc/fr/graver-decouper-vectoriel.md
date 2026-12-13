@@ -543,6 +543,12 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   (Fin). L'ordre compte pour une différence.
 - **Ctrl + Maj + V** colle à la même place que l'original (Ctrl + V le
   décale de 5 mm).
+- **Coller une image copiée ailleurs** : une capture d'écran, une image
+  copiée dans le navigateur ou dans un logiciel de dessin se colle par
+  **Ctrl + V**. Elle arrive au centre de la vue, sur le calque de gravure,
+  à sa taille d'origine (réduite si elle dépasse le plateau). Ctrl + V
+  colle toujours ce qui a été copié en dernier : un Ctrl + C dans
+  l'éditeur reprend la main sur l'image.
 - **Alignement / Distribution** : une rangée de boutons, sous les
   propriétés de la sélection, aligne les objets à gauche, au centre, en
   haut…, ou les répartit à intervalles égaux (trois objets au moins). Le
