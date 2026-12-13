@@ -553,10 +553,10 @@ class LibraryDialogTests(unittest.TestCase):
         write(os.path.join(self.tmp.name, "signs", "plaque", "p.svg"), svg(engrave('<rect width="5" height="5"/>')))
         self.categories = load_catalog([self.tmp.name])
         # Vignettes gardées sur disque : dans un dossier à part, pas chez l'utilisateur.
-        from laser_studio_plugins.tools.library import dialog as library_dialog
+        from laser_studio_plugins.tools.library import thumbnails
         self.cache = tempfile.TemporaryDirectory()
         self.addCleanup(self.cache.cleanup)
-        patcher = mock.patch.object(library_dialog, "_cache_dir", return_value=self.cache.name)
+        patcher = mock.patch.object(thumbnails, "_cache_dir", return_value=self.cache.name)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -574,9 +574,17 @@ class LibraryDialogTests(unittest.TestCase):
         d.search_edit.setText("méd")
         self.assertEqual(d.grid.count(), 1)
 
+    def test_preload_fills_the_thumbnails_before_the_window_opens(self):
+        from laser_studio_plugins.tools.library import build as library_build, thumbnails
+        library_build.preload(roots=lambda: [self.tmp.name])
+        with mock.patch.object(thumbnails, "item_image", wraps=thumbnails.item_image) as computed:
+            d = self.dialog()
+            self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))   # tout est déjà prêt
+            self.assertEqual(computed.call_count, 0)
+
     def test_thumbnails_are_computed_once_until_the_file_changes(self):
-        from laser_studio_plugins.tools.library import dialog as library_dialog
-        with mock.patch.object(library_dialog, "item_image", wraps=library_dialog.item_image) as computed:
+        from laser_studio_plugins.tools.library import thumbnails
+        with mock.patch.object(thumbnails, "item_image", wraps=thumbnails.item_image) as computed:
             self.dialog().finish_thumbnails()
             self.dialog().finish_thumbnails()                # réouverture : vignettes déjà calculées
             self.assertEqual(computed.call_count, 2)
@@ -597,17 +605,17 @@ class LibraryDialogTests(unittest.TestCase):
         self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))
 
     def test_thumbnails_are_kept_on_disk_between_launches(self):
-        from laser_studio_plugins.tools.library import dialog as library_dialog
+        from laser_studio_plugins.tools.library import thumbnails
         self.dialog().finish_thumbnails()
         self.assertEqual(len(os.listdir(self.cache.name)), 2)             # un PNG par modèle
-        library_dialog._THUMBNAILS.clear()                                # nouveau lancement : mémoire vide
-        with mock.patch.object(library_dialog, "item_image") as computed:
+        thumbnails._THUMBNAILS.clear()                                # nouveau lancement : mémoire vide
+        with mock.patch.object(thumbnails, "item_image") as computed:
             d = self.dialog()
             self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))   # déjà là, sans attendre
             computed.assert_not_called()
         path = self.categories[0].items[0].svg_path
         os.utime(path, (1, 1))                                            # le modèle change : nouveau fichier
-        library_dialog._THUMBNAILS.clear()
+        thumbnails._THUMBNAILS.clear()
         self.dialog().finish_thumbnails()
         self.assertEqual(len(os.listdir(self.cache.name)), 3)
 

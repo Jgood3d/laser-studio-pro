@@ -4,13 +4,19 @@
   dessiné à partir de ce qui sera importé (vector.svg_tree_import) : la matière
   (bois clair) à l'intérieur des découpes, les trous transparents, la
   gravure en brun foncé (brûlure), les textes dans leur police ;
-- render_svg : le fichier SVG lui-même (onglet « Dessin à graver »).
+- render_svg : le fichier SVG lui-même (onglet « Dessin à graver ») ;
+- thumbnail / stored_thumbnail : vignette de la grille, gardée en mémoire et sur disque (préchargée au
+  démarrage).
 """
+import hashlib
+import os
+import threading
+
 from PyQt6.QtCore import QByteArray, QRectF, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QTransform
 from PyQt6.QtSvg import QSvgRenderer
 
-from laser_studio.plugin_api import svg_import, svg_tree_import
+from laser_studio.plugin_api import svg_import, svg_tree_import, user_data_dir
 
 ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, SvgImportError = (svg_import.ROLE_CUT, svg_import.ROLE_ENGRAVE,
                                                      svg_import.ROLE_MARK, svg_import.SvgImportError)
@@ -18,6 +24,15 @@ import_library_svg = svg_tree_import.import_library_svg
 
 # Taille maxi (px) des vignettes calculées : au-delà, inutile pour la grille.
 THUMBNAIL_MAX = 480
+
+# Vignettes calculées : (fichier, date de modification) -> QImage.
+_THUMBNAILS = {}
+_THUMBNAILS_LOCK = threading.Lock()
+
+# Vignettes gardées sur disque, d'un lancement à l'autre : un fichier PNG par modèle, nommé d'après son chemin, sa date
+# et sa taille. À changer quand le dessin des vignettes change, pour les recalculer.
+THUMBNAIL_CACHE_VERSION = 1
+THUMBNAIL_CACHE_DIRNAME = "library-thumbnails"
 
 # Couleurs de l'aperçu : contreplaqué clair, gravure brûlée, chant de la découpe.
 MATERIAL_COLOR = QColor("#dcb88a")
@@ -103,6 +118,70 @@ def render_artwork(objects, max_px, margin_px=4):
     for path in paths[ROLE_MARK]:
         painter.drawPath(view.map(path))
     painter.end()
+    return image
+
+
+def _memory_key(item):
+    try:
+        return (item.svg_path, os.path.getmtime(item.svg_path))
+    except OSError:
+        return (item.svg_path, None)
+
+
+def _cache_dir():
+    """Dossier des vignettes gardées sur disque, ou None s'il n'est pas utilisable."""
+    try:
+        path = os.path.join(user_data_dir(), THUMBNAIL_CACHE_DIRNAME)
+        os.makedirs(path, exist_ok=True)
+        return path
+    except OSError:
+        return None
+
+
+def _cache_file(item):
+    """Fichier PNG de la vignette de `item` (propre à la version du SVG), ou None."""
+    folder = _cache_dir()
+    if folder is None:
+        return None
+    try:
+        stat = os.stat(item.svg_path)
+    except OSError:
+        return None
+    key = (
+        f"{os.path.abspath(item.svg_path)}|{stat.st_mtime_ns}|{stat.st_size}|"
+        f"{THUMBNAIL_MAX}|{THUMBNAIL_CACHE_VERSION}"
+    )
+    return os.path.join(folder, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".png")
+
+
+def stored_thumbnail(item):
+    """Vignette déjà connue (mémoire, puis disque), ou None : rien à calculer."""
+    with _THUMBNAILS_LOCK:
+        return _stored(item)
+
+
+def _stored(item):
+    image = _THUMBNAILS.get(_memory_key(item))
+    if image is None:
+        path = _cache_file(item)
+        if path and os.path.isfile(path):
+            loaded = QImage(path)
+            if not loaded.isNull():
+                image = _THUMBNAILS[_memory_key(item)] = loaded
+    return image
+
+
+def thumbnail(item):
+    """Vignette de la grille (item_image), calculée si besoin, puis gardée en mémoire et sur disque. Appelée
+    aussi par le préchargement, dans un autre fil d'exécution : le verrou évite de calculer deux fois la même
+    vignette (la fenêtre attend celle en cours au lieu de la refaire)."""
+    with _THUMBNAILS_LOCK:
+        image = _stored(item)
+        if image is None:
+            image = _THUMBNAILS[_memory_key(item)] = item_image(item)
+            path = _cache_file(item)
+            if path and not image.isNull():
+                image.save(path, "PNG")     # sans importance si l'écriture échoue
     return image
 
 

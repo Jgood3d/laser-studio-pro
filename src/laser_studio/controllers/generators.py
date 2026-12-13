@@ -7,8 +7,10 @@ ses pièces ; il garde les derniers réglages de chaque outil.
     generators = GeneratorsController(editor, layout, forms, image_frame=..., busy=busy_cursor)
     actions.generator_requested.connect(generators.open_generators)        # « box », « puzzle »…
 """
+import threading
 from contextlib import nullcontext
 
+from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 from laser_studio.plugin_api import ToolContext
@@ -18,6 +20,9 @@ from laser_studio.vector import serial_duplicate as serial_dup
 from laser_studio.vector.importers import jig_to_objects
 from laser_studio.vector.serial_apply import object_bounds
 
+
+log = get_logger()
+_preloaded = False                   # préchargement déjà lancé (une fois par lancement)
 
 class GeneratorsController:
     """`editor` : VectorEditorController (calques, machine, messages, sélection, ajout des objets) ;
@@ -47,6 +52,27 @@ class GeneratorsController:
         return {"generators": self.open_generators, "jig": self.open_jig_generator,
                 **{kind: (lambda kind=kind: self.open_generators(kind))
                    for kind in (tool.key for tool in tool_plugins())}}
+
+    def preload(self):
+        """Lance, dans un fil d'exécution à part, le travail que les outils font d'avance (ToolPlugin.preload :
+        vignettes de la bibliothèque), une seule fois par lancement de l'application. Une erreur est notée au
+        journal : l'outil la refera à l'ouverture. Renvoie le fil lancé, ou None."""
+        global _preloaded
+        if _preloaded:
+            return None
+        _preloaded = True
+
+        def run():
+            for tool in tool_plugins():
+                if tool.preload is None:
+                    continue
+                try:
+                    tool.preload()
+                except Exception:  # préchargement facultatif : jamais d'arrêt pour lui
+                    log.exception("Préchargement de l'outil %s", tool.key)
+        thread = threading.Thread(target=run, name="preload-tools", daemon=True)
+        thread.start()
+        return thread
 
     def context(self):
         """Ce que l'application prête aux outils (plugin_api.ToolContext), avec l'état actuel de l'interface."""

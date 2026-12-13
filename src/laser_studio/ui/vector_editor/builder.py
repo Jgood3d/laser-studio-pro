@@ -23,6 +23,10 @@ from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
 from laser_studio.ui.vector_editor.tab import VectorEditorTab
 
 
+# Délai avant le préchargement des outils (ms) : la fenêtre a fini de s'afficher.
+PRELOAD_DELAY_MS = 3000
+
+
 @dataclass
 class VectorEditor:
     """Objets de l'éditeur vectoriel construits par build_vector_editor."""
@@ -127,6 +131,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     generators = GeneratorsController(controller, layout, forms, image_frame=image_frame, busy=busy_cursor,
                                       job_offset=job_offset,
                                       set_job_offset=set_job_offset)
+    # Peu après le démarrage (la fenêtre affichée) : vignettes de la bibliothèque calculées d'avance.
+    QTimer.singleShot(PRELOAD_DELAY_MS, generators.preload)
     tab = VectorEditorTab(canvas)
     laser_view = LaserViewController(controller, grbl, parent=controller)      # vit avec l'éditeur
     tab.laser_view_check.toggled.connect(laser_view.set_enabled)
