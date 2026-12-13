@@ -153,10 +153,12 @@ qu'il peut faire), pour le développeur dans ARCHITECTURE.md.
 
 ## 6. Vérifier avant de commiter
 
-1. Tests : `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests`
+1. Tests : `QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict`
    (sous Windows : `set QT_QPA_PLATFORM=offscreen` puis
-   `py -m unittest discover -s tests`). Ajoute un test pour ce que tu as
-   corrigé ou ajouté, dans `tests/`.
+   `py tools/run_tests.py --strict`). Comme la CI ; il charge nos polices
+   avant le premier test (sinon, sous Fedora, le Rubik du système vide les
+   textes de certains tests). Ajoute un test pour ce que tu as corrigé ou
+   ajouté, dans `tests/`.
 2. `python tools/check_ui_attributes.py` (attributs utilisés mais jamais créés)
    et `python tools/check_translations.py` (clés manquantes).
 3. **Rien de supprimé n'est revenu.** Compare ce qui va être commité aux

@@ -320,7 +320,7 @@ laser-studio-pro/
 ├── tools/
 │   ├── check_translations.py
 │   ├── check_ui_attributes.py
-│   ├── run_tests.py                  # suite de tests ; --strict (CI) : échoue sur un test ignoré hors « environnement : »
+│   ├── run_tests.py                  # suite de tests, polices embarquées chargées d'abord ; --strict (CI) : échoue sur un test ignoré hors « environnement : »
 │   ├── project_files.py              # liste des fichiers Python de l'application (src/laser_studio)
 │   ├── signal_map.py                 # carte des signaux → docs/architecture/signaux.svg / .png (régénérée par release.py)
 │   ├── release.py                    # prépare une version : APP_VERSION, CHANGELOG (fragments de changelog.d/), spec RPM, AppStream, brouillons des notes
@@ -745,7 +745,7 @@ python main.py
 cd src && python -m stencil_studio
 
 # Tests (comme le workflow tests.yml)
-QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict   # ou python -m unittest discover -s tests
+QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict   # polices embarquées chargées avant le premier test
 
 # Qualité traductions / UI (check_ui_attributes et ruff tournent aussi en CI, job « checks »)
 python tools/check_translations.py
