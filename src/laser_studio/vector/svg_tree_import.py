@@ -42,7 +42,7 @@ from laser_studio.vector.boolean_ops import paint_region
 from laser_studio.vector.fill_rule import even_odd_equivalent
 from laser_studio.vector.library_weld import weld_names
 from laser_studio.vector.svg_import import (
-    NON_RENDERED, ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, _attr, _document_transform, _fit_text, _length_mm, _local,
+    NON_RENDERED, ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, _attr, _document_transform, _fit_rotated_text, _length_mm, _local,
     _numbers, _parse, _shape_path, _stroke_outline, _text_glyphs, _text_object, parse_transform, svg_preview,
     viewbox_transform,
 )
@@ -266,7 +266,7 @@ class _TreeImport:
                                                                       style.get("color"))
         for run in _text_glyphs(elem, ctm, style):
             obj = _text_object(run)
-            _fit_text(obj, run.box, self.bed_h_mm)
+            _fit_rotated_text(obj, run, self.bed_h_mm)
             if weld:
                 self.welds.append(obj)
                 continue

@@ -164,6 +164,20 @@ class TreeImportTests(unittest.TestCase):
         text = import_svg_tree(path, LAYERS.get, bed_h_mm=100.0)[0]
         self.assertEqual((text.layer_id, text.is_ignored()), ("C", False))       # lettres à découper
 
+    def test_rotated_text_stays_editable_and_upright_sized(self):
+        handle, path = tempfile.mkstemp(suffix=".svg")
+        with os.fdopen(handle, "w", encoding="utf-8") as f:
+            f.write('<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="50mm" viewBox="0 0 20 50">'
+                    '<text x="25" y="-8" transform="rotate(90)" style="font-size:8px;text-anchor:middle;'
+                    'fill:black">Prénom</text></svg>')
+        self.addCleanup(os.remove, path)
+        flat = import_svg_tree(path, LAYERS.get, bed_h_mm=50.0)[0]
+        self.assertEqual(flat.rotation_deg, 270.0)                        # pivoté, et toujours un texte
+        box = flat.world_path().boundingRect()
+        self.assertGreater(box.height(), 2 * box.width())                 # dans la longueur, pas couché
+        self.assertAlmostEqual(box.center().y(), 25.0, delta=1.0)         # centré là où le SVG le met
+        self.assertTrue(4.0 < box.width() < 8.5)                          # taille du texte, pas de sa boîte
+
     def test_counts(self):
         layers = LayersModel()
         objects = import_svg_tree(self.path, lambda role: layers.layer_for_role(role).id, 100.0)
