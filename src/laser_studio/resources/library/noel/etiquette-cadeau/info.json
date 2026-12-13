@@ -13,10 +13,21 @@
     "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
   },
   "description": {
-    "fr": "Étiquette cadeau de 20 × 50 mm, avec un trou pour la ficelle, un paquet cadeau ajouré en bas, et un prénom gravé dans la longueur, à saisir avant l'import.",
-    "en": "20 × 50 mm gift tag with a hole for the string, an openwork gift box at the bottom, and a name engraved lengthwise, to type before import.",
-    "de": "Geschenkanhänger 20 × 50 mm mit Loch für die Schnur, einem durchbrochenen Geschenkpaket unten und einem der Länge nach gravierten Vornamen, vor dem Import einzugeben.",
-    "es": "Etiqueta de regalo de 20 × 50 mm, con un agujero para el cordel, un paquete de regalo calado abajo y un nombre grabado a lo largo, a escribir antes de importar."
+    "fr": "Étiquette cadeau de 20 × 50 mm, avec un trou pour la ficelle, un décor ajouré en bas (paquet cadeau ou sapin), et un prénom gravé dans la longueur, à saisir avant l'import.",
+    "en": "20 × 50 mm gift tag with a hole for the string, an openwork design at the bottom (gift box or Christmas tree), and a name engraved lengthwise, to type before import.",
+    "de": "Geschenkanhänger 20 × 50 mm mit Loch für die Schnur, einem durchbrochenen Motiv unten (Geschenkpaket oder Tannenbaum) und einem der Länge nach gravierten Vornamen, vor dem Import einzugeben.",
+    "es": "Etiqueta de regalo de 20 × 50 mm, con un agujero para el cordel, un motivo calado abajo (paquete de regalo o abeto) y un nombre grabado a lo largo, a escribir antes de importar."
   },
-  "tags": ["noël", "christmas", "cadeau", "gift", "étiquette", "tag", "prénom", "paquet"]
+  "tags": [
+    "noël",
+    "christmas",
+    "cadeau",
+    "gift",
+    "étiquette",
+    "tag",
+    "prénom",
+    "paquet",
+    "sapin",
+    "tree"
+  ]
 }

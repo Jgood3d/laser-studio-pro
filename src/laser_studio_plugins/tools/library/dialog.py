@@ -1,5 +1,7 @@
 """Fenêtre « Bibliothèque » : les modèles prêts à graver ou découper, filtrés
 par catégorie et par recherche, en grille dont on règle la taille."""
+import os
+
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QPixmap
 from PyQt6.QtWidgets import (
@@ -24,6 +26,10 @@ ICON_SIZE_MIN = 80
 ICON_SIZE_MAX = 360
 ICON_SIZE_DEFAULT = 160
 ALL_CATEGORIES = "*"
+
+# Vignettes calculées, gardées d'une ouverture à l'autre : (fichier, date de modification) -> QImage. Un modèle
+# n'est recalculé que si son SVG change.
+_THUMBNAILS = {}
 
 
 class LibraryDialog(QDialog):
@@ -50,7 +56,6 @@ class LibraryDialog(QDialog):
         self.resize(1100, 720)
         self._categories = categories
         self._items = {item.key: item for c in categories for item in c.items}
-        self._icons = {}
         self._chosen = None
         self._details_open = False
 
@@ -165,13 +170,17 @@ class LibraryDialog(QDialog):
         return self._chosen
 
     def _icon(self, item):
-        icon = self._icons.get(item.key)
-        if icon is None:
-            pixmap = QPixmap.fromImage(item_image(item))
-            icon = QIcon(pixmap)
-            # Même image une fois sélectionnée (sinon Qt la teinte de la couleur de sélection).
-            icon.addPixmap(pixmap, QIcon.Mode.Selected)
-            self._icons[item.key] = icon
+        try:
+            key = (item.svg_path, os.path.getmtime(item.svg_path))
+        except OSError:
+            key = (item.svg_path, None)
+        image = _THUMBNAILS.get(key)
+        if image is None:
+            image = _THUMBNAILS[key] = item_image(item)
+        pixmap = QPixmap.fromImage(image)
+        icon = QIcon(pixmap)
+        # Même image une fois sélectionnée (sinon Qt la teinte de la couleur de sélection).
+        icon.addPixmap(pixmap, QIcon.Mode.Selected)
         return icon
 
     def refresh(self, *_args):

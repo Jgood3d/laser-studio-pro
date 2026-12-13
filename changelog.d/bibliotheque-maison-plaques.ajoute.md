@@ -1,0 +1,2 @@
+**Deux modèles pour la bibliothèque : plaque de porte de chambre d'enfant et numéro de maison.** Nouvelle catégorie « Maison ». La plaque de chambre (160 × 60 mm, deux trous de fixation) propose un motif gravé au choix (étoiles, lune, nuage, cœur) et un prénom modifiable. Le numéro de maison (130 × 80 mm, deux trous de fixation) propose trois formes (rectangle arrondi, ovale, octogone), un grand numéro et une ligne de texte (nom, rue) modifiables. Traduits en français, anglais, allemand et espagnol.
+Code : `resources/library/maison/`. Tests : `test_library.py`.
