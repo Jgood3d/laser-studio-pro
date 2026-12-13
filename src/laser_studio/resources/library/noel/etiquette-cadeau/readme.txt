@@ -11,7 +11,10 @@ Taille       : 20 × 50 mm
 --------------------------------------------------------------------------------
 
 Étiquette à accrocher à un cadeau : un trou pour la ficelle en haut, un
-paquet cadeau ajouré en bas, et un prénom gravé dans la longueur.
+décor ajouré en bas, et un prénom gravé dans la longueur.
+
+Le décor se choisit dans cette fiche (choix « Décor ») : paquet cadeau ou
+sapin.
 
 Le prénom se saisit dans cette fiche (champ « Prénom »), avec sa police et sa
 taille. La police par défaut, Dancing Script, est fournie avec Laser Studio
@@ -30,7 +33,7 @@ réduire la taille : il doit tenir entre le trou et le paquet.
      sur deux calques :
        - Gravure : le prénom (gravure remplie), qui reste un texte
          modifiable dans l'éditeur vectoriel ;
-       - Découpe : le contour, le trou et le paquet ajouré.
+       - Découpe : le contour, le trou et le décor ajouré.
 
   3. Dans l'onglet « Calques », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
@@ -55,7 +58,7 @@ réduire la taille : il doit tenir entre le trou et le paquet.
 --------------------------------------------------------------------------------
 
   - Passer une ficelle ou un ruban dans le trou.
-  - Les petits morceaux du paquet sont fins : découper sur une planche bien
+  - Les petits morceaux du décor sont fins : découper sur une planche bien
     plate, et poncer doucement.
 
 
