@@ -1,0 +1,42 @@
+{
+  "title": {
+    "fr": "Faire-part de naissance - carte",
+    "en": "Birth announcement - card",
+    "de": "Geburtskarte - Karte",
+    "es": "Tarjeta de nacimiento - tarjeta"
+  },
+  "author": "Laser Studio Pro",
+  "license": {
+    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
+    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
+    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
+    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
+  },
+  "description": {
+    "fr": "Carte à plat de 105 × 150 mm : prénom en grand au centre, décor gravé au choix (étoiles, nuages ou lune), puis date, heure, poids, taille et ville en petit.",
+    "en": "Flat card, 105 × 150 mm: large name in the centre, engraved decoration of your choice (stars, clouds or moon), then date, time, weight, length and city in small print.",
+    "de": "Flache Karte 105 × 150 mm: großer Vorname in der Mitte, gravierte Verzierung nach Wahl (Sterne, Wolken oder Mond), darunter Datum, Uhrzeit, Gewicht, Größe und Ort in kleiner Schrift.",
+    "es": "Tarjeta plana de 105 × 150 mm: nombre grande en el centro, decoración grabada a elegir (estrellas, nubes o luna), y debajo fecha, hora, peso, talla y ciudad en pequeño."
+  },
+  "tags": [
+    "naissance",
+    "birth",
+    "bébé",
+    "baby",
+    "faire-part",
+    "announcement",
+    "prénom",
+    "name",
+    "date",
+    "poids",
+    "weight",
+    "taille",
+    "geburt",
+    "nacimiento",
+    "carte",
+    "card",
+    "étoile",
+    "nuage",
+    "lune"
+  ]
+}
