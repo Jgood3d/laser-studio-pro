@@ -16,10 +16,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLOWED_PREFIX = "environnement : "
 
 
+def load_fonts_first():
+    """Polices embarquées enregistrées avant le premier test, comme au démarrage de l'application. Sinon, un test
+    qui dessine du texte avant les autres fait passer le Rubik du système devant le nôtre (paquet
+    google-rubik-fonts de Fedora, illisible par FreeType) : les textes en Rubik des tests suivants sont vides."""
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    try:
+        from PyQt6.QtWidgets import QApplication
+        from laser_studio.ui.fonts import load_bundled_fonts
+    except ImportError:          # sans PyQt6, les tests de Qt s'ignorent d'eux-mêmes
+        return None
+    app = QApplication.instance() or QApplication([])
+    load_bundled_fonts()
+    return app
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--strict", action="store_true", help="échoue sur tout test ignoré hors environnement")
     args = parser.parse_args(argv)
+    app = load_fonts_first()     # noqa: F841 (gardée jusqu'à la fin des tests)
     suite = unittest.defaultTestLoader.discover(os.path.join(ROOT, "tests"), top_level_dir=os.path.join(ROOT, "tests"))
     result = unittest.TextTestRunner().run(suite)
     refused = [(test, reason) for test, reason in result.skipped if not reason.startswith(ALLOWED_PREFIX)]
