@@ -57,7 +57,10 @@ def _cache_file(item):
         stat = os.stat(item.svg_path)
     except OSError:
         return None
-    key = f"{os.path.abspath(item.svg_path)}|{stat.st_mtime_ns}|{stat.st_size}|{THUMBNAIL_MAX}|{THUMBNAIL_CACHE_VERSION}"
+    key = (
+        f"{os.path.abspath(item.svg_path)}|{stat.st_mtime_ns}|{stat.st_size}|"
+        f"{THUMBNAIL_MAX}|{THUMBNAIL_CACHE_VERSION}"
+    )
     return os.path.join(folder, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".png")
 
 

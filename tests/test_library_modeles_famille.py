@@ -1,4 +1,7 @@
-"""Modèles des catégories « Maison », « Naissance » et « Cadres photo » de la bibliothèque : options, champs de texte, calques."""
+"""Modèles des catégories « Maison », « Naissance » et « Cadres photo » de la bibliothèque.
+
+Vérifie les options, les champs de texte et les calques.
+"""
 import os
 import sys
 import unittest
