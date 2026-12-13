@@ -18,6 +18,7 @@ from laser_studio.models.vector_objects import SvgPathObject
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.kerf import signed_area
 from laser_studio.vector.order import nesting_depths
+from laser_studio.vector.path_cleanup import _douglas_peucker
 from laser_studio.vector.path_ops import path_to_polylines, world_path_to_svg_object
 
 # Les morceaux de contour plus petits sont des éclats du calcul, pas de la découpe.
@@ -25,6 +26,9 @@ MIN_AREA_MM2 = 0.01
 # Les lettres d'une écriture manuscrite sont fines (moins d'un millimètre) : le prénom est épaissi de ce
 # nombre de mm de chaque côté, pour qu'il tienne une fois découpé.
 WELD_GROW_MM = 0.35
+# Le contour des lettres est simplifié à ce nombre de mm près avant d'être épaissi : bien en dessous du spot
+# du laser, et l'union de Qt passe de quelques secondes à quelques centièmes (10 fois moins de points).
+WELD_SIMPLIFY_MM = 0.01
 
 
 def _leaves(objects):
@@ -38,6 +42,17 @@ def _leaves(objects):
 
 def _tuples(path):
     return [[(p.x(), p.y()) for p in pts] for pts in path_to_polylines(path)]
+
+
+def _simplified(path):
+    """`path` (contours de lettres) en polygones simplifiés à WELD_SIMPLIFY_MM près, même règle de remplissage."""
+    result = QPainterPath()
+    result.setFillRule(path.fillRule())
+    for poly in _tuples(path):
+        if len(poly) >= 3:
+            result.addPolygon(QPolygonF([QPointF(x, y) for x, y in _douglas_peucker(poly, WELD_SIMPLIFY_MM)]))
+            result.closeSubpath()
+    return result
 
 
 def _polygon_path(points):
@@ -59,9 +74,10 @@ def weld_names(objects, welds, cut_layer_id):
     d'autres : le trou d'une pièce) ; seules celles que le texte recouvre sont refaites. `objects` : import du
     modèle (modifié en place : les tracés de découpe touchés changent de forme). Renvoie le nombre d'ouvertures
     modifiées."""
-    name = QPainterPath()
-    for obj in welds:
-        name = name.united(obj.world_path())
+    paths = [_simplified(obj.world_path()) for obj in welds]
+    name = paths[0] if paths else QPainterPath()
+    for path in paths[1:]:
+        name = name.united(path)
     if name.isEmpty():
         return 0
     stroker = QPainterPathStroker()

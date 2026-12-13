@@ -567,6 +567,17 @@ class LibraryDialogTests(unittest.TestCase):
         d.search_edit.setText("méd")
         self.assertEqual(d.grid.count(), 1)
 
+    def test_thumbnails_are_computed_once_until_the_file_changes(self):
+        from laser_studio_plugins.tools.library import dialog as library_dialog
+        with mock.patch.object(library_dialog, "item_image", wraps=library_dialog.item_image) as computed:
+            self.dialog()
+            self.dialog()                                    # réouverture : vignettes déjà calculées
+            self.assertEqual(computed.call_count, 2)
+            path = self.categories[0].items[0].svg_path
+            os.utime(path, (1, 1))                           # le modèle a changé : recalculé
+            self.dialog()
+            self.assertEqual(computed.call_count, 3)
+
     def test_icon_size_slider_resizes_the_grid(self):
         d = self.dialog()
         sizes = []
