@@ -119,7 +119,7 @@ class ToolContext:
     - `import_objects(objets, keep_position=False)` : pose les pièces (une étape d'annulation) ; renvoie les
       éléments créés, vide si l'utilisateur a renoncé ;
     - `busy()` : curseur d'attente pendant un calcul long (gestionnaire de contexte) ;
-    - `image_frame()` : (x, y, largeur, hauteur) en mm de l'image de « Graver une image », ou None ;
+    - `image_frame()` : (x, y, largeur, hauteur) en mm de l'image du canevas (sélectionnée, ou la seule), ou None ;
     - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
     - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
       `set_job_offset(x, y)` les change ;
@@ -208,14 +208,17 @@ def place_at_job_offset(ctx, choice, place):
 
 
 def raster_algo(choice):
-    """Algorithme de tramage choisi dans l'outil ("" = celui de l'onglet « Graver une image »). Lu sur
-    `choice.raster_algo`, sinon `choice.params.raster_algo` ou `choice.settings["raster_algo"]`."""
+    """Algorithme de tramage choisi dans l'outil ; « Par défaut » ("") : le dernier choisi par l'utilisateur,
+    comme pour une image importée. Lu sur `choice.raster_algo`, sinon `choice.params.raster_algo` ou
+    `choice.settings["raster_algo"]`."""
+    # Import ici : comme les autres aides de ce module, rien n'est chargé avant le premier outil.
+    from laser_studio.controllers.image_object_actions import remembered_algorithm
     algo = getattr(choice, "raster_algo", None)
     if algo is None and getattr(choice, "params", None) is not None:
         algo = getattr(choice.params, "raster_algo", None)
     if algo is None and isinstance(getattr(choice, "settings", None), dict):
         algo = choice.settings.get("raster_algo")
-    return (algo or "").strip()
+    return (algo or "").strip() or remembered_algorithm()
 
 
 def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contrast=0):
@@ -223,15 +226,15 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
     None, qui découpe dans l'image `path` (zone `crop_px`, posée dans le cadre `box` = x, y, largeur, hauteur
     en mm, repère des contours) la part de la pièce `res` : son cadre, blanchi hors de sa découpe. Une seule
     image sert une pièce seule comme chaque pièce d'une planche ou d'un lot. None si l'image est illisible
-    (l'erreur est affichée). `algo` : tramage propre à chaque RasterObject ("" = celui de l'onglet « Graver une
-    image »). `brightness` / `contrast` (−100…+100) : tons appliqués à la source avant découpe par pièce."""
+    (l'erreur est affichée). `algo` : tramage propre à chaque RasterObject (voir raster_algo). `brightness` /
+    `contrast` (−100…+100) : tons appliqués à la source avant découpe par pièce."""
     # Importés ici : numpy, PIL et les modèles ne sont chargés qu'au premier outil qui grave une image.
     import math
 
     import numpy as np
     from PIL import Image
 
-    from laser_studio.controllers.image import open_grayscale_image
+    from laser_studio.image.size import open_grayscale_image
     from laser_studio.models.vector_objects import RasterObject
     from laser_studio.vector.image_masks import piece_mask
 

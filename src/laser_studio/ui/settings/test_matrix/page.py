@@ -53,7 +53,7 @@ class TestMatrixPage(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_lines_mm(self, value):
-        """Lignes/mm de la gravure, reprises de « Graver une image »."""
+        """Lignes/mm de la gravure, reprises du placement du job."""
         self.lines_mm_spin.setValue(value)
 
     @property
@@ -91,7 +91,7 @@ class TestMatrixPage(QWidget):
 
     def image_test_invert(self):
         """Vrai si le test image doit être gravé en négatif (indépendant
-        de l'onglet « Graver une image »)."""
+        de l'image du canevas)."""
         return self._image_group.invert_enabled()
 
     def tile_settings(self):
@@ -190,7 +190,7 @@ class TestMatrixPage(QWidget):
         self.square_size_spin = double_spin(2.0, 50.0, 10.0)
         self.gap_spin = double_spin(0.5, 20.0, 3.0)
         self.lines_mm_spin = double_spin(1.0, 50.0, lines_mm)
-        # Repris de « Graver une image » (set_lines_mm), pas modifiable ici.
+        # Résolution par défaut des images, celle de la focale (set_lines_mm) : pas modifiable ici.
         self.lines_mm_spin.setEnabled(False)
         self.lines_mm_spin.setToolTip(tr("ui.mat_lmm_auto_tooltip"))
         self.laser_cmd_combo = QComboBox()

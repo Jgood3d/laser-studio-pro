@@ -1,5 +1,4 @@
-"""Recadrage de l'image de « Graver une image » : ImageController.crop (échelle gardée, retour à l'image
-entière, rotation) et fenêtre CropDialog (cadre tracé, déplacé, proportions)."""
+"""Fenêtre de recadrage des images du canevas, CropDialog : cadre tracé, déplacé, proportions."""
 import os
 import sys
 import unittest
@@ -13,56 +12,12 @@ try:
     from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
     from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import QApplication
-    from laser_studio.controllers.image import ImageController
-    from laser_studio.models.image_settings import ImageSettings
-    from laser_studio.models.machine import MachineConfig
-    from laser_studio.ui.tabs.image.crop_dialog import CropDialog
-    from job_fakes import FakeDialogs
+    from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog
 except ImportError:  # PyQt6 / Pillow manquants
-    ImageController = None
+    CropDialog = None
 
 
-@unittest.skipIf(ImageController is None, "PyQt6 / Pillow non importables ici")
-class CropControllerTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
-
-    def setUp(self):
-        self.size = [100.0, 50.0]
-        self.c = ImageController(ImageSettings(), MachineConfig(), FakeDialogs(),
-                                 size_mm=lambda: tuple(self.size), set_size=self.set_size,
-                                 keep_ratio=lambda: False, lines_mm=lambda: 2.0)
-        self.c._set_source(Image.new("L", (200, 100), 128), (100.0, 50.0))     # 0,5 mm par pixel
-
-    def set_size(self, w, h):
-        self.size = [w, h]
-
-    def test_crop_keeps_the_scale_and_can_be_undone(self):
-        self.c.crop((20, 10, 120, 60))
-        self.assertEqual(self.c.raw_image.size, (100, 50))
-        self.assertEqual(self.size, [50.0, 25.0])                          # même échelle : 0,5 mm / px
-        self.assertEqual(self.c.source_image.size, (200, 100))             # image entière gardée
-        self.c.crop((0, 10, 200, 60))                                      # cadre élargi depuis l'image entière
-        self.assertEqual((self.c.raw_image.size, self.size), ((200, 50), [100.0, 25.0]))
-        self.c.crop(None)
-        self.assertEqual((self.c.raw_image.size, self.c.crop_box, self.size), ((200, 100), None, [100.0, 50.0]))
-
-    def test_invalid_or_full_frames(self):
-        self.c.crop((0, 0, 200, 100))                                      # toute l'image : pas de cadre
-        self.assertIsNone(self.c.crop_box)
-        self.c.crop((50, 50, 50, 80))                                      # largeur nulle : ignoré
-        self.assertIsNone(self.c.crop_box)
-        self.c.crop((150, 80, 250, 130))                                   # dépasse : ramené dans l'image
-        self.assertEqual(self.c.crop_box, (150, 80, 200, 100))
-
-    def test_rotation_starts_from_the_cropped_image(self):
-        self.c.crop((20, 10, 120, 60))
-        self.c.rotate_left()
-        self.assertEqual((self.c.source_image.size, self.c.crop_box), ((50, 100), None))
-
-
-@unittest.skipIf(ImageController is None, "PyQt6 / Pillow non importables ici")
+@unittest.skipIf(CropDialog is None, "PyQt6 / Pillow non importables ici")
 class CropDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -1,0 +1,1 @@
+**Accroche plus complète.** Une pièce déplacée se cale au même écart que deux pièces voisines, le rayon d'accroche se règle (petit, moyen, grand) et la grille magnétique peut être isométrique ou polaire. Les guides peuvent être inclinés, et un double-clic sur un guide permet de taper sa position et son angle (clic droit > *Ajouter un guide…* pour en poser un au point voulu).

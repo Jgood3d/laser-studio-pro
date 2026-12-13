@@ -74,7 +74,7 @@ class KeychainPreview(QWidget):
                 p.drawPath(base_qp)
 
             if raster:
-                # Gravure raster : l'image recadrée sur l'objet, dans son cadre (là où « Graver une image » ira)
+                # Gravure raster : l'image recadrée sur l'objet, dans son cadre (là où l'image du canevas ira)
                 target = QRectF(ox + box[0] * s, oy - (box[1] + box[3]) * s, box[2] * s, box[3] * s)
                 thumb = self._thumbnail()
                 left, top, right, bottom = self.result.crop_px

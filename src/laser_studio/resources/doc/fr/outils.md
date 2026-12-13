@@ -15,8 +15,8 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 
 ### Bibliothèque de modèles
 
-**Outils › Bibliothèque…**, ou le bouton *Bibliothèque* de l'éditeur vectoriel
-(barre de gauche du canevas, ou canevas vide) : la première page de la fenêtre
+**Outils › Bibliothèque…**
+(ou le bouton du canevas vide) : la première page de la fenêtre
 des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
 porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
 modèle : choisissez ses options (forme, motif…), modifiez ses textes
@@ -116,7 +116,8 @@ le dessin, ou barre d'outils de l'éditeur).
 Reproduit la sélection en plusieurs exemplaires, rangés en grille ou
 imbriqués automatiquement. Chaque exemplaire peut recevoir son propre
 texte : saisissez une liste de prénoms, un par ligne, et vous obtenez un
-porte-clés par prénom.
+porte-clés par prénom. Sans liste, un texte qui contient `{n}` est
+numéroté : « N° {n} » donne « N° 1 », « N° 2 »… (`{n:03}` : 001, 002…).
 
 La case **Graver et découper pièce par pièce** fait graver puis découper
 chaque exemplaire avant de passer au suivant (voir *L'ordre de découpe*
@@ -162,7 +163,7 @@ sur la vignette qui vous plaît pour choisir cet algorithme.
 L'onglet **Séparation couleur / verre** prépare une image en couleur sur
 verre : la partie sombre est gravée sur le verre, la couleur est imprimée
 sur un film transparent collé au dos. La partie à graver arrive sur le
-canevas de *1 - Préparer* comme une image, avec les réglages du verre (fond
+canevas de *Préparer* comme une image, avec les réglages du verre (fond
 noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
 rétro-éclairé, et une grille de test aide à régler le gain de point.
 
@@ -173,7 +174,8 @@ rétro-éclairé, et une grille de test aide à régler le gain de point.
 **Outils › Matrice de test** grave une grille de cases, chacune avec une
 puissance et une vitesse différentes. Sur une chute de votre matériau,
 elle montre d'un coup d'œil le bon réglage, que vous reportez ensuite dans
-votre profil matériau. Le test peut aussi se faire à partir d'une image.
+votre profil matériau. Le test peut aussi se faire à partir d'une image : un fichier choisi, ou
+l'image sélectionnée sur le canevas (ou la seule du canevas), avec ses réglages.
 
 ### Caméra
 
@@ -206,8 +208,8 @@ imprimés sur une feuille à plat sur le plateau, l'épaisseur de la matière
 s'ils sont gravés dessus. Les repères imprimés restent en place : on ne
 refait pas l'alignement à chaque pièce.
 
-**Fond caméra** : dans l'éditeur vectoriel, l'interrupteur « Fond caméra »
-affiche l'image de la caméra sous la grille, et « Actualiser l'image
+**Fond caméra** : dans l'éditeur vectoriel, au bas de la barre d'icônes à
+droite du canevas, l'interrupteur « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
 caméra » la recapture (après avoir posé ou déplacé la matière). Le
 logiciel demande à chaque fois l'**épaisseur de la matière**, mesurée
 depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les

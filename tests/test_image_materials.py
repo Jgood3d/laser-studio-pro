@@ -134,23 +134,13 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual((other.brightness, other.contrast, other.gamma, other.algorithm, other.invert),
                          (12, 34, 120, "Atkinson", True))
 
-    def test_project_keeps_the_material_and_old_projects_open(self):
-        s = ImageSettings()
-        s.choose_material("user:Mon bois", {"material_bg": "light", "contrast": 20})
-        data = s.to_project()
-        self.assertEqual(data["material"], "user:Mon bois")
-        other = ImageSettings()
-        other.load_project(data)
-        self.assertEqual(other.to_dict(), s.to_dict())
-        other.load_project({"invert": True})                     # projet d'avant les matières nommées
-        self.assertEqual((other.material, other.material_bg), ("", "dark"))
-        self.assertNotIn("material", s.processing_params())      # n'est pas un paramètre du traitement
-
-    def test_reset_puts_the_light_background_back(self):
-        s = ImageSettings()
-        s.choose_material("glass", im.BUILTIN["glass"])
-        s.reset()
-        self.assertEqual((s.material, s.material_bg, s.contrast), ("", "light", 0))
+    def test_old_projects_keep_their_material(self):
+        from laser_studio.models.image_settings import project_values
+        values = project_values({"material": "user:Mon bois", "material_bg": "light", "contrast": 20})
+        self.assertEqual((values["material"], values["contrast"]), ("user:Mon bois", 20))
+        values = project_values({"invert": True})                # projet d'avant les matières nommées
+        self.assertEqual((values["material"], values["material_bg"]), ("", "dark"))
+        self.assertNotIn("material", ImageSettings().processing_params())   # n'est pas un paramètre du traitement
 
 
 if __name__ == "__main__":

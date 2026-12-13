@@ -11,6 +11,20 @@ from laser_studio.vector.nesting_apply import apply_result, object_polygons
 from laser_studio.models.vector_objects import VectorObject
 
 
+def nested_bounds(obj, parents):
+    """Rectangle monde d'un objet rangé dans les groupes `parents` (du plus haut au plus proche), comme
+    object_bounds."""
+    if getattr(obj, "is_ignored", lambda: False)():
+        return None
+    path = obj.world_path()
+    for group in reversed(parents):
+        path = group.placement().map(path)
+    if path.isEmpty():
+        return None
+    r = path.boundingRect()
+    return (r.left(), r.top(), r.right(), r.bottom())
+
+
 def object_bounds(obj):
     """Rectangle englobant monde (xmin, ymin, xmax, ymax), Y vers le haut ; None si l'objet n'a aucun tracé
     ou s'il est sur le calque « Ignoré » (ni affiché ni gravé)."""
@@ -51,7 +65,7 @@ def plan_serial_duplicate(objects, params, obstacles=None, is_cut=None):
                              text_index=text_index, names=names, keep_center=params.get("keep_center", True))
     result = SerialResult()
     if text_index is not None and names:
-        result.overflow = sd.overflowing(copies, text_index, object_bounds)
+        result.overflow = sd.overflowing(copies, text_index, object_bounds, nested_bounds)
     dropped = set()
     if params["layout"] == "nest":
         opts = params["nest"]

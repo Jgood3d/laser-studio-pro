@@ -10,9 +10,10 @@ sur le coin bas-gauche de sa boîte englobante, Y vers le bas (comme
 vector/svg_tree_import.py).
 """
 from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QPainterPath, QTransform
+from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
-from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject
+from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
+from laser_studio.vector import bezier_path, fill_rule
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.kerf import offset_contours
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
@@ -120,6 +121,12 @@ def explode_object(obj):
     return segments
 
 
+def can_retouch(obj):
+    """Objets dont on retouche le tracé entier (simplifier, lisser…) : pas une image, ni un texte (il reste
+    modifiable), ni un objet ignoré."""
+    return not isinstance(obj, (RasterObject, TextObject)) and not obj.is_ignored()
+
+
 def can_offset(obj):
     """True si l'objet a au moins un contour fermé à décaler (forme, tracé fermé, texte) ; ni une image, ni un objet
     sur le calque « Ignoré »."""
@@ -150,6 +157,32 @@ def offset_object(obj, distance):
         return None, failed
     path.setFillRule(Qt.FillRule.OddEvenFill)
     return world_path_to_svg_object(path, obj.layer_id, source_tag="path"), failed
+
+
+def stroke_outline(obj, width):
+    """« Contour du trait » : la surface qu'occupe le trait de `obj` à la largeur `width` mm (bouts et coins
+    arrondis), en un tracé fermé à graver rempli ou à découper ; None si le tracé est vide."""
+    stroker = QPainterPathStroker()
+    stroker.setWidth(width)
+    stroker.setCapStyle(Qt.PenCapStyle.RoundCap)
+    stroker.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    outline = fill_rule.even_odd_equivalent(stroker.createStroke(obj.world_path()), "nonzero")
+    return None if outline.isEmpty() else world_path_to_svg_object(outline, obj.layer_id, source_tag="path")
+
+
+def world_subpaths(obj):
+    """Sous-tracés (vector/bezier_nodes.py) de l'objet en coordonnées monde, courbes comprises."""
+    return bezier_path.path_to_subpaths(obj.world_path(), kinds=False)
+
+
+def subpaths_object(subpaths, like):
+    """Tracé (SvgPathObject) fait des sous-tracés monde `subpaths`, sur le calque de `like` ; None s'il n'en reste
+    rien. Sert aux retouches de vector/path_edit.py, qui remplacent l'objet retouché."""
+    path = bezier_path.subpaths_to_path(subpaths)
+    if path.isEmpty():
+        return None
+    path.setFillRule(Qt.FillRule.OddEvenFill)
+    return world_path_to_svg_object(path, like.layer_id, source_tag="path")
 
 
 def opens_directly(obj):

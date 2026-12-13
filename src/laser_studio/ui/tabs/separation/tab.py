@@ -368,7 +368,7 @@ class SeparationTab(QWidget):
             self._block = False
 
     def set_engrave_dpi(self, dpi):
-        """Résolution de gravure, réglée dans « Graver une image »."""
+        """Résolution de gravure, celle du job (d'après la focale du profil machine)."""
         self.engrave_dpi_label.setText(tr("sep.engrave_dpi").format(dpi=dpi))
 
     def reset_crop(self):

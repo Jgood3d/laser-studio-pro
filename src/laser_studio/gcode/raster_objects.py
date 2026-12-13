@@ -3,8 +3,8 @@
 Un objet raster (models/vector_objects.RasterObject) garde une image en niveaux de gris (255 = blanc, intact) et un
 masque (la pièce : hors masque, rien n'est gravé). Au moment du job, `RasterItem` en donne la place sur le plateau
 sous forme d'une transformation affine ; `render_item` rééchantillonne l'image sur la grille du plateau (à la
-résolution de gravure), la tramera, et `raster_objects_gcode` en écrit le G-Code avec le même moteur que l'image de
-l'onglet « Graver une image » (gcode.raster.raster_image_gcode : balayage, surbalayage, aller/retour).
+résolution de gravure), la tramera, et `raster_objects_gcode` en écrit le G-Code avec le moteur de gravure d'image
+(gcode.raster.raster_image_gcode : balayage, surbalayage, aller/retour).
 
     item = RasterItem(gray, alpha, w_mm, h_mm, affine=(m11, m12, m21, m22, dx, dy))
     arr, x_mm, y_mm, w_mm, h_mm = render_item(item, lines_mm=10.0, algo="Floyd-Steinberg")
@@ -76,7 +76,7 @@ class RasterItem:
     w_mm: float
     h_mm: float
     affine: tuple[float, float, float, float, float, float] = (1.0, 0.0, 0.0, -1.0, 0.0, 0.0)
-    algo: str = ""                  # tramage propre à l'objet ; "" : celui de l'onglet « Graver une image »
+    algo: str = ""                  # tramage propre à l'objet ; "" : le dernier choisi
     name: str = ""
     lines_mm: float = 0.0           # résolution propre à l'objet (lignes/mm) ; 0 : celle du job
     as_is: bool = False             # image déjà tramée : rééchantillonnée sans lissage, pour garder chaque point
@@ -181,6 +181,16 @@ def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle:
         out = apply_error_diffusion(gray, use or "Floyd-Steinberg")
     out[~inside] = 255                      # la tramée ne déborde pas de la pièce
     return (out, x0, y0, w_mm, h_mm), frame
+
+
+def swept_row_lengths(arr: np.ndarray, w_mm: float) -> np.ndarray:
+    """Longueur (mm) balayée par chaque ligne de `arr` (0 = brûlé) large de `w_mm`, comme à la génération : du
+    premier au dernier pixel gravé ; les lignes vides sont sautées (absentes du résultat)."""
+    burned = np.asarray(arr) < 255
+    swept = burned.any(axis=1)
+    first = burned.argmax(axis=1)
+    last = burned.shape[1] - 1 - burned[:, ::-1].argmax(axis=1)
+    return ((last + 1 - first) * (w_mm / max(burned.shape[1], 1)))[swept]
 
 
 # -- G-Code

@@ -40,11 +40,13 @@ class ProjectController:
     None). `restore(data, image)` : réapplique un projet ouvert (image PIL
     ou None). `show_recent_projects(paths)` : met à jour le menu Fichier.
     `log_to_console(text)` : message pour l'utilisateur (barre d'état).
-    `dialogs` : UserDialogs (par défaut, celles de `parent`).
+    `dialogs` : UserDialogs (par défaut, celles de `parent`). `show_name(nom, chemin)` : nom du projet (vide :
+    sans titre) et fichier où il est enregistré ("" : pas encore), à afficher en tête de la fenêtre.
     """
 
     def __init__(
-        self, parent, capture, restore, show_recent_projects, log_to_console, dialogs=None
+        self, parent, capture, restore, show_recent_projects, log_to_console, dialogs=None,
+        show_name=lambda name, path: None,
     ):
         # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
         # qui répond à la place de l'utilisateur dans les tests.
@@ -56,6 +58,20 @@ class ProjectController:
         self._restore = restore
         self._show_recent_projects = show_recent_projects
         self._log_to_console = log_to_console
+        self._show_name = show_name
+        self.name = ""             # nom du projet, enregistré avec lui ; proposé comme nom de fichier
+        self.path = ""             # fichier où il a été enregistré ou d'où il a été ouvert
+
+    def set_name(self, name):
+        """Nom du projet, saisi en tête de la fenêtre."""
+        self.name = name.strip()
+        self._show_name(self.name, self.path)
+
+    def _set_file(self, path, name=""):
+        """Projet enregistré dans, ou ouvert depuis, `path` ; sans `name`, le nom du fichier."""
+        self.path = path
+        self.name = name or (os.path.splitext(os.path.basename(path))[0] if path else "")
+        self._show_name(self.name, self.path)
 
     # -- format
 
@@ -64,6 +80,7 @@ class ProjectController:
         laisse « raw_image_b64 » à None : l'encodage PNG + base64, de loin
         le plus lent, est alors fait par l'appelant (voir autosave)."""
         data, image = self._capture()
+        data["project_name"] = self.name
         data["raw_image_b64"] = None
         if image and encode_image:
             data["raw_image_b64"] = self.encode_image(image)
@@ -90,11 +107,13 @@ class ProjectController:
     def save(self):
         """Enregistre le projet. True s'il l'a été (False : annulé ou
         erreur)."""
-        path = self._dialogs.save_file(tr("project.save_title"), "", tr("project.file_filter"))
+        default = self.path or (f"{self.name}.json" if self.name else "")
+        path = self._dialogs.save_file(tr("project.save_title"), default, tr("project.file_filter"))
         if not path:
             return False
         try:
             atomic_write_json(path, self.data(), indent=4)
+            self._set_file(path, self.name)
             self._add_to_recent_projects(path)
             self.discard_autosave()
             self._dialogs.notify(tr("project.save_success"))
@@ -118,6 +137,7 @@ class ProjectController:
             encoded = data.get("raw_image_b64")
             image = self.decode_image(encoded) if encoded else None
             self._restore(data, image)
+            self._set_file(path, data.get("project_name") or "")
             self._add_to_recent_projects(path)
             self._dialogs.notify(tr("project.load_success"))
         except Exception as e:
@@ -165,6 +185,7 @@ class ProjectController:
             # l'image (quelques ms) ; l'encodage PNG / base64, le JSON et
             # l'écriture se font dans le thread d'écriture.
             data, image = self._capture()
+            data["project_name"] = self.name
             data["raw_image_b64"] = None
             image = image.copy() if image else None
 
@@ -195,7 +216,13 @@ class ProjectController:
         path = os.path.join(get_autosave_dir(), AUTOSAVE_FILENAME)
         if not os.path.exists(path):
             return
-        if self._dialogs.confirm_default_no(tr("project.autosave_recovery_title"),
-                                            tr("project.autosave_recovery_body")) and not self.open_path(path):
+        if not self._dialogs.confirm_default_no(tr("project.autosave_recovery_title"),
+                                                tr("project.autosave_recovery_body")):
+            self.discard_autosave()
+            return
+        if not self.open_path(path):
             return                     # récupération ratée : la sauvegarde reste pour un nouvel essai
+        # Récupéré, mais pas encore enregistré : ni fichier, ni le nom de la sauvegarde automatique.
+        autosave_name = os.path.splitext(AUTOSAVE_FILENAME)[0]
+        self._set_file("", "" if self.name == autosave_name else self.name)
         self.discard_autosave()

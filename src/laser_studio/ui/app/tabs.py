@@ -41,7 +41,63 @@ class MainTabs(QObject):
         self.png2svg = png2svg
         self._closable = ()
         self._removable = {}               # onglet -> on_close() : vrai si l'onglet peut être retiré
+        self._header = None                # AppHeader : les étapes en boutons, à la place de la barre d'onglets
+        self._bottom_tab = None            # seul onglet sous lequel le panneau du bas apparaît (None : tous)
+        self._bottom_unfolded = False      # déplié la première fois que « Graver » s'affiche
         view.tabCloseRequested.connect(self._close_tab)
+
+    # -- panneau du bas, sous un seul onglet
+
+    def keep_bottom_panel_on(self, tab):
+        """Le panneau du bas (graveur, G-Code, file d'attente) n'apparaît que sous l'onglet `tab` (« Graver »)."""
+        self._bottom_tab = tab
+        self.view.currentChanged.connect(lambda _index: self._place_bottom_panel())
+        self._place_bottom_panel()
+
+    def _place_bottom_panel(self):
+        shown = self.view.currentWidget() is self._bottom_tab
+        self.bottom_panel.setVisible(shown)
+        if shown and not self._bottom_unfolded:
+            # Déplié par défaut, mais seulement une fois affiché : sa hauteur se règle sur celle de la fenêtre.
+            self._bottom_unfolded = True
+            self.bottom_panel.set_collapsed(False)
+
+    def show_bottom_page(self, key):
+        """Affiche l'onglet du panneau du bas, puis le panneau déplié sur sa page `key` : pastille du graveur,
+        alarme, gravure lancée, file d'attente."""
+        if self._bottom_tab is not None:
+            self.show(self._bottom_tab)
+        self.bottom_panel.show_page(key)
+
+    def toggle_bottom_panel(self, shown):
+        """Ctrl+J : déplie (`shown`) ou replie le panneau ; ailleurs que sous son onglet, l'affiche déplié."""
+        if self._bottom_tab is not None and self.view.currentWidget() is not self._bottom_tab:
+            self.show(self._bottom_tab)
+            shown = True
+        self.bottom_panel.set_collapsed(not shown)
+
+    # -- étapes en boutons (en-tête de la fenêtre)
+
+    def bind_header(self, header):
+        """Remplace la barre d'onglets par les boutons de `header` (AppHeader) : un par onglet affiché, avec une
+        croix pour les onglets fermables ; tenus d'accord avec l'onglet affiché, l'ordre et les titres."""
+        self._header = header
+        self.view.tabBar().hide()
+        header.step_requested.connect(self.show)
+        header.close_requested.connect(lambda tab: self._close_tab(self.view.indexOf(tab)))
+        self.view.currentChanged.connect(lambda _index: self._refresh_header())
+        self.view.tabBar().tabMoved.connect(lambda _a, _b: self._refresh_header())
+        self._refresh_header()
+
+    def _refresh_header(self):
+        if self._header is None:
+            return
+        view = self.view
+        closable = (*self._closable, *self._removable)
+        steps = [(view.widget(i), view.tabText(i), view.widget(i) in closable)
+                 for i in range(view.count()) if view.isTabVisible(i)]
+        steps.sort(key=lambda step: step[2])          # les étapes d'abord, puis les onglets ouverts en cours de route
+        self._header.set_steps(steps, view.currentWidget())
 
     # -- onglets fermables (ouverts depuis le menu Outils)
 
@@ -59,6 +115,7 @@ class MainTabs(QObject):
             widget = self.view.widget(index)
             if widget not in self._closable and widget not in self._removable:
                 bar.setTabButton(index, bar.ButtonPosition.RightSide, None)
+        self._refresh_header()
 
     def _close_tab(self, index):
         widget = self.view.widget(index)
@@ -68,6 +125,7 @@ class MainTabs(QObject):
             del self._removable[widget]
             self.view.removeTab(index)
             widget.deleteLater()
+        self._refresh_header()
 
     # -- onglets ajoutés en cours de route (suivi d'une gravure)
 
@@ -84,6 +142,7 @@ class MainTabs(QObject):
         index = self.view.indexOf(tab)
         if index != -1:
             self.view.setTabText(index, title)
+            self._refresh_header()
 
     # -- afficher un onglet
 
@@ -95,6 +154,7 @@ class MainTabs(QObject):
         if index != -1:
             self.view.setTabVisible(index, True)
             self.view.setCurrentWidget(tab)
+            self._refresh_header()
         else:
             tab.window().raise_()
             tab.window().activateWindow()

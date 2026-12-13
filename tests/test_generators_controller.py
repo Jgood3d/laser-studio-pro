@@ -19,7 +19,7 @@ try:
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
-    from laser_studio.models.vector_objects import ShapeObject
+    from laser_studio.models.vector_objects import GroupObject, ShapeObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector import jig
     from laser_studio_plugins.tools.box import geometry as box_generator
@@ -325,6 +325,28 @@ class LayoutTests(GeneratorsTests.__base__):
         self.assertEqual(len(self.canvas.selected_items_vector()), 3)
         self.canvas.document.undo()                                              # l'annulation recrée les objets
         self.assertEqual([o.id for o in self.document.objects], [part.id])
+
+    def test_serial_duplicate_finds_the_name_inside_a_group(self):
+        # Un modèle de la bibliothèque arrive en groupes « Cut » et « Engrave » : le prénom est dedans.
+        self.make()
+        cut = GroupObject([ShapeObject("Rectangle", 20, 50, layer_id=self.cut, x_mm=5, y_mm=5)], name="Cut")
+        name = TextObject("Prénom", size_mm=5, layer_id=self.cut, x_mm=8, y_mm=20)
+        engrave = GroupObject([name], name="Engrave")
+        for obj in (cut, engrave):
+            self.canvas.add_object(obj)
+            self.canvas.item_for(obj).setSelected(True)
+        offered = []
+
+        def serial(texts, *args):
+            offered.extend(texts)
+            params = {"count": 2, "layout": "grid", "cols": 2, "gap_x": 2.0, "gap_y": 2.0,
+                      "names": ["Léa", "Tom"], "text_index": texts[0][1], "keep_center": True}
+            return SimpleNamespace(params=params, settings={})
+        self.forms.serial = serial
+        self.layout.open_serial_duplicate()
+        self.assertEqual(offered, [("Prénom", (1, 0))])
+        names = [g.children[0].text for g in self.document.objects if g.name == "Engrave"]
+        self.assertEqual(sorted(names), ["Léa", "Tom"])
 
     def test_failed_serial_duplicate_leaves_the_canvas_unchanged(self):
         self.make()

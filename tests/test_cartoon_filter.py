@@ -72,13 +72,14 @@ class CartoonSettingsTests(unittest.TestCase):
             from laser_studio.models.image_settings import ImageSettings
         except ImportError:
             self.skipTest("PyQt6 non importable ici")
+        from laser_studio.models.image_settings import project_values
         settings = ImageSettings()
         settings.update(cartoon_radius=15, cartoon_black=35)
-        data = settings.to_project()
-        self.assertEqual((data["cartoon_r"], data["cartoon_k"]), (15, 35))
         self.assertEqual(settings.processing_params()["cartoon_r"], 15)
-        settings.load_project({"bright": 0})
-        self.assertEqual((settings.cartoon_radius, settings.cartoon_black), (0, 20))
+        values = project_values({"cartoon_r": 15, "cartoon_k": 35})
+        self.assertEqual((values["cartoon_radius"], values["cartoon_black"]), (15, 35))
+        values = project_values({"bright": 0})                    # ancien projet sans effet BD
+        self.assertEqual((values["cartoon_radius"], values["cartoon_black"]), (0, 20))
 
 
 
@@ -100,7 +101,7 @@ class CartoonDialogTests(unittest.TestCase):
         self.settings.changed.connect(self.changes.append)
 
     def dialog(self):
-        from laser_studio.ui.tabs.image.cartoon_dialog import DEFAULT_RADIUS, CartoonFilterDialog
+        from laser_studio.ui.vector_editor.image.cartoon_dialog import DEFAULT_RADIUS, CartoonFilterDialog
         from PyQt6 import sip
         dialog = CartoonFilterDialog(self.settings)
         # Supprimée à la fermeture (WA_DeleteOnClose) : nettoyage seulement si elle existe encore.
@@ -130,7 +131,7 @@ class CartoonDialogTests(unittest.TestCase):
         self.assertEqual((self.settings.cartoon_radius, self.settings.cartoon_black), (12, 25))
 
     def test_filter_list_follows_the_model_and_asks_on_user_choice(self):
-        from laser_studio.ui.tabs.image.settings_panel import FILTER_CARTOON, FILTER_NONE, ImageSettingsPanel
+        from laser_studio.ui.vector_editor.image.settings_panel import FILTER_CARTOON, FILTER_NONE, ImageSettingsPanel
         panel = ImageSettingsPanel()
         self.addCleanup(panel.deleteLater)
         panel.bind_settings(self.settings)

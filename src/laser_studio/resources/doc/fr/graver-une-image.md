@@ -2,7 +2,7 @@
 
 [‹ Retour au sommaire](index.md)
 
-Une photo, un dessin ou un logo se gravent depuis l'onglet **1 - Préparer**,
+Une photo, un dessin ou un logo se gravent depuis l'onglet **Préparer**,
 l'éditeur : vous importez l'image dans le canevas, vous la réglez, et Laser
 Studio Pro la transforme en points gravés, ligne après ligne. Elle peut
 côtoyer des textes, des formes et une découpe sur la même pièce (voir
@@ -10,7 +10,7 @@ côtoyer des textes, des formes et une découpe sur la même pièce (voir
 
 ## En bref
 
-1. Cliquez sur **Importer** dans l'onglet *1 - Préparer*, ou glissez-déposez
+1. Cliquez sur **Importer** dans l'onglet *Préparer*, ou glissez-déposez
    le fichier sur la fenêtre (PNG, JPEG, BMP, WebP ou TIFF). L'image devient
    un objet du canevas ; sélectionnée, elle montre ses **réglages** dans le
    panneau des propriétés et ses **boutons** en haut du canevas.
@@ -21,7 +21,7 @@ côtoyer des textes, des formes et une découpe sur la même pièce (voir
 4. Ajustez **luminosité, contraste, gamma et netteté** en regardant
    l'aperçu.
 5. Choisissez l'**algorithme de tramage**.
-6. **Générez le G-code** et vérifiez-le dans *3 - Graver*.
+6. **Générez le G-code** et vérifiez-le dans *Graver*.
 
 ## Taille et position
 
@@ -30,7 +30,7 @@ tout objet de l'éditeur ; sa taille et sa position se lisent dans le
 panneau des propriétés.
 
 La **position du job sur le plateau** (ancrage de l'origine, décalage X et
-décalage Y) se règle dans l'onglet *3 - Graver*, là où l'on voit
+décalage Y) se règle dans l'onglet *Graver*, là où l'on voit
 le job sur le plateau dessiné en pointillés. La case **Optimiser le chemin**
 est à côté, dans le cadre **Génération** : elle change l'ordre des tracés du
 G-Code généré, pas l'affichage.
@@ -65,7 +65,7 @@ Couleurs (Négatif)**, que vous pouvez aussi régler à la main.
 L'image est gravée avec la **puissance** et la **vitesse** d'un calque en
 mode *Gravure remplie* : celui de l'image, choisi dans le panneau des
 propriétés comme pour tout objet. Si plusieurs images se chevauchent, la
-zone commune est gravée deux fois. Les réglages du calque se modifient dans l'onglet *2 - Configurer*. Voir
+zone commune est gravée deux fois. Les réglages du calque se modifient dans l'onglet *Configurer*. Voir
 [Comprendre les calques et les matériaux](calques-et-materiaux.md).
 
 ## Les réglages de l'image

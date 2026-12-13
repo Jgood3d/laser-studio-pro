@@ -57,7 +57,7 @@ def resample(image, w_mm, h_mm, lines_mm):
 def to_levels(gray, levels, *, invert=False, gamma=1.0, smoothing_px=0.0):
     """Carte des couches d'une image en niveaux de gris : tableau uint8 de 0 à `levels`.
 
-    Par défaut le noir est le plus profond (comme dans « Graver une image », où le laser brûle le noir) et le
+    Par défaut le noir est le plus profond (comme pour une image gravée, où le laser brûle le noir) et le
     blanc reste à la surface ; `invert` renverse (le blanc est le plus profond : carte de hauteur d'un creux,
     d'un moule). `gamma` : courbe de profondeur (profondeur ** gamma) ; `smoothing_px` : flou gaussien (en
     pixels de la grille de gravure) qui adoucit les marches entre couches."""

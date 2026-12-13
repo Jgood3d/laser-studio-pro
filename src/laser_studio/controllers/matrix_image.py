@@ -11,18 +11,18 @@ PLAUSIBLE_DPI = (20.0, 2400.0)
 
 
 class MatrixImageController:
-    """Charge l'image du test (fichier, ou image de « Graver une image ») et
+    """Charge l'image du test (fichier, ou image du canevas) et
     prépare la zone d'image gravée dans chaque case.
 
         matrix_image = MatrixImageController(
-            page, loaded_image=..., image_settings=settings.processing_params
+            page, loaded_image=images.matrix_image, image_settings=images.matrix_settings
         )
         page.choose_image_requested.connect(matrix_image.choose_image)
 
     `page` : la page « Matrice de test » (TestMatrixPage).
-    `loaded_image()` : (image PIL, largeur en mm) de « Graver une image »,
-    ou None si aucune n'est chargée. `image_settings()` : réglages du
-    tramage (voir ImageSettings.processing_params).
+    `loaded_image()` : (image PIL, largeur en mm) de l'image du canevas,
+    ou None s'il n'y en a pas. `image_settings()` : réglages du
+    tramage (voir models/image_settings.processing_params).
     """
 
     def __init__(self, page, loaded_image, image_settings, dialogs=None):
@@ -69,8 +69,7 @@ class MatrixImageController:
         return None
 
     def use_loaded_image(self):
-        """Reprend l'image de « Graver une image », à la largeur qui lui y
-        est donnée."""
+        """Reprend l'image du canevas, à sa largeur sur le canevas."""
         loaded = self._loaded_image()
         if loaded is None:
             self._dialogs.info(tr("ui.mat_image_group"), tr("ui.mat_image_loaded_none"))
@@ -84,7 +83,7 @@ class MatrixImageController:
 
     def on_image_test_toggled(self, checked):
         """Test à partir d'une image coché sans image choisie : reprend
-        celle de « Graver une image », s'il y en a une."""
+        celle du canevas, s'il y en a une."""
         if (
             checked
             and self._page.source_image is None
@@ -96,7 +95,7 @@ class MatrixImageController:
         """Zone d'image à graver dans chaque case.
 
         Recadrée puis traitée comme une gravure d'image (réglages de
-        « Graver une image »), à `lines_mm` lignes/mm. Renvoie {arr, w_mm,
+        l'image du canevas), à `lines_mm` lignes/mm. Renvoie {arr, w_mm,
         h_mm, grayscale}, ou None (message affiché). Calcul court
         (quelques centaines de pixels de côté) : fait ici, sans thread.
         """
@@ -131,7 +130,7 @@ class MatrixImageController:
             "cartoon_r": 0,
         }
         # Négatif propre à la matrice (case dans le cadre « Test à partir
-        # d'une image »), prioritaire sur celui de « Graver une image ».
+        # d'une image »), prioritaire sur celui de l'image du canevas.
         # hasattr : fakes de tests / anciennes pages sans la méthode gardent
         # le négatif des réglages image.
         if hasattr(page, "image_test_invert"):

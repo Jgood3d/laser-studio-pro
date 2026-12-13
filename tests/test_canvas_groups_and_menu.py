@@ -99,7 +99,7 @@ class ContextMenuTests(unittest.TestCase):
         item = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
         item.setSelected(True)
         menu = build_context_menu(self.canvas, [item], (0.0, 0.0))
-        next(a for a in menu.actions() if a.text() == tr("ui.vector_rotate_90")).trigger()
+        next(a for a in menu.actions() if a.text().startswith(tr("ui.vector_rotate_90"))).trigger()
         self.assertEqual(asked, ["rotate"])
         self.assertEqual(item.obj.rotation_deg, 90.0)
         self.canvas.document.undo()

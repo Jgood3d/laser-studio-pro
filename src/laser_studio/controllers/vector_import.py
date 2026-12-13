@@ -8,21 +8,20 @@ importers), le placement du dessin par VectorEditorController.import_objects.
     importer.import_file(path)               # glisser-déposer
     importer.import_stencil_export(path)     # signal export_ready de Stencil Studio
 """
+import io
 import os
 
 import numpy as np
 
-from laser_studio.controllers.image import ALGORITHM_SETTING, open_grayscale_image
+from laser_studio.image.size import open_grayscale_image
+from laser_studio.controllers.image_object_actions import remembered_algorithm
 from laser_studio.controllers.stencil_import import (
     import_summary, remove_temporary_export, route_objects, route_tree,
 )
-from laser_studio.core.preferences import ui_preferences
 from laser_studio.gcode.raster_objects import encode_image
 from laser_studio.i18n import tr
-from laser_studio.image.dithering import ALGORITHMS
 from laser_studio.image.resolution import focal_to_lmm
 from laser_studio.image.size import natural_size_mm
-from laser_studio.models.image_settings import DEFAULT_ALGORITHM
 from laser_studio.models.vector_objects import RasterObject
 from laser_studio.vector import dxf as dxf_import
 from laser_studio.vector.importers import dxf_to_objects
@@ -86,14 +85,50 @@ class VectorImporter:
         except Exception as e:
             editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
             return None
-        w_mm, h_mm, _dpi, _shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
-        # Comme dans « Graver une image » : dernier algorithme choisi, résolution calée sur la focale du laser.
-        algorithm = ui_preferences().get(ALGORITHM_SETTING, "")
+        obj, used_dpi, shrunk = self._image_object(gray, dpi, os.path.basename(path))
+        w_mm, h_mm = obj.width_mm, obj.height_mm
+        if not editor.import_objects([obj]):
+            return None
+        # Barre d'état : nom du fichier, taille d'origine (et si elle a été réduite au plateau).
+        if shrunk:
+            full_w, full_h, _, _ = natural_size_mm(*gray.size, dpi)
+            size = tr("image.natural_size_fit").format(w=w_mm, h=h_mm, ow=full_w, oh=full_h, dpi=used_dpi)
+        else:
+            size = tr("image.natural_size").format(w=w_mm, h=h_mm, dpi=used_dpi)
+        editor.status.emit(f"{tr('image.loaded').format(path=os.path.basename(path))} — {size}")
+        return obj
+
+    def _image_object(self, gray, dpi, name):
+        """Objet image d'une image en niveaux de gris (PIL) : taille d'origine réduite au plateau, calque de
+        gravure, dernier algorithme choisi, résolution calée sur la focale. Renvoie (objet, dpi, réduite)."""
+        editor = self.editor
+        w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
         obj = RasterObject(image_b64=encode_image(np.asarray(gray, dtype=np.uint8)), width_mm=w_mm,
-                           height_mm=h_mm, algo=algorithm if algorithm in ALGORITHMS else DEFAULT_ALGORITHM,
-                           name=os.path.basename(path), settings={"lines_mm": focal_to_lmm(editor.machine.focal)},
+                           height_mm=h_mm, algo=remembered_algorithm(),
+                           name=name, settings={"lines_mm": focal_to_lmm(editor.machine.focal)},
                            layer_id=editor.layers.layer_for_role("engrave").id, x_mm=0.0, y_mm=0.0)
-        return obj if editor.import_objects([obj]) else None
+        return obj, used_dpi, shrunk
+
+    def paste_image(self, data, center_mm):
+        """Ctrl+V d'une image copiée ailleurs (capture, navigateur…) : `data`, ses octets (PNG), devient un
+        objet image centré sur `center_mm`, sans question de placement. Renvoie l'objet, ou None."""
+        editor = self.editor
+        try:
+            gray, dpi = open_grayscale_image(io.BytesIO(data))
+        except Exception as e:
+            editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
+            return None
+        obj, used_dpi, shrunk = self._image_object(gray, dpi, tr("vector.pasted_image"))
+        obj.x_mm = center_mm[0] - obj.width_mm / 2
+        obj.y_mm = center_mm[1] - obj.height_mm / 2
+        editor.add_objects([obj], select=True)
+        if shrunk:
+            full_w, full_h, _, _ = natural_size_mm(*gray.size, dpi)
+            editor.status.emit(tr("image.natural_size_fit").format(w=obj.width_mm, h=obj.height_mm, ow=full_w,
+                                                                   oh=full_h, dpi=used_dpi))
+        else:
+            editor.status.emit(tr("image.natural_size").format(w=obj.width_mm, h=obj.height_mm, dpi=used_dpi))
+        return obj
 
     def import_stencil_export(self, path):
         """Fichier SVG ou DXF exporté par Stencil Studio : objets rangés dans les calques de LSP d'après leur

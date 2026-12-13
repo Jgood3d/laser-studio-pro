@@ -10,11 +10,12 @@ from dataclasses import dataclass
 from PyQt6.QtCore import QTimer
 
 from laser_studio.controllers.generators import GeneratorsController
+from laser_studio.controllers.laser_view import LaserViewController
 from laser_studio.controllers.layout import LayoutController
 from laser_studio.controllers.vector_editor import VectorEditorController
 from laser_studio.models.image_materials import ImageMaterials
-from laser_studio.ui.tabs.image.builder import connect_settings_actions
-from laser_studio.ui.tabs.image.resolution_box import RESOLUTION_LMM
+from laser_studio.ui.vector_editor.image.settings_actions import connect_settings_actions
+from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_LMM
 from laser_studio.ui.utils import busy_cursor
 from laser_studio.ui.vector_editor.canvas import VectorCanvasView
 from laser_studio.ui.vector_editor.forms import EditorForms
@@ -63,12 +64,13 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
     panel.rename_requested.connect(object_list.rename)
     panel.visibility_requested.connect(object_list.set_visible)
     panel.ignore_requested.connect(object_list.toggle_ignored)
+    panel.lock_requested.connect(object_list.toggle_locked)
     panel.delete_requested.connect(object_list.delete)
     refresh()
 
 
 def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal, library):
-    """Réglages et barre d'une image du canevas : le panneau de « Graver une image » (matières, filtre,
+    """Réglages et barre d'une image du canevas : le panneau ImageSettingsPanel (matières, filtre,
     résolution, « telle quelle ») sur l'image sélectionnée, et la barre de l'image qui la suit."""
     panel = tab.properties_widgets.image_row
     images = controller.images
@@ -126,6 +128,11 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
                                       job_offset=job_offset,
                                       set_job_offset=set_job_offset)
     tab = VectorEditorTab(canvas)
+    laser_view = LaserViewController(controller, grbl, parent=controller)      # vit avec l'éditeur
+    tab.laser_view_check.toggled.connect(laser_view.set_enabled)
+    for signal in (document.object_added, document.object_removed, document.objects_changed,
+                   document.objects_reset, document.order_changed, layers.changed, machine.changed):
+        signal.connect(laser_view.schedule)
     commands = {**controller.commands(), **generators.commands(), **layout.commands()}
     tab.command.connect(lambda name: commands[name]())
     # Clavier et clic droit du canevas : mêmes commandes que les boutons de l'onglet.
@@ -137,8 +144,12 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.text_resync_requested.connect(controller.text_follow.resync)
     canvas.objects_moved.connect(controller.text_follow.resync_linked)
     tab.draw_tool_requested.connect(controller.choose_draw_tool)
+    tab.operation_hovered.connect(controller.grouping.preview_operation)
     controller.draw_tool_changed.connect(tab.show_draw_tool)
     canvas.draw_tool_changed.connect(tab.show_draw_tool)        # Échap ou Entrée : retour à la flèche
+    canvas.tool_requested.connect(controller.choose_draw_tool)  # lettre d'un outil (R, C, E…)
+    canvas.hint_changed.connect(tab.show_hint)
+    tab.show_hint(canvas.current_hint())
     controller.show_editor.connect(lambda: show_tab(tab))
     controller.status.connect(status)
     # Panneau des propriétés : rempli d'après la sélection, saisies transmises au contrôleur.
@@ -147,10 +158,14 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal,
                          materials if materials is not None else ImageMaterials())
     canvas.edit_requested.connect(controller.edit_object)
+    canvas.guide_requested.connect(controller.transforms.edit_guide)
+    canvas.sketch_dimension_requested.connect(controller.sketches.edit_dimension)
+    canvas.sketch_state_changed.connect(controller.sketches.on_state)
     canvas.nodes_mode_changed.connect(controller.on_nodes_mode_changed)
     canvas.nodes_mode_changed.connect(tab.show_nodes_toolbar)
     canvas.selection_changed.connect(controller.on_selection_for_nodes)
     canvas.insert_text_requested.connect(controller.insert_text)
+    canvas.text_typed.connect(controller.add_typed_text)
     canvas.serial_duplicate_requested.connect(layout.open_serial_duplicate)
     canvas.jig_requested.connect(generators.open_jig_generator)
     canvas.medal_text_requested.connect(controller.text_follow.medal)

@@ -62,13 +62,13 @@ class WidgetWidthTests(unittest.TestCase):
     def test_the_material_selector_is_guarded_whatever_its_labels(self):
         """Les libellés fournis sont courts, mais le nom d'une matière de l'utilisateur est libre (donc
         possiblement long) : la liste garde sa politique de taille sans dépendre de libellés traduits longs."""
-        with open(os.path.join(ROOT, "ui", "tabs", "image", "material_combo.py"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "ui", "vector_editor", "image", "material_combo.py"), encoding="utf-8") as f:
             combo = f.read()
         self.assertRegex(combo, r"self\.setSizeAdjustPolicy\(")
         self.assertRegex(combo, r"self\.setMinimumContentsLength\(")
 
     def test_material_selector_uses_a_short_minimum_width(self):
-        with open(os.path.join(ROOT, "ui", "tabs", "image", "material_combo.py"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "ui", "vector_editor", "image", "material_combo.py"), encoding="utf-8") as f:
             combo = f.read()
         self.assertIn("self.setSizeAdjustPolicy(\n"
                       "            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon", combo)
@@ -127,18 +127,17 @@ class VectorToolbarTests(unittest.TestCase):
 
     def test_create_and_draw_tools_float_on_the_left_with_icons(self):
         pairs = {(key, icon) for _name, key, icon in vector_tab.CREATE_ACTIONS + vector_tab.DRAW_TOOLS}
-        for pair in (("ui.vector_add_text", "insert-text"), ("ui.vector_add_shape", "shape-choose"),
+        for pair in (("ui.vector_add_text", "insert-text"), ("ui.vector_tool_polygon", "draw-polygon"),
                      ("ui.vector_tool_select", "tool-pointer"), ("ui.vector_tool_polyline", "draw-polyline"),
                      ("ui.vector_tool_rect", "draw-rectangle"), ("ui.vector_tool_circle", "draw-circle"),
                      ("ui.vector_tool_ellipse", "draw-ellipse"), ("ui.vector_tool_measure", "measure")):
             self.assertIn(pair, pairs)
         with open(os.path.join(ROOT, "ui", "vector_editor", "tab.py"), encoding="utf-8") as f:
             src = f.read()
-        # Une seule barre flottante permanente sur le canevas : l'édition est dans la rangée du haut, l'alignement
-        # dans les propriétés. La barre des nœuds n'apparaît que pendant l'édition des nœuds, celle de l'image quand
-        # une image est sélectionnée seule.
-        self.assertEqual(src.count("FloatingToolBar("), 3)
-        self.assertIn('self.canvas, anchor="left")', src)
+        # Les outils dans une barre fixe à gauche du canevas ; flottantes, seulement la barre des nœuds (pendant
+        # leur édition) et celle de l'image (une image sélectionnée seule).
+        self.assertEqual(src.count("FloatingToolBar("), 2)
+        self.assertIn('self.create_toolbar.setObjectName("tool_rail")', src)
         self.assertIn("self.nodes_toolbar.setVisible(False)", src)
         self.assertIn("self.image_toolbar.setVisible(False)", src)
         # Alignement : pictogramme seul sur le bouton, action complète en infobulle (4 langues).

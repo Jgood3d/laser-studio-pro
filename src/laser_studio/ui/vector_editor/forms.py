@@ -1,5 +1,5 @@
 """Fenêtres de saisie de l'éditeur vectoriel, vues par les contrôleurs : chaque méthode ouvre une fenêtre
-(texte, forme, médaille, générateurs et bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
+(texte, médaille, générateurs et bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
 choisi,
 en valeurs simples, ou None s'il a annulé.
 
@@ -23,7 +23,6 @@ from laser_studio.ui.dialogs.serial_duplicate import SerialDuplicateDialog
 from laser_studio.ui.vector_editor.assign_layer_dialog import AssignLayerDialog
 from laser_studio.ui.vector_editor.medal_dialog import MedalTextDialog
 from laser_studio.ui.vector_editor.resize_dialog import GroupResizeDialog
-from laser_studio.ui.vector_editor.shape_dialog import ShapeInsertDialog
 from laser_studio.ui.vector_editor.text_dialog import TextInsertDialog
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -60,14 +59,6 @@ class EditorForms:
         dialog.get_object()
         return True
 
-    def shape(self, layers, obj=None, before_apply=lambda: None):
-        """Nouvelle forme (`obj` None) ou modification de `obj`. Renvoie la forme, ou None si annulé."""
-        dialog = ShapeInsertDialog(layers, shape_obj=obj, parent=self.parent)
-        if not dialog.exec():
-            return None
-        before_apply()
-        return dialog.get_object()
-
     def svg_properties(self, layers, obj, title, before_apply=lambda: None):
         """Calque d'un tracé importé : appliqué à `obj` si validé (renvoie True)."""
         dialog = AssignLayerDialog(layers, svg_obj=obj, title=title, parent=self.parent)
@@ -84,9 +75,9 @@ class EditorForms:
         return dialog.values() if dialog.exec() else None
 
     def crop_image(self, image, box, mm_per_px, on_accept):
-        """Fenêtre de recadrage de l'onglet « Graver une image », non modale (GNOME accrocherait une fenêtre
+        """Fenêtre de recadrage d'une image du canevas, non modale (GNOME accrocherait une fenêtre
         modale à la fenêtre principale) ; validée, `on_accept(cadre)` (None : image entière)."""
-        from laser_studio.ui.tabs.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
+        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
 
         dialog = CropDialog(image, box, mm_per_px, self.parent)
         dialog.accepted.connect(lambda: on_accept(dialog.box()))

@@ -1,5 +1,5 @@
-"""Réglages de tramage (models/image_settings.py), leur annulation, leur liaison
-aux champs de l'onglet, et les calculs de résolution (image/resolution.py)."""
+"""Réglages de tramage (models/image_settings.py), ceux des anciens projets, leur liaison
+aux champs du panneau, et les calculs de résolution (image/resolution.py)."""
 import os
 import sys
 import unittest
@@ -13,7 +13,7 @@ from laser_studio.image.resolution import (
 try:
     from PyQt6.QtGui import QAction
     from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QSlider
-    from laser_studio.models.image_settings import ImageSettings, ImageSettingsHistory
+    from laser_studio.models.image_settings import ImageSettings, project_values
     from laser_studio.ui.binding import bind
 except ImportError:  # PyQt6 manquant
     ImageSettings = None
@@ -35,14 +35,6 @@ class ResolutionTests(unittest.TestCase):
         self.assertIsNone(resolution_quality(0, 10))
 
 
-class _Clock:
-    def __init__(self):
-        self.now = 0.0
-
-    def __call__(self):
-        return self.now
-
-
 @unittest.skipIf(ImageSettings is None, "PyQt6 non importable ici")
 class ImageSettingsTests(unittest.TestCase):
     def test_choosing_a_material_sets_the_negative(self):
@@ -55,82 +47,20 @@ class ImageSettingsTests(unittest.TestCase):
         s.update(material_bg="bois")              # valeur inconnue : ignorée
         self.assertEqual(s.material_bg, "light")
 
-    def test_project_round_trip_and_old_projects(self):
-        s = ImageSettings()
-        s.update(brightness=10, gamma=150, mirror_h=True, algorithm="Atkinson", material_bg="dark")
-        data = s.to_project()
-        self.assertEqual((data["bright"], data["gamma"], data["algo"]), (10, 150, "Atkinson"))
-        other = ImageSettings()
-        other.load_project(data)
-        self.assertEqual(other.to_dict(), s.to_dict())
-        other.load_project({"invert": True})      # ancien projet : matière déduite du négatif
-        self.assertEqual((other.material_bg, other.brightness, other.algorithm),
-                         ("dark", 0, "Floyd-Steinberg"))
+    def test_old_projects(self):
+        values = project_values({"bright": 10, "gamma": 150, "algo": "Atkinson", "material_bg": "dark",
+                                 "as_is": True})
+        self.assertEqual((values["brightness"], values["gamma"], values["algorithm"], values["material_bg"],
+                          values["as_is"]), (10, 150, "Atkinson", "dark", True))
+        values = project_values({"invert": True})          # plus ancien : matière déduite du négatif
+        self.assertEqual((values["material_bg"], values["brightness"], values["algorithm"], values["as_is"]),
+                         ("dark", 0, "Floyd-Steinberg", False))
 
-    def test_as_is_is_saved_and_sent_to_the_processing(self):
+    def test_as_is_is_sent_to_the_processing(self):
         s = ImageSettings()
         self.assertFalse(s.as_is)                                  # décoché par défaut
         s.update(as_is=True)
         self.assertTrue(s.processing_params()["as_is"])
-        other = ImageSettings()
-        other.load_project(s.to_project())
-        self.assertTrue(other.as_is)
-        other.load_project({})                                     # ancien projet : décoché
-        self.assertFalse(other.as_is)
-
-    def test_reset_keeps_the_algorithm(self):
-        s = ImageSettings()
-        s.update(contrast=30, invert=True, algorithm="Stucki")
-        s.reset()
-        self.assertEqual((s.contrast, s.invert, s.algorithm), (0, False, "Stucki"))
-
-
-@unittest.skipIf(ImageSettings is None, "PyQt6 non importable ici")
-class HistoryTests(unittest.TestCase):
-    def make(self):
-        self.clock = _Clock()
-        s = ImageSettings()
-        return s, ImageSettingsHistory(s, clock=self.clock)
-
-    def test_undo_and_redo(self):
-        s, h = self.make()
-        s.update(brightness=20)
-        self.clock.now = 1.0
-        s.update(contrast=-10)
-        self.assertTrue(h.undo())
-        self.assertEqual((s.brightness, s.contrast), (20, 0))
-        self.assertTrue(h.undo())
-        self.assertEqual(s.brightness, 0)
-        self.assertFalse(h.undo())
-        self.assertTrue(h.redo())
-        self.assertEqual(s.brightness, 20)
-
-    def test_close_changes_form_a_single_step(self):
-        s, h = self.make()
-        for i, value in enumerate(range(5, 50, 5)):    # glissement d'un curseur
-            self.clock.now = i * 0.1
-            s.update(brightness=value)
-        h.undo()
-        self.assertEqual(s.brightness, 0)
-        self.assertFalse(h.can_undo())
-
-    def test_a_new_change_clears_redo(self):
-        s, h = self.make()
-        s.update(brightness=20)
-        h.undo()
-        self.clock.now = 5.0
-        s.update(gamma=120)
-        self.assertFalse(h.can_redo())
-
-    def test_history_is_limited(self):
-        s, h = self.make()
-        for i in range(40):
-            self.clock.now = float(i)
-            s.update(brightness=i + 1)
-        steps = 0
-        while h.undo():
-            steps += 1
-        self.assertEqual(steps, ImageSettingsHistory.MAX_STEPS)
 
 
 @unittest.skipIf(ImageSettings is None, "PyQt6 non importable ici")

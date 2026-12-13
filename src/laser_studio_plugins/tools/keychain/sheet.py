@@ -6,7 +6,7 @@ l'imbrication (`vector.nesting.nest`, la même que l'imbrication de l'éditeur :
 Tout ce qui est gravé suit sa pièce :
 
   - gravure vectorielle (prénom, image vectorisée) : les contours sont déplacés et tournés comme la découpe ;
-  - gravure RASTER : « Graver une image » ne porte qu'UNE image, donc l'image de chaque exemplaire est recadrée,
+  - gravure RASTER : la planche est gravée en UNE image du canevas, donc l'image de chaque exemplaire est recadrée,
     blanchie hors de la découpe, tournée comme sa pièce puis collée dans une image unique de la taille de la
     planche (le blanc ne brûle pas). Découpes et image sortent du même calcul : elles ne peuvent pas se décaler.
 

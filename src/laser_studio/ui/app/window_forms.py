@@ -87,14 +87,6 @@ class WindowForms:
         window.show()
         feed.start()
 
-    def dither_comparison(self, thumbnails, on_choose):
-        """Vignettes des algorithmes de tramage ; un clic appelle `on_choose(algorithme)`."""
-        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog
-
-        dialog = DitherComparisonDialog(self.parent, thumbnails)
-        dialog.algorithm_chosen.connect(on_choose)
-        dialog.exec()
-
     def settings_window(self, kind, title, page):
         """Fenêtre de réglages `kind` (créée à la première demande avec `title` et `page`, puis
         réutilisée), ramenée au premier plan."""

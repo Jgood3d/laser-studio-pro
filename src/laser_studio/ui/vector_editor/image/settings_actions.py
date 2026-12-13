@@ -1,0 +1,76 @@
+"""Matières et filtre du panneau de réglages d'une image (ImageSettingsPanel), reliés à son modèle.
+
+    connect_settings_actions(panel, image_settings, library, dialogs, parent)
+"""
+from laser_studio.i18n import tr
+from laser_studio.ui.vector_editor.image.cartoon_dialog import CartoonFilterDialog
+from laser_studio.ui.vector_editor.image.settings_panel import FILTER_CARTOON
+
+
+def connect_settings_actions(settings, image_settings, library, dialogs, parent):
+    """Matières et filtre du panneau `settings` (ImageSettingsPanel) lié à `image_settings` (ImageSettings) :
+    liste des matières (`library` : ImageMaterials), boutons « + » / « − », « Appliquer un filtre ». Servent aux
+    images de l'éditeur vectoriel (`parent` : parent des fenêtres)."""
+    # Matière choisie par l'utilisateur (pas par programme) : pose ses réglages de correction de l'image
+    # (fond, négatif, tons, netteté, algorithme).
+    settings.set_user_materials(library.user_names())
+
+    def choose_material(_index):
+        key = settings.material_combo.material()
+        image_settings.choose_material(key, library.get(key))
+
+    def save_material():
+        """« + » : les réglages actuels deviennent une matière de l'utilisateur (une matière fournie n'est
+        jamais modifiée : le même nom crée une matière à soi)."""
+        title = tr("img.mat_save_title")
+        name = dialogs.ask_text(title, tr("img.mat_save_label"), library.user_name(image_settings.material))
+        name = (name or "").strip()
+        if not name:
+            return
+        if name in library.user_names() and not dialogs.confirm(title, tr("img.mat_replace_confirm").format(name=name)):
+            return
+        key = library.save_user(name, image_settings.material_preset())
+        if key is None:
+            dialogs.warning(title, tr("img.mat_save_failed"))
+            return
+        settings.set_user_materials(library.user_names())
+        image_settings.update(material=key)
+
+    def delete_material():
+        """« − » : supprime la matière de l'utilisateur affichée ; les réglages actuels restent tels quels."""
+        key = image_settings.material
+        if not library.is_user(key):
+            return
+        title = tr("img.mat_delete_tip")
+        if not dialogs.confirm_yes_no(title, tr("img.mat_delete_confirm").format(name=library.user_name(key))):
+            return
+        if not library.delete_user(key):
+            dialogs.warning(title, tr("img.mat_save_failed"))
+            return
+        settings.set_user_materials(library.user_names())
+        image_settings.update(material="")
+
+    settings.material_combo.activated.connect(choose_material)
+    settings.material_save_requested.connect(save_material)
+    settings.material_delete_requested.connect(delete_material)
+    # « Appliquer un filtre » : Effet BD ouvre sa fenêtre (aperçu en direct, Annuler remet l'image) ;
+    # « Aucun » retire l'effet. Fenêtre NON modale : un bureau comme GNOME accroche une fenêtre modale à
+    # la fenêtre principale (la déplacer entraînait et redimensionnait la fenêtre principale).
+    open_dialog = []
+
+    def choose_filter(name):
+        if name == FILTER_CARTOON:
+            if open_dialog:                              # déjà ouverte : ramenée devant
+                open_dialog[0].raise_()
+                open_dialog[0].activateWindow()
+                return
+            dialog = CartoonFilterDialog(image_settings, parent)
+            dialog.finished.connect(lambda _result: open_dialog.clear())
+            open_dialog.append(dialog)
+            dialog.show()
+        else:
+            if open_dialog:
+                open_dialog[0].accept()                  # fermée sans remettre l'ancien réglage
+            image_settings.update(cartoon_radius=0)
+
+    settings.filter_requested.connect(choose_filter)

@@ -1,0 +1,1 @@
+**Aligner et choisir plus finement.** L'alignement se fait sur la sélection, sur le premier objet choisi ou sur le plateau (bouton **⋯** sous les propriétés), et la répartition peut suivre un écart tapé. **Alt + clic** choisit l'objet du dessous, et l'objet survolé s'éclaire.

@@ -5,7 +5,7 @@ import math
 import uuid
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QTransform, QPolygonF
-from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rule, sketch as sketch_model, text_fields
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
@@ -60,10 +60,32 @@ class VectorObject:
     def world_path(self) -> QPainterPath:
         return self.world_transform().map(self.local_path())
 
+    # Ponts de maintien posés à la souris (outil Modifier › Pont) : gardés en fractions de la boîte du tracé local,
+    # pour suivre l'objet quand il bouge, tourne ou change de taille ; relus par vector/layer_data.py.
+    def world_tab_points(self):
+        """Ponts posés à la souris, en mm (repère monde)."""
+        fractions = getattr(self, "tab_points", None)
+        if not fractions:
+            return []
+        box, transform = self.local_path().boundingRect(), self.world_transform()
+        points = (transform.map(QPointF(box.left() + u * box.width(), box.top() + v * box.height()))
+                  for u, v in fractions)
+        return [(p.x(), p.y()) for p in points]
+
+    def set_world_tab_points(self, points):
+        """Remplace les ponts posés à la souris par `points` ((x, y) en mm, repère monde)."""
+        inverse, ok = self.world_transform().inverted()
+        box = self.local_path().boundingRect()
+        if not ok or box.width() <= 0 or box.height() <= 0:
+            self.tab_points = []
+            return
+        local = (inverse.map(QPointF(*point)) for point in points)
+        self.tab_points = [[(p.x() - box.left()) / box.width(), (p.y() - box.top()) / box.height()] for p in local]
+
     def engraving_parts(self):
         """[(calque, tracé monde)] à graver : l'objet entier sur son calque. Un simple groupe donne ceux de
-        ses objets (chacun sur son calque, avec son remplissage)."""
-        return [(self.layer_id, self.world_path())]
+        ses objets (chacun sur son calque, avec son remplissage). Rien pour une ligne de construction."""
+        return [] if self.is_construction() else [(self.layer_id, self.world_path())]
 
     def raster_parts(self):
         """[(objet raster, transformation)] : les images liées à cet objet, avec la transformation qui mène leur
@@ -87,6 +109,15 @@ class VectorObject:
     def is_hidden(self):
         """Masqué à l'affichage (œil de la liste des objets) ; il reste gravé."""
         return bool(getattr(self, "hidden", False))
+
+    def is_construction(self):
+        """Ligne de construction (touche X) : dessinée en pointillés, accroche le dessin, jamais gravée."""
+        return bool(getattr(self, "construction", False))
+
+    def is_locked(self):
+        """Verrouillé (cadenas de la liste des objets) : ni cliqué ni transformé sur le canevas ; il reste gravé
+        et se choisit dans la liste."""
+        return bool(getattr(self, "locked", False))
 
     def is_ignored(self):
         """Sur le calque « Ignoré » : ni affiché, ni gravé, ni découpé."""
@@ -121,9 +152,21 @@ class VectorObject:
             obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
         elif kind == "svg_path":
             obj = SvgPathObject.from_dict(d)
+        elif kind == "sketch":
+            obj = SketchObject.__new__(SketchObject)
+            obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
+            obj.sketch = sketch_model.copy_sketch(obj.sketch)
         else:
             raise ValueError(f"Type d'objet vectoriel inconnu : {kind}")
         return obj
+
+
+# Champs qui placent un objet sans changer son tracé local (clé du cache des textes soudés).
+_PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
+                     "hidden", "locked", "name", "construction", "tab_points"}
+# Tracés des textes soudés, par réglages du texte ; les plus anciens partent au-delà de _WELDED_TEXT_MAX.
+_WELDED_TEXT = {}
+_WELDED_TEXT_MAX = 256
 
 
 class TextObject(VectorObject):
@@ -186,7 +229,7 @@ class TextObject(VectorObject):
     def text_advances_mm(self):
         """Largeur de chaque lettre, en mm (sans espacement)."""
         _font, metrics, scale = self._font_metrics_scale()
-        return [metrics.horizontalAdvance(ch) * scale for ch in self.text]
+        return [metrics.horizontalAdvance(ch) * scale for ch in self.shown_text]
 
     def _anchor_shift_mm(self, metrics, scale):
         """Décalage de la ligne de base selon `text_anchor`, le long du haut des lettres."""
@@ -201,7 +244,25 @@ class TextObject(VectorObject):
         radius = self.arc_radius_mm - shift if getattr(self, "arc_inside", False) else self.arc_radius_mm + shift
         return max(radius, 0.1)
 
+    @property
+    def shown_text(self):
+        """Le texte dessiné et gravé : ses champs ({date}, {n}…) remplacés (vector/text_fields.py)."""
+        return text_fields.expand(self.text)
+
     def local_path(self) -> QPainterPath:
+        """Lettres soudées : là où deux lettres se touchent (espacement serré, police manuscrite), la règle
+        pair-impair de l'éditeur laisserait un trou non gravé (vector.fill_rule). Mis en cache : le canevas
+        redemande le tracé à chaque affichage, et la soudure compare deux images."""
+        key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
+                    if name not in _PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
+        path = _WELDED_TEXT.get(key)
+        if path is None:
+            if len(_WELDED_TEXT) >= _WELDED_TEXT_MAX:
+                _WELDED_TEXT.pop(next(iter(_WELDED_TEXT)))
+            path = _WELDED_TEXT[key] = fill_rule.welded(self._glyph_path())
+        return QPainterPath(path)
+
+    def _glyph_path(self) -> QPainterPath:
         font, metrics, scale = self._font_metrics_scale()
 
         # getattr : un projet enregistré avant le texte sur arc / sur tracé n'a pas ces champs.
@@ -214,13 +275,13 @@ class TextObject(VectorObject):
         stretch = max(getattr(self, "stretch_x", 1.0), 1e-3)
         raw_path = QPainterPath()
         if not self.vertical:
-            raw_path.addText(0, 0, font, self.text)
+            raw_path.addText(0, 0, font, self.shown_text)
             if self.letter_spacing_mm:
                 # Espacement additionnel : reconstruit lettre par lettre
                 raw_path = QPainterPath()
                 cursor_x = 0.0
                 extra_advance = self.letter_spacing_mm / max(scale * stretch, 1e-6)   # mm réels, après étirement
-                for ch in self.text:
+                for ch in self.shown_text:
                     p = QPainterPath()
                     p.addText(cursor_x, 0, font, ch)
                     raw_path.addPath(p)
@@ -230,7 +291,7 @@ class TextObject(VectorObject):
             line_height = metrics.ascent() + metrics.descent()
             extra = self.letter_spacing_mm / max(scale, 1e-6)
             cursor_y = 0.0
-            for ch in self.text:
+            for ch in self.shown_text:
                 if ch == " ":
                     cursor_y += line_height + extra
                     continue
@@ -253,7 +314,7 @@ class TextObject(VectorObject):
         """Texte posé sur un cercle : chaque lettre reste rigide, placée et tournée selon
         `vector.text_on_arc.arc_placements` (le calcul pur est testé sans Qt). Le chemin est construit
         en Y vers le haut, comme le repère monde, puis remis en Y vers le bas (repère local Qt)."""
-        chars = list(self.text)
+        chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
         spots = arc_placements(advances, self.arc_baseline_radius_mm(),
                                getattr(self, "arc_center_deg", None),
@@ -281,7 +342,7 @@ class TextObject(VectorObject):
         """Texte posé le long d'un tracé quelconque (copie du contour d'un autre objet) : chaque lettre reste
         rigide, placée et tournée selon `vector.text_on_path.path_placements` (calcul pur, testé sans Qt).
         Pas de réancrage : l'origine de l'objet reste celle du tracé, donc modifier le texte ne le décale pas."""
-        chars = list(self.text)
+        chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
         try:
             spots = path_placements(advances, self.follow_points,
@@ -306,38 +367,54 @@ class TextObject(VectorObject):
         return QTransform().scale(1, -1).map(out)
 
 
+SPIRAL_POINTS_PER_TURN = 36
+
+
 class ShapeObject(VectorObject):
-    """Formes géométriques simples : rectangle, ellipse, ligne, polygone régulier."""
+    """Formes géométriques simples : rectangle (coins arrondis possibles), ellipse, polygone régulier, étoile."""
     kind = "shape"
-    SHAPE_TYPES = ["Rectangle", "Ellipse", "Ligne", "Polygone Régulier"]
+    # Types : "Rectangle", "Ellipse", POLYGON, STAR ; "Ligne" ne se crée plus (outil Trait retiré), relue dans les
+    # anciens projets.
+    POLYGON = "Polygone Régulier"
+    STAR = "Étoile"
+    SPIRAL = "Spirale"          # spirale d'Archimède ouverte : `sides` est son nombre de tours
+    # Formes dont le nombre (côtés, branches, tours) se règle dans les propriétés.
+    COUNTED = (POLYGON, STAR, SPIRAL)
+    # Formes dont les coins peuvent s'arrondir (corner_radius_mm).
+    ROUNDABLE = ("Rectangle", POLYGON, STAR)
 
     def __init__(self, shape_type="Rectangle", width_mm=20.0, height_mm=15.0,
-                 sides=6, **kwargs):
+                 sides=6, corner_radius_mm=0.0, inner_ratio=0.5, **kwargs):
         super().__init__(**kwargs)
         self.shape_type = shape_type
         self.width_mm = width_mm
         self.height_mm = height_mm
-        self.sides = sides  # utilisé pour le polygone régulier
+        self.sides = sides  # polygone régulier : côtés ; étoile : branches
+        self.corner_radius_mm = corner_radius_mm
+        self.inner_ratio = inner_ratio      # étoile : rayon intérieur / rayon extérieur
 
     def local_path(self) -> QPainterPath:
         path = QPainterPath()
         w, h = self.width_mm, self.height_mm
+        radius = max(0.0, float(getattr(self, "corner_radius_mm", 0.0) or 0.0))
         if self.shape_type == "Rectangle":
-            path.addRect(0, 0, w, h)
+            radius = min(radius, w / 2, h / 2)
+            if radius > 1e-6:
+                path.addRoundedRect(0, 0, w, h, radius, radius)
+            else:
+                path.addRect(0, 0, w, h)
         elif self.shape_type == "Ellipse":
             path.addEllipse(0, 0, w, h)
         elif self.shape_type == "Ligne":
             path.moveTo(0, 0)
             path.lineTo(w, 0)
-        elif self.shape_type == "Polygone Régulier":
-            n = max(3, self.sides)
-            r = min(w, h) / 2.0
-            poly = QPolygonF()
-            for i in range(n):
-                angle = -math.pi / 2 + (2 * math.pi * i / n)
-                poly.append(QPointF(r * math.cos(angle), r * math.sin(angle)))
-            path.addPolygon(poly)
-            path.closeSubpath()
+        elif self.shape_type in (self.POLYGON, self.STAR):
+            path = rounded_polygon_path(self.vertices(), radius)
+        elif self.shape_type == self.SPIRAL:
+            points = self.vertices()
+            path.moveTo(*points[0])
+            for x, y in points[1:]:
+                path.lineTo(x, y)
 
         # Réancre l'origine locale (0,0) sur le coin BAS-GAUCHE du bounding
         # box de la forme (cohérent avec le repère machine bas-gauche/Y-haut).
@@ -350,6 +427,54 @@ class ShapeObject(VectorObject):
         reanchor.translate(-bbox.left(), -bbox.bottom())
         return reanchor.map(path)
 
+    def vertices(self):
+        """Sommets (x, y) d'un polygone régulier ou d'une étoile autour de (0, 0), un sommet en haut (Y vers le
+        bas, repère local)."""
+        r = min(self.width_mm, self.height_mm) / 2.0
+        if self.shape_type == self.SPIRAL:
+            # Du centre vers l'extérieur, le rayon croît d'un pas égal à chaque tour ; un point tous les 10°.
+            count = max(1, int(self.sides)) * SPIRAL_POINTS_PER_TURN
+            return [(r * k / count * math.cos(-math.pi / 2 + 2 * math.pi * k / SPIRAL_POINTS_PER_TURN),
+                     r * k / count * math.sin(-math.pi / 2 + 2 * math.pi * k / SPIRAL_POINTS_PER_TURN))
+                    for k in range(count + 1)]
+        n = max(3, int(self.sides))
+        if self.shape_type == self.STAR:
+            inner = r * min(max(float(getattr(self, "inner_ratio", 0.5)), 0.05), 0.95)
+            return [((r if i % 2 == 0 else inner) * math.cos(-math.pi / 2 + math.pi * i / n),
+                     (r if i % 2 == 0 else inner) * math.sin(-math.pi / 2 + math.pi * i / n)) for i in range(2 * n)]
+        return [(r * math.cos(-math.pi / 2 + 2 * math.pi * i / n), r * math.sin(-math.pi / 2 + 2 * math.pi * i / n))
+                for i in range(n)]
+
+
+def rounded_polygon_path(points, radius):
+    """Polygone fermé de `points` [(x, y)], chaque coin arrondi d'un arc de `radius` (borné pour ne pas dépasser
+    la moitié des côtés voisins) ; sans rayon, le polygone tel quel."""
+    path = QPainterPath()
+    n = len(points)
+    if radius <= 1e-6 or n < 3:
+        path.addPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
+        path.closeSubpath()
+        return path
+    cuts = []
+    for i in range(n):
+        (px, py), (x, y), (qx, qy) = points[i - 1], points[i], points[(i + 1) % n]
+        a, b = (px - x, py - y), (qx - x, qy - y)
+        la, lb = math.hypot(*a), math.hypot(*b)
+        if la < 1e-9 or lb < 1e-9:
+            cuts.append(((x, y), (x, y), (x, y)))
+            continue
+        cos = max(-1.0, min(1.0, (a[0] * b[0] + a[1] * b[1]) / (la * lb)))
+        half = math.acos(cos) / 2
+        d = min(radius / max(math.tan(half), 1e-6), la / 2, lb / 2)
+        cuts.append(((x + a[0] / la * d, y + a[1] / la * d), (x, y), (x + b[0] / lb * d, y + b[1] / lb * d)))
+    path.moveTo(*cuts[0][2])
+    for i in range(1, n + 1):
+        start, corner, end = cuts[i % n]
+        path.lineTo(*start)
+        path.quadTo(QPointF(*corner), QPointF(*end))
+    path.closeSubpath()
+    return path
+
 
 class RasterObject(VectorObject):
     """Image gravée en raster, liée à sa pièce : elle se déplace, pivote, se retourne et s'imbrique avec le groupe
@@ -357,8 +482,8 @@ class RasterObject(VectorObject):
 
     L'image (niveaux de gris, 255 = blanc, intact) et son masque (la pièce : hors masque, rien n'est gravé) sont
     enregistrés ensemble en PNG base64 (`image_b64`, voir gcode.raster_objects.encode_image). `width_mm` et
-    `height_mm` sont la taille de gravure ; `algo` le tramage propre à l'image ("" : celui de l'onglet « Graver une
-    image ») ; `settings` ses réglages, aux noms de l'onglet « Graver une image » (models/image_settings) : réglages
+    `height_mm` sont la taille de gravure ; `algo` le tramage propre à l'image ("" : le dernier
+    choisi) ; `settings` ses réglages, aux noms de models/image_settings.ImageSettings : réglages
     photo (image.dithering.IMAGE_SETTINGS, dont l'effet bande dessinée et « telle quelle »), matière, recadrage
     `crop` et résolution `lines_mm` ; vide : image neutre. Ils s'appliquent à l'aperçu et à la gravure sans
     toucher à l'image enregistrée ; les miroirs sont ceux de l'objet (mirror_h, mirror_v).
@@ -520,6 +645,51 @@ class SvgPathObject(VectorObject):
         return obj
 
 
+class SketchObject(VectorObject):
+    """Croquis paramétrique (vector/sketch.py) : points, segments et cercles liés par des contraintes et des cotes.
+    `sketch` : le dict du croquis, points en mm dans le repère de l'objet (Y vers le haut, comme le plateau) ; le
+    tracé met bout à bout les segments qui se touchent. Toute modification remplace `sketch` (jamais modifié en
+    place : les instantanés d'annulation le partagent)."""
+    kind = "sketch"
+
+    def __init__(self, sketch=None, **kwargs):
+        kwargs.setdefault("x_mm", 0.0)
+        kwargs.setdefault("y_mm", 0.0)
+        super().__init__(**kwargs)
+        self.sketch = sketch if sketch is not None else sketch_model.empty()
+
+    def local_path(self) -> QPainterPath:
+        # Repère local en Y vers le bas (convention des objets, retournée par world_transform) : y changé de signe.
+        path = QPainterPath()
+        points = self.sketch["points"]
+        for chain, closed in sketch_model.chains(self.sketch):
+            path.moveTo(points[chain[0]][0], -points[chain[0]][1])
+            for i in chain[1:]:
+                path.lineTo(points[i][0], -points[i][1])
+            if closed:
+                path.closeSubpath()
+        for center, radius in self.sketch["circles"]:
+            x, y = points[center]
+            path.addEllipse(QPointF(x, -y), radius, radius)
+        return path
+
+    def sketch_to_world(self, x, y):
+        """Point du croquis (mm) -> plateau (mm)."""
+        p = self.world_transform().map(QPointF(x, -y))
+        return p.x(), p.y()
+
+    def world_to_sketch(self, x, y):
+        inverse, _ok = self.world_transform().inverted()
+        p = inverse.map(QPointF(x, y))
+        return p.x(), -p.y()
+
+    def to_dict(self):
+        d = dict(self.__dict__)
+        d["sketch"] = sketch_model.copy_sketch(self.sketch)
+        d["kind"] = self.kind
+        return d
+
+
 class GroupObject(VectorObject):
     """Groupe d'objets qui restent entiers (un texte reste un texte, modifiable une fois dégroupé), avec
     une opération (vector/boolean_ops.py) :
@@ -665,6 +835,8 @@ class GroupObject(VectorObject):
                 for layer, path in child.display_parts() if layer != IGNORED_LAYER_ID]
 
     def engraving_parts(self):
+        if self.is_construction():
+            return []
         if self.is_boolean():
             return [(self.layer_id, self.world_path())]
         placement = self.placement()

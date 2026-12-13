@@ -21,7 +21,7 @@ HINT_STYLE = "color: #888888;"
 class ImageTestGroup(QGroupBox):
     """Cadre cochable : chaque case de la matrice grave une zone d'image.
 
-    Choix de l'image (fichier, ou image de « Graver une image »), taille
+    Choix de l'image (fichier, ou image du canevas), taille
     réelle de l'image, taille de la zone, et aperçu où l'on place la zone
     (TilePicker). Les boutons émettent des signaux ; l'image est reçue par
     set_source_image, et la zone lue par tile_settings().
@@ -64,7 +64,7 @@ class ImageTestGroup(QGroupBox):
         layout.addRow(tr("ui.mat_tile_width"), self.tile_width_spin)
         layout.addRow(tr("ui.mat_tile_height"), self.tile_height_spin)
 
-        # Négatif propre à la matrice (indépendant de l'onglet « Graver une image »).
+        # Négatif propre à la matrice (indépendant de celui de l'image du canevas).
         self.invert_check = QCheckBox(tr("ui.mat_image_invert"))
         self.invert_check.setToolTip(tr("ui.mat_image_invert_tip"))
         layout.addRow("", self.invert_check)
@@ -111,7 +111,7 @@ class ImageTestGroup(QGroupBox):
 
     def invert_enabled(self):
         """True si la zone d'image doit être gravée en négatif (indépendant
-        de la case « Inverser Couleurs » de l'onglet Graver une image)."""
+        du négatif de l'image du canevas)."""
         return self.invert_check.isChecked()
 
     def _update_tile(self, *_args):

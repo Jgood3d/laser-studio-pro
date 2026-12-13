@@ -15,13 +15,14 @@ from dataclasses import dataclass
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QLabel, QLineEdit,
-                             QToolButton, QWidget)
+                             QSpinBox, QToolButton, QWidget)
 
 from laser_studio.i18n import tr
 from laser_studio.models.image_settings import ImageSettings
-from laser_studio.ui.tabs.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
+from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import IGNORED_LAYER_ID, GroupObject, RasterObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject,
+                                               SvgPathObject, TextObject)
 from laser_studio.vector import arrange, group_transform
 
 
@@ -42,7 +43,7 @@ class PropertiesWidgets:
     font_size: QDoubleSpinBox
     letter_spacing: QDoubleSpinBox
     stretch: QDoubleSpinBox
-    image_row: QWidget            # réglages d'une image seule : ImageSettingsPanel de « Graver une image »
+    image_row: QWidget            # réglages d'une image seule : ImageSettingsPanel
     size_row: QWidget             # largeur / hauteur (toute sélection qui peut bouger)
     width: QDoubleSpinBox
     height: QDoubleSpinBox
@@ -50,6 +51,13 @@ class PropertiesWidgets:
     anchor_row: QWidget           # ancrage (forme seule)
     anchor_lock: QCheckBox
     anchor: QComboBox
+    sides_row: QWidget            # forme seule : côtés ou branches, rayon intérieur, rayon des coins
+    sides: QSpinBox
+    sides_label: QLabel
+    inner_ratio: QSpinBox         # étoile : rayon intérieur (% du rayon extérieur)
+    inner_label: QLabel
+    corner_radius: QDoubleSpinBox
+    corner_label: QLabel
     align_row: QWidget            # aligner / répartir (plusieurs objets)
 
 
@@ -82,6 +90,9 @@ class VectorPropertiesPanel(QObject):
         widgets.width.valueChanged.connect(self.on_width_changed)
         widgets.height.valueChanged.connect(self.on_height_changed)
         widgets.ratio_lock.toggled.connect(self.on_ratio_lock_toggled)
+        widgets.sides.valueChanged.connect(editor.set_selected_sides)
+        widgets.inner_ratio.valueChanged.connect(lambda v: editor.set_selected_shape_value("inner_ratio", v / 100))
+        widgets.corner_radius.valueChanged.connect(lambda v: editor.set_selected_shape_value("corner_radius_mm", v))
         # Texte : appliqué lettre par lettre ; toute la saisie (jusqu'à Entrée ou la sortie du champ) est une seule
         # étape d'annulation.
         self._typing = False
@@ -93,7 +104,7 @@ class VectorPropertiesPanel(QObject):
         widgets.font_size.valueChanged.connect(lambda v: self._set_text(size_mm=v))
         widgets.letter_spacing.valueChanged.connect(lambda v: self._set_text(letter_spacing_mm=v))
         widgets.stretch.valueChanged.connect(lambda v: self._set_text(stretch_x=v / 100.0))
-        # Image : les champs de « Graver une image » liés à un modèle de réglages qui reflète l'image choisie ;
+        # Image : les champs d'ImageSettingsPanel liés à un modèle de réglages qui reflète l'image choisie ;
         # ce que l'utilisateur y change va à l'image (editor.images).
         self.image_settings = ImageSettings(self)
         self._showing_image = False
@@ -119,6 +130,7 @@ class VectorPropertiesPanel(QObject):
             w.box.setEnabled(False)
             w.box.setVisible(False)
             w.size_row.setVisible(False)
+            w.sides_row.setVisible(False)
             w.align_row.setVisible(False)
             w.image_row.setVisible(False)
             self.image_selected.emit(None)
@@ -149,6 +161,9 @@ class VectorPropertiesPanel(QObject):
                 desc = f"Élément SVG importé ({obj.source_tag}) — Calque : {layer_name}"
             elif isinstance(obj, RasterObject):
                 desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
+            elif obj.kind == "sketch":
+                desc = tr("sketch.desc").format(lines=len(obj.sketch["lines"]), circles=len(obj.sketch["circles"]),
+                                                constraints=len(obj.sketch["constraints"]), layer=layer_name)
             else:
                 desc = (
                     f"Forme : {obj.shape_type} "
@@ -163,7 +178,7 @@ class VectorPropertiesPanel(QObject):
         movable = not any(obj.is_ignored() for obj in objects)
         for spin in (w.x, w.y, w.rotation):
             spin.setEnabled(movable)
-        w.align_row.setVisible(movable and len(objects) > 1)     # aligner demande au moins 2 objets
+        w.align_row.setVisible(movable)       # un seul objet : aligner sur le plateau (menu « ⋯ »)
 
         spins = (w.x, w.y, w.rotation, w.width, w.height)
         for spin in spins:
@@ -176,6 +191,24 @@ class VectorPropertiesPanel(QObject):
         # sélection.
         w.size_row.setVisible(movable)
         w.anchor_row.setVisible(len(objects) == 1 and getattr(objects[0], "kind", None) == "shape")
+        shape_type = getattr(objects[0], "shape_type", None) if len(objects) == 1 else None
+        polygon = shape_type in ShapeObject.COUNTED
+        star = shape_type == ShapeObject.STAR
+        w.sides_row.setVisible(shape_type in ShapeObject.ROUNDABLE + (ShapeObject.SPIRAL,))
+        for widget in (w.sides, w.sides_label):
+            widget.setVisible(polygon)
+        for widget in (w.inner_ratio, w.inner_label):
+            widget.setVisible(star)
+        for widget in (w.corner_radius, w.corner_label):
+            widget.setVisible(shape_type in ShapeObject.ROUNDABLE)
+        w.sides_label.setText(tr("vector.star_branches" if star else "vector.spiral_turns"
+                                 if shape_type == ShapeObject.SPIRAL else "vector.dlg.sides"))
+        if polygon:
+            self._set_quietly(w.sides, objects[0].sides)
+        if star:
+            self._set_quietly(w.inner_ratio, round(100 * getattr(objects[0], "inner_ratio", 0.5)))
+        if shape_type in ShapeObject.ROUNDABLE:
+            self._set_quietly(w.corner_radius, getattr(objects[0], "corner_radius_mm", 0.0) or 0.0)
         width, height = self._size_of(objects, group_left, group_bottom, group_right, group_top)
         w.width.setValue(width)
         w.height.setValue(height)

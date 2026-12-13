@@ -35,8 +35,8 @@ WIRING_FILES = (
 PARAMETER_CLASSES = {
     "actions": "AppActions", "engraver": "EngraverController", "machines": "MachineProfilesController",
     "job": "JobController", "layers": "LayersModel", "image_actions": "ImageToolbarActions",
-    "image": "ImageController", "state": "WindowState", "image_history": "ImageSettingsHistory",
-    "image_settings": "ImageSettings", "machine": "MachineConfig", "connection": "MachineConnection",
+    "image": "SeparationImage", "state": "WindowState", "image_settings": "ImageSettings",
+    "machine": "MachineConfig", "connection": "MachineConnection",
 }
 
 
@@ -247,7 +247,7 @@ PALETTE = {
     "controllers/engraver.py": "#d9534f",
     "controllers/machine_profiles.py": "#8e44ad",
     "controllers/job.py": "#e67e22",
-    "controllers/image.py": "#16a085",
+    "controllers/image_object_actions.py": "#16a085",
     "controllers/vector_editor.py": "#2980b9",
     "controllers/matrix_image.py": "#c0392b",
     "controllers/job_queue.py": "#7f8c3d",

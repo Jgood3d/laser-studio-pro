@@ -23,7 +23,7 @@ except ImportError:
 
 GRAYSCALE = "Niveaux de Gris"
 THRESHOLD = "Seuil Simple (Binaire)"
-# Algorithmes de tramage, dans l'ordre de la liste de l'onglet « Graver une image ».
+# Algorithmes de tramage, dans l'ordre de la liste des réglages d'image.
 ALGORITHMS = (
     "Floyd-Steinberg",
     "Jarvis, Judice & Ninke",
@@ -195,7 +195,7 @@ def apply_tone_array(arr, brightness=0, contrast=0):
 
 
 # Réglages photo d'une image du canevas (RasterObject.settings) qui changent ses tons : nom -> valeur neutre.
-# Mêmes noms et unités que l'onglet « Graver une image » (models/image_settings.ImageSettings).
+# Mêmes noms et unités que models/image_settings.ImageSettings.
 IMAGE_SETTINGS = {"brightness": 0, "contrast": 0, "gamma": 100, "sharpness": 0, "cartoon_radius": 0,
                   "cartoon_black": 20, "invert": False, "as_is": False}
 

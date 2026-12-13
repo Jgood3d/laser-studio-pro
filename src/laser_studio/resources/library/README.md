@@ -99,6 +99,7 @@ Un élément nommé seul (un texte, un chemin) n'est pas une option : le mettre 
 ### Le reste
 
 - **Transformations** (`translate`, `scale`, `matrix`…) : prises en compte.
+- **Texte pivoté** (écrit dans la longueur d'une étiquette, par exemple) : il reste un texte modifiable, pivoté du même angle dans l'éditeur. Sa taille est mesurée sur le texte remis droit. L'étiquette cadeau en est l'exemple.
 - **Images bitmap** (`<image>`) : non importées.
 
 Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leur auteur et leur licence dans `info.json`.

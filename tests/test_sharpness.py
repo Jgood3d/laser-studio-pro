@@ -10,7 +10,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
 sys.path.insert(0, os.path.dirname(ROOT))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ui_source import project_state_source, ui_source  # noqa: E402
+from ui_source import ui_source  # noqa: E402
 
 from laser_studio.image import filters as imf
 
@@ -118,32 +118,21 @@ class IntegrationSourceTests(unittest.TestCase):
         self.assertIn("self.sharpness_slider = self._sharpness_row.slider", ui)
         self.assertLess(ui.index('layout.addRow(tr("img.gamma")'), ui.index('layout.addRow(tr("img.sharpness")'))
 
-    def test_reset_undo_params_and_comparison_use_it(self):
-        """Le curseur est lié au modèle ImageSettings (sharpness), qui sert à la
-        réinitialisation, à l'annulation, au traitement et à la comparaison."""
-        sources = {"ui/tabs/image/settings_panel.py": '(self.sharpness_slider, "sharpness")',
-                   "controllers/image.py": "**self.image_settings.processing_params()"}
-        for name, needle in sources.items():
-            self.assertIn(needle, self.src(name), name)
-        self.assertIn("s.sharpness", self.src("controllers/image.py"))              # comparaison
+    def test_panel_params_and_comparison_use_it(self):
+        """Le curseur est lié au modèle ImageSettings (sharpness), qui sert au traitement ; l'image du canevas
+        le garde dans ses réglages, repris par la comparaison des algorithmes."""
+        self.assertIn('(self.sharpness_slider, "sharpness")', self.src("ui/vector_editor/image/settings_panel.py"))
+        self.assertIn('v["sharpness"]', self.src("controllers/image_object_actions.py"))          # comparaison
         self.assertIn("sharpen_image(Image.fromarray", self.src("image/dithering.py"))
         from laser_studio.models.image_settings import ImageSettings
         settings = ImageSettings()
         settings.update(sharpness=40)
         self.assertEqual(settings.processing_params()["sharp"], 40)
-        settings.reset()
-        self.assertEqual(settings.sharpness, 0)
 
-    def test_project_saves_and_restores_it_with_a_default(self):
-        pj = project_state_source()
-        self.assertIn("return (w.placement, w.machine, w.image_settings, w.grbl, w.job, w.relief.settings)", pj)
-        self.assertIn("model.load_project(data)", pj)
-        from laser_studio.models.image_settings import ImageSettings
-        settings = ImageSettings()
-        settings.update(sharpness=25)
-        self.assertEqual(settings.to_project()["sharp"], 25)
-        settings.load_project({})                     # ancien projet sans netteté
-        self.assertEqual(settings.sharpness, 0)
+    def test_old_projects_keep_it_with_a_default(self):
+        from laser_studio.models.image_settings import project_values
+        self.assertEqual(project_values({"sharp": 25})["sharpness"], 25)
+        self.assertEqual(project_values({})["sharpness"], 0)             # ancien projet sans netteté
 
 
 if __name__ == "__main__":

@@ -65,6 +65,29 @@ class SeparationImageTests(unittest.TestCase):
         obj.settings = {k: v for k, v in obj.settings.items() if k != "invert"}
         self.assertTrue((self.image.engraved() == 0).all())
 
+    def test_canvas_changes_are_signalled_once_the_resolution_changes_too(self):
+        engraved, resolution = [], []
+        self.image.engraved_changed.connect(lambda: engraved.append(1))
+        self.image.resolution_changed.connect(lambda: resolution.append(1))
+        obj = self.image.show(self.tone(), 40.0, 20.0)
+        self.assertEqual((len(engraved), resolution), (1, []))          # ajoutée : calque noir à refaire
+        self.document.notify_changed([obj])
+        self.assertEqual((len(engraved), resolution), (2, []))
+        obj.settings = {**obj.settings, "lines_mm": 5.0}
+        self.document.notify_changed([obj])
+        self.assertEqual((len(engraved), len(resolution)), (3, 1))
+
+    def test_close_tone_updates_are_one_undo_step(self):
+        self.image.show(self.tone(), 40.0, 20.0)
+        for value in (100, 150, 200):                                   # curseur glissé dans la Séparation
+            self.image.show(self.tone(value), 40.0, 20.0)
+        self.document.undo()
+        restored = self.document.objects[0]                             # l'annulation recrée les objets
+        self.assertEqual(restored.image_arrays()[0][0, 0], 60)          # première tonalité retrouvée
+        self.assertIs(self.image.current(), restored)                   # et reconnue : pas de seconde image
+        self.image.show(self.tone(90), 40.0, 20.0)
+        self.assertEqual(len(self.document.objects), 1)
+
     def test_deleted_image_is_created_again(self):
         obj = self.image.show(self.tone(), 40.0, 20.0)
         self.document.remove(obj)

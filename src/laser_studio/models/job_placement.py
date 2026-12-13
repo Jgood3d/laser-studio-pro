@@ -8,6 +8,7 @@ les projets et les profils machine le lisent ici, jamais dans les widgets.
 """
 from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT, ORIGIN_CENTER
 from laser_studio.i18n import TRANSLATIONS
+from laser_studio.image.resolution import focal_to_lmm
 from laser_studio.models.settings import SettingsModel
 
 # Libellé enregistré par une ancienne version (texte affiché, dans n'importe quelle langue) -> code de l'origine.
@@ -29,7 +30,7 @@ class JobPlacement(SettingsModel):
     - width_mm, height_mm : taille de l'image à graver (mm) ;
     - origin : origine du repère, ORIGIN_BOTTOM_LEFT ou ORIGIN_CENTER ;
     - offset_x, offset_y : décalage du job par rapport à l'origine (mm) ;
-    - lines_mm : résolution de la gravure (lignes/mm) ;
+    - lines_mm : résolution par défaut des images (lignes/mm), celle de la focale du laser (follow_focal) ;
     - optimize_path : réordonner les tracés vectoriels pour réduire les déplacements à vide.
     """
 
@@ -53,6 +54,11 @@ class JobPlacement(SettingsModel):
         v = self._values
         return {"width_mm": v["width_mm"], "height_mm": v["height_mm"], "origin_pos": v["origin"],
                 "offset_x": v["offset_x"], "offset_y": v["offset_y"]}
+
+    def follow_focal(self, focal):
+        """Résolution par défaut des images calée sur la focale du laser (`focal` en mm) : une ligne par
+        largeur de spot."""
+        return self.update(lines_mm=focal_to_lmm(focal))
 
     def to_project(self):
         """Réglages au format d'un projet enregistré."""

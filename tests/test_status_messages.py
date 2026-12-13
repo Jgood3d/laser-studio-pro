@@ -52,12 +52,13 @@ class StatusMessagesTests(unittest.TestCase):
         path = os.path.join(self.tmp.name, "medaille.png")
         Image.new("L", (945, 945), 128).save(path, dpi=(300, 300))
         console_before = self.win.tab_console_gcode.gcode()
-        self.win.image.load_path(path)
+        self.win.vector_document.load([])
+        self.addCleanup(self.win.vector_document.load, [])
+        self.win.vector_editor.importer.import_image(path)       # image du canevas
         status_bar = self.win.statusBar()
         label = status_bar.message_label
         self.assertIn("medaille.png", label.text())
-        self.assertNotIn(self.tmp.name, label.text())           # nom du fichier seul…
-        self.assertIn(path, label.toolTip())                      # … chemin complet dans l'infobulle
+        self.assertNotIn(self.tmp.name, label.text())           # nom du fichier seul
         self.assertIn("80.0 x 80.0", label.text())
         self.assertTrue(status_bar.message_timer.isActive())
         self.assertEqual(self.win.tab_console_gcode.gcode(), console_before)   # console du graveur intacte

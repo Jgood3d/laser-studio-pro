@@ -1,0 +1,1 @@
+**Dupliquer en série retrouve le prénom d'un modèle de la bibliothèque.** Le texte rangé dans un groupe (les modèles de la bibliothèque arrivent en groupes « Cut » et « Engrave ») est de nouveau proposé pour la liste des prénoms, au lieu du message « Aucun texte dans la sélection ».

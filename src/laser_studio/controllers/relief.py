@@ -16,7 +16,7 @@ import os
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
-from laser_studio.controllers.image import open_grayscale_image
+from laser_studio.image.size import open_grayscale_image
 from laser_studio.gcode.relief import CUT_SILHOUETTE, relief_estimate
 from laser_studio.i18n import tr
 from laser_studio.image import relief as engine

@@ -12,7 +12,9 @@ Règles :
   * un contour trop court pour porter ses ponts en garde moins (voir `effective_count`), voire aucun : on
     préfère couper complètement une petite pièce plutôt que de la laisser tenir par un pont plus large que
     ce qui reste coupé ;
-  * le résultat est la liste des tronçons À COUPER (les ponts en sont exclus).
+  * le résultat est la liste des tronçons À COUPER (les ponts en sont exclus) ;
+  * des ponts peuvent aussi être posés à la souris (outil Modifier › Pont) : `manual_centres` retrouve ceux d'un
+    contour, `cut_runs_at` coupe entre eux ; ils remplacent alors les ponts répartis de ce contour.
 """
 import math
 
@@ -114,3 +116,58 @@ def tab_positions(poly, count, width, offset_fraction=0.5):
                 break
     return out
 
+
+
+# Un pont posé à la souris appartient au contour qui passe à moins de cela (le kerf déplace un peu le contour).
+MANUAL_SNAP_MM = 1.0
+
+
+def _lengths(poly):
+    pts = closed_points(poly)
+    cum = [0.0]
+    for i in range(len(pts) - 1):
+        cum.append(cum[-1] + math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
+    return pts, cum
+
+
+def position_on(poly, point):
+    """(abscisse curviligne, distance) du point du contour fermé `poly` le plus proche de `point`."""
+    pts, cum = _lengths(poly)
+    best = (0.0, float("inf"))
+    for i in range(len(pts) - 1):
+        (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+        dx, dy = x1 - x0, y1 - y0
+        length2 = dx * dx + dy * dy
+        t = 0.0 if length2 < 1e-12 else min(1.0, max(0.0, ((point[0] - x0) * dx + (point[1] - y0) * dy) / length2))
+        dist = math.hypot(x0 + dx * t - point[0], y0 + dy * t - point[1])
+        if dist < best[1]:
+            best = (cum[i] + (cum[i + 1] - cum[i]) * t, dist)
+    return best
+
+
+def manual_centres(poly, points, snap=MANUAL_SNAP_MM):
+    """Abscisses (triées) des ponts posés à la souris (`points`, (x, y) en mm) qui tombent sur ce contour fermé."""
+    if not is_closed(poly):
+        return []
+    found = (position_on(poly, point) for point in points)
+    return sorted(s for s, dist in found if dist <= snap)
+
+
+def cut_runs_at(poly, centres, width):
+    """Tronçons À COUPER d'un contour fermé dont les ponts, larges de `width` mm, sont centrés aux abscisses
+    `centres` (triées) ; `[poly]` s'il n'y en a aucun. Deux ponts trop proches se fondent en un."""
+    if not centres or not is_closed(poly) or width <= 0:
+        return [poly]
+    pts, cum = _lengths(poly)
+    total = cum[-1]
+    pts2 = pts[:-1] + pts
+    cum2 = cum[:-1] + [c + total for c in cum]
+    runs = []
+    for k, centre in enumerate(centres):
+        following = centres[k + 1] if k + 1 < len(centres) else centres[0] + total
+        start, end = centre + width / 2.0, following - width / 2.0
+        if end - start > 1e-6:
+            run = _slice(pts2, cum2, start, end)
+            if len(run) >= 2:
+                runs.append(run)
+    return runs or [poly]
