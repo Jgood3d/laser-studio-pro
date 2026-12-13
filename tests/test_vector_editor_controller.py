@@ -424,6 +424,29 @@ class SelectionCommandsTests(unittest.TestCase):
         self.assertEqual(shown, [text])
         self.assertFalse(self.canvas.nodes.active)
 
+    def test_paste_image_from_system_clipboard(self):
+        from PyQt6.QtGui import QColor, QImage
+        clipboard = QApplication.clipboard()
+        self.addCleanup(clipboard.clear)
+        a, = self.add(rect(0, 0))
+        self.canvas.select_objects([a])
+        self.editor.copy_selected()
+        image = QImage(96, 48, QImage.Format.Format_RGB32)          # 96 px à 96 DPI : 25,4 mm de large
+        image.fill(QColor("black"))
+        clipboard.setImage(image)                                      # copiée ailleurs, après le Ctrl+C
+        pasted, = self.editor.paste_clipboard()
+        self.assertIsInstance(pasted, RasterObject)
+        self.assertEqual(pasted.name, tr("vector.pasted_image"))
+        self.assertAlmostEqual(pasted.width_mm, 25.4, places=1)
+        self.assertEqual(self.editor.selected_objects(), [pasted])
+        self.document.undo()                                           # une étape d'annulation
+        a, = self.document.objects
+        self.assertIsInstance(a, ShapeObject)
+        self.canvas.select_objects([a])
+        self.editor.copy_selected()                                    # Ctrl+C dans l'éditeur reprend la main
+        pasted, = self.editor.paste_clipboard()
+        self.assertIsInstance(pasted, ShapeObject)
+
     def test_copy_paste_duplicate_delete(self):
         a, = self.add(rect(0, 0))
         self.canvas.select_objects([a])
