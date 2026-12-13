@@ -1,0 +1,2 @@
+**La bibliothèque s'ouvre tout de suite.** Avant, la fenêtre n'apparaissait qu'après le calcul de toutes les vignettes (environ une seconde, plus sur un ordinateur lent, la première fois). Maintenant elle s'ouvre aussitôt et les vignettes arrivent l'une après l'autre ; elles sont en plus gardées sur disque (dossier `library-thumbnails` des données de l'utilisateur), donc aux lancements suivants elles sont déjà là. Une vignette n'est recalculée que si le fichier SVG du modèle change.
+Code : `laser_studio_plugins/tools/library/dialog.py`. Tests : `test_library.py`.

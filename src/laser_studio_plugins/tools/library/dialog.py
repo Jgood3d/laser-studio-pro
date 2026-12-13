@@ -1,9 +1,10 @@
 """Fenêtre « Bibliothèque » : les modèles prêts à graver ou découper, filtrés
 par catégorie et par recherche, en grille dont on règle la taille."""
+import hashlib
 import os
 
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QPixmap
+from PyQt6.QtGui import QFont, QIcon, QImage, QPixmap
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit,
@@ -11,10 +12,10 @@ from PyQt6.QtWidgets import (
     QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from laser_studio.plugin_api import get_logger, svg_import, tr
+from laser_studio.plugin_api import get_logger, svg_import, tr, user_data_dir
 from laser_studio.plugin_ui import ZoomableGraphicsView
 
-from .thumbnails import item_image, photo_image, render_svg
+from .thumbnails import THUMBNAIL_MAX, item_image, photo_image, render_svg
 
 SvgImportError, TextChange, document_size_mm, find_texts, find_variant_groups, svg_preview = (
     svg_import.SvgImportError, svg_import.TextChange, svg_import.document_size_mm, svg_import.find_texts,
@@ -30,6 +31,37 @@ ALL_CATEGORIES = "*"
 # Vignettes calculées, gardées d'une ouverture à l'autre : (fichier, date de modification) -> QImage. Un modèle
 # n'est recalculé que si son SVG change.
 _THUMBNAILS = {}
+
+# Vignettes gardées sur disque, d'un lancement à l'autre : un fichier PNG par modèle, nommé d'après son chemin, sa date
+# et sa taille. À changer quand le dessin des vignettes change, pour les recalculer.
+THUMBNAIL_CACHE_VERSION = 1
+THUMBNAIL_CACHE_DIRNAME = "library-thumbnails"
+
+
+def _cache_dir():
+    """Dossier des vignettes gardées sur disque, ou None s'il n'est pas utilisable."""
+    try:
+        path = os.path.join(user_data_dir(), THUMBNAIL_CACHE_DIRNAME)
+        os.makedirs(path, exist_ok=True)
+        return path
+    except OSError:
+        return None
+
+
+def _cache_file(item):
+    """Fichier PNG de la vignette de `item` (propre à la version du SVG), ou None."""
+    folder = _cache_dir()
+    if folder is None:
+        return None
+    try:
+        stat = os.stat(item.svg_path)
+    except OSError:
+        return None
+    key = (
+        f"{os.path.abspath(item.svg_path)}|{stat.st_mtime_ns}|{stat.st_size}|"
+        f"{THUMBNAIL_MAX}|{THUMBNAIL_CACHE_VERSION}"
+    )
+    return os.path.join(folder, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".png")
 
 
 class LibraryDialog(QDialog):
@@ -58,6 +90,14 @@ class LibraryDialog(QDialog):
         self._items = {item.key: item for c in categories for item in c.items}
         self._chosen = None
         self._details_open = False
+        self._entries = {}          # clé du modèle -> case de la grille
+        self._pending = []          # modèles dont la vignette reste à calculer (clés)
+        # Les vignettes manquantes se calculent une par une entre deux passages de la boucle d'événements : la
+        # fenêtre s'ouvre tout de suite et se remplit au fur et à mesure.
+        self._thumbnail_timer = QTimer(self)
+        self._thumbnail_timer.setSingleShot(True)
+        self._thumbnail_timer.setInterval(0)
+        self._thumbnail_timer.timeout.connect(self._render_next_thumbnail)
 
         layout = QVBoxLayout(self)
         layout.addLayout(self._header(icon_size))
@@ -169,38 +209,92 @@ class LibraryDialog(QDialog):
         """(modèle, variantes, textes remplacés) choisis par « Importer », ou None."""
         return self._chosen
 
-    def _icon(self, item):
+    @staticmethod
+    def _memory_key(item):
         try:
-            key = (item.svg_path, os.path.getmtime(item.svg_path))
+            return (item.svg_path, os.path.getmtime(item.svg_path))
         except OSError:
-            key = (item.svg_path, None)
-        image = _THUMBNAILS.get(key)
+            return (item.svg_path, None)
+
+    def _stored_image(self, item):
+        """Vignette déjà connue (mémoire, puis disque), ou None : rien à calculer."""
+        image = _THUMBNAILS.get(self._memory_key(item))
         if image is None:
-            image = _THUMBNAILS[key] = item_image(item)
+            path = _cache_file(item)
+            if path and os.path.isfile(path):
+                loaded = QImage(path)
+                if not loaded.isNull():
+                    image = _THUMBNAILS[self._memory_key(item)] = loaded
+        return image
+
+    def _computed_image(self, item):
+        """Vignette de `item`, calculée si besoin (puis gardée en mémoire et sur disque)."""
+        image = self._stored_image(item)
+        if image is None:
+            image = _THUMBNAILS[self._memory_key(item)] = item_image(item)
+            path = _cache_file(item)
+            if path and not image.isNull():
+                image.save(path, "PNG")     # sans importance si l'écriture échoue
+        return image
+
+    @staticmethod
+    def _icon_of(image):
         pixmap = QPixmap.fromImage(image)
         icon = QIcon(pixmap)
         # Même image une fois sélectionnée (sinon Qt la teinte de la couleur de sélection).
         icon.addPixmap(pixmap, QIcon.Mode.Selected)
         return icon
 
+    def _icon(self, item):
+        return self._icon_of(self._computed_image(item))
+
     def refresh(self, *_args):
-        """Remplit la grille d'après la catégorie et la recherche."""
+        """Remplit la grille d'après la catégorie et la recherche. Les modèles dont la vignette n'est pas encore
+        connue s'affichent sans image, et la reçoivent ensuite, l'un après l'autre."""
         current = self.current_item()
+        self._thumbnail_timer.stop()
         self.grid.clear()
+        self._entries = {}
+        self._pending = []
         items = self.visible_items()
         for item in items:
-            entry = QListWidgetItem(self._icon(item), item.title)
+            image = self._stored_image(item)
+            entry = QListWidgetItem(self._icon_of(image) if image is not None else QIcon(), item.title)
             entry.setData(Qt.ItemDataRole.UserRole, item.key)
             entry.setToolTip(item.description or item.title)
             entry.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
             entry.setSizeHint(self._cell_size(self.icon_size()))
             self.grid.addItem(entry)
+            self._entries[item.key] = entry
+            if image is None:
+                self._pending.append(item.key)
             if current is not None and item.key == current.key:
                 self.grid.setCurrentItem(entry)
         if self.grid.currentItem() is None and self.grid.count():
             self.grid.setCurrentRow(0)
         self.count_label.setText(tr("library.count").format(count=len(items)))
         self._update_buttons()
+        if self._pending:
+            self._thumbnail_timer.start()
+
+    def _render_next_thumbnail(self):
+        """Calcule la vignette du prochain modèle de la liste, puis rend la main (la fenêtre reste réactive)."""
+        while self._pending:
+            key = self._pending.pop(0)
+            entry, item = self._entries.get(key), self._items.get(key)
+            if entry is None or item is None:
+                continue
+            entry.setIcon(self._icon(item))
+            break
+        if self._pending:
+            self._thumbnail_timer.start()
+
+    def finish_thumbnails(self):
+        """Calcule tout de suite les vignettes qui manquent (tests, ou besoin immédiat)."""
+        self._thumbnail_timer.stop()
+        while self._pending:
+            self._render_next_thumbnail()
+            self._thumbnail_timer.stop()
 
     def _update_buttons(self):
         selected = self.current_item() is not None
