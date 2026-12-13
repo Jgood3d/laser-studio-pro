@@ -1,0 +1,22 @@
+{
+  "title": {
+    "fr": "Étiquette cadeau - prénom",
+    "en": "Gift tag - name",
+    "de": "Geschenkanhänger - Vorname",
+    "es": "Etiqueta de regalo - nombre"
+  },
+  "author": "Antoine Le Morvan",
+  "license": {
+    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
+    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
+    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
+    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
+  },
+  "description": {
+    "fr": "Étiquette cadeau de 20 × 50 mm, avec un trou pour la ficelle, un paquet cadeau ajouré en bas, et un prénom gravé dans la longueur, à saisir avant l'import.",
+    "en": "20 × 50 mm gift tag with a hole for the string, an openwork gift box at the bottom, and a name engraved lengthwise, to type before import.",
+    "de": "Geschenkanhänger 20 × 50 mm mit Loch für die Schnur, einem durchbrochenen Geschenkpaket unten und einem der Länge nach gravierten Vornamen, vor dem Import einzugeben.",
+    "es": "Etiqueta de regalo de 20 × 50 mm, con un agujero para el cordel, un paquete de regalo calado abajo y un nombre grabado a lo largo, a escribir antes de importar."
+  },
+  "tags": ["noël", "christmas", "cadeau", "gift", "étiquette", "tag", "prénom", "paquet"]
+}

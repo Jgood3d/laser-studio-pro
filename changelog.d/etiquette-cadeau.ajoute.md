@@ -1,0 +1,1 @@
+**Étiquette cadeau dans la bibliothèque.** Un nouveau modèle de Noël : une étiquette de 20 × 50 mm, avec un trou pour la ficelle, un paquet ajouré et un prénom gravé dans la longueur. Un texte pivoté dans un SVG importé reste désormais un texte modifiable, pivoté du même angle, au lieu d'arriver couché et trop grand.

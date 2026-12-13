@@ -18,7 +18,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QFont, QPainterPath, QPainterPathStroker, QPolygonF, QTransform
 
 from laser_studio.models.vector_objects import TextObject
@@ -527,6 +527,8 @@ class _GlyphRun:
     italic: bool
     path: QPainterPath
     box: object
+    angle_deg: float = 0.0       # rotation du texte dans le SVG (sens horaire, Y vers le bas)
+    upright_box: object = None   # boîte du texte remis droit : sa taille donne celle du texte
 
 
 def _text_glyphs(text_elem, ctm, style, changes=None):
@@ -563,16 +565,39 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
         local.translate(x, y)
         local.scale(0.01, 0.01)
         local.translate(shift, 0)
-        mapped = (local * ctm).map(glyphs)
+        full = local * ctm
+        mapped = full.map(glyphs)
         box = mapped.boundingRect()
         if not box.isEmpty():
-            result.append(_GlyphRun(content, family, bold, italic, mapped, box))
+            angle = math.degrees(math.atan2(full.m12(), full.m11()))
+            upright = None
+            if abs(angle) > 0.01:
+                # Texte pivoté (rotate, matrix) : taille mesurée sur le texte remis droit.
+                upright = (full * QTransform().rotate(-angle)).map(glyphs).boundingRect()
+            result.append(_GlyphRun(content, family, bold, italic, mapped, box, angle, upright))
     return result
 
 
 def _text_object(run):
     """Objet texte modifiable de l'éditeur (placé ensuite par _fit_text)."""
     return TextObject(text=run.text, font_family=run.family, size_mm=1.0, bold=run.bold, italic=run.italic)
+
+
+def _fit_rotated_text(obj, run, bed_h_mm):
+    """Comme _fit_text, pour un texte pivoté dans le SVG : taille et espacement d'après le texte remis droit,
+    puis pivoté autour du centre de son tracé (sens inverse dans l'éditeur, Y vers le haut)."""
+    if not run.upright_box:
+        _fit_text(obj, run.box, bed_h_mm)
+        return
+    center = run.box.center()
+    upright = QRectF(run.upright_box)
+    upright.moveCenter(center)
+    _fit_text(obj, upright, bed_h_mm)
+    pivot_x, pivot_y = center.x(), bed_h_mm - center.y()
+    rotation = QTransform().rotate(-run.angle_deg)
+    dx, dy = rotation.map(obj.x_mm - pivot_x, obj.y_mm - pivot_y)
+    obj.x_mm, obj.y_mm = pivot_x + dx, pivot_y + dy
+    obj.rotation_deg = -run.angle_deg % 360.0
 
 
 def _fit_text(obj, box, bed_h_mm):
