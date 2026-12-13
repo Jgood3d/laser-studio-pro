@@ -7,7 +7,7 @@ en série de la sélection. Garde les derniers réglages de chaque fenêtre et l
 from contextlib import nullcontext
 
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import TextObject
+from laser_studio.models.vector_objects import GroupObject, TextObject
 from laser_studio.vector import nesting
 from laser_studio.vector.circular_apply import circular_copies
 from laser_studio.vector import serial_duplicate as serial_dup
@@ -151,7 +151,7 @@ class LayoutController:
             return
         order = {id(o): i for i, o in enumerate(canvas.objects)}
         objects.sort(key=lambda o: order.get(id(o), 0))
-        texts = [(o.text, i) for i, o in enumerate(objects) if isinstance(o, TextObject)]
+        texts = list(_texts(objects))
         box = serial_dup.union_bounds([object_bounds(o) for o in objects]) or (0.0, 0.0, 0.0, 0.0)
         saved = dict(self.serial_settings or {})
         if self.grbl is not None:
@@ -215,3 +215,14 @@ class LayoutController:
     def _show_positions(self, objects):
         """Placement écrit directement dans les objets : le document prévient les vues."""
         self.canvas.document.notify_changed(objects)
+
+
+def _texts(objects, path=()):
+    """(texte, place) de chaque texte de `objects`, y compris dans les groupes (un modèle de la bibliothèque
+    arrive en groupes « Cut » et « Engrave ») : place = indice, ou chemin d'indices dans les groupes."""
+    for i, obj in enumerate(objects):
+        here = path + (i,)
+        if isinstance(obj, TextObject):
+            yield obj.text, here if path else i
+        elif isinstance(obj, GroupObject) and not obj.is_boolean():
+            yield from _texts(obj.children, here)

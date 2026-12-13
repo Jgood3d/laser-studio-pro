@@ -48,6 +48,19 @@ def grid_extent(n, cols, cell_w, cell_h, gap_x, gap_y):
     return (cols * cell_w + (cols - 1) * gap_x, rows * cell_h + (rows - 1) * gap_y)
 
 
+def text_at(copy, index):
+    """(texte, groupes qui le contiennent, du plus haut au plus proche) : `index` est la place du texte dans
+    l'exemplaire, ou un chemin (place, place dans le groupe, ...) pour un texte rangé dans un groupe (un modèle
+    de la bibliothèque arrive en groupes « Cut » et « Engrave »)."""
+    path = index if isinstance(index, (tuple, list)) else (index,)
+    parents = []
+    obj = copy[path[0]]
+    for i in path[1:]:
+        parents.append(obj)
+        obj = obj.children[i]
+    return obj, parents
+
+
 def set_text(obj, text, bounds, keep_center=True):
     """Remplace le texte de `obj`. Avec keep_center, le centre du texte reste à sa place (le texte est ancré
     par son coin bas-gauche : sans cela, un nom plus long dépasserait vers la droite)."""
@@ -72,14 +85,17 @@ def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, 
     names = list(names or [])
     if text_index is None:
         names = []
-    elif not names and text_fields.has_number(objects[text_index].text):
-        template = objects[text_index].text
+    elif not names and text_fields.has_number(text_at(objects, text_index)[0].text):
+        template = text_at(objects, text_index)[0].text
         names = [text_fields.expand(template, number=i + 1) for i in range(copy_count([], count))]
     copies = [objects]
     for _ in range(copy_count(names, count) - 1):
         copies.append([clone(o) for o in objects])
     for copy, name in zip(copies, names):
-        set_text(copy[text_index], name, bounds, keep_center)
+        obj, parents = text_at(copy, text_index)
+        set_text(obj, name, bounds, keep_center)              # dans le repère du groupe : le centre y reste
+        for group in parents:
+            group.invalidate()
     return copies
 
 
@@ -113,13 +129,16 @@ def layout_grid(copies, bounds, cols, gap_x, gap_y, upward=True):
     return grid_extent(n, cols, cell_w, cell_h, gap_x, gap_y)
 
 
-def overflowing(copies, text_index, bounds):
+def overflowing(copies, text_index, bounds, nested_bounds=None):
     """Indices des exemplaires dont le texte dépasse du reste du motif (le contour, typiquement).
-    Sans autre objet que le texte, rien à comparer : liste vide."""
+    Sans autre objet que le texte, rien à comparer : liste vide. `nested_bounds(texte, groupes)` : rectangle
+    monde d'un texte rangé dans des groupes (voir text_at)."""
+    top = text_index[0] if isinstance(text_index, (tuple, list)) else text_index
     result = []
     for i, copy in enumerate(copies):
-        frame = union_bounds([bounds(o) for j, o in enumerate(copy) if j != text_index])
-        text = bounds(copy[text_index])
+        frame = union_bounds([bounds(o) for j, o in enumerate(copy) if j != top])
+        obj, parents = text_at(copy, text_index)
+        text = nested_bounds(obj, parents) if parents and nested_bounds else bounds(obj)
         if frame is None or text is None:
             continue
         if (text[0] < frame[0] - _EPS or text[1] < frame[1] - _EPS
