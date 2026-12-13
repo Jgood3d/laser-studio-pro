@@ -84,7 +84,10 @@ Et aussi :
 - Champs facultatifs, pris par la bibliothèque : `toolbar_key` (identifiant de
   barre déjà enregistré sous un autre nom), `unavailable` (message quand
   `request` renvoie None : pas de page), `start` / `tip` (bouton « pour
-  commencer » à l'accueil du canevas vide et dans la barre « Créer »).
+  commencer » à l'accueil du canevas vide et dans la barre « Créer »),
+  `preload()` (travail fait d'avance dans un fil d'exécution à part, une fois,
+  peu après le démarrage : vignettes ; pas de widget, seulement QImage,
+  QPainterPath, QFont).
 - `choice(fenêtre)` renvoie au moins `settings`, gardés pour la prochaine
   ouverture ; `request(ctx, saved)` les reçoit dans `saved`.
 - Les fichiers de l'outil importent les leurs en relatif (`from . import

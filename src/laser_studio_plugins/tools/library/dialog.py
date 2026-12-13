@@ -1,10 +1,7 @@
 """Fenêtre « Bibliothèque » : les modèles prêts à graver ou découper, filtrés
 par catégorie et par recherche, en grille dont on règle la taille."""
-import hashlib
-import os
-
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QImage, QPixmap
+from PyQt6.QtGui import QFont, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit,
@@ -12,10 +9,10 @@ from PyQt6.QtWidgets import (
     QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from laser_studio.plugin_api import get_logger, svg_import, tr, user_data_dir
+from laser_studio.plugin_api import get_logger, svg_import, tr
 from laser_studio.plugin_ui import ZoomableGraphicsView
 
-from .thumbnails import THUMBNAIL_MAX, item_image, photo_image, render_svg
+from .thumbnails import item_image, photo_image, render_svg, stored_thumbnail, thumbnail
 
 SvgImportError, TextChange, document_size_mm, find_texts, find_variant_groups, svg_preview = (
     svg_import.SvgImportError, svg_import.TextChange, svg_import.document_size_mm, svg_import.find_texts,
@@ -27,41 +24,6 @@ ICON_SIZE_MIN = 80
 ICON_SIZE_MAX = 360
 ICON_SIZE_DEFAULT = 160
 ALL_CATEGORIES = "*"
-
-# Vignettes calculées, gardées d'une ouverture à l'autre : (fichier, date de modification) -> QImage. Un modèle
-# n'est recalculé que si son SVG change.
-_THUMBNAILS = {}
-
-# Vignettes gardées sur disque, d'un lancement à l'autre : un fichier PNG par modèle, nommé d'après son chemin, sa date
-# et sa taille. À changer quand le dessin des vignettes change, pour les recalculer.
-THUMBNAIL_CACHE_VERSION = 1
-THUMBNAIL_CACHE_DIRNAME = "library-thumbnails"
-
-
-def _cache_dir():
-    """Dossier des vignettes gardées sur disque, ou None s'il n'est pas utilisable."""
-    try:
-        path = os.path.join(user_data_dir(), THUMBNAIL_CACHE_DIRNAME)
-        os.makedirs(path, exist_ok=True)
-        return path
-    except OSError:
-        return None
-
-
-def _cache_file(item):
-    """Fichier PNG de la vignette de `item` (propre à la version du SVG), ou None."""
-    folder = _cache_dir()
-    if folder is None:
-        return None
-    try:
-        stat = os.stat(item.svg_path)
-    except OSError:
-        return None
-    key = (
-        f"{os.path.abspath(item.svg_path)}|{stat.st_mtime_ns}|{stat.st_size}|"
-        f"{THUMBNAIL_MAX}|{THUMBNAIL_CACHE_VERSION}"
-    )
-    return os.path.join(folder, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".png")
 
 
 class LibraryDialog(QDialog):
@@ -210,32 +172,14 @@ class LibraryDialog(QDialog):
         return self._chosen
 
     @staticmethod
-    def _memory_key(item):
-        try:
-            return (item.svg_path, os.path.getmtime(item.svg_path))
-        except OSError:
-            return (item.svg_path, None)
-
-    def _stored_image(self, item):
+    def _stored_image(item):
         """Vignette déjà connue (mémoire, puis disque), ou None : rien à calculer."""
-        image = _THUMBNAILS.get(self._memory_key(item))
-        if image is None:
-            path = _cache_file(item)
-            if path and os.path.isfile(path):
-                loaded = QImage(path)
-                if not loaded.isNull():
-                    image = _THUMBNAILS[self._memory_key(item)] = loaded
-        return image
+        return stored_thumbnail(item)
 
-    def _computed_image(self, item):
+    @staticmethod
+    def _computed_image(item):
         """Vignette de `item`, calculée si besoin (puis gardée en mémoire et sur disque)."""
-        image = self._stored_image(item)
-        if image is None:
-            image = _THUMBNAILS[self._memory_key(item)] = item_image(item)
-            path = _cache_file(item)
-            if path and not image.isNull():
-                image.save(path, "PNG")     # sans importance si l'écriture échoue
-        return image
+        return thumbnail(item)
 
     @staticmethod
     def _icon_of(image):

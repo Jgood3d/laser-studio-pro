@@ -87,7 +87,9 @@ class ToolPlugin:
       « library »), ou None ;
     - `unavailable` : clé du message affiché quand `request` renvoie None (l'outil n'a alors pas de page) ;
     - `start` : clé du libellé d'un bouton « pour commencer » (premier groupe de l'accueil du canevas vide, barre
-      « Créer » de l'onglet), au lieu d'un bouton parmi les générateurs ; `tip` : son infobulle.
+      « Créer » de l'onglet), au lieu d'un bouton parmi les générateurs ; `tip` : son infobulle ;
+    - `preload()` : travail fait d'avance, dans un fil d'exécution à part, peu après le démarrage (vignettes de
+      la bibliothèque), pour que la fenêtre s'ouvre vite ; sans Qt graphique hors QImage / QPainterPath / QFont.
     """
     key: str
     title: str
@@ -104,6 +106,7 @@ class ToolPlugin:
     unavailable: str | None = None
     start: str | None = None
     tip: str | None = None
+    preload: Callable | None = None
 
     @property
     def toolbar_id(self):
