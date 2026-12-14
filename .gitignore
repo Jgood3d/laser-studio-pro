@@ -55,3 +55,5 @@ build/
 docs/guide/*.pdf
 # Idem pour les specs des dépendances reconstruites pour EPEL 10 dans le Copr.
 !packaging/fedora/epel10/*.spec
+# Idem pour le spec du paquet RPM du Compagnon (packaging/compagnon/README.md).
+!packaging/compagnon/laser-studio-compagnon.spec

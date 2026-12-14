@@ -1,8 +1,7 @@
 """Onglet « Séparation Couleur / Verre » (vue SeparationTab), ses réglages (SeparationSettings) et
-sa logique (SeparationController), reliés à « Graver une image ».
+sa logique (SeparationController), reliés à l'image du canevas qui reçoit la tonalité (SeparationImage).
 
-    tab, separation = build_separation_tab(image_settings, image, job, dialogs, image_actions, parent,
-                                           lines_mm=resolution_box.lines_per_mm)
+    tab, separation = build_separation_tab(image, job, dialogs, image_actions, parent)
 """
 from laser_studio.controllers.separation import SeparationController
 from laser_studio.models.separation import SeparationSettings
@@ -10,20 +9,19 @@ from laser_studio.ui.tabs.separation.tab import SeparationTab
 from laser_studio.ui.utils import busy_cursor
 
 
-def build_separation_tab(image_settings, image, job, dialogs, image_actions, parent, *, lines_mm):
-    """La tonalité de l'image devient l'image de « Graver une image » (`image`, ImageController), dont le
-    calque noir revient aux aperçus ; résolution de gravure : `lines_mm()` ; test du gain de point par
-    `job`. Pivoter, miroirs, supprimer : inscrits dans `image_actions`.
+def build_separation_tab(image, job, dialogs, image_actions, parent):
+    """La tonalité de l'image devient une image du canevas (`image`, SeparationImage), dont le calque noir revient
+    aux aperçus ; ses réglages se changent dans le canevas (signaux de `image`). Test du
+    gain de point par `job`. Pivoter, miroirs, supprimer : inscrits dans `image_actions`.
     Renvoie (SeparationTab, SeparationController) ; les réglages sont `controller.settings`."""
     tab = SeparationTab()
     settings = SeparationSettings(parent)
     tab.bind_settings(settings)
     separation = SeparationController(
-        settings, image_settings,
-        frame_args=tab.frame_args, engrave_lmm=lines_mm,
+        settings, image,
+        frame_args=tab.frame_args, engrave_lmm=image.lines_mm,
         dialogs=dialogs,
-        engraved=lambda: image.processed_array,
-        image_busy=image.is_busy,
+        engraved=image.engraved,
         current_preview=tab.preview_tabs.currentIndex,
         is_visible=tab.isVisible,
         busy=busy_cursor,
@@ -33,7 +31,7 @@ def build_separation_tab(image_settings, image, job, dialogs, image_actions, par
     tab.image_dropped.connect(separation.load_path)
     tab.tone_changed.connect(separation.schedule_push)
     tab.preview_changed.connect(separation.schedule_previews)
-    tab.gain_test_requested.connect(job.generate_gain_test)
+    tab.gain_test_requested.connect(lambda: job.generate_gain_test(lines_mm=image.lines_mm(), mirror=image.mirror_h))
     tab.export_requested.connect(separation.export_files)
     tab.preview_tab_changed.connect(separation.render_current)
     separation.source_changed.connect(tab.set_source)
@@ -47,11 +45,9 @@ def build_separation_tab(image_settings, image, job, dialogs, image_actions, par
     separation.preview_ready.connect(tab.show_preview)
     separation.previews_invalidated.connect(separation.refresh_previews)
     separation.engrave_dpi_changed.connect(tab.set_engrave_dpi)
-    separation.tone_ready.connect(image.set_image)
-    # Liens avec « Graver une image » : réglages du verre rendus quand une image y est
-    # chargée, oubliés à la réinitialisation ; calque noir recalculé : aperçus à refaire.
-    image.loading_file.connect(separation.release_glass_settings)
-    image.resetting.connect(separation.forget_glass_settings)
-    image.processed.connect(lambda *_args: separation.engraved_changed())
+    separation.tone_ready.connect(image.show)
+    # L'image du canevas a changé : calque noir et aperçus à refaire ; sa résolution : tonalité renvoyée.
+    image.resolution_changed.connect(separation.resolution_changed)
+    image.engraved_changed.connect(separation.engraved_changed)
     tab.set_engrave_dpi(separation.engrave_dpi())
     return tab, separation

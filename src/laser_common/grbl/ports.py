@@ -12,6 +12,11 @@ sans le savoir : le port s'ouvre, mais personne ne répond.
 
 import re
 
+# Vitesses de liaison les plus courantes des graveurs GRBL : 115200 pour la plupart, 250000 pour certaines
+# cartes, 9600 à 57600 pour d'anciennes ; une autre valeur peut être tapée dans la liste.
+COMMON_BAUDRATES = (9600, 19200, 38400, 57600, 115200, 230400, 250000, 460800, 921600)
+DEFAULT_BAUDRATE = 115200
+
 
 def is_usable(port):
     """Faux pour un port sans matériel derrière (description « n/a »)."""

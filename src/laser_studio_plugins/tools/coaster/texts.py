@@ -411,12 +411,6 @@ TEXTS = {
         "de": "{n} Stück passen nicht auf {w}×{h} mm: {names}",
         "es": "{n} pieza(s) no caben en {w}×{h} mm: {names}",
     },
-    "coaster.sheet.raster_note": {
-        "fr": "Une image raster composite a été préparée pour « Graver une image ».",
-        "en": "A composite raster image was prepared for “Engrave image”.",
-        "de": "Ein zusammengesetztes Rasterbild wurde für „Bild gravieren“ vorbereitet.",
-        "es": "Se preparó una imagen ráster compuesta para «Grabar imagen».",
-    },
     "coaster.sheet.err.empty": {
         "fr": "Aucun modèle à placer sur la planche.",
         "en": "No design to place on the sheet.",

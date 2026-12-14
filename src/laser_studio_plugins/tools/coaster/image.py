@@ -5,7 +5,7 @@ reste celle de coaster_generator (cercle / carré arrondi + bordure + trou).
 
 Deux façons de graver l'image (`ImageCoasterParams.engrave`) :
   - « vector » : l'image est vectorisée (remplissage) ; les tracés sont rognés par la découpe, comme le raster ;
-  - « raster » : `image_box` + `image_path` servent au contrôleur pour « Graver une image » ;
+  - « raster » : `image_box` + `image_path` servent à poser l'image sur le canevas (build.py) ;
   - « none »   : forme et texte seulement.
 """
 from __future__ import annotations
@@ -278,7 +278,7 @@ def _image_art(
             if outer is not None:
                 art, clip_warnings = _clip_art(art, outer, hole, params.hole_d / 2.0)
                 warnings.extend(clip_warnings)
-    # raster : image_box + image_path servent au contrôleur pour « Graver une image » ; none : pas de gravure d'image
+    # raster : image_box + image_path servent à poser l'image sur le canevas ; none : pas de gravure d'image
 
     return ImageCoasterGeometry(
         art_contours=art,

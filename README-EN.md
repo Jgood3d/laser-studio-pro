@@ -203,43 +203,9 @@ Interface in German (also in French and Spanish):
 
 Every tab, settings page and main window is shown at the end of the [French README](README.md#captures-de-chaque-onglet-et-page) (French interface).
 
-## What's new in version 3.0.3
+## What's new
 
-- **Relief engraving** for diode lasers: a grayscale image engraved layer by layer, with a Relief mode in the test matrix to measure the depth.
-- **Adjustable scan angle per layer** (0°, 45°, 90°, 135° or any angle) and **SVG or DXF export of the vector drawing**.
-- **Nesting** inside the holes of letters, **names imported from a CSV file**, **raster images attached to their pieces**.
-- Interface in the **system language** at first start; camera and Compagnons in **File › Settings**.
-- **Package for RHEL 10** and its derivatives (Copr), AppImage compatible with RHEL 9.
-
-## What's new in version 3.0.2
-
-- **Laser Studio Compagnon**: a small computer (Raspberry Pi or PC) next to the engraver receives jobs over the network and runs them itself, even with Laser Studio closed; its engravers and cameras are used from Laser Studio, and it has its own web page.
-- **Engravers in parallel**: one follow-up tab per job, to start the next job on another engraver without waiting.
-- **Engrave and cut piece by piece** in "Duplicate in series": an interruption only loses the current piece.
-- **Centre of the job** button, **Garland / Name** and **Coaster** generators, **live camera view**.
-- **Rubik** as the default font of the generators, for the same result on every system.
-
-## What's new in version 3.0.1
-
-A bug-fix release, with new keychain features:
-
-- **Keychain from an image** (photo, logo, drawing): automatic cut outline, vector or raster engraving, 2D and 3D preview; **job offset** (X / Y) in the generator window.
-- **Keychain sheet**: several designs (names, images) nested together on one sheet.
-- **Disconnected engraver** detected within 2 seconds, even outside a job.
-- Fixes: raster keychains engraved only inside the cut, generators window no longer taller than the screen.
-- Sports models of the library under the free CC BY-SA 4.0 license.
-
-## What's new in version 3.0.0
-
-A new major version: almost everything has changed.
-
-- **Redesigned interface**: tabs and bottom panel inspired by VS Code, streamlined vector editor, Job menu with keyboard shortcuts, a single confirmation window before engraving.
-- **Redesigned style**: new "New Dusk" theme, consistent labels in all four languages.
-- **Redesigned code**: MVC pattern (model / view / controller), business logic separated from the user interface, more than 1,500 tests.
-- **New generators and tools**: keychain, Christmas ornament, box, puzzle, design library, macros, engraving history, camera alignment, rotary axis (tumblers, bottles, pens).
-- **Safer engraving**: emergency stop always visible, framing that follows the outline of the job, resuming an interrupted job.
-
-The details are in the [CHANGELOG](CHANGELOG.md) (in French).
+The new features of each version are presented on the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page; the details, version by version, are in the [CHANGELOG](CHANGELOG.md) (in French).
 
 ## For developers
 

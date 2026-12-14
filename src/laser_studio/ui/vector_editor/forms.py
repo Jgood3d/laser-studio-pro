@@ -1,5 +1,5 @@
 """Fenêtres de saisie de l'éditeur vectoriel, vues par les contrôleurs : chaque méthode ouvre une fenêtre
-(texte, forme, médaille, générateurs et bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
+(texte, médaille, générateurs et bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
 choisi,
 en valeurs simples, ou None s'il a annulé.
 
@@ -16,13 +16,13 @@ from types import SimpleNamespace
 
 from PyQt6.QtWidgets import QApplication, QDialog
 
+from laser_studio.ui.dialogs.circular_array import CircularArrayDialog
 from laser_studio.ui.dialogs.jig import JigDialog
 from laser_studio.ui.dialogs.nesting import NestingDialog
 from laser_studio.ui.dialogs.serial_duplicate import SerialDuplicateDialog
 from laser_studio.ui.vector_editor.assign_layer_dialog import AssignLayerDialog
 from laser_studio.ui.vector_editor.medal_dialog import MedalTextDialog
 from laser_studio.ui.vector_editor.resize_dialog import GroupResizeDialog
-from laser_studio.ui.vector_editor.shape_dialog import ShapeInsertDialog
 from laser_studio.ui.vector_editor.text_dialog import TextInsertDialog
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -59,14 +59,6 @@ class EditorForms:
         dialog.get_object()
         return True
 
-    def shape(self, layers, obj=None, before_apply=lambda: None):
-        """Nouvelle forme (`obj` None) ou modification de `obj`. Renvoie la forme, ou None si annulé."""
-        dialog = ShapeInsertDialog(layers, shape_obj=obj, parent=self.parent)
-        if not dialog.exec():
-            return None
-        before_apply()
-        return dialog.get_object()
-
     def svg_properties(self, layers, obj, title, before_apply=lambda: None):
         """Calque d'un tracé importé : appliqué à `obj` si validé (renvoie True)."""
         dialog = AssignLayerDialog(layers, svg_obj=obj, title=title, parent=self.parent)
@@ -81,6 +73,24 @@ class EditorForms:
         ou None."""
         dialog = MedalTextDialog(layers, parent=self.parent)
         return dialog.values() if dialog.exec() else None
+
+    def crop_image(self, image, box, mm_per_px, on_accept):
+        """Fenêtre de recadrage d'une image du canevas, non modale (GNOME accrocherait une fenêtre
+        modale à la fenêtre principale) ; validée, `on_accept(cadre)` (None : image entière)."""
+        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
+
+        dialog = CropDialog(image, box, mm_per_px, self.parent)
+        dialog.accepted.connect(lambda: on_accept(dialog.box()))
+        dialog.show()
+        return dialog
+
+    def dither_comparison(self, thumbnails, on_choose):
+        """Vignettes des algorithmes de tramage ; un clic appelle `on_choose(algorithme)`."""
+        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog   # import ici : à l'ouverture
+
+        dialog = DitherComparisonDialog(self.parent, thumbnails)
+        dialog.algorithm_chosen.connect(on_choose)
+        dialog.exec()
 
     def group_resize(self, width_mm, height_mm):
         """Nouvelle taille (largeur, hauteur) en mm de la sélection, à partir de sa taille actuelle, ou None."""
@@ -148,3 +158,8 @@ class EditorForms:
         if not _accepted(dialog):
             return None
         return SimpleNamespace(params=dialog.params(), settings=dialog.settings())
+
+    def circular_array(self, saved):
+        """Réseau circulaire : réglages choisis (count, radius_mm, sweep_deg, rotate_copies), ou None."""
+        dialog = CircularArrayDialog(self.parent, saved)
+        return dialog.settings() if _accepted(dialog) else None

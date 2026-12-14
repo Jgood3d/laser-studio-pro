@@ -23,7 +23,7 @@ except ImportError:
 
 GRAYSCALE = "Niveaux de Gris"
 THRESHOLD = "Seuil Simple (Binaire)"
-# Algorithmes de tramage, dans l'ordre de la liste de l'onglet « Graver une image ».
+# Algorithmes de tramage, dans l'ordre de la liste des réglages d'image.
 ALGORITHMS = (
     "Floyd-Steinberg",
     "Jarvis, Judice & Ninke",
@@ -192,6 +192,33 @@ def apply_tone_array(arr, brightness=0, contrast=0):
     from PIL import Image
     img = Image.fromarray(arr)
     return np.asarray(apply_tone(img, brightness, contrast), dtype=np.uint8)
+
+
+# Réglages photo d'une image du canevas (RasterObject.settings) qui changent ses tons : nom -> valeur neutre.
+# Mêmes noms et unités que models/image_settings.ImageSettings.
+IMAGE_SETTINGS = {"brightness": 0, "contrast": 0, "gamma": 100, "sharpness": 0, "cartoon_radius": 0,
+                  "cartoon_black": 20, "invert": False, "as_is": False}
+
+
+def apply_settings(gray, settings, px_per_mm):
+    """`gray` (uint8, 255 = blanc) avec les réglages photo `settings` (noms de IMAGE_SETTINGS, un nom absent vaut
+    sa valeur neutre, les autres sont ignorés) : tons, effet bande dessinée, netteté puis négatif, dans l'ordre de
+    process_image, avant le tramage ; une image gravée telle quelle (`as_is`) ne garde que le négatif.
+    `px_per_mm` : résolution de `gray`. Sans réglage, renvoie `gray` lui-même."""
+    values = {**IMAGE_SETTINGS, **{k: v for k, v in (settings or {}).items() if k in IMAGE_SETTINGS}}
+    if values == IMAGE_SETTINGS:
+        return gray
+    if values["as_is"]:
+        return (255 - gray) if values["invert"] else gray
+    arr = _adjust_tones(Image.fromarray(gray), values["brightness"], values["contrast"], values["gamma"] / 100.0)
+    arr = _cartoon(arr, {"cartoon_r": values["cartoon_radius"], "cartoon_k": values["cartoon_black"]}, px_per_mm)
+    if values["sharpness"] > 0:
+        sharpened = sharpen_image(Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), values["sharpness"],
+                                  px_per_mm)
+        arr = np.array(sharpened, dtype=np.float32)
+    if values["invert"]:
+        arr = 255.0 - arr
+    return np.clip(arr, 0, 255).astype(np.uint8)
 
 
 def _adjust_tones(img, bright, contrast, gamma):

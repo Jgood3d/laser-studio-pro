@@ -13,7 +13,7 @@ abonnés.
 """
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (QAbstractSlider, QAbstractSpinBox, QCheckBox, QComboBox,
-                             QDoubleSpinBox, QPlainTextEdit, QSpinBox, QTextEdit)
+                             QDoubleSpinBox, QLineEdit, QPlainTextEdit, QSpinBox, QTextEdit)
 
 
 def _accessors(widget):
@@ -26,6 +26,8 @@ def _accessors(widget):
         return widget.isChecked, widget.setChecked, widget.toggled
     if isinstance(widget, QComboBox):
         return widget.currentIndex, widget.setCurrentIndex, widget.currentIndexChanged
+    if isinstance(widget, QLineEdit):
+        return widget.text, widget.setText, widget.textChanged
     if isinstance(widget, (QTextEdit, QPlainTextEdit)):
         return widget.toPlainText, widget.setPlainText, widget.textChanged
     raise TypeError(f"Champ non pris en charge : {type(widget).__name__}")

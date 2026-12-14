@@ -114,6 +114,10 @@ class AdminTests(unittest.TestCase):
         self.post("/machines/simulation/jobs", json={"file_id": file_id})
         self.assertEqual(self.post("/machines/simulation/command", json={"line": "G4 P0"}).get_json()["code"],
                          "machine_busy")
+        with mock.patch("laser_compagnon.admin_api.subprocess.run") as run:          # arrêt refusé aussi
+            self.assertEqual(self.post("/system/power", json={"action": "poweroff"}).get_json()["code"],
+                             "job_running")
+        run.assert_not_called()
         self.post("/machines/simulation/jobs/current/cancel")
         self.assertTrue(wait_for(lambda: self.machine.job is None))
 
@@ -128,6 +132,23 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(archive.mimetype, "application/zip")
         self.assertIn("logs/compagnon.log", zipfile.ZipFile(io.BytesIO(archive.data)).namelist())
         self.assertEqual(self.client.get("/api/1/logs", headers=self.auth["operator"]).status_code, 403)
+
+    def test_power(self):
+        done = subprocess.CompletedProcess([], 0, "", "")
+        with mock.patch("laser_compagnon.admin_api.sys.platform", "linux"), \
+                mock.patch("laser_compagnon.admin_api.subprocess.run", return_value=done) as run:
+            self.assertEqual(self.post("/system/power", "operator", json={"action": "reboot"}).status_code, 403)
+            self.assertEqual(self.post("/system/power", json={"action": "suspend"}).status_code, 422)
+            run.assert_not_called()
+            response = self.post("/system/power", json={"action": "reboot"})
+            self.assertEqual((response.status_code, response.get_json()), (202, {"action": "reboot"}))
+            self.assertEqual(run.call_args.args[0], ["systemctl", "reboot"])
+            run.return_value = subprocess.CompletedProcess([], 1, "", "Access denied")      # pas de règle polkit
+            refused = self.post("/system/power", json={"action": "poweroff"}).get_json()
+            self.assertEqual((refused["code"], refused["message"]), ("power_refused", "Access denied"))
+        with mock.patch("laser_compagnon.admin_api.sys.platform", "darwin"):
+            self.assertEqual(self.post("/system/power", json={"action": "poweroff"}).get_json()["code"],
+                             "power_unsupported")
 
 
 class PreinstTests(unittest.TestCase):

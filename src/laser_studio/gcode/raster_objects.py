@@ -3,8 +3,8 @@
 Un objet raster (models/vector_objects.RasterObject) garde une image en niveaux de gris (255 = blanc, intact) et un
 masque (la pièce : hors masque, rien n'est gravé). Au moment du job, `RasterItem` en donne la place sur le plateau
 sous forme d'une transformation affine ; `render_item` rééchantillonne l'image sur la grille du plateau (à la
-résolution de gravure), la tramera, et `raster_objects_gcode` en écrit le G-Code avec le même moteur que l'image de
-l'onglet « Graver une image » (gcode.raster.raster_image_gcode : balayage, surbalayage, aller/retour).
+résolution de gravure), la tramera, et `raster_objects_gcode` en écrit le G-Code avec le moteur de gravure d'image
+(gcode.raster.raster_image_gcode : balayage, surbalayage, aller/retour).
 
     item = RasterItem(gray, alpha, w_mm, h_mm, affine=(m11, m12, m21, m22, dx, dy))
     arr, x_mm, y_mm, w_mm, h_mm = render_item(item, lines_mm=10.0, algo="Floyd-Steinberg")
@@ -27,7 +27,7 @@ from PIL import Image
 from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT
 from laser_studio.gcode.raster import GRAYSCALE_ALGO, image_overscan_margin, image_scan_angle, raster_image_gcode
 from laser_studio.gcode.scan_frame import rotate_to_scan
-from laser_studio.image.dithering import THRESHOLD, apply_error_diffusion
+from laser_studio.image.dithering import THRESHOLD, apply_error_diffusion, apply_settings
 
 MASK_LEVEL = 128            # alpha au moins égal : dans la pièce
 MAX_OUTPUT_PIXELS = 40_000_000
@@ -76,8 +76,10 @@ class RasterItem:
     w_mm: float
     h_mm: float
     affine: tuple[float, float, float, float, float, float] = (1.0, 0.0, 0.0, -1.0, 0.0, 0.0)
-    algo: str = ""                  # tramage propre à l'objet ; "" : celui de l'onglet « Graver une image »
+    algo: str = ""                  # tramage propre à l'objet ; "" : le dernier choisi
     name: str = ""
+    lines_mm: float = 0.0           # résolution propre à l'objet (lignes/mm) ; 0 : celle du job
+    as_is: bool = False             # image déjà tramée : rééchantillonnée sans lissage, pour garder chaque point
 
 
 def _corners(item: RasterItem):
@@ -161,9 +163,9 @@ def render_item(item: RasterItem, lines_mm: float, algo: str, scan_angle: float 
 def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle: float = 0.0):
     """Comme render_item, mais renvoie (le même 5-uplet, frame) ; frame est le ScanFrame de la toile
     (None sans balayage incliné), dans le repère des objets."""
-    pitch = 1.0 / max(lines_mm, 0.1)
+    pitch = 1.0 / max(item.lines_mm or lines_mm, 0.1)
     use = item.algo or algo
-    gray, alpha, x0, y0, w_mm, h_mm = resample(item, pitch, smooth=True)
+    gray, alpha, x0, y0, w_mm, h_mm = resample(item, pitch, smooth=not item.as_is)
     frame = None
     if scan_angle:
         ox, oy, ow, oh = x0, y0, w_mm, h_mm
@@ -179,6 +181,16 @@ def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle:
         out = apply_error_diffusion(gray, use or "Floyd-Steinberg")
     out[~inside] = 255                      # la tramée ne déborde pas de la pièce
     return (out, x0, y0, w_mm, h_mm), frame
+
+
+def swept_row_lengths(arr: np.ndarray, w_mm: float) -> np.ndarray:
+    """Longueur (mm) balayée par chaque ligne de `arr` (0 = brûlé) large de `w_mm`, comme à la génération : du
+    premier au dernier pixel gravé ; les lignes vides sont sautées (absentes du résultat)."""
+    burned = np.asarray(arr) < 255
+    swept = burned.any(axis=1)
+    first = burned.argmax(axis=1)
+    last = burned.shape[1] - 1 - burned[:, ::-1].argmax(axis=1)
+    return ((last + 1 - first) * (w_mm / max(burned.shape[1], 1)))[swept]
 
 
 # -- G-Code
@@ -238,18 +250,38 @@ def raster_extent(items: Sequence[RasterItem], params):
             base_x + max(b[2] for b in boxes), base_y + max(b[3] for b in boxes))
 
 
-def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), max_side: int = 700) -> np.ndarray:
+def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), max_side: int = 700,
+                 settings=None, px_per_mm: float = 10.0, algo: str = "", material=None) -> np.ndarray:
     """Aperçu de l'image sur le canevas : tableau uint8 (hauteur, largeur, 4) en B, G, R, A (QImage ARGB32), où ce
     qui brûle (sombre, dans la pièce) a la couleur `color_rgb` et le reste est transparent, quel que soit le fond.
-    Réduit à `max_side` points au plus."""
+    Réduit à `max_side` points au plus, puis avec ses réglages photo `settings` (image.dithering.apply_settings ;
+    `px_per_mm` : résolution de `gray`) et tramé à cette taille par `algo` ("" : tons seulement).
+    `material` (preset de gcode.preview.PREVIEW_MATERIALS : `material_rgb`, `burn_rgb`) : l'image est alors
+    dessinée comme la matière gravée (fond de la matière, trait de brûlure par-dessus), opaque là où l'image l'est ;
+    sans lui, seul ce qui brûle est dessiné, dans `color_rgb`."""
     h, w = gray.shape
     scale = min(1.0, max_side / float(max(h, w)))
     if scale < 1.0:
         size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
         gray = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
         alpha = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
+    gray = apply_settings(gray, settings, px_per_mm * scale)
+    if (settings or {}).get("as_is"):
+        algo = THRESHOLD
+    if algo == THRESHOLD:
+        gray = np.where(gray > 128, 255, 0).astype(np.uint8)
+    elif algo and algo != GRAYSCALE_ALGO:
+        gray = apply_error_diffusion(gray.astype(np.float32), algo)
     burn = (255.0 - gray.astype(np.float32)) / 255.0 * (alpha.astype(np.float32) / 255.0)
     out = np.empty(gray.shape + (4,), np.uint8)
+    if material is not None:
+        base = np.array(material["material_rgb"], np.float32)
+        burnt = np.array(material["burn_rgb"], np.float32)
+        tone = (255.0 - gray.astype(np.float32)) / 255.0                          # 1 : brûlé à fond
+        rgb = base + (burnt - base) * np.clip(tone, 0.0, 1.0)[..., None]          # R, G, B
+        out[..., :3] = np.clip(rgb[..., ::-1], 0, 255).astype(np.uint8)       # B, G, R
+        out[..., 3] = alpha
+        return out
     out[..., 0], out[..., 1], out[..., 2] = color_rgb[2], color_rgb[1], color_rgb[0]
     out[..., 3] = np.clip(burn * 230.0, 0, 255).astype(np.uint8)
     return out

@@ -1,11 +1,18 @@
 // Laser Studio Compagnon : pendant une gravure, le service (utilisateur laser-compagnon, sans session) bloque la
-// mise en veille et l'effet de la fermeture du capot (systemd-inhibit) ; sans cette règle, polkit le refuse
-// (mot de passe administrateur demandé). Rien d'autre n'est permis à cet utilisateur.
+// mise en veille et l'effet de la fermeture du capot (systemd-inhibit) ; à la demande d'un administrateur de
+// l'API (POST /api/1/system/power, refusé pendant une gravure), il éteint ou redémarre l'ordinateur, même avec
+// d'autres sessions ouvertes. Sans cette règle, polkit le refuse (mot de passe administrateur demandé). Rien
+// d'autre n'est permis à cet utilisateur : en particulier pas d'arrêt malgré un blocage posé par un autre
+// programme (mise à jour en cours…).
 polkit.addRule(function (action, subject) {
     if (subject.user == "laser-compagnon" &&
         (action.id == "org.freedesktop.login1.inhibit-block-sleep" ||
          action.id == "org.freedesktop.login1.inhibit-block-idle" ||
-         action.id == "org.freedesktop.login1.inhibit-handle-lid-switch")) {
+         action.id == "org.freedesktop.login1.inhibit-handle-lid-switch" ||
+         action.id == "org.freedesktop.login1.power-off" ||
+         action.id == "org.freedesktop.login1.power-off-multiple-sessions" ||
+         action.id == "org.freedesktop.login1.reboot" ||
+         action.id == "org.freedesktop.login1.reboot-multiple-sessions")) {
         return polkit.Result.YES;
     }
 });

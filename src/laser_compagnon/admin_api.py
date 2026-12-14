@@ -1,15 +1,19 @@
 """Points d'entrée du lot 7 : console et réglages GRBL d'une machine (administrateur), macros du Compagnon, état
-du système et journaux. Le travail est fait par control.py, macros.py et events.py."""
+du système, journaux, et arrêt ou redémarrage de l'ordinateur. Le travail est fait par control.py, macros.py et
+events.py."""
 import io
+import logging
 import os
 import platform
 import shutil
+import subprocess
+import sys
 import time
 import zipfile
 
 from apiflask import APIBlueprint, Schema, abort
 from apiflask.fields import Boolean, Dict, Float, Integer, List, Nested, String
-from apiflask.validators import Length
+from apiflask.validators import Length, OneOf
 from flask import current_app, send_file
 
 from laser_compagnon import API_VERSION, __version__
@@ -21,6 +25,15 @@ from laser_compagnon.machines_api import MachineOut
 admin = APIBlueprint("admin", __name__, url_prefix=API_PREFIX, tag="Console, réglages, macros, système")
 LOGS_DIR = "logs"                      # journal du service (cli.py), dans data_dir
 MAX_JOB_LOGS = 50                      # journaux de gravure joints à l'archive, les plus récents
+# Arrêt et redémarrage de l'ordinateur. Linux : par logind, permis à l'utilisateur du service par la règle polkit
+# du paquet (50-laser-studio-compagnon.rules) ; Windows : dans 5 s, le temps de répondre.
+POWER_COMMANDS = {
+    "poweroff": {"linux": ["systemctl", "poweroff"], "win32": ["shutdown", "/s", "/t", "5"]},
+    "reboot": {"linux": ["systemctl", "reboot"], "win32": ["shutdown", "/r", "/t", "5"]},
+}
+POWER_TIMEOUT_S = 15
+
+log = logging.getLogger("laser_compagnon.admin")
 
 
 def _run(action, *args, **kwargs):
@@ -87,6 +100,15 @@ class SystemOut(Schema):
     engraving = Integer(required=True)
 
 
+class PowerIn(Schema):
+    action = String(required=True, validate=OneOf(list(POWER_COMMANDS)),
+                    metadata={"description": "poweroff (arrêt) ou reboot (redémarrage)"})
+
+
+class PowerOut(Schema):
+    action = String(required=True)
+
+
 @admin.post("/machines/<machine_id>/command")
 @admin.auth_required(auth, roles=["admin"])
 @admin.input(CommandIn)
@@ -150,6 +172,36 @@ def system():
             "temperature_c": cpu_temperature(), "load": list(os.getloadavg()) if hasattr(os, "getloadavg") else None,
             "machines": len(machines), "connected": sum(m.connected for m in machines),
             "engraving": sum(m.job is not None for m in machines)}
+
+
+@admin.post("/system/power")
+@admin.auth_required(auth, roles=["admin"])
+@admin.input(PowerIn)
+@admin.output(PowerOut, status_code=202)
+@admin.doc(summary="Éteint ou redémarre l'ordinateur du Compagnon (administrateur)",
+           description="Refusé pendant une gravure (l'arrêt couperait le laser au milieu de la pièce). La réponse "
+                       "part avant l'arrêt ; le Compagnon ne répond plus ensuite.",
+           responses={409: "Gravure en cours (job_running)",
+                      500: "Arrêt refusé par le système (power_refused) : règle polkit absente, par exemple",
+                      501: "Système non pris en charge (power_unsupported)"})
+def power(json_data):
+    action = json_data["action"]
+    if any(m.job is not None for m in current_app.extensions["compagnon_machines"].all()):
+        abort(409, "Gravure en cours : attendre la fin ou l'annuler", extra_data={"code": "job_running"})
+    system = "win32" if sys.platform == "win32" else "linux" if sys.platform.startswith("linux") else None
+    command = POWER_COMMANDS[action].get(system)
+    if command is None:
+        abort(501, f"Arrêt non pris en charge sur {sys.platform}", extra_data={"code": "power_unsupported"})
+    log.warning("%s demandé par %s", action, auth.current_user.get("name", "?"))
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=POWER_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        abort(500, str(e), extra_data={"code": "power_refused"})
+    if result.returncode != 0:
+        message = (result.stderr or result.stdout).strip() or f"code {result.returncode}"
+        log.error("%s refusé : %s", action, message)
+        abort(500, message, extra_data={"code": "power_refused"})
+    return {"action": action}
 
 
 @admin.get("/logs")

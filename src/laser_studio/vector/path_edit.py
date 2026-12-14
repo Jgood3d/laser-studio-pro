@@ -1,0 +1,285 @@
+"""Retouches de tracés à la façon de Fusion (« Modifier ») : ajuster un morceau entre deux croisements, prolonger
+une extrémité jusqu'au contour suivant, arrondir (congé) ou couper (chanfrein) un coin.
+
+Calcul pur, sans Qt, sur les sous-tracés de vector/bezier_nodes.py en coordonnées monde (mm). Une position le
+long d'un sous-tracé s'écrit u = i + t : segment i, paramètre t dans [0, 1]. Les courbes restent des courbes :
+un morceau coupé l'est par de Casteljau (bezier_nodes.sub_curve).
+
+    cuts = crossings(sub, polylines)             # les u où le sous-tracé croise les autres contours
+    trim(sub, u, cuts)                           # ce qui reste une fois le morceau autour de u retiré
+    fillet(sub, i, 2.0)                          # coin du nœud i arrondi au rayon 2 mm
+"""
+import math
+
+from laser_studio.vector.bezier_nodes import Node, Subpath, point_at, sub_curve
+
+CURVE_SAMPLES = 24     # morceaux droits par courbe pour chercher les croisements
+_EPS = 1e-9
+_SAME_U = 1e-6         # deux croisements plus proches que cela (en u) n'en font qu'un
+MAX_EXTEND_MM = 2000.0
+
+
+def _sub(p, q):
+    return p[0] - q[0], p[1] - q[1]
+
+
+def _unit(v):
+    norm = math.hypot(*v)
+    return (v[0] / norm, v[1] / norm) if norm > _EPS else None
+
+
+def _cross_params(p1, p2, p3, p4):
+    """(t, s) du croisement des segments [p1 p2] et [p3 p4] (t le long du premier), ou None."""
+    d1, d2 = _sub(p2, p1), _sub(p4, p3)
+    den = d1[0] * d2[1] - d1[1] * d2[0]
+    if abs(den) < 1e-12:
+        return None
+    w = _sub(p3, p1)
+    t = (w[0] * d2[1] - w[1] * d2[0]) / den
+    s = (w[0] * d1[1] - w[1] * d1[0]) / den
+    if -_EPS <= t <= 1 + _EPS and -_EPS <= s <= 1 + _EPS:
+        return t, s
+    return None
+
+
+def pieces(sub):
+    """Le sous-tracé en petits segments droits : [(u0, p0, u1, p1)], une droite d'un morceau, une courbe de
+    CURVE_SAMPLES."""
+    out = []
+    for i in range(sub.segment_count()):
+        segment = sub.segment(i)
+        steps = 1 if segment[1] is None else CURVE_SAMPLES
+        prev = segment[0]
+        for k in range(1, steps + 1):
+            point = point_at(segment, k / steps)
+            out.append((i + (k - 1) / steps, prev, i + k / steps, point))
+            prev = point
+    return out
+
+
+def polyline(sub):
+    """Points du sous-tracé aplati (le premier répété à la fin s'il est fermé)."""
+    parts = pieces(sub)
+    return [parts[0][1]] + [p[3] for p in parts] if parts else []
+
+
+def crossings(sub, polylines):
+    """Positions u (triées) où `sub` croise l'une des `polylines` (listes de points) ou se recoupe lui-même.
+    Les extrémités d'un tracé ouvert n'en sont pas."""
+    parts = pieces(sub)
+    found = []
+    for u0, a, u1, b in parts:
+        for line in polylines:
+            for c, d in zip(line, line[1:]):
+                hit = _cross_params(a, b, c, d)
+                if hit is not None:
+                    found.append(u0 + (u1 - u0) * hit[0])
+    count = len(parts)
+    for i, (u0, a, u1, b) in enumerate(parts):          # le sous-tracé se recoupe : morceaux non voisins
+        for j in range(i + 2, count):
+            if sub.closed and i == 0 and j == count - 1:
+                continue
+            hit = _cross_params(a, b, parts[j][1], parts[j][3])
+            if hit is not None:
+                found.append(u0 + (u1 - u0) * hit[0])
+                found.append(parts[j][0] + (parts[j][2] - parts[j][0]) * hit[1])
+    end = sub.segment_count()
+    if not sub.closed:
+        found = [u for u in found if _SAME_U < u < end - _SAME_U]
+    else:
+        found = [u % end for u in found]
+    unique = []
+    for u in sorted(found):
+        if not unique or u - unique[-1] > _SAME_U:
+            unique.append(u)
+    if sub.closed and len(unique) > 1 and unique[0] + end - unique[-1] <= _SAME_U:
+        unique.pop()
+    return unique
+
+
+def piece(sub, u0, u1):
+    """Sous-tracé ouvert de u0 à u1 (u1 > u0 ; au-delà de la fin, un tracé fermé repart du début)."""
+    count = sub.segment_count()
+    nodes = []
+    u = u0
+    while u < u1 - _EPS:
+        i = int(math.floor(u + _EPS)) % count if sub.closed else min(int(math.floor(u + _EPS)), count - 1)
+        base = math.floor(u + _EPS) if sub.closed else i
+        t0 = u - base
+        stop = min(u1, base + 1)
+        t1 = stop - base
+        segment = sub.segment(i)
+        if segment[1] is None:
+            p0, p3 = point_at(segment, t0), point_at(segment, t1)
+            if not nodes:
+                nodes.append(Node(*p0))
+            nodes.append(Node(*p3))
+        else:
+            p0, c1, c2, p3 = sub_curve(segment, t0, t1)
+            if not nodes:
+                nodes.append(Node(*p0))
+            nodes[-1].handle_out = c1
+            nodes.append(Node(*p3, handle_in=c2))
+        u = stop
+    return Subpath(nodes) if len(nodes) >= 2 else None
+
+
+def trim_bounds(sub, u, cuts):
+    """(début, fin) du morceau de `sub` autour de u, entre les croisements `cuts` qui l'encadrent ; pour un
+    tracé fermé, la fin peut dépasser segment_count (le morceau passe par le départ). None : tout le sous-tracé
+    (pas assez de croisements)."""
+    end = sub.segment_count()
+    if sub.closed:
+        if len(cuts) < 2:
+            return None
+        before = [c for c in cuts if c <= u]
+        after = [c for c in cuts if c > u]
+        start = before[-1] if before else cuts[-1] - end
+        stop = after[0] if after else cuts[0] + end
+        return start, stop
+    before = [c for c in cuts if c < u]
+    after = [c for c in cuts if c > u]
+    return (before[-1] if before else 0.0), (after[0] if after else float(end))
+
+
+def trim(sub, u, cuts):
+    """Ce qui reste de `sub` une fois retiré le morceau autour de u (entre deux croisements `cuts`) : une liste
+    de sous-tracés ouverts, vide si tout le sous-tracé part."""
+    bounds = trim_bounds(sub, u, cuts)
+    if bounds is None:
+        return []
+    start, stop = bounds
+    end = sub.segment_count()
+    if sub.closed:
+        rest = piece(sub, stop, start + end)
+        return [rest] if rest is not None else []
+    return [p for p in (piece(sub, 0.0, start) if start > _EPS else None,
+                        piece(sub, stop, end) if stop < end - _EPS else None) if p is not None]
+
+
+def removed_piece(sub, u, cuts):
+    """Le morceau que trim() retire (pour l'aperçu), ou le sous-tracé entier."""
+    bounds = trim_bounds(sub, u, cuts)
+    if bounds is None:
+        return sub
+    return piece(sub, *bounds)
+
+
+def nearest_position(sub, x, y):
+    """(u, distance) du point de `sub` le plus proche de (x, y), sur le sous-tracé aplati."""
+    best = (0.0, float("inf"))
+    for u0, a, u1, b in pieces(sub):
+        d = _sub(b, a)
+        length2 = d[0] * d[0] + d[1] * d[1]
+        t = 0.0 if length2 < 1e-12 else min(1.0, max(0.0, ((x - a[0]) * d[0] + (y - a[1]) * d[1]) / length2))
+        dist = math.hypot(a[0] + d[0] * t - x, a[1] + d[1] * t - y)
+        if dist < best[1]:
+            best = (u0 + (u1 - u0) * t, dist)
+    return best
+
+
+def _ray_hit(origin, direction, polylines):
+    """Distance au premier croisement du rayon partant de `origin` avec les `polylines`, ou None."""
+    far = (origin[0] + direction[0] * MAX_EXTEND_MM, origin[1] + direction[1] * MAX_EXTEND_MM)
+    best = None
+    for line in polylines:
+        for c, d in zip(line, line[1:]):
+            hit = _cross_params(origin, far, c, d)
+            if hit is not None and hit[0] * MAX_EXTEND_MM > 1e-4 and (best is None or hit[0] < best):
+                best = hit[0]
+    return None if best is None else best * MAX_EXTEND_MM
+
+
+def extend(sub, at_end, polylines):
+    """`sub` (ouvert) prolongé, par son bout de fin (`at_end`) ou de départ, dans la direction de son dernier
+    segment jusqu'au premier contour des `polylines` rencontré. Une droite est allongée, une courbe reçoit une
+    droite à la suite. None : tracé fermé, ou aucun contour dans cette direction."""
+    if sub.closed or len(sub.nodes) < 2:
+        return None
+    nodes = [Node(n.x, n.y, n.handle_in, n.handle_out, n.kind) for n in sub.nodes]
+    if not at_end:
+        nodes = [Node(n.x, n.y, n.handle_out, n.handle_in, n.kind) for n in reversed(nodes)]
+    last, before = nodes[-1], nodes[-2]
+    toward = last.handle_in or before.handle_out or (before.x, before.y)
+    direction = _unit(_sub((last.x, last.y), toward)) or _unit(_sub((last.x, last.y), (before.x, before.y)))
+    if direction is None:
+        return None
+    distance = _ray_hit((last.x, last.y), direction, polylines)
+    if distance is None:
+        return None
+    tip = (last.x + direction[0] * distance, last.y + direction[1] * distance)
+    if last.handle_in is None and before.handle_out is None:
+        last.x, last.y = tip                              # une droite : son bout avance
+    else:
+        nodes.append(Node(*tip))
+    if not at_end:
+        nodes = [Node(n.x, n.y, n.handle_out, n.handle_in, n.kind) for n in reversed(nodes)]
+    return Subpath(nodes)
+
+
+def corner(sub, i):
+    """(nœud précédent, nœud, nœud suivant) si le nœud i est un coin entre deux droites, sinon None."""
+    prev, nxt = sub.neighbours(i)
+    node = sub.nodes[i]
+    if prev is None or nxt is None:
+        return None
+    if node.handle_in or node.handle_out or prev.handle_out or nxt.handle_in:
+        return None
+    return prev, node, nxt
+
+
+def _corner_points(sub, i, distance_of):
+    """Points T1, T2 à `distance_of(angle)` du coin i sur ses deux droites, et leurs directions u, v (du coin
+    vers les voisins), ou None (pas un coin, droites alignées, ou distance plus longue qu'une des droites)."""
+    found = corner(sub, i)
+    if found is None:
+        return None
+    prev, node, nxt = found
+    b = (node.x, node.y)
+    to_prev, to_next = _sub((prev.x, prev.y), b), _sub((nxt.x, nxt.y), b)
+    u, v = _unit(to_prev), _unit(to_next)
+    if u is None or v is None:
+        return None
+    angle = math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1])))
+    if angle < 1e-3 or angle > math.pi - 1e-3:
+        return None
+    d = distance_of(angle)
+    if d <= _EPS or d >= min(math.hypot(*to_prev), math.hypot(*to_next)) - 1e-6:
+        return None
+    return (b[0] + u[0] * d, b[1] + u[1] * d), (b[0] + v[0] * d, b[1] + v[1] * d), u, v, angle
+
+
+def _replace_node(sub, i, new_nodes):
+    nodes = sub.nodes[:i] + new_nodes + sub.nodes[i + 1:]
+    return Subpath([Node(n.x, n.y, n.handle_in, n.handle_out, n.kind) for n in nodes], sub.closed)
+
+
+def fillet(sub, i, radius):
+    """`sub` avec le coin du nœud i arrondi d'un arc de rayon `radius` tangent aux deux droites (une courbe de
+    Bézier), ou None si ce n'est pas possible (pas un coin entre deux droites, rayon trop grand)."""
+    found = _corner_points(sub, i, lambda angle: radius / math.tan(angle / 2))
+    if found is None:
+        return None
+    t1, t2, u, v, angle = found
+    k = 4.0 / 3.0 * math.tan((math.pi - angle) / 4) * radius      # poignées d'un arc de cercle
+    first = Node(*t1, handle_out=(t1[0] - u[0] * k, t1[1] - u[1] * k), kind="smooth")
+    second = Node(*t2, handle_in=(t2[0] - v[0] * k, t2[1] - v[1] * k), kind="smooth")
+    return _replace_node(sub, i, [first, second])
+
+
+def chamfer(sub, i, distance):
+    """`sub` avec le coin du nœud i coupé à `distance` mm de part et d'autre, ou None (comme fillet)."""
+    found = _corner_points(sub, i, lambda _angle: distance)
+    if found is None:
+        return None
+    return _replace_node(sub, i, [Node(*found[0]), Node(*found[1])])
+
+
+def corners_applied(sub, operation, value):
+    """`sub` avec `operation` (fillet ou chamfer) appliquée à tous ses coins possibles ; None si aucun."""
+    result, changed = sub, False
+    for i in reversed(range(len(sub.nodes))):
+        new = operation(result, i, value)
+        if new is not None:
+            result, changed = new, True
+    return result if changed else None

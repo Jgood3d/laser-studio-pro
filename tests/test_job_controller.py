@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-import numpy as np
+from PIL import Image
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
@@ -51,29 +51,6 @@ class GenerateTests(unittest.TestCase):
         self.worker.start.side_effect = lambda: events.append("worker.start")
         return job.generate(), events
 
-    def test_image_job_starts_after_the_engrave_confirmation(self):
-        job, dialogs = make_job(image=np.zeros((4, 4), np.uint8), geometry_kw={'offset_x': 5.0})
-        started, events = self.run_generate(job)
-        self.assertTrue(started)
-        self.assertEqual(events, ["started", "worker.start"])          # l'aperçu est montré avant
-        self.assertEqual(dialogs.kinds(), ["confirm"])                 # rappel puissance / vitesse
-        arr, params, vector_data = self.worker_class.call_args[0]
-        self.assertIs(arr, job.holder["image"])
-        self.assertEqual((params.offset_x, params.speed_engrave), (5.0, job.engrave_speed))
-        self.assertTrue(all(not d["polygons"] for d in vector_data.values()))   # aucun objet vectoriel
-
-    def test_cancelled_confirmation_does_not_start(self):
-        job, dialogs = make_job(image=np.zeros((4, 4), np.uint8), dialogs=FakeDialogs(answer=False))
-        started, events = self.run_generate(job)
-        self.assertFalse(started)
-        self.assertEqual(events, [])
-
-    def test_job_larger_than_the_bed_is_refused(self):
-        job, dialogs = make_job(geometry_kw={'width_mm': 10000.0})
-        self.assertFalse(job.generate())
-        self.assertEqual(dialogs.kinds(), ["warning"])
-        self.worker_class.assert_not_called()
-
     def test_speed_over_the_machine_limit_asks_first(self):
         job, dialogs = make_job(dialogs=FakeDialogs(answer=False))
         layer = job.layers.layers[0]
@@ -81,12 +58,6 @@ class GenerateTests(unittest.TestCase):
         self.assertFalse(job.generate())
         self.assertEqual(dialogs.kinds(), ["ask_yes_no"])
         self.assertIn(layer.name, dialogs.last_text("ask_yes_no"))
-
-    def test_overscan_starting_off_the_bed_is_refused(self):
-        job, dialogs = make_job(image=np.zeros((4, 4), np.uint8), geometry_kw={'offset_x': -9.0})
-        job.grbl.update(overscan_enabled=True, overscan_dist_mm=5.0)      # 10 mm de marge - 9 - 5 < 0
-        self.assertFalse(job.generate())
-        self.assertEqual(dialogs.kinds(), ["error"])
 
     def test_vector_only_job_has_no_confirmation(self):
         job, dialogs = make_job()
@@ -207,10 +178,9 @@ class TestPatternTests(unittest.TestCase):
         """Test du gain de point (onglet Séparation) : grille tramée à la résolution actuelle, en
         miroir comme la gravure du verre, puis G-Code précédé de son mode d'emploi."""
         job, dialogs = make_job()
-        job.image_settings.update(mirror_h=True)
         worker = mock.Mock()
         with mock.patch.object(job_module, "AdvancedGCodeWorker", return_value=worker) as cls:
-            self.assertTrue(job.generate_gain_test())
+            self.assertTrue(job.generate_gain_test(mirror=True))
         arr, params, vectors = cls.call_args[0]
         self.assertEqual((vectors, params.algo), (None, "Floyd-Steinberg"))
         self.assertEqual(arr.shape[1], round(params.width_mm * 10.0))      # 10 lignes/mm (make_job)
@@ -314,14 +284,17 @@ class WindowTests(unittest.TestCase):
 
     def test_generated_gcode_reaches_the_console_and_the_2d_tab(self):
         win = self.win
-        win.image.processed_array = np.zeros((6, 8), np.uint8)
-        win.placement.update(width_mm=8.0, height_mm=6.0)
+        path = os.path.join(self.tmp.name, "petite.png")
+        Image.new("L", (8, 6), 0).save(path)
+        win.vector_document.load([])
+        self.addCleanup(win.vector_document.load, [])
+        self.assertIsNotNone(win.vector_editor.importer.import_image(path))       # image du canevas
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
                 mock.patch.object(QMessageBox, "warning", return_value=QMessageBox.StandardButton.Yes):
             self.assertTrue(win.job.generate())
         win.job.worker.wait(10000)
         self.app.processEvents()
-        self.assertIn("PHASE 1 : GRAVURE IMAGE", win.tab_console_gcode.gcode())
+        self.assertIn("G1", win.tab_console_gcode.gcode())
         self.assertIs(win.main_tabs_view.currentWidget(), win.tab_vector_2d)
 
 

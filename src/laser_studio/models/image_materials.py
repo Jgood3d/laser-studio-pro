@@ -1,4 +1,4 @@
-"""Matières de « Graver une image » : des jeux de réglages de CORRECTION de l'image (fond, négatif,
+"""Matières des images du canevas : des jeux de réglages de CORRECTION de l'image (fond, négatif,
 luminosité, contraste, gamma, netteté, algorithme de tramage). Sans Qt.
 
 Ni la puissance ni la vitesse n'en font partie : elles dépendent de la machine et restent dans le calque

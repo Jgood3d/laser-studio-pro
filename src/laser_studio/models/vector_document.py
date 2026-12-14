@@ -18,6 +18,7 @@ import uuid
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_studio.models.vector_objects import VectorObject
+from laser_studio.vector import guide_lines
 from laser_studio.core.debug_log import get_logger
 
 log = get_logger()
@@ -50,7 +51,11 @@ class VectorDocument(QObject):
       les vues les redessinent ;
     - objects_reset() : toute la liste a changé (annuler, refaire, charger) ;
     - order_changed() : l'ordre a changé (monter, descendre) : du dessous (début de
-      la liste) vers le dessus.
+      la liste) vers le dessus ;
+    - guides_changed() : les guides ont changé.
+
+    `guides` : lignes d'aide tirées des règles du canevas, [("v", x mm) ou ("h", y mm)] ; enregistrées dans le
+    projet, jamais gravées, hors annuler / refaire.
 
     `objects` se lit librement ; pour le modifier, passer par add, remove,
     replace ou load, pour que les vues suivent.
@@ -61,6 +66,7 @@ class VectorDocument(QObject):
     objects_changed = pyqtSignal(list)
     objects_reset = pyqtSignal()
     order_changed = pyqtSignal()
+    guides_changed = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -70,6 +76,10 @@ class VectorDocument(QObject):
         self.max_undo = MAX_UNDO
         # Objets copiés (Ctrl+C), en dictionnaires : propres à l'éditeur, pas le presse-papiers système.
         self.clipboard = None
+        self.guides = []
+        # Paramètres nommés des croquis (vector/sketch.py) : {nom: expression}, enregistrés avec le projet.
+        # shortcut: hors de l'annulation (un paramètre changé reste changé), à y mettre si on le demande.
+        self.parameters = {}
 
     # -- liste
 
@@ -111,6 +121,45 @@ class VectorDocument(QObject):
             self.objects[:] = order
             self.order_changed.emit()
         return changed
+
+    def set_parameters(self, parameters):
+        """Remplace les paramètres nommés (projet ouvert) ; une entrée qui n'est pas « nom: texte » est ignorée."""
+        self.parameters = {str(k): str(v) for k, v in dict(parameters or {}).items() if str(k).isidentifier()}
+
+    # -- guides
+
+    def set_guides(self, guides):
+        """Remplace les guides (projet ouvert) ; une entrée illisible est ignorée (vector/guide_lines.py)."""
+        self.guides = [guide for guide in map(guide_lines.normalized, guides or []) if guide is not None]
+        self.guides_changed.emit()
+
+    def add_guide(self, orientation, value_mm):
+        self.guides.append((orientation, float(value_mm)))
+        self.guides_changed.emit()
+
+    def set_guide(self, index, guide):
+        """Remplace le guide `index` (-1 : en ajoute un) par `guide`, ("h", y), ("v", x) ou ("a", x, y, angle)."""
+        guide = guide_lines.normalized(guide)
+        if guide is None:
+            return
+        if index < 0:
+            self.guides.append(guide)
+        else:
+            self.guides[index] = guide
+        self.guides_changed.emit()
+
+    def move_guide(self, index, value_mm):
+        """Déplace un guide parallèlement : `value_mm` est sa nouvelle position (x ou y), ou un point (x, y)."""
+        guide = self.guides[index]
+        if isinstance(value_mm, tuple):
+            self.guides[index] = guide_lines.moved_to(guide, value_mm)
+        else:
+            self.guides[index] = (guide[0], float(value_mm))
+        self.guides_changed.emit()
+
+    def remove_guide(self, index):
+        del self.guides[index]
+        self.guides_changed.emit()
 
     def notify_changed(self, objects):
         """Signale que `objects` ont été modifiés (les vues les redessinent)."""
@@ -210,13 +259,13 @@ class VectorDocument(QObject):
     def has_clipboard(self):
         return bool(self.clipboard)
 
-    def paste(self):
-        """Ajoute une copie décalée de chaque objet copié ; renvoie les objets
+    def paste(self, offset_mm=PASTE_OFFSET_MM):
+        """Ajoute une copie de chaque objet copié, décalée de `offset_mm` (0 : sur place) ; renvoie les objets
         ajoutés (un objet illisible est ignoré)."""
         pasted = []
         for d in self.clipboard or []:
             try:
-                clone = clone_object(d)
+                clone = clone_object(d, offset_mm)
             except Exception:
                 log.warning("Coller : objet illisible ignoré : %r", d, exc_info=True)
                 continue

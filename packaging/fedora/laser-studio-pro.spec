@@ -7,7 +7,7 @@
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 %global app_id io.github.jgood3d.LaserStudioPro
-%global base_version 3.0.3
+%global base_version 3.0.4
 
 %bcond tests 1
 
@@ -121,6 +121,9 @@ install -Dpm 0644 src/laser_studio/resources/laser_studio_pro_512.png \
     %{buildroot}%{_datadir}/icons/hicolor/512x512/apps/%{app_id}.png
 install -Dpm 0644 packaging/linux/%{app_id}.metainfo.xml \
     %{buildroot}%{_metainfodir}/%{app_id}.metainfo.xml
+# Projects (.lsp): file type, opened by the application on double-click.
+install -Dpm 0644 packaging/linux/%{app_id}.mime.xml \
+    %{buildroot}%{_datadir}/mime/packages/%{app_id}.xml
 
 
 %check
@@ -151,9 +154,13 @@ done
 %{_datadir}/applications/%{app_id}.desktop
 %{_datadir}/icons/hicolor/512x512/apps/%{app_id}.png
 %{_metainfodir}/%{app_id}.metainfo.xml
+%{_datadir}/mime/packages/%{app_id}.xml
 
 
 %changelog
+* Mon Dec 14 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.4-1
+- Version 3.0.4
+
 * Sun Dec 06 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.3-1
 - Version 3.0.3
 

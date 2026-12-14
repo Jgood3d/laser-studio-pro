@@ -207,81 +207,9 @@ Interface en anglais et en allemand (aussi en espagnol) :
 
 Toutes les captures, onglet par onglet, sont à la fin de ce document ([Captures de chaque onglet et page](#captures-de-chaque-onglet-et-page)).
 
-## Nouveautés de la version 3.0.3
+## Nouveautés
 
-- **Gravure en relief** pour les lasers diode : une image en niveaux de gris gravée couche par couche, avec un mode Relief dans la matrice de test pour mesurer la profondeur.
-- **Sens de balayage réglable par calque** (0°, 45°, 90°, 135° ou n'importe quel angle) et **export du dessin vectoriel en SVG ou en DXF**.
-- **Imbrication** dans les vides des lettres, **prénoms importés d'un CSV**, **images raster liées à leurs pièces**.
-- Interface dans la **langue du système** au premier démarrage ; caméra et Compagnons dans **Fichier › Paramètres**.
-- **Paquet pour RHEL 10** et ses dérivés (Copr), AppImage compatible RHEL 9.
-
-## Nouveautés de la version 3.0.2
-
-- **Laser Studio Compagnon** : un petit ordinateur (Raspberry Pi ou PC) branché au graveur reçoit les gravures par le réseau et les fait lui-même, même Laser Studio fermé ; ses graveuses et ses caméras s'utilisent depuis Laser Studio, et il a sa page web.
-- **Graveuses en parallèle** : un onglet de suivi par gravure, pour lancer le job suivant sur une autre graveuse sans attendre.
-- **Graver et découper pièce par pièce** dans « Dupliquer en série » : une interruption ne fait perdre que la pièce en cours.
-- Bouton **Centre de la gravure**, générateurs **Guirlande / Prénom** et **Dessous de verre**, **vue caméra en direct**.
-- Police **Rubik** par défaut dans les générateurs, pour un résultat identique sur tous les systèmes.
-
-## Nouveautés de la version 3.0.1
-
-Version corrective, avec de nouvelles fonctions pour les porte-clés :
-
-- **Porte-clés d'après une image** (photo, logo, dessin) : contour de découpe automatique, gravure en vectoriel ou en raster, aperçu 2D et 3D ; **décalage du job** (X / Y) dans la fenêtre du générateur.
-- **Planche de porte-clés** : plusieurs modèles (prénoms, images) rangés ensemble par l'imbrication.
-- **Graveur débranché** détecté en moins de 2 secondes, même hors gravure.
-- Corrections : porte-clés en raster gravé seulement dans la découpe, fenêtre des générateurs qui ne dépasse plus de l'écran.
-- Modèles sportifs de la bibliothèque sous licence libre CC BY-SA 4.0.
-
-## Nouveautés de la version 3.0.0
-
-Une nouvelle version majeure : presque tout a changé.
-
-- **Refonte de l'interface** : onglets et panneau du bas inspirés de VS Code, éditeur vectoriel épuré, menu Job avec raccourcis clavier, une seule fenêtre de confirmation avant de graver.
-- **Refonte du style** : nouveau thème « New Dusk », libellés harmonisés dans les quatre langues.
-- **Refonte du code** : modèle MVC (modèle / vue / contrôleur), code métier séparé du code graphique, plus de 1 500 tests.
-- **Nouveaux générateurs et outils** : porte-clés, boule de Noël, boîte, puzzle, bibliothèque de modèles, macros, historique des gravures, alignement par caméra, axe rotatif (gobelets, bouteilles, stylos).
-- **Gravure plus sûre** : arrêt d'urgence toujours visible, cadrage au plus près, reprise d'un travail interrompu.
-
-Le détail est dans le [CHANGELOG](CHANGELOG.md).
-
-## Nouveautés de la version 2.5.0
-
-- **Stencil Studio** : un nouvel espace de travail pour créer et optimiser des pochoirs et des designs vectoriels ou matriciels, accessible par un bouton de la barre de menus :
-  - **trame par point et par ligne** : les images deviennent des motifs de points ou de lignes prêts à graver ;
-  - **effet Low Poly** : les images deviennent des compositions de polygones ;
-  - **générateur de boîte avec éclairage** : boîtier sur mesure avec logements pour les LED et l'alimentation, assemblé par encoches ;
-  - export direct vers Laser Studio Pro.
-- **Barre de menus réorganisée** pour accéder rapidement aux différents studios et aux réglages.
-
-Précédemment, dans la version 2.4.0 :
-
-- **Imbrication automatique** : range les pièces sur une feuille pour gaspiller le moins de matière possible (rotations, écart, marge, emboîtement dans les creux ; les trous et détails suivent leur pièce).
-- **Ordre de découpe sûr** : graver avant de découper, et couper l’intérieur avant l’extérieur, pour qu’une pièce ne bouge pas avant que ses détails soient faits.
-- **Netteté** dans les réglages photo : accentue les contours avant le tramage.
-- **Menus de réglages** (Paramètres Machine, Machine & Profils, Configuration GRBL, Matrice de test), **image insérée à sa taille d’origine**, **flèches du clavier** dans l’éditeur vectoriel et homing automatique activé par défaut.
-- **Remplissage vectoriel corrigé** : plus de vides aux croisements de traits, et le décalage aller/retour s’applique aussi aux remplissages (contours moins en escalier).
-
-Précédemment, dans la version 2.3.0 :
-
-- **Import DXF** dans l’éditeur vectoriel (lignes, polylignes, cercles, arcs, ellipses, splines, blocs), avec réunion automatique des segments en contours.
-- **Générateur de boîte à encoches** : panneaux prêts à découper, avec décor texte ou SVG gravé sur les faces.
-- **Décalage aller/retour** : corrige le flou des contours verticaux de la gravure d’image, avec un motif de test pour trouver la bonne valeur (mémorisée par machine).
-- **Assistant de calibrage du gain de point** pour la gravure sur verre : une grille à graver pour régler le curseur au bon endroit.
-- **Fin de job fiable** : l’application attend que la machine soit réellement à l’arrêt (état Idle), et un Reset n’est plus annoncé comme une fin normale.
-- **Sauvegardes en arrière-plan** : l’autosave et la file d’attente ne figent plus l’interface.
-- **Boîtes de dialogue de l’éditeur vectoriel traduites**, et tutoiement harmonisé dans toutes les langues.
-
-Précédemment, dans la version 2.2.0 :
-
-- **Sélecteur « Matière »** (Image / Filtres) : fond noir ou fond clair, qui coche ou décoche « Inverser les couleurs » ; la matière est rappelée dans l’alerte avant gravure et enregistrée dans le projet.
-- **Réglages des calques mémorisés par machine** : vitesse, puissance, passes… retrouvés à la réouverture, propres à chaque profil machine.
-- **Séparation couleur / verre** : calque noir, calque couleur, simulation et PDF d’impression à l’échelle 1:1.
-- **Correction importante de la gravure d’image** : le G-Code appliquait la puissance au mauvais segment ; régénérez les G-Codes d’image créés avec une version antérieure.
-- **Reset / arrêt d’urgence** : le statut « référencé » est retiré si la machine n’était pas à l’arrêt, un nouveau homing est demandé.
-- **Sauvegardes atomiques** (autosave, file d’attente, projet) : plus de fichier tronqué en cas de plantage.
-
-Voir [`CHANGELOG.md`](CHANGELOG.md) pour le détail et les versions précédentes.
+Les nouveautés de chaque version sont présentées sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) ; le détail, version par version, est dans le [CHANGELOG](CHANGELOG.md).
 
 ## Pour les développeurs
 

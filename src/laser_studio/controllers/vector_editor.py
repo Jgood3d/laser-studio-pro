@@ -7,7 +7,8 @@ dialogue, signaux) :
 - exporter (vector_export.py) : le dessin en SVG ou en DXF ;
 - grouping (grouping_actions.py) : grouper, combiner, dégrouper, éclater ;
 - text_follow (text_follow_actions.py) : texte sur contour, texte de médaille ;
-- object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe).
+- object_list (object_list_actions.py) : liste des objets (ordre, nom, œil, ignorer, supprimer dans un groupe) ;
+- images (image_object_actions.py) : réglages et boutons d'une image du canevas.
 Les générateurs sont dans controllers/generators.py, l'imbrication et la série dans controllers/layout.py.
 
 Il modifie le document (VectorDocument) et s'appuie sur le canevas pour la sélection et le cadrage. Il ne
@@ -22,23 +23,36 @@ questions par UserDialogs ; il prévient la fenêtre par signaux.
 import time
 from contextlib import contextmanager
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, QObject, pyqtSignal
+from PyQt6.QtGui import QGuiApplication, QImage
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.controllers.grouping_actions import GroupingActions
+from laser_studio.controllers.selection_actions import SIMILAR, SelectionActions
+from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
+from laser_studio.controllers.path_actions import PathActions
+from laser_studio.controllers.shape_actions import ShapeActions
+from laser_studio.controllers.sketch_actions import SketchActions
+from laser_studio.controllers.transform_actions import TransformActions
 from laser_studio.controllers.text_follow_actions import TextFollowActions
 from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
+from laser_studio.models.vector_document import PASTE_OFFSET_MM
+
 from laser_studio.models.vector_objects import (
-    IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
-from laser_studio.vector import arrange, group_transform, placement
+    IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject, TextObject)
+from laser_studio.vector import arrange, bezier_nodes, bezier_path, boolean_ops, group_transform, path_ops, placement
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S, nudge_step
 from laser_studio.vector.serial_apply import object_bounds
 from laser_studio.vector.serial_duplicate import union_bounds
 
 log = get_logger()
+# Pas de rotation de [ et ] (degrés).
+ROTATE_STEP_DEG = 15.0
+# Marque posée dans le presse-papiers du système par Ctrl+C dans l'éditeur.
+CLIPBOARD_MARK = "application/x-laser-studio-objects"
 
 
 class VectorEditorController(QObject):
@@ -81,11 +95,23 @@ class VectorEditorController(QObject):
         self.forms = forms
         self._overscan_margin = overscan_margin
         self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
+        self._last_text_edit = (None, None, -1e9)   # (texte, réglages, heure) de la dernière saisie (set_text_…)
         self.importer = VectorImporter(self)
         self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
+        self.selection = SelectionActions(self)
+        self.paths = PathActions(self)
+        self.transforms = TransformActions(self)
+        self.shapes = ShapeActions(self)
+        self.sketches = SketchActions(self)
+        self.align_reference = "selection"
+        self._distribute_gap = 5.0
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
+        self.images = ImageObjectActions(self)
+        # Outil « Nœuds » choisi sans tracé sélectionné : le prochain tracé choisi passe en édition des nœuds.
+        # (branché par ui/vector_editor/builder.py : canvas.selection_changed et canvas.nodes_mode_changed)
+        self._nodes_tool = False
 
     @contextmanager
     def changing(self, objects, show=True):
@@ -106,31 +132,126 @@ class VectorEditorController(QObject):
         commands = {
             "import": self.importer.open_dialog, "edit": self.edit_selected, "rotate": self.rotate_selected,
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
-            "explode": self.grouping.explode_selection, "nodes": canvas.nodes.enter,
+            "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
+            "nodes": canvas.nodes.enter,
             "copy": self.copy_selected, "paste": self.paste_clipboard, "group": self.grouping.group_selection,
             "ungroup": self.grouping.ungroup_selection, "resize": self.resize_group,
+            "close_path": self.close_selected_path,
             "text_follow": self.text_follow.follow_selection, "medal": self.text_follow.medal,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
-            "text": self.insert_text, "shape": self.insert_shape,
+            "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
+            "distribute_gap_h": lambda: self.distribute_with_gap("h"),
+            "distribute_gap_v": lambda: self.distribute_with_gap("v"),
+            "align_ref_selection": lambda: self.set_align_reference("selection"),
+            "align_ref_first": lambda: self.set_align_reference("first"),
+            "align_ref_bed": lambda: self.set_align_reference("bed"),
+            "mirror_h": lambda: self.mirror_selected("h"), "mirror_v": lambda: self.mirror_selected("v"),
+            "rotate_step_ccw": lambda: self.rotate_selection(ROTATE_STEP_DEG),
+            "rotate_step_cw": lambda: self.rotate_selection(-ROTATE_STEP_DEG),
+            "lock": lambda: self.set_selection_locked(True), "unlock_all": self.unlock_all,
+            "construction": self.toggle_construction,
+            "divide": self.grouping.divide_selection, "flatten": self.grouping.flatten_selection,
+            "weld": self.grouping.weld_selection, "punch": self.grouping.punch_selection,
+            "cut_with_line": self.grouping.cut_with_line_selection, "close_group": self.grouping.close_group,
+            "simplify": self.paths.simplify_selection, "smooth": self.paths.smooth_selection,
+            "reverse": self.paths.reverse_selection, "close_gaps": self.paths.close_gaps_selection,
+            "stroke_outline": self.paths.stroke_outline_selection,
+            "stencil_bridges": self.paths.stencil_bridges_selection,
+            "concentric": self.shapes.concentric_selection, "notches": self.shapes.notch_selection,
+            "transform": self.transforms.transform_dialog, "scale_by_measure": self.transforms.scale_by_measure,
+            "node_start": lambda: self.on_node(canvas.nodes.set_start, None),
         }
+        selection = self.selection
+        commands.update({
+            "paste_in_place": lambda: self.paste_clipboard(in_place=True),
+            "select_invert": selection.select_invert, "select_open": selection.select_open,
+            "select_next": lambda: selection.cycle(1), "select_previous": lambda: selection.cycle(-1),
+            "raise": lambda: selection.restack(1), "lower": lambda: selection.restack(-1),
+            "raise_top": lambda: selection.restack(1, to_end=True),
+            "lower_bottom": lambda: selection.restack(-1, to_end=True),
+            "align_center": lambda: (self.align("center_h"), self.align("middle_v")),
+        })
+        for criterion in SIMILAR:
+            commands[f"select_same_{criterion}"] = lambda criterion=criterion: selection.select_similar(criterion)
+        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-…
+            commands[operation] = lambda operation=operation: self.grouping.group_selection(operation)
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
+        for kind in ("cusp", "smooth", "symmetric", "auto"):
+            commands[f"node_{kind}"] = lambda kind=kind: self.on_node(canvas.nodes.set_node_kind, kind)
+        commands["segment_line"] = lambda: self.on_node(canvas.nodes.set_segments, False)
+        commands["segment_curve"] = lambda: self.on_node(canvas.nodes.set_segments, True)
+        commands.update(self.images.commands())
+        commands.update(self.sketches.commands())
         return commands
+
+    def on_node(self, action, value):
+        """Bouton de la barre des nœuds : agit sur le nœud choisi, ou dit d'en choisir un."""
+        if not action(value):
+            self.status.emit(tr("vector.nodes_pick_node"))
 
     def choose_draw_tool(self, tool):
         """Outil de dessin à la souris sur le canevas.
 
-        tool: None/'select', 'line', 'rect', 'circle', 'ellipse', 'measure'. Rectangle : 3 points. Cercle (du
-        centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser. Échap ou clic
-        droit annule l'outil. Sans calque, l'outil n'est pas activé (message)."""
+        tool: None/'select', 'rect', 'circle', 'ellipse', 'polyline', 'bezier', 'measure'. Rectangle : 3 points.
+        Cercle (du centre vers le rayon) et ellipse (d'un coin du cadre à l'autre) : un seul clic-glisser. Échap
+        ou clic droit annule l'outil. Sans calque, l'outil n'est pas activé (message)."""
+        if tool == "nodes":
+            self.canvas.sketch.exit()
+            self.choose_nodes_tool()
+            return
+        self._nodes_tool = False
+        if self.canvas.nodes.active:
+            self.canvas.nodes.exit()
+        if self.canvas.sketch.active and not self.canvas.sketch.accepts(tool):
+            self.canvas.sketch.exit()                   # outil qui ne dessine pas en croquis : on en sort
         resolved = None if tool in (None, "select") else tool
         if resolved and not self.require_layers():
             resolved = None
         layer = self.layers.default_svg_layer() if self.layers.layers else None
         self.canvas.set_draw_tool(resolved, layer_id=layer.id if layer else None)
         self.draw_tool_changed.emit(resolved)
+
+    def close_selected_path(self):
+        """Clic droit > « Fermer la forme » : le dernier point de chaque tracé ouvert de l'objet sélectionné est
+        relié au premier (une étape d'annulation)."""
+        selected = self.selected_objects()
+        if len(selected) != 1 or not isinstance(selected[0], SvgPathObject):
+            return
+        obj = selected[0]
+        subpaths = bezier_path.path_to_subpaths(obj._local_path_data)
+        if not any(bezier_nodes.can_close(sub) for sub in subpaths):
+            return
+        self.canvas.push_undo_snapshot()
+        bezier_nodes.close_subpaths(subpaths)
+        obj._local_path_data = bezier_path.subpaths_to_path(subpaths)
+        self.canvas.document.notify_changed([obj])
+
+    def choose_nodes_tool(self):
+        """Bouton « Nœuds » (comme dans Inkscape) : le tracé sélectionné passe en édition de ses nœuds (un groupe
+        combiné, une union…, est d'abord changé en tracé) ; sinon l'outil attend qu'on choisisse un tracé. Une
+        forme ou un texte n'est pas converti (le menu « Éditer les nœuds » le fait, à la demande)."""
+        self.canvas.set_draw_tool(None)
+        selected = self.canvas.selected_items_vector()
+        self._nodes_tool = False            # la conversion change la sélection : pas d'attente à ce moment-là
+        if len(selected) == 1 and path_ops.opens_directly(selected[0].obj) and self.canvas.nodes.enter(selected[0]):
+            self.status.emit(tr("vector.nodes_hint"))
+            return
+        self._nodes_tool = True
+        self.draw_tool_changed.emit("nodes")
+        self.status.emit(tr("vector.nodes_pick"))
+
+    def on_selection_for_nodes(self, obj):
+        """Sélection changée : l'outil « Nœuds » en attente prend le tracé choisi."""
+        if self._nodes_tool and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
+            self.edit_object(obj)
+
+    def on_nodes_mode_changed(self, active):
+        """Le bouton « Nœuds » suit l'édition des nœuds, quelle que soit la façon d'y entrer ou d'en sortir."""
+        self._nodes_tool = active
+        self.draw_tool_changed.emit("nodes" if active else None)
 
     def require_layers(self):
         """Vrai s'il existe au moins un calque ; sinon, le dit."""
@@ -215,13 +336,17 @@ class VectorEditorController(QObject):
             self.document.drop_last_snapshot()
             canvas.follow_handle.sync()
 
-    def insert_shape(self):
-        if not self.require_layers():
-            return
-        obj = self.forms.shape(self.layers)
-        if obj is not None:
-            self.canvas.push_undo_snapshot()
-            self.canvas.add_object(obj)
+    def add_typed_text(self, text, x_mm, y_mm):
+        """Outil Texte : le texte tapé sur le canevas devient un objet texte, sur le calque de gravure, coin
+        bas-gauche au point cliqué ; une étape d'annulation. Ses réglages : double-clic (fenêtre Texte)."""
+        engrave = self.layers.engrave_layer()
+        layer = engrave if engrave is not None else self.layers.layers[0]
+        obj = TextObject(text=text, layer_id=layer.id, x_mm=x_mm, y_mm=y_mm)
+        self.canvas.push_undo_snapshot()
+        self.canvas.add_object(obj)
+        self.canvas.select_objects([obj])
+        self.status.emit(tr("vector.text_typed_hint"))
+        return obj
 
     def edit_selected(self):
         item, obj = self.canvas.items.selected_object()
@@ -231,11 +356,22 @@ class VectorEditorController(QObject):
         self.edit_dialog(item, obj)
 
     def edit_object(self, obj):
-        """Double-clic sur un objet du canevas."""
-        self.edit_dialog(self.canvas.item_for(obj), obj)
+        """Double-clic sur un objet du canevas : un tracé passe en édition des nœuds (Entrée ou Échap pour en
+        sortir ; ses propriétés restent dans « Modifier ») ; un texte ouvre sa boîte."""
+        item = self.canvas.item_for(obj)
+        if isinstance(obj, SketchObject):
+            self.canvas.sketch.enter(obj)               # croquis : contraintes et cotes (Échap ou Entrée pour sortir)
+            return
+        if isinstance(obj, SvgPathObject):
+            nodes = self.canvas.nodes
+            # Déjà en édition de ce tracé : le double-clic sur un sommet ne la relance pas.
+            if not (nodes.active and nodes.target_item is item) and nodes.enter(item):
+                self.status.emit(tr("vector.nodes_hint"))
+            return
+        self.edit_dialog(item, obj)
 
     def edit_dialog(self, item, obj):
-        """Boîte de modification de l'objet : texte, tracé importé ou forme."""
+        """Boîte de modification de l'objet : texte ou tracé importé ; une forme se règle dans les propriétés."""
         canvas = self.canvas
         if isinstance(obj, TextObject):
             # La boîte remet le texte dans son état d'origine avant d'appliquer : l'annulation est prise entre les deux.
@@ -245,8 +381,8 @@ class VectorEditorController(QObject):
                 self.properties_changed.emit(obj)
             canvas.follow_handle.sync()
         elif isinstance(obj, GroupObject):
-            # Un groupe n'a pas de boîte : ses objets se modifient une fois dégroupés.
-            self.status.emit(tr("objects.group_edit_hint"))
+            # Un groupe n'a pas de boîte : il s'ouvre, ses objets se modifient un par un (Échap le referme).
+            self.grouping.enter_group(obj)
         elif isinstance(obj, RasterObject):
             # Une image liée n'a pas de boîte : elle se place avec sa pièce.
             self.status.emit(tr("objects.raster_edit_hint"))
@@ -256,9 +392,7 @@ class VectorEditorController(QObject):
                 item.refresh()
                 self.properties_changed.emit(obj)
         else:
-            if self.forms.shape(self.layers, obj, before_apply=canvas.push_undo_snapshot) is not None:
-                item.refresh()
-                self.properties_changed.emit(obj)
+            self.status.emit(tr("objects.shape_edit_hint"))
 
     # -- sélection
 
@@ -270,6 +404,48 @@ class VectorEditorController(QObject):
             return
         with self.changing(objects):
             group_transform.rotate_quarter(objects)
+
+    def transformable(self):
+        """Objets sélectionnés que le clavier et le menu transforment : pas les verrouillés."""
+        return [obj for obj in self.selected_objects() if not obj.is_locked()]
+
+    def rotate_selection(self, angle_deg):
+        """[ et ] : la sélection tourne d'un pas, d'un bloc, autour de son centre. Annulable."""
+        objects = self.transformable()
+        if objects:
+            with self.changing(objects):
+                group_transform.rotate_group(objects, angle_deg, group_transform.group_center(objects))
+
+    def mirror_selected(self, axis):
+        """Miroir de la sélection d'un bloc autour de son centre (Maj+H : gauche-droite, Maj+V : haut-bas).
+        Annulable."""
+        objects = self.transformable()
+        if objects:
+            with self.changing(objects):
+                group_transform.mirror_group(objects, axis, group_transform.group_center(objects))
+
+    def toggle_construction(self):
+        """X : la sélection devient des lignes de construction (pointillées, jamais gravées), ou le redevient
+        normale si elle l'était toute. Annulable."""
+        objects = self.selected_objects()
+        if objects:
+            on = not all(obj.is_construction() for obj in objects)
+            with self.changing(objects):
+                for obj in objects:
+                    obj.construction = on
+
+    def set_selection_locked(self, locked):
+        """Clic droit > Verrouiller : les objets choisis ne se cliquent ni ne se transforment plus sur le canevas
+        (ils se choisissent dans la liste). Annulable."""
+        objects = self.selected_objects()
+        if objects:
+            self.object_list.set_locked_objects(objects, locked)
+
+    def unlock_all(self):
+        """Clic droit > Tout déverrouiller."""
+        locked = [obj for obj in self.document.objects if obj.is_locked()]
+        if locked:
+            self.object_list.set_locked_objects(locked, False)
 
     def duplicate_selected(self):
         """Copie décalée de chaque objet sélectionné (Ctrl+D). Annulable. Renvoie les copies."""
@@ -291,15 +467,32 @@ class VectorEditorController(QObject):
         self.properties_changed.emit(None)
 
     def copy_selected(self):
-        """Ctrl+C : copie les objets sélectionnés dans le presse-papiers de l'éditeur (pas celui du système)."""
-        self.document.copy(self.selected_objects())
+        """Ctrl+C : copie les objets sélectionnés dans le presse-papiers de l'éditeur, et pose une marque dans
+        celui du système : un Ctrl+V qui la retrouve colle ces objets plutôt qu'une image copiée avant."""
+        objects = self.selected_objects()
+        self.document.copy(objects)
+        if objects:
+            mime = QMimeData()
+            mime.setData(CLIPBOARD_MARK, b"1")
+            QGuiApplication.clipboard().setMimeData(mime)
 
-    def paste_clipboard(self):
-        """Ctrl+V : colle les objets copiés, décalés pour rester distincts de l'original, et les sélectionne."""
+    def paste_clipboard(self, in_place=False):
+        """Ctrl+V : colle les objets copiés, décalés pour rester distincts de l'original, et les sélectionne ;
+        Ctrl+Maj+V (`in_place`) : à la même place. Une image copiée ailleurs depuis (capture d'écran,
+        navigateur…) est collée à sa place, au centre de la vue."""
+        mime = QGuiApplication.clipboard().mimeData()
+        if mime is not None and mime.hasImage() and not mime.hasFormat(CLIPBOARD_MARK):
+            data = QByteArray()
+            buffer = QBuffer(data)
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            QImage(mime.imageData()).save(buffer, "PNG")
+            center = self.canvas.scene_to_mm(self.canvas.mapToScene(self.canvas.viewport().rect().center()))
+            obj = self.importer.paste_image(bytes(data), center)
+            return [obj] if obj else []
         if not self.document.has_clipboard():
             return []
         self.canvas.push_undo_snapshot()
-        pasted = self.document.paste()
+        pasted = self.document.paste(offset_mm=0 if in_place else PASTE_OFFSET_MM)
         self.canvas.select_objects(pasted)
         return pasted
 
@@ -342,18 +535,16 @@ class VectorEditorController(QObject):
             group_transform.resize_group(objects, *size)
 
     def add_basic_shape(self, kind, cx_mm, cy_mm, size_mm=20.0):
-        """Clic droit › Ajouter : une ligne, un carré ou un cercle centré sur (cx_mm, cy_mm), sur le calque
-        SVG par défaut, sélectionné. Renvoie l'objet, ou None sans calque."""
+        """Clic droit › Ajouter : un carré ou un cercle centré sur (cx_mm, cy_mm), sur le calque SVG par
+        défaut, sélectionné ; un point ou un trou de vis (ShapeActions). Renvoie l'objet, ou None sans calque."""
+        if kind in ("Point", "Vis"):
+            return (self.shapes.add_point if kind == "Point" else self.shapes.add_screw_hole)(cx_mm, cy_mm)
         if not self.require_layers():
             return None
         layer_id = self.layers.default_svg_layer().id
-        if kind == "Ligne":
-            obj = ShapeObject(shape_type="Ligne", width_mm=size_mm * 1.5, height_mm=0.1,
-                              layer_id=layer_id, x_mm=cx_mm - size_mm * 0.75, y_mm=cy_mm)
-        else:
-            shape_type = "Ellipse" if kind == "Cercle" else "Rectangle"
-            obj = ShapeObject(shape_type=shape_type, width_mm=size_mm, height_mm=size_mm,
-                              layer_id=layer_id, x_mm=cx_mm - size_mm / 2.0, y_mm=cy_mm - size_mm / 2.0)
+        shape_type = "Ellipse" if kind == "Cercle" else "Rectangle"
+        obj = ShapeObject(shape_type=shape_type, width_mm=size_mm, height_mm=size_mm,
+                          layer_id=layer_id, x_mm=cx_mm - size_mm / 2.0, y_mm=cy_mm - size_mm / 2.0)
         self.canvas.push_undo_snapshot()
         self.document.add(obj)
         self.canvas.select_objects([obj])
@@ -420,23 +611,124 @@ class VectorEditorController(QObject):
             arrange.resize_shape(obj, width_mm, height_mm, anchor_id)
         return obj
 
-    def align(self, mode):
-        """Aligne les objets sélectionnés les uns sur les autres (au moins 2)."""
+    def set_selected_sides(self, sides):
+        """Nombre de côtés du polygone régulier sélectionné seul (panneau des propriétés). Des clics rapprochés
+        sur le champ forment une seule étape d'annulation."""
         objects = self.selected_objects()
-        if len(objects) < 2:
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.COUNTED:
             return
-        offsets = arrange.align_offsets(objects, mode)
+        self.set_selected_shape_value("sides", int(sides))
+
+    def set_selected_shape_value(self, name, value):
+        """Réglage `name` (« sides », « inner_ratio », « corner_radius_mm ») de la forme sélectionnée seule
+        (panneau des propriétés). Des clics rapprochés sur le champ forment une seule étape d'annulation."""
+        objects = self.selected_objects()
+        if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.ROUNDABLE + (
+                ShapeObject.SPIRAL,):
+            return
+        obj = objects[0]
+        if getattr(obj, name, None) == value:
+            return
+        self.undo_step(obj, {name})
+        setattr(obj, name, value)
+        self.document.notify_changed([obj])
+
+    def resize_selection(self, width_mm, height_mm, anchor_id=None):
+        """Largeur / hauteur saisies dans le panneau des propriétés. Une forme seule change sa propre taille
+        (resize_selected_shape, avec son ancrage) ; sinon toute la sélection est mise à l'échelle comme un
+        groupe, coin bas-gauche de son encombrement fixe (positions relatives conservées). Renvoie les objets
+        modifiés, ou [] si rien n'a changé."""
+        objects = self.selected_objects()
+        if not objects or any(obj.is_ignored() for obj in objects):
+            return []
+        if len(objects) == 1 and getattr(objects[0], "kind", None) == "shape":
+            shape = self.resize_selected_shape(width_mm, height_mm, anchor_id)
+            return [shape] if shape is not None else []
+        left, bottom, right, top = arrange.group_bounds(objects)
+        # Un côté nul (trait horizontal ou vertical) ne s'étire pas : facteur 1.
+        factor_x = width_mm / (right - left) if right - left > 1e-6 else 1.0
+        factor_y = height_mm / (top - bottom) if top - bottom > 1e-6 else 1.0
+        if abs(factor_x - 1.0) < 1e-9 and abs(factor_y - 1.0) < 1e-9:
+            return []
+        with self.changing(objects, show=False):
+            group_transform.scale_group(objects, factor_x, factor_y, (left, bottom))
+        return objects
+
+    TEXT_FIELDS = ("text", "font_family", "bold", "italic", "size_mm", "letter_spacing_mm", "stretch_x")
+
+    def set_text_properties(self, keep_step=False, **values):
+        """Réglages du texte sélectionné (seul), saisis dans le panneau des propriétés : texte, police, gras,
+        italique, taille, espacement des lettres, étirement ; appliqués tout de suite, frappe par frappe. Les
+        frappes d'un même réglage forment une seule étape d'annulation : rapprochées (comme les flèches,
+        NUDGE_UNDO_WINDOW_S), ou toute une saisie avec `keep_step` (le texte, jusqu'à Entrée). Un texte vide est
+        refusé. Renvoie le texte modifié, ou None si rien n'a changé."""
+        objects = self.selected_objects()
+        if len(objects) != 1 or not isinstance(objects[0], TextObject):
+            return None
+        obj = objects[0]
+        changes = {k: v for k, v in values.items() if k in self.TEXT_FIELDS and getattr(obj, k, None) != v}
+        if not changes or changes.get("text", "x") == "":
+            return None
+        self.undo_step(obj, changes, keep_step)
+        for key, value in changes.items():
+            setattr(obj, key, value)
+        self.document.notify_changed([obj])
+        self.canvas.follow_handle.sync()
+        return obj
+
+    def undo_step(self, obj, changes, keep_step=False):
+        """Étape d'annulation avant de changer `changes` (noms des réglages) de `obj`, sauf si elle continue la
+        précédente (même objet, mêmes réglages, rapprochée ou `keep_step`) : un curseur glissé est une seule
+        étape."""
+        now = time.monotonic()
+        last_obj, last_keys, last_time = self._last_text_edit
+        same = last_obj is obj and last_keys == set(changes)
+        if not (same and (keep_step or now - last_time <= NUDGE_UNDO_WINDOW_S)):
+            self.canvas.push_undo_snapshot()
+        self._last_text_edit = (obj, set(changes), now)
+
+    def align(self, mode):
+        """Aligne les objets sélectionnés (au moins 2) sur leur ensemble ou sur le premier choisi, selon
+        `align_reference` ; sur le plateau, un seul suffit."""
+        objects = self.selected_objects()
+        bounds = None
+        if self.align_reference == "bed":
+            bounds = (0.0, 0.0, self.canvas.work_w_mm, self.canvas.work_h_mm)
+        elif len(objects) < 2:
+            return
+        elif self.align_reference == "first" and self.canvas.first_selected() in objects:
+            bounds = arrange.group_bounds([self.canvas.first_selected()])
+        if not objects:
+            return
+        offsets = arrange.align_offsets(objects, mode, bounds)
         with self.changing(objects):
             for obj, (dx, dy) in zip(objects, offsets):
                 obj.x_mm += dx
                 obj.y_mm += dy
 
-    def distribute(self, axis):
-        """Répartit les objets sélectionnés à espacement égal (au moins 3)."""
-        objects = self.selected_objects()
-        if len(objects) < 3:
+    def distribute_with_gap(self, axis):
+        """Répartir avec un écart tapé (mm) entre deux objets voisins."""
+        if len(self.selected_objects()) < 2:
+            self.status.emit(tr("vector.distribute_gap_hint"))
             return
-        moves = arrange.distribute_offsets(objects, axis)
+        values = self.dialogs.ask_values(tr("vector.distribute_gap"), [
+            (tr("vector.distribute_gap_label"), self._distribute_gap, -1000.0, 1000.0, 2)])
+        if values is None:
+            return
+        self._distribute_gap = values[0]
+        self.distribute(axis, values[0])
+
+    def set_align_reference(self, reference):
+        """Référence de l'alignement : "selection" (l'ensemble), "first" (le premier objet choisi), "bed"."""
+        self.align_reference = reference
+
+    def distribute(self, axis, gap=None):
+        """Répartit les objets sélectionnés à espacement égal (au moins 3), ou à l'écart `gap` en mm (au moins
+        2, le plus à gauche ou le plus bas restant en place)."""
+        objects = self.selected_objects()
+        if len(objects) < (3 if gap is None else 2):
+            return
+        moves = arrange.distribute_offsets(objects, axis, gap)
         with self.changing(objects):
             for obj, delta in moves:
                 if axis == "h":

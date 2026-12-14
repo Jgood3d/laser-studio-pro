@@ -156,6 +156,10 @@ class CompagnonClient:
         self.token = answer["token"]
         return answer
 
+    def power(self, action):
+        """Éteint (« poweroff ») ou redémarre (« reboot ») l'ordinateur du Compagnon (administrateur)."""
+        return self.request("POST", "/system/power", {"action": action})
+
     # --- machines et pilotage
 
     def machines(self):

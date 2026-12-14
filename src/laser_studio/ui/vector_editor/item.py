@@ -2,18 +2,50 @@
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QBrush, QTransform
+from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPainterPathStroker, QPen, QBrush, QTransform
 from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsItem
+from laser_studio.gcode.preview import PREVIEW_MATERIALS
 from laser_studio.gcode.raster_objects import preview_bgra
 from laser_studio.core.debug_log import get_logger
-from laser_studio.models.layers import LayersModel
+from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
+
+HOVER_COLOR = QColor(61, 139, 253, 170)     # objet sous la souris, outil de sélection actif
 
 if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView  # noqa: F401
 
 log = get_logger()
+
+# Intérieur d'une gravure remplie : gris moyen translucide, lisible sur les thèmes clair et sombre, qui laisse voir
+# ce qu'il recouvre.
+ENGRAVE_FILL = QColor(128, 128, 128, 80)
+# Un contour (découpe, marquage…) répond au clic à cette distance de son trait, en pixels d'écran.
+HIT_TOLERANCE_PX = 6.0
+
+
+
+def _preview_material(settings):
+    """Clé du preset de gcode.preview.PREVIEW_MATERIALS qui sert de fond à l'aperçu d'une image : celui de la
+    matière choisie (même clé que dans « Matière » : bois clair, ardoise…), sinon un fond clair ou noir d'après
+    le fond réglé (matière de l'utilisateur, aucune matière choisie)."""
+    key = settings.get("material", "")
+    if key in PREVIEW_MATERIALS:
+        return key
+    return "acrylic_black" if settings.get("material_bg") == "dark" or settings.get("invert") else "light"
+
+
+def _preview_colors(key):
+    """Couleurs de l'aperçu d'une image sur la matière `key` : fond et brûlure, toujours « foncé là où l'image est
+    sombre » (comme la photo) tant que le négatif est désactivé, et inversé dès qu'il est activé. Une matière
+    sombre, où le laser éclaircit (`lightens`), a donc ses deux couleurs échangées : sans cela l'inversion de ses
+    tons (négatif des matières sombres) se compenserait avec la brûlure claire et l'aperçu ressemblerait à la
+    photo, sans rien montrer du négatif."""
+    preset = PREVIEW_MATERIALS[key]
+    if preset["lightens"]:
+        return {**preset, "material_rgb": preset["burn_rgb"], "burn_rgb": preset["material_rgb"]}
+    return preset
 
 
 class VectorGraphicsItem(QGraphicsPathItem):
@@ -45,8 +77,23 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._images = []          # [(QImage, QTransform image -> repère local en px)] : images liées à la pièce
         self._image_rect = QRectF()
         self._ghost = None
+        self._shape_cache = None   # (zoom de la vue, zone cliquable)
         self.inactive = False
+        self.locked = False
+        self.hovered = False
+        self.setAcceptHoverEvents(True)
         self.refresh()
+
+    # Survol : l'objet qu'un clic choisirait s'éclaire, avec l'outil de sélection seulement.
+    def hoverEnterEvent(self, event):
+        self.hovered = True
+        self.update()
+        super().hoverEnterEvent(event)
+
+    def hoverLeaveEvent(self, event):
+        self.hovered = False
+        self.update()
+        super().hoverLeaveEvent(event)
 
     def mouseDoubleClickEvent(self, event):
         if self._on_double_click is not None:
@@ -85,19 +132,27 @@ class VectorGraphicsItem(QGraphicsPathItem):
         # Masqué (œil) ou sur le calque « Ignoré » : plus dessiné, et la souris le traverse (shape vide) ; il
         # reste sélectionnable depuis la liste des objets, pour changer son calque (contour gris en pointillés).
         self.inactive = self.obj.is_hidden() or self.obj.is_ignored()
-        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not self.inactive)
+        self.locked = self.obj.is_locked()
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not (self.inactive or self.locked))
         self._ghost = None
         if self.inactive:
             full = getattr(self.obj, "full_local_path", self.obj.local_path)()
             self._ghost = QTransform().scale(s, s).map(full)
 
         pen = self._layer_pen(self.obj.layer_id)
+        brush = self._layer_brush(self.obj.layer_id)
+        if self.obj.is_construction():
+            # Ligne de construction : pointillés, sans remplissage ; elle n'est pas gravée.
+            pen = QPen(pen)
+            pen.setStyle(Qt.PenStyle.DashDotLine)
+            brush = QBrush(Qt.BrushStyle.NoBrush)
         self.setPen(pen)
-        self.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+        self.setBrush(brush)
         # Simple groupe : chaque objet dans la couleur de son calque (paint).
         parts = getattr(self.obj, "local_parts", list)()
         scale = QTransform().scale(s, s)
-        self._parts = [(scale.map(path), self._layer_pen(layer)) for layer, path in parts]
+        self._parts = [(scale.map(path), self._layer_pen(layer), self._layer_brush(layer)) for layer, path in parts]
+        self._shape_cache = None
         self._load_images(s)
 
     def _load_images(self, s):
@@ -106,14 +161,20 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._image_rect = QRectF()
         for raster, local in getattr(self.obj, "raster_parts", list)():
             try:
-                gray, alpha = raster.image_arrays()
+                original = getattr(self.canvas, "original_images", False)    # « Afficher l'originale »
+                material = _preview_material({} if original else raster.settings)     # l'originale : sans réglages
+                key = (raster.image_b64, raster.algo, repr(sorted(raster.settings.items())), original, material)
                 cached = raster.__dict__.get("_preview")
-                if cached is None or cached[0] != raster.image_b64:
-                    bgra = preview_bgra(gray, alpha)
+                if cached is None or cached[0] != key:
+                    gray, alpha = raster.cropped_arrays()
+                    settings, algo = ({}, "") if original else (raster.settings, raster.algo)
+                    bgra = preview_bgra(gray, alpha, settings=settings, algo=algo,
+                                        px_per_mm=gray.shape[1] / max(raster.width_mm, 1e-6),
+                                        material=_preview_colors(material))
                     data = bgra.tobytes()          # gardé vivant jusqu'à la copie de l'image
                     image = QImage(data, bgra.shape[1], bgra.shape[0], bgra.shape[1] * 4,
                                    QImage.Format.Format_ARGB32).copy()
-                    cached = (raster.image_b64, image)
+                    cached = (key, image)
                     raster.__dict__["_preview"] = cached
             except Exception:
                 log.warning("Image liée illisible, aperçu ignoré", exc_info=True)
@@ -140,13 +201,55 @@ class VectorGraphicsItem(QGraphicsPathItem):
         pen.setCosmetic(True)
         return pen
 
+    def _layer_brush(self, layer_id):
+        """Gravure remplie : l'intérieur, en gris (il brûle) ; les autres modes ne suivent que le trait."""
+        layer = self.layer_manager.get(layer_id)
+        if layer is not None and layer.mode == ENGRAVE_MODE:
+            return QBrush(ENGRAVE_FILL)
+        return QBrush(Qt.BrushStyle.NoBrush)
+
+    def _hit_parts(self):
+        """[(voisinage du trait, intérieur rempli ou None)] de chaque tracé, pour le zoom de la vue (mis en cache)."""
+        zoom = abs(self.canvas.transform().m11()) or 1.0
+        if self._shape_cache is not None and self._shape_cache[0] == zoom:
+            return self._shape_cache[1]
+        stroker = QPainterPathStroker()
+        stroker.setWidth(2 * HIT_TOLERANCE_PX / zoom)
+        parts = [(path, brush) for path, _pen, brush in self._parts] or [(self.path(), self.brush())]
+        hits = [(stroker.createStroke(path), None if brush.style() == Qt.BrushStyle.NoBrush else path)
+                for path, brush in parts]
+        self._shape_cache = (zoom, hits)
+        return hits
+
+    def contains(self, point):
+        """Clic : près d'un trait (à HIT_TOLERANCE_PX à l'écran, quel que soit le zoom) ou dans l'intérieur d'une
+        gravure remplie, chaque tracé avec sa règle (un trou de lettre reste vide). Un contour de découpe ne cache
+        donc pas ce qu'il entoure : un texte à l'intérieur se sélectionne d'un clic sur ses lettres."""
+        if self.inactive or self.locked:
+            return False
+        return any(stroke.contains(point) or (fill is not None and fill.contains(point))
+                   for stroke, fill in self._hit_parts())
+
     def shape(self):
-        if self.inactive:
-            return QPainterPath()
-        return super().shape()
+        """Même zone que contains, pour le cadre de sélection et les collisions : traits et intérieurs juxtaposés
+        (règle « non nul », sans union : l'union de Qt peut tourner des minutes sur un tracé de dizaines de
+        milliers de nœuds et figer l'application)."""
+        area = QPainterPath()
+        if self.inactive or self.locked:
+            return area
+        area.setFillRule(Qt.FillRule.WindingFill)
+        for stroke, fill in self._hit_parts():
+            area.addPath(stroke)
+            if fill is not None:
+                area.addPath(fill)
+        return area
 
     def boundingRect(self):
-        rect = super().boundingRect().united(self._image_rect)
+        # Le tracé et son trait, comme avant : QGraphicsPathItem le tirerait de shape(), élargie de la marge de
+        # clic, et l'objet paraîtrait plus grand (cadre de sélection, place sur le plateau).
+        half_pen = self.pen().widthF() / 2
+        rect = self.path().controlPointRect().adjusted(-half_pen, -half_pen, half_pen, half_pen)
+        rect = rect.united(self._image_rect)
         return rect.united(self._ghost.boundingRect()) if self._ghost is not None else rect
 
     def paint(self, painter, option, widget=None):
@@ -158,14 +261,18 @@ class VectorGraphicsItem(QGraphicsPathItem):
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawPath(self._ghost)
             return
+        if self.hovered and not self.isSelected() and not self.locked and self.canvas.draw_tool is None:
+            hover = QPen(HOVER_COLOR, 3)
+            hover.setCosmetic(True)
+            painter.strokePath(self.path(), hover)
         if self._images:
             self._paint_images(painter)
         if not self._parts:
             super().paint(painter, option, widget)
             return
-        for path, pen in self._parts:
+        for path, pen, brush in self._parts:
             painter.setPen(pen)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setBrush(brush)
             painter.drawPath(path)
         if self.isSelected():
             # Cadre de sélection, comme QGraphicsPathItem.

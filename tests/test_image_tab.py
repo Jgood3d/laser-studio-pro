@@ -1,4 +1,4 @@
-"""Onglet « Graver une image » (ImageTab, ImageSettingsPanel) et cadre
+"""Réglages des images du canevas (ImageSettingsPanel et ses pièces) et cadre
 « Position du job » (JobPositionBox) : signaux et état."""
 
 import os
@@ -14,12 +14,12 @@ try:
     from PyQt6.QtWidgets import QAbstractButton, QApplication, QLabel, QPushButton
     from laser_studio.i18n import tr
     from laser_studio.ui.machine.job_position import JobPositionBox
-    from laser_studio.ui.tabs.image import ImageSettingsPanel, ImageTab
-    from laser_studio.ui.tabs.image.material_combo import MaterialComboBox
-    from laser_studio.ui.tabs.image.resolution_box import ResolutionBox
+    from laser_studio.ui.vector_editor.image import ImageSettingsPanel
+    from laser_studio.ui.vector_editor.image.material_combo import MaterialComboBox
+    from laser_studio.ui.vector_editor.image.resolution_box import ResolutionBox
     from laser_studio.ui.widgets import SliderWithButtons
 except ImportError:  # PyQt6 manquant
-    ImageTab = None
+    ImageSettingsPanel = None
 
 
 def i18n_keys():
@@ -43,15 +43,8 @@ class _QtTest(unittest.TestCase):
         self.addCleanup(widget.deleteLater)
         return widget
 
-    def bound_tab(self):
-        """Onglet dont les réglages sont liés à un modèle ImageSettings, comme dans la fenêtre."""
-        from laser_studio.models.image_settings import ImageSettings
-        tab = self.make(ImageTab)
-        tab.settings.bind_settings(ImageSettings(tab))
-        return tab
 
-
-@unittest.skipIf(ImageTab is None, "PyQt6 non importable ici")
+@unittest.skipIf(ImageSettingsPanel is None, "PyQt6 non importable ici")
 class ImageSettingsPanelTests(_QtTest):
     def button(self, panel, key):
         return next(
@@ -78,16 +71,11 @@ class ImageSettingsPanelTests(_QtTest):
 
     def test_business_values(self):
         panel = self.make(ImageSettingsPanel)
-        size, material = record(panel.size_changed), record(
-            panel.material_changed
-        )
+        material = record(panel.material_changed)
         resolution = record(panel.resolution_changed)
-        panel.width_spin.setValue(80.0)
-        panel.height_spin.setValue(40.0)
         panel.material_combo.setCurrentIndex(panel.material_combo.findData("slate"))
         panel.lines_per_mm_spin.setValue(12.0)
         panel.dpi_spin.setValue(300.0)                       # 300 DPI = 11,81 lignes/mm
-        self.assertEqual(size, [("w", 80.0), ("h", 40.0)])
         self.assertEqual(material, [("slate",)])
         self.assertEqual(resolution, [(12.0,), (11.81,)])
 
@@ -116,17 +104,6 @@ class ImageSettingsPanelTests(_QtTest):
             shortcut.activated.emit()
         self.assertEqual((undo, redo), ([()], [()]))
 
-
-@unittest.skipIf(ImageTab is None, "PyQt6 non importable ici")
-class ImageTabTests(_QtTest):
-    def test_original_image_is_hidden_until_asked(self):
-        tab = self.make(ImageTab)
-        tab.show()
-        self.assertFalse(tab.source_view.isVisible())
-        self.assertTrue(tab.dither_view.isVisible())
-        tab.show_original_action.setChecked(True)
-        self.assertTrue(tab.source_view.isVisible())
-
     def test_as_is_greys_out_the_settings_it_ignores(self):
         panel = self.make(ImageSettingsPanel)
         self.assertFalse(panel.as_is_check.isChecked())
@@ -139,69 +116,8 @@ class ImageTabTests(_QtTest):
         panel.as_is_check.setChecked(False)
         self.assertTrue(panel.algorithm_combo.isEnabled())
 
-    def test_original_can_preview_the_tone_settings(self):
-        from PIL import Image
-        tab = self.bound_tab()
-        image = Image.new("L", (40, 20), 100)
-        tab.show_source(image)
 
-        def shown():
-            qimg = tab.source_view.pixmap_item.pixmap().toImage()
-            return qimg.pixelColor(2, 2).red()
-
-        self.assertFalse(tab.preview_tones_check.isChecked())             # décochée par défaut
-        self.assertEqual(shown(), 100)
-        tab.preview_tones_check.setChecked(True)
-        tab.settings.brightness_slider.setValue(60)
-        tab._show_source_image()                                          # sans attendre le délai de 80 ms
-        self.assertGreater(shown(), 100)                                  # luminosité appliquée à l'originale
-        self.assertEqual(tab.source_view.pixmap_item.scale(), 1.0)
-        tab.preview_tones_check.setChecked(False)
-        self.assertEqual(shown(), 100)                                    # retour à l'originale
-
-    def test_original_preview_can_be_inverted(self):
-        from PIL import Image
-        tab = self.bound_tab()
-        tab.show_source(Image.new("L", (40, 20), 100))
-
-        def shown():
-            return tab.source_view.pixmap_item.pixmap().toImage().pixelColor(2, 2).red()
-
-        self.assertFalse(tab.preview_invert_check.isChecked())            # décochée par défaut
-        self.assertEqual(shown(), 100)
-        tab.preview_invert_check.setChecked(True)
-        self.assertEqual(shown(), 155)                                    # négatif de 100
-        self.assertEqual(tab.source_view.pixmap_item.scale(), 1.0)
-        tab.preview_tones_check.setChecked(True)                          # les deux cases se combinent
-        tab.settings.brightness_slider.setValue(60)
-        tab._show_source_image()
-        self.assertLess(shown(), 155)                                     # plus clair avant inversion = plus sombre
-        tab.preview_invert_check.setChecked(False)
-        tab.preview_tones_check.setChecked(False)
-        self.assertEqual(shown(), 100)
-
-    def test_toolbar_requests(self):
-        from PyQt6.QtGui import QAction
-        tab = self.make(ImageTab)
-        compare = record(tab.compare_requested)
-        toolbar_actions = [a for a in tab.findChildren(QAction) if a.text() == tr("img.compare_algos")]
-        toolbar_actions[0].trigger()
-        self.assertEqual(compare, [()])
-        # Barre flottante à gauche des aperçus : comparer, puis « Afficher l'originale » (cochable).
-        self.assertEqual(tab.view_toolbar.actions(), [tab.compare_action, tab.show_original_action])
-        self.assertTrue(tab.show_original_action.isCheckable())
-        # Plein écran : celui de la barre d'outils principale, plus de bouton dans l'onglet.
-        self.assertFalse(hasattr(tab, "fullscreen_requested"))
-
-    def test_settings_width_follows_longer_texts(self):
-        tab = self.make(ImageTab)
-        before = tab._settings_scroll.width()
-        tab.settings.focal_info_label.setText("x" * 120)
-        tab.fit_settings_width()
-        self.assertGreater(tab._settings_scroll.width(), before)
-
-
-@unittest.skipIf(ImageTab is None, "PyQt6 non importable ici")
+@unittest.skipIf(ImageSettingsPanel is None, "PyQt6 non importable ici")
 class JobPositionBoxTests(_QtTest):
     def test_origin_choices(self):
         box = self.make(JobPositionBox)
@@ -212,7 +128,7 @@ class JobPositionBoxTests(_QtTest):
         )
 
 
-@unittest.skipIf(ImageTab is None, "PyQt6 non importable ici")
+@unittest.skipIf(ImageSettingsPanel is None, "PyQt6 non importable ici")
 class ImagePanelPartsTests(_QtTest):
     def test_slider_buttons_move_by_their_step_and_show_the_value(self):
         row = SliderWithButtons(

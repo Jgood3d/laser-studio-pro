@@ -1,5 +1,5 @@
-"""Projet complet (.json) : enregistrement, ouverture, projets récents et
-sauvegarde automatique périodique."""
+"""Projet complet (.lsp, du JSON ; les anciens .json s'ouvrent toujours) : enregistrement, ouverture,
+projets récents et sauvegarde automatique périodique."""
 
 import base64
 import json
@@ -17,6 +17,8 @@ from laser_studio.core.debug_log import get_logger
 log = get_logger()
 
 AUTOSAVE_FILENAME = "laser_studio_pro_autosave.json"
+# Extension des projets Laser Studio Pro ; le contenu reste du JSON, et un ancien projet .json s'ouvre toujours.
+PROJECT_EXTENSION = ".lsp"
 # Projets récents gardés dans le menu Fichier.
 # Image d'un projet : 89 Mpx (Image.MAX_IMAGE_PIXELS de PIL), soit 400 x 400 mm à 23 lignes/mm.
 MAX_PROJECT_IMAGE_PIXELS = 89_478_485
@@ -40,11 +42,13 @@ class ProjectController:
     None). `restore(data, image)` : réapplique un projet ouvert (image PIL
     ou None). `show_recent_projects(paths)` : met à jour le menu Fichier.
     `log_to_console(text)` : message pour l'utilisateur (barre d'état).
-    `dialogs` : UserDialogs (par défaut, celles de `parent`).
+    `dialogs` : UserDialogs (par défaut, celles de `parent`). `show_name(nom, chemin)` : nom du projet (vide :
+    sans titre) et fichier où il est enregistré ("" : pas encore), à afficher en tête de la fenêtre.
     """
 
     def __init__(
-        self, parent, capture, restore, show_recent_projects, log_to_console, dialogs=None
+        self, parent, capture, restore, show_recent_projects, log_to_console, dialogs=None,
+        show_name=lambda name, path: None,
     ):
         # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
         # qui répond à la place de l'utilisateur dans les tests.
@@ -56,6 +60,20 @@ class ProjectController:
         self._restore = restore
         self._show_recent_projects = show_recent_projects
         self._log_to_console = log_to_console
+        self._show_name = show_name
+        self.name = ""             # nom du projet, enregistré avec lui ; proposé comme nom de fichier
+        self.path = ""             # fichier où il a été enregistré ou d'où il a été ouvert
+
+    def set_name(self, name):
+        """Nom du projet, saisi en tête de la fenêtre."""
+        self.name = name.strip()
+        self._show_name(self.name, self.path)
+
+    def _set_file(self, path, name=""):
+        """Projet enregistré dans, ou ouvert depuis, `path` ; sans `name`, le nom du fichier."""
+        self.path = path
+        self.name = name or (os.path.splitext(os.path.basename(path))[0] if path else "")
+        self._show_name(self.name, self.path)
 
     # -- format
 
@@ -64,6 +82,7 @@ class ProjectController:
         laisse « raw_image_b64 » à None : l'encodage PNG + base64, de loin
         le plus lent, est alors fait par l'appelant (voir autosave)."""
         data, image = self._capture()
+        data["project_name"] = self.name
         data["raw_image_b64"] = None
         if image and encode_image:
             data["raw_image_b64"] = self.encode_image(image)
@@ -88,13 +107,42 @@ class ProjectController:
     # -- enregistrer, ouvrir
 
     def save(self):
-        """Enregistre le projet. True s'il l'a été (False : annulé ou
-        erreur)."""
-        path = self._dialogs.save_file(tr("project.save_title"), "", tr("project.file_filter"))
+        """Ctrl+S : enregistre le projet sans question, dans le dossier de son fichier, sous le nom saisi en tête
+        de la fenêtre (changer ce nom est la façon de renommer). Un ancien projet .json est écrit en .lsp à côté,
+        l'original reste intact. Jamais enregistré : la boîte de save_as. True s'il l'a été."""
+        if not self.path:
+            return self.save_as()
+        name = self.name or os.path.splitext(os.path.basename(self.path))[0]
+        path = os.path.join(os.path.dirname(self.path), name + PROJECT_EXTENSION)
+        if os.path.normcase(os.path.abspath(path)) != os.path.normcase(os.path.abspath(self.path)) \
+                and os.path.exists(path) and not self._dialogs.confirm_default_no(
+                    tr("project.save_title"), tr("project.overwrite").format(name=os.path.basename(path))):
+            return False                       # nouveau nom déjà pris par un autre projet : pas sans accord
+        return self._write(path)
+
+    def save_as(self):
+        """Entrée dans le nom du projet : la boîte d'enregistrement, ce nom proposé. True s'il l'a été (False :
+        annulé ou erreur)."""
+        if self.path:     # le nom saisi, dans le dossier du projet (un ancien .json : en .lsp, à côté)
+            default = os.path.join(os.path.dirname(self.path), (self.name or os.path.splitext(
+                os.path.basename(self.path))[0]) + PROJECT_EXTENSION)
+        else:
+            default = f"{self.name}{PROJECT_EXTENSION}" if self.name else ""
+        path = self._dialogs.save_file(tr("project.save_title"), default, tr("project.save_filter"))
         if not path:
             return False
+        if not os.path.splitext(path)[1]:     # nom tapé sans extension : certaines boîtes ne l'ajoutent pas
+            path += PROJECT_EXTENSION
+            # La boîte n'a pas pu demander pour ce nom-là : un projet du même nom ne s'écrase pas sans accord.
+            if os.path.exists(path) and not self._dialogs.confirm_default_no(
+                    tr("project.save_title"), tr("project.overwrite").format(name=os.path.basename(path))):
+                return False
+        return self._write(path)
+
+    def _write(self, path):
         try:
             atomic_write_json(path, self.data(), indent=4)
+            self._set_file(path, self.name)
             self._add_to_recent_projects(path)
             self.discard_autosave()
             self._dialogs.notify(tr("project.save_success"))
@@ -118,6 +166,7 @@ class ProjectController:
             encoded = data.get("raw_image_b64")
             image = self.decode_image(encoded) if encoded else None
             self._restore(data, image)
+            self._set_file(path, data.get("project_name") or "")
             self._add_to_recent_projects(path)
             self._dialogs.notify(tr("project.load_success"))
         except Exception as e:
@@ -165,6 +214,7 @@ class ProjectController:
             # l'image (quelques ms) ; l'encodage PNG / base64, le JSON et
             # l'écriture se font dans le thread d'écriture.
             data, image = self._capture()
+            data["project_name"] = self.name
             data["raw_image_b64"] = None
             image = image.copy() if image else None
 
@@ -195,7 +245,13 @@ class ProjectController:
         path = os.path.join(get_autosave_dir(), AUTOSAVE_FILENAME)
         if not os.path.exists(path):
             return
-        if self._dialogs.confirm_default_no(tr("project.autosave_recovery_title"),
-                                            tr("project.autosave_recovery_body")) and not self.open_path(path):
+        if not self._dialogs.confirm_default_no(tr("project.autosave_recovery_title"),
+                                                tr("project.autosave_recovery_body")):
+            self.discard_autosave()
+            return
+        if not self.open_path(path):
             return                     # récupération ratée : la sauvegarde reste pour un nouvel essai
+        # Récupéré, mais pas encore enregistré : ni fichier, ni le nom de la sauvegarde automatique.
+        autosave_name = os.path.splitext(AUTOSAVE_FILENAME)[0]
+        self._set_file("", "" if self.name == autosave_name else self.name)
         self.discard_autosave()

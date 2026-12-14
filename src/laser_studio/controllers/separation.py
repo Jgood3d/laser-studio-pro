@@ -1,21 +1,16 @@
-"""Séparation couleur / verre : image source, tonalité envoyée à « Graver une
-image », aperçus (original, gravure, impression, simulation) et export. Sans
-boîte de dialogue : la fenêtre s'abonne aux signaux et affiche.
+"""Séparation couleur / verre : image source, tonalité envoyée au canevas, aperçus (original, gravure,
+impression, simulation) et export. Sans boîte de dialogue : la fenêtre s'abonne aux signaux et affiche.
 
-Principe : l'image couleur est chargée ici ; sa tonalité (canal V, cadrée
-sur la plaque, gain de point compensé) est envoyée à « Graver une image »
-(signal tone_ready), qui applique luminosité / contraste / gamma / tramage /
-résolution et produit le calque noir (processed_array, 0 = gravé). Le calque
-couleur est calculé ici à la MÊME taille physique ; le DPI de gravure est
-celui de « Graver une image » (lignes/mm × 25,4).
+Principe : l'image couleur est chargée ici ; sa tonalité (canal V, cadrée sur la plaque, gain de point compensé)
+devient une image du canevas (signal tone_ready, controllers/separation_image.py), dont les réglages (luminosité,
+contraste, gamma, tramage, résolution) donnent le calque noir (0 = gravé). Le calque couleur est calculé ici à la
+MÊME taille physique ; le DPI de gravure est celui de l'image (lignes/mm × 25,4).
 
-    separation = SeparationController(settings, image_settings,
-                                      frame_args=tab.frame_args,
-                                      engrave_lmm=resolution_box.lines_per_mm,
-                                      dialogs=window.dialogs, engraved=lambda: window.processed_array,
-                                      current_preview=tab.preview_tabs.currentIndex,
+    separation = SeparationController(settings, image, frame_args=tab.frame_args,
+                                      engrave_lmm=image.lines_mm, dialogs=window.dialogs,
+                                      engraved=image.engraved, current_preview=tab.preview_tabs.currentIndex,
                                       is_visible=tab.isVisible)
-    separation.tone_ready.connect(window.on_separation_tone)
+    separation.tone_ready.connect(image.show)
     separation.preview_ready.connect(tab.show_preview)
     separation.load_path("vitrail.jpg")
 """
@@ -39,10 +34,6 @@ PREVIEWS = (PREVIEW_ORIGINAL, PREVIEW_ENGRAVE, PREVIEW_PRINT, PREVIEW_SIMULATION
 PREVIEW_MAX = 1200
 # Image source réduite pour les aperçus.
 SOURCE_PREVIEW_MAX = 2500
-# Réglages du verre peint (gravure côté peinture, vue à travers le verre) :
-# on retire la peinture sur les zones claires (fond noir => négatif) et on
-# grave en miroir.
-GLASS_IMAGE_SETTINGS = {"material_bg": "dark", "invert": True, "mirror_h": True}
 
 
 def open_color_image(path):
@@ -60,17 +51,15 @@ class SeparationController(QObject):
     """État et logique de l'onglet Séparation.
 
     `settings` : SeparationSettings (plaque, gain, couleur, simulation).
-    `image_settings` : ImageSettings de « Graver une image » (réglages du
-    verre appliqués au chargement, miroirs et algorithme lus).
+    `engraving` : l'image du canevas qui reçoit la tonalité (SeparationImage) : ses miroirs (`mirror_h`,
+    `mirror_v`) et son algorithme (`algorithm`) sont lus.
     `frame_args()` : cadrage de l'onglet (SeparationTab.frame_args).
-    `engrave_lmm()` : résolution de gravure de « Graver une image ».
+    `engrave_lmm()` : résolution de gravure de cette image.
     `dialogs` : UserDialogs (choix du fichier et du dossier, messages).
 
     État de l'interface, lu à chaque usage :
-    - engraved() : calque noir produit par « Graver une image » (tableau
-      numpy, 0 = gravé) ou None ;
-    - image_busy() : vrai pendant un traitement de « Graver une image » (le
-      calque noir n'est pas encore à jour) ;
+    - engraved() : calque noir de l'image du canevas (tableau numpy, 0 = gravé) ou None ;
+    - image_busy() : vrai pendant un traitement (le calque noir n'est pas encore à jour) ;
     - current_preview() : aperçu affiché (voir PREVIEWS) ;
     - is_visible() : l'onglet est affiché (sinon les aperçus attendent) ;
     - busy() : gestionnaire de contexte pendant l'export (curseur d'attente).
@@ -84,7 +73,7 @@ class SeparationController(QObject):
     - previews_invalidated() : les aperçus sont à recalculer (réglage de
       couleur ou de simulation changé) ;
     - preview_ready(index, image PIL) : aperçu à afficher ;
-    - engrave_dpi_changed(dpi) : résolution de gravure de « Graver une image ».
+    - engrave_dpi_changed(dpi) : résolution de gravure de l'image.
     """
 
     tone_ready = pyqtSignal(object, float, float)
@@ -99,12 +88,12 @@ class SeparationController(QObject):
     # fois terminé.
     DEBUG_TIMING = True
 
-    def __init__(self, settings, image_settings, frame_args, engrave_lmm, *, dialogs,
+    def __init__(self, settings, engraving, frame_args, engrave_lmm, *, dialogs,
                  engraved=lambda: None, image_busy=lambda: False, current_preview=lambda: PREVIEW_SIMULATION,
                  is_visible=lambda: True, busy=nullcontext, parent=None):
         super().__init__(parent)
         self.settings = settings
-        self.image_settings = image_settings
+        self.engraving = engraving
         self.dialogs = dialogs
         self._frame_args = frame_args
         self._engrave_lmm = engrave_lmm
@@ -120,13 +109,8 @@ class SeparationController(QObject):
         self._version = 0            # change à chaque nouvelle image (invalide le cache)
         self._color_cache = None
         self._stale = set()          # aperçus à recalculer
-        # Réglages de « Graver une image » d'avant l'application des réglages
-        # du verre (rendus quand une image est chargée là-bas).
-        self._image_settings_before = None
         self._t0 = None
         self.timing = {}
-        image_settings.changed.connect(
-            lambda changes: "algorithm" in changes and self._mark_t0())
 
         self._push_timer = self._timer(300, self.push_tone)
         self._preview_timer = self._timer(250, self.previews_invalidated.emit)
@@ -152,14 +136,12 @@ class SeparationController(QObject):
         self._version += 1
 
     def load(self, path):
-        """Charge l'image couleur `path` et applique les réglages du verre à
-        « Graver une image ». Lève une exception si le fichier est illisible
+        """Charge l'image couleur `path`. Lève une exception si le fichier est illisible
         (rien n'est alors changé). La tonalité est envoyée par l'appelant
         (push_tone), une fois la plaque ajustée aux proportions."""
         image = open_color_image(path)
         self._set_source(image)
         self.path = path
-        self.apply_glass_settings()
         self.source_changed.emit(image.width / image.height, os.path.basename(path))
 
     def rotate(self, angle):
@@ -199,8 +181,8 @@ class SeparationController(QObject):
             self.push_tone()
 
     def clear(self):
-        """Retire l'image source. L'image déjà envoyée à « Graver une image »
-        y reste (elle se supprime depuis cet onglet)."""
+        """Retire l'image source. L'image déjà envoyée au canevas
+        y reste (elle s'y supprime)."""
         self._push_timer.stop()
         self._preview_timer.stop()
         self.source = None
@@ -212,29 +194,7 @@ class SeparationController(QObject):
         self._dirty = False
         self.source_changed.emit(None, "")
 
-    # -- réglages partagés avec « Graver une image »
-
-    def apply_glass_settings(self):
-        """Matière fond noir, négatif et miroir horizontal dans « Graver une
-        image ». L'état d'avant est mémorisé (une seule fois) pour être rendu
-        par release_glass_settings."""
-        if self._image_settings_before is None:
-            self._image_settings_before = {
-                name: self.image_settings.get(name) for name in GLASS_IMAGE_SETTINGS}
-        self.image_settings.update(**GLASS_IMAGE_SETTINGS)
-
-    def release_glass_settings(self):
-        """Une image est chargée dans « Graver une image » : rend les réglages
-        (matière, négatif, miroir) d'avant le passage par la Séparation."""
-        before, self._image_settings_before = self._image_settings_before, None
-        if before:
-            self.image_settings.update(**before)
-
-    def forget_glass_settings(self):
-        """Réinitialisation ou projet ouvert : plus rien à rendre."""
-        self._image_settings_before = None
-
-    # -- tonalité envoyée à « Graver une image »
+    # -- tonalité envoyée au canevas
 
     def schedule_push(self, *_args):
         """Plaque, cadrage ou gain changé : tonalité renvoyée peu après."""
@@ -249,7 +209,7 @@ class SeparationController(QObject):
         return round(lmm_to_dpi(self._engrave_lmm()))
 
     def resolution_changed(self):
-        """La résolution de gravure de « Graver une image » a changé : elle est
+        """La résolution de gravure de l'image du canevas a changé : elle est
         réaffichée, et la tonalité renvoyée si une image est chargée (sa
         densité de pixels en dépend)."""
         self.engrave_dpi_changed.emit(self.engrave_dpi())
@@ -268,12 +228,13 @@ class SeparationController(QObject):
                                *self._frame_args())
         tone = engine.tonalite_v(np.asarray(framed))
         tone = engine.compenser_gain_point(tone, self.settings.gain / 100.0)
+        self._mark_t0()
         self.tone_ready.emit(Image.fromarray((tone * 255 + 0.5).astype(np.uint8)), w_mm, h_mm)
 
     # -- aperçus
 
     def engraved_changed(self):
-        """« Graver une image » vient de recalculer le calque noir : résolution
+        """L'image du canevas a changé (réglages, tramage) : calque noir recalculé : résolution
         réaffichée, aperçus recalculés, durées dans la console (diagnostic)."""
         t_hook = time.perf_counter()
         self.engrave_dpi_changed.emit(self.engrave_dpi())
@@ -355,9 +316,9 @@ class SeparationController(QObject):
         t_b = time.perf_counter()
         grav = Image.fromarray(engraved).resize((pw, ph), Image.BOX)
         lum = (255.0 - np.asarray(grav, dtype=np.float32)) / 255.0
-        if self.image_settings.mirror_h:
+        if self.engraving.mirror_h:
             lum = lum[:, ::-1]
-        if self.image_settings.mirror_v:
+        if self.engraving.mirror_v:
             lum = lum[::-1, :]
         lum = np.ascontiguousarray(lum)
         dpi_prev = pw / (self.settings.plate_w / 25.4)
@@ -390,7 +351,7 @@ class SeparationController(QObject):
 
     def _color_data(self, pw, ph):
         """Calque couleur de l'aperçu, mis en cache : il ne dépend ni du
-        tramage ni des réglages de « Graver une image », seulement de
+        tramage ni des réglages de l'image du canevas, seulement de
         l'image, du cadrage, de la saturation et de la clarté."""
         key = (self._version, pw, ph, self._frame_args(),
                self.settings.saturation, self.settings.lightness)
@@ -442,7 +403,7 @@ class SeparationController(QObject):
 
         f_engrave = f"{base}_gravure.png"
         engrave = Image.fromarray(engraved)
-        if self.image_settings.algorithm != "Niveaux de Gris":
+        if self.engraving.algorithm != "Niveaux de Gris":
             engrave = engrave.point(lambda x: 255 if x > 127 else 0, mode="1")
         engrave.save(f_engrave, dpi=(dpi_engrave, dpi_engrave))
 
@@ -473,7 +434,7 @@ class SeparationController(QObject):
         tm = self.timing
         before = f"{(t_hook - self._t0) * 1000:.0f} ms" if self._t0 else "?"
         self._t0 = None
-        return (f"[Séparation] {self.image_settings.algorithm} | numba actif : {HAS_NUMBA} | "
+        return (f"[Séparation] {self.engraving.algorithm} | numba actif : {HAS_NUMBA} | "
                 f"tableau {w}x{h} px ({w * h / 1e6:.1f} Mpx) | "
                 f"attente+traitement Image&Filtres : {before} | "
                 f"aperçu : {(t_end - t_hook) * 1000:.0f} ms "

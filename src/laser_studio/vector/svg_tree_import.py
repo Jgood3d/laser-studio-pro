@@ -39,8 +39,10 @@ from PyQt6.QtGui import QPainterPath, QTransform
 
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
 from laser_studio.vector.boolean_ops import paint_region
+from laser_studio.vector.fill_rule import even_odd_equivalent
+from laser_studio.vector.library_weld import weld_names
 from laser_studio.vector.svg_import import (
-    NON_RENDERED, ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, _attr, _document_transform, _fit_text, _length_mm, _local,
+    NON_RENDERED, ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, _attr, _document_transform, _fit_rotated_text, _length_mm, _local,
     _numbers, _parse, _shape_path, _stroke_outline, _text_glyphs, _text_object, parse_transform, svg_preview,
     viewbox_transform,
 )
@@ -51,6 +53,10 @@ from laser_studio.vector.svg_style import StyleSheet, computed_style, paint_alph
 
 # Couleur claire (blanc) : pas une couleur de laser, objet importé sur le calque « Ignoré ».
 LIGHT = "light"
+# Texte « soudé » d'un modèle de la bibliothèque : écrit en bleu, il reste de la matière dans les ouvertures qu'il
+# recouvre (vector/library_weld.py). Teinte de référence et tolérance, en degrés.
+WELD_HUE = 240.0
+WELD_HUE_TOLERANCE = 20.0
 # Teintes de référence (degrés) -> rôle, et écart toléré autour de chacune.
 HUE_ROLES = ((0.0, ROLE_CUT), (120.0, ROLE_MARK))
 HUE_TOLERANCE = 30.0
@@ -59,8 +65,6 @@ DARK_SATURATION = 0.35
 DARK_VALUE = 0.25
 # Au-dessus de cette luminance (0 à 1), la couleur est claire (blanc).
 LIGHT_LUMINANCE = 0.8
-# Échelle des conversions de règle de remplissage (Qt aplatit les courbes à environ une unité près).
-FILL_RULE_SCALE = 100.0
 # Éléments de forme (SVG 1.1 § 9).
 SHAPES = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}
 # Éléments qui regroupent leur contenu.
@@ -87,6 +91,16 @@ def color_role(color, current_color=None):
     return None
 
 
+def is_weld_color(color, current_color=None):
+    """Vrai pour un bleu franc, la couleur d'un texte soudé (voir WELD_HUE)."""
+    parsed = parse_color(color, current_color)
+    if parsed is None or parsed[3] <= 0:
+        return False
+    hue, saturation, value = colorsys.rgb_to_hsv(*(v / 255 for v in parsed[:3]))
+    distance = abs(hue * 360.0 - WELD_HUE)
+    return saturation >= 0.5 and value >= 0.4 and min(distance, 360.0 - distance) <= WELD_HUE_TOLERANCE
+
+
 def element_name(elem):
     """Nom lisible : inkscape:label, sinon le texte du premier <title> enfant, sinon l'id s'il a été donné
     par quelqu'un (« CUT », « Coeur », « LAYER_1 ») ; « » pour un id généré par un logiciel (path42, g5,
@@ -101,29 +115,17 @@ def element_name(elem):
     return "" if re.fullmatch(r"[a-z]+\d+", ident) else ident
 
 
-def even_odd_equivalent(path, fill_rule):
-    """Tracé à remplir en pair-impair qui couvre la même surface que `path` rempli avec `fill_rule`
-    (« nonzero » ou « evenodd »)."""
-    if (fill_rule or "nonzero").strip().lower() == "evenodd":
-        result = type(path)(path)
-        result.setFillRule(Qt.FillRule.OddEvenFill)
-        return result
-    up = QTransform.fromScale(FILL_RULE_SCALE, FILL_RULE_SCALE)
-    scaled = up.map(path)
-    scaled.setFillRule(Qt.FillRule.WindingFill)
-    result = QTransform.fromScale(1 / FILL_RULE_SCALE, 1 / FILL_RULE_SCALE).map(scaled.simplified())
-    result.setFillRule(Qt.FillRule.OddEvenFill)
-    return result
-
-
 class _TreeImport:
     """Parcours du document : `layer_for(rôle)` donne l'identifiant du calque d'un rôle (None : calque SVG par
     défaut)."""
 
     MAX_USE_DEPTH = 16          # <use> imbriqués : au-delà, référence circulaire
 
-    def __init__(self, root, layer_for, bed_h_mm):
+    def __init__(self, root, layer_for, bed_h_mm, welds=None):
         self.layer_for = layer_for
+        # Textes soudés (liste donnée par import_library_svg) : retirés du dessin et rangés ici ; None : un texte
+        # bleu est un texte comme un autre.
+        self.welds = welds
         self.bed_h_mm = bed_h_mm
         self.sheet = StyleSheet.from_root(root)
         self.ids = {elem.attrib["id"]: elem for elem in root.iter() if "id" in elem.attrib}
@@ -260,9 +262,14 @@ class _TreeImport:
             ctm = self._own_transform(elem, style) * ctm
             elem = _without_transform(elem)
         objects = []
+        weld = self.welds is not None and not hidden and is_weld_color(style.get(paint or "fill", "black"),
+                                                                      style.get("color"))
         for run in _text_glyphs(elem, ctm, style):
             obj = _text_object(run)
-            _fit_text(obj, run.box, self.bed_h_mm)
+            _fit_rotated_text(obj, run, self.bed_h_mm)
+            if weld:
+                self.welds.append(obj)
+                continue
             objects.append(self._place(obj, role, hidden, name))
         if len(objects) > 1:
             return [self._group(objects, name)]
@@ -547,12 +554,14 @@ def document_px_mm(path, root):
     return 25.4 / 96.0
 
 
-def import_svg_tree(path, layer_for, bed_h_mm):
+def import_svg_tree(path, layer_for, bed_h_mm, welds=None):
     """Objets du SVG `path`, du dessous vers le dessus : un groupe par groupe du fichier. `layer_for(rôle)` :
     identifiant du calque d'un rôle (ROLE_ENGRAVE, ROLE_CUT, ROLE_MARK) ou, pour None, du calque SVG par
-    défaut. Lève SvgImportError si le fichier est illisible."""
+    défaut. Lève SvgImportError si le fichier est illisible. `welds` : liste qui reçoit les textes bleus (non
+    importés), pour que l'appelant les soude aux découpes (import_library_svg) ; None : ils sont importés
+    comme les autres textes."""
     root = _parse(path)
-    walker = _TreeImport(root, layer_for, bed_h_mm)
+    walker = _TreeImport(root, layer_for, bed_h_mm, welds)
     px_mm = document_px_mm(path, root)
     vb = _numbers(root.attrib.get("viewBox"))
     if len(vb) == 4 and vb[2] > 0 and vb[3] > 0:
@@ -593,4 +602,8 @@ def import_library_svg(path, layer_for, bed_h_mm, variants=None, texts=None):
     appliqués au fichier (svg_import.svg_preview), qui est ensuite lu comme un SVG ordinaire. Ce qui est caché
     (options non choisies) en est retiré avant : rien n'arrive sur le calque « Ignoré »."""
     data = svg_preview(path, variants, texts, drop_hidden=True)
-    return import_svg_tree(io.BytesIO(data), layer_for, bed_h_mm)
+    welds = []
+    objects = import_svg_tree(io.BytesIO(data), layer_for, bed_h_mm, welds=welds)
+    if welds:
+        weld_names(objects, welds, layer_for(ROLE_CUT))
+    return objects

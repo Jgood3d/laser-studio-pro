@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 import numpy as np
 
 from laser_studio.gcode.preview import (
-    DEFAULT_PREVIEW_MATERIAL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN,
+    DEFAULT_PREVIEW_MATERIAL, KIND_LABEL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN,
     PREVIEW_MATERIALS,
     PREVIEW_MATERIAL_ORDER, BurnTracker, cut_contours, is_cut_group, is_raster_group,
     material_background_rect, parse_preview_cached, raster_image,
@@ -28,6 +28,9 @@ BURN_COLOR = "#ff1a1a"     # traits déjà gravés pendant un job
 # Simulation (bouton « Simuler ») : le parcours rejoué en SIMULATION_SECONDS, une image toutes les
 # SIMULATION_TICK_MS, quelle que soit la taille du job.
 SIMULATION_SECONDS = 15
+# Durées proposées (secondes) par le bouton de vitesse : la plus lente laisse le temps de suivre l'ordre de coupe
+# (une pièce qui se détache avant la fin des autres contours).
+SIMULATION_DURATIONS = (15, 45, 120)
 SIMULATION_TICK_MS = 30
 RAPID_PEN_COLOR = "#555555"
 
@@ -82,7 +85,7 @@ class Preview2DTab(QWidget):
         self.job_stats_panel = JobStatsPanel()
         self._create_options()
         self.side_panel = self._side_panel()
-        # Comme « Graver une image » et l'éditeur vectoriel : le graphique, une barre verticale (loupes) contre
+        # Comme l'éditeur vectoriel : le graphique, une barre verticale (loupes) contre
         # la colonne de droite (options d'affichage, position du job, statistiques).
         self.zoom_in_action = self._zoom_action("zoom-in", "ui.zoom_in_tip", self.zoom_in)
         self.zoom_out_action = self._zoom_action("zoom-out", "ui.zoom_out_tip", self.zoom_out)
@@ -99,6 +102,11 @@ class Preview2DTab(QWidget):
         self.simulate_action.toggled.connect(self._simulate)
         self.options_toolbar.addSeparator()
         self.options_toolbar.addAction(self.simulate_action)
+        self._simulation_seconds = SIMULATION_SECONDS
+        self.simulate_speed_action = QAction(self)
+        self.simulate_speed_action.triggered.connect(self._cycle_simulation_duration)
+        self.options_toolbar.addAction(self.simulate_speed_action)
+        self._show_simulation_duration()
         self._simulation_step = 1
         self._simulation_timer = QTimer(self)
         self._simulation_timer.setInterval(SIMULATION_TICK_MS)
@@ -294,7 +302,7 @@ class Preview2DTab(QWidget):
         return PREVIEW_MATERIALS.get(key) or PREVIEW_MATERIALS[DEFAULT_PREVIEW_MATERIAL]
 
     def select_material(self, key):
-        """Affiche le preset matière `key` (celui d'une matière choisie dans « Graver une image » : même
+        """Affiche le preset matière `key` (celui d'une matière choisie pour une image du canevas : même
         clé). Sans effet si l'aperçu n'a pas ce preset (matière de l'utilisateur, fond noir générique) ou
         s'il est déjà affiché ; sinon le choix est mémorisé et l'aperçu redessiné, comme un choix à la main."""
         index = self.material_combo.findData(key)
@@ -331,8 +339,25 @@ class Preview2DTab(QWidget):
             self.simulate_action.setChecked(False)
             return
         self.burn.reset()
-        self._simulation_step = max(1, count * SIMULATION_TICK_MS // (SIMULATION_SECONDS * 1000))
+        self._simulation_step = self._steps_per_tick(count)
         self._simulation_timer.start()
+
+    def _steps_per_tick(self, count):
+        """Traits rejoués à chaque image pour que `count` traits durent `_simulation_seconds` ; au moins 1."""
+        return max(1, count * SIMULATION_TICK_MS // (self._simulation_seconds * 1000))
+
+    def _cycle_simulation_duration(self):
+        """Bouton de durée : passe à la durée suivante (SIMULATION_DURATIONS), aussi pendant la simulation."""
+        durations = SIMULATION_DURATIONS
+        index = durations.index(self._simulation_seconds) if self._simulation_seconds in durations else -1
+        self._simulation_seconds = durations[(index + 1) % len(durations)]
+        self._show_simulation_duration()
+        if self._simulation_timer.isActive():
+            self._simulation_step = self._steps_per_tick(len(self.burn.segments))
+
+    def _show_simulation_duration(self):
+        self.simulate_speed_action.setText(f"{self._simulation_seconds} s")
+        self.simulate_speed_action.setToolTip(tr("preview.simulate_speed_tip").format(seconds=self._simulation_seconds))
 
     def _simulation_tick(self):
         burn = self.burn
@@ -449,6 +474,8 @@ class Preview2DTab(QWidget):
             return tr("gen.legend_relief")
         if group.kind == KIND_MATRIX:
             return tr("gen.legend_test_matrix")
+        if group.kind == KIND_LABEL:
+            return tr("gen.legend_matrix_labels")
         if group.kind == KIND_SVG_CUT:
             return tr("gen.legend_svg_cut")
         if group.kind == KIND_LAYER:

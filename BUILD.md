@@ -44,18 +44,37 @@ Les binaires des versions sont compilés par GitHub, pas à la main :
 
 Pour sortir la version X.Y.Z :
 
-1. fusionner `Dev` dans `main` ;
-2. sur `main`, mettre la version partout (les tests vérifient qu'elles
-   concordent) : `APP_VERSION` dans `src/laser_studio/core/version.py`,
-   section `## [X.Y.Z] — date` en tête de `CHANGELOG.md`,
-   `## Nouveautés de la version X.Y.Z` dans `README.md`,
-   `RELEASE_NOTES_X.Y.Z.md` (texte de la release), et une ligne
-   `<release version="X.Y.Z" date="…">` en tête de `<releases>` dans
-   `packaging/linux/io.github.jgood3d.LaserStudioPro.metainfo.xml` ;
-3. poser et pousser le tag : `git tag -a vX.Y.Z -m "Version X.Y.Z"` puis
+1. sur une branche `release/X.Y.Z` partie de `Dev` :
+   ```bash
+   python tools/release.py X.Y.Z
+   ```
+   Le script fait tout ce qui porte le numéro de version (les tests vérifient
+   qu'ils concordent) :
+   - `APP_VERSION` dans `src/laser_studio/core/version.py`, la seule source
+     lue par les scripts de compilation et le spec PyInstaller ;
+   - section `## [X.Y.Z] — date` de `CHANGELOG.md`, faite des fragments de
+     `changelog.d/` (qu'il supprime) ;
+   - spec RPM `packaging/fedora/laser-studio-pro.spec` (`base_version`,
+     `Release: 1`, entrée `%changelog`) ;
+   - une `<release>` en tête de `<releases>` dans
+     `packaging/linux/io.github.jgood3d.LaserStudioPro.metainfo.xml` ;
+   - brouillon de `RELEASE_NOTES_X.Y.Z.md`, le texte de la release GitHub
+     (les README ne listent pas les nouveautés : ils renvoient aux releases) ;
+   - carte des signaux (`docs/architecture/signaux.*`), régénérée une fois
+     par version.
+2. remplacer les marques « À ÉCRIRE » / « TO WRITE » des brouillons (notes de
+   version, description anglaise de la fiche AppStream) :
+   `tests/test_release_consistency.py` échoue tant qu'il en reste. Relire
+   `git diff`, lancer les tests, commiter (`chore(release): version X.Y.Z`),
+   puis MR de `release/X.Y.Z` vers `Dev` ;
+3. une fois fusionnée, MR de `Dev` vers `main` ; après sa fusion, sur `main`,
+   poser et pousser le tag : `git tag -a vX.Y.Z -m "Version X.Y.Z"` puis
    `git push origin vX.Y.Z` (le tag doit être égal à `APP_VERSION`) ;
 4. attendre la fin du workflow Release, relire le brouillon dans
    *Releases*, puis cliquer sur **Publish release**.
+
+`python tools/release.py --apercu` montre, à tout moment, la section du
+CHANGELOG que donneront les fragments en attente.
 
 ### Signature du binaire Windows (SignPath)
 

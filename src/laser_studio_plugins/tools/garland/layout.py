@@ -102,7 +102,7 @@ class GarlandParams:
     decor_scope: str = "letter"                # letter : l'image recouvre chaque lettre ; line : toute la ligne
     decor_dx_pct: float = 0.0                  # décalage de l'image, en % de la zone recouverte
     decor_dy_pct: float = 0.0
-    # Image « fill » gravée en raster (niveaux de gris, tramée dans « Graver une image »), pas vectorisée.
+    # Image « fill » gravée en raster (niveaux de gris, tramée au moment du job), pas vectorisée.
     decor_raster: bool = False
 
     def lines(self) -> list[str]:

@@ -1,12 +1,16 @@
 """Groupes de l'éditeur vectoriel : grouper (chaque objet reste entier), combiner (union, différence…),
-changer l'opération d'un groupe, dégrouper, éclater en segments. Chacune est une étape d'annulation ; les
-opérations géométriques sont dans vector/boolean_ops.py et vector/path_ops.py.
+changer l'opération d'un groupe, aplatir un groupe combiné, souder un tracé, diviser en régions, dégrouper, éclater en
+segments.
+Chacune est une étape d'annulation ; les opérations géométriques sont dans vector/boolean_ops.py et vector/path_ops.py.
 
     grouping = GroupingActions(editor)        # editor.grouping
     grouping.group_selection(boolean_ops.UNION)
 """
-from laser_studio.models.vector_objects import GroupObject
-from laser_studio.vector import boolean_ops, path_ops
+from PyQt6.QtGui import QPainterPath
+
+from laser_studio.i18n import tr
+from laser_studio.models.vector_objects import GroupObject, SvgPathObject
+from laser_studio.vector import boolean_ops, fill_rule, path_ops
 
 
 class GroupingActions:
@@ -14,6 +18,8 @@ class GroupingActions:
 
     def __init__(self, editor):
         self.editor = editor
+        # Groupe ouvert (double-clic) : (opération, nom, objets libérés) ; refermé par close_group.
+        self.open_group = None
 
     def group_selection(self, operation=boolean_ops.GROUP):
         """Groupe la sélection (simple groupe) ou la combine (union, différence…) ; un groupe seul change
@@ -55,6 +61,148 @@ class GroupingActions:
         with self.editor.changing([group], show=False):
             group.set_operation(operation)
         return True
+
+    def flatten_selection(self):
+        """« Aplatir » : chaque groupe combiné (union…) choisi devient un simple tracé, à sa place ; ses objets
+        ne se retrouvent plus. Renvoie les tracés."""
+        editor, document = self.editor, self.editor.document
+        groups = [obj for obj in editor.selected_objects() if isinstance(obj, GroupObject) and obj.is_boolean()]
+        flat = [(group, path_ops.bake_object(group)) for group in groups]
+        flat = [(group, baked) for group, baked in flat if baked is not None]
+        if not flat:
+            return []
+        editor.canvas.push_undo_snapshot()
+        for group, baked in flat:
+            document.replace([group], [baked])
+        editor.canvas.select_objects([baked for _group, baked in flat])
+        return [baked for _group, baked in flat]
+
+    def weld_selection(self):
+        """« Souder » : les parties qui se recouvrent dans un même tracé (plume qui se recoupe, morceaux joints)
+        deviennent une seule surface, gravée sans trou. Renvoie les tracés changés (aucun si rien à souder)."""
+        paths = [obj for obj in self.editor.selected_objects()
+                 if isinstance(obj, SvgPathObject) and fill_rule.rules_differ(obj._local_path_data)]
+        if not paths:
+            return []
+        self.editor.canvas.push_undo_snapshot()
+        for obj in paths:
+            obj._local_path_data = fill_rule.welded(obj._local_path_data)
+        self.editor.document.notify_changed(paths)
+        return paths
+
+    def preview_operation(self, operation):
+        """Bouton booléen survolé : le résultat dessiné en bleu sur le canevas avant de cliquer ; "" l'efface."""
+        canvas = self.editor.canvas
+        objects = self._stacked(self.editor.selected_objects())
+        if not operation or len(objects) < 2:
+            canvas.show_overlay(None)
+            return
+        paths = [obj.world_path() for obj in objects]
+        if operation == "divide":
+            result = QPainterPath()
+            for region in boolean_ops.divide(paths):
+                result.addPath(region)
+        else:
+            result = boolean_ops.combine(paths, operation)
+        canvas.show_overlay(result)
+
+    def _stacked(self, objects):
+        order = {id(obj): index for index, obj in enumerate(self.editor.document.objects)}
+        return sorted(objects, key=lambda obj: order.get(id(obj), 0))
+
+    def punch_selection(self):
+        """« Percer avec » : l'objet choisi le plus haut découpe sa forme dans chacun des autres objets choisis,
+        qui restent séparés (chacun sur son calque), puis disparaît. Renvoie les objets percés."""
+        objects = self._stacked([obj for obj in self.editor.selected_objects() if path_ops.can_offset(obj)])
+        if len(objects) < 2:
+            return []
+        *targets, tool = objects
+        results = []
+        for obj in targets:
+            pierced = boolean_ops.combine([obj.world_path(), tool.world_path()], boolean_ops.DIFFERENCE)
+            results.append(None if pierced.isEmpty() else
+                           path_ops.world_path_to_svg_object(pierced, obj.layer_id, source_tag="path"))
+        self.editor.canvas.push_undo_snapshot()
+        self.editor.document.replace(objects, [new for new in results if new is not None])
+        kept = [new for new in results if new is not None]
+        self.editor.canvas.select_objects(kept)
+        return kept
+
+    def cut_with_line_selection(self):
+        """« Couper avec le trait » : les traits ouverts choisis coupent les formes choisies qu'ils traversent,
+        chaque morceau devenant un objet (les traits restent, pour recommencer). Renvoie les morceaux."""
+        selected = self.editor.selected_objects()
+        lines = [obj for obj in selected if path_ops.can_retouch(obj) and not path_ops.can_offset(obj)]
+        shapes = [obj for obj in selected if path_ops.can_offset(obj)]
+        if not lines or not shapes:
+            self.editor.status.emit(tr("vector.cut_with_line_hint"))
+            return []
+        knives = [line.world_path() for line in lines]
+        cut = [(obj, boolean_ops.cut_with_lines(obj.world_path(), knives)) for obj in shapes]
+        cut = [(obj, pieces) for obj, pieces in cut if pieces]
+        if not cut:
+            self.editor.status.emit(tr("vector.cut_with_line_none"))
+            return []
+        self.editor.canvas.push_undo_snapshot()
+        created = []
+        for obj, pieces in cut:
+            new = [path_ops.world_path_to_svg_object(piece, obj.layer_id, source_tag="path") for piece in pieces]
+            new = [piece for piece in new if piece is not None]
+            self.editor.document.replace([obj], new)
+            created += new
+        self.editor.canvas.select_objects(created)
+        return created
+
+    def enter_group(self, group):
+        """Ouvre un groupe (double-clic) pour modifier ses objets un par un : ils reprennent leur place dans le
+        dessin, sélectionnés ; Échap sans sélection (close_group) les regroupe avec la même opération."""
+        if not isinstance(group, GroupObject) or not group.children:
+            return []
+        self.close_group()
+        editor, document = self.editor, self.editor.document
+        index = next(i for i, obj in enumerate(document.objects) if obj is group)
+        children = group.released_children()
+        editor.canvas.push_undo_snapshot()
+        document.replace([group], children)
+        for _ in range(len(document.objects) - len(children) - index):
+            document.move(children, -1)                   # à la place du groupe dans l'empilement
+        self.open_group = (group.operation, getattr(group, "name", ""), children)
+        editor.canvas.select_objects(children)
+        editor.status.emit(tr("vector.group_open_hint"))
+        return children
+
+    def close_group(self):
+        """Referme le groupe ouvert avec ses objets restants (même opération, même nom). Renvoie le groupe, ou
+        None (aucun groupe ouvert, ou moins de deux objets restants : ils restent libres)."""
+        if self.open_group is None:
+            return None
+        operation, name, children = self.open_group
+        self.open_group = None
+        present = {id(obj) for obj in self.editor.document.objects}
+        group = self.group([obj for obj in children if id(obj) in present], operation)
+        if group is not None and name:
+            group.name = name
+        return group
+
+    def divide_selection(self):
+        """« Diviser » : les objets choisis (au moins 2) qui se chevauchent sont remplacés par toutes les régions
+        qu'ils découpent, une par objet, sur le calque de celui du dessous. Renvoie les régions."""
+        editor, document = self.editor, self.editor.document
+        objects = [obj for obj in editor.selected_objects() if path_ops.can_offset(obj)]
+        if len(objects) < 2:
+            return []
+        order = {id(obj): index for index, obj in enumerate(document.objects)}
+        objects.sort(key=lambda obj: order.get(id(obj), 0))
+        layer_id = objects[0].layer_id
+        regions = [path_ops.world_path_to_svg_object(region, layer_id, source_tag="path")
+                   for region in boolean_ops.divide([obj.world_path() for obj in objects])]
+        regions = [region for region in regions if region is not None]
+        if not regions:
+            return []
+        editor.canvas.push_undo_snapshot()
+        document.replace(objects, regions)
+        editor.canvas.select_objects(regions)
+        return regions
 
     def ungroup_selection(self):
         """Dégroupe la sélection : un groupe rend ses objets, à leur place dans l'empilement (un texte redevient

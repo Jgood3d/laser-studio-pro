@@ -27,7 +27,8 @@ try:
     from laser_studio.vector.svg_import import ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK
     from laser_studio.vector.svg_import import _document_transform
     from laser_studio.vector.svg_style import StyleSheet, computed_style, parse_color
-    from laser_studio.vector.svg_tree_import import LIGHT, color_role, import_svg_tree, svg_tree_counts
+    from laser_studio.vector.svg_tree_import import (LIGHT, color_role, even_odd_equivalent, import_svg_tree,
+                                                     svg_tree_counts)
     import xml.etree.ElementTree as ET
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
@@ -163,6 +164,20 @@ class TreeImportTests(unittest.TestCase):
         text = import_svg_tree(path, LAYERS.get, bed_h_mm=100.0)[0]
         self.assertEqual((text.layer_id, text.is_ignored()), ("C", False))       # lettres à découper
 
+    def test_rotated_text_stays_editable_and_upright_sized(self):
+        handle, path = tempfile.mkstemp(suffix=".svg")
+        with os.fdopen(handle, "w", encoding="utf-8") as f:
+            f.write('<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="50mm" viewBox="0 0 20 50">'
+                    '<text x="25" y="-8" transform="rotate(90)" style="font-size:8px;text-anchor:middle;'
+                    'fill:black">Prénom</text></svg>')
+        self.addCleanup(os.remove, path)
+        flat = import_svg_tree(path, LAYERS.get, bed_h_mm=50.0)[0]
+        self.assertEqual(flat.rotation_deg, 270.0)                        # pivoté, et toujours un texte
+        box = flat.world_path().boundingRect()
+        self.assertGreater(box.height(), 2 * box.width())                 # dans la longueur, pas couché
+        self.assertAlmostEqual(box.center().y(), 25.0, delta=1.0)         # centré là où le SVG le met
+        self.assertTrue(4.0 < box.width() < 8.5)                          # taille du texte, pas de sa boîte
+
     def test_counts(self):
         layers = LayersModel()
         objects = import_svg_tree(self.path, lambda role: layers.layer_for_role(role).id, 100.0)
@@ -230,6 +245,24 @@ class SpecTests(unittest.TestCase):
         nonzero, evenodd = self.objects[2], self.objects[3]
         self.assertTrue(nonzero.world_path().contains(QPointF(15, 100 - 35)))     # nonzero : centre plein
         self.assertFalse(evenodd.world_path().contains(QPointF(55, 100 - 35)))    # evenodd : centre vide
+
+    def test_nonzero_keeps_the_curves_when_both_rules_agree(self):
+        def curves(path):
+            return sum(path.elementAt(i).type == QPainterPath.ElementType.CurveToElement
+                       for i in range(path.elementCount()))
+        ring = QPainterPath()
+        ring.addEllipse(0, 0, 40, 40)
+        hole = QPainterPath()
+        hole.addEllipse(10, 10, 20, 20)
+        ring.addPath(hole.toReversed())                     # trou en sens inverse, comme Inkscape
+        kept = even_odd_equivalent(ring, "nonzero")
+        self.assertEqual(kept.elementCount(), ring.elementCount())   # pas aplatie en petites droites
+        self.assertGreater(curves(kept), 0)
+        self.assertFalse(kept.contains(QPointF(20, 20)))
+        same_way = QPainterPath()
+        same_way.addEllipse(0, 0, 40, 40)
+        same_way.addEllipse(10, 10, 20, 20)                 # même sens : nonzero remplit le trou
+        self.assertTrue(even_odd_equivalent(same_way, "nonzero").contains(QPointF(20, 20)))
 
     def test_use_symbol_switch_and_nested_svg(self):
         circle, symbol, switch, nested = self.objects[4:8]

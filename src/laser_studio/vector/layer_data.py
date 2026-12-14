@@ -68,19 +68,26 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
     for layer in layer_manager.layers:
         if not layer.enabled:
             continue
-        layers_data[layer.id] = {"layer": layer.to_dict(), "polygons": [], "polygon_groups": []}
+        layers_data[layer.id] = {"layer": layer.to_dict(), "polygons": [], "polygon_groups": [], "tab_points": []}
 
     # Un simple groupe donne chacun de ses objets, sur son calque ; un groupe booléen (union, différence…)
     # donne son tracé résultant (GroupObject.engraving_parts).
-    for layer_id, path in (part for obj in objects for part in obj.engraving_parts()):
-        if layer_id not in layers_data:
-            continue
-        poly_points = _path_polygons(path)
-        if poly_points:
-            layers_data[layer_id]["polygons"].extend(poly_points)
-            # Un groupe par objet : le remplissage applique la règle pair-impair DANS un objet (trous),
-            # puis réunit les objets entre eux (voir _scanline_fill_union).
-            layers_data[layer_id]["polygon_groups"].append(poly_points)
+    # Les ponts posés à la souris (VectorObject.world_tab_points) vont aux calques de l'objet : gcode/vector.py les
+    # pose sur le contour qui passe dessus.
+    for obj in objects:
+        parts = obj.engraving_parts()
+        tabs = obj.world_tab_points() if parts else []
+        for layer_id, path in parts:
+            if layer_id not in layers_data:
+                continue
+            poly_points = _path_polygons(path)
+            if poly_points:
+                layers_data[layer_id]["polygons"].extend(poly_points)
+                # Un groupe par objet : le remplissage applique la règle pair-impair DANS un objet (trous),
+                # puis réunit les objets entre eux (voir _scanline_fill_union).
+                layers_data[layer_id]["polygon_groups"].append(poly_points)
+            if tabs and tabs[0] not in layers_data[layer_id]["tab_points"]:
+                layers_data[layer_id]["tab_points"].extend(tabs)
 
     if optimize_path:
         for _layer_id, data in layers_data.items():
@@ -99,6 +106,7 @@ def extract_raster_items(objects, layer_manager=None):
     À appeler dans le thread principal. Une image sur le calque « Ignoré » n'est pas gravée ; masquée d'un œil,
     elle l'est, comme un tracé."""
     from laser_studio.gcode.raster_objects import RasterItem
+    from laser_studio.image.dithering import THRESHOLD
 
     items = []
     for obj in objects:
@@ -106,9 +114,12 @@ def extract_raster_items(objects, layer_manager=None):
             continue
         for raster, local in obj.raster_parts():
             world = local * obj.world_transform()
-            gray, alpha = raster.image_arrays()
+            _gray, alpha = raster.cropped_arrays()
+            gray = raster.engraving_gray()              # avec ses réglages photo
+            as_is = bool(raster.settings.get("as_is"))
             items.append(RasterItem(
                 gray=gray, alpha=alpha, w_mm=raster.width_mm, h_mm=raster.height_mm,
                 affine=(world.m11(), world.m12(), world.m21(), world.m22(), world.dx(), world.dy()),
-                algo=raster.algo, name=getattr(raster, "name", "") or ""))
+                algo=THRESHOLD if as_is else raster.algo, name=getattr(raster, "name", "") or "",
+                lines_mm=raster.lines_mm(), as_is=as_is))
     return items

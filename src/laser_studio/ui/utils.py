@@ -64,8 +64,8 @@ def painted_icon(palette, draw):
 
 
 def import_button(text, icon):
-    """Gros bouton d'import en tête des onglets « Graver une image » et « Graver une image vectorielle » : même
-    allure sur les deux (bouton principal du thème, icône à gauche, libellé sur deux lignes : « … (ou
+    """Gros bouton d'import en tête des onglets d'import : même
+    allure partout (bouton principal du thème, icône à gauche, libellé sur deux lignes : « … (ou
     glisser-déposer) »). Le fichier déposé dessus est reçu par la fenêtre (FullLaserStudio.dropEvent)."""
     button = QPushButton(text)
     button.setIcon(icon)

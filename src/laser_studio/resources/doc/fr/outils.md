@@ -15,8 +15,8 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 
 ### Bibliothèque de modèles
 
-**Outils › Bibliothèque…**, ou le bouton *Bibliothèque* de l'éditeur vectoriel
-(barre de gauche du canevas, ou canevas vide) : la première page de la fenêtre
+**Outils › Bibliothèque…**
+(ou le bouton du canevas vide) : la première page de la fenêtre
 des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
 porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
 modèle : choisissez ses options (forme, motif…), modifiez ses textes
@@ -87,9 +87,9 @@ Avec une image ou un SVG, la disposition **Recouvre la lettre** remplit la
 lettre (ou toute la ligne) : réglez l'agrandissement (10 à 1000 %) et le
 décalage, ce qui dépasse du bord de la lettre est coupé. Elle est gravée :
 en **vectoriel** (contours), ou en **raster** (niveaux de gris) : l'image est
-alors chargée dans « Graver une image », où le **tramage** se règle (matière,
-algorithme), et la découpe est posée pile dessus. Ce chargement remplace
-l'image déjà présente dans cet onglet (confirmation demandée).
+alors posée sur le canevas, liée à sa pièce, où le **tramage** se règle
+(matière, algorithme) comme pour toute image, et la découpe est posée pile
+dessus.
 
 ### Boule de Noël
 
@@ -116,7 +116,8 @@ le dessin, ou barre d'outils de l'éditeur).
 Reproduit la sélection en plusieurs exemplaires, rangés en grille ou
 imbriqués automatiquement. Chaque exemplaire peut recevoir son propre
 texte : saisissez une liste de prénoms, un par ligne, et vous obtenez un
-porte-clés par prénom.
+porte-clés par prénom. Sans liste, un texte qui contient `{n}` est
+numéroté : « N° {n} » donne « N° 1 », « N° 2 »… (`{n:03}` : 001, 002…).
 
 La case **Graver et découper pièce par pièce** fait graver puis découper
 chaque exemplaire avant de passer au suivant (voir *L'ordre de découpe*
@@ -153,7 +154,7 @@ dans l'éditeur. Voir [Images vectorielles](images-vectorielles.md).
 
 ### Comparaison des algorithmes de tramage
 
-Dans l'onglet *Graver une image*, ce bouton affiche une vignette de votre
+Dans la barre d'une image du canevas, ce bouton affiche une vignette de votre
 image pour chaque algorithme de tramage, avec vos réglages actuels. Cliquez
 sur la vignette qui vous plaît pour choisir cet algorithme.
 
@@ -161,7 +162,9 @@ sur la vignette qui vous plaît pour choisir cet algorithme.
 
 L'onglet **Séparation couleur / verre** prépare une image en couleur sur
 verre : la partie sombre est gravée sur le verre, la couleur est imprimée
-sur un film transparent collé au dos. Une simulation montre le rendu
+sur un film transparent collé au dos. La partie à graver arrive sur le
+canevas de *Préparer* comme une image, avec les réglages du verre (fond
+noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
 rétro-éclairé, et une grille de test aide à régler le gain de point.
 
 ## Régler la machine
@@ -171,7 +174,8 @@ rétro-éclairé, et une grille de test aide à régler le gain de point.
 **Outils › Matrice de test** grave une grille de cases, chacune avec une
 puissance et une vitesse différentes. Sur une chute de votre matériau,
 elle montre d'un coup d'œil le bon réglage, que vous reportez ensuite dans
-votre profil matériau. Le test peut aussi se faire à partir d'une image.
+votre profil matériau. Le test peut aussi se faire à partir d'une image : un fichier choisi, ou
+l'image sélectionnée sur le canevas (ou la seule du canevas), avec ses réglages.
 
 ### Caméra
 
@@ -204,8 +208,8 @@ imprimés sur une feuille à plat sur le plateau, l'épaisseur de la matière
 s'ils sont gravés dessus. Les repères imprimés restent en place : on ne
 refait pas l'alignement à chaque pièce.
 
-**Fond caméra** : dans l'éditeur vectoriel, l'interrupteur « Fond caméra »
-affiche l'image de la caméra sous la grille, et « Actualiser l'image
+**Fond caméra** : dans l'éditeur vectoriel, au bas de la barre d'icônes à
+droite du canevas, l'interrupteur « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
 caméra » la recapture (après avoir posé ou déplacé la matière). Le
 logiciel demande à chaque fois l'**épaisseur de la matière**, mesurée
 depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les
@@ -296,7 +300,11 @@ Laser Studio, une fois pour toutes :
 3. Saisissez le code (valable 5 minutes), puis **Appairer**.
 
 Le Compagnon rejoint la liste des Compagnons appairés ; **Oublier** le
-retire. Laser Studio vérifie son certificat à chaque connexion : s'il
+retire. **Redémarrer…** et **Éteindre…** redémarrent ou éteignent
+l'ordinateur du Compagnon choisi dans la liste, après confirmation : il faut
+pour cela l'avoir appairé avec un code administrateur
+(`sudo laser-compagnon pair --admin`), et aucune gravure ne doit être en
+cours. Un Compagnon éteint se rallume sur place. Laser Studio vérifie son certificat à chaque connexion : s'il
 change, la connexion est refusée. S'il change d'adresse sur le réseau, il
 est retrouvé sans nouvel appairage.
 
@@ -304,7 +312,9 @@ est retrouvé sans nouvel appairage.
 
 Une fois appairé, chaque graveuse branchée au Compagnon apparaît dans la
 liste des ports du panneau **Graveur**, sous la forme « Compagnon Atelier /
-Phecda ». **Connecter** s'y relie comme à un graveur USB : position en
+Phecda ». Un Compagnon allumé après Laser Studio, ou une graveuse qu'on
+vient de lui brancher, y apparaît en moins de 30 secondes, ou tout de suite
+avec le bouton d'actualisation à côté de la liste. **Connecter** s'y relie comme à un graveur USB : position en
 direct, déplacements, prise d'origine, déverrouillage, origine de travail,
 cadrage, pause, reprise et arrêt d'urgence fonctionnent comme d'habitude.
 

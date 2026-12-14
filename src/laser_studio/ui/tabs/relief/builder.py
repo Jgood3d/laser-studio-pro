@@ -10,14 +10,19 @@ from laser_studio.ui.tabs.relief.tab import ReliefTab
 
 
 def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
-    """Le G-Code est généré par `job` (JobController.generate_relief) ; la résolution de départ est celle de
-    `placement` (JobPlacement) ; taille réduite au plateau de `machine` ; pivoter et supprimer : inscrits dans
-    `image_actions` (pas de miroirs : la carte du relief n'en tient pas compte). Renvoie (ReliefTab,
+    """Le G-Code est généré par `job` (JobController.generate_relief) ; la résolution (lignes/mm) est celle de
+    `placement` (JobPlacement), qu'elle suit ; taille réduite au plateau de `machine` ; pivoter et supprimer :
+    inscrits dans `image_actions` (pas de miroirs : la carte du relief n'en tient pas compte). Renvoie (ReliefTab,
     ReliefController) ; les réglages sont `controller.settings`."""
     tab = ReliefTab()
     settings = ReliefSettings(parent)
+    # Lignes/mm : celles du placement (d'après la focale du profil machine), reprises
+    # à chaque changement, comme la matrice de test.
     settings.update(lines_mm=placement.lines_mm)
+    placement.changed.connect(
+        lambda changes: settings.update(lines_mm=changes["lines_mm"]) if "lines_mm" in changes else None)
     tab.bind_settings(settings)
+    tab.position_box.bind_placement(placement)          # origine et décalage X / Y : ceux du job
     relief = ReliefController(settings, job, machine, dialogs, keep_ratio=tab.keep_ratio_check.isChecked,
                               tab_title=tr("relief.tab_title"), parent=parent)
     tab.load_requested.connect(relief.open_image)
@@ -28,7 +33,7 @@ def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
     relief.source_changed.connect(image_actions.update_state)
     relief.preview_ready.connect(tab.show_relief)
     image_actions.add(
-        tab, has_image=relief.has_image, mirrors=False, confirm_clear=True,
+        tab, has_image=relief.has_image, confirm_clear=True,
         rotate=lambda clockwise: relief.rotate_image(-90 if clockwise else 90),   # PIL : positif = antihoraire
         clear=relief.clear)
     return tab, relief

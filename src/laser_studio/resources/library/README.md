@@ -63,6 +63,7 @@ Le modèle est importé comme avec le bouton « Importer » de l'éditeur : **la
 - Le calque `Cut` doit être visible dans le fichier enregistré.
 - **Traits** : un trait (stroke) noir est gravé avec son épaisseur, comme Inkscape le dessine (bouts et angles compris) ; un pictogramme dessiné au trait s'utilise donc tel quel.
 - **Pas de blanc pour creuser** : le blanc n'est pas une couleur de laser, un objet blanc n'est pas gravé (il arriverait sur le calque « Ignoré ») et ne creuse rien. Pour évider une forme (pictogramme en réserve dans un rond noir), faire une **Différence** dans Inkscape (Chemin › Différence) : un seul chemin noir, déjà évidé. Si le pictogramme change selon l'option, chaque option porte son propre rond évidé.
+- **Prénom soudé** (texte qui reste en matière dans une ouverture découpée) : écrire le texte en **bleu** (`#0000ff`) dans le calque `Cut`. Il n'est ni gravé ni découpé : à l'import, chaque ouverture (contour de découpe contenu dans un nombre impair d'autres) qu'il recouvre est refaite sans lui, son contour contourne les lettres, et les contreformes (a, e, o) deviennent des contours à part. Le texte reste remplaçable dans la fiche (contenu, police, taille) et l'aperçu le montre. Poser sa **ligne de base un peu dans la matière** (une barre, le cadre) : un texte qui ne touche rien tombe avec la chute de l'ouverture, comme un point de i ou un accent. Les lettres sont épaissies de 0,35 mm de chaque côté (`WELD_GROW_MM`) pour tenir une fois découpées. La boule « Boule de Noël - prénom découpé » en est l'exemple. Code : `vector/library_weld.py`.
 - **Texte en réserve** (texte remplaçable découpé dans un bandeau noir) : une Différence le figerait en chemin. On le met dans un **masque** du bandeau (Objet › Masque › Définir dans Inkscape, le texte en noir sur un rectangle blanc) : la fiche le propose toujours, et ce qui est saisi est découpé dans le bandeau (la médaille sportive : « Compétition de XXXX »).
 
 ### Options
@@ -98,6 +99,7 @@ Un élément nommé seul (un texte, un chemin) n'est pas une option : le mettre 
 ### Le reste
 
 - **Transformations** (`translate`, `scale`, `matrix`…) : prises en compte.
+- **Texte pivoté** (écrit dans la longueur d'une étiquette, par exemple) : il reste un texte modifiable, pivoté du même angle dans l'éditeur. Sa taille est mesurée sur le texte remis droit. L'étiquette cadeau en est l'exemple.
 - **Images bitmap** (`<image>`) : non importées.
 
 Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leur auteur et leur licence dans `info.json`.

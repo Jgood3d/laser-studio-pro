@@ -70,18 +70,10 @@ TEXTS = {
         "de": "Spotgröße (Fokus):", "es": "Tamaño del punto (focal):",
     },
     "mach.focal_help": {
-        "fr": "Diamètre du point focal de ton laser (ex: 0.06 mm pour un module\n"
-              "type Phecda). Utilisé dans les réglages de l'onglet « Graver une image »\n"
-              "pour proposer un intervalle de lignes calé sur cette taille de spot.",
-        "en": "Diameter of your laser's focal point (e.g. 0.06 mm for a Phecda-type\n"
-              "module). Used in the settings of the \"Engrave an Image\" tab to suggest\n"
-              "a line interval matched to this spot size.",
-        "de": "Durchmesser des Laser-Brennpunkts (z. B. 0,06 mm bei einem Phecda-Modul).\n"
-              "Wird in den Einstellungen des Tabs „Bild gravieren“ genutzt, um einen\n"
-              "zu dieser Spotgröße passenden Zeilenabstand vorzuschlagen.",
-        "es": "Diámetro del punto focal de tu láser (ej.: 0,06 mm para un módulo tipo\n"
-              "Phecda). Se usa en los ajustes de la pestaña «Grabar una imagen» para\n"
-              "proponer un intervalo de líneas ajustado a ese tamaño de punto.",
+        "fr": "Diamètre du point focal de ton laser (ex: 0.06 mm pour un module\ntype Phecda). Sert à proposer pour les images un intervalle de lignes\ncalé sur cette taille de spot.",
+        "en": "Diameter of your laser's focal point (e.g. 0.06 mm for a Phecda-type\nmodule). Used to suggest a line interval for images matched to this\nspot size.",
+        "de": "Durchmesser des Laser-Brennpunkts (z. B. 0,06 mm bei einem Phecda-Modul).\nDient dazu, für Bilder einen zu dieser Spotgröße passenden\nZeilenabstand vorzuschlagen.",
+        "es": "Diámetro del punto focal de tu láser (ej.: 0,06 mm para un módulo tipo\nPhecda). Sirve para proponer para las imágenes un intervalo de líneas\najustado a ese tamaño de punto.",
     },
     "mach.limits_box": {
         "fr": "Limites de la machine (pour information)", "en": "Machine limits (for information)",
@@ -112,26 +104,6 @@ TEXTS = {
               "supera las capacidades de la máquina activa, y para estimar la\n"
               "duración de los grabados (si no se ha leído la config GRBL). No\n"
               "modifican los ajustes de GRBL en sí ($110/$120, etc.).",
-    },
-    "gen.material_dark": {
-        "fr": "fond noir", "en": "dark background",
-        "de": "dunkler Untergrund", "es": "fondo negro",
-    },
-    "gen.material_light": {
-        "fr": "fond clair", "en": "light background",
-        "de": "heller Untergrund", "es": "fondo claro",
-    },
-    "gen.negative_on": {
-        "fr": "négatif activé", "en": "negative on",
-        "de": "Negativ aktiv", "es": "negativo activado",
-    },
-    "gen.negative_off": {
-        "fr": "négatif désactivé", "en": "negative off",
-        "de": "Negativ inaktiv", "es": "negativo desactivado",
-    },
-    "gen.material_summary": {
-        "fr": "Matière : {bg} ({negative})", "en": "Material: {bg} ({negative})",
-        "de": "Material: {bg} ({negative})", "es": "Material: {bg} ({negative})",
     },
     "queue.save_failed": {
         "fr": "Sauvegarde de la file d'attente impossible : {error}", "en": "Could not save the job queue: {error}",
@@ -239,6 +211,16 @@ TEXTS = {
         "de": "Ports aktualisieren",
         "es": "Actualizar puertos",
     },
+    "usb.baudrate_tip": {
+        "fr": "Vitesse de la liaison avec le graveur, en bauds : 115200 pour la plupart des graveurs GRBL. "
+              "Choisissez une valeur dans la liste ou tapez-en une autre.",
+        "en": "Speed of the link with the engraver, in baud: 115200 for most GRBL engravers. "
+              "Pick a value from the list or type another one.",
+        "de": "Geschwindigkeit der Verbindung zum Graviergerät, in Baud: 115200 für die meisten GRBL-Geräte. "
+              "Wählen Sie einen Wert aus der Liste oder geben Sie einen anderen ein.",
+        "es": "Velocidad de la conexión con el grabador, en baudios: 115200 para la mayoría de los grabadores "
+              "GRBL. Elija un valor de la lista o escriba otro.",
+    },
     "usb.port": {
         "fr": "Port COM :",
         "en": "COM port:",
@@ -309,10 +291,15 @@ TEXTS = {
         "es": "Error",
     },
     "laser.connection_error": {
-        "fr": "Échec de connexion sur {port}.",
-        "en": "Connection failed on {port}.",
-        "de": "Verbindung zu {port} fehlgeschlagen.",
-        "es": "Error de conexión en {port}.",
+        "fr": "Échec de connexion sur {port} : le graveur ne répond pas. Vérifiez le port, la vitesse (baud) "
+              "et qu'aucun autre logiciel n'utilise ce port. Le détail est dans Aide › Journal de diagnostic.",
+        "en": "Connection failed on {port}: the engraver does not respond. Check the port, the speed (baud) "
+              "and that no other software is using this port. Details are in Help › Diagnostic log.",
+        "de": "Verbindung zu {port} fehlgeschlagen: Das Graviergerät antwortet nicht. Prüfen Sie den Port, die "
+              "Geschwindigkeit (Baud) und dass kein anderes Programm diesen Port nutzt. Details unter Hilfe › "
+              "Diagnoseprotokoll.",
+        "es": "Error de conexión en {port}: el grabador no responde. Compruebe el puerto, la velocidad (baudios) "
+              "y que ningún otro programa use este puerto. El detalle está en Ayuda › Registro de diagnóstico.",
     },
     "laser.usb_not_connected_title": {
         "fr": "USB non connecté",
@@ -375,6 +362,48 @@ TEXTS = {
         "en": "no homing ($H) since connecting: the piece may be engraved off position.",
         "de": "seit der Verbindung kein Homing ($H): das Werkstück kann versetzt graviert werden.",
         "es": "ningún homing ($H) desde la conexión: la pieza puede grabarse desplazada.",
+    },
+    "laser.check_outside_bed": {
+        "fr": "la gravure dépasse du plateau ({bed_w:.0f} x {bed_h:.0f} mm) : {sides}. Le laser butera contre les fins de course.",
+        "en": "the job goes beyond the bed ({bed_w:.0f} x {bed_h:.0f} mm): {sides}. The laser will hit the limits.",
+        "de": "der Auftrag ragt über das Bett hinaus ({bed_w:.0f} x {bed_h:.0f} mm): {sides}. Der Laser fährt gegen die Endschalter.",
+        "es": "el trabajo se sale de la cama ({bed_w:.0f} x {bed_h:.0f} mm): {sides}. El láser chocará con los finales de carrera.",
+    },
+    "laser.side_left": {
+        "fr": "à gauche de",
+        "en": "left by",
+        "de": "links um",
+        "es": "a la izquierda",
+    },
+    "laser.side_right": {
+        "fr": "à droite de",
+        "en": "right by",
+        "de": "rechts um",
+        "es": "a la derecha",
+    },
+    "laser.side_bottom": {
+        "fr": "en bas de",
+        "en": "at the bottom by",
+        "de": "unten um",
+        "es": "abajo",
+    },
+    "laser.side_top": {
+        "fr": "en haut de",
+        "en": "at the top by",
+        "de": "oben um",
+        "es": "arriba",
+    },
+    "laser.check_disabled_layer": {
+        "fr": "le calque « {name} » est désactivé : {count} objet(s) ne seront pas gravés.",
+        "en": "layer \"{name}\" is disabled: {count} object(s) will not be engraved.",
+        "de": "Ebene „{name}“ ist deaktiviert: {count} Objekt(e) werden nicht graviert.",
+        "es": "la capa «{name}» está desactivada: {count} objeto(s) no se grabarán.",
+    },
+    "laser.check_small_inner": {
+        "fr": "calque « {name} » : {count} petit(s) contour(s) intérieur(s) (moins de {size:.0f} mm) découpé(s) sans pont : les chutes peuvent tomber ou bouger sous le laser.",
+        "en": "layer \"{name}\": {count} small inner contour(s) (under {size:.0f} mm) cut without tabs: the offcuts may fall or shift under the laser.",
+        "de": "Ebene „{name}“: {count} kleine Innenkontur(en) (unter {size:.0f} mm) ohne Haltestege geschnitten: die Reststücke können fallen oder sich unter dem Laser verschieben.",
+        "es": "capa «{name}»: {count} contorno(s) interior(es) pequeño(s) (menos de {size:.0f} mm) cortado(s) sin puentes: los recortes pueden caer o moverse bajo el láser.",
     },
     "laser.check_risky": {
         "fr": "des lignes modifient la configuration du graveur ou dépassent le S-Max ({smax}) :\n    {lines}",
@@ -990,12 +1019,6 @@ TEXTS = {
         "de": "Schätzung der Gravurzeit",
         "es": "Estimación del tiempo de grabado",
     },
-    "gcode.image_details": {
-        "fr": "Gravure image : {duration}",
-        "en": "Image engraving: {duration}",
-        "de": "Bildgravur: {duration}",
-        "es": "Grabado de imagen: {duration}",
-    },
     "gcode.layer_details": {
         "fr": "Calque « {name} » : {duration}",
         "en": "Layer “{name}”: {duration}",
@@ -1433,6 +1456,42 @@ TEXTS = {
         "de": "Abmessungen zu groß",
         "es": "Dimensiones demasiado grandes",
     },
+    "gen.paths_title": {
+        "fr": "Tracés à vérifier",
+        "en": "Paths to check",
+        "de": "Pfade prüfen",
+        "es": "Trazados por revisar",
+    },
+    "gen.paths_body": {
+        "fr": "Le dessin contient :\n    {lines}\n\nUn tracé en double est coupé ou gravé deux fois ; un tracé presque fermé laisse un trou (la découpe ne se referme pas, le remplissage l'ignore).",
+        "en": "The drawing contains:\n    {lines}\n\nA duplicated path is cut or engraved twice; a nearly closed path leaves a gap (the cut does not close, the fill ignores it).",
+        "de": "Die Zeichnung enthält:\n    {lines}\n\nEin doppelter Pfad wird zweimal geschnitten oder graviert; ein fast geschlossener Pfad lässt eine Lücke (der Schnitt schließt sich nicht, die Füllung ignoriert ihn).",
+        "es": "El dibujo contiene:\n    {lines}\n\nUn trazado duplicado se corta o se graba dos veces; un trazado casi cerrado deja un hueco (el corte no se cierra, el relleno lo ignora).",
+    },
+    "gen.paths_line_duplicates": {
+        "fr": "calque « {name} » : {count} tracé(s) en double",
+        "en": "layer \"{name}\": {count} duplicated path(s)",
+        "de": "Ebene „{name}“: {count} doppelte(r) Pfad(e)",
+        "es": "capa «{name}»: {count} trazado(s) duplicado(s)",
+    },
+    "gen.paths_line_open": {
+        "fr": "calque « {name} » : {count} tracé(s) presque fermé(s) (bouts à moins de {gap} mm)",
+        "en": "layer \"{name}\": {count} nearly closed path(s) (ends less than {gap} mm apart)",
+        "de": "Ebene „{name}“: {count} fast geschlossene(r) Pfad(e) (Enden weniger als {gap} mm auseinander)",
+        "es": "capa «{name}»: {count} trazado(s) casi cerrado(s) (extremos a menos de {gap} mm)",
+    },
+    "gen.paths_remove": {
+        "fr": "Retirer les doublons et générer",
+        "en": "Remove duplicates and generate",
+        "de": "Duplikate entfernen und erzeugen",
+        "es": "Quitar duplicados y generar",
+    },
+    "gen.paths_keep": {
+        "fr": "Générer tel quel",
+        "en": "Generate as is",
+        "de": "Unverändert erzeugen",
+        "es": "Generar tal cual",
+    },
     "rotary.too_tall_title": {
         "fr": "Motif trop haut pour l'objet",
         "en": "Design too tall for the object",
@@ -1492,36 +1551,6 @@ TEXTS = {
         "en": "Confirm generation",
         "de": "Generierung bestätigen",
         "es": "Confirmar la generación",
-    },
-    "gen.confirm_body": {
-        "fr": "Ce job va combiner :\n\n{summary}\n\nConfirmer et générer le G-Code, ou annuler pour modifier d'abord ?",
-        "en": "This job will combine:\n\n{summary}\n\nConfirm and generate the G-code, or cancel to make changes first?",
-        "de": "Dieser Job kombiniert:\n\n{summary}\n\nBestätigen und G-Code generieren, oder abbrechen, um zuerst Änderungen vorzunehmen?",
-        "es": "Este trabajo combinará:\n\n{summary}\n\n¿Confirmar y generar el G-code, o cancelar para modificar antes?",
-    },
-    "gen.confirm_image": {
-        "fr": "• Gravure de l'image chargée",
-        "en": "• Engraving of the loaded image",
-        "de": "• Gravur des geladenen Bildes",
-        "es": "• Grabado de la imagen cargada",
-    },
-    "gen.confirm_vectors": {
-        "fr": "• {count} objet(s) vectoriel(s) sur {layers} calque(s) : {names}",
-        "en": "• {count} vector object(s) on {layers} layer(s): {names}",
-        "de": "• {count} Vektorobjekt(e) auf {layers} Ebene(n): {names}",
-        "es": "• {count} objeto(s) vectorial(es) en {layers} capa(s): {names}",
-    },
-    "gen.engrave_confirm_title": {
-        "fr": "Vérifier les réglages de gravure",
-        "en": "Check engraving settings",
-        "de": "Gravureinstellungen prüfen",
-        "es": "Comprobar los ajustes de grabado",
-    },
-    "gen.engrave_confirm_body": {
-        "fr": "Avant de générer la gravure de l'image, vérifie les réglages :\n\n• Calque : {layer}\n• Puissance : {power:.0f} %\n• Vitesse : {speed:.0f} mm/min\n• Dimensions : {width:.1f} x {height:.1f} mm\n• {material}\n\nCes valeurs te conviennent pour ce matériau ? Confirmer et générer le G-Code, ou annuler pour les modifier d'abord.",
-        "en": "Before generating the image engraving, check the settings:\n\n• Layer: {layer}\n• Power: {power:.0f} %\n• Speed: {speed:.0f} mm/min\n• Size: {width:.1f} x {height:.1f} mm\n• {material}\n\nAre these values right for this material? Confirm and generate the G-code, or cancel to change them first.",
-        "de": "Prüfe vor dem Generieren der Bildgravur die Einstellungen:\n\n• Ebene: {layer}\n• Leistung: {power:.0f} %\n• Geschwindigkeit: {speed:.0f} mm/min\n• Abmessungen: {width:.1f} x {height:.1f} mm\n• {material}\n\nPassen diese Werte für dieses Material? Bestätigen und G-Code generieren, oder abbrechen, um sie zuerst zu ändern.",
-        "es": "Antes de generar el grabado de la imagen, comprueba los ajustes:\n\n• Capa: {layer}\n• Potencia: {power:.0f} %\n• Velocidad: {speed:.0f} mm/min\n• Dimensiones: {width:.1f} x {height:.1f} mm\n• {material}\n\n¿Son correctos estos valores para este material? Confirma y genera el G-code, o cancela para modificarlos antes.",
     },
     "gen.overscan_title": {
         "fr": "Position invalide (surbalayage)",
@@ -1660,6 +1689,12 @@ TEXTS = {
         "en": "Test matrix",
         "de": "Testmatrix",
         "es": "Matriz de prueba",
+    },
+    "gen.legend_matrix_labels": {
+        "fr": "Étiquettes de la matrice",
+        "en": "Matrix labels",
+        "de": "Matrixbeschriftungen",
+        "es": "Etiquetas de la matriz",
     },
     "gen.legend_layer": {
         "fr": "Calque « {name} »",

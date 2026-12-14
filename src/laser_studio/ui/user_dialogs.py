@@ -10,10 +10,11 @@ mêmes méthodes et qui répond à la place de l'utilisateur.
         ...
     dialogs.notify(tr("project.save_success"))     # réussite : barre d'état, sans fenêtre à fermer
 """
-from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QInputDialog, QLabel, QMessageBox,
+from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QInputDialog, QLabel, QMessageBox,
                              QPushButton, QVBoxLayout)
 
 from laser_studio.i18n import tr
+from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 _YES = QMessageBox.StandardButton.Yes
 _NO = QMessageBox.StandardButton.No
@@ -92,10 +93,20 @@ class UserDialogs:
         answer, ok = QInputDialog.getText(*args, text=text) if text else QInputDialog.getText(*args)
         return answer if ok else None
 
+    def ask_lines(self, title, label, text=""):
+        """Texte de plusieurs lignes (paramètres des croquis), ou None si annulé."""
+        answer, ok = QInputDialog.getMultiLineText(self.parent, title, label, text)
+        return answer if ok else None
+
     def ask_number(self, title, label, value, minimum, maximum, decimals=1):
         """Nombre saisi (entre `minimum` et `maximum`), ou None si annulé."""
         number, ok = QInputDialog.getDouble(self.parent, title, label, value, minimum, maximum, decimals)
         return number if ok else None
+
+    def ask_values(self, title, fields):
+        """Plusieurs nombres dans une seule fenêtre. `fields` : [(libellé, valeur, minimum, maximum, décimales)] ;
+        0 décimale donne un nombre entier. Renvoie la liste des valeurs, ou None si annulé."""
+        return ValuesDialog(title, fields, self.parent).values()
 
     def choose(self, title, text, choices):
         """Choix entre plusieurs réponses, plus Annuler. `choices` : liste de (clé, libellé), le premier
@@ -135,3 +146,32 @@ class ChoiceDialog(QDialog):
 
     def choose(self):
         return self.key if self.exec() == QDialog.DialogCode.Accepted else None
+
+
+class ValuesDialog(QDialog):
+    """Un champ numérique par ligne (libellé à gauche), OK et Annuler ; le premier champ a le focus, sa valeur
+    choisie, pour taper directement."""
+
+    def __init__(self, title, fields, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        form = QFormLayout(self)
+        self.spins = []
+        for label, value, minimum, maximum, decimals in fields:
+            spin = (int_spin(int(minimum), int(maximum), value) if decimals == 0
+                    else double_spin(minimum, maximum, value, decimals))
+            form.addRow(label, spin)
+            self.spins.append(spin)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("common.cancel"))
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+        if self.spins:
+            self.spins[0].setFocus()
+            self.spins[0].selectAll()
+
+    def values(self):
+        if self.exec() != QDialog.DialogCode.Accepted:
+            return None
+        return [spin.value() for spin in self.spins]

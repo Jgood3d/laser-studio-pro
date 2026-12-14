@@ -258,10 +258,10 @@ TEXTS = {
         "es": "Ninguno (solo silueta)",
     },
     "keychain.engrave_tip": {
-        "fr": "Vectorielle : l'image est vectorisée comme dans l'onglet PNG → SVG et gravée en remplissage sur le calque de gravure.\n\nRaster : l'image est liée à la pièce (tramage au choix ci-dessous, ou celui de « Graver une image ») et la découpe est posée pile dessus.",
-        "en": "Vector: the image is vectorised as in the PNG → SVG tab and engraved as a fill on the engrave layer.\n\nRaster: the image is linked to the piece (dithering chosen below, or the one from “Engrave an image”) and the cut is placed exactly on it.",
-        "de": "Vektor: Das Bild wird wie im Tab PNG → SVG vektorisiert und als Füllung auf der Gravurebene graviert.\n\nRaster: Das Bild ist mit dem Teil verbunden (Dithering unten wählbar, oder das von „Bild gravieren“) und der Schnitt sitzt genau darauf.",
-        "es": "Vectorial: la imagen se vectoriza como en la pestaña PNG → SVG y se graba como relleno en la capa de grabado.\n\nRaster: la imagen queda ligada a la pieza (tramado elegido abajo, o el de «Grabar una imagen») y el corte se coloca justo encima.",
+        "fr": "Vectorielle : l'image est vectorisée comme dans l'onglet PNG → SVG et gravée en remplissage sur le calque de gravure.\n\nRaster : l'image est liée à la pièce (tramage au choix ci-dessous, ou le dernier choisi) et la découpe est posée pile dessus.",
+        "en": "Vector: the image is vectorised as in the PNG → SVG tab and engraved as a fill on the engrave layer.\n\nRaster: the image is linked to the piece (dithering chosen below, or the last one chosen) and the cut is placed exactly on it.",
+        "de": "Vektor: Das Bild wird wie im Tab PNG → SVG vektorisiert und als Füllung auf der Gravurebene graviert.\n\nRaster: Das Bild ist mit dem Teil verbunden (Dithering unten wählbar, oder das zuletzt gewählte) und der Schnitt sitzt genau darauf.",
+        "es": "Vectorial: la imagen se vectoriza como en la pestaña PNG → SVG y se graba como relleno en la capa de grabado.\n\nRaster: la imagen queda ligada a la pieza (tramado elegido abajo, o el último elegido) y el corte se coloca justo encima.",
     },
     "keychain.image_invert": {
         "fr": "Inverser",
@@ -526,12 +526,6 @@ TEXTS = {
         "en": "{n} piece(s) did not fit on the {w:.0f} × {h:.0f} mm sheet: {names}. Reduce the number of copies or enlarge the sheet (nesting sheet size).",
         "de": "{n} Teil(e) passen nicht auf die Platte von {w:.0f} × {h:.0f} mm: {names}. Anzahl verringern oder die Platte vergrößern (Plattengröße der Schachtelung).",
         "es": "{n} pieza(s) no caben en la plancha de {w:.0f} × {h:.0f} mm: {names}. Reduzca las copias o agrande la plancha (tamaño de plancha del anidado).",
-    },
-    "keychain.sheet.raster_note": {
-        "fr": "La planche contient des images raster : elles forment UNE image dans « Graver une image », alignée sur les découpes. Déplacez ou imbriquez la planche entière (jamais les découpes une à une) : l'image ne suivrait pas.",
-        "en": "The sheet contains raster images: they form ONE image in “Engrave an image”, aligned with the cut-outs. Move or nest the whole sheet (never single cut-outs): the image would not follow.",
-        "de": "Die Platte enthält Rasterbilder: Sie bilden EIN Bild unter „Bild gravieren“, deckungsgleich mit den Ausschnitten. Die ganze Platte verschieben oder schachteln (nie einzelne Ausschnitte): das Bild würde nicht folgen.",
-        "es": "La plancha contiene imágenes raster: forman UNA sola imagen en « Grabar una imagen », alineada con los cortes. Mueva o anide la plancha entera (nunca los cortes uno a uno): la imagen no los seguiría.",
     },
     "keychain.sheet.err.empty": {
         "fr": "La planche est vide : ajoutez au moins un modèle.",

@@ -136,6 +136,32 @@ def offset_polygon(poly, distance):
     return out + [out[0]]
 
 
+def offset_contours(polygons, distance):
+    """Décale de `distance` mm les contours fermés de `polygons` : vers l'extérieur si `distance` est positif, vers
+    l'intérieur s'il est négatif. Les trous (contours contenus dans un nombre impair d'autres) sont décalés dans
+    l'autre sens : agrandir une pièce rétrécit ses trous, comme la compensation du kerf.
+
+    Renvoie (liste de même longueur, nombre de contours décalés, nombre de contours impossibles à décaler). Un
+    élément vaut None pour un tracé ouvert ou un contour dont le décalage n'a pas de sens (détail plus fin que le
+    décalage) : l'appelant le laisse de côté."""
+    closed_idx = [i for i, poly in enumerate(polygons) if is_closed(poly)]
+    depths = nesting_depths([polygons[i] for i in closed_idx])
+    result = [None] * len(polygons)
+    done = failed = 0
+    if not distance:
+        for i in closed_idx:
+            result[i] = list(polygons[i])
+        return result, len(closed_idx), 0
+    for i, depth in zip(closed_idx, depths):
+        shifted = offset_polygon(polygons[i], distance if depth % 2 == 0 else -distance)
+        if shifted is None:
+            failed += 1
+        else:
+            result[i] = shifted
+            done += 1
+    return result, done, failed
+
+
 def compensate_kerf(polygons, kerf_mm):
     """Décale les contours fermés de `polygons` de kerf/2 (voir le module).
 

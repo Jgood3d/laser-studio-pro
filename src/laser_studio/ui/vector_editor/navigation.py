@@ -37,10 +37,20 @@ class ViewNavigator:
 
     # -- zoom
 
-    def wheel(self, delta_y):
-        """Cran de molette (angleDelta().y()) : zoom autour du curseur (ancre de la vue)."""
+    def wheel(self, delta_y, pos):
+        """Cran de molette (angleDelta().y()) : zoom autour du curseur, en `pos` (coordonnées du viewport) ; le
+        point de la scène sous la souris y reste, ce qui recadre en zoomant."""
         factor = WHEEL_ZOOM_STEP if delta_y > 0 else 1 / WHEEL_ZOOM_STEP
-        self.view.scale(factor, factor)
+        view = self.view
+        point = pos.toPoint()
+        before = view.mapToScene(point)
+        anchor = view.transformationAnchor()
+        view.setTransformationAnchor(QGraphicsView.ViewportAnchor.NoAnchor)
+        view.scale(factor, factor)
+        # Ramène sous la souris le point qui y était (sans ancre, translate fait défiler la vue).
+        shift = view.mapToScene(point) - before
+        view.translate(shift.x(), shift.y())
+        view.setTransformationAnchor(anchor)
 
     def zoom_in(self):
         """Zoom avant, centré sur le milieu de la vue."""

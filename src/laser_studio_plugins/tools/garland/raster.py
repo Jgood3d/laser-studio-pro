@@ -3,8 +3,8 @@
 Module pur (numpy, PIL, OpenCV, pas de Qt). `compose_raster` assemble UNE image au format de l'ensemble de la
 guirlande (coin bas-gauche = (0, 0), comme les objets vectoriels) : l'image de l'utilisateur recouvre chaque lettre
 (ou chaque ligne), agrandie par `decor_zoom_pct`, et tout ce qui est hors des lettres (et de leurs trous) est blanc,
-donc ne brûle pas. Le tramage est celui du RasterObject (`algo`) ou, s'il est vide, celui de l'onglet
-« Graver une image » (matière, algorithme)."""
+donc ne brûle pas. Le tramage est celui du RasterObject (`algo`) ou, s'il est vide, le dernier
+choisi."""
 import math
 from collections.abc import Sequence
 

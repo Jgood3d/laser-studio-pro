@@ -1,0 +1,28 @@
+{
+  "title": {
+    "fr": "Boule de Noël - cerf et sapins-v2",
+    "en": "Christmas ornament - deer and firs-v2",
+    "de": "Weihnachtskugel - Hirsch und Tannen-v2",
+    "es": "Bola de Navidad - ciervo y abetos-v2"
+  },
+  "description": {
+    "fr": "Boule de Noël ajourée (cerf, sapins, houx et étoiles), avec une attache pour la suspendre, et un prénom gravé sur le bandeau central, à saisir avant l'import.",
+    "en": "Openwork Christmas ornament (deer, firs, holly and stars) with a hanging loop, and a name engraved on the central band, to type before import.",
+    "de": "Durchbrochene Weihnachtskugel (Hirsch, Tannen, Stechpalme und Sterne) mit Aufhängeöse und einem auf das Mittelband gravierten Vornamen, vor dem Import einzugeben.",
+    "es": "Bola de Navidad calada (ciervo, abetos, acebo y estrellas) con una anilla para colgarla, y un nombre grabado en la banda central, a escribir antes de importar."
+  },
+  "tags": [
+    "noël",
+    "christmas",
+    "boule",
+    "ornament",
+    "sapin",
+    "prénom",
+    "cerf",
+    "deer",
+    "houx",
+    "holly"
+  ],
+  "author": "",
+  "license": ""
+}

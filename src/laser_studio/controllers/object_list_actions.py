@@ -1,6 +1,6 @@
 """Actions de la liste des objets de l'éditeur vectoriel (ObjectsPanel) : monter ou descendre, renommer,
-masquer d'un œil, ignorer, supprimer, y compris un objet à l'intérieur d'un groupe. Chacune est une étape
-d'annulation. L'arbre des groupes est parcouru par vector/object_tree.py.
+masquer d'un œil, verrouiller d'un cadenas, ignorer, supprimer, y compris un objet à l'intérieur d'un groupe.
+Chacune est une étape d'annulation. L'arbre des groupes est parcouru par vector/object_tree.py.
 
     object_list = ObjectListActions(editor)        # editor.object_list
     panel.visibility_requested.connect(object_list.set_visible)
@@ -55,6 +55,23 @@ class ObjectListActions:
         editor.canvas.push_undo_snapshot()
         obj.hidden = not visible
         editor.document.notify_changed([object_tree.refresh_ancestors(editor.document.objects, obj)])
+
+    def toggle_locked(self, obj):
+        """Cadenas : verrouille l'objet (ni cliqué ni transformé sur le canevas) ou le déverrouille."""
+        self.set_locked_objects([obj], not obj.is_locked())
+
+    def set_locked_objects(self, objects, locked):
+        """Verrouille ou déverrouille `objects` (une étape d'annulation) ; un objet verrouillé quitte la sélection
+        du canevas, pour ne plus avoir de cadre de transformation."""
+        objects = [obj for obj in objects if obj.is_locked() != locked]
+        if not objects:
+            return
+        editor = self.editor
+        editor.canvas.push_undo_snapshot()
+        for obj in objects:
+            obj.locked = locked
+        editor.document.notify_changed([object_tree.refresh_ancestors(editor.document.objects, obj)
+                                        for obj in objects])
 
     def toggle_ignored(self, obj):
         """Tête laser : met l'objet sur le calque « Ignoré » (ni affiché, ni gravé, ni découpé) en retenant son

@@ -1,5 +1,6 @@
 # Construction du paquet source (SRPM) par Copr, méthode « make srpm » :
 #   make -f .copr/Makefile srpm outdir=<dossier> [spec=<chemin du spec>]
+# (spec=packaging/compagnon/laser-studio-compagnon.spec pour le Compagnon)
 #
 # Copr appelle cette cible dans un chroot, depuis une copie du dépôt git.
 # L'archive est faite à partir du commit courant. Si ce commit porte le tag
@@ -17,7 +18,11 @@ outdir ?= $(TOP)/dist/srpm
 #   (cas du chroot de Copr).
 # - commit, snapdate et commitcount sont inscrits dans la copie du spec mise
 #   dans le SRPM : des --define seraient perdus quand Copr (ou mock) le reconstruit.
-#   Pas pour le commit du tag v<version> : c'est alors la version publiée.
+#   Pas pour le commit du tag v<version> : c'est alors la version publiée. Le
+#   Compagnon a sa propre version (0.1.0…) : pour lui, n'importe quel tag v* de
+#   Laser Studio, comme le .deb joint à la même release.
+# - _disable_source_fetch 0 : rpmbuild télécharge les autres sources du spec
+#   (roues de PyPI embarquées par le Compagnon), vérifiées ensuite dans %prep.
 # - commitcount : nombre de commits, qui ordonne les versions d'un même jour.
 #   Un clone partiel (--depth) le fausserait : l'historique est alors complété,
 #   avec les tags (sinon celui de la version ne serait pas vu).
@@ -33,12 +38,14 @@ srpm:
 	commitcount=$$($$git rev-list --count HEAD); \
 	work=$$(mktemp -d); \
 	$$git archive --format=tar.gz --prefix="$$name-$$version/" -o "$$work/$$name-$$version.tar.gz" HEAD; \
-	if $$git tag --points-at HEAD | grep -qx "v$$version"; then \
+	case "$$name" in laser-studio-compagnon) tag='v[0-9].*' ;; *) tag="v$$version" ;; esac; \
+	if $$git tag --points-at HEAD | grep -qx "$$tag"; then \
 		cp $(spec) "$$work/$$name.spec"; \
 	else \
 		{ echo "%global commit $$commit"; echo "%global snapdate $$snapdate"; echo "%global commitcount $$commitcount"; cat $(spec); } > "$$work/$$name.spec"; \
 	fi; \
-	rpmbuild -bs "$$work/$$name.spec" --define "_sourcedir $$work" --define "_srcrpmdir $(outdir)"; \
+	rpmbuild -bs "$$work/$$name.spec" --define "_sourcedir $$work" --define "_srcrpmdir $(outdir)" \
+		--define "_disable_source_fetch 0"; \
 	rm -r "$$work"
 
 .PHONY: srpm

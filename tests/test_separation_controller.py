@@ -1,5 +1,5 @@
-"""Séparation couleur / verre (controllers/separation.py) : image source,
-réglages du verre partagés avec « Graver une image », tonalité, aperçus, export."""
+"""Séparation couleur / verre (controllers/separation.py) : image source, tonalité, aperçus, export. Les miroirs
+et l'algorithme de l'image gravée sont lus sur un ImageSettings (comme ceux de SeparationImage)."""
 import os
 import sys
 import tempfile
@@ -44,23 +44,9 @@ class SeparationControllerTests(unittest.TestCase):
         self.sources = []
         self.c.source_changed.connect(lambda ratio, name: self.sources.append((ratio, name)))
 
-    def test_load_applies_the_glass_settings_and_release_gives_them_back(self):
-        self.image_settings.update(material_bg="light", invert=False, mirror_h=False, brightness=12)
+    def test_load_reports_the_image(self):
         self.c.load(self.path)
         self.assertEqual(self.sources, [(1.5, "vitrail.png")])
-        self.assertEqual((self.image_settings.material_bg, self.image_settings.invert,
-                          self.image_settings.mirror_h), ("dark", True, True))
-        self.c.load(self.path)                    # 2e image : l'état d'avant reste le premier
-        self.c.release_glass_settings()
-        self.assertEqual((self.image_settings.material_bg, self.image_settings.invert,
-                          self.image_settings.mirror_h, self.image_settings.brightness),
-                         ("light", False, False, 12))
-
-    def test_forget_glass_settings(self):
-        self.c.load(self.path)
-        self.c.forget_glass_settings()
-        self.c.release_glass_settings()           # rien à rendre
-        self.assertTrue(self.image_settings.invert)
 
     def test_transparency_is_flattened_on_white(self):
         self.c.load(self.path)

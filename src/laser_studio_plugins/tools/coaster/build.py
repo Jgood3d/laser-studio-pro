@@ -58,8 +58,6 @@ def _sheet_place(ctx, entries, choice):
     if plan.unplaced:
         ctx.dialogs.warning(tr("coaster.title"), tr("coaster.sheet.unplaced").format(
             n=len(plan.unplaced), w=sheet_w, h=sheet_h, names=", ".join(sorted(set(plan.unplaced)))))
-    if plan.image is not None:
-        ctx.dialogs.notify(tr("coaster.sheet.raster_note"))
 
 
 def _at_origin(res):

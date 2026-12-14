@@ -130,7 +130,9 @@ class PaletteIconTests(unittest.TestCase):
     def test_every_floating_bar_icon_is_bundled(self):
         from laser_studio.core.paths import find_resource
         for name in ("document-edit", "object-rotate-right", "edit-duplicate", "edit-delete", "object-ungroup",
-                     "format-node-curve", "edit-undo", "edit-redo", "list-add", "list-remove", "go-up", "go-down"):
+                     "format-node-curve", "edit-undo", "edit-redo", "list-add", "list-remove", "go-up", "go-down",
+                     "node-type-cusp", "node-type-smooth", "node-type-symmetric", "node-type-auto-smooth",
+                     "node-segment-line", "node-segment-curve"):
             self.assertIsNotNone(find_resource(os.path.join("icons", "breeze", "22x22", "actions", f"{name}.svg")),
                                  name)
 

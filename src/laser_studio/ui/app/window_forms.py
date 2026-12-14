@@ -1,4 +1,4 @@
-"""Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : à propos, support, communauté, café,
+"""Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : « à propos et soutien »,
 aide, historique des gravures, caméra, fenêtres de réglages, comparaison des tramages ; et ce
 qui touche
 Qt directement (thème de l'application, curseur d'attente). Le contrôleur décide quoi ouvrir, cet objet
@@ -13,12 +13,9 @@ from PyQt6.QtWidgets import QApplication
 
 from laser_studio.ui.about import AboutDialog
 from laser_studio.ui.app.theme import apply_app_theme
-from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeDialog
-from laser_studio.ui.community import CommunityDialog
 from laser_studio.ui.help import HelpDialog
 from laser_studio.ui.settings.categories import SettingsCategories
 from laser_studio.ui.settings.window import SettingsWindow
-from laser_studio.ui.support import SupportDialog
 from laser_studio.ui.utils import busy_cursor
 
 
@@ -36,16 +33,14 @@ class WindowForms:
     # -- fenêtres d'information
 
     def about(self):
-        AboutDialog(self.parent).exec()
+        """« À propos et soutien » ; son lien vers la documentation ouvre l'aide."""
+        AboutDialog(self.parent, on_documentation=self.help).exec()
 
-    def support(self):
-        SupportDialog(self.parent).exec()
-
-    def community(self):
-        CommunityDialog(self.parent).exec()
-
-    def coffee(self):
-        BuyMeACoffeeDialog(self.parent).exec()
+    def diagnostic_log(self):
+        """Journal de diagnostic (Aide) : lancement et connexion au graveur, à copier pour le support."""
+        from laser_studio.core.debug_log import journal_text
+        from laser_studio.ui.dialogs.diagnostic_log import DiagnosticLogDialog   # chargée à la première ouverture
+        DiagnosticLogDialog(journal_text, self.parent).exec()
 
     def help(self, page="index.md"):
         """Documentation (une seule fenêtre, réutilisée), ouverte sur `page`."""
@@ -97,14 +92,6 @@ class WindowForms:
         window.closed.connect(lambda: _disconnect(links))
         window.show()
         feed.start()
-
-    def dither_comparison(self, thumbnails, on_choose):
-        """Vignettes des algorithmes de tramage ; un clic appelle `on_choose(algorithme)`."""
-        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog
-
-        dialog = DitherComparisonDialog(self.parent, thumbnails)
-        dialog.algorithm_chosen.connect(on_choose)
-        dialog.exec()
 
     def settings_window(self, kind, title, page):
         """Fenêtre de réglages `kind` (créée à la première demande avec `title` et `page`, puis

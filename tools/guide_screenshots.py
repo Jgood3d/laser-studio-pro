@@ -220,9 +220,10 @@ def main():
     window.engraver.unlock()                 # alarme laissée par l'arrêt d'urgence de la médaille
     wait(lambda: not window.connection.is_busy(), 10)
     window.vector_editor.delete_all()
-    window.image.load_path(PHOTO)
+    window.vector_editor.importer.import_file(PHOTO)
     pump(2.0)
-    window.tabs.show(window.tab_previews)
+    window.vector_canvas.select_objects(window.vector_document.objects[-1:])
+    window.tabs.show(window.tab_vector_editor)
     shot(window, "14-photo-reglages")
     del generated[:]
     window.job.generate()
@@ -231,7 +232,7 @@ def main():
     shot(window, "15-photo-apercu-2d")
 
     print("Porte-clés")
-    window.image_actions.delete()
+    window.vector_document.load(None)
     pump(0.5)
 
     def keychain_scenario(dialog):

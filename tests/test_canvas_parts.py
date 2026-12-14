@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from laser_studio.vector.work_area import WorkArea, fit_scale, grid_step
 
 try:
-    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtCore import QEvent, QPointF, Qt
     from PyQt6.QtGui import QKeyEvent
     from PyQt6.QtWidgets import QApplication, QGraphicsScene
     from laser_studio.models.layers import LayersModel
@@ -118,6 +118,38 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Delete)), "delete")
         self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_G)))            # G seul : rien
 
+    def test_transform_keys(self):
+        shift = Qt.KeyboardModifier.ShiftModifier
+        altgr = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_H, shift, "H")), "mirror_h")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_V, shift, "V")), "mirror_v")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_R, shift, "R")), "rotate")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_BracketLeft, altgr, "[")), "rotate_step_ccw")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_BracketRight, text="]")), "rotate_step_cw")
+        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_H, text="h")))
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_X, text="x")), "construction")
+        self.assertEqual(shortcuts.command_shortcut("construction"), "X")
+        alt, alt_shift = Qt.KeyboardModifier.AltModifier, Qt.KeyboardModifier.AltModifier | shift
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Plus, alt_shift, "+")), "union")   # AZERTY
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Minus, alt, "-")), "difference")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Asterisk, alt, "*")), "intersection")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Dead_Circumflex, alt)), "exclusion")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Slash, alt, "/")), "divide")
+        self.assertEqual(shortcuts.zoom_direction(self.key(Qt.Key.Key_Minus, alt, "-")), 0)   # pas un zoom
+        self.assertEqual(shortcuts.tool_key(self.key(Qt.Key.Key_K, text="k")), "trim")
+        control = Qt.KeyboardModifier.ControlModifier
+        control_alt = control | alt
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_V, control | shift, "V")), "paste_in_place")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_V, control, "v")), "paste")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Left, control_alt)), "align_left")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_C, control_alt, "c")), "align_center")
+        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_Left, alt)))    # Alt + flèche : petit pas
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Home)), "raise_top")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_PageDown)), "lower")
+        self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier, "i")),
+                         "select_invert")
+        self.assertEqual(shortcuts.command_shortcut("paste_in_place"), "Ctrl+Shift+V")
+
     def test_zoom_and_nudge(self):
         control, shift = Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.ShiftModifier
         self.assertEqual(shortcuts.zoom_direction(self.key(Qt.Key.Key_Equal, control, "=")), 1)   # QWERTY
@@ -133,7 +165,7 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.command_shortcut("delete"), tr("keys.delete"))      # « Suppr », pas « Del »
         self.assertEqual(shortcuts.with_shortcut("Supprimer", "delete"), f"Supprimer ({tr('keys.delete')})")
         self.assertEqual(shortcuts.with_shortcut("Annuler (Ctrl+Z)", "undo"), "Annuler (Ctrl+Z)")   # pas deux fois
-        self.assertEqual(shortcuts.with_shortcut("Pivoter", "rotate"), "Pivoter")                  # sans raccourci
+        self.assertEqual(shortcuts.with_shortcut("Exploser", "explode"), "Exploser")              # sans raccourci
         self.assertEqual(shortcuts.with_shortcut("Fond caméra", None), "Fond caméra")
 
 
@@ -154,6 +186,36 @@ class CanvasTests(unittest.TestCase):
         item = canvas.add_object(obj)
         canvas.set_work_area(300, 400)
         self.assertAlmostEqual(canvas.scene_to_mm(item.sceneBoundingRect().bottomLeft())[1], 10, delta=0.5)
+
+    def test_the_bed_fills_the_view_once_shown(self):
+        """Le plateau, cadré à la création de la vue (pas encore à sa taille), est recadré à son affichage."""
+        from PyQt6.QtTest import QTest
+        canvas = VectorCanvasView(LayersModel())
+        self.addCleanup(canvas.deleteLater)
+        canvas.set_work_area(400.0, 400.0)
+        canvas.resize(1200, 900)
+        canvas.show()
+        QTest.qWait(300)                                       # cadrage différé (ViewNavigator)
+        shown = canvas.mapFromScene(canvas.grid.bounds()).boundingRect()
+        self.assertGreater(shown.height(), canvas.viewport().height() * 0.8)
+
+    def test_wheel_zooms_around_the_mouse(self):
+        canvas = VectorCanvasView(LayersModel())
+        self.addCleanup(canvas.deleteLater)
+        canvas.set_work_area(400.0, 400.0)
+        canvas.resize(1200, 900)
+        canvas.show()
+        from PyQt6.QtTest import QTest
+        QTest.qWait(300)                                       # cadrage différé (ViewNavigator)
+        mouse = QPointF(300, 250)                              # loin du centre de la vue
+        under_mouse = canvas.mapToScene(mouse.toPoint())
+        scale = canvas.transform().m11()
+        for _ in range(3):
+            canvas.navigation.wheel(120, mouse)
+        self.assertAlmostEqual(canvas.transform().m11(), scale * 1.15 ** 3, places=3)
+        after = canvas.mapToScene(mouse.toPoint())
+        self.assertAlmostEqual(after.x(), under_mouse.x(), delta=1.0)    # même point sous la souris
+        self.assertAlmostEqual(after.y(), under_mouse.y(), delta=1.0)
 
     def test_arrow_keys_ask_to_nudge_the_selection(self):
         layers = LayersModel()

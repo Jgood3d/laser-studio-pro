@@ -1,5 +1,5 @@
-"""Cohérence de la version : application, journal des modifications, README (et sa version anglaise), notes de
-version, fiche AppStream (packaging/linux/*.metainfo.xml) et spec RPM (packaging/fedora/)."""
+"""Cohérence de la version : application, journal des modifications, notes de version, fiche AppStream
+(packaging/linux/*.metainfo.xml) et spec RPM (packaging/fedora/)."""
 import glob
 import os
 import re
@@ -50,23 +50,28 @@ class ReleaseConsistencyTests(unittest.TestCase):
         self.assertEqual(re.search(r"^%global base_version\s+(\S+)", spec, re.MULTILINE).group(1), self.app_version(),
                          "base_version du spec RPM (packaging/fedora/) doit être la version de l'application")
 
-    def test_readme_announces_the_current_version(self):
-        self.assertIn(f"## Nouveautés de la version {self.app_version()}", read("README.md"))
-
     def test_release_notes_file_matches_the_version_if_present(self):
         name = f"RELEASE_NOTES_{self.app_version()}.md"          # les notes des versions précédentes sont ignorées
         if os.path.exists(os.path.join(REPO, name)):
             self.assertTrue(read(name).startswith(f"## [{self.app_version()}]"))
+
+    def test_no_draft_left_for_the_current_version(self):
+        """tools/release.py laisse des brouillons « À ÉCRIRE » / « TO WRITE » : à remplacer avant le tag."""
+        version = self.app_version()
+        metainfo = read(os.path.relpath(glob.glob(os.path.join(REPO, "packaging", "linux", "*.metainfo.xml"))[0],
+                                        REPO))
+        texts = {"metainfo": metainfo[:metainfo.find("</release>")]}
+        if os.path.exists(os.path.join(REPO, f"RELEASE_NOTES_{version}.md")):
+            texts["RELEASE_NOTES"] = read(f"RELEASE_NOTES_{version}.md")
+        for name, text in texts.items():
+            for mark in ("À ÉCRIRE", "TO WRITE"):
+                self.assertFalse(mark in text, f"brouillon « {mark} » à compléter dans {name}")
 
     def test_new_modules_are_documented_in_the_project_structure(self):
         structure = read("CONTRIBUTING.md")          # « Structure du projet », sortie du README
         for module in ("vector/dxf.py", "vector/importers.py", "settings_window.py"):
             if os.path.exists(os.path.join(ROOT, module)):
                 self.assertIn(f"`{module}`", structure, f"{module} absent de la structure du projet (CONTRIBUTING.md)")
-
-    def test_english_readme_announces_the_current_version(self):
-        self.assertIn(f"## What's new in version {self.app_version()}", read("README-EN.md"))
-
 
 if __name__ == "__main__":
     unittest.main()

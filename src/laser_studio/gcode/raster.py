@@ -57,7 +57,7 @@ def image_overscan_distance(params):
     return 0.0
 
 
-def raster_image_gcode(arr, params, progress=None, canvas=None):
+def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
     """G-Code de la gravure de l'image tramée `arr` (0 = brûlé, 255 = intact ;
     gris en mode « Niveaux de Gris »), à la taille params.width_mm x params.height_mm (JobParams),
     coin bas-gauche en image_origin(params).
@@ -71,6 +71,10 @@ def raster_image_gcode(arr, params, progress=None, canvas=None):
     repère et chaque point est ramené à la machine. `canvas` : (frame, u0, v0, largeur, hauteur) d'une image
     DÉJÀ mise sur cette toile par l'appelant (images liées, tramées après la rotation) ; `arr` n'est alors
     pas tournée une seconde fois.
+
+    Les lignes balayées vont tour à tour de gauche à droite puis de droite à gauche ; la première part de la gauche,
+    ou de la droite si `reverse` (gravure en plusieurs passes : repartir de l'autre côté à chaque passe évite que
+    les mêmes lignes soient toujours brûlées dans le même sens, ce qui marque la matière).
 
     Renvoie (lignes, durée en secondes, puissances % des tracés gravés)."""
     gcode = []
@@ -144,7 +148,7 @@ def raster_image_gcode(arr, params, progress=None, canvas=None):
         actual_y = image_y + (h - 1 - y) * step_y
         # Aller/retour alterné sur les lignes balayées (et non sur y) : deux lignes
         # séparées par des lignes vides ne partent pas du même bord.
-        is_ltr = (scanned_rows % 2 == 0)
+        is_ltr = (scanned_rows % 2 == 0) != reverse
         scanned_rows += 1
         # Origine X de CETTE ligne : décalée du réglage aller/retour
         # pour les lignes retour (voir scan_offset plus haut).

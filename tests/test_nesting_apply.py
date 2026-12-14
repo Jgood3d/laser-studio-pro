@@ -54,6 +54,11 @@ class FakeObj:
         return FakePath(self.world_polygons())
 
 
+class FakeImage(FakeObj):
+    """Image liée (RasterObject) : un cadre qui suit sa pièce sans compter dans son contour."""
+    is_attachment = True
+
+
 def rect(w, h):
     return [(0, 0), (w, 0), (w, h), (0, h), (0, 0)]
 
@@ -135,6 +140,47 @@ class RigidGroupTests(unittest.TestCase):
         rot = obj.rotation_deg
         self.assertIn(result.placements[0].angle, (90.0, 270.0))          # relatif : 30 + 90 = 120
         self.assertIn(rot, (120.0, 300.0))
+
+    def test_image_wider_than_its_plate_stays_with_the_plate(self):
+        """Une photo plus large que le dossier dépasse du contour : elle reste quand même avec sa pièce."""
+        plate = FakeObj([rect(80, 150)], 0, 0, name="decoupe")
+        slot = FakeObj([[(10, 20), (30, 20), (30, 23), (10, 23), (10, 20)]], 0, 0, name="fente")
+        text = FakeObj([rect(30, 10)], 25, 5, name="prenom")
+        image = FakeImage([rect(92, 66)], -6, 70, name="photo")             # 6 mm de chaque côté hors du dossier
+        is_cut = lambda o: o in (plate, slot)  # noqa: E731
+        pieces, members, _flags = na.build_pieces_with_flags([image, plate, slot, text], is_cut)
+        self.assertEqual(len(pieces), 1)
+        self.assertEqual(sorted(o.name for o in members[0]), ["decoupe", "fente", "photo", "prenom"])
+        xs = [x for poly in pieces[0] for x, _ in poly]
+        self.assertEqual((min(xs), max(xs)), (0, 80))                      # l'image ne change pas l'emprise
+
+    def test_image_is_moved_and_turned_with_its_plate(self):
+        plate = FakeObj([rect(80, 150)], 300, 10, name="decoupe")
+        image = FakeImage([rect(92, 66)], 294, 80, name="photo")
+        pieces, members, _flags = na.build_pieces_with_flags([plate, image], lambda o: o is plate)
+        result = ng.nest(pieces, 160, 100, spacing=1, angles=ng.ANGLE_SETS["quarters"])     # ne tient qu'à 90° / 270°
+        self.assertEqual(result.unplaced, [])
+        before = image.world_polygons()
+        na.apply_result(members, result)
+        placement = result.placements[0]
+        self.assertIn(placement.angle, (90.0, 270.0))
+        self.assertEqual(image.rotation_deg, placement.angle)
+        for (ex, ey), (gx, gy) in zip([placement.apply(p) for p in before[0]], image.world_polygons()[0]):
+            self.assertAlmostEqual(gx, ex, places=6)
+            self.assertAlmostEqual(gy, ey, places=6)
+
+    def test_image_without_cut_outline_still_hosts_the_objects_it_covers(self):
+        image = FakeImage([rect(60, 40)], 200, 200, name="photo")
+        text = FakeObj([rect(20, 5)], 210, 210, name="legende")
+        other = FakeObj([rect(30, 30)], 0, 0, name="autre")
+        pieces, members, _flags = na.build_pieces_with_flags([image, text, other], lambda o: o is other)
+        self.assertEqual(sorted(sorted(o.name for o in m) for m in members), [["autre"], ["legende", "photo"]])
+
+    def test_image_on_no_plate_stays_a_piece_of_its_own(self):
+        image = FakeImage([rect(60, 40)], 200, 200, name="photo")
+        pieces, members, _flags = na.build_pieces_with_flags([image, FakeObj([rect(30, 30)], 0, 0, name="autre")],
+                                                             lambda o: True)
+        self.assertEqual(len(pieces), 2)
 
     def test_unplaced_groups_do_not_move(self):
         big, small = FakeObj([rect(500, 500)], 7, 8), FakeObj([rect(10, 10)], 600, 600)

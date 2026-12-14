@@ -1,0 +1,46 @@
+{
+  "title": {
+    "fr": "Faire-part de naissance - carte multi-couches",
+    "en": "Birth announcement - layered card",
+    "de": "Geburtskarte - mehrlagig",
+    "es": "Tarjeta de nacimiento - capas"
+  },
+  "author": "Laser Studio Pro",
+  "license": {
+    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
+    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
+    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
+    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
+  },
+  "description": {
+    "fr": "Deux pièces de 105 × 150 mm à superposer : un fond avec le prénom gravé, date, heure, poids, taille et ville, et une face avant percée d'une fenêtre (étoile, cœur, nuage ou ourson) qui laisse voir le prénom.",
+    "en": "Two 105 × 150 mm pieces to stack: a back piece with the name engraved plus date, time, weight, length and city, and a front piece with a window (star, heart, cloud or teddy bear) showing the name.",
+    "de": "Zwei Teile 105 × 150 mm zum Übereinanderlegen: ein Hintergrund mit eingraviertem Vornamen, Datum, Uhrzeit, Gewicht, Größe und Ort, und eine Vorderseite mit Fenster (Stern, Herz, Wolke oder Teddybär), durch das der Vorname sichtbar ist.",
+    "es": "Dos piezas de 105 × 150 mm para superponer: un fondo con el nombre grabado, fecha, hora, peso, talla y ciudad, y una cara frontal con una ventana (estrella, corazón, nube u osito) que deja ver el nombre."
+  },
+  "tags": [
+    "naissance",
+    "birth",
+    "bébé",
+    "baby",
+    "faire-part",
+    "announcement",
+    "prénom",
+    "name",
+    "date",
+    "poids",
+    "weight",
+    "taille",
+    "geburt",
+    "nacimiento",
+    "multicouche",
+    "layered",
+    "fenêtre",
+    "window",
+    "superposé",
+    "étoile",
+    "cœur",
+    "nuage",
+    "ourson"
+  ]
+}

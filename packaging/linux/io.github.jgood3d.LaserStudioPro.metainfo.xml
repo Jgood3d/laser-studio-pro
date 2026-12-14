@@ -2,8 +2,8 @@
 <!-- Fiche AppStream : ce que GNOME Logiciels, Discover ou Flathub affichent de
      l'application. À valider après chaque modification avec appstreamcli
      (commande exacte dans BUILD.md, partie Linux).
-     À chaque nouvelle version, ajouter une ligne <release> en tête de <releases>
-     (le test tests/test_desktop_entry.py le vérifie). -->
+     À chaque nouvelle version, tools/release.py ajoute une ligne <release> en tête de <releases>
+     (le test tests/test_desktop_entry.py le vérifie) ; sa description, en anglais, est à écrire. -->
 <component type="desktop-application">
   <id>io.github.jgood3d.LaserStudioPro</id>
   <metadata_license>CC0-1.0</metadata_license>
@@ -45,6 +45,7 @@
   <launchable type="desktop-id">io.github.jgood3d.LaserStudioPro.desktop</launchable>
   <provides>
     <binary>laser-studio-pro</binary>
+    <mediatype>application/x-laser-studio-project</mediatype>
   </provides>
 
   <url type="homepage">https://jgood3d.github.io/laser-studio-pro/</url>
@@ -90,6 +91,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="3.0.4" date="2026-12-14">
+      <description>
+        <p>The app starts again on macOS, and engravers that are slow to answer (ESP32 boards such as the Longer Ray5) connect reliably, at a speed chosen next to the port, with a diagnostic log to copy from the Help menu. The vector editor is largely reworked: images placed on the canvas and pasted with Ctrl+V, new shapes and drawing modes with typed dimensions, snapping, rulers and guides, a transform frame, Inkscape-like node editing with segments, a parametric sketch with constraints and dimensions, path retouching and stencil bridges, and a right-click menu that only shows what applies. Projects get their own .lsp extension and open with a double click, Ctrl+S saves without asking, the tabs follow the steps of the job, the library opens at once with new models, and relief engraving gains a measured depth curve and a cut around the relief.</p>
+      </description>
+    </release>
     <release version="3.0.3" date="2026-12-06">
       <description>
         <p>Relief engraving for diode lasers (layer by layer, with a relief mode in the test matrix), adjustable scan angle per layer, SVG and DXF export of the vector drawing, nesting inside the holes of letters, names imported from a CSV file, raster images attached to their pieces, the interface starts in the system language, camera and Compagnon settings moved to the Settings window, and a package for RHEL 10 and its derivatives.</p>

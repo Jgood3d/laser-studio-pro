@@ -1,4 +1,5 @@
-"""Menu Aide : version, documentation, à propos, support, communauté et soutien."""
+"""Menu Aide : version, documentation, premiers pas, journal de diagnostic, puis « À propos et soutien »
+(support, communauté, ko-fi)."""
 
 from PyQt6.QtWidgets import QMenu
 
@@ -14,7 +15,6 @@ class HelpMenu(QMenu):
         self.addSeparator()
         self.addAction(actions.documentation)
         self.addAction(actions.first_steps)
+        self.addAction(actions.diagnostic_log)
+        self.addSeparator()
         self.addAction(actions.about)
-        self.addAction(actions.support)
-        self.addAction(actions.community)
-        self.addAction(actions.coffee)
