@@ -1,0 +1,2 @@
+**Un clic droit plus court, selon ce qui est cliqué.** Sur un objet, le menu ne montre que ce qui s'applique à lui, et range les entrées moins courantes en sous-menus (Tracé, Transformer, Ordre, Dupliquer ; Diviser et Percer dans Combiner). Dans le vide, il propose d'ajouter une forme ou un guide. En édition des nœuds, il ne montre que les actions du nœud ou du segment cliqué, qu'il choisit.
+Code : `ui/vector_editor/context_menu.py`, `ui/vector_editor/canvas.py`, `ui/vector_editor/tools/node_edit.py`. Tests : `test_canvas_groups_and_menu.py`, `test_canvas_tools.py`.

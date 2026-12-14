@@ -227,9 +227,11 @@ class VectorEditorTab(QWidget):
         objects_layout.addWidget(self.objects_panel)
         side_layout.addWidget(objects_box, 1)
         side_layout.addWidget(self.properties_box)
-        # Barre d'outils de gauche, fixe contre le canevas (sélection, texte, dessin) : un rail sur toute la hauteur.
+        # Barre d'outils de gauche, fixe contre le canevas : un rail sur toute la hauteur. D'abord les outils qui
+        # agissent sur ce qui est dessiné (sélection, nœuds, croquis), puis ceux qui ajoutent (texte, formes…).
         select, nodes, *draw = self.draw_buttons.values()
-        self.create_toolbar = _toolbar([select, nodes, None, *self._create_actions, None, *draw])
+        text = next(a for a, (name, _, _) in zip(self._create_actions, CREATE_ACTIONS) if name == "text")
+        self.create_toolbar = _toolbar([select, nodes, self.sketch_button, None, text, *draw])
         self.create_toolbar.setObjectName("tool_rail")
         self.create_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.create_toolbar.setIconSize(QSize(22, 22))

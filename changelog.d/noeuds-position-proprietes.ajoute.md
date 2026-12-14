@@ -1,0 +1,2 @@
+**Position des nœuds dans les propriétés.** En édition des nœuds, les champs X et Y des propriétés montrent la position des nœuds choisis, et une valeur tapée les y place. Avec plusieurs nœuds de positions différentes, la valeur du premier s'affiche en rouge ; en taper une les met tous dessus, ce qui les aligne d'un coup.
+Code : `ui/vector_editor/properties_panel.py`, `ui/vector_editor/tools/node_edit.py`. Tests : `test_canvas_tools.py`.

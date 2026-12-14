@@ -1,0 +1,2 @@
+**Segments en édition des nœuds.** Un clic sur le trait entre deux nœuds choisit ce segment avec ses deux nœuds (Maj + clic : plusieurs) ; il s'épaissit en bleu. Le glisser le déplace, et Suppr ou clic droit › Supprimer le segment le retire : un contour fermé s'ouvre à cet endroit, un tracé ouvert s'y coupe en deux. Les boutons droite / courbe de la barre des nœuds s'appliquent aussi au segment choisi.
+Code : `vector/bezier_nodes.py`, `ui/vector_editor/tools/node_edit.py`. Tests : `test_bezier_nodes.py`, `test_canvas_tools.py`.
