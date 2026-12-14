@@ -90,7 +90,7 @@ EDIT_GROUPS = {
 # Barre de gauche : ajouter un texte (les formes se dessinent avec les outils de la souris).
 CREATE_ACTIONS = (
     ("text", "ui.vector_add_text", "insert-text"),
-    ("sketch_new", "ui.vector_sketch_new", "draw-line"),
+    ("sketch_toggle", "ui.vector_sketch_toggle", "draw-line"),
 )
 # Outils de la souris (un seul coché à la fois) : (outil, clé du libellé, icône).
 DRAW_TOOLS = (
@@ -449,8 +449,15 @@ class VectorEditorTab(QWidget):
                                                              if name != "divide" else tr("vector.divide_tip"), name))
         # Créer et dessiner : le texte ajoute un objet ; les outils de la souris (formes comprises) sont cochables,
         # un seul à la fois (show_draw_tool).
-        self._create_actions = [self._action(tr(key), tr(key).lstrip("+ "), name, icon)
+        self._create_actions = [self._action(tr(key), tr(key + "_tip") if name == "sketch_toggle"
+                                             else tr(key).lstrip("+ "), name, icon)
                                 for name, key, icon in CREATE_ACTIONS]
+        # Croquis : interrupteur, enfoncé tant qu'un croquis est ouvert (show_sketch_mode suit le canevas : double-clic,
+        # Échap, « Rendre paramétrique »…). Après un clic, il reprend l'état réel (croquis refusé : pas de calque).
+        self.sketch_button = self._create_actions[[entry[0] for entry in CREATE_ACTIONS].index("sketch_toggle")]
+        self.sketch_button.setCheckable(True)
+        self._sketch_on = False
+        self.sketch_button.triggered.connect(lambda _checked=False: self.show_sketch_mode(self._sketch_on))
         # Fond caméra : interrupteur (capture et affiche l'image de la caméra sous la grille, pour placer le
         # travail sur la vraie matière) et bouton pour la recapturer, sans passer par la fenêtre Caméra ; au bout de
         # la barre d'édition, à droite.
@@ -689,6 +696,13 @@ class VectorEditorTab(QWidget):
     def show_hint(self, text):
         """Indice de l'outil actif, sous le canevas (VectorCanvasView.hint_changed)."""
         self.hint_label.setText(text)
+
+    def show_sketch_mode(self, on):
+        """Enfonce le bouton Croquis si un croquis est ouvert, sans émettre de demande."""
+        self._sketch_on = bool(on)
+        blocked = self.sketch_button.blockSignals(True)
+        self.sketch_button.setChecked(self._sketch_on)
+        self.sketch_button.blockSignals(blocked)
 
     def show_draw_tool(self, tool):
         """Coche le bouton de l'outil de la souris `tool` (None : sélection ; un mode coche son bouton, qui le

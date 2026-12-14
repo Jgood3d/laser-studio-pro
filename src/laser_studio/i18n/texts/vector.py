@@ -2511,6 +2511,22 @@ TEXTS = {
         "de": "Eingefügtes Bild",
         "es": "Imagen pegada",
     },
+    "ui.vector_sketch_toggle": {
+        "fr": "Croquis",
+        "en": "Sketch",
+        "de": "Skizze",
+        "es": "Croquis",
+    },
+    "ui.vector_sketch_toggle_tip": {
+        "fr": "Mode croquis : un clic ouvre un croquis vide, où tracer des traits, rectangles, polygones et cercles "
+              "à contraindre et coter ; un second clic (ou Échap) en sort",
+        "en": "Sketch mode: one click opens an empty sketch, to draw lines, rectangles, polygons and circles to "
+              "constrain and dimension; a second click (or Esc) leaves it",
+        "de": "Skizzenmodus: Ein Klick öffnet eine leere Skizze, um Linien, Rechtecke, Polygone und Kreise zu zeichnen, "
+              "einzuschränken und zu bemaßen; ein zweiter Klick (oder Esc) beendet ihn",
+        "es": "Modo croquis: un clic abre un croquis vacío, para trazar líneas, rectángulos, polígonos y círculos que "
+              "restringir y acotar; un segundo clic (o Esc) sale de él",
+    },
     "vector.weld": {
         "fr": 'Souder les parties qui se recouvrent',
         "en": 'Weld overlapping parts',

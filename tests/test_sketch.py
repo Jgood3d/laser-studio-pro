@@ -221,6 +221,23 @@ class SketchEditorTests(unittest.TestCase):
         self.document.undo()
         self.assertEqual(len(self.canvas.sketch.obj.sketch["points"]), 4)
 
+    def test_sketch_button_toggles_the_sketch_mode(self):
+        from laser_studio.ui.vector_editor.tab import VectorEditorTab
+        tab = VectorEditorTab(self.canvas)
+        self.addCleanup(tab.deleteLater)
+        tab.command.connect(lambda name: self.commands[name]())                # comme builder.py
+        self.canvas.sketch_mode_changed.connect(tab.show_sketch_mode)
+        tab.sketch_button.trigger()                                            # 1er clic : croquis vide ouvert
+        self.assertTrue(self.canvas.sketch.active)
+        self.assertTrue(tab.sketch_button.isChecked())
+        tab.sketch_button.trigger()                                            # 2e clic : on en sort
+        self.assertFalse(self.canvas.sketch.active)
+        self.assertFalse(tab.sketch_button.isChecked())
+        self.make()                                                            # ouvert autrement : le bouton suit
+        self.assertTrue(tab.sketch_button.isChecked())
+        self.canvas.sketch.exit()                                              # Échap, Entrée…
+        self.assertFalse(tab.sketch_button.isChecked())
+
     def test_curves_are_refused_and_other_tools_leave_the_sketch(self):
         obj = self.commands["sketch_new"]()
         self.canvas.add_drawn(ShapeObject("Ellipse", 30, 10, layer_id=obj.layer_id, x_mm=150, y_mm=20))
