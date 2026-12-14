@@ -1,0 +1,1 @@
+**macOS : l'application démarre de nouveau.** Elle s'arrêtait au lancement quand le moteur web de Qt (PyQt6-WebEngine, utilisé seulement par Stencil Studio) n'était pas installé, ce qui est le cas de l'application macOS. Sans lui, Stencil Studio s'ouvre dans le navigateur.
