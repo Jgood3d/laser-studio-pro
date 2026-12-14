@@ -1,14 +1,19 @@
-"""Journal de débogage de la gravure : file d'attente, envoi du G-Code et port série.
+"""Journal de débogage de la gravure : lancement, connexion, file d'attente, envoi du G-Code et port série.
 
-Activé par la variable d'environnement LASER_STUDIO_DEBUG=1 :
+Toujours actif en mémoire (niveau INFO, dernières lignes) : la fenêtre Aide › Journal de diagnostic
+l'affiche, à copier pour le support (voir journal_text).
+
+Avec la variable d'environnement LASER_STUDIO_DEBUG=1, en plus :
 - console (stderr) : niveau INFO (étapes, erreurs, blocages) ;
 - fichier gravure_debug.log du dossier de données (voir get_autosave_dir) : niveau DEBUG,
   avec en plus chaque ligne envoyée (TX) et chaque réponse de GRBL (RX).
-Sans la variable, le journal est muet (aucun handler, niveau WARNING ignoré).
 """
+import collections
 import logging
 import os
+import platform
 import re
+import sys
 
 from laser_studio.core.paths import get_autosave_dir
 
@@ -23,19 +28,85 @@ def get_logger():
     return logging.getLogger(LOGGER_NAME)
 
 
-def setup_debug_logging():
-    """Configure le journal si LASER_STUDIO_DEBUG est défini. Renvoie le chemin du fichier
-    de log, ou None si le débogage est désactivé."""
+# Lignes gardées en mémoire pour la fenêtre du journal : une longue séance reste lisible et légère.
+MEMORY_LINES = 3000
+_FORMAT = logging.Formatter("%(asctime)s.%(msecs)03d [%(threadName)s] %(levelname)s %(message)s", "%H:%M:%S")
+
+
+class MemoryLogHandler(logging.Handler):
+    """Garde les dernières lignes du journal (niveau INFO et plus) pour Aide › Journal de diagnostic."""
+
+    def __init__(self, capacity=MEMORY_LINES):
+        super().__init__(logging.INFO)
+        self.lines = collections.deque(maxlen=capacity)
+        self.setFormatter(_FORMAT)
+
+    def emit(self, record):
+        try:
+            self.lines.append(self.format(record))
+        except Exception:   # un message mal formé ne doit pas faire tomber l'appelant
+            self.handleError(record)
+
+    def text(self):
+        with self.lock:     # le port série écrit depuis d'autres fils pendant la lecture
+            return "\n".join(self.lines)
+
+
+_memory = None
+
+
+def install_memory_log():
+    """Branche le journal en mémoire (une seule fois) et laisse passer les messages INFO."""
+    global _memory
     logger = get_logger()
+    if _memory is None:
+        _memory = MemoryLogHandler()
+        logger.addHandler(_memory)
+    if logger.level == logging.NOTSET or logger.level > logging.INFO:
+        logger.setLevel(logging.INFO)
+    return _memory
+
+
+def journal_text():
+    """Texte du journal de diagnostic : système et application, puis les derniers messages."""
+    lines = startup_report()
+    if _memory is not None:
+        lines += ["", _memory.text()]
+    return "\n".join(lines)
+
+
+def startup_report():
+    """Lignes qui décrivent l'installation : version, système, Python et Qt, dossiers, options."""
+    # Importés ici : PyQt6 et la version ne servent qu'au rapport, pas aux outils sans interface.
+    from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, QLocale
+    from laser_studio.core.version import APP_VERSION
+    from laser_studio.core.paths import get_app_dir
+    flags = [name for name in ("LASER_STUDIO_DEBUG", "LASER_STUDIO_SIMULATION", "NOWARNING")
+             if os.environ.get(name, "") not in ("", "0")]
+    return [
+        f"Laser Studio Pro {APP_VERSION}",
+        f"Système : {platform.platform()} ({platform.machine()})",
+        f"Python {platform.python_version()}, Qt {QT_VERSION_STR}, PyQt {PYQT_VERSION_STR}",
+        f"Paquet : {'exécutable autonome' if getattr(sys, 'frozen', False) else 'sources ou paquet Python'}",
+        f"Programme : {get_app_dir()}",
+        f"Données : {get_autosave_dir()}",
+        f"Langue du système : {QLocale.system().name()}",
+        f"Options : {', '.join(flags) or 'aucune'}",
+    ]
+
+
+def setup_debug_logging():
+    """Branche le journal en mémoire, et le fichier détaillé si LASER_STUDIO_DEBUG est défini. Renvoie le
+    chemin du fichier de log, ou None si le débogage est désactivé."""
+    logger = get_logger()
+    install_memory_log()
     if os.environ.get("LASER_STUDIO_DEBUG", "") in ("", "0"):
-        logger.addHandler(logging.NullHandler())
         return None
-    if any(not isinstance(h, logging.NullHandler) for h in logger.handlers):
+    if any(not isinstance(h, MemoryLogHandler) for h in logger.handlers):
         return getattr(logger, "_debug_log_path", None)
     logger.setLevel(logging.DEBUG)
     logger.propagate = False
-    fmt = logging.Formatter("%(asctime)s.%(msecs)03d [%(threadName)s] %(levelname)s %(message)s",
-                            "%H:%M:%S")
+    fmt = _FORMAT
     console = logging.StreamHandler()
     console.setLevel(logging.INFO)
     console.setFormatter(fmt)

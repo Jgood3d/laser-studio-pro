@@ -83,6 +83,7 @@ class AppActions(QObject):
     # Aide
     documentation_requested = pyqtSignal()
     first_steps_requested = pyqtSignal()
+    diagnostic_log_requested = pyqtSignal()   # journal de lancement et de connexion, à copier pour le support
     about_requested = pyqtSignal()      # « À propos et soutien » : présentation, support, communauté, ko-fi
     # Image
     image_delete_requested = pyqtSignal()
@@ -375,6 +376,7 @@ class AppActions(QObject):
         self.documentation.setShortcut(QKeySequence.StandardKey.HelpContents)
         # Premiers pas : machine, connexion, homing, cadrage (controllers/first_steps.py).
         self.first_steps = self._action(QIcon(), tr("menu.help.first_steps"), self.first_steps_requested)
+        self.diagnostic_log = self._action(QIcon(), tr("menu.help.diagnostic"), self.diagnostic_log_requested)
         self.about = self._action(
             standard_icon(
                 QIcon.ThemeIcon.HelpAbout,

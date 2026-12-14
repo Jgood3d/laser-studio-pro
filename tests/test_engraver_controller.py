@@ -455,8 +455,21 @@ class ControlTests(unittest.TestCase):
         engraver, connection, dialogs, _ = make_engraver(connected=False, selected_port=lambda: "/dev/ttyUSB9 - X")
         connection.connect.return_value = False
         engraver.toggle_connection()
-        connection.connect.assert_called_once_with("/dev/ttyUSB9")
+        connection.connect.assert_called_once_with("/dev/ttyUSB9", 115200)
         self.assertEqual(dialogs.kinds(), ["error"])
+
+    def test_connects_at_the_chosen_speed_and_remembers_it(self):
+        from laser_studio.controllers.engraver import load_last_baudrate
+        from laser_studio.core import preferences
+        with preferences.in_memory():
+            engraver, connection, _, _ = make_engraver(connected=False, selected_port=lambda: "COM4 - CH340",
+                                                       selected_baudrate=lambda: 250000)
+            engraver.grbl.read_settings = mock.Mock()
+            engraver.check_grbl_settings = mock.Mock()
+            connection.connect.return_value = True
+            engraver.toggle_connection()
+            connection.connect.assert_called_once_with("COM4", 250000)
+            self.assertEqual(load_last_baudrate(), 250000)
 
     def test_no_port_selected(self):
         engraver, connection, dialogs, _ = make_engraver(connected=False)

@@ -36,6 +36,12 @@ class WindowForms:
         """« À propos et soutien » ; son lien vers la documentation ouvre l'aide."""
         AboutDialog(self.parent, on_documentation=self.help).exec()
 
+    def diagnostic_log(self):
+        """Journal de diagnostic (Aide) : lancement et connexion au graveur, à copier pour le support."""
+        from laser_studio.core.debug_log import journal_text
+        from laser_studio.ui.dialogs.diagnostic_log import DiagnosticLogDialog   # chargée à la première ouverture
+        DiagnosticLogDialog(journal_text, self.parent).exec()
+
     def help(self, page="index.md"):
         """Documentation (une seule fenêtre, réutilisée), ouverte sur `page`."""
         if self._help_dialog is None:
