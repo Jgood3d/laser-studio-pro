@@ -472,7 +472,8 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
 - **Pivoter 90°**, **Dupliquer**, **Supprimer**, **Tout supprimer**.
 - **Annuler** (Ctrl+Z) et **Refaire** (Ctrl+Y).
 - **Zoom avant** (Ctrl++) et **Zoom arrière** (Ctrl+-) : les loupes au bout
-  de la barre d'édition, ou la molette de la souris.
+  de la barre d'édition, ou la molette de la souris, qui zoome autour du
+  pointeur : le point visé reste sous la souris, on recadre en zoomant.
 - **Éditer les nœuds** pour déplacer les points d'un tracé, ou **Exploser
   en segments** pour le découper en morceaux : clic droit, ou le menu
   **Tracés et textes** de la barre d'édition (avec le texte sur un tracé et

@@ -311,7 +311,7 @@ class VectorCanvasView(QGraphicsView):
             bar = self.horizontalScrollBar()
             bar.setValue(bar.value() - (delta.y() or delta.x()))
             return
-        self.navigation.wheel(event.angleDelta().y())
+        self.navigation.wheel(event.angleDelta().y(), event.position())
         self.frame.sync()                              # la poignée de rotation garde son écart à l'écran
 
     # -- objets et sélection
