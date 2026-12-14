@@ -63,7 +63,9 @@ git diff --stat
 1. Commit `chore(release): version X.Y.Z`, push, MR de `release/X.Y.Z`
    vers `Dev`.
 2. Une fois fusionnée : MR de `Dev` vers `main`.
-3. Une fois fusionnée : tag sur `main`, à poser seulement sur demande :
+3. Une fois fusionnée, et le workflow **RPM** vert sur `main` (sinon le
+   build Copr échouera, et un tag ne se déplace jamais) : tag sur `main`, à
+   poser seulement sur demande :
    ```bash
    git fetch upstream && git switch --detach upstream/main
    git tag -a vX.Y.Z -m "Version X.Y.Z" && git push upstream vX.Y.Z
