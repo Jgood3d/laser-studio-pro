@@ -42,7 +42,8 @@ class BundledFontsTests(unittest.TestCase):
     def assert_available(self, family, bold=False):
         """La police est trouvée telle quelle (embarquée, ou installée sur le système) : sans elle, la
         police de remplacement, plus large, fait déborder les textes des modèles."""
-        if os.path.isdir(FONTS):
+        # Paquet Fedora : Rubik reste embarqué, Dancing Script vient du système (fichier retiré).
+        if os.path.isdir(FONTS) and any(family.replace(" ", "") in f for f in os.listdir(FONTS)):
             self.assertIn(family, self.bundled)
         font = QFont(family)
         font.setBold(bold)
