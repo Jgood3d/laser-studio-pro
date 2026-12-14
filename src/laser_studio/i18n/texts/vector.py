@@ -1852,6 +1852,18 @@ TEXTS = {
         "de": 'Teilen: jede Fläche, in der sich die Objekte überlappen, wird ein eigenes Objekt (Intarsien, Schablonen).',
         "es": 'Dividir: cada zona donde los objetos se solapan pasa a ser un objeto aparte (marquetería, plantillas).',
     },
+    "vector.fuse_tip": {
+        "fr": ". Donne un seul tracé ; Maj + clic : un groupe modifiable",
+        "en": ". Gives a single path; Shift + click: an editable group",
+        "de": ". Ergibt einen einzigen Pfad; Umschalt + Klick: eine bearbeitbare Gruppe",
+        "es": ". Da un solo trazado; Mayús + clic: un grupo editable",
+    },
+    "vector.fuse_empty": {
+        "fr": "Rien à garder : les objets n'ont pas de partie commune avec cette opération.",
+        "en": "Nothing to keep: the objects have no common part with this operation.",
+        "de": "Nichts zu behalten: Die Objekte haben mit dieser Operation keinen gemeinsamen Teil.",
+        "es": "Nada que conservar: los objetos no tienen ninguna parte común con esta operación.",
+    },
     "vector.flatten": {
         "fr": 'Aplatir en tracé',
         "en": 'Flatten to path',
