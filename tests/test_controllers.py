@@ -381,7 +381,7 @@ class ProjectControllerTests(_QtTest):
             "getSaveFileName",
             return_value=(path, ""),
         ):
-            return self.project.save()
+            return self.project.save_as()
 
     def test_saved_file_contains_the_state_and_the_image(self):
         path = os.path.join(self.dir, "p.lsp")
@@ -422,10 +422,11 @@ class ProjectControllerTests(_QtTest):
         self.project._show_name = lambda name, path: shown.append((name, path))
         self.project.set_name("  Porte-clés atelier ")
         self.assertEqual(shown[-1], ("Porte-clés atelier", ""))
-        path = os.path.join(self.dir, "atelier.json")
+        path = os.path.join(self.dir, "atelier.lsp")
         with mock.patch.object(QFileDialog, "getSaveFileName", return_value=(path, "")) as dialog:
-            self.project.save()
-        self.assertEqual(dialog.call_args.args[2], "Porte-clés atelier.json")          # nom proposé
+            self.project.save()                                         # jamais enregistré : la boîte
+        self.assertEqual(dialog.call_args.args[2], "Porte-clés atelier.lsp")           # nom proposé
+        self.assertEqual(dialog.call_args.args[3], "Projet Laser Studio Pro (*.lsp)")
         self.assertEqual(shown[-1], ("Porte-clés atelier", path))
         self.project.set_name("")
         self.project.open_path(path)
@@ -438,6 +439,46 @@ class ProjectControllerTests(_QtTest):
             json.dump(data, f)
         self.project.open_path(path)
         self.assertEqual(shown[-1], ("atelier", path))                                  # nom du fichier
+
+    def test_a_name_typed_without_extension_gets_lsp(self):
+        self.assertTrue(self.save_to(os.path.join(self.dir, "sans-extension")))
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "sans-extension.lsp")))
+        self.assertEqual(self.project.path, os.path.join(self.dir, "sans-extension.lsp"))
+        from PyQt6.QtWidgets import QMessageBox
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as asked:
+            self.assertFalse(self.save_to(os.path.join(self.dir, "sans-extension")))   # existe : on demande
+        asked.assert_called_once()
+
+    def test_an_old_json_project_opens_and_is_saved_as_lsp_next_to_it(self):
+        old = os.path.join(self.dir, "ancien.json")
+        self.save_to(old)
+        self.assertTrue(self.project.open_path(old))
+        with mock.patch.object(QFileDialog, "getSaveFileName") as dialog:
+            self.assertTrue(self.project.save())
+        dialog.assert_not_called()
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "ancien.lsp")))
+        self.assertTrue(os.path.exists(old))                                 # l'original reste intact
+
+    def test_ctrl_s_saves_in_place_under_the_name_of_the_header(self):
+        from PyQt6.QtWidgets import QMessageBox
+        path = os.path.join(self.dir, "boule.lsp")
+        self.save_to(path)
+        self.state["bright"] = 40
+        with mock.patch.object(QFileDialog, "getSaveFileName") as dialog:
+            self.assertTrue(self.project.save())                             # sans question, au même endroit
+            dialog.assert_not_called()
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["bright"], 40)
+            self.project.set_name("boule rouge")                             # renommer : le nom en tête
+            self.assertTrue(self.project.save())
+            renamed = os.path.join(self.dir, "boule rouge.lsp")
+            self.assertEqual(self.project.path, renamed)
+            self.assertTrue(os.path.exists(path))                            # l'ancien fichier reste
+            self.project.set_name("boule")                                   # nom d'un autre projet : on demande
+            with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as asked:
+                self.assertFalse(self.project.save())
+            asked.assert_called_once()
+            dialog.assert_not_called()
 
     def test_a_broken_file_changes_nothing(self):
         path = os.path.join(self.dir, "casse.lsp")

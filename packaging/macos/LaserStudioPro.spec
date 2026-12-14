@@ -137,6 +137,22 @@ app = BUNDLE(
         'CFBundleVersion': APP_VERSION,
         'NSHighResolutionCapable': True,
         'NSHumanReadableCopyright': 'Laser Studio Pro',
+        # Projets .lsp (du JSON) : type déclaré par l'application, qui les ouvre au double-clic
+        # (QFileOpenEvent, ui/app/file_open.py).
+        'UTExportedTypeDeclarations': [{
+            'UTTypeIdentifier': 'com.jb3dlaser.laserstudiopro.project',
+            'UTTypeDescription': 'Laser Studio Pro project',
+            'UTTypeConformsTo': ['public.json'],
+            'UTTypeIconFile': 'laser_studio_pro.icns',
+            'UTTypeTagSpecification': {'public.filename-extension': ['lsp']},
+        }],
+        'CFBundleDocumentTypes': [{
+            'CFBundleTypeName': 'Laser Studio Pro project',
+            'CFBundleTypeRole': 'Editor',
+            'LSHandlerRank': 'Owner',
+            'LSItemContentTypes': ['com.jb3dlaser.laserstudiopro.project'],
+            'CFBundleTypeIconFile': 'laser_studio_pro.icns',
+        }],
         # Justification affichée par macOS si l'app demande l'accès à un
         # port série/accessoire USB (carte GRBL).
         'NSUSBAccessSerialNumbersUsageDescription': (

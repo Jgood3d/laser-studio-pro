@@ -1,5 +1,5 @@
-"""Projet complet (.json) : enregistrement, ouverture, projets récents et
-sauvegarde automatique périodique."""
+"""Projet complet (.lsp, du JSON ; les anciens .json s'ouvrent toujours) : enregistrement, ouverture,
+projets récents et sauvegarde automatique périodique."""
 
 import base64
 import json
@@ -17,6 +17,8 @@ from laser_studio.core.debug_log import get_logger
 log = get_logger()
 
 AUTOSAVE_FILENAME = "laser_studio_pro_autosave.json"
+# Extension des projets Laser Studio Pro ; le contenu reste du JSON, et un ancien projet .json s'ouvre toujours.
+PROJECT_EXTENSION = ".lsp"
 # Projets récents gardés dans le menu Fichier.
 # Image d'un projet : 89 Mpx (Image.MAX_IMAGE_PIXELS de PIL), soit 400 x 400 mm à 23 lignes/mm.
 MAX_PROJECT_IMAGE_PIXELS = 89_478_485
@@ -105,12 +107,39 @@ class ProjectController:
     # -- enregistrer, ouvrir
 
     def save(self):
-        """Enregistre le projet. True s'il l'a été (False : annulé ou
-        erreur)."""
-        default = self.path or (f"{self.name}.json" if self.name else "")
-        path = self._dialogs.save_file(tr("project.save_title"), default, tr("project.file_filter"))
+        """Ctrl+S : enregistre le projet sans question, dans le dossier de son fichier, sous le nom saisi en tête
+        de la fenêtre (changer ce nom est la façon de renommer). Un ancien projet .json est écrit en .lsp à côté,
+        l'original reste intact. Jamais enregistré : la boîte de save_as. True s'il l'a été."""
+        if not self.path:
+            return self.save_as()
+        name = self.name or os.path.splitext(os.path.basename(self.path))[0]
+        path = os.path.join(os.path.dirname(self.path), name + PROJECT_EXTENSION)
+        if os.path.normcase(os.path.abspath(path)) != os.path.normcase(os.path.abspath(self.path)) \
+                and os.path.exists(path) and not self._dialogs.confirm_default_no(
+                    tr("project.save_title"), tr("project.overwrite").format(name=os.path.basename(path))):
+            return False                       # nouveau nom déjà pris par un autre projet : pas sans accord
+        return self._write(path)
+
+    def save_as(self):
+        """Entrée dans le nom du projet : la boîte d'enregistrement, ce nom proposé. True s'il l'a été (False :
+        annulé ou erreur)."""
+        if self.path:     # le nom saisi, dans le dossier du projet (un ancien .json : en .lsp, à côté)
+            default = os.path.join(os.path.dirname(self.path), (self.name or os.path.splitext(
+                os.path.basename(self.path))[0]) + PROJECT_EXTENSION)
+        else:
+            default = f"{self.name}{PROJECT_EXTENSION}" if self.name else ""
+        path = self._dialogs.save_file(tr("project.save_title"), default, tr("project.save_filter"))
         if not path:
             return False
+        if not os.path.splitext(path)[1]:     # nom tapé sans extension : certaines boîtes ne l'ajoutent pas
+            path += PROJECT_EXTENSION
+            # La boîte n'a pas pu demander pour ce nom-là : un projet du même nom ne s'écrase pas sans accord.
+            if os.path.exists(path) and not self._dialogs.confirm_default_no(
+                    tr("project.save_title"), tr("project.overwrite").format(name=os.path.basename(path))):
+                return False
+        return self._write(path)
+
+    def _write(self, path):
         try:
             atomic_write_json(path, self.data(), indent=4)
             self._set_file(path, self.name)

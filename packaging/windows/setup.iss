@@ -22,6 +22,8 @@ Compression=lzma
 SolidCompression=yes
 ; Chemin relatif au dossier de ce script (packaging\windows\).
 SetupIconFile=..\..\src\laser_studio\resources\laser_studio_pro.ico
+; Prévient l'Explorateur que l'association des projets .lsp a changé (section [Registry]).
+ChangesAssociations=yes
 
 [Files]
 ; Copie tout le contenu du dossier généré par PyInstaller (dist\LaserStudioPro, voir build.bat) vers le dossier de destination
@@ -33,3 +35,11 @@ Name: "{autodesktop}\Laser Studio Pro"; Filename: "{app}\LaserStudioPro.exe"; Ic
 
 [Tasks]
 Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Tâches supplémentaires"; Flags: unchecked
+
+[Registry]
+; Projets Laser Studio Pro (.lsp) : icône, et ouverture par double-clic avec l'application. Retiré à la désinstallation.
+Root: HKA; Subkey: "Software\Classes\.lsp\OpenWithProgids"; ValueType: string; ValueName: "LaserStudioPro.Project"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\LaserStudioPro.Project"; ValueType: string; ValueName: ""; ValueData: "Projet Laser Studio Pro"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\LaserStudioPro.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\laser_studio_pro.ico"
+Root: HKA; Subkey: "Software\Classes\LaserStudioPro.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\LaserStudioPro.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\LaserStudioPro.exe\SupportedTypes"; ValueType: string; ValueName: ".lsp"; ValueData: ""

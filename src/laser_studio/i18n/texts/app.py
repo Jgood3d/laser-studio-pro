@@ -494,10 +494,10 @@ TEXTS = {
         "fr": "Sans titre", "en": "Untitled", "de": "Ohne Titel", "es": "Sin título",
     },
     "header.rename_tip": {
-        "fr": "Nom du projet : cliquez pour le changer, il est proposé à l'enregistrement",
-        "en": "Project name: click to change it; it is suggested when saving",
-        "de": "Projektname: zum Ändern klicken; er wird beim Speichern vorgeschlagen",
-        "es": "Nombre del proyecto: haga clic para cambiarlo; se propone al guardar",
+        "fr": "Nom du projet : cliquez pour le changer, puis Entrée pour enregistrer le projet sous ce nom",
+        "en": "Project name: click to change it, then press Enter to save the project under this name",
+        "de": "Projektname: zum Ändern klicken, dann mit der Eingabetaste das Projekt unter diesem Namen speichern",
+        "es": "Nombre del proyecto: haga clic para cambiarlo y pulse Intro para guardar el proyecto con este nombre",
     },
     "header.not_saved": {
         "fr": "Pas encore enregistré", "en": "Not saved yet", "de": "Noch nicht gespeichert",
@@ -511,10 +511,22 @@ TEXTS = {
         "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",
     },
     "project.file_filter": {
-        "fr": "Projet laser (*.json)",
-        "en": "Laser project (*.json)",
-        "de": "Laserprojekt (*.json)",
-        "es": "Proyecto láser (*.json)",
+        "fr": "Projets Laser Studio Pro (*.lsp *.json);;Tous les fichiers (*)",
+        "en": "Laser Studio Pro projects (*.lsp *.json);;All files (*)",
+        "de": "Laser-Studio-Pro-Projekte (*.lsp *.json);;Alle Dateien (*)",
+        "es": "Proyectos Laser Studio Pro (*.lsp *.json);;Todos los archivos (*)",
+    },
+    "project.overwrite": {
+        "fr": "Le projet « {name} » existe déjà. Le remplacer ?",
+        "en": "The project “{name}” already exists. Replace it?",
+        "de": "Das Projekt „{name}“ existiert bereits. Ersetzen?",
+        "es": "El proyecto «{name}» ya existe. ¿Reemplazarlo?",
+    },
+    "project.save_filter": {
+        "fr": "Projet Laser Studio Pro (*.lsp)",
+        "en": "Laser Studio Pro project (*.lsp)",
+        "de": "Laser-Studio-Pro-Projekt (*.lsp)",
+        "es": "Proyecto Laser Studio Pro (*.lsp)",
     },
     "project.save_success_title": {
         "fr": "Sauvegarde",

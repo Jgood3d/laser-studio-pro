@@ -37,6 +37,9 @@ def main():
     app = QApplication(sys.argv)
     # Sous Linux, la fenêtre est rattachée à son fichier .desktop (icône du dock sous Wayland).
     app.setDesktopFileName(APP_ID)
+    # Projet passé par le système (double-clic sur un .lsp) : ouvert une fois la fenêtre prête.
+    from laser_studio.ui.app.file_open import ProjectFileOpener
+    project_opener = ProjectFileOpener(app)
     # Polices embarquées (resources/fonts/) : modèles de la bibliothèque et générateurs. Avant tout affichage :
     # chargée après, une police du même nom installée sur le système passe devant (le Rubik du paquet
     # google-rubik-fonts de Fedora, que FreeType ne sait pas lire : textes vides).
@@ -108,6 +111,7 @@ def main():
         # et le splash d'être affiché pendant ce temps.
         def show_main_window():
             window.showMaximized()
+            project_opener.attach(window.project.open_path)
             if window.first_steps.should_show_at_launch():
                 open_first_steps(window, window.first_steps)
             splash.finish(window)

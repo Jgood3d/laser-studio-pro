@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Type de fichier des projets Laser Studio Pro (.lsp, contenu JSON), installé dans
+     /usr/share/mime/packages/ : le gestionnaire de fichiers les ouvre avec l'application (MimeType= du .desktop). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-laser-studio-project">
+    <comment>Laser Studio Pro project</comment>
+    <comment xml:lang="fr">Projet Laser Studio Pro</comment>
+    <comment xml:lang="de">Laser-Studio-Pro-Projekt</comment>
+    <comment xml:lang="es">Proyecto de Laser Studio Pro</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="io.github.jgood3d.LaserStudioPro"/>
+    <glob pattern="*.lsp"/>
+  </mime-type>
+</mime-info>
