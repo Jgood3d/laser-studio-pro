@@ -1,5 +1,5 @@
 """Retouches de tracés à la façon de Fusion (« Modifier ») : ajuster un morceau entre deux croisements, prolonger
-une extrémité jusqu'au contour suivant, arrondir (congé) ou couper (chanfrein) un coin.
+une extrémité jusqu'au contour suivant, arrondir (congé) ou couper (chanfrein) un coin, couper au ciseau.
 
 Calcul pur, sans Qt, sur les sous-tracés de vector/bezier_nodes.py en coordonnées monde (mm). Une position le
 long d'un sous-tracé s'écrit u = i + t : segment i, paramètre t dans [0, 1]. Les courbes restent des courbes :
@@ -7,6 +7,8 @@ un morceau coupé l'est par de Casteljau (bezier_nodes.sub_curve).
 
     cuts = crossings(sub, polylines)             # les u où le sous-tracé croise les autres contours
     trim(sub, u, cuts)                           # ce qui reste une fois le morceau autour de u retiré
+    break_at(sub, u)                             # coupe en u : deux ouverts, ou un ouvert si fermé
+    break_mark(sub, u)                            # trait d'aperçu perpendiculaire au point de coupe
     fillet(sub, i, 2.0)                          # coin du nœud i arrondi au rayon 2 mm
 """
 import math
@@ -163,6 +165,71 @@ def removed_piece(sub, u, cuts):
     if bounds is None:
         return sub
     return piece(sub, *bounds)
+
+
+CUT_GAP_MM = 0.02      # fente laissée par les ciseaux dans un contour fermé (voir break_at)
+
+
+def break_at(sub, u):
+    """Coupe le sous-tracé au paramètre u (ciseaux).
+
+    - tracé ouvert : deux sous-tracés ouverts (gauche et droite de u), ou une liste d'un seul élément
+      égal à `sub` si u est trop près d'une extrémité (aucun changement) ;
+    - tracé fermé : un seul sous-tracé ouvert, qui part de u et y revient avec une fente de CUT_GAP_MM : un tracé
+      dont le dernier point retombe sur le premier est relu comme fermé (bezier_path.path_to_subpaths).
+
+    Les courbes restent des courbes (piece / de Casteljau). Liste vide si le sous-tracé est trop court.
+    """
+    try:
+        end = sub.segment_count()
+        if end < 1 or len(sub.nodes) < 2:
+            return []
+        u = float(u)
+        if not sub.closed:
+            if u <= _SAME_U or u >= end - _SAME_U:
+                return [sub]
+            left = piece(sub, 0.0, u)
+            right = piece(sub, u, float(end))
+            parts = [p for p in (left, right) if p is not None and len(p.nodes) >= 2]
+            return parts or [sub]
+        i = int(math.floor(u + _EPS)) % end
+        a, b = point_at(sub.segment(i), 0.0), point_at(sub.segment(i), 1.0)
+        du = min(0.25, CUT_GAP_MM / 2 / max(math.hypot(b[0] - a[0], b[1] - a[1]), _EPS))
+        opened = piece(sub, u + du, u + end - du)
+        if opened is None or len(opened.nodes) < 2:
+            return []
+        opened.closed = False
+        return [opened]
+    except Exception:  # sous-tracé dégénéré (segment nul…) : pas de coupe, le clic des Ciseaux ne fait rien
+        return []
+
+
+def break_mark(sub, u, length_mm=1.5):
+    """Petit trait perpendiculaire au sous-tracé en u (aperçu du point de coupe), ou None."""
+    try:
+        end = sub.segment_count()
+        if end < 1:
+            return None
+        u = min(max(float(u), 0.0), float(end) - 1e-9)
+        i = min(int(math.floor(u + _EPS)), end - 1)
+        t = u - i
+        segment = sub.segment(i)
+        point = point_at(segment, t)
+        # Tangente approximée sur le segment (droite ou courbe)
+        a = point_at(segment, max(0.0, t - 0.02))
+        b = point_at(segment, min(1.0, t + 0.02))
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        norm = math.hypot(tx, ty)
+        if norm < _EPS:
+            tx, ty = 1.0, 0.0
+            norm = 1.0
+        nx, ny = -ty / norm, tx / norm
+        half = length_mm / 2.0
+        p0 = (point[0] - nx * half, point[1] - ny * half)
+        p1 = (point[0] + nx * half, point[1] + ny * half)
+        return Subpath([Node(*p0), Node(*p1)], closed=False)
+    except Exception:  # aperçu seulement : sans repère sur un sous-tracé dégénéré, rien n'est coupé
+        return None
 
 
 def nearest_position(sub, x, y):

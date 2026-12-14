@@ -1750,6 +1750,18 @@ TEXTS = {
         "de": 'Pfade per Klick bearbeiten: stutzen, verlängern, abrunden, fasen, versetzen, Haltestege (K).',
         "es": 'Retocar trazados con un clic: recortar, alargar, empalme, chaflán, desplazar, puentes de sujeción (K).',
     },
+    "ui.vector_tool_scissors": {
+        "fr": 'Ciseaux',
+        "en": 'Scissors',
+        "de": 'Schere',
+        "es": 'Tijeras',
+    },
+    "ui.vector_tool_scissors_tip": {
+        "fr": 'Couper un tracé au point cliqué, sans intersection nécessaire (S).',
+        "en": 'Cut a path at the clicked point, no intersection needed (S).',
+        "de": 'Einen Pfad am angeklickten Punkt teilen, ohne Schnittpunkt (S).',
+        "es": 'Cortar un trazado en el punto pulsado, sin intersección (S).',
+    },
     "ui.vector_mode_trim": {
         "fr": 'Ajuster',
         "en": 'Trim',
@@ -1791,6 +1803,12 @@ TEXTS = {
         "en": 'Extend: click near an end, it reaches the next outline. Esc: selection.',
         "de": 'Verlängern: nahe einem Ende klicken, es reicht bis zur nächsten Kontur. Esc: Auswahl.',
         "es": 'Alargar: haga clic cerca de un extremo, llega hasta el contorno siguiente. Esc: selección.',
+    },
+    "hint.scissors": {
+        "fr": 'Ciseaux (S) : cliquez pour couper. Le morceau le plus court est sélectionné — Suppr pour l\'enlever. Échap : sélection.',
+        "en": 'Scissors (S): click to cut. The shorter piece is selected — Delete to remove it. Esc: selection.',
+        "de": 'Schere (S): klicken zum Teilen. Das kürzere Stück ist ausgewählt — Entf zum Entfernen. Esc: Auswahl.',
+        "es": 'Tijeras (S): clic para cortar. El tramo más corto queda seleccionado — Supr para quitarlo. Esc: selección.',
     },
     "hint.fillet": {
         "fr": 'Congé : cliquez un coin (Maj : tous les coins du contour) ; tapez le rayon puis Entrée.',

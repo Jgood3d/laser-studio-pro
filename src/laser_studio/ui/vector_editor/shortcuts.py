@@ -51,7 +51,7 @@ ZOOM_OUT_KEYS = (Qt.Key.Key_Minus,)
 # Une lettre par outil, sans modificateur (comme Inkscape et Fusion) ; « select » : la flèche.
 TOOL_KEYS = {Qt.Key.Key_V: "select", Qt.Key.Key_N: "nodes", Qt.Key.Key_R: "rect", Qt.Key.Key_P: "polygon",
              Qt.Key.Key_C: "circle", Qt.Key.Key_E: "ellipse", Qt.Key.Key_L: "polyline", Qt.Key.Key_B: "bezier",
-             Qt.Key.Key_M: "measure", Qt.Key.Key_K: "trim"}
+             Qt.Key.Key_M: "measure", Qt.Key.Key_K: "trim", Qt.Key.Key_S: "scissors"}
 TEXT_KEY = Qt.Key.Key_T
 
 

@@ -408,7 +408,7 @@ class VectorCanvasView(QGraphicsView):
             self._draw_tool = tool
             self.drawing.layer_id = layer_id
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
-            self.setCursor(Qt.CursorShape.CrossCursor)
+            self.setCursor(self.modify.tool_cursor() or Qt.CursorShape.CrossCursor)
             self.scene_obj.clearSelection()
             self.setFocus(Qt.FocusReason.OtherFocusReason)
         self.draw_tool_changed.emit(self._draw_tool)

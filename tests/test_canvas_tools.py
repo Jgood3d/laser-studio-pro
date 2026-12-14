@@ -1077,6 +1077,37 @@ class CanvasToolsTests(unittest.TestCase):
         box = self.canvas.objects[-1].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 50.0, delta=0.8)
 
+    def test_scissors_cut_a_line_and_open_a_closed_outline(self):
+        """Ciseaux (S) : un clic coupe un trait en deux objets (le plus court est sélectionné), ouvre un contour
+        fermé au point cliqué ; une étape d'annulation par coupe ; l'outil reste actif."""
+        from laser_studio.vector import path_ops
+        from laser_studio.vector.bezier_nodes import Node, Subpath
+        like = ShapeObject("Rectangle", 1, 1, layer_id=self.layer)
+        self.canvas.add_object(path_ops.subpaths_object([Subpath([Node(20, 20), Node(80, 20)])], like))
+        self.canvas.set_draw_tool("scissors", self.layer)
+        self.assertEqual(self.canvas.draw_tool, "scissors")
+        self.move(30, 20)
+        self.assertFalse(self.canvas.modify.preview.path().isEmpty())      # le trait de coupe s'affiche
+        self.click(30, 20)
+        self.assertEqual(len(self.canvas.objects), 2)
+        widths = sorted(o.world_path().boundingRect().width() for o in self.canvas.objects)
+        self.assertAlmostEqual(widths[0], 10.0, delta=0.1)
+        self.assertAlmostEqual(widths[1], 50.0, delta=0.1)
+        selected = self.canvas.items.selected()
+        self.assertEqual(len(selected), 1)                      # le morceau le plus court, prêt pour Suppr
+        self.assertAlmostEqual(selected[0].obj.world_path().boundingRect().width(), 10.0, delta=0.1)
+        self.assertEqual(self.canvas.draw_tool, "scissors")
+        self.click(20, 20)                                      # sur une extrémité : rien à couper
+        self.assertEqual(len(self.canvas.objects), 2)
+        self.canvas.document.undo()
+        self.assertEqual(len(self.canvas.objects), 1)
+        self.assertAlmostEqual(self.canvas.objects[0].world_path().boundingRect().width(), 60.0, delta=0.1)
+        self.canvas.add_object(ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=60))
+        self.click(70, 60)                                      # milieu du bord bas du rectangle
+        self.assertEqual(len(self.canvas.objects), 2)           # le trait, et le rectangle ouvert (pas coupé en deux)
+        opened = self.canvas.objects[-1]
+        self.assertFalse(path_ops.world_subpaths(opened)[0].closed)
+
     def test_region_mode_fills_the_cell_closed_by_crossing_lines(self):
         """Modifier › Région : un clic dans la case fermée par quatre traits qui se croisent y crée sa forme."""
         from laser_studio.vector import path_ops
