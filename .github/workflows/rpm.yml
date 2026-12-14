@@ -1,0 +1,78 @@
+name: RPM
+
+# Construit le paquet RPM exactement comme Copr, avant qu'il parte sur Copr :
+# même SRPM (make -f .copr/Makefile srpm), mêmes dépendances (paquets du système
+# et dépôt Copr alemorvan/laser-studio-pro), même %check (un processus par
+# fichier de test, sans préférences, en anglais). Un job vert ici = un build
+# Copr vert. La CI « Tests » (Ubuntu, pip, un seul processus) ne voit pas ces
+# écarts : langue laissée par un test précédent, PyQt et Python de Fedora, EL10.
+#
+# Déclenché sur les MR vers main (à rendre obligatoire dans la protection de la
+# branche), sur chaque push vers main, et à la main.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  rpm:
+    name: RPM ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Fedora
+            image: registry.fedoraproject.org/fedora:latest
+          - name: EL10
+            image: quay.io/centos/centos:stream10
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      # git avant le checkout : sans lui, actions/checkout télécharge une archive
+      # sans historique, et le Makefile a besoin des commits et des tags.
+      - name: Outils de construction
+        run: |
+          dnf -y install git make rpm-build 'dnf-command(builddep)' 'dnf-command(copr)'
+
+      # EL10 : comme le chroot epel-10 de Copr (CentOS Stream 10 + CRB + EPEL).
+      - name: CRB et EPEL (EL10)
+        if: matrix.name == 'EL10'
+        run: |
+          dnf config-manager --set-enabled crb
+          dnf -y install https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
+
+      # Dépendances absentes de Fedora / EPEL (svg.path, pyqtgraph…), que Copr
+      # prend dans le dépôt du projet.
+      - name: Dépôt Copr du projet
+        run: dnf -y copr enable alemorvan/laser-studio-pro
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Paquet source (comme Copr)
+        run: make -f .copr/Makefile srpm outdir="$PWD/srpm"
+
+      - name: Dépendances de construction
+        run: dnf -y builddep srpm/*.src.rpm
+
+      # Dépendances Python générées par le spec (%generate_buildrequires) :
+      # rpmbuild s'arrête (code 11) tant qu'il en manque et les écrit dans un
+      # .buildreqs.nosrc.rpm ; on les installe et on recommence, comme mock.
+      - name: Construction et %check
+        run: |
+          for pass in 1 2 3 4 5; do
+            rc=0; rpmbuild --rebuild srpm/*.src.rpm || rc=$?
+            [ "$rc" -eq 11 ] || exit "$rc"
+            dnf -y builddep ~/rpmbuild/SRPMS/*.buildreqs.nosrc.rpm
+            rm ~/rpmbuild/SRPMS/*.buildreqs.nosrc.rpm
+          done
+          exit 1
