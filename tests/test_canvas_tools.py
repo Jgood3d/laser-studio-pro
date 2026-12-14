@@ -1031,7 +1031,8 @@ class CanvasToolsTests(unittest.TestCase):
         hints = []
         self.canvas.hint_changed.connect(hints.append)
         self.canvas.set_draw_tool("rect3", self.layer)
-        self.assertIn("Rectangle", hints[-1])
+        from laser_studio.i18n import tr
+        self.assertEqual(hints[-1], tr("hint.rect3_1"))               # quelle que soit la langue (Copr : anglais)
         self.click(40, 40)
         self.click(80, 40)
         self.assertEqual(hints[-1], self.canvas.drawing.hint())
