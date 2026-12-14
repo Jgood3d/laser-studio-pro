@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from laser_studio.vector.work_area import WorkArea, fit_scale, grid_step
 
 try:
-    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtCore import QEvent, QPointF, Qt
     from PyQt6.QtGui import QKeyEvent
     from PyQt6.QtWidgets import QApplication, QGraphicsScene
     from laser_studio.models.layers import LayersModel
@@ -198,6 +198,24 @@ class CanvasTests(unittest.TestCase):
         QTest.qWait(300)                                       # cadrage différé (ViewNavigator)
         shown = canvas.mapFromScene(canvas.grid.bounds()).boundingRect()
         self.assertGreater(shown.height(), canvas.viewport().height() * 0.8)
+
+    def test_wheel_zooms_around_the_mouse(self):
+        canvas = VectorCanvasView(LayersModel())
+        self.addCleanup(canvas.deleteLater)
+        canvas.set_work_area(400.0, 400.0)
+        canvas.resize(1200, 900)
+        canvas.show()
+        from PyQt6.QtTest import QTest
+        QTest.qWait(300)                                       # cadrage différé (ViewNavigator)
+        mouse = QPointF(300, 250)                              # loin du centre de la vue
+        under_mouse = canvas.mapToScene(mouse.toPoint())
+        scale = canvas.transform().m11()
+        for _ in range(3):
+            canvas.navigation.wheel(120, mouse)
+        self.assertAlmostEqual(canvas.transform().m11(), scale * 1.15 ** 3, places=3)
+        after = canvas.mapToScene(mouse.toPoint())
+        self.assertAlmostEqual(after.x(), under_mouse.x(), delta=1.0)    # même point sous la souris
+        self.assertAlmostEqual(after.y(), under_mouse.y(), delta=1.0)
 
     def test_arrow_keys_ask_to_nudge_the_selection(self):
         layers = LayersModel()
