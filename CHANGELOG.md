@@ -13,6 +13,9 @@ changement ; `python tools/release.py --apercu` les montre comme ils apparaîtro
 **Paquet Fedora : les textes en Rubik ne sont plus vides.** Médailles, numéro de maison, prénoms des modèles et générateurs utilisent la police Rubik ; celle du paquet `google-rubik-fonts` de Fedora est illisible pour Qt et donnait des textes vides. Le paquet garde maintenant sa propre copie de Rubik, comme sous EL10.
 Code : `packaging/fedora/laser-studio-pro.spec`. Tests : `test_bundled_fonts.py`, `test_library_weld.py`.
 
+**Plus d'arrêt brutal en fermant l'application juste après son lancement.** Le préchargement de la bibliothèque, qui tourne en arrière-plan les premières secondes, pouvait être interrompu en plein calcul et faire planter la fermeture. L'application attend maintenant qu'il ait fini.
+Code : `controllers/generators.py`. Tests : `test_generators_controller.py`.
+
 ## [3.0.4] — 2026-12-14
 
 ### Ajouté

@@ -10,6 +10,8 @@ ses pièces ; il garde les derniers réglages de chaque outil.
 import threading
 from contextlib import nullcontext
 
+from PyQt6.QtCore import QCoreApplication
+
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
@@ -70,8 +72,14 @@ class GeneratorsController:
                     tool.preload()
                 except Exception:  # préchargement facultatif : jamais d'arrêt pour lui
                     log.exception("Préchargement de l'outil %s", tool.key)
-        thread = threading.Thread(target=run, name="preload-tools", daemon=True)
+        # Pas de fil « daemon » : Python le tuerait à la sortie en plein calcul Qt (police, tracé), ce qui fait
+        # avorter le programme. On l'attend avant que QApplication disparaisse (fermeture dans les premières
+        # secondes), et Python l'attend aussi à la fin de l'interpréteur (tests).
+        thread = threading.Thread(target=run, name="preload-tools")
         thread.start()
+        app = QCoreApplication.instance()
+        if app is not None:
+            app.aboutToQuit.connect(thread.join)
         return thread
 
     def context(self):

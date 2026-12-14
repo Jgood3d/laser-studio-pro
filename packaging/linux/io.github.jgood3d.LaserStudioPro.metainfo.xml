@@ -93,7 +93,7 @@
   <releases>
     <release version="3.0.5" date="2026-12-14">
       <description>
-        <p>On Fedora, texts using the Rubik font (medals, house numbers, names in the library models, generators) are no longer blank: the package keeps its own copy of the font.</p>
+        <p>On Fedora, texts using the Rubik font (medals, house numbers, names in the library models, generators) are no longer blank: the package keeps its own copy of the font. Closing the app in the first seconds after launch no longer crashes it.</p>
       </description>
     </release>
     <release version="3.0.4" date="2026-12-14">
