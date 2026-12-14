@@ -91,6 +91,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="3.0.5" date="2026-12-14">
+      <description>
+        <p>On Fedora, texts using the Rubik font (medals, house numbers, names in the library models, generators) are no longer blank: the package keeps its own copy of the font.</p>
+      </description>
+    </release>
     <release version="3.0.4" date="2026-12-14">
       <description>
         <p>The app starts again on macOS, and engravers that are slow to answer (ESP32 boards such as the Longer Ray5) connect reliably, at a speed chosen next to the port, with a diagnostic log to copy from the Help menu. The vector editor is largely reworked: images placed on the canvas and pasted with Ctrl+V, new shapes and drawing modes with typed dimensions, snapping, rulers and guides, a transform frame, Inkscape-like node editing with segments, a parametric sketch with constraints and dimensions, path retouching and stencil bridges, and a right-click menu that only shows what applies. Projects get their own .lsp extension and open with a double click, Ctrl+S saves without asking, the tabs follow the steps of the job, the library opens at once with new models, and relief engraving gains a measured depth curve and a cut around the relief.</p>
