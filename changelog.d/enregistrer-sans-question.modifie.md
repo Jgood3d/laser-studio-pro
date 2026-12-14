@@ -1,0 +1,2 @@
+**Ctrl + S enregistre sans question.** Un projet déjà enregistré est réécrit à la place de son fichier, sous le nom tapé en haut de la fenêtre : changer ce nom est la façon de renommer le projet (l'ancien fichier reste, et un nom déjà pris demande confirmation). La boîte d'enregistrement s'ouvre pour un projet jamais enregistré, ou par Entrée dans le nom du projet.
+Code : `controllers/project.py`, `ui/app/main_window.py`. Tests : `test_controllers.py`.

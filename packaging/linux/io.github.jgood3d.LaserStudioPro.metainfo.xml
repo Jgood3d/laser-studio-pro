@@ -45,6 +45,7 @@
   <launchable type="desktop-id">io.github.jgood3d.LaserStudioPro.desktop</launchable>
   <provides>
     <binary>laser-studio-pro</binary>
+    <mediatype>application/x-laser-studio-project</mediatype>
   </provides>
 
   <url type="homepage">https://jgood3d.github.io/laser-studio-pro/</url>

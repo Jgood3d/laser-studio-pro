@@ -159,6 +159,17 @@ class MainWindowTests(unittest.TestCase):
         self.assertEqual(titles[:3], ["Préparer", "Configurer", "Graver"])
         w.project.set_name("")
 
+    def test_enter_in_the_project_name_opens_the_save_dialog_with_it(self):
+        from PyQt6.QtWidgets import QFileDialog
+        w = self.win
+        w.header.name_edit.setText("Boule")
+        with mock.patch.object(QFileDialog, "getSaveFileName", return_value=("", "")) as dialog:
+            w.header.name_edit.returnPressed.emit()
+            w.header.name_edit.editingFinished.emit()          # Qt l'émet juste après : pas de seconde boîte
+        dialog.assert_called_once()
+        self.assertEqual(dialog.call_args.args[2], "Boule.lsp")
+        w.project.set_name("")
+
     def test_image_tab_is_gone_and_the_steps_are_in_order(self):
         titles = [self.tabs.tabText(i) for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)]
         self.assertEqual([t for t in titles if t in ("Préparer", "Configurer", "Graver")],
