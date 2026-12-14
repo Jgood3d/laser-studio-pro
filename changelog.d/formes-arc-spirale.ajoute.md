@@ -1,1 +1,0 @@
-**Nouvelles formes.** Le Trait sait tracer des arcs tangents (touche **A**), l'outil Polygone dessine une spirale, et le clic droit ajoute un point de perçage, un trou de vis (M2 à M8), des cercles concentriques autour d'un cercle ou des encoches d'emboîtement sur un rectangle.

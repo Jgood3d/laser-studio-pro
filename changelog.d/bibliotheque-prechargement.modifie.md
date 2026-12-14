@@ -1,1 +1,0 @@
-**La bibliothèque est prête dès son ouverture.** Ses vignettes sont calculées en arrière-plan quelques secondes après le démarrage de l'application : la fenêtre s'ouvre ensuite sans attendre, même quand la bibliothèque grossit. Les boutons du bas de la fenêtre des outils ne touchent plus la poignée de redimensionnement.

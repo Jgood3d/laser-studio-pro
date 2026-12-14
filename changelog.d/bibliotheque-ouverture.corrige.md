@@ -1,1 +1,0 @@
-**La bibliothèque s'ouvre plus vite.** La première ouverture prend environ un tiers du temps d'avant, et les suivantes sont immédiates : les vignettes ne sont plus recalculées à chaque fois. La fiche d'un modèle à prénom découpé suit aussi la saisie bien plus vite.

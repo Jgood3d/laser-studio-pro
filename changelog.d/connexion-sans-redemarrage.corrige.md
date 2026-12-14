@@ -1,2 +1,0 @@
-**Connexion au graveur plus sûre, comme LaserGRBL.** Le port s'ouvre sans redémarrer la carte du graveur, GRBL est remis à zéro (Ctrl-X), puis interrogé jusqu'à sa première réponse, 10 secondes au plus, au lieu d'une attente fixe de 2 secondes. Les cartes ESP32 lentes à démarrer (Longer Ray5…) se connectent mieux, et un graveur muet donne un message clair au lieu d'une connexion qui n'en est pas une.
-Code : `laser_common/grbl/connection.py`. Tests : `test_grbl_connect_handshake.py`.

@@ -1,2 +1,0 @@
-**Vitesse de connexion au choix.** À côté du port du graveur, une liste propose les vitesses courantes (9600 à 921600 bauds, 115200 par défaut), et accepte une autre valeur tapée au clavier. La dernière vitesse qui a permis de se connecter est retenue.
-Code : `laser_common/grbl/ports.py`, `ui/machine/connection/panel.py`, `controllers/engraver.py`. Tests : `test_grbl_connect_handshake.py`, `test_engraver_controller.py`.

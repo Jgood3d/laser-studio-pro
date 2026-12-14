@@ -1,2 +1,0 @@
-**Dissoudre ou diviser un segment.** En édition des nœuds, le clic droit sur un segment le choisit et propose, en plus de Supprimer (toujours la touche Suppr) : Dissoudre, qui retire ses deux nœuds sans ouvrir le contour, et Diviser, qui ajoute des nœuds à intervalles réguliers ; la molette en règle le nombre, Entrée valide et Échap annule.
-Code : `ui/vector_editor/tools/node_edit.py`, `ui/vector_editor/canvas.py`, `ui/vector_editor/context_menu.py`. Tests : `test_canvas_tools.py`.
