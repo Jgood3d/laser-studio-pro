@@ -58,6 +58,22 @@ class GeneratorsTests(unittest.TestCase):
         self.layers = LayersModel()
         self.cut = self.layers.layers[0].id
 
+    def test_preload_thread_is_waited_for_before_the_app_quits(self):
+        """Un fil « daemon » tué en plein calcul Qt à la sortie faisait avorter Python (build RPM EL10)."""
+        import threading
+        from unittest import mock
+        from laser_studio.controllers import generators as module
+        release = threading.Event()
+        tool = SimpleNamespace(key="slow", preload=lambda: release.wait(5))
+        with mock.patch.object(module, "_preloaded", False), \
+                mock.patch.object(module, "tool_plugins", return_value=[tool]):
+            self.make()
+            thread = self.generators.preload()
+        self.assertFalse(thread.daemon)                  # Python l'attend avant de finir
+        threading.Timer(0.2, release.set).start()
+        self.app.aboutToQuit.emit()                      # QApplication l'attend avant de disparaître
+        self.assertFalse(thread.is_alive())
+
     def make(self, **answers):
         if getattr(self, "layers", None) is None:      # LayoutTests emprunte make() sans passer par setUp
             self.layers = LayersModel()
