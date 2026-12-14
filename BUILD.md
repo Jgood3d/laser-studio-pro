@@ -40,7 +40,11 @@ Les binaires des versions sont compilés par GitHub, pas à la main :
   Lancé à la main (onglet Actions), il compile sans publier : les fichiers
   sont dans les artefacts du run ;
 - `.github/workflows/macos-build.yml` : compilation macOS de contrôle sur
-  les MR vers `main`.
+  les MR vers `main` ;
+- `.github/workflows/rpm.yml` : paquet RPM construit comme Copr (Fedora et
+  EL10, même SRPM, mêmes dépendances, même `%check`) sur les MR vers `main` et
+  chaque push sur `main`. À rendre obligatoire pour fusionner dans `main` : un
+  job vert ici veut dire un build Copr vert.
 
 Pour sortir la version X.Y.Z :
 
