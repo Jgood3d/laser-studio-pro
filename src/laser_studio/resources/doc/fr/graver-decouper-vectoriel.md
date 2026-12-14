@@ -572,8 +572,10 @@ Pour une pièce technique (boîte, support, gabarit), un **croquis** garde les
 liens entre les traits : on change une mesure, et le reste suit.
 
 1. **Commencer un croquis**, de deux façons :
-   - le bouton **+ Croquis** (ou clic droit › Ajouter une forme ›
-     **+ Croquis**) ouvre un croquis vide, le **Trait** prêt. Dessinez
+   - le bouton **Croquis** de la barre de gauche (ou clic droit › Ajouter
+     une forme › **+ Croquis**) ouvre un croquis vide, le **Trait** prêt.
+     Ce bouton est un interrupteur : il reste enfoncé tant qu'un croquis
+     est ouvert, et un second clic en sort. Dessinez
      dedans avec le Trait (**L**), le Rectangle (**R**), le Polygone
      (**P**) ou le Cercle (**C**) : chaque forme tracée rejoint le croquis
      au lieu de devenir un objet à part. Un trait qui part d'un point du

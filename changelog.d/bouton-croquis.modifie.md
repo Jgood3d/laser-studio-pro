@@ -1,0 +1,1 @@
+**Le bouton Croquis est un interrupteur.** Dans la barre de gauche de l'éditeur vectoriel, un clic ouvre un croquis vide, un second clic en sort. Le bouton reste enfoncé tant qu'un croquis est ouvert, quelle que soit la façon d'y être entré (double-clic, « Rendre paramétrique ») : on voit d'un coup d'œil si l'on est en mode croquis.
