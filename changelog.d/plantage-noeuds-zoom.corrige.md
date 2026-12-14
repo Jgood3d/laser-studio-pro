@@ -1,2 +1,0 @@
-**Plantage en édition des nœuds ou d'un croquis.** Le dessin des nœuds et celui du croquis changeaient de taille avec le zoom sans le signaler : la vue pouvait ensuite dessiner un élément déjà détruit, et l'application se fermait d'un coup. Leur taille est maintenant recalculée proprement après chaque zoom.
-Code : `ui/vector_editor/tools/node_edit.py`, `ui/vector_editor/tools/sketch_edit.py`. Tests : `test_canvas_tools.py`.

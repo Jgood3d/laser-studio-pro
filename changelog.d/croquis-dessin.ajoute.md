@@ -1,1 +1,0 @@
-**Dessiner directement en croquis.** Le bouton **+ Croquis** ouvre un croquis vide : le Trait, le Rectangle, le Polygone et le Cercle dessinent dedans, les traits se raccrochent aux points touchés et deviennent horizontaux ou verticaux s'ils le sont presque. Les contraintes se posent désormais avec **Maj** + lettre, les lettres seules restant aux outils.
