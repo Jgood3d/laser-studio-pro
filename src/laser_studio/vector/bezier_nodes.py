@@ -10,7 +10,7 @@ Calcul pur, sans Qt : la conversion depuis et vers un QPainterPath est dans vect
 mm, dans le repère local du tracé.
 """
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 KINDS = ("cusp", "smooth", "symmetric", "auto")
 _EPS = 1e-9
@@ -208,6 +208,35 @@ def delete_node(sub, i):
     if sub.closed and len(sub.nodes) < 3:
         sub.closed = False
     return len(sub.nodes) >= 2
+
+
+def delete_segments(sub, indices):
+    """Sous-tracés qui restent quand on retire de `sub` les segments `indices` (segment i : du nœud i au
+    suivant) : un contour fermé s'ouvre là, un tracé ouvert s'y coupe en morceaux. Un morceau réduit à un seul
+    nœud disparaît, et les poignées tournées vers un segment retiré aussi."""
+    n = len(sub.nodes)
+    removed = {i for i in indices if 0 <= i < sub.segment_count()}
+    if not removed:
+        return [sub]
+    order = list(range(n))
+    if sub.closed:          # on part juste après un segment retiré : le contour se lit alors comme un tracé ouvert
+        first = min(removed)
+        order = [(first + 1 + k) % n for k in range(n)]
+    pieces, current = [], []
+    for k, i in enumerate(order):
+        current.append(i)
+        if k == n - 1 or i in removed:
+            pieces.append(current)
+            current = []
+    result = []
+    for piece in pieces:
+        if len(piece) < 2:
+            continue
+        nodes = [replace(sub.nodes[i]) for i in piece]
+        nodes[0].handle_in = None
+        nodes[-1].handle_out = None
+        result.append(Subpath(nodes, closed=False))
+    return result
 
 
 def _sub(p, q):

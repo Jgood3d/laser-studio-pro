@@ -1,0 +1,2 @@
+**Accroche et touches pour placer les nœuds.** En édition des nœuds, un nœud glissé s'accroche aux autres nœuds, milieux, centres, intersections, guides et à la grille magnétique, avec le repère d'alignement rose. Maj le garde sur un axe, Ctrl coupe l'accroche, Alt sur une poignée la bouge seule, et les flèches déplacent les nœuds choisis (Maj : 10 mm, Alt : 0,1 mm).
+Code : `ui/vector_editor/tools/node_edit.py`, `ui/vector_editor/tools/snapping.py`, `ui/vector_editor/canvas.py`. Tests : `test_canvas_tools.py`.

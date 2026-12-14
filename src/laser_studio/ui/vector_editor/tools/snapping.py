@@ -74,24 +74,26 @@ class EndpointSnap:
     def set_kind(self, kind, on):
         (self.kinds.add if on else self.kinds.discard)(kind)
 
-    def snap(self, scene_pos):
+    def snap(self, scene_pos, targets=None):
         """(position, accrochée ?) de `scene_pos` : sur la cible la plus proche dans le rayon, sinon alignée sur
         la verticale ou l'horizontale d'une cible ou sur un guide, sinon (grille magnétique active) au nœud de
-        grille le plus proche, sans repère (False)."""
+        grille le plus proche, sans repère (False). `targets` : SnapTargets à la place de celles du document
+        (glisser de nœuds : sans les nœuds qui bougent)."""
         self.kind, self.refs = None, []
         if not self.enabled or self.suspended:
             return scene_pos, False
         canvas = self.canvas
         pos = canvas.scene_to_mm(scene_pos)
         radius = self.radius_mm()
-        found = self.targets().nearest(pos, radius, self.kinds)
+        targets = targets or self.targets()
+        found = targets.nearest(pos, radius, self.kinds)
         if found is not None:
             (x, y), self.kind = found
             return canvas.mm_to_scene(x, y), True
         x, y = pos
         guided = False
         if ALIGN in self.kinds:
-            aligned = self.targets().align(pos, radius)
+            aligned = targets.align(pos, radius)
             if aligned is not None:
                 (x, y), self.refs = aligned
                 self.kind = ALIGN
@@ -190,7 +192,11 @@ class EndpointSnap:
 
     def follow(self, scene_pos):
         """Position accrochée de scene_pos, repère montré si accrochée, caché sinon (survol, glissé)."""
-        pos, snapped = self.snap(scene_pos)
+        return self.follow_with(scene_pos, None)
+
+    def follow_with(self, scene_pos, targets):
+        """follow, avec les cibles `targets` (voir snap)."""
+        pos, snapped = self.snap(scene_pos, targets)
         if snapped:
             self.show(pos)
         else:

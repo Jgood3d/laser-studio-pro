@@ -26,6 +26,11 @@ from laser_studio.models.vector_objects import (IGNORED_LAYER_ID, GroupObject, R
 from laser_studio.vector import arrange, group_transform
 
 
+# Nœuds choisis dont X (ou Y) diffère de plus que l'affichage (2 décimales) : valeur du premier, en rouge.
+MIXED_TOLERANCE_MM = 0.005
+MIXED_COLOR = "#e74c3c"
+
+
 @dataclass
 class PropertiesWidgets:
     """Widgets du panneau, construits par la fenêtre."""
@@ -81,8 +86,9 @@ class VectorPropertiesPanel(QObject):
         self.layers = layers
         self.canvas = canvas
         self.editor = editor
-        widgets.x.valueChanged.connect(self.on_position_changed)
-        widgets.y.valueChanged.connect(self.on_position_changed)
+        widgets.x.valueChanged.connect(lambda value: self._on_coordinate(0, value))
+        widgets.y.valueChanged.connect(lambda value: self._on_coordinate(1, value))
+        self._nodes_shown = False         # X / Y montrent les nœuds choisis (édition des nœuds)
         widgets.rotation.valueChanged.connect(self.on_position_changed)
         widgets.layer.currentIndexChanged.connect(self.on_layer_changed)
         self._ratio = None                # largeur / hauteur gardée par « conserver le ratio »
@@ -112,6 +118,8 @@ class VectorPropertiesPanel(QObject):
         self.image_settings.changed.connect(self._on_image_settings_changed)
         widgets.image_row.resolution_changed.connect(self._on_resolution_changed)
         canvas.selection_changed.connect(self.refresh)
+        canvas.nodes_changed.connect(self.refresh)
+        canvas.nodes_mode_changed.connect(self.refresh)
         canvas.object_moved.connect(self.on_object_moved)
         editor.properties_changed.connect(self.refresh)
 
@@ -122,8 +130,10 @@ class VectorPropertiesPanel(QObject):
         spin.blockSignals(False)
 
     def refresh(self, _obj=None):
-        """Remet le panneau d'accord avec la sélection du canevas."""
+        """Remet le panneau d'accord avec la sélection du canevas (ou les nœuds choisis, en édition des nœuds)."""
         w = self.w
+        if self._show_nodes():
+            return
         objects = [item.obj for item in self.canvas.selected_items_vector()]
         if not objects:
             w.label.setText(tr("ui.no_selection_label"))
@@ -178,6 +188,7 @@ class VectorPropertiesPanel(QObject):
         movable = not any(obj.is_ignored() for obj in objects)
         for spin in (w.x, w.y, w.rotation):
             spin.setEnabled(movable)
+        w.layer.setEnabled(True)
         w.align_row.setVisible(movable)       # un seul objet : aligner sur le plateau (menu « ⋯ »)
 
         spins = (w.x, w.y, w.rotation, w.width, w.height)
@@ -295,6 +306,40 @@ class VectorPropertiesPanel(QObject):
         self._typing = False
         if not self.w.text.text():                    # texte vidé : refusé, le champ le rend
             self.refresh()
+
+    def _show_nodes(self):
+        """En édition des nœuds, avec des nœuds choisis : X / Y sont les leurs (les autres réglages se retirent).
+        Des valeurs différentes : la première, en rouge ; en taper une les aligne tous. Faux sinon."""
+        w, nodes = self.w, self.canvas.nodes
+        self._nodes_shown = nodes.active and bool(nodes.selected)
+        for spin in (w.x, w.y):
+            spin.setStyleSheet("")
+            spin.setToolTip("")
+        if not self._nodes_shown:
+            return False
+        positions = nodes.selected_positions()
+        w.label.setText(tr("vector.nodes_selected").format(n=len(positions)))
+        w.box.setEnabled(True)
+        w.box.setVisible(True)
+        for row in (w.size_row, w.sides_row, w.align_row, w.image_row, w.text_row, w.anchor_row):
+            row.setVisible(False)
+        w.rotation.setEnabled(False)
+        w.layer.setEnabled(False)
+        for axis, spin in ((0, w.x), (1, w.y)):
+            values = [position[axis] for position in positions]
+            spin.setEnabled(True)
+            if not spin.hasFocus():         # en cours de frappe : la valeur tapée reste telle quelle
+                self._set_quietly(spin, values[0])
+            if max(values) - min(values) > MIXED_TOLERANCE_MM:
+                spin.setStyleSheet(f"color: {MIXED_COLOR};")
+                spin.setToolTip(tr("vector.nodes_mixed"))
+        return True
+
+    def _on_coordinate(self, axis, value):
+        if self._nodes_shown:
+            self.canvas.nodes.set_selected_coordinate(axis, value)
+        else:
+            self.on_position_changed(value)
 
     def on_layer_changed(self, _index):
         self.editor.set_selected_layer(self.w.layer.currentData())

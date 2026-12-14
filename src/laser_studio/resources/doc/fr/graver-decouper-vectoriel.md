@@ -191,7 +191,7 @@ canevas (actifs dès deux objets choisis), ou au clavier **Alt + +**,
   retrouvent plus.
 - **Aperçu** : au survol d'un bouton booléen, le résultat s'affiche en bleu
   sur le canevas, avant de cliquer.
-- **Percer avec l'objet du dessus** (clic droit, deux objets ou plus) :
+- **Percer avec l'objet du dessus** (clic droit › Combiner, deux objets ou plus) :
   l'objet le plus haut découpe sa forme dans chacun des autres, qui restent
   séparés, puis disparaît.
 - **Couper avec le trait** (clic droit sur un trait ouvert et des formes) :
@@ -291,14 +291,14 @@ huit poignées carrées et un rond au-dessus :
   la cote suivante) puis **Entrée** ; **Échap** remet tout en place,
   **Ctrl+Z** l'annule ensuite d'un coup.
 
-**Transformer…** (**Ctrl+Maj+M**, ou clic droit) : déplacement, échelle en
+**Transformer…** (**Ctrl+Maj+M**, ou clic droit › Transformer) : déplacement, échelle en
 %, rotation et inclinaison chiffrés. Avec des **copies**, chaque copie
 reçoit la transformation de la précédente : une rangée de pièces qui
 rétrécissent, une spirale de copies qui tournent.
 
 **Mettre à l'échelle d'après une mesure.** Un plan importé à la mauvaise
 échelle : mesurez une cote connue avec l'outil **Mesure**, sélectionnez le
-dessin, puis clic droit > *Mettre à l'échelle d'après la mesure…* et tapez
+dessin, puis clic droit › Transformer › *Mettre à l'échelle d'après la mesure…* et tapez
 la vraie longueur.
 
 Au clavier : **Maj+H** miroir gauche-droite, **Maj+V** miroir haut-bas
@@ -335,10 +335,13 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   et à la gravure : `{date}` (12/12/2026), `{heure}`, `{annee}` et `{n}`, le
   numéro de l'exemplaire dans **Dupliquer en série** (`{n:03}` l'écrit sur
   trois chiffres : 001, 002…). « Lot {n} — {date} » se met à jour seul.
-- **Ponts de pochoir** (clic droit sur un texte ou une forme) : pour un
+- **Ponts de pochoir** (clic droit › Tracé, sur un texte ou une forme) : pour un
   pochoir, l'intérieur des lettres fermées (O, A, B, D…) tomberait à la
   découpe ; une barre de matière, de la largeur choisie, le relie au reste.
   Le texte devient un tracé.
+- La barre d'outils à gauche du canevas commence par les outils qui
+  agissent sur le dessin : **Sélection**, **Nœuds** et **Croquis** ; après
+  un séparateur viennent ceux qui ajoutent : **Texte**, puis les formes.
 - Formes, dans la barre d'outils à gauche du canevas : **Rectangle**,
   **Polygone**, **Cercle** et **Ellipse**, au clic-glisser sur le canevas
   ou en deux clics (Échap pour annuler). Le rectangle et l'ellipse vont
@@ -388,7 +391,7 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
 - Formes toutes prêtes, au **clic droit › Ajouter** sur le canevas : un
   **point** (petit cercle de 0,5 mm sur le calque de découpe, pour marquer
   un perçage) et un **trou de vis** (M2 à M8, au diamètre de passage). Sur
-  une sélection, le clic droit propose aussi **Cercles concentriques…**
+  une sélection, le clic droit › Tracé propose aussi **Cercles concentriques…**
   (autour d'un cercle : nombre et écart, négatif vers l'intérieur) et
   **Ajouter des encoches…** sur un rectangle (créneaux d'emboîtement :
   largeur des créneaux, profondeur égale à l'épaisseur du matériau).
@@ -494,7 +497,29 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   la courbe. **Maj + clic** ajoute ou retire un nœud du choix, un cadre
   tiré dans le vide choisit les nœuds qu'il contient et **Ctrl + A** les
   choisit tous ; glisser l'un d'eux les déplace ensemble. **Suppr** retire
-  les nœuds choisis en gardant au mieux la forme. La barre qui apparaît en
+  les nœuds choisis en gardant au mieux la forme. Un clic sur un **segment**
+  (le trait entre deux nœuds) le choisit avec ses deux nœuds : il s'épaissit
+  en bleu, le glisser le déplace, et **Suppr** (ou clic droit › Supprimer le
+  segment) le retire : un contour fermé s'ouvre à cet endroit, un tracé
+  ouvert s'y coupe en deux. **Maj + clic** choisit plusieurs segments.
+  Le **clic droit** sur un segment propose aussi **Dissoudre** (ses deux
+  nœuds sont retirés, le contour reste fermé et la courbe passe au mieux par
+  où ils étaient) et **Diviser** : des points blancs montrent les nœuds à
+  ajouter, à intervalles réguliers ; la **molette** en ajoute ou en retire,
+  **Entrée** les ajoute (sans changer la forme), **Échap** annule.
+  Les champs **X** et **Y** des propriétés montrent alors la position des
+  nœuds choisis, sur le plateau : y taper une valeur les y place. Avec
+  plusieurs nœuds, une valeur en **rouge** est celle du premier, les autres
+  diffèrent ; en taper une les met tous dessus, ce qui les aligne d'un coup.
+  Un nœud glissé **s'accroche** comme au dessin : aux autres nœuds, aux
+  milieux, centres et intersections, puis aux guides et à la grille
+  magnétique ; un trait rose en pointillé montre qu'il est aligné avec un
+  autre nœud. Pendant le glisser, **Maj** le garde sur l'horizontale ou la
+  verticale de son départ et **Ctrl** coupe l'accroche ; **Alt** en tirant
+  une poignée de courbe la bouge seule (le nœud devient dur). Les
+  **flèches** déplacent les nœuds choisis de 1 mm (**Maj** : 10 mm,
+  **Alt** : 0,1 mm), comme les objets.
+  La barre qui apparaît en
   haut du canevas change les nœuds choisis, comme dans Inkscape :
   - **Nœud dur** : ses deux poignées bougent séparément (un angle) ;
   - **Nœud doux** : ses poignées restent alignées (la courbe passe sans
@@ -539,6 +564,15 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   type** ou **même taille** que la sélection, **Inverser la sélection**
   (Ctrl + I), et les **tracés ouverts** (un trait, un contour mal fermé
   d'un DXF : à vérifier avant une découpe).
+- Le **clic droit** s'adapte à ce qui est cliqué. Sur un objet ou la
+  sélection, il ne propose que ce qui s'y applique ; les entrées moins
+  courantes sont rangées en sous-menus : **Tracé** (simplifier, lisser,
+  décaler, ponts de pochoir, cercles concentriques, encoches, rendre
+  paramétrique…), **Transformer** (taille, Transformer…, rotation, miroirs,
+  réseau circulaire), **Ordre** et **Dupliquer** (dupliquer, en série,
+  gabarit) ; **Combiner** regroupe aussi Diviser et Percer. Dans le vide,
+  il propose **Ajouter une forme**, un guide et **Sélectionner**. En
+  édition des nœuds, seulement les actions du nœud ou du segment cliqué.
 - Clic droit › **Ordre** : **Tout dessus** (Origine), **Monter d'un cran**
   (Page préc.), **Descendre d'un cran** (Page suiv.), **Tout dessous**
   (Fin). L'ordre compte pour une différence.
@@ -585,7 +619,7 @@ liens entre les traits : on change une mesure, et le reste suit.
      choix, sans quitter le croquis ; un outil de courbes (Bézier,
      ellipse…) le ferme. Un croquis quitté vide disparaît ;
    - ou dessinez la pièce comme d'habitude (traits droits, rectangles,
-     polygones, cercles), choisissez-la, puis clic droit › **Rendre
+     polygones, cercles), choisissez-la, puis clic droit › Tracé › **Rendre
      paramétrique (croquis)**. Les traits horizontaux et verticaux le
      restent, les bouts qui se touchent ne font plus qu'un point. Un tracé
      courbe reste à part.

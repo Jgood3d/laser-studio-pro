@@ -1,6 +1,7 @@
-"""Menu du clic droit sur le canevas vectoriel : actions sur la sélection (calque, taille, groupe, texte sur
-contour, nœuds, rotation, duplication…) puis, toujours, « Ajouter une forme » à l'endroit cliqué. Chaque
-entrée émet un signal du canevas (traité par VectorEditorController), sauf le mode nœuds, outil du canevas."""
+"""Menu du clic droit sur le canevas vectoriel, selon ce qui est cliqué : en édition des nœuds, les actions des
+nœuds ou segments choisis ; sur une sélection, seulement ce qui s'applique à elle (les entrées moins courantes en
+sous-menus) ; dans le vide, « Ajouter une forme » à l'endroit cliqué, un guide, sélectionner. Chaque entrée émet
+un signal du canevas (traité par VectorEditorController), sauf celles des nœuds, outil du canevas."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QMenu
@@ -14,11 +15,19 @@ from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_ops
 
 
 def build_context_menu(canvas, selected, click_mm):
-    """Menu pour les éléments `selected` (VectorGraphicsItem) et le point cliqué `click_mm` (x, y) mm."""
+    """Menu adapté à ce qui est cliqué : en édition des nœuds, les actions des nœuds ou segments choisis ; sur une
+    sélection, ce qui s'applique à elle ; dans le vide, ajouter une forme ou un guide. `selected` :
+    VectorGraphicsItem, `click_mm` : point cliqué (x, y) mm."""
+    if canvas.nodes.active:
+        return build_nodes_menu(canvas)
     menu = QMenu(canvas)
     if selected:
         add_selection_entries(menu, canvas, selected)
         menu.addSeparator()
+        add_select_entries(menu, canvas, selected)
+        menu.addAction(tr("ui.vector_delete")).triggered.connect(
+            lambda _checked=False: canvas.command_requested.emit("delete"))
+        return menu
     add_insert_entries(menu, canvas, click_mm)
     if canvas.objects:
         add_select_entries(menu, canvas, selected)
@@ -26,6 +35,35 @@ def build_context_menu(canvas, selected, click_mm):
         # Un objet verrouillé ne se clique plus : il se libère d'ici (ou du cadenas de la liste).
         menu.addAction(tr("vector.unlock_all")).triggered.connect(
             lambda _checked=False: canvas.command_requested.emit("unlock_all"))
+    return menu
+
+
+def build_nodes_menu(canvas):
+    """Édition des nœuds : actions des segments choisis, ou des nœuds choisis, puis sortir."""
+    nodes = canvas.nodes
+    menu = QMenu(canvas)
+
+    def command(name):
+        return lambda _checked=False: canvas.command_requested.emit(name)
+
+    if nodes.selected_segments:
+        delete = menu.addAction(tr("vector.delete_segment") + "\t" + QKeySequence(Qt.Key.Key_Delete).toString(
+            QKeySequence.SequenceFormat.NativeText))
+        delete.triggered.connect(nodes.delete_selected_segments)
+        menu.addAction(tr("vector.dissolve_segment")).triggered.connect(nodes.dissolve_selected_segments)
+        menu.addAction(tr("vector.split_segment")).triggered.connect(nodes.start_split)
+        menu.addSeparator()
+        for name in ("segment_line", "segment_curve"):
+            menu.addAction(tr(f"ui.vector_{name}")).triggered.connect(command(name))
+    elif nodes.selected:
+        menu.addAction(tr("vector.delete_node")).triggered.connect(nodes.delete_selected_node)
+        menu.addSeparator()
+        for name in ("node_cusp", "node_smooth", "node_symmetric", "node_auto", "segment_line", "segment_curve"):
+            menu.addAction(tr(f"ui.vector_{name}")).triggered.connect(command(name))
+        if len(nodes.selected) == 1:
+            menu.addAction(tr("ui.vector_node_start")).triggered.connect(command("node_start"))
+    menu.addSeparator()
+    menu.addAction(tr("vector.exit_nodes")).triggered.connect(nodes.exit)
     return menu
 
 
@@ -58,107 +96,110 @@ def build_sketch_menu(canvas):
 
 
 def add_selection_entries(menu, canvas, selected):
-    """Entrées qui agissent sur la sélection courante : chacune émet un signal du canevas (commande de
-    l'éditeur, calque, opération booléenne…), traité par VectorEditorController."""
+    """Entrées qui s'appliquent à la sélection courante, les moins courantes rangées en sous-menus (Tracé,
+    Transformer, Ordre, Dupliquer) : chacune émet un signal du canevas, traité par VectorEditorController."""
     n = len(selected)
     objects = [it.obj for it in selected]
+    single = objects[0] if n == 1 else None
     label_suffix = tr("vector.n_objects").format(n=n) if n > 1 else ""
 
     def command(name):
         return lambda _checked=False: canvas.command_requested.emit(name)
 
-    layer_menu = menu.addMenu(tr("vector.assign_to_layer") + label_suffix)
-    for layer in canvas.layer_manager.layers:
-        action = layer_menu.addAction(layer_label(layer))
-        action.triggered.connect(lambda _checked=False, lid=layer.id: canvas.layer_requested.emit(lid))
+    if len(canvas.layer_manager.layers) > 1:
+        layer_menu = menu.addMenu(tr("vector.assign_to_layer") + label_suffix)
+        for layer in canvas.layer_manager.layers:
+            action = layer_menu.addAction(layer_label(layer))
+            action.triggered.connect(lambda _checked=False, lid=layer.id: canvas.layer_requested.emit(lid))
 
-    menu.addAction(tr("vector.resize_ellipsis") + label_suffix).triggered.connect(command("resize"))
+    # Ce qui est propre à ces objets.
+    if single is not None and not isinstance(single, (RasterObject, GroupObject, SketchObject)):
+        menu.addAction(tr("vector.edit_nodes")).triggered.connect(lambda: canvas.nodes.enter(selected[0]))
+    if isinstance(single, SvgPathObject) and any(
+            bezier_nodes.can_close(sub) for sub in bezier_path.path_to_subpaths(single.local_path(), kinds=False)):
+        menu.addAction(tr("vector.close_path")).triggered.connect(command("close_path"))
     if any(isinstance(o, SketchObject) for o in objects):
         menu.addAction(tr("sketch.edit")).triggered.connect(command("sketch_edit"))
-    elif any(not isinstance(o, (TextObject, RasterObject, GroupObject)) for o in objects):
-        menu.addAction(tr("sketch.make")).triggered.connect(command("sketch_make"))
-    menu.addAction(with_shortcut(tr("vector.transform"), "transform")).triggered.connect(command("transform"))
-    if canvas.measure.last_length:
-        menu.addAction(tr("vector.scale_measure_ellipsis")).triggered.connect(command("scale_by_measure"))
-
-    if n >= 2:
-        menu.addAction(tr("vector.group_objects").format(n=n)).triggered.connect(command("group"))
-    if n >= 2 or (n == 1 and isinstance(objects[0], GroupObject)):
-        # Opérations booléennes : grouper en combinant (ou changer l'opération d'un groupe).
-        combine = menu.addMenu(tr("objects.boolean_menu"))
-        for operation in boolean_ops.OPERATIONS:
-            label = tr(f"objects.op.{operation}")
-            combine.addAction(with_shortcut(label, operation) if n >= 2 else label).triggered.connect(
-                lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
-    if n >= 2:
-        menu.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
-        menu.addAction(tr("vector.punch")).triggered.connect(command("punch"))
-    closed = [path_ops.can_offset(o) for o in objects]
-    if any(closed) and any(not c and path_ops.can_retouch(o) for c, o in zip(closed, objects)):
-        menu.addAction(tr("vector.cut_with_line")).triggered.connect(command("cut_with_line"))
-    if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
-        menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
-    kinds = {getattr(o, "shape_type", None) for o in objects}
-    if "Ellipse" in kinds:
-        menu.addAction(tr("vector.concentric_ellipsis")).triggered.connect(command("concentric"))
-    if "Rectangle" in kinds:
-        menu.addAction(tr("vector.notches_ellipsis")).triggered.connect(command("notches"))
-    if any(path_ops.can_offset(o) for o in objects):
-        menu.addAction(tr("vector.stencil_bridges_ellipsis")).triggered.connect(command("stencil_bridges"))
-    if any(path_ops.can_retouch(o) for o in objects):
-        # Retouches du tracé entier (controllers/path_actions.py).
-        path_menu = menu.addMenu(tr("vector.path_menu"))
-        for name in ("simplify", "smooth", "reverse", "close_gaps", "stroke_outline"):
-            path_menu.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(command(name))
-        if any(isinstance(o, SvgPathObject) for o in objects):
-            path_menu.addAction(tr("vector.weld")).triggered.connect(command("weld"))
-    if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
-        menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
-    if any(path_ops.can_explode(o) for o in objects):
-        menu.addAction(tr("vector.explode_path")).triggered.connect(command("explode"))
-    if any(path_ops.can_offset(o) for o in objects):
-        menu.addAction(tr("vector.offset_path")).triggered.connect(command("offset"))
-    menu.addAction(tr("vector.circular_array") + label_suffix).triggered.connect(command("circular"))
-
     pair = text_follow.text_follow_pair(objects)
     if pair is not None:
         already = bool(getattr(pair[0], "follow_points", None))
         menu.addAction(tr("vector.text_resync" if already else "vector.text_follow")).triggered.connect(
             command("text_follow"))
-    elif n == 1 and isinstance(objects[0], TextObject) \
-            and text_follow.linked_guide(objects[0], canvas.document.objects) is not None:
+    elif isinstance(single, TextObject) and text_follow.linked_guide(single, canvas.document.objects) is not None:
         menu.addAction(tr("vector.text_resync")).triggered.connect(
-            lambda _checked=False: canvas.text_resync_requested.emit(objects[0]))
+            lambda _checked=False: canvas.text_resync_requested.emit(single))
     if text_follow.medal_guide(objects) is not None:
         menu.addAction(tr("vector.medal")).triggered.connect(canvas.medal_text_requested.emit)
 
-    if n == 1 and isinstance(objects[0], SvgPathObject) and any(
-            bezier_nodes.can_close(sub) for sub in bezier_path.path_to_subpaths(objects[0].local_path(), kinds=False)):
-        menu.addAction(tr("vector.close_path")).triggered.connect(command("close_path"))
-    if n == 1:
-        menu.addAction(tr("vector.edit_nodes")).triggered.connect(lambda: canvas.nodes.enter(selected[0]))
-    if canvas.nodes.active:
-        menu.addSeparator()
-        menu.addAction(tr("vector.exit_nodes")).triggered.connect(canvas.nodes.exit)
-        menu.addAction(tr("vector.delete_node")).triggered.connect(canvas.nodes.delete_selected_node)
+    if n >= 2:
+        menu.addAction(tr("vector.group_objects").format(n=n)).triggered.connect(command("group"))
+    if n >= 2 or isinstance(single, GroupObject):
+        # Opérations booléennes : grouper en combinant (ou changer l'opération d'un groupe), diviser, percer.
+        combine = menu.addMenu(tr("objects.boolean_menu"))
+        for operation in boolean_ops.OPERATIONS:
+            label = tr(f"objects.op.{operation}")
+            combine.addAction(with_shortcut(label, operation) if n >= 2 else label).triggered.connect(
+                lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
+        if n >= 2:
+            combine.addSeparator()
+            combine.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
+            combine.addAction(tr("vector.punch")).triggered.connect(command("punch"))
+    closed = [path_ops.can_offset(o) for o in objects]
+    if any(closed) and any(not c and path_ops.can_retouch(o) for c, o in zip(closed, objects)):
+        menu.addAction(tr("vector.cut_with_line")).triggered.connect(command("cut_with_line"))
+    if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
+        menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
+    if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
+        menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
+
+    # Tracé : retouches et formes dérivées, seulement celles qui s'appliquent.
+    entries = []
+    if any(path_ops.can_retouch(o) for o in objects):
+        entries += [(with_shortcut(tr(f"vector.{name}"), name), name)
+                    for name in ("simplify", "smooth", "reverse", "close_gaps", "stroke_outline")]
+        if any(isinstance(o, SvgPathObject) for o in objects):
+            entries.append((tr("vector.weld"), "weld"))
+    if any(path_ops.can_offset(o) for o in objects):
+        entries += [(tr("vector.offset_path"), "offset"), (tr("vector.stencil_bridges_ellipsis"), "stencil_bridges")]
+    if any(path_ops.can_explode(o) for o in objects):
+        entries.append((tr("vector.explode_path"), "explode"))
+    kinds = {getattr(o, "shape_type", None) for o in objects}
+    if "Ellipse" in kinds:
+        entries.append((tr("vector.concentric_ellipsis"), "concentric"))
+    if "Rectangle" in kinds:
+        entries.append((tr("vector.notches_ellipsis"), "notches"))
+    if any(not isinstance(o, (TextObject, RasterObject, GroupObject, SketchObject)) for o in objects):
+        entries.append((tr("sketch.make"), "sketch_make"))
+    if entries:
+        path_menu = menu.addMenu(tr("vector.path_menu"))
+        for label, name in entries:
+            path_menu.addAction(label).triggered.connect(command(name))
 
     menu.addSeparator()
-    menu.addAction(with_shortcut(tr("ui.vector_rotate_90"), "rotate")).triggered.connect(command("rotate"))
-    menu.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")).triggered.connect(command("mirror_h"))
-    menu.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")).triggered.connect(command("mirror_v"))
+    transform = menu.addMenu(tr("vector.transform_menu"))
+    transform.addAction(tr("vector.resize_ellipsis") + label_suffix).triggered.connect(command("resize"))
+    transform.addAction(with_shortcut(tr("vector.transform"), "transform")).triggered.connect(command("transform"))
+    if canvas.measure.last_length:
+        transform.addAction(tr("vector.scale_measure_ellipsis")).triggered.connect(command("scale_by_measure"))
+    transform.addSeparator()
+    transform.addAction(with_shortcut(tr("ui.vector_rotate_90"), "rotate")).triggered.connect(command("rotate"))
+    transform.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")).triggered.connect(command("mirror_h"))
+    transform.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")).triggered.connect(command("mirror_v"))
+    transform.addSeparator()
+    transform.addAction(tr("vector.circular_array") + label_suffix).triggered.connect(command("circular"))
     order = menu.addMenu(tr("vector.order_menu"))
     for name in ("raise_top", "raise", "lower", "lower_bottom"):
         order.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(command(name))
+    duplicate = menu.addMenu(tr("vector.duplicate_menu"))
+    duplicate.addAction(tr("ui.vector_duplicate")).triggered.connect(command("duplicate"))
+    duplicate.addAction(tr("ui.vector_serial_duplicate")).triggered.connect(
+        lambda: canvas.serial_duplicate_requested.emit())
+    duplicate.addAction(tr("ui.vector_jig")).triggered.connect(lambda: canvas.jig_requested.emit())
     menu.addAction(tr("vector.lock")).triggered.connect(command("lock"))
     construction = menu.addAction(with_shortcut(tr("vector.construction"), "construction"))
     construction.setCheckable(True)
     construction.setChecked(all(obj.is_construction() for obj in objects))
     construction.triggered.connect(command("construction"))
-    menu.addAction(tr("ui.vector_duplicate")).triggered.connect(command("duplicate"))
-    menu.addAction(tr("ui.vector_serial_duplicate")).triggered.connect(
-        lambda: canvas.serial_duplicate_requested.emit())
-    menu.addAction(tr("ui.vector_jig")).triggered.connect(lambda: canvas.jig_requested.emit())
-    menu.addAction(tr("ui.vector_delete")).triggered.connect(command("delete"))
 
 
 def add_select_entries(menu, canvas, selected):
