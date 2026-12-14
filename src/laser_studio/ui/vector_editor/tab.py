@@ -20,8 +20,8 @@ règle le canevas directement. Le panneau des propriétés
 """
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QIcon
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout, QGroupBox,
-                             QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout,
+                             QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
                              QScrollArea, QVBoxLayout, QWidget)
 
 from laser_studio.i18n import tr
@@ -302,7 +302,10 @@ class VectorEditorTab(QWidget):
         action.setToolTip(with_shortcut(tooltip, command))           # le raccourci là où on le cherche
         if icon_name:
             action.setIcon(palette_icon(icon_name, self.palette()))
-        if command is not None:
+        if command in boolean_ops.BOOLEAN_OPERATIONS:              # Maj + clic : groupe modifiable
+            action.triggered.connect(lambda _checked=False, name=command: self.command.emit(
+                name + "_group" if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier else name))
+        elif command is not None:
             action.triggered.connect(lambda _checked=False, name=command: self.command.emit(name))
         return action
 
@@ -447,7 +450,7 @@ class VectorEditorTab(QWidget):
         self.edit_actions = {entry[0]: action for entry, action in zip(EDIT_ACTIONS, edit_actions) if entry}
         for name in COMBINE_COMMANDS:
             self.edit_actions[name].setIcon(operation_icon(self.palette(), name))
-            self.edit_actions[name].setToolTip(with_shortcut(tr(f"objects.op.{name}_tip")
+            self.edit_actions[name].setToolTip(with_shortcut(tr(f"objects.op.{name}_tip") + tr("vector.fuse_tip")
                                                              if name != "divide" else tr("vector.divide_tip"), name))
         # Créer et dessiner : le texte ajoute un objet ; les outils de la souris (formes comprises) sont cochables,
         # un seul à la fois (show_draw_tool).

@@ -175,8 +175,10 @@ class VectorEditorController(QObject):
         })
         for criterion in SIMILAR:
             commands[f"select_same_{criterion}"] = lambda criterion=criterion: selection.select_similar(criterion)
-        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-…
-            commands[operation] = lambda operation=operation: self.grouping.group_selection(operation)
+        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-… : un seul tracé
+            commands[operation] = lambda operation=operation: self.grouping.fuse_selection(operation)
+            # Maj + bouton : groupe combiné, modifiable (objets d'origine gardés)
+            commands[f"{operation}_group"] = lambda operation=operation: self.grouping.group_selection(operation)
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
         for kind in ("cusp", "smooth", "symmetric", "auto"):
