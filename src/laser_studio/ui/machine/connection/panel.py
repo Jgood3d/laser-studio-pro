@@ -1,7 +1,7 @@
 """Connexion au graveur : liste des ports, actualisation, connexion."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtGui import QColor, QIcon, QIntValidator, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QComboBox,
     QGroupBox,
@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from laser_common.grbl.ports import port_of
+from laser_common.grbl.ports import COMMON_BAUDRATES, DEFAULT_BAUDRATE, port_of
 from laser_studio.i18n import tr
 from laser_studio.ui.machine.console import DirectConsolePanel
 from laser_studio.ui.machine.status import MachineStateView
@@ -38,7 +38,7 @@ def status_dot_icon(color):
 class ConnectionPanel(QGroupBox):
     """Port du graveur, connexion, état de la machine et console directe.
 
-    De haut en bas : la liste des ports et le bouton d'actualisation, le
+    De haut en bas : la liste des ports, la vitesse (bauds) et le bouton d'actualisation, le
     bouton « Connecter GRBL », l'état GRBL (avec « Déverrouiller » en
     alarme), puis le champ de commande GRBL et son bouton « Envoyer ».
 
@@ -69,6 +69,7 @@ class ConnectionPanel(QGroupBox):
     def __init__(self, ports_model, parent=None):
         super().__init__(tr("ui.connection_box"), parent)
         self.ports_combo = self._ports_combo(ports_model)
+        self.baud_combo = self._baud_combo()
         self.refresh_button = self._refresh_button()
         self.connect_button = QPushButton()
         self.connect_button.clicked.connect(self.connect_requested)
@@ -79,6 +80,7 @@ class ConnectionPanel(QGroupBox):
 
         ports_row = QHBoxLayout()
         ports_row.addWidget(self.ports_combo, 1)
+        ports_row.addWidget(self.baud_combo)
         ports_row.addWidget(self.refresh_button)
         self.help_button = self._help_button()
         ports_row.addWidget(self.help_button)
@@ -128,6 +130,16 @@ class ConnectionPanel(QGroupBox):
             free_rows = [row for row in range(model.rowCount()) if model.item(row).isEnabled()]
             self.ports_combo.setCurrentIndex(free_rows[0] if free_rows else -1)
 
+    def set_baudrate(self, baudrate):
+        """Affiche la vitesse `baudrate` (bauds), courante ou non."""
+        self.baud_combo.setCurrentText(str(baudrate))
+
+    def selected_baudrate(self):
+        """Vitesse choisie ou tapée (bauds) ; 115200 si le champ est vide ou hors limites."""
+        text = self.baud_combo.currentText().strip()
+        valid = self.baud_combo.validator().validate(text, 0)[0] == QIntValidator.State.Acceptable
+        return int(text) if valid else DEFAULT_BAUDRATE
+
     def selected_port(self):
         """Libellé du port choisi (« /dev/ttyUSB0 - USB Serial »), "" si aucun."""
         return self.ports_combo.currentText()
@@ -152,6 +164,22 @@ class ConnectionPanel(QGroupBox):
         combo.currentTextChanged.connect(
             lambda text: combo.setToolTip(text or tr("usb.port"))
         )
+        return combo
+
+    @staticmethod
+    def _baud_combo():
+        """Vitesse de liaison (bauds) : les valeurs courantes, ou une autre tapée au clavier."""
+        combo = QComboBox()
+        combo.setEditable(True)
+        combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        combo.addItems([str(value) for value in COMMON_BAUDRATES])
+        combo.setValidator(QIntValidator(300, 4000000, combo))
+        combo.setCurrentText(str(DEFAULT_BAUDRATE))
+        combo.setMinimumContentsLength(7)
+        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        # Largeur fixe : un champ modifiable s'étire, et la liste des ports, plus utile, en serait rognée.
+        combo.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        combo.setToolTip(tr("usb.baudrate_tip"))
         return combo
 
     def _refresh_button(self):

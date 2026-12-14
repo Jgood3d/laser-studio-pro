@@ -1,0 +1,2 @@
+**Journal de diagnostic dans le menu Aide.** Aide › Journal de diagnostic… montre la version, le système, le lancement du logiciel et les essais de connexion au graveur (ports vus, réponse de la machine, erreurs). Le bouton Copier le met dans le presse-papiers, à coller dans un message au support. Il ne contient ni dessins ni fichiers, et reste actif sans la variable LASER_STUDIO_DEBUG.
+Code : `core/debug_log.py`, `ui/dialogs/diagnostic_log.py`. Tests : `test_grbl_connect_handshake.py`.

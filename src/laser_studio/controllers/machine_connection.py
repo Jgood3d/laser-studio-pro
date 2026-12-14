@@ -223,12 +223,12 @@ class MachineConnection(QObject):
 
     # -- connexion
 
-    def connect(self, port):
-        """Ouvre `port` et lance le sondage de l'état. Faux si le port ne
-        s'ouvre pas."""
+    def connect(self, port, baudrate=115200):
+        """Ouvre `port` à `baudrate` bauds (sans effet pour une machine d'un Compagnon, qui a la sienne) et
+        lance le sondage de l'état. Faux si le port ne s'ouvre pas."""
         if is_remote_port(port):
             return self._connect_remote(port)
-        if not self.usb.connect(port):
+        if not self.usb.connect(port, baudrate):
             return False
         self.homed = False
         self.start_status_poll()

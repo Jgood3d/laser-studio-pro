@@ -59,6 +59,21 @@ alors que le câble reste branché, elle affiche « Ne répond pas » et les
 commandes sont grisées ; tout revient dès que le graveur est rallumé, mais le
 homing est à refaire, la position n'étant plus fiable.
 
+À côté du port, choisissez la **vitesse** de la liaison, en bauds :
+115 200 convient à la plupart des graveurs, d'autres demandent 250 000 ou
+une valeur plus ancienne (9 600 à 57 600). Choisissez-la dans la liste ou
+tapez-en une autre ; la dernière qui a marché est retenue.
+
+À la connexion, le logiciel attend jusqu'à 10 secondes que le graveur
+réponde, sans le redémarrer. S'il ne répond pas, vérifiez le port, la
+vitesse et qu'aucun autre logiciel (LightBurn, LaserGRBL…) n'utilise ce
+port.
+
+En cas de problème, **Aide › Journal de diagnostic…** montre votre
+installation, le lancement du logiciel et les essais de connexion au
+graveur : cliquez sur **Copier** et collez le texte dans votre message au
+support. Il ne contient ni vos dessins ni vos fichiers.
+
 Les sections suivantes expliquent les notions utilisées par l'application.
 
 ## Les trois façons de travailler au laser

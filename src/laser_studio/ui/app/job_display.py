@@ -12,6 +12,7 @@ barre de progression et messages, console G-Code, statistiques et aperçu 2D,
 from PyQt6.QtCore import QObject, QTimer
 from PyQt6.QtWidgets import QApplication
 
+from laser_studio.controllers.engraver import load_last_baudrate
 from laser_studio.gcode import MATRIX_ENGRAVE
 from laser_studio.i18n import tr
 from laser_studio.i18n.durations import duration_text
@@ -180,6 +181,7 @@ class JobDisplay(QObject):
         e = engraver
         e.log.connect(self._log)
         e.ports_changed.connect(panel.connection_panel.set_ports)
+        panel.connection_panel.set_baudrate(load_last_baudrate())
         e.busy_ports_changed.connect(panel.connection_panel.set_busy_ports)
         e.disconnected.connect(lambda: self.show_machine_state(None, None, None, None))
         e.direct_job_started.connect(self._direct_job_started)

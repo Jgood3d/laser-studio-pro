@@ -211,6 +211,16 @@ TEXTS = {
         "de": "Ports aktualisieren",
         "es": "Actualizar puertos",
     },
+    "usb.baudrate_tip": {
+        "fr": "Vitesse de la liaison avec le graveur, en bauds : 115200 pour la plupart des graveurs GRBL. "
+              "Choisissez une valeur dans la liste ou tapez-en une autre.",
+        "en": "Speed of the link with the engraver, in baud: 115200 for most GRBL engravers. "
+              "Pick a value from the list or type another one.",
+        "de": "Geschwindigkeit der Verbindung zum Graviergerät, in Baud: 115200 für die meisten GRBL-Geräte. "
+              "Wählen Sie einen Wert aus der Liste oder geben Sie einen anderen ein.",
+        "es": "Velocidad de la conexión con el grabador, en baudios: 115200 para la mayoría de los grabadores "
+              "GRBL. Elija un valor de la lista o escriba otro.",
+    },
     "usb.port": {
         "fr": "Port COM :",
         "en": "COM port:",
@@ -281,10 +291,15 @@ TEXTS = {
         "es": "Error",
     },
     "laser.connection_error": {
-        "fr": "Échec de connexion sur {port}.",
-        "en": "Connection failed on {port}.",
-        "de": "Verbindung zu {port} fehlgeschlagen.",
-        "es": "Error de conexión en {port}.",
+        "fr": "Échec de connexion sur {port} : le graveur ne répond pas. Vérifiez le port, la vitesse (baud) "
+              "et qu'aucun autre logiciel n'utilise ce port. Le détail est dans Aide › Journal de diagnostic.",
+        "en": "Connection failed on {port}: the engraver does not respond. Check the port, the speed (baud) "
+              "and that no other software is using this port. Details are in Help › Diagnostic log.",
+        "de": "Verbindung zu {port} fehlgeschlagen: Das Graviergerät antwortet nicht. Prüfen Sie den Port, die "
+              "Geschwindigkeit (Baud) und dass kein anderes Programm diesen Port nutzt. Details unter Hilfe › "
+              "Diagnoseprotokoll.",
+        "es": "Error de conexión en {port}: el grabador no responde. Compruebe el puerto, la velocidad (baudios) "
+              "y que ningún otro programa use este puerto. El detalle está en Ayuda › Registro de diagnóstico.",
     },
     "laser.usb_not_connected_title": {
         "fr": "USB non connecté",

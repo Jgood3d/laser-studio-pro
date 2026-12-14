@@ -98,7 +98,7 @@ class SerialPortsTests(unittest.TestCase):
         f.combo_ports.setCurrentText("/dev/ttyUSB2 - USB Serial")
         f.engraver.check_grbl_settings = mock.Mock()
         f.engraver.toggle_connection()
-        connection.connect.assert_called_once_with("/dev/ttyUSB2")
+        connection.connect.assert_called_once_with("/dev/ttyUSB2", 115200)
         f.engraver.check_grbl_settings.assert_called_once()
         self.assertEqual(engraver_module.load_last_port(), "/dev/ttyUSB2")
 

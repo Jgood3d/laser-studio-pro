@@ -8,7 +8,8 @@ aux widgets : il lit l'état de l'interface par des fonctions, pose ses
 questions par UserDialogs et prévient la fenêtre par signaux.
 
     engraver = EngraverController(connection, grbl, UserDialogs(window),
-                                  selected_port=panel.selected_port, ...)
+                                  selected_port=panel.selected_port,
+                                  selected_baudrate=panel.selected_baudrate, ...)
     panel.connect_requested.connect(engraver.toggle_connection)
     engraver.ports_changed.connect(panel.set_ports)
 """
@@ -21,7 +22,7 @@ from laser_studio.gcode.preview import parse_preview_cached
 from laser_studio.gcode.raster import image_origin
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode, machine_lines, surface_y
 from laser_common.grbl import commands
-from laser_common.grbl.ports import port_labels, port_of, preferred_index
+from laser_common.grbl.ports import DEFAULT_BAUDRATE, port_labels, port_of, preferred_index
 from laser_common.grbl.simulator import SIMULATED_PORT, simulation_enabled
 from laser_common.grbl.streaming import gcode_lines, resume_gcode
 from laser_studio.core.preferences import ui_preferences
@@ -34,6 +35,7 @@ GRBL_SETTINGS_FILE_FILTER = "Texte (*.txt);;Tous (*.*)"
 
 
 LAST_PORT_KEY = "last_port"
+LAST_BAUDRATE_KEY = "last_baudrate"
 
 
 def load_last_port():
@@ -43,6 +45,14 @@ def load_last_port():
 
 def save_last_port(port):
     ui_preferences().set(LAST_PORT_KEY, port)
+
+
+def load_last_baudrate():
+    """Vitesse de la dernière connexion réussie (115200 par défaut)."""
+    try:
+        return int(ui_preferences().get(LAST_BAUDRATE_KEY, DEFAULT_BAUDRATE))
+    except (TypeError, ValueError):     # préférence abîmée : la vitesse la plus courante
+        return DEFAULT_BAUDRATE
 
 
 def launch_confirmation_text(warnings=(), question=None):
@@ -102,7 +112,8 @@ class EngraverController(QObject):
     resume_available = pyqtSignal(bool)
     resume_starting = pyqtSignal(str, int)
 
-    def __init__(self, connection, grbl, dialogs, *, selected_port=lambda: "", current_gcode=lambda: "",
+    def __init__(self, connection, grbl, dialogs, *, selected_port=lambda: "",
+                 selected_baudrate=lambda: DEFAULT_BAUDRATE, current_gcode=lambda: "",
                  job_geometry=None, set_homing_available=lambda available, tip: False,
                  gcode_stale=lambda gcode_text: False, launch_checks=lambda gcode_text: [], remote_ports=list,
                  parent=None):
@@ -123,6 +134,7 @@ class EngraverController(QObject):
         self.grbl = grbl
         self.dialogs = dialogs
         self._selected_port = selected_port
+        self._selected_baudrate = selected_baudrate
         self._current_gcode = current_gcode
         self._job_geometry = job_geometry
         self._set_homing_available = set_homing_available
@@ -206,10 +218,12 @@ class EngraverController(QObject):
             self.dialogs.warning(tr("laser.no_port_title"), tr("laser.no_port"))
             return
         port = port_of(selected)
-        if not self.connection.connect(port):
+        baudrate = self._selected_baudrate()
+        if not self.connection.connect(port, baudrate):
             self.dialogs.error(tr("laser.no_port_title"), tr("laser.connection_error").format(port=port))
             return
         save_last_port(port)
+        ui_preferences().set(LAST_BAUDRATE_KEY, baudrate)
         self.log.emit(tr("laser.connected").format(port=port))
         self.check_grbl_settings()
 
