@@ -7,6 +7,12 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 Les changements pas encore publiés sont dans [`changelog.d/`](changelog.d/), un fichier par
 changement ; `python tools/release.py --apercu` les montre comme ils apparaîtront ici.
 
+## [3.0.5] — 2026-12-14
+
+### Corrigé
+**Paquet Fedora : les textes en Rubik ne sont plus vides.** Médailles, numéro de maison, prénoms des modèles et générateurs utilisent la police Rubik ; celle du paquet `google-rubik-fonts` de Fedora est illisible pour Qt et donnait des textes vides. Le paquet garde maintenant sa propre copie de Rubik, comme sous EL10.
+Code : `packaging/fedora/laser-studio-pro.spec`. Tests : `test_bundled_fonts.py`, `test_library_weld.py`.
+
 ## [3.0.4] — 2026-12-14
 
 ### Ajouté
