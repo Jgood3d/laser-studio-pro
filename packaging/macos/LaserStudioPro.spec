@@ -38,12 +38,35 @@ from bundle_filter import prune
 # Ressources embarquées dans le bundle, dans resources/ (retrouvées au
 # runtime par core.paths.find_resource()). Ce dossier est partagé avec les
 # builds Windows/Linux.
+# Stencil Studio : son dossier est copié en données (ui/studio.html, locales, resources/ : police et modèle
+# d'IA) ET ses modules sont déclarés en hiddenimports, comme pour Windows et Linux
+# (packaging/pyinstaller/LaserStudioPro.spec).
 datas = [
     (os.path.join(REPO_ROOT, 'src', 'laser_studio', 'resources'), 'resources'),
+    (os.path.join(REPO_ROOT, 'src', 'stencil_studio'), 'stencil_studio'),
 ]
 datas += collect_data_files('pyqtgraph')
 
 hiddenimports = collect_submodules('pyqtgraph')
+hiddenimports += [
+    'PyQt6.QtWebEngineWidgets',
+    'PyQt6.QtWebEngineCore',
+    'stencil_studio.controllers.studio',
+    'stencil_studio.controllers.api',
+    'stencil_studio.server',
+    'stencil_studio.ui.dialog',
+    'stencil_studio.ui.window',
+    'stencil_studio.models.session',
+    'stencil_studio.models.presets',
+    'stencil_studio.core',
+    'stencil_studio.engrave',
+    'stencil_studio.lightbox',
+    'stencil_studio.subject_ai',
+    'onnxruntime',                      # détourage IA, importé à l'usage : invisible pour l'analyse de PyInstaller
+    'stencil_studio.i18n',
+    'scipy.spatial',
+    'scipy.ndimage',
+] + collect_submodules('serial')
 # Plugins : chargés à l'exécution (laser_studio/plugin_loader.py), invisibles pour l'analyse de PyInstaller.
 # Sans cette ligne, l'exécutable démarre sans aucun outil.
 hiddenimports += collect_submodules('laser_studio_plugins')
