@@ -151,7 +151,7 @@ laser-studio-pro/
 ├── requirements_principal.txt        # versions exactes figées pour les builds
 ├── requirements-compagnon.txt        # dépendances de Laser Studio Compagnon (sans PyQt6), installées aussi par la CI
 ├── .copr/Makefile                    # paquet source (SRPM) construit par Copr depuis le commit courant, voir packaging/fedora/
-├── .github/workflows/                # tests.yml (unittest hors écran ; job checks : ruff + check_ui_attributes), release.yml (tag vX.Y.Z → Linux AppImage et .deb, .deb du Compagnon, Windows, macOS, release en brouillon), macos-build.yml
+├── .github/workflows/                # tests.yml (unittest hors écran ; job checks : ruff + check_ui_attributes), release.yml (tag vX.Y.Z → Linux AppImage et .deb, .deb du Compagnon, Windows, macOS, release en brouillon), macos-build.yml, rpm.yml (RPM Fedora et EL10 construit comme Copr, MR vers main)
 ├── docs/                             # page de présentation (index.html), guide de démarrage (guide/ : guide-utilisateur.md, images/, pdf.yaml et pied-de-page.typ pour le PDF), captures (screenshots/, shot-*.png, result-*.jpg, gravure-test-*.jpg), bannière, architecture/ (signaux.svg / .png)
 ├── packaging/                        # compilation
 │   ├── windows/                      # build.bat, setup.iss (Inno Setup)

@@ -20,14 +20,18 @@ sudo dnf install laser-studio-pro
   remplace `opencv-contrib-python-headless` dans `pyproject.toml` au moment
   de la construction.
 - **Polices** : les règles de Fedora interdisent d'embarquer une police déjà
-  empaquetée. Le dossier `resources/fonts/` (Rubik, Dancing Script, pour les
-  modèles de la bibliothèque) est retiré au profit de `google-rubik-fonts` et
-  `impallari-dancing-script-fonts`, que Qt trouve sous le même nom. Le
+  empaquetée. Dancing Script (`resources/fonts/`, pour les modèles de la
+  bibliothèque) est retiré au profit d'`impallari-dancing-script-fonts`, que
+  Qt trouve sous le même nom. **Rubik reste embarqué**, sous Fedora aussi
+  (`Provides: bundled(font(rubik))`, licence OFL-1.1) : les fichiers statiques
+  de `google-rubik-fonts` (version de 2020) donnent des contours vides dans Qt,
+  donc des textes vides dans les modèles et les générateurs ; à remplacer par
+  `font(rubik)` quand une version corrigée sera dans Fedora. Le
   `fonts/DejaVuSans-Bold.ttf` de Stencil Studio devient un lien vers la police
   de `dejavu-sans-fonts`.
-  Sous EPEL 10 (CentOS Stream 10, Rocky Linux 10), qui n'a pas encore ces deux
-  paquets de polices, le spec garde les copies embarquées (`%if 0%{?fedora}`,
-  licence OFL-1.1 ajoutée) ; à retirer quand elles auront une branche epel10.
+  Sous EPEL 10 (CentOS Stream 10, Rocky Linux 10), qui n'a pas encore le
+  paquet de Dancing Script, le spec le garde aussi (`%if 0%{?fedora}`) ; à
+  retirer quand il aura une branche epel10.
 - **Modèle de détourage** (`models/u2netp.onnx`) : pas dans le paquet. Le
   dossier installé n'étant pas modifiable, Stencil Studio le télécharge de
   toute façon dans `~/.local/share/StencilStudio/models` au premier usage de

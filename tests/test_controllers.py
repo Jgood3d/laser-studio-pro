@@ -426,7 +426,8 @@ class ProjectControllerTests(_QtTest):
         with mock.patch.object(QFileDialog, "getSaveFileName", return_value=(path, "")) as dialog:
             self.project.save()                                         # jamais enregistré : la boîte
         self.assertEqual(dialog.call_args.args[2], "Porte-clés atelier.lsp")           # nom proposé
-        self.assertEqual(dialog.call_args.args[3], "Projet Laser Studio Pro (*.lsp)")
+        from laser_studio.i18n import tr
+        self.assertEqual(dialog.call_args.args[3], tr("project.save_filter"))      # quelle que soit la langue
         self.assertEqual(shown[-1], ("Porte-clés atelier", path))
         self.project.set_name("")
         self.project.open_path(path)
