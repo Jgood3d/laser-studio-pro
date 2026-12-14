@@ -180,7 +180,12 @@ Dégrouper).
 Plus direct : les quatre boutons **Union**, **Différence**,
 **Intersection** et **Exclusion** de la barre d'édition, à droite du
 canevas (actifs dès deux objets choisis), ou au clavier **Alt + +**,
-**Alt + -**, **Alt + \*** et **Alt + ^**.
+**Alt + -**, **Alt + \*** et **Alt + ^**. Comme dans Inkscape, ils
+fusionnent directement les objets en **un seul tracé**, avec un seul
+ensemble de nœuds, sur le calque de l'objet du dessous. Avec **Maj + clic**
+sur le bouton, ou sur l'entrée du clic droit › Combiner, vous obtenez à la
+place le groupe combiné décrit plus haut, dont les objets restent
+modifiables.
 
 - **Diviser** (bouton suivant, ou **Alt + /**) : les objets qui se
   chevauchent sont remplacés par toutes les zones qu'ils découpent, une par

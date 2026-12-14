@@ -4,7 +4,7 @@ sous-menus) ; dans le vide, « Ajouter une forme » à l'endroit cliqué, un gui
 un signal du canevas (traité par VectorEditorController), sauf celles des nœuds, outil du canevas."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
-from PyQt6.QtWidgets import QMenu
+from PyQt6.QtWidgets import QApplication, QMenu
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
@@ -138,8 +138,13 @@ def add_selection_entries(menu, canvas, selected):
         combine = menu.addMenu(tr("objects.boolean_menu"))
         for operation in boolean_ops.OPERATIONS:
             label = tr(f"objects.op.{operation}")
-            combine.addAction(with_shortcut(label, operation) if n >= 2 else label).triggered.connect(
-                lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
+            action = combine.addAction(with_shortcut(label, operation) if n >= 2 else label)
+            if n >= 2 and operation in boolean_ops.BOOLEAN_OPERATIONS:
+                # Comme les boutons : un seul tracé ; Maj + clic, un groupe combiné modifiable.
+                action.triggered.connect(lambda _checked=False, op=operation: canvas.command_requested.emit(
+                    op + "_group" if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier else op))
+            else:                                         # Grouper, ou changer l'opération d'un groupe choisi seul
+                action.triggered.connect(lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
         if n >= 2:
             combine.addSeparator()
             combine.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))

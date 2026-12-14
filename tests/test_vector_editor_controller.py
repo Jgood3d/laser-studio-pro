@@ -599,13 +599,39 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(self.canvas.objects), 3)                    # trois régions
         self.canvas.document.undo()
         self.canvas.select_objects(list(self.canvas.objects))
-        commands["union"]()
+        commands["union_group"]()                                        # Maj + bouton : groupe modifiable
         group, = self.canvas.objects
         self.assertTrue(group.is_boolean())
         commands["flatten"]()
         flat, = self.canvas.objects
         self.assertEqual(flat.kind, "svg_path")
         self.assertAlmostEqual(flat.world_path().boundingRect().width(), 15.0, places=3)
+
+    def test_boolean_buttons_fuse_into_one_path_in_one_undo_step(self):
+        """Comme Inkscape : Union donne un seul tracé (un seul ensemble de nœuds), sur le calque du dessous."""
+        commands = self.editor.commands()
+        bottom, top = self.layers.layers[0].id, self.layers.layers[1].id
+        a = ShapeObject("Rectangle", 10, 10, layer_id=bottom, x_mm=0, y_mm=0)
+        b = ShapeObject("Rectangle", 10, 10, layer_id=top, x_mm=5, y_mm=5)
+        for obj in (a, b):
+            self.canvas.add_object(obj)
+        self.canvas.select_objects([a, b])
+        commands["union"]()
+        fused, = self.canvas.objects
+        self.assertEqual(fused.kind, "svg_path")
+        self.assertEqual(fused.layer_id, bottom)
+        self.assertAlmostEqual(fused.world_path().boundingRect().width(), 15.0, places=3)
+        self.canvas.document.undo()                                       # une seule étape
+        self.assertEqual(len(self.canvas.objects), 2)
+        self.canvas.select_objects(list(self.canvas.objects))
+        commands["difference"]()
+        cut, = self.canvas.objects
+        self.assertAlmostEqual(cut.world_path().boundingRect().width(), 10.0, places=3)
+        far = ShapeObject("Rectangle", 5, 5, layer_id=bottom, x_mm=50, y_mm=50)
+        self.canvas.add_object(far)
+        self.canvas.select_objects([cut, far])
+        self.assertIsNone(commands["intersection"]())                     # rien en commun : rien ne change
+        self.assertEqual(len(self.canvas.objects), 2)
 
     def test_path_retouches_replace_the_path_in_one_undo_step(self):
         from laser_studio.vector import path_ops
@@ -658,7 +684,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(pieces), 2)
         self.assertEqual(len(self.canvas.objects), 3)                     # deux morceaux et le trait
         self.canvas.select_objects(pieces)
-        commands["union"]()
+        commands["union_group"]()
         group = next(o for o in self.canvas.objects if isinstance(o, GroupObject))
         self.editor.edit_object(group)                                    # double-clic : le groupe s'ouvre
         self.assertFalse(any(isinstance(o, GroupObject) for o in self.canvas.objects))
@@ -788,6 +814,8 @@ class TabCommandsTests(unittest.TestCase):
         keyboard |= {f"sketch_{name}" for name in ("horizontal", "vertical", "parallel", "perpendicular", "equal",
                                                    "midpoint", "fix", "make", "edit", "dimension", "unconstrain",
                                                    "parameters", "exit", "curves_refused", "new")}   # croquis
+        # Maj + bouton booléen : groupe combiné modifiable
+        keyboard |= {f"{operation}_group" for operation in ("union", "difference", "intersection", "exclusion")}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 

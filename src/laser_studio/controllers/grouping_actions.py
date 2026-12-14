@@ -41,18 +41,47 @@ class GroupingActions:
         dans l'empilement. Renvoie le groupe, ou None."""
         if len(objects) < 2:
             return None
-        editor, document = self.editor, self.editor.document
-        order = {id(obj): index for index, obj in enumerate(document.objects)}
-        objects = sorted(objects, key=lambda obj: order.get(id(obj), 0))
+        editor = self.editor
+        objects = self._stacked(objects)
         group = GroupObject(objects, operation=operation)
-        top = max(order[id(obj)] for obj in objects)
         editor.canvas.push_undo_snapshot()
-        document.replace(objects, [group])
+        self._replace_in_place(objects, group)
+        return group
+
+    def _replace_in_place(self, objects, new):
+        """Remplace `objects` par `new`, à la place du plus haut d'entre eux dans l'empilement, et le choisit."""
+        document = self.editor.document
+        order = {id(obj): index for index, obj in enumerate(document.objects)}
+        top = max(order[id(obj)] for obj in objects)
+        document.replace(objects, [new])
         above = sum(1 for obj in document.objects[:-1] if order.get(id(obj), -1) > top)
         for _ in range(above):
-            document.move([group], -1)
-        editor.canvas.select_objects([group])
-        return group
+            document.move([new], -1)
+        self.editor.canvas.select_objects([new])
+
+    def fuse_selection(self, operation):
+        """Boutons booléens (Union, Différence…) : les objets choisis deviennent un seul tracé, comme « Chemin ›
+        Union » d'Inkscape, sur le calque de l'objet du dessous ; une étape d'annulation. Un groupe combiné choisi
+        seul est aplati avec cette opération. Le groupe modifiable reste sur Maj (group_selection). Renvoie le
+        tracé, ou None (moins de deux objets, ou résultat vide : rien ne change)."""
+        objects = self._stacked(self.editor.selected_objects())
+        if len(objects) == 1 and isinstance(objects[0], GroupObject):
+            group = objects[0]
+            previous = group.operation
+            group.set_operation(operation)
+            baked = path_ops.bake_object(group)
+            group.set_operation(previous)
+        elif len(objects) >= 2:
+            baked = path_ops.bake_object(GroupObject(objects, operation=operation))
+        else:
+            return None
+        if baked is None or baked.world_path().isEmpty():
+            self.editor.status.emit(tr("vector.fuse_empty"))
+            return None
+        self.editor.canvas.push_undo_snapshot()
+        self._replace_in_place(objects, baked)
+        self.editor.properties_changed.emit(baked)
+        return baked
 
     def set_operation(self, group, operation):
         """Change l'opération d'un groupe (simple groupe, union, différence…). True si elle a changé."""
