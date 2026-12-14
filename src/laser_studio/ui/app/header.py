@@ -3,12 +3,14 @@ les étapes du travail en boutons, à la place de la barre d'onglets.
 
     header = AppHeader()
     header.name_edited.connect(project.set_name)
-    header.set_project("Porte-clés atelier", "/chemin/porte-cles.json", 410.0, 400.0)
+    header.save_requested.connect(project.save_as)
+    header.set_project("Porte-clés atelier", "/chemin/porte-cles.lsp", 410.0, 400.0)
     header.set_steps([(tab, "Préparer", False), (relief, "Gravure en relief", True)], current=tab)
 
 C'est une vue : `step_requested(onglet)` quand on clique une étape, `close_requested(onglet)` sur sa croix
 (onglets fermables : relief, vectorisation, séparation, suivi d'une gravure), `name_edited(nom)` quand le
-nom est validé (Entrée ou sortie du champ). MainTabs.bind_header la tient d'accord avec les onglets.
+nom est validé (Entrée ou sortie du champ), puis `save_requested` si c'est par Entrée. MainTabs.bind_header
+la tient d'accord avec les onglets.
 """
 import os
 
@@ -22,6 +24,7 @@ class AppHeader(QWidget):
     step_requested = pyqtSignal(object)
     close_requested = pyqtSignal(object)
     name_edited = pyqtSignal(str)
+    save_requested = pyqtSignal()      # Entrée dans le nom : enregistrer le projet sous ce nom
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -45,6 +48,7 @@ class AppHeader(QWidget):
         self.name_edit.setToolTip(tr("header.rename_tip"))
         self.name_edit.setFrame(False)
         self.name_edit.editingFinished.connect(self._name_finished)
+        self.name_edit.returnPressed.connect(self._name_entered)
         names.addWidget(self.name_edit)
         self.subtitle = QLabel()
         self.subtitle.setObjectName("project_subtitle")
@@ -81,6 +85,11 @@ class AppHeader(QWidget):
         if name != self._shown_name:
             self._shown_name = name
             self.name_edited.emit(name)
+
+    def _name_entered(self):
+        # Le nom d'abord (returnPressed passe avant editingFinished), pour qu'il soit proposé dans la boîte.
+        self._name_finished()
+        self.save_requested.emit()
 
     # -- étapes
 

@@ -74,6 +74,8 @@ sed "s/^Exec=laser-studio-pro/Exec=$APP/" "$DESKTOP" > "$APPDIR/$APP_ID.desktop"
 cp "$APPDIR/$APP_ID.desktop" "$APPDIR/usr/share/applications/"
 # Fiche AppStream (description, captures, versions) pour les logithèques.
 cp "packaging/linux/$APP_ID.metainfo.xml" "$APPDIR/usr/share/metainfo/"
+# Type de fichier des projets (.lsp) : repris par les outils d'intégration des AppImage (appimaged, Gear Lever).
+install -Dm 0644 "packaging/linux/$APP_ID.mime.xml" "$APPDIR/usr/share/mime/packages/$APP_ID.xml"
 
 cat > "$APPDIR/AppRun" <<EOF
 #!/bin/sh

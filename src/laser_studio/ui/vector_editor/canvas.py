@@ -70,6 +70,7 @@ class VectorCanvasView(QGraphicsView):
     edit_requested = pyqtSignal(object)     # double-clic sur un objet
     guide_requested = pyqtSignal(int, float, float)   # guide à taper : n° (-1 : nouveau) et point cliqué (mm)
     nodes_mode_changed = pyqtSignal(bool)   # édition des nœuds commencée (True) ou finie (False)
+    nodes_changed = pyqtSignal()            # nœuds choisis, ou déplacés (X / Y du panneau des propriétés)
     sketch_mode_changed = pyqtSignal(bool)  # édition d'un croquis commencée ou finie (tools/sketch_edit.py)
     sketch_state_changed = pyqtSignal(int)  # degrés de liberté restants du croquis édité
     sketch_dimension_requested = pyqtSignal(int)     # double-clic sur une cote : n° de la contrainte
@@ -305,13 +306,16 @@ class VectorCanvasView(QGraphicsView):
         self.navigation.view_resized()
 
     def wheelEvent(self, event):
+        if self.nodes.split_wheel(event.angleDelta().y()):     # Diviser le segment : nombre de nœuds ajoutés
+            self.refresh_hint()
+            return
         if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
             # Maj + molette : défilement horizontal (Qt donne parfois le mouvement en x quand Maj est enfoncé).
             delta = event.angleDelta()
             bar = self.horizontalScrollBar()
             bar.setValue(bar.value() - (delta.y() or delta.x()))
             return
-        self.navigation.wheel(event.angleDelta().y())
+        self.navigation.wheel(event.angleDelta().y(), event.position())
         self.frame.sync()                              # la poignée de rotation garde son écart à l'écran
 
     # -- objets et sélection
@@ -404,7 +408,7 @@ class VectorCanvasView(QGraphicsView):
             self._draw_tool = tool
             self.drawing.layer_id = layer_id
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
-            self.setCursor(Qt.CursorShape.CrossCursor)
+            self.setCursor(self.modify.tool_cursor() or Qt.CursorShape.CrossCursor)
             self.scene_obj.clearSelection()
             self.setFocus(Qt.FocusReason.OtherFocusReason)
         self.draw_tool_changed.emit(self._draw_tool)
@@ -430,6 +434,8 @@ class VectorCanvasView(QGraphicsView):
 
     def current_hint(self):
         """Indice affiché sous le canevas : celui de l'outil actif, des nœuds, ou de la sélection."""
+        if self.nodes.split_count:
+            return tr("hint.nodes_split").format(count=self.nodes.split_count)
         if self.nodes.active:
             return tr("hint.nodes")
         if self.sketch.active and not self._draw_tool:
@@ -634,6 +640,8 @@ class VectorCanvasView(QGraphicsView):
             return True
         if self.frame.key(event):                      # valeur tapée pendant un geste du cadre
             return True
+        if enter and self.nodes.commit_split():
+            return True
         if enter and self.nodes.active:
             self.nodes.exit()
             return True
@@ -690,6 +698,8 @@ class VectorCanvasView(QGraphicsView):
             self.command_requested.emit(command)
             return True
         nudge = shortcuts.arrow_nudge(event)
+        if nudge is not None and self.nodes.active and self.nodes.nudge(*nudge):
+            return True
         if nudge is not None and self.items.selected():
             self.nudge_requested.emit(*nudge)
             return True
@@ -698,16 +708,22 @@ class VectorCanvasView(QGraphicsView):
     # -- menu du clic droit
 
     def contextMenuEvent(self, event):
-        """Clic droit : actions sur la sélection (calque, taille, groupe…) et, toujours, « Ajouter une forme »
-        à l'endroit cliqué, y compris sur un canevas vide."""
+        """Clic droit : sur la sélection (ou un objet), ses actions ; dans le vide, « Ajouter une forme » à
+        l'endroit cliqué ; en édition des nœuds, celles du nœud ou du segment cliqué."""
         if time.monotonic() < self._context_menu_blocked_until:
             return                                     # le clic droit vient d'annuler un outil de dessin
         if self.sketch.active:
             build_sketch_menu(self).exec(event.globalPos())
             return
+        scene_pos = self.mapToScene(event.pos())
+        self.nodes.pick_at(scene_pos)                  # le menu agit sur le nœud ou le segment cliqué
         selected = self.items.selected()
-        if not selected:
-            item_at = self.object_at(event.pos())
+        item_at = self.object_at(event.pos())
+        if not self.nodes.active and not any(it is item_at or it.sceneBoundingRect().contains(scene_pos)
+                                             for it in selected):
+            # Hors de la sélection : l'objet cliqué devient la sélection ; dans le vide, le menu du canevas.
+            self.scene_obj.clearSelection()
+            selected = []
             if isinstance(item_at, VectorGraphicsItem):
                 item_at.setSelected(True)
                 selected = [item_at]

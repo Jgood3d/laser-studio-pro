@@ -8,10 +8,15 @@ if "--stencil-studio" in sys.argv:
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import QElapsedTimer, QEvent, QTimer
-from PyQt6 import QtWebEngineWidgets  # noqa: F401  (doit être importé avant la QApplication)
+try:
+    # Avant la QApplication, sinon Qt refuse QtWebEngine (Stencil Studio). Facultatif : sans lui (build macOS,
+    # paquet absent), l'application démarre et Stencil Studio s'ouvre dans le navigateur.
+    from PyQt6 import QtWebEngineWidgets  # noqa: F401
+except ImportError:
+    pass
 
 from laser_studio.core.constants import SPLASH_SCREEN_DURATION
-from laser_studio.core.debug_log import setup_debug_logging
+from laser_studio.core.debug_log import get_logger, setup_debug_logging
 from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_ID
 from laser_studio.i18n import tr
@@ -32,11 +37,15 @@ def main():
     app = QApplication(sys.argv)
     # Sous Linux, la fenêtre est rattachée à son fichier .desktop (icône du dock sous Wayland).
     app.setDesktopFileName(APP_ID)
+    # Projet passé par le système (double-clic sur un .lsp) : ouvert une fois la fenêtre prête.
+    from laser_studio.ui.app.file_open import ProjectFileOpener
+    project_opener = ProjectFileOpener(app)
     # Polices embarquées (resources/fonts/) : modèles de la bibliothèque et générateurs. Avant tout affichage :
     # chargée après, une police du même nom installée sur le système passe devant (le Rubik du paquet
     # google-rubik-fonts de Fedora, que FreeType ne sait pas lire : textes vides).
     from laser_studio.ui.fonts import load_bundled_fonts
-    load_bundled_fonts()
+    log = get_logger()
+    log.info("Démarrage : %d famille(s) de polices embarquées chargée(s)", len(load_bundled_fonts()))
 
     # 1. Afficher l'écran de démarrage le plus tôt possible (il charge
     # lui-même la bannière)
@@ -94,6 +103,7 @@ def main():
         apply_saved_theme(app)
 
         splash.show_progress(tr("splash.ready"))
+        log.info("Démarrage : fenêtre principale prête en %.1f s", startup_timer.elapsed() / 1000)
 
         # La fenêtre principale remplace le splash une fois écoulées
         # SPLASH_SCREEN_DURATION secondes depuis le début du démarrage.
@@ -101,6 +111,7 @@ def main():
         # et le splash d'être affiché pendant ce temps.
         def show_main_window():
             window.showMaximized()
+            project_opener.attach(window.project.open_path)
             if window.first_steps.should_show_at_launch():
                 open_first_steps(window, window.first_steps)
             splash.finish(window)
@@ -109,6 +120,7 @@ def main():
         QTimer.singleShot(max(0, remaining_ms), show_main_window)
 
     except Exception as e:
+        log.exception("Démarrage : erreur critique")
         splash.finish(None)
         print(f"Erreur critique au lancement : {e}")
         sys.exit(1)

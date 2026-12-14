@@ -33,7 +33,7 @@ class SketchActions:
     def commands(self):
         commands = {f"sketch_{kind}": (lambda kind=kind: self.constrain(kind))
                     for kind in ("horizontal", "vertical", "parallel", "perpendicular", "equal", "midpoint", "fix")}
-        commands.update({"sketch_new": self.new_sketch,
+        commands.update({"sketch_new": self.new_sketch, "sketch_toggle": self.toggle,
                          "sketch_curves_refused": lambda: self.editor.status.emit(tr("sketch.curves_refused")),
                          "sketch_make": self.make_from_selection, "sketch_edit": self.edit_selection,
                          "sketch_dimension": self.dimension, "sketch_unconstrain": self.unconstrain,
@@ -79,6 +79,15 @@ class SketchActions:
         if curved:
             editor.status.emit(tr("sketch.make_curved").format(count=curved))
         return obj
+
+    def toggle(self):
+        """Bouton Croquis de la barre : ouvre un croquis vide, ou sort de celui qui est ouvert (comme Échap).
+        Renvoie le croquis ouvert, ou None."""
+        if self.tool.active:
+            self.editor.canvas.set_draw_tool(None)
+            self.tool.exit()
+            return None
+        return self.new_sketch()
 
     def new_sketch(self):
         """« Nouveau croquis » : un croquis vide s'ouvre, l'outil Trait prêt ; les formes tracées le remplissent.

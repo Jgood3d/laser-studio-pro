@@ -10,12 +10,16 @@ actif. Au survol, ce qui va changer s'affiche en rouge ; le clic l'applique (une
 - pont (« tab ») : un clic sur un contour fermé y pose un pont de maintien (calque de découpe), un clic sur un
   pont le retire, le glisser le déplace le long du contour (VectorObject.world_tab_points) ;
 - région (« region ») : un clic dans une zone fermée par des traits qui se croisent y crée la forme de cette zone
-  (vector/region_fill.py), sur le calque des formes dessinées.
+  (vector/region_fill.py), sur le calque des formes dessinées ;
+- ciseaux (« scissors ») : coupe un tracé au point cliqué (sans intersection requise) ; un ouvert devient deux
+  objets séparés, un fermé s'ouvre en ce point. Sélectionner ensuite un morceau et Suppr pour l'enlever.
 
 La géométrie est dans vector/path_edit.py ; l'objet retouché devient un tracé (path_ops.subpaths_object).
 """
+import math
+
 from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QColor, QPainterPath, QPen, QPolygonF, QTransform
+from PyQt6.QtGui import QColor, QCursor, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTransform
 
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import RasterObject
@@ -26,12 +30,34 @@ from laser_studio.vector import bezier_path, path_edit, path_ops
 from laser_studio.vector.region_fill import RegionMap
 from laser_studio.vector.bezier_nodes import Node, Subpath, point_at
 
-MODIFY_TOOLS = TOOL_VARIANTS["trim"]
+MODIFY_TOOLS = TOOL_VARIANTS["trim"] + ("scissors",)   # les ciseaux ont leur propre bouton (S)
 # Cote tapée de chaque mode, et sa valeur de départ (mm).
 FIELDS = {"fillet": "radius", "chamfer": "distance", "offset": "distance"}
 DEFAULTS = {"fillet": 2.0, "chamfer": 1.0}
 PICK_PX = 10           # distance au curseur (pixels écran) pour viser un contour ou un coin
 PREVIEW_COLOR = "#ff4d4d"
+
+
+def _scissors_cursor():
+    """Curseur en forme de ciseaux (aperçu clair du mode actif)."""
+    size = 32
+    pm = QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pm)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(QColor("#1a1a1a"), 2.2)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    # Deux lames en X + anneaux
+    painter.drawLine(8, 6, 20, 22)
+    painter.drawLine(20, 6, 8, 22)
+    painter.drawEllipse(4, 20, 8, 8)
+    painter.drawEllipse(20, 20, 8, 8)
+    painter.setPen(QPen(QColor("#e53935"), 2.0))
+    painter.drawLine(14, 2, 14, 12)   # trait de coupe
+    painter.end()
+    return QCursor(pm, 14, 10)
 
 
 class ModifyTool(CanvasTool):
@@ -49,6 +75,7 @@ class ModifyTool(CanvasTool):
         self.offset_live = 0.0
         self.cursor = None             # dernier point survolé, en mm
         self.tab_drag = None           # pont : [objet, n° du pont, déplacé ?] pendant un glisser
+        self._cursor = None            # curseur des ciseaux, dessiné au premier besoin
         self._regions = None           # région : image des contours (RegionMap), refaite quand le dessin change
 
     # -- contrat des outils (tools/base.py)
@@ -57,6 +84,14 @@ class ModifyTool(CanvasTool):
         self.cancel()
         self.mode = mode if mode in MODIFY_TOOLS else None
         self.fields.reset([FIELDS[self.mode]] if self.mode in FIELDS else [])
+
+    def tool_cursor(self):
+        """Curseur propre au mode actif (ciseaux), ou None : la croix habituelle des outils."""
+        if self.mode != "scissors":
+            return None
+        if self._cursor is None:
+            self._cursor = _scissors_cursor()
+        return self._cursor
 
     def in_progress(self):
         return self.offset_target is not None or self.fields.typed() or self.tab_drag is not None
@@ -178,6 +213,13 @@ class ModifyTool(CanvasTool):
             if new is None:
                 return None
             return obj, subs[:k] + [new] + subs[k + 1:], [new]
+        if self.mode == "scissors":
+            parts = path_edit.break_at(sub, u)
+            if not parts or (len(parts) == 1 and parts[0] is sub):
+                return None                     # extrémité d'un ouvert : rien à couper
+            # Aperçu : un trait perpendiculaire au point de coupe
+            mark = path_edit.break_mark(sub, u, length_mm=max(1.2, self._tolerance() * 3))
+            return obj, subs[:k] + parts + subs[k + 1:], [] if mark is None else [mark]
         return None
 
     # -- événements
@@ -298,7 +340,10 @@ class ModifyTool(CanvasTool):
         if planned is None:
             return
         obj, subs, _preview = planned
-        self._replace(obj, subs)
+        if self.mode == "scissors":
+            self._replace_many(obj, subs)
+        else:
+            self._replace(obj, subs)
         self._update(pos, shift)
 
     # -- application
@@ -311,6 +356,44 @@ class ModifyTool(CanvasTool):
             canvas.document.remove(obj)
         else:
             canvas.document.replace([obj], [new])
+        self.invalidate()
+
+    def _subpath_length(self, sub):
+        """Longueur approximative d'un sous-tracé (mm), pour choisir le morceau le plus court."""
+        total = 0.0
+        for _u0, a, _u1, b in path_edit.pieces(sub):   # (u0, point0, u1, point1)
+            total += math.hypot(b[0] - a[0], b[1] - a[1])
+        return total
+
+    def _replace_many(self, obj, subs):
+        """Remplace `obj` par un objet par sous-tracé (ciseaux : chaque morceau est sélectionnable à part).
+
+        Après une coupe en 2, sélectionne le morceau le plus court pour pouvoir le supprimer tout de suite
+        (Suppr), comme un ajustement Fusion sur un trait ouvert.
+        """
+        canvas = self.canvas
+        # Ne garder que les sous-tracés valides
+        valid = [sub for sub in subs if sub is not None and len(getattr(sub, "nodes", ())) >= 2]
+        if not valid:
+            return
+        created = []
+        lengths = []
+        for sub in valid:
+            new_obj = path_ops.subpaths_object([sub], obj)
+            if new_obj is None:
+                continue
+            created.append(new_obj)
+            lengths.append(self._subpath_length(sub))
+        if not created:
+            return
+        canvas.push_undo_snapshot()
+        canvas.document.replace([obj], created)
+        # 2+ morceaux : sélectionner le plus court (facile à supprimer) ; sinon tout
+        if len(created) >= 2 and lengths:
+            shorter = created[min(range(len(lengths)), key=lambda i: lengths[i])]
+            canvas.select_objects([shorter])
+        else:
+            canvas.select_objects(created)
         self.invalidate()
 
     def _region_path(self, pos):

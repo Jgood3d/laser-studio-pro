@@ -494,10 +494,10 @@ TEXTS = {
         "fr": "Sans titre", "en": "Untitled", "de": "Ohne Titel", "es": "Sin título",
     },
     "header.rename_tip": {
-        "fr": "Nom du projet : cliquez pour le changer, il est proposé à l'enregistrement",
-        "en": "Project name: click to change it; it is suggested when saving",
-        "de": "Projektname: zum Ändern klicken; er wird beim Speichern vorgeschlagen",
-        "es": "Nombre del proyecto: haga clic para cambiarlo; se propone al guardar",
+        "fr": "Nom du projet : cliquez pour le changer, puis Entrée pour enregistrer le projet sous ce nom",
+        "en": "Project name: click to change it, then press Enter to save the project under this name",
+        "de": "Projektname: zum Ändern klicken, dann mit der Eingabetaste das Projekt unter diesem Namen speichern",
+        "es": "Nombre del proyecto: haga clic para cambiarlo y pulse Intro para guardar el proyecto con este nombre",
     },
     "header.not_saved": {
         "fr": "Pas encore enregistré", "en": "Not saved yet", "de": "Noch nicht gespeichert",
@@ -511,10 +511,22 @@ TEXTS = {
         "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",
     },
     "project.file_filter": {
-        "fr": "Projet laser (*.json)",
-        "en": "Laser project (*.json)",
-        "de": "Laserprojekt (*.json)",
-        "es": "Proyecto láser (*.json)",
+        "fr": "Projets Laser Studio Pro (*.lsp *.json);;Tous les fichiers (*)",
+        "en": "Laser Studio Pro projects (*.lsp *.json);;All files (*)",
+        "de": "Laser-Studio-Pro-Projekte (*.lsp *.json);;Alle Dateien (*)",
+        "es": "Proyectos Laser Studio Pro (*.lsp *.json);;Todos los archivos (*)",
+    },
+    "project.overwrite": {
+        "fr": "Le projet « {name} » existe déjà. Le remplacer ?",
+        "en": "The project “{name}” already exists. Replace it?",
+        "de": "Das Projekt „{name}“ existiert bereits. Ersetzen?",
+        "es": "El proyecto «{name}» ya existe. ¿Reemplazarlo?",
+    },
+    "project.save_filter": {
+        "fr": "Projet Laser Studio Pro (*.lsp)",
+        "en": "Laser Studio Pro project (*.lsp)",
+        "de": "Laser-Studio-Pro-Projekt (*.lsp)",
+        "es": "Proyecto Laser Studio Pro (*.lsp)",
     },
     "project.save_success_title": {
         "fr": "Sauvegarde",
@@ -890,6 +902,56 @@ TEXTS = {
         "en": "First steps…",
         "de": "Erste Schritte…",
         "es": "Primeros pasos…",
+    },
+    "menu.help.diagnostic": {
+        "fr": "Journal de diagnostic…",
+        "en": "Diagnostic log…",
+        "de": "Diagnoseprotokoll…",
+        "es": "Registro de diagnóstico…",
+    },
+    "diagnostic.title": {
+        "fr": "Journal de diagnostic",
+        "en": "Diagnostic log",
+        "de": "Diagnoseprotokoll",
+        "es": "Registro de diagnóstico",
+    },
+    "diagnostic.intro": {
+        "fr": "Ce journal décrit votre installation, le lancement du logiciel et les essais de connexion au "
+              "graveur. En cas de problème, cliquez sur « Copier » et collez le texte dans votre message au "
+              "support. Il ne contient ni vos dessins ni vos fichiers.",
+        "en": "This log describes your installation, how the software started and the attempts to connect to "
+              "the engraver. If something goes wrong, click “Copy” and paste the text into your message to "
+              "support. It contains neither your drawings nor your files.",
+        "de": "Dieses Protokoll beschreibt Ihre Installation, den Programmstart und die Verbindungsversuche "
+              "zum Graviergerät. Klicken Sie bei einem Problem auf „Kopieren“ und fügen Sie den Text in Ihre "
+              "Nachricht an den Support ein. Es enthält weder Ihre Zeichnungen noch Ihre Dateien.",
+        "es": "Este registro describe su instalación, el arranque del programa y los intentos de conexión con "
+              "el grabador. Si hay un problema, haga clic en «Copiar» y pegue el texto en su mensaje al "
+              "soporte. No contiene sus dibujos ni sus archivos.",
+    },
+    "diagnostic.refresh": {
+        "fr": "Actualiser",
+        "en": "Refresh",
+        "de": "Aktualisieren",
+        "es": "Actualizar",
+    },
+    "diagnostic.copy": {
+        "fr": "Copier",
+        "en": "Copy",
+        "de": "Kopieren",
+        "es": "Copiar",
+    },
+    "diagnostic.copied": {
+        "fr": "Journal copié : collez-le dans votre message.",
+        "en": "Log copied: paste it into your message.",
+        "de": "Protokoll kopiert: Fügen Sie es in Ihre Nachricht ein.",
+        "es": "Registro copiado: péguelo en su mensaje.",
+    },
+    "diagnostic.close": {
+        "fr": "Fermer",
+        "en": "Close",
+        "de": "Schließen",
+        "es": "Cerrar",
     },
     "first_steps.title": {
         "fr": "Premiers pas",

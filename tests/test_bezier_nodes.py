@@ -49,6 +49,23 @@ class BezierNodesTests(unittest.TestCase):
         self.assertPointEqual(end.handle_in, (20.0, 20.0))
         self.assertIsNone(sub.nodes[2].handle_out)              # la base reste droite
 
+    def test_delete_segments_opens_a_closed_outline_and_cuts_an_open_path(self):
+        square = Subpath([Node(0, 0), Node(10, 0, handle_out=(12, 2)), Node(10, 10, handle_in=(12, 8)), Node(0, 10)],
+                         closed=True)
+        (opened,) = bezier_nodes.delete_segments(square, {1})          # le côté droit, une courbe
+        self.assertFalse(opened.closed)
+        self.assertEqual([(n.x, n.y) for n in opened.nodes], [(10, 10), (0, 10), (0, 0), (10, 0)])
+        self.assertIsNone(opened.nodes[0].handle_in)                  # poignées du segment retiré : effacées
+        self.assertIsNone(opened.nodes[-1].handle_out)
+        self.assertIsNotNone(square.nodes[1].handle_out)               # l'original n'est pas touché
+        line = Subpath([Node(0, 0), Node(1, 0), Node(2, 0), Node(3, 0)])
+        left, right = bezier_nodes.delete_segments(line, {1})
+        self.assertEqual(([n.x for n in left.nodes], [n.x for n in right.nodes]), ([0, 1], [2, 3]))
+        self.assertEqual([[n.x for n in p.nodes] for p in bezier_nodes.delete_segments(line, {0})], [[1, 2, 3]])
+        self.assertEqual(bezier_nodes.delete_segments(line, {0, 1, 2}), [])          # plus rien
+        self.assertEqual(len(bezier_nodes.delete_segments(square, {0, 2})), 2)     # deux côtés opposés
+        self.assertEqual(bezier_nodes.delete_segments(line, set()), [line])
+
     def test_close_subpaths(self):
         """« Fermer la forme » : un trait se ferme par une droite, une courbe en courbe (bouts lissés)."""
         straight = bezier_nodes.drawn_subpath([(0, 0), (10, 0), (10, 10)], smooth=False)

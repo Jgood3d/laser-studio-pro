@@ -623,6 +623,186 @@ class CanvasToolsTests(unittest.TestCase):
         QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # plus aucun nœud : plus d'objet
         self.assertNotIn(obj, self.canvas.objects)
 
+    def test_a_segment_is_picked_moved_and_deleted(self):
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        obj = self.last()
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(obj))
+        sub = nodes.subpaths[0]
+        ends = [self.canvas.scene_to_mm(nodes.node_scene_point(0, vi)) for vi in (0, 1)]
+        middle = ((ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2)
+        self.click(*middle)                                              # clic sur le trait, loin des nœuds
+        self.assertEqual(nodes.selected_segments, {(0, 0)})
+        self.assertEqual(nodes.selected, {(0, 0), (0, 1)})
+        self.assertFalse(nodes.overlay.segments.isEmpty())               # surligné
+        before = [(n.x, n.y) for n in sub.nodes]
+        self.drag(*middle, middle[0], middle[1] + 4)                     # le segment descend, sans sauter
+        moved = [(n.y - b[1]) for n, b in zip(nodes.subpaths[0].nodes, before)]
+        self.assertAlmostEqual(abs(moved[0]), 4, delta=0.6)              # (repère local : Y vers le bas)
+        self.assertAlmostEqual(moved[1], moved[0], delta=0.01)           # ses deux nœuds ensemble
+        self.assertAlmostEqual(moved[2], 0, delta=0.01)
+        self.assertEqual(nodes.selected_segments, {(0, 0)})
+        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # le contour s'ouvre là
+        self.assertIn(obj, self.canvas.objects)
+        self.assertEqual(len(nodes.subpaths), 1)
+        self.assertFalse(nodes.subpaths[0].closed)
+        self.assertEqual(nodes.selected_segments, set())
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+        self.canvas.document.undo()                                      # une seule étape : le contour revient fermé
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        self.assertTrue(path_to_subpaths(self.last().local_path())[0].closed)
+        # Le clic suivant (autre test) ne doit pas compter comme un double-clic avec le dernier d'ici.
+        QTest.qWait(QApplication.styleHints().mouseDoubleClickInterval() + 50)
+
+    def drag_node(self, start, end, mods=Qt.KeyboardModifier.NoModifier):
+        """Glisser d'un nœud : clic sans touche (Maj au clic changerait le choix), touches pendant le glisser."""
+        QTest.mousePress(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at(*start))
+        for i in range(1, 5):
+            p = self.at(start[0] + (end[0] - start[0]) * i / 4, start[1] + (end[1] - start[1]) * i / 4)
+            QApplication.sendEvent(self.vp, QMouseEvent(QEvent.Type.MouseMove, QPointF(p),
+                                                        QPointF(self.vp.mapToGlobal(p)), Qt.MouseButton.NoButton,
+                                                        L, mods))
+        QTest.mouseRelease(self.vp, L, mods, self.at(*end))
+        QTest.qWait(QApplication.styleHints().mouseDoubleClickInterval() + 50)
+
+    def test_dragged_node_snaps_and_follows_the_keys(self):
+        """Accroche sur un nœud d'un autre objet, Ctrl sans accroche, Maj sur un axe, flèches au pas des objets."""
+        for x in (100, 140):
+            path = QPainterPath()
+            path.addRect(0, 0, 20, 10)
+            self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                                 x_mm=x, y_mm=100))
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(self.canvas.objects[0]))
+        other = self.canvas.objects[1]
+        from laser_studio.vector.snap_targets import END, object_targets
+        corners = [(x, y) for x, y, kind in object_targets(other)[0] if kind == END]
+        start = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
+        nodes.selected = {(0, 0)}
+        nodes.rebuild_handles()
+        near = self.canvas.snap.radius_mm() / 3
+        goal = corners[0]
+        self.drag_node(start, (goal[0] + near, goal[1] + near))           # tombe sur le coin de l'autre objet
+        placed = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
+        self.assertAlmostEqual(placed[0], goal[0], places=3)
+        self.assertAlmostEqual(placed[1], goal[1], places=3)
+        self.canvas.document.undo()
+        nodes.enter(self.canvas.item_for(self.canvas.objects[0]))
+        nodes.selected = {(0, 0)}
+        nodes.rebuild_handles()
+        self.drag_node(start, (goal[0] + near, goal[1] + near), Qt.KeyboardModifier.ControlModifier)
+        placed = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
+        self.assertGreater(abs(placed[0] - goal[0]), near / 2)              # Ctrl : pas d'accroche
+        self.canvas.document.undo()
+        nodes.enter(self.canvas.item_for(self.canvas.objects[0]))
+        nodes.selected = {(0, 0)}
+        nodes.rebuild_handles()
+        self.drag_node(start, (start[0] + 7, start[1] + 1.3), Qt.KeyboardModifier.ShiftModifier)
+        placed = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
+        self.assertAlmostEqual(placed[1], start[1], places=3)               # Maj : seulement à l'horizontale
+        self.assertAlmostEqual(placed[0], start[0] + 7, delta=0.6)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Right)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Up, Qt.KeyboardModifier.AltModifier)
+        moved = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
+        self.assertAlmostEqual(moved[0], placed[0] + 1, places=3)           # flèche : 1 mm
+        self.assertAlmostEqual(moved[1], placed[1] + 0.1, places=3)         # Alt : 0,1 mm, vers le haut
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+
+    def test_node_points_frame_follows_the_zoom(self):
+        """Le cadre des points (marge en px à l'écran) change avec le zoom, signalé à Qt : un cadre changé en
+        douce laissait l'index de la scène pointer sur un élément détruit, et l'application plantait au dessin."""
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(self.last()))
+        before = nodes.overlay.boundingRect()
+        self.canvas.scale(0.25, 0.25)
+        self.assertEqual(nodes.overlay.boundingRect(), before)       # jamais changé sans prepareGeometryChange
+        self.canvas.viewport().repaint()
+        QTest.qWait(20)
+        after = nodes.overlay.boundingRect()
+        self.assertGreater(after.width() - before.width(), 1)         # marge recalculée pour le nouveau zoom
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+        self.canvas.viewport().repaint()
+
+    def test_segment_menu_dissolves_and_splits(self):
+        """Clic droit sur un segment : il devient le segment choisi ; Dissoudre retire ses deux nœuds ; Diviser
+        ajoute des nœuds (molette : combien), validés par Entrée, annulés par Échap, sans changer la forme."""
+        from laser_studio.vector.bezier_path import path_to_subpaths
+        path = QPainterPath()
+        path.addRect(0, 0, 30, 10)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(self.last()))
+        a, b = (nodes.node_scene_point(0, vi) for vi in (0, 1))
+        middle = (a + b) / 2
+        self.assertTrue(nodes.pick_at(middle))
+        self.assertEqual(nodes.selected_segments, {(0, 0)})
+        self.assertIsNone(nodes.drag_index)                                # pas de glisser au clic droit
+        self.assertTrue(nodes.start_split())
+        self.assertTrue(nodes.split_wheel(120))
+        self.assertTrue(nodes.split_wheel(120))
+        self.assertTrue(nodes.split_wheel(-120))                           # 2 nœuds
+        self.assertEqual(nodes.overlay.preview.count(), 2)
+        self.assertIn("2", self.canvas.current_hint())
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)                     # annulé
+        self.assertEqual((nodes.split_count, len(nodes.subpaths[0].nodes)), (0, 4))
+        nodes.start_split()
+        nodes.split_wheel(120)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)                     # 2 nœuds ajoutés, toujours en édition
+        self.assertTrue(nodes.active)
+        sub = nodes.subpaths[0]
+        self.assertEqual(len(sub.nodes), 6)
+        self.assertEqual(len(nodes.selected), 2)
+        xs = sorted(round(sub.nodes[vi].x - sub.nodes[0].x, 3) for _pi, vi in nodes.selected)
+        self.assertEqual(xs, [10.0, 20.0])                                 # le côté de 30 mm en trois
+        self.assertTrue(sub.closed)
+        self.canvas.document.undo()                                         # une seule étape
+        self.assertEqual(len(path_to_subpaths(self.last().local_path())[0].nodes), 4)
+        nodes.enter(self.canvas.item_for(self.last()))
+        nodes.pick_at(middle)
+        self.assertTrue(nodes.dissolve_selected_segments())                # ses deux nœuds retirés
+        self.assertEqual(len(nodes.subpaths[0].nodes), 2)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+
+    def test_properties_show_and_align_the_chosen_nodes(self):
+        from unittest import mock
+        from laser_studio.ui.vector_editor.properties_panel import MIXED_COLOR, VectorPropertiesPanel
+        from laser_studio.ui.vector_editor.tab import VectorEditorTab
+        tab = VectorEditorTab(self.canvas)
+        self.addCleanup(tab.deleteLater)
+        w = tab.properties_widgets
+        VectorPropertiesPanel(w, self.layers, self.canvas, mock.Mock())
+        path = QPainterPath()
+        path.addRect(0, 0, 20, 10)
+        self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
+                                             x_mm=100, y_mm=100))
+        nodes = self.canvas.nodes
+        nodes.enter(self.canvas.item_for(self.last()))
+        nodes.selected = {(0, 0), (0, 1)}                      # le bas du rectangle : même Y, X différents
+        nodes.rebuild_handles()
+        (x0, y0), (x1, _y1) = nodes.selected_positions()
+        self.assertAlmostEqual(w.x.value(), x0, places=2)      # le premier nœud
+        self.assertAlmostEqual(w.y.value(), y0, places=2)
+        self.assertIn(MIXED_COLOR, w.x.styleSheet())           # X différents : en rouge
+        self.assertEqual(w.y.styleSheet(), "")                  # Y alignés : normal
+        self.assertFalse(w.rotation.isEnabled())
+        w.x.setValue(x0 + 3)                                    # tous prennent ce X
+        self.assertEqual([round(x, 3) for x, _y in nodes.selected_positions()], [round(x0 + 3, 3)] * 2)
+        self.assertEqual(w.x.styleSheet(), "")
+        nodes.exit()                                            # retour aux propriétés de l'objet
+        self.assertTrue(w.rotation.isEnabled())
+
     def test_a_big_path_stays_quick(self):
         # Un tracé importé peut avoir des dizaines de milliers de nœuds : un seul élément dessine tous les points,
         # et Ctrl+A (qui montrait toutes les poignées en temps quadratique) reste immédiat.
@@ -896,6 +1076,37 @@ class CanvasToolsTests(unittest.TestCase):
         box = self.canvas.objects[-1].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 50.0, delta=0.8)
 
+    def test_scissors_cut_a_line_and_open_a_closed_outline(self):
+        """Ciseaux (S) : un clic coupe un trait en deux objets (le plus court est sélectionné), ouvre un contour
+        fermé au point cliqué ; une étape d'annulation par coupe ; l'outil reste actif."""
+        from laser_studio.vector import path_ops
+        from laser_studio.vector.bezier_nodes import Node, Subpath
+        like = ShapeObject("Rectangle", 1, 1, layer_id=self.layer)
+        self.canvas.add_object(path_ops.subpaths_object([Subpath([Node(20, 20), Node(80, 20)])], like))
+        self.canvas.set_draw_tool("scissors", self.layer)
+        self.assertEqual(self.canvas.draw_tool, "scissors")
+        self.move(30, 20)
+        self.assertFalse(self.canvas.modify.preview.path().isEmpty())      # le trait de coupe s'affiche
+        self.click(30, 20)
+        self.assertEqual(len(self.canvas.objects), 2)
+        widths = sorted(o.world_path().boundingRect().width() for o in self.canvas.objects)
+        self.assertAlmostEqual(widths[0], 10.0, delta=0.1)
+        self.assertAlmostEqual(widths[1], 50.0, delta=0.1)
+        selected = self.canvas.items.selected()
+        self.assertEqual(len(selected), 1)                      # le morceau le plus court, prêt pour Suppr
+        self.assertAlmostEqual(selected[0].obj.world_path().boundingRect().width(), 10.0, delta=0.1)
+        self.assertEqual(self.canvas.draw_tool, "scissors")
+        self.click(20, 20)                                      # sur une extrémité : rien à couper
+        self.assertEqual(len(self.canvas.objects), 2)
+        self.canvas.document.undo()
+        self.assertEqual(len(self.canvas.objects), 1)
+        self.assertAlmostEqual(self.canvas.objects[0].world_path().boundingRect().width(), 60.0, delta=0.1)
+        self.canvas.add_object(ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=60))
+        self.click(70, 60)                                      # milieu du bord bas du rectangle
+        self.assertEqual(len(self.canvas.objects), 2)           # le trait, et le rectangle ouvert (pas coupé en deux)
+        opened = self.canvas.objects[-1]
+        self.assertFalse(path_ops.world_subpaths(opened)[0].closed)
+
     def test_region_mode_fills_the_cell_closed_by_crossing_lines(self):
         """Modifier › Région : un clic dans la case fermée par quatre traits qui se croisent y crée sa forme."""
         from laser_studio.vector import path_ops
@@ -1007,3 +1218,4 @@ class CanvasToolsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

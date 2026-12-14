@@ -13,11 +13,12 @@ Keywords=laser;engraving;cutting;GRBL;CNC;G-code;SVG;DXF;stencil;
 Keywords[fr]=laser;gravure;découpe;GRBL;CNC;G-code;SVG;DXF;pochoir;
 Keywords[de]=Laser;Gravur;Schneiden;GRBL;CNC;G-Code;SVG;DXF;Schablone;
 Keywords[es]=láser;grabado;corte;GRBL;CNC;G-code;SVG;DXF;plantilla;
-Exec=laser-studio-pro
+Exec=laser-studio-pro %f
 Icon=io.github.jgood3d.LaserStudioPro
 Terminal=false
 StartupNotify=true
 Categories=Graphics;Engineering;
+MimeType=application/x-laser-studio-project;
 Actions=stencil-studio;
 
 [Desktop Action stencil-studio]

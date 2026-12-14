@@ -11,6 +11,8 @@ from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLi
 from laser_studio.i18n import tr
 
 LIST_WIDTH = 210
+# Place laissée à droite des boutons pour la poignée de redimensionnement du coin (px).
+GRIP_SPACE = 18
 
 
 class GeneratorsDialog(QDialog):
@@ -52,9 +54,12 @@ class GeneratorsDialog(QDialog):
         QShortcut(QKeySequence(Qt.Key.Key_F11), self, activated=self.fullscreen_button.toggle)
         right = QVBoxLayout()
         right.addWidget(self.stack, 1)
-        right.addWidget(self.buttons)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.buttons)
+        bottom.addSpacing(GRIP_SPACE)                  # les boutons ne touchent pas la poignée du coin
+        right.addLayout(bottom)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setContentsMargins(6, 6, 6, 10)
         layout.addWidget(self.list)
         layout.addLayout(right, 1)
         self.list.currentRowChanged.connect(self._show_row)

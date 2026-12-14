@@ -25,6 +25,16 @@ def request(ctx, saved, roots=library_roots):
     return categories, icon_size, lambda size: ui_preferences().set(ICON_SIZE_SETTING, size)
 
 
+def preload(roots=library_roots):
+    """Vignettes de tous les modèles, calculées d'avance (ToolPlugin.preload, hors du fil de l'interface) : la
+    bibliothèque s'ouvre ensuite sans attendre, même quand elle grossit."""
+    from .thumbnails import thumbnail   # Qt : chargé ici, pas à la découverte des outils
+
+    for category in load_catalog(roots(), get_current_language()):
+        for item in category.items:
+            thumbnail(item)
+
+
 def build(ctx, choice):
     """Importe le modèle choisi (avec ses variantes et ses textes remplacés). Renvoie les objets ajoutés (liste
     vide en cas d'erreur)."""

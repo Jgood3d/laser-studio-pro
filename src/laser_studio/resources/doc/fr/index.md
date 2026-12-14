@@ -59,6 +59,21 @@ alors que le câble reste branché, elle affiche « Ne répond pas » et les
 commandes sont grisées ; tout revient dès que le graveur est rallumé, mais le
 homing est à refaire, la position n'étant plus fiable.
 
+À côté du port, choisissez la **vitesse** de la liaison, en bauds :
+115 200 convient à la plupart des graveurs, d'autres demandent 250 000 ou
+une valeur plus ancienne (9 600 à 57 600). Choisissez-la dans la liste ou
+tapez-en une autre ; la dernière qui a marché est retenue.
+
+À la connexion, le logiciel attend jusqu'à 10 secondes que le graveur
+réponde, sans le redémarrer. S'il ne répond pas, vérifiez le port, la
+vitesse et qu'aucun autre logiciel (LightBurn, LaserGRBL…) n'utilise ce
+port.
+
+En cas de problème, **Aide › Journal de diagnostic…** montre votre
+installation, le lancement du logiciel et les essais de connexion au
+graveur : cliquez sur **Copier** et collez le texte dans votre message au
+support. Il ne contient ni vos dessins ni vos fichiers.
+
 Les sections suivantes expliquent les notions utilisées par l'application.
 
 ## Les trois façons de travailler au laser
@@ -216,6 +231,19 @@ Avant l'envoi, une seule fenêtre réunit l'avertissement de sécurité, les
 points à vérifier (G-code à régénérer, lignes à risque, graveur sans homing)
 et la question. Les réussites (projet enregistré, G-code exporté, fichier
 importé…) s'affichent simplement dans la barre d'état.
+
+Les projets s'enregistrent avec l'extension **.lsp** (Fichier ›
+Enregistrer). **Ctrl + S** (ou le bouton Enregistrer) enregistre sans
+question, à la place du fichier du projet ; la boîte d'enregistrement ne
+s'ouvre que pour un projet jamais enregistré. Pour **renommer** un projet,
+changez son nom en haut de la fenêtre : Ctrl + S l'enregistre sous ce
+nouveau nom, dans le même dossier (l'ancien fichier reste), et **Entrée**
+dans le nom ouvre la boîte d'enregistrement, ce nom proposé, pour choisir
+un autre dossier. Les anciens projets en .json s'ouvrent toujours ; leur
+prochain enregistrement écrit un .lsp du même nom, à côté, sans toucher à
+l'ancien fichier. Un projet .lsp glissé sur la fenêtre
+s'ouvre directement, et un double-clic sur un .lsp dans le gestionnaire de
+fichiers ouvre Laser Studio Pro avec ce projet.
 
 Un G-code venu d'un autre logiciel qui modifierait la configuration du
 graveur (`$130=…`, `$RST=*`) ou dépasserait la puissance maximale n'est

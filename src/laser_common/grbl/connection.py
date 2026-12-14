@@ -104,35 +104,78 @@ class LaserUSBController:
     def is_connected(self):
         return bool(self.ser and self.ser.is_open)
 
+    # Attente maximale d'une première réponse de GRBL à la connexion : une carte ESP32 (Grbl_ESP32, FluidNC)
+    # met plusieurs secondes à démarrer, Wi-Fi compris ; une carte Arduino redémarrée à l'ouverture, ~2 s.
+    CONNECT_TIMEOUT = 10.0
+    _STATUS_POLL_INTERVAL = 0.5
+
     def connect(self, port, baudrate=115200):
+        """Ouvre `port` et attend que GRBL réponde, comme LaserGRBL : port ouvert sans DTR ni RTS (pas de
+        redémarrage matériel de la carte), réinitialisation logicielle (Ctrl-X), puis demande d'état « ? »
+        répétée jusqu'au premier rapport « <…> ». Faux si le port ne s'ouvre pas ou si rien ne répond en
+        CONNECT_TIMEOUT secondes (mauvais port, mauvaise vitesse, autre protocole que GRBL)."""
+        log.info("USB : connexion à %s (%d baud)", port, baudrate)
         try:
             speed = simulation_speed()
             if speed is not None and port == SIMULATED_PORT:
-                # Graveur simulé (variable LASER_STUDIO_SIMULATION) : pas d'attente du redémarrage de la carte.
-                self.ser = SimulatedGrblSerial(port, baudrate, timeout=1, speed=speed)
-                self.ser.write(b"\r\n\r\n")
-                self.ser.reset_input_buffer()
-                self.last_port = port
-                self.last_baudrate = baudrate
-                return True
-            log.info("USB : connexion à %s (%d baud)", port, baudrate)
-            self.ser = serial.Serial(port, baudrate, timeout=1)
-            time.sleep(2)
-            self.ser.write(b"\r\n\r\n")
-            time.sleep(0.5)
-            if self.ser.in_waiting:
-                # Message d'accueil de GRBL (« Grbl 1.1h ['$' for help] ») : identifie le firmware.
-                log.info("USB : message à la connexion %r", self.ser.read(self.ser.in_waiting))
-            self.ser.reset_input_buffer()
-            log.info("USB : connecté à %s", port)
+                # Graveur simulé (variable LASER_STUDIO_SIMULATION) : même échange qu'avec une vraie carte.
+                ser = SimulatedGrblSerial(port, baudrate, timeout=0.2, speed=speed)
+            else:
+                # Ports vus par le système, avec leur puce USB (CH340, CP210x…) : premier indice au support.
+                for info in serial.tools.list_ports.comports():
+                    log.info("USB : port disponible %s : %s [%s]", info.device, info.description, info.hwid)
+                ser = serial.Serial()
+                ser.port, ser.baudrate, ser.timeout = port, baudrate, 0.2
+                # Fixés avant l'ouverture : DTR/RTS levés redémarrent beaucoup de cartes (ESP32 de la Longer
+                # Ray5, Arduino), dont certaines mettent trop longtemps à répondre ensuite.
+                ser.dtr = False
+                ser.rts = False
+                ser.open()
+            self.ser = ser
+            if not self._wait_for_grbl(port):
+                ser.close()
+                self.ser = None
+                return False
+            ser.timeout = 1
             self.last_port = port
             self.last_baudrate = baudrate
+            log.info("USB : connecté à %s", port)
+            # Identification du firmware et de la carte ([VER:…], [OPT:…], [Machine:…] chez Longer).
+            self.send_command("$I")
             return True
         except Exception as e:
             log.exception("USB : échec de connexion à %s", port)
             print(f"Erreur connexion : {e}")
+            if self.ser is not None:
+                try:
+                    self.ser.close()
+                except Exception:   # port à moitié ouvert : rien de plus à fermer
+                    pass
             self.ser = None
             return False
+
+    def _wait_for_grbl(self, port):
+        """Réinitialise GRBL (Ctrl-X) puis l'interroge (« ? ») jusqu'à son premier rapport d'état. Les lignes
+        reçues entre-temps (accueil « Grbl 1.1h », [MSG:…]) vont au journal : elles identifient la machine."""
+        ser = self.ser
+        ser.reset_input_buffer()
+        ser.write(b"\x18")
+        start = time.monotonic()
+        next_poll = start       # « ? » tout de suite : une carte déjà prête répond sans attendre
+        while time.monotonic() - start < self.CONNECT_TIMEOUT:
+            if time.monotonic() >= next_poll:
+                ser.write(b"?")
+                next_poll = time.monotonic() + self._STATUS_POLL_INTERVAL
+            line = ser.readline().decode("utf-8", errors="replace").strip()
+            if line.startswith("<"):
+                self.update_last_status(line)
+                log.info("USB : premier état reçu après %.1f s : %s", time.monotonic() - start, line)
+                return True
+            if line:
+                log.info("USB : message à la connexion : %s", line)
+        log.error("USB : aucune réponse de GRBL sur %s en %.0f s : vérifier le port, la vitesse (baud) et "
+                  "qu'aucun autre logiciel n'utilise ce port", port, self.CONNECT_TIMEOUT)
+        return False
 
     def disconnect(self):
         log.info("USB : déconnexion")

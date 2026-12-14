@@ -76,6 +76,30 @@ class ContextMenuTests(unittest.TestCase):
         self.assertEqual(labels(menu)[0], tr("vector.ctx_add_shape"))
         self.assertNotIn(tr("ui.vector_delete"), labels(menu))
 
+    def test_menu_shows_only_what_applies(self):
+        """Une sélection : ses actions, sans « Ajouter une forme » ; en édition des nœuds : celles du segment ou
+        du nœud choisi, rien d'autre."""
+        item = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
+        item.setSelected(True)
+        found = labels(build_context_menu(self.canvas, [item], (0.0, 0.0)))
+        self.assertNotIn(tr("vector.ctx_add_shape"), found)
+        self.assertNotIn(tr("vector.group_objects").format(n=1), found)
+        self.assertNotIn(tr("vector.concentric_ellipsis"), found)                  # pour une ellipse
+        self.assertIn(tr("vector.notches_ellipsis"), found)                       # pour un rectangle
+        nodes = self.canvas.nodes
+        nodes.enter(item)
+        nodes.selected_segments = {(0, 0)}
+        nodes.selected = {(0, 0), (0, 1)}
+        found = labels(build_context_menu(self.canvas, [self.canvas.item_for(self.canvas.objects[0])], (0.0, 0.0)))
+        self.assertIn(tr("vector.dissolve_segment"), found)
+        self.assertNotIn(tr("vector.delete_node"), found)
+        self.assertNotIn(tr("vector.transform_menu"), found)
+        nodes.selected_segments = set()
+        found = labels(build_context_menu(self.canvas, [], (0.0, 0.0)))
+        self.assertIn(tr("vector.delete_node"), found)
+        self.assertNotIn(tr("vector.dissolve_segment"), found)
+        nodes.exit()
+
     def test_text_and_shape_offer_text_follow(self):
         text = self.canvas.add_object(TextObject(text="ABC", size_mm=5, layer_id=self.layer))
         ring = self.canvas.add_object(ShapeObject("Ellipse", 40, 40, layer_id=self.layer))
@@ -99,7 +123,8 @@ class ContextMenuTests(unittest.TestCase):
         item = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
         item.setSelected(True)
         menu = build_context_menu(self.canvas, [item], (0.0, 0.0))
-        next(a for a in menu.actions() if a.text().startswith(tr("ui.vector_rotate_90"))).trigger()
+        transform = next(a.menu() for a in menu.actions() if a.text() == tr("vector.transform_menu"))
+        next(a for a in transform.actions() if a.text().startswith(tr("ui.vector_rotate_90"))).trigger()
         self.assertEqual(asked, ["rotate"])
         self.assertEqual(item.obj.rotation_deg, 90.0)
         self.canvas.document.undo()

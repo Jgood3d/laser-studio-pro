@@ -360,17 +360,21 @@ TEXTS = {
     },
     "vector.nodes_hint": {
         "fr": "Édition des nœuds : clique sur un point pour voir ses poignées de courbe (Maj+clic ou un cadre pour "
-              "en choisir plusieurs, Ctrl+A pour tous), glisse les points ou une poignée, double-clique sur un trait "
-              "pour ajouter un point, Suppr pour retirer les points choisis ; Entrée ou Échap pour terminer.",
+              "en choisir plusieurs, Ctrl+A pour tous), ou sur un trait pour le choisir avec ses deux points ; glisse "
+              "les points, un trait ou une poignée, double-clique sur un trait pour ajouter un point, Suppr pour "
+              "retirer les points ou le trait choisis ; Entrée ou Échap pour terminer.",
         "en": "Node editing: click a point to show its curve handles (Shift+click or a frame to pick several, "
-              "Ctrl+A for all), drag the points or a handle, double-click a line to add a point, Delete to remove "
-              "the chosen points; Enter or Esc to finish.",
+              "Ctrl+A for all), or a line to pick it with its two points; drag the points, a line or a handle, "
+              "double-click a line to add a point, Delete to remove the chosen points or line; Enter or Esc to "
+              "finish.",
         "de": "Knotenbearbeitung: Auf einen Punkt klicken, um seine Kurvenanfasser zu zeigen (Umschalt+Klick oder "
-              "ein Rahmen für mehrere, Strg+A für alle), Punkte oder Anfasser ziehen, Doppelklick auf eine Linie "
-              "fügt einen Punkt hinzu, Entf entfernt die gewählten Punkte; Eingabe oder Esc zum Beenden.",
+              "ein Rahmen für mehrere, Strg+A für alle), oder auf eine Linie, um sie mit ihren zwei Punkten zu "
+              "wählen; Punkte, eine Linie oder Anfasser ziehen, Doppelklick auf eine Linie fügt einen Punkt hinzu, "
+              "Entf entfernt die gewählten Punkte oder die Linie; Eingabe oder Esc zum Beenden.",
         "es": "Edición de nodos: haz clic en un punto para ver sus tiradores de curva (Mayús+clic o un marco para "
-              "elegir varios, Ctrl+A para todos), arrastra los puntos o un tirador, doble clic en una línea para "
-              "añadir un punto, Supr para quitar los puntos elegidos; Intro o Esc para terminar.",
+              "elegir varios, Ctrl+A para todos), o en una línea para elegirla con sus dos puntos; arrastra los "
+              "puntos, una línea o un tirador, doble clic en una línea para añadir un punto, Supr para quitar los "
+              "puntos o la línea elegidos; Intro o Esc para terminar.",
     },
     "vector.nodes_pick_node": {
         "fr": "Clique d'abord sur un point du tracé.",
@@ -1293,6 +1297,52 @@ TEXTS = {
         "de": "Knoten löschen",
         "es": "Eliminar nodo",
     },
+    "vector.nodes_selected": {
+        "fr": "{n} nœud(s) choisi(s) : X / Y les placent sur le plateau.",
+        "en": "{n} node(s) chosen: X / Y place them on the bed.",
+        "de": "{n} Knoten gewählt: X / Y platzieren sie auf der Arbeitsfläche.",
+        "es": "{n} nodo(s) elegido(s): X / Y los colocan en el área.",
+    },
+    "vector.nodes_mixed": {
+        "fr": "Les nœuds choisis n'ont pas tous cette valeur : celle du premier est affichée. En taper une les "
+              "aligne tous dessus.",
+        "en": "The chosen nodes do not all have this value: the first one's is shown. Typing one aligns them all "
+              "on it.",
+        "de": "Die gewählten Knoten haben nicht alle diesen Wert: Der des ersten wird angezeigt. Ein eingegebener "
+              "Wert richtet alle daran aus.",
+        "es": "Los nodos elegidos no tienen todos este valor: se muestra el del primero. Escribir uno los alinea "
+              "todos en él.",
+    },
+    "vector.transform_menu": {
+        "fr": "Transformer",
+        "en": "Transform",
+        "de": "Transformieren",
+        "es": "Transformar",
+    },
+    "vector.duplicate_menu": {
+        "fr": "Dupliquer",
+        "en": "Duplicate",
+        "de": "Duplizieren",
+        "es": "Duplicar",
+    },
+    "vector.dissolve_segment": {
+        "fr": "Dissoudre le segment (retire ses deux nœuds)",
+        "en": "Dissolve segment (removes its two nodes)",
+        "de": "Segment auflösen (entfernt seine zwei Knoten)",
+        "es": "Disolver segmento (quita sus dos nodos)",
+    },
+    "vector.split_segment": {
+        "fr": "Diviser le segment… (molette : nombre de nœuds, Entrée : valider)",
+        "en": "Split segment… (wheel: number of nodes, Enter: confirm)",
+        "de": "Segment teilen… (Mausrad: Anzahl der Knoten, Eingabe: bestätigen)",
+        "es": "Dividir segmento… (rueda: número de nodos, Intro: confirmar)",
+    },
+    "vector.delete_segment": {
+        "fr": "Supprimer le segment (ouvre le tracé)",
+        "en": "Delete segment (opens the path)",
+        "de": "Segment löschen (öffnet den Pfad)",
+        "es": "Eliminar segmento (abre el trazado)",
+    },
     "ui.vector_width_mm": {
         "fr": "Largeur :",
         "en": "Width:",
@@ -1634,11 +1684,17 @@ TEXTS = {
         "de": 'Zweiten Punkt anklicken. Esc: abbrechen.',
         "es": 'Haga clic en el segundo punto. Esc: cancelar.',
     },
+    "hint.nodes_split": {
+        "fr": "Diviser le segment : {count} nœud(s) à ajouter. Molette : plus ou moins. Entrée : valider. Échap : annuler.",
+        "en": "Split segment: {count} node(s) to add. Wheel: more or fewer. Enter: confirm. Esc: cancel.",
+        "de": "Segment teilen: {count} Knoten hinzufügen. Mausrad: mehr oder weniger. Eingabe: bestätigen. Esc: abbrechen.",
+        "es": "Dividir segmento: {count} nodo(s) que añadir. Rueda: más o menos. Intro: confirmar. Esc: cancelar.",
+    },
     "hint.nodes": {
-        "fr": 'Glissez un nœud ou une poignée. Maj+clic : plusieurs nœuds. Suppr : retirer. Échap : désélectionner les nœuds, puis sortir. Entrée : sortir.',
-        "en": 'Drag a node or a handle. Shift+click: several nodes. Del: remove. Esc: deselect the nodes, then leave. Enter: leave.',
-        "de": 'Knoten oder Anfasser ziehen. Umschalt+Klick: mehrere Knoten. Entf: entfernen. Esc: Knoten abwählen, dann verlassen. Eingabe: verlassen.',
-        "es": 'Arrastre un nodo o un tirador. Mayús+clic: varios nodos. Supr: quitar. Esc: deseleccionar los nodos y luego salir. Intro: salir.',
+        "fr": 'Glissez un nœud, un segment ou une poignée. Maj+clic : plusieurs. Suppr : retirer (un segment retiré ouvre le tracé). Échap : désélectionner, puis sortir. Entrée : sortir.',
+        "en": 'Drag a node, a segment or a handle. Shift+click: several. Del: remove (a removed segment opens the path). Esc: deselect, then leave. Enter: leave.',
+        "de": 'Knoten, Segment oder Anfasser ziehen. Umschalt+Klick: mehrere. Entf: entfernen (ein entferntes Segment öffnet den Pfad). Esc: abwählen, dann verlassen. Eingabe: verlassen.',
+        "es": 'Arrastre un nodo, un segmento o un tirador. Mayús+clic: varios. Supr: quitar (un segmento quitado abre el trazado). Esc: deseleccionar y luego salir. Intro: salir.',
     },
     "hint.fields": {
         "fr": 'Tapez une cote (mm, cm, in, calculs), Tab : la suivante, Entrée : appliquer.',
@@ -1694,6 +1750,18 @@ TEXTS = {
         "de": 'Pfade per Klick bearbeiten: stutzen, verlängern, abrunden, fasen, versetzen, Haltestege (K).',
         "es": 'Retocar trazados con un clic: recortar, alargar, empalme, chaflán, desplazar, puentes de sujeción (K).',
     },
+    "ui.vector_tool_scissors": {
+        "fr": 'Ciseaux',
+        "en": 'Scissors',
+        "de": 'Schere',
+        "es": 'Tijeras',
+    },
+    "ui.vector_tool_scissors_tip": {
+        "fr": 'Couper un tracé au point cliqué, sans intersection nécessaire (S).',
+        "en": 'Cut a path at the clicked point, no intersection needed (S).',
+        "de": 'Einen Pfad am angeklickten Punkt teilen, ohne Schnittpunkt (S).',
+        "es": 'Cortar un trazado en el punto pulsado, sin intersección (S).',
+    },
     "ui.vector_mode_trim": {
         "fr": 'Ajuster',
         "en": 'Trim',
@@ -1735,6 +1803,12 @@ TEXTS = {
         "en": 'Extend: click near an end, it reaches the next outline. Esc: selection.',
         "de": 'Verlängern: nahe einem Ende klicken, es reicht bis zur nächsten Kontur. Esc: Auswahl.',
         "es": 'Alargar: haga clic cerca de un extremo, llega hasta el contorno siguiente. Esc: selección.',
+    },
+    "hint.scissors": {
+        "fr": 'Ciseaux (S) : cliquez pour couper. Le morceau le plus court est sélectionné — Suppr pour l\'enlever. Échap : sélection.',
+        "en": 'Scissors (S): click to cut. The shorter piece is selected — Delete to remove it. Esc: selection.',
+        "de": 'Schere (S): klicken zum Teilen. Das kürzere Stück ist ausgewählt — Entf zum Entfernen. Esc: Auswahl.',
+        "es": 'Tijeras (S): clic para cortar. El tramo más corto queda seleccionado — Supr para quitarlo. Esc: selección.',
     },
     "hint.fillet": {
         "fr": 'Congé : cliquez un coin (Maj : tous les coins du contour) ; tapez le rayon puis Entrée.',
@@ -2510,6 +2584,22 @@ TEXTS = {
         "en": "Pasted image",
         "de": "Eingefügtes Bild",
         "es": "Imagen pegada",
+    },
+    "ui.vector_sketch_toggle": {
+        "fr": "Croquis",
+        "en": "Sketch",
+        "de": "Skizze",
+        "es": "Croquis",
+    },
+    "ui.vector_sketch_toggle_tip": {
+        "fr": "Mode croquis : un clic ouvre un croquis vide, où tracer des traits, rectangles, polygones et cercles "
+              "à contraindre et coter ; un second clic (ou Échap) en sort",
+        "en": "Sketch mode: one click opens an empty sketch, to draw lines, rectangles, polygons and circles to "
+              "constrain and dimension; a second click (or Esc) leaves it",
+        "de": "Skizzenmodus: Ein Klick öffnet eine leere Skizze, um Linien, Rechtecke, Polygone und Kreise zu zeichnen, "
+              "einzuschränken und zu bemaßen; ein zweiter Klick (oder Esc) beendet ihn",
+        "es": "Modo croquis: un clic abre un croquis vacío, para trazar líneas, rectángulos, polígonos y círculos que "
+              "restringir y acotar; un segundo clic (o Esc) sale de él",
     },
     "vector.weld": {
         "fr": 'Souder les parties qui se recouvrent',

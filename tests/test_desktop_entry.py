@@ -46,8 +46,16 @@ class DesktopEntryTests(unittest.TestCase):
     def test_exec_runs_the_installed_command(self):
         desktop = read_desktop()
         command = gui_script()
-        self.assertEqual(desktop["Desktop Entry"]["Exec"], command)
+        self.assertEqual(desktop["Desktop Entry"]["Exec"], f"{command} %f")    # %f : projet .lsp double-cliqué
         self.assertEqual(desktop["Desktop Action stencil-studio"]["Exec"], f"{command} --stencil-studio")
+
+    def test_projects_have_their_file_type(self):
+        mime_type = "application/x-laser-studio-project"
+        self.assertEqual(read_desktop()["Desktop Entry"]["MimeType"], f"{mime_type};")
+        with open(os.path.join(REPO, "packaging", "linux", f"{APP_ID}.mime.xml"), encoding="utf-8") as f:
+            mime = f.read()
+        self.assertIn(f'type="{mime_type}"', mime)
+        self.assertIn('pattern="*.lsp"', mime)
 
     def test_translated_in_the_four_languages(self):
         entry = read_desktop()["Desktop Entry"]

@@ -23,6 +23,10 @@ from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
 from laser_studio.ui.vector_editor.tab import VectorEditorTab
 
 
+# Délai avant le préchargement des outils (ms) : la fenêtre a fini de s'afficher.
+PRELOAD_DELAY_MS = 3000
+
+
 @dataclass
 class VectorEditor:
     """Objets de l'éditeur vectoriel construits par build_vector_editor."""
@@ -127,6 +131,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     generators = GeneratorsController(controller, layout, forms, image_frame=image_frame, busy=busy_cursor,
                                       job_offset=job_offset,
                                       set_job_offset=set_job_offset)
+    # Peu après le démarrage (la fenêtre affichée) : vignettes de la bibliothèque calculées d'avance.
+    QTimer.singleShot(PRELOAD_DELAY_MS, generators.preload)
     tab = VectorEditorTab(canvas)
     laser_view = LaserViewController(controller, grbl, parent=controller)      # vit avec l'éditeur
     tab.laser_view_check.toggled.connect(laser_view.set_enabled)
@@ -161,6 +167,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.guide_requested.connect(controller.transforms.edit_guide)
     canvas.sketch_dimension_requested.connect(controller.sketches.edit_dimension)
     canvas.sketch_state_changed.connect(controller.sketches.on_state)
+    canvas.sketch_mode_changed.connect(tab.show_sketch_mode)      # bouton Croquis enfoncé pendant un croquis
     canvas.nodes_mode_changed.connect(controller.on_nodes_mode_changed)
     canvas.nodes_mode_changed.connect(tab.show_nodes_toolbar)
     canvas.selection_changed.connect(controller.on_selection_for_nodes)

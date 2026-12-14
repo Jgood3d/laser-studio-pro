@@ -15,7 +15,7 @@ double-clic sur le croquis pour y entrer, Échap ou Entrée pour en sortir.
 """
 import math
 
-from PyQt6.QtCore import QPointF, QRectF, Qt
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPen
 from PyQt6.QtWidgets import QGraphicsItem
 
@@ -61,17 +61,20 @@ class SketchOverlay(QGraphicsItem):
         self.setZValue(2500)
         self.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         self._rect = QRectF()
+        self.zoom = None                # zoom de la vue au dernier calcul du cadre
 
     def update_shape(self, rect):
+        """Cadre recalculé (traits ou zoom changés). Qt exige prepareGeometryChange avant tout changement du
+        cadre : sans lui, l'index de la scène garde l'ancien et plante au dessin une fois l'élément détruit."""
         self.prepareGeometryChange()
-        self._rect = rect
+        views = self.scene().views() if self.scene() is not None else []
+        self.zoom = abs(views[0].transform().m11()) if views else 1.0
+        m = 80 / max(self.zoom, 0.01)                # place des signes et des cotes autour des traits
+        self._rect = rect.adjusted(-m, -m, m, m)
         self.update()
 
     def boundingRect(self):
-        views = self.scene().views() if self.scene() is not None else []
-        zoom = abs(views[0].transform().m11()) if views else 1.0
-        m = 80 / max(zoom, 0.01)                     # place des signes et des cotes autour des traits
-        return self._rect.adjusted(-m, -m, m, m)
+        return self._rect
 
     def paint(self, painter, option, widget=None):
         editor = self.editor
@@ -127,6 +130,12 @@ class SketchEditor:
         self._moved = False
         canvas.document.objects_reset.connect(self._document_changed)
         canvas.document.objects_changed.connect(lambda _objects: self._document_changed())
+        # Zoom changé (signal émis pendant le dessin : le cadre change juste après) : marge des cotes recalculée.
+        canvas.view_changed.connect(lambda: QTimer.singleShot(0, self._view_changed))
+
+    def _view_changed(self):
+        if self.overlay is not None and self.overlay.zoom != abs(self.canvas.transform().m11()):
+            self._update_overlay()
 
     # -- entrer / sortir
 

@@ -101,6 +101,22 @@ def modify_icon(palette):
     return painted_icon(palette, draw)
 
 
+def scissors_icon(palette):
+    """Outil Ciseaux : deux lames croisées, deux anneaux, et un trait de coupe en pointillés."""
+    def draw(painter, color):
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(color, 2.4))
+        painter.drawLine(QPointF(9, 3), QPointF(21, 19))
+        painter.drawLine(QPointF(23, 3), QPointF(11, 19))
+        painter.drawEllipse(QPointF(9, 24), 4.0, 4.0)
+        painter.drawEllipse(QPointF(23, 24), 4.0, 4.0)
+        dashed = QPen(color, 1.2)
+        dashed.setStyle(Qt.PenStyle.DashLine)
+        painter.setPen(dashed)
+        painter.drawLine(QPointF(16, 1), QPointF(16, 12))
+    return painted_icon(palette, draw)
+
+
 def eye_icon(palette, open_eye):
     """Œil ouvert (objet affiché) ou barré (masqué)."""
     def draw(painter, color):

@@ -3,7 +3,11 @@
 
 PyQt6>=6.7
 PyQt6-sip>=13.6
+# Moteur web de Qt : Stencil Studio dans l'application (sans lui, il s'ouvre dans le navigateur).
+PyQt6-WebEngine>=6.7
 pyserial>=3.5
+# Macros du graveur et catalogue des machines (fichiers YAML).
+PyYAML>=6.0
 pyqtgraph>=0.13
 # numpy 2 : Python 3.10 à 3.14. Ne pas monter le minimum : pip choisit lui-même
 # la version adaptée au Python installé (2.2 pour Python 3.10, 2.4 pour 3.11,
@@ -27,3 +31,8 @@ scipy>=1.11
 # l'activer si ta version de Python est compatible :
 #   pip install numba>=0.59
 # numba>=0.59
+
+# Stencil Studio : détourage du sujet par IA.
+onnxruntime>=1.17
+# Compagnon : recherche des Raspberry Pi sur le réseau local (facultatif, adresse à saisir sans lui).
+zeroconf>=0.47

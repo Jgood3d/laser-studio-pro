@@ -23,7 +23,7 @@ from laser_studio.controllers.separation_image import SeparationImage
 from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
 from laser_studio.controllers.machine_connection import MachineConnection
-from laser_studio.controllers.project import ProjectController
+from laser_studio.controllers.project import PROJECT_EXTENSION, ProjectController
 from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
@@ -129,6 +129,7 @@ class FullLaserStudio(QMainWindow):
         self.engraver = EngraverController(
             self.connection, self.grbl, self.dialogs,
             selected_port=lambda: self.machine_panel.connection_panel.selected_port(),
+            selected_baudrate=lambda: self.machine_panel.connection_panel.selected_baudrate(),
             current_gcode=lambda: self.tab_console_gcode.gcode(),
             job_geometry=lambda: self.job.build_params(),
             set_homing_available=lambda available, tip: set_homing_available(
@@ -266,6 +267,7 @@ class FullLaserStudio(QMainWindow):
         # Panneau du bas (graveur, G-Code, file d'attente) : seulement dans « Graver ».
         self.tabs.keep_bottom_panel_on(self.tab_vector_2d)
         self.header.name_edited.connect(self.project.set_name)
+        self.header.save_requested.connect(self.project.save_as)
         self.header.set_project(self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
         self.machine.changed.connect(lambda changes: self.header.set_project(
             self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
@@ -392,6 +394,7 @@ class FullLaserStudio(QMainWindow):
         }, ui_preferences(), parent=self)
         actions.first_steps_requested.connect(lambda: open_first_steps(self, self.first_steps))
         actions.about_requested.connect(controller.forms.about)
+        actions.diagnostic_log_requested.connect(controller.forms.diagnostic_log)
         # Image
         actions.image_delete_requested.connect(self.image_actions.delete)
         actions.image_rotate_requested.connect(self.image_actions.rotate)
@@ -639,6 +642,9 @@ class FullLaserStudio(QMainWindow):
     def dropEvent(self, event: QDropEvent):
         for url in event.mimeData().urls():
             file_path = url.toLocalFile()
+            if file_path.lower().endswith(PROJECT_EXTENSION):     # projet : ouvert comme par Fichier › Ouvrir
+                self.project.open_path(file_path)
+                break
             # Dessin ou image : sur le canevas de « Préparer » (import_objects affiche l'onglet).
             if file_path.lower().endswith(('.svg', '.dxf') + IMAGE_EXTENSIONS):
                 self.vector_editor.importer.import_file(file_path)
