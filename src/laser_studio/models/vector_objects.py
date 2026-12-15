@@ -17,8 +17,8 @@ IGNORED_LAYER_ID = "__ignored__"
 
 class VectorObject:
     """Classe de base : position (mm), rotation, miroirs, calque associé.
-    Le repère utilisé est identique à celui du SVG existant dans l'appli :
-    origine en haut-gauche de la zone de travail, Y croissant vers le bas.
+    Position dans le repère machine : origine en bas à gauche de la zone de travail, Y vers le haut. Le tracé
+    local (local_path), lui, a son Y vers le bas (convention Qt) ; world_transform() le retourne.
     """
     kind = "generic"
     # Objet sans géométrie propre (une image liée à sa pièce) : il suit son groupe sans compter dans son contour.
