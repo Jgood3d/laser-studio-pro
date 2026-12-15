@@ -8,6 +8,10 @@ tracé ouvert s'y coupe en deux). Double-clic sur un segment pour ajouter un nœ
 Glisser un nœud l'accroche comme au dessin (autres nœuds, milieux, centres, alignements, guides, grille) ; Maj le
 garde sur l'horizontale ou la verticale de son départ, Ctrl coupe l'accroche, Alt sur une poignée la bouge seule
 (le nœud devient dur). Les flèches déplacent les nœuds choisis (pas de vector/nudge.py).
+Touches de Blender (tools/node_gesture.py) : G déplace, G G glisse le long du tracé, S rapproche ou éloigne, B coupe
+un coin, R tourne, O entraîne les nœuds voisins ; X supprime (le tracé s'ouvre), Ctrl+X dissout (il reste fermé),
+M réunit deux nœuds, E prolonge une extrémité, F relie deux extrémités, L choisit tout un tracé, P détache les nœuds
+choisis en un nouvel objet, Ctrl+R divise un segment.
 Les boutons de la barre des nœuds changent le type des nœuds choisis (dur, doux, symétrique, lissage automatique) et
 leurs segments (droite, courbe). Une forme ou un texte est d'abord converti en tracé. Les nœuds sont ceux du tracé
 (vector/bezier_nodes.py) : une courbe reste une courbe.
@@ -20,9 +24,11 @@ from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QCursor, QPainterPath, QPen, QPolygonF, QTransform
 from PyQt6.QtWidgets import QGraphicsItem, QGraphicsRectItem
 
+from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import SvgPathObject
 from laser_studio.ui.vector_editor.tools import modifiers
-from laser_studio.vector import bezier_nodes, bezier_path, path_cleanup, path_ops
+from laser_studio.ui.vector_editor.tools.node_gesture import NodeGesture
+from laser_studio.vector import bezier_nodes, bezier_path, path_cleanup, path_edit, path_ops
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S, nudge_step
 from laser_studio.vector.snap_targets import END, SnapTargets
 
@@ -37,6 +43,8 @@ NODE_PX = 10.0              # diamètre à l'écran d'un point de nœud
 CONTROL_PX = 8.0            # … d'une poignée de courbe
 HIT_PX = 8.0                # distance de clic à l'écran
 SEGMENT_PX = 4.0            # épaisseur à l'écran d'un segment choisi
+GESTURE_KEYS = {Qt.Key.Key_G: "move", Qt.Key.Key_S: "scale", Qt.Key.Key_R: "rotate", Qt.Key.Key_B: "bevel"}
+PROPORTIONAL_RADIUS_MM = 10.0   # rayon de départ du déplacement proportionnel (molette pendant le geste)
 
 
 def _dot_pen(color, size):
@@ -59,6 +67,7 @@ class NodeOverlay(QGraphicsItem):
         self.lines = []                 # [QLineF] nœud -> poignée
         self.segments = QPainterPath()  # segments choisis, surlignés
         self.preview = QPolygonF()      # nœuds à ajouter (Diviser le segment, avant Entrée)
+        self.circle = None              # (centre, rayon) du déplacement proportionnel en cours
         self._rect = QRectF()
         self.zoom = None                # zoom de la vue au dernier calcul du cadre
 
@@ -70,6 +79,9 @@ class NodeOverlay(QGraphicsItem):
         for polygon in (self.nodes, self.chosen, self.handles, self.preview):
             if not polygon.isEmpty():
                 rect = rect.united(polygon.boundingRect())
+        if self.circle is not None:
+            center, radius = self.circle
+            rect = rect.united(QRectF(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius))
         # Les points débordent de leur centre de NODE_PX à l'écran : marge au zoom de la vue.
         views = self.scene().views() if self.scene() is not None else []
         self.zoom = abs(views[0].transform().m11()) if views else 1.0
@@ -86,6 +98,9 @@ class NodeOverlay(QGraphicsItem):
             pen.setCosmetic(True)
             painter.setPen(pen)
             painter.drawPath(self.segments)
+        if self.circle is not None:
+            painter.setPen(QPen(CONTROL_LINE, 0, Qt.PenStyle.DashLine))
+            painter.drawEllipse(self.circle[0], self.circle[1], self.circle[1])
         if self.lines:
             pen = QPen(CONTROL_LINE, 0)
             painter.setPen(pen)
@@ -122,6 +137,12 @@ class NodeEditor:
         self.drag_targets = None    # SnapTargets du glisser : les autres objets et les nœuds qui ne bougent pas
         self._last_nudge_time = 0.0
         self.split_count = 0        # Diviser le segment en cours : nœuds à ajouter dans chaque segment choisi
+        self.gesture = None         # NodeGesture lancé au clavier (G, S, R, B), jusqu'à sa validation
+        self.proportional = False   # O : les nœuds voisins suivent G, S et R, jusqu'à la sortie des nœuds
+        self.proportional_radius = PROPORTIONAL_RADIUS_MM
+        self.hover = None           # dernière position de la souris (scène) : L et Ctrl+R visent dessous
+        self.notice = None          # clé du texte qui explique pourquoi la dernière touche n'a rien fait
+        self._order = []            # les deux nœuds choisis, dans l'ordre où ils l'ont été (M : premier, dernier)
         # Émis pendant le dessin de la vue : le cadre change juste après, pas au milieu du dessin.
         canvas.view_changed.connect(lambda: QTimer.singleShot(0, self._view_changed))
 
@@ -176,8 +197,11 @@ class NodeEditor:
         return self.canvas.item_for(baked)
 
     def escape(self):
-        """Échap : d'abord une division en cours est annulée, puis les nœuds choisis sont désélectionnés, ensuite on
-        sort de l'édition."""
+        """Échap : d'abord un geste ou une division en cours est annulé, puis les nœuds choisis sont désélectionnés,
+        ensuite on sort de l'édition."""
+        self.notice = None
+        if self.cancel_gesture():
+            return
         if self.split_count:
             self.cancel_split()
         elif self.selected or self.selected_segments:
@@ -188,6 +212,11 @@ class NodeEditor:
 
     def exit(self):
         was_active = self.active
+        self.notice = None
+        try:
+            self.cancel_gesture()
+        except RuntimeError:                    # élément du tracé déjà supprimé (annulation, projet ouvert)
+            pass
         if self.target_item is not None:
             try:
                 self.target_item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
@@ -205,6 +234,8 @@ class NodeEditor:
         self.drag_control = None
         self.drag_pushed_undo = False
         self.split_count = 0
+        self.proportional = False
+        self.hover = None
         if not self.canvas.draw_tool:
             self.canvas.setCursor(Qt.CursorShape.ArrowCursor)
         if was_active:
@@ -300,6 +331,8 @@ class NodeEditor:
         if overlay is None:
             return
         s = self.canvas.px_per_mm
+        self._order = [] if len(self.selected) > 2 else (
+            [key for key in self._order if key in self.selected] + sorted(self.selected - set(self._order)))
         self.controls = self.visible_controls()
         overlay.chosen = self._points(sorted(self.selected))
         handles, lines = QPolygonF(), []
@@ -311,6 +344,11 @@ class NodeEditor:
         overlay.handles, overlay.lines = handles, lines
         overlay.segments = self._segments_path(s)
         overlay.preview = QPolygonF([QPointF(x * s, y * s) for x, y in self._split_points()])
+        overlay.circle = None
+        if self.gesture is not None and self.gesture.spreads() and overlay.chosen:
+            count = len(overlay.chosen)
+            center = QPointF(sum(p.x() for p in overlay.chosen) / count, sum(p.y() for p in overlay.chosen) / count)
+            overlay.circle = (center, self.proportional_radius * s)
         overlay.update_points()
         self.canvas.nodes_changed.emit()
 
@@ -539,6 +577,236 @@ class NodeEditor:
         self.apply_subpaths()
         return True
 
+    # -- touches de Blender : gestes (tools/node_gesture.py), supprimer, dissoudre, fusionner
+
+    def hint(self):
+        """Indice sous le canevas, selon le geste en cours."""
+        if self.gesture is not None:
+            return self.gesture.hint()
+        if self.split_count:
+            return tr("hint.nodes_split").format(count=self.split_count)
+        text = tr(self.notice or "hint.nodes")
+        if self.proportional:
+            text = f"{tr('hint.nodes_proportional').format(radius=round(self.proportional_radius, 1))} {text}"
+        return text
+
+    def key(self, event):
+        """Touche de l'édition des nœuds ; vrai si elle est prise (les autres lettres choisissent un outil)."""
+        if not self.active:
+            return False
+        self.notice = None
+        if self.gesture is not None:
+            self.gesture.key(event)
+            return True                         # rien d'autre ne doit changer le tracé pendant le geste
+        key, modified = event.key(), event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        action = {Qt.KeyboardModifier.NoModifier: self._plain_action,
+                  Qt.KeyboardModifier.ControlModifier: self._control_action}.get(modified, lambda _key: None)(key)
+        if action is None:
+            return False
+        run, refusal, needs_choice = action
+        if event.isAutoRepeat() or self.drag_index is not None or self.drag_control is not None:
+            return True
+        if needs_choice and not self.selected:
+            self.notice = "hint.nodes_none"
+        elif not run():
+            self.notice = refusal
+        return True
+
+    def _plain_action(self, key):
+        """(action, texte si elle refuse, faut-il des nœuds choisis) de la lettre `key` seule, ou None."""
+        if key in GESTURE_KEYS:
+            return lambda: self.start_gesture(GESTURE_KEYS[key]), "hint.nodes_no_bevel", True
+        return {Qt.Key.Key_X: (self.delete_chosen, None, True),
+                Qt.Key.Key_M: (self._open_merge, "hint.nodes_no_merge", True),
+                Qt.Key.Key_E: (self.extrude, "hint.nodes_no_extrude", True),
+                Qt.Key.Key_F: (self.link_ends, "hint.nodes_no_link", True),
+                Qt.Key.Key_P: (self.separate, "hint.nodes_no_separate", True),
+                Qt.Key.Key_L: (self.select_linked, "hint.nodes_no_linked", False),
+                Qt.Key.Key_O: (self.toggle_proportional, None, False)}.get(key)
+
+    def _control_action(self, key):
+        return {Qt.Key.Key_X: (self.dissolve_chosen, None, True),
+                Qt.Key.Key_R: (self._split_hovered, "hint.nodes_no_split", False)}.get(key)
+
+    def _open_merge(self):
+        if not self.can_merge():
+            return False
+        self.canvas.open_merge_menu()
+        return True
+
+    def _split_hovered(self):
+        """Ctrl+R : divise les segments choisis, sinon celui sous la souris."""
+        if not self.selected_segments and self.hover is not None:
+            hit = self.hit_segment(self.hover)
+            if hit is not None:
+                self.selected, self.selected_segments = set(self._segment_ends(*hit[:2])), {hit[:2]}
+                self.rebuild_handles()
+        return self.start_split()
+
+    def toggle_proportional(self):
+        self.proportional = not self.proportional
+        return True
+
+    def select_linked(self):
+        """L : ajoute au choix tout le tracé sous la souris, sinon ceux des nœuds déjà choisis."""
+        hit = None if self.hover is None else self.hit_handle(self.hover) or self.hit_segment(self.hover)
+        targets = {hit[0]} if hit is not None else {pi for pi, _vi in self.selected}
+        self.selected |= {(pi, vi) for pi in targets for vi in range(len(self.subpaths[pi].nodes))}
+        self.rebuild_handles()
+        return bool(targets)
+
+    def extrude(self):
+        """E : un nouveau nœud part de chaque extrémité choisie d'un tracé ouvert, et suit la souris (comme G)."""
+        ends = [(pi, vi) for pi, vi in self.selected
+                if not self.subpaths[pi].closed and vi in (0, len(self.subpaths[pi].nodes) - 1)]
+        if not ends:
+            return False
+        before = (list(self.subpaths), set(self.selected), set(self.selected_segments))
+        for pi in {pi for pi, _vi in ends}:
+            nodes = list(self.subpaths[pi].nodes)
+            if (pi, len(nodes) - 1) in ends:
+                nodes.append(bezier_nodes.Node(nodes[-1].x, nodes[-1].y))
+            if (pi, 0) in ends:
+                nodes.insert(0, bezier_nodes.Node(nodes[0].x, nodes[0].y))
+            self.subpaths[pi] = bezier_nodes.Subpath(nodes)
+        self.selected = {(pi, vi and len(self.subpaths[pi].nodes) - 1) for pi, vi in ends}
+        self.selected_segments = set()
+        self.start_gesture("move")
+        self.gesture.before = before
+        self.rebuild_handles()
+        return True
+
+    def link_ends(self):
+        """F : une droite relie les deux extrémités choisies ; avec un seul nœud choisi, son tracé se ferme."""
+        chosen = sorted(self.selected)
+        if len(chosen) == 1:
+            pi = chosen[0][0]
+            chosen = [(pi, 0), (pi, len(self.subpaths[pi].nodes) - 1)]
+        linked = path_cleanup.link_ends(self.subpaths, *chosen) if len(chosen) == 2 else None
+        if linked is None:
+            return False
+        self.canvas.push_undo_snapshot()
+        self.subpaths, key = linked
+        self.selected, self.selected_segments = set(self._segment_ends(*key)), {key}
+        self.apply_subpaths()
+        return True
+
+    def separate(self):
+        """P : les segments entre des nœuds choisis quittent le tracé pour un nouvel objet, sur le même calque."""
+        taken, rest = [], []
+        for pi, sub in enumerate(self.subpaths):
+            count = len(sub.nodes)
+            inside = {i for i in range(sub.segment_count()) if {(pi, i), (pi, (i + 1) % count)} <= self.selected}
+            every = set(range(sub.segment_count()))
+            taken += bezier_nodes.delete_segments(sub, every - inside) if inside else []
+            rest += bezier_nodes.delete_segments(sub, inside)
+        if not taken or not rest:
+            return False
+        canvas, obj = self.canvas, self.target_item.obj
+        world = obj.world_transform().map(bezier_path.subpaths_to_path(taken))
+        world.setFillRule(Qt.FillRule.OddEvenFill)
+        canvas.push_undo_snapshot()
+        self.subpaths = rest
+        self.selected, self.selected_segments = set(), set()
+        self.apply_subpaths()
+        canvas.document.add(path_ops.world_path_to_svg_object(world, obj.layer_id, source_tag="path"))
+        return True
+
+    def start_gesture(self, kind):
+        """Lance le geste `kind` ("move", "scale", "rotate" ou "bevel") sur les nœuds choisis. Faux s'il n'y a
+        rien à faire."""
+        if not self.active or not self.selected:
+            return False
+        if kind == "bevel" and not any(path_edit.bevel_corners(self.subpaths[pi], [vi]) for pi, vi in self.selected):
+            return False
+        self.cancel_gesture()
+        self.split_count = 0
+        self.drag_targets = None
+        self.gesture = NodeGesture(self, kind)
+        self.rebuild_controls()
+        return True
+
+    def show_gesture(self, touched):
+        """Le geste vient de bouger les sous-tracés `touched` : le tracé et les points suivent."""
+        self._store_subpaths(touched)
+        gesture = self.gesture
+        if gesture is not None and gesture.kind != "bevel" and not gesture.spreads():
+            self.rebuild_controls()
+        else:
+            self.rebuild_handles()              # biseau, déplacement proportionnel : d'autres nœuds changent
+
+    def _end_gesture(self):
+        """Le tracé revient à son départ ; renvoie le geste terminé."""
+        gesture, self.gesture = self.gesture, None
+        self.drag_targets = None
+        self.canvas.snap.hide()
+        gesture.restore()
+        if gesture.before is not None:          # E : le nœud ajouté disparaît aussi
+            self.subpaths, self.selected, self.selected_segments = gesture.before
+            self._store_subpaths()
+            self.rebuild_handles()
+        else:
+            self.show_gesture(gesture.start)
+        return gesture
+
+    def cancel_gesture(self):
+        """Échap ou clic droit : tout revient au départ. Faux sans geste en cours."""
+        if self.gesture is None:
+            return False
+        self._end_gesture()
+        return True
+
+    def commit_gesture(self):
+        """Clic ou Entrée : le geste est gardé, en une étape d'annulation. Faux sans geste en cours."""
+        if self.gesture is None:
+            return False
+        result = {pi: self.subpaths[pi] for pi in self.gesture.start}
+        selected, segments = self.selected, self.selected_segments
+        gesture = self._end_gesture()           # l'étape d'annulation garde le tracé de départ
+        if result != gesture.start:
+            self.canvas.push_undo_snapshot()
+            for pi, sub in result.items():
+                self.subpaths[pi] = sub
+            self.selected, self.selected_segments = selected, segments
+            self.apply_subpaths()
+        return True
+
+    def wheel(self, delta):
+        """Molette : biseau, rayon du déplacement proportionnel ou division en cours. Vrai si elle est traitée."""
+        return self.gesture is not None and self.gesture.wheel(delta) or self.split_wheel(delta)
+
+    def delete_chosen(self):
+        """X : retire les segments choisis, et les autres nœuds choisis avec les segments qui les touchent : le
+        tracé s'ouvre là, comme dans Blender."""
+        ends = {end for key in self.selected_segments for end in self._segment_ends(*key)}
+        for pi, vi in self.selected - ends:
+            sub = self.subpaths[pi]
+            around = (vi, (vi - 1) % len(sub.nodes)) if sub.closed else (vi, vi - 1)
+            self.selected_segments |= {(pi, i) for i in around if 0 <= i < sub.segment_count()}
+        return self.delete_selected_segments()
+
+    def dissolve_chosen(self):
+        """Ctrl+X : retire les nœuds choisis (ceux d'un segment choisi compris) en gardant au mieux la forme."""
+        self.selected_segments = set()
+        return self.delete_selected_node()
+
+    def can_merge(self):
+        return len(self.selected) == 2 and path_cleanup.merge_nodes(self.subpaths, *self.selected, (0, 0)) is not None
+
+    def merge(self, where):
+        """M : les deux nœuds choisis n'en font plus qu'un, au milieu ("center") ou à la place du premier ("first")
+        ou du dernier ("last") choisi. Faux s'ils ne sont ni voisins ni deux bouts de tracés ouverts."""
+        if not self.active or not self.can_merge():
+            return False
+        first, last = (self.subpaths[pi].nodes[vi] for pi, vi in self._order)
+        point = {"first": (first.x, first.y), "last": (last.x, last.y)}.get(
+            where, ((first.x + last.x) / 2, (first.y + last.y) / 2))
+        self.canvas.push_undo_snapshot()
+        self.subpaths, key = path_cleanup.merge_nodes(self.subpaths, *self._order, point)
+        self.selected, self.selected_segments = {key}, set()
+        self.apply_subpaths()
+        return True
+
     def selected_positions(self):
         """(x, y) en mm machine des nœuds choisis, dans l'ordre du tracé."""
         return [self.canvas.scene_to_mm(self.node_scene_point(pi, vi)) for pi, vi in sorted(self.selected)]
@@ -641,6 +909,12 @@ class NodeEditor:
         ailleurs, début d'un cadre de choix (sans Maj, plus de nœud choisi)."""
         scene_pos = self.canvas.mapToScene(event.position().toPoint())
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        self.notice = None
+        if self.gesture is not None:            # le clic pose les nœuds là
+            self.gesture.move(scene_pos, shift)
+            self.commit_gesture()
+            event.accept()
+            return
         if self.split_count:
             self.cancel_split()                 # un clic ailleurs abandonne la division
         control = self.hit_control(scene_pos)
@@ -695,7 +969,7 @@ class NodeEditor:
         self.drag_targets = None
         self.drag_pushed_undo = False
 
-    def _snap_targets(self, moved):
+    def snap_targets(self, moved):
         """Cibles d'accroche du glisser, calculées une fois : les autres objets et les nœuds du tracé qui ne
         bougent pas (les nœuds glissés s'accrocheraient à eux-mêmes)."""
         if self.drag_targets is None:
@@ -724,8 +998,15 @@ class NodeEditor:
             self.rubber = None
 
     def move(self, event):
-        """Glisser des nœuds choisis, d'une poignée ou du cadre de choix. Renvoie True si l'événement est
-        traité."""
+        """Glisser des nœuds choisis, d'une poignée ou du cadre de choix, ou geste lancé au clavier. Renvoie True
+        si l'événement est traité."""
+        if self.active:
+            self.hover = self.canvas.mapToScene(event.position().toPoint())
+        if self.gesture is not None:
+            self.gesture.move(self.hover, modifiers.shift(event))
+            self.canvas.refresh_hint()
+            event.accept()
+            return True
         if self.rubber is not None and event.buttons() & Qt.MouseButton.LeftButton:
             start, frame = self.rubber
             frame.setRect(QRectF(start, self.canvas.mapToScene(event.position().toPoint())).normalized())
@@ -757,7 +1038,7 @@ class NodeEditor:
                 target = QPointF(self.drag_start.x() + dx, self.drag_start.y() + dy)
                 canvas.snap.hide()
             else:
-                target = canvas.snap.follow_with(target, self._snap_targets(moved))
+                target = canvas.snap.follow_with(target, self.snap_targets(moved))
             aimed = self.scene_to_local(target)
             dx, dy = aimed.x() - grabbed.x, aimed.y() - grabbed.y
             for mi, mv in moved:

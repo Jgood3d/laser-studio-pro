@@ -91,12 +91,12 @@ class ContextMenuTests(unittest.TestCase):
         nodes.selected_segments = {(0, 0)}
         nodes.selected = {(0, 0), (0, 1)}
         found = labels(build_context_menu(self.canvas, [self.canvas.item_for(self.canvas.objects[0])], (0.0, 0.0)))
-        self.assertIn(tr("vector.dissolve_segment"), found)
-        self.assertNotIn(tr("vector.delete_node"), found)
+        self.assertIn(tr("vector.dissolve_segment") + "\tCtrl+X", found)
+        self.assertNotIn(tr("vector.cut_node") + "\tX", found)
         self.assertNotIn(tr("vector.transform_menu"), found)
         nodes.selected_segments = set()
         found = labels(build_context_menu(self.canvas, [], (0.0, 0.0)))
-        self.assertIn(tr("vector.delete_node"), found)
+        self.assertIn(tr("vector.cut_node") + "\tX", found)
         self.assertNotIn(tr("vector.dissolve_segment"), found)
         nodes.exit()
 

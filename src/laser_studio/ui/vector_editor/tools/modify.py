@@ -13,8 +13,9 @@ actif. Au survol, ce qui va changer s'affiche en rouge ; le clic l'applique (une
   (vector/region_fill.py), sur le calque des formes dessinées ;
 - ciseaux (« scissors ») : coupe un tracé au point cliqué (sans intersection requise) ; un ouvert devient deux
   objets séparés, un fermé s'ouvre en ce point. Après une seconde coupe, le morceau compris entre les deux coupes
-  est déjà sélectionné : Suppr pour l'enlever, sans dégrouper. Maj + clic : retire directement le segment cliqué,
-  jusqu'au nœud ou au croisement le plus proche de chaque côté (comme Ajuster de Fusion 360).
+  est déjà sélectionné : Suppr pour l'enlever, sans dégrouper. Les trous restent avec leur forme. Maj + clic :
+  retire directement le segment cliqué, jusqu'au nœud ou au croisement le plus proche de chaque côté (comme
+  Ajuster de Fusion 360).
 
 La géométrie est dans vector/path_edit.py ; l'objet retouché devient un tracé (path_ops.subpaths_object).
 """
@@ -24,7 +25,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QCursor, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTransform
 
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import RasterObject
+from laser_studio.models.vector_objects import GroupObject, RasterObject
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
@@ -364,11 +365,11 @@ class ModifyTool(CanvasTool):
         obj, subs, _preview = planned
         if self.mode == "scissors":
             if shift:                                   # segment retiré : rien à sélectionner ensuite
-                self._replace_many(obj, subs, removal=True)
+                self._replace_cut(obj, subs, removal=True)
                 self._last_cut = None
             else:
                 cut, parts = self._plan_cut if self._plan_cut is not None else (None, ())
-                self._replace_many(obj, subs, parts, self._last_cut)
+                self._replace_cut(obj, subs, parts, self._last_cut)
                 self._last_cut = cut
         else:
             self._replace(obj, subs)
@@ -399,39 +400,53 @@ class ModifyTool(CanvasTool):
             return False
         return any(math.hypot(n.x - point[0], n.y - point[1]) <= CUT_MATCH_MM for n in (sub.nodes[0], sub.nodes[-1]))
 
-    def _replace_many(self, obj, subs, parts=(), previous_cut=None, removal=False):
-        """Remplace `obj` par un objet par sous-tracé (ciseaux : chaque morceau est sélectionnable à part, sans
-        avoir à dégrouper).
+    def _released(self, obj, cut):
+        """Ciseaux sur un groupe : (objets du groupe rendus à leur place, celui qui porte le contour `cut`, ses
+        sous-tracés), pour ne retoucher que cet objet. Un groupe combiné (union…) ou un autre objet reste entier."""
+        others = []
+        while isinstance(obj, GroupObject) and not obj.is_boolean():
+            children, owner = obj.released_children(), None
+            for child in children:
+                if owner is None and not child.is_ignored() and not isinstance(child, RasterObject) and any(
+                        path_edit.same_shape(sub, cut) for sub in path_ops.world_subpaths(child)):
+                    owner = child
+            if owner is None:
+                break
+            others += [child for child in children if child is not owner]
+            obj = owner
+        return others, obj, path_ops.world_subpaths(obj)
 
-        `parts` : les morceaux que la coupe vient de produire. Quand ils sont deux, un seul est sélectionné, prêt
-        pour Suppr : celui qui est compris entre la coupe précédente (`previous_cut`) et celle-ci, sinon le plus
-        court. Les autres tracés de l'objet gardent leur forme et ne sont jamais sélectionnés. `removal` : un segment
-        vient d'être retiré (Maj), l'objet disparaît s'il ne reste rien et rien n'est sélectionné.
+    def _replace_cut(self, obj, subs, parts=(), previous_cut=None, removal=False):
+        """Remplace `obj` par ce que les ciseaux en laissent. Seul le contour coupé se sépare : ses trous (et le
+        contour dont il est lui-même un trou) restent avec lui dans un même objet, et les autres contours de
+        l'objet gardent le leur. Un groupe rend ses objets, seul celui qui est coupé change.
+
+        `parts` : les morceaux que la coupe vient de produire. Quand ils sont deux, un seul est sélectionné, à part,
+        prêt pour Suppr : celui qui est compris entre la coupe précédente (`previous_cut`) et celle-ci, sinon le plus
+        court. `removal` : un segment vient d'être retiré (Maj), l'objet disparaît s'il ne reste rien et rien n'est
+        sélectionné.
         """
         canvas = self.canvas
-        created = []                            # [(objet, sous-tracé)]
-        for sub in subs:
-            if sub is None or len(getattr(sub, "nodes", ())) < 2:
-                continue
-            new_obj = path_ops.subpaths_object([sub], obj)
-            if new_obj is not None:
-                created.append((new_obj, sub))
-        if not created and not removal:
-            return
-        canvas.push_undo_snapshot()
-        canvas.document.replace([obj], [new_obj for new_obj, _sub in created])
-        if removal:                             # un segment retiré : les morceaux restants ne sont pas sélectionnés
-            canvas.select_objects([])
-            self.invalidate()
-            return
-        fresh = [(new_obj, sub) for new_obj, sub in created if any(sub is part for part in parts)]
-        if len(fresh) >= 2:
-            between = [pair for pair in fresh if self._touches(pair[1], previous_cut)]
-            pool = between if len(between) == 1 else fresh
-            chosen = min(pool, key=lambda pair: self._subpath_length(pair[1]))[0]
-            canvas.select_objects([chosen])
-        else:
-            canvas.select_objects([new_obj for new_obj, _sub in (fresh or created)])
+        before = next(s for o, s, _l in self.entries() if o is obj)
+        cut = next(sub for sub in before if not any(sub is kept for kept in subs))
+        pieces = [sub for sub in subs if not any(sub is old for old in before)]
+        canvas.push_undo_snapshot()             # avant de dégrouper : un objet rendu change de place
+        released, owner, contours = self._released(obj, cut)
+        k = next((i for i, sub in enumerate(contours) if path_edit.same_shape(sub, cut)), 0)
+        figure = path_edit.family([path_edit.polyline(sub) for sub in contours], k)
+        related = [sub for i, sub in enumerate(contours) if i in figure and i != k]
+        apart = [sub for i, sub in enumerate(contours) if i not in figure]
+        chosen = None
+        if len(parts) == 2:
+            between = [sub for sub in parts if self._touches(sub, previous_cut)]
+            chosen = min(between if len(between) == 1 else parts, key=self._subpath_length)
+        rest = [sub for sub in pieces if sub is not chosen]
+        bodies = [rest + related] if related else [[sub] for sub in rest]
+        made = [path_ops.subpaths_object(body, owner) for body in ([apart] if apart else []) + bodies]
+        alone = None if chosen is None else path_ops.subpaths_object([chosen], owner)
+        canvas.document.replace([obj], released + [new for new in (*made, alone) if new is not None])
+        picked = [] if removal else [alone] if alone is not None else [made[-1]] if made and made[-1] else []
+        canvas.select_objects(picked)
         self.invalidate()
 
     def _region_path(self, pos):
