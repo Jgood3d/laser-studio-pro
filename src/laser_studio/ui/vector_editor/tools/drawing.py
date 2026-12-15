@@ -34,7 +34,7 @@ SHAPE_TOOLS = ("rect", "rect3", "slot", "polygon", "star", "spiral", "circle", "
 TOOL_VARIANTS = {"rect": ("rect", "rect3", "slot"), "polygon": ("polygon", "star", "spiral"),
                  "circle": ("circle", "circle2", "circle3", "arc3"),
                  # retouches : tools/modify.py
-                 "trim": ("trim", "extend", "fillet", "chamfer", "offset", "tab", "region")}
+                 "trim": ("trim", "extend", "scissors", "fillet", "chamfer", "offset", "tab", "region")}
 # Formes d'un seul geste (clic-glisser), celles d'un cadre (coin à coin), celles tracées depuis leur centre, et
 # celles en trois points (deux clics, puis un troisième point).
 ONE_GESTURE = ("rect", "polygon", "star", "spiral", "circle", "circle2", "ellipse")

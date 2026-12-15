@@ -40,7 +40,7 @@ from PyQt6.QtGui import QPainterPath, QTransform
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
 from laser_studio.vector.boolean_ops import paint_region
 from laser_studio.vector.fill_rule import even_odd_equivalent
-from laser_studio.vector.library_weld import weld_names
+from laser_studio.vector.library_weld import BAR_DEFAULT_MIN_MM, BarSpec, weld_names
 from laser_studio.vector.svg_import import (
     NON_RENDERED, ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, _attr, _document_transform, _fit_rotated_text, _length_mm, _local,
     _numbers, _parse, _shape_path, _stroke_outline, _text_glyphs, _text_object, parse_transform, svg_preview,
@@ -264,16 +264,29 @@ class _TreeImport:
         objects = []
         weld = self.welds is not None and not hidden and is_weld_color(style.get(paint or "fill", "black"),
                                                                       style.get("color"))
+        bar = self._weld_bar(elem) if weld else None
         for run in _text_glyphs(elem, ctm, style):
             obj = _text_object(run)
             _fit_rotated_text(obj, run, self.bed_h_mm)
             if weld:
+                if bar is not None and not run.angle_deg:
+                    obj.weld_bar = BarSpec(bar[0], bar[1], self.bed_h_mm - run.baseline_mm, run.size_mm)
                 self.welds.append(obj)
                 continue
             objects.append(self._place(obj, role, hidden, name))
         if len(objects) > 1:
             return [self._group(objects, name)]
         return objects
+
+    @staticmethod
+    def _weld_bar(elem):
+        """(fraction de la taille, minimum en mm) de la barre demandée par `data-weld-bar` sur un texte soudé,
+        ou None (voir library_weld.BarSpec)."""
+        ratio = (_numbers(elem.attrib.get("data-weld-bar")) or [0.0])[0]
+        if ratio <= 0:
+            return None
+        minimum = (_numbers(elem.attrib.get("data-weld-bar-min")) or [BAR_DEFAULT_MIN_MM])[0]
+        return ratio, max(0.0, minimum)
 
     def _children(self, elem, ctm, style, depth, hidden, opacity):
         return [obj for child in elem for obj in self.walk(child, ctm, style, depth + 1, hidden, opacity)]

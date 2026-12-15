@@ -32,7 +32,7 @@ from laser_studio.models.vector_objects import GroupObject
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
 from laser_studio.ui.vector_editor.tools.snapping import RADIUS_PX
-from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon
+from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon, scissors_icon
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
@@ -104,6 +104,7 @@ DRAW_TOOLS = (
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
     ("measure", "ui.vector_tool_measure", "measure"),
     ("trim", "ui.vector_tool_modify", None),            # icône dessinée : objects_panel.modify_icon
+    ("scissors", "ui.vector_tool_scissors", None),      # icône dessinée : objects_panel.scissors_icon
 )
 # Barre des nœuds, en haut du canevas pendant l'édition des nœuds (comme dans Inkscape) : type du nœud choisi,
 # puis ses segments. (commande, clé du libellé, icône) ; None = séparateur.
@@ -493,6 +494,7 @@ class VectorEditorTab(QWidget):
                 action.setMenu(menu)
                 action.setToolTip(f"{action.toolTip()} {tr('ui.vector_modes_tip')}")
         self.draw_buttons["trim"].setIcon(modify_icon(self.palette()))
+        self.draw_buttons["scissors"].setIcon(scissors_icon(self.palette()))
         self.draw_buttons[None].setChecked(True)
         # Alignement / répartition : le bouton ne garde que le pictogramme du libellé (« ⊢ ») ; l'infobulle
         # dit l'action (« Aligner à gauche »).

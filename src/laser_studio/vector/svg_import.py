@@ -529,6 +529,8 @@ class _GlyphRun:
     box: object
     angle_deg: float = 0.0       # rotation du texte dans le SVG (sens horaire, Y vers le bas)
     upright_box: object = None   # boîte du texte remis droit : sa taille donne celle du texte
+    baseline_mm: float = 0.0     # ordonnée de la ligne de base en mm, Y vers le bas (texte droit)
+    size_mm: float = 0.0         # taille de la police en mm : celle que la fiche de la bibliothèque propose
 
 
 def _text_glyphs(text_elem, ctm, style, changes=None):
@@ -574,7 +576,9 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
             if abs(angle) > 0.01:
                 # Texte pivoté (rotate, matrix) : taille mesurée sur le texte remis droit.
                 upright = (full * QTransform().rotate(-angle)).map(glyphs).boundingRect()
-            result.append(_GlyphRun(content, family, bold, italic, mapped, box, angle, upright))
+            result.append(_GlyphRun(content, family, bold, italic, mapped, box, angle, upright,
+                                    baseline_mm=full.map(QPointF(0.0, 0.0)).y(),
+                                    size_mm=size * _vertical_scale(ctm)))
     return result
 
 
