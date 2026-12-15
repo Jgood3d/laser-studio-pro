@@ -1,0 +1,56 @@
+{
+  "title": {
+    "fr": "Support bloc-note et stylo",
+    "en": "Notepad and pen holder",
+    "de": "Notizblock- und Stifthalter",
+    "es": "Soporte para bloc de notas y bolígrafo"
+  },
+  "description": {
+    "fr": "Support de bureau en 2 plaques collées : un fond plein et un dessus évidé (une ouverture pour le bloc-note, une fente pour le stylo), avec prénom et date gravés. Dimensions du bloc-note et du stylo réglables.",
+    "en": "Desk holder made of 2 glued plates: a solid base and a cut-out top (an opening for the notepad, a slot for the pen), with a name and date engraved. Notepad and pen dimensions are adjustable.",
+    "de": "Schreibtischhalter aus 2 verklebten Platten: eine volle Grundplatte und eine ausgeschnittene Deckplatte (Öffnung für den Notizblock, Schlitz für den Stift) mit gravierten Namen und Datum. Maße von Block und Stift einstellbar.",
+    "es": "Soporte de escritorio de 2 placas pegadas: una base lisa y una tapa calada (una abertura para el bloc, una ranura para el bolígrafo), con nombre y fecha grabados. Medidas del bloc y del bolígrafo ajustables."
+  },
+  "tags": [
+    "bureau",
+    "bloc-note",
+    "bloc notes",
+    "stylo",
+    "post-it",
+    "notepad",
+    "pen",
+    "desk",
+    "organiseur",
+    "contreplaqué",
+    "prénom",
+    "date",
+    "cadeau"
+  ],
+  "author": "",
+  "license": "",
+  "parametric": {
+    "builder": "support-bloc-note-stylo",
+    "parameters": [
+      {
+        "key": "bloc_w",
+        "label": {"fr": "Bloc-note : largeur", "en": "Notepad: width", "de": "Notizblock: Breite", "es": "Bloc: ancho"},
+        "default": 78, "min": 30, "max": 220, "step": 0.5, "unit": "mm"
+      },
+      {
+        "key": "bloc_h",
+        "label": {"fr": "Bloc-note : hauteur", "en": "Notepad: height", "de": "Notizblock: Höhe", "es": "Bloc: alto"},
+        "default": 78, "min": 30, "max": 220, "step": 0.5, "unit": "mm"
+      },
+      {
+        "key": "pen_w",
+        "label": {"fr": "Stylo : largeur de la fente", "en": "Pen: slot width", "de": "Stift: Schlitzbreite", "es": "Bolígrafo: ancho de la ranura"},
+        "default": 12.5, "min": 6, "max": 40, "step": 0.5, "unit": "mm"
+      },
+      {
+        "key": "pen_l",
+        "label": {"fr": "Stylo : longueur de la fente", "en": "Pen: slot length", "de": "Stift: Schlitzlänge", "es": "Bolígrafo: largo de la ranura"},
+        "default": 140, "min": 40, "max": 300, "step": 0.5, "unit": "mm"
+      }
+    ]
+  }
+}
