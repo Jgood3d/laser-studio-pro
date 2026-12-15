@@ -59,6 +59,33 @@ class SmoothReverseStartTests(unittest.TestCase):
         self.assertEqual(points(path_cleanup.set_start(line, 1)), [(0, 0), (10, 0)])
 
 
+class MergeNodesTests(unittest.TestCase):
+    def test_neighbours_ends_and_refusals(self):
+        square = Subpath([Node(0, 0), Node(10, 0), Node(10, 10), Node(0, 10)], True)
+        (result,), key = path_cleanup.merge_nodes([square], (0, 3), (0, 0), (0, 5))     # voisins, par le départ
+        self.assertEqual((points(result), result.closed, key), ([(0, 5), (10, 0), (10, 10)], True, (0, 0)))
+        self.assertIsNone(path_cleanup.merge_nodes([square], (0, 0), (0, 2), (5, 5)))   # ni voisins ni extrémités
+        opened = Subpath([Node(0, 0), Node(10, 0), Node(10, 10), Node(1, 0)])
+        (result,), _key = path_cleanup.merge_nodes([opened], (0, 0), (0, 3), (0, 0))    # ses deux bouts : fermé
+        self.assertEqual((len(result.nodes), result.closed), (3, True))
+        a, b = Subpath([Node(0, 0), Node(10, 0)]), Subpath([Node(20, 0), Node(11, 0)])
+        (result,), key = path_cleanup.merge_nodes([a, b], (1, 1), (0, 1), (10, 0))      # deux tracés n'en font qu'un
+        self.assertEqual((points(result), key), ([(0, 0), (10, 0), (20, 0)], (0, 1)))
+        self.assertIsNone(path_cleanup.merge_nodes([a], (0, 0), (0, 1), (5, 0)))        # il ne resterait qu'un point
+
+
+class LinkEndsTests(unittest.TestCase):
+    def test_closes_a_path_or_joins_two(self):
+        bent = Subpath([Node(0, 0), Node(10, 0), Node(10, 10)])
+        (closed,), segment = path_cleanup.link_ends([bent], (0, 2), (0, 0))
+        self.assertEqual((closed.closed, segment, bent.closed), (True, (0, 2), False))
+        a, b = Subpath([Node(0, 0), Node(10, 0)]), Subpath([Node(20, 5), Node(12, 5)])
+        (joined,), segment = path_cleanup.link_ends([a, b], (0, 1), (1, 1))
+        self.assertEqual((points(joined), segment), ([(0, 0), (10, 0), (12, 5), (20, 5)], (0, 1)))
+        self.assertIsNone(path_cleanup.link_ends([bent, a], (0, 1), (1, 0)))        # pas une extrémité
+        self.assertIsNone(path_cleanup.link_ends([a], (0, 0), (0, 1)))              # une droite ne se ferme pas
+
+
 class CloseGapsTests(unittest.TestCase):
     def test_three_loose_lines_become_a_closed_triangle(self):
         lines = [Subpath([Node(0, 0), Node(10, 0)]), Subpath([Node(10.2, 0), Node(10, 10)]),

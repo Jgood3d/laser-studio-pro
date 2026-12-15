@@ -10,6 +10,7 @@ un morceau coupé l'est par de Casteljau (bezier_nodes.sub_curve).
     break_at(sub, u)                             # coupe en u : deux ouverts, ou un ouvert si fermé
     break_mark(sub, u)                            # trait d'aperçu perpendiculaire au point de coupe
     fillet(sub, i, 2.0)                          # coin du nœud i arrondi au rayon 2 mm
+    bevel(sub, [i], 2.0, segments=4)             # coin coupé en 4 droites (touche B de l'édition des nœuds)
 """
 import math
 
@@ -340,6 +341,64 @@ def chamfer(sub, i, distance):
     if found is None:
         return None
     return _replace_node(sub, i, [Node(*found[0]), Node(*found[1])])
+
+
+def bevel_corners(sub, indices):
+    """Ceux des nœuds `indices` que bevel() peut couper : un coin entre deux droites."""
+    return [i for i in sorted(indices) if _corner_points(sub, i, lambda _angle: 1e-3) is not None]
+
+
+def bevel(sub, corners, distance, segments=1):
+    """Biseau à la façon de Blender : chaque coin de `corners` (voir bevel_corners) est coupé à `distance` mm de
+    part et d'autre, par `segments` droites posées sur l'arc tangent (1 : un chanfrein). Une distance trop longue
+    est ramenée à la plus grande possible, la même pour tous. Renvoie (sous-tracé, indices des nœuds posés)."""
+    chosen, n = set(corners), len(sub.nodes)
+    for i in chosen:
+        for j in ((i - 1) % n, (i + 1) % n):
+            length = math.hypot(sub.nodes[j].x - sub.nodes[i].x, sub.nodes[j].y - sub.nodes[i].y)
+            distance = min(distance, 0.999 * (length / 2 if j in chosen else length))     # côté partagé par deux coins
+    if not chosen or distance <= 1e-5:
+        return sub, sorted(chosen)
+    nodes, added = [], []
+    for i, node in enumerate(sub.nodes):
+        if i not in chosen:
+            nodes.append(node)
+            continue
+        t1, t2, u, v, angle = _corner_points(sub, i, lambda _angle: distance)
+        bisector, reach = _unit((u[0] + v[0], u[1] + v[1])), distance / math.cos(angle / 2)
+        center = (node.x + bisector[0] * reach, node.y + bisector[1] * reach)
+        a, b, sweep = _sub(t1, center), _sub(t2, center), math.pi - angle
+        for k in range(segments + 1):
+            p, q = (math.sin(sweep * part) / math.sin(sweep) for part in (1 - k / segments, k / segments))
+            added.append(len(nodes))
+            nodes.append(Node(center[0] + a[0] * p + b[0] * q, center[1] + a[1] * p + b[1] * q))
+    return Subpath(nodes, sub.closed), added
+
+
+def same_shape(sub, other, tolerance=1e-3):
+    """Les deux sous-tracés passent-ils par les mêmes nœuds (à `tolerance` mm) ?"""
+    return sub.closed == other.closed and len(sub.nodes) == len(other.nodes) and all(
+        abs(a.x - b.x) <= tolerance and abs(a.y - b.y) <= tolerance for a, b in zip(sub.nodes, other.nodes))
+
+
+def family(lines, k):
+    """Indices des contours `lines` (polylignes) qui forment une même figure avec le contour k : ceux qui
+    l'entourent, ses trous, et de proche en proche les leurs. k en fait partie."""
+    def inside(point, line):
+        hit = False
+        for (x0, y0), (x1, y1) in zip(line, line[1:] + line[:1]):
+            if (y0 > point[1]) != (y1 > point[1]) and point[0] < x0 + (point[1] - y0) * (x1 - x0) / (y1 - y0):
+                hit = not hit
+        return hit
+
+    found, todo = {k}, [k]
+    while todo:
+        here = lines[todo.pop()]
+        for j, line in enumerate(lines):
+            if j not in found and here and line and (inside(line[0], here) or inside(here[0], line)):
+                found.add(j)
+                todo.append(j)
+    return found
 
 
 def corners_applied(sub, operation, value):

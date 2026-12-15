@@ -210,6 +210,45 @@ def delete_node(sub, i):
     return len(sub.nodes) >= 2
 
 
+def slide_sides(sub, chosen):
+    """{nœud: côtés} où chaque nœud de `chosen` peut glisser le long du tracé : "prev" et "next" pour un nœud
+    seul, le seul côté extérieur pour les bouts d'une suite de nœuds choisis (un segment glisse ainsi entre ses
+    deux voisins), aucun pour ceux du milieu."""
+    n = len(sub.nodes)
+    sides = {}
+    for i in chosen:
+        before, after = sub.neighbours(i)
+        sides[i] = tuple(side for side, node, j in (("prev", before, (i - 1) % n), ("next", after, (i + 1) % n))
+                         if node is not None and j not in chosen)
+    return sides
+
+
+def slide_node(sub, i, side, t):
+    """Le nœud i avance de la part t (0 à 1) du segment de son côté `side` ("prev" ou "next"), sur le segment
+    lui-même. Un nœud doux garde au mieux la forme de la courbe ; un coin se déplace avec son angle. L'indice du
+    nœud ne change pas."""
+    if t <= 0:
+        return
+    closed, old, n = sub.closed, sub.nodes[i], len(sub.nodes)
+    end = not closed and i in (0, n - 1)
+    if side == "next":
+        new, gone = sub.nodes[split_segment(sub, i, t)], i
+    else:
+        new, gone = sub.nodes[split_segment(sub, (i - 1) % n, 1.0 - t)], i + 1 if i else 0
+    far = "handle_in" if side == "next" else "handle_out"
+    if end or old.kind == "cusp":
+        handle = None if end else getattr(old, far)
+        setattr(new, far, None if handle is None else (handle[0] + new.x - old.x, handle[1] + new.y - old.y))
+        new.kind = "cusp"
+        del sub.nodes[gone]
+    else:
+        new.kind = "smooth"
+        delete_node(sub, gone)
+        sub.closed = closed                       # delete_node ouvre un contour de deux nœuds
+    if side == "prev" and i == 0:
+        sub.nodes.insert(0, sub.nodes.pop())      # posé sur le dernier segment : il reste le départ
+
+
 def delete_segments(sub, indices):
     """Sous-tracés qui restent quand on retire de `sub` les segments `indices` (segment i : du nœud i au
     suivant) : un contour fermé s'ouvre là, un tracé ouvert s'y coupe en morceaux. Un morceau réduit à un seul

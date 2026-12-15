@@ -524,6 +524,36 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   une poignée de courbe la bouge seule (le nœud devient dur). Les
   **flèches** déplacent les nœuds choisis de 1 mm (**Maj** : 10 mm,
   **Alt** : 0,1 mm), comme les objets.
+  Des **touches, les mêmes que dans Blender**, agissent sur les nœuds ou
+  segments choisis. La souris règle le geste sans bouton enfoncé ; un clic
+  ou **Entrée** le valide, un clic droit ou **Échap** l'annule :
+
+  | Touche | Effet |
+  | --- | --- |
+  | **G** | déplacer avec la souris ; **X** ou **Y** ensuite : sur un seul axe |
+  | **G** puis **G** | glisser le long du tracé, droite ou courbe |
+  | **S** | rapprocher ou éloigner les nœuds de leur milieu ; **X** ou **Y** : sur un seul axe |
+  | **B** | couper un coin entre deux segments droits ; la **molette** ajoute des points pour l'arrondir |
+  | **R** | tourner autour du milieu des nœuds choisis ; **Maj** : par pas de 15° |
+  | **O** | déplacement proportionnel : pendant **G**, **S** ou **R**, les nœuds voisins suivent en douceur, jusqu'au rayon réglé à la **molette** ; **O** à nouveau l'arrête |
+  | **E** | prolonger un tracé ouvert : un nouveau nœud part de l'extrémité choisie |
+  | **F** | relier deux extrémités par une droite ; avec un seul nœud choisi, fermer son tracé |
+  | **L** | choisir tout le tracé sous la souris |
+  | **P** | détacher les segments choisis en un nouvel objet |
+  | **Ctrl + R** | diviser le segment sous la souris (ou les segments choisis) |
+  | **X** | supprimer : le nœud part avec les segments qui le touchent, le tracé s'ouvre |
+  | **Ctrl + X** | dissoudre : le nœud part, ses voisins restent reliés (comme **Suppr** sur un nœud) |
+  | **M** | fusionner deux nœuds voisins, ou deux extrémités : au milieu, sur le premier ou sur le dernier choisi |
+
+  Une **valeur tapée** pendant le geste remplace la souris : **G X 10** puis
+  **Entrée** déplace de 10 mm vers la droite, **G Y -5** de 5 mm vers le bas,
+  **R 45** tourne de 45°, **S 2** double l'écart et **S X 0** aligne les
+  nœuds sur une même verticale.
+
+  Les lettres **R**, **P**, **E**, **L**, **B**, **M** et **S** ne choisissent
+  donc pas d'outil pendant l'édition des nœuds : en sortir d'abord (**V** ou
+  **Entrée**).
+
   La barre qui apparaît en
   haut du canevas change les nœuds choisis, comme dans Inkscape :
   - **Nœud dur** : ses deux poignées bougent séparément (un angle) ;

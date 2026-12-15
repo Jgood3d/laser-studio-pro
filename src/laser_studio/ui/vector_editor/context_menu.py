@@ -11,7 +11,7 @@ from laser_studio.models.layers import layer_label
 from laser_studio.models.vector_objects import GroupObject, RasterObject, SketchObject, SvgPathObject, TextObject
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.vector_editor.tools.sketch_edit import KEYS
-from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_ops, text_follow
+from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_cleanup, path_ops, text_follow
 
 
 def build_context_menu(canvas, selected, click_mm):
@@ -46,17 +46,26 @@ def build_nodes_menu(canvas):
     def command(name):
         return lambda _checked=False: canvas.command_requested.emit(name)
 
+    control_x = QKeySequence("Ctrl+X").toString(QKeySequence.SequenceFormat.NativeText)
     if nodes.selected_segments:
         delete = menu.addAction(tr("vector.delete_segment") + "\t" + QKeySequence(Qt.Key.Key_Delete).toString(
             QKeySequence.SequenceFormat.NativeText))
         delete.triggered.connect(nodes.delete_selected_segments)
-        menu.addAction(tr("vector.dissolve_segment")).triggered.connect(nodes.dissolve_selected_segments)
-        menu.addAction(tr("vector.split_segment")).triggered.connect(nodes.start_split)
+        menu.addAction(tr("vector.dissolve_segment") + "\t" + control_x).triggered.connect(
+            nodes.dissolve_selected_segments)
+        menu.addAction(tr("vector.split_segment") + "\tCtrl+R").triggered.connect(nodes.start_split)
         menu.addSeparator()
         for name in ("segment_line", "segment_curve"):
             menu.addAction(tr(f"ui.vector_{name}")).triggered.connect(command(name))
     elif nodes.selected:
-        menu.addAction(tr("vector.delete_node")).triggered.connect(nodes.delete_selected_node)
+        menu.addAction(tr("vector.cut_node") + "\tX").triggered.connect(nodes.delete_chosen)
+        menu.addAction(tr("vector.dissolve_node") + "\t" + control_x).triggered.connect(nodes.dissolve_chosen)
+        if nodes.can_merge():
+            build_merge_menu(canvas, menu.addMenu(tr("vector.merge_nodes") + "\tM"))
+        if len(nodes.selected) == 2 and path_cleanup.link_ends(nodes.subpaths, *nodes.selected) is not None:
+            menu.addAction(tr("vector.link_ends") + "\tF").triggered.connect(nodes.link_ends)
+        if len(nodes.selected) > 1:
+            menu.addAction(tr("vector.separate_nodes") + "\tP").triggered.connect(nodes.separate)
         menu.addSeparator()
         for name in ("node_cusp", "node_smooth", "node_symmetric", "node_auto", "segment_line", "segment_curve"):
             menu.addAction(tr(f"ui.vector_{name}")).triggered.connect(command(name))
@@ -64,6 +73,15 @@ def build_nodes_menu(canvas):
             menu.addAction(tr("ui.vector_node_start")).triggered.connect(command("node_start"))
     menu.addSeparator()
     menu.addAction(tr("vector.exit_nodes")).triggered.connect(nodes.exit)
+    return menu
+
+
+def build_merge_menu(canvas, menu=None):
+    """Où réunir les deux nœuds choisis : au milieu, sur le premier ou sur le dernier choisi (touche M)."""
+    menu = QMenu(canvas) if menu is None else menu
+    for where in ("center", "first", "last"):
+        menu.addAction(tr(f"vector.merge_{where}")).triggered.connect(
+            lambda _checked=False, w=where: canvas.nodes.merge(w))
     return menu
 
 
