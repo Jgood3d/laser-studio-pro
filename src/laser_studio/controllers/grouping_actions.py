@@ -18,8 +18,6 @@ class GroupingActions:
 
     def __init__(self, editor):
         self.editor = editor
-        # Groupe ouvert (double-clic) : (opération, nom, objets libérés) ; refermé par close_group.
-        self.open_group = None
 
     def group_selection(self, operation=boolean_ops.GROUP):
         """Groupe la sélection (simple groupe) ou la combine (union, différence…) ; un groupe seul change
@@ -184,34 +182,63 @@ class GroupingActions:
 
     def enter_group(self, group):
         """Ouvre un groupe (double-clic) pour modifier ses objets un par un : ils reprennent leur place dans le
-        dessin, sélectionnés ; Échap sans sélection (close_group) les regroupe avec la même opération."""
-        if not isinstance(group, GroupObject) or not group.children:
-            return []
-        self.close_group()
+        dessin, sélectionnés, et le reste est estompé ; Échap sans sélection (close_group) le referme. Un groupe
+        dans le groupe ouvert s'ouvre à son tour."""
         editor, document = self.editor, self.editor.document
-        index = next(i for i, obj in enumerate(document.objects) if obj is group)
-        children = group.released_children()
+        if not isinstance(group, GroupObject) or not group.children or not any(o is group for o in document.objects):
+            return []
+        while document.is_outside(group):                 # choisi dans la liste, hors du groupe ouvert
+            self.close_group()
         editor.canvas.push_undo_snapshot()
-        document.replace([group], children)
-        for _ in range(len(document.objects) - len(children) - index):
-            document.move(children, -1)                   # à la place du groupe dans l'empilement
-        self.open_group = (group.operation, getattr(group, "name", ""), children)
+        children = document.open_group(group)
         editor.canvas.select_objects(children)
         editor.status.emit(tr("vector.group_open_hint"))
         return children
 
     def close_group(self):
-        """Referme le groupe ouvert avec ses objets restants (même opération, même nom). Renvoie le groupe, ou
-        None (aucun groupe ouvert, ou moins de deux objets restants : ils restent libres)."""
-        if self.open_group is None:
+        """Referme le groupe ouvert avec ses objets (même opération, même nom), ceux dessinés entre-temps compris.
+        Renvoie le groupe, ou None (aucun groupe ouvert, ou moins de deux objets restants : ils restent libres)."""
+        editor, document = self.editor, self.editor.document
+        if not document.open_groups:
             return None
-        operation, name, children = self.open_group
-        self.open_group = None
-        present = {id(obj) for obj in self.editor.document.objects}
-        group = self.group([obj for obj in children if id(obj) in present], operation)
-        if group is not None and name:
-            group.name = name
+        editor.canvas.push_undo_snapshot()
+        group = document.close_group()
+        if group is not None:
+            editor.canvas.select_objects([group])
+        if document.open_groups:
+            editor.status.emit(tr("vector.group_open_hint"))
         return group
+
+    def edit_nodes_at(self, group, x_mm, y_mm):
+        """Outil Nœuds, clic sur un groupe : l'objet du groupe dont le trait est le plus près passe en édition des
+        nœuds, sur place ; le groupe se referme en sortant (finish_direct_edit). Renvoie True si l'édition commence ;
+        un texte n'est pas converti."""
+        editor, document, nodes = self.editor, self.editor.document, self.editor.canvas.nodes
+        found = path_ops.nearest_in_group(group, x_mm, y_mm)
+        if found is None or not path_ops.opens_directly(found[-1]) or found[-1].is_locked():
+            editor.canvas.select_objects([group])
+            editor.status.emit(tr("vector.nodes_pick"))
+            return False
+        obj = group
+        for index in found[:-1]:
+            obj = document.open_group(obj, direct=True)[index]
+        if not nodes.enter(editor.canvas.item_for(obj)):
+            self.finish_direct_edit()
+            return False
+        editor.status.emit(tr("vector.nodes_hint"))
+        return True
+
+    def finish_direct_edit(self):
+        """Édition des nœuds finie, ou Annuler : le groupe ouvert par edit_nodes_at se referme, recalculé. Sans
+        étape d'annulation : celles de l'édition suffisent."""
+        document = self.editor.document
+        if self.editor.canvas.nodes.active or not document.in_direct_edit():
+            return
+        group_id = next(level["fields"]["id"] for level in document.open_groups if level["direct"])
+        if not document.cancel_direct_edit():
+            while document.in_direct_edit():
+                document.close_group()
+        self.editor.canvas.select_objects([obj for obj in document.objects if obj.id == group_id])
 
     def divide_selection(self):
         """« Diviser » : les objets choisis (au moins 2) qui se chevauchent sont remplacés par toutes les régions

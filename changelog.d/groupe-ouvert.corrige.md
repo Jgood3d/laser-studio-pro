@@ -1,0 +1,2 @@
+**Groupe ouvert qui ne se refermait plus.** Éditer les nœuds d'une forme, ou annuler, pendant qu'un groupe était ouvert le défaisait pour de bon ; un projet enregistré à ce moment-là le perdait, et une union ouverte était gravée objet par objet. Annuler pendant l'édition des nœuds la poursuit maintenant sur le même tracé.
+Code : `models/vector_document.py` (`close_group`, `closed_objects`), `controllers/grouping_actions.py`, `ui/vector_editor/tools/node_edit.py` (`_document_reset`), `controllers/job.py`. Tests : `test_open_group.py`.

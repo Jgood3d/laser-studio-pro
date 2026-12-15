@@ -203,8 +203,16 @@ modifiables.
   le trait coupe les formes qu'il traverse de part en part ; chaque morceau
   devient un objet. Le trait reste, pour couper encore.
 - **Modifier les objets d'un groupe** : un double-clic sur un groupe
-  l'ouvre ; ses objets se modifient un par un. **Échap** (sans rien de
-  sélectionné) le referme, avec la même opération.
+  l'ouvre ; ses objets se modifient un par un, et le reste du dessin, estompé,
+  ne se clique plus. Ce que vous dessinez ou collez pendant ce temps entre dans
+  le groupe. Un groupe dans le groupe s'ouvre de même. **Échap** (sans rien de
+  sélectionné) le referme, avec la même opération. Enregistré ou gravé ouvert,
+  il l'est comme s'il était refermé.
+- **Éditer les nœuds d'un objet d'un groupe**, sans ouvrir le groupe :
+  outil **Nœuds** (**N**), puis un clic sur le trait de l'objet. **Entrée** ou
+  **Échap** termine : le groupe reste un groupe, et une union ou une
+  différence est recalculée. Une forme modifiée devient un tracé ; un texte
+  n'est pas converti.
 - **Souder les parties qui se recouvrent** (clic droit sur un tracé) :
   une étoile tracée d'un seul trait qui se recoupe, ou des morceaux joints
   qui se chevauchent, laissent un trou là où ils se recouvrent (le canevas
@@ -490,8 +498,9 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   **Entrée** ou **Échap** pour en sortir. Le bouton **Nœuds**, sous la
   flèche **Sélection** de la barre d'outils du canevas, fait de même (sans
   sélection, puis un clic sur un tracé) ; la flèche ramène à la sélection.
-  Une forme ou un groupe combiné (union…) est d'abord changé en tracé ; un
-  texte ne l'est que par le clic droit › **Éditer les nœuds**, pour rester
+  Une forme est d'abord changée en tracé ; dans un groupe, cliquez l'objet à
+  éditer (pour fondre un groupe combiné en un seul tracé : clic droit ›
+  **Aplatir en tracé**) ; un texte ne l'est que par le clic droit › **Éditer les nœuds**, pour rester
   un texte modifiable. Un
   double-clic sur un texte ouvre sa fenêtre Texte ; une forme se règle dans
   les propriétés, sous la liste des objets ; les propriétés d'un tracé importé restent dans **Modifier**.

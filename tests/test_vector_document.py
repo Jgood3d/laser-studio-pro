@@ -118,7 +118,7 @@ class DocumentTests(unittest.TestCase):
         doc, _ = self.make()
         with self.assertRaises(ValueError):
             doc.load([{"kind": "shape"}, {"kind": "inconnu", "x": object()}, None])
-        doc._undo_stack.append([{"kind": "shape", "x_mm": 1.0}, None])   # instantané abîmé
+        doc._undo_stack.append(([{"kind": "shape", "x_mm": 1.0}, None], []))   # instantané abîmé
         doc.undo()                                          # l'objet illisible est ignoré
 
 

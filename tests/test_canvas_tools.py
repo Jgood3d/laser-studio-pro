@@ -391,6 +391,7 @@ class CanvasToolsTests(unittest.TestCase):
         editor.grouping.group_selection("union")
         self.canvas.scene_obj.clearSelection()
         self.canvas.item_for(self.last()).setSelected(True)
+        editor.grouping.flatten_selection()                     # « Aplatir en tracé » : un groupe garde ses objets
         editor.choose_draw_tool("nodes")
         self.assertTrue(self.canvas.nodes.active)
         subs = path_to_subpaths(self.last().world_path())

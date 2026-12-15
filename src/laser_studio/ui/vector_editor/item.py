@@ -11,6 +11,7 @@ from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 
+OUTSIDE_OPACITY = 0.25                      # objet extérieur au groupe ouvert
 HOVER_COLOR = QColor(61, 139, 253, 170)     # objet sous la souris, outil de sélection actif
 
 if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
@@ -80,6 +81,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._shape_cache = None   # (zoom de la vue, zone cliquable)
         self.inactive = False
         self.locked = False
+        self.outside = False
         self.hovered = False
         self.setAcceptHoverEvents(True)
         self.refresh()
@@ -99,6 +101,13 @@ class VectorGraphicsItem(QGraphicsPathItem):
         if self._on_double_click is not None:
             self._on_double_click()
         super().mouseDoubleClickEvent(event)
+
+    def set_outside(self, outside):
+        """Extérieur au groupe ouvert : estompé, et la souris le traverse."""
+        if outside != self.outside:
+            self.outside = outside
+            self.setOpacity(OUTSIDE_OPACITY if outside else 1.0)
+            self.refresh()
 
     def refresh(self):
         """Recalcule la forme affichée (mm -> px, repère écran) à partir du VectorObject."""
@@ -132,7 +141,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         # Masqué (œil) ou sur le calque « Ignoré » : plus dessiné, et la souris le traverse (shape vide) ; il
         # reste sélectionnable depuis la liste des objets, pour changer son calque (contour gris en pointillés).
         self.inactive = self.obj.is_hidden() or self.obj.is_ignored()
-        self.locked = self.obj.is_locked()
+        self.locked = self.obj.is_locked() or self.outside
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not (self.inactive or self.locked))
         self._ghost = None
         if self.inactive:
