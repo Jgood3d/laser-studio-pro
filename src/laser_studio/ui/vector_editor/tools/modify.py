@@ -79,7 +79,7 @@ class ModifyTool(CanvasTool):
         self.cursor = None             # dernier point survolé, en mm
         self.tab_drag = None           # pont : [objet, n° du pont, déplacé ?] pendant un glisser
         self._cursor = None            # curseur des ciseaux, dessiné au premier besoin
-        self._last_cut = None          # ciseaux : point (mm) de la dernière coupe, pour trouver le morceau entre deux coupes
+        self._last_cut = None          # ciseaux : point (mm) de la dernière coupe (morceau entre deux coupes)
         self._plan_cut = None          # ciseaux : (point, morceaux) de la coupe que plan() vient de calculer
         self._regions = None           # région : image des contours (RegionMap), refaite quand le dessin change
 

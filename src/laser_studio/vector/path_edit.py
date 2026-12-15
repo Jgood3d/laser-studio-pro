@@ -191,7 +191,7 @@ def break_at(sub, u):
             left = piece(sub, 0.0, u)
             right = piece(sub, u, float(end))
             parts = [p for p in (left, right) if p is not None and len(p.nodes) >= 2]
-            return parts if parts else [sub]
+            return parts or [sub]
         i = int(math.floor(u + _EPS)) % end
         a, b = point_at(sub.segment(i), 0.0), point_at(sub.segment(i), 1.0)
         du = min(0.25, CUT_GAP_MM / 2 / max(math.hypot(b[0] - a[0], b[1] - a[1]), _EPS))
@@ -200,7 +200,7 @@ def break_at(sub, u):
             return []
         opened.closed = False
         return [opened]
-    except Exception:
+    except Exception:  # sous-tracé dégénéré (segment nul…) : pas de coupe, le clic des Ciseaux ne fait rien
         return []
 
 
@@ -228,7 +228,7 @@ def break_mark(sub, u, length_mm=1.5):
         p0 = (point[0] - nx * half, point[1] - ny * half)
         p1 = (point[0] + nx * half, point[1] + ny * half)
         return Subpath([Node(*p0), Node(*p1)], closed=False)
-    except Exception:
+    except Exception:  # aperçu seulement : sans repère sur un sous-tracé dégénéré, rien n'est coupé
         return None
 
 
