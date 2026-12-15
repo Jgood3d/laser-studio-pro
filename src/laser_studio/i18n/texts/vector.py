@@ -1805,10 +1805,10 @@ TEXTS = {
         "es": 'Alargar: haga clic cerca de un extremo, llega hasta el contorno siguiente. Esc: selección.',
     },
     "hint.scissors": {
-        "fr": 'Ciseaux (S) : cliquez pour couper. Le morceau le plus court est sélectionné — Suppr pour l\'enlever. Échap : sélection.',
-        "en": 'Scissors (S): click to cut. The shorter piece is selected — Delete to remove it. Esc: selection.',
-        "de": 'Schere (S): klicken zum Teilen. Das kürzere Stück ist ausgewählt — Entf zum Entfernen. Esc: Auswahl.',
-        "es": 'Tijeras (S): clic para cortar. El tramo más corto queda seleccionado — Supr para quitarlo. Esc: selección.',
+        "fr": 'Ciseaux (S) : cliquez pour couper (le morceau entre deux coupes est sélectionné — Suppr). Maj + clic : retire le segment jusqu\'au nœud ou au croisement. Échap : sélection.',
+        "en": 'Scissors (S): click to cut (the piece between two cuts is selected — Delete). Shift + click: removes the segment up to the node or crossing. Esc: selection.',
+        "de": 'Schere (S): klicken zum Teilen (das Stück zwischen zwei Schnitten ist ausgewählt — Entf). Umschalt + Klick: entfernt das Segment bis zum Knoten oder Schnittpunkt. Esc: Auswahl.',
+        "es": 'Tijeras (S): clic para cortar (el tramo entre dos cortes queda seleccionado — Supr). Mayús + clic: quita el segmento hasta el nodo o el cruce. Esc: selección.',
     },
     "hint.fillet": {
         "fr": 'Congé : cliquez un coin (Maj : tous les coins du contour) ; tapez le rayon puis Entrée.',

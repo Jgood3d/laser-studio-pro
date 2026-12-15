@@ -11,8 +11,13 @@ Taille       : 80 × 95 mm
 --------------------------------------------------------------------------------
 
 Boule de Noël ajourée : branches de sapin, houx, pommes de pin, lune et flocons,
-avec une attache pour la suspendre au sapin. Une barre traverse la boule au
-milieu ; le prénom est posé dessus, au centre de la fenêtre du haut.
+avec une attache pour la suspendre au sapin. Une barre traverse la fenêtre ; le
+prénom est posé dessus, au centre.
+
+La barre n'est pas dessinée dans le modèle : elle est calculée à l'import, sous
+la ligne de base du prénom. Elle suit donc sa taille : plus le prénom est grand,
+plus la barre est épaisse (20 % de la taille, 2,5 mm au minimum), et elle
+traverse toute la fenêtre pour s'accrocher à la boule de chaque côté.
 
 Le prénom n'est pas gravé : il est découpé. La fenêtre est ajourée tout autour
 des lettres, qui restent en matière et tiennent par leur pied, dans la barre.
@@ -31,8 +36,7 @@ taille (la fenêtre fait environ 70 mm de large).
     manuscrite est fine, elle casserait une fois découpée.
   - Un point de i ou un accent n'est relié à rien : il tombe à la découpe
     (« Joséphine », « Zoé »). Le coller ensuite, ou choisir un prénom sans.
-  - Une taille trop petite rapproche le prénom de la barre : ne pas descendre
-    sous 10 mm, les traits seraient trop fins.
+  - Ne pas descendre sous 10 mm : les traits des lettres seraient trop fins.
   - Le prénom doit rester dans la fenêtre : sinon une lettre toucherait les
     branches, ce qui ne gêne pas, mais n'est pas joli.
 

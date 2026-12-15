@@ -10,7 +10,13 @@ contours de découpe à part.
 
 Le prénom est épaissi de WELD_GROW_MM de chaque côté. Il doit toucher la matière en au moins un point (sa
 ligne de base légèrement dans la barre) : sinon il tombe avec la chute de l'ouverture. Voir resources/library/README.md.
+
+Barre paramétrable : un texte bleu qui porte l'attribut `data-weld-bar` (voir BarSpec) n'a pas besoin d'une barre
+dessinée dans le modèle. La barre est calculée à l'import, sous la ligne de base du texte : elle suit donc sa taille
+et sa position, et elle traverse toute l'ouverture pour s'accrocher à la matière de chaque côté.
 """
+from typing import NamedTuple
+
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QPolygonF
 
@@ -29,6 +35,35 @@ WELD_GROW_MM = 0.35
 # Le contour des lettres est simplifié à ce nombre de mm près avant d'être épaissi : bien en dessous du spot
 # du laser, et l'union de Qt passe de quelques secondes à quelques centièmes (10 fois moins de points).
 WELD_SIMPLIFY_MM = 0.01
+# Barre calculée sous le prénom : son bord haut monte de BAR_OVERLAP_MM au-dessus de la ligne de base (le pied des
+# lettres est noyé dans la barre, sans fente entre elles), et elle dépasse de BAR_REACH_MM de chaque côté de
+# l'ouverture, dans la matière qui l'entoure, pour s'y accrocher.
+BAR_OVERLAP_MM = 0.6
+BAR_REACH_MM = 1.0
+# Épaisseur (mm) de la barre quand le modèle ne donne pas de minimum, et plafond : une barre qui grossit avec le
+# prénom ne doit pas boucher la fenêtre.
+BAR_DEFAULT_MIN_MM = 2.5
+BAR_MAX_MM = 12.0
+
+
+class BarSpec(NamedTuple):
+    """Barre d'un prénom soudé, lue dans les attributs du texte du SVG :
+
+    - `data-weld-bar` : épaisseur de la barre en fraction de la taille du texte (0.2 : 3,2 mm pour un prénom de
+      16 mm). C'est ce qui rend la barre proportionnelle à la taille saisie dans la fiche ;
+    - `data-weld-bar-min` (facultatif) : épaisseur minimale en mm, pour qu'un petit prénom garde une barre solide.
+
+    `baseline` : ordonnée de la ligne de base dans le repère de l'éditeur (Y vers le haut) ; `size_mm` : taille du
+    texte telle que la fiche la propose.
+    """
+    ratio: float
+    minimum_mm: float
+    baseline: float
+    size_mm: float
+
+    @property
+    def thickness_mm(self):
+        return min(BAR_MAX_MM, max(self.minimum_mm, self.ratio * self.size_mm))
 
 
 def _leaves(objects):
@@ -68,6 +103,29 @@ def _box(points):
     return QRectF(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
 
 
+def _bars(welds, paths, openings):
+    """Barres des textes qui en demandent une (attribut `weld_bar` posé à l'import, voir BarSpec) : un rectangle
+    sous la ligne de base, qui va d'un bord à l'autre des ouvertures que le texte recouvre. `paths` : forme de
+    chaque texte ; `openings` : contours (listes de points) des ouvertures de la découpe."""
+    bars = []
+    for obj, path in zip(welds, paths):
+        spec = getattr(obj, "weld_bar", None)
+        if spec is None or path.isEmpty():
+            continue
+        boxes = [_box(poly) for poly in openings]
+        touched = [box for box, poly in zip(boxes, openings)
+                   if box.intersects(path.boundingRect()) and _polygon_path(poly).intersects(path)]
+        if not touched:
+            continue                  # le texte n'est dans aucune ouverture : rien à relier
+        left = min(box.left() for box in touched) - BAR_REACH_MM
+        right = max(box.right() for box in touched) + BAR_REACH_MM
+        top = spec.baseline + BAR_OVERLAP_MM
+        bar = QPainterPath()
+        bar.addRect(QRectF(left, top - spec.thickness_mm, right - left, spec.thickness_mm))
+        bars.append(bar)
+    return bars
+
+
 def weld_names(objects, welds, cut_layer_id):
     """Retire des ouvertures de la découpe la forme des textes `welds` (objets texte de l'éditeur, non placés
     dans le dessin). Une ouverture est un contour de découpe de profondeur impaire (contenu dans un nombre impair
@@ -84,13 +142,18 @@ def weld_names(objects, welds, cut_layer_id):
     stroker.setWidth(2 * WELD_GROW_MM)
     stroker.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     name = name.united(stroker.createStroke(name))
-    name_box = name.boundingRect()
 
     shapes = [(obj, _tuples(obj.world_path())) for obj in _leaves(objects)
               if isinstance(obj, SvgPathObject) and obj.layer_id == cut_layer_id]
     flat = [(i, j, poly) for i, (_obj, polys) in enumerate(shapes) for j, poly in enumerate(polys)]
     closed = [k for k, (_i, _j, poly) in enumerate(flat) if is_closed(poly)]
     depths = nesting_depths([flat[k][2] for k in closed])
+
+    # La barre (si le modèle en demande une) se calcule sur les ouvertures que le prénom recouvre, puis s'ajoute
+    # à lui : elle devient de la matière, comme les lettres.
+    for bar in _bars(welds, paths, [flat[k][2] for k, depth in zip(closed, depths) if depth % 2]):
+        name = name.united(bar)
+    name_box = name.boundingRect()
 
     replaced = {}                     # (objet, tracé) -> contours qui remplacent le contour d'origine
     for k, depth in zip(closed, depths):

@@ -1,0 +1,2 @@
+**Bibliothèque : boule de Noël « prénom découpé ».** Nouveau dessin de meilleure qualité (une seule fenêtre ajourée). La barre qui porte le prénom n'est plus dessinée : elle est calculée à l'import d'après la taille du prénom saisie dans la fiche (attributs `data-weld-bar` et `data-weld-bar-min` sur le texte bleu, documentés dans `resources/library/README.md`).
+Code : `vector/library_weld.py` (`BarSpec`), `vector/svg_tree_import.py`, `vector/svg_import.py`. Tests : `test_library_weld.py`.
