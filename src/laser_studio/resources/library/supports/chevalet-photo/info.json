@@ -1,0 +1,51 @@
+{
+  "title": {
+    "fr": "Chevalet photo",
+    "en": "Photo easel",
+    "de": "Fotoständer",
+    "es": "Caballete para fotos"
+  },
+  "author": "Communauté Laser Studio Pro",
+  "license": {
+    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
+    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
+    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
+    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
+  },
+  "description": {
+    "fr": "Chevalet de table pour cadre ou photo. Deux jambes à fente croisée et deux contreventes. Courbes d'origine DXF. Largeur de fente adaptée à l'épaisseur du bois (2,5 à 6 mm).",
+    "en": "Table easel for a frame or photo. Two interlocking slotted legs and two braces. Original DXF curves. Slot width matches wood thickness (2.5 to 6 mm).",
+    "de": "Tischständer für Rahmen oder Foto. Zwei Beine mit Kreuzschlitz und zwei Streben. Original-DXF-Kurven. Schlitzbreite an Holzdicke angepasst (2,5 bis 6 mm).",
+    "es": "Caballete de mesa para marco o foto. Dos patas con ranura cruzada y dos riostras. Curvas DXF originales. Ancho de ranura según grosor de madera (2,5 a 6 mm)."
+  },
+  "tags": [
+    "chevalet",
+    "easel",
+    "support",
+    "photo",
+    "cadre",
+    "frame",
+    "tenon",
+    "fente",
+    "paramétrique"
+  ],
+  "parametric": {
+    "builder": "chevalet-photo",
+    "parameters": [
+      {
+        "key": "thickness",
+        "label": {
+          "fr": "Épaisseur du bois",
+          "en": "Wood thickness",
+          "de": "Holzdicke",
+          "es": "Grosor de la madera"
+        },
+        "default": 3.0,
+        "min": 2.5,
+        "max": 6.0,
+        "step": 0.1,
+        "unit": "mm"
+      }
+    ]
+  }
+}
