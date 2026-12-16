@@ -11,7 +11,9 @@ l'utilisateur agit ; le contrôleur de l'éditeur modifie le document.
     panel.move_requested.connect(editor.object_list.move)
     document.order_changed.connect(lambda: panel.show_objects(document.objects, layers.get))
 """
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QItemSelection, QItemSelectionModel, QItemSelectionRange, QPointF, QRectF, QSize, Qt, pyqtSignal,
+)
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QAbstractItemView, QHBoxLayout, QHeaderView, QMenu, QToolButton, QTreeWidget, QTreeWidgetItem,
@@ -338,7 +340,7 @@ class ObjectsPanel(QWidget):
                 item = self._item(obj, None, layer_of, obj)
                 self.tree.addTopLevelItem(item)
                 self._add_children(item, obj, obj, layer_of)
-                item.setSelected(id(obj) in selected)
+            self._select_rows(selected)
         finally:
             self._updating = False
         self._update_buttons()
@@ -398,20 +400,26 @@ class ObjectsPanel(QWidget):
 
     def show_selection(self, objects):
         """Sélectionne dans la liste les objets choisis sur le canevas."""
-        wanted = {id(o) for o in objects}
         self._updating = True
         try:
-            for index in range(self.tree.topLevelItemCount()):
-                item = self.tree.topLevelItem(index)
-                item.setSelected(id(item.data(0, OBJECT_ROLE)) in wanted)
-                stack = [item.child(i) for i in range(item.childCount())]
-                while stack:
-                    child = stack.pop()
-                    child.setSelected(False)
-                    stack += [child.child(i) for i in range(child.childCount())]
+            self._select_rows({id(o) for o in objects})
         finally:
             self._updating = False
         self._update_buttons()
+
+    def _select_rows(self, wanted):
+        """Choisit exactement les objets du document dont l'id() est dans `wanted`, en une fois et par suites de
+        lignes voisines : ligne par ligne, Qt relit à chaque fois tout ce qui est déjà choisi."""
+        model, selection, first = self.tree.model(), QItemSelection(), None
+        count = self.tree.topLevelItemCount()
+        for row in range(count + 1):
+            chosen = row < count and id(self.tree.topLevelItem(row).data(0, OBJECT_ROLE)) in wanted
+            if chosen and first is None:
+                first = row
+            elif not chosen and first is not None:
+                selection.append(QItemSelectionRange(model.index(first, 0), model.index(row - 1, COLUMNS - 1)))
+                first = None
+        self.tree.selectionModel().select(selection, QItemSelectionModel.SelectionFlag.ClearAndSelect)
 
     def selected_entries(self):
         """[(groupe ou None, objet)] des lignes sélectionnées, du dessus vers le dessous."""
@@ -444,9 +452,10 @@ class ObjectsPanel(QWidget):
     # -- actions de l'utilisateur
 
     def _on_selection_changed(self):
+        if self._updating:                    # une ligne cochée parmi d'autres : les boutons suivront, une fois
+            return
         self._update_buttons()
-        if not self._updating:
-            self.selection_requested.emit(self.selected_objects())
+        self.selection_requested.emit(self.selected_objects())
 
     def _on_clicked(self, item, column):
         obj, parent = item.data(0, OBJECT_ROLE), item.data(0, PARENT_ROLE)

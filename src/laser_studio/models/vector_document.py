@@ -64,6 +64,7 @@ class VectorDocument(QObject):
     Signaux, émis après la modification :
     - object_added(obj) ;
     - object_removed(obj) ;
+    - objects_leaving(liste) : plusieurs objets vont être retirés (émis avant, une fois) ;
     - objects_changed(liste) : ces objets ont changé (position, calque, taille…) :
       les vues les redessinent ;
     - objects_reset() : toute la liste a changé (annuler, refaire, charger) ;
@@ -86,6 +87,7 @@ class VectorDocument(QObject):
 
     object_added = pyqtSignal(object)
     object_removed = pyqtSignal(object)
+    objects_leaving = pyqtSignal(list)
     objects_changed = pyqtSignal(list)
     objects_reset = pyqtSignal()
     order_changed = pyqtSignal()
@@ -123,14 +125,21 @@ class VectorDocument(QObject):
         self.object_removed.emit(obj)
         return True
 
+    def remove_all(self, objects):
+        """Retire `objects`, annoncés d'abord tous ensemble (objects_leaving)."""
+        objects = list(objects)
+        if len(objects) > 1:
+            self.objects_leaving.emit(objects)
+        for obj in objects:
+            self.remove(obj)
+
     def replace(self, old_objects, new_objects):
         """Retire `old_objects` puis ajoute `new_objects` (grouper, exploser…). Des objets extérieurs au groupe
         ouvert le restent."""
         for level in self.open_groups:
             if old_objects and all(obj.id in level["outside"] for obj in old_objects):
                 level["outside"] |= {obj.id for obj in new_objects}
-        for obj in old_objects:
-            self.remove(obj)
+        self.remove_all(old_objects)
         for obj in new_objects:
             self.add(obj)
 

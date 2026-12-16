@@ -12,6 +12,8 @@ mm, dans le repère local du tracé.
 import math
 from dataclasses import dataclass, field, replace
 
+import numpy as np
+
 KINDS = ("cusp", "smooth", "symmetric", "auto")
 _EPS = 1e-9
 
@@ -119,31 +121,57 @@ def sub_curve(segment, t0, t1):
     return p0, c1, c2, p3
 
 
+def _curve_points(curves, t):
+    """Points des courbes (n, 4, 2) aux paramètres t (n, k) : (n, k, 2)."""
+    u = 1.0 - t
+    weights = np.stack([u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t], axis=2)
+    return weights @ curves
+
+
+def _curves_through(points, curves, tolerance):
+    """[{courbe: t}] : pour chaque point, les `curves` qui passent à `tolerance` près, et où (nearest_t, pour tous
+    les points à la fois)."""
+    found = [{} for _ in points]
+    points, curves = np.asarray(points, dtype=float).reshape(-1, 2), np.asarray(curves, dtype=float)
+    low, high = curves.min(axis=1) - tolerance, curves.max(axis=1) + tolerance
+    for first in range(0, len(points), 500):               # par paquets, pour la mémoire
+        block = points[first:first + 500]
+        i, k = np.nonzero((block[:, :1] >= low[:, 0]) & (block[:, :1] <= high[:, 0]))
+        inside = (block[i, 1] >= low[k, 1]) & (block[i, 1] <= high[k, 1])
+        i, k = i[inside], k[inside]
+        for start in range(0, len(i), 50_000):
+            rows, which = i[start:start + 50_000] + first, k[start:start + 50_000]
+            near, targets, every = curves[which], points[rows][:, None], np.arange(len(rows))
+
+            def closest(t):
+                return t[every, ((_curve_points(near, t) - targets) ** 2).sum(axis=2).argmin(axis=1)]
+
+            step = 1.0 / 32
+            t = closest(np.tile(np.arange(33) * step, (len(rows), 1)))
+            for _ in range(20):                            # recherche locale autour du meilleur échantillon
+                step /= 2.0
+                t = closest(np.stack([np.maximum(0.0, t - step), t, np.minimum(1.0, t + step)], axis=1))
+            distance2 = ((_curve_points(near, t[:, None]) - targets) ** 2).sum(axis=(1, 2))
+            on = distance2 <= tolerance * tolerance
+            for row, curve, value in zip(rows[on].tolist(), which[on].tolist(), t[on].tolist()):
+                found[row][curve] = value
+    return found
+
+
 def restore_curves(subpaths, curves, tolerance=0.02):
     """Rend leurs courbes aux `subpaths` aplatis (résultat d'une opération booléenne de Qt, en petites
     droites) : une suite de nœuds posés sur une même courbe de `curves` [(p0, c1, c2, p3)…], dans un sens, est
     remplacée par la portion de cette courbe. `tolerance` : écart admis (mm) d'un nœud à la courbe (les
     points de croisement calculés par Qt sont sur les petites droites, pas tout à fait sur la courbe)."""
-    tol2 = tolerance * tolerance
-    boxes = [(min(p[0] for p in c) - tolerance, min(p[1] for p in c) - tolerance,
-              max(p[0] for p in c) + tolerance, max(p[1] for p in c) + tolerance) for c in curves]
-
-    def on_curves(node):
-        """{courbe: t} des courbes qui passent par le nœud."""
-        found = {}
-        for k, (x0, y0, x1, y1) in enumerate(boxes):
-            if x0 <= node.x <= x1 and y0 <= node.y <= y1:
-                t, d2 = nearest_t(curves[k], node.x, node.y)
-                if d2 <= tol2:
-                    found[k] = t
-        return found
-
+    if not curves:
+        return subpaths
+    all_hits = iter(_curves_through([(node.x, node.y) for sub in subpaths for node in sub.nodes], curves, tolerance))
     for sub in subpaths:
         nodes = sub.nodes
         n = len(nodes)
-        if n < 2 or not curves:
+        hits = [next(all_hits) for _ in nodes]
+        if n < 2:
             continue
-        hits = [on_curves(node) for node in nodes]
         kept = [Node(nodes[0].x, nodes[0].y, nodes[0].handle_in, nodes[0].handle_out)]
         i, last = 0, n if sub.closed else n - 1          # segments i -> i + 1
         while i < last:

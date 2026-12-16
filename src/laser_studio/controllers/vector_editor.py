@@ -461,8 +461,7 @@ class VectorEditorController(QObject):
         objects = self.selected_objects()
         if objects:
             self.canvas.push_undo_snapshot()
-        for obj in objects:
-            self.document.remove(obj)
+        self.document.remove_all(objects)
         self.canvas.nodes.exit()                # après : sortir referme le groupe de l'objet édité
         if not objects:
             return
