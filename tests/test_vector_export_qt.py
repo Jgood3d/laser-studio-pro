@@ -123,7 +123,8 @@ class ExportAdapterTests(unittest.TestCase):
         folder = tempfile.mkdtemp()
         target = os.path.join(folder, "essai")      # sans extension : ajoutée par l'export
         editor = SimpleNamespace(
-            document=SimpleNamespace(objects=[FakeObject([("c", rect_path(10, 20, 30, 40))], rasters=1)]),
+            document=SimpleNamespace(
+                closed_objects=lambda: [FakeObject([("c", rect_path(10, 20, 30, 40))], rasters=1)]),
             layers=self.layers, machine=SimpleNamespace(bed_w=300.0, bed_h=200.0), dialogs=FakeDialogs(target))
         path = ve.VectorExporter(editor).export("svg")
         self.assertEqual(path, target + ".svg")
@@ -137,14 +138,14 @@ class ExportAdapterTests(unittest.TestCase):
         self.assertIn(tr("vector.export_rasters_skipped").format(n=1), editor.dialogs.calls[-1][1])
 
     def test_empty_drawing_says_so_and_asks_nothing(self):
-        editor = SimpleNamespace(document=SimpleNamespace(objects=[]), layers=self.layers,
+        editor = SimpleNamespace(document=SimpleNamespace(closed_objects=list), layers=self.layers,
                                  machine=SimpleNamespace(bed_w=300.0, bed_h=200.0), dialogs=FakeDialogs("x"))
         self.assertEqual(ve.VectorExporter(editor).export("dxf"), "")
         self.assertEqual([call[0] for call in editor.dialogs.calls], ["info"])
 
     def test_cancelled_dialog_writes_nothing(self):
         editor = SimpleNamespace(
-            document=SimpleNamespace(objects=[FakeObject([("c", rect_path(0, 0, 5, 5))])]),
+            document=SimpleNamespace(closed_objects=lambda: [FakeObject([("c", rect_path(0, 0, 5, 5))])]),
             layers=self.layers, machine=SimpleNamespace(bed_w=300.0, bed_h=200.0), dialogs=FakeDialogs(""))
         self.assertEqual(ve.VectorExporter(editor).export("dxf"), "")
         self.assertEqual([call[0] for call in editor.dialogs.calls], ["save_file"])

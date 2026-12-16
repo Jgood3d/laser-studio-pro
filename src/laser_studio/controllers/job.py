@@ -429,7 +429,7 @@ class JobController(QObject):
                 return False
 
         # Les objets du calque « Ignoré » ne sont ni gravés ni découpés : pas comptés.
-        objects = [o for o in self.document.objects if not o.is_ignored()]
+        objects = [o for o in self.document.closed_objects() if not o.is_ignored()]
         params = self.build_params()
 
         # Extraction géométrique des calques vectoriels (texte/formes) : se fait
@@ -589,7 +589,7 @@ class JobController(QObject):
         # Images du canevas : comme à la génération, chaque image tramée à sa résolution, chaque ligne balayée de
         # son premier à son dernier pixel gravé (lignes vides sautées), plus le surbalayage de chaque côté ; chaque
         # ligne part et s'arrête (demi-tour) : accélération et freinage comptés.
-        linked = extract_raster_items([o for o in self.document.objects if not o.is_ignored()])
+        linked = extract_raster_items([o for o in self.document.closed_objects() if not o.is_ignored()])
         if linked:
             params = self.build_params()
             angle = image_scan_angle(params)
@@ -604,7 +604,7 @@ class JobController(QObject):
 
         # Ce qui sera gravé, calque par calque : chaque objet d'un simple groupe sur son calque, rien pour un
         # objet du calque « Ignoré ».
-        parts = [part for o in self.document.objects for part in o.engraving_parts()]
+        parts = [part for o in self.document.closed_objects() for part in o.engraving_parts()]
         for layer in self.layers.layers:
             if not layer.enabled:
                 continue

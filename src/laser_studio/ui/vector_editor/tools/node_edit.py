@@ -121,6 +121,7 @@ class NodeEditor:
     def __init__(self, canvas):
         self.canvas = canvas
         self.active = False
+        self.waiting = False        # outil choisi sans tracé : le prochain tracé cliqué passe en édition
         self.target_item = None
         self.overlay = None         # NodeOverlay : points des nœuds et poignées
         self.controls = []          # (sous-tracé, nœud, côté) des poignées de courbe montrées
@@ -144,6 +145,7 @@ class NodeEditor:
         self.notice = None          # clé du texte qui explique pourquoi la dernière touche n'a rien fait
         self._order = []            # les deux nœuds choisis, dans l'ordre où ils l'ont été (M : premier, dernier)
         # Émis pendant le dessin de la vue : le cadre change juste après, pas au milieu du dessin.
+        canvas.document.objects_reset.connect(self._document_reset)
         canvas.view_changed.connect(lambda: QTimer.singleShot(0, self._view_changed))
 
     def _view_changed(self):
@@ -154,6 +156,15 @@ class NodeEditor:
                 overlay.update_points()
         except RuntimeError:                    # supprimé avec l'ancien élément du tracé
             self.overlay = None
+
+    def _document_reset(self):
+        """Annuler, refaire, projet ouvert : les objets sont recréés. L'édition reprend sur le même tracé, ou
+        s'arrête s'il n'existe plus."""
+        if not self.active:
+            return
+        obj = self.canvas.document.object_by_id(self.target_item.obj.id)
+        if not (isinstance(obj, SvgPathObject) and self.enter(self.canvas.item_for(obj))):
+            self.exit()
 
     def enter(self, item=None):
         """Active le mode nœuds sur l'item donné (ou la sélection unique)."""
@@ -168,7 +179,7 @@ class NodeEditor:
         if item is None or not isinstance(item.obj, SvgPathObject):
             return False
 
-        self.exit()
+        self._leave()
         self.active = True
         self.target_item = item
         canvas.scene_obj.clearSelection()
@@ -212,6 +223,12 @@ class NodeEditor:
 
     def exit(self):
         was_active = self.active
+        self._leave()
+        if was_active:
+            self.canvas.nodes_mode_changed.emit(False)
+
+    def _leave(self):
+        """Fin de l'édition du tracé, sans prévenir (enter passe ainsi d'un tracé à un autre)."""
         self.notice = None
         try:
             self.cancel_gesture()
@@ -238,13 +255,12 @@ class NodeEditor:
         self.hover = None
         if not self.canvas.draw_tool:
             self.canvas.setCursor(Qt.CursorShape.ArrowCursor)
-        if was_active:
-            self.canvas.nodes_mode_changed.emit(False)
 
     def _remove(self, items):
         for h in items:
             try:
-                self.canvas.scene_obj.removeItem(h)
+                if h.scene() is not None:       # None : retiré avec l'élément du tracé
+                    self.canvas.scene_obj.removeItem(h)
             except RuntimeError:
                 pass
 
@@ -464,10 +480,8 @@ class NodeEditor:
                 self.subpaths.pop(pi)
         if not self.subpaths:
             # Plus rien : supprimer l'objet
-            item = self.target_item
+            canvas.document.remove(self.target_item.obj)     # avant de sortir : son groupe se refermerait avec lui
             self.exit()
-            if item is not None:
-                canvas.document.remove(item.obj)
             return True
         self.apply_subpaths()
         return True
@@ -569,10 +583,8 @@ class NodeEditor:
                          for piece in bezier_nodes.delete_segments(sub, by_subpath.get(pi, ()))]
         self.selected, self.selected_segments = set(), set()
         if not self.subpaths:
-            item = self.target_item
+            canvas.document.remove(self.target_item.obj)     # avant de sortir : son groupe se refermerait avec lui
             self.exit()
-            if item is not None:
-                canvas.document.remove(item.obj)
             return True
         self.apply_subpaths()
         return True

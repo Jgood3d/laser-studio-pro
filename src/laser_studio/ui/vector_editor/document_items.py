@@ -24,6 +24,7 @@ class DocumentItems:
         document.objects_changed.connect(self.refresh)
         document.objects_reset.connect(self._reset)
         document.order_changed.connect(self._apply_order)
+        document.open_groups_changed.connect(self._apply_outside)
 
     # -- lecture
 
@@ -63,9 +64,10 @@ class DocumentItems:
         return [obj for obj in self.document.objects if id(obj) in wanted]
 
     def select_all_active(self):
-        """Ctrl+A : tous les objets, sauf les masqués ou ignorés (ils se sélectionnent depuis la liste)."""
+        """Ctrl+A : tous les objets, sauf les masqués ou ignorés (ils se sélectionnent depuis la liste),
+        et ceux hors du groupe ouvert."""
         for item in self.all():
-            if not item.inactive:
+            if not (item.inactive or item.outside):
                 item.setSelected(True)
 
     def refresh(self, objects=None):
@@ -81,6 +83,7 @@ class DocumentItems:
         item = self._make_item(obj)
         self.scene.addItem(item)
         self._items[id(obj)] = item
+        item.set_outside(self.document.is_outside(obj))
         if reorder:
             self._apply_order()
 
@@ -100,6 +103,10 @@ class DocumentItems:
         for obj in self.document.objects:
             self._add(obj, reorder=False)
         self._apply_order()                            # une fois, pas après chaque objet
+
+    def _apply_outside(self):
+        for item in self.all():
+            item.set_outside(self.document.is_outside(item.obj))
 
     def _apply_order(self):
         for index, obj in enumerate(self.document.objects):

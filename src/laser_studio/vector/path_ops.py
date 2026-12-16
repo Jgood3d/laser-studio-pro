@@ -13,7 +13,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
 from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
-from laser_studio.vector import bezier_path, fill_rule
+from laser_studio.vector import bezier_path, fill_rule, path_edit
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.kerf import offset_contours
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
@@ -186,10 +186,32 @@ def subpaths_object(subpaths, like):
 
 
 def opens_directly(obj):
-    """Le bouton Nœuds et Entrée ouvrent-ils les nœuds de `obj` ? Un tracé, ou une forme ou un groupe combiné
-    (union…), changés en tracé ; un texte reste un texte modifiable (clic droit › Éditer les nœuds le convertit,
-    à la demande)."""
-    return isinstance(obj, (SvgPathObject, ShapeObject)) or isinstance(obj, GroupObject) and obj.is_boolean()
+    """Le bouton Nœuds et Entrée ouvrent-ils les nœuds de `obj` ? Un tracé, ou une forme, changée en tracé ; un texte
+    reste un texte modifiable (clic droit › Éditer les nœuds le convertit, à la demande), et un groupe reste un
+    groupe : on clique celui de ses objets à éditer (GroupingActions.edit_nodes_at)."""
+    return isinstance(obj, (SvgPathObject, ShapeObject))
+
+
+def nearest_in_group(group, x_mm, y_mm):
+    """Objet du groupe (sous-groupes compris) dont le trait passe le plus près du point : [rang dans le groupe, rang
+    dans le sous-groupe…, objet], ou None. Les objets masqués, ignorés et les images ne comptent pas."""
+    def search(level, point):
+        best = (float("inf"), None)
+        inverse, _ok = level.placement().inverted()
+        point = inverse.map(point)
+        for index, child in enumerate(level.children):
+            if child.is_hidden() or child.is_ignored() or isinstance(child, RasterObject):
+                continue
+            if isinstance(child, GroupObject):
+                distance, chain = search(child, point)
+            else:
+                chain = [child]
+                distance = min((path_edit.nearest_position(sub, point.x(), point.y())[1]
+                                for sub in world_subpaths(child)), default=float("inf"))
+            if distance < best[0]:
+                best = (distance, [index, *chain])
+        return best
+    return search(group, QPointF(x_mm, y_mm))[1]
 
 
 def bake_object(obj):

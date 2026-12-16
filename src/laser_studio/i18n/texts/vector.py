@@ -353,10 +353,10 @@ TEXTS = {
         "es": "Selecciona primero un objeto en el lienzo.",
     },
     "vector.nodes_pick": {
-        "fr": "Édition des nœuds : clique sur un tracé pour faire apparaître ses points.",
-        "en": "Node editing: click a path to show its points.",
-        "de": "Knotenbearbeitung: Auf einen Pfad klicken, um seine Punkte anzuzeigen.",
-        "es": "Edición de nodos: haz clic en un trazado para mostrar sus puntos.",
+        "fr": "Édition des nœuds : cliquez sur un tracé, seul ou dans un groupe, pour faire apparaître ses points.",
+        "en": "Node editing: click a path, alone or in a group, to show its points.",
+        "de": "Knotenbearbeitung: Auf einen Pfad klicken, einzeln oder in einer Gruppe, um seine Punkte anzuzeigen.",
+        "es": "Edición de nodos: haz clic en un trazado, solo o en un grupo, para mostrar sus puntos.",
     },
     "vector.nodes_hint": {
         "fr": "Édition des nœuds : clique sur un point pour voir ses poignées de courbe (Maj+clic ou un cadre pour "

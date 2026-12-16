@@ -87,7 +87,6 @@ class ObjectListActions:
         """Poubelle : supprime `obj` du dessin (`group` None), ou le retire de son groupe (un groupe vidé
         disparaît à son tour)."""
         editor, document = self.editor, self.editor.document
-        editor.canvas.nodes.exit()
         editor.canvas.push_undo_snapshot()
         changed, removed = (None, obj) if group is None else object_tree.remove_from_group(document.objects, obj)
         if removed is not None:
@@ -96,3 +95,4 @@ class ObjectListActions:
         else:
             document.notify_changed([changed])
             editor.properties_changed.emit(changed)
+        editor.canvas.nodes.exit()              # après : sortir referme le groupe de l'objet édité

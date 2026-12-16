@@ -173,11 +173,15 @@ class ModifyTool(CanvasTool):
         scale = max(abs(self.canvas.transform().m11()), 1e-6)
         return PICK_PX / (self.canvas.px_per_mm * scale)
 
+    def _fixed(self, obj):
+        """Verrouillé, ou hors du groupe ouvert : sert de limite, mais ne se retouche pas."""
+        return obj.is_locked() or self.canvas.document.is_outside(obj)
+
     def _nearest(self, pos):
         """(objet, n° du sous-tracé, u, distance) du contour modifiable le plus proche de `pos` (mm), ou None."""
         best = None
         for obj, subs, _lines in self.entries():
-            if obj.is_locked():
+            if self._fixed(obj):
                 continue
             for k, sub in enumerate(subs):
                 u, dist = path_edit.nearest_position(sub, *pos)
@@ -252,7 +256,7 @@ class ModifyTool(CanvasTool):
     def _tab_at(self, pos):
         """(objet, n° du pont) du pont posé près de `pos` (mm), ou None."""
         for obj, _subs, _lines in self.entries():
-            if obj.is_locked():
+            if self._fixed(obj):
                 continue
             for index, (x, y) in enumerate(obj.world_tab_points()):
                 if ((x - pos[0]) ** 2 + (y - pos[1]) ** 2) ** 0.5 <= self._tolerance():
@@ -263,7 +267,7 @@ class ModifyTool(CanvasTool):
         """(objet, point) du contour fermé le plus proche de `pos` où poser un pont (de `only` s'il est donné)."""
         best = None
         for obj, subs, _lines in self.entries():
-            if obj.is_locked() or (only is not None and obj is not only):
+            if self._fixed(obj) or (only is not None and obj is not only):
                 continue
             for sub in subs:
                 if not sub.closed:

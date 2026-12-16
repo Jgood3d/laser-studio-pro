@@ -109,9 +109,6 @@ class VectorEditorController(QObject):
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
-        # Outil « Nœuds » choisi sans tracé sélectionné : le prochain tracé choisi passe en édition des nœuds.
-        # (branché par ui/vector_editor/builder.py : canvas.selection_changed et canvas.nodes_mode_changed)
-        self._nodes_tool = False
 
     @contextmanager
     def changing(self, objects, show=True):
@@ -204,7 +201,7 @@ class VectorEditorController(QObject):
             self.canvas.sketch.exit()
             self.choose_nodes_tool()
             return
-        self._nodes_tool = False
+        self.canvas.nodes.waiting = False
         if self.canvas.nodes.active:
             self.canvas.nodes.exit()
         if self.canvas.sketch.active and not self.canvas.sketch.accepts(tool):
@@ -232,28 +229,30 @@ class VectorEditorController(QObject):
         self.canvas.document.notify_changed([obj])
 
     def choose_nodes_tool(self):
-        """Bouton « Nœuds » (comme dans Inkscape) : le tracé sélectionné passe en édition de ses nœuds (un groupe
-        combiné, une union…, est d'abord changé en tracé) ; sinon l'outil attend qu'on choisisse un tracé. Une
-        forme ou un texte n'est pas converti (le menu « Éditer les nœuds » le fait, à la demande)."""
+        """Bouton « Nœuds » (comme dans Inkscape) : le tracé ou la forme sélectionnée passe en édition de ses nœuds ;
+        sinon l'outil attend qu'on choisisse un tracé, ou qu'on clique un objet d'un groupe, édité sur place. Une
+        forme cliquée ou un texte n'est pas converti (le menu « Éditer les nœuds » le fait, à la demande)."""
         self.canvas.set_draw_tool(None)
         selected = self.canvas.selected_items_vector()
-        self._nodes_tool = False            # la conversion change la sélection : pas d'attente à ce moment-là
+        self.canvas.nodes.waiting = False            # la conversion change la sélection : pas d'attente à ce moment-là
         if len(selected) == 1 and path_ops.opens_directly(selected[0].obj) and self.canvas.nodes.enter(selected[0]):
             self.status.emit(tr("vector.nodes_hint"))
             return
-        self._nodes_tool = True
+        self.canvas.nodes.waiting = True
         self.draw_tool_changed.emit("nodes")
         self.status.emit(tr("vector.nodes_pick"))
 
     def on_selection_for_nodes(self, obj):
         """Sélection changée : l'outil « Nœuds » en attente prend le tracé choisi."""
-        if self._nodes_tool and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
+        if self.canvas.nodes.waiting and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
             self.edit_object(obj)
 
     def on_nodes_mode_changed(self, active):
         """Le bouton « Nœuds » suit l'édition des nœuds, quelle que soit la façon d'y entrer ou d'en sortir."""
-        self._nodes_tool = active
+        self.canvas.nodes.waiting = active
         self.draw_tool_changed.emit("nodes" if active else None)
+        if not active:
+            self.grouping.finish_direct_edit()
 
     def require_layers(self):
         """Vrai s'il existe au moins un calque ; sinon, le dit."""
@@ -460,12 +459,13 @@ class VectorEditorController(QObject):
     def delete_selected(self):
         """Supprime les objets sélectionnés (Suppr). Annulable."""
         objects = self.selected_objects()
-        self.canvas.nodes.exit()
-        if not objects:
-            return
-        self.canvas.push_undo_snapshot()
+        if objects:
+            self.canvas.push_undo_snapshot()
         for obj in objects:
             self.document.remove(obj)
+        self.canvas.nodes.exit()                # après : sortir referme le groupe de l'objet édité
+        if not objects:
+            return
         self.properties_changed.emit(None)
 
     def copy_selected(self):

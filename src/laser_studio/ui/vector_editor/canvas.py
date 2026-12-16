@@ -26,7 +26,7 @@ from PyQt6.QtWidgets import QGraphicsScene, QGraphicsView
 from laser_studio.i18n import tr
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.vector_document import VectorDocument
-from laser_studio.models.vector_objects import VectorObject
+from laser_studio.models.vector_objects import GroupObject, VectorObject
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.vector_editor import shortcuts
 from laser_studio.ui.vector_editor.context_menu import build_context_menu, build_merge_menu, build_sketch_menu
@@ -68,6 +68,7 @@ class VectorCanvasView(QGraphicsView):
     selection_changed = pyqtSignal(object)  # VectorObject ou None
     object_moved = pyqtSignal(object)       # VectorObject déplacé à la souris
     edit_requested = pyqtSignal(object)     # double-clic sur un objet
+    group_nodes_requested = pyqtSignal(object, float, float)   # outil Nœuds : clic (mm) sur un objet d'un groupe
     guide_requested = pyqtSignal(int, float, float)   # guide à taper : n° (-1 : nouveau) et point cliqué (mm)
     nodes_mode_changed = pyqtSignal(bool)   # édition des nœuds commencée (True) ou finie (False)
     nodes_changed = pyqtSignal()            # nœuds choisis, ou déplacés (X / Y du panneau des propriétés)
@@ -488,6 +489,13 @@ class VectorCanvasView(QGraphicsView):
         if left and self.sketch.active and not self._draw_tool:
             self.sketch.press(event)
             return
+        if left and self.nodes.waiting and not self._draw_tool:
+            item = self.object_at(event.position().toPoint())
+            if item is not None and isinstance(item.obj, GroupObject):
+                x_mm, y_mm = self.scene_to_mm(self.mapToScene(event.position().toPoint()))
+                self.group_nodes_requested.emit(item.obj, x_mm, y_mm)
+                event.accept()
+                return
         if left and not self._draw_tool and self.follow_handle.press(event):
             return
         if left and self.frame.press(event):
@@ -675,6 +683,9 @@ class VectorCanvasView(QGraphicsView):
         selected = self.items.selected()
         if enter and len(selected) == 1 and path_ops.opens_directly(selected[0].obj):
             self.nodes.enter(selected[0])               # Entrée sur un tracé : ses nœuds (Entrée à nouveau : sortir)
+            return True
+        if enter and len(selected) == 1 and isinstance(selected[0].obj, GroupObject):
+            self.tool_requested.emit("nodes")           # un groupe : reste à cliquer l'objet à éditer
             return True
         letter = None if busy else shortcuts.tool_key(event)
         if letter in TOOL_VARIANTS and self._draw_tool in TOOL_VARIANTS[letter]:

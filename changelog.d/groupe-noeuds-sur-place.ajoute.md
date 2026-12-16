@@ -1,0 +1,2 @@
+**Éditer les nœuds d'un objet d'un groupe, sans dégrouper.** Outil Nœuds (N), puis un clic sur le trait de l'objet : ses nœuds s'éditent sur place, et le groupe reste un groupe. Une union ou une différence est recalculée à la fin, au lieu d'être fondue en un seul tracé ; « Aplatir en tracé » (clic droit) reste là pour cela.
+Code : `controllers/grouping_actions.py` (`edit_nodes_at`, `finish_direct_edit`), `vector/path_ops.py` (`nearest_in_group`), `ui/vector_editor/canvas.py`. Tests : `test_open_group.py`.

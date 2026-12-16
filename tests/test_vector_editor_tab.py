@@ -108,6 +108,15 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.assertNotIn(self.tab.camera_toggle, self.tab.create_toolbar.actions())
         self.assertIs(self.tab.edit_toolbar.actions()[-2], self.tab.camera_toggle)
 
+    def test_tool_menus_have_texts_and_leave_out_tools_with_their_own_button(self):
+        buttons = self.tab.draw_buttons
+        for action in buttons.values():
+            for entry in action.menu().actions() if action.menu() else ():
+                self.assertFalse(entry.text().startswith("ui."), entry.text())      # clé sans traduction
+        self.tab.show_draw_tool("scissors")
+        self.assertTrue(buttons["scissors"].isChecked())
+        self.assertFalse(buttons["trim"].isChecked())
+
     def test_polygon_sides_field(self):
         widgets = self.tab.properties_widgets
         self.assertEqual((widgets.sides.minimum(), widgets.sides.maximum()), (3, 24))
