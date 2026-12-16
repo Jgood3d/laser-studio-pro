@@ -14,10 +14,13 @@ un morceau coupé l'est par de Casteljau (bezier_nodes.sub_curve).
 """
 import math
 
+import numpy as np
+
 from laser_studio.vector.bezier_nodes import Node, Subpath, point_at, sub_curve
 
 CURVE_SAMPLES = 24     # morceaux droits par courbe pour chercher les croisements
 _EPS = 1e-9
+_PAIRS_AT_ONCE = 2_000_000     # paires de segments calculées ensemble (mémoire)
 _SAME_U = 1e-6         # deux croisements plus proches que cela (en u) n'en font qu'un
 MAX_EXTEND_MM = 2000.0
 
@@ -29,6 +32,58 @@ def _sub(p, q):
 def _unit(v):
     norm = math.hypot(*v)
     return (v[0] / norm, v[1] / norm) if norm > _EPS else None
+
+
+def _segments(points):
+    """Segments (x0, y0, x1, y1), un par ligne, d'une suite de points."""
+    points = np.asarray(points, dtype=float).reshape(-1, 2)
+    return np.hstack([points[:-1], points[1:]])
+
+
+def _close_pairs(a, b):
+    """Indices (i, j) des segments de `a` et de `b` dont les rectangles se touchent, par paquets. `b` est trié en x :
+    chaque segment de `a` n'est comparé qu'à ses voisins. Les segments larges de `b` (une ligne qui traverse le
+    plateau) sont traités à part : ils élargiraient ce voisinage pour tous les autres."""
+    ax0, ax1 = np.minimum(a[:, 0], a[:, 2]) - _EPS, np.maximum(a[:, 0], a[:, 2]) + _EPS
+    ay0, ay1 = np.minimum(a[:, 1], a[:, 3]) - _EPS, np.maximum(a[:, 1], a[:, 3]) + _EPS
+    bx0, bx1 = np.minimum(b[:, 0], b[:, 2]), np.maximum(b[:, 0], b[:, 2])
+    by0, by1 = np.minimum(b[:, 1], b[:, 3]), np.maximum(b[:, 1], b[:, 3])
+    widths = bx1 - bx0
+    wide = widths > 8 * widths.mean()
+    for group in (np.flatnonzero(~wide), np.flatnonzero(wide)):
+        if not len(group):
+            continue
+        group = group[np.argsort(bx0[group])]
+        starts = bx0[group]
+        low = np.searchsorted(starts, ax0 - widths[group].max())
+        counts = np.searchsorted(starts, ax1, "right") - low
+        total = np.concatenate([[0], np.cumsum(counts)])
+        first = 0
+        while first < len(a):
+            last = max(first + 1, int(np.searchsorted(total, total[first] + _PAIRS_AT_ONCE, "right")) - 1)
+            n = counts[first:last]
+            i = np.repeat(np.arange(first, last), n)
+            rank = np.arange(len(i)) - np.repeat(total[first:last] - total[first], n)
+            j = group[np.repeat(low[first:last], n) + rank]
+            near = (bx1[j] >= ax0[i]) & (by1[j] >= ay0[i]) & (by0[j] <= ay1[i])
+            yield i[near], j[near]
+            first = last
+
+
+def _crossed(a, b):
+    """(i, j, t, s) des croisements des segments de `a` et de `b` : _cross_params pour toutes les paires proches."""
+    found = []
+    for i, j in _close_pairs(a, b):
+        p, q = a[i], b[j]
+        d1, d2, w = p[:, 2:] - p[:, :2], q[:, 2:] - q[:, :2], q[:, :2] - p[:, :2]
+        den = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
+        crossing = np.abs(den) >= 1e-12
+        den = np.where(crossing, den, 1.0)
+        t = (w[:, 0] * d2[:, 1] - w[:, 1] * d2[:, 0]) / den
+        s = (w[:, 0] * d1[:, 1] - w[:, 1] * d1[:, 0]) / den
+        crossing &= (t >= -_EPS) & (t <= 1 + _EPS) & (s >= -_EPS) & (s <= 1 + _EPS)
+        found.append((i[crossing], j[crossing], t[crossing], s[crossing]))
+    return [np.concatenate(column) for column in zip(*found)] if found else [np.zeros(0, int)] * 2 + [np.zeros(0)] * 2
 
 
 def _cross_params(p1, p2, p3, p4):
@@ -70,22 +125,22 @@ def crossings(sub, polylines):
     """Positions u (triées) où `sub` croise l'une des `polylines` (listes de points) ou se recoupe lui-même.
     Les extrémités d'un tracé ouvert n'en sont pas."""
     parts = pieces(sub)
+    if not parts:
+        return []
+    starts = np.array([part[0] for part in parts])
+    steps = np.array([part[2] for part in parts]) - starts
+    own = np.array([(*part[1], *part[3]) for part in parts], dtype=float)
     found = []
-    for u0, a, u1, b in parts:
-        for line in polylines:
-            for c, d in zip(line, line[1:]):
-                hit = _cross_params(a, b, c, d)
-                if hit is not None:
-                    found.append(u0 + (u1 - u0) * hit[0])
-    count = len(parts)
-    for i, (u0, a, u1, b) in enumerate(parts):          # le sous-tracé se recoupe : morceaux non voisins
-        for j in range(i + 2, count):
-            if sub.closed and i == 0 and j == count - 1:
-                continue
-            hit = _cross_params(a, b, parts[j][1], parts[j][3])
-            if hit is not None:
-                found.append(u0 + (u1 - u0) * hit[0])
-                found.append(parts[j][0] + (parts[j][2] - parts[j][0]) * hit[1])
+    others = [_segments(line) for line in polylines if len(line) > 1]
+    if others:
+        i, _j, t, _s = _crossed(own, np.concatenate(others))
+        found += (starts[i] + steps[i] * t).tolist()
+    i, j, t, s = _crossed(own, own)                     # le sous-tracé se recoupe : morceaux non voisins
+    apart = j >= i + 2
+    if sub.closed:
+        apart &= ~((i == 0) & (j == len(parts) - 1))
+    i, j, t, s = i[apart], j[apart], t[apart], s[apart]
+    found += (starts[i] + steps[i] * t).tolist() + (starts[j] + steps[j] * s).tolist()
     end = sub.segment_count()
     if not sub.closed:
         found = [u for u in found if _SAME_U < u < end - _SAME_U]

@@ -52,7 +52,8 @@ def encode_image(gray: np.ndarray, alpha: np.ndarray | None = None) -> str:
         raise RasterObjectError("masque et image de tailles différentes")
     image = Image.fromarray(np.dstack([gray, alpha]), "LA")
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG", optimize=True)
+    # Peu compressé : 5 fois plus rapide, pour un projet à peine plus gros (photo de 12 Mpx : 9,8 Mo au lieu de 8,8).
+    image.save(buffer, format="PNG", compress_level=2)
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
