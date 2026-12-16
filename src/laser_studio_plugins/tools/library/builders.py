@@ -43,7 +43,15 @@ def notepad_holder_plate(values):
     return width, height
 
 
-NOTEPAD_DEFAULTS = {"bloc_w": 78.0, "bloc_h": 78.0, "pen_w": 12.5, "pen_l": 140.0, "motif": 0.0, "curve_side": 3.0, "curve_tb": 0.0}
+NOTEPAD_DEFAULTS = {
+    "bloc_w": 78.0,
+    "bloc_h": 78.0,
+    "pen_w": 12.5,
+    "pen_l": 140.0,
+    "motif": 0.0,
+    "curve_side": 3.0,
+    "curve_tb": 0.0,
+}
 
 # Motifs décoratifs dans la bande entre bloc-note et stylo (0 = aucun).
 NOTEPAD_MOTIF_NONE = 0
