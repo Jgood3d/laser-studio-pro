@@ -29,11 +29,26 @@ PREVIEW_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 
 
 @dataclass
+class LibraryParameter:
+    """Une dimension réglable d'un modèle paramétrique (bloc `parametric` de info.json) : `key`, `label` (dans la
+    langue demandée), valeur par défaut, bornes, pas du réglage et unité affichée (mm)."""
+    key: str
+    label: str
+    default: float
+    minimum: float
+    maximum: float
+    step: float = 0.5
+    unit: str = "mm"
+
+
+@dataclass
 class LibraryItem:
     """Un modèle : `key` (« catégorie/dossier »), `title`, `svg_path`,
     `preview_path` (photo fournie avec le modèle, ou None ; l'aperçu, lui,
     est toujours calculé à partir du SVG),
-    `readme` (texte, ou ""), et les informations de info.json."""
+    `readme` (texte, ou ""), et les informations de info.json. Un modèle paramétrique a de plus `builder`
+    (générateur de builders.py) et `parameters` ([LibraryParameter]) ; son `svg_path` est le dessin aux
+    dimensions par défaut."""
     key: str
     category: str
     title: str
@@ -44,6 +59,8 @@ class LibraryItem:
     license: str = ""
     description: str = ""
     tags: list = field(default_factory=list)
+    builder: str = ""
+    parameters: list = field(default_factory=list)
 
     def matches(self, text):
         """Vrai si `text` apparaît dans le titre, la description ou les mots-clés."""
@@ -113,6 +130,28 @@ def _find_preview(folder, files):
     return None
 
 
+def _read_parameters(info, language):
+    """(générateur, [LibraryParameter]) du bloc `parametric` de info.json. Sans générateur connu ou sans
+    dimension valable, le modèle reste un SVG ordinaire : ("", [])."""
+    from .builders import BUILDERS   # à la lecture seulement : le catalogue ne dépend de rien d'autre
+    block = info.get("parametric")
+    if not isinstance(block, dict) or block.get("builder") not in BUILDERS:
+        return "", []
+    parameters = []
+    for entry in block.get("parameters") or []:
+        try:
+            key = str(entry["key"])
+            default, minimum, maximum = (float(entry[name]) for name in ("default", "min", "max"))
+            step = float(entry.get("step", 0.5))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not key or minimum > maximum or not minimum <= default <= maximum or step <= 0:
+            continue
+        parameters.append(LibraryParameter(key, _localized(entry.get("label"), language) or pretty_name(key),
+                                           default, minimum, maximum, step, str(entry.get("unit") or "mm")))
+    return (block["builder"], parameters) if parameters else ("", [])
+
+
 def load_item(folder, category, language="fr"):
     """Modèle du dossier `folder`, ou None s'il n'y a pas de SVG."""
     try:
@@ -131,6 +170,7 @@ def load_item(folder, category, language="fr"):
     svg = info.get("svg") if info.get("svg") in svgs else svgs[0]
     name = os.path.basename(folder)
     tags = info.get("tags") or []
+    builder, parameters = _read_parameters(info, language)
     return LibraryItem(
         key=f"{category}/{name}",
         category=category,
@@ -142,6 +182,8 @@ def load_item(folder, category, language="fr"):
         license=_localized(info.get("license"), language),
         description=_localized(info.get("description"), language),
         tags=[str(t) for t in tags] if isinstance(tags, list) else [],
+        builder=builder,
+        parameters=parameters,
     )
 
 

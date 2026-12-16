@@ -1,6 +1,18 @@
 """Traductions de la bibliothèque."""
 
 TEXTS = {
+    "library.parameters": {
+        "fr": "Dimensions",
+        "en": "Dimensions",
+        "de": "Maße",
+        "es": "Dimensiones",
+    },
+    "library.reset_parameters": {
+        "fr": "Dimensions par défaut",
+        "en": "Default dimensions",
+        "de": "Standardmaße",
+        "es": "Dimensiones por defecto",
+    },
     "library.title": {
         "fr": "Bibliothèque de modèles",
         "en": "Design library",

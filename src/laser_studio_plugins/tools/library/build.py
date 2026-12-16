@@ -5,6 +5,7 @@ sa couleur (découpe, gravure, marquage) ; sans calque de ce rôle, sur le calqu
 """
 from laser_studio.plugin_api import get_current_language, tr, ui_preferences
 
+from . import parametric
 from .catalog import library_roots, load_catalog
 
 # Clé de UIConfig : taille des vignettes de la bibliothèque (px).
@@ -36,12 +37,14 @@ def preload(roots=library_roots):
 
 
 def build(ctx, choice):
-    """Importe le modèle choisi (avec ses variantes et ses textes remplacés). Renvoie les objets ajoutés (liste
+    """Importe le modèle choisi (avec ses variantes, ses textes remplacés et, pour un modèle paramétrique,
+    ses dimensions : `choice.params`, absent ou vide = dimensions par défaut). Renvoie les objets ajoutés (liste
     vide en cas d'erreur)."""
     from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt : chargé au premier import
 
     try:
-        objects = svg_tree_import.import_library_svg(choice.item.svg_path, ctx.layer_for_role, ctx.bed_h,
+        svg_path = parametric.svg_path(choice.item, getattr(choice, "params", None))
+        objects = svg_tree_import.import_library_svg(svg_path, ctx.layer_for_role, ctx.bed_h,
                                                      variants=choice.variants, texts=choice.texts)
     except svg_import.SvgImportError as e:
         ctx.dialogs.error(tr("vector.svg_error_title"), tr("vector.svg_error").format(error=e))

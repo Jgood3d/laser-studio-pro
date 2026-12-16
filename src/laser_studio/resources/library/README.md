@@ -44,6 +44,26 @@ Tous les champs sont facultatifs. Chaque texte peut être une simple chaîne, ou
 
 `tags` sert à la recherche ; `svg` choisit le fichier quand le dossier en contient plusieurs.
 
+## Modèles paramétriques (dimensions réglables)
+
+Un modèle ordinaire est un SVG fixe. Quand ses **dimensions** doivent se régler dans la fiche (largeur d'une ouverture, longueur d'une fente…), le dossier du modèle reste le même (`info.json`, readme, SVG), avec en plus un bloc `parametric` dans `info.json` :
+
+```json
+"parametric": {
+  "builder": "support-bloc-note-stylo",
+  "parameters": [
+    {"key": "bloc_w", "label": {"fr": "Bloc-note : largeur", "en": "Notepad: width"},
+     "default": 78, "min": 30, "max": 220, "step": 0.5, "unit": "mm"}
+  ]
+}
+```
+
+- `builder` nomme un générateur de Laser Studio Pro (`laser_studio_plugins/tools/library/builders.py`) : c'est du code du programme, un `info.json` ne peut que le désigner, jamais en apporter un. Un nom inconnu, ou des dimensions invalides, laissent un modèle ordinaire.
+- Chaque dimension a un `key`, un libellé (comme les autres textes : chaîne ou une traduction par langue), une valeur par défaut comprise entre `min` et `max`, un `step` et une `unit` (`mm` par défaut).
+- Le générateur rend un SVG qui suit la convention ci-dessus (calques `Cut` / `Engrave`, textes remplaçables) : aperçu, textes, options et import sont ceux des autres modèles. La fiche recalcule l'aperçu à chaque changement.
+- Le **SVG du dossier** est le dessin aux dimensions par défaut (vignette de la grille, import direct sans passer par la fiche). Il est produit par le générateur : le régénérer avec `python -m laser_studio_plugins.tools.library.builders` après toute modification de celui-ci (`tests/test_library_parametric.py` le vérifie).
+- Exemple : « Support bloc-note et stylo » (catégorie Maison).
+
 ## Préparer le SVG : la convention
 
 Le fichier est importé tel qu'il est dessiné, en millimètres (unités du document : `width`, `height`, `viewBox`). Seul ce qui suit la convention est importé.

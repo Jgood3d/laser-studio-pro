@@ -185,14 +185,16 @@ def thumbnail(item):
     return image
 
 
-def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None):
+def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None, svg_path=None):
     """Aperçu d'un modèle (LibraryItem), avec ses options et textes (ceux du
-    fichier par défaut). Le SVG dessiné tel quel si l'import échoue."""
+    fichier par défaut). Le SVG dessiné tel quel si l'import échoue. `svg_path` : le dessin à utiliser à la
+    place de celui du modèle (modèle paramétrique, d'après ses dimensions : parametric.svg_path)."""
+    svg_path = svg_path or item.svg_path
     try:
-        image = render_artwork(import_library_svg(item.svg_path, lambda role: role, 0.0, variants, texts), max_px)
+        image = render_artwork(import_library_svg(svg_path, lambda role: role, 0.0, variants, texts), max_px)
     except SvgImportError:
         image = QImage()
-    return image if not image.isNull() else render_svg(item.svg_path, max_px)
+    return image if not image.isNull() else render_svg(svg_path, max_px)
 
 
 def photo_image(item, max_px=2000):
