@@ -37,12 +37,17 @@ montre :
   sur la **gravure**, rouge sur la **découpe**, vert sur le **marquage**
   (les teintes proches comptent aussi) ; une autre couleur va sur le premier
   calque de découpe ;
-- **le blanc n'est pas une couleur de laser** : un objet blanc arrive sur
-  le calque **Ignoré**, rien n'est gravé. Pour évider une forme (un texte
-  blanc sur un bandeau noir, par exemple), choisissez l'objet blanc dans la
-  liste, donnez-lui un calque, puis groupez-le avec la forme en
-  **Différence** ;
-- **les textes restent des textes**, modifiables par double-clic ;
+- **le blanc posé sur une gravure la creuse** : un texte blanc sur un
+  bandeau noir reste en réserve, comme à l'écran. Les deux objets forment une
+  **Différence** dans la liste : le texte reste modifiable, et **Dégrouper**
+  rend la forme pleine. Un objet blanc qui ne recouvre aucune gravure (le fond
+  de la page, par exemple) arrive sur le calque **Ignoré**, rien n'est gravé ;
+- **les textes restent des textes**, modifiables par double-clic, avec leurs
+  lignes et l'espacement de leurs lettres ;
+- **ce que Laser Studio Pro ne sait pas lire** (images, dégradés et motifs,
+  pointes de flèche, textes sur un tracé) n'est pas importé : un message
+  vous dit quoi et combien. Convertissez ces éléments en chemins ou en
+  couleur unie avant l'export ; une image s'importe à part ;
 - **ce qui est caché dans le fichier** (calque masqué, objet invisible ou
   transparent) arrive sur le calque **Ignoré** : rien n'est affiché ni gravé,
   mais la tête laser de la liste le fait réapparaître. Pratique pour un

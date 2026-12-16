@@ -111,7 +111,8 @@ def route_tree(objects, layers_model, default_id, focal=None):
                 leaves.append(obj)
             return
         groups.append(obj)
-        name = (getattr(obj, "name", "") or "").strip() or group_name
+        # Une Différence (gravure creusée par du blanc) porte le nom de sa forme, pas celui d'un calque.
+        name = group_name if obj.is_boolean() else (getattr(obj, "name", "") or "").strip() or group_name
         for child in children:
             collect(child, name)
 

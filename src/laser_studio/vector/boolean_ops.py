@@ -45,6 +45,13 @@ def _xor(a, b):
     return a.united(b).subtracted(a.intersected(b))
 
 
+def _united(paths):
+    """Union des tracés, deux par deux : à la suite, chaque union reprendrait tout ce qui est déjà réuni."""
+    while len(paths) > 1:
+        paths = [a.united(b) for a, b in zip(paths[::2], paths[1::2])] + (paths[-1:] if len(paths) % 2 else [])
+    return paths[0]
+
+
 def combine(paths, operation):
     """Tracé résultant de `paths` (du dessous vers le dessus) pour `operation`. GROUP juxtapose les tracés
     sans les fusionner."""
@@ -60,9 +67,9 @@ def combine(paths, operation):
         return out
     paths = [_scaled(p, BOOLEAN_SCALE) for p in paths]
     if operation == UNION:
-        result = reduce(lambda a, b: a.united(b), paths)
+        result = _united(paths)
     elif operation == DIFFERENCE:
-        result = paths[0].subtracted(reduce(lambda a, b: a.united(b), paths[1:]))
+        result = paths[0].subtracted(_united(paths[1:]))
     elif operation == INTERSECTION:
         result = reduce(lambda a, b: a.intersected(b), paths)
     else:

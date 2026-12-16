@@ -31,7 +31,6 @@ try:
     from laser_studio_plugins.tools.library.thumbnails import (
         BURN_COLOR, MATERIAL_COLOR, item_image, render_artwork,
     )
-    from laser_studio.models.vector_objects import IGNORED_LAYER_ID
     from laser_studio.vector.svg_import import (
         document_size_mm, find_variant_groups, parse_transform, role_of_label,
         TextChange, find_texts, svg_preview,
@@ -188,9 +187,9 @@ class SvgImportTests(unittest.TestCase):
         self.assertAlmostEqual(cut_box.width(), 20.0, delta=0.5)                 # trait compris
         self.assertAlmostEqual(cut_box.height(), 10.0, delta=0.5)
 
-    def test_the_colour_decides_the_layer_and_white_is_ignored(self):
-        """Comme le bouton « Importer » : rouge = découpe, noir = gravure, vert = marquage ; le blanc ne creuse
-        plus la gravure (il va sur le calque « Ignoré ») : les modèles font de vraies Différences."""
+    def test_the_colour_decides_the_layer_and_white_hollows(self):
+        """Comme le bouton « Importer » : rouge = découpe, noir = gravure, vert = marquage ; le blanc posé
+        sur la gravure la creuse (une Différence entre les deux objets)."""
         path = self.file(
             cut('<rect width="10" height="10" fill="none" stroke="red"/>')
             + engrave('<rect x="20" width="10" height="10" fill="#000"/>'
@@ -198,8 +197,8 @@ class SvgImportTests(unittest.TestCase):
             + '<g inkscape:label="Mark"><rect x="40" width="10" height="10" fill="none" stroke="#00ff00"/></g>')
         objects = read_model(path)
         self.assertEqual(roles(objects), ["cut", "engrave", "mark"])
-        self.assertEqual(subpaths(objects, "engrave"), 1)                           # pas de trou creusé
-        self.assertIn(IGNORED_LAYER_ID, {o.layer_id for o in objects})
+        hollowed = next(o for o in import_svg(path, lambda role: role, 100.0)[1].children)
+        self.assertEqual(subpaths([hollowed], "engrave"), 2)                        # le contour et son trou
         self.assertEqual((role_of_label(" CUT "), role_of_label("Engrave")), ("cut", "engrave"))
         for name in ("Découpe", "Gravure", "Trou", "Contour", "Cutting"):
             self.assertIsNone(role_of_label(name), name)
