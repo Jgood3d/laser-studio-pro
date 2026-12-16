@@ -1,0 +1,2 @@
+**Import SVG : le blanc posé sur une gravure la creuse.** Un texte blanc sur un bandeau noir, le centre blanc d'une icône : la gravure ressort comme à l'écran, sans rien faire. Les deux objets forment une Différence, que l'on peut dégrouper ; le texte reste modifiable. Un blanc qui ne recouvre aucune gravure va toujours sur le calque « Ignoré ».
+Code : `vector/svg_tree_import.py` (`hollow`), `vector/boolean_ops.py` (`_united` : union deux par deux, bien plus rapide avec beaucoup d'objets), `controllers/stencil_import.py`. Tests : `test_svg_tree_import.py`.

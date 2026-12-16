@@ -10,6 +10,7 @@ importers), le placement du dessin par VectorEditorController.import_objects.
 """
 import io
 import os
+from collections import Counter
 
 import numpy as np
 
@@ -60,20 +61,31 @@ class VectorImporter:
         if path.lower().endswith(".dxf"):
             self._import_dxf(path, default_layer)
             return
+        skipped = Counter()
         try:
             # Calques et groupes du fichier gardés ; calque de chaque objet d'après sa couleur ; ce qui est
             # masqué dans le fichier arrive sur le calque « Ignoré » (vector/svg_tree_import.py).
             objects = import_svg_tree(path, lambda role: layers.layer_for_role(role).id if role
-                                      else default_layer.id, editor.machine.bed_h)
+                                      else default_layer.id, editor.machine.bed_h, skipped=skipped)
         except Exception as e:
             editor.dialogs.error(tr("vector.svg_error_title"), tr("vector.svg_error").format(error=e))
             return
+        left_out = ", ".join(tr(f"vector.svg_skip.{kind}").format(n=n) for kind, n in sorted(skipped.items()) if n)
+        warning = tr("vector.svg_skipped").format(skipped=left_out) if left_out else ""
         if not objects or all(obj.is_ignored() for obj in objects):
-            editor.dialogs.info(tr("vector.svg_empty_title"), tr("vector.svg_empty"))
+            editor.dialogs.info(tr("vector.svg_empty_title"), "\n\n".join(filter(None, (tr("vector.svg_empty"),
+                                                                                       warning))))
             return
         if not editor.import_objects(objects):
             return
-        editor.dialogs.notify(tr("vector.svg_tree_success").format(**svg_tree_counts(objects, layers)))
+        counts = svg_tree_counts(objects, layers)
+        message = tr("vector.svg_tree_success").format(**counts)
+        if counts["hidden"]:
+            message += "\n" + tr("vector.svg_tree_hidden").format(**counts)
+        editor.dialogs.notify(message)
+        if warning:
+            # Une partie du dessin manque : une fenêtre, pas seulement la barre d'état.
+            editor.dialogs.warning(tr("vector.svg_empty_title"), warning)
 
     def import_image(self, path):
         """Image `path` comme objet image du canevas : à sa taille d'origine (d'après sa résolution, 96 DPI à

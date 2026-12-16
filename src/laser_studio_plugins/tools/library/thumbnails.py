@@ -64,7 +64,7 @@ def render_svg(svg_data, max_px):
 def _leaves(objects):
     for obj in objects:
         children = getattr(obj, "children", None)
-        if children:
+        if children and not obj.is_boolean():
             yield from _leaves(children)
         else:
             yield obj
