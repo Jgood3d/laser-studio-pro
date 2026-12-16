@@ -1,0 +1,58 @@
+{
+  "title": {
+    "fr": "Lampe télé rétro",
+    "en": "Retro TV lamp",
+    "de": "Retro-TV-Lampe",
+    "es": "Lámpara TV retro"
+  },
+  "author": "Communauté Laser Studio Pro",
+  "license": {
+    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
+    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
+    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
+    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
+  },
+  "description": {
+    "fr": "Lampe en forme de télévision rétro, en contreplaqué, assemblage tenons/mortaises. Écran pour lithophane ou image rétroéclairée, pieds inclinés, boutons décoratifs. Épaisseur de bois réglable (3, 3,6, 4 ou 5 mm). Conçu d'origine pour 3,6 mm.",
+    "en": "Retro television-shaped lamp in plywood, finger-joint assembly. Screen for lithophane or backlit image, angled legs, decorative knobs. Adjustable wood thickness (3, 3.6, 4 or 5 mm). Originally designed for 3.6 mm.",
+    "de": "Lampe in Form eines Retro-Fernsehers aus Sperrholz, Zapfenverbindung. Bildschirm für Lithophane oder hinterleuchtetes Bild, schräge Beine, dekorative Knöpfe. Holzdicke einstellbar (3, 3,6, 4 oder 5 mm). Ursprünglich für 3,6 mm.",
+    "es": "Lámpara con forma de televisor retro en contrachapado, montaje por espigas. Pantalla para litofanía o imagen retroiluminada, patas inclinadas, botones decorativos. Grosor de madera ajustable (3, 3,6, 4 o 5 mm). Diseñado originalmente para 3,6 mm."
+  },
+  "tags": [
+    "lampe",
+    "lamp",
+    "télé",
+    "tv",
+    "rétro",
+    "retro",
+    "lithophane",
+    "LED",
+    "éclairé",
+    "backlit",
+    "tenon",
+    "pieds",
+    "cadeau",
+    "gift",
+    "déco",
+    "bois"
+  ],
+  "parametric": {
+    "builder": "lampe-tele-retro",
+    "parameters": [
+      {
+        "key": "thickness",
+        "label": {
+          "fr": "Épaisseur du bois",
+          "en": "Wood thickness",
+          "de": "Holzdicke",
+          "es": "Grosor de la madera"
+        },
+        "default": 3.6,
+        "min": 3.0,
+        "max": 5.0,
+        "step": 0.2,
+        "unit": "mm"
+      }
+    ]
+  }
+}
