@@ -38,16 +38,15 @@ class NotepadHolderGeometryTests(unittest.TestCase):
     @staticmethod
     def path_d(svg, ident):
         import re
-        m = re.search(r'<path id="%s"[^>]*d="([^"]+)"' % ident, svg)
+        m = re.search(rf'<path id="{ident}"[^>]*d="([^"]+)"', svg)
         return m.group(1) if m else ""
 
     @staticmethod
     def has_path(svg, ident):
-        return 'id="%s"' % ident in svg
+        return f'id="{ident}"' in svg
 
     def test_defaults_are_the_original_dxf_drawing(self):
         """Emprises d'origine : plaque 130×170, bloc 78×78, stylo 12,5×140."""
-        dx, dy = 53.875, 85.0  # centre bloc-note -> coin haut-gauche plaque
         svg = builders.notepad_holder_svg(builders.NOTEPAD_DEFAULTS)
         width, height = builders.notepad_holder_plate(builders.NOTEPAD_DEFAULTS)
         self.assertEqual((width, height), (130.0, 170.0))
@@ -119,7 +118,10 @@ class ParametricCatalogTests(unittest.TestCase):
     def test_the_model_declares_its_dimensions(self):
         item = holder()
         self.assertEqual(item.builder, MODEL)
-        self.assertEqual([p.key for p in item.parameters], ["bloc_w", "bloc_h", "pen_w", "pen_l", "motif", "curve_side", "curve_tb"])
+        self.assertEqual(
+            [p.key for p in item.parameters],
+            ["bloc_w", "bloc_h", "pen_w", "pen_l", "motif", "curve_side", "curve_tb"],
+        )
         self.assertEqual(parametric.default_values(item), builders.NOTEPAD_DEFAULTS)
         self.assertTrue(all(p.label for p in item.parameters))
 
