@@ -224,18 +224,24 @@ def _norm(pts, holes=()):
     """Passe en coordonnées SVG (y vers le bas) et recale l'ensemble en (0, 0)."""
     flip = [(x, -y) for x, y in pts]
     hl = [[(x, -y) for x, y in hole] for hole in holes]
-    allp = flip + [p for hole in hl for p in hole]
     minx = min(p[0] for p in flip)
     miny = min(p[1] for p in flip)
-    f = lambda p: (p[0] - minx, p[1] - miny)
-    shifted = [f(p) for p in flip]
-    return shifted, [[f(p) for p in hole] for hole in hl], max(p[0] for p in shifted), max(p[1] for p in shifted), minx, miny
+
+    def shift(p):
+        return (p[0] - minx, p[1] - miny)
+
+    shifted = [shift(p) for p in flip]
+    holes_shifted = [[shift(p) for p in hole] for hole in hl]
+    width = max(p[0] for p in shifted)
+    height = max(p[1] for p in shifted)
+    return shifted, holes_shifted, width, height, minx, miny
 
 
 def cadre_photo_10x15_eclaire_svg(values):
     """Cadre boîte rétroéclairé 10x15 (d'après le modèle de référence) : Avant avec fenêtre de retenue, 2 fonds
     (avec / sans support), 2 côtés, Dessus à échancrure, Dessous, 2 supports chevalet à 3 tenons, 2 cadres de
-    passage en U (grande ouverture vitre / litho, petite ouverture arrière). Tenons et mortaises suivent l'épaisseur du bois."""
+    passage en U (grande ouverture vitre / litho, petite ouverture arrière). Tenons et mortaises suivent
+    l'épaisseur du bois."""
     t = float(values["thickness"])
     depth = float(values["depth"])
     GAP, M = 8.0, 6.0
@@ -253,7 +259,6 @@ def cadre_photo_10x15_eclaire_svg(values):
             items.append(("circle", cid, cx - mx, -cy - my, r))
         pieces[name] = (items, w, h)
 
-    hw, hh = OUTER_W / 2, OUTER_H / 2
     # Avant : mortaises bas + côtés (le haut est plein, la vitre entre par la fente du Dessus), fenêtre 94 x 145
     win = [(-WINDOW_W / 2, -WINDOW_H / 2), (-WINDOW_W / 2, WINDOW_H / 2),
            (WINDOW_W / 2, WINDOW_H / 2), (WINDOW_W / 2, -WINDOW_H / 2)]
@@ -308,8 +313,8 @@ def cadre_photo_10x15_eclaire_svg(values):
 
     svg = [
         '<?xml version="1.0" encoding="UTF-8" standalone="no"?>',
-        f'<svg version="1.1" width="{sheet_w:.2f}mm" height="{sheet_h:.2f}mm" '
-        f'viewBox="0 0 {sheet_w:.2f} {sheet_h:.2f}"',
+        (f'<svg version="1.1" width="{sheet_w:.2f}mm" height="{sheet_h:.2f}mm" '
+         f'viewBox="0 0 {sheet_w:.2f} {sheet_h:.2f}"'),
         '     xmlns="http://www.w3.org/2000/svg"',
         '     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"',
         '     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">',
