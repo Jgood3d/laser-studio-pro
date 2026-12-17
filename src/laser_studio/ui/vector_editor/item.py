@@ -12,6 +12,7 @@ from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 
 OUTSIDE_OPACITY = 0.25                      # objet extérieur au groupe ouvert
+HEAVY_PATH_ELEMENTS = 300                   # au-delà, redessiner un tracé coûte plus que reposer son image
 HOVER_COLOR = QColor(61, 139, 253, 170)     # objet sous la souris, outil de sélection actif
 
 if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
@@ -112,7 +113,6 @@ class VectorGraphicsItem(QGraphicsPathItem):
     def refresh(self):
         """Recalcule la forme affichée (mm -> px, repère écran) à partir du VectorObject."""
         s = self.canvas.px_per_mm
-        work_h_px = self.canvas.work_h_mm * s
 
         # Tracé affiché : un groupe n'y met pas ses objets masqués d'un œil.
         shown = getattr(self.obj, "display_local_path", self.obj.local_path)()
@@ -120,24 +120,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self.prepareGeometryChange()
         self.setPath(local_path_px)
 
-        sx = -1.0 if self.obj.mirror_h else 1.0
-        sy = 1.0 if self.obj.mirror_v else -1.0
-
-        # Construit, dans une seule matrice, la transformation monde (position,
-        # rotation, miroir) PUIS le passage bas-gauche/Y-haut -> écran Qt
-        # Y-descendant. Avec QTransform, des appels .translate()/.rotate()/
-        # .scale() enchaînés s'appliquent à un point dans l'ordre INVERSE des
-        # appels : ci-dessous, un point est donc d'abord mis à l'échelle
-        # (miroir), puis pivoté, puis positionné (repère monde), puis
-        # seulement là le flip écran + décalage de hauteur sont appliqués.
-        t = QTransform()
-        t.translate(0, work_h_px)         # 5) décale pour repère écran Qt
-        t.scale(1, -1)                    # 4) inverse Y : monde Y-haut -> écran Y-bas
-        t.translate(self.obj.x_mm * s, self.obj.y_mm * s)  # 3) position (repère monde)
-        t.rotate(self.obj.rotation_deg)   # 2) rotation
-        t.scale(sx, sy)                   # 1) miroir éventuel
-        self.setTransform(t)
-        self.setPos(0, 0)
+        self.place()
         # Masqué (œil) ou sur le calque « Ignoré » : plus dessiné, et la souris le traverse (shape vide) ; il
         # reste sélectionnable depuis la liste des objets, pour changer son calque (contour gris en pointillés).
         self.inactive = self.obj.is_hidden() or self.obj.is_ignored()
@@ -163,6 +146,42 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._parts = [(scale.map(path), self._layer_pen(layer), self._layer_brush(layer)) for layer, path in parts]
         self._shape_cache = None
         self._load_images(s)
+
+    def place(self):
+        """Ne change que la place de l'objet (position, rotation, miroir), sans refaire son tracé : pendant un
+        glisser, un tracé de milliers de nœuds serait sinon recalculé à chaque image."""
+        s = self.canvas.px_per_mm
+        work_h_px = self.canvas.work_h_mm * s
+        sx = -1.0 if self.obj.mirror_h else 1.0
+        sy = 1.0 if self.obj.mirror_v else -1.0
+
+        # Construit, dans une seule matrice, la transformation monde (position,
+        # rotation, miroir) PUIS le passage bas-gauche/Y-haut -> écran Qt
+        # Y-descendant. Avec QTransform, des appels .translate()/.rotate()/
+        # .scale() enchaînés s'appliquent à un point dans l'ordre INVERSE des
+        # appels : ci-dessous, un point est donc d'abord mis à l'échelle
+        # (miroir), puis pivoté, puis positionné (repère monde), puis
+        # seulement là le flip écran + décalage de hauteur sont appliqués.
+        t = QTransform()
+        t.translate(0, work_h_px)         # 5) décale pour repère écran Qt
+        t.scale(1, -1)                    # 4) inverse Y : monde Y-haut -> écran Y-bas
+        t.translate(self.obj.x_mm * s, self.obj.y_mm * s)  # 3) position (repère monde)
+        t.rotate(self.obj.rotation_deg)   # 2) rotation
+        t.scale(sx, sy)                   # 1) miroir éventuel
+        self.setTransform(t)
+        self.setPos(0, 0)
+
+    def keep_drawing(self, keep):
+        """Pendant un glisser, Qt garde l'image des dessins lourds et la repose au lieu de redessiner à chaque
+        image. Le geste fini, dessin normal : ni mémoire occupée ni image périmée (couleur, thème, sélection).
+        shortcut: un objet tourné est redessiné (Qt ne garde que les rotations de 90°), à revoir si des dessins
+        lourds tournés restent lents à glisser."""
+        heavy = self._images or self.path().elementCount() > HEAVY_PATH_ELEMENTS
+        keep = keep and heavy and self.obj.rotation_deg % 90 == 0
+        mode = QGraphicsItem.CacheMode.DeviceCoordinateCache if keep else QGraphicsItem.CacheMode.NoCache
+        if mode != self.cacheMode():
+            self.setCacheMode(mode)
+            self.update()                  # l'image est posée au pixel près : à la fin, la place exacte
 
     def _load_images(self, s):
         """Aperçu des images liées (RasterObject) de l'objet : ce qui brûle, dans la couleur de la gravure."""

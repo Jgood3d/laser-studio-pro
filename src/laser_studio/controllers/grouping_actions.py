@@ -6,11 +6,28 @@ Chacune est une étape d'annulation ; les opérations géométriques sont dans v
     grouping = GroupingActions(editor)        # editor.grouping
     grouping.group_selection(boolean_ops.UNION)
 """
+from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QPainterPath
 
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject
 from laser_studio.vector import boolean_ops, fill_rule, path_ops
+
+# Aperçu d'une opération au survol : la souris s'arrête sur le bouton ce temps-là (ms) avant le calcul, pour que
+# traverser la barre ne coûte rien.
+PREVIEW_DELAY_MS = 150
+# Pas d'aperçu au-delà de ce travail, qui bloquerait un simple survol : environ 0,1 s sur un poste rapide, 0,4 s sur
+# un petit PC (mesures du 2026-12-16). Union, différence, intersection : le temps suit les éléments des tracés.
+# Exclusion et division reprennent tout à chaque objet : il suit les éléments fois les objets.
+PREVIEW_ELEMENTS = 2000
+PREVIEW_ELEMENTS_BY_OBJECTS = 30000
+
+
+def _too_long_to_preview(paths, operation):
+    elements = sum(path.elementCount() for path in paths)
+    if operation in ("divide", boolean_ops.EXCLUSION):
+        return elements * len(paths) > PREVIEW_ELEMENTS_BY_OBJECTS
+    return elements > PREVIEW_ELEMENTS
 
 
 class GroupingActions:
@@ -18,6 +35,11 @@ class GroupingActions:
 
     def __init__(self, editor):
         self.editor = editor
+        self._hovered = ""                             # opération du bouton survolé
+        self.preview_timer = QTimer()
+        self.preview_timer.setSingleShot(True)
+        self.preview_timer.setInterval(PREVIEW_DELAY_MS)
+        self.preview_timer.timeout.connect(self._show_preview)
 
     def group_selection(self, operation=boolean_ops.GROUP):
         """Groupe la sélection (simple groupe) ou la combine (union, différence…) ; un groupe seul change
@@ -118,20 +140,30 @@ class GroupingActions:
         return paths
 
     def preview_operation(self, operation):
-        """Bouton booléen survolé : le résultat dessiné en bleu sur le canevas avant de cliquer ; "" l'efface."""
-        canvas = self.editor.canvas
+        """Bouton booléen survolé : le résultat dessiné en bleu sur le canevas avant de cliquer, si la
+        souris s'y arrête ; "" l'efface."""
+        self._hovered = operation
+        self.editor.canvas.show_overlay(None)
+        if operation:
+            self.preview_timer.start()
+        else:
+            self.preview_timer.stop()
+
+    def _show_preview(self):
         objects = self._stacked(self.editor.selected_objects())
-        if not operation or len(objects) < 2:
-            canvas.show_overlay(None)
+        if len(objects) < 2:
             return
         paths = [obj.world_path() for obj in objects]
-        if operation == "divide":
+        if _too_long_to_preview(paths, self._hovered):
+            self.editor.status.emit(tr("vector.preview_too_long"))
+            return
+        if self._hovered == "divide":
             result = QPainterPath()
-            for region in boolean_ops.divide(paths):
+            for region in boolean_ops.divide(paths, curves=False):
                 result.addPath(region)
         else:
-            result = boolean_ops.combine(paths, operation)
-        canvas.show_overlay(result)
+            result = boolean_ops.combine(paths, self._hovered, curves=False)
+        self.editor.canvas.show_overlay(result)
 
     def _stacked(self, objects):
         order = {id(obj): index for index, obj in enumerate(self.editor.document.objects)}

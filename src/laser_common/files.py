@@ -4,6 +4,7 @@ import collections
 import json
 import os
 import threading
+import time
 
 
 def atomic_write_text(path, text, encoding="utf-8"):
@@ -33,6 +34,58 @@ def atomic_write_json(path, data, **dump_kwargs):
     atomic_write_text). La sérialisation se fait AVANT toute écriture : une
     donnée non sérialisable ne touche donc jamais au fichier existant."""
     atomic_write_text(path, json.dumps(data, **dump_kwargs))
+
+
+# Éléments mis en forme d'un coup par json_pieces, et rythme de background_json (s) : travail, puis pause.
+PIECE_ITEMS = 1000
+WORK_S, PAUSE_S = 0.004, 0.004
+
+
+def json_pieces(value):
+    """Le texte de json.dumps(value), par petits morceaux : json.dumps garde le verrou de Python du début à la
+    fin, et figerait l'interface même dans un thread. Une valeur peut être une fonction sans argument, appelée
+    ici (valeur longue à calculer)."""
+    if callable(value):
+        value = value()
+    if isinstance(value, dict) and all(isinstance(key, str) for key in value):
+        yield "{"
+        for i, (key, item) in enumerate(list(value.items())):
+            yield (", " if i else "") + json.dumps(key) + ": "
+            yield from json_pieces(item)
+        yield "}"
+    elif isinstance(value, (list, tuple)):
+        yield "["
+        comma, small = "", []
+        for item in value:
+            if callable(item) or isinstance(item, dict) or isinstance(item, (list, tuple)) and len(item) > 8:
+                if small:
+                    yield comma + json.dumps(small)[1:-1]
+                    comma, small = ", ", []
+                yield comma
+                yield from json_pieces(item)
+                comma = ", "
+            else:
+                small.append(item)
+                if len(small) == PIECE_ITEMS:
+                    yield comma + json.dumps(small)[1:-1]
+                    comma, small = ", ", []
+        if small:
+            yield comma + json.dumps(small)[1:-1]
+        yield "]"
+    else:
+        yield json.dumps(value)
+
+
+def background_json(value):
+    """Le texte de json.dumps(value), pour un thread d'arrière-plan : il travaille par petits morceaux et fait des
+    pauses, pour laisser le verrou de Python à l'interface. Le temps passé à attendre ce verrou ne compte pas."""
+    pieces, start = [], time.thread_time()
+    for piece in json_pieces(value):
+        pieces.append(piece)
+        if time.thread_time() - start > WORK_S:
+            time.sleep(PAUSE_S)
+            start = time.thread_time()
+    return "".join(pieces)
 
 
 class BackgroundFileWriter:

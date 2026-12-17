@@ -368,7 +368,7 @@ class ProjectControllerTests(_QtTest):
         self.restored, self.recent = [], []
         self.project = ProjectController(
             None,
-            capture=lambda: (dict(self.state), self.image),
+            capture=lambda deferred=False: (dict(self.state), self.image),
             restore=lambda data, image: self.restored.append((data, image)),
             show_recent_projects=self.recent.append,
             log_to_console=lambda text: None,
@@ -505,6 +505,24 @@ class ProjectControllerTests(_QtTest):
         # Récupéré mais pas enregistré : ni fichier, ni le nom de la sauvegarde automatique.
         self.assertEqual((self.project.name, self.project.path), ("", ""))
         self.assertEqual(self.restored[-1][0]["bright"], 12)
+
+    def test_autosave_can_be_opened_again(self):
+        self.state["nœuds"] = [[i, i / 3, None, None] for i in range(3000)]
+        self.project.set_name("boîte")
+        self.project.autosave()
+        writer = project_module.get_background_writer()
+        self.assertTrue(writer.wait_idle(10))
+        path = os.path.join(self.dir, project_module.AUTOSAVE_FILENAME)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), json.dumps(self.project.data()))
+        # Une sauvegarde qui échoue laisse la précédente intacte.
+        self.state["nœuds"] = object()
+        self.project.autosave()
+        self.assertTrue(writer.wait_idle(10))
+        self.assertIsInstance(writer.pop_error(path), TypeError)
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+            self.assertTrue(self.project.open_path(path))          # projet modifié : la question peut être posée
+        self.assertEqual(len(self.restored[-1][0]["nœuds"]), 3000)
 
     def test_data_without_image(self):
         self.assertIsNone(

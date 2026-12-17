@@ -52,9 +52,9 @@ def _united(paths):
     return paths[0]
 
 
-def combine(paths, operation):
+def combine(paths, operation, curves=True):
     """Tracé résultant de `paths` (du dessous vers le dessus) pour `operation`. GROUP juxtapose les tracés
-    sans les fusionner."""
+    sans les fusionner. `curves` faux : courbes laissées en petites droites, cinq fois plus vite (aperçu)."""
     if operation not in OPERATIONS:
         raise ValueError(f"opération inconnue : {operation!r}")
     paths = [_even_odd(p) for p in paths]
@@ -74,7 +74,8 @@ def combine(paths, operation):
         result = reduce(lambda a, b: a.intersected(b), paths)
     else:
         result = reduce(_xor, paths)
-    return _even_odd(_with_curves(_scaled(result.simplified(), 1 / BOOLEAN_SCALE), paths, 1 / BOOLEAN_SCALE))
+    return _even_odd(_with_curves(_scaled(result.simplified(), 1 / BOOLEAN_SCALE), paths if curves else [],
+                                  1 / BOOLEAN_SCALE))
 
 
 def _with_curves(result, sources, factor):
@@ -111,10 +112,11 @@ def _has_area(path):
     return not path.isEmpty() and box.width() > 1e-3 and box.height() > 1e-3
 
 
-def divide(paths):
+def divide(paths, curves=True):
     """Toutes les régions distinctes que découpent des tracés qui se chevauchent (comme « Division » dans
     Inkscape) : chaque zone couverte par une même combinaison de tracés devient un tracé à part. Sert au
-    marquetage et aux pochoirs. Régions en mm, règle pair-impair ; l'ordre des tracés ne compte pas."""
+    marquetage et aux pochoirs. Régions en mm, règle pair-impair ; l'ordre des tracés ne compte pas. `curves` : voir
+    combine."""
     sources = [_scaled(_even_odd(p), BOOLEAN_SCALE) for p in paths]
     regions, covered = [], QPainterPath()
     for path in sources:
@@ -124,7 +126,8 @@ def divide(paths):
         split.append(path.subtracted(covered))
         covered = covered.united(path)
         regions = [region for region in split if _has_area(region)]
-    return [_even_odd(_with_curves(_scaled(region.simplified(), 1 / BOOLEAN_SCALE), sources, 1 / BOOLEAN_SCALE))
+    return [_even_odd(_with_curves(_scaled(region.simplified(), 1 / BOOLEAN_SCALE), sources if curves else [],
+                                   1 / BOOLEAN_SCALE))
             for region in regions]
 
 

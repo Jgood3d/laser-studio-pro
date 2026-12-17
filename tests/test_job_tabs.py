@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(ROOT))
 
 try:
     from PyQt6.QtCore import QPointF, Qt
-    from PyQt6.QtWidgets import QApplication, QGroupBox, QLabel, QPushButton
+    from PyQt6.QtWidgets import QApplication, QGroupBox, QLabel, QPlainTextEdit, QPushButton
     from laser_studio.i18n import tr
     from laser_studio.ui.tabs.console import ConsoleTab
     from laser_studio.ui.tabs.job_queue import JobQueueTab
@@ -99,9 +99,9 @@ class ConsoleTabTests(_TabTest):
     def test_a_big_gcode_fills_the_console_in_the_background(self):
         # 500 000 lignes d'un coup figeaient l'interface près d'une seconde : paquets, lecture seule pendant ce
         # temps, et gcode() déjà complet (envoi, export, file d'attente).
-        from laser_studio.ui.tabs.console.tab import FILL_CHUNK_LINES
         tab = self.make(ConsoleTab)
-        text = "\n".join(f"G1 X{i} S10" for i in range(FILL_CHUNK_LINES * 2 + 5)) + "\n"
+        text = "\n".join(f"G1 X{i} S10" for i in range(40_000)) + "\n"
+        tab.show()
         tab.set_gcode(text)
         self.assertTrue(tab.is_filling() and tab.console_edit.isReadOnly())
         self.assertEqual(tab.gcode(), text)
@@ -110,6 +110,47 @@ class ConsoleTabTests(_TabTest):
         self.assertEqual((tab.console_edit.toPlainText(), tab.console_edit.isReadOnly()), (text, False))
         tab.set_gcode("G0 X0")                                     # petit G-Code : tout de suite, modifiable
         self.assertEqual((tab.is_filling(), tab.gcode()), (False, "G0 X0"))
+
+    def test_a_hidden_console_waits_to_be_shown(self):
+        tab = self.make(ConsoleTab)
+        text = "\n".join(f"G1 X{i} S10" for i in range(40_000))
+        tab.set_gcode(text)
+        for _ in range(5):
+            QApplication.processEvents()
+        self.assertEqual((tab.console_edit.toPlainText(), tab.gcode()), ("", text))
+        tab.show()
+        for _ in range(3):
+            QApplication.processEvents()
+        tab.hide()                                                 # masquée en route : elle s'arrête, puis reprend
+        shown = len(tab.console_edit.toPlainText())
+        for _ in range(5):
+            QApplication.processEvents()
+        self.assertEqual((len(tab.console_edit.toPlainText()), tab.gcode()), (shown, text))
+        self.assertTrue(0 < shown < len(text))
+        tab.show()
+        while tab.is_filling():
+            QApplication.processEvents()
+        self.assertEqual(tab.gcode(), text)
+
+    def test_the_gcode_sent_never_depends_on_the_display(self):
+        """Octet pour octet : console pas encore remplie, en train, remplie, ou G-Code court affiché d'un coup."""
+        from laser_studio.ui.tabs.console.tab import INSTANT_CHARS
+        strange = ["; Début «\xa0été », 20\u202f°C\t", "G1 X1\r", "\r", "", "; \u2028a\u2029b\ufdd0c\ufdd1", "G1 X2 S0"]
+        for count, end in ((1, ""), (1, "\n"), (12_000, ""), (12_000, "\n"), (12_000, "\n\n"), (12_000, "\r")):
+            text = "\n".join(strange * count) + end
+            self.assertEqual(len(text) > INSTANT_CHARS, count > 1)
+            reference = self.make(QPlainTextEdit)
+            reference.setPlainText(text)                           # ce que rendait la console une fois remplie
+            expected = reference.toPlainText().encode("utf-8")
+            tab = self.make(ConsoleTab)
+            tab.set_gcode(text)
+            self.assertEqual(tab.gcode().encode("utf-8"), expected)
+            tab.show()
+            while tab.is_filling():
+                self.assertEqual(tab.gcode().encode("utf-8"), expected)
+                QApplication.processEvents()
+            self.assertEqual(tab.gcode().encode("utf-8"), expected)
+            tab.hide()
 
 
 @unittest.skipIf(ConsoleTab is None, "PyQt6 non importable ici")

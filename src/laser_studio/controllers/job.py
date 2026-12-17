@@ -92,7 +92,8 @@ class JobController(QObject):
 
     started = pyqtSignal()
     progress = pyqtSignal(int)
-    generated = pyqtSignal(str, int, float, float)
+    # G-Code en `object` et pas en `str` : Qt recopierait les dizaines de Mo d'une photo pour chaque abonné.
+    generated = pyqtSignal(object, int, float, float)
     failed = pyqtSignal(str)
     imported = pyqtSignal(str, str)
     log = pyqtSignal(str)

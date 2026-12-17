@@ -137,6 +137,11 @@ class VectorObject:
         d["kind"] = self.kind
         return d
 
+    def deferred_dict(self):
+        """to_dict() pour la sauvegarde automatique : mêmes clés, mais une valeur longue à calculer est une
+        fonction sans argument, à appeler dans un autre thread (laser_common.files.json_pieces)."""
+        return self.to_dict()
+
     @staticmethod
     def from_dict(d):
         kind = d.get("kind")
@@ -611,14 +616,16 @@ class SvgPathObject(VectorObject):
         return t.map(self._local_path_data)
 
     def to_dict(self):
+        return {key: value() if callable(value) else value for key, value in self.deferred_dict().items()}
+
+    def deferred_dict(self):
         d = dict(self.__dict__)
+        path = QPainterPath(d.pop("_local_path_data"))      # copie (partagée par Qt) : l'objet peut changer ensuite
         d["kind"] = self.kind
         # Le QPainterPath ne se sérialise pas tel quel : ses nœuds, courbes comprises (`_local_nodes`), et
         # aussi ses polygones (`_local_polys`, courbes aplaties), seuls lus par Laser Studio 3.0.3 et avant.
-        d["_local_nodes"] = bezier_nodes.to_data(bezier_path.path_to_subpaths(self._local_path_data, kinds=False))
-        polys = self._local_path_data.toSubpathPolygons(QTransform())
-        d["_local_polys"] = [[(p.x(), p.y()) for p in poly] for poly in polys]
-        d.pop("_local_path_data", None)
+        d["_local_nodes"] = lambda: bezier_nodes.to_data(bezier_path.path_to_subpaths(path, kinds=False))
+        d["_local_polys"] = lambda: [[(p.x(), p.y()) for p in poly] for poly in path.toSubpathPolygons(QTransform())]
         return d
 
     @staticmethod
@@ -903,9 +910,12 @@ class GroupObject(VectorObject):
     # -- enregistrement
 
     def to_dict(self):
+        return {**self.deferred_dict(), "children": [child.to_dict() for child in self.children]}
+
+    def deferred_dict(self):
         d = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
         d["kind"] = self.kind
-        d["children"] = [child.to_dict() for child in self.children]
+        d["children"] = [child.deferred_dict() for child in self.children]
         d["origin"] = list(self.origin)
         return d
 

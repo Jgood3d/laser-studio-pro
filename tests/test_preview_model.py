@@ -46,7 +46,7 @@ class ParseTests(unittest.TestCase):
             (KIND_LAYER, "Découpe", "#ff3b30", "cut"),
             (KIND_LAYER, "Gravure", "#00ff88", "engrave_fill"),     # couleur inconnue : par défaut
         ])
-        self.assertEqual(self.p.groups[1].strokes, [(0.0, 0.0, 5.0, 0.0, 900.0), (5.0, 0.0, 5.0, 5.0, 900.0)])
+        self.assertEqual(self.p.groups[1].strokes.tolist(), [[0.0, 0.0, 5.0, 0.0, 900.0], [5.0, 0.0, 5.0, 5.0, 900.0]])
 
     def test_moves(self):
         self.assertEqual(len(self.p.overscan[0]) // 3, 2)
@@ -56,15 +56,21 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(len(self.p.travel[0]) // 3, 3)
 
     def test_burned_strokes_are_numbered_like_the_stream(self):
-        self.assertEqual(self.p.burn_line_idx, [5, 9, 10, 13])
-        self.assertEqual(self.p.burn_segments[0], (10.0, 10.0, 12.0, 10.0))
+        self.assertEqual(self.p.burn_line_idx.tolist(), [5, 9, 10, 13])
+        self.assertEqual(self.p.burn_segments[0].tolist(), [10.0, 10.0, 12.0, 10.0])
+
+    def test_the_drawing_gets_ready_arrays(self):
+        # Une photo donne des millions de traits : les convertir pendant le dessin figeait l'interface.
+        for values in (*self.p.rapid, *self.p.travel, self.p.burn_line_idx, self.p.burn_segments,
+                       *(group.strokes for group in self.p.groups)):
+            self.assertIs(np.asarray(values), values)
 
     def test_lines_the_stream_skips_are_not_numbered(self):
         # Commentaire indenté, texte qui n'est pas du G-Code : écartés par l'envoi (grbl.streaming.gcode_lines),
         # donc sans numéro, sinon le tracé « déjà gravé » prendrait de l'avance sur le laser.
         from laser_common.grbl.streaming import gcode_lines
         text = "G21\n  ; commentaire\nConnecté à /dev/ttyUSB0\nM4 S0\nG1 X10 Y0 S500\nG1 X10 Y10\n"
-        self.assertEqual(parse_preview(text).burn_line_idx, [2, 3])
+        self.assertEqual(parse_preview(text).burn_line_idx.tolist(), [2, 3])
         self.assertEqual(gcode_lines(text)[2:], ["G1 X10 Y0 S500", "G1 X10 Y10"])
 
     def test_cached_parse_is_reused_for_the_same_gcode_and_colours(self):
@@ -78,7 +84,7 @@ class ParseTests(unittest.TestCase):
     def test_malformed_lines_are_ignored(self):
         p = parse_preview("GXX\nG1 X\nG0 X5 Y5\nG1 X10 Y10 S100\n")
         self.assertEqual([g.kind for g in p.groups], [KIND_UNKNOWN])
-        self.assertEqual(p.groups[0].strokes, [(5.0, 5.0, 10.0, 10.0, 100.0)])
+        self.assertEqual(p.groups[0].strokes.tolist(), [[5.0, 5.0, 10.0, 10.0, 100.0]])
 
 
 def group_of(kind, mode=None, strokes=()):

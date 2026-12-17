@@ -445,12 +445,12 @@ class Preview2DTab(QWidget):
 
         hide_rapid = self.hide_rapid_check.isChecked()
         rapid_pen = pg.mkPen(color=RAPID_PEN_COLOR, width=1, style=Qt.PenStyle.DotLine)
-        if preview.rapid[0] and not hide_rapid:
+        if len(preview.rapid[0]) and not hide_rapid:
             plot.plot(*preview.rapid, pen=rapid_pen, connect="finite")
-        if preview.travel[0] and not hide_rapid:
+        if len(preview.travel[0]) and not hide_rapid:
             # G1 à puissance nulle : un déplacement, pas de la gravure — même style que le G0.
             plot.plot(*preview.travel, pen=rapid_pen, connect="finite")
-        if preview.overscan[0]:
+        if len(preview.overscan[0]):
             # Sur une matrice de test tramée, des centaines de lignes de surbalayage se
             # superposent en barres rouges pleines qui cachent les bords des cases :
             # on les affiche plus fines et translucides pour garder l'image lisible.
@@ -491,7 +491,7 @@ class Preview2DTab(QWidget):
             f'{tr("gen.legend_overscan").format(n=len(preview.overscan[0]) // 3)}</div>'
             f'<div><span style="color:{BURN_COLOR}">■</span> {tr("gen.legend_burned")}</div>'
         )
-        if preview.travel[0]:
+        if len(preview.travel[0]):
             rows += (f'<div><span style="color:#888888">■</span> '
                      f'{tr("gen.legend_g1_travel").format(n=len(preview.travel[0]) // 3)}</div>')
         # Pastille des images = couleurs du preset matière (fond + brûlure).
