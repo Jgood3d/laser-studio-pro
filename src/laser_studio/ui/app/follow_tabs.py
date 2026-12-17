@@ -2,7 +2,8 @@
 ajouté aux onglets du centre avec une croix. Fermer l'onglet passe par le contrôleur (confirmation si la gravure
 n'est pas finie) et libère la machine.
 
-    connect_follow_tabs(follows, main_tabs, layer_colors=layers.colors_by_name, log=window.log_message)
+    connect_follow_tabs(follows, main_tabs, layer_colors=layers.colors_by_name, log=window.log_message,
+                        resume_in_panel=window.resume_followed_job)     # (onglet, suivi) : reprise depuis Graver
 """
 from laser_studio.ui.app.job_display import beep_job_done
 from laser_studio.ui.tabs.job_follow import JobFollowTab
@@ -10,11 +11,14 @@ from laser_studio.ui.tabs.job_follow import JobFollowTab
 ENDED = ("finished", "cancelled", "interrupted")
 
 
-def connect_follow_tabs(follows, main_tabs, *, layer_colors, log):
+def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None):
     """Ouvre un onglet pour chaque gravure que `follows` (JobFollowController) annonce, et le relie à elle."""
 
     def open_tab(follow):
-        tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors())
+        tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors(),
+                           resumable=follow.local and resume_in_panel is not None)
+        if resume_in_panel is not None:
+            tab.resume_in_panel_requested.connect(lambda: resume_in_panel(tab, follow))
 
         def refresh_title(*_args):
             main_tabs.set_title(tab, tab.title())

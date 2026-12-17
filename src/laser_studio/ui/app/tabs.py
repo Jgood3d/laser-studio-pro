@@ -129,6 +129,13 @@ class MainTabs(QObject):
 
     # -- onglets ajoutés en cours de route (suivi d'une gravure)
 
+    def close(self, tab):
+        """Ferme `tab` comme sa croix (on_close d'add_removable décide) ; True s'il est retiré."""
+        index = self.view.indexOf(tab)
+        if index != -1:
+            self._close_tab(index)
+        return self.view.indexOf(tab) == -1
+
     def add_removable(self, tab, title, on_close):
         """Ajoute l'onglet `tab` (à la fin, avec une croix) et l'affiche ; la croix appelle `on_close()`, et
         l'onglet n'est retiré que si elle renvoie vrai."""

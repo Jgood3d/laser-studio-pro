@@ -101,8 +101,6 @@ class AppActions(QObject):
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
-    # Gravure, homing ou commandes en cours : le bouton d'arrêt d'urgence de la barre d'outils s'affiche.
-    machine_running_changed = pyqtSignal(bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -116,11 +114,10 @@ class AppActions(QObject):
 
     # -- état reçu de la fenêtre / du contrôleur
 
-    def set_machine_state(self, can_realtime, running):
-        """Arrêt d'urgence : actif si le graveur peut recevoir une commande temps réel (`can_realtime`) ;
-        `running` (gravure, homing ou commandes en cours) affiche le bouton de la barre d'outils."""
+    def set_machine_state(self, can_realtime):
+        """Arrêt d'urgence (F9, et son bouton de l'en-tête qui suit l'action) : actif si un graveur peut recevoir
+        une commande temps réel ou qu'une gravure suivie tourne (`can_realtime`)."""
         self.emergency_stop.setEnabled(can_realtime)
-        self.machine_running_changed.emit(running)
 
     def set_gcode_export_enabled(self, enabled):
         """Enregistrement du G-Code : actif une fois le G-Code généré."""

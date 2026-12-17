@@ -1,0 +1,2 @@
+**« Passer l'origine » dans le bloc de lancement.** À l'étape Origine, un petit bouton passe à l'étape suivante sans rien envoyer au graveur (pour une machine qu'on place à la main) ; l'explication rappelle que le zéro est alors la position de la tête à la mise sous tension ou celle posée par « Placer l'origine ici ». Le choix vaut jusqu'à la déconnexion, une alarme ou une perte de position, et n'est pas enregistré.
+Code : `controllers/launch.py`, `ui/tabs/preview_2d/launch_box.py`. Tests : `test_launch.py`.

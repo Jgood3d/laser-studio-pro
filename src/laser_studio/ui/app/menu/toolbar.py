@@ -53,15 +53,7 @@ class AppToolBar(QToolBar):
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self._on_context_menu)
 
-        self._machine_running = False
-        # Créés dans rebuild() : clear() du QToolBar détruit les widgets
-        # ajoutés via addWidget, il faut les recréer à chaque reconstruction.
-        self.stop_button = None
-        self.stop_button_action = None
-
         self.rebuild()
-
-        actions.machine_running_changed.connect(self._set_stop_visible)
 
     # -- construction / reconstruction
 
@@ -84,12 +76,6 @@ class AppToolBar(QToolBar):
 
         # Bouton principal « Générer le G-Code » (toujours présent).
         self.addWidget(self._generate_button(self._actions))
-
-        # Arrêt d'urgence : toujours à l'écran pendant une gravure, un homing
-        # ou des commandes, même panneau du graveur replié.
-        self.stop_button = self._stop_button(self._actions)
-        self.stop_button_action = self.addWidget(self.stop_button)
-        self.stop_button_action.setVisible(self._machine_running)
 
         self.addSeparator()
 
@@ -124,26 +110,12 @@ class AppToolBar(QToolBar):
         return spacer
 
     @staticmethod
-    def _stop_button(actions):
-        """Gros bouton rouge « Arrêt d'urgence » (F9) : reset immédiat du graveur."""
-        button = QPushButton(tr("menu.job.emergency_stop_button"))
-        button.setToolTip(tr("menu.job.emergency_stop_tip"))
-        button.setProperty("role", "danger")     # rouge dans tous les thèmes (theme.py)
-        button.clicked.connect(actions.emergency_stop.trigger)
-        return button
-
-    @staticmethod
     def _generate_button(actions):
         """Bouton principal « Générer le G-code », avec son libellé."""
         button = QPushButton(tr("gcode.generate"))
         button.setProperty("role", "primary")    # couleurs du thème (theme.py)
         button.clicked.connect(actions.generate_requested)
         return button
-
-    def _set_stop_visible(self, visible):
-        self._machine_running = bool(visible)
-        if hasattr(self, "stop_button_action") and self.stop_button_action is not None:
-            self.stop_button_action.setVisible(self._machine_running)
 
     # -- menu contextuel
 
