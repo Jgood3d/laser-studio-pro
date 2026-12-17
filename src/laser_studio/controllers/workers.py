@@ -111,8 +111,9 @@ class StatusPollThread(QThread):
 
 
 class AdvancedGCodeWorker(QThread):
-    """Thread de génération G-Code optimisé (RLE & Surbalayage)"""
-    finished = pyqtSignal(str, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
+    """Thread de génération G-Code optimisé (RLE & Surbalayage). Le G-Code est émis en `object` : voir
+    JobController.generated."""
+    finished = pyqtSignal(object, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
     progress = pyqtSignal(int)  # 0-100 : avancement de la génération
     error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
 
@@ -145,7 +146,7 @@ class AdvancedGCodeWorker(QThread):
 class ReliefGCodeWorker(QThread):
     """Thread de génération du G-Code d'une gravure en relief (gcode.relief.relief_gcode) : une gravure d'image
     par couche, donc un calcul qui peut durer sur un relief fin à beaucoup de couches."""
-    finished = pyqtSignal(str, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
+    finished = pyqtSignal(object, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
     progress = pyqtSignal(int)  # 0-100 : avancement de la génération
     error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
 
@@ -190,7 +191,7 @@ class CommandThread(QThread):
 
 class TestMatrixWorker(QThread):
     """Thread de génération de matrice de test Vitesse vs Puissance (Gravure) ou Vitesse vs Passes (Découpe)"""
-    finished = pyqtSignal(str, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
+    finished = pyqtSignal(object, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
 
     def __init__(self, params):
         super().__init__()

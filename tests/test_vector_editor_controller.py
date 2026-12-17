@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
@@ -20,7 +21,7 @@ try:
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.models.vector_objects import RasterObject, ShapeObject, SvgPathObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.vector import arrange
+    from laser_studio.vector import arrange, boolean_ops
     from laser_studio.i18n import tr
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
@@ -701,10 +702,41 @@ class TabCommandsTests(unittest.TestCase):
         for obj in (a, b):
             self.canvas.add_object(obj)
         self.canvas.select_objects([a, b])
-        self.editor.grouping.preview_operation("union")
-        self.assertTrue(self.canvas._overlay.isVisible())
-        self.editor.grouping.preview_operation("")
-        self.assertFalse(self.canvas._overlay.isVisible())
+        grouping = self.editor.grouping
+        shown = []
+        self.canvas.show_overlay = lambda path=None, show=self.canvas.show_overlay: (shown.append(path), show(path))
+        with mock.patch.object(boolean_ops, "combine", wraps=boolean_ops.combine) as combine:
+            grouping.preview_operation("union")
+            grouping.preview_operation("")                                # la souris ne fait que passer
+            self.assertFalse(grouping.preview_timer.isActive())
+            combine.assert_not_called()
+            grouping.preview_operation("union")
+            grouping.preview_timer.timeout.emit()                         # elle s'arrête sur le bouton
+            combine.assert_called_once()
+            self.assertTrue(self.canvas._overlay.isVisible())
+            self.assertAlmostEqual(shown[-1].boundingRect().width(), 15.0, places=3)
+            grouping.preview_operation("")
+            self.assertFalse(self.canvas._overlay.isVisible())
+
+    def test_no_preview_when_it_would_freeze_the_window(self):
+        layer = self.layers.layers[0].id
+        objects = [ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=i, y_mm=0) for i in range(100)]
+        for obj in objects:
+            self.canvas.add_object(obj)
+        messages = []
+        self.editor.status.connect(messages.append)
+        self.canvas.select_objects(objects)
+        with mock.patch.object(boolean_ops, "combine", return_value=boolean_ops.QPainterPath()) as combine, \
+                mock.patch.object(boolean_ops, "divide", return_value=[]) as divide:
+            for operation, computed in (("exclusion", 0), ("divide", 0), ("union", 1)):
+                self.editor.grouping.preview_operation(operation)
+                self.editor.grouping.preview_timer.timeout.emit()
+                self.assertEqual(combine.call_count + divide.call_count, computed)
+            self.assertEqual(len(messages), 2)
+            self.canvas.select_objects(objects[:20])                      # moins d'objets : l'aperçu revient
+            self.editor.grouping.preview_operation("exclusion")
+            self.editor.grouping.preview_timer.timeout.emit()
+            self.assertEqual(combine.call_count, 2)
 
     def test_transform_window_with_copies_and_scale_by_measure(self):
         layer = self.layers.layers[0].id

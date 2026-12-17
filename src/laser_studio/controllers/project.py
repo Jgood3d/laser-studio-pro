@@ -8,7 +8,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from laser_common.files import atomic_write_json, get_background_writer
+from laser_common.files import atomic_write_json, background_json, get_background_writer
 from laser_studio.core.paths import get_autosave_dir
 from laser_studio.i18n import tr
 from laser_studio.core.preferences import ui_preferences
@@ -38,9 +38,10 @@ class ProjectController:
         )
         actions.save_project_requested.connect(project.save)
 
-    `capture()` : (état du projet en dictionnaire, image source PIL ou
-    None). `restore(data, image)` : réapplique un projet ouvert (image PIL
-    ou None). `show_recent_projects(paths)` : met à jour le menu Fichier.
+    `capture(deferred=False)` : (état du projet en dictionnaire, image source PIL ou
+    None) ; `deferred` : les longs calculs sont laissés au thread d'écriture (sauvegarde automatique).
+    `restore(data, image)` : réapplique un projet ouvert (image PIL ou None).
+    `show_recent_projects(paths)` : met à jour le menu Fichier.
     `log_to_console(text)` : message pour l'utilisateur (barre d'état).
     `dialogs` : UserDialogs (par défaut, celles de `parent`). `show_name(nom, chemin)` : nom du projet (vide :
     sans titre) et fichier où il est enregistré ("" : pas encore), à afficher en tête de la fenêtre.
@@ -211,9 +212,9 @@ class ProjectController:
                     tr("project.autosave_failed").format(error=error)
                 )
             # Ici, seulement la collecte de l'état (rapide) et une copie de
-            # l'image (quelques ms) ; l'encodage PNG / base64, le JSON et
-            # l'écriture se font dans le thread d'écriture.
-            data, image = self._capture()
+            # l'image (quelques ms) ; les nœuds des tracés, l'encodage PNG /
+            # base64, le JSON et l'écriture se font dans le thread d'écriture.
+            data, image = self._capture(deferred=True)
             data["project_name"] = self.name
             data["raw_image_b64"] = None
             image = image.copy() if image else None
@@ -221,7 +222,7 @@ class ProjectController:
             def produce():
                 if image is not None:
                     data["raw_image_b64"] = self.encode_image(image)
-                return json.dumps(data)
+                return background_json(data)
 
             writer.submit(path, produce)
         except Exception:

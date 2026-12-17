@@ -8,6 +8,8 @@ laisse passer en silence.
 Les fonctions ne lisent que des nombres : le contrôleur du job leur donne les traits gravés du G-Code (aperçu)
 et les polygones des calques de découpe, et met les phrases en forme.
 """
+from laser_common.gcode.framing import burn_extent
+
 BED_TOL_MM = 0.05            # dépassement du plateau toléré (arrondis du G-Code)
 SMALL_INNER_MM = 10.0        # un contour intérieur dont la plus grande dimension est inférieure est « petit »
 _CLOSE_TOL_MM = 0.01         # un tracé qui revient à son départ à moins de cela est fermé
@@ -15,13 +17,7 @@ _CLOSE_TOL_MM = 0.01         # un tracé qui revient à son départ à moins de 
 
 def segments_extent(segments):
     """Rectangle (xmin, ymin, xmax, ymax) des traits (x1, y1, x2, y2) ; None s'il n'y en a pas."""
-    xs, ys = [], []
-    for x1, y1, x2, y2 in segments:
-        xs += (x1, x2)
-        ys += (y1, y2)
-    if not xs:
-        return None
-    return min(xs), min(ys), max(xs), max(ys)
+    return burn_extent(segments)
 
 
 def outside_bed(extent, bed_w, bed_h, tol=BED_TOL_MM):

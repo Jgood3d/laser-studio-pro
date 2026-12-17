@@ -1990,6 +1990,12 @@ TEXTS = {
         "de": "Nichts zu behalten: Die Objekte haben mit dieser Operation keinen gemeinsamen Teil.",
         "es": "Nada que conservar: los objetos no tienen ninguna parte común con esta operación.",
     },
+    "vector.preview_too_long": {
+        "fr": "Pas d'aperçu : la sélection est trop complexe. Cliquez pour lancer l'opération.",
+        "en": "No preview: the selection is too complex. Click to run the operation.",
+        "de": "Keine Vorschau: Die Auswahl ist zu komplex. Klicken Sie, um die Operation auszuführen.",
+        "es": "Sin vista previa: la selección es demasiado compleja. Haga clic para ejecutar la operación.",
+    },
     "vector.flatten": {
         "fr": 'Aplatir en tracé',
         "en": 'Flatten to path',

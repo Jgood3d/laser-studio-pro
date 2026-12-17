@@ -199,8 +199,10 @@ modifiables.
 - **Aplatir en tracé** (clic droit sur un groupe combiné) : le groupe
   devient un simple tracé, à éditer nœud par nœud ; ses objets ne se
   retrouvent plus.
-- **Aperçu** : au survol d'un bouton booléen, le résultat s'affiche en bleu
-  sur le canevas, avant de cliquer.
+- **Aperçu** : laissez la souris un instant sur un bouton booléen, le
+  résultat s'affiche en bleu sur le canevas, avant de cliquer. Avec une
+  sélection très complexe, il n'y a pas d'aperçu ; un message le dit en bas
+  de la fenêtre, et le clic fonctionne normalement.
 - **Percer avec l'objet du dessus** (clic droit › Combiner, deux objets ou plus) :
   l'objet le plus haut découpe sa forme dans chacun des autres, qui restent
   séparés, puis disparaît.

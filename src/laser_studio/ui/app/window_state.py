@@ -11,6 +11,7 @@ WindowState lit et réapplique les champs de la fenêtre ; ses méthodes sont
 passées en fonctions aux contrôleurs qui décident quand enregistrer
 (MachineProfilesController, ProjectController, MaterialsController).
 """
+import copy
 from contextlib import contextmanager
 
 import numpy as np
@@ -187,17 +188,18 @@ class WindowState(QObject):
 
     # -- Projet : état de la fenêtre
 
-    def capture_project(self):
+    def capture_project(self, deferred=False):
         """État du projet (pour ProjectController) : placement, machine, gravure et découpe, matériaux,
-        calques, objets vectoriels (les images y sont). Plus d'image à part : None."""
+        calques, objets vectoriels (les images y sont). Plus d'image à part : None. `deferred` : à mettre en
+        forme dans un autre thread (laser_common.files.background_json), rien n'est partagé avec la fenêtre."""
         w = self.window
         # Chaque modèle donne sa partie (to_project).
         data = {key: value for model in self._project_models() for key, value in model.to_project().items()}
         data.update({
-            "materials_db": w.materials.materials,
+            "materials_db": copy.deepcopy(w.materials.materials) if deferred else w.materials.materials,
             "raw_image_b64": None,  # rempli par ProjectController
             "layers": w.layer_manager.to_list(),
-            "vector_objects": w.vector_document.serialize(),
+            "vector_objects": w.vector_document.serialize(deferred),
             "vector_guides": [list(guide) for guide in w.vector_document.guides],
             "vector_parameters": dict(w.vector_document.parameters),
         })

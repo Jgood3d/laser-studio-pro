@@ -270,8 +270,10 @@ class VectorDocument(QObject):
 
     # -- enregistrement
 
-    def serialize(self):
-        return [o.to_dict() for o in self.closed_objects()]
+    def serialize(self, deferred=False):
+        """Objets à enregistrer ; `deferred` : les longs calculs sont laissés au thread qui écrit
+        (VectorObject.deferred_dict)."""
+        return [o.deferred_dict() if deferred else o.to_dict() for o in self.closed_objects()]
 
     def _state(self):
         """Instantané pour Annuler : les objets et les groupes ouverts."""

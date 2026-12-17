@@ -1,23 +1,30 @@
 """Beaucoup d'objets ou de nœuds : le travail est annoncé une fois par action, pas une fois par objet, et les
 calculs groupés (NumPy) donnent le même résultat que la méthode simple, paire par paire. On compte des appels,
 pas des millisecondes : le résultat ne dépend pas de la machine."""
+import json
 import os
 import random
 import sys
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from laser_common.files import background_json
 from laser_studio.vector import bezier_nodes, path_edit
 from laser_studio.vector.bezier_nodes import Node, Subpath
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtCore import QPointF, Qt
+    from PyQt6.QtGui import QMouseEvent, QPainterPath, QPixmapCache
+    from PyQt6.QtWidgets import QApplication, QGraphicsItem
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.vector_document import VectorDocument
-    from laser_studio.models.vector_objects import ShapeObject
+    from laser_studio.models.vector_objects import (GroupObject, RasterObject, ShapeObject, SketchObject,
+                                                    SvgPathObject, TextObject)
+    from laser_studio.ui.vector_editor import item as item_module
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
 except ImportError:  # PyQt6 manquant
@@ -138,6 +145,109 @@ class OneAnnouncementTests(unittest.TestCase):
         self.assertEqual(len(panel.selected_objects()), 4)
         panel.show_selection([])
         self.assertEqual(panel.selected_objects(), [])
+
+
+def wavy_path(count):
+    path = QPainterPath()
+    path.moveTo(0, 0)
+    for i in range(1, count):
+        path.cubicTo(i, 5, i + 0.3, -5, i + 1, i % 7)
+    return path
+
+
+@unittest.skipIf(QApplication is None, "PyQt6 non importable ici")
+class DeferredSaveTests(unittest.TestCase):
+    """Sauvegarde automatique : mise en forme dans un autre thread, même fichier que l'enregistrement."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_same_file_whatever_changes_afterwards(self):
+        document = VectorDocument()
+        svg, inside = SvgPathObject(wavy_path(50), x_mm=3), SvgPathObject(wavy_path(9))
+        raster = RasterObject(settings={"contrast": 3})
+        for obj in (svg, GroupObject([ShapeObject("Rectangle", 5, 5), GroupObject([inside, TextObject(text="é")])]),
+                    raster, SketchObject()):
+            document.add(obj)
+        expected = json.dumps(document.serialize())
+        with mock.patch("laser_studio.models.vector_objects.bezier_path.path_to_subpaths") as convert:
+            data = document.serialize(deferred=True)
+            convert.assert_not_called()                                  # rien de long dans le fil de l'interface
+        svg.x_mm = 50                                                    # l'utilisateur continue pendant l'écriture
+        svg._local_path_data.lineTo(100, 100)
+        inside._local_path_data = QPainterPath()
+        document.remove_all(document.objects[:2])
+        self.assertEqual(background_json(data), expected)
+
+
+@unittest.skipIf(QApplication is None, "PyQt6 non importable ici")
+class HeavyDrawingTests(unittest.TestCase):
+    """Glisser un objet lourd : ni tracé recalculé ni dessin refait à chaque image."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.document = VectorDocument()
+        self.canvas = VectorCanvasView(LayersModel(), document=self.document)
+        self.addCleanup(self.canvas.deleteLater)
+        self.canvas.set_work_area(300.0, 200.0)
+        self.canvas.resize(600, 400)
+        self.heavy = self.document.add(SvgPathObject(wavy_path(150), x_mm=50, y_mm=80))
+        self.light = self.document.add(ShapeObject("Rectangle", 5, 5, x_mm=10, y_mm=10))
+        self.canvas.show()
+        self.app.processEvents()
+
+    def mouse(self, kind, dx=0):
+        start = self.canvas.mapFromScene(self.canvas.mm_to_scene(50, 80))
+        point = QPointF(start.x() + dx, start.y())
+        button = Qt.MouseButton.LeftButton
+        event = QMouseEvent(kind, point, QPointF(self.canvas.viewport().mapToGlobal(point.toPoint())), button,
+                            Qt.MouseButton.NoButton if kind == QMouseEvent.Type.MouseButtonRelease else button,
+                            Qt.KeyboardModifier.NoModifier)
+        QApplication.sendEvent(self.canvas.viewport(), event)
+        self.app.processEvents()
+
+    def modes(self):
+        return [self.canvas.item_for(obj).cacheMode() for obj in (self.heavy, self.light)]
+
+    def drag(self):
+        """(tracés refaits, dessins) pendant dix images d'un glisser."""
+        refreshed, drawn = [], []
+        paint, refresh = item_module.VectorGraphicsItem.paint, item_module.VectorGraphicsItem.refresh
+        with mock.patch.object(item_module.VectorGraphicsItem, "paint",
+                               lambda item, *args: (drawn.append(item.obj), paint(item, *args))[1]), \
+                mock.patch.object(item_module.VectorGraphicsItem, "refresh",
+                                  lambda item: (refreshed.append(item.obj), refresh(item))[1]):
+            for i in range(1, 11):
+                self.mouse(QMouseEvent.Type.MouseMove, 5 * i)
+        return refreshed.count(self.heavy), drawn.count(self.heavy)
+
+    def test_the_image_is_kept_during_the_drag_only(self):
+        mode, limit = QGraphicsItem.CacheMode, QPixmapCache.cacheLimit()
+        self.mouse(QMouseEvent.Type.MouseButtonPress)
+        refreshed, drawn = self.drag()
+        self.assertEqual(refreshed, 0)
+        self.assertEqual(drawn, 1)                                       # l'image gardée, puis seulement reposée
+        self.assertEqual(self.modes(), [mode.DeviceCoordinateCache, mode.NoCache])
+        scene_x = self.canvas.item_for(self.heavy).sceneTransform().dx()
+        self.mouse(QMouseEvent.Type.MouseButtonRelease, 50)
+        self.assertEqual(self.modes(), [mode.NoCache] * 2)               # couleur, thème, sélection : jamais périmés
+        self.assertEqual(QPixmapCache.cacheLimit(), limit)
+        self.assertGreater(self.heavy.x_mm, 50)
+        self.canvas.item_for(self.heavy).refresh()                       # la place posée est la bonne
+        self.assertAlmostEqual(self.canvas.item_for(self.heavy).sceneTransform().dx(), scene_x)
+
+    def test_a_turned_object_is_drawn_again(self):
+        self.canvas.item_for(self.heavy).keep_drawing(True)
+        self.heavy.rotation_deg = 90
+        self.canvas.item_for(self.heavy).keep_drawing(True)
+        self.assertEqual(self.modes()[0], QGraphicsItem.CacheMode.DeviceCoordinateCache)
+        self.heavy.rotation_deg = 30
+        self.canvas.item_for(self.heavy).keep_drawing(True)
+        self.assertEqual(self.modes()[0], QGraphicsItem.CacheMode.NoCache)
 
 
 if __name__ == "__main__":
