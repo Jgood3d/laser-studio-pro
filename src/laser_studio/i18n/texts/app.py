@@ -180,14 +180,14 @@ TEXTS = {
         "es": "Separador",
     },
     "toolbar.hint": {
-        "fr": "Glisser-déposer ou utiliser les boutons. Le bouton « Générer le G-Code », "
-              "l'arrêt d'urgence et le bouton de soutien restent toujours présents.",
-        "en": "Drag and drop or use the buttons. The “Generate G-Code” button, "
-              "the emergency stop and the support button always stay on the toolbar.",
-        "de": "Per Drag & Drop oder mit den Schaltflächen. Die Schaltflächen „G-Code erzeugen“, "
-              "Not-Halt und Unterstützung bleiben immer sichtbar.",
-        "es": "Arrastra o usa los botones. El botón «Generar G-Code», "
-              "la parada de emergencia y el botón de apoyo permanecen siempre.",
+        "fr": "Glisser-déposer ou utiliser les boutons. Le bouton « Générer le G-Code » et le bouton de soutien "
+              "restent toujours présents ; l'arrêt d'urgence est dans l'en-tête de la fenêtre.",
+        "en": "Drag and drop or use the buttons. The “Generate G-Code” button and the support button always stay "
+              "on the toolbar; the emergency stop is in the window header.",
+        "de": "Per Drag & Drop oder mit den Schaltflächen. Die Schaltflächen „G-Code erzeugen“ und Unterstützung "
+              "bleiben immer sichtbar; der Not-Halt ist in der Kopfzeile des Fensters.",
+        "es": "Arrastre o use los botones. El botón «Generar G-Code» y el botón de apoyo permanecen siempre; la "
+              "parada de emergencia está en el encabezado de la ventana.",
     },
     "settings.toolbar": {
         "fr": "Barre d'outils",

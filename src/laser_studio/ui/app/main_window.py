@@ -19,6 +19,8 @@ from laser_studio.controllers.compagnon_files import CompagnonFilesController
 from laser_studio.controllers.engraver import EngraverController
 from laser_studio.controllers.first_steps import FirstStepsController
 from laser_studio.controllers.job import JobController
+from laser_studio.controllers.engraver_badge import EngraverBadgeController
+from laser_studio.controllers.launch import LaunchController
 from laser_studio.controllers.separation_image import SeparationImage
 from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
@@ -68,6 +70,7 @@ from laser_studio.ui.tabs.job_queue.builder import build_job_queue_tab
 from laser_studio.ui.tabs.layers.builder import build_layers_tab
 from laser_studio.ui.tabs.png2svg.builder import build_png2svg_tab
 from laser_studio.ui.tabs.preview_2d import Preview2DTab
+from laser_studio.ui.tabs.preview_2d.launch_box import LaunchBox
 from laser_studio.ui.tabs.relief import build_relief_tab
 from laser_studio.ui.tabs.separation.builder import build_separation_tab
 from laser_studio.ui.dialogs.first_steps import open_first_steps
@@ -266,6 +269,7 @@ class FullLaserStudio(QMainWindow):
         self.insertToolBar(self.main_toolbar, header_bar)
         self.insertToolBarBreak(self.main_toolbar)
         self.tabs.bind_header(self.header)
+        self.header.set_emergency_stop(self.app_actions.emergency_stop)
         # Panneau du bas (graveur, G-Code, file d'attente) : seulement dans « Graver ».
         self.tabs.keep_bottom_panel_on(self.tab_vector_2d)
         self.header.name_edited.connect(self.project.set_name)
@@ -397,6 +401,30 @@ class FullLaserStudio(QMainWindow):
             "frame": self.engraver.frame,
         }, ui_preferences(), parent=self)
         actions.first_steps_requested.connect(lambda: open_first_steps(self, self.first_steps))
+        # Bloc de lancement de « Graver » : chaque étape appelle l'action des boutons existants.
+        self.launch = LaunchController(self.connection, self.engraver, self.job, self.placement,
+                                       current_gcode=self.tab_console_gcode.gcode,
+                                       generate=self.generate_current, parent=self)
+        self.launch.changed.connect(self.launch_box.set_step)
+        self.launch_box.set_step(self.launch.step)
+        self.launch_box.run_requested.connect(self.launch.run)
+        self.launch_box.skip_requested.connect(self.launch.launch_without_framing)
+        self.launch_box.skip_home_requested.connect(self.launch.skip_homing)
+        # Pastille d'état du graveur dans l'en-tête ; un clic : « Graver », ou l'onglet de la gravure suivie.
+        self.engraver_badge = EngraverBadgeController(self.connection, self.follows,
+                                                      machine_name=self.machines.current_name, parent=self)
+        self.engraver_badge.changed.connect(self.header.set_engraver_badge)
+        self.header.badge_clicked.connect(self.show_engraver_badge_target)
+        self.engraver_badge.refresh()
+        # Problème du calcul dans le bloc, et son bouton vers la page où le régler.
+        self.job.problem_changed.connect(self.launch_box.set_problem)
+        self.launch_box.go_requested.connect(self.show_problem_target)
+        # « Générer » depuis une autre page : on passe à « Graver », où le problème et son bouton se voient.
+        self.job.problem_changed.connect(lambda text, _target: text and self.tabs.show(self.tab_vector_2d))
+        job_actions = self.machine_panel.job_actions_panel
+        for signal in (job_actions.frame_requested, job_actions.frame_contour_requested, actions.frame_requested,
+                       actions.frame_contour_requested):
+            signal.connect(self.launch.note_framed)
         actions.about_requested.connect(controller.forms.about)
         actions.diagnostic_log_requested.connect(controller.forms.diagnostic_log)
         # Image
@@ -541,7 +569,8 @@ class FullLaserStudio(QMainWindow):
         tabs.addTab(self.layers_tab, tr("tab.layers"))
         # Visualisation 2D : G-Code généré ou importé (JobDisplay.plot), position de la tête et traits
         # déjà gravés pendant un job ; un clic sur une case de la matrice de test l'applique.
-        self.tab_vector_2d = Preview2DTab(self.job_position_box)
+        self.launch_box = LaunchBox()
+        self.tab_vector_2d = Preview2DTab(self.job_position_box, launch_box=self.launch_box)
         bind(self.tab_vector_2d.optimize_path_check, self.placement, "optimize_path")
         # Plateau de la machine dans l'aperçu 2D : repère tant qu'aucun job n'est généré.
         self.tab_vector_2d.set_bed(self.machine.bed_w, self.machine.bed_h)
@@ -635,6 +664,22 @@ class FullLaserStudio(QMainWindow):
             if file_path.lower().endswith(('.svg', '.dxf') + IMAGE_EXTENSIONS):
                 self.vector_editor.importer.import_file(file_path)
                 break
+
+    def show_engraver_badge_target(self):
+        """Clic sur la pastille d'état : l'onglet de la gravure suivie qu'elle montre, sinon « Graver »."""
+        follow = self.engraver_badge.shown_follow()
+        view = self.main_tabs_view
+        tabs = [view.widget(i) for i in range(view.count())]
+        tab = next((t for t in tabs if follow is not None and getattr(t, "machine_label", None) == follow.label),
+                   self.tab_vector_2d)
+        self.tabs.show(tab)
+
+    def show_problem_target(self, target):
+        """Bouton d'un problème du bloc Lancement : la page où le régler."""
+        if target == "grbl":
+            self.window_controller.show_settings_window("grbl")
+        else:
+            self.tabs.show({"prepare": self.tab_vector_editor, "layers": self.layers_tab}[target])
 
     def generate_current(self):
         """« Générer » : le relief quand l'onglet « Gravure en relief » est affiché, sinon le job."""

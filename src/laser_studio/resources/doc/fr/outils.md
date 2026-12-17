@@ -340,7 +340,7 @@ gravure a son onglet.
 Une graveuse dont l'onglet est ouvert est grisée dans la liste des ports :
 fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
 d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
-continue sur le Compagnon. L'**Arrêt d'urgence** de la barre d'outils (F9)
+continue sur le Compagnon. L'**Arrêt d'urgence** de l'en-tête (F9)
 arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
 sienne.
 

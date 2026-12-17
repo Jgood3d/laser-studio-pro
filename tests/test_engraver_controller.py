@@ -680,8 +680,8 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertTrue(win.connection.is_connected())
             self.assertTrue(panel.jog_panel.isEnabled())                    # commandes déverrouillées
             win.tab_console_gcode.set_gcode("G21\nG90\nM4 S0\nG1 X5 Y5 F3000 S100\nG0 X0 Y0\nM5\n")
-            stop = win.main_toolbar.stop_button_action
-            self.assertFalse(stop.isVisible())
+            stop = win.header.emergency_button
+            self.assertFalse(stop.isHidden())                               # en-tête : graveur connecté
             self.assertTrue(win.app_actions.emergency_stop.isEnabled())     # F9 : graveur connecté
             panel.jog_panel.send_job_requested.emit()
             # La gravure part dans son onglet de suivi, avec le port ouvert ; le panneau est libre.
@@ -689,10 +689,10 @@ class SimulatedWindowTests(unittest.TestCase):
             tab = win.main_tabs_view.currentWidget()
             self.assertEqual(tab.machine_label, follow.label)
             self.assertFalse(win.connection.is_connected())
-            self.assertTrue(stop.isVisible())                               # arrêt d'urgence dans la barre
+            self.assertFalse(stop.isHidden())                               # arrêt d'urgence dans l'en-tête
             self.assertTrue(win.app_actions.emergency_stop.isEnabled())
             self.assertTrue(self.wait(lambda: follow.state == "finished"), "le job ne s'est pas terminé")
-        self.assertFalse(stop.isVisible())
+        self.assertTrue(stop.isHidden())                                  # gravure finie, panneau sans port
         self.assertEqual(tab.progress_bar.value(), 100)
         self.assertEqual(tab.preview.burn.done, len(tab.preview.burn.segments))   # tout est rouge
         self.close_follow_tab(follow)
@@ -728,6 +728,46 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertEqual(dialog.states["home"].text(), tr("first_steps.done"))
             self.wait(lambda: win.connection.state == ms.READY)
         win.engraver.toggle_connection()                                    # déconnexion
+
+    def test_header_emergency_stop_stops_the_engraving_like_f9(self):
+        """Un clic sur le bouton de l'en-tête, sur n'importe quelle page : la gravure de l'onglet de suivi s'arrête
+        (interrompue, GRBL en alarme), puis une gravure envoyée par le panneau lui-même."""
+        from PyQt6.QtWidgets import QMessageBox
+        win, panel = self.win, self.win.machine_panel
+        stop = win.header.emergency_button
+        yes = QMessageBox.StandardButton.Yes
+        job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{i // 50} F3000 S300\n" for i in range(400)) + "M5\n"
+        with mock.patch.object(QMessageBox, "question", return_value=yes), \
+                mock.patch.object(QMessageBox, "warning", return_value=yes), \
+                mock.patch.object(QMessageBox, "information"):
+            self.assertTrue(stop.isHidden())                                # aucun graveur connecté
+            panel.connection_panel.refresh_requested.emit()
+            panel.connection_panel.connect_requested.emit()
+            self.assertFalse(stop.isHidden())
+            win.tab_console_gcode.set_gcode(job)
+            panel.jog_panel.send_job_requested.emit()
+            (follow,) = win.follows.follows                                # gravure dans son onglet de suivi
+            self.assertTrue(self.wait(lambda: follow.acked > 40))
+            win.tabs.show(win.tab_vector_editor)                            # depuis « Préparer »
+            self.assertFalse(stop.isHidden())
+            stop.click()                                                    # un seul clic
+            self.assertTrue(self.wait(lambda: not follow.active))
+            self.close_follow_tab(follow)
+            self.assertTrue(self.wait(lambda: win.connection.state == ms.ALARM))
+            win.engraver.unlock()
+            self.assertTrue(self.wait(lambda: win.connection.state == ms.READY))
+            win.connection.pause_status_poll()
+            win.engraver.start_stream(job, lambda ok: None)                 # gravure sur le port du panneau
+            self.assertTrue(self.wait(lambda: win.connection.is_streaming()))
+            stop.click()
+            self.assertTrue(self.wait(lambda: not win.connection.is_streaming()))
+            win.connection.resume_status_poll()
+            self.assertTrue(self.wait(lambda: win.connection.state in (ms.ALARM, ms.READY)))
+            if win.connection.state == ms.ALARM:                            # reset en mouvement : alarme
+                win.engraver.unlock()
+                self.assertTrue(self.wait(lambda: win.connection.state == ms.READY))
+        panel.connection_panel.connect_requested.emit()                     # déconnexion
+        self.assertTrue(self.wait(lambda: stop.isHidden()))
 
     def test_resume_after_an_emergency_stop(self):
         # Le cas vécu : arrêt d'urgence en pleine gravure, alarme, déverrouillage, puis « Reprendre ».

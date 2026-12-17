@@ -162,6 +162,11 @@ class EngraverController(QObject):
         self._point_timer.timeout.connect(self._point_off)
         connection.connection_changed.connect(lambda connected: connected or self._forget_pointing())
 
+    @property
+    def homing_supported(self):
+        """La machine gère le homing ($22 non nul) : True ; False sinon ; None tant que $$ n'est pas lu."""
+        return self._homing_supported
+
     # -- port et connexion
 
     def allowed(self, action, message_key="laser.connect_first"):

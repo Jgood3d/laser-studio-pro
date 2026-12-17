@@ -10,14 +10,47 @@ les étapes du travail en boutons, à la place de la barre d'onglets.
 C'est une vue : `step_requested(onglet)` quand on clique une étape, `close_requested(onglet)` sur sa croix
 (onglets fermables : relief, vectorisation, séparation, suivi d'une gravure), `name_edited(nom)` quand le
 nom est validé (Entrée ou sortie du champ), puis `save_requested` si c'est par Entrée. MainTabs.bind_header
-la tient d'accord avec les onglets.
+la tient d'accord avec les onglets. `set_emergency_stop(action)` ajoute à droite le bouton rouge de l'arrêt
+d'urgence (l'action F9), visible tant que l'action est active. À sa gauche, la pastille d'état du graveur :
+`set_engraver_badge((sorte, pourcentage, infobulle))` ou None pour la cacher (controllers/engraver_badge.py),
+`badge_clicked` au clic.
 """
 import os
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QToolButton, QVBoxLayout, QWidget
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PyQt6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QPushButton, QToolButton, QVBoxLayout,
+                             QWidget)
 
 from laser_studio.i18n import tr
+from laser_studio.models import engraver_badge as eb
+from laser_studio.ui.machine.status.state import STATE_COLORS, UNRESPONSIVE_STATE
+
+# Couleur du point de chaque sorte de pastille : celles des états GRBL du panneau du graveur. Le texte dit l'état,
+# la couleur n'est qu'un repère.
+BADGE_COLORS = {eb.CONNECTED: STATE_COLORS["Idle"], eb.ENGRAVING: STATE_COLORS["Run"],
+                eb.PAUSED: STATE_COLORS["Hold"], eb.ALARM: STATE_COLORS["Alarm"],
+                eb.UNRESPONSIVE: STATE_COLORS[UNRESPONSIVE_STATE], eb.RECONNECTING: STATE_COLORS[UNRESPONSIVE_STATE],
+                eb.HOMING: STATE_COLORS["Home"], eb.BUSY: STATE_COLORS["Jog"]}
+
+
+def badge_text(kind, percent=None):
+    """Texte de la pastille : « En gravure 42 % » quand l'avancement est connu."""
+    if kind == eb.ENGRAVING and percent is not None:
+        return tr("badge.engraving_percent").format(percent=percent)
+    return tr(f"badge.{kind}")
+
+
+def _dot(color):
+    pixmap = QPixmap(12, 12)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setBrush(QColor(color))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.drawEllipse(1, 1, 10, 10)
+    painter.end()
+    return QIcon(pixmap)
 
 
 class AppHeader(QWidget):
@@ -25,6 +58,7 @@ class AppHeader(QWidget):
     close_requested = pyqtSignal(object)
     name_edited = pyqtSignal(str)
     save_requested = pyqtSignal()      # Entrée dans le nom : enregistrer le projet sous ce nom
+    badge_clicked = pyqtSignal()       # pastille d'état du graveur
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -64,9 +98,50 @@ class AppHeader(QWidget):
         self._steps_row.setSpacing(2)
         row.addWidget(self.steps)
         row.addStretch(1)
+        self._row = row
+        self.engraver_badge = QPushButton()
+        self.engraver_badge.setObjectName("engraver_badge")
+        self.engraver_badge.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.engraver_badge.clicked.connect(self.badge_clicked)
+        # Largeur du plus long texte : les étapes du centre ne bougent pas quand l'état change.
+        metrics = self.engraver_badge.fontMetrics()
+        widest = max(metrics.horizontalAdvance(badge_text(kind, 100)) for kind in eb.KINDS)
+        self.engraver_badge.setFixedWidth(widest + 12 + 40)          # point, marges du bouton
+        self.engraver_badge.hide()
+        row.addWidget(self.engraver_badge)
+        self.emergency_button = None
         self._group = QButtonGroup(self)
         self.buttons = {}                  # onglet -> bouton de l'étape
         self._shown_name = ""
+
+    def set_emergency_stop(self, action):
+        """Bouton rouge de l'arrêt d'urgence, à droite : il déclenche `action` (F9, le même chemin que le clavier,
+        qui arrête aussi les gravures des onglets de suivi), et se montre tant qu'elle est active (un graveur
+        connecté ou une gravure suivie). Dans l'en-tête, qu'on ne peut pas masquer, contrairement à la barre
+        d'outils."""
+        button = QPushButton(tr("menu.job.emergency_stop_button"))
+        button.setObjectName("header_emergency_stop")
+        button.setProperty("role", "danger")              # rouge dans tous les thèmes (theme.py)
+        button.setToolTip(tr("menu.job.emergency_stop_tip"))
+        button.setAccessibleName(tr("menu.job.emergency_stop"))
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)     # Espace / Entrée restent au champ en cours de saisie
+        button.clicked.connect(action.trigger)
+        action.changed.connect(lambda: button.setVisible(action.isEnabled()))
+        button.setVisible(action.isEnabled())
+        self._row.addWidget(button)
+        self.emergency_button = button
+
+    def set_engraver_badge(self, badge):
+        """Pastille d'état du graveur : (sorte, pourcentage ou None, infobulle), ou None pour la cacher."""
+        self.engraver_badge.setVisible(badge is not None)
+        if badge is None:
+            return
+        kind, percent, tooltip = badge
+        text = badge_text(kind, percent)
+        self.engraver_badge.setText(text)
+        self.engraver_badge.setIcon(_dot(BADGE_COLORS[kind]))
+        self.engraver_badge.setToolTip(tooltip)
+        self.engraver_badge.setAccessibleName(tr("badge.accessible").format(state=text))
 
     # -- nom du projet
 

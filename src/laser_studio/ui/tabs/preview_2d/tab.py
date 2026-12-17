@@ -88,9 +88,10 @@ class Preview2DTab(QWidget):
     # Message pour la console (partie de l'aperçu impossible à dessiner).
     log = pyqtSignal(str)
 
-    def __init__(self, job_position_box, parent=None):
+    def __init__(self, job_position_box, parent=None, launch_box=None):
         super().__init__(parent)
         self.job_position_box = job_position_box
+        self.launch_box = launch_box        # bloc de lancement (LaunchBox), en tête de la colonne ; None : suivi
         # Suivi de la gravure du G-Code affiché, et son tracé rouge.
         self.burn = BurnTracker()
         self.burn_overlay = None
@@ -183,7 +184,8 @@ class Preview2DTab(QWidget):
     # -- construction
 
     def _side_panel(self):
-        """Options d'affichage, position du job sur le plateau, génération, puis statistiques du job."""
+        """Bloc de lancement, options d'affichage, position du job sur le plateau, génération, puis statistiques
+        du job."""
         panel = QWidget()
         panel.setProperty("role", "sidebar")              # panneau latéral (thèmes modernes)
         display = QGroupBox(tr("preview.display_box"))
@@ -197,6 +199,8 @@ class Preview2DTab(QWidget):
         layout = QVBoxLayout(panel)
         # Marge à gauche : les cadres ne touchent pas la poignée du séparateur.
         layout.setContentsMargins(SIDE_PANEL_LEFT_MARGIN, 0, 0, 0)
+        if self.launch_box is not None:
+            layout.addWidget(self.launch_box)
         layout.addWidget(display)
         if self.job_position_box is not None:      # None : onglet de suivi d'une gravure, rien à préparer
             layout.addWidget(self.job_position_box)

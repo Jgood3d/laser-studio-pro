@@ -100,6 +100,9 @@ class JobController(QObject):
     log = pyqtSignal(str)
     status = pyqtSignal(str)
     gcode_stale_changed = pyqtSignal(bool)
+    # Problème qui empêche de calculer (texte traduit, et où le régler : "prepare", "layers", "grbl" ou "") :
+    # affiché dans le bloc Lancement au lieu d'une fenêtre ; ("", "") quand il n'y en a plus.
+    problem_changed = pyqtSignal(str, str)
     relief_cell_applied = pyqtSignal(int, int)
 
     # Réglages GRBL sans effet sur le G-Code généré : leur changement ne le rend pas périmé.
@@ -133,6 +136,9 @@ class JobController(QObject):
         # (_pending_notes), repris par le job quand il est prêt (_set_job_gcode).
         self._pending_notes = []
         self._launch_notes = []
+        self.problem = ("", "")
+        self.imported.connect(self.clear_problem)
+        self.cleared.connect(self.clear_problem)
         self.generated.connect(lambda *_result: self._set_job_gcode(None))
         self.imported.connect(lambda *_args: self._set_job_gcode(None))
         for signal in (layers.changed, placement.changed):
@@ -146,7 +152,9 @@ class JobController(QObject):
     # -- G-Code périmé
 
     def mark_stale(self, *_args):
-        """Un réglage du job a changé : le G-Code généré (s'il y en a un) est à régénérer."""
+        """Un réglage du job a changé : le G-Code généré (s'il y en a un) est à régénérer, et le problème affiché
+        a peut-être disparu (il revient au calcul suivant s'il est toujours là)."""
+        self.clear_problem()
         if self._job_gcode is not None and not self._stale:
             self._stale = True
             self.gcode_stale_changed.emit(True)
@@ -332,6 +340,18 @@ class JobController(QObject):
             self.dialogs.error(tr("laser.error"), tr("gen.start_failed").format(error=error_text))
             return False
 
+    def report_problem(self, text, target=""):
+        """Le calcul s'arrête sur `text` : dans le bloc Lancement (problem_changed), et dans la barre d'état et le
+        journal (log), pour qu'il reste une trace quand le bloc n'est pas affiché."""
+        self.problem = (text, target)
+        self.log.emit(text)
+        self.problem_changed.emit(text, target)
+
+    def clear_problem(self, *_args):
+        if self.problem[0]:
+            self.problem = ("", "")
+            self.problem_changed.emit("", "")
+
     def launch_notes(self, gcode_text):
         """Points à vérifier avant d'envoyer `gcode_text` (phrases déjà traduites), en plus de ceux du graveur :
         ceux relevés à la génération (objets sur un calque désactivé, petits contours intérieurs découpés sans
@@ -355,6 +375,12 @@ class JobController(QObject):
         sides = ", ".join(f"{tr('laser.side_' + side)} {value:.1f} mm" for side, value in over.items())
         return [tr("laser.check_outside_bed").format(
             sides=sides, bed_w=self.machine.bed_w, bed_h=self.machine.bed_h)]
+
+    def _disabled_layer_names(self, objects):
+        """Calques désactivés qui portent des objets du dessin (dans l'ordre des calques)."""
+        used = {layer_id for obj in objects for layer_id, _path in obj.engraving_parts()}
+        return [layer.name for layer in self.layers.layers
+                if not layer.enabled and layer.id in used and layer.id != IGNORED_LAYER_ID]
 
     def _generation_notes(self, objects, layers_data):
         """Points à signaler au lancement, relevés dans le dessin au moment de générer."""
@@ -428,6 +454,7 @@ class JobController(QObject):
         return True
 
     def _generate(self):
+        self.clear_problem()
         max_speed_limit = self.machine.max_speed
         speeds_to_check = [(tr("gen.speed_row_engrave"), self.engrave_speed)]
         for layer in self.layers.layers:
@@ -458,7 +485,11 @@ class JobController(QObject):
         raster_items = extract_raster_items(objects)
         if not raster_items and not any(data["polygons"] for data in vector_layers_data.values()):
             # Un G-Code vide passait à « Graver » sans rien dire : on dit pourquoi, et on reste ici.
-            self.dialogs.info(tr("gen.nothing_title"), tr("gen.nothing_body"))
+            disabled = self._disabled_layer_names(objects)
+            if disabled:
+                self.report_problem(tr("gen.nothing_disabled").format(names=", ".join(disabled)), "layers")
+            else:
+                self.report_problem(tr("gen.nothing_title") + "\n" + tr("gen.nothing_body"), "prepare")
             return False
         if raster_items:
             self.check_engrave_layer()
@@ -467,10 +498,8 @@ class JobController(QObject):
                 widest = max(item_bounds(i)[2] - item_bounds(i)[0] for i in raster_items)
                 overscan = scan_margin(params.overscan_for(widest), image_scan_angle(params))[0]
                 if extent is not None and extent[0] - overscan < 0:
-                    self.dialogs.error(
-                        tr("gen.raster_overscan_title"),
-                        tr("gen.raster_overscan_body").format(
-                            overscan=overscan, start=extent[0] - overscan, tab_grbl=tr("tab.grbl_config")))
+                    self.report_problem(tr("gen.raster_overscan_title") + "\n" + tr("gen.raster_overscan_body").format(
+                        overscan=overscan, start=extent[0] - overscan, tab_grbl=tr("tab.grbl_config")), "grbl")
                     return False
 
         if params.enable_overscan:
@@ -484,13 +513,9 @@ class JobController(QObject):
                 # Balayage incliné du calque : dépassement en X de distance x |cos angle|.
                 vec_overscan_check = scan_margin(params.overscan_for(params.width_mm), layer_scan_angle(layer))[0]
                 if base_x + min_x - vec_overscan_check < 0:
-                    self.dialogs.error(
-                        tr("gen.overscan_vec_title"),
-                        tr("gen.overscan_vec_body").format(
-                            name=layer['name'], overscan=vec_overscan_check,
-                            start=base_x + min_x - vec_overscan_check, tab_grbl=tr("tab.grbl_config"),
-                        ),
-                    )
+                    self.report_problem(tr("gen.overscan_vec_title") + "\n" + tr("gen.overscan_vec_body").format(
+                        name=layer['name'], overscan=vec_overscan_check,
+                        start=base_x + min_x - vec_overscan_check, tab_grbl=tr("tab.grbl_config")), "grbl")
                     return False
 
         self.worker = AdvancedGCodeWorker(None, params, vector_layers_data,

@@ -20,9 +20,6 @@ from laser_studio.models import machine_state as ms
 from laser_studio.ui.machine.status.state import UNRESPONSIVE_STATE
 
 
-# États où le graveur bouge ou travaille : l'arrêt d'urgence s'affiche dans la barre d'outils.
-RUNNING_STATES = (ms.STREAMING, ms.HOMING, ms.COMMANDS)
-
 
 def set_homing_available(checkboxes, available, tip):
     """Cases « Inclure $H » (Configuration GRBL, matrice de test) : grisées et
@@ -213,8 +210,7 @@ class JobDisplay(QObject):
         connection = self.connection
         self.machine_panel.set_machine_state(connection.is_connected(), connection.can)
         follows = self.follows_active()
-        self.actions.set_machine_state(connection.can(ms.REALTIME) or follows,
-                                       connection.state in RUNNING_STATES or follows)
+        self.actions.set_machine_state(connection.can(ms.REALTIME) or follows)
 
     def _port_lost(self):
         self._log(tr("laser.port_lost"))

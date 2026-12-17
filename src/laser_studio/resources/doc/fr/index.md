@@ -158,6 +158,36 @@ matériaux](calques-et-materiaux.md).
 **Graver** : l'aperçu du G-Code généré, la position du job sur le
 plateau et la durée estimée, avant de lancer la gravure.
 
+En tête de sa colonne de droite, le bloc **Lancement** a un seul bouton,
+dont le texte dit ce qu'il reste à faire : **Connecter**, **Origine**
+(seulement si la machine gère le homing et qu'il n'est pas fait),
+**Calculer** (le G-Code, à refaire après un changement), **Cadrer**, puis
+**Lancer** ; pendant une gravure, **Pause** ou **Reprendre**, et
+**Déverrouiller** en cas d'alarme. Il fait exactement ce que font les
+boutons du panneau du bas, avec la même confirmation de sécurité avant de
+lancer. À l'étape **Cadrer**, le petit bouton **Lancer sans cadrer** sert à
+regraver une pièce déjà en place. À l'étape **Origine**, le petit bouton
+**Passer l'origine** n'envoie rien au graveur et passe à l'étape suivante :
+sans origine, le zéro du job est la position de la tête à la mise sous
+tension du graveur, ou celle posée par **Placer l'origine ici** (cadre
+*Jobs*). Ce choix vaut jusqu'à la déconnexion, une alarme ou une perte de
+position ; l'origine est ensuite redemandée. Le cadrage est redemandé dès que la
+position du job ou le G-Code change. Quand il devient **Lancer**, le bouton
+reste inactif un court instant, pour qu'un double clic ne lance rien ; et un
+clic ne fait jamais que ce qu'annonçait le bouton au moment du clic.
+
+Quand rien ne peut partir, le bloc dit pourquoi : graveur non connecté, en
+alarme ou occupé, ou G-Code à **Recalculer** parce que le dessin ou les
+réglages ont changé depuis le calcul. Si le calcul s'arrête (rien à graver,
+objets sur un calque désactivé, surbalayage qui sortirait du plateau), la
+raison s'affiche en rouge dans le bloc (la page **Graver** s'ouvre si vous
+avez lancé le calcul depuis une autre page), avec un bouton vers la page où la
+régler (*Préparer*, *Configurer* ou *Configuration GRBL*) ; elle reste aussi
+dans la barre d'état et le journal, et s'efface au calcul suivant ou dès
+que le dessin ou les réglages changent. Les questions de sécurité (vitesse
+au-delà de la limite de la machine, confirmation et compte à rebours avant
+l'envoi) restent des fenêtres.
+
 D'autres onglets s'ouvrent depuis le menu *Outils* et se ferment par leur
 croix : *Vectorisation d'image* (une image devient un dessin vectoriel),
 *Séparation couleur / verre* et *Gravure en relief*.
@@ -200,6 +230,19 @@ Survolez un bouton : son infobulle donne aussi son raccourci clavier.
 Le menu **Job** regroupe les raccourcis : **F5** générer, **F6** et
 **Maj+F6** cadrer, **Ctrl+Entrée** envoyer au laser, **F7** pause, **F8**
 reprise (après une pause ou un arrêt), **F9** arrêt d'urgence.
+
+Dès qu'un graveur est connecté (USB ou Compagnon), le bouton rouge
+**ARRÊT D'URGENCE** apparaît en haut à droite de la fenêtre, sur les trois
+pages. Un clic fait exactement comme **F9** : le graveur s'arrête tout de
+suite, et les gravures des onglets de suivi aussi.
+
+À sa gauche, une pastille dit en un mot l'état du graveur : **Connecté**,
+**En gravure** (avec le pourcentage), **En pause**, **Alarme**, **Ne répond
+pas**, **Reconnexion…**, **Origine en cours** ou **Occupé**. Elle montre
+aussi une gravure lancée dans un onglet de suivi (USB ou Compagnon) ; s'il y
+en a plusieurs, la première, et son infobulle compte les autres. L'infobulle
+donne la machine et le port ; un clic ouvre **Graver**, ou l'onglet de la
+gravure suivie. Elle disparaît quand aucun graveur n'est connecté.
 
 Après la confirmation, un **compte à rebours** de 5 secondes laisse le temps
 de mettre vos lunettes de protection, avec un bip doux à chaque seconde :
