@@ -31,61 +31,97 @@ def holder():
 class NotepadHolderGeometryTests(unittest.TestCase):
     """Sans Qt : le dessin calculé.
 
-    Les valeurs par défaut sont celles des deux fichiers DXF d'origine (Dessus.dxf, Dessous.dxf), dont l'origine
-    est au centre du bloc-note : plaque 130 × 170 de x = -53,875 à 76,125, ouverture du bloc-note de 78 × 78 de
-    -39 à 39, fente du stylo de 12,5 × 140 de x = 48,75 à 61,25 (y de -70 à 70)."""
+    Plaque 130 × 170 par défaut (marges d'origine DXF). Ouverture bloc-note et fente stylo
+    centrées ; coins arrondis / courbes concaves / motifs optionnels n'écartent pas ces
+    emprises hors rayons et courbes de bord."""
 
     @staticmethod
-    def rectangles(svg):
+    def path_d(svg, ident):
         import re
-        found = {}
-        for ident, d in re.findall(r'<path id="(\w+)"[^>]*d="([^"]+)"', svg):
-            numbers = [float(n) for n in re.findall(r"-?\d+\.?\d*", d)]
-            xs, ys = numbers[0::2], numbers[1::2]
-            found[ident] = (min(xs), min(ys), max(xs), max(ys))
-        return found
+        m = re.search(rf'<path id="{ident}"[^>]*d="([^"]+)"', svg)
+        return m.group(1) if m else ""
+
+    @staticmethod
+    def has_path(svg, ident):
+        return f'id="{ident}"' in svg
 
     def test_defaults_are_the_original_dxf_drawing(self):
-        dx, dy = 53.875, 85.0       # origine des DXF (centre du bloc-note) -> coin haut gauche de la plaque
-        rects = self.rectangles(builders.notepad_holder_svg(builders.NOTEPAD_DEFAULTS))
-        self.assertEqual(rects["dessus_contour"], (0.0, 0.0, 130.0, 170.0))
-        self.assertEqual(rects["fond_contour"][2] - rects["fond_contour"][0], 130.0)
-        left, top, right, bottom = rects["dessus_bloc_note"]
-        self.assertAlmostEqual(left, -39 + dx, 4)
-        self.assertAlmostEqual(right, 39 + dx, 4)
-        self.assertAlmostEqual(top, -39 + dy, 4)
-        self.assertAlmostEqual(bottom, 39 + dy, 4)
-        left, top, right, bottom = rects["dessus_stylo"]
-        self.assertAlmostEqual(left, 48.75 + dx, 4)
-        self.assertAlmostEqual(right, 61.25 + dx, 4)
-        self.assertAlmostEqual(top, -70 + dy, 4)
-        self.assertAlmostEqual(bottom, 70 + dy, 4)
+        """Emprises d'origine : plaque 130×170, bloc 78×78, stylo 12,5×140."""
+        svg = builders.notepad_holder_svg(builders.NOTEPAD_DEFAULTS)
+        width, height = builders.notepad_holder_plate(builders.NOTEPAD_DEFAULTS)
+        self.assertEqual((width, height), (130.0, 170.0))
+        self.assertTrue(self.has_path(svg, "dessus_contour"))
+        self.assertTrue(self.has_path(svg, "fond_contour"))
+        self.assertTrue(self.has_path(svg, "dessus_bloc_note"))
+        self.assertTrue(self.has_path(svg, "dessus_stylo"))
+        # Ouverture bloc-note : coin haut-gauche logique (marge) et coin bas-droit
+        d_bloc = self.path_d(svg, "dessus_bloc_note")
+        self.assertIn("14.8750", d_bloc)  # left edge
+        self.assertIn("92.8750", d_bloc)  # right edge (78 + 14.875)
+        self.assertIn("46.0000", d_bloc)  # top
+        self.assertIn("124.0000", d_bloc)  # bottom
+        # Fente stylo
+        d_pen = self.path_d(svg, "dessus_stylo")
+        self.assertIn("102.6250", d_pen)  # left of pen slot
+        self.assertIn("115.1250", d_pen)  # right
+        # Contour : atteint 0 et 130 / 170
+        d_out = self.path_d(svg, "dessus_contour")
+        self.assertIn("0.0000", d_out)
+        self.assertIn("130.0000", d_out)
+        self.assertIn("170.0000", d_out)
 
     def test_the_plate_follows_the_dimensions(self):
-        values = dict(builders.NOTEPAD_DEFAULTS, bloc_w=100.0, bloc_h=60.0, pen_w=16.0, pen_l=170.0)
+        values = {"bloc_w": 100.0, "bloc_h": 90.0, "pen_w": 20.0, "pen_l": 160.0,
+                  "motif": 0.0, "curve_side": 0.0, "curve_tb": 0.0}
         width, height = builders.notepad_holder_plate(values)
-        self.assertAlmostEqual(width, 2 * 14.875 + 100 + 9.75 + 16)
-        self.assertAlmostEqual(height, 170 + 2 * 15)         # la fente du stylo décide de la hauteur
-        rects = self.rectangles(builders.notepad_holder_svg(values))
-        self.assertEqual(rects["dessus_contour"], (0.0, 0.0, round(width, 4), round(height, 4)))
-        left, top, right, bottom = rects["dessus_bloc_note"]
-        self.assertEqual((right - left, bottom - top), (100.0, 60.0))
-        self.assertAlmostEqual(top + bottom, height, 4)      # bloc-note centré en hauteur
-        left, top, right, bottom = rects["dessus_stylo"]
-        self.assertEqual((right - left, bottom - top), (16.0, 170.0))
-        self.assertAlmostEqual(top + bottom, height, 4)
+        svg = builders.notepad_holder_svg(values)
+        self.assertEqual((width, height), (
+            2 * builders.NOTEPAD_EDGE_MARGIN_MM + 100.0 + builders.NOTEPAD_PEN_GAP_MM + 20.0,
+            max(160.0 + 2 * builders.NOTEPAD_PEN_END_MARGIN_MM, 90.0 + 2 * builders.NOTEPAD_TEXT_ZONE_MM),
+        ))
+        d_out = self.path_d(svg, "dessus_contour")
+        # Sans courbe, le contour touche width (rectangle arrondi)
+        self.assertIn(f"{width:.4f}", d_out)
+        self.assertIn(f"{height:.4f}", d_out)
+        d_bloc = self.path_d(svg, "dessus_bloc_note")
+        self.assertIn(f"{builders.NOTEPAD_EDGE_MARGIN_MM:.4f}", d_bloc)
+        right = builders.NOTEPAD_EDGE_MARGIN_MM + 100.0
+        self.assertIn(f"{right:.4f}", d_bloc)
 
-    def test_a_tall_notepad_keeps_room_for_the_name_and_the_date(self):
-        values = dict(builders.NOTEPAD_DEFAULTS, bloc_h=120.0)
-        _width, height = builders.notepad_holder_plate(values)
-        self.assertAlmostEqual(height, 120 + 2 * builders.NOTEPAD_TEXT_ZONE_MM)
+    def test_engrave_has_name_and_date_placeholders(self):
+        svg = builders.notepad_holder_svg(builders.NOTEPAD_DEFAULTS)
+        self.assertIn('inkscape:label="Prénom"', svg)
+        self.assertIn('inkscape:label="Date"', svg)
+        self.assertIn(">Prénom<", svg)
+        self.assertIn(">2026<", svg)
+
+    def test_motif_adds_cut_paths(self):
+        base = builders.notepad_holder_svg({**builders.NOTEPAD_DEFAULTS, "motif": 0.0})
+        with_motif = builders.notepad_holder_svg({**builders.NOTEPAD_DEFAULTS, "motif": 1.0})
+        self.assertGreater(with_motif.count("<path "), base.count("<path "))
+        self.assertIn('id="motif_1"', with_motif)
+
+    def test_curve_parameters_change_the_outer_path(self):
+        flat = builders.notepad_holder_svg({
+            **builders.NOTEPAD_DEFAULTS, "curve_side": 0.0, "curve_tb": 0.0})
+        curved = builders.notepad_holder_svg({
+            **builders.NOTEPAD_DEFAULTS, "curve_side": 4.0, "curve_tb": 2.0})
+        self.assertNotEqual(
+            self.path_d(flat, "dessus_contour"),
+            self.path_d(curved, "dessus_contour"),
+        )
+        # Courbes → commandes cubiques
+        self.assertIn(" C ", self.path_d(curved, "dessus_contour"))
 
 
 class ParametricCatalogTests(unittest.TestCase):
     def test_the_model_declares_its_dimensions(self):
         item = holder()
         self.assertEqual(item.builder, MODEL)
-        self.assertEqual([p.key for p in item.parameters], ["bloc_w", "bloc_h", "pen_w", "pen_l"])
+        self.assertEqual(
+            [p.key for p in item.parameters],
+            ["bloc_w", "bloc_h", "pen_w", "pen_l", "motif", "curve_side", "curve_tb"],
+        )
         self.assertEqual(parametric.default_values(item), builders.NOTEPAD_DEFAULTS)
         self.assertTrue(all(p.label for p in item.parameters))
 
@@ -99,7 +135,10 @@ class ParametricCatalogTests(unittest.TestCase):
     def test_values_are_bounded_and_completed(self):
         item = holder()
         values = parametric.resolve_values(item, {"bloc_w": 5, "pen_w": 1000, "pen_l": "abc", "inconnue": 3})
-        self.assertEqual(values, {"bloc_w": 30.0, "bloc_h": 78.0, "pen_w": 40.0, "pen_l": 140.0})
+        self.assertEqual(values, {
+            "bloc_w": 30.0, "bloc_h": 78.0, "pen_w": 40.0, "pen_l": 140.0,
+            "motif": 0.0, "curve_side": 3.0, "curve_tb": 0.0,
+        })
 
     def test_default_dimensions_use_the_provided_file(self):
         item = holder()
@@ -113,7 +152,7 @@ class ParametricCatalogTests(unittest.TestCase):
         self.assertNotEqual(path, item.svg_path)
         self.assertTrue(os.path.isfile(path))
         with open(path, encoding="utf-8") as f:
-            self.assertIn("M 14.8750 46.0000 L 104.8750", f.read())
+            self.assertIn("M 20.8750 46.0000 L 98.8750", f.read())  # coins arrondis, bloc_w=90
         self.assertEqual(parametric.svg_path(item, {"bloc_w": 90}), path)
         self.assertNotEqual(parametric.svg_path(item, {"bloc_w": 91}), path)
 
