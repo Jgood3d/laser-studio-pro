@@ -9,7 +9,7 @@ ImageToolbarActions (actions de la barre d'outils sur l'image).
 """
 from types import SimpleNamespace
 
-from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QMessageBox, QScrollArea, QSplitter, QTabWidget,
+from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QScrollArea, QSplitter, QTabWidget,
                              QToolBar, QVBoxLayout, QWidget)
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
@@ -166,6 +166,7 @@ class FullLaserStudio(QMainWindow):
             log_to_console=self.log_message,
             dialogs=self.dialogs,
             show_name=lambda name, path: self.header.set_project(name, path, self.machine.bed_w, self.machine.bed_h),
+            clear=self.state.clear_project, finish_edits=self.state.finish_edits,
         )
         self.autosave_timer = QTimer()
         self.autosave_timer.setInterval(5 * 60 * 1000)
@@ -197,6 +198,7 @@ class FullLaserStudio(QMainWindow):
         # affichage de la fenêtre (voir showEvent).
         self._autosave_recovery_pending = True
         self.job_queue.load()
+        self.project.mark_saved()                  # projet neuf : rien à enregistrer
 
     # -- Construction de la fenêtre
 
@@ -349,7 +351,9 @@ class FullLaserStudio(QMainWindow):
         """Abonne les parties de la fenêtre aux signaux du menu et de la barre d'outils (AppActions)."""
         controller = self.window_controller
         # Fichier
+        actions.new_project_requested.connect(self.project.new)
         actions.save_project_requested.connect(self.project.save)
+        actions.save_project_as_requested.connect(self.project.save_as)
         actions.gcode_export_requested.connect(
             lambda extension: self.job.export_gcode(extension, self.tab_console_gcode.gcode()))
         actions.vector_export_requested.connect(self.vector_editor.exporter.export)
@@ -445,6 +449,7 @@ class FullLaserStudio(QMainWindow):
         self.job.generated.connect(display.show_generated)
         self.job.failed.connect(display.generation_failed)
         self.job.imported.connect(display.show_imported)
+        self.job.cleared.connect(display.clear)
         self.tab_vector_2d.display_options_changed.connect(display.redraw)
 
     def _add_image_floating_toolbars(self):
@@ -593,37 +598,18 @@ class FullLaserStudio(QMainWindow):
     def closeEvent(self, event):
         self.state.save_machine_settings()
         self.tabs.save_splitter_sizes()
-        reply = QMessageBox.question(
-            self,
-            tr("ui.quit_title"),
-            tr("ui.quit_save_prompt"),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Yes
-        )
-
-        if reply == QMessageBox.StandardButton.Yes:
-            # Enregistrement annulé ou en échec : on reste ouvert, rien n'est perdu.
-            if not self.project.save():
-                event.ignore()
-                return
-            self._flush_background_writes()
-            if getattr(self, "power_inhibit", None) is not None:
-                self.power_inhibit.shutdown()
-            self.connection.shutdown()
-            self.follows.shutdown()
-            event.accept()
-        elif reply == QMessageBox.StandardButton.No:
-            # Fermeture volontaire sans enregistrer : la sauvegarde automatique ne
-            # doit pas être proposée en récupération au prochain démarrage.
-            self.project.discard_autosave()
-            self._flush_background_writes()
-            if getattr(self, "power_inhibit", None) is not None:
-                self.power_inhibit.shutdown()
-            self.connection.shutdown()
-            self.follows.shutdown()
-            event.accept()
-        else:
+        if not self.project.confirm_leave():       # annulé, ou enregistrement annulé ou en échec : on reste ouvert
             event.ignore()
+            return
+        # Fermeture voulue : la sauvegarde automatique ne doit pas être proposée en récupération au prochain
+        # démarrage.
+        self.project.discard_autosave()
+        self._flush_background_writes()
+        if getattr(self, "power_inhibit", None) is not None:
+            self.power_inhibit.shutdown()
+        self.connection.shutdown()
+        self.follows.shutdown()
+        event.accept()
 
     def _flush_background_writes(self):
         """Attend (au plus quelques secondes) la fin des sauvegardes en

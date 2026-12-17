@@ -3,6 +3,7 @@ déplacement fin au clavier. Le canevas demande la traduction, le contrôleur ex
 nudge_requested).
 
     command = key_command(event)            # "copy", "delete"… ou None
+    list_forwards(event)                    # touche que la liste des objets laisse au canevas
     zoom_direction(event)                   # +1, -1 ou 0
     arrow_nudge(event)                      # (dx, dy, maj, alt) ou None
     command_shortcut("group")               # « Ctrl+G »
@@ -22,10 +23,14 @@ STANDARD_COMMANDS = (
 )
 # Ctrl + touche, et touche seule.
 # Ctrl+L : simplifier le tracé, comme dans Inkscape.
+# Couper n'est pas dans STANDARD_COMMANDS : la plateforme y ajoute Maj+Suppr, qui supprime déjà sans rien copier.
+# Ctrl+0 (tout le plateau) : en AZERTY, la touche 0 sans Maj est « à ».
 CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate", Qt.Key.Key_I: "select_invert",
-                    Qt.Key.Key_L: "simplify"}
-# Ctrl+Maj : coller sur place.
-CONTROL_SHIFT_COMMANDS = {Qt.Key.Key_V: "paste_in_place", Qt.Key.Key_M: "transform"}   # Ctrl+Maj+M : Inkscape
+                    Qt.Key.Key_L: "simplify", Qt.Key.Key_X: "cut", Qt.Key.Key_0: "zoom_plate",
+                    Qt.Key.Key_Agrave: "zoom_plate"}
+# Ctrl+Maj : coller sur place ; Ctrl+Maj+M : Inkscape ; Ctrl+Maj+0 : le 0 du haut en AZERTY.
+CONTROL_SHIFT_COMMANDS = {Qt.Key.Key_V: "paste_in_place", Qt.Key.Key_M: "transform", Qt.Key.Key_G: "ungroup",
+                          Qt.Key.Key_0: "zoom_plate"}
 # Ctrl+Alt + flèche : aligner sur un bord ; Ctrl+Alt+C : centrer (Alt + flèche seul reste le petit pas).
 CONTROL_ALT_COMMANDS = {Qt.Key.Key_Left: "align_left", Qt.Key.Key_Right: "align_right", Qt.Key.Key_Up: "align_top",
                         Qt.Key.Key_Down: "align_bottom", Qt.Key.Key_C: "align_center"}
@@ -59,6 +64,11 @@ def _control(event):
     return bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
 
 
+def is_control(event):
+    """Vrai avec Ctrl sans Alt (AltGr, sous Windows, est Ctrl+Alt : il tape un caractère)."""
+    return _control(event) and not event.modifiers() & Qt.KeyboardModifier.AltModifier
+
+
 def _only(event, *wanted):
     """Vrai si les modificateurs de `event` sont exactement `wanted` (pavé numérique mis à part)."""
     expected = Qt.KeyboardModifier.NoModifier
@@ -80,7 +90,7 @@ def key_command(event):
     for sequence, command in STANDARD_COMMANDS:
         if event.matches(sequence):
             return command
-    if _control(event) and event.key() in CONTROL_COMMANDS:
+    if _only(event, control) and event.key() in CONTROL_COMMANDS:     # exactement : Ctrl+Maj+G n'est pas Ctrl+G
         return CONTROL_COMMANDS[event.key()]
     alt = event.modifiers() & Qt.KeyboardModifier.AltModifier
     if alt and not _control(event) and event.key() in ALT_COMMANDS:     # Maj permise : « + » en AZERTY
@@ -96,9 +106,16 @@ def key_command(event):
     return PLAIN_COMMANDS.get(event.key())
 
 
+def list_forwards(event):
+    """Touche que la liste des objets laisse au canevas : une commande ou un zoom avec Ctrl ou Alt, et Suppr. Les
+    autres lui restent (flèches, Origine et Fin, Ctrl+A, lettres qui cherchent un nom)."""
+    modified = event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
+    return bool(event.key() in PLAIN_COMMANDS or modified and (key_command(event) or zoom_direction(event)))
+
+
 def command_shortcut(command):
-    """Raccourci de la commande `command` tel que l'affiche la plateforme (« Ctrl+G », « Suppr »…), ou "" :
-    l'infobulle du bouton le montre, d'après la même table que le clavier."""
+    """Raccourci de la commande ou de l'outil `command` tel que l'affiche la plateforme (« Ctrl+G », « Suppr »…),
+    ou "" : l'infobulle du bouton le montre, d'après la même table que le clavier."""
     sequences = [QKeySequence(standard) for standard, name in STANDARD_COMMANDS if name == command]
     sequences += [QKeySequence(Qt.KeyboardModifier.ControlModifier.value | key.value)
                   for key, name in CONTROL_COMMANDS.items() if name == command]
@@ -115,6 +132,7 @@ def command_shortcut(command):
     sequences += [QKeySequence(key.value) for key, name in ORDER_COMMANDS.items() if name == command]
     sequences += [QKeySequence(text) for text, name in TEXT_COMMANDS.items() if name == command]
     sequences += [QKeySequence(key.value) for key, name in LETTER_COMMANDS.items() if name == command]
+    sequences += [QKeySequence(key.value) for key, name in (*TOOL_KEYS.items(), (TEXT_KEY, "text")) if name == command]
     if command in PLAIN_COMMANDS.values():
         return tr("keys.delete")                                  # Qt écrirait « Del » dans toutes les langues
     sequences += {"zoom_in": [QKeySequence(QKeySequence.StandardKey.ZoomIn)],

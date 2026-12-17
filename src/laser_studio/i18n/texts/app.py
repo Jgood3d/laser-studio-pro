@@ -7,6 +7,13 @@ TEXTS = {
         "fr": "Enregistrer le projet", "en": "Save Project",
         "de": "Projekt speichern", "es": "Guardar proyecto",
     },
+    "menu.file.new_project": {
+        "fr": "Nouveau projet", "en": "New Project", "de": "Neues Projekt", "es": "Nuevo proyecto",
+    },
+    "menu.file.save_project_as": {
+        "fr": "Enregistrer le projet sous…", "en": "Save Project As…",
+        "de": "Projekt speichern unter…", "es": "Guardar proyecto como…",
+    },
     "menu.file.open_project": {
         "fr": "Ouvrir un projet", "en": "Open Project",
         "de": "Projekt öffnen", "es": "Abrir proyecto",
@@ -606,17 +613,14 @@ TEXTS = {
         "fr": "Laser Studio Pro — contrôleur GRBL", "en": "Laser Studio Pro — GRBL controller",
         "de": "Laser Studio Pro — GRBL-Steuerung", "es": "Laser Studio Pro — controlador GRBL",
     },
-    "ui.quit_title": {
-        "fr": "Quitter",
-        "en": "Exit",
-        "de": "Beenden",
-        "es": "Salir",
+    "project.unsaved_title": {
+        "fr": "Projet modifié", "en": "Project modified", "de": "Projekt geändert", "es": "Proyecto modificado",
     },
-    "ui.quit_save_prompt": {
-        "fr": "Veux-tu sauvegarder le projet avant de fermer ?",
-        "en": "Do you want to save the project before closing?",
-        "de": "Möchtest du das Projekt vor dem Schließen speichern?",
-        "es": "¿Quieres guardar el proyecto antes de cerrar?",
+    "project.unsaved_body": {
+        "fr": "Le projet a des modifications non enregistrées. Voulez-vous l'enregistrer ?",
+        "en": "The project has unsaved changes. Do you want to save it?",
+        "de": "Das Projekt enthält nicht gespeicherte Änderungen. Möchten Sie es speichern?",
+        "es": "El proyecto tiene cambios sin guardar. ¿Desea guardarlo?",
     },
     "ui.about_title": {
         "fr": "À propos et soutien",
@@ -708,10 +712,10 @@ TEXTS = {
         "es": "Reanudar: tras una pausa (~), o el trabajo interrumpido donde se detuvo (F8)",
     },
     "ui.reset": {
-        "fr": "Reset GRBL (Ctrl+X)",
-        "en": "Reset GRBL (Ctrl+X)",
-        "de": "GRBL-Reset (Strg+X)",
-        "es": "Reset GRBL (Ctrl+X)",
+        "fr": "Reset GRBL",
+        "en": "Reset GRBL",
+        "de": "GRBL-Reset",
+        "es": "Reset GRBL",
     },
     "ui.kill": {
         "fr": "Arrêt d'urgence (F9)",

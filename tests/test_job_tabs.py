@@ -9,7 +9,8 @@ ROOT = os.path.join(REPO, "src", "laser_studio")
 sys.path.insert(0, os.path.dirname(ROOT))
 
 try:
-    from PyQt6.QtCore import QPointF, Qt
+    from PyQt6.QtCore import QPoint, QPointF, Qt
+    from PyQt6.QtGui import QWheelEvent
     from PyQt6.QtWidgets import QApplication, QGroupBox, QLabel, QPlainTextEdit, QPushButton
     from laser_studio.i18n import tr
     from laser_studio.ui.tabs.console import ConsoleTab
@@ -50,6 +51,22 @@ class Preview2DTabTests(_TabTest):
         self.assertEqual(len(received), 3)
         tab.optimize_path_check.toggle()  # prochaine génération seulement
         self.assertEqual(len(received), 3)
+
+    def test_empty_bed_says_what_to_do_in_the_theme_colour(self):
+        """Plateau vide : le conseil au milieu du plateau (pas sous l'axe), dans la couleur des textes du canevas ;
+        il revient quand le G-Code est effacé (« Nouveau »)."""
+        from laser_studio.ui.app.theme import theme_color
+        tab = self.make(Preview2DTab, QGroupBox("Position"))
+        tab.set_bed(300, 200)
+        color = theme_color("canvas_label", "#cccccc").name()
+        self.assertIn(color, tab.info_text_item.toHtml())
+        self.assertEqual((tab.info_text_item.pos().x(), tab.info_text_item.pos().y()), (150, 100))
+        tab.show_gcode("G0 X0 Y0\nG1 X10 Y10 S100\n")
+        self.assertNotIn(tr("ui.plot_empty_state"), tab.info_text_item.toPlainText())
+        tab.clear_gcode()
+        self.assertIn(tr("ui.plot_empty_state"), tab.info_text_item.toPlainText())
+        self.assertIs(tab.info_text_item.getViewBox(), tab.plot_widget.getPlotItem().vb)
+        self.assertEqual((tab.info_text_item.pos().x(), tab.info_text_item.pos().y()), (150, 100))
 
     def test_negative_preview_is_off_by_default(self):
         """Aperçu réaliste par défaut : le négatif inversait zones gravées et non gravées."""
@@ -159,7 +176,7 @@ class JobStatsPanelTests(_TabTest):
         box = QGroupBox("Position")
         tab = self.make(Preview2DTab, box)
         self.assertEqual(tab.splitter.orientation(), Qt.Orientation.Horizontal)
-        self.assertIs(tab.splitter.widget(1), tab.side_panel)
+        self.assertIs(tab.splitter.widget(1).widget(), tab.side_panel)
         self.assertTrue(tab.splitter.widget(0).isAncestorOf(tab.plot_widget))
         layout = tab.side_panel.layout()
         # Options d'affichage, puis position du job, génération (« Optimiser le chemin » change le G-Code, pas
@@ -184,13 +201,45 @@ class JobStatsPanelTests(_TabTest):
         tab.show_gcode("G0 X1 Y1\n")                               # nouveau G-Code : simulation arrêtée
         self.assertFalse(tab.simulate_action.isChecked())
 
+    def test_side_panel_scrolls_instead_of_crushing_its_boxes(self):
+        from laser_studio.ui.machine.job_position.box import JobPositionBox
+        from laser_studio.ui.wheel_guard import WheelGuard
+        box = JobPositionBox()
+        tab = self.make(Preview2DTab, box)
+        guard = WheelGuard()
+        self.app.installEventFilter(guard)
+        self.addCleanup(self.app.removeEventFilter, guard)
+        bar = tab.side_scroll.verticalScrollBar()
+        for height, scrolls in ((300, True), (1000, False)):
+            tab.resize(1000, height)
+            tab.show()
+            self.app.processEvents()
+            self.assertEqual(bar.maximum() > 0, scrolls)
+            self.assertEqual(tab.side_scroll.horizontalScrollBar().maximum(), 0)
+            layout = tab.side_panel.layout()
+            for group in (layout.itemAt(i).widget() for i in range(4)):
+                self.assertGreaterEqual(group.height(), group.minimumSizeHint().height())
+        tab.resize(1000, 300)
+        tab.setFocus()
+        self.app.processEvents()
+        for field, value in ((box.offset_x_spin, box.offset_x_spin.value), (box.origin_combo,
+                                                                          box.origin_combo.currentIndex)):
+            bar.setValue(0)
+            before = value()
+            self.assertFalse(field.hasFocus())
+            self.app.sendEvent(field, QWheelEvent(
+                QPointF(5, 5), QPointF(field.mapToGlobal(QPoint(5, 5))), QPoint(0, 0), QPoint(0, -120),
+                Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
+            self.assertEqual(value(), before)                       # la colonne défile, la valeur ne bouge pas
+            self.assertGreater(bar.value(), 0)
+
     def test_side_panel_is_as_narrow_as_possible(self):
         tab = self.make(Preview2DTab, QGroupBox("Position"))
         tab.resize(1400, 600)
         tab.show()
         self.app.processEvents()
         plot, side = tab.splitter.sizes()
-        self.assertEqual(side, tab.side_panel.minimumSizeHint().width())
+        self.assertEqual(side, tab.side_scroll.minimumSizeHint().width())
         self.assertGreater(plot, side)
 
     def test_set_stats(self):

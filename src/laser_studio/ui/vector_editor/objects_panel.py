@@ -196,7 +196,8 @@ class ObjectsPanel(QWidget):
     - rename_requested(objet, nom) ;
     - visibility_requested(objet, affiché) : œil (affichage seulement, l'objet reste gravé) ;
     - ignore_requested(objet) : « X », calque « Ignoré » ou retour au calque d'avant ;
-    - delete_requested(groupe ou None, objet) : poubelle, supprimer l'objet (ou le retirer de son groupe).
+    - delete_requested(groupe ou None, objet) : poubelle, supprimer l'objet (ou le retirer de son groupe) ;
+    - delete_rows_requested([(groupe ou None, objet)]) : Suppr, les lignes choisies, dont un objet d'un groupe.
     """
 
     selection_requested = pyqtSignal(list)
@@ -208,6 +209,7 @@ class ObjectsPanel(QWidget):
     ignore_requested = pyqtSignal(object)
     lock_requested = pyqtSignal(object)
     delete_requested = pyqtSignal(object, object)
+    delete_rows_requested = pyqtSignal(list)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -427,6 +429,27 @@ class ObjectsPanel(QWidget):
         for item in self.tree.selectedItems():
             entries.append((item.data(0, PARENT_ROLE), item.data(0, OBJECT_ROLE)))
         return entries
+
+    def keep_inner_rows(self, objects):
+        """Liste refaite : les lignes de `objects` (choisis avant) qui sont dans un groupe choisi le redeviennent, à
+        la place de celle du groupe ; sinon une seconde action porterait sur tout le groupe."""
+        wanted = {id(obj) for obj in objects}
+        self._updating = True
+        try:
+            for top in self.tree.selectedItems():
+                stack, inner = [top.child(i) for i in range(top.childCount())], []
+                while stack:
+                    row = stack.pop()
+                    stack += [row.child(i) for i in range(row.childCount())]
+                    if id(row.data(0, OBJECT_ROLE)) in wanted:
+                        inner.append(row)
+                if inner:
+                    top.setSelected(id(top.data(0, OBJECT_ROLE)) in wanted)
+                for row in inner:
+                    row.setSelected(True)
+        finally:
+            self._updating = False
+        self._update_buttons()
 
     def selected_objects(self):
         """Objets du document choisis : un objet d'un groupe donne le groupe du dessus de la pile."""

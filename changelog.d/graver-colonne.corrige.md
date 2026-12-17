@@ -1,0 +1,2 @@
+**Page « Graver » lisible sur un petit écran.** La colonne de droite (affichage, position du job, génération, statistiques) défile quand la hauteur manque, au lieu d'écraser ses cadres, et le bouton « Connecter » montre toujours son texte entier : sur un écran étroit, c'est la liste des ports qui se resserre.
+Code : `ui/tabs/preview_2d/tab.py`, `ui/machine/connection/panel.py`, `ui/machine/panel.py`. Tests : `test_job_tabs.py`, `test_jog_panel.py`.

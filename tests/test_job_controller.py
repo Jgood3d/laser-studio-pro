@@ -19,7 +19,7 @@ try:
     from laser_studio.controllers import job as job_module
     from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE
     from laser_studio.gcode.test_matrix import matrix_cell_at
-    from job_fakes import FakeDialogs, make_job
+    from job_fakes import FakeDialogs, make_drawn_job, make_job
 except ImportError:  # PyQt6 manquant
     job_module = None
 
@@ -60,13 +60,25 @@ class GenerateTests(unittest.TestCase):
         self.assertIn(layer.name, dialogs.last_text("ask_yes_no"))
 
     def test_vector_only_job_has_no_confirmation(self):
-        job, dialogs = make_job()
+        job, dialogs = make_drawn_job()
         started, events = self.run_generate(job)
         self.assertTrue(started)
         self.assertEqual(dialogs.kinds(), [])
 
+    def test_empty_drawing_says_nothing_to_engrave(self):
+        """Dessin vide, ou objets seulement sur un calque désactivé : « Rien à graver », pas de G-Code vide ni de
+        passage à « Graver »."""
+        job, dialogs = make_job()
+        started, events = self.run_generate(job)
+        self.assertFalse(started)
+        self.assertEqual((events, dialogs.kinds()), ([], ["info"]))
+        job, dialogs = make_drawn_job()
+        job.layers.update(job.layers.layers[0].id, enabled=False)
+        started, events = self.run_generate(job)
+        self.assertEqual((started, events, dialogs.kinds()), (False, [], ["info"]))
+
     def test_worker_signals_are_relayed(self):
-        job, _ = make_job()
+        job, _ = make_drawn_job()
         job.generate()
         self.worker.finished.connect.assert_any_call(job.generated)      # puis le suivi du G-Code périmé
         self.worker.progress.connect.assert_called_once_with(job.progress)

@@ -14,7 +14,7 @@ résultats par signaux, que la fenêtre affiche.
 import dataclasses
 import traceback
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QCoreApplication, QEvent, QObject, pyqtSignal
 
 from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE, MATRIX_RELIEF, bidir_test_gcode, image_origin
 from laser_studio.gcode.raster import image_overscan_margin, image_scan_angle
@@ -96,6 +96,7 @@ class JobController(QObject):
     generated = pyqtSignal(object, int, float, float)
     failed = pyqtSignal(str)
     imported = pyqtSignal(str, str)
+    cleared = pyqtSignal()
     log = pyqtSignal(str)
     status = pyqtSignal(str)
     gcode_stale_changed = pyqtSignal(bool)
@@ -134,10 +135,12 @@ class JobController(QObject):
         self._launch_notes = []
         self.generated.connect(lambda *_result: self._set_job_gcode(None))
         self.imported.connect(lambda *_args: self._set_job_gcode(None))
-        for signal in (layers.changed, placement.changed, document.object_added,
-                       document.object_removed, document.objects_changed, document.objects_reset,
-                       document.order_changed):
+        for signal in (layers.changed, placement.changed):
             signal.connect(self.mark_stale)
+        for signal in (document.object_added, document.object_removed, document.objects_changed,
+                       document.objects_reset, document.order_changed):
+            # Entrer dans des nœuds et en sortir sans rien modifier ne change pas la gravure.
+            signal.connect(lambda *_args: None if document.unchanged else self.mark_stale())
         grbl.changed.connect(lambda changes: self.mark_stale() if set(changes) - self.GCODE_NEUTRAL_GRBL else None)
 
     # -- G-Code périmé
@@ -158,6 +161,17 @@ class JobController(QObject):
         if self._stale:
             self._stale = False
             self.gcode_stale_changed.emit(False)
+
+    def clear(self):
+        """« Nouveau » ou projet ouvert : plus de G-Code de la pièce précédente, même celui qui se calcule encore."""
+        for worker in (self.worker, self.matrix_worker, self.gain_test_worker, self.relief_worker):
+            if worker is not None:
+                worker.blockSignals(True)
+        # Ceux déjà émis par le thread attendent leur tour : livrés maintenant, ils sont effacés avec le reste.
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.MetaCall.value)
+        self.last_test_matrix_params = None
+        self._set_job_gcode(None)
+        self.cleared.emit()
 
     # -- réglages de la gravure d'une image et de l'ancienne découpe SVG
 
@@ -442,6 +456,10 @@ class JobController(QObject):
         self._pending_notes = self._generation_notes(objects, vector_layers_data)
         # Images du canevas : chacune gravée à sa place, avec ses réglages.
         raster_items = extract_raster_items(objects)
+        if not raster_items and not any(data["polygons"] for data in vector_layers_data.values()):
+            # Un G-Code vide passait à « Graver » sans rien dire : on dit pourquoi, et on reste ici.
+            self.dialogs.info(tr("gen.nothing_title"), tr("gen.nothing_body"))
+            return False
         if raster_items:
             self.check_engrave_layer()
             if params.image_overscan_enabled:

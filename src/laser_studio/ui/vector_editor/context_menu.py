@@ -173,7 +173,7 @@ def add_selection_entries(menu, canvas, selected):
     if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
         menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
-        menu.addAction(tr("vector.ungroup_objects")).triggered.connect(command("ungroup"))
+        menu.addAction(with_shortcut(tr("vector.ungroup_objects"), "ungroup")).triggered.connect(command("ungroup"))
 
     # Tracé : retouches et formes dérivées, seulement celles qui s'appliquent.
     entries = []

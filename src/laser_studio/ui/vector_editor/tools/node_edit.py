@@ -13,7 +13,8 @@ un coin, R tourne, O entraîne les nœuds voisins ; X supprime (le tracé s'ouvr
 M réunit deux nœuds, E prolonge une extrémité, F relie deux extrémités, L choisit tout un tracé, P détache les nœuds
 choisis en un nouvel objet, Ctrl+R divise un segment.
 Les boutons de la barre des nœuds changent le type des nœuds choisis (dur, doux, symétrique, lissage automatique) et
-leurs segments (droite, courbe). Une forme ou un texte est d'abord converti en tracé. Les nœuds sont ceux du tracé
+leurs segments (droite, courbe). Une forme ou un texte est converti en tracé, et revient tel quel si
+rien n'est modifié (VectorDocument.convert, restore_converted). Les nœuds sont ceux du tracé
 (vector/bezier_nodes.py) : une courbe reste une courbe.
 
 Gros tracés (des dizaines de milliers de nœuds) : tous les points sont dessinés par un seul élément (NodeOverlay) et
@@ -25,7 +26,7 @@ from PyQt6.QtGui import QColor, QCursor, QPainterPath, QPen, QPolygonF, QTransfo
 from PyQt6.QtWidgets import QGraphicsItem, QGraphicsRectItem
 
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import SvgPathObject
+from laser_studio.models.vector_objects import SvgPathObject, TextObject
 from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.ui.vector_editor.tools.node_gesture import NodeGesture
 from laser_studio.vector import bezier_nodes, bezier_path, path_cleanup, path_edit, path_ops
@@ -175,11 +176,17 @@ class NodeEditor:
             if len(selected) != 1:
                 return False
             item = selected[0]
-        item = self._as_path_item(item)
-        if item is None or not isinstance(item.obj, SvgPathObject):
-            return False
-
+        if self.active and item is self.target_item:
+            return True
+        obj, path = item.obj, None
+        if not isinstance(obj, SvgPathObject):
+            path = path_ops.as_path(obj)
+            if path is None:
+                return False
         self._leave()
+        if path is not None:                    # forme, texte : son tracé prend sa place (rendue par _leave)
+            canvas.document.convert(obj, path)
+            item = canvas.item_for(path)
         self.active = True
         self.target_item = item
         canvas.scene_obj.clearSelection()
@@ -194,18 +201,6 @@ class NodeEditor:
         canvas.setCursor(Qt.CursorShape.CrossCursor)
         canvas.nodes_mode_changed.emit(True)
         return True
-
-    def _as_path_item(self, item):
-        """Élément d'un tracé (SvgPathObject) pour `item` : une forme ou un texte est d'abord converti en tracé à la
-        même place, dans le document (une étape remplacée) ; None si l'objet n'a pas de tracé."""
-        obj = item.obj
-        if isinstance(obj, SvgPathObject):
-            return item
-        baked = path_ops.bake_object(obj)
-        if baked is None:
-            return None
-        self.canvas.document.replace([obj], [baked])
-        return self.canvas.item_for(baked)
 
     def escape(self):
         """Échap : d'abord un geste ou une division en cours est annulé, puis les nœuds choisis sont désélectionnés,
@@ -228,24 +223,31 @@ class NodeEditor:
             self.canvas.nodes_mode_changed.emit(False)
 
     def _leave(self):
-        """Fin de l'édition du tracé, sans prévenir (enter passe ainsi d'un tracé à un autre)."""
+        """Fin de l'édition du tracé, sans prévenir (enter passe ainsi d'un tracé à un autre). Si rien n'a été
+        modifié, la forme ou le texte d'origine reprend sa place, choisi s'il l'était."""
         self.notice = None
         try:
             self.cancel_gesture()
         except RuntimeError:                    # élément du tracé déjà supprimé (annulation, projet ouvert)
             pass
+        was_selected = False
         if self.target_item is not None:
             try:
+                was_selected = self.target_item.isSelected()
                 self.target_item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
             except RuntimeError:
                 pass
         self.clear_handles()
-        self.active = False
         self.target_item = None
         self.subpaths = []
         self._sub_paths = []
         self.selected = set()
         self.selected_segments = set()
+        original = self.canvas.document.restore_converted()
+        if original is not None and was_selected:
+            self.canvas.item_for(original).setSelected(True)
+        self.active = False                     # après : l'outil Nœuds ne reprend pas l'objet rendu
+        self._last_nudge_time = float("-inf")   # les flèches de la prochaine édition prennent leur étape d'annulation
         self._end_rubber()
         self.drag_index = None
         self.drag_control = None
@@ -413,6 +415,7 @@ class NodeEditor:
             return
         self._store_subpaths()
         self.rebuild_handles()
+        self.canvas.document.notify_changed([item.obj])     # G-Code à régénérer, liste, vue laser
 
     def hit_handle(self, scene_pos):
         """(sous-tracé, nœud) du point de nœud sous `scene_pos`, ou None."""
@@ -598,6 +601,8 @@ class NodeEditor:
         if self.split_count:
             return tr("hint.nodes_split").format(count=self.split_count)
         text = tr(self.notice or "hint.nodes")
+        if isinstance(self.canvas.document.converted, TextObject):
+            text = f"{tr('hint.nodes_text')} {text}"
         if self.proportional:
             text = f"{tr('hint.nodes_proportional').format(radius=round(self.proportional_radius, 1))} {text}"
         return text
@@ -1080,6 +1085,8 @@ class NodeEditor:
             self.rebuild_handles()
         if self.drag_index is not None or self.drag_control is not None:
             self.rebuild_handles()
+            if self.drag_pushed_undo:
+                self.canvas.document.notify_changed([self.target_item.obj])
             self.drag_index = None
             self.drag_control = None
             self.drag_pushed_undo = False

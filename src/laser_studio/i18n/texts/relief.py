@@ -161,20 +161,20 @@ TEXTS = {
         "es": "Distancia entre el borde del relieve y el corte. El círculo o la elipse se inscribe en el tamaño del relieve, ampliado con este margen.",
     },
     "relief.cut_hint": {
-        "fr": "Vitesse, puissance, passes, compensation du kerf, ponts et arcs d'entrée : ceux du calque de découpe (onglet Calques). La découpe se fait après la gravure.",
-        "en": "Speed, power, passes, kerf compensation, tabs and lead-in arcs: those of the cut layer (Layers tab). The cut is made after the engraving.",
-        "de": "Geschwindigkeit, Leistung, Durchgänge, Schnittfugenausgleich, Stege und Ein-/Auslaufbögen: die der Schneidebene (Reiter Ebenen). Der Schnitt erfolgt nach dem Gravieren.",
-        "es": "Velocidad, potencia, pasadas, compensación del kerf, puentes y arcos de entrada: los de la capa de corte (pestaña Capas). El corte se hace después del grabado.",
+        "fr": "Vitesse, puissance, passes, compensation du kerf, ponts et arcs d'entrée : ceux du calque de découpe (onglet Configurer). La découpe se fait après la gravure.",
+        "en": "Speed, power, passes, kerf compensation, tabs and lead-in arcs: those of the cut layer (Configure tab). The cut is made after the engraving.",
+        "de": "Geschwindigkeit, Leistung, Durchgänge, Schnittfugenausgleich, Stege und Ein-/Auslaufbögen: die der Schneidebene (Reiter Konfigurieren). Der Schnitt erfolgt nach dem Gravieren.",
+        "es": "Velocidad, potencia, pasadas, compensación del kerf, puentes y arcos de entrada: los de la capa de corte (pestaña Configurar). El corte se hace después del grabado.",
     },
     "relief.cut_no_layer_title": {
         "fr": "Découpe autour du relief", "en": "Cutting around the relief",
         "de": "Ausschneiden um das Relief", "es": "Corte alrededor del relieve",
     },
     "relief.cut_no_layer_body": {
-        "fr": "Aucun calque en mode Découpe : ajoute-en un dans l'onglet Calques, ou décoche « Découper autour du relief ».",
-        "en": "There is no layer in Cut mode: add one in the Layers tab, or untick \"Cut around the relief\".",
-        "de": "Es gibt keine Ebene im Schneidemodus: Füge im Reiter Ebenen eine hinzu oder deaktiviere „Um das Relief ausschneiden“.",
-        "es": "No hay ninguna capa en modo Corte: añade una en la pestaña Capas o desmarca «Cortar alrededor del relieve».",
+        "fr": "Aucun calque en mode Découpe : ajoute-en un dans l'onglet Configurer, ou décoche « Découper autour du relief ».",
+        "en": "There is no layer in Cut mode: add one in the Configure tab, or untick \"Cut around the relief\".",
+        "de": "Es gibt keine Ebene im Schneidemodus: Füge im Reiter Konfigurieren eine hinzu oder deaktiviere „Um das Relief ausschneiden“.",
+        "es": "No hay ninguna capa en modo Corte: añade una en la pestaña Configurar o desmarca «Cortar alrededor del relieve».",
     },
     "relief.cut_outside_title": {
         "fr": "Découpe hors du plateau", "en": "Cut outside the bed",

@@ -2,7 +2,7 @@
 actions de job."""
 
 from PyQt6.QtGui import QFont, QFontMetrics
-from PyQt6.QtWidgets import QHBoxLayout, QProgressBar, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 from laser_studio.models import machine_state as ms
@@ -85,18 +85,22 @@ class MachinePanel(QWidget):
         partagée entre le G-Code envoyé et la connexion (champ de la
         console directe).
         """
-        for box in (
-            self.sent_gcode_log,
-            self.connection_panel,
-            self.jog_panel,
-            self.job_actions_panel,
-        ):
+        # Pas la connexion : toujours plus large que son titre, et sa largeur minimale suit le texte du bouton.
+        for box in (self.sent_gcode_log, self.jog_panel, self.job_actions_panel):
             self._fit_box_width(box)
+        # Sans facteur d'étirement : fenêtre étroite, la connexion garde d'abord sa taille naturelle (port lisible,
+        # bouton entier) et le G-Code envoyé se contente du reste.
+        expanding, preferred = QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        self.sent_gcode_log.setSizePolicy(expanding, preferred)
+        self.sent_gcode_log.text_edit.setSizePolicy(QSizePolicy.Policy.Ignored, expanding)
+        self.connection_panel.setSizePolicy(expanding, preferred)
+        self.jog_panel.setSizePolicy(QSizePolicy.Policy.Maximum, preferred)
+        self.job_actions_panel.setSizePolicy(QSizePolicy.Policy.Maximum, preferred)
         machine_row = QHBoxLayout()
-        machine_row.addWidget(self.sent_gcode_log, 1)
-        machine_row.addWidget(self.connection_panel, 1)
-        machine_row.addWidget(self.jog_panel, 0)
-        machine_row.addWidget(self.job_actions_panel, 0)
+        machine_row.addWidget(self.sent_gcode_log)
+        machine_row.addWidget(self.connection_panel)
+        machine_row.addWidget(self.jog_panel)
+        machine_row.addWidget(self.job_actions_panel)
         return machine_row
 
     @staticmethod

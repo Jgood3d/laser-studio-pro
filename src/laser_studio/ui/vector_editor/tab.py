@@ -22,7 +22,7 @@ from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QIcon
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout,
                              QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
-                             QScrollArea, QVBoxLayout, QWidget)
+                             QScrollArea, QVBoxLayout, QWidget, QWidgetAction)
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -35,7 +35,7 @@ from laser_studio.ui.vector_editor.tools.snapping import RADIUS_PX
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon, scissors_icon
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
-from laser_studio.ui.vector_editor.shortcuts import with_shortcut
+from laser_studio.ui.vector_editor.shortcuts import PLAIN_COMMANDS, key_command, list_forwards, with_shortcut
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.ui.widgets import FloatingToolBar
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
@@ -212,6 +212,7 @@ class VectorEditorTab(QWidget):
         layout.addLayout(self._top_row())
         # Canevas à gauche ; à droite la liste des objets, et sous elle les propriétés de la sélection.
         self.objects_panel = ObjectsPanel()
+        self.objects_panel.tree.installEventFilter(self)     # Suppr, Ctrl+Z… : au canevas (eventFilter)
         self.properties_box = self._properties_box()
         side = QWidget()
         side.setProperty("role", "sidebar")           # panneau latéral (thèmes modernes : plus sombre, à plat)
@@ -335,6 +336,18 @@ class VectorEditorTab(QWidget):
         return [*actions, self.show_original_action]
 
     def eventFilter(self, watched, event):
+        # hasFocus : pendant qu'un nom se tape, les touches qui remontent du champ ne touchent pas au dessin.
+        if event.type() == QEvent.Type.KeyPress and watched is self.objects_panel.tree and watched.hasFocus() \
+                and list_forwards(event):
+            entries = self.objects_panel.selected_entries()
+            if any(group is not None for group, _obj in entries):      # des objets à l'intérieur d'un groupe
+                if event.key() in PLAIN_COMMANDS:
+                    self.objects_panel.delete_rows_requested.emit(entries)
+                    return True
+                if key_command(event) == "cut":                 # couperait tout le groupe, choisi sur le canevas
+                    return True
+            self.canvas.keyPressEvent(event)
+            return True
         name = self._hover_buttons.get(watched) if hasattr(self, "_hover_buttons") else None
         if name is not None and event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
             self.operation_hovered.emit(name if event.type() == QEvent.Type.Enter and watched.isEnabled() else "")
@@ -429,18 +442,29 @@ class VectorEditorTab(QWidget):
                 action.triggered.connect(lambda _checked=False, key=key, apply=apply: apply(key))
                 group.addAction(action)
                 self.snap_choices[key] = action
+        # Accroche à la grille et son pas, dans le même menu que les autres accroches (elles étaient séparées par
+        # « Vue laser ») ; une case dans le menu le laisse ouvert pour régler le pas.
+        self.snap_check = QCheckBox(tr("ui.vector_snap_enable"))
+        self.snap_check.toggled.connect(self.canvas.set_snap_enabled)
+        self.snap_step_spin = double_spin(0.1, 100.0, 5.0, suffix=" mm")
+        self.snap_step_spin.valueChanged.connect(self.canvas.set_snap_step)
+        grid_row = QWidget()
+        grid_row.setObjectName("snap_grid_row")
+        grid_row.setStyleSheet("#snap_grid_row { background: transparent; }")       # le fond du menu
+        grid_layout = QHBoxLayout(grid_row)
+        grid_layout.setContentsMargins(8, 2, 8, 2)
+        grid_layout.addWidget(self.snap_check)
+        grid_layout.addWidget(self.snap_step_spin)
+        snap_menu.addSeparator()
+        grid_action = QWidgetAction(snap_menu)
+        grid_action.setDefaultWidget(grid_row)
+        snap_menu.addAction(grid_action)
         self.snap_button.setMenu(snap_menu)
         row.addWidget(self.snap_button)
         # Vue laser : ordre et sens de découpe, kerf, ponts et problèmes de géométrie, par-dessus le dessin.
         self.laser_view_check = QCheckBox(tr("ui.vector_laser_view"))
         self.laser_view_check.setToolTip(tr("ui.vector_laser_view_tip"))
         row.addWidget(self.laser_view_check)
-        self.snap_check = QCheckBox(tr("ui.vector_snap_enable"))
-        self.snap_check.toggled.connect(self.canvas.set_snap_enabled)
-        row.addWidget(self.snap_check)
-        self.snap_step_spin = double_spin(0.1, 100.0, 5.0, suffix=" mm")
-        self.snap_step_spin.valueChanged.connect(self.canvas.set_snap_step)
-        row.addWidget(self.snap_step_spin)
         return row
 
     def _toolbars(self):
@@ -479,7 +503,8 @@ class VectorEditorTab(QWidget):
         self.draw_buttons = {}
         self.draw_modes = {}                # bouton à plusieurs modes : le mode qu'il reprend
         for tool, key, icon in DRAW_TOOLS:
-            action = self._action(tr(key), f"{tr(key)} — {tr(key + '_tip')}", icon_name=icon)
+            action = self._action(tr(key), f"{with_shortcut(tr(key), tool or 'select')} — {tr(key + '_tip')}",
+                                  icon_name=icon)
             action.setCheckable(True)
             action.triggered.connect(lambda _checked=False, t=tool: self.draw_tool_requested.emit(
                 self.draw_modes.get(t, t)))

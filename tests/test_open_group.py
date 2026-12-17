@@ -86,6 +86,7 @@ class OpenGroupTests(unittest.TestCase):
         _traced, shape = self.grouping.enter_group(group)
         self.canvas.select_objects([shape])
         self.assertTrue(self.nodes.enter())                           # rectangle changé en tracé
+        self.move_all_nodes()
         self.nodes.exit()
         self.canvas.add_drawn(rect(120))
         closed = self.grouping.close_group()
@@ -169,9 +170,10 @@ class OpenGroupTests(unittest.TestCase):
         self.grouping.enter_group(group)
         self.canvas.select_objects([other])                           # depuis la liste des objets
         self.assertTrue(self.nodes.enter())
+        self.move_all_nodes()
         self.nodes.exit()
         self.grouping.close_group()
-        self.assertEqual(kinds(self.document.objects), [("group", ["svg_path", "shape"]), "svg_path"])
+        self.assertEqual(kinds(self.document.objects), ["svg_path", ("group", ["svg_path", "shape"])])
 
     # -- édition directe
 

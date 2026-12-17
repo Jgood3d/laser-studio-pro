@@ -198,6 +198,31 @@ class CommandsLockTests(unittest.TestCase):
         panel.set_status(None)                           # déconnecté : plus de position connue
         self.assertEqual(panel.jog_panel.position_row.x_label.text(), tr("ui.dro_x").format(value="—"))
 
+    def test_connect_button_shows_its_whole_text(self):
+        """Fenêtre étroite, dans chaque langue et avec les deux styles : c'est la liste des ports qui cède."""
+        from laser_studio.i18n import SUPPORTED_LANGUAGES, language
+        from laser_studio.ui.app import theme
+        app = QApplication.instance() or QApplication([])
+        for code in SUPPORTED_LANGUAGES:
+            for name in ("new_dusk", "cortex"):
+                with mock.patch.object(language, "_current_lang", code):
+                    panel = MachinePanel(QStandardItemModel(), 6000)
+                    self.addCleanup(panel.deleteLater)
+                    colors = theme.THEMES[name]
+                    panel.setStyleSheet(theme._build_stylesheet(colors)
+                                        + (theme._modern_stylesheet(colors) if colors.get("modern") else ""))
+                    panel.resize(1000, 300)                         # ramené à sa largeur minimale
+                    panel.show()
+                    connection = panel.connection_panel
+                    for connected in (False, True):
+                        with self.subTest(code, theme=name, connected=connected):
+                            connection.set_connected(connected)
+                            app.processEvents()
+                            button = connection.connect_button
+                            self.assertGreaterEqual(button.width(), button.sizeHint().width())
+                            self.assertTrue(connection.rect().contains(
+                                button.mapTo(connection, button.rect().bottomRight())))
+
     def test_connection_panel_order_and_signals(self):
         app = QApplication.instance() or QApplication([])  # noqa: F841
         from laser_studio.ui.machine.connection import ConnectionPanel

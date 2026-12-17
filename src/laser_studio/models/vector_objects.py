@@ -166,9 +166,10 @@ class VectorObject:
         return obj
 
 
-# Champs qui placent un objet sans changer son tracé local (clé du cache des textes soudés).
-_PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
-                     "hidden", "locked", "name", "construction", "tab_points"}
+# Champs qui placent un objet sans changer son tracé local : hors de la clé du cache des textes soudés, et gardés
+# quand une forme devient un tracé (path_ops.as_path).
+PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
+                    "hidden", "locked", "name", "construction", "tab_points"}
 # Tracés des textes soudés, par réglages du texte ; les plus anciens partent au-delà de _WELDED_TEXT_MAX.
 _WELDED_TEXT = {}
 _WELDED_TEXT_MAX = 256
@@ -259,7 +260,7 @@ class TextObject(VectorObject):
         pair-impair de l'éditeur laisserait un trou non gravé (vector.fill_rule). Mis en cache : le canevas
         redemande le tracé à chaque affichage, et la soudure compare deux images."""
         key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
-                    if name not in _PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
+                    if name not in PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
         path = _WELDED_TEXT.get(key)
         if path is None:
             if len(_WELDED_TEXT) >= _WELDED_TEXT_MAX:

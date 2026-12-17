@@ -46,20 +46,20 @@ TEXTS = {
     "mach.bed_info": {
         "fr": "Ces dimensions décrivent la surface physique maximale de ta machine.\n"
               "Elles définissent la zone visible dans l'Éditeur Vectoriel (quadrillage)\n"
-              "et servent de repère — elles sont indépendantes des dimensions du job\n"
-              "en cours (onglet 'Dimensions & Origine', qui peut être plus petit).",
+              "et servent de repère — elles sont indépendantes de la taille du dessin\n"
+              "à graver, qui peut être plus petit.",
         "en": "These dimensions describe the maximum physical surface of your machine.\n"
               "They define the visible area in the Vector Editor (grid) and act as a\n"
-              "reference — they are independent from the current job's dimensions\n"
-              "(the 'Dimensions & Origin' tab, which can be smaller).",
+              "reference — they are independent from the size of the design to\n"
+              "engrave, which can be smaller.",
         "de": "Diese Abmessungen beschreiben die maximale physische Fläche deiner\n"
               "Maschine. Sie legen den sichtbaren Bereich im Vektor-Editor (Raster)\n"
-              "fest und dienen als Referenz — sie sind unabhängig von den Abmessungen\n"
-              "des aktuellen Jobs (Reiter 'Abmessungen & Ursprung', der kleiner sein kann).",
+              "fest und dienen als Referenz — sie sind unabhängig von der Größe der\n"
+              "zu gravierenden Zeichnung, die kleiner sein kann.",
         "es": "Estas dimensiones describen la superficie física máxima de tu máquina.\n"
               "Definen el área visible en el Editor Vectorial (cuadrícula) y sirven de\n"
-              "referencia — son independientes de las dimensiones del trabajo actual\n"
-              "(pestaña 'Dimensiones y Origen', que puede ser más pequeño).",
+              "referencia — son independientes del tamaño del diseño que se va a\n"
+              "grabar, que puede ser más pequeño.",
     },
     "mach.laser_box": {
         "fr": "Caractéristiques du laser", "en": "Laser characteristics",
@@ -263,7 +263,7 @@ TEXTS = {
     "laser.connect": {
         "fr": "Connecter GRBL",
         "en": "Connect GRBL",
-        "de": "GRBL verbinden",
+        "de": "Verbinden",
         "es": "Conectar GRBL",
     },
     "laser.disconnect": {
@@ -1007,6 +1007,20 @@ TEXTS = {
         "de": "Schätzung",
         "es": "Estimación",
     },
+    "gen.nothing_title": {
+        "fr": "Rien à graver", "en": "Nothing to engrave", "de": "Nichts zu gravieren", "es": "Nada que grabar",
+    },
+    "gen.nothing_body": {
+        "fr": "Le dessin est vide, ou ses objets sont sur des calques désactivés ou sur le calque « Ignoré ».\n"
+              "Ajoutez ou importez un dessin dans Préparer, ou activez son calque dans Configurer.",
+        "en": "The drawing is empty, or its objects are on disabled layers or on the \"Ignored\" layer.\n"
+              "Add or import a drawing in Prepare, or enable its layer in Configure.",
+        "de": "Die Zeichnung ist leer, oder ihre Objekte liegen auf deaktivierten Ebenen oder auf der Ebene "
+              "„Ignoriert“.\nFügen Sie in Vorbereiten eine Zeichnung hinzu oder importieren Sie eine, oder "
+              "aktivieren Sie ihre Ebene in Konfigurieren.",
+        "es": "El dibujo está vacío, o sus objetos están en capas desactivadas o en la capa «Ignorado».\n"
+              "Añada o importe un dibujo en Preparar, o active su capa en Configurar.",
+    },
     "gcode.nothing_to_estimate": {
         "fr": "Rien à estimer : charge une image, un SVG ou ajoute des objets vectoriels.",
         "en": "Nothing to estimate: load an image or SVG, or add vector objects.",
@@ -1713,7 +1727,7 @@ TEXTS = {
         "de": "Bereits graviert (während des Sendens)", "es": "Ya grabado (durante el envío)",
     },
     "gen.legend_overscan": {
-        "fr": "Overscan ({n} segments)",
+        "fr": "Surbalayage ({n} segments)",
         "en": "Overscan ({n} segments)",
         "de": "Overscan ({n} Segmente)",
         "es": "Sobrebarrido ({n} segmentos)",

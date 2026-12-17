@@ -1,4 +1,4 @@
-"""Menu Fichier : projets (enregistrer, ouvrir, récents), import et
+"""Menu Fichier : projets (nouveau, ouvrir, récents, enregistrer), import et
 enregistrement du G-Code, export du dessin vectoriel (SVG, DXF), historique
 des gravures, paramètres et quitter."""
 
@@ -15,12 +15,14 @@ class FileMenu(QMenu):
     def __init__(self, actions, parent=None):
         super().__init__(tr("menu.file"), parent)
         self._actions = actions
-        self.addAction(actions.save_project)
+        self.addAction(actions.new_project)
         self.addAction(actions.open_project)
         self.recent_projects_menu = self.addMenu(
             actions.recent_projects_icon, tr("menu.file.recent_projects")
         )
         self.set_recent_projects([])
+        self.addAction(actions.save_project)
+        self.addAction(actions.save_project_as)
         self.addSeparator()
         self.addAction(actions.gcode_import)
         # Une entrée par extension ; le sous-menu reste grisé tant qu'aucun

@@ -13,7 +13,7 @@ try:
     from PyQt6.QtCore import QPoint, QPointF, Qt
     from PyQt6.QtGui import QWheelEvent
     from PyQt6.QtWidgets import QApplication, QDoubleSpinBox, QScrollArea, QVBoxLayout, QWidget
-    from job_fakes import FakeDialogs, make_job
+    from job_fakes import FakeDialogs, make_drawn_job
     from laser_studio.controllers import job as job_module
     from laser_studio.models import machine_state as ms
     from laser_studio.ui.app.menu import AppActions
@@ -66,7 +66,7 @@ class StaleGcodeTests(unittest.TestCase):
         """JobController qui vient de générer `gcode` (thread de génération simulé)."""
         worker = mock.Mock()
         with mock.patch.object(job_module, "AdvancedGCodeWorker", return_value=worker):
-            job, _dialogs = make_job()
+            job, _dialogs = make_drawn_job()
             self.assertTrue(job.generate())
         job.generated.emit(gcode, 1, 0.0, 0.0)
         for call in worker.finished.connect.call_args_list[1:]:             # le suivi, après generated

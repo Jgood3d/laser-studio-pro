@@ -17,7 +17,7 @@ import uuid
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from laser_studio.models.vector_objects import GroupObject, VectorObject
+from laser_studio.models.vector_objects import PLACEMENT_FIELDS, GroupObject, VectorObject
 from laser_studio.vector import guide_lines
 from laser_studio.core.debug_log import get_logger
 
@@ -105,6 +105,9 @@ class VectorDocument(QObject):
         self.guides = []
         self.open_groups = []
         self._before_direct = None        # état d'avant une ouverture directe, tant que rien n'a été modifié
+        self._converted = None            # (objet, son tracé, _before_direct pris pour lui ?) : voir convert
+        # Vrai pendant que les nœuds s'ouvrent ou se referment sans rien modifier : le G-Code reste à jour.
+        self.unchanged = False
         # Paramètres nommés des croquis (vector/sketch.py) : {nom: expression}, enregistrés avec le projet.
         # shortcut: hors de l'annulation (un paramètre changé reste changé), à y mettre si on le demande.
         self.parameters = {}
@@ -171,6 +174,7 @@ class VectorDocument(QObject):
         """Remplace `group` (de la liste) par ses objets, à sa place, jusqu'à close_group. Renvoie ses objets."""
         if direct and self._before_direct is None and not self.in_direct_edit():
             self._before_direct = self._state()
+        self.unchanged = direct
         index = next(i for i, obj in enumerate(self.objects) if obj is group)
         level = {"operation": group.operation, "direct": direct, "tabs": group.world_tab_points(),
                  "fields": {name: group.__dict__[name] for name in _GROUP_FIELDS if name in group.__dict__},
@@ -183,6 +187,7 @@ class VectorDocument(QObject):
         self.replace([group], children)
         self.open_groups.append(level)
         self._reorder(order)
+        self.unchanged = False
         return children
 
     def close_group(self):
@@ -207,12 +212,67 @@ class VectorDocument(QObject):
         quelque chose a été modifié : c'est à refermer."""
         if self._before_direct is None:
             return False
+        self.unchanged = True
         self._restore(self._before_direct)
+        self.unchanged = False
         return True
+
+    # -- objet changé en tracé le temps d'éditer ses nœuds
+
+    @property
+    def converted(self):
+        """L'objet d'origine dont on édite les nœuds, tant que son tracé n'est pas modifié ; sinon None."""
+        if self._converted is None:
+            return None
+        obj, path, _alone = self._converted
+        if not any(current is path for current in self.objects):        # supprimé, groupé
+            return None
+        # Sans étape d'annulation, rien n'a changé. Sinon c'est peut-être un autre objet, ou son calque : le tracé
+        # tranche.
+        return obj if self._before_direct is not None or path.local_path() == obj.local_path() else None
+
+    def _with_original(self):
+        """Les objets, celui dont on édite les nœuds comme avant l'édition s'il n'est pas modifié."""
+        original = self.converted
+        if original is None:
+            return list(self.objects)
+        path = self._converted[1]
+        # Son calque, son nom… ont pu changer pendant l'édition.
+        original.__dict__.update({name: path.__dict__[name] for name in PLACEMENT_FIELDS if name in path.__dict__})
+        return [original if obj is path else obj for obj in self.objects]
+
+    def convert(self, obj, path):
+        """`obj` laisse sa place à son tracé `path`, pour éditer ses nœuds. La première étape d'annulation garde
+        l'objet d'origine ; sans modification, restore_converted le remet."""
+        alone = self._before_direct is None
+        if alone:
+            self._before_direct = self._state()
+        self._converted = (obj, path, alone)
+        self._swap(obj, path)
+
+    def restore_converted(self):
+        """Nœuds quittés : l'objet d'origine reprend sa place si rien n'a été modifié. Le renvoie, ou None."""
+        obj = self.converted
+        if obj is not None:
+            _obj, path, alone = self._converted
+            self._with_original()               # reprend le calque, le nom… changés pendant l'édition
+            self._swap(path, obj)
+            if alone:
+                self._before_direct = None
+        self._converted = None
+        return obj
+
+    def _swap(self, old, new):
+        order = [new if obj is old else obj for obj in self.objects]
+        self.unchanged = True
+        self.replace([old], [new])
+        self.objects[:] = order
+        self.order_changed.emit()
+        self.unchanged = False
 
     def closed_objects(self):
         """Les objets comme si tout groupe ouvert était refermé : ce qui s'enregistre, se grave et s'exporte."""
-        objects = list(self.objects)
+        objects = self._with_original()
         for level in reversed(self.open_groups):
             objects, _group = _regrouped(objects, level)
         return objects
@@ -277,7 +337,7 @@ class VectorDocument(QObject):
 
     def _state(self):
         """Instantané pour Annuler : les objets et les groupes ouverts."""
-        return [o.to_dict() for o in self.objects], [dict(level) for level in self.open_groups]
+        return [o.to_dict() for o in self._with_original()], [dict(level) for level in self.open_groups]
 
     def _take_state(self):
         """Instantané à ranger dans l'historique : pendant une ouverture directe, la première étape est l'état
@@ -287,18 +347,16 @@ class VectorDocument(QObject):
 
     def load(self, data):
         """Remplace tous les objets (projet ouvert, « Tout supprimer »). Un objet
-        illisible interrompt le chargement (l'erreur remonte)."""
-        self.objects, self.open_groups, self._before_direct = [], [], None
-        try:
-            for d in (data or []):
-                self.objects.append(VectorObject.from_dict(d))
-        finally:
-            self.objects_reset.emit()
+        illisible : l'erreur remonte, et le dessin en cours n'a pas changé."""
+        objects = [VectorObject.from_dict(d) for d in (data or [])]
+        self.objects, self.open_groups, self._before_direct, self._converted = objects, [], None, None
+        self.objects_reset.emit()
 
     def _restore(self, snapshot):
         """Remplace tous les objets par un instantané ; un objet illisible est ignoré."""
         dicts, levels = snapshot
         self.objects, self.open_groups, self._before_direct = [], [dict(level) for level in levels], None
+        self._converted = None
         for d in dicts:
             try:
                 self.objects.append(VectorObject.from_dict(d))
@@ -328,6 +386,11 @@ class VectorDocument(QObject):
         de dialogue annulée après un aperçu)."""
         if self._undo_stack:
             self._undo_stack.pop()
+
+    def clear_history(self):
+        """Autre projet (ouvert, ou « Nouveau ») : Annuler ne ramène pas le dessin du précédent."""
+        self._undo_stack.clear()
+        self._redo_stack.clear()
 
     def can_undo(self):
         return bool(self._undo_stack)

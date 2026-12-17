@@ -53,7 +53,9 @@ class AppActions(QObject):
     """
 
     # Fichier
+    new_project_requested = pyqtSignal()
     save_project_requested = pyqtSignal()
+    save_project_as_requested = pyqtSignal()
     open_project_requested = pyqtSignal()
     recent_project_requested = pyqtSignal(str)  # chemin du projet
     gcode_export_requested = pyqtSignal(str)  # extension : ".gcode"…
@@ -151,6 +153,12 @@ class AppActions(QObject):
         return action
 
     def _create_file_actions(self):
+        self.new_project = self._action(
+            standard_icon(QIcon.ThemeIcon.DocumentNew),
+            tr("menu.file.new_project"),
+            self.new_project_requested,
+        )
+        self.new_project.setShortcut(QKeySequence.StandardKey.New)
         self.save_project = self._action(
             standard_icon(
                 QIcon.ThemeIcon.DocumentSave,
@@ -160,6 +168,16 @@ class AppActions(QObject):
             self.save_project_requested,
         )
         self.save_project.setShortcut(QKeySequence.StandardKey.Save)
+        self.save_project_as = self._action(
+            standard_icon(
+                QIcon.ThemeIcon.DocumentSaveAs,
+                QStyle.StandardPixmap.SP_DialogSaveButton,
+            ),
+            tr("menu.file.save_project_as"),
+            self.save_project_as_requested,
+        )
+        # Pas StandardKey.SaveAs : vide sur certaines plateformes.
+        self.save_project_as.setShortcut(QKeySequence("Ctrl+Shift+S"))
         self.open_project = self._action(
             standard_icon(
                 QIcon.ThemeIcon.DocumentOpen,
