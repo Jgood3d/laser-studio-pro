@@ -139,6 +139,9 @@ class EngraverController(QObject):
         self._job_geometry = job_geometry
         self._set_homing_available = set_homing_available
         self._homing_supported = None        # d'après $22 à la connexion ; None : pas encore lu
+        # $22 lu sur chaque port confié à un onglet de suivi : rendu avec la liaison (take_back), sans relire $$,
+        # pour que la reprise redemande l'origine.
+        self._handed_homing = {}
         # G-Code généré avant un changement de réglage ? (JobController.is_stale)
         self._gcode_stale = gcode_stale
         # Points à vérifier en plus avant un envoi (phrases traduites) : launch_checks(gcode_text) -> liste.
@@ -598,6 +601,7 @@ class EngraverController(QObject):
         port, label = self.connection.port, self._selected_port() or self.connection.port
         log.info("Envoi : gravure lancée sur %s dans un onglet de suivi", port)
         self.connection.last_sent_gcode = gcode_text
+        self._handed_homing[port] = self._homing_supported
         self.launch_local(self.connection.hand_over(), port, label, gcode_text, machine_text)
         self._homing_supported = None
         self.disconnected.emit()
@@ -610,6 +614,7 @@ class EngraverController(QObject):
         Renvoie True si le panneau a repris la liaison."""
         if not self.connection.take_back(connection):
             return False
+        self._homing_supported = self._handed_homing.pop(self.connection.port, None)
         self.log.emit(tr("laser.connected").format(port=self.connection.port))
         if not clean_finish:
             self._set_resume_point((gcode_text, acked, None))

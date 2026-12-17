@@ -769,6 +769,66 @@ class SimulatedWindowTests(unittest.TestCase):
         panel.connection_panel.connect_requested.emit()                     # déconnexion
         self.assertTrue(self.wait(lambda: stop.isHidden()))
 
+    def test_cable_cut_in_a_follow_tab_then_resume_from_graver(self):
+        """Coupure USB pendant une gravure suivie : le port se rouvre dans l'onglet, « Reprendre depuis Graver »
+        rend le graveur au panneau avec son point de reprise, et le bloc Lancement mène à l'Origine (obligatoire,
+        $22 gardé du passage dans l'onglet), puis à « Reprendre le job » (F8)."""
+        from PyQt6.QtWidgets import QMessageBox
+        from laser_studio.models import launch_step as ls
+        from laser_studio.ui.tabs.preview_2d import launch_box
+        win, panel = self.win, self.win.machine_panel
+        launch, box = win.launch, win.launch_box
+        yes = QMessageBox.StandardButton.Yes
+        with mock.patch.object(QMessageBox, "question", return_value=yes), \
+                mock.patch.object(QMessageBox, "warning", return_value=yes), \
+                mock.patch.object(QMessageBox, "information"):
+            panel.connection_panel.refresh_requested.emit()
+            panel.connection_panel.connect_requested.emit()
+            self.assertTrue(self.wait(lambda: win.engraver.homing_supported is True))
+            win.engraver.home()
+            self.assertTrue(self.wait(lambda: win.connection.homed and win.connection.state == ms.READY))
+            job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{i // 50} F3000 S300\n" for i in range(400)) + "M5\n"
+            win.tab_console_gcode.set_gcode(job)
+            panel.jog_panel.send_job_requested.emit()
+            (follow,) = win.follows.follows                                # gravure dans son onglet de suivi
+            tab = win.main_tabs_view.currentWidget()
+            self.assertTrue(self.wait(lambda: follow.acked > 40))
+            self.assertTrue(tab.resume_in_panel_button.isHidden())          # en cours : rien à reprendre
+            follow.connection.usb.ser.write = mock.Mock(side_effect=OSError("câble débranché"))
+            self.assertTrue(self.wait(lambda: follow.state == "interrupted"))
+            reopened = follow.connection
+            self.assertTrue(self.wait(lambda: reopened.state == ms.READY and not reopened.homed, 30))  # port rouvert
+            self.assertFalse(tab.resume_in_panel_button.isHidden())
+            tab.resume_in_panel_button.click()
+            self.assertEqual(win.follows.follows, [])                       # onglet fermé, port rendu
+            self.assertIs(win.main_tabs_view.currentWidget(), win.tab_vector_2d)
+            self.assertTrue(win.connection.is_connected())
+            self.assertIsNotNone(win.engraver.resume_point)
+            self.assertTrue(self.wait(lambda: launch.step == ls.HOME))      # origine perdue à la coupure
+            self.assertTrue(box.skip_home_button.isHidden())               # et obligatoire
+            box.button.click()
+            self.assertTrue(self.wait(lambda: launch.step == ls.RESUME_JOB))
+            self.assertTrue(self.wait(lambda: box.button.isEnabled(), launch_box.LAUNCH_GUARD_MS / 1000 + 2))
+            box.button.click()                                              # F8
+            self.assertTrue(self.wait(lambda: win.connection.is_streaming()), "la reprise n'est pas partie")
+            self.assertTrue(self.wait(lambda: win.engraver._acked > 5))
+            win.engraver.emergency_stop()
+            self.assertTrue(self.wait(lambda: win.connection.state == ms.ALARM))
+            win.engraver.unlock()
+            self.assertTrue(self.wait(lambda: win.connection.state == ms.READY))   # le graveur suivant part de là
+        panel.connection_panel.connect_requested.emit()                     # déconnexion
+        self.assertTrue(self.wait(lambda: not win.connection.is_connected()))
+
+    def test_resume_from_graver_is_refused_while_the_panel_holds_another_engraver(self):
+        from laser_studio.i18n import tr
+        win = self.win
+        follow, tab = mock.Mock(), mock.Mock()
+        with mock.patch.object(win.connection, "is_connected", return_value=True), \
+                mock.patch.object(win.dialogs, "warning") as warning, mock.patch.object(win.tabs, "close") as close:
+            win.resume_followed_job(tab, follow)
+        close.assert_not_called()                                           # la croix perdrait le job
+        self.assertEqual(warning.call_args[0][1], tr("follow.resume_panel_busy"))
+
     def test_resume_after_an_emergency_stop(self):
         # Le cas vécu : arrêt d'urgence en pleine gravure, alarme, déverrouillage, puis « Reprendre ».
         from PyQt6.QtWidgets import QMessageBox

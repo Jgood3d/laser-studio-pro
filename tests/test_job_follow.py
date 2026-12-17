@@ -265,6 +265,24 @@ class FollowTabViewTests(unittest.TestCase):
         self.assertFalse(tab.stop_button.isEnabled())
         self.assertEqual(tab.progress_bar.value(), 100)
 
+    def test_resume_from_graver_only_for_a_usb_engraving_stopped_before_the_end(self):
+        usb = JobFollowTab("/dev/ttyUSB0 - USB Serial", LONG, resumable=True)
+        compagnon = JobFollowTab("Compagnon Atelier / Phecda", LONG)
+        for tab in (usb, compagnon):
+            self.addCleanup(tab.deleteLater)
+        for state, shown in ((jf.RUNNING, False), (jf.INTERRUPTED, True), (jf.CANCELLED, True),
+                             (jf.FINISHED, False)):
+            usb.set_state(state)
+            compagnon.set_state(state)
+            with self.subTest(state=state):
+                self.assertEqual(usb.resume_in_panel_button.isHidden(), not shown)
+                self.assertTrue(compagnon.resume_in_panel_button.isHidden())   # Compagnon : pas de reprise d'ici
+        requests = []
+        usb.resume_in_panel_requested.connect(lambda: requests.append(True))
+        usb.set_state(jf.INTERRUPTED)
+        usb.resume_in_panel_button.click()
+        self.assertEqual(requests, [True])
+
     def test_removable_tab_closes_only_when_allowed(self):
         view = QTabWidget()
         self.addCleanup(view.deleteLater)

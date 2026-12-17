@@ -297,6 +297,44 @@ TEXTS = {
         "de": 'Fortsetzen',
         "es": 'Reanudar',
     },
+    "follow.resume_in_panel": {
+        "fr": "Reprendre depuis Graver", "en": "Resume from Engrave", "de": "Von Gravieren aus fortsetzen",
+        "es": "Reanudar desde Grabar",
+    },
+    "follow.resume_in_panel_tip": {
+        "fr": "Ferme cet onglet et rend le graveur au panneau du bas, puis ouvre « Graver » : le bloc Lancement mène "
+              "à Déverrouiller, Origine, puis « Reprendre le job » (F8), au point d'arrêt.",
+        "en": "Closes this tab and gives the engraver back to the bottom panel, then opens \"Engrave\": the Launch "
+              "block leads to Unlock, Homing, then \"Resume the job\" (F8), at the stopping point.",
+        "de": "Schließt diesen Tab, gibt den Lasergravierer an den unteren Bereich zurück und öffnet „Gravieren“: "
+              "Der Block Start führt zu Entsperren, Referenzfahrt und dann „Auftrag fortsetzen“ (F8) am Haltepunkt.",
+        "es": "Cierra esta pestaña, devuelve el grabador al panel inferior y abre «Grabar»: el recuadro Lanzamiento "
+              "lleva a Desbloquear, Origen y luego «Reanudar el trabajo» (F8), en el punto de parada.",
+    },
+    "follow.resume_title": {
+        "fr": "Reprendre le job", "en": "Resume the job", "de": "Auftrag fortsetzen", "es": "Reanudar el trabajo",
+    },
+    "follow.resume_panel_busy": {
+        "fr": "Le panneau du bas est connecté à un autre graveur : déconnectez-le d'abord, pour qu'il reprenne "
+              "celui-ci et son job interrompu.",
+        "en": "The bottom panel is connected to another engraver: disconnect it first, so that it can take this "
+              "one back with its interrupted job.",
+        "de": "Der untere Bereich ist mit einem anderen Lasergravierer verbunden: Trennen Sie ihn zuerst, damit er "
+              "diesen mit seinem unterbrochenen Auftrag übernehmen kann.",
+        "es": "El panel inferior está conectado a otro grabador: desconéctelo primero para que recupere este y su "
+              "trabajo interrumpido.",
+    },
+    "follow.resume_port_closed": {
+        "fr": "Le port de ce graveur n'est pas ouvert (coupure en cours de reconnexion, ou perdue) : attendez la "
+              "fin de la reconnexion. Fermer l'onglet maintenant perdrait le point de reprise.",
+        "en": "This engraver's port is not open (cut being reconnected, or lost): wait for the reconnection to "
+              "finish. Closing the tab now would lose the resume point.",
+        "de": "Der Port dieses Lasergravierers ist nicht offen (Unterbrechung wird neu verbunden oder verloren): "
+              "Warten Sie das Ende der Neuverbindung ab. Den Tab jetzt zu schließen, würde den Fortsetzungspunkt "
+              "verlieren.",
+        "es": "El puerto de este grabador no está abierto (corte en reconexión, o perdido): espere a que termine "
+              "la reconexión. Cerrar la pestaña ahora perdería el punto de reanudación.",
+    },
     "follow.stop": {
         "fr": 'Arrêter',
         "en": 'Stop',

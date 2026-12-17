@@ -344,6 +344,13 @@ continue sur le Compagnon. L'**Arrêt d'urgence** de l'en-tête (F9)
 arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
 sienne.
 
+Une gravure USB arrêtée avant la fin (arrêt, alarme, coupure) se reprend
+depuis son onglet : **Reprendre depuis Graver** ferme l'onglet, rend le
+graveur au panneau du bas avec son point d'arrêt, et ouvre **Graver**, où le
+bloc *Lancement* mène à **Déverrouiller**, **Origine**, puis **Reprendre le
+job** (F8). Le panneau du bas doit être libre (déconnectez d'abord un autre
+graveur), et après une coupure il faut attendre que le port soit rouvert.
+
 Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
 (lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
 onglet, avec leur G-code téléchargé depuis le Compagnon et ce qui est déjà

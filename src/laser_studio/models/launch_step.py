@@ -3,13 +3,14 @@ l'utilisateur doit faire maintenant (se connecter, faire l'origine, calculer, ca
 testable seul ; l'état du graveur vient de models/machine_state.py.
 
     launch_step(ms.READY, homing_needed=False, has_gcode=True, stale=False, computing=False, framed=False,
-                hold=False)                                                      # FRAME
+                hold=False, resume=False)                                        # FRAME
 """
 from laser_studio.models import machine_state as ms
 
 # Étapes : chacune a son libellé et son explication (i18n « launch.<étape> », « launch.hint.<étape> »).
 CONNECT = "connect"               # ouvrir le port choisi dans le panneau du bas
 HOME = "home"                     # homing ($H), seulement si la machine le gère et qu'il n'est pas fait
+RESUME_JOB = "resume_job"         # reprendre le job interrompu (alarme, arrêt, coupure), au point d'arrêt
 COMPUTE = "compute"               # calculer le G-Code (aucun encore)
 RECOMPUTE = "recompute"           # le recalculer : le dessin ou les réglages ont changé depuis le calcul
 COMPUTING = "computing"           # calcul en cours : bouton inactif
@@ -27,11 +28,12 @@ RECONNECTING = "reconnecting"     # coupure USB pendant un job : bouton inactif
 WAITING = {COMPUTING, HOMING, BUSY, RECONNECTING}
 
 
-def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold):
+def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False):
     """Étape suivante. `state` : état du graveur (ms.*) ; `homing_needed` : la machine gère le homing et il
     n'est pas fait ; `has_gcode` / `stale` : un G-Code est prêt / il ne correspond plus aux réglages ;
     `computing` : calcul en cours ; `framed` : cadrage fait depuis le dernier G-Code ou le dernier changement
-    de position ; `hold` : GRBL en pause (Hold)."""
+    de position ; `hold` : GRBL en pause (Hold) ; `resume` : un job interrompu peut être repris (F8). La
+    reprise vient après le déverrouillage et l'origine, que la sécurité impose avant."""
     if state == ms.STREAMING:
         return RESUME if hold else PAUSE
     if state == ms.ALARM:
@@ -50,6 +52,8 @@ def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, ho
         return RESUME
     if homing_needed:
         return HOME
+    if resume:
+        return RESUME_JOB
     if computing:
         return COMPUTING
     if not has_gcode:

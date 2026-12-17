@@ -2261,6 +2261,49 @@ TEXTS = {
         "de": "Ohne Referenzfahrt ist der Nullpunkt des Jobs die Kopfposition beim Einschalten des Lasergravierers oder der mit „Ursprung hier setzen“ (Bereich Aufträge) gesetzte Punkt: Kopf positionieren, Ursprung setzen, dann den Umriss fahren. Es wird nichts an den Lasergravierer gesendet; nach einer Trennung, einem Alarm oder einem Positionsverlust wird die Referenzfahrt erneut verlangt.",
         "es": "Sin origen, el cero del trabajo es la posición del cabezal al encender el grabador, o la fijada con «Fijar el origen aquí» (recuadro Trabajos): coloque el cabezal, fije el origen y luego encuadre. No se envía nada al grabador; el origen se vuelve a pedir tras una desconexión, una alarma o una pérdida de posición.",
     },
+    "launch.resume_job": {
+        "fr": "Reprendre le job", "en": "Resume the job", "de": "Auftrag fortsetzen", "es": "Reanudar el trabajo",
+    },
+    "launch.hint.resume_job": {
+        "fr": "Le job s'est arrêté avant la fin : il reprend au point d'arrêt, après la confirmation de sécurité "
+              "(F8). Vérifiez d'abord que la pièce n'a pas bougé.",
+        "en": "The job stopped before the end: it resumes at the stopping point, after the safety confirmation "
+              "(F8). First check that the workpiece has not moved.",
+        "de": "Der Auftrag wurde vor dem Ende angehalten: Er wird nach der Sicherheitsbestätigung am Haltepunkt "
+              "fortgesetzt (F8). Prüfen Sie zuerst, dass sich das Werkstück nicht bewegt hat.",
+        "es": "El trabajo se detuvo antes del final: se reanuda en el punto de parada, tras la confirmación de "
+              "seguridad (F8). Compruebe primero que la pieza no se ha movido.",
+    },
+    "launch.skip_resume": {
+        "fr": "Abandonner la reprise", "en": "Give up resuming", "de": "Fortsetzen verwerfen",
+        "es": "Renunciar a reanudar",
+    },
+    "launch.skip_resume_tip": {
+        "fr": "Le bloc revient au parcours normal (Calculer, Cadrer, Lancer). Rien n'est envoyé ; la reprise reste "
+              "possible par F8 (cadre Jobs) jusqu'au prochain envoi.",
+        "en": "The block goes back to the normal steps (Calculate, Frame, Start). Nothing is sent; resuming stays "
+              "possible with F8 (Jobs frame) until the next job is sent.",
+        "de": "Der Block kehrt zum normalen Ablauf zurück (Berechnen, Umriss fahren, Starten). Es wird nichts gesendet; "
+              "Fortsetzen bleibt mit F8 (Bereich Aufträge) bis zum nächsten Senden möglich.",
+        "es": "El recuadro vuelve a los pasos normales (Calcular, Encuadrar, Iniciar). No se envía nada; reanudar "
+              "sigue siendo posible con F8 (recuadro Trabajos) hasta el próximo envío.",
+    },
+    "launch.resume_pending": {
+        "fr": "Un job interrompu attend : « Reprendre le job » sera proposé après cette étape.",
+        "en": "An interrupted job is waiting: \"Resume the job\" will be offered after this step.",
+        "de": "Ein unterbrochener Auftrag wartet: „Auftrag fortsetzen“ wird nach diesem Schritt angeboten.",
+        "es": "Un trabajo interrumpido espera: «Reanudar el trabajo» se propondrá después de este paso.",
+    },
+    "launch.resume_pending_home": {
+        "fr": "Un job interrompu attend : l'origine est obligatoire avant de le reprendre, sinon la fin du job "
+              "serait gravée décalée.",
+        "en": "An interrupted job is waiting: homing is required before resuming it, otherwise the end of the job "
+              "would be engraved out of place.",
+        "de": "Ein unterbrochener Auftrag wartet: Vor dem Fortsetzen ist die Referenzfahrt nötig, sonst würde das "
+              "Ende des Auftrags versetzt graviert.",
+        "es": "Un trabajo interrumpido espera: el origen es obligatorio antes de reanudarlo; si no, el final del "
+              "trabajo se grabaría desplazado.",
+    },
     "launch.pause": {
         "fr": "Pause",
         "en": "Pause",

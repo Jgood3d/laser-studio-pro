@@ -30,6 +30,7 @@ from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.gcode.rotary import RotaryConfig, surface_y
+from laser_studio.models import machine_state as ms
 from laser_studio.models.grbl import GrblConfig
 from laser_studio.models.job_placement import JobPlacement
 from laser_studio.models.layers import LayersModel
@@ -181,7 +182,7 @@ class FullLaserStudio(QMainWindow):
         self.job_display.follows_active = self.follows.any_active
         self.follows.changed.connect(self.job_display.update_machine_state)
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
-                            log=self.log_message)
+                            log=self.log_message, resume_in_panel=self.resume_followed_job)
         # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
         self.compagnon.machines_changed.connect(
             lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))
@@ -410,6 +411,8 @@ class FullLaserStudio(QMainWindow):
         self.launch_box.run_requested.connect(self.launch.run)
         self.launch_box.skip_requested.connect(self.launch.launch_without_framing)
         self.launch_box.skip_home_requested.connect(self.launch.skip_homing)
+        self.launch_box.skip_resume_requested.connect(self.launch.decline_resume)
+        self.launch.resume_pending.connect(self.launch_box.set_resume_pending)
         # Pastille d'état du graveur dans l'en-tête ; un clic : « Graver », ou l'onglet de la gravure suivie.
         self.engraver_badge = EngraverBadgeController(self.connection, self.follows,
                                                       machine_name=self.machines.current_name, parent=self)
@@ -664,6 +667,21 @@ class FullLaserStudio(QMainWindow):
             if file_path.lower().endswith(('.svg', '.dxf') + IMAGE_EXTENSIONS):
                 self.vector_editor.importer.import_file(file_path)
                 break
+
+    def resume_followed_job(self, tab, follow):
+        """« Reprendre depuis Graver » d'un onglet de suivi USB arrêté avant la fin : l'onglet se ferme comme par sa
+        croix, ce qui rend la liaison série au panneau avec le point de reprise (EngraverController.take_back) ;
+        « Graver » s'ouvre, où le bloc Lancement mène à Déverrouiller, Origine, puis « Reprendre le job » (F8).
+        Refusé, avec la raison, si le panneau tient un autre graveur ou si le port n'est pas rouvert : la croix
+        fermerait alors la liaison et le job serait perdu."""
+        if self.connection.is_connected():
+            self.dialogs.warning(tr("follow.resume_title"), tr("follow.resume_panel_busy"))
+            return
+        if not follow.connection.is_connected() or follow.connection.state == ms.RECONNECTING:
+            self.dialogs.warning(tr("follow.resume_title"), tr("follow.resume_port_closed"))
+            return
+        if self.tabs.close(tab):
+            self.tabs.show(self.tab_vector_2d)
 
     def show_engraver_badge_target(self):
         """Clic sur la pastille d'état : l'onglet de la gravure suivie qu'elle montre, sinon « Graver »."""

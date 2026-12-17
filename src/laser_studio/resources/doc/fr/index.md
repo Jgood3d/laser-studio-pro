@@ -176,6 +176,17 @@ position du job ou le G-Code change. Quand il devient **Lancer**, le bouton
 reste inactif un court instant, pour qu'un double clic ne lance rien ; et un
 clic ne fait jamais que ce qu'annonçait le bouton au moment du clic.
 
+Après une alarme, un arrêt d'urgence ou une coupure en pleine gravure, le
+bloc mène à la reprise dans l'ordre que la sécurité impose : **Déverrouiller**
+s'il y a une alarme, **Origine** si la position est perdue (obligatoire ici :
+sans elle, la fin du job serait gravée décalée ; une origine passée avant
+l'incident est redemandée), puis **Reprendre le job**, qui fait exactement
+comme **F8** (reprise au point d'arrêt, avec la confirmation et le compte à
+rebours). Tant que la reprise n'est pas possible, une note rappelle qu'un job
+attend. Le petit bouton **Abandonner la reprise** ramène le bloc au parcours
+normal sans rien envoyer, avec de nouveau **Passer l'origine** ; la reprise
+reste possible par **F8** jusqu'au prochain envoi.
+
 Quand rien ne peut partir, le bloc dit pourquoi : graveur non connecté, en
 alarme ou occupé, ou G-Code à **Recalculer** parce que le dessin ou les
 réglages ont changé depuis le calcul. Si le calcul s'arrête (rien à graver,
