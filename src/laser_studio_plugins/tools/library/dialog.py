@@ -398,7 +398,7 @@ class LibraryItemDialog(QDialog):
             spin.setRange(parameter.minimum, parameter.maximum)
             spin.setDecimals(1)
             spin.setSingleStep(parameter.step)
-            spin.setSuffix(f" {parameter.unit}")
+            spin.setSuffix(f" {parameter.unit}" if parameter.unit else "")
             spin.setValue(parameter.default)
             spin.valueChanged.connect(self._params_changed)
             self._param_spins[parameter.key] = spin
