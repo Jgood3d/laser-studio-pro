@@ -336,6 +336,11 @@ class LaunchControllerTests(unittest.TestCase):
         self.assertFalse(launch.framed)
 
 
+# Gravure qu'on interrompt (arrêt d'urgence, alarme, coupure) : assez longue (≈ 40 s au graveur simulé) pour
+# être toujours en cours au moment de l'incident, même quand la fenêtre met du temps à afficher une page. Avec
+# 400 lignes, elle finissait parfois avant le clic et le test échouait selon les tests lancés avant lui.
+LONG_JOB = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{(i // 50) % 100} F3000 S300\n" for i in range(4000)) + "M5\n"
+
 @unittest.skipIf(QApplication is None, "PyQt6 non importable ici")
 class LaunchWithSimulatedEngraverTests(unittest.TestCase):
     """Toutes les étapes, dans la vraie fenêtre, avec le graveur simulé : ce sont les actions existantes qui
@@ -399,7 +404,7 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         if launch.step == ls.HOME:
             box.button.click()
             self.wait(lambda: connection.homed and connection.state == ms.READY)
-        job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{i // 50} F3000 S300\n" for i in range(400)) + "M5\n"
+        job = LONG_JOB
         win.tab_console_gcode.set_gcode(job)
         win.engraver.send_job()
         self.wait(lambda: win.engraver._acked > 40)

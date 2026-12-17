@@ -628,6 +628,11 @@ class SimulatedEngraverTests(unittest.TestCase):
             connection.shutdown()
 
 
+# Gravure qu'on interrompt (arrêt d'urgence, alarme, coupure) : assez longue (≈ 40 s au graveur simulé) pour
+# être toujours en cours au moment de l'incident, même quand la fenêtre met du temps à afficher une page. Avec
+# 400 lignes, elle finissait parfois avant le clic et le test échouait selon les tests lancés avant lui.
+LONG_JOB = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{(i // 50) % 100} F3000 S300\n" for i in range(4000)) + "M5\n"
+
 @unittest.skipIf(EngraverController is None, "PyQt6 non importable ici")
 class SimulatedWindowTests(unittest.TestCase):
     """Le même parcours dans la fenêtre : boutons, suivi d'envoi, aperçu 2D."""
@@ -736,7 +741,7 @@ class SimulatedWindowTests(unittest.TestCase):
         win, panel = self.win, self.win.machine_panel
         stop = win.header.emergency_button
         yes = QMessageBox.StandardButton.Yes
-        job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{i // 50} F3000 S300\n" for i in range(400)) + "M5\n"
+        job = LONG_JOB
         with mock.patch.object(QMessageBox, "question", return_value=yes), \
                 mock.patch.object(QMessageBox, "warning", return_value=yes), \
                 mock.patch.object(QMessageBox, "information"):
@@ -750,6 +755,7 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertTrue(self.wait(lambda: follow.acked > 40))
             win.tabs.show(win.tab_vector_editor)                            # depuis « Préparer »
             self.assertFalse(stop.isHidden())
+            self.assertTrue(follow.active)                                  # gravure toujours en cours
             stop.click()                                                    # un seul clic
             self.assertTrue(self.wait(lambda: not follow.active))
             self.close_follow_tab(follow)
@@ -787,13 +793,14 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertTrue(self.wait(lambda: win.engraver.homing_supported is True))
             win.engraver.home()
             self.assertTrue(self.wait(lambda: win.connection.homed and win.connection.state == ms.READY))
-            job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{i // 50} F3000 S300\n" for i in range(400)) + "M5\n"
+            job = LONG_JOB
             win.tab_console_gcode.set_gcode(job)
             panel.jog_panel.send_job_requested.emit()
             (follow,) = win.follows.follows                                # gravure dans son onglet de suivi
             tab = win.main_tabs_view.currentWidget()
             self.assertTrue(self.wait(lambda: follow.acked > 40))
             self.assertTrue(tab.resume_in_panel_button.isHidden())          # en cours : rien à reprendre
+            self.assertTrue(follow.active)                                  # gravure toujours en cours
             follow.connection.usb.ser.write = mock.Mock(side_effect=OSError("câble débranché"))
             self.assertTrue(self.wait(lambda: follow.state == "interrupted"))
             reopened = follow.connection
@@ -840,11 +847,12 @@ class SimulatedWindowTests(unittest.TestCase):
                 mock.patch.object(QMessageBox, "information"):
             panel.connection_panel.refresh_requested.emit()
             panel.connection_panel.connect_requested.emit()
-            job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{i // 50} F3000 S300\n" for i in range(400)) + "M5\n"
+            job = LONG_JOB
             win.tab_console_gcode.set_gcode(job)
             panel.jog_panel.send_job_requested.emit()
             (follow,) = win.follows.follows                                # gravure dans son onglet de suivi
             self.assertTrue(self.wait(lambda: follow.acked > 40))
+            self.assertTrue(follow.active)                                  # gravure toujours en cours
             win.app_actions.emergency_stop.trigger()                       # F9
             self.assertTrue(self.wait(lambda: not follow.active))
             self.close_follow_tab(follow)                                   # le port revient au panneau
