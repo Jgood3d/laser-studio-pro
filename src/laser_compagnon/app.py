@@ -14,7 +14,7 @@ from apiflask.fields import Integer, List, Nested, String
 from apiflask.validators import Length
 from flask import current_app
 
-from laser_compagnon import API_VERSION, __version__
+from laser_compagnon import API_VERSION, FEATURES, __version__
 from laser_compagnon.auth import API_PREFIX, auth, auth_store
 from laser_compagnon.auth_store import NAME_MAX, AuthStore, PairingRefused
 from laser_compagnon.cameras import CameraManager
@@ -40,6 +40,9 @@ class DiscoverOut(Schema):
     name = String(required=True, metadata={"description": "Nom affiché dans Laser Studio"})
     version = String(required=True, metadata={"description": "Version du logiciel Compagnon"})
     api_version = Integer(required=True, metadata={"description": "Version de l'API (préfixe /api/<n>/)"})
+    features = List(String(), required=True, metadata={
+        "description": "Possibilités ajoutées sans changer l'API, que les clients testent : resume_checks "
+                       "(reprise refusée sans prise d'origine, et une seule fois)"})
     cert_sha256 = String(allow_none=True, metadata={
         "description": "Empreinte SHA-256 du certificat HTTPS, à comparer à celle affichée par "
                        "« laser-compagnon pair » puis à mémoriser"})
@@ -82,7 +85,7 @@ pairing = APIBlueprint("pairing", __name__, url_prefix=API_PREFIX, tag="Appairag
 def discover():
     config = current_app.config["COMPAGNON"]
     return {"id": current_app.config["COMPAGNON_ID"], "name": config["name"], "version": __version__,
-            "api_version": API_VERSION, "cert_sha256": current_app.config["CERT_SHA256"]}
+            "api_version": API_VERSION, "features": FEATURES, "cert_sha256": current_app.config["CERT_SHA256"]}
 
 
 @info.get("/health")

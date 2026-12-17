@@ -27,7 +27,8 @@ WATCH_INTERVAL_MS = 30_000
 
 ERROR_KEYS = {"network": "compagnon.err.network", "pairing_refused": "compagnon.err.pairing_refused",
               "certificate_mismatch": "compagnon.err.certificate_mismatch", "job_running": "compagnon.err.job_running",
-              "power_refused": "compagnon.err.power_refused", "power_unsupported": "compagnon.err.power_unsupported"}
+              "power_refused": "compagnon.err.power_refused", "power_unsupported": "compagnon.err.power_unsupported",
+              "homing_required": "remote.homing_required", "already_resumed": "remote.already_resumed"}
 # Action de POST /system/power -> (question de confirmation, message une fois acceptée).
 POWER_TEXTS = {"poweroff": ("compagnon.poweroff_question", "compagnon.poweroff_sent"),
                "reboot": ("compagnon.reboot_question", "compagnon.reboot_sent")}

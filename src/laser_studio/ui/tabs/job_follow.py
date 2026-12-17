@@ -30,9 +30,10 @@ class JobFollowTab(QWidget):
     emergency_stop_requested = pyqtSignal()
     resume_in_panel_requested = pyqtSignal()
 
-    def __init__(self, machine_label, gcode_text, layer_colors=None, parent=None, *, resumable=False):
+    def __init__(self, machine_label, gcode_text, layer_colors=None, parent=None, *, resumable=()):
         super().__init__(parent)
-        # Gravure USB : arrêtée avant la fin, elle se reprend depuis « Graver » (le port y retourne).
+        # États d'où la gravure se reprend depuis « Graver » : USB, arrêtée avant la fin (le port y retourne) ;
+        # Compagnon, interrompue seulement (il ne reprend pas une gravure annulée).
         self.resumable = resumable
         self.machine_label = machine_label
         self._gcode_text, self._layer_colors = gcode_text, layer_colors
@@ -87,7 +88,7 @@ class JobFollowTab(QWidget):
         self.pause_button.setEnabled(state in ("running", "paused"))
         self.stop_button.setEnabled(active)
         self.emergency_button.setEnabled(active)
-        self.resume_in_panel_button.setVisible(self.resumable and state in ("cancelled", "interrupted"))
+        self.resume_in_panel_button.setVisible(state in self.resumable)
         if not active and state != "refused":
             self.preview.finish_burn(state == "finished")
         if state == "finished":

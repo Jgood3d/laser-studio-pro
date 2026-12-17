@@ -25,9 +25,13 @@ try:
     from laser_studio.compagnon import known
     from laser_studio.compagnon.client import CompagnonClient
     from laser_studio.controllers.compagnon import CompagnonController
+    from laser_studio.controllers.engraver import EngraverController
     from laser_studio.controllers.machine_connection import MachineConnection, RemoteStream
     from laser_studio.core.preferences import MemoryStore, Preferences
+    from laser_studio.i18n import tr
     from laser_studio.models import machine_state as ms
+    from laser_studio.models.grbl import GrblConfig
+    from job_fakes import FakeDialogs, memory_preferences
 except ImportError:  # PyQt6 ou dépendances du Compagnon absentes
     create_app = None
 
@@ -60,6 +64,7 @@ class RemoteEngraverTests(unittest.TestCase):
         config.update(name="Atelier", data_dir=os.path.join(cls.tmp.name, "data"))
         registry = MachineRegistry(config["data_dir"], list_ports=lambda: SIM_PORTS)
         registry.add("simulation", "Sim")
+        cls.registry = registry
         # Aucune caméra : le Compagnon de test ne doit jamais ouvrir les webcams du poste.
         cls.server_app = create_app(config, cert_sha256=tls.fingerprint(cert), registry=registry,
                                     camera_manager=CameraManager(config["data_dir"], list_devices=list))
@@ -240,6 +245,77 @@ class RemoteEngraverTests(unittest.TestCase):
         self.connection.jog(5, 0, 3000)                                    # le JOG, lui, reste permis
         self.assertFalse(self.wait(lambda: len([line for line in self.logs if "administrateur" in line]) > 1,
                                    timeout=1.0))
+
+    def interrupted_job(self):
+        """Gravure lancée par un autre client puis arrêtée en urgence : interrompue, position perdue."""
+        self.client.connect_machine("simulation")
+        file_id = self.client.upload(LONG.encode(), name="reprise")["id"]
+        job = self.client.start_job("simulation", file_id)
+        self.assertTrue(self.wait(lambda: self.client.current_job("simulation").get("acked", 0) > 3))
+        self.client.emergency_stop("simulation")
+        self.assertTrue(self.wait(lambda: self.client.jobs("simulation")[0]["status"] == "interrupted"))
+        self.registry.get("simulation").usb.ser.speed = 1000          # la fin de la reprise n'a rien à tester
+        return job
+
+    def panel(self):
+        """Panneau « Graver » connecté à la machine comme par « Reprendre depuis Graver » (connect_to : la liste
+        des ports montre la machine choisie, puis connexion) ; il relit la gravure interrompue."""
+        memory_preferences(self)                     # la connexion retient le dernier port : jamais chez l'utilisateur
+        dialogs, shown = FakeDialogs(), [""]
+        engraver = EngraverController(self.connection, GrblConfig(), dialogs, selected_port=lambda: shown[0],
+                                      remote_ports=self.compagnon.remote_ports)
+        engraver.ports_changed.connect(lambda labels, index: shown.__setitem__(0, labels[index]))
+        engraver.grbl.update(countdown_s=0)
+        self.assertFalse(engraver.connect_to("compagnon:eteint/simulation"))     # jamais un autre port à la place
+        self.assertFalse(self.connection.is_connected())
+        self.assertTrue(engraver.connect_to(self.port))
+        self.assertTrue(self.wait(lambda: isinstance(engraver.resume_point, dict)))
+        return engraver, dialogs
+
+    def test_interrupted_job_resumed_from_the_panel(self):
+        """Dernière gravure interrompue de la machine : point de reprise du panneau ; F8 la fait reprendre par le
+        Compagnon, qui exige l'origine (position perdue) et une seule reprise."""
+        job = self.interrupted_job()
+        engraver, dialogs = self.panel()
+        self.assertEqual(engraver.resume_point["id"], job["id"])
+        self.assertTrue(self.wait(lambda: self.connection.state == ms.ALARM))
+        self.assertFalse(engraver.resume())                                # alarme : comme en USB
+        self.assertEqual(dialogs.calls[-1][2], tr("laser.resume_alarm"))
+        self.connection.unlock()
+        self.assertTrue(self.wait(lambda: self.connection.state == ms.READY))
+        self.assertTrue(engraver.resume_job())
+        self.assertTrue(self.wait(lambda: dialogs.calls[-1][2] == tr("remote.homing_required")))
+        self.assertTrue(self.wait(lambda: isinstance(engraver.resume_point, dict)))   # toujours reprenable
+        self.connection.home()
+        self.assertTrue(self.wait(lambda: self.connection.homed and self.connection.state == ms.READY))
+        ended = []
+        engraver.stream_ended.connect(ended.append)
+        self.assertTrue(engraver.resume_job())
+        self.assertTrue(self.wait(lambda: ended), "reprise jamais suivie jusqu'au bout")
+        self.assertEqual(ended, [True])
+        self.assertIsNone(engraver.resume_point)
+        resumed_by = next(j for j in self.client.jobs("simulation") if j["id"] == job["id"])["resumed_by"]
+        self.assertEqual(self.client.jobs("simulation")[0]["id"], resumed_by)
+
+    def test_old_compagnon_resume_needs_homing_from_laser_studio(self):
+        """Compagnon sans « resume_checks » : Laser Studio exige lui-même l'origine et propose la mise à jour."""
+        self.interrupted_job()
+        discover = CompagnonClient.discover
+        with mock.patch.object(CompagnonClient, "discover",
+                               lambda client: {**discover(client), "features": []}):
+            engraver, dialogs = self.panel()
+        self.connection.unlock()
+        self.assertTrue(self.wait(lambda: self.connection.state == ms.READY))
+        self.assertFalse(engraver.resume_job())
+        self.assertEqual(dialogs.calls[-1][2], tr("remote.outdated_home"))
+        self.assertEqual(self.client.jobs("simulation")[0]["status"], "interrupted")     # rien n'est parti
+        engraver._homing_supported = None                                  # $$ illisible : dans le doute, l'origine
+        self.assertFalse(engraver.resume_job())
+        self.assertEqual(dialogs.calls[-1][2], tr("remote.outdated_home"))
+        engraver._homing_supported = False                                 # $22=0 lu : reprise permise
+        dialogs.answer = False                                             # confirmation refusée : rien ne part
+        self.assertFalse(engraver.resume_job())
+        self.assertEqual(dialogs.calls[-1][0], "confirm_default_no")
 
     def test_unknown_compagnon(self):
         self.assertFalse(self.connection.connect("compagnon:inconnu/simulation"))

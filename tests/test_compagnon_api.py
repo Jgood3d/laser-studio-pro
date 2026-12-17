@@ -73,8 +73,10 @@ class ApiTests(unittest.TestCase):
         body = self.client.get("/api/1/discover").get_json()
         self.assertEqual(body["name"], "Atelier")
         self.assertEqual(body["api_version"], 1)
+        self.assertIn("resume_checks", body["features"])     # les clients s'y fient pour la reprise
         self.assertEqual(body["id"], compagnon_id(self.tmp.name))
-        self.assertEqual(set(body), {"id", "name", "version", "api_version", "cert_sha256"})   # rien de sensible
+        # Rien de sensible.
+        self.assertEqual(set(body), {"id", "name", "version", "api_version", "features", "cert_sha256"})
 
     def test_health(self):
         response = self.client.get("/api/1/health")

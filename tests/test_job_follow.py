@@ -33,6 +33,7 @@ try:
     from laser_studio.core.preferences import MemoryStore, Preferences
     from laser_studio.ui.app.tabs import MainTabs
     from laser_studio.ui.tabs.job_follow import JobFollowTab
+    from laser_studio.ui.app.follow_tabs import RESUMABLE_COMPAGNON, RESUMABLE_USB
 except ImportError:  # PyQt6 ou dépendances du Compagnon absentes
     create_app = None
 
@@ -265,18 +266,19 @@ class FollowTabViewTests(unittest.TestCase):
         self.assertFalse(tab.stop_button.isEnabled())
         self.assertEqual(tab.progress_bar.value(), 100)
 
-    def test_resume_from_graver_only_for_a_usb_engraving_stopped_before_the_end(self):
-        usb = JobFollowTab("/dev/ttyUSB0 - USB Serial", LONG, resumable=True)
-        compagnon = JobFollowTab("Compagnon Atelier / Phecda", LONG)
+    def test_resume_from_graver_only_for_an_engraving_stopped_before_the_end(self):
+        usb = JobFollowTab("/dev/ttyUSB0 - USB Serial", LONG, resumable=RESUMABLE_USB)
+        compagnon = JobFollowTab("Compagnon Atelier / Phecda", LONG, resumable=RESUMABLE_COMPAGNON)
         for tab in (usb, compagnon):
             self.addCleanup(tab.deleteLater)
-        for state, shown in ((jf.RUNNING, False), (jf.INTERRUPTED, True), (jf.CANCELLED, True),
-                             (jf.FINISHED, False)):
+        # Le Compagnon ne reprend pas une gravure annulée : interrompue seulement.
+        for state, usb_shown, compagnon_shown in ((jf.RUNNING, False, False), (jf.INTERRUPTED, True, True),
+                                                  (jf.CANCELLED, True, False), (jf.FINISHED, False, False)):
             usb.set_state(state)
             compagnon.set_state(state)
             with self.subTest(state=state):
-                self.assertEqual(usb.resume_in_panel_button.isHidden(), not shown)
-                self.assertTrue(compagnon.resume_in_panel_button.isHidden())   # Compagnon : pas de reprise d'ici
+                self.assertEqual(usb.resume_in_panel_button.isHidden(), not usb_shown)
+                self.assertEqual(compagnon.resume_in_panel_button.isHidden(), not compagnon_shown)
         requests = []
         usb.resume_in_panel_requested.connect(lambda: requests.append(True))
         usb.set_state(jf.INTERRUPTED)
