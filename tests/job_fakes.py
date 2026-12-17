@@ -51,6 +51,11 @@ class FakeDialogs:
         self._record("confirm_yes_no", title, text)
         return self.answer
 
+    def ask_save(self, title, text):
+        """Renvoie `self.answer` (True, False ou None = annulé)."""
+        self._record("ask_save", title, text)
+        return self.answer
+
     def ask_text(self, title, label, text=""):
         self._record("ask_text", title, label)
         return self.text
@@ -123,6 +128,16 @@ def make_job(objects=(), dialogs=None, geometry_kw=None):
     job = JobController(
         LayersModel(), GrblConfig(), MachineConfig(), placement, _document(holder["objects"]), dialogs)
     job.holder = holder
+    return job, dialogs
+
+
+def make_drawn_job(**kwargs):
+    """Comme make_job, avec un carré de 10 mm sur le premier calque : un dessin vide n'est pas généré."""
+    from laser_studio.models.vector_objects import ShapeObject
+    job, dialogs = make_job(**kwargs)
+    square = ShapeObject("Rectangle", 10, 10)
+    square.layer_id = job.layers.layers[0].id
+    job.holder["objects"].append(square)
     return job, dialogs
 
 

@@ -79,6 +79,36 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.canvas.document.load([])                                          # « Tout supprimer »
         self.assertFalse(hint.isHidden())                                      # l'accueil revient
 
+    def test_empty_canvas_cards_wrap_instead_of_being_cut(self):
+        """Canevas étroit : les gros boutons passent sur plusieurs lignes, chacun entier dans le canevas ; large :
+        une seule ligne par rangée."""
+        hint = self.tab.empty_hint
+        self.tab.show()
+        for width, one_line in ((1000, False), (3000, True)):
+            self.tab.resize(width, 800)
+            QApplication.processEvents()
+            hint.refresh()
+            area = self.canvas.rect()
+            for name, button in hint.buttons.items():
+                with self.subTest(width=width, button=name):
+                    corner = button.mapTo(self.canvas, button.rect().topLeft())
+                    self.assertTrue(area.contains(button.rect().translated(corner)))
+                    self.assertGreaterEqual(button.width(), button.sizeHint().width())   # libellé entier
+            lines = {button.y() for button in hint.buttons.values()}
+            self.assertEqual(len(lines) == 2, one_line, lines)        # deux rangées (commencer, pièces toutes faites)
+
+    def test_grid_snap_is_in_the_snapping_menu(self):
+        """« Accroche à la grille » et son pas : en bas du menu « Accroche », plus séparés de lui par « Vue laser »."""
+        from PyQt6.QtWidgets import QWidgetAction
+        menu = self.tab.snap_button.menu()
+        holder = menu.actions()[-1]
+        self.assertIsInstance(holder, QWidgetAction)
+        for widget in (self.tab.snap_check, self.tab.snap_step_spin):
+            self.assertTrue(holder.defaultWidget().isAncestorOf(widget))
+        self.tab.snap_check.setChecked(True)
+        self.tab.snap_step_spin.setValue(2.5)
+        self.assertEqual((self.canvas.snap_enabled, self.canvas.snap_step_mm), (True, 2.5))
+
     def test_vectorize_button_asks_for_the_vectorization_tab(self):
         asked = []
         self.tab.vectorize_requested.connect(lambda: asked.append(True))

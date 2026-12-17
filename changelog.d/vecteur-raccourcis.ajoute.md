@@ -1,0 +1,2 @@
+**Couper, dégrouper et voir tout le plateau au clavier.** Dans l'éditeur vectoriel, Ctrl+X coupe les objets choisis, Ctrl+Maj+G les dégroupe et Ctrl+0 montre tout le plateau (avec ou sans Maj sur un clavier AZERTY). Dans les nœuds, Ctrl+X dissout toujours. L'infobulle de chaque outil donne sa lettre.
+Code : `ui/vector_editor/shortcuts.py`, `ui/vector_editor/canvas.py`, `ui/vector_editor/navigation.py` (`show_plate`), `controllers/vector_editor.py` (`cut_selected`). Tests : `test_vector_shortcuts.py`.

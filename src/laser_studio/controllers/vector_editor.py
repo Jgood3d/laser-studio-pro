@@ -131,12 +131,15 @@ class VectorEditorController(QObject):
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
             "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
             "nodes": canvas.nodes.enter,
-            "copy": self.copy_selected, "paste": self.paste_clipboard, "group": self.grouping.group_selection,
+            "copy": self.copy_selected, "cut": self.cut_selected, "paste": self.paste_clipboard,
+            "group": self.grouping.group_selection,
             "ungroup": self.grouping.ungroup_selection, "resize": self.resize_group,
             "close_path": self.close_selected_path,
             "text_follow": self.text_follow.follow_selection, "medal": self.text_follow.medal,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
+            # Le cadre de la sélection garde sa taille à l'écran : il suit le nouveau zoom.
+            "zoom_plate": lambda: (canvas.navigation.show_plate(), canvas.frame.sync()),
             "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
             "distribute_gap_h": lambda: self.distribute_with_gap("h"),
@@ -476,6 +479,11 @@ class VectorEditorController(QObject):
             mime = QMimeData()
             mime.setData(CLIPBOARD_MARK, b"1")
             QGuiApplication.clipboard().setMimeData(mime)
+
+    def cut_selected(self):
+        """Ctrl+X : copie les objets sélectionnés, puis les supprime. Annulable."""
+        self.copy_selected()
+        self.delete_selected()
 
     def paste_clipboard(self, in_place=False):
         """Ctrl+V : colle les objets copiés, décalés pour rester distincts de l'original, et les sélectionne ;

@@ -105,7 +105,7 @@ plus ou moins foncées.
 
 Chaque calque a ses réglages, dans l'onglet *Configurer* :
 
-![L'onglet Calques](images/onglet-calques.jpg)
+![L'onglet Configurer](images/onglet-calques.jpg)
 
 | Réglage           | Rôle |
 |-------------------|------|
@@ -244,6 +244,22 @@ prochain enregistrement écrit un .lsp du même nom, à côté, sans toucher à
 l'ancien fichier. Un projet .lsp glissé sur la fenêtre
 s'ouvre directement, et un double-clic sur un .lsp dans le gestionnaire de
 fichiers ouvre Laser Studio Pro avec ce projet.
+
+**Ctrl + Maj + S** (Fichier › Enregistrer le projet sous…) choisit un autre
+nom ou un autre dossier ; annuler ne change rien au projet. **Ctrl + N**
+(Fichier › Nouveau projet) repart d'un plateau vide : le dessin, les guides,
+les paramètres de croquis, le nom du projet, les étapes d'annulation et le
+G-code généré s'effacent, les décalages du job reviennent à zéro et le point
+d'ancrage reprend celui du profil machine ; la machine, les calques, les matériaux et les réglages du
+relief restent. Une gravure en cours continue.
+
+Si le projet a changé depuis son dernier enregistrement, Laser Studio Pro
+propose de l'enregistrer avant un nouveau projet, une ouverture ou la
+fermeture : **Oui** l'enregistre, **Non** abandonne les changements,
+**Annuler** ne touche à rien. Un projet inchangé, ou vide et jamais
+enregistré, ne pose pas de question. Ouvrir un projet efface les étapes
+d'annulation et le G-code du précédent ; un projet illisible laisse le
+vôtre comme il était.
 
 Un G-code venu d'un autre logiciel qui modifierait la configuration du
 graveur (`$130=…`, `$RST=*`) ou dépasserait la puissance maximale n'est

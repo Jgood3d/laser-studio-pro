@@ -836,7 +836,8 @@ class TabCommandsTests(unittest.TestCase):
         names = [name for part in parts for name in part]
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
-        keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
+        keyboard = {"copy", "cut", "zoom_plate", "paste", "group", "ungroup", "resize", "close_path",
+                    "mirror_h", "mirror_v",
                     "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten", "weld",
                     "punch", "cut_with_line", "close_group", "transform", "scale_by_measure", "concentric", "notches",
                     "stencil_bridges", "simplify", "smooth", "reverse", "close_gaps", "stroke_outline",

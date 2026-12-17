@@ -675,7 +675,8 @@ class VectorCanvasView(QGraphicsView):
         if not busy and key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab) and self.items.selected():
             self.command_requested.emit("select_previous" if key == Qt.Key.Key_Backtab else "select_next")
             return True
-        if tool is not None and tool.key(event):       # cotes tapées : chiffres, unités, Tab (congé : avant le clic)
+        # Cotes tapées : chiffres, unités, Tab (congé : avant le clic). Avec Ctrl, c'est un raccourci (Ctrl+0, Ctrl++).
+        if tool is not None and not shortcuts.is_control(event) and tool.key(event):
             return True
         if enter and self._draw_tool:
             self.set_draw_tool(None)                   # Entrée, rien en cours : sélection (l'objet tracé reste choisi)
@@ -711,6 +712,8 @@ class VectorCanvasView(QGraphicsView):
             (self.navigation.zoom_in if zoom > 0 else self.navigation.zoom_out)()
             return True
         command = shortcuts.key_command(event)
+        if command in ("cut", "ungroup") and (busy or self.nodes.active or self.sketch.active):
+            return True                                # des objets entiers, jamais un tracé en cours d'édition
         if command is not None:
             self.command_requested.emit(command)
             return True

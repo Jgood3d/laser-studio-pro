@@ -16,6 +16,7 @@ from contextlib import contextmanager
 
 import numpy as np
 from PyQt6.QtCore import QObject
+from PyQt6.QtWidgets import QAbstractSpinBox, QLineEdit
 
 from laser_studio.controllers.image_object_actions import legacy_image_object
 from laser_studio.controllers.layer_memory import apply_saved_layers
@@ -212,13 +213,64 @@ class WindowState(QObject):
 
     def restore_project(self, data, image):
         """Réapplique un projet ouvert (voir _restore_project_state), sans recopier ses calques
-        dans le matériau choisi."""
+        dans le matériau choisi. Projet illisible : les réglages d'avant sont remis et l'erreur remonte ; le
+        dessin, remplacé en dernier et d'un coup, n'a pas bougé."""
+        w = self.window
+        before = {key: value for model in self._project_models() for key, value in model.to_project().items()}
+        before.update(layers=w.layer_manager.to_list(), vector_guides=list(w.vector_document.guides),
+                      vector_parameters=dict(w.vector_document.parameters))
+        materials, current = w.materials.materials, w.materials.model.current
         with self.material_autosave_paused():
-            self._restore_project_state(data, image)
+            try:
+                self._restore_project_state(data, image)
+            except Exception:
+                self._restore_settings(before)
+                w.materials.model.set_materials(materials, current=current)
+                raise
+        w.vector_document.clear_history()
+        w.job.clear()
+
+    def finish_edits(self):
+        """Valide la saisie en cours (texte tapé sur le canevas, nom du projet, champ) : elle compte dans le projet."""
+        w = self.window
+        w.vector_canvas.text_typing.commit()
+        field = w.focusWidget()
+        if isinstance(field, (QLineEdit, QAbstractSpinBox)):
+            field.clearFocus()
+
+    def clear_project(self):
+        """« Nouveau » : plus de dessin, de guides, de paramètres de croquis, d'historique ni de G-Code ;
+        décalages du job à zéro, point d'ancrage du profil machine. La machine, les calques, les matériaux et
+        les réglages du relief restent. Une gravure en cours continue : son G-Code est déjà parti."""
+        w = self.window
+        document = w.vector_document
+        w.vector_editor.choose_draw_tool(None)
+        w.vector_canvas.nodes.exit()
+        document.load([])
+        document.set_guides([])
+        document.set_parameters({})
+        document.clear_history()
+        w.placement.reset_position(w.machines.current_profile())
+        w.job.clear()
 
     def _restore_project_state(self, data, image):
         """Réapplique un projet ouvert (voir capture_project). Les clés
         absentes (anciens projets) prennent leur valeur par défaut."""
+        w = self.window
+        self._restore_settings(data)
+        legacy = None
+        if image is not None:
+            # Ancien projet : l'image de l'onglet « Graver une image », retiré, devient une image du canevas.
+            gray = np.asarray(image.convert("L"), dtype=np.uint8)
+            legacy = legacy_image_object(
+                gray, w.job.image_frame_vector(), project_values(data), w.placement.lines_mm,
+                w.layer_manager.layer_for_role("engrave").id)
+        w.vector_document.load(data.get("vector_objects"))
+        if legacy is not None:
+            w.vector_canvas.add_object(legacy)
+
+    def _restore_settings(self, data):
+        """Tout ce qu'un projet contient, sauf les objets du dessin."""
         w = self.window
         # Chaque modèle relit sa partie (load_project) ; une clé absente (ancien projet) prend sa valeur
         # par défaut. Les calques sont rechargés plus bas : ils font foi sur la gravure d'image.
@@ -230,12 +282,5 @@ class WindowState(QObject):
 
         if "layers" in data:
             w.layer_manager.load_list(data["layers"])
-        w.vector_document.load(data.get("vector_objects"))
         w.vector_document.set_guides(data.get("vector_guides"))
         w.vector_document.set_parameters(data.get("vector_parameters"))
-        if image is not None:
-            # Ancien projet : l'image de l'onglet « Graver une image », retiré, devient une image du canevas.
-            gray = np.asarray(image.convert("L"), dtype=np.uint8)
-            w.vector_canvas.add_object(legacy_image_object(
-                gray, w.job.image_frame_vector(), project_values(data), w.placement.lines_mm,
-                w.layer_manager.layer_for_role("engrave").id))

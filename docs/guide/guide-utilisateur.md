@@ -147,12 +147,12 @@ Si la pièce dépasse de la matière, décalez la matière (ou le travail) et re
 
 ## 4. Comprendre les calques et les matériaux
 
-Deux notions travaillent ensemble, dans l'onglet **Calques** :
+Deux notions travaillent ensemble, dans l'onglet **Configurer** :
 
 - les **calques** disent **quoi faire** : graver, découper ou marquer ;
 - le **matériau** dit **avec quelle force** : on ne découpe pas du contreplaqué de 3 mm comme du cuir.
 
-![L'onglet Calques : un calque par action, avec sa puissance, sa vitesse et ses passes pour le matériau choisi](images/06-calques-et-materiaux.png)
+![L'onglet Configurer : un calque par action, avec sa puissance, sa vitesse et ses passes pour le matériau choisi](images/06-calques-et-materiaux.png)
 
 **Les trois calques de base**
 
@@ -194,7 +194,7 @@ La méthode sûre, c'est la **matrice de test** : le logiciel grave une grille d
    - pour une **gravure**, choisissez le carré le plus beau : sombre sans être brûlé, avec des bords nets ;
    - pour une **découpe**, cherchez la vitesse la plus rapide qui traverse proprement (retournez la chute pour vérifier) ;
    - pour un **marquage**, la puissance la plus faible qui laisse un trait bien visible.
-6. Reportez la puissance et la vitesse de ce carré dans le calque correspondant (onglet **Calques**), dans votre matériau.
+6. Reportez la puissance et la vitesse de ce carré dans le calque correspondant (onglet **Configurer**), dans votre matériau.
 
 > **Astuce** : la matrice peut aussi graver un morceau de votre propre image dans chaque carré. C'est le meilleur moyen de choisir les réglages d'une photo.
 
@@ -246,7 +246,7 @@ Vous hésitez ? Le bouton **Algorithme de tramage**, en haut de la barre à gauc
 
 ### Étape 7 — Vérifier le calque
 
-La photo est gravée avec les réglages du calque **Gravure** (liste **Calque de gravure**). Vérifiez dans l'onglet **Calques** que le bon **matériau** est choisi, et la puissance trouvée au chapitre 5.
+La photo est gravée avec les réglages du calque **Gravure** (liste **Calque de gravure**). Vérifiez dans l'onglet **Configurer** que le bon **matériau** est choisi, et la puissance trouvée au chapitre 5.
 
 ### Étape 8 — Générer et vérifier
 
@@ -306,7 +306,7 @@ La médaille arrive sur la grille, à sa taille réelle (8 cm environ). Les part
 
 ### Étape 4 — Choisir le matériau
 
-Dans l'onglet **Calques**, choisissez le **profil matériau** de votre plaque (ici *Contreplaqué 3mm*), avec les réglages vérifiés grâce à la matrice de test (chapitre 5) : le calque **Gravure** pour le décor, le calque **Découpe** pour traverser les 3 mm.
+Dans l'onglet **Configurer**, choisissez le **profil matériau** de votre plaque (ici *Contreplaqué 3mm*), avec les réglages vérifiés grâce à la matrice de test (chapitre 5) : le calque **Gravure** pour le décor, le calque **Découpe** pour traverser les 3 mm.
 
 ### Étape 5 — Générer et vérifier
 

@@ -5,8 +5,8 @@ import pyqtgraph as pg
 from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QPainterPath, QPolygonF
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QFormLayout, QGraphicsPathItem, QGroupBox, QHBoxLayout, QLabel, QSplitter, QToolBar,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFormLayout, QGraphicsPathItem, QGroupBox, QHBoxLayout, QLabel, QScrollArea, QSplitter,
+    QToolBar, QVBoxLayout, QWidget,
 )
 import numpy as np
 
@@ -35,10 +35,27 @@ SIMULATION_TICK_MS = 30
 RAPID_PEN_COLOR = "#555555"
 
 
+class _SideScroll(QScrollArea):
+    """Colonne de droite : elle défile quand la hauteur manque, au lieu d'écraser ses cadres. Jamais en largeur : la
+    place de la barre verticale est toujours comptée."""
+
+    def __init__(self, panel):
+        super().__init__()
+        self.setWidget(panel)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.viewport().setProperty("role", "sidebar")    # même fond que la colonne
+
+    def minimumSizeHint(self):
+        width = self.widget().minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width()
+        return QSize(width, super().minimumSizeHint().height())
+
+
 class Preview2DTab(QWidget):
     """Aperçu 2D du G-Code, avec ses options dans une barre flottante en
     haut du graphique (options_toolbar). À sa
-    droite, de l'autre côté d'un séparateur réglable, une colonne étroite :
+    droite, de l'autre côté d'un séparateur réglable, une colonne étroite, qui défile :
     la position du job sur le plateau, puis les statistiques du job
     (job_stats_panel).
 
@@ -118,7 +135,8 @@ class Preview2DTab(QWidget):
         row.addWidget(self.options_toolbar)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(plot_area)
-        self.splitter.addWidget(self.side_panel)
+        self.side_scroll = _SideScroll(self.side_panel)
+        self.splitter.addWidget(self.side_scroll)
         # Colonne de droite aussi étroite que possible : Qt la ramène à sa
         # largeur minimale. Elle garde sa largeur quand la fenêtre change de
         # taille ; le séparateur reste réglable.
@@ -137,6 +155,7 @@ class Preview2DTab(QWidget):
         if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
             self.plot_widget.setBackground(theme_color("canvas", "#111111"))
             self._label_axes()
+            self._color_empty_state()
         super().changeEvent(event)
 
     def _label_axes(self):
@@ -253,16 +272,21 @@ class Preview2DTab(QWidget):
         self.position_marker.setZValue(1000)
         self.plot_widget.addItem(self.position_marker)
 
-        # Remplacé par la légende au premier aperçu dessiné.
-        self.info_text_item = pg.TextItem(
-            html=(
-                '<div style="color: #cccccc;">'
-                f'{tr("ui.plot_empty_state")}</div>'
-            ),
-            anchor=(0, 0),
-        )
-        self.plot_widget.addItem(self.info_text_item)
+        self._add_empty_state()
         return self.plot_widget
+
+    def _add_empty_state(self):
+        """Texte du plateau vide, remplacé par la légende au premier aperçu dessiné ; au milieu du plateau
+        (set_bed), loin des axes."""
+        self.info_text_item = pg.TextItem(anchor=(0.5, 0.5))
+        self._color_empty_state()
+        self.plot_widget.addItem(self.info_text_item)
+
+    def _color_empty_state(self):
+        """Texte du plateau vide, dans la couleur des textes du canevas du thème (lisible en clair comme en sombre)."""
+        if not self._showing_gcode:
+            color = theme_color("canvas_label", "#cccccc").name()
+            self.info_text_item.setHtml(f'<div style="color: {color};">{tr("ui.plot_empty_state")}</div>')
 
     def set_bed(self, width, height):
         """Plateau de la machine (mm) : contour en pointillés, et vue cadrée dessus tant qu'aucun G-Code n'est
@@ -270,6 +294,7 @@ class Preview2DTab(QWidget):
         self._bed = (width, height)
         self._draw_bed()
         if not self._showing_gcode:
+            self.info_text_item.setPos(width / 2, height / 2)
             self.plot_widget.setRange(QRectF(0.0, 0.0, width, height), padding=0.05)
 
     def _draw_bed(self):
@@ -400,6 +425,15 @@ class Preview2DTab(QWidget):
         self.burn_overlay.setData(xs, ys, connect="finite")
 
     # -- dessin de l'aperçu
+
+    def clear_gcode(self):
+        """Plus de G-Code (« Nouveau », projet ouvert) : le plateau vide, comme au démarrage."""
+        self.show_gcode("")
+        self.plot_widget.removeItem(self.info_text_item)
+        self._showing_gcode = False
+        self._add_empty_state()
+        if self._bed is not None:
+            self.set_bed(*self._bed)
 
     def show_gcode(self, gcode_text, layer_colors=None, matrix_engrave=False):
         """Dessine le G-Code. `layer_colors` : couleur de chaque calque, par

@@ -142,6 +142,7 @@ Sur chaque ligne :
   objet ignoré ne compte plus dans l'opération.
 - la **poubelle**, tout au bout, supprime l'objet. Dans un groupe, elle le
   retire du groupe (un groupe vidé disparaît aussi). **Ctrl+Z** l'annule.
+  **Suppr** fait de même pour toutes les lignes choisies dans la liste.
 
 Un objet masqué ou ignoré ne réagit plus à la souris sur le canevas, mais
 on peut le choisir dans la liste : son contour apparaît en pointillés
@@ -158,7 +159,7 @@ Les boutons sous la liste :
 - **Grouper** (Ctrl+G) : les objets se déplacent d'un bloc, et gardent
   chacun leur calque et leur remplissage. Un groupe se déplie dans la
   liste pour voir ses objets.
-- **Dégrouper** : rend les objets du groupe, à leur place. Un texte
+- **Dégrouper** (Ctrl+Maj+G) : rend les objets du groupe, à leur place. Un texte
   redevient un texte modifiable.
 - **Combiner** : groupe les objets en ne gardant qu'une surface, gravée
   sur le calque de l'objet du dessous :
@@ -245,7 +246,25 @@ ce que l'outil attend et quelles touches servent à ce moment-là.
 - **Espace** maintenu : la vue suit la souris, sans lâcher le tracé.
 - Une lettre par outil : **V** sélection, **N** nœuds, **R** rectangle,
   **P** polygone, **C** cercle, **E** ellipse, **L** trait, **B** courbe,
-  **M** mesure, **K** modifier, **T** texte.
+  **M** mesure, **K** modifier, **S** ciseaux, **T** texte. L'infobulle de
+  chaque bouton la rappelle.
+
+**Couper, copier, grouper au clavier.** Sur les objets choisis :
+
+| Touche | Effet |
+| --- | --- |
+| **Ctrl+X**, **Ctrl+C** | couper, copier |
+| **Ctrl+V**, **Ctrl+Maj+V** | coller à côté, coller à la même place |
+| **Ctrl+D** | dupliquer |
+| **Ctrl+G**, **Ctrl+Maj+G** | grouper, dégrouper |
+| **Suppr** | supprimer |
+| **Ctrl+Z**, **Ctrl+Y** | annuler, refaire |
+| **Ctrl+0** | voir tout le plateau (en AZERTY, avec ou sans **Maj**) |
+
+Ces touches agissent aussi quand vous venez de cliquer dans la liste des
+objets. Dans les nœuds, **Ctrl+X** dissout les nœuds choisis ; il ne coupe
+que des objets entiers. Dans la liste, **Suppr** sur un objet d'un groupe ne
+retire que cet objet ; sur le canevas, il supprime le groupe.
 
 **Maj, Alt et Ctrl** ont le même sens partout, et se lisent pendant le
 geste : les appuyer ou les relâcher change l'aperçu.
@@ -267,7 +286,7 @@ ou coin (carré), milieu d'un côté ou d'un arc (triangle), centre (rond),
 quadrant d'un cercle ou d'une ellipse (losange), intersection de deux
 contours (croix). À défaut, il s'aligne sur la verticale ou l'horizontale
 d'un de ces points (ligne rose en pointillés), puis sur un guide, puis sur
-la **grille magnétique** (case de la barre de l'éditeur). Le menu
+la **grille magnétique** (en bas du menu **Accroche**, avec son pas). Le menu
 **Accroche** de la barre choisit les cibles ; **Ctrl** maintenu les coupe
 toutes. En déplaçant des objets, leurs bords et leur centre se calent sur
 ceux des autres objets (décocher « Alignement » pour l'éviter), et une pièce
@@ -494,7 +513,7 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   sur un tracé et les préréglages restent dans la fenêtre Texte (double-clic).
 - **Pivoter 90°**, **Dupliquer**, **Supprimer**, **Tout supprimer**.
 - **Annuler** (Ctrl+Z) et **Refaire** (Ctrl+Y).
-- **Zoom avant** (Ctrl++) et **Zoom arrière** (Ctrl+-) : les loupes au bout
+- **Zoom avant** (Ctrl++), **Zoom arrière** (Ctrl+-) et tout le plateau (Ctrl+0) : les loupes au bout
   de la barre d'édition, ou la molette de la souris, qui zoome autour du
   pointeur : le point visé reste sous la souris, on recadre en zoomant.
 - **Éditer les nœuds** pour déplacer les points d'un tracé, ou **Exploser
@@ -505,10 +524,13 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   **Entrée** ou **Échap** pour en sortir. Le bouton **Nœuds**, sous la
   flèche **Sélection** de la barre d'outils du canevas, fait de même (sans
   sélection, puis un clic sur un tracé) ; la flèche ramène à la sélection.
-  Une forme est d'abord changée en tracé ; dans un groupe, cliquez l'objet à
+  Une forme ne devient un tracé que si vous modifiez ses nœuds : sortir sans
+  rien changer la laisse comme elle était. Le tracé garde son nom, son calque
+  et sa place dans la pile, et **Ctrl+Z** rend la forme. Dans un groupe, cliquez l'objet à
   éditer (pour fondre un groupe combiné en un seul tracé : clic droit ›
-  **Aplatir en tracé**) ; un texte ne l'est que par le clic droit › **Éditer les nœuds**, pour rester
-  un texte modifiable. Un
+  **Aplatir en tracé**) ; un texte ne s'ouvre ainsi que par le clic droit › **Éditer les nœuds**. Ses
+  nœuds modifiés, il ne se retape plus au clavier : la ligne d'aide, sous le
+  dessin, vous en avertit. Un
   double-clic sur un texte ouvre sa fenêtre Texte ; une forme se règle dans
   les propriétés, sous la liste des objets ; les propriétés d'un tracé importé restent dans **Modifier**.
   En édition des nœuds, une courbe montre ses vrais nœuds (quatre pour une
@@ -646,7 +668,7 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   le plus à gauche ou le plus bas reste en place).
   Au clavier : **Ctrl + Alt + flèche** aligne sur le bord correspondant,
   **Ctrl + Alt + C** centre (Alt + flèche seul reste le petit déplacement).
-- **Accroche à la grille** pour placer les objets au millimètre.
+- **Accroche à la grille** (menu **Accroche**, avec son pas) pour placer les objets au millimètre.
 - **Dupliquer en série**, **Imbrication auto** et **Gabarit de placement** :
   le menu **Disposer** de la barre d'édition. Ces outils et le **texte le
   long d'un objet** sont décrits dans [Les outils](outils.md).

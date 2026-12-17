@@ -88,12 +88,12 @@ def tool_button(icon, tooltip, color=None):
     button.setFixedSize(JOG_BUTTON_SIZE, JOG_BUTTON_SIZE)
     button.setAutoRaise(color is None)
     if color:
-        # Gris quand le bouton est désactivé (graveur non connecté) : sinon
-        # sa couleur le ferait paraître actif.
+        # Désactivé (graveur non connecté) : le fond des boutons désactivés du thème, discret, au lieu de sa
+        # couleur qui le ferait paraître actif (un gris fixe clair attirait l'œil plus que les boutons utiles).
         button.setStyleSheet(
             f"QToolButton {{ background-color: {color}; "
             "border-radius: 4px; }"
-            "QToolButton:disabled { background-color: #b0b0b0; }"
+            "QToolButton:disabled { background-color: palette(alternate-base); }"
         )
     return button
 

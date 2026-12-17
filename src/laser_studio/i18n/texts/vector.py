@@ -1816,6 +1816,12 @@ TEXTS = {
         "de": "Segment teilen: {count} Knoten hinzufügen. Mausrad: mehr oder weniger. Eingabe: bestätigen. Esc: abbrechen.",
         "es": "Dividir segmento: {count} nodo(s) que añadir. Rueda: más o menos. Intro: confirmar. Esc: cancelar.",
     },
+    "hint.nodes_text": {
+        "fr": "Attention : modifier ses nœuds change ce texte en tracé, il ne se retapera plus au clavier.",
+        "en": "Warning: editing its nodes turns this text into a path, which can no longer be retyped.",
+        "de": "Achtung: Wenn Sie seine Knoten ändern, wird dieser Text zum Pfad und lässt sich nicht mehr neu tippen.",
+        "es": "Atención: si modifica sus nodos, este texto se convierte en trazado y ya no se podrá reescribir.",
+    },
     "hint.nodes": {
         "fr": 'Glissez un nœud, un segment ou une poignée. Maj+clic : plusieurs. Suppr : retirer (un segment retiré ouvre le tracé). Touches de Blender : G, S, R, B, X, E, F… (aide : F1). Échap : désélectionner, puis sortir. Entrée : sortir.',
         "en": 'Drag a node, a segment or a handle. Shift+click: several. Del: remove (a removed segment opens the path). Blender keys: G, S, R, B, X, E, F… (help: F1). Esc: deselect, then leave. Enter: leave.',
@@ -1871,10 +1877,10 @@ TEXTS = {
         "es": 'Modificar',
     },
     "ui.vector_tool_modify_tip": {
-        "fr": 'Retoucher les tracés au clic : ajuster, prolonger, congé, chanfrein, décaler, ponts de maintien (K).',
-        "en": 'Edit paths by clicking: trim, extend, fillet, chamfer, offset, holding tabs (K).',
-        "de": 'Pfade per Klick bearbeiten: stutzen, verlängern, abrunden, fasen, versetzen, Haltestege (K).',
-        "es": 'Retocar trazados con un clic: recortar, alargar, empalme, chaflán, desplazar, puentes de sujeción (K).',
+        "fr": 'Retoucher les tracés au clic : ajuster, prolonger, congé, chanfrein, décaler, ponts de maintien.',
+        "en": 'Edit paths by clicking: trim, extend, fillet, chamfer, offset, holding tabs.',
+        "de": 'Pfade per Klick bearbeiten: stutzen, verlängern, abrunden, fasen, versetzen, Haltestege.',
+        "es": 'Retocar trazados con un clic: recortar, alargar, empalme, chaflán, desplazar, puentes de sujeción.',
     },
     "ui.vector_tool_scissors": {
         "fr": 'Ciseaux',
@@ -1883,10 +1889,10 @@ TEXTS = {
         "es": 'Tijeras',
     },
     "ui.vector_tool_scissors_tip": {
-        "fr": 'Couper un tracé au point cliqué, sans intersection nécessaire (S).',
-        "en": 'Cut a path at the clicked point, no intersection needed (S).',
-        "de": 'Einen Pfad am angeklickten Punkt teilen, ohne Schnittpunkt (S).',
-        "es": 'Cortar un trazado en el punto pulsado, sin intersección (S).',
+        "fr": 'Couper un tracé au point cliqué, sans intersection nécessaire.',
+        "en": 'Cut a path at the clicked point, no intersection needed.',
+        "de": 'Einen Pfad am angeklickten Punkt teilen, ohne Schnittpunkt.',
+        "es": 'Cortar un trazado en el punto pulsado, sin intersección.',
     },
     "ui.vector_mode_trim": {
         "fr": 'Ajuster',
@@ -2951,10 +2957,10 @@ TEXTS = {
         "es": "Agrupar (Ctrl+G): los objetos se mueven juntos y cada uno conserva su capa",
     },
     "objects.ungroup_tip": {
-        "fr": "Dégrouper : rend les objets du groupe, à leur place",
-        "en": "Ungroup: gives back the group's objects, in place",
-        "de": "Gruppierung aufheben: gibt die Objekte der Gruppe an ihrem Platz zurück",
-        "es": "Desagrupar: devuelve los objetos del grupo, en su sitio",
+        "fr": "Dégrouper (Ctrl+Maj+G) : rend les objets du groupe, à leur place",
+        "en": "Ungroup (Ctrl+Shift+G): gives back the group's objects, in place",
+        "de": "Gruppierung aufheben (Strg+Umschalt+G): gibt die Objekte der Gruppe an ihrem Platz zurück",
+        "es": "Desagrupar (Ctrl+Mayús+G): devuelve los objetos del grupo, en su sitio",
     },
     "objects.boolean_tip": {
         "fr": "Combiner les objets : union, différence, intersection, exclusion",

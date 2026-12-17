@@ -339,7 +339,7 @@ TEXTS = {
         "fr": "Surbalayage",
         "en": "Overscan",
         "de": "Overscan",
-        "es": "Overscan",
+        "es": "Sobrebarrido",
     },
     "layers.col.laser": {
         "fr": "Laser",
@@ -405,7 +405,7 @@ TEXTS = {
         "fr": "Surbalayage de ce calque (gravure remplie). Actif seulement si le surbalayage est activé dans Configuration GRBL, qui en donne le mode et la distance.",
         "en": "Overscan for this layer (fill engraving). Only applies if overscan is enabled in GRBL Configuration, which sets its mode and distance.",
         "de": "Overscan für diese Ebene (gefüllte Gravur). Gilt nur, wenn Overscan in der GRBL-Konfiguration aktiviert ist; dort werden Modus und Abstand festgelegt.",
-        "es": "Overscan de esta capa (grabado relleno). Solo se aplica si el overscan está activado en la Configuración GRBL, que fija su modo y distancia.",
+        "es": "Sobrebarrido de esta capa (grabado relleno). Solo se aplica si el sobrebarrido está activado en la Configuración GRBL, que fija su modo y distancia.",
     },
     "layers.laser_auto": {
         "fr": "Auto (global)",

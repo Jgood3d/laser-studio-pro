@@ -46,9 +46,19 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
     timer.setSingleShot(True)
     timer.setInterval(0)
 
+    def selection():
+        return [item.obj for item in canvas.selected_items_vector()]
+
     def refresh():
+        rows = [obj for _group, obj in panel.selected_entries()]
         panel.show_objects(document.objects, layers.get)
-        panel.show_selection([item.obj for item in canvas.selected_items_vector()])
+        panel.show_selection(selection())
+        panel.keep_inner_rows(rows)
+
+    def follow_selection(_obj):
+        # Un objet d'un groupe choisi dans la liste choisit le groupe sur le canevas : sa ligne reste choisie.
+        if {id(obj) for obj in selection()} != {id(obj) for obj in panel.selected_objects()}:
+            panel.show_selection(selection())
 
     timer.timeout.connect(refresh)
 
@@ -58,8 +68,7 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
     for signal in (document.object_added, document.object_removed, document.objects_changed,
                    document.objects_reset, document.order_changed, layers.changed):
         signal.connect(schedule)
-    canvas.selection_changed.connect(
-        lambda _obj: panel.show_selection([item.obj for item in canvas.selected_items_vector()]))
+    canvas.selection_changed.connect(follow_selection)
     panel.selection_requested.connect(canvas.select_objects)
     object_list = controller.object_list
     panel.move_requested.connect(object_list.move)
@@ -70,6 +79,7 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
     panel.ignore_requested.connect(object_list.toggle_ignored)
     panel.lock_requested.connect(object_list.toggle_locked)
     panel.delete_requested.connect(object_list.delete)
+    panel.delete_rows_requested.connect(object_list.delete_rows)
     refresh()
 
 

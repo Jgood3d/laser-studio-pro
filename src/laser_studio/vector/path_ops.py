@@ -12,7 +12,8 @@ vector/svg_tree_import.py).
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
-from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (
+    PLACEMENT_FIELDS, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
 from laser_studio.vector import bezier_path, fill_rule, path_edit
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.kerf import offset_contours
@@ -218,6 +219,17 @@ def bake_object(obj):
     """L'objet converti en SvgPathObject à la même place (forme ou texte à
     éditer nœud par nœud), ou None si son tracé est vide."""
     return world_path_to_svg_object(obj.world_path(), obj.layer_id, source_tag=getattr(obj, "kind", "path"))
+
+
+def as_path(obj):
+    """`obj` en tracé, pour éditer ses nœuds : même place, même identifiant, même nom, même calque, mêmes ponts… ;
+    ou None si son tracé est vide."""
+    outline = obj.local_path()
+    if outline.isEmpty():
+        return None
+    path = SvgPathObject(outline, source_tag=obj.kind)
+    path.__dict__.update({name: value for name, value in obj.__dict__.items() if name in PLACEMENT_FIELDS})
+    return path
 
 
 def polygon_path(points):
