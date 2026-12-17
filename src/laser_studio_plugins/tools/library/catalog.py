@@ -131,7 +131,8 @@ def _find_preview(folder, files):
 
 
 def _unit(value):
-    """Unité affichée d'une dimension : « mm » si le champ manque, aucune pour une chaîne vide (un motif 0 à 8, par exemple)."""
+    """Unité affichée d'une dimension : « mm » si le champ manque, aucune pour une chaîne vide (un motif 0 à 8, par
+    exemple)."""
     return "mm" if value is None else str(value)
 
 

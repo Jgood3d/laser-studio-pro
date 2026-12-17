@@ -80,7 +80,6 @@ class LampTests(unittest.TestCase):
             with self.subTest(thickness=value):
                 svg = builders.lampe_tele_retro({"thickness": value})
                 paths = _paths(svg)
-                wx0, wx1 = None, None
                 window = None
                 slots = []
                 for pid, d in paths.items():
@@ -111,7 +110,7 @@ class FrameTests(unittest.TestCase):
             for d in _frange(depth.minimum, depth.maximum, 1.0):
                 with self.subTest(thickness=t, depth=d):
                     svg = builders.cadre_photo_10x15_eclaire({"thickness": t, "depth": d})
-                    side = _paths(svg)["cote_1_outer"] if "cote_1_outer" in _paths(svg) else None
+                    side = _paths(svg).get("cote_1_outer")
                     self.assertIsNotNone(side)
                     self.assertTrue(side.rstrip().endswith("Z"))
 

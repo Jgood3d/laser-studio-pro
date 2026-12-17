@@ -223,8 +223,8 @@ def _teardrop(cx, cy, w, h):
     )
 
 
-# Par motif : (nombre voulu, encombrement vertical d'un motif en mm). Un petit bloc-note laisse moins de place : le nombre de
-# motifs baisse pour qu'il reste NOTEPAD_MOTIF_MIN_GAP_MM entre deux motifs (un seul motif s'il tient dans la bande).
+# Par motif : (nombre voulu, encombrement vertical d'un motif en mm). Un petit bloc-note laisse moins de place :
+# le nombre de motifs baisse pour qu'il reste NOTEPAD_MOTIF_MIN_GAP_MM entre deux motifs (un seul s'il tient).
 NOTEPAD_MOTIF_MIN_GAP_MM = 2.0
 _NOTEPAD_MOTIF_SIZE = {
     NOTEPAD_MOTIF_POINTS: (5, 3.2),
@@ -239,12 +239,13 @@ _NOTEPAD_MOTIF_SIZE = {
 
 
 def _notepad_motif_count(kind, span):
-    """Nombre de motifs de ce type qui tiennent dans une bande de `span` mm (au plus le nombre voulu, 0 si un seul ne tient pas)."""
+    """Nombre de motifs de ce type qui tiennent dans une bande de `span` mm (au plus le nombre voulu ; 0 si un seul
+    ne tient pas)."""
     wanted, height = _NOTEPAD_MOTIF_SIZE[kind]
     if height > span:
         return 0
     gap = NOTEPAD_MOTIF_MIN_GAP_MM
-    # Les tirets gardent aussi un espace à chaque bout de la bande, les autres motifs sont centrés dans leur part de la bande.
+    # Les tirets gardent aussi un espace à chaque bout de la bande ; les autres motifs sont centrés dans leur part.
     room = span - gap if kind == NOTEPAD_MOTIF_TIRETS else span
     return max(1, min(wanted, int(room // (height + gap))))
 
@@ -368,7 +369,8 @@ WINDOW_H = PHOTO_H - 5.0
 CADRE_DEFAULTS = {"thickness": 3.0, "depth": 25.8}
 
 _CADRE_STROKE = "fill:none;stroke:#ff0000;stroke-width:0.15"
-# Pont de matière minimal (mm) entre une mortaise et le bord du corps : fixe la profondeur minimale (2 x épaisseur + 7 mm).
+# Pont de matière minimal (mm) entre une mortaise et le bord du corps : fixe la profondeur minimale
+# (2 x épaisseur + 7 mm).
 CADRE_MIN_BRIDGE_MM = 1.0
 
 _TAB_W = 5.0            # largeur d'un tenon / d'une mortaise
@@ -856,15 +858,15 @@ def _lampe_morph_part(name, data, T):
     return {"outer": outer, "holes": holes, "circles": circles}
 
 
-# « Nom » (façade) : gravé dans la bande de droite de la façade, à côté de la fenêtre de l'écran, entre les boutons ronds (en
-# haut) et les boutons rectangulaires (en bas) collés dessus : la plus grande zone libre. Bornes de la zone en fraction de la
-# hauteur de la fenêtre, d'après les photos du modèle monté.
+# « Nom » (façade) : gravé dans la bande de droite de la façade, à côté de la fenêtre de l'écran, entre les boutons
+# ronds (en haut) et les boutons rectangulaires (en bas) collés dessus : la plus grande zone libre. Bornes de la zone
+# en fraction de la hauteur de la fenêtre, d'après les photos du modèle monté.
 _LAMPE_NAME_ZONE = (0.52, 0.89)
 
 
 def _lampe_name_anchor(facade, thickness, size):
-    """(x, y) de la ligne de base du texte « Nom », dans le repère de la façade placée : au centre de la bande comprise entre
-    les fentes de la fenêtre et le bord (moins la mortaise), au milieu de la zone entre les boutons."""
+    """(x, y) de la ligne de base du texte « Nom », dans le repère de la façade placée : au centre de la bande comprise
+    entre les fentes de la fenêtre et le bord (moins la mortaise), au milieu de la zone entre les boutons."""
     window, slots = None, []
     for hole in facade["holes"]:
         xs, ys = [p[0] for p in hole], [p[1] for p in hole]
