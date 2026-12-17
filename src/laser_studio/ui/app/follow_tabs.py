@@ -9,14 +9,17 @@ from laser_studio.ui.app.job_display import beep_job_done
 from laser_studio.ui.tabs.job_follow import JobFollowTab
 
 ENDED = ("finished", "cancelled", "interrupted")
+# États d'où « Reprendre depuis Graver » : USB, tout arrêt avant la fin ; Compagnon, interrompue seulement.
+RESUMABLE_USB = ("cancelled", "interrupted")
+RESUMABLE_COMPAGNON = ("interrupted",)
 
 
 def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None):
     """Ouvre un onglet pour chaque gravure que `follows` (JobFollowController) annonce, et le relie à elle."""
 
     def open_tab(follow):
-        tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors(),
-                           resumable=follow.local and resume_in_panel is not None)
+        resumable = () if resume_in_panel is None else RESUMABLE_USB if follow.local else RESUMABLE_COMPAGNON
+        tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors(), resumable=resumable)
         if resume_in_panel is not None:
             tab.resume_in_panel_requested.connect(lambda: resume_in_panel(tab, follow))
 

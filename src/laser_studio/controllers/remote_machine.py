@@ -36,11 +36,16 @@ def split_remote_port(port):
     return (compagnon_id, machine_id) if compagnon_id and machine_id else None
 
 
+# Refus qui disent quoi faire (code de l'API -> clé de texte) ; les autres affichent le message du Compagnon.
+REFUSAL_KEYS = {"forbidden": "remote.admin_only", "homing_required": "remote.homing_required",
+                "already_resumed": "remote.already_resumed"}
+
+
 def refusal_text(error):
-    """Refus du Compagnon, traduit : « réservé à l'administrateur » pour la console et les réglages."""
-    if getattr(error, "code", None) == "forbidden":
-        return tr("remote.admin_only")
-    return tr("remote.refused").format(message=error)
+    """Refus du Compagnon, traduit : « réservé à l'administrateur » pour la console et les réglages, reprise
+    refusée (origine à refaire, déjà reprise)."""
+    key = REFUSAL_KEYS.get(getattr(error, "code", None))
+    return tr(key) if key else tr("remote.refused").format(message=error)
 
 
 class RemoteMachine(QObject):
@@ -145,6 +150,29 @@ class RemoteMachine(QObject):
                 log.warning("Compagnon : gravure refusée (%s) : %s", e.code, e)
                 on_refused(tr("remote.refused").format(message=e))
         threading.Thread(target=task, name="compagnon-envoi", daemon=True).start()
+
+    def resume_from(self, job_id, on_refused):
+        """Reprend la gravure interrompue `job_id` ; le Compagnon vérifie l'origine et qu'elle n'a pas déjà été
+        reprise. `on_refused(code, message traduit)` (thread d'arrière-plan) ; une fois lancée, la gravure se
+        suit comme une autre gravure trouvée en cours (job_progress)."""
+        def task():
+            try:
+                self.client.resume_from(self.machine_id, job_id)
+            except CompagnonError as e:
+                log.warning("Compagnon : reprise refusée (%s) : %s", e.code, e)
+                on_refused(e.code or "", refusal_text(e))
+        threading.Thread(target=task, name="compagnon-reprise", daemon=True).start()
+
+    def last_interrupted_job(self):
+        """(gravure à reprendre ou None, le Compagnon vérifie-t-il la reprise lui-même), bloquant : à appeler
+        en arrière-plan. Seule la dernière gravure de la machine compte : si une autre a suivi, la pièce a
+        sans doute changé ; une gravure déjà reprise ou annulée ne se reprend pas."""
+        checks = "resume_checks" in self.client.discover().get("features", [])
+        jobs = self.client.jobs(self.machine_id)
+        last = jobs[0] if jobs else None
+        if last is None or last.get("status") != "interrupted" or last.get("resumed_by"):
+            return None, checks
+        return last, checks
 
     def job_action(self, action):
         """Gravure en cours : pause, resume, cancel."""

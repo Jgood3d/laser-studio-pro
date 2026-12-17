@@ -92,16 +92,16 @@ TEXTS = {
         "de": "Fingerabdruck des Zertifikats:", "es": "Huella del certificado:",
     },
     "compagnon.fingerprint_help": {
-        "fr": "Sur le Compagnon, lance « sudo laser-compagnon pair » : vérifie que l'empreinte affichée est la même, "
-              "puis saisis le code à 6 chiffres. Si elle diffère, n'appaire pas : un autre appareil répond peut-être "
-              "à sa place.",
+        "fr": "Sur le Compagnon, lancez « sudo laser-compagnon pair » : vérifiez que l'empreinte affichée est la "
+              "même, puis saisissez le code à 6 chiffres. Si elle diffère, n'appairez pas : un autre appareil répond "
+              "peut-être à sa place.",
         "en": "On the Compagnon, run “sudo laser-compagnon pair”: check that the displayed fingerprint is the same, "
               "then type the 6-digit code. If it differs, do not pair: another device may be answering instead.",
-        "de": "Auf dem Compagnon „sudo laser-compagnon pair“ ausführen: Prüfen, ob der angezeigte Fingerabdruck "
-              "gleich ist, dann den 6-stelligen Code eingeben. Weicht er ab, nicht koppeln: Vielleicht antwortet "
-              "ein anderes Gerät.",
-        "es": "En el Compagnon, ejecuta «sudo laser-compagnon pair»: comprueba que la huella mostrada es la misma "
-              "y escribe el código de 6 cifras. Si es distinta, no emparejes: quizá responde otro aparato.",
+        "de": "Führen Sie auf dem Compagnon „sudo laser-compagnon pair“ aus: Prüfen Sie, ob der angezeigte "
+              "Fingerabdruck gleich ist, und geben Sie dann den 6-stelligen Code ein. Weicht er ab, koppeln Sie "
+              "nicht: Vielleicht antwortet ein anderes Gerät.",
+        "es": "En el Compagnon, ejecute «sudo laser-compagnon pair»: compruebe que la huella mostrada es la misma "
+              "y escriba el código de 6 cifras. Si es distinta, no empareje: quizá responde otro aparato.",
     },
     "compagnon.code": {
         "fr": "Code d'appairage :", "en": "Pairing code:", "de": "Kopplungscode:", "es": "Código de emparejamiento:",
@@ -122,18 +122,18 @@ TEXTS = {
         "es": "Dirección no válida: un nombre o una dirección IP, seguido de «:puerto» si hace falta.",
     },
     "compagnon.err.network": {
-        "fr": "Compagnon injoignable : vérifie l'adresse, qu'il est allumé et sur le même réseau.",
+        "fr": "Compagnon injoignable : vérifiez l'adresse, qu'il est allumé et sur le même réseau.",
         "en": "Compagnon unreachable: check the address, that it is on and on the same network.",
-        "de": "Compagnon nicht erreichbar: Adresse prüfen, ob er eingeschaltet und im selben Netzwerk ist.",
-        "es": "Compagnon inaccesible: comprueba la dirección, que esté encendido y en la misma red.",
+        "de": "Compagnon nicht erreichbar: Prüfen Sie die Adresse und ob er eingeschaltet und im selben Netzwerk ist.",
+        "es": "Compagnon inaccesible: compruebe la dirección, que esté encendido y en la misma red.",
     },
     "compagnon.err.pairing_refused": {
-        "fr": "Code refusé : faux, expiré (5 minutes) ou annulé après 5 essais. Relance « sudo laser-compagnon pair ».",
+        "fr": "Code refusé : faux, expiré (5 minutes) ou annulé après 5 essais. Relancez « sudo laser-compagnon pair ».",
         "en": "Code refused: wrong, expired (5 minutes) or cancelled after 5 tries. Run “sudo laser-compagnon pair” "
               "again.",
         "de": "Code abgelehnt: falsch, abgelaufen (5 Minuten) oder nach 5 Versuchen ungültig. "
-              "„sudo laser-compagnon pair“ erneut ausführen.",
-        "es": "Código rechazado: erróneo, caducado (5 minutos) o anulado tras 5 intentos. Vuelve a ejecutar "
+              "Führen Sie „sudo laser-compagnon pair“ erneut aus.",
+        "es": "Código rechazado: erróneo, caducado (5 minutos) o anulado tras 5 intentos. Vuelva a ejecutar "
               "«sudo laser-compagnon pair».",
     },
     "compagnon.err.certificate_mismatch": {
@@ -146,20 +146,20 @@ TEXTS = {
               "seguridad.",
     },
     "compagnon.err.admin_only": {
-        "fr": "Réservé à l'administrateur du Compagnon : appaire ce poste avec un code de "
+        "fr": "Réservé à l'administrateur du Compagnon : appairez ce poste avec un code de "
               "« sudo laser-compagnon pair --admin ».",
         "en": "Reserved for the Compagnon administrator: pair this computer with a code from "
               "“sudo laser-compagnon pair --admin”.",
-        "de": "Nur für den Administrator des Compagnons: diesen Rechner mit einem Code von "
-              "„sudo laser-compagnon pair --admin“ koppeln.",
-        "es": "Reservado al administrador del Compagnon: empareja este ordenador con un código de "
+        "de": "Nur für den Administrator des Compagnons: Koppeln Sie diesen Rechner mit einem Code von "
+              "„sudo laser-compagnon pair --admin“.",
+        "es": "Reservado al administrador del Compagnon: empareje este ordenador con un código de "
               "«sudo laser-compagnon pair --admin».",
     },
     "compagnon.err.job_running": {
-        "fr": "Une gravure est en cours sur le Compagnon : attends la fin ou annule-la d'abord.",
+        "fr": "Une gravure est en cours sur le Compagnon : attendez la fin ou annulez-la d'abord.",
         "en": "A job is running on the Compagnon: wait for the end or cancel it first.",
-        "de": "Auf dem Compagnon läuft ein Auftrag: das Ende abwarten oder ihn zuerst abbrechen.",
-        "es": "Hay un grabado en curso en el Compagnon: espera a que termine o cancélalo antes.",
+        "de": "Auf dem Compagnon läuft ein Auftrag: Warten Sie das Ende ab oder brechen Sie ihn zuerst ab.",
+        "es": "Hay un grabado en curso en el Compagnon: espere a que termine o cancélelo antes.",
     },
     "compagnon.err.power_refused": {
         "fr": "Le système du Compagnon a refusé ({message}). Le paquet du Compagnon est-il à jour (règle polkit) ?",
@@ -196,14 +196,65 @@ TEXTS = {
         "fr": "Le Compagnon a refusé : {message}", "en": "The Compagnon refused: {message}",
         "de": "Der Compagnon hat abgelehnt: {message}", "es": "El Compagnon ha rechazado: {message}",
     },
+    "remote.homing_required": {
+        "fr": "Reprise refusée par le Compagnon : la position a été perdue. Faites d'abord une prise d'origine "
+              "(« Origine »), puis reprenez la gravure ; sans elle, la fin serait gravée décalée.",
+        "en": "Resume refused by the Compagnon: the position was lost. Home the machine first (“Home”), then "
+              "resume the engraving; without it, the rest would be engraved out of place.",
+        "de": "Fortsetzen vom Compagnon abgelehnt: Die Position ging verloren. Führen Sie zuerst eine "
+              "Referenzfahrt durch („Referenzfahrt“) und setzen Sie dann die Gravur fort; sonst wird der Rest "
+              "versetzt graviert.",
+        "es": "Reanudación rechazada por el Compagnon: se perdió la posición. Haga primero una búsqueda de "
+              "origen («Origen») y luego reanude el grabado; sin ella, el resto se grabaría desplazado.",
+    },
+    "remote.already_resumed": {
+        "fr": "Reprise refusée : cette gravure a déjà été reprise (depuis un autre poste ou la page du Compagnon).",
+        "en": "Resume refused: this engraving has already been resumed (from another computer or the Compagnon "
+              "page).",
+        "de": "Fortsetzen abgelehnt: Diese Gravur wurde bereits fortgesetzt (von einem anderen Rechner oder der "
+              "Seite des Compagnons).",
+        "es": "Reanudación rechazada: este grabado ya se ha reanudado (desde otro equipo o la página del "
+              "Compagnon).",
+    },
+    "remote.outdated_home": {
+        "fr": "Ce Compagnon est trop ancien pour vérifier lui-même la reprise : Laser Studio exige donc la prise "
+              "d'origine. Faites-la (« Origine »), puis reprenez la gravure.\n\nMettez le Compagnon à jour "
+              "(paquet laser-compagnon) pour qu'il protège aussi les reprises lancées depuis sa page ou un autre "
+              "poste.",
+        "en": "This Compagnon is too old to check the resume itself, so Laser Studio requires homing. Home the "
+              "machine (“Home”), then resume the engraving.\n\nUpdate the Compagnon (laser-compagnon package) "
+              "so that it also protects resumes started from its page or another computer.",
+        "de": "Dieser Compagnon ist zu alt, um das Fortsetzen selbst zu prüfen: Laser Studio verlangt daher die "
+              "Referenzfahrt. Führen Sie sie durch („Referenzfahrt“) und setzen Sie dann die Gravur fort.\n\n"
+              "Aktualisieren Sie den Compagnon (Paket laser-compagnon), damit er auch Fortsetzungen von seiner "
+              "Seite oder einem anderen Rechner schützt.",
+        "es": "Este Compagnon es demasiado antiguo para comprobar la reanudación por sí mismo: Laser Studio exige "
+              "la búsqueda de origen. Hágala («Origen») y luego reanude el grabado.\n\nActualice el Compagnon "
+              "(paquete laser-compagnon) para que también proteja las reanudaciones lanzadas desde su página u "
+              "otro equipo.",
+    },
+    "remote.resume_question": {
+        "fr": "La gravure « {file} » s'est arrêtée avant la fin sur cette machine du Compagnon. Elle reprend là où "
+              "elle s'était arrêtée : le laser y revient éteint, puis continue.\n\nVérifiez que la pièce n'a pas "
+              "bougé.\n\nReprendre maintenant ?",
+        "en": "The engraving “{file}” stopped before the end on this Compagnon machine. It resumes where it "
+              "stopped: the laser goes back there, off, then continues.\n\nCheck that the piece has not moved."
+              "\n\nResume now?",
+        "de": "Die Gravur „{file}“ wurde auf dieser Compagnon-Maschine vor dem Ende angehalten. Sie wird dort "
+              "fortgesetzt, wo sie stoppte: Der Laser fährt ausgeschaltet dorthin zurück und macht weiter.\n\n"
+              "Prüfen Sie, dass sich das Werkstück nicht bewegt hat.\n\nJetzt fortsetzen?",
+        "es": "El grabado «{file}» se detuvo antes del final en esta máquina del Compagnon. Se reanuda donde se "
+              "detuvo: el láser vuelve allí apagado y continúa.\n\nCompruebe que la pieza no se ha movido."
+              "\n\n¿Reanudar ahora?",
+    },
     "remote.admin_only": {
-        "fr": "Réservé à l'administrateur du Compagnon : appaire Laser Studio avec « sudo laser-compagnon pair "
+        "fr": "Réservé à l'administrateur du Compagnon : appairez Laser Studio avec « sudo laser-compagnon pair "
               "--admin » pour la console, les macros et les réglages GRBL.",
         "en": "Reserved to the Compagnon administrator: pair Laser Studio with “sudo laser-compagnon pair --admin” "
               "for the console, macros and GRBL settings.",
-        "de": "Dem Administrator des Compagnon vorbehalten: Laser Studio mit „sudo laser-compagnon pair --admin“ "
-              "koppeln, für Konsole, Makros und GRBL-Einstellungen.",
-        "es": "Reservado al administrador del Compagnon: empareja Laser Studio con «sudo laser-compagnon pair "
+        "de": "Dem Administrator des Compagnon vorbehalten: Koppeln Sie Laser Studio mit „sudo laser-compagnon pair "
+              "--admin“, für Konsole, Makros und GRBL-Einstellungen.",
+        "es": "Reservado al administrador del Compagnon: empareje Laser Studio con «sudo laser-compagnon pair "
               "--admin» para la consola, las macros y los ajustes GRBL.",
     },
     "remote.sending": {
@@ -380,13 +431,13 @@ TEXTS = {
     },
     "compagnon.tab.start_title": {"fr": "Graver", "en": "Engrave", "de": "Gravieren", "es": "Grabar"},
     "compagnon.tab.start_question": {
-        "fr": "Graver « {file} » sur « {machine} » ?\n\nVérifie que la pièce est en place, que personne n'est près "
+        "fr": "Graver « {file} » sur « {machine} » ?\n\nVérifiez que la pièce est en place, que personne n'est près "
               "du laser et que la machine est surveillée.",
         "en": "Engrave “{file}” on “{machine}”?\n\nCheck that the workpiece is in place, that nobody is near the "
               "laser and that the machine is supervised.",
-        "de": "„{file}“ auf „{machine}“ gravieren?\n\nPrüfen, dass das Werkstück liegt, niemand in der Nähe des "
+        "de": "„{file}“ auf „{machine}“ gravieren?\n\nPrüfen Sie, dass das Werkstück liegt, niemand in der Nähe des "
               "Lasers ist und die Maschine beaufsichtigt wird.",
-        "es": "¿Grabar «{file}» en «{machine}»?\n\nComprueba que la pieza está colocada, que nadie está cerca del "
+        "es": "¿Grabar «{file}» en «{machine}»?\n\nCompruebe que la pieza está colocada, que nadie está cerca del "
               "láser y que la máquina está vigilada.",
     },
     "compagnon.tab.started": {
@@ -407,10 +458,10 @@ TEXTS = {
               "nadie cerca del láser.",
     },
     "compagnon.tab.resume_home": {
-        "fr": "La position a été perdue (arrêt d'urgence, coupure) : fais d'abord une prise d'origine.",
+        "fr": "La position a été perdue (arrêt d'urgence, coupure) : faites d'abord une prise d'origine.",
         "en": "The position was lost (emergency stop, power cut): home the machine first.",
-        "de": "Die Position ging verloren (Not-Halt, Stromausfall): zuerst eine Referenzfahrt machen.",
-        "es": "Se perdió la posición (parada de emergencia, corte): haz primero una búsqueda de origen.",
+        "de": "Die Position ging verloren (Not-Halt, Stromausfall): Führen Sie zuerst eine Referenzfahrt durch.",
+        "es": "Se perdió la posición (parada de emergencia, corte): haga primero una búsqueda de origen.",
     },
     "compagnon.tab.delete_title": {"fr": "Supprimer", "en": "Delete", "de": "Löschen", "es": "Eliminar"},
     "compagnon.tab.delete_question": {
@@ -440,9 +491,9 @@ TEXTS = {
         "de": "Dateiname auf dem Compagnon:", "es": "Nombre del archivo en el Compagnon:",
     },
     "compagnon.tab.no_gcode": {
-        "fr": "Aucun G-Code à envoyer : génère d'abord la gravure.", "en": "No G-code to send: generate the job first.",
-        "de": "Kein G-Code zum Senden: zuerst den Auftrag erzeugen.",
-        "es": "No hay G-code que enviar: genera primero el trabajo.",
+        "fr": "Aucun G-Code à envoyer : générez d'abord la gravure.", "en": "No G-code to send: generate the job first.",
+        "de": "Kein G-Code zum Senden: Erzeugen Sie zuerst den Auftrag.",
+        "es": "No hay G-code que enviar: genere primero el trabajo.",
     },
     "compagnon.tab.uploaded": {
         "fr": "« {file} » envoyé au Compagnon.", "en": "“{file}” sent to the Compagnon.",

@@ -290,6 +290,20 @@ class LaunchControllerTests(unittest.TestCase):
         self.assertEqual(self.called(engraver), ["resume"])             # F8, avec ses confirmations
         generate.assert_not_called()
 
+    def test_resume_with_homing_unknown_requires_the_origin(self):
+        """$$ pas encore lu (homing_supported None) : dans le doute, l'origine avant la reprise ; un $22=0 lu
+        reprend sans elle (avertissement de la confirmation) ; sans reprise, rien ne change."""
+        launch, connection, engraver, _generate, signals = self.make(homed=False)
+        engraver.homing_supported = None
+        launch.refresh()
+        self.assertEqual(launch.step, ls.FRAME)                         # job neuf : pas d'origine demandée
+        engraver.resume_point = ("G1 X1", 10, None)
+        signals.resume_available.emit(True)
+        self.assertEqual(launch.step, ls.HOME)
+        engraver.homing_supported = False                               # $22=0 lu
+        launch.refresh()
+        self.assertEqual(launch.step, ls.RESUME_JOB)
+
     def test_no_skipping_the_origin_while_a_job_waits_to_be_resumed(self):
         """Reprendre sans origine graverait la fin du job décalée : « Passer l'origine » est refusé pendant une
         reprise, et une origine passée avant l'incident est redemandée ; après abandon de la reprise, le

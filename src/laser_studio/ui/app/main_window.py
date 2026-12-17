@@ -669,13 +669,20 @@ class FullLaserStudio(QMainWindow):
                 break
 
     def resume_followed_job(self, tab, follow):
-        """« Reprendre depuis Graver » d'un onglet de suivi USB arrêté avant la fin : l'onglet se ferme comme par sa
-        croix, ce qui rend la liaison série au panneau avec le point de reprise (EngraverController.take_back) ;
-        « Graver » s'ouvre, où le bloc Lancement mène à Déverrouiller, Origine, puis « Reprendre le job » (F8).
-        Refusé, avec la raison, si le panneau tient un autre graveur ou si le port n'est pas rouvert : la croix
-        fermerait alors la liaison et le job serait perdu."""
+        """« Reprendre depuis Graver » d'un onglet de suivi arrêté avant la fin : l'onglet se ferme comme par sa
+        croix ; USB, il rend la liaison série au panneau avec le point de reprise (EngraverController.take_back) ;
+        Compagnon, le panneau se connecte à la machine et y relit sa dernière gravure interrompue. « Graver »
+        s'ouvre, où le bloc Lancement mène à Déverrouiller, Origine, puis « Reprendre le job » (F8).
+        Refusé, avec la raison, si le panneau tient un autre graveur ou si le port USB n'est pas rouvert : la
+        croix fermerait alors la liaison et le job serait perdu."""
         if self.connection.is_connected():
             self.dialogs.warning(tr("follow.resume_title"), tr("follow.resume_panel_busy"))
+            return
+        if not follow.local:
+            # La gravure reste dans l'historique du Compagnon : fermer l'onglet ne perd rien.
+            if self.tabs.close(tab):
+                self.engraver.connect_to(follow.port)
+                self.tabs.show(self.tab_vector_2d)
             return
         if not follow.connection.is_connected() or follow.connection.state == ms.RECONNECTING:
             self.dialogs.warning(tr("follow.resume_title"), tr("follow.resume_port_closed"))

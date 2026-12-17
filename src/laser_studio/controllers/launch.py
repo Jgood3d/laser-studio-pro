@@ -70,15 +70,22 @@ class LaunchController(QObject):
         gcode = self._current_gcode()
         return ls.launch_step(
             connection.state,
-            # Reprise : l'origine ne se passe pas, la fin du job serait gravée décalée.
-            homing_needed=(self.engraver.homing_supported is True and not connection.homed
-                           and not (self.homing_skipped and not self._resume_wanted())),
+            # Reprise : l'origine ne se passe pas, la fin du job serait gravée décalée ; et dans le doute ($$ pas
+            # encore lu : None), elle est exigée.
+            homing_needed=self._homing_needed(),
             has_gcode=bool(gcode.strip()),
             stale=self.job.is_stale(gcode),
             computing=self.computing,
             framed=self.framed,
             hold=(connection.last_state or "").startswith("Hold"),
             resume=self._resume_wanted())
+
+    def _homing_needed(self):
+        if self.connection.homed:
+            return False
+        if self._resume_wanted():
+            return self.engraver.homing_supported is not False
+        return self.engraver.homing_supported is True and not self.homing_skipped
 
     def _resume_wanted(self):
         """Un job interrompu à proposer : point de reprise d'EngraverController (celui de F8), pas refusé ici."""

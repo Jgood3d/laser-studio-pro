@@ -351,6 +351,29 @@ bloc *Lancement* mène à **Déverrouiller**, **Origine**, puis **Reprendre le
 job** (F8). Le panneau du bas doit être libre (déconnectez d'abord un autre
 graveur), et après une coupure il faut attendre que le port soit rouvert.
 
+Une gravure d'un Compagnon **interrompue** (arrêt d'urgence, coupure, erreur
+du graveur) se reprend de la même façon : **Reprendre depuis Graver** ferme
+l'onglet, connecte le panneau du bas à cette machine et ouvre **Graver**.
+Une gravure annulée ne se reprend pas. Plus généralement, connecter le
+panneau à une machine d'un Compagnon dont la dernière gravure a été
+interrompue la propose à la reprise : même bloc *Lancement*, même
+confirmation, même F8. C'est le Compagnon qui reprend la gravure, et il
+refuse :
+
+- une reprise sans nouvelle prise d'origine si la position a été perdue :
+  faites **Origine**, puis reprenez. Seule une machine dont les réglages
+  lus disent qu'elle n'a pas de prise d'origine ($22=0) reprend sans elle,
+  avec l'avertissement habituel ; dans le doute (réglages illisibles),
+  l'origine est exigée ;
+- une seconde reprise de la même gravure, même si deux postes cliquent en
+  même temps.
+
+Seule la dernière gravure de la machine est proposée : si une autre a suivi,
+la pièce a sans doute changé ; les plus anciennes restent dans l'historique
+de l'onglet **Compagnon**. Un Compagnon trop ancien pour faire ces
+vérifications est signalé : Laser Studio exige alors lui-même l'origine, et
+vous invite à mettre le paquet du Compagnon à jour.
+
 Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
 (lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
 onglet, avec leur G-code téléchargé depuis le Compagnon et ce qui est déjà
@@ -387,7 +410,8 @@ Compagnon (choisi en haut ; **Actualiser** relit sa liste) :
   annulée, interrompue). Pour une gravure interrompue (arrêt d'urgence,
   coupure de courant), **Reprendre la gravure** repart là où elle s'était
   arrêtée ; si la position a été perdue, faites d'abord une prise
-  d'origine.
+  d'origine (le Compagnon refuse sinon). Une gravure ne se reprend qu'une
+  fois.
 
 ### Console, réglages GRBL et macros
 
