@@ -7,9 +7,9 @@
   },
   "description": {
     "fr": "Support de bureau en 2 plaques collées, coins arrondis, courbes concaves réglables (côtés et/ou haut-bas), motif décoratif optionnel (8 styles), prénom et date gravés.",
-    "en": "Desk holder of 2 glued plates, rounded corners, optional decorative motif (8 styles), engraved name and date.",
-    "de": "Schreibtischhalter, abgerundete Ecken, optionales Dekormotiv (8 Stile).",
-    "es": "Soporte de 2 placas, esquinas redondeadas, motivo decorativo opcional (8 estilos)."
+    "en": "Desk holder of 2 glued plates, rounded corners, adjustable concave curves (sides and/or top-bottom), optional decorative motif (8 styles), engraved name and date.",
+    "de": "Schreibtischhalter aus 2 verklebten Platten, abgerundete Ecken, einstellbare konkave Kurven (Seiten und/oder oben-unten), optionales Dekormotiv (8 Stile), eingravierter Name und Datum.",
+    "es": "Soporte de escritorio de 2 placas pegadas, esquinas redondeadas, curvas cóncavas ajustables (lados y/o arriba-abajo), motivo decorativo opcional (8 estilos), nombre y fecha grabados."
   },
   "tags": [
     "bureau",
@@ -97,7 +97,8 @@
         "default": 0,
         "min": 0,
         "max": 8,
-        "step": 1
+        "step": 1,
+        "unit": ""
       },
       {
         "key": "curve_side",

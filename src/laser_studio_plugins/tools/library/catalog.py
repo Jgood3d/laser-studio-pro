@@ -31,7 +31,7 @@ PREVIEW_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 @dataclass
 class LibraryParameter:
     """Une dimension réglable d'un modèle paramétrique (bloc `parametric` de info.json) : `key`, `label` (dans la
-    langue demandée), valeur par défaut, bornes, pas du réglage et unité affichée (mm)."""
+    langue demandée), valeur par défaut, bornes, pas du réglage et unité affichée (mm ; vide : aucune)."""
     key: str
     label: str
     default: float
@@ -130,6 +130,11 @@ def _find_preview(folder, files):
     return None
 
 
+def _unit(value):
+    """Unité affichée d'une dimension : « mm » si le champ manque, aucune pour une chaîne vide (un motif 0 à 8, par exemple)."""
+    return "mm" if value is None else str(value)
+
+
 def _read_parameters(info, language):
     """(générateur, [LibraryParameter]) du bloc `parametric` de info.json. Sans générateur connu ou sans
     dimension valable, le modèle reste un SVG ordinaire : ("", [])."""
@@ -148,7 +153,7 @@ def _read_parameters(info, language):
         if not key or minimum > maximum or not minimum <= default <= maximum or step <= 0:
             continue
         parameters.append(LibraryParameter(key, _localized(entry.get("label"), language) or pretty_name(key),
-                                           default, minimum, maximum, step, str(entry.get("unit") or "mm")))
+                                           default, minimum, maximum, step, _unit(entry.get("unit"))))
     return (block["builder"], parameters) if parameters else ("", [])
 
 

@@ -223,13 +223,40 @@ def _teardrop(cx, cy, w, h):
     )
 
 
+# Par motif : (nombre voulu, encombrement vertical d'un motif en mm). Un petit bloc-note laisse moins de place : le nombre de
+# motifs baisse pour qu'il reste NOTEPAD_MOTIF_MIN_GAP_MM entre deux motifs (un seul motif s'il tient dans la bande).
+NOTEPAD_MOTIF_MIN_GAP_MM = 2.0
+_NOTEPAD_MOTIF_SIZE = {
+    NOTEPAD_MOTIF_POINTS: (5, 3.2),
+    NOTEPAD_MOTIF_LOSANGES: (4, 4.4),
+    NOTEPAD_MOTIF_FEUILLES: (3, 14.0),
+    NOTEPAD_MOTIF_TIRETS: (6, 6.0),
+    NOTEPAD_MOTIF_CHEVRONS: (4, 7.0),
+    NOTEPAD_MOTIF_COEURS: (3, 3.2),
+    NOTEPAD_MOTIF_HEXAGONES: (4, 4.6),
+    NOTEPAD_MOTIF_GOUTTES: (3, 12.0),
+}
+
+
+def _notepad_motif_count(kind, span):
+    """Nombre de motifs de ce type qui tiennent dans une bande de `span` mm (au plus le nombre voulu, 0 si un seul ne tient pas)."""
+    wanted, height = _NOTEPAD_MOTIF_SIZE[kind]
+    if height > span:
+        return 0
+    gap = NOTEPAD_MOTIF_MIN_GAP_MM
+    # Les tirets gardent aussi un espace à chaque bout de la bande, les autres motifs sont centrés dans leur part de la bande.
+    room = span - gap if kind == NOTEPAD_MOTIF_TIRETS else span
+    return max(1, min(wanted, int(room // (height + gap))))
+
+
 def _notepad_motifs(kind, gap_cx, gap_top, gap_bot):
     """Liste de paths SVG pour le motif décoratif (bande entre bloc et stylo)."""
     kind = int(round(float(kind)))
-    if kind <= 0:
+    if kind <= 0 or kind not in _NOTEPAD_MOTIF_SIZE:
         return []
     span = gap_bot - gap_top
-    if span < 8:
+    count = _notepad_motif_count(kind, span)
+    if count <= 0:
         return []
 
     def row(n, fn):
@@ -241,13 +268,13 @@ def _notepad_motifs(kind, gap_cx, gap_top, gap_bot):
         return out
 
     if kind == NOTEPAD_MOTIF_POINTS:
-        return row(5, lambda cy: _circle(gap_cx, cy, 1.6))
+        return row(count, lambda cy: _circle(gap_cx, cy, 1.6))
     if kind == NOTEPAD_MOTIF_LOSANGES:
-        return row(4, lambda cy: _diamond(gap_cx, cy, 2.2))
+        return row(count, lambda cy: _diamond(gap_cx, cy, 2.2))
     if kind == NOTEPAD_MOTIF_FEUILLES:
-        return row(3, lambda cy: _leaf(gap_cx, cy, 4.5, 14.0))
+        return row(count, lambda cy: _leaf(gap_cx, cy, 4.5, 14.0))
     if kind == NOTEPAD_MOTIF_TIRETS:
-        n, dash_h = 6, 6.0
+        n, dash_h = count, 6.0
         gap_h = (span - n * dash_h) / (n + 1)
         out = []
         for i in range(n):
@@ -255,13 +282,13 @@ def _notepad_motifs(kind, gap_cx, gap_top, gap_bot):
             out.append(_stadium(gap_cx - 1.0, y, 2.0, dash_h))
         return out
     if kind == NOTEPAD_MOTIF_CHEVRONS:
-        return row(4, lambda cy: _chevron(gap_cx, cy, 5.0, 7.0))
+        return row(count, lambda cy: _chevron(gap_cx, cy, 5.0, 7.0))
     if kind == NOTEPAD_MOTIF_COEURS:
-        return row(3, lambda cy: _heart(gap_cx, cy, 3.2))
+        return row(count, lambda cy: _heart(gap_cx, cy, 3.2))
     if kind == NOTEPAD_MOTIF_HEXAGONES:
-        return row(4, lambda cy: _hexagon(gap_cx, cy, 2.3))
+        return row(count, lambda cy: _hexagon(gap_cx, cy, 2.3))
     if kind == NOTEPAD_MOTIF_GOUTTES:
-        return row(3, lambda cy: _teardrop(gap_cx, cy, 2.8, 12.0))
+        return row(count, lambda cy: _teardrop(gap_cx, cy, 2.8, 12.0))
     return []
 
 
@@ -341,6 +368,8 @@ WINDOW_H = PHOTO_H - 5.0
 CADRE_DEFAULTS = {"thickness": 3.0, "depth": 25.8}
 
 _CADRE_STROKE = "fill:none;stroke:#ff0000;stroke-width:0.15"
+# Pont de matière minimal (mm) entre une mortaise et le bord du corps : fixe la profondeur minimale (2 x épaisseur + 7 mm).
+CADRE_MIN_BRIDGE_MM = 1.0
 
 _TAB_W = 5.0            # largeur d'un tenon / d'une mortaise
 _SIDE_PITCH = 28.0      # pas des tenons sur les grands côtés : centres à ±14, ±42, ±70
@@ -480,7 +509,8 @@ def cadre_photo_10x15_eclaire_svg(values):
     passage en U (grande ouverture vitre / litho, petite ouverture arrière). Tenons et mortaises suivent
     l'épaisseur du bois."""
     t = float(values["thickness"])
-    depth = float(values["depth"])
+    # Le corps d'un côté (profondeur - 2 épaisseurs) doit laisser un pont de matière de chaque côté de la mortaise.
+    depth = max(float(values["depth"]), 2 * t + _TAB_W + 2 * CADRE_MIN_BRIDGE_MM)
     GAP, M = 8.0, 6.0
 
     pieces = {}  # nom -> (liste d'éléments, w, h)
@@ -826,6 +856,31 @@ def _lampe_morph_part(name, data, T):
     return {"outer": outer, "holes": holes, "circles": circles}
 
 
+# « Nom » (façade) : gravé dans la bande de droite de la façade, à côté de la fenêtre de l'écran, entre les boutons ronds (en
+# haut) et les boutons rectangulaires (en bas) collés dessus : la plus grande zone libre. Bornes de la zone en fraction de la
+# hauteur de la fenêtre, d'après les photos du modèle monté.
+_LAMPE_NAME_ZONE = (0.52, 0.89)
+
+
+def _lampe_name_anchor(facade, thickness, size):
+    """(x, y) de la ligne de base du texte « Nom », dans le repère de la façade placée : au centre de la bande comprise entre
+    les fentes de la fenêtre et le bord (moins la mortaise), au milieu de la zone entre les boutons."""
+    window, slots = None, []
+    for hole in facade["holes"]:
+        xs, ys = [p[0] for p in hole], [p[1] for p in hole]
+        box = (min(xs), min(ys), max(xs), max(ys))
+        if box[2] - box[0] > 50 and box[3] - box[1] > 50:
+            window = box
+        else:
+            slots.append(box)
+    wx0, wy0, wx1, wy1 = window
+    left = max([box[2] for box in slots if box[0] >= wx1] or [wx1])
+    right = facade["w"] - (thickness + _LAMPE_CLEARANCE)
+    top = wy0 + _LAMPE_NAME_ZONE[0] * (wy1 - wy0)
+    bottom = wy0 + _LAMPE_NAME_ZONE[1] * (wy1 - wy0)
+    return (left + right) / 2.0, (top + bottom) / 2.0 + 0.25 * size
+
+
 def lampe_tele_retro(values):
     """Lampe télévision rétro : tenons et fentes adaptés à l'épaisseur du bois (3–5 mm).
     Pièces issues des DXF d'origine (conçus pour 3,6 mm) ; le paramètre thickness
@@ -923,9 +978,8 @@ def lampe_tele_retro(values):
     )
     if "Facade" in positions:
         ax, ay = positions["Facade"]
-        fw = placed["Facade"]["w"]
-        tx = ax + fw / 2
-        ty = ay + 12.0
+        lx, ly = _lampe_name_anchor(placed["Facade"], T, 8.0)
+        tx, ty = ax + lx, ay + ly
         style = _TEXT_STYLE.format(size=8.0)
         svg.append(
             f'    <text xml:space="preserve" style="{style}"'

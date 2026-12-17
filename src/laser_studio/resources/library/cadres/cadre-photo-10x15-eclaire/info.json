@@ -65,7 +65,7 @@
           "es": "Profundidad de la caja"
         },
         "default": 25.8,
-        "min": 15,
+        "min": 17,
         "max": 40,
         "step": 0.1,
         "unit": "mm"
