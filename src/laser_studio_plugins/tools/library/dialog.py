@@ -1,11 +1,13 @@
 """Fenêtre « Bibliothèque » : les modèles prêts à graver ou découper, filtrés
 par catégorie et par recherche, en grille dont on règle la taille."""
+import os
+
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QPixmap
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox, QFormLayout, QGroupBox,
+    QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit,
-    QListView, QListWidget, QListWidgetItem, QPushButton, QSlider, QSplitter, QTabWidget,
+    QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSlider, QSplitter, QTabWidget,
     QTextBrowser, QVBoxLayout, QWidget,
 )
 
@@ -15,9 +17,9 @@ from laser_studio.plugin_ui import ZoomableGraphicsView
 from . import parametric
 from .thumbnails import item_image, photo_image, render_svg, stored_thumbnail, thumbnail
 
-SvgImportError, TextChange, document_size_mm, find_texts, find_variant_groups, svg_preview = (
-    svg_import.SvgImportError, svg_import.TextChange, svg_import.document_size_mm, svg_import.find_texts,
-    svg_import.find_variant_groups, svg_import.svg_preview)
+SvgImportError, TextChange, document_size_mm, find_image_slots, find_texts, find_variant_groups, svg_preview = (
+    svg_import.SvgImportError, svg_import.TextChange, svg_import.document_size_mm, svg_import.find_image_slots,
+    svg_import.find_texts, svg_import.find_variant_groups, svg_import.svg_preview)
 
 log = get_logger()
 
@@ -53,6 +55,7 @@ class LibraryDialog(QDialog):
         self._items = {item.key: item for c in categories for item in c.items}
         self._chosen = None
         self._chosen_params = {}
+        self._chosen_images = {}
         self._details_open = False
         self._entries = {}          # clé du modèle -> case de la grille
         self._pending = []          # modèles dont la vignette reste à calculer (clés)
@@ -178,6 +181,10 @@ class LibraryDialog(QDialog):
         passer par la fiche, ou s'il n'est pas paramétrique (dimensions par défaut)."""
         return dict(self._chosen_params)
 
+    def chosen_images(self):
+        """{zone image: fichier} des images choisies dans la fiche (vide : aucune)."""
+        return dict(self._chosen_images)
+
     @staticmethod
     def _stored_image(item):
         """Vignette déjà connue (mémoire, puis disque), ou None : rien à calculer."""
@@ -266,9 +273,9 @@ class LibraryDialog(QDialog):
         finally:
             self._details_open = False
         if accepted:
-            self._import(item, details.variants(), details.texts(), details.params())
+            self._import(item, details.variants(), details.texts(), details.params(), details.images())
 
-    def _import(self, item, variants, texts, params=None):
+    def _import(self, item, variants, texts, params=None, images=None):
         if item is None:
             return
         if variants is None:
@@ -278,6 +285,7 @@ class LibraryDialog(QDialog):
                 variants = {}
         self._chosen = (item, variants, texts or {})
         self._chosen_params = dict(params or {})
+        self._chosen_images = images or {}
         self.accept()
 
 
@@ -301,6 +309,8 @@ class LibraryItemDialog(QDialog):
         self.size_label = None
         self._text_edits = {}      # clé -> (champ, police, taille), et le TextField d'origine
         self._typed = {}           # saisies (TextChange), gardées quand l'option change
+        self._image_files = {}     # zone image -> fichier choisi, gardé quand l'option change
+        self._image_rows = {}      # zone image -> (étiquette du fichier, bouton « Retirer »)
 
         splitter = QSplitter()
         # Aperçu de la pièce (calculé, suit les options et les textes), fichier SVG, et photo
@@ -379,6 +389,11 @@ class LibraryItemDialog(QDialog):
         self._texts_form = QFormLayout(self.texts_box)
         layout.addWidget(self.texts_box)
         self._fill_texts()
+        # Images : une zone du modèle (data-image) reçoit le fichier choisi ; reconstruites si la variante change.
+        self.images_box = QGroupBox(tr("library.images"))
+        self._images_form = QFormLayout(self.images_box)
+        layout.addWidget(self.images_box)
+        self._fill_images()
         if self.item.readme:
             readme = QTextBrowser()
             readme.setPlainText(self.item.readme)
@@ -509,6 +524,67 @@ class LibraryItemDialog(QDialog):
             self._texts_form.addRow(f"{field.label} :", block)
         self.texts_box.setVisible(bool(fields))
 
+    def images(self):
+        """{zone image: fichier} des images choisies, pour les zones du modèle avec les options choisies."""
+        try:
+            keys = {slot.key for slot in find_image_slots(self._svg_path(), self.variants())}
+        except SvgImportError:
+            keys = set()
+        return {key: path for key, path in self._image_files.items() if key in keys}
+
+    def _fill_images(self):
+        """Une ligne par zone image du modèle : fichier choisi, « Choisir une image… » et « Retirer »."""
+        while self._images_form.rowCount():
+            self._images_form.removeRow(0)
+        self._image_rows = {}
+        try:
+            slots = find_image_slots(self._svg_path(), self.variants())
+        except SvgImportError:
+            slots = []
+        for slot in slots:
+            name = QLabel()
+            name.setWordWrap(True)
+            choose = QPushButton(tr("library.image_choose"))
+            remove = QPushButton(tr("library.image_remove"))
+            choose.clicked.connect(lambda _checked=False, key=slot.key: self._choose_image(key))
+            remove.clicked.connect(lambda _checked=False, key=slot.key: self._remove_image(key))
+            buttons = QHBoxLayout()
+            buttons.addWidget(choose)
+            buttons.addWidget(remove)
+            block = QVBoxLayout()
+            block.addWidget(name)
+            block.addLayout(buttons)
+            self._images_form.addRow(f"{slot.key} :", block)
+            self._image_rows[slot.key] = (name, remove)
+            self._show_image(slot.key)
+        self.images_box.setVisible(bool(slots))
+
+    def _show_image(self, key):
+        name, remove = self._image_rows[key]
+        path = self._image_files.get(key)
+        name.setText(os.path.basename(path) if path else tr("library.image_none"))
+        remove.setEnabled(bool(path))
+
+    def _choose_image(self, key):
+        path, _filter = QFileDialog.getOpenFileName(self, tr("library.image_choose"), "", tr("library.image_filter"))
+        if not path:
+            return
+        try:
+            from PIL import Image
+            with Image.open(path) as picture:
+                picture.verify()
+        except Exception as error:
+            QMessageBox.warning(self, tr("library.image_error_title"), tr("library.image_error").format(error=error))
+            return
+        self._image_files[key] = path
+        self._show_image(key)
+        self.refresh_drawing()
+
+    def _remove_image(self, key):
+        self._image_files.pop(key, None)
+        self._show_image(key)
+        self.refresh_drawing()
+
     def _remember(self, key):
         """Saisie sur un texte : gardée si l'option change, aperçu recalculé."""
         change = self.texts().get(key)
@@ -520,6 +596,7 @@ class LibraryItemDialog(QDialog):
 
     def _variant_changed(self, *_args):
         self._fill_texts()
+        self._fill_images()
         self.refresh_drawing()
 
     def refresh_drawing(self, *_args):
@@ -527,7 +604,7 @@ class LibraryItemDialog(QDialog):
         les textes saisis."""
         svg_path = self._svg_path()
         self._update_size()
-        preview = item_image(self.item, 1600, self.variants(), self.texts(), svg_path)
+        preview = item_image(self.item, 1600, self.variants(), self.texts(), svg_path, self.images())
         if not preview.isNull():
             self.preview_view.set_image(preview)
         try:

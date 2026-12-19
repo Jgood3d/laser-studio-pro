@@ -53,7 +53,8 @@ On lance l’application avec `python main.py` depuis le dépôt, ou `python -m 
   - `vector/group_transform.py` — sélection traitée comme un groupe (redimensionner, quart de tour, calque)
   - `vector/dxf.py` — lecteur DXF texte (sans Qt, sans dépendance)
   - `vector/importers.py` — passerelle vers les objets de l’éditeur vectoriel (DXF, gabarit, plaques, décor)
-  - `vector/svg_import.py` — modèles de la bibliothèque : options en sous-calques, textes remplaçables (même dans un masque), aperçu de la fiche ; l’import passe par `vector/svg_tree_import.py` (`import_library_svg`), comme le bouton « Importer »
+  - `vector/svg_import.py` — modèles de la bibliothèque : options en sous-calques, textes remplaçables (même dans un masque), zones image, aperçu de la fiche ; l’import passe par `vector/svg_tree_import.py` (`import_library_svg`), comme le bouton « Importer »
+  - `vector/library_image.py` — image à graver d'un modèle de la bibliothèque : recadrée sur sa zone (`data-image`), en niveaux de gris, limitée à la forme de la zone
   - `vector/font.py` — `VectorFont`, police vectorielle des étiquettes texte
 - `i18n/` — système de traduction multilingue : `texts/` (les textes dans chaque langue, un module par zone : app, vector, plate3d, generators, camera, image, machine, materials), `translations.py` (les assemble), `errors.py` (message d'une erreur de générateur), `language.py` (langue choisie, `tr()`)
 
@@ -162,6 +163,7 @@ Le menu et la barre d’outils de la fenêtre passent par `AppActions` (`ui/app/
 - `tools/signal_map.py` — carte des signaux (qui émet quoi, qui branche, quelle fonction s’exécute), dans `docs/architecture/signaux.svg` et `.png` ; régénérée à chaque version par `tools/release.py`
 - `tools/release.py` — prépare une version : numéros de version, CHANGELOG fait des fragments de `changelog.d/`, spec RPM, fiche AppStream, brouillons des notes de version (voir `BUILD.md`)
 - `tools/screenshots.py` — captures d’écran de tous les onglets, pages de réglages et boîtes de dialogue, dans `docs/screenshots/` (thème Sombre par défaut, `--theme` et `--language` pour un autre thème ou une autre langue)
+- `tools/library_photo.py` — photo d’un modèle paramétrique de la bibliothèque (rendu 3D monté et éclaté, dans le dossier du modèle) ; demande numpy, Pillow et mapbox-earcut
 
 ## Compilation (PyInstaller)
 

@@ -42,9 +42,10 @@ from PyQt6.QtGui import QPainterPath, QTransform
 
 from laser_studio.models.vector_document import clone_object
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
-from laser_studio.vector.boolean_ops import BOOLEAN_SCALE, DIFFERENCE, paint_region
+from laser_studio.vector.boolean_ops import BOOLEAN_SCALE, DIFFERENCE, paint_region, stencil_bridges
 from laser_studio.vector.fill_rule import even_odd_equivalent
 from laser_studio.vector.library_weld import BAR_DEFAULT_MIN_MM, BarSpec, weld_names
+from laser_studio.vector.path_ops import world_path_to_svg_object
 from laser_studio.vector.svg_import import (
     NON_RENDERED, ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, _attr, _document_transform, _fit_rotated_text, _length_mm, _local,
     _numbers, _parse, _shape_path, _stroke_outline, _text_glyphs, _text_object, parse_transform, svg_preview,
@@ -75,6 +76,8 @@ SHAPES = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}
 CONTAINERS = {"g", "a", "svg"}
 # Un blanc plus transparent que cela est un reflet : il ne creuse pas la gravure.
 HOLLOW_MIN_ALPHA = 0.5
+# Pont de pochoir minimal (mm) quand un texte de découpe n'en donne pas : au moins deux fois le trait du laser.
+STENCIL_BRIDGE_MIN_MM = 1.2
 # Ce que l'éditeur ne sait pas lire, compté dans `skipped` (voir import_svg_tree).
 SKIPPED_IMAGE, SKIPPED_HTML, SKIPPED_GRADIENT, SKIPPED_MARKER, SKIPPED_TEXT_PATH = (
     "image", "html", "gradient", "marker", "text_path")
@@ -294,6 +297,7 @@ class _TreeImport:
         weld = self.welds is not None and not hidden and is_weld_color(style.get(paint or "fill", "black"),
                                                                       style.get("color"))
         bar = self._weld_bar(elem) if weld else None
+        bridge = self._stencil_bridge(elem) if role == ROLE_CUT and not hidden and not weld else None
         for run in _text_glyphs(elem, ctm, style):
             obj = _text_object(run)
             _fit_rotated_text(obj, run, self.bed_h_mm)
@@ -302,10 +306,38 @@ class _TreeImport:
                     obj.weld_bar = BarSpec(bar[0], bar[1], self.bed_h_mm - run.baseline_mm, run.size_mm)
                 self.welds.append(obj)
                 continue
-            objects.append(self._place(obj, role, hidden, name, paint_alpha(style, paint or "fill")))
+            placed = self._place(obj, role, hidden, name, paint_alpha(style, paint or "fill"))
+            if bridge is not None:
+                placed = self._bridged(placed, max(bridge[1], bridge[0] * run.size_mm), name)
+            objects.append(placed)
         if len(objects) > 1:
             return [self._group(objects, name)]
         return objects
+
+    @staticmethod
+    def _stencil_bridge(elem):
+        """(fraction de la taille, minimum en mm) des ponts de pochoir demandés par `data-stencil-bridge` sur un
+        texte de découpe, ou None. Le minimum (`data-stencil-bridge-min`) garde un pont solide à petite taille."""
+        ratio = (_numbers(elem.attrib.get("data-stencil-bridge")) or [0.0])[0]
+        if ratio <= 0:
+            return None
+        minimum = (_numbers(elem.attrib.get("data-stencil-bridge-min")) or [STENCIL_BRIDGE_MIN_MM])[0]
+        return ratio, max(0.0, minimum)
+
+    @staticmethod
+    def _bridged(obj, width, name):
+        """Texte de découpe en pochoir : l'intérieur des lettres fermées (a, e, o, p, 0…) tomberait à la découpe,
+        il reste relié à la matière par un pont de `width` mm (même calcul que « Ponts de pochoir » de l'éditeur).
+        Le texte devient alors un tracé ; sans lettre fermée, il reste un texte modifiable."""
+        bridged = stencil_bridges(obj.world_path(), width)
+        if bridged is None:
+            return obj
+        path = world_path_to_svg_object(bridged, obj.layer_id, source_tag="path")
+        if path is None:
+            return obj
+        if name:
+            path.name = name
+        return path
 
     @staticmethod
     def _weld_bar(elem):
@@ -703,13 +735,18 @@ def svg_tree_counts(objects, layers):
             "layers": ", ".join(names) or "—"}
 
 
-def import_library_svg(path, layer_for, bed_h_mm, variants=None, texts=None):
+def import_library_svg(path, layer_for, bed_h_mm, variants=None, texts=None, images=None, raster_algo=""):
     """Modèle de la bibliothèque : les options choisies (`variants`) et les textes saisis (`texts`) sont
     appliqués au fichier (svg_import.svg_preview), qui est ensuite lu comme un SVG ordinaire. Ce qui est caché
-    (options non choisies) en est retiré avant : rien n'arrive sur le calque « Ignoré »."""
+    (options non choisies) en est retiré avant : rien n'arrive sur le calque « Ignoré ». `images` : {zone image:
+    fichier} (library_image.py), des images gravées en plus du dessin, sur le calque de la gravure, avec le
+    tramage `raster_algo`."""
     data = svg_preview(path, variants, texts, drop_hidden=True)
     welds = []
     objects = import_svg_tree(io.BytesIO(data), layer_for, bed_h_mm, welds=welds)
     if welds:
         weld_names(objects, welds, layer_for(ROLE_CUT))
+    if images:
+        from laser_studio.vector.library_image import slot_rasters   # PIL et numpy : seulement avec une image
+        objects.extend(slot_rasters(path, variants, images, layer_for(ROLE_ENGRAVE), bed_h_mm, raster_algo))
     return objects
