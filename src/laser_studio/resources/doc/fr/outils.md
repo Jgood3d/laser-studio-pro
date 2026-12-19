@@ -20,8 +20,12 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
 porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
 modèle : choisissez ses options (forme, motif…), modifiez ses textes
-(contenu, police, taille), l'aperçu suit vos choix. **Importer** le place
-dans l'éditeur.
+(contenu, police, taille) et, quand le modèle réserve une zone pour une
+image (l'horloge, par exemple), cliquez sur **Choisir une image…** : l'image
+est recadrée pour remplir la zone et n'est gravée qu'à l'intérieur de sa
+forme ; une fois importée, c'est une image gravée comme les autres (tramage,
+luminosité et contraste se règlent dans l'éditeur). L'aperçu suit vos choix.
+**Importer** le place dans l'éditeur.
 
 La bibliothèque et les quatre générateurs (boîte, puzzle, boule de Noël,
 porte-clés) partagent une fenêtre : leur liste à gauche, les réglages au

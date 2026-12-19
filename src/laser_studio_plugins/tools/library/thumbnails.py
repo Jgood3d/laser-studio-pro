@@ -70,17 +70,34 @@ def _leaves(objects):
             yield obj
 
 
+def _burn_image(raster):
+    """Ce que brûle une image (RasterObject) : la couleur de la gravure, d'autant plus opaque que le gris est
+    sombre, et rien hors de la zone (masque). Aperçu sans les réglages de tramage."""
+    import numpy as np
+
+    gray, alpha = raster.cropped_arrays()
+    height, width = gray.shape
+    data = np.empty((height, width, 4), np.uint8)
+    data[..., 0], data[..., 1], data[..., 2] = BURN_COLOR.blue(), BURN_COLOR.green(), BURN_COLOR.red()
+    data[..., 3] = ((255 - gray.astype(np.uint16)) * alpha.astype(np.uint16) // 255).astype(np.uint8)
+    return QImage(data.tobytes(), width, height, width * 4, QImage.Format.Format_ARGB32).copy()
+
+
 def render_artwork(objects, max_px, margin_px=4):
     """Aperçu de la pièce sur fond transparent, dans un carré de `max_px` pixels au plus. `objects` : import
     de import_library_svg dont le calque de chaque objet est son rôle (le reste n'est pas dessiné). Sans
     découpe, la matière est le rectangle qui englobe le dessin. Image nulle si le dessin est vide."""
     paths = {ROLE_CUT: [], ROLE_ENGRAVE: [], ROLE_MARK: []}
+    rasters = []
     bounds = None
     for obj in _leaves(objects):
         if obj.layer_id not in paths:
             continue
         path = obj.world_path()
-        paths[obj.layer_id].append(path)
+        if obj.kind == "raster":
+            rasters.append((obj, path.boundingRect()))     # image : dessinée à part, pas comme un tracé
+        else:
+            paths[obj.layer_id].append(path)
         rect = path.boundingRect()
         bounds = rect if bounds is None else bounds.united(rect)
     if bounds is None or bounds.width() <= 0 or bounds.height() <= 0:
@@ -112,6 +129,10 @@ def render_artwork(objects, max_px, margin_px=4):
         mapped = view.map(path)
         mapped.setFillRule(Qt.FillRule.OddEvenFill)
         painter.drawPath(mapped)
+
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+    for raster, rect in rasters:
+        painter.drawImage(view.mapRect(rect), _burn_image(raster))
 
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.setPen(QPen(BURN_COLOR, max(1.0, MARK_WIDTH_MM * scale)))
@@ -185,13 +206,13 @@ def thumbnail(item):
     return image
 
 
-def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None, svg_path=None):
-    """Aperçu d'un modèle (LibraryItem), avec ses options et textes (ceux du
-    fichier par défaut). Le SVG dessiné tel quel si l'import échoue. `svg_path` : le dessin à utiliser à la
+def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None, svg_path=None, images=None):
+    """Aperçu d'un modèle (LibraryItem), avec ses options, textes (ceux du fichier par défaut) et images ({zone
+    image: fichier}). Le SVG dessiné tel quel si l'import échoue. `svg_path` : le dessin à utiliser à la
     place de celui du modèle (modèle paramétrique, d'après ses dimensions : parametric.svg_path)."""
     svg_path = svg_path or item.svg_path
     try:
-        image = render_artwork(import_library_svg(svg_path, lambda role: role, 0.0, variants, texts), max_px)
+        image = render_artwork(import_library_svg(svg_path, lambda role: role, 0.0, variants, texts, images), max_px)
     except SvgImportError:
         image = QImage()
     return image if not image.isNull() else render_svg(svg_path, max_px)

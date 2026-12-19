@@ -17,6 +17,7 @@ import math
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -362,6 +363,35 @@ def find_texts(path, variants=None):
             fields.append(TextField(key, label, content.strip(), _font_family(run_style),
                                     round(_font_size(run_style) * scale, 2), _is_bold(run_style)))
     return fields
+
+
+IMAGE_SLOT_ATTRIBUTE = "data-image"
+
+
+class ImageSlot(NamedTuple):
+    """Zone d'un modèle de la bibliothèque où l'utilisateur peut mettre une image : `key` (et libellé de la fiche)
+    est la valeur de l'attribut `data-image` de la forme qui la dessine ; `path` sa forme en mm, dans le repère du
+    document (Y vers le bas), avec les options choisies."""
+    key: str
+    path: QPainterPath
+
+
+def find_image_slots(path, variants=None):
+    """Zones image du modèle (forme visible portant l'attribut `data-image`, dans un calque ou non), avec les
+    options choisies : [ImageSlot]. Une zone n'est jamais importée ni dessinée : c'est la fiche qui propose
+    d'y mettre une image (voir library_image.py)."""
+    root = _parse(path)
+    slots = []
+    for elem, _depth, _role, ctm in _visible_elements(root, variants):
+        key = (elem.attrib.get(IMAGE_SLOT_ATTRIBUTE) or "").strip()
+        tag = _local(elem.tag)
+        if not key or tag in ("g", "text") or any(slot.key == key for slot in slots):
+            continue
+        shape = _shape_path(elem, tag)
+        if shape is None or shape.isEmpty():
+            continue
+        slots.append(ImageSlot(key, (parse_transform(elem.attrib.get("transform")) * ctm).map(shape)))
+    return slots
 
 
 # -- import
@@ -789,7 +819,7 @@ def svg_preview(path, variants=None, texts=None, drop_hidden=False):
                 _set_style(node, props)
     if drop_hidden:
         parents = {child: parent for parent in root.iter() for child in parent}
-        for elem in [e for e in root.iter() if e is not root and _is_hidden(e)]:
+        for elem in [e for e in root.iter() if e is not root and (_is_hidden(e) or IMAGE_SLOT_ATTRIBUTE in e.attrib)]:
             if elem in parents and elem in list(parents[elem]):
                 parents[elem].remove(elem)
     return ET.tostring(root, encoding="utf-8")
