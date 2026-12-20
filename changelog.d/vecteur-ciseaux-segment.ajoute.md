@@ -1,2 +1,0 @@
-**Ciseaux : Maj + clic retire un segment d'un coup.** Dans l'éditeur vectoriel (SVG, DXF…), Maj + clic avec les ciseaux (S) enlève directement le segment ou la courbe sous le curseur, jusqu'au nœud ou au croisement le plus proche de chaque côté, comme Ajuster dans Fusion 360. Le clic simple coupe toujours au point cliqué. Au survol avec Maj, le morceau qui partira s'affiche en rouge ; une étape d'annulation.
-Code : `ui/vector_editor/tools/modify.py` (`_plan_segment_removal`). Test : `test_canvas_tools.py`.
