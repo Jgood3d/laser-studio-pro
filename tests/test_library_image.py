@@ -75,7 +75,9 @@ class LibraryImage(unittest.TestCase):
         self.assertEqual(slots[0].path.boundingRect().getRect(), (30.0, 10.0, 40.0, 40.0))
         self.assertNotIn(b"data-image", svg_preview(path, drop_hidden=True))
         plain = self.model(slot="")
-        count = lambda p: len(list(leaves(import_library_svg(p, lambda role: role, 60.0))))
+        def count(p):
+            return len(list(leaves(import_library_svg(p, lambda role: role, 60.0))))
+
         self.assertEqual(count(path), count(plain))
 
     def test_image_fills_the_slot_upright_and_only_inside_its_shape(self):
@@ -185,10 +187,11 @@ class LibraryImage(unittest.TestCase):
 
     def test_framing_widget_drags_and_zooms(self):
         from PyQt6.QtCore import QPoint, Qt
+        from PyQt6.QtGui import QPainterPath
         from PyQt6.QtTest import QTest
         from laser_studio_plugins.tools.library.image_view import ImageFraming
         framing = ImageFraming()
-        framing.set_slot(__import__("PyQt6.QtGui", fromlist=["QPainterPath"]).QPainterPath(), 1.0)
+        framing.set_slot(QPainterPath(), 1.0)
         framing.set_image(self.picture)
         framing.resize(300, 340)
         framing.show()

@@ -445,9 +445,11 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         self.wait(lambda: not connection.is_streaming())
 
     def test_resume_after_an_emergency_stop_unlock_then_origin(self):
+        from job_fakes import engraving_in_motion
         launch, box = self.win.launch, self.win.launch_box
         self.start_job()
-        self.win.engraver.emergency_stop()                                         # en pleine gravure
+        with engraving_in_motion(self.win.connection, self.wait):
+            self.win.engraver.emergency_stop()                                     # en pleine gravure
         self.wait(lambda: launch.step == ls.UNLOCK)                                # alarme : d'abord déverrouiller
         self.assertFalse(box.resume_note.isHidden())                               # le job attend
         box.button.click()
@@ -486,6 +488,7 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         self.assertFalse(connection.is_streaming())                                # rien n'est parti
 
     def test_every_step_with_the_simulated_engraver(self):
+        from job_fakes import engraving_in_motion
         from laser_common.grbl.simulator import SIMULATED_PORT
         from laser_studio.i18n import tr
         from laser_studio.models.vector_objects import ShapeObject
@@ -534,7 +537,8 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         self.wait(lambda: badge.text() == tr("badge.paused"))
         box.button.click()                                                         # Reprendre
         self.wait(lambda: launch.step == ls.PAUSE)
-        win.engraver.emergency_stop()                                              # arrêt d'urgence en marche
+        with engraving_in_motion(connection, self.wait):
+            win.engraver.emergency_stop()                                          # arrêt d'urgence en marche
         self.wait(lambda: launch.step == ls.UNLOCK)
         self.assertEqual(badge.text(), tr("badge.alarm"))
         box.button.click()                                                         # Déverrouiller
