@@ -3,13 +3,13 @@
 Ces classes et fonctions s'exécutent dans le thread de l'appelant et préviennent par des fonctions
 passées à leur création. Laser Studio les enveloppe dans des QThread (controllers/workers.py) qui
 transforment ces appels en signaux ; le Compagnon les lancera dans des threading.Thread."""
-import logging
 import time
 
+from laser_common.grbl.journal import exchange_logger
 from laser_common.grbl.streaming import EMPTY, ERROR, OK, STATUS, CharacterCountingStream, classify, gcode_lines
 
 # Même nom que laser_studio.core.debug_log.LOGGER_NAME : le journal de gravure de Laser Studio le capte.
-log = logging.getLogger("laser_studio.gravure")
+log = exchange_logger("laser_studio.gravure")
 
 
 def _ignore(*_args):
@@ -64,21 +64,25 @@ class GcodeStreamer:
 
     - on_progress(envoyées, total) ;
     - on_log(texte) : messages pour la console ;
-    - on_status(état, x, y, z) : position pendant le job, d'après les rapports de statut GRBL (« <...> »)
-      obtenus par des requêtes « ? » envoyées par ce même envoi (voir _status_poll_interval), pour ne
+    - on_status(état, x, y, z) : position pendant le job (NaN : inconnue), d'après les rapports de statut
+      GRBL (« <...> ») obtenus par des requêtes « ? » envoyées par ce même envoi (voir _status_poll_interval), pour ne
       jamais se disputer le port série avec un autre thread ;
     - on_connection_lost() : coupure probable (USB débranché) ;
     - on_lines_sent(lignes) : lignes envoyées, par paquets (au plus ~10 appels par seconde, voir
       _flush_sent_lines : un appel par ligne saturerait l'interface sur un long job) ;
     - on_lines_acked(n) : lignes acceptées par GRBL (« ok » reçus), au même rythme.
 
+    `since` (usb.last_reset relevé par l'appelant avant ses vérifications) : un reset demandé depuis arrête
+    l'envoi, même s'il est arrivé avant que l'envoi soit connu de l'arrêt d'urgence.
+
     `error_stop_text` : message de console après l'arrêt de la machine sur erreur GRBL (traduit par
     l'appelant)."""
     SENT_LINES_INTERVAL = 0.1
 
     def __init__(self, usb_controller, gcode_text, *, on_progress=None, on_log=None, on_status=None,
-                 on_connection_lost=None, on_lines_sent=None, on_lines_acked=None, error_stop_text=""):
+                 on_connection_lost=None, on_lines_sent=None, on_lines_acked=None, error_stop_text="", since=None):
         self.usb = usb_controller
+        self._since = since
         self.on_progress = on_progress or _ignore
         self.on_log = on_log or _ignore
         self.on_status = on_status or _ignore
@@ -239,6 +243,14 @@ class GcodeStreamer:
                     with self.usb._lock:
                         if not (ser and ser.is_open):
                             raise Exception("Connexion perdue")
+                        if self._since is not None and self.usb.last_reset is not self._since:
+                            log.warning("Streamer : reset demandé, envoi abandonné")
+                            self.stop()
+                            self.position_lost = True
+                        # Arrêt demandé pendant l'attente du verrou : le reset est peut-être déjà parti, une ligne
+                        # envoyée après lui serait exécutée.
+                        if not self.is_running:
+                            break
                         ser.write(data)
                     line = stream.mark_sent()
                     log.debug("TX #%d %r (buffer %d/%d)", stream.next_index, line, stream.occupancy,
@@ -380,9 +392,9 @@ class StatusPoller:
     GcodeStreamer qui s'en charge : le sondage doit alors être mis en pause (pause() / resume()) pour que
     deux threads ne se disputent jamais le port série.
 
-    Sans Qt, comme GcodeStreamer : on_status(état, x, y, z), on_connection_lost() (port perdu : erreur du
-    port, ou port absent de la liste du système) et on_unresponsive(muet) (le graveur ne répond plus : True,
-    puis de nouveau : False) sont appelées depuis le thread qui exécute run()."""
+    Sans Qt, comme GcodeStreamer : on_status(état, x, y, z) (NaN : position inconnue), on_connection_lost()
+    (port perdu : erreur du port, ou port absent de la liste du système) et on_unresponsive(muet) (le graveur
+    ne répond plus : True, puis de nouveau : False) sont appelées depuis le thread qui exécute run()."""
     # Demandes sans réponse avant « Ne répond pas » : chacune attend jusqu'à 1 s (délai de lecture du port),
     # soit environ 3 s. Compter les demandes plutôt que le temps : une attente du port pendant un homing
     # (CommandThread le garde jusqu'à 90 s) ne passe pas pour un silence.
@@ -454,15 +466,20 @@ class StatusPoller:
             time.sleep(self.interval_sec)
 
 
-def send_commands(usb_controller, commands, on_log=None):
+def send_commands(usb_controller, commands, on_log=None, since=None):
     """Envoie une commande ou une liste de commandes, l'une après l'autre ; renvoie la réponse de GRBL à
-    chacune, dans l'ordre. on_log(texte) reçoit « > commande / < réponse » pour la console."""
+    chacune, dans l'ordre. on_log(texte) reçoit « > commande / < réponse » pour la console.
+    Un reset (arrêt d'urgence) annule les commandes qui restent ; `since` : usb.last_reset relevé par un appelant
+    qui a attendu avant d'envoyer (départ d'un thread)."""
     on_log = on_log or _ignore
+    since = since or usb_controller.last_reset
     responses = []
     for cmd in commands if isinstance(commands, list) else [commands]:
-        res = usb_controller.send_command(cmd)
+        res = usb_controller.send_command(cmd, since=since)
         responses.append(res)
         on_log(f"> {cmd}\n< {res}")
+        if usb_controller.last_reset is not since:
+            break
     return responses
 
 

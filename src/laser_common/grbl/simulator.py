@@ -75,6 +75,7 @@ class _Block:
 
 class SimulatedGrblSerial:
     """Faux port série qui se comporte comme une carte GRBL 1.1 (voir le docstring du module)."""
+    axes = 3                       # axes du rapport d'état ; 2 : graveur sans Z (Longer Ray5)
 
     def __init__(self, port=SIMULATED_PORT, baudrate=115200, timeout=1, speed=1.0):
         self.port = port
@@ -188,13 +189,12 @@ class SimulatedGrblSerial:
         return "Idle"
 
     def _status_report(self):
-        x, y, z = self._pos
+        position, offset = (",".join(f"{value:.3f}" for value in values[:self.axes])
+                            for values in (self._pos, self._work_offset))
         moving = bool(self._planner) and not self._hold
         feed = self._planner[0].feed if moving else 0
         spindle = self._planner[0].laser if moving else 0
-        ox, oy, oz = self._work_offset
-        return (f"<{self._state()}|MPos:{x:.3f},{y:.3f},{z:.3f}|FS:{feed:.0f},{spindle:.0f}"
-                f"|WCO:{ox:.3f},{oy:.3f},{oz:.3f}>")
+        return f"<{self._state()}|MPos:{position}|FS:{feed:.0f},{spindle:.0f}|WCO:{offset}>"
 
     # --- temps simulé ---------------------------------------------------------------------
     def _advance(self):

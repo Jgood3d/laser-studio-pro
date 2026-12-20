@@ -9,16 +9,16 @@ gravure image, recopiée dans la fenêtre et qui pouvait diverger du calque).
 Chaque changement est écrit dans le journal de débogage
 (LASER_STUDIO_DEBUG=1, voir core/debug_log.py) : ancienne et nouvelle valeur.
 """
-import logging
 import uuid
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from laser_common.grbl.journal import exchange_logger
 from laser_studio.core.debug_log import LOGGER_NAME
 from laser_studio.i18n import tr
 from laser_studio.models.change_log import ChangeLog
 
-log = logging.getLogger(f"{LOGGER_NAME}.modeles")
+log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 # Modes des calques : codes indépendants de la langue (voir layer_modes.py).
 # ENGRAVE_MODE / CUT_MODE / MARK_MODE : noms historiques des codes.

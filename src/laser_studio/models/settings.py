@@ -7,14 +7,14 @@ comme des attributs (`machine.bed_w`) et ne se modifient que par
 vraiment changé, et écrit l'ancienne et la nouvelle valeur dans le journal
 de débogage (LASER_STUDIO_DEBUG=1).
 """
-import logging
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from laser_common.grbl.journal import exchange_logger
 from laser_studio.core.debug_log import LOGGER_NAME
 from laser_studio.models.change_log import ChangeLog, short as _short
 
-log = logging.getLogger(f"{LOGGER_NAME}.modeles")
+log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 
 class SettingsModel(QObject):

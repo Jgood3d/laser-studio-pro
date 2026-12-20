@@ -199,9 +199,9 @@ def resume_gcode(gcode_text, acked, planner_blocks=PLANNER_BLOCKS, head=None):
 
     `head` : position (x, y) de la tête à l'arrêt, telle que GRBL l'a rapportée. Parmi les lignes que GRBL
     pouvait avoir en mémoire, la reprise part de celle dont le trait passe par ce point (la première, s'il y
-    en a plusieurs) et la tête y revient : seul le reste du trait est gravé. Sans position, ou si elle n'est
-    sur aucun de ces traits (décalage d'origine G92, mode relatif), la reprise repart `planner_blocks` lignes
-    avant la dernière acquittée : quelques traits sont regravés plutôt qu'un trou laissé.
+    en a plusieurs) et la tête y revient : seul le reste du trait est gravé. Sans position (None ou NaN),
+    ou si elle n'est sur aucun de ces traits (décalage d'origine G92, mode relatif), la reprise repart
+    `planner_blocks` lignes avant la dernière acquittée : quelques traits sont regravés plutôt qu'un trou laissé.
 
     Le texte commence par l'état du G-Code au point de reprise : unités, mode absolu ou relatif, laser éteint
     pendant le retour en G0, puis commande laser, puissance, mode de déplacement et vitesse ; suivent les

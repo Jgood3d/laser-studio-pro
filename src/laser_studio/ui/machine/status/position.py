@@ -1,5 +1,7 @@
 """Position de la machine : X, Y et Z sur une ligne."""
 
+import math
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
@@ -34,8 +36,8 @@ class AxisPositionRow(QWidget):
         self.set_position(None)
 
     def set_position(self, x, y=0.0, z=0.0):
-        """Position en mm, trois décimales ; `x` à None : des tirets."""
-        values = (NO_VALUE,) * 3 if x is None else (f"{v:.3f}" for v in (x, y, z))
+        """Position en mm, trois décimales ; `x` à None ou NaN (inconnue) : des tirets."""
+        values = (NO_VALUE,) * 3 if x is None or math.isnan(x) else (f"{v:.3f}" for v in (x, y, z))
         for label, key, value in zip(self._labels(), AXES, values):
             label.setText(tr(key).format(value=value))
 
