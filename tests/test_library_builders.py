@@ -1,6 +1,7 @@
 """Générateurs de la bibliothèque (bloc-note, cadre 10x15 éclairé, lampe télé rétro, chevalet) : SVG fournis, textes
 bien placés, réglages sans pièce invalide ni motifs superposés. Bibliothèque standard + svg.path uniquement."""
 import os
+import random
 import re
 import sys
 import unittest
@@ -23,6 +24,7 @@ LOCATION = {
     "cadre-photo-10x15-eclaire": "cadres",
     "lampe-tele-retro": "lampes",
     "chevalet-photo": "supports",
+    "boite-lumineuse-led": "lampes",
 }
 
 
@@ -102,6 +104,121 @@ class LampTests(unittest.TestCase):
                 self.assertFalse(window[0] <= x <= window[2], "le texte est dans la fenêtre de l'écran")
 
 
+def _inside(x, y, polygon):
+    inside = False
+    for (x0, y0), (x1, y1) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
+    return inside
+
+
+def _to_piece(name, values, point):
+    """(x, y, z) de la boîte montée -> (u, v, f) de la pièce `name` si le point est dans sa dalle, sinon None."""
+    t = values["thickness"]
+    length, width, height = values["length"], values["width"], values["height"]
+    x, y, z = point
+    slabs = {
+        "Dessus": (height - t <= z <= height, (x, width - y, (z - (height - t)) / t)),
+        "Dessous": (0 <= z <= t, (x, width - y, z / t)),
+        "Face_avant": (0 <= y <= t, (x, height - z, y / t)),
+        "Face_arriere": (width - t <= y <= width, (x, height - z, (y - (width - t)) / t)),
+        "Cote_gauche": (0 <= x <= t, (y, height - z, x / t)),
+        "Cote_droit": (length - t <= x <= length, (y, height - z, (x - (length - t)) / t)),
+    }
+    found, coords = slabs[name]
+    return coords if found else None
+
+
+class LightBoxTests(unittest.TestCase):
+    SIZES = ((3.0, 150.0, 50.0, 30.0), (5.0, 60.0, 30.0, 24.0), (3.6, 87.0, 41.0, 33.0), (4.0, 120.0, 45.0, 40.0))
+
+    def _values(self, thickness, length, width, height):
+        return dict(builders.BOITE_LED_DEFAULTS, thickness=thickness, length=length, width=width, height=height)
+
+    def test_the_six_pieces_fill_the_shell_without_overlap_or_gap(self):
+        rng = random.Random(7)
+        for size in self.SIZES:
+            values = self._values(*size)
+            t, length, width, height = size
+            pieces = builders.boite_led_pieces(values)
+            self.assertEqual(sorted(pieces),
+                             ["Cote_droit", "Cote_gauche", "Dessous", "Dessus", "Face_arriere", "Face_avant"])
+            for _ in range(6000):
+                point = (rng.uniform(0, length), rng.uniform(0, width), rng.uniform(0, height))
+                shell = min(point[0], length - point[0], point[1], width - point[1], point[2], height - point[2]) < t
+                hits = 0
+                for name, (outline, _, _) in pieces.items():
+                    local = _to_piece(name, values, point)
+                    if local and _inside(local[0], local[1], outline):
+                        hits += 1
+                with self.subTest(size=size, point=point):
+                    self.assertEqual(hits, 1 if shell else 0)
+
+    def test_placement_agrees_with_the_inverse_mapping(self):
+        rng = random.Random(11)
+        values = self._values(*self.SIZES[0])
+        pieces = builders.boite_led_pieces(values)
+        for name, (_, w, h) in pieces.items():
+            place = builders.boite_led_placement(name, values)
+            for _ in range(20):
+                u, v, f = rng.uniform(0, w), rng.uniform(0, h), rng.random()
+                back = _to_piece(name, values, place(u, v, f))
+                self.assertIsNotNone(back)
+                for got, want in zip(back, (u, v, f)):
+                    self.assertAlmostEqual(got, want, places=9)
+
+    def test_every_piece_is_one_solid_polygon_over_the_whole_range(self):
+        info = next(i for c in load_catalog([LIBRARY]) for i in c.items if i.key.endswith("/boite-lumineuse-led"))
+        ranges = {p.key: p for p in info.parameters}
+        for t in _frange(ranges["thickness"].minimum, ranges["thickness"].maximum, 0.5):
+            for length in (ranges["length"].minimum, 150.0, ranges["length"].maximum):
+                for width in (ranges["width"].minimum, ranges["width"].maximum):
+                    for height in (ranges["height"].minimum, ranges["height"].maximum):
+                        values = self._values(t, length, width, height)
+                        pieces = builders.boite_led_pieces(values)
+                        volume = 0.0
+                        for name, (outline, w, h) in pieces.items():
+                            xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+                            with self.subTest(size=(t, length, width, height), piece=name):
+                                self.assertAlmostEqual(min(xs), 0.0)
+                                self.assertAlmostEqual(max(xs), w)
+                                self.assertAlmostEqual(max(ys), h)
+                                # Un coin relié au reste par un seul point ferait un contour qui se touche lui-même.
+                                self.assertEqual(len(set(outline)), len(outline))
+                            volume += abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1)
+                                              in zip(outline, outline[1:] + outline[:1]))) / 2 * t
+                        shell = length * width * height - (length - 2 * t) * (width - 2 * t) * (height - 2 * t)
+                        self.assertAlmostEqual(volume, shell, places=6)
+
+    def test_text_is_a_cut_text_in_the_top_plate_and_can_be_replaced(self):
+        svg = builders.boite_led_svg(builders.BOITE_LED_DEFAULTS)
+        root = ET.fromstring(svg)
+        label = "{http://www.inkscape.org/namespaces/inkscape}label"
+        cut = next(g for g in root.iter(SVG + "g") if g.get(label) == "Cut")
+        texts = [el for el in cut if el.tag == SVG + "text"]
+        self.assertEqual(len(texts), 1)
+        self.assertIn("stroke:#ff0000", texts[0].get("style"))
+        self.assertEqual("".join(texts[0].itertext()).strip(), "Emy")
+        self.assertGreater(float(texts[0].get("data-stencil-bridge")), 0)
+        self.assertGreaterEqual(float(texts[0].get("data-stencil-bridge-min")), 1.0)
+        self.assertFalse(list(root.iter(SVG + "mask")))
+        dessus = _paths(svg)["dessus_outer"]
+        xs, ys = _numbers(dessus)
+        x, y = _text_position(svg)
+        self.assertTrue(min(xs) < x < max(xs) and min(ys) < y < max(ys))
+
+    def test_cable_hole_follows_the_side_size(self):
+        base = builders.BOITE_LED_DEFAULTS
+        self.assertEqual(builders.boite_led_cable_diameter(base), 6.0)
+        self.assertEqual(builders.boite_led_cable_diameter(dict(base, cable=0.0)), 0.0)
+        small = dict(base, width=30.0, height=24.0, thickness=5.0, cable=12.0)
+        room = 24.0 - 10.0 - 8.0
+        self.assertEqual(builders.boite_led_cable_diameter(small), room)
+        self.assertIn("face_arriere_cable", builders.boite_led_svg(base))
+        self.assertNotIn("cote_droit_cable", builders.boite_led_svg(base))
+        self.assertNotIn("face_arriere_cable", builders.boite_led_svg(dict(base, cable=0.0)))
+
+
 class FrameTests(unittest.TestCase):
     def test_no_invalid_piece_over_the_whole_range(self):
         info = next(i for c in load_catalog([LIBRARY]) for i in c.items if i.key.endswith("/cadre-photo-10x15-eclaire"))
@@ -151,6 +268,42 @@ class NotepadMotifTests(unittest.TestCase):
         for kind, count in expected.items():
             with self.subTest(kind=kind):
                 self.assertEqual(len(self._vertical_extents(kind, 78)), count)
+
+
+@unittest.skipIf(parse_path is None, "svg.path manquant")
+class LightBoxImportTests(unittest.TestCase):
+    """Import réel : le texte devient un texte de découpe modifiable de la fiche."""
+
+    def test_text_field_is_listed_and_imported_as_a_cut(self):
+        try:
+            from PyQt6.QtWidgets import QApplication
+            from test_library import find_texts, read_model
+        except ImportError:   # PyQt6 manquant
+            self.skipTest("PyQt6 manquant")
+        QApplication.instance() or QApplication([])
+        path = os.path.join(LIBRARY, "lampes", "boite-lumineuse-led", "boite-lumineuse-led.svg")
+        self.assertEqual([(f.key, f.text, f.family) for f in find_texts(path)],
+                         [("Texte lumineux", "Emy", "Rubik")])
+        kinds = [(o.kind, o.layer_id) for o in read_model(path)]
+        self.assertEqual(kinds.count(("text", "cut")), 1)       # « Emy » : aucune lettre fermée, texte conservé
+        self.assertEqual(kinds.count(("svg_path", "cut")), 7)   # six pièces et le trou de câble
+
+    def test_closed_letters_get_stencil_bridges(self):
+        try:
+            from PyQt6.QtWidgets import QApplication
+            from laser_studio.vector.boolean_ops import stencil_bridges
+            from test_library import read_model
+        except ImportError:   # PyQt6 manquant
+            self.skipTest("PyQt6 manquant")
+        QApplication.instance() or QApplication([])
+        path = os.path.join(LIBRARY, "lampes", "boite-lumineuse-led", "boite-lumineuse-led.svg")
+        objects = read_model(path, texts={"Texte lumineux": "Boa 806"})
+        kinds = [(o.kind, o.layer_id) for o in objects]
+        self.assertEqual(kinds.count(("text", "cut")), 0)       # devenu un tracé, avec ses ponts
+        self.assertEqual(kinds.count(("svg_path", "cut")), 8)
+        lettering = next(o for o in objects if o.name == "Texte lumineux")
+        # Plus aucun îlot : les ponts relient le centre de chaque lettre fermée à la planche.
+        self.assertIsNone(stencil_bridges(lettering.world_path(), 1.0))
 
 
 class UnitAndCategoryTests(unittest.TestCase):

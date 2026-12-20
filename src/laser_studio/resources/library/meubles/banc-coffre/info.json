@@ -1,0 +1,52 @@
+{
+  "title": {
+    "fr": "Banc coffre",
+    "en": "Storage bench",
+    "de": "Truhenbank",
+    "es": "Banco baúl"
+  },
+  "author": "Communauté Laser Studio Pro",
+  "license": {
+    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
+  },
+  "description": {
+    "fr": "Petit banc coffre en contreplaqué (rangement sous l'assise). Deux côtés profilés, avant, dessous, dossier courbe et couvercle pivotant. Épaisseur de bois paramétrique : tenons et mortaises alignés et à ras. Trou de pivot du couvercle décalé pour éviter les collisions. Zone de gravure « Nom » sur le dossier.",
+    "en": "Small plywood storage bench (storage under the seat). Profiled sides, front, bottom, curved backrest and hinged lid. Parametric wood thickness with aligned flush finger joints. Lid pivot hole offset to clear rear mortises. Engrave zone « Name » on the backrest.",
+    "de": "Kleine Truhenbank aus Sperrholz. Profilierte Seiten, Front, Boden, geschwungene Rückenlehne und klappbarer Deckel. Parametrische Holzdicke mit bündigen Zapfen. Pivotloch versetzt. Gravurzone « Name ».",
+    "es": "Banco baúl pequeño de contrachapado. Laterales perfilados, frente, fondo, respaldo curvo y tapa abatible. Grosor paramétrico con ensambles a ras. Orificio de pivote desplazado. Zona de grabado « Nombre »."
+  },
+  "tags": [
+    "banc",
+    "coffre",
+    "bench",
+    "storage",
+    "enfant",
+    "kids",
+    "meuble",
+    "tenon",
+    "dossier",
+    "couvercle"
+  ],
+  "parametric": {
+    "builder": "banc-coffre",
+    "parameters": [
+      {
+        "key": "thickness",
+        "label": {
+          "fr": "Épaisseur du bois",
+          "en": "Wood thickness",
+          "de": "Holzdicke",
+          "es": "Grosor de la madera"
+        },
+        "default": 3.0,
+        "min": 2.5,
+        "max": 6.0,
+        "step": 0.1,
+        "unit": "mm"
+      }
+    ]
+  }
+}

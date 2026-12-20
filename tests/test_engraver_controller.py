@@ -631,7 +631,11 @@ class SimulatedEngraverTests(unittest.TestCase):
 # Gravure qu'on interrompt (arrêt d'urgence, alarme, coupure) : assez longue (≈ 40 s au graveur simulé) pour
 # être toujours en cours au moment de l'incident, même quand la fenêtre met du temps à afficher une page. Avec
 # 400 lignes, elle finissait parfois avant le clic et le test échouait selon les tests lancés avant lui.
-LONG_JOB = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{(i // 50) % 100} F3000 S300\n" for i in range(4000)) + "M5\n"
+# Elle avance lentement (F300) : le simulateur n'avance son horloge que lorsqu'on lui parle, et à la vitesse 50
+# un déplacement de 1 mm à F3000 ne dure que 0,4 ms réelles. Si le thread d'envoi était retardé de 30 ms (machine
+# chargée, CI), le planificateur était vide au moment du reset : GRBL « Idle », donc pas d'alarme, et le test
+# d'arrêt d'urgence échouait de temps en temps. À F300 il tient plus de 100 ms de retard.
+LONG_JOB = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{(i // 50) % 100} F300 S300\n" for i in range(4000)) + "M5\n"
 
 @unittest.skipIf(EngraverController is None, "PyQt6 non importable ici")
 class SimulatedWindowTests(unittest.TestCase):

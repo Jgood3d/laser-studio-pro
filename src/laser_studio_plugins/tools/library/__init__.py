@@ -30,7 +30,8 @@ def _dialog(parent, categories, icon_size, on_icon_size):
 
 def _choice(dialog):
     item, variants, texts = dialog.chosen()
-    return SimpleNamespace(item=item, variants=variants, texts=texts, params=dialog.chosen_params(), settings=None)
+    return SimpleNamespace(item=item, variants=variants, texts=texts, params=dialog.chosen_params(),
+                           images=dialog.chosen_images(), settings=None)
 
 
 # Avant les outils (order=0) ; « library » : identifiant de son bouton déjà enregistré dans les barres d'outils.
