@@ -1,2 +1,0 @@
-**Réglages du graveur reçus en partie : l'origine reste exigée.** Si la réponse du graveur était coupée à la connexion, il pouvait être pris pour une machine sans prise d'origine, et une gravure interrompue reprise sur une position incertaine. Une réponse incomplète n'est plus retenue ; le Compagnon relit les réglages à la prochaine occasion.
-Code : `laser_common/grbl/commands.py` (`read_grbl_settings`). Tests : `test_grbl_tolerance.py`.

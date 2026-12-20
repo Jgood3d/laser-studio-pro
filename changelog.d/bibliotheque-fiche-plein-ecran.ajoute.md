@@ -1,2 +1,0 @@
-**Bibliothèque : fiche d'un modèle en plein écran, réglages défilants.** Bouton « Plein écran (F11) » (F11 aussi ; Échap en sort sans fermer la fiche). Les réglages du modèle (options, dimensions, textes, images) sont dans une zone défilante : la fiche ne dépasse plus de l'écran et le cadrage de l'image, en bas du panneau, reste atteignable (la fiche y défile d'elle-même quand on choisit une image). La zone de cadrage est plus grande.
-Code : `laser_studio_plugins/tools/library/dialog.py`, `image_view.py`, `texts.py`. Tests : `test_library_image.py`.

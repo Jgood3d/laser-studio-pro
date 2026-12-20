@@ -1,2 +1,0 @@
-**Union, Différence, Intersection et Exclusion fusionnent en un seul tracé.** Comme dans Inkscape, les boutons booléens de la barre d'édition, leurs raccourcis (Alt + +, Alt + -…) et le clic droit › Combiner donnent directement un seul tracé, avec un seul ensemble de nœuds, sur le calque de l'objet du dessous. Avec Maj + clic, on obtient le groupe combiné modifiable d'avant.
-Code : `controllers/grouping_actions.py`, `ui/vector_editor/tab.py`, `ui/vector_editor/context_menu.py`. Tests : `test_vector_editor_controller.py`.
