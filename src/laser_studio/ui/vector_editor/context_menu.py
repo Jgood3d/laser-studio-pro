@@ -14,6 +14,52 @@ from laser_studio.ui.vector_editor.tools.sketch_edit import KEYS
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_cleanup, path_ops, text_follow
 
 
+# Touches des commandes des nœuds (tools/node_edit.py), montrées dans le menu et par la recherche d'action.
+NODE_KEYS = {"segment_delete": "Del", "segment_dissolve": "Ctrl+X", "segment_split": "Ctrl+R", "node_cut": "X",
+             "node_dissolve": "Ctrl+X", "node_link": "F", "node_separate": "P"}
+
+
+def _key_text(sequence):
+    """Touche telle que l'affiche la plateforme ; Qt écrirait « Del » dans toutes les langues."""
+    return tr("keys.delete") if sequence == QKeySequence("Del") else sequence.toString(
+        QKeySequence.SequenceFormat.NativeText)
+
+
+def node_shortcut(name):
+    """Touche de la commande `name` en édition des nœuds, ou ""."""
+    return _key_text(QKeySequence(NODE_KEYS.get(name, "")))
+
+
+def _connect(canvas, action, name):
+    """L'entrée `action` lance la commande `name` de l'éditeur ; son nom y reste attaché (offered_commands)."""
+    action.setData(name)
+    action.triggered.connect(lambda _checked=False: canvas.command_requested.emit(name))
+
+
+def offered_commands(canvas):
+    """Commandes que le clic droit propose en ce moment : sur la sélection, en édition des nœuds ou d'un croquis.
+    La recherche d'action grise les autres, d'après les mêmes conditions que le menu."""
+    menu = QMenu()
+    selected = canvas.items.selected()
+    if selected:
+        add_selection_entries(menu, canvas, selected)
+    add_select_entries(menu, canvas, selected)
+    menus = [menu] + ([build_nodes_menu(canvas)] if canvas.nodes.active else []) \
+        + ([build_sketch_menu(canvas)] if canvas.sketch.active else [])
+    found = {action.data() for root in menus for action in _leaves(root)}
+    for root in menus:
+        root.deleteLater()
+    return found - {None}
+
+
+def _leaves(menu):
+    for action in menu.actions():
+        if action.menu() is not None:
+            yield from _leaves(action.menu())
+        else:
+            yield action
+
+
 def build_context_menu(canvas, selected, click_mm):
     """Menu adapté à ce qui est cliqué : en édition des nœuds, les actions des nœuds ou segments choisis ; sur une
     sélection, ce qui s'applique à elle ; dans le vide, ajouter une forme ou un guide. `selected` :
@@ -25,16 +71,14 @@ def build_context_menu(canvas, selected, click_mm):
         add_selection_entries(menu, canvas, selected)
         menu.addSeparator()
         add_select_entries(menu, canvas, selected)
-        menu.addAction(tr("ui.vector_delete")).triggered.connect(
-            lambda _checked=False: canvas.command_requested.emit("delete"))
+        _connect(canvas, menu.addAction(tr("ui.vector_delete")), "delete")
         return menu
     add_insert_entries(menu, canvas, click_mm)
     if canvas.objects:
         add_select_entries(menu, canvas, selected)
     if any(obj.is_locked() for obj in canvas.objects):
         # Un objet verrouillé ne se clique plus : il se libère d'ici (ou du cadenas de la liste).
-        menu.addAction(tr("vector.unlock_all")).triggered.connect(
-            lambda _checked=False: canvas.command_requested.emit("unlock_all"))
+        _connect(canvas, menu.addAction(tr("vector.unlock_all")), "unlock_all")
     return menu
 
 
@@ -43,36 +87,35 @@ def build_nodes_menu(canvas):
     nodes = canvas.nodes
     menu = QMenu(canvas)
 
-    def command(name):
-        return lambda _checked=False: canvas.command_requested.emit(name)
+    def command(action, name):
+        _connect(canvas, action, name)
 
-    control_x = QKeySequence("Ctrl+X").toString(QKeySequence.SequenceFormat.NativeText)
+    def node_command(key, name):
+        command(menu.addAction(f"{tr(key)}\t{node_shortcut(name)}"), name)
+
     if nodes.selected_segments:
-        delete = menu.addAction(tr("vector.delete_segment") + "\t" + QKeySequence(Qt.Key.Key_Delete).toString(
-            QKeySequence.SequenceFormat.NativeText))
-        delete.triggered.connect(nodes.delete_selected_segments)
-        menu.addAction(tr("vector.dissolve_segment") + "\t" + control_x).triggered.connect(
-            nodes.dissolve_selected_segments)
-        menu.addAction(tr("vector.split_segment") + "\tCtrl+R").triggered.connect(nodes.start_split)
+        node_command("vector.delete_segment", "segment_delete")
+        node_command("vector.dissolve_segment", "segment_dissolve")
+        node_command("vector.split_segment", "segment_split")
         menu.addSeparator()
         for name in ("segment_line", "segment_curve"):
-            menu.addAction(tr(f"ui.vector_{name}")).triggered.connect(command(name))
+            command(menu.addAction(tr(f"ui.vector_{name}")), name)
     elif nodes.selected:
-        menu.addAction(tr("vector.cut_node") + "\tX").triggered.connect(nodes.delete_chosen)
-        menu.addAction(tr("vector.dissolve_node") + "\t" + control_x).triggered.connect(nodes.dissolve_chosen)
+        node_command("vector.cut_node", "node_cut")
+        node_command("vector.dissolve_node", "node_dissolve")
         if nodes.can_merge():
             build_merge_menu(canvas, menu.addMenu(tr("vector.merge_nodes") + "\tM"))
         if len(nodes.selected) == 2 and path_cleanup.link_ends(nodes.subpaths, *nodes.selected) is not None:
-            menu.addAction(tr("vector.link_ends") + "\tF").triggered.connect(nodes.link_ends)
+            node_command("vector.link_ends", "node_link")
         if len(nodes.selected) > 1:
-            menu.addAction(tr("vector.separate_nodes") + "\tP").triggered.connect(nodes.separate)
+            node_command("vector.separate_nodes", "node_separate")
         menu.addSeparator()
         for name in ("node_cusp", "node_smooth", "node_symmetric", "node_auto", "segment_line", "segment_curve"):
-            menu.addAction(tr(f"ui.vector_{name}")).triggered.connect(command(name))
+            command(menu.addAction(tr(f"ui.vector_{name}")), name)
         if len(nodes.selected) == 1:
-            menu.addAction(tr("ui.vector_node_start")).triggered.connect(command("node_start"))
+            command(menu.addAction(tr("ui.vector_node_start")), "node_start")
     menu.addSeparator()
-    menu.addAction(tr("vector.exit_nodes")).triggered.connect(nodes.exit)
+    command(menu.addAction(tr("vector.exit_nodes")), "nodes_exit")
     return menu
 
 
@@ -80,8 +123,7 @@ def build_merge_menu(canvas, menu=None):
     """Où réunir les deux nœuds choisis : au milieu, sur le premier ou sur le dernier choisi (touche M)."""
     menu = QMenu(canvas) if menu is None else menu
     for where in ("center", "first", "last"):
-        menu.addAction(tr(f"vector.merge_{where}")).triggered.connect(
-            lambda _checked=False, w=where: canvas.nodes.merge(w))
+        _connect(canvas, menu.addAction(tr(f"vector.merge_{where}")), f"node_merge_{where}")
     return menu
 
 
@@ -94,22 +136,25 @@ SKETCH_ENTRIES = (("sketch_horizontal", "sketch.horizontal"), ("sketch_vertical"
                   ("sketch_exit", "sketch.exit"))
 
 
+def sketch_shortcut(name):
+    """Touche de la commande `name` dans un croquis ouvert (tools/sketch_edit.py), ou ""."""
+    key, shift = next((keys for keys, command in KEYS.items() if command == name), (None, False))
+    if key is None:
+        return ""
+    code = key.value | (Qt.KeyboardModifier.ShiftModifier.value if shift else 0)
+    return _key_text(QKeySequence(code))
+
+
 def build_sketch_menu(canvas):
     """Contraintes et cotes à poser sur le choix du croquis édité (tools/sketch_edit.py, touches dans KEYS)."""
-    letters = {command: key for key, command in KEYS.items()}
     menu = QMenu(canvas)
     for entry in SKETCH_ENTRIES:
         if entry is None:
             menu.addSeparator()
             continue
         name, key = entry
-        label = tr(key)
-        if name in letters:
-            key_code, shift = letters[name]
-            code = key_code.value | (Qt.KeyboardModifier.ShiftModifier.value if shift else 0)
-            label += "\t" + QKeySequence(code).toString(QKeySequence.SequenceFormat.NativeText)
-        action = menu.addAction(label)
-        action.triggered.connect(lambda _checked=False, n=name: canvas.command_requested.emit(n))
+        shortcut = sketch_shortcut(name)
+        _connect(canvas, menu.addAction(f"{tr(key)}\t{shortcut}" if shortcut else tr(key)), name)
     return menu
 
 
@@ -121,8 +166,8 @@ def add_selection_entries(menu, canvas, selected):
     single = objects[0] if n == 1 else None
     label_suffix = tr("vector.n_objects").format(n=n) if n > 1 else ""
 
-    def command(name):
-        return lambda _checked=False: canvas.command_requested.emit(name)
+    def command(action, name):
+        _connect(canvas, action, name)
 
     if len(canvas.layer_manager.layers) > 1:
         layer_menu = menu.addMenu(tr("vector.assign_to_layer") + label_suffix)
@@ -132,31 +177,36 @@ def add_selection_entries(menu, canvas, selected):
 
     # Ce qui est propre à ces objets.
     if single is not None and not isinstance(single, (RasterObject, GroupObject, SketchObject)):
-        menu.addAction(tr("vector.edit_nodes")).triggered.connect(lambda: canvas.nodes.enter(selected[0]))
+        edit_nodes = menu.addAction(tr("vector.edit_nodes"))
+        edit_nodes.setData("nodes")
+        edit_nodes.triggered.connect(lambda: canvas.nodes.enter(selected[0]))
     if isinstance(single, SvgPathObject) and any(
             bezier_nodes.can_close(sub) for sub in bezier_path.path_to_subpaths(single.local_path(), kinds=False)):
-        menu.addAction(tr("vector.close_path")).triggered.connect(command("close_path"))
+        command(menu.addAction(tr("vector.close_path")), "close_path")
     if any(isinstance(o, SketchObject) for o in objects):
-        menu.addAction(tr("sketch.edit")).triggered.connect(command("sketch_edit"))
+        command(menu.addAction(tr("sketch.edit")), "sketch_edit")
     pair = text_follow.text_follow_pair(objects)
     if pair is not None:
         already = bool(getattr(pair[0], "follow_points", None))
-        menu.addAction(tr("vector.text_resync" if already else "vector.text_follow")).triggered.connect(
-            command("text_follow"))
+        command(menu.addAction(tr("vector.text_resync" if already else "vector.text_follow")), "text_follow")
     elif isinstance(single, TextObject) and text_follow.linked_guide(single, canvas.document.objects) is not None:
-        menu.addAction(tr("vector.text_resync")).triggered.connect(
-            lambda _checked=False: canvas.text_resync_requested.emit(single))
+        resync = menu.addAction(tr("vector.text_resync"))
+        resync.setData("text_resync")
+        resync.triggered.connect(lambda _checked=False: canvas.text_resync_requested.emit(single))
     if text_follow.medal_guide(objects) is not None:
-        menu.addAction(tr("vector.medal")).triggered.connect(canvas.medal_text_requested.emit)
+        medal = menu.addAction(tr("vector.medal"))
+        medal.setData("medal")
+        medal.triggered.connect(canvas.medal_text_requested.emit)
 
     if n >= 2:
-        menu.addAction(tr("vector.group_objects").format(n=n)).triggered.connect(command("group"))
+        command(menu.addAction(tr("vector.group_objects").format(n=n)), "group")
     if n >= 2 or isinstance(single, GroupObject):
         # Opérations booléennes : grouper en combinant (ou changer l'opération d'un groupe), diviser, percer.
         combine = menu.addMenu(tr("objects.boolean_menu"))
         for operation in boolean_ops.OPERATIONS:
             label = tr(f"objects.op.{operation}")
             action = combine.addAction(with_shortcut(label, operation) if n >= 2 else label)
+            action.setData(operation)
             if n >= 2 and operation in boolean_ops.BOOLEAN_OPERATIONS:
                 # Comme les boutons : un seul tracé ; Maj + clic, un groupe combiné modifiable.
                 action.triggered.connect(lambda _checked=False, op=operation: canvas.command_requested.emit(
@@ -165,15 +215,15 @@ def add_selection_entries(menu, canvas, selected):
                 action.triggered.connect(lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
         if n >= 2:
             combine.addSeparator()
-            combine.addAction(with_shortcut(tr("vector.divide"), "divide")).triggered.connect(command("divide"))
-            combine.addAction(tr("vector.punch")).triggered.connect(command("punch"))
+            command(combine.addAction(with_shortcut(tr("vector.divide"), "divide")), "divide")
+            command(combine.addAction(tr("vector.punch")), "punch")
     closed = [path_ops.can_offset(o) for o in objects]
     if any(closed) and any(not c and path_ops.can_retouch(o) for c, o in zip(closed, objects)):
-        menu.addAction(tr("vector.cut_with_line")).triggered.connect(command("cut_with_line"))
+        command(menu.addAction(tr("vector.cut_with_line")), "cut_with_line")
     if any(isinstance(o, GroupObject) and o.is_boolean() for o in objects):
-        menu.addAction(tr("vector.flatten")).triggered.connect(command("flatten"))
+        command(menu.addAction(tr("vector.flatten")), "flatten")
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
-        menu.addAction(with_shortcut(tr("vector.ungroup_objects"), "ungroup")).triggered.connect(command("ungroup"))
+        command(menu.addAction(with_shortcut(tr("vector.ungroup_objects"), "ungroup")), "ungroup")
 
     # Tracé : retouches et formes dérivées, seulement celles qui s'appliquent.
     entries = []
@@ -196,33 +246,34 @@ def add_selection_entries(menu, canvas, selected):
     if entries:
         path_menu = menu.addMenu(tr("vector.path_menu"))
         for label, name in entries:
-            path_menu.addAction(label).triggered.connect(command(name))
+            command(path_menu.addAction(label), name)
 
     menu.addSeparator()
     transform = menu.addMenu(tr("vector.transform_menu"))
-    transform.addAction(tr("vector.resize_ellipsis") + label_suffix).triggered.connect(command("resize"))
-    transform.addAction(with_shortcut(tr("vector.transform"), "transform")).triggered.connect(command("transform"))
+    command(transform.addAction(tr("vector.resize_ellipsis") + label_suffix), "resize")
+    command(transform.addAction(with_shortcut(tr("vector.transform"), "transform")), "transform")
     if canvas.measure.last_length:
-        transform.addAction(tr("vector.scale_measure_ellipsis")).triggered.connect(command("scale_by_measure"))
+        command(transform.addAction(tr("vector.scale_measure_ellipsis")), "scale_by_measure")
     transform.addSeparator()
-    transform.addAction(with_shortcut(tr("ui.vector_rotate_90"), "rotate")).triggered.connect(command("rotate"))
-    transform.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")).triggered.connect(command("mirror_h"))
-    transform.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")).triggered.connect(command("mirror_v"))
+    command(transform.addAction(with_shortcut(tr("ui.vector_rotate_90"), "rotate")), "rotate")
+    command(transform.addAction(with_shortcut(tr("vector.mirror_h"), "mirror_h")), "mirror_h")
+    command(transform.addAction(with_shortcut(tr("vector.mirror_v"), "mirror_v")), "mirror_v")
     transform.addSeparator()
-    transform.addAction(tr("vector.circular_array") + label_suffix).triggered.connect(command("circular"))
+    command(transform.addAction(tr("vector.circular_array") + label_suffix), "circular")
     order = menu.addMenu(tr("vector.order_menu"))
     for name in ("raise_top", "raise", "lower", "lower_bottom"):
-        order.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(command(name))
+        command(order.addAction(with_shortcut(tr(f"vector.{name}"), name)), name)
     duplicate = menu.addMenu(tr("vector.duplicate_menu"))
-    duplicate.addAction(tr("ui.vector_duplicate")).triggered.connect(command("duplicate"))
-    duplicate.addAction(tr("ui.vector_serial_duplicate")).triggered.connect(
-        lambda: canvas.serial_duplicate_requested.emit())
+    command(duplicate.addAction(tr("ui.vector_duplicate")), "duplicate")
+    serial = duplicate.addAction(tr("ui.vector_serial_duplicate"))
+    serial.setData("serial")
+    serial.triggered.connect(lambda: canvas.serial_duplicate_requested.emit())
     duplicate.addAction(tr("ui.vector_jig")).triggered.connect(lambda: canvas.jig_requested.emit())
-    menu.addAction(tr("vector.lock")).triggered.connect(command("lock"))
+    command(menu.addAction(tr("vector.lock")), "lock")
     construction = menu.addAction(with_shortcut(tr("vector.construction"), "construction"))
     construction.setCheckable(True)
     construction.setChecked(all(obj.is_construction() for obj in objects))
-    construction.triggered.connect(command("construction"))
+    command(construction, "construction")
 
 
 def add_select_entries(menu, canvas, selected):
@@ -231,8 +282,7 @@ def add_select_entries(menu, canvas, selected):
     names = (["select_same_layer", "select_same_kind", "select_same_size"] if selected else []) \
         + ["select_invert", "select_open"]
     for name in names:
-        select.addAction(with_shortcut(tr(f"vector.{name}"), name)).triggered.connect(
-            lambda _checked=False, name=name: canvas.command_requested.emit(name))
+        _connect(canvas, select.addAction(with_shortcut(tr(f"vector.{name}"), name)), name)
 
 
 def add_insert_entries(menu, canvas, click_mm):

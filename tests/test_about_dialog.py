@@ -30,7 +30,8 @@ class AboutDialogTests(unittest.TestCase):
         menu = HelpMenu(actions)
         entries = [a.text() for a in menu.actions() if not a.isSeparator()]
         self.assertEqual(entries[-1], tr("menu.help.about"))
-        self.assertEqual(len(entries), 5)   # version, documentation, premiers pas, journal de diagnostic, à propos
+        # version, recherche, documentation, premiers pas, journal de diagnostic, à propos
+        self.assertEqual(len(entries), 6)
         received = []
         actions.about_requested.connect(lambda: received.append(True))
         actions.about.trigger()

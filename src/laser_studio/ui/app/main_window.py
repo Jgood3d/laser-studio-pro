@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QScrollArea
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 
+from laser_studio.controllers.action_search import ActionSearchController
 from laser_studio.controllers.compagnon import CompagnonController
 from laser_studio.controllers.compagnon_files import CompagnonFilesController
 from laser_studio.controllers.engraver import EngraverController
@@ -42,6 +43,7 @@ from laser_studio.ui.app.job_display import JobDisplay, set_homing_available
 from laser_studio.ui.app.menu import AppActions, AppMenuBar, AppToolBar
 from laser_studio.ui.app.bottom_panel import BottomPanel
 from laser_studio.ui.app.header import AppHeader
+from laser_studio.ui.app.search_entries import SearchEntries
 from laser_studio.ui.app.tabs import MainTabs
 from laser_studio.controllers.window import WindowController
 from laser_studio.ui.app.window_forms import WindowForms
@@ -401,6 +403,11 @@ class FullLaserStudio(QMainWindow):
             "home": self.engraver.home,
             "frame": self.engraver.frame,
         }, ui_preferences(), parent=self)
+        self.action_search = ActionSearchController(
+            SearchEntries(self).all, lambda entries: controller.forms.action_search(
+                entries, [actions.emergency_stop, actions.job_actions[4]]),            # F9 et F7 (pause)
+            status=self.show_status_message, parent=self)
+        actions.search_requested.connect(self.action_search.toggle)
         actions.first_steps_requested.connect(lambda: open_first_steps(self, self.first_steps))
         # Bloc de lancement de « Graver » : chaque étape appelle l'action des boutons existants.
         self.launch = LaunchController(self.connection, self.engraver, self.job, self.placement,

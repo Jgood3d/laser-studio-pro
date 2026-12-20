@@ -2,7 +2,8 @@
 
 - vector/ : géométrie ; QtGui (QPainterPath, QTransform, QFont…) et les valeurs de QtCore
   (QPointF, Qt) sont acceptés comme bibliothèque de géométrie, jamais QtWidgets ;
-- gcode/, image/, camera/, compagnon/ et models/machine_catalog.py : aucun import de PyQt6, testables sans Qt.
+- gcode/, image/, camera/, compagnon/, models/machine_catalog.py et models/action_search.py : aucun import de
+  PyQt6, testables sans Qt.
 
 Le dialogue avec GRBL est dans laser_common/grbl/ : tests/test_laser_common_sans_qt.py vérifie que tout
 laser_common se charge sans PyQt6 ni laser_studio.
@@ -16,7 +17,8 @@ ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 # Dossiers sans aucun Qt.
 WITHOUT_QT = ("gcode", "image", "camera", "compagnon")
 # Fichiers sans Qt dans un dossier qui en contient (models/ : QObject à signaux ; vector/ : nœuds de Bézier).
-WITHOUT_QT_FILES = (os.path.join("models", "machine_catalog.py"), os.path.join("vector", "bezier_nodes.py"))
+WITHOUT_QT_FILES = (os.path.join("models", "machine_catalog.py"), os.path.join("models", "action_search.py"),
+                    os.path.join("vector", "bezier_nodes.py"))
 # Modules Qt acceptés dans vector/ (géométrie).
 VECTOR_ALLOWED = ("PyQt6.QtCore", "PyQt6.QtGui")
 

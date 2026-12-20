@@ -238,6 +238,14 @@ clic sur le bouton.
 
 Survolez un bouton : son infobulle donne aussi son raccourci clavier.
 
+Vous ne trouvez pas une action ? Tapez **F3** ou **Ctrl+Maj+P** (ou *Aide ›
+Rechercher une action…*), puis quelques lettres de son nom, sans vous soucier
+des accents. La liste dit où chaque action se trouve et donne son raccourci ;
+choisissez avec les flèches, **Entrée** lance, **Échap** ferme. Une action
+grisée est impossible pour l'instant : la raison est écrite à côté. Ce qui
+déplace le graveur ou allume le laser n'est jamais lancé d'ici : Entrée vous
+montre le bouton, à vous de cliquer.
+
 Le menu **Job** regroupe les raccourcis : **F5** générer, **F6** et
 **Maj+F6** cadrer, **Ctrl+Entrée** envoyer au laser, **F7** pause, **F8**
 reprise (après une pause ou un arrêt), **F9** arrêt d'urgence.

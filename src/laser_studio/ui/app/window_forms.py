@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import QApplication
 
 from laser_studio.ui.about import AboutDialog
 from laser_studio.ui.app.theme import apply_app_theme
+from laser_studio.ui.dialogs.action_search import ActionSearchPanel
 from laser_studio.ui.help import HelpDialog
 from laser_studio.ui.settings.categories import SettingsCategories
 from laser_studio.ui.settings.window import SettingsWindow
@@ -49,6 +50,14 @@ class WindowForms:
         self._help_dialog.show_page(page)
 
     # -- outils
+
+    def action_search(self, entries, always):
+        """Recherche d'action (F3) sur `entries`, au-dessus de la fenêtre active ; les raccourcis des actions
+        `always` (arrêt d'urgence, pause) y restent actifs."""
+        panel = ActionSearchPanel(entries, QApplication.activeWindow() or self.parent)
+        panel.addActions(always)
+        panel.show()
+        return panel
 
     def job_history(self, history, on_export, on_clear):
         """Historique des gravures (non modale, une seule à la fois) ; ses boutons appellent `on_export()`
