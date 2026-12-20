@@ -10,7 +10,7 @@ import math
 from typing import NamedTuple
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 from PyQt6.QtGui import QTransform
 
 from laser_studio.models.vector_objects import RasterObject

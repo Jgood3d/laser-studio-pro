@@ -183,7 +183,7 @@ class LibraryDialog(QDialog):
         return dict(self._chosen_params)
 
     def chosen_images(self):
-        """{zone image: fichier} des images choisies dans la fiche (vide : aucune)."""
+        """{zone image: ImageChoice} des images choisies dans la fiche (vide : aucune)."""
         return dict(self._chosen_images)
 
     @staticmethod
@@ -559,7 +559,8 @@ class LibraryItemDialog(QDialog):
             box = slot.path.boundingRect()
             framing.set_slot(QTransform(1 / box.width(), 0, 0, 1 / box.height(), -box.left() / box.width(),
                                         -box.top() / box.height()).map(slot.path), box.width() / box.height())
-            framing.changed.connect(lambda key=slot.key, framing=framing: self._image_views.__setitem__(key, framing.view()))
+            framing.changed.connect(
+                lambda key=slot.key, framing=framing: self._image_views.__setitem__(key, framing.view()))
             framing.committed.connect(self._refresh_timer.start)
             block = QVBoxLayout()
             block.addWidget(name)
