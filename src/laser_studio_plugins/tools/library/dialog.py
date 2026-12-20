@@ -3,12 +3,12 @@ par catégorie et par recherche, en grille dont on règle la taille."""
 import os
 
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QPixmap, QTransform
+from PyQt6.QtGui import QFont, QIcon, QKeySequence, QPixmap, QShortcut, QTransform
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout, QGroupBox,
-    QHBoxLayout, QLabel, QLineEdit,
-    QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSlider, QSplitter, QTabWidget,
-    QTextBrowser, QVBoxLayout, QWidget,
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
+    QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+    QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
+    QTabWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import get_logger, library_image, svg_import, tr
@@ -300,7 +300,9 @@ class LibraryItemDialog(QDialog):
         super().__init__(parent)
         self.item = item
         self.setWindowTitle(item.title)
-        self.resize(1000, 720)
+        screen = (parent.screen() if parent is not None else None) or QApplication.primaryScreen()
+        room = screen.availableGeometry() if screen is not None else None
+        self.resize(min(1000, room.width() - 40) if room else 1000, min(720, room.height() - 80) if room else 720)
         try:
             self._groups = find_variant_groups(item.svg_path)
         except SvgImportError:
@@ -342,6 +344,10 @@ class LibraryItemDialog(QDialog):
         import_button = buttons.addButton(tr("library.import_to_vector"), QDialogButtonBox.ButtonRole.AcceptRole)
         import_button.setDefault(True)
         buttons.addButton(tr("library.close"), QDialogButtonBox.ButtonRole.RejectRole)
+        self.fullscreen_button = buttons.addButton(tr("library.fullscreen"), QDialogButtonBox.ButtonRole.ActionRole)
+        self.fullscreen_button.setAutoDefault(False)
+        self.fullscreen_button.clicked.connect(self.toggle_fullscreen)
+        QShortcut(QKeySequence("F11"), self).activated.connect(self.toggle_fullscreen)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
@@ -350,7 +356,24 @@ class LibraryItemDialog(QDialog):
 
         self.refresh_drawing()
 
+    def toggle_fullscreen(self):
+        """Fiche en plein écran (aperçu et réglages en grand) ou de retour à sa taille ; F11 aussi."""
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+        self.fullscreen_button.setText(tr("library.exit_fullscreen" if self.isFullScreen() else "library.fullscreen"))
+        QTimer.singleShot(0, self.fit_views)
+
+    def keyPressEvent(self, event):
+        """Échap quitte d'abord le plein écran (il ne ferme pas la fiche)."""
+        if event.key() == Qt.Key.Key_Escape and self.isFullScreen():
+            self.toggle_fullscreen()
+            return
+        super().keyPressEvent(event)
+
     def _side_panel(self):
+        """Réglages du modèle, dans une zone défilante : la fiche reste dans l'écran, tout reste atteignable."""
         panel = QWidget()
         layout = QVBoxLayout(panel)
         title = QLabel(self.item.title)
@@ -401,10 +424,16 @@ class LibraryItemDialog(QDialog):
             readme.setPlainText(self.item.readme)
             readme.setFont(QFont("monospace"))
             readme.setLineWrapMode(QTextBrowser.LineWrapMode.NoWrap)
+            readme.setMinimumHeight(220)
             layout.addWidget(readme, 1)
         else:
             layout.addStretch(1)
-        return panel
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll.setWidget(panel)
+        return self._scroll
 
     def _parameters_box(self):
         """Dimensions d'un modèle paramétrique : un champ par dimension, et le retour aux valeurs par défaut."""
@@ -595,6 +624,8 @@ class LibraryItemDialog(QDialog):
         self._image_views.pop(key, None)                      # nouvelle image : elle remplit la zone
         self._show_image(key)
         self.refresh_drawing()
+        framing = self._image_rows[key][2]
+        QTimer.singleShot(0, lambda: self._scroll.ensureWidgetVisible(framing))      # le cadrage est en bas du panneau
 
     def _remove_image(self, key):
         self._image_files.pop(key, None)
