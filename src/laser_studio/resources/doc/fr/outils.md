@@ -26,6 +26,8 @@ faites-la glisser, zoomez à la molette ou au curseur, double-clic pour
 recentrer. Seule la partie visible dans la zone est gravée, à l'intérieur de
 sa forme ; une fois importée, c'est une image gravée comme les autres (tramage,
 luminosité et contraste se règlent dans l'éditeur). L'aperçu suit vos choix.
+La fiche passe en **plein écran** (bouton ou F11 ; Échap pour en sortir), et ses
+réglages défilent quand ils ne tiennent pas dans la fenêtre.
 **Importer** le place dans l'éditeur.
 
 La bibliothèque et les quatre générateurs (boîte, puzzle, boule de Noël,

@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QSlider, QVBo
 from laser_studio.plugin_api import library_image, tr
 
 PREVIEW_MAX_PX = 700          # côté maximum de l'image gardée pour le cadrage (l'import relit le fichier)
-CANVAS_MAX = 240              # taille maximum de la zone montrée, en pixels
+CANVAS_MAX = 340              # taille maximum de la zone montrée, en pixels
 SLIDER_STEPS = 100            # curseur de zoom : centièmes de puissance de 2 (le zoom 1 est au quart du curseur)
 
 

@@ -235,6 +235,27 @@ class LibraryImage(unittest.TestCase):
             details._choose_image("Image")                                             # autre image : cadrage remis
         self.assertEqual(details.images()["Image"].zoom, 1.0)
 
+    def test_details_dialog_scrolls_and_goes_full_screen(self):
+        from PyQt6.QtWidgets import QScrollArea
+        items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
+        item = next(i for i in items if i.key.endswith("horloge-personnalisable"))
+        details = LibraryItemDialog(None, item)
+        self.assertIsInstance(details._scroll, QScrollArea)                            # réglages défilants
+        room = QApplication.primaryScreen().availableGeometry()
+        self.assertLessEqual(details.height(), room.height())                          # jamais plus haute que l'écran
+        details.show()
+        self.assertFalse(details.isFullScreen())
+        before = details.fullscreen_button.text()
+        details.fullscreen_button.click()
+        self.assertTrue(details.isFullScreen())
+        self.assertNotEqual(details.fullscreen_button.text(), before)                  # « Quitter le plein écran »
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtTest import QTest
+        QTest.keyClick(details, Qt.Key.Key_Escape)                                     # Échap : sort du plein écran
+        self.assertFalse(details.isFullScreen())
+        self.assertTrue(details.isVisible())                                           # sans fermer la fiche
+        details.close()
+
     def test_model_without_zone_has_no_images_group(self):
         items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
         item = next(i for i in items if i.key.endswith("support-telephone"))

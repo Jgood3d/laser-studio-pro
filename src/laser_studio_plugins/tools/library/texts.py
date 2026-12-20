@@ -103,6 +103,18 @@ TEXTS = {
         "de": "Texte",
         "es": "Textos",
     },
+    "library.fullscreen": {
+        "fr": "Plein écran (F11)",
+        "en": "Full screen (F11)",
+        "de": "Vollbild (F11)",
+        "es": "Pantalla completa (F11)",
+    },
+    "library.exit_fullscreen": {
+        "fr": "Quitter le plein écran (F11)",
+        "en": "Exit full screen (F11)",
+        "de": "Vollbild beenden (F11)",
+        "es": "Salir de pantalla completa (F11)",
+    },
     "library.images": {
         "fr": "Images",
         "en": "Images",
