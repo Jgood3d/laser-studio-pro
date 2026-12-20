@@ -7,13 +7,13 @@ calque y est enregistré aussitôt par la fenêtre (store), il n'y a plus de
 bouton « Enregistrer ».
 """
 import copy
-import logging
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from laser_common.grbl.journal import exchange_logger
 from laser_studio.core.debug_log import LOGGER_NAME
 
-log = logging.getLogger(f"{LOGGER_NAME}.modeles")
+log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 
 def _layers_diff(old, new):

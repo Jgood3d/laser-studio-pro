@@ -1,6 +1,8 @@
 """Onglet « Visualisation 2D G-Code » : dessin de l'aperçu du G-Code (modèle :
 gcode/preview.py), position de la tête et traits déjà gravés pendant un job."""
 
+import math
+
 import pyqtgraph as pg
 from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QPainterPath, QPolygonF
@@ -346,8 +348,12 @@ class Preview2DTab(QWidget):
     def set_head_position(self, x, y):
         """Place le point rouge de la tête (position de travail : LaserUSBController.update_last_status
         retire le décalage G92/G54 d'une position machine ; repère visuel de suivi, pas une mesure de
-        précision). Ignorée pendant une simulation, qui déplace le point."""
+        précision). Position inconnue (NaN) : le point disparaît. Ignorée pendant une simulation, qui déplace
+        le point."""
         if self._simulation_timer.isActive():
+            return
+        if math.isnan(x):
+            self.clear_head_position()
             return
         self.position_marker.setData([x], [y])
 

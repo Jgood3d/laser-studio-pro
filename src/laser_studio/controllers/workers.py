@@ -182,10 +182,11 @@ class CommandThread(QThread):
         super().__init__()
         self.usb = usb_controller
         self.commands = commands
+        self._since = usb_controller.last_reset      # un reset avant le départ du thread compte aussi
         self.responses = []           # réponse de GRBL à chaque commande, dans l'ordre
 
     def run(self):
-        self.responses = send_commands(self.usb, self.commands, on_log=self.log_signal.emit)
+        self.responses = send_commands(self.usb, self.commands, on_log=self.log_signal.emit, since=self._since)
         self.finished_signal.emit()
 
 

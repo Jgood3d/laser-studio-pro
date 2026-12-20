@@ -7,13 +7,12 @@ mais le journal n'écrit qu'UNE ligne, une fois la saisie terminée
 (DELAY_MS sans frappe), avec la valeur d'avant la saisie et la valeur
 finale.
 """
-import logging
-
 from PyQt6.QtCore import QCoreApplication, QObject, QTimer
 
+from laser_common.grbl.journal import exchange_logger
 from laser_studio.core.debug_log import LOGGER_NAME
 
-log = logging.getLogger(f"{LOGGER_NAME}.modeles")
+log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 
 def short(value, limit=60):

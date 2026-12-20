@@ -13,13 +13,14 @@ Les machines validées sont enregistrées dans data_dir/machines.json.
 import hashlib
 import json
 import logging
+import math
 import os
 import threading
 
 import serial.tools.list_ports
 
 from laser_common.files import atomic_write_text
-from laser_common.grbl.commands import READ_SETTINGS, parse_grbl_settings
+from laser_common.grbl.commands import READ_SETTINGS, read_grbl_settings
 from laser_common.grbl.connection import LaserUSBController
 from laser_common.grbl.ports import is_usable, is_usb
 from laser_common.grbl.simulator import SIMULATED_PORT, simulation_enabled
@@ -127,7 +128,7 @@ class Machine:
         """Relit $$ si les réglages manquent et que GRBL l'accepte (repos ou alarme ; en pause, error:8) : une
         machine en pause à la connexion n'en a aucun jusqu'à sa sortie de pause."""
         if not self.grbl_settings and self.usb is not None and self.query_state() in ("Idle", "Alarm"):
-            self.grbl_settings = parse_grbl_settings(self.usb.send_command(READ_SETTINGS))
+            self.grbl_settings = read_grbl_settings(self.usb.send_command(READ_SETTINGS))
         return self.grbl_settings
 
     def travel_limits(self):
@@ -154,8 +155,9 @@ class Machine:
                 self._status = self._idle_status("connect_failed")
             raise MachineError("connect_failed", f"connexion impossible à {device} ({self.baudrate} baud)", 502)
         self.usb = usb
-        # Courses de la machine, pour vérifier qu'une gravure y tient (jobs.JobManager).
-        self.grbl_settings = parse_grbl_settings(usb.send_command(READ_SETTINGS))
+        # Courses de la machine, pour vérifier qu'une gravure y tient (jobs.JobManager) ; réponse incomplète : {},
+        # relue à la prochaine occasion (read_missing_settings).
+        self.grbl_settings = read_grbl_settings(usb.send_command(READ_SETTINGS))
         with self._lock:
             self._status = {**self._idle_status(), "connected": True, "device": device}
         self.query_state()          # état dans la réponse de connexion (Hold : les clients savent pourquoi $$ manque)
@@ -200,7 +202,8 @@ class Machine:
 
     def _on_status(self, state, x, y, z):
         with self._lock:
-            self._status.update(state=state, position={"x": x, "y": y, "z": z})
+            # NaN (position inconnue) n'existe pas en JSON : null pour les clients.
+            self._status.update(state=state, position=None if math.isnan(x) else {"x": x, "y": y, "z": z})
 
     def _on_unresponsive(self, silent):
         with self._lock:

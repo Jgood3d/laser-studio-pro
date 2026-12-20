@@ -28,6 +28,7 @@ Chaque gravure a son journal (jobs/logs/<id>.log) : les messages de l'envoi, éc
 import datetime
 import json
 import logging
+import math
 import os
 import threading
 import time
@@ -35,12 +36,13 @@ import uuid
 
 from laser_common.files import atomic_write_text
 from laser_common.grbl.commands import CYCLE_START, FEED_HOLD, SOFT_RESET, homing_support
+from laser_common.grbl.journal import exchange_logger
 from laser_common.grbl.streaming import resume_gcode
 from laser_common.grbl.workers import GcodeStreamer, hold_then_reset
 from laser_common.power import inhibit_sleep
 from laser_compagnon.machines import MachineError
 
-log = logging.getLogger("laser_compagnon.jobs")
+log = exchange_logger("laser_compagnon.jobs")
 
 JOBS_FILE = "jobs.json"
 RUNNING_DIR = os.path.join("jobs", "running")
@@ -139,6 +141,11 @@ class JobHistory:
                 self._save(records)
 
 
+def _head(status):
+    """Position [x, y] de la tête d'après (état, x, y, z), ou None si elle est inconnue (NaN)."""
+    return None if math.isnan(status[1]) else [status[1], status[2]]
+
+
 class ActiveJob:
     """Gravure en cours sur une machine."""
 
@@ -228,7 +235,7 @@ class JobManager:
                 raise MachineError("already_resumed", "cette gravure a déjà été reprise")
             machine = self.registry.get(machine_id)
             # Dans le doute, l'origine : seule une machine dont on a lu qu'elle n'en a pas ($22=0 ou absent) s'en passe.
-            support = homing_support(machine.read_missing_settings() or {"$22": "?"})   # rien de lu : inconnu
+            support = homing_support(machine.read_missing_settings())
             no_homing = support is not None and support[0] is False
             if previous.get("position_lost") and not machine.to_dict()["homed"] and not no_homing:
                 raise MachineError("homing_required",
@@ -269,8 +276,11 @@ class JobManager:
     def _launch(self, machine_id, record, text, resumed_from=None, start_line=1):
         with self._lock:
             machine = self.registry.get(machine_id)
+            # Relevé avant les vérifications : un arrêt d'urgence pendant le lancement annule la gravure.
+            since = getattr(machine.usb, "last_reset", None)
             self._check(machine, record)
-            streamer = GcodeStreamer(machine.usb, text, error_stop_text="Machine arrêtée après une erreur GRBL")
+            streamer = GcodeStreamer(machine.usb, text, since=since,
+                                     error_stop_text="Machine arrêtée après une erreur GRBL")
             job = ActiveJob(machine_id, record, len(streamer.lines), resumed_from, start_line)
             streamer.on_progress = lambda sent, _total: setattr(job, "sent", sent)
             streamer.on_status = lambda *status: self._on_status(machine, job, status)
@@ -292,7 +302,7 @@ class JobManager:
 
     def _on_status(self, machine, job, status):
         machine.update_status(*status)
-        job.head = [status[1], status[2]]
+        job.head = _head(status)
 
     def _on_acked(self, job, acked):
         job.acked = acked
@@ -345,7 +355,7 @@ class JobManager:
             stopped = self._stopped_head(usb)
             if stopped:
                 machine.update_status(*stopped)            # état réel après l'arrêt (souvent Alarm)
-                job.head = [stopped[1], stopped[2]]
+                job.head = _head(stopped)
         self._record_end(machine, job, status, error=error, position_lost=position_lost)
 
     @staticmethod
@@ -417,7 +427,7 @@ class JobManager:
         if machine.activity == "homing":
             # La prise d'origine garde le verrou du port jusqu'à 90 s : écrire sans l'attendre (pyserial accepte
             # une écriture pendant qu'un autre thread lit).
-            usb.ser.write(SOFT_RESET)
+            usb.send_raw_byte(SOFT_RESET, wait=False)
         else:
             usb.send_raw_byte(SOFT_RESET)
         machine.set_status(homed=False)
