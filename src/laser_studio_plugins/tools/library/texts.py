@@ -121,6 +121,24 @@ TEXTS = {
         "de": "Entfernen",
         "es": "Quitar",
     },
+    "library.image_zoom": {
+        "fr": "Zoom",
+        "en": "Zoom",
+        "de": "Zoom",
+        "es": "Zoom",
+    },
+    "library.image_reset": {
+        "fr": "Recentrer",
+        "en": "Reset",
+        "de": "Zurücksetzen",
+        "es": "Restablecer",
+    },
+    "library.image_hint": {
+        "fr": "Glissez l'image pour la déplacer, molette pour zoomer, double-clic pour recentrer",
+        "en": "Drag the image to move it, mouse wheel to zoom, double-click to reset",
+        "de": "Bild ziehen zum Verschieben, Mausrad zum Zoomen, Doppelklick zum Zurücksetzen",
+        "es": "Arrastre la imagen para moverla, rueda del ratón para zoom, doble clic para restablecer",
+    },
     "library.image_none": {
         "fr": "Aucune image",
         "en": "No image",

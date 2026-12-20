@@ -90,8 +90,8 @@ Le modèle est importé comme avec le bouton « Importer » de l'éditeur : **la
 
 Un modèle peut réserver une zone où l'utilisateur met sa propre image (photo, dessin). Dessiner la forme de la zone (cercle, rectangle, tracé quelconque) et lui donner l'attribut **`data-image="Nom"`** (éditeur XML d'Inkscape) : `Nom` est le libellé du bouton de la fiche. La forme n'est jamais importée : elle sert à placer l'image et à la limiter (hors de la forme, rien n'est gravé). Elle suit les options choisies comme le reste du dessin.
 
-- La fiche affiche, pour chaque zone, « Choisir une image… » et « Retirer » ; sans fichier choisi, rien n'est ajouté. L'aperçu montre l'image dans la zone.
-- À l'import, l'image est recadrée pour remplir la zone (comme `background-size: cover`), passée en niveaux de gris (une image transparente est posée sur du blanc), puis ajoutée sur le calque de gravure comme une image ordinaire (tramage, luminosité et contraste se règlent ensuite dans l'éditeur). Résolution : 10 pixels par mm, plafonnée à 2400 pixels.
+- La fiche affiche, pour chaque zone, « Choisir une image… » et « Retirer » ; sans fichier choisi, rien n'est ajouté. Une fois l'image choisie, un cadre montre la zone (sa forme, le reste de l'image assombri) : on **fait glisser l'image**, on **zoome à la molette** (autour du pointeur) ou au curseur, un double-clic ou « Recentrer » remet l'image remplissant la zone. Zoom de 0,5 (l'image entière tient, marges blanches non gravées) à 8. L'aperçu montre l'image cadrée.
+- À l'import, la partie cadrée de l'image (par défaut, l'image remplit la zone, comme `background-size: cover`) est mise à la taille de la zone, passée en niveaux de gris (une image transparente est posée sur du blanc), puis ajoutée sur le calque de gravure comme une image ordinaire (tramage, luminosité et contraste se règlent ensuite dans l'éditeur). Résolution : 10 pixels par mm, plafonnée à 2400 pixels.
 - Garder la zone à l'écart des textes et des motifs gravés, qui se grave par-dessus. L'horloge (zone ronde de 150 mm) en est l'exemple. Code : `vector/library_image.py`, `svg_import.find_image_slots`.
 
 ### Options

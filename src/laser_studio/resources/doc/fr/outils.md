@@ -21,9 +21,10 @@ des générateurs. Des modèles prêts à graver, rangés par catégorie : méda
 porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
 modèle : choisissez ses options (forme, motif…), modifiez ses textes
 (contenu, police, taille) et, quand le modèle réserve une zone pour une
-image (l'horloge, par exemple), cliquez sur **Choisir une image…** : l'image
-est recadrée pour remplir la zone et n'est gravée qu'à l'intérieur de sa
-forme ; une fois importée, c'est une image gravée comme les autres (tramage,
+image (l'horloge, par exemple), cliquez sur **Choisir une image…**, puis cadrez-la :
+faites-la glisser, zoomez à la molette ou au curseur, double-clic pour
+recentrer. Seule la partie visible dans la zone est gravée, à l'intérieur de
+sa forme ; une fois importée, c'est une image gravée comme les autres (tramage,
 luminosité et contraste se règlent dans l'éditeur). L'aperçu suit vos choix.
 **Importer** le place dans l'éditeur.
 

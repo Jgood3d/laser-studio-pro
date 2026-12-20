@@ -353,7 +353,9 @@ class LaunchControllerTests(unittest.TestCase):
 # Gravure qu'on interrompt (arrêt d'urgence, alarme, coupure) : assez longue (≈ 40 s au graveur simulé) pour
 # être toujours en cours au moment de l'incident, même quand la fenêtre met du temps à afficher une page. Avec
 # 400 lignes, elle finissait parfois avant le clic et le test échouait selon les tests lancés avant lui.
-LONG_JOB = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{(i // 50) % 100} F3000 S300\n" for i in range(4000)) + "M5\n"
+# Elle avance lentement (F300) : voir LONG_JOB de test_engraver_controller.py (le planificateur simulé ne doit pas se
+# vider si le thread d'envoi est retardé).
+LONG_JOB = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 50} Y{(i // 50) % 100} F300 S300\n" for i in range(4000)) + "M5\n"
 
 @unittest.skipIf(QApplication is None, "PyQt6 non importable ici")
 class LaunchWithSimulatedEngraverTests(unittest.TestCase):

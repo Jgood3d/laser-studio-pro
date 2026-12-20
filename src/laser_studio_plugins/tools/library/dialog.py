@@ -3,7 +3,7 @@ par catégorie et par recherche, en grille dont on règle la taille."""
 import os
 
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QPixmap
+from PyQt6.QtGui import QFont, QIcon, QPixmap, QTransform
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit,
@@ -11,10 +11,11 @@ from PyQt6.QtWidgets import (
     QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from laser_studio.plugin_api import get_logger, svg_import, tr
+from laser_studio.plugin_api import get_logger, library_image, svg_import, tr
 from laser_studio.plugin_ui import ZoomableGraphicsView
 
 from . import parametric
+from .image_view import ImageFraming
 from .thumbnails import item_image, photo_image, render_svg, stored_thumbnail, thumbnail
 
 SvgImportError, TextChange, document_size_mm, find_image_slots, find_texts, find_variant_groups, svg_preview = (
@@ -310,7 +311,8 @@ class LibraryItemDialog(QDialog):
         self._text_edits = {}      # clé -> (champ, police, taille), et le TextField d'origine
         self._typed = {}           # saisies (TextChange), gardées quand l'option change
         self._image_files = {}     # zone image -> fichier choisi, gardé quand l'option change
-        self._image_rows = {}      # zone image -> (étiquette du fichier, bouton « Retirer »)
+        self._image_views = {}     # zone image -> cadrage (zoom, cx, cy), gardé de même
+        self._image_rows = {}      # zone image -> (étiquette du fichier, bouton « Retirer », cadrage)
 
         splitter = QSplitter()
         # Aperçu de la pièce (calculé, suit les options et les textes), fichier SVG, et photo
@@ -525,12 +527,14 @@ class LibraryItemDialog(QDialog):
         self.texts_box.setVisible(bool(fields))
 
     def images(self):
-        """{zone image: fichier} des images choisies, pour les zones du modèle avec les options choisies."""
+        """{zone image: ImageChoice} des images choisies (fichier et cadrage), pour les zones du modèle avec les
+        options choisies."""
         try:
             keys = {slot.key for slot in find_image_slots(self._svg_path(), self.variants())}
         except SvgImportError:
             keys = set()
-        return {key: path for key, path in self._image_files.items() if key in keys}
+        return {key: library_image.ImageChoice(path, *self._image_views.get(key, (1.0, 0.5, 0.5)))
+                for key, path in self._image_files.items() if key in keys}
 
     def _fill_images(self):
         """Une ligne par zone image du modèle : fichier choisi, « Choisir une image… » et « Retirer »."""
@@ -551,19 +555,30 @@ class LibraryItemDialog(QDialog):
             buttons = QHBoxLayout()
             buttons.addWidget(choose)
             buttons.addWidget(remove)
+            framing = ImageFraming()
+            box = slot.path.boundingRect()
+            framing.set_slot(QTransform(1 / box.width(), 0, 0, 1 / box.height(), -box.left() / box.width(),
+                                        -box.top() / box.height()).map(slot.path), box.width() / box.height())
+            framing.changed.connect(lambda key=slot.key, framing=framing: self._image_views.__setitem__(key, framing.view()))
+            framing.committed.connect(self._refresh_timer.start)
             block = QVBoxLayout()
             block.addWidget(name)
             block.addLayout(buttons)
+            block.addWidget(framing)
             self._images_form.addRow(f"{slot.key} :", block)
-            self._image_rows[slot.key] = (name, remove)
+            self._image_rows[slot.key] = (name, remove, framing)
             self._show_image(slot.key)
         self.images_box.setVisible(bool(slots))
 
     def _show_image(self, key):
-        name, remove = self._image_rows[key]
+        name, remove, framing = self._image_rows[key]
         path = self._image_files.get(key)
         name.setText(os.path.basename(path) if path else tr("library.image_none"))
         remove.setEnabled(bool(path))
+        if path:
+            framing.set_image(path, self._image_views.get(key))
+        else:
+            framing.clear()
 
     def _choose_image(self, key):
         path, _filter = QFileDialog.getOpenFileName(self, tr("library.image_choose"), "", tr("library.image_filter"))
@@ -577,11 +592,13 @@ class LibraryItemDialog(QDialog):
             QMessageBox.warning(self, tr("library.image_error_title"), tr("library.image_error").format(error=error))
             return
         self._image_files[key] = path
+        self._image_views.pop(key, None)                      # nouvelle image : elle remplit la zone
         self._show_image(key)
         self.refresh_drawing()
 
     def _remove_image(self, key):
         self._image_files.pop(key, None)
+        self._image_views.pop(key, None)
         self._show_image(key)
         self.refresh_drawing()
 
