@@ -1359,9 +1359,9 @@ BANC_BOTTOM_FACE_SX = 71.05
 # Trou de pivot : rayon d'origine (3 mm), agrandi pour laisser passer la diagonale de la patte (BANC_TAB_H x T).
 BANC_PIVOT_R = 2.95
 BANC_PIVOT_PLAY = 0.03
-# Pivot du couvercle : dans les DXF d'origine, trou des côtés et pattes du couvercle sont à y = -4 (pattes au ras du bord
-# arrière du couvercle). Les deux sont décalés ensemble de BANC_PIVOT_SHIFT vers l'avant ; le couvercle garde son bord
-# arrière d'origine et dépasse donc d'autant derrière l'axe du pivot.
+# Pivot du couvercle : dans les DXF d'origine, trou des côtés et pattes du couvercle sont à y = -4 (pattes au ras du
+# bord arrière du couvercle). Les deux sont décalés ensemble de BANC_PIVOT_SHIFT vers l'avant ; le couvercle garde son
+# bord arrière d'origine et dépasse donc d'autant derrière l'axe du pivot.
 BANC_PIVOT_SHIFT = 10.0
 
 
@@ -1562,8 +1562,9 @@ def banc_coffre(values):
     parts_out.append(("cote_1", outline, holes, circles))
     parts_out.append(("cote_2", outline, holes, circles))
 
-    # Le dessous va de la face intérieure de l'avant (sy = -82 + largeur de mortaise) à celle du dossier (sy = 3 - largeur) :
-    # sa profondeur (85 - 2 x (T + jeu), 78,8 mm à 3 mm de bois) suit l'épaisseur. Les centres des tenons ne bougent pas.
+    # Le dessous va de la face intérieure de l'avant (sy = -82 + largeur de mortaise) à celle du dossier
+    # (sy = 3 - largeur) : sa profondeur (85 - 2 x (T + jeu), 78,8 mm à 3 mm de bois) suit l'épaisseur. Les centres des
+    # tenons ne bougent pas.
     slot_w = T + BANC_CLEAR
     parts_out.append((
         "dessous",
@@ -1635,8 +1636,8 @@ def banc_coffre(values):
 
     svg = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        f'<svg xmlns="http://www.w3.org/2000/svg" '
-        f'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"',
+        ('<svg xmlns="http://www.w3.org/2000/svg" '
+         'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"'),
         '     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"',
         f'     version="1.1" width="{sheet_w:.2f}mm" height="{sheet_h:.2f}mm"',
         f'     viewBox="0 0 {sheet_w:.2f} {sheet_h:.2f}">',

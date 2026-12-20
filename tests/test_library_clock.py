@@ -100,14 +100,15 @@ class BundledClock(unittest.TestCase):
         self.assertEqual(parametric.svg_path(item, {"hole": 8.0}), item.svg_path)   # par défaut : le fichier du modèle
         for diameter in (4.0, 8.2, 12.0, 20.0):
             path = parametric.svg_path(item, {"hole": diameter})
-            hole = min((o for o in leaves(import_library_svg(path, lambda role: role, 250.0)) if str(o.layer_id) == "cut"),
-                       key=lambda o: o.world_path().boundingRect().width())
+            cuts = (o for o in leaves(import_library_svg(path, lambda role: role, 250.0)) if str(o.layer_id) == "cut")
+            hole = min(cuts, key=lambda o: o.world_path().boundingRect().width())
             self.assertAlmostEqual(hole.world_path().boundingRect().width(), diameter, delta=0.01)
         # les options et la zone image sont celles du dessin par défaut
         self.assertEqual({g.label for g in find_variant_groups(parametric.svg_path(item, {"hole": 10.0}))},
                          {g.label for g in find_variant_groups(item.svg_path)})
-        self.assertEqual(builders.BUILDERS[item.builder](builders.DEFAULTS[item.builder]),
-                         open(item.svg_path, encoding="utf-8").read())
+        with open(item.svg_path, encoding="utf-8") as handle:
+            shipped = handle.read()
+        self.assertEqual(builders.BUILDERS[item.builder](builders.DEFAULTS[item.builder]), shipped)
 
     def test_feet_slots_follow_the_thickness(self):
         self.assertEqual(len(self.load("cut", **{FEET: "Sans pieds"})), 2)
