@@ -24,7 +24,7 @@ try:
     from laser_studio.i18n import tr
     from laser_studio.models import machine_state as ms
     from laser_studio.models.grbl import GrblConfig
-    from job_fakes import FakeDialogs
+    from job_fakes import FakeDialogs, engraving_in_motion
 except ImportError:  # PyQt6 manquant
     EngraverController = None
 
@@ -556,6 +556,8 @@ class SimulatedEngraverTests(unittest.TestCase):
         cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50",
                                                "XDG_CONFIG_HOME": cls.tmp.name})
         cls.env.start()
+        from job_fakes import start_memory_preferences
+        start_memory_preferences(cls)           # la connexion retient le dernier port : jamais chez l'utilisateur
 
     @classmethod
     def tearDownClass(cls):
@@ -760,7 +762,8 @@ class SimulatedWindowTests(unittest.TestCase):
             win.tabs.show(win.tab_vector_editor)                            # depuis « Préparer »
             self.assertFalse(stop.isHidden())
             self.assertTrue(follow.active)                                  # gravure toujours en cours
-            stop.click()                                                    # un seul clic
+            with engraving_in_motion(follow.connection, self.wait):
+                stop.click()                                                # un seul clic
             self.assertTrue(self.wait(lambda: not follow.active))
             self.close_follow_tab(follow)
             self.assertTrue(self.wait(lambda: win.connection.state == ms.ALARM))
@@ -823,7 +826,8 @@ class SimulatedWindowTests(unittest.TestCase):
             box.button.click()                                              # F8
             self.assertTrue(self.wait(lambda: win.connection.is_streaming()), "la reprise n'est pas partie")
             self.assertTrue(self.wait(lambda: win.engraver._acked > 5))
-            win.engraver.emergency_stop()
+            with engraving_in_motion(win.connection, self.wait):
+                win.engraver.emergency_stop()
             self.assertTrue(self.wait(lambda: win.connection.state == ms.ALARM))
             win.engraver.unlock()
             self.assertTrue(self.wait(lambda: win.connection.state == ms.READY))   # le graveur suivant part de là
@@ -857,7 +861,8 @@ class SimulatedWindowTests(unittest.TestCase):
             (follow,) = win.follows.follows                                # gravure dans son onglet de suivi
             self.assertTrue(self.wait(lambda: follow.acked > 40))
             self.assertTrue(follow.active)                                  # gravure toujours en cours
-            win.app_actions.emergency_stop.trigger()                       # F9
+            with engraving_in_motion(follow.connection, self.wait):
+                win.app_actions.emergency_stop.trigger()                   # F9
             self.assertTrue(self.wait(lambda: not follow.active))
             self.close_follow_tab(follow)                                   # le port revient au panneau
             self.assertTrue(self.wait(lambda: win.connection.state == ms.ALARM))

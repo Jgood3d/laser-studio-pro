@@ -1,5 +1,6 @@
 """Outils de test du JobController : boîtes de dialogue simulées et contrôleur
 prêt à l'emploi, sans fenêtre."""
+from contextlib import contextmanager
 
 from laser_studio.controllers.job import JobController
 from laser_studio.models.grbl import GrblConfig
@@ -149,6 +150,28 @@ def memory_preferences(test, **initial):
     stores = context.__enter__()
     test.addCleanup(context.__exit__, None, None, None)
     return stores
+
+
+@contextmanager
+def engraving_in_motion(connection, wait):
+    """Graveur simulé de `connection` (MachineConnection) en mouvement à coup sûr pendant le bloc `with`, pour un
+    arrêt d'urgence qui doit finir en alarme. Sinon, quand le thread d'envoi est retardé (machine chargée), le
+    simulateur a fini ses mouvements au moment du reset : il est « Idle » et, comme GRBL, ne passe pas en alarme.
+    Son horloge est arrêtée : l'envoi remplit le planificateur, qui ne se vide plus. `wait(condition)` : attente
+    de la classe de test."""
+    board = connection.usb.ser
+
+    def moving():
+        with board._lock:
+            board._advance()
+            return bool(board._planner)
+
+    speed, board.speed = board.speed, 0.0
+    try:
+        wait(moving)
+        yield
+    finally:
+        board.speed = speed
 
 
 def start_memory_preferences(cls):

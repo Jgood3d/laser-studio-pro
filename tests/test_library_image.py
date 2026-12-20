@@ -15,6 +15,7 @@ try:
     from PIL import Image, ImageDraw
     from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import load_bundled_fonts
+    from laser_studio.vector.library_image import ImageChoice, crop_window
     from laser_studio.vector.svg_import import SvgImportError, find_image_slots, svg_preview
     from laser_studio.vector.svg_tree_import import import_library_svg
     from laser_studio_plugins.tools.library import thumbnails
@@ -139,7 +140,7 @@ class LibraryImage(unittest.TestCase):
         with mock.patch("laser_studio_plugins.tools.library.dialog.QFileDialog.getOpenFileName",
                         return_value=(self.picture, "")):
             details._choose_image("Image")
-        self.assertEqual(details.images(), {"Image": self.picture})
+        self.assertEqual({k: v.path for k, v in details.images().items()}, {"Image": self.picture})
         details._remove_image("Image")
         self.assertEqual(details.images(), {})
 
@@ -152,8 +153,87 @@ class LibraryImage(unittest.TestCase):
             details._choose_image("Image")
         details._param_spins["hole"].setValue(12.0)
         self.assertEqual(details.params(), {"hole": 12.0})
-        self.assertEqual(details.images(), {"Image": self.picture})
+        self.assertEqual({k: v.path for k, v in details.images().items()}, {"Image": self.picture})
         self.assertFalse(details.images_box.isHidden())
+
+    # -- cadrage : glisser, zoomer
+    def test_crop_window(self):
+        self.assertEqual(crop_window(400, 300, 1.0), (50.0, 0.0, 300.0, 300.0))                 # remplit la zone
+        self.assertEqual(crop_window(400, 300, 1.0, 2.0), (125.0, 75.0, 150.0, 150.0))
+        self.assertEqual(crop_window(400, 300, 1.0, 1.0, 0.0, 0.0), (0.0, 0.0, 300.0, 300.0))   # contre le bord
+        self.assertEqual(crop_window(400, 300, 1.0, 2.0, 1.0, 1.0), (250.0, 150.0, 150.0, 150.0))
+        self.assertEqual(crop_window(400, 300, 1.0, 0.5), (-100.0, -150.0, 600.0, 600.0))       # image entière
+        self.assertEqual(crop_window(400, 300, 1.0, 99.0)[2], 300.0 / 8.0)                       # zoom plafonné
+
+    def import_gray(self, choice):
+        objects = list(leaves(import_library_svg(self.model(), lambda role: role, 60.0, images={"Photo": choice})))
+        return next(o for o in objects if o.kind == "raster").image_arrays()
+
+    def test_zoom_and_position_choose_the_part_that_is_engraved(self):
+        middle = 200
+        gray, _alpha = self.import_gray(ImageChoice(self.picture, 2.0, 0.25, 0.5))     # zoom sur la moitié noire
+        self.assertEqual(gray[middle, 20:380].max(), 0)
+        gray, _alpha = self.import_gray(ImageChoice(self.picture, 2.0, 0.75, 0.5))     # zoom sur la moitié blanche
+        self.assertEqual(gray[middle, 20:380].min(), 255)
+        gray, _alpha = self.import_gray(ImageChoice(self.picture, 1.0, 0.0, 0.5))      # contre le bord gauche
+        self.assertEqual(gray[middle, 20:130].max(), 0)
+
+    def test_zoom_out_leaves_white_margins(self):
+        gray, alpha = self.import_gray(ImageChoice(self.picture, 0.5))
+        # la photo 400 x 300 tient dans la zone carrée : bandes vides en haut et en bas (hors image : blanc)
+        self.assertEqual(gray[60:100, 150:250].min(), 255)
+        self.assertEqual(gray[300:340, 150:250].min(), 255)
+        self.assertEqual(gray[200, 90:190].max(), 0)                                   # moitié noire de la photo
+
+    def test_framing_widget_drags_and_zooms(self):
+        from PyQt6.QtCore import QPoint, Qt
+        from PyQt6.QtGui import QPainterPath
+        from PyQt6.QtTest import QTest
+        from laser_studio_plugins.tools.library.image_view import ImageFraming
+        framing = ImageFraming()
+        framing.set_slot(QPainterPath(), 1.0)
+        framing.set_image(self.picture)
+        framing.resize(300, 340)
+        framing.show()
+        self.assertEqual(framing.view(), (1.0, 0.5, 0.5))
+        centre = framing.canvas.rect().center()
+        committed = []
+        framing.committed.connect(lambda: committed.append(True))
+        framing.canvas.zoom_at(2.0)                                                    # zoom : l'image reste centrée
+        self.assertEqual(framing.view()[0], 2.0)
+        self.assertEqual(framing.slider.value(), 100)                                  # 2 puissance 1
+        QTest.mousePress(framing.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, centre)
+        QTest.mouseMove(framing.canvas, centre + QPoint(-40, 0))
+        QTest.mouseRelease(framing.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                           centre + QPoint(-40, 0))
+        zoom, cx, cy = framing.view()
+        self.assertGreater(cx, 0.5)                                                    # image glissée à gauche
+        self.assertAlmostEqual(cy, 0.5, places=3)
+        self.assertTrue(committed)
+        framing.slider.setValue(200)                                                   # 4x, par le curseur
+        self.assertAlmostEqual(framing.view()[0], 4.0, places=3)
+        framing.reset.click()
+        self.assertEqual(framing.view(), (1.0, 0.5, 0.5))
+        framing.close()
+
+    def test_details_dialog_keeps_the_framing(self):
+        items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
+        item = next(i for i in items if i.key.endswith("horloge-personnalisable"))
+        details = LibraryItemDialog(None, item)
+        with mock.patch("laser_studio_plugins.tools.library.dialog.QFileDialog.getOpenFileName",
+                        return_value=(self.picture, "")):
+            details._choose_image("Image")
+        self.assertEqual(details.images()["Image"], ImageChoice(self.picture, 1.0, 0.5, 0.5))
+        framing = details._image_rows["Image"][2]
+        framing.canvas.zoom_at(3.0)                                                    # geste : le choix suit
+        self.assertAlmostEqual(details.images()["Image"].zoom, 3.0)
+        details._param_spins["hole"].setValue(10.0)                                    # la fiche se reconstruit
+        self.assertAlmostEqual(details.images()["Image"].zoom, 3.0)
+        self.assertAlmostEqual(details._image_rows["Image"][2].view()[0], 3.0)
+        with mock.patch("laser_studio_plugins.tools.library.dialog.QFileDialog.getOpenFileName",
+                        return_value=(self.picture, "")):
+            details._choose_image("Image")                                             # autre image : cadrage remis
+        self.assertEqual(details.images()["Image"].zoom, 1.0)
 
     def test_model_without_zone_has_no_images_group(self):
         items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
