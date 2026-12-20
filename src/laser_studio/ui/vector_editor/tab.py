@@ -497,9 +497,9 @@ class VectorEditorTab(QWidget):
                                                 self.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon)))
         self.camera_toggle.setCheckable(True)
         self.camera_toggle.toggled.connect(self.camera_background_toggled.emit)
-        camera_refresh = self._action(tr("ui.vector_camera_refresh"), tr("ui.vector_camera_refresh_tip"),
-                                      icon_name="view-refresh")
-        camera_refresh.triggered.connect(lambda _checked=False: self.camera_refresh_requested.emit())
+        self.camera_refresh = self._action(tr("ui.vector_camera_refresh"), tr("ui.vector_camera_refresh_tip"),
+                                           icon_name="view-refresh")
+        self.camera_refresh.triggered.connect(lambda _checked=False: self.camera_refresh_requested.emit())
         self.draw_buttons = {}
         self.draw_modes = {}                # bouton à plusieurs modes : le mode qu'il reprend
         for tool, key, icon in DRAW_TOOLS:
@@ -528,7 +528,7 @@ class VectorEditorTab(QWidget):
         # Édition : colonne d'icônes contre la liste des objets ; ce qui ne tient pas passe dans le menu ».
         self.group_actions = {}
         self.edit_toolbar = _toolbar(_grouped(EDIT_ACTIONS, edit_actions, self._group_action)
-                                     + [None, self.camera_toggle, camera_refresh])
+                                     + [None, self.camera_toggle, self.camera_refresh])
         self.edit_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.edit_toolbar.setIconSize(QSize(20, 20))
         self._hover_buttons = {}

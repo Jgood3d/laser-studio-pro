@@ -3,10 +3,10 @@
 import os
 from contextlib import contextmanager
 
-from PyQt6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
+from PyQt6.QtCore import QByteArray, QRect, QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import QIcon, QIconEngine, QPainter, QPalette, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
-from PyQt6.QtWidgets import QApplication, QPushButton, QToolButton
+from PyQt6.QtWidgets import QApplication, QFrame, QPushButton, QScrollArea, QToolButton
 
 from laser_studio.core.constants import JOG_BUTTON_SIZE
 from laser_studio.core.paths import find_resource
@@ -152,6 +152,35 @@ def scaled_to_width_hidpi(pixmap, width, ratio):
         round(width * ratio), Qt.TransformationMode.SmoothTransformation)
     scaled.setDevicePixelRatio(ratio)
     return scaled
+
+
+def highlight(widget, focus=False):
+    """Montre `widget` à l'utilisateur : fait défiler jusqu'à lui et l'entoure deux secondes, sans l'actionner.
+    `focus` : lui donne aussi le clavier (un champ de réglage, jamais un bouton qui agit)."""
+    area = widget.parentWidget()
+    while area is not None:
+        if isinstance(area, QScrollArea):
+            area.ensureWidgetVisible(widget)
+        area = area.parentWidget()
+    if focus:
+        widget.setFocus(Qt.FocusReason.ShortcutFocusReason)
+    frame = QFrame(widget.parentWidget())
+    frame.setObjectName("search_highlight")
+    frame.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    frame.setStyleSheet("#search_highlight { border: 3px solid palette(highlight); border-radius: 6px;"
+                        " background: transparent; }")
+
+    def place():                                        # la mise en page peut finir après l'affichage de l'onglet
+        frame.setGeometry(widget.geometry().adjusted(-4, -4, 4, 4))
+        frame.raise_()
+        frame.show()
+
+    place()
+    for delay, slot in ((50, place), (2000, frame.deleteLater)):
+        timer = QTimer(frame)                           # disparaît avec le cadre, donc avec la fenêtre
+        timer.setSingleShot(True)
+        timer.timeout.connect(slot)
+        timer.start(delay)
 
 
 @contextmanager

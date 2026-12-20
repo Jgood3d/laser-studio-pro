@@ -849,6 +849,10 @@ class TabCommandsTests(unittest.TestCase):
                                                    "parameters", "exit", "curves_refused", "new")}   # croquis
         # Maj + bouton booléen : groupe combiné modifiable
         keyboard |= {f"{operation}_group" for operation in ("union", "difference", "intersection", "exclusion")}
+        # Clic droit de l'édition des nœuds, aussi dans la recherche d'action (F3)
+        keyboard |= {"segment_delete", "segment_dissolve", "segment_split", "node_cut", "node_dissolve", "node_link",
+                     "node_separate", "node_merge_center", "node_merge_first", "node_merge_last", "nodes_exit",
+                     "text_resync"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 

@@ -136,6 +136,7 @@ class VectorEditorController(QObject):
             "ungroup": self.grouping.ungroup_selection, "resize": self.resize_group,
             "close_path": self.close_selected_path,
             "text_follow": self.text_follow.follow_selection, "medal": self.text_follow.medal,
+            "text_resync": self.text_follow.resync_selected,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
             # Le cadre de la sélection garde sa taille à l'écran : il suit le nouveau zoom.
@@ -162,7 +163,14 @@ class VectorEditorController(QObject):
             "concentric": self.shapes.concentric_selection, "notches": self.shapes.notch_selection,
             "transform": self.transforms.transform_dialog, "scale_by_measure": self.transforms.scale_by_measure,
             "node_start": lambda: self.on_node(canvas.nodes.set_start, None),
+            "segment_delete": canvas.nodes.delete_selected_segments,
+            "segment_dissolve": canvas.nodes.dissolve_selected_segments, "segment_split": canvas.nodes.start_split,
+            "node_cut": canvas.nodes.delete_chosen, "node_dissolve": canvas.nodes.dissolve_chosen,
+            "node_link": canvas.nodes.link_ends, "node_separate": canvas.nodes.separate,
+            "nodes_exit": canvas.nodes.exit,
         }
+        for where in ("center", "first", "last"):
+            commands[f"node_merge_{where}"] = lambda where=where: canvas.nodes.merge(where)
         selection = self.selection
         commands.update({
             "paste_in_place": lambda: self.paste_clipboard(in_place=True),

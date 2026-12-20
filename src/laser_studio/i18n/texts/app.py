@@ -901,6 +901,214 @@ TEXTS = {
         "de": "SVG-Vorschau nicht verfügbar (Modul PyQt6.QtSvgWidgets fehlt)",
         "es": "Vista previa SVG no disponible (falta el módulo PyQt6.QtSvgWidgets)",
     },
+    "menu.help.search": {
+        "fr": "Rechercher une action…", "en": "Find an action…", "de": "Aktion suchen…", "es": "Buscar una acción…",
+    },
+    # --- Recherche d'une action (F3) ---
+    "search.placeholder": {
+        "fr": "Nom d'une action ou d'un réglage", "en": "Name of an action or a setting",
+        "de": "Name einer Aktion oder Einstellung", "es": "Nombre de una acción o de un ajuste",
+    },
+    "search.results": {"fr": "Résultats", "en": "Results", "de": "Ergebnisse", "es": "Resultados"},
+    "search.actions": {"fr": "Actions", "en": "Actions", "de": "Aktionen", "es": "Acciones"},
+    "search.settings": {"fr": "Réglages", "en": "Settings", "de": "Einstellungen", "es": "Ajustes"},
+    "search.nothing": {
+        "fr": "Rien de ce nom. Essayez un autre mot.", "en": "Nothing by that name. Try another word.",
+        "de": "Nichts unter diesem Namen. Versuchen Sie ein anderes Wort.",
+        "es": "Nada con ese nombre. Pruebe con otra palabra.",
+    },
+    "search.keys": {
+        "fr": "Flèches : choisir · Échap : fermer · Ouvrir : F3 ou Ctrl+Maj+P",
+        "en": "Arrows: choose · Esc: close · Open: F3 or Ctrl+Shift+P",
+        "de": "Pfeile: auswählen · Esc: schließen · Öffnen: F3 oder Strg+Umschalt+P",
+        "es": "Flechas: elegir · Esc: cerrar · Abrir: F3 o Ctrl+Mayús+P",
+    },
+    "search.hint_run": {"fr": "Entrée : lancer", "en": "Enter: run", "de": "Enter: ausführen", "es": "Intro: ejecutar"},
+    "search.hint_show": {
+        "fr": "Entrée : montrer où c'est, sans l'actionner", "en": "Enter: show where it is, without running it",
+        "de": "Enter: zeigen, wo es ist, ohne es auszulösen", "es": "Intro: mostrar dónde está, sin activarlo",
+    },
+    "search.hint_impossible": {
+        "fr": "Impossible pour l'instant", "en": "Not possible right now",
+        "de": "Im Moment nicht möglich", "es": "No es posible por ahora",
+    },
+    "search.refused": {
+        "fr": "« {name} » : {reason}", "en": "“{name}”: {reason}", "de": "„{name}“: {reason}", "es": "«{name}»: {reason}",
+    },
+    # Mots de sens voisin : groupes séparés par « | ». Un mot tapé trouve aussi les actions nommées avec les autres.
+    "search.synonyms": {
+        "fr": "lancer démarrer graver envoyer laser | couper découper trancher ciseaux diviser | supprimer effacer "
+              "enlever retirer | annuler défaire | refaire rétablir | générer calculer créer | connecter brancher port "
+              "usb | origine homing zéro | réglages paramètres options préférences configuration | grouper regrouper "
+              "assembler | pivoter tourner rotation | miroir retourner symétrie | dupliquer copier répéter | "
+              "agrandir redimensionner taille échelle | déplacer bouger mouvements | arrêt stop arrêter | union "
+              "souder fusionner réunir | image photo | imbrication ranger disposer nesting | durée temps estimer | "
+              "noeuds points | trait ligne | police texte | aide documentation guide | sombre clair thème couleurs",
+        "en": "launch start engrave send laser | cut split scissors divide | delete remove erase clear | undo revert | "
+              "redo restore | generate compute create | connect plug port usb | origin homing zero | settings "
+              "preferences options configuration | group combine | rotate turn rotation | mirror flip | duplicate copy "
+              "repeat | resize scale size | move jog | stop emergency | union weld merge | image photo picture | "
+              "nesting arrange | duration time estimate | nodes points | line stroke | font text | help documentation "
+              "guide | dark light theme colours",
+        "de": "starten gravieren senden laser | schneiden trennen schere teilen | löschen entfernen | rückgängig "
+              "widerrufen | wiederholen wiederherstellen | erzeugen berechnen erstellen generieren | verbinden port "
+              "usb | ursprung homing nullpunkt referenzfahrt | einstellungen optionen konfiguration | gruppieren "
+              "kombinieren | drehen rotation | spiegeln spiegelung | duplizieren kopieren | größe skalieren | "
+              "bewegen verschieben bewegungen | stopp not-aus anhalten | vereinigung verschmelzen verschweißen | bild "
+              "foto | verschachtelung anordnen nesting | dauer zeit schätzen | knoten punkte | linie strich | schrift "
+              "text | hilfe dokumentation | dunkel hell thema design farben",
+        "es": "lanzar iniciar grabar enviar láser | cortar dividir tijeras | eliminar borrar quitar suprimir | "
+              "deshacer anular | rehacer restablecer | generar calcular crear | conectar puerto usb | origen homing "
+              "cero | ajustes parámetros opciones configuración preferencias | agrupar combinar | girar rotar "
+              "rotación | espejo voltear simetría | duplicar copiar repetir | redimensionar tamaño escala | mover "
+              "desplazar movimientos | parada parar emergencia | unión soldar fusionar | imagen foto | anidado "
+              "ordenar nesting | duración tiempo estimar | nodos puntos | línea trazo | fuente texto | ayuda "
+              "documentación guía | oscuro claro tema colores",
+    },
+    "search.place.steps": {"fr": "Étapes", "en": "Steps", "de": "Schritte", "es": "Etapas"},
+    "search.place.image_tabs": {
+        "fr": "Relief, Séparation, Vectorisation", "en": "Relief, Separation, Vectorization",
+        "de": "Relief, Trennung, Vektorisierung", "es": "Relieve, Separación, Vectorización",
+    },
+    "search.place.context": {"fr": "clic droit", "en": "right click", "de": "Rechtsklick", "es": "clic derecho"},
+    "search.place.keyboard": {"fr": "clavier", "en": "keyboard", "de": "Tastatur", "es": "teclado"},
+    "search.place.tools": {
+        "fr": "outils de dessin", "en": "drawing tools", "de": "Zeichenwerkzeuge", "es": "herramientas de dibujo",
+    },
+    "search.place.edit_bar": {
+        "fr": "barre d'édition", "en": "edit bar", "de": "Bearbeitungsleiste", "es": "barra de edición",
+    },
+    "search.place.shift_click": {
+        "fr": "Maj + clic (groupe modifiable)", "en": "Shift + click (editable group)",
+        "de": "Umschalt + Klick (bearbeitbare Gruppe)", "es": "Mayús + clic (grupo editable)",
+    },
+    "search.place.node_bar": {
+        "fr": "barre des nœuds", "en": "node bar", "de": "Knotenleiste", "es": "barra de nodos",
+    },
+    "search.place.image_bar": {
+        "fr": "barre de l'image", "en": "image bar", "de": "Bildleiste", "es": "barra de la imagen",
+    },
+    "search.place.top_row": {
+        "fr": "en haut du dessin", "en": "above the drawing", "de": "über der Zeichnung", "es": "encima del dibujo",
+    },
+    "search.cmd.copy": {"fr": "Copier", "en": "Copy", "de": "Kopieren", "es": "Copiar"},
+    "search.cmd.cut": {
+        "fr": "Couper (vers le presse-papiers)", "en": "Cut (to the clipboard)",
+        "de": "Ausschneiden (in die Zwischenablage)", "es": "Cortar (al portapapeles)",
+    },
+    "search.cmd.paste": {"fr": "Coller", "en": "Paste", "de": "Einfügen", "es": "Pegar"},
+    "search.cmd.paste_in_place": {
+        "fr": "Coller sur place", "en": "Paste in place", "de": "An Ort und Stelle einfügen", "es": "Pegar en el sitio",
+    },
+    "search.cmd.select_next": {
+        "fr": "Choisir l'objet suivant", "en": "Select the next object", "de": "Nächstes Objekt auswählen",
+        "es": "Seleccionar el objeto siguiente",
+    },
+    "search.cmd.select_previous": {
+        "fr": "Choisir l'objet précédent", "en": "Select the previous object", "de": "Vorheriges Objekt auswählen",
+        "es": "Seleccionar el objeto anterior",
+    },
+    "search.cmd.zoom_plate": {
+        "fr": "Voir tout le plateau", "en": "Show the whole bed", "de": "Ganzes Bett anzeigen",
+        "es": "Ver toda la cama",
+    },
+    "search.cmd.align_center": {
+        "fr": "Centrer en largeur et en hauteur", "en": "Centre horizontally and vertically",
+        "de": "Waagerecht und senkrecht zentrieren", "es": "Centrar en horizontal y vertical",
+    },
+    "search.cmd.rotate_step_ccw": {
+        "fr": "Pivoter de 15° vers la gauche", "en": "Rotate 15° to the left", "de": "Um 15° nach links drehen",
+        "es": "Girar 15° a la izquierda",
+    },
+    "search.cmd.rotate_step_cw": {
+        "fr": "Pivoter de 15° vers la droite", "en": "Rotate 15° to the right", "de": "Um 15° nach rechts drehen",
+        "es": "Girar 15° a la derecha",
+    },
+    "search.why.unavailable": {
+        "fr": "impossible pour l'instant", "en": "not possible right now", "de": "im Moment nicht möglich",
+        "es": "no es posible por ahora",
+    },
+    "search.why.no_gcode": {
+        "fr": "aucun G-Code calculé", "en": "no G-Code generated yet", "de": "noch kein G-Code berechnet",
+        "es": "ningún G-Code generado",
+    },
+    "search.why.no_tab_image": {
+        "fr": "aucune image dans l'onglet affiché", "en": "no image in the current tab",
+        "de": "kein Bild im angezeigten Tab", "es": "ninguna imagen en la pestaña actual",
+    },
+    "search.why.no_image": {
+        "fr": "aucune image choisie", "en": "no image selected", "de": "kein Bild ausgewählt",
+        "es": "ninguna imagen seleccionada",
+    },
+    "search.why.no_selection": {
+        "fr": "aucun objet choisi", "en": "nothing selected", "de": "kein Objekt ausgewählt",
+        "es": "ningún objeto seleccionado",
+    },
+    "search.why.two": {
+        "fr": "choisissez au moins deux objets", "en": "select at least two objects",
+        "de": "wählen Sie mindestens zwei Objekte aus", "es": "seleccione al menos dos objetos",
+    },
+    "search.why.three": {
+        "fr": "choisissez au moins trois objets", "en": "select at least three objects",
+        "de": "wählen Sie mindestens drei Objekte aus", "es": "seleccione al menos tres objetos",
+    },
+    "search.why.not_for_selection": {
+        "fr": "ne s'applique pas aux objets choisis", "en": "does not apply to the selected objects",
+        "de": "gilt nicht für die ausgewählten Objekte", "es": "no se aplica a los objetos seleccionados",
+    },
+    "search.why.empty": {
+        "fr": "le dessin est vide", "en": "the drawing is empty", "de": "die Zeichnung ist leer",
+        "es": "el dibujo está vacío",
+    },
+    "search.why.editing": {
+        "fr": "terminez d'abord la modification en cours", "en": "finish the current edit first",
+        "de": "beenden Sie zuerst die laufende Bearbeitung", "es": "termine primero la modificación en curso",
+    },
+    "search.why.no_undo": {
+        "fr": "rien à annuler", "en": "nothing to undo", "de": "nichts rückgängig zu machen", "es": "nada que deshacer",
+    },
+    "search.why.no_redo": {
+        "fr": "rien à refaire", "en": "nothing to redo", "de": "nichts zu wiederholen", "es": "nada que rehacer",
+    },
+    "search.why.no_clipboard": {
+        "fr": "rien à coller", "en": "nothing to paste", "de": "nichts zum Einfügen", "es": "nada que pegar",
+    },
+    "search.why.no_locked": {
+        "fr": "aucun objet verrouillé", "en": "no locked object", "de": "kein gesperrtes Objekt",
+        "es": "ningún objeto bloqueado",
+    },
+    "search.why.nodes": {
+        "fr": "pendant l'édition des nœuds seulement", "en": "only while editing nodes",
+        "de": "nur beim Bearbeiten der Knoten", "es": "solo durante la edición de nodos",
+    },
+    "search.why.pick_node": {
+        "fr": "choisissez d'abord les nœuds ou le segment qui conviennent", "en": "select suitable nodes or a segment first",
+        "de": "wählen Sie zuerst passende Knoten oder ein Segment aus",
+        "es": "seleccione primero los nodos o el segmento adecuados",
+    },
+    "search.why.sketch": {
+        "fr": "dans un croquis ouvert seulement", "en": "only in an open sketch", "de": "nur in einer offenen Skizze",
+        "es": "solo en un croquis abierto",
+    },
+    "search.why.measure": {
+        "fr": "mesurez d'abord une longueur", "en": "measure a length first", "de": "messen Sie zuerst eine Länge",
+        "es": "mida primero una longitud",
+    },
+    "search.why.disconnected": {
+        "fr": "graveur non connecté", "en": "engraver not connected", "de": "Gravierer nicht verbunden",
+        "es": "grabador no conectado",
+    },
+    "search.why.alarm": {
+        "fr": "graveur en alarme", "en": "engraver in alarm", "de": "Gravierer im Alarmzustand",
+        "es": "grabador en alarma",
+    },
+    "search.why.unresponsive": {
+        "fr": "le graveur ne répond pas", "en": "the engraver does not respond", "de": "der Gravierer antwortet nicht",
+        "es": "el grabador no responde",
+    },
+    "search.why.busy": {
+        "fr": "graveur occupé", "en": "engraver busy", "de": "Gravierer beschäftigt", "es": "grabador ocupado",
+    },
     "menu.help.first_steps": {
         "fr": "Premiers pas…",
         "en": "First steps…",
