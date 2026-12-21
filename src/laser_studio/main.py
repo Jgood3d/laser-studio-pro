@@ -32,6 +32,9 @@ def main():
     startup_timer = QElapsedTimer()
     startup_timer.start()
 
+    # Un calcul de G-Code en Python, dans son thread, gardait la main jusqu'à 4 s d'affilée au démarrage (5 ms par
+    # tour, valeur par défaut, mal partagées avec Qt) : la fenêtre paraissait figée.
+    sys.setswitchinterval(0.0002)
     install_qt_message_filters()
     setup_debug_logging()
     app = QApplication(sys.argv)

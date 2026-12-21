@@ -10,16 +10,21 @@ et le problème qui a arrêté le calcul, avec un bouton vers l'endroit où le r
     box.skip_resume_requested.connect(...)        # « Abandonner la reprise »
     box.set_resume_pending(True)                  # note : un job interrompu sera proposé ensuite
     box.set_problem(text, "grbl")                 # problème du calcul ; ("", "") l'efface
+    box.set_auto("long", 24.0)                    # calcul automatique (models/auto_state.py), durée estimée
+    box.cancel_requested.connect(...)             # « Annuler » (le calcul)
+    box.compute_requested.connect(...)            # « Calculer l'aperçu »
     box.go_requested.connect(...)                 # bouton du problème : "prepare", "layers" ou "grbl"
 """
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout
 
 from laser_studio.i18n import tr
+from laser_studio.i18n.durations import duration_text
+from laser_studio.models import auto_state as au
 from laser_studio.models import launch_step as ls
 
-# Le bouton qui devient « Lancer » ou « Reprendre le job » reste inactif ce temps-là, d'où qu'il vienne : un double
-# clic sur « Cadrer », « Calculer », « Déverrouiller » ou « Origine » n'envoie pas la gravure.
+# Un bouton qui change de rôle reste inactif ce temps-là : un double clic, ou un clic au moment où un calcul finit tout
+# seul, ne fait pas l'action suivante (cadrer, lancer…). Sauf « Pause », qui doit répondre tout de suite.
 LAUNCH_GUARD_MS = 800
 
 # Où régler un problème du calcul : titre de la page ouverte par le bouton du problème.
@@ -28,14 +33,16 @@ PROBLEM_TARGETS = {"prepare": "ui.tab_vector_editor", "layers": "tab.layers", "g
 
 class LaunchBox(QGroupBox):
     """Signaux : run_requested() (gros bouton), skip_requested() (« Lancer sans cadrer »), skip_home_requested()
-    (« Passer l'origine »), go_requested(cible) (bouton du problème). Le bouton devient
-    « Lancer » inactif pendant LAUNCH_GUARD_MS."""
+    (« Passer l'origine »), go_requested(cible) (bouton du problème), cancel_requested() et compute_requested()
+    (calcul automatique). Un bouton qui change de rôle est inactif pendant LAUNCH_GUARD_MS."""
 
     run_requested = pyqtSignal()
     skip_requested = pyqtSignal()
     skip_home_requested = pyqtSignal()
     skip_resume_requested = pyqtSignal()
     go_requested = pyqtSignal(str)
+    cancel_requested = pyqtSignal()
+    compute_requested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(tr("launch.box"), parent)
@@ -60,6 +67,12 @@ class LaunchBox(QGroupBox):
         self.resume_note = QLabel(tr("launch.resume_pending"))
         self.resume_note.setWordWrap(True)
         self.resume_note.hide()
+        self.auto_state = au.NONE
+        self.auto_note = QLabel()
+        self.auto_note.setWordWrap(True)
+        self.auto_button = QPushButton()                       # « Annuler » ou « Calculer l'aperçu »
+        self.auto_button.clicked.connect(lambda: (
+            self.cancel_requested if self.auto_state == au.COMPUTING else self.compute_requested).emit())
         self.problem = QLabel()
         self.problem.setWordWrap(True)
         self.problem.setStyleSheet("color: #e5533d;")   # lisible en clair comme en sombre
@@ -71,16 +84,23 @@ class LaunchBox(QGroupBox):
         self._guard = QTimer(self)
         self._guard.setSingleShot(True)
         self._guard.setInterval(LAUNCH_GUARD_MS)
-        self._guard.timeout.connect(lambda: self.button.setEnabled(self.step not in ls.WAITING))
+        self._guard.timeout.connect(self._end_guard)
+        self._auto_guard = QTimer(self)
+        self._auto_guard.setSingleShot(True)
+        self._auto_guard.setInterval(LAUNCH_GUARD_MS)
+        self._auto_guard.timeout.connect(self._end_auto_guard)
         layout = QVBoxLayout(self)
         layout.addWidget(self.button)
         layout.addWidget(self.skip_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.skip_home_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.skip_resume_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.hint)
+        layout.addWidget(self.auto_note)
+        layout.addWidget(self.auto_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.resume_note)
         layout.addWidget(self.problem)
         layout.addWidget(self.problem_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self._show_auto()
 
     def set_step(self, step):
         """Libellé, explication et boutons de l'étape `step` (models/launch_step.py)."""
@@ -90,10 +110,48 @@ class LaunchBox(QGroupBox):
         self.skip_button.setVisible(step == ls.FRAME)
         self._show_resume_state()
         self.skip_resume_button.setVisible(step == ls.RESUME_JOB)
-        guarded = step in (ls.LAUNCH, ls.RESUME_JOB) and previous != step
-        self.button.setEnabled(step not in ls.WAITING and not guarded)
+        self._show_auto()
+        if previous == step:
+            return
+        # Premier affichage : rien n'a encore pu être cliqué, sauf si le bouton fait partir la gravure.
+        guarded = step != ls.PAUSE and (previous is not None or step in (ls.LAUNCH, ls.RESUME_JOB))
+        self._end_guard()
+        self._guard.stop()
         if guarded:
+            self.button.setEnabled(False)
+            self.skip_button.setEnabled(False)
             self._guard.start()
+
+    def _end_guard(self):
+        self.button.setEnabled(self.step not in ls.WAITING)
+        self.skip_button.setEnabled(True)
+
+    def _end_auto_guard(self):
+        self.auto_button.setEnabled(True)
+        self._show_auto()
+
+    def set_auto(self, state, seconds=0.0):
+        """État du calcul automatique (models/auto_state.py) : une phrase, et « Annuler » pendant le calcul ou
+        « Calculer l'aperçu » quand il n'est pas parti. `seconds` : durée estimée d'un calcul trop long."""
+        self.auto_state = state
+        if state:
+            self.auto_note.setText("" if state == au.QUESTION else tr(f"launch.auto.{state}").format(
+                duration=duration_text(seconds)))
+            self.auto_button.setText(tr("launch.auto.cancel" if state == au.COMPUTING else "launch.compute"))
+            self.auto_button.setEnabled(False)
+            self._auto_guard.start()
+        self._show_auto()
+
+    def _show_auto(self):
+        """Rien en double : la phrase et le bouton se cachent quand l'étape affichée dit déjà la même chose. Un calcul
+        n'apparaît qu'après LAUNCH_GUARD_MS : presque tous sont finis avant, le bloc clignoterait pour rien."""
+        state = self.auto_state
+        if state == au.COMPUTING and self._auto_guard.isActive():
+            state = au.NONE
+        said = {au.COMPUTING: ls.COMPUTING, au.EMPTY: ls.EMPTY}.get(state)
+        self.auto_note.setVisible(state not in (au.NONE, au.QUESTION) and (said is None or said != self.step))
+        self.auto_button.setVisible(state == au.COMPUTING or (
+            state in (au.LONG, au.CANCELLED, au.QUESTION) and self.step not in (ls.COMPUTE, ls.RECOMPUTE)))
 
     def set_resume_pending(self, pending):
         """Un job interrompu sera proposé à la reprise après l'étape affichée : une note le dit, et « Passer

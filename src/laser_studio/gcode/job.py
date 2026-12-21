@@ -42,12 +42,12 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
             gcode.append("M9")
         total_time_seconds += seconds
         total_power_samples.extend(samples)
-
-    report(70)
+        report(70)
 
     if raster_items:
         gcode.append("; --- PHASE 1 : GRAVURE IMAGE (IMAGES LIÉES À LEURS PIÈCES) ---")
-        lines, seconds, samples = raster_objects_gcode(raster_items, params)
+        lines, seconds, samples = raster_objects_gcode(raster_items, params,
+                                                       progress=lambda pct: report(int(pct * 0.85)))
         gcode.extend(lines)
         total_time_seconds += seconds
         total_power_samples.extend(samples)

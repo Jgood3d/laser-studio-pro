@@ -108,11 +108,20 @@ class GenerateTests(unittest.TestCase):
         self.assertEqual((started, dialogs.kinds(), job.problem[1]), (False, [], "grbl"))
 
     def test_worker_signals_are_relayed(self):
-        job, _ = make_drawn_job()
-        job.generate()
-        self.worker.finished.connect.assert_any_call(job.generated)      # puis le suivi du G-Code périmé
-        self.worker.progress.connect.assert_called_once_with(job.progress)
-        self.worker.error.connect.assert_called_once_with(job.failed)
+        for signal, values in (("finished", ("G1 X1", 1, 10.0, 60.0)), ("progress", (40,)), ("error", ("oups",))):
+            job, _ = make_drawn_job()
+            relayed = []
+            getattr(job, {"finished": "generated", "error": "failed"}.get(signal, signal)).connect(
+                lambda *got, relayed=relayed: relayed.append(got))
+            job.generate()
+            send = getattr(self.worker, signal).connect.call_args[0][0]
+            send(*values)
+            with self.subTest(signal=signal):
+                self.assertEqual(relayed, [values])
+                job.generate()
+                job.cancel()
+                getattr(self.worker, signal).connect.call_args[0][0](*values)         # calcul arrêté : ignoré
+                self.assertEqual(relayed, [values])
 
     def test_unexpected_error_is_reported(self):
         job, dialogs = make_job()

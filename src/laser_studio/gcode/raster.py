@@ -2,6 +2,7 @@
 décalage des lignes retour (phase 1 d'un job)."""
 import numpy as np
 
+from laser_common.cancel import checkpoint
 from laser_studio.core.constants import ORIGIN_CENTER
 from laser_studio.gcode.common import LaserMoves
 from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
@@ -126,6 +127,7 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
 
     scanned_rows = 0    # lignes réellement balayées (sens aller/retour, voir is_ltr)
     for y in range(h):
+        checkpoint()
         if progress is not None and h > 0 and y % max(1, h // 50) == 0:
             # La gravure image occupe ~0-70% de la barre : c'est de très loin
             # la phase la plus longue (une ligne de gcode par transition de

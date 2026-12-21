@@ -12,6 +12,7 @@ CONNECT = "connect"               # ouvrir le port choisi dans le panneau du bas
 HOME = "home"                     # homing ($H), seulement si la machine le gère et qu'il n'est pas fait
 RESUME_JOB = "resume_job"         # reprendre le job interrompu (alarme, arrêt, coupure), au point d'arrêt
 COMPUTE = "compute"               # calculer le G-Code (aucun encore)
+EMPTY = "empty"                   # rien à graver (dessin vide) : bouton inactif
 RECOMPUTE = "recompute"           # le recalculer : le dessin ou les réglages ont changé depuis le calcul
 COMPUTING = "computing"           # calcul en cours : bouton inactif
 FRAME = "frame"                   # cadrer (un bouton plus petit permet de lancer sans cadrer)
@@ -25,15 +26,16 @@ BUSY = "busy"                     # commandes en cours (cadrage, déplacement) :
 RECONNECTING = "reconnecting"     # coupure USB pendant un job : bouton inactif
 
 # Étapes où le bouton n'a rien à faire : on attend la fin de ce qui tourne.
-WAITING = {COMPUTING, HOMING, BUSY, RECONNECTING}
+WAITING = {COMPUTING, EMPTY, HOMING, BUSY, RECONNECTING}
 
 
-def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False):
+def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False, empty=False):
     """Étape suivante. `state` : état du graveur (ms.*) ; `homing_needed` : la machine gère le homing et il
     n'est pas fait ; `has_gcode` / `stale` : un G-Code est prêt / il ne correspond plus aux réglages ;
     `computing` : calcul en cours ; `framed` : cadrage fait depuis le dernier G-Code ou le dernier changement
-    de position ; `hold` : GRBL en pause (Hold) ; `resume` : un job interrompu peut être repris (F8). La
-    reprise vient après le déverrouillage et l'origine, que la sécurité impose avant."""
+    de position ; `hold` : GRBL en pause (Hold) ; `resume` : un job interrompu peut être repris (F8) ; `empty` :
+    le dessin est vide. La reprise vient après le déverrouillage et l'origine, que la sécurité impose avant, et
+    après un calcul en cours."""
     if state == ms.STREAMING:
         return RESUME if hold else PAUSE
     if state == ms.ALARM:
@@ -52,10 +54,12 @@ def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, ho
         return RESUME
     if homing_needed:
         return HOME
-    if resume:
-        return RESUME_JOB
     if computing:
         return COMPUTING
+    if resume:
+        return RESUME_JOB
+    if empty and (stale or not has_gcode):
+        return EMPTY
     if not has_gcode:
         return COMPUTE
     if stale:

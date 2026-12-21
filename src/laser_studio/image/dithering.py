@@ -13,6 +13,7 @@ l'interface.
 import numpy as np
 from PIL import Image, ImageEnhance
 
+from laser_common.cancel import checkpoint
 from laser_studio.image.filters import cartoon_detail_px, cartoon_filter, cartoon_radius_px, sharpen_image
 
 try:
@@ -103,6 +104,7 @@ def _diffuse_pure_python(arr_in, kernel):
     rows = arr_in.tolist()
     out_rows = [[0] * w for _ in range(h)]
     for y in range(h):
+        checkpoint()
         row = rows[y]
         for x in range(w):
             old_val = row[x]

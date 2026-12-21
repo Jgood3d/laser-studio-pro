@@ -167,6 +167,7 @@ class UnsavedProjectTests(unittest.TestCase):
         self.assertTrue(w.vector_canvas.nodes.enter())
         w.job.generated.emit("G1 X10 S100", 1, 10.0, 60.0)
         worker = w.job.worker = mock.Mock()                             # génération pas encore finie
+        w.job.running = "drawing"
         self.assertTrue(w.tab_console_gcode.gcode())
         self.assertTrue(self.project.new())
         self.assertEqual((self.document.objects, self.document.guides, self.document.parameters), ([], [], {}))

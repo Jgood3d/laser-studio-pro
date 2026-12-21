@@ -12,8 +12,10 @@ résultats par signaux, que la fenêtre affiche.
     job.generate()
 """
 import dataclasses
+import time
 import traceback
 
+import numpy as np
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, pyqtSignal
 
 from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE, MATRIX_RELIEF, bidir_test_gcode, image_origin
@@ -21,6 +23,7 @@ from laser_studio.gcode.raster import image_overscan_margin, image_scan_angle
 from laser_studio.gcode.scan_frame import scan_margin
 from laser_studio.gcode.raster_objects import item_bounds, raster_extent, render_item, swept_row_lengths
 from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT
+from laser_studio.gcode.compute_time import compute_seconds, pc_slowness
 from laser_studio.gcode.params import JobParams
 from laser_studio.gcode.relief import CUT_SILHOUETTE, relief_cut_polygon
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode
@@ -56,6 +59,21 @@ CUT_POWER_RANGE = (0, 100)
 CUT_PASSES_RANGE = (0, 99)
 
 
+# Au-delà de cette durée estimée (secondes), le calcul automatique attend un clic sur « Calculer l'aperçu ».
+AUTO_LIMIT_S = 10.0
+
+
+def _same_inputs(a, b):
+    """Deux calculs donneraient le même G-Code : mêmes réglages, mêmes contours, mêmes images."""
+    if a is None or b is None or a[:2] != b[:2] or len(a[2]) != len(b[2]):
+        return False
+    for one, other in zip(a[2], b[2]):
+        one, other = dict(vars(one)), dict(vars(other))
+        if not all(np.array_equal(one.pop(name), other.pop(name)) for name in ("gray", "alpha")) or one != other:
+            return False
+    return True
+
+
 def _clamp(value, bounds):
     low, high = bounds
     return min(max(int(value), low), high)
@@ -81,6 +99,9 @@ class JobController(QObject):
     - generated(gcode, nb_lignes, puissance_moyenne, durée) : G-Code prêt
       (job, matrice de test ou motif aller/retour) ;
     - failed(texte) : la génération a échoué dans le thread ;
+    - stopped() : calcul arrêté sans résultat (cancel, ou échec d'un calcul automatique, dit dans le bloc
+      Lancement) : le G-Code affiché reste celui d'avant ;
+    - settings_changed() : quelque chose qui change le G-Code vient de changer ;
     - imported(gcode, chemin) : fichier G-Code importé ;
     - log(texte) : ligne pour la console ;
     - status(texte) : message pour la barre d'état ;
@@ -95,6 +116,8 @@ class JobController(QObject):
     # G-Code en `object` et pas en `str` : Qt recopierait les dizaines de Mo d'une photo pour chaque abonné.
     generated = pyqtSignal(object, int, float, float)
     failed = pyqtSignal(str)
+    stopped = pyqtSignal()
+    settings_changed = pyqtSignal()
     imported = pyqtSignal(str, str)
     cleared = pyqtSignal()
     log = pyqtSignal(str)
@@ -106,7 +129,7 @@ class JobController(QObject):
     relief_cell_applied = pyqtSignal(int, int)
 
     # Réglages GRBL sans effet sur le G-Code généré : leur changement ne le rend pas périmé.
-    GCODE_NEUTRAL_GRBL = {"frame_power_pct", "grbl_settings"}
+    GCODE_NEUTRAL_GRBL = {"frame_power_pct", "grbl_settings", "countdown_s"}
 
     def __init__(self, layers, grbl, machine, placement, document, dialogs, *, parent=None):
         super().__init__(parent)
@@ -137,6 +160,22 @@ class JobController(QObject):
         self._pending_notes = []
         self._launch_notes = []
         self.problem = ("", "")
+        # Calcul en cours (dessin ou relief) : `_ticket` change à chaque départ et à chaque arrêt ; un résultat qui
+        # arrive avec un vieux ticket est jeté. Les threads sont gardés jusqu'à leur fin (_ending).
+        self.running = ""                        # "", "drawing" ou "relief"
+        self._ticket = 0
+        self._ending = []
+        self._changed_meanwhile = False          # un réglage a changé pendant le calcul d'un relief
+        # Calcul automatique (generate(auto=True)) : jamais de fenêtre, et la page affichée ne change pas.
+        self.automatic = False
+        self.too_long_s = 0.0                    # durée estimée du calcul automatique refusé car trop long
+        self.asking = False                      # le problème affiché est une question de ce calcul-là
+        self._accepted = {}                      # réponses données aux questions du calcul, pour la session
+        self._inputs = None                      # ce qui a servi au dernier G-Code du dessin (_same_inputs)
+        self._starting = None                    # idem, pour le calcul en cours
+        self._slowness = None                    # lenteur du poste, corrigée par chaque calcul
+        self._expected_s = self._started_at = 0.0
+        self._outdated = set()                   # G-Code remplacés alors qu'ils étaient périmés (is_stale)
         self.imported.connect(self.clear_problem)
         self.cleared.connect(self.clear_problem)
         self.generated.connect(lambda *_result: self._set_job_gcode(None))
@@ -147,23 +186,44 @@ class JobController(QObject):
                        document.objects_reset, document.order_changed):
             # Entrer dans des nœuds et en sortir sans rien modifier ne change pas la gravure.
             signal.connect(lambda *_args: None if document.unchanged else self.mark_stale())
+        # Vitesse maximale : question avant le calcul, et durée estimée.
+        machine.changed.connect(lambda changes: self.mark_stale() if "max_speed" in changes else None)
         grbl.changed.connect(lambda changes: self.mark_stale() if set(changes) - self.GCODE_NEUTRAL_GRBL else None)
 
     # -- G-Code périmé
 
     def mark_stale(self, *_args):
         """Un réglage du job a changé : le G-Code généré (s'il y en a un) est à régénérer, et le problème affiché
-        a peut-être disparu (il revient au calcul suivant s'il est toujours là)."""
+        a peut-être disparu (il revient au calcul suivant s'il est toujours là). Un calcul du dessin en cours ne
+        sert plus à rien : il est arrêté."""
         self.clear_problem()
+        self._changed_meanwhile = True
+        if self.running == "drawing":
+            self.cancel()
         if self._job_gcode is not None and not self._stale:
             self._stale = True
             self.gcode_stale_changed.emit(True)
+        self.settings_changed.emit()
 
     def is_stale(self, gcode_text):
-        """Vrai si `gcode_text` est le dernier job généré et que les réglages ont changé depuis."""
-        return self._stale and gcode_text == self._job_gcode
+        """Vrai si `gcode_text` est un job généré ici et que les réglages ont changé depuis : le dernier, ou un plus
+        ancien (« Répéter »). Faux pour un G-Code importé, retouché à la main ou d'une matrice."""
+        if self._stale and gcode_text == self._job_gcode:
+            return True
+        return any(len(gcode_text) == length for length, _hash in self._outdated) \
+            and (len(gcode_text), hash(gcode_text)) in self._outdated
+
+    def needs_calculation(self, gcode_text):
+        """Vrai si le calcul automatique peut remplacer `gcode_text` (la console) : rien encore, ou un job du dessin
+        périmé. Jamais un relief, une matrice, un G-Code importé ou retouché."""
+        return not gcode_text.strip() or (self._inputs is not None and self.is_stale(gcode_text))
 
     def _set_job_gcode(self, gcode_text):
+        if self._stale and self._job_gcode is not None:
+            self._outdated.add((len(self._job_gcode), hash(self._job_gcode)))
+        if gcode_text is not None:
+            self._outdated.discard((len(gcode_text), hash(gcode_text)))
+        self._inputs = None
         self._job_gcode = gcode_text
         self._launch_notes = list(self._pending_notes) if gcode_text is not None else []
         if self._stale:
@@ -172,14 +232,99 @@ class JobController(QObject):
 
     def clear(self):
         """« Nouveau » ou projet ouvert : plus de G-Code de la pièce précédente, même celui qui se calcule encore."""
-        for worker in (self.worker, self.matrix_worker, self.gain_test_worker, self.relief_worker):
+        self.cancel()
+        for worker in (self.matrix_worker, self.gain_test_worker, self.relief_worker):
             if worker is not None:
                 worker.blockSignals(True)
         # Ceux déjà émis par le thread attendent leur tour : livrés maintenant, ils sont effacés avec le reste.
         QCoreApplication.sendPostedEvents(None, QEvent.Type.MetaCall.value)
         self.last_test_matrix_params = None
         self._set_job_gcode(None)
+        self._outdated.clear()
         self.cleared.emit()
+
+    def is_empty(self):
+        """Vrai si le dessin n'a rien à graver (les objets du calque « Ignoré » ne comptent pas)."""
+        return all(o.is_ignored() for o in self.document.closed_objects())
+
+    # -- calcul en cours
+
+    @property
+    def computing(self):
+        """Vrai pendant tout calcul de G-Code : dessin, relief, matrice ou grille de test. Rien ne part au graveur."""
+        return bool(self.running) or any(
+            worker is not None and worker.isRunning() for worker in (self.matrix_worker, self.gain_test_worker))
+
+    def cancel(self):
+        """Arrête le calcul du dessin ou du relief (« Annuler », réglage changé, autre calcul) : son résultat est
+        jeté, le G-Code affiché reste. Le thread s'arrête de lui-même en une fraction de seconde. Renvoie True s'il
+        y avait un calcul à arrêter."""
+        self.automatic = False
+        if not self.running:
+            return False
+        self._learn(finished=False)
+        worker = self.relief_worker if self.running == "relief" else self.worker
+        self.running = ""
+        self._ticket += 1
+        worker.blockSignals(True)
+        worker.requestInterruption()
+        self.stopped.emit()
+        return True
+
+    def shutdown(self):
+        """Fermeture de l'application : calcul arrêté, threads attendus (détruits en route, Qt s'arrête net)."""
+        self.cancel()
+        for worker in self._ending:
+            worker.wait(5000)
+        self._ending = []
+
+    def _start(self, worker, kind):
+        """Lance le thread `worker` ("drawing" ou "relief"). Ses signaux portent le ticket de ce calcul : émis avant
+        un arrêt et livrés après, ils sont ignorés."""
+        # Le thread précédent (arrêté, ou fini à l'instant) est gardé jusqu'à sa vraie fin : Qt plante si on le détruit
+        # avant.
+        self._ending = [old for old in self._ending if not old.isFinished()] + [worker]
+        self._ticket += 1
+        ticket = self._ticket
+        self.running, self._changed_meanwhile, self._started_at = kind, False, time.monotonic()
+        worker.finished.connect(lambda *result: self._finished(ticket, result))
+        worker.progress.connect(lambda pct: self.progress.emit(pct) if ticket == self._ticket else None)
+        worker.error.connect(lambda text: self._failed(ticket, text))
+        # La fenêtre affiche l'aperçu dès le lancement (il se remplit à la fin).
+        self.started.emit()
+        worker.start()
+
+    def _finished(self, ticket, result):
+        if ticket != self._ticket:
+            return
+        self._learn(finished=True)
+        kind, self.running = self.running, ""
+        self.generated.emit(*result)                     # oublie le G-Code suivi…
+        self._set_job_gcode(result[0])                   # … celui-ci est suivi, à jour
+        if kind == "drawing":
+            self._inputs = self._starting
+        if self._changed_meanwhile:
+            self.mark_stale()
+
+    def _failed(self, ticket, text):
+        if ticket != self._ticket:
+            return
+        self.running = ""
+        if not self.automatic:
+            self.failed.emit(text)
+            return
+        log.error("Calcul automatique : %s", text)
+        self.stopped.emit()
+        self.report_problem(tr("gen.failed_body").format(error=text.split("\n", 1)[0]))
+
+    def _learn(self, finished):
+        """Corrige la lenteur du poste d'après un calcul du dessin : fini, sa durée réelle ; arrêté, au moins le temps
+        déjà passé."""
+        if self.running != "drawing" or self._expected_s < 0.5:          # trop court pour mesurer quelque chose
+            return
+        real = (time.monotonic() - self._started_at) / self._expected_s
+        if finished or real > self._slowness:
+            self._slowness = real
 
     # -- réglages de la gravure d'une image et de l'ancienne découpe SVG
 
@@ -329,13 +474,31 @@ class JobController(QObject):
 
     # -- génération du job
 
-    def generate(self):
+    def generate(self, auto=False):
         """Contrôle le job (taille, vitesses, surbalayage, confirmations), puis
-        lance la génération dans un thread. Renvoie True si elle a démarré."""
+        lance la génération dans un thread. Renvoie True si elle a démarré.
+
+        `auto` : calcul que l'utilisateur n'a pas demandé (controllers/auto_compute.py). Il n'ouvre aucune fenêtre :
+        une question ou une erreur va dans le bloc Lancement (problem_changed), sauf une question à laquelle
+        l'utilisateur a déjà répondu pour la même situation. Trop long (AUTO_LIMIT_S), il ne démarre pas et
+        `too_long_s` donne sa durée estimée ; dessin inchangé depuis le dernier calcul, le G-Code redevient à jour
+        sans rien recalculer."""
+        self.too_long_s, self.asking = 0.0, False
+        if self.running == "drawing":
+            if self.automatic and not auto:              # ce calcul-là est déjà en cours : il devient demandé
+                self.automatic = False
+                self.started.emit()
+            return True
+        self.cancel()
+        self.automatic = auto
         try:
             return self._generate()
         except Exception as e:
             error_text = f"{e}\n\n{traceback.format_exc()}"
+            if auto:
+                log.error("Calcul automatique : %s", error_text)
+                self.report_problem(tr("gen.failed_body").format(error=e))
+                return False
             self.log.emit(f"\n; ERREUR AVANT GÉNÉRATION :\n; {error_text}")
             self.dialogs.error(tr("laser.error"), tr("gen.start_failed").format(error=error_text))
             return False
@@ -420,12 +583,17 @@ class JobController(QObject):
                 lines.append(tr("gen.paths_line_open").format(
                     name=issue["name"], count=issue["nearly_closed"], gap=path_checks.MAX_GAP_MM))
         has_duplicates = any(issue["duplicates"] for issue in issues)
+        if self.automatic and tuple(lines) not in self._accepted:
+            self.asking = True
+            self.report_problem(tr("gen.auto_paths").format(lines="\n".join(lines)))
+            return False
         choices = [("remove", tr("gen.paths_remove"))] if has_duplicates else []
         choices.append(("keep", tr("gen.paths_keep")))
-        answer = self.dialogs.choose(tr("gen.paths_title"), tr("gen.paths_body").format(lines="\n".join(lines)),
-                                     choices)
+        answer = self._accepted[tuple(lines)] if self.automatic else self.dialogs.choose(
+            tr("gen.paths_title"), tr("gen.paths_body").format(lines="\n".join(lines)), choices)
         if answer is None:
             return False
+        self._accepted[tuple(lines)] = answer
         if answer == "remove":
             removed = remove_duplicates(layers_data)
             log.info("Génération : %d tracé(s) en double retiré(s) du G-Code", removed)
@@ -463,12 +631,19 @@ class JobController(QObject):
         over_limit = [(name, spd) for name, spd in speeds_to_check if spd > max_speed_limit]
         if over_limit:
             details = "\n".join(f"  • {name} : {spd:.0f} mm/min" for name, spd in over_limit)
-            if not self.dialogs.ask_yes_no(
+            question = (max_speed_limit, details)
+            if self.automatic:
+                if question not in self._accepted:
+                    self.asking = True
+                    self.report_problem(tr("gen.auto_speed").format(limit=max_speed_limit, details=details), "layers")
+                    return False
+            elif not self.dialogs.ask_yes_no(
                     tr("gen.speed_limit_title"),
                     tr("gen.speed_limit_body").format(
                         limit=max_speed_limit, details=details, tab_machine=tr("tab.machine_params"),
                     )):
                 return False
+            self._accepted[question] = True
 
         # Les objets du calque « Ignoré » ne sont ni gravés ni découpés : pas comptés.
         objects = [o for o in self.document.closed_objects() if not o.is_ignored()]
@@ -518,16 +693,20 @@ class JobController(QObject):
                         start=base_x + min_x - vec_overscan_check, tab_grbl=tr("tab.grbl_config")), "grbl")
                     return False
 
+        self._starting = (params, vector_layers_data, raster_items)
+        if self.automatic and self._stale and _same_inputs(self._inputs, self._starting):
+            self._stale = False                          # changement annulé, ou sans effet sur la gravure
+            self.gcode_stale_changed.emit(False)
+            return False
+        if self._slowness is None:
+            self._slowness = pc_slowness()
+        self._expected_s = compute_seconds(vector_layers_data, raster_items, params)
+        if self.automatic and self._expected_s * self._slowness > AUTO_LIMIT_S:
+            self.too_long_s = self._expected_s * self._slowness
+            return False
         self.worker = AdvancedGCodeWorker(None, params, vector_layers_data,
                                           layer_colors=self.layers.colors_by_name(), raster_items=raster_items)
-        self.worker.finished.connect(self.generated)
-        # Après generated (qui oublie le G-Code suivi) : ce job-ci est suivi, à jour.
-        self.worker.finished.connect(lambda gcode, *_rest: self._set_job_gcode(gcode))
-        self.worker.progress.connect(self.progress)
-        self.worker.error.connect(self.failed)
-        # La fenêtre affiche l'aperçu dès le lancement (il se remplit à la fin).
-        self.started.emit()
-        self.worker.start()
+        self._start(self.worker, "drawing")
         return True
 
     # -- gravure en relief
@@ -581,16 +760,11 @@ class JobController(QObject):
             cut = self._relief_cut(settings, params, silhouette)
             if cut is None:
                 return False
+        self.cancel()
         self.relief_worker = ReliefGCodeWorker(level_map, params, settings.passes_per_level,
                                                layer_colors=self.layers.colors_by_name(), cut=cut,
                                                hatch=settings.hatch)
-        self.relief_worker.finished.connect(self.generated)
-        # Après generated (qui oublie le G-Code suivi) : ce relief-ci est suivi, à jour.
-        self.relief_worker.finished.connect(lambda gcode, *_rest: self._set_job_gcode(gcode))
-        self.relief_worker.progress.connect(self.progress)
-        self.relief_worker.error.connect(self.failed)
-        self.started.emit()
-        self.relief_worker.start()
+        self._start(self.relief_worker, "relief")
         return True
 
     def _relief_cut(self, settings, params, silhouette=None):
@@ -721,6 +895,7 @@ class JobController(QObject):
         except Exception as e:
             self.dialogs.error(tr("gcode.export_error_title"), tr("gcode.import_error").format(error=e))
             return
+        self.cancel()
         self.imported.emit(gcode_text, path)
 
     # -- motifs de test
@@ -749,6 +924,7 @@ class JobController(QObject):
             'line_pitch_mm': 1.0 / max(self.placement.lines_mm, 0.1),
             'machine_limits': self.machine_limits(),
         }
+        self.cancel()
         result = bidir_test_gcode(params)
         # La matrice de test mémorisée ne correspond plus au G-Code affiché.
         self.last_test_matrix_params = None
@@ -774,6 +950,7 @@ class JobController(QObject):
             return False
         params = dataclasses.replace(self.build_params(), width_mm=w_mm, height_mm=h_mm, lines_mm=lines_mm,
                                      algo="Floyd-Steinberg")
+        self.cancel()
         self.gain_test_worker = AdvancedGCodeWorker(arr, params, None)
         self.gain_test_worker.finished.connect(self._on_gain_test_ready)
         self.gain_test_worker.error.connect(self.failed)
@@ -819,6 +996,7 @@ class JobController(QObject):
             params['cell_h'] = tile['h_mm']
         self.last_test_matrix_params = dict(params)
 
+        self.cancel()
         self.matrix_worker = TestMatrixWorker(params)
         self.matrix_worker.finished.connect(self.generated)
         self.matrix_worker.start()
