@@ -10,7 +10,7 @@
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 # Must equal __version__ in src/laser_compagnon/__init__.py (checked in %%check).
-%global base_version 0.1.0
+%global base_version 1.0.0
 %global libdir %{_prefix}/lib/laser-compagnon
 
 %global apiflask_version 3.1.3
@@ -221,5 +221,8 @@ fi
 
 
 %changelog
+* Mon Dec 21 2026 Antoine Le Morvan <antoine@le-morvan.com> - 1.0.0-1
+- Version 1.0.0, released with Laser Studio Pro 3.0.6
+
 * Sun Dec 06 2026 Antoine Le Morvan <antoine@le-morvan.com> - 0.1.0-1
 - Initial package
