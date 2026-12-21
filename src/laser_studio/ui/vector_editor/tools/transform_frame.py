@@ -94,13 +94,13 @@ class TransformFrame:
     # -- objets concernés
 
     def objects(self):
-        """Objets transformables : la sélection, si aucun n'est verrouillé, masqué ni ignoré."""
+        """Objets transformables : la sélection, si aucun n'est verrouillé, masqué, ignoré ni hors du groupe ouvert."""
         canvas = self.canvas
         if canvas.draw_tool or canvas.nodes.active:
             return []
         items = canvas.selected_items_vector()
         objects = [item.obj for item in items]
-        if not objects or any(item.inactive or item.obj.is_locked() for item in items):
+        if not objects or any(item.inactive or item.locked for item in items):
             return []
         return objects
 

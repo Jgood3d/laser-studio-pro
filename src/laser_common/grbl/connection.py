@@ -1,21 +1,42 @@
 """Gestionnaire de connexion USB / GRBL."""
-import logging
+import contextlib
+import math
 import time
 import threading
 import re
 import serial
 import serial.tools.list_ports
 
+from laser_common.grbl.commands import SOFT_RESET
+from laser_common.grbl.journal import exchange_logger
 from laser_common.grbl.simulator import SIMULATED_PORT, SimulatedGrblSerial, simulation_speed
+from laser_common.grbl.streaming import ERROR, OK, classify
 
 # Même nom que laser_studio.core.debug_log.LOGGER_NAME : le journal de gravure de Laser Studio le capte.
-log = logging.getLogger("laser_studio.gravure")
+log = exchange_logger("laser_studio.gravure")
 
-# Rapport de statut GRBL temps réel, ex : "<Idle|MPos:0.000,0.000,0.000|FS:0,0>"
-# ou avec WPos (coordonnées travail) selon le firmware/réglage $10.
-_STATUS_RE = re.compile(r'<([A-Za-z]+)[^|>]*\|(?:MPos|WPos):(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)')
-# Décalage de l'origine de travail (G92, G54…), envoyé de temps en temps et aussitôt après un changement.
-_WCO_RE = re.compile(r'\|WCO:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)')
+# Rapport d'état complet, ex : « <Idle|MPos:0.000,0.000,0.000|FS:0,0> ». Sans le « > » final, la ligne est tronquée.
+_REPORT_RE = re.compile(r'<\s*([A-Za-z]*)[^<>]*>')
+# Coordonnées d'un champ (MPos, WPos, WCO) : deux axes (graveurs sans Z) ou plus. Elles ne comptent que si le champ
+# est entier, suivi du champ suivant ou de la fin : un nombre coupé donnerait une fausse position.
+_NUMBER = r'-?\d+(?:\.\d+)?'
+_AXES_RES = {name: re.compile(rf'[|,]\s*{name}:\s*({_NUMBER}(?:\s*,\s*{_NUMBER})+)\s*(?=[|>]|,\s*[A-Za-z]+:)')
+             for name in ("MPos", "WPos", "WCO")}
+# Position inconnue : jamais 0, qui serait une vraie position. NaN traverse les calculs et les signaux Qt (float).
+UNKNOWN_POSITION = (math.nan, math.nan, math.nan)
+
+
+def _read_axes(report, name):
+    """(x, y, z) du champ `name` d'un rapport d'état : Z à 0 s'il manque, axes suivants ignorés ;
+    UNKNOWN_POSITION si le champ est absent ou illisible."""
+    match = _AXES_RES[name].search(report)
+    if not match:
+        return UNKNOWN_POSITION
+    values = [value.strip() for value in match.group(1).split(",")]
+    # GRBL écrit toutes les valeurs avec le même nombre de décimales : sinon, des caractères se sont perdus en route.
+    if len({len(value.partition(".")[2]) for value in values}) > 1:
+        return UNKNOWN_POSITION
+    return tuple(([float(value) for value in values] + [0.0])[:3])
 
 
 class LaserUSBController:
@@ -30,6 +51,9 @@ class LaserUSBController:
         self.last_x = None
         self.last_y = None
         self.last_z = None
+        # Remplacé à chaque reset demandé : qui envoie plusieurs lignes retient sa valeur au départ, et s'arrête dès
+        # qu'elle a changé (voir send_command) : après un arrêt d'urgence, plus aucune de ses lignes ne part.
+        self.last_reset = object()
         self.work_offset = (0.0, 0.0, 0.0)   # dernier WCO reçu : MPos - WCO = position de travail
         # Retenus même après une déconnexion (voir disconnect) : nécessaires
         # pour tenter une reconnexion automatique sur le MÊME port après une
@@ -39,30 +63,25 @@ class LaserUSBController:
 
     @staticmethod
     def parse_status_line(line):
-        """Parse une ligne de rapport de statut GRBL temps réel. Renvoie
-        (état, x, y, z) ou None si la ligne ne correspond pas au format
-        attendu."""
-        m = _STATUS_RE.match(line.strip())
-        if not m:
+        """Lit une ligne de rapport d'état GRBL : (état, x, y, z), ou None si ce n'est pas un rapport complet
+        « <…> ». Un rapport complet prouve que le graveur répond, même sans position lisible : x, y et z valent
+        alors NaN (UNKNOWN_POSITION)."""
+        match = _REPORT_RE.match(line.strip())
+        if not match:
             return None
-        state = m.group(1)
-        try:
-            x, y, z = float(m.group(2)), float(m.group(3)), float(m.group(4))
-        except ValueError:
-            return None
-        return state, x, y, z
+        return match.group(1), *_read_axes(match.group(), "WPos" if "WPos:" in match.group() else "MPos")
 
     def update_last_status(self, line):
-        """Parse une ligne de statut et met à jour last_state/x/y/z si elle
-        est valide. Renvoie (état, x, y, z) en coordonnées de travail, celles du G-Code et de l'aperçu :
-        une position machine (MPos, $10=1) est corrigée du dernier décalage WCO reçu, pour qu'après un
-        « Origine ici » (G92 X0 Y0) la tête soit en 0:0. None si la ligne n'est pas un statut."""
+        """Lit une ligne d'état et met à jour last_state/x/y/z. Renvoie (état, x, y, z) en coordonnées de
+        travail, celles du G-Code et de l'aperçu : une position machine (MPos, $10=1) est corrigée du dernier
+        décalage WCO reçu, pour qu'après un « Origine ici » (G92 X0 Y0) la tête soit en 0:0. Position inconnue :
+        NaN, voir parse_status_line. None si la ligne n'est pas un rapport complet."""
         parsed = self.parse_status_line(line)
         if parsed:
-            wco = _WCO_RE.search(line)
-            if wco:
-                self.work_offset = tuple(float(v) for v in wco.groups())
-            if "|MPos:" in line:
+            if "WCO:" in line:
+                # Illisible : décalage inconnu, donc position aussi, jusqu'au prochain WCO (l'ancien serait périmé).
+                self.work_offset = _read_axes(line, "WCO")
+            if "WPos:" not in line:
                 state, x, y, z = parsed
                 ox, oy, oz = self.work_offset
                 parsed = (state, x - ox, y - oy, z - oz)
@@ -80,8 +99,10 @@ class LaserUSBController:
         interroge lui-même périodiquement, pour éviter toute concurrence
         d'accès au port série entre deux threads.
 
-        None : pas de réponse dans le délai. Une erreur du port (câble débranché) n'est pas avalée : elle
-        remonte (OSError, dont serial.SerialException) pour que StatusPollThread ferme la connexion."""
+        None : pas de réponse dans le délai (une ligne tronquée n'en est pas une) ; un graveur qui répond sans
+        position lisible rend une position NaN (parse_status_line). Une erreur du port (câble débranché) n'est
+        pas avalée : elle remonte (OSError, dont serial.SerialException) pour que StatusPollThread ferme
+        la connexion."""
         with self._lock:
             if not (self.ser and self.ser.is_open):
                 return None
@@ -89,8 +110,9 @@ class LaserUSBController:
             start = time.time()
             while time.time() - start < timeout:
                 line = self.ser.readline().decode('utf-8', errors='ignore').strip()
-                if line.startswith('<'):
-                    return self.update_last_status(line)
+                parsed = self.update_last_status(line)
+                if parsed:
+                    return parsed
             return None
 
     def port_present(self):
@@ -197,26 +219,33 @@ class LaserUSBController:
     SLOW_COMMAND_TIMEOUT = 90.0
     DEFAULT_COMMAND_TIMEOUT = 2.0
 
-    def send_command(self, cmd, timeout=None):
+    def send_command(self, cmd, timeout=None, since=None):
         """Envoie une commande et lit la réponse jusqu'à 'ok' / 'error' /
         'ALARM'. `timeout` (secondes) : par défaut 2 s, porté à 90 s pour le
         homing ($H, $HX...) afin de ne pas renvoyer une réponse tronquée
-        pendant que la machine est encore en mouvement."""
+        pendant que la machine est encore en mouvement.
+
+        `since` (last_reset relevé au départ d'une suite de commandes) : rien n'est envoyé si un reset a été
+        demandé depuis. Un reset demandé pendant l'attente de la réponse y met fin : GRBL ne répondra plus, et le
+        reset attend ce verrou."""
         if timeout is None:
             timeout = (self.SLOW_COMMAND_TIMEOUT if cmd.strip().upper().startswith("$H")
                        else self.DEFAULT_COMMAND_TIMEOUT)
         with self._lock:
             if not (self.ser and self.ser.is_open):
                 return "Non connecté"
+            reset = self.last_reset
+            if since is not None and since is not reset:
+                return "Annulé (reset)"
             try:
                 self.ser.write(f"{cmd.strip()}\n".encode())
                 response_lines = []
                 start_time = time.time()
-                while True:
+                while self.last_reset is reset:
                     line = self.ser.readline().decode('utf-8', errors='ignore').strip()
                     if line:
                         response_lines.append(line)
-                        if line == 'ok' or line.startswith(('error', 'ALARM')):
+                        if classify(line) in (OK, ERROR):
                             break
                     if time.time() - start_time > timeout:
                         log.warning("USB : commande %r sans réponse finale après %.1f s", cmd.strip(), timeout)
@@ -232,8 +261,12 @@ class LaserUSBController:
                 self.ser = None
                 return f"ERROR: Connexion perdue ({e})"
 
-    def send_raw_byte(self, raw_bytes):
-        with self._lock:
+    def send_raw_byte(self, raw_bytes, wait=True):
+        """Envoie une commande temps réel. Un reset annule d'abord les suites de commandes en cours (last_reset).
+        `wait` faux : écrit sans attendre le verrou du port (arrêt d'urgence pendant une prise d'origine)."""
+        if raw_bytes == SOFT_RESET:
+            self.last_reset = object()          # avant le verrou : celui qui l'attend aussi doit le voir
+        with self._lock if wait else contextlib.nullcontext():
             if self.ser and self.ser.is_open:
                 try:
                     log.info("USB : commande temps réel %r", raw_bytes)

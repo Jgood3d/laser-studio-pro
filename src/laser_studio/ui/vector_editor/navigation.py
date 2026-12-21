@@ -99,8 +99,17 @@ class ViewNavigator:
             except RuntimeError:                        # objet supprimé entre-temps
                 pass
         plate = self._plate()
-        if rect.isNull():
-            rect = plate
+        self._frame(plate if rect.isNull() else rect, margin_px, max_scale)
+
+    def show_plate(self):
+        """Ctrl+0 : tout le plateau dans la vue, même avec une sélection ; un cadrage en attente est oublié."""
+        self._timer.stop()
+        self._pending_items, self._pending = None, False
+        self._frame(self._plate())
+
+    def _frame(self, rect, margin_px=60, max_scale=6.0):
+        view, plate = self.view, self._plate()
+        scene = view.scene()
         if rect.isNull():
             return
         viewport = view.viewport().size()

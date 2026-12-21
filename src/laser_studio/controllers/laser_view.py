@@ -71,7 +71,7 @@ class LaserViewController(QObject):
         editor = self.editor
         # Un objet masqué est gravé quand même (le masquage ne joue que sur l'affichage) ; un objet ignoré ou de
         # construction ne l'est pas.
-        objects = [obj for obj in editor.document.objects if not (obj.is_ignored() or obj.is_construction())]
+        objects = [obj for obj in editor.document.closed_objects() if not (obj.is_ignored() or obj.is_construction())]
         layers_data = extract_vector_layer_data(objects, editor.layers)
         preview = contour_preview(layers_data, safe_cut_order=getattr(self.grbl, "safe_cut_order", True),
                                   merge_edges=getattr(self.grbl, "merge_edges", False))

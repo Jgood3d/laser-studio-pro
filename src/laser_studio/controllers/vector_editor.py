@@ -109,9 +109,6 @@ class VectorEditorController(QObject):
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
-        # Outil « Nœuds » choisi sans tracé sélectionné : le prochain tracé choisi passe en édition des nœuds.
-        # (branché par ui/vector_editor/builder.py : canvas.selection_changed et canvas.nodes_mode_changed)
-        self._nodes_tool = False
 
     @contextmanager
     def changing(self, objects, show=True):
@@ -134,12 +131,16 @@ class VectorEditorController(QObject):
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
             "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
             "nodes": canvas.nodes.enter,
-            "copy": self.copy_selected, "paste": self.paste_clipboard, "group": self.grouping.group_selection,
+            "copy": self.copy_selected, "cut": self.cut_selected, "paste": self.paste_clipboard,
+            "group": self.grouping.group_selection,
             "ungroup": self.grouping.ungroup_selection, "resize": self.resize_group,
             "close_path": self.close_selected_path,
             "text_follow": self.text_follow.follow_selection, "medal": self.text_follow.medal,
+            "text_resync": self.text_follow.resync_selected,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
+            # Le cadre de la sélection garde sa taille à l'écran : il suit le nouveau zoom.
+            "zoom_plate": lambda: (canvas.navigation.show_plate(), canvas.frame.sync()),
             "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
             "distribute_gap_h": lambda: self.distribute_with_gap("h"),
@@ -162,7 +163,14 @@ class VectorEditorController(QObject):
             "concentric": self.shapes.concentric_selection, "notches": self.shapes.notch_selection,
             "transform": self.transforms.transform_dialog, "scale_by_measure": self.transforms.scale_by_measure,
             "node_start": lambda: self.on_node(canvas.nodes.set_start, None),
+            "segment_delete": canvas.nodes.delete_selected_segments,
+            "segment_dissolve": canvas.nodes.dissolve_selected_segments, "segment_split": canvas.nodes.start_split,
+            "node_cut": canvas.nodes.delete_chosen, "node_dissolve": canvas.nodes.dissolve_chosen,
+            "node_link": canvas.nodes.link_ends, "node_separate": canvas.nodes.separate,
+            "nodes_exit": canvas.nodes.exit,
         }
+        for where in ("center", "first", "last"):
+            commands[f"node_merge_{where}"] = lambda where=where: canvas.nodes.merge(where)
         selection = self.selection
         commands.update({
             "paste_in_place": lambda: self.paste_clipboard(in_place=True),
@@ -175,8 +183,10 @@ class VectorEditorController(QObject):
         })
         for criterion in SIMILAR:
             commands[f"select_same_{criterion}"] = lambda criterion=criterion: selection.select_similar(criterion)
-        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-…
-            commands[operation] = lambda operation=operation: self.grouping.group_selection(operation)
+        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-… : un seul tracé
+            commands[operation] = lambda operation=operation: self.grouping.fuse_selection(operation)
+            # Maj + bouton : groupe combiné, modifiable (objets d'origine gardés)
+            commands[f"{operation}_group"] = lambda operation=operation: self.grouping.group_selection(operation)
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
         for kind in ("cusp", "smooth", "symmetric", "auto"):
@@ -202,7 +212,7 @@ class VectorEditorController(QObject):
             self.canvas.sketch.exit()
             self.choose_nodes_tool()
             return
-        self._nodes_tool = False
+        self.canvas.nodes.waiting = False
         if self.canvas.nodes.active:
             self.canvas.nodes.exit()
         if self.canvas.sketch.active and not self.canvas.sketch.accepts(tool):
@@ -230,28 +240,30 @@ class VectorEditorController(QObject):
         self.canvas.document.notify_changed([obj])
 
     def choose_nodes_tool(self):
-        """Bouton « Nœuds » (comme dans Inkscape) : le tracé sélectionné passe en édition de ses nœuds (un groupe
-        combiné, une union…, est d'abord changé en tracé) ; sinon l'outil attend qu'on choisisse un tracé. Une
-        forme ou un texte n'est pas converti (le menu « Éditer les nœuds » le fait, à la demande)."""
+        """Bouton « Nœuds » (comme dans Inkscape) : le tracé ou la forme sélectionnée passe en édition de ses nœuds ;
+        sinon l'outil attend qu'on choisisse un tracé, ou qu'on clique un objet d'un groupe, édité sur place. Une
+        forme cliquée ou un texte n'est pas converti (le menu « Éditer les nœuds » le fait, à la demande)."""
         self.canvas.set_draw_tool(None)
         selected = self.canvas.selected_items_vector()
-        self._nodes_tool = False            # la conversion change la sélection : pas d'attente à ce moment-là
+        self.canvas.nodes.waiting = False            # la conversion change la sélection : pas d'attente à ce moment-là
         if len(selected) == 1 and path_ops.opens_directly(selected[0].obj) and self.canvas.nodes.enter(selected[0]):
             self.status.emit(tr("vector.nodes_hint"))
             return
-        self._nodes_tool = True
+        self.canvas.nodes.waiting = True
         self.draw_tool_changed.emit("nodes")
         self.status.emit(tr("vector.nodes_pick"))
 
     def on_selection_for_nodes(self, obj):
         """Sélection changée : l'outil « Nœuds » en attente prend le tracé choisi."""
-        if self._nodes_tool and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
+        if self.canvas.nodes.waiting and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
             self.edit_object(obj)
 
     def on_nodes_mode_changed(self, active):
         """Le bouton « Nœuds » suit l'édition des nœuds, quelle que soit la façon d'y entrer ou d'en sortir."""
-        self._nodes_tool = active
+        self.canvas.nodes.waiting = active
         self.draw_tool_changed.emit("nodes" if active else None)
+        if not active:
+            self.grouping.finish_direct_edit()
 
     def require_layers(self):
         """Vrai s'il existe au moins un calque ; sinon, le dit."""
@@ -458,12 +470,12 @@ class VectorEditorController(QObject):
     def delete_selected(self):
         """Supprime les objets sélectionnés (Suppr). Annulable."""
         objects = self.selected_objects()
-        self.canvas.nodes.exit()
+        if objects:
+            self.canvas.push_undo_snapshot()
+        self.document.remove_all(objects)
+        self.canvas.nodes.exit()                # après : sortir referme le groupe de l'objet édité
         if not objects:
             return
-        self.canvas.push_undo_snapshot()
-        for obj in objects:
-            self.document.remove(obj)
         self.properties_changed.emit(None)
 
     def copy_selected(self):
@@ -475,6 +487,11 @@ class VectorEditorController(QObject):
             mime = QMimeData()
             mime.setData(CLIPBOARD_MARK, b"1")
             QGuiApplication.clipboard().setMimeData(mime)
+
+    def cut_selected(self):
+        """Ctrl+X : copie les objets sélectionnés, puis les supprime. Annulable."""
+        self.copy_selected()
+        self.delete_selected()
 
     def paste_clipboard(self, in_place=False):
         """Ctrl+V : colle les objets copiés, décalés pour rester distincts de l'original, et les sélectionne ;

@@ -225,5 +225,32 @@ class BezierPathTests(unittest.TestCase):
         self.assertAlmostEqual(path.boundingRect().width(), 40.0, places=1)
 
 
+class SlideNodeTests(unittest.TestCase):
+    def test_corner_slides_on_its_sides_and_keeps_its_index(self):
+        for i, side, expected in ((1, "next", (10, 5)), (1, "prev", (5, 0)), (0, "prev", (0, 5)), (3, "next", (0, 5))):
+            sub = Subpath([Node(0, 0), Node(10, 0), Node(10, 10), Node(0, 10)], True)
+            bezier_nodes.slide_node(sub, i, side, 0.5)
+            self.assertEqual(len(sub.nodes), 4)
+            self.assertEqual((sub.nodes[i].x, sub.nodes[i].y), expected)
+            self.assertTrue(sub.closed)
+
+    def test_smooth_node_slides_on_the_curve_and_keeps_its_shape(self):
+        k = 0.5522847498 * 10
+        circle = Subpath([Node(10, 0, (10, -k), (10, k), "smooth"), Node(0, 10, (k, 10), (-k, 10), "smooth"),
+                          Node(-10, 0, (-10, k), (-10, -k), "smooth"), Node(0, -10, (-k, -10), (k, -10), "smooth")],
+                         True)
+        bezier_nodes.slide_node(circle, 0, "next", 0.4)
+        self.assertGreater(circle.nodes[0].y, 3.0)
+        for i in range(4):
+            for t in (0.0, 0.3, 0.5, 0.8):
+                self.assertAlmostEqual(math.hypot(*bezier_nodes.point_at(circle.segment(i), t)), 10.0, delta=0.1)
+
+    def test_a_chosen_segment_slides_outwards(self):
+        sub = Subpath([Node(0, 0), Node(10, 0), Node(10, 10), Node(0, 10)], True)
+        self.assertEqual(bezier_nodes.slide_sides(sub, {1, 2}), {1: ("prev",), 2: ("next",)})
+        self.assertEqual(bezier_nodes.slide_sides(sub, {1}), {1: ("prev", "next")})
+        self.assertEqual(bezier_nodes.slide_sides(Subpath(sub.nodes), {0, 2}), {0: ("next",), 2: ("prev", "next")})
+
+
 if __name__ == "__main__":
     unittest.main()

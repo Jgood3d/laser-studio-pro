@@ -4,7 +4,7 @@ chaque fonction rend de nouveaux sous-tracés et ne modifie pas ceux qu'elle re�
 import copy
 import math
 
-from laser_studio.vector.bezier_nodes import Node, Subpath, set_kind
+from laser_studio.vector.bezier_nodes import Node, Subpath, can_close, set_kind
 from laser_studio.vector.path_edit import polyline
 
 SIMPLIFY_MM = 0.1          # écart toléré par défaut entre le tracé simplifié et l'original
@@ -99,6 +99,72 @@ def set_start(sub, i):
     if sub.closed:
         result.nodes = result.nodes[i:] + result.nodes[:i]
     return result
+
+
+def _chain(subpaths, a, b):
+    """Deux tracés ouverts touchés par leurs bouts a et b : (celui qui finit là, celui qui en repart), ou None."""
+    (pa, ia), (pb, ib) = a, b
+    first, second = subpaths[pa], subpaths[pb]
+    if first.closed or second.closed or ia not in (0, len(first.nodes) - 1) or ib not in (0, len(second.nodes) - 1):
+        return None
+    return first if ia else reverse(first), reverse(second) if ib else second
+
+
+def link_ends(subpaths, a, b):
+    """Une droite entre les bouts a et b (sous-tracé, nœud) de tracés ouverts : le tracé se ferme, ou les deux n'en
+    font plus qu'un. Renvoie (sous-tracés, (sous-tracé, segment) ajouté), ou None si ce n'est pas possible."""
+    (pa, ia), (pb, ib) = a, b = sorted((a, b))
+    if pa == pb:
+        sub = copy.deepcopy(subpaths[pa])
+        if (ia, ib) != (0, len(sub.nodes) - 1) or not can_close(sub):
+            return None
+        sub.nodes[0].handle_in = sub.nodes[-1].handle_out = None
+        sub.closed = True
+        return [sub if p == pa else s for p, s in enumerate(subpaths)], (pa, ib)
+    chain = _chain(subpaths, a, b)
+    if chain is None:
+        return None
+    head, tail = copy.deepcopy(chain)
+    head.nodes[-1].handle_out = tail.nodes[0].handle_in = None
+    joined = Subpath(head.nodes + tail.nodes)
+    return [joined if p == pa else s for p, s in enumerate(subpaths) if p != pb], (pa, len(head.nodes) - 1)
+
+
+def merge_nodes(subpaths, a, b, point):
+    """Les nœuds a et b (sous-tracé, nœud) réunis en un seul, en `point` : deux voisins, ou deux bouts de tracés
+    ouverts (le tracé se ferme, ou les deux n'en font plus qu'un). Renvoie (sous-tracés, clé du nœud), ou None si
+    ces nœuds ne peuvent pas se rejoindre."""
+    (pa, ia), (pb, ib) = a, b = sorted((a, b))
+    first = subpaths[pa]
+
+    def joined(before, after):
+        def follow(node, handle):
+            return None if handle is None else (handle[0] + point[0] - node.x, handle[1] + point[1] - node.y)
+        return Node(*point, handle_in=follow(before, before.handle_in), handle_out=follow(after, after.handle_out))
+
+    if pa != pb:
+        chain = _chain(subpaths, a, b)
+        if chain is None:
+            return None
+        head, tail = chain
+        merged = Subpath(head.nodes[:-1] + [joined(head.nodes[-1], tail.nodes[0])] + tail.nodes[1:])
+        key = (pa, len(head.nodes) - 1)
+        return [merged if p == pa else s for p, s in enumerate(subpaths) if p != pb], key
+    n, nodes, closed = len(first.nodes), first.nodes, first.closed
+    if n < 3 or ia == ib:
+        return None
+    if ib == ia + 1:
+        nodes, key = nodes[:ia] + [joined(nodes[ia], nodes[ib])] + nodes[ib + 1:], (pa, ia)
+    elif (ia, ib) == (0, n - 1):
+        nodes, key, closed = [joined(nodes[-1], nodes[0])] + nodes[1:-1], (pa, 0), True
+    else:
+        return None
+    merged = Subpath(nodes, closed)
+    if closed and len(nodes) < 3 and all(merged.segment(i)[1] is None for i in range(2)):
+        if not first.closed:
+            return None                            # deux droites qui se replieraient l'une sur l'autre
+        merged.closed = False
+    return [merged if p == pa else s for p, s in enumerate(subpaths)], key
 
 
 def _ends(sub):

@@ -18,26 +18,31 @@ Arrêts :
 Statuts : running, finished, cancelled, interrupted (erreur GRBL, port perdu, arrêt d'urgence, coupure de
 courant). Une gravure interrompue peut être reprise (resume_from) : son point de reprise (lignes acquittées,
 position de la tête) est écrit sur disque toutes les RESUME_SAVE_INTERVAL secondes ; au redémarrage, une
-gravure restée « running » est marquée interrompue, jamais relancée seule.
+gravure restée « running » est marquée interrompue, jamais relancée seule. Reprise refusée, pour tout client :
+une seconde fois (resumed_by, sous verrou : deux clics simultanés n'en lancent qu'une), et position perdue sans
+nouvelle prise d'origine, sauf sur une machine dont les réglages lus disent qu'elle n'en a pas
+(homing_required : la fin du job serait gravée décalée ; réglages illisibles : origine exigée).
 
 Chaque gravure a son journal (jobs/logs/<id>.log) : les messages de l'envoi, écrits par son thread.
 """
 import datetime
 import json
 import logging
+import math
 import os
 import threading
 import time
 import uuid
 
 from laser_common.files import atomic_write_text
-from laser_common.grbl.commands import CYCLE_START, FEED_HOLD, SOFT_RESET
+from laser_common.grbl.commands import CYCLE_START, FEED_HOLD, SOFT_RESET, homing_support
+from laser_common.grbl.journal import exchange_logger
 from laser_common.grbl.streaming import resume_gcode
 from laser_common.grbl.workers import GcodeStreamer, hold_then_reset
 from laser_common.power import inhibit_sleep
 from laser_compagnon.machines import MachineError
 
-log = logging.getLogger("laser_compagnon.jobs")
+log = exchange_logger("laser_compagnon.jobs")
 
 JOBS_FILE = "jobs.json"
 RUNNING_DIR = os.path.join("jobs", "running")
@@ -95,6 +100,9 @@ class JobHistory:
     def all(self, machine_id=None):
         """Gravures, les plus récentes d'abord."""
         records = [r for r in self._load() if machine_id is None or r["machine_id"] == machine_id]
+        # Heure à la seconde : à égalité, la dernière ajoutée d'abord (tri stable ; les clients reprennent la
+        # plus récente).
+        records.reverse()
         return sorted(records, key=lambda r: r["started"], reverse=True)
 
     def _running_path(self, machine_id):
@@ -131,6 +139,11 @@ class JobHistory:
                 record.update(status="interrupted", error="service_stopped", position_lost=True)
             if stale:
                 self._save(records)
+
+
+def _head(status):
+    """Position [x, y] de la tête d'après (état, x, y, z), ou None si elle est inconnue (NaN)."""
+    return None if math.isnan(status[1]) else [status[1], status[2]]
 
 
 class ActiveJob:
@@ -182,6 +195,7 @@ class JobManager:
         self.logs_dir = os.path.join(data_dir, LOGS_DIR)
         os.makedirs(self.logs_dir, mode=0o700, exist_ok=True)
         self._lock = threading.Lock()
+        self._resume_lock = threading.Lock()      # resume_from : vérifier puis marquer, sans course entre clients
         files.in_use = self.file_in_use
         for name in JOB_LOGGERS:
             logger = logging.getLogger(name)
@@ -211,17 +225,30 @@ class JobManager:
 
     def resume_from(self, machine_id, job_id):
         """Reprend une gravure interrompue là où elle s'était arrêtée (resume_gcode : état du G-Code au point
-        de reprise, retour de la tête au trait en cours)."""
-        previous = self.history.get(job_id)
-        if previous["status"] != "interrupted":
-            raise MachineError("not_resumable", "seule une gravure interrompue peut être reprise")
-        record = self.files.get(previous["file_id"])
-        head = tuple(previous["head"]) if previous.get("head") else None
-        resume = resume_gcode(self.files.read_text(previous["file_id"]), previous["acked"], head=head)
-        if resume is None:
-            raise MachineError("nothing_to_resume", "il ne reste rien à graver")
-        text, line, _total = resume
-        return self._launch(machine_id, record, text, resumed_from=job_id, start_line=line)
+        de reprise, retour de la tête au trait en cours). Une seule fois ; position perdue : après une nouvelle
+        prise d'origine si la machine la gère ($22), sinon permise (le client avertit, comme en USB)."""
+        with self._resume_lock:
+            previous = self.history.get(job_id)
+            if previous["status"] != "interrupted":
+                raise MachineError("not_resumable", "seule une gravure interrompue peut être reprise")
+            if previous.get("resumed_by"):
+                raise MachineError("already_resumed", "cette gravure a déjà été reprise")
+            machine = self.registry.get(machine_id)
+            # Dans le doute, l'origine : seule une machine dont on a lu qu'elle n'en a pas ($22=0 ou absent) s'en passe.
+            support = homing_support(machine.read_missing_settings())
+            no_homing = support is not None and support[0] is False
+            if previous.get("position_lost") and not machine.to_dict()["homed"] and not no_homing:
+                raise MachineError("homing_required",
+                                   "position perdue : faire une prise d'origine avant de reprendre la gravure")
+            record = self.files.get(previous["file_id"])
+            head = tuple(previous["head"]) if previous.get("head") else None
+            resume = resume_gcode(self.files.read_text(previous["file_id"]), previous["acked"], head=head)
+            if resume is None:
+                raise MachineError("nothing_to_resume", "il ne reste rien à graver")
+            text, line, _total = resume
+            job = self._launch(machine_id, record, text, resumed_from=job_id, start_line=line)
+            self.history.update(job_id, resumed_by=job.id)
+            return job
 
     def _check(self, machine, record):
         status = machine.to_dict()
@@ -249,8 +276,11 @@ class JobManager:
     def _launch(self, machine_id, record, text, resumed_from=None, start_line=1):
         with self._lock:
             machine = self.registry.get(machine_id)
+            # Relevé avant les vérifications : un arrêt d'urgence pendant le lancement annule la gravure.
+            since = getattr(machine.usb, "last_reset", None)
             self._check(machine, record)
-            streamer = GcodeStreamer(machine.usb, text, error_stop_text="Machine arrêtée après une erreur GRBL")
+            streamer = GcodeStreamer(machine.usb, text, since=since,
+                                     error_stop_text="Machine arrêtée après une erreur GRBL")
             job = ActiveJob(machine_id, record, len(streamer.lines), resumed_from, start_line)
             streamer.on_progress = lambda sent, _total: setattr(job, "sent", sent)
             streamer.on_status = lambda *status: self._on_status(machine, job, status)
@@ -272,7 +302,7 @@ class JobManager:
 
     def _on_status(self, machine, job, status):
         machine.update_status(*status)
-        job.head = [status[1], status[2]]
+        job.head = _head(status)
 
     def _on_acked(self, job, acked):
         job.acked = acked
@@ -325,7 +355,7 @@ class JobManager:
             stopped = self._stopped_head(usb)
             if stopped:
                 machine.update_status(*stopped)            # état réel après l'arrêt (souvent Alarm)
-                job.head = [stopped[1], stopped[2]]
+                job.head = _head(stopped)
         self._record_end(machine, job, status, error=error, position_lost=position_lost)
 
     @staticmethod
@@ -339,6 +369,8 @@ class JobManager:
         return None
 
     def _record_end(self, machine, job, status, error=None, position_lost=False):
+        if position_lost:
+            machine.set_status(homed=False)       # erreur GRBL en mouvement aussi : origine à refaire
         duration = round(time.monotonic() - job.started_at, 1)
         self.history.update(job.id, status=status, ended=_now_iso(), duration_s=duration, acked=job.acked,
                             head=job.head, error=error, position_lost=position_lost)
@@ -395,7 +427,7 @@ class JobManager:
         if machine.activity == "homing":
             # La prise d'origine garde le verrou du port jusqu'à 90 s : écrire sans l'attendre (pyserial accepte
             # une écriture pendant qu'un autre thread lit).
-            usb.ser.write(SOFT_RESET)
+            usb.send_raw_byte(SOFT_RESET, wait=False)
         else:
             usb.send_raw_byte(SOFT_RESET)
         machine.set_status(homed=False)

@@ -21,9 +21,11 @@ class DocumentItems:
         self._items = {}                  # id(objet) -> élément : un objet n'est pas forcément hachable
         document.object_added.connect(self._add)
         document.object_removed.connect(self._remove)
+        document.objects_leaving.connect(self._deselect)
         document.objects_changed.connect(self.refresh)
         document.objects_reset.connect(self._reset)
         document.order_changed.connect(self._apply_order)
+        document.open_groups_changed.connect(self._apply_outside)
 
     # -- lecture
 
@@ -63,10 +65,25 @@ class DocumentItems:
         return [obj for obj in self.document.objects if id(obj) in wanted]
 
     def select_all_active(self):
-        """Ctrl+A : tous les objets, sauf les masqués ou ignorés (ils se sélectionnent depuis la liste)."""
-        for item in self.all():
-            if not item.inactive:
-                item.setSelected(True)
+        """Ctrl+A : tous les objets, sauf les masqués ou ignorés (ils se sélectionnent depuis la liste),
+        et ceux hors du groupe ouvert. La scène prévient une seule fois, pas à chaque objet."""
+        self._set_selected([item for item in self.all() if not (item.inactive or item.outside)], True)
+
+    def _deselect(self, objects):
+        """Des objets vont être retirés d'un coup : désélectionnés avant, en une fois ; sinon chaque retrait
+        ferait refaire le cadre, le panneau et la liste."""
+        self._set_selected([item for item in map(self.item_for, objects) if item is not None], False)
+
+    def _set_selected(self, items, selected):
+        items = [item for item in items if item.isSelected() != selected]
+        blocked = self.scene.blockSignals(True)
+        try:
+            for item in items:
+                item.setSelected(selected)
+        finally:
+            self.scene.blockSignals(blocked)
+        if items:
+            self.scene.selectionChanged.emit()
 
     def refresh(self, objects=None):
         """Redessine les éléments de `objects` (tous par défaut) : objets modifiés, calque recoloré."""
@@ -81,8 +98,12 @@ class DocumentItems:
         item = self._make_item(obj)
         self.scene.addItem(item)
         self._items[id(obj)] = item
+        item.set_outside(self.document.is_outside(obj))
         if reorder:
-            self._apply_order()
+            if self.document.objects[-1] is obj:
+                item.setZValue(len(self.document.objects) - 1)       # au-dessus : les autres ne bougent pas
+            else:
+                self._apply_order()
 
     def _remove(self, obj):
         item = self._items.pop(id(obj), None)
@@ -100,6 +121,10 @@ class DocumentItems:
         for obj in self.document.objects:
             self._add(obj, reorder=False)
         self._apply_order()                            # une fois, pas après chaque objet
+
+    def _apply_outside(self):
+        for item in self.all():
+            item.set_outside(self.document.is_outside(item.obj))
 
     def _apply_order(self):
         for index, obj in enumerate(self.document.objects):

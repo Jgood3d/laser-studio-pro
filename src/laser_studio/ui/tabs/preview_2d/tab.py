@@ -1,12 +1,14 @@
 """Onglet « Visualisation 2D G-Code » : dessin de l'aperçu du G-Code (modèle :
 gcode/preview.py), position de la tête et traits déjà gravés pendant un job."""
 
+import math
+
 import pyqtgraph as pg
 from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QPainterPath, QPolygonF
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QFormLayout, QGraphicsPathItem, QGroupBox, QHBoxLayout, QLabel, QSplitter, QToolBar,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFormLayout, QGraphicsPathItem, QGroupBox, QHBoxLayout, QLabel, QScrollArea, QSplitter,
+    QToolBar, QVBoxLayout, QWidget,
 )
 import numpy as np
 
@@ -35,10 +37,27 @@ SIMULATION_TICK_MS = 30
 RAPID_PEN_COLOR = "#555555"
 
 
+class _SideScroll(QScrollArea):
+    """Colonne de droite : elle défile quand la hauteur manque, au lieu d'écraser ses cadres. Jamais en largeur : la
+    place de la barre verticale est toujours comptée."""
+
+    def __init__(self, panel):
+        super().__init__()
+        self.setWidget(panel)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.viewport().setProperty("role", "sidebar")    # même fond que la colonne
+
+    def minimumSizeHint(self):
+        width = self.widget().minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width()
+        return QSize(width, super().minimumSizeHint().height())
+
+
 class Preview2DTab(QWidget):
     """Aperçu 2D du G-Code, avec ses options dans une barre flottante en
     haut du graphique (options_toolbar). À sa
-    droite, de l'autre côté d'un séparateur réglable, une colonne étroite :
+    droite, de l'autre côté d'un séparateur réglable, une colonne étroite, qui défile :
     la position du job sur le plateau, puis les statistiques du job
     (job_stats_panel).
 
@@ -71,9 +90,10 @@ class Preview2DTab(QWidget):
     # Message pour la console (partie de l'aperçu impossible à dessiner).
     log = pyqtSignal(str)
 
-    def __init__(self, job_position_box, parent=None):
+    def __init__(self, job_position_box, parent=None, launch_box=None):
         super().__init__(parent)
         self.job_position_box = job_position_box
+        self.launch_box = launch_box        # bloc de lancement (LaunchBox), en tête de la colonne ; None : suivi
         # Suivi de la gravure du G-Code affiché, et son tracé rouge.
         self.burn = BurnTracker()
         self.burn_overlay = None
@@ -118,7 +138,8 @@ class Preview2DTab(QWidget):
         row.addWidget(self.options_toolbar)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(plot_area)
-        self.splitter.addWidget(self.side_panel)
+        self.side_scroll = _SideScroll(self.side_panel)
+        self.splitter.addWidget(self.side_scroll)
         # Colonne de droite aussi étroite que possible : Qt la ramène à sa
         # largeur minimale. Elle garde sa largeur quand la fenêtre change de
         # taille ; le séparateur reste réglable.
@@ -137,6 +158,7 @@ class Preview2DTab(QWidget):
         if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
             self.plot_widget.setBackground(theme_color("canvas", "#111111"))
             self._label_axes()
+            self._color_empty_state()
         super().changeEvent(event)
 
     def _label_axes(self):
@@ -164,7 +186,8 @@ class Preview2DTab(QWidget):
     # -- construction
 
     def _side_panel(self):
-        """Options d'affichage, position du job sur le plateau, génération, puis statistiques du job."""
+        """Bloc de lancement, options d'affichage, position du job sur le plateau, génération, puis statistiques
+        du job."""
         panel = QWidget()
         panel.setProperty("role", "sidebar")              # panneau latéral (thèmes modernes)
         display = QGroupBox(tr("preview.display_box"))
@@ -178,6 +201,8 @@ class Preview2DTab(QWidget):
         layout = QVBoxLayout(panel)
         # Marge à gauche : les cadres ne touchent pas la poignée du séparateur.
         layout.setContentsMargins(SIDE_PANEL_LEFT_MARGIN, 0, 0, 0)
+        if self.launch_box is not None:
+            layout.addWidget(self.launch_box)
         layout.addWidget(display)
         if self.job_position_box is not None:      # None : onglet de suivi d'une gravure, rien à préparer
             layout.addWidget(self.job_position_box)
@@ -253,16 +278,21 @@ class Preview2DTab(QWidget):
         self.position_marker.setZValue(1000)
         self.plot_widget.addItem(self.position_marker)
 
-        # Remplacé par la légende au premier aperçu dessiné.
-        self.info_text_item = pg.TextItem(
-            html=(
-                '<div style="color: #cccccc;">'
-                f'{tr("ui.plot_empty_state")}</div>'
-            ),
-            anchor=(0, 0),
-        )
-        self.plot_widget.addItem(self.info_text_item)
+        self._add_empty_state()
         return self.plot_widget
+
+    def _add_empty_state(self):
+        """Texte du plateau vide, remplacé par la légende au premier aperçu dessiné ; au milieu du plateau
+        (set_bed), loin des axes."""
+        self.info_text_item = pg.TextItem(anchor=(0.5, 0.5))
+        self._color_empty_state()
+        self.plot_widget.addItem(self.info_text_item)
+
+    def _color_empty_state(self):
+        """Texte du plateau vide, dans la couleur des textes du canevas du thème (lisible en clair comme en sombre)."""
+        if not self._showing_gcode:
+            color = theme_color("canvas_label", "#cccccc").name()
+            self.info_text_item.setHtml(f'<div style="color: {color};">{tr("ui.plot_empty_state")}</div>')
 
     def set_bed(self, width, height):
         """Plateau de la machine (mm) : contour en pointillés, et vue cadrée dessus tant qu'aucun G-Code n'est
@@ -270,6 +300,7 @@ class Preview2DTab(QWidget):
         self._bed = (width, height)
         self._draw_bed()
         if not self._showing_gcode:
+            self.info_text_item.setPos(width / 2, height / 2)
             self.plot_widget.setRange(QRectF(0.0, 0.0, width, height), padding=0.05)
 
     def _draw_bed(self):
@@ -317,8 +348,12 @@ class Preview2DTab(QWidget):
     def set_head_position(self, x, y):
         """Place le point rouge de la tête (position de travail : LaserUSBController.update_last_status
         retire le décalage G92/G54 d'une position machine ; repère visuel de suivi, pas une mesure de
-        précision). Ignorée pendant une simulation, qui déplace le point."""
+        précision). Position inconnue (NaN) : le point disparaît. Ignorée pendant une simulation, qui déplace
+        le point."""
         if self._simulation_timer.isActive():
+            return
+        if math.isnan(x):
+            self.clear_head_position()
             return
         self.position_marker.setData([x], [y])
 
@@ -401,6 +436,15 @@ class Preview2DTab(QWidget):
 
     # -- dessin de l'aperçu
 
+    def clear_gcode(self):
+        """Plus de G-Code (« Nouveau », projet ouvert) : le plateau vide, comme au démarrage."""
+        self.show_gcode("")
+        self.plot_widget.removeItem(self.info_text_item)
+        self._showing_gcode = False
+        self._add_empty_state()
+        if self._bed is not None:
+            self.set_bed(*self._bed)
+
     def show_gcode(self, gcode_text, layer_colors=None, matrix_engrave=False):
         """Dessine le G-Code. `layer_colors` : couleur de chaque calque, par
         nom ; `matrix_engrave` : une matrice de test est en mode gravure
@@ -445,12 +489,12 @@ class Preview2DTab(QWidget):
 
         hide_rapid = self.hide_rapid_check.isChecked()
         rapid_pen = pg.mkPen(color=RAPID_PEN_COLOR, width=1, style=Qt.PenStyle.DotLine)
-        if preview.rapid[0] and not hide_rapid:
+        if len(preview.rapid[0]) and not hide_rapid:
             plot.plot(*preview.rapid, pen=rapid_pen, connect="finite")
-        if preview.travel[0] and not hide_rapid:
+        if len(preview.travel[0]) and not hide_rapid:
             # G1 à puissance nulle : un déplacement, pas de la gravure — même style que le G0.
             plot.plot(*preview.travel, pen=rapid_pen, connect="finite")
-        if preview.overscan[0]:
+        if len(preview.overscan[0]):
             # Sur une matrice de test tramée, des centaines de lignes de surbalayage se
             # superposent en barres rouges pleines qui cachent les bords des cases :
             # on les affiche plus fines et translucides pour garder l'image lisible.
@@ -491,7 +535,7 @@ class Preview2DTab(QWidget):
             f'{tr("gen.legend_overscan").format(n=len(preview.overscan[0]) // 3)}</div>'
             f'<div><span style="color:{BURN_COLOR}">■</span> {tr("gen.legend_burned")}</div>'
         )
-        if preview.travel[0]:
+        if len(preview.travel[0]):
             rows += (f'<div><span style="color:#888888">■</span> '
                      f'{tr("gen.legend_g1_travel").format(n=len(preview.travel[0]) // 3)}</div>')
         # Pastille des images = couleurs du preset matière (fond + brûlure).

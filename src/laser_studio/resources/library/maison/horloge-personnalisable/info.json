@@ -1,0 +1,52 @@
+{
+  "title": {
+    "fr": "Horloge personnalisable",
+    "en": "Customisable clock",
+    "de": "Individuelle Uhr",
+    "es": "Reloj personalizable"
+  },
+  "description": {
+    "fr": "Horloge de 250 mm à découper dans du contreplaqué, avec un trou de mécanisme de 8 mm, dont le diamètre se règle dans la fiche (4 à 20 mm). Forme (rond, carré arrondi, octogone), repères des heures (traits, chiffres arabes ou romains), décor, prénom et message gravés, image à graver au centre (zone de 150 mm), accroche murale ou pieds dont les fentes suivent l'épaisseur du contreplaqué (2,8 à 6 mm, par pas de 0,1 mm).",
+    "en": "250 mm plywood clock with an 8 mm movement hole whose diameter can be set in the sheet (4 to 20 mm). Shape (round, rounded square, octagon), hour marks (strokes, Arabic or Roman numerals), decoration, engraved name and message, an image to engrave in the centre (150 mm zone), wall hanging hole or feet whose slots follow the plywood thickness (2.8 to 6 mm, in 0.1 mm steps).",
+    "de": "Uhr mit 250 mm aus Sperrholz, mit 8-mm-Loch für das Uhrwerk, dessen Durchmesser im Datenblatt einstellbar ist (4 bis 20 mm). Form (rund, abgerundetes Quadrat, Achteck), Stundenmarkierungen (Striche, arabische oder römische Ziffern), Dekor, gravierter Name und Text, ein Bild zum Gravieren in der Mitte (Zone von 150 mm), Aufhängeloch oder Füße, deren Schlitze zur Sperrholzstärke passen (2,8 bis 6 mm in 0,1-mm-Schritten).",
+    "es": "Reloj de 250 mm de contrachapado con un orificio de 8 mm para el mecanismo, cuyo diámetro se ajusta en la ficha (de 4 a 20 mm). Forma (redonda, cuadrada redondeada, octógono), marcas de las horas (rayas, cifras arábigas o romanas), decoración, nombre y mensaje grabados, una imagen para grabar en el centro (zona de 150 mm), agujero para colgar o pies cuyas ranuras siguen el grosor del contrachapado (de 2,8 a 6 mm, de 0,1 en 0,1 mm)."
+  },
+  "tags": [
+    "horloge",
+    "pendule",
+    "cadran",
+    "clock",
+    "uhr",
+    "reloj",
+    "mur",
+    "bureau",
+    "contreplaqué",
+    "prénom",
+    "chiffres romains",
+    "décoration",
+    "image",
+    "photo",
+    "paramétrique"
+  ],
+  "author": "",
+  "license": "",
+  "parametric": {
+    "builder": "horloge-personnalisable",
+    "parameters": [
+      {
+        "key": "hole",
+        "label": {
+          "fr": "Diamètre du trou du mécanisme",
+          "en": "Movement hole diameter",
+          "de": "Durchmesser des Uhrwerklochs",
+          "es": "Diámetro del agujero del mecanismo"
+        },
+        "default": 8.0,
+        "min": 4.0,
+        "max": 20.0,
+        "step": 0.1,
+        "unit": "mm"
+      }
+    ]
+  }
+}

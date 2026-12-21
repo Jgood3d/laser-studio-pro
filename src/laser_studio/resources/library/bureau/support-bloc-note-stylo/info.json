@@ -1,0 +1,133 @@
+{
+  "title": {
+    "fr": "Support bloc-note et stylo",
+    "en": "Notepad and pen holder",
+    "de": "Notizblock- und Stifthalter",
+    "es": "Soporte para bloc de notas y bolígrafo"
+  },
+  "description": {
+    "fr": "Support de bureau en 2 plaques collées, coins arrondis, courbes concaves réglables (côtés et/ou haut-bas), motif décoratif optionnel (8 styles), prénom et date gravés.",
+    "en": "Desk holder of 2 glued plates, rounded corners, adjustable concave curves (sides and/or top-bottom), optional decorative motif (8 styles), engraved name and date.",
+    "de": "Schreibtischhalter aus 2 verklebten Platten, abgerundete Ecken, einstellbare konkave Kurven (Seiten und/oder oben-unten), optionales Dekormotiv (8 Stile), eingravierter Name und Datum.",
+    "es": "Soporte de escritorio de 2 placas pegadas, esquinas redondeadas, curvas cóncavas ajustables (lados y/o arriba-abajo), motivo decorativo opcional (8 estilos), nombre y fecha grabados."
+  },
+  "tags": [
+    "bureau",
+    "bloc-note",
+    "stylo",
+    "notepad",
+    "pen",
+    "motif",
+    "cadeau"
+  ],
+  "author": "Communauté Laser Studio Pro",
+  "license": {
+    "fr": "CC BY-SA 4.0",
+    "en": "CC BY-SA 4.0",
+    "de": "CC BY-SA 4.0",
+    "es": "CC BY-SA 4.0"
+  },
+  "parametric": {
+    "builder": "support-bloc-note-stylo",
+    "parameters": [
+      {
+        "key": "bloc_w",
+        "label": {
+          "fr": "Bloc-note : largeur",
+          "en": "Notepad: width",
+          "de": "Notizblock: Breite",
+          "es": "Bloc: ancho"
+        },
+        "default": 78,
+        "min": 30,
+        "max": 220,
+        "step": 0.5,
+        "unit": "mm"
+      },
+      {
+        "key": "bloc_h",
+        "label": {
+          "fr": "Bloc-note : hauteur",
+          "en": "Notepad: height",
+          "de": "Notizblock: Höhe",
+          "es": "Bloc: alto"
+        },
+        "default": 78,
+        "min": 30,
+        "max": 220,
+        "step": 0.5,
+        "unit": "mm"
+      },
+      {
+        "key": "pen_w",
+        "label": {
+          "fr": "Stylo : largeur de la fente",
+          "en": "Pen: slot width",
+          "de": "Stift: Schlitzbreite",
+          "es": "Bolígrafo: ancho"
+        },
+        "default": 12.5,
+        "min": 6,
+        "max": 40,
+        "step": 0.5,
+        "unit": "mm"
+      },
+      {
+        "key": "pen_l",
+        "label": {
+          "fr": "Stylo : longueur de la fente",
+          "en": "Pen: slot length",
+          "de": "Stift: Schlitzlänge",
+          "es": "Bolígrafo: largo"
+        },
+        "default": 140,
+        "min": 40,
+        "max": 300,
+        "step": 0.5,
+        "unit": "mm"
+      },
+      {
+        "key": "motif",
+        "label": {
+          "fr": "Motif — 0 aucun, 1 points, 2 losanges, 3 feuilles, 4 tirets, 5 chevrons, 6 cœurs, 7 hexagones, 8 gouttes",
+          "en": "Motif — 0 none, 1 dots, 2 diamonds, 3 leaves, 4 dashes, 5 chevrons, 6 hearts, 7 hexagons, 8 drops",
+          "de": "Motiv — 0 keins, 1 Punkte, 2 Rauten, 3 Blätter, 4 Striche, 5 Chevrons, 6 Herzen, 7 Sechsecke, 8 Tropfen",
+          "es": "Motivo — 0 ninguno, 1 puntos, 2 rombos, 3 hojas, 4 guiones, 5 chevrones, 6 corazones, 7 hexágonos, 8 gotas"
+        },
+        "default": 0,
+        "min": 0,
+        "max": 8,
+        "step": 1,
+        "unit": ""
+      },
+      {
+        "key": "curve_side",
+        "label": {
+          "fr": "Courbe des côtés (0 = droit)",
+          "en": "Side curve (0 = straight)",
+          "de": "Seitenkurve (0 = gerade)",
+          "es": "Curva de los lados (0 = recto)"
+        },
+        "default": 3.0,
+        "min": 0,
+        "max": 8,
+        "step": 0.5,
+        "unit": "mm"
+      },
+      {
+        "key": "curve_tb",
+        "label": {
+          "fr": "Courbe haut/bas (0 = droit)",
+          "en": "Top/bottom curve (0 = straight)",
+          "de": "Oben/unten-Kurve (0 = gerade)",
+          "es": "Curva arriba/abajo (0 = recto)"
+        },
+        "default": 0.0,
+        "min": 0,
+        "max": 8,
+        "step": 0.5,
+        "unit": "mm"
+      }
+    ]
+  }
+}

@@ -73,6 +73,12 @@ class UserDialogs:
         """Avertissement Oui / Non, sans bouton par défaut. True si Oui."""
         return QMessageBox.warning(self.parent, title, text, _YES | _NO) == _YES
 
+    def ask_save(self, title, text):
+        """Question Oui / Non / Annuler avant de quitter un projet modifié, Oui par défaut : True (enregistrer),
+        False (abandonner) ou None (annulé)."""
+        answer = QMessageBox.question(self.parent, title, text, _YES | _NO | _CANCEL, _YES)
+        return {_YES: True, _NO: False}.get(answer)
+
     def save_file(self, title, default_name, file_filter):
         """Chemin choisi pour enregistrer, ou "" si annulé."""
         path, _ = QFileDialog.getSaveFileName(self.parent, title, default_name, file_filter)

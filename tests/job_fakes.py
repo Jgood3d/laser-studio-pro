@@ -1,5 +1,6 @@
 """Outils de test du JobController : boîtes de dialogue simulées et contrôleur
 prêt à l'emploi, sans fenêtre."""
+from contextlib import contextmanager
 
 from laser_studio.controllers.job import JobController
 from laser_studio.models.grbl import GrblConfig
@@ -49,6 +50,11 @@ class FakeDialogs:
 
     def confirm_yes_no(self, title, text):
         self._record("confirm_yes_no", title, text)
+        return self.answer
+
+    def ask_save(self, title, text):
+        """Renvoie `self.answer` (True, False ou None = annulé)."""
+        self._record("ask_save", title, text)
         return self.answer
 
     def ask_text(self, title, label, text=""):
@@ -126,6 +132,16 @@ def make_job(objects=(), dialogs=None, geometry_kw=None):
     return job, dialogs
 
 
+def make_drawn_job(**kwargs):
+    """Comme make_job, avec un carré de 10 mm sur le premier calque : un dessin vide n'est pas généré."""
+    from laser_studio.models.vector_objects import ShapeObject
+    job, dialogs = make_job(**kwargs)
+    square = ShapeObject("Rectangle", 10, 10)
+    square.layer_id = job.layers.layers[0].id
+    job.holder["objects"].append(square)
+    return job, dialogs
+
+
 def memory_preferences(test, **initial):
     """Préférences en mémoire pendant le test `test` (rien d'écrit chez l'utilisateur) ; renvoie les
     magasins par fichier : stores["UIConfig"].values, stores["MachineConfig"].values…"""
@@ -134,6 +150,28 @@ def memory_preferences(test, **initial):
     stores = context.__enter__()
     test.addCleanup(context.__exit__, None, None, None)
     return stores
+
+
+@contextmanager
+def engraving_in_motion(connection, wait):
+    """Graveur simulé de `connection` (MachineConnection) en mouvement à coup sûr pendant le bloc `with`, pour un
+    arrêt d'urgence qui doit finir en alarme. Sinon, quand le thread d'envoi est retardé (machine chargée), le
+    simulateur a fini ses mouvements au moment du reset : il est « Idle » et, comme GRBL, ne passe pas en alarme.
+    Son horloge est arrêtée : l'envoi remplit le planificateur, qui ne se vide plus. `wait(condition)` : attente
+    de la classe de test."""
+    board = connection.usb.ser
+
+    def moving():
+        with board._lock:
+            board._advance()
+            return bool(board._planner)
+
+    speed, board.speed = board.speed, 0.0
+    try:
+        wait(moving)
+        yield
+    finally:
+        board.speed = speed
 
 
 def start_memory_preferences(cls):

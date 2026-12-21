@@ -6,11 +6,28 @@ Chacune est une étape d'annulation ; les opérations géométriques sont dans v
     grouping = GroupingActions(editor)        # editor.grouping
     grouping.group_selection(boolean_ops.UNION)
 """
+from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QPainterPath
 
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject
 from laser_studio.vector import boolean_ops, fill_rule, path_ops
+
+# Aperçu d'une opération au survol : la souris s'arrête sur le bouton ce temps-là (ms) avant le calcul, pour que
+# traverser la barre ne coûte rien.
+PREVIEW_DELAY_MS = 150
+# Pas d'aperçu au-delà de ce travail, qui bloquerait un simple survol : environ 0,1 s sur un poste rapide, 0,4 s sur
+# un petit PC (mesures du 2026-12-16). Union, différence, intersection : le temps suit les éléments des tracés.
+# Exclusion et division reprennent tout à chaque objet : il suit les éléments fois les objets.
+PREVIEW_ELEMENTS = 2000
+PREVIEW_ELEMENTS_BY_OBJECTS = 30000
+
+
+def _too_long_to_preview(paths, operation):
+    elements = sum(path.elementCount() for path in paths)
+    if operation in ("divide", boolean_ops.EXCLUSION):
+        return elements * len(paths) > PREVIEW_ELEMENTS_BY_OBJECTS
+    return elements > PREVIEW_ELEMENTS
 
 
 class GroupingActions:
@@ -18,8 +35,11 @@ class GroupingActions:
 
     def __init__(self, editor):
         self.editor = editor
-        # Groupe ouvert (double-clic) : (opération, nom, objets libérés) ; refermé par close_group.
-        self.open_group = None
+        self._hovered = ""                             # opération du bouton survolé
+        self.preview_timer = QTimer()
+        self.preview_timer.setSingleShot(True)
+        self.preview_timer.setInterval(PREVIEW_DELAY_MS)
+        self.preview_timer.timeout.connect(self._show_preview)
 
     def group_selection(self, operation=boolean_ops.GROUP):
         """Groupe la sélection (simple groupe) ou la combine (union, différence…) ; un groupe seul change
@@ -41,18 +61,47 @@ class GroupingActions:
         dans l'empilement. Renvoie le groupe, ou None."""
         if len(objects) < 2:
             return None
-        editor, document = self.editor, self.editor.document
-        order = {id(obj): index for index, obj in enumerate(document.objects)}
-        objects = sorted(objects, key=lambda obj: order.get(id(obj), 0))
+        editor = self.editor
+        objects = self._stacked(objects)
         group = GroupObject(objects, operation=operation)
-        top = max(order[id(obj)] for obj in objects)
         editor.canvas.push_undo_snapshot()
-        document.replace(objects, [group])
+        self._replace_in_place(objects, group)
+        return group
+
+    def _replace_in_place(self, objects, new):
+        """Remplace `objects` par `new`, à la place du plus haut d'entre eux dans l'empilement, et le choisit."""
+        document = self.editor.document
+        order = {id(obj): index for index, obj in enumerate(document.objects)}
+        top = max(order[id(obj)] for obj in objects)
+        document.replace(objects, [new])
         above = sum(1 for obj in document.objects[:-1] if order.get(id(obj), -1) > top)
         for _ in range(above):
-            document.move([group], -1)
-        editor.canvas.select_objects([group])
-        return group
+            document.move([new], -1)
+        self.editor.canvas.select_objects([new])
+
+    def fuse_selection(self, operation):
+        """Boutons booléens (Union, Différence…) : les objets choisis deviennent un seul tracé, comme « Chemin ›
+        Union » d'Inkscape, sur le calque de l'objet du dessous ; une étape d'annulation. Un groupe combiné choisi
+        seul est aplati avec cette opération. Le groupe modifiable reste sur Maj (group_selection). Renvoie le
+        tracé, ou None (moins de deux objets, ou résultat vide : rien ne change)."""
+        objects = self._stacked(self.editor.selected_objects())
+        if len(objects) == 1 and isinstance(objects[0], GroupObject):
+            group = objects[0]
+            previous = group.operation
+            group.set_operation(operation)
+            baked = path_ops.bake_object(group)
+            group.set_operation(previous)
+        elif len(objects) >= 2:
+            baked = path_ops.bake_object(GroupObject(objects, operation=operation))
+        else:
+            return None
+        if baked is None or baked.world_path().isEmpty():
+            self.editor.status.emit(tr("vector.fuse_empty"))
+            return None
+        self.editor.canvas.push_undo_snapshot()
+        self._replace_in_place(objects, baked)
+        self.editor.properties_changed.emit(baked)
+        return baked
 
     def set_operation(self, group, operation):
         """Change l'opération d'un groupe (simple groupe, union, différence…). True si elle a changé."""
@@ -91,20 +140,30 @@ class GroupingActions:
         return paths
 
     def preview_operation(self, operation):
-        """Bouton booléen survolé : le résultat dessiné en bleu sur le canevas avant de cliquer ; "" l'efface."""
-        canvas = self.editor.canvas
+        """Bouton booléen survolé : le résultat dessiné en bleu sur le canevas avant de cliquer, si la
+        souris s'y arrête ; "" l'efface."""
+        self._hovered = operation
+        self.editor.canvas.show_overlay(None)
+        if operation:
+            self.preview_timer.start()
+        else:
+            self.preview_timer.stop()
+
+    def _show_preview(self):
         objects = self._stacked(self.editor.selected_objects())
-        if not operation or len(objects) < 2:
-            canvas.show_overlay(None)
+        if len(objects) < 2:
             return
         paths = [obj.world_path() for obj in objects]
-        if operation == "divide":
+        if _too_long_to_preview(paths, self._hovered):
+            self.editor.status.emit(tr("vector.preview_too_long"))
+            return
+        if self._hovered == "divide":
             result = QPainterPath()
-            for region in boolean_ops.divide(paths):
+            for region in boolean_ops.divide(paths, curves=False):
                 result.addPath(region)
         else:
-            result = boolean_ops.combine(paths, operation)
-        canvas.show_overlay(result)
+            result = boolean_ops.combine(paths, self._hovered, curves=False)
+        self.editor.canvas.show_overlay(result)
 
     def _stacked(self, objects):
         order = {id(obj): index for index, obj in enumerate(self.editor.document.objects)}
@@ -155,34 +214,63 @@ class GroupingActions:
 
     def enter_group(self, group):
         """Ouvre un groupe (double-clic) pour modifier ses objets un par un : ils reprennent leur place dans le
-        dessin, sélectionnés ; Échap sans sélection (close_group) les regroupe avec la même opération."""
-        if not isinstance(group, GroupObject) or not group.children:
-            return []
-        self.close_group()
+        dessin, sélectionnés, et le reste est estompé ; Échap sans sélection (close_group) le referme. Un groupe
+        dans le groupe ouvert s'ouvre à son tour."""
         editor, document = self.editor, self.editor.document
-        index = next(i for i, obj in enumerate(document.objects) if obj is group)
-        children = group.released_children()
+        if not isinstance(group, GroupObject) or not group.children or not any(o is group for o in document.objects):
+            return []
+        while document.is_outside(group):                 # choisi dans la liste, hors du groupe ouvert
+            self.close_group()
         editor.canvas.push_undo_snapshot()
-        document.replace([group], children)
-        for _ in range(len(document.objects) - len(children) - index):
-            document.move(children, -1)                   # à la place du groupe dans l'empilement
-        self.open_group = (group.operation, getattr(group, "name", ""), children)
+        children = document.open_group(group)
         editor.canvas.select_objects(children)
         editor.status.emit(tr("vector.group_open_hint"))
         return children
 
     def close_group(self):
-        """Referme le groupe ouvert avec ses objets restants (même opération, même nom). Renvoie le groupe, ou
-        None (aucun groupe ouvert, ou moins de deux objets restants : ils restent libres)."""
-        if self.open_group is None:
+        """Referme le groupe ouvert avec ses objets (même opération, même nom), ceux dessinés entre-temps compris.
+        Renvoie le groupe, ou None (aucun groupe ouvert, ou moins de deux objets restants : ils restent libres)."""
+        editor, document = self.editor, self.editor.document
+        if not document.open_groups:
             return None
-        operation, name, children = self.open_group
-        self.open_group = None
-        present = {id(obj) for obj in self.editor.document.objects}
-        group = self.group([obj for obj in children if id(obj) in present], operation)
-        if group is not None and name:
-            group.name = name
+        editor.canvas.push_undo_snapshot()
+        group = document.close_group()
+        if group is not None:
+            editor.canvas.select_objects([group])
+        if document.open_groups:
+            editor.status.emit(tr("vector.group_open_hint"))
         return group
+
+    def edit_nodes_at(self, group, x_mm, y_mm):
+        """Outil Nœuds, clic sur un groupe : l'objet du groupe dont le trait est le plus près passe en édition des
+        nœuds, sur place ; le groupe se referme en sortant (finish_direct_edit). Renvoie True si l'édition commence ;
+        un texte n'est pas converti."""
+        editor, document, nodes = self.editor, self.editor.document, self.editor.canvas.nodes
+        found = path_ops.nearest_in_group(group, x_mm, y_mm)
+        if found is None or not path_ops.opens_directly(found[-1]) or found[-1].is_locked():
+            editor.canvas.select_objects([group])
+            editor.status.emit(tr("vector.nodes_pick"))
+            return False
+        obj = group
+        for index in found[:-1]:
+            obj = document.open_group(obj, direct=True)[index]
+        if not nodes.enter(editor.canvas.item_for(obj)):
+            self.finish_direct_edit()
+            return False
+        editor.status.emit(tr("vector.nodes_hint"))
+        return True
+
+    def finish_direct_edit(self):
+        """Édition des nœuds finie, ou Annuler : le groupe ouvert par edit_nodes_at se referme, recalculé. Sans
+        étape d'annulation : celles de l'édition suffisent."""
+        document = self.editor.document
+        if self.editor.canvas.nodes.active or not document.in_direct_edit():
+            return
+        group_id = next(level["fields"]["id"] for level in document.open_groups if level["direct"])
+        if not document.cancel_direct_edit():
+            while document.in_direct_edit():
+                document.close_group()
+        self.editor.canvas.select_objects([obj for obj in document.objects if obj.id == group_id])
 
     def divide_selection(self):
         """« Diviser » : les objets choisis (au moins 2) qui se chevauchent sont remplacés par toutes les régions

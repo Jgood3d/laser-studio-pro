@@ -20,9 +20,6 @@ from laser_studio.models import machine_state as ms
 from laser_studio.ui.machine.status.state import UNRESPONSIVE_STATE
 
 
-# États où le graveur bouge ou travaille : l'arrêt d'urgence s'affiche dans la barre d'outils.
-RUNNING_STATES = (ms.STREAMING, ms.HOMING, ms.COMMANDS)
-
 
 def set_homing_available(checkboxes, available, tip):
     """Cases « Inclure $H » (Configuration GRBL, matrice de test) : grisées et
@@ -139,6 +136,19 @@ class JobDisplay(QObject):
         self._show_preview()
         self._log(tr("gcode.imported_from").format(path=path))
 
+    def clear(self):
+        """« Nouveau » ou projet ouvert : plus de G-Code à graver ni à enregistrer. L'aperçu d'une gravure en cours
+        reste."""
+        self.status_bar.hide_progress()
+        self.status_bar.set_duration(None)
+        self.console.set_gcode("")
+        self.actions.set_gcode_export_enabled(False)
+        if self.connection is None or not self.connection.is_streaming():
+            self.preview.job_stats_panel.set_stats(tr("ui.job_lines"), tr("ui.job_avg_power"),
+                                                   tr("ui.job_estimated_time"))
+            self.last_gcode_text = None
+            self.preview.clear_gcode()
+
     def plot(self, gcode_text):
         """Dessine `gcode_text` dans l'aperçu 2D (Preview2DTab.show_gcode)."""
         self.last_gcode_text = gcode_text
@@ -200,8 +210,7 @@ class JobDisplay(QObject):
         connection = self.connection
         self.machine_panel.set_machine_state(connection.is_connected(), connection.can)
         follows = self.follows_active()
-        self.actions.set_machine_state(connection.can(ms.REALTIME) or follows,
-                                       connection.state in RUNNING_STATES or follows)
+        self.actions.set_machine_state(connection.can(ms.REALTIME) or follows)
 
     def _port_lost(self):
         self._log(tr("laser.port_lost"))

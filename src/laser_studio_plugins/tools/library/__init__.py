@@ -2,8 +2,12 @@
 
 Les modèles sont des données, pas du code : un dossier par modèle dans resources/library/ (.svg, info.json,
 photo), lus par catalog.py. Ce plugin n'y charge jamais de Python : le dossier est modifiable par l'utilisateur.
+Seuls les modèles paramétriques (dimensions réglables dans la fiche) passent par un générateur, qui est du code de
+ce plugin (builders.py) : l'info.json d'un modèle ne peut que le nommer.
 
     catalog.py      catalogue des modèles, sans Qt
+    builders.py     modèles paramétriques : le SVG calculé d'après des dimensions, sans Qt
+    parametric.py   dimensions bornées et fichier SVG d'un modèle paramétrique, sans Qt
     dialog.py       grille des modèles et fiche d'un modèle
     thumbnails.py   vignettes et aperçus
     build.py        arguments de la page et import du modèle choisi
@@ -26,7 +30,8 @@ def _dialog(parent, categories, icon_size, on_icon_size):
 
 def _choice(dialog):
     item, variants, texts = dialog.chosen()
-    return SimpleNamespace(item=item, variants=variants, texts=texts, settings=None)
+    return SimpleNamespace(item=item, variants=variants, texts=texts, params=dialog.chosen_params(),
+                           images=dialog.chosen_images(), settings=None)
 
 
 # Avant les outils (order=0) ; « library » : identifiant de son bouton déjà enregistré dans les barres d'outils.

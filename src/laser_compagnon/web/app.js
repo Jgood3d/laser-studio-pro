@@ -20,6 +20,9 @@ const TEXTS = {
     confirm_engrave: "Graver « {file} » sur « {machine} » ?\n\nVérifiez que la pièce est en place et que PERSONNE " +
       "n'est près du laser. La machine doit rester surveillée.",
     confirm_resume: "Reprendre « {file} » là où la gravure s'était arrêtée ? La pièce ne doit pas avoir bougé.",
+    err_homing_required: "Reprise refusée : la position a été perdue. Faites d'abord une prise d'origine " +
+      "(bouton Origine), sinon la fin de la gravure serait décalée.",
+    err_already_resumed: "Reprise refusée : cette gravure a déjà été reprise.",
     confirm_delete: "Supprimer « {file} » ?", confirm_forget: "Oublier la machine « {machine} » ?",
     confirm_revoke: "Révoquer « {client} » ?", ask_name: "Nom de la machine :", ask_rename: "Nouveau nom :",
     no_machine: "Aucune machine connectée pour graver.", warning: "Alerte du Compagnon : {code}",
@@ -45,6 +48,9 @@ const TEXTS = {
     confirm_engrave: "Engrave “{file}” on “{machine}”?\n\nCheck that the workpiece is in place and that NOBODY " +
       "is near the laser. The machine must stay supervised.",
     confirm_resume: "Resume “{file}” where the engraving stopped? The workpiece must not have moved.",
+    err_homing_required: "Resume refused: the position was lost. Home the machine first " +
+      "(Home button), otherwise the rest of the engraving would be out of place.",
+    err_already_resumed: "Resume refused: this engraving has already been resumed.",
     confirm_delete: "Delete “{file}”?", confirm_forget: "Forget the machine “{machine}”?",
     confirm_revoke: "Revoke “{client}”?", ask_name: "Machine name:", ask_rename: "New name:",
     no_machine: "No connected machine to engrave on.", warning: "Compagnon warning: {code}",
@@ -86,7 +92,9 @@ async function api(method, path, body) {
   }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error((data && data.message) || `HTTP ${response.status}`);
+    const error = new Error((data && data.message) || `HTTP ${response.status}`);
+    error.code = data && data.code;  // code stable du refus, traduit par explain()
+    throw error;
   }
   return data;
 }
@@ -95,10 +103,13 @@ async function act(method, path, body) {
   try {
     return await api(method, path, body);
   } catch (error) {
-    if (error.message !== "unauthorized") toast(error.message);
+    if (error.message !== "unauthorized") toast(explain(error));
     return null;
   }
 }
+
+// Un refus connu s'affiche dans la langue de la page avec ce qu'il faut faire ; sinon le message du serveur.
+const explain = (error) => (TEXTS[LANG][`err_${error.code}`] ? t(`err_${error.code}`) : error.message);
 
 function toast(text) {
   const box = $("#toast");
@@ -321,7 +332,7 @@ function renderJobs() {
   $("#jobs").innerHTML = `<table><tr><th>${t("date")}</th><th>${t("name")}</th><th>${t("machine")}</th>` +
     `<th>${t("status")}</th><th></th></tr>${state.jobs.map((j) =>
       `<tr><td>${esc(when(j.started))}</td><td>${esc(j.name)}</td><td>${esc(names[j.machine_id] || j.machine_id)}</td>` +
-      `<td>${esc(t(j.status))} ${esc(duration(j.duration_s))}</td><td>${j.status === "interrupted"
+      `<td>${esc(t(j.status))} ${esc(duration(j.duration_s))}</td><td>${j.status === "interrupted" && !j.resumed_by
         ? button("resume-from", t("resume_job"), { job: j.id, machine: j.machine_id }) : ""}</td></tr>`).join("")}</table>`;
 }
 

@@ -149,7 +149,7 @@ def main():
     for number, kind in enumerate(SETTINGS_PAGES, start=10):
         controller.show_settings_window(kind)
         settings = controller.forms._settings_windows["settings" if kind in SETTINGS_CATEGORIES else kind]
-        shot(settings, f"{number}-page-{slug(tr(controller._settings_pages[kind][1]))}")
+        shot(settings, f"{number}-page-{slug(tr(controller.settings_pages[kind][1]))}")
         settings.close()
 
     print("Boîtes de dialogue")

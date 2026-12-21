@@ -20,6 +20,7 @@ import os
 import signal
 import sys
 
+from laser_common.grbl.journal import hide_in_record
 from laser_compagnon.announce import Announcer
 from laser_compagnon.auth_store import PAIRING_TTL, AuthStore
 from laser_compagnon.config import DEFAULT_CONFIG_PATH, ConfigError, load_config
@@ -55,6 +56,8 @@ def _serve(args, config):
                                                    backupCount=3, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s : %(message)s"))
     logging.getLogger().addHandler(handler)
+    for output in logging.getLogger().handlers:      # tous les modules du service, bibliothèques comprises
+        output.addFilter(hide_in_record)
     cert, key = _cert_paths(args, config)
     if ensure_certificate(cert, key):
         print(f"Certificat HTTPS créé : {cert}")

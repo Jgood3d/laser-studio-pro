@@ -368,11 +368,12 @@ class ProjectControllerTests(_QtTest):
         self.restored, self.recent = [], []
         self.project = ProjectController(
             None,
-            capture=lambda: (dict(self.state), self.image),
+            capture=lambda deferred=False: (dict(self.state), self.image),
             restore=lambda data, image: self.restored.append((data, image)),
             show_recent_projects=self.recent.append,
             log_to_console=lambda text: None,
         )
+        self.project.mark_saved()
 
     def save_to(self, path):
         # Le contrôleur passe par UserDialogs, qui ouvre la boîte Qt : on l'intercepte.
@@ -430,7 +431,8 @@ class ProjectControllerTests(_QtTest):
         self.assertEqual(dialog.call_args.args[3], tr("project.save_filter"))      # quelle que soit la langue
         self.assertEqual(shown[-1], ("Porte-clés atelier", path))
         self.project.set_name("")
-        self.project.open_path(path)
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+            self.project.open_path(path)                                               # nom effacé : modifié
         self.assertEqual(self.restored[-1][0]["project_name"], "Porte-clés atelier")
         self.assertEqual(shown[-1], ("Porte-clés atelier", path))                      # nom enregistré
         with open(path, encoding="utf-8") as f:
@@ -489,8 +491,8 @@ class ProjectControllerTests(_QtTest):
         self.assertEqual((self.restored, self.messages), ([], ["critical"]))
 
     def test_failed_recovery_keeps_the_autosave(self):
-        """Récupération après plantage qui échoue : la sauvegarde reste, pour un nouvel essai ; réussie ou
-        refusée, elle est oubliée."""
+        """Récupération après plantage qui échoue : la sauvegarde reste, pour un nouvel essai. Réussie, elle
+        reste aussi, jusqu'à l'enregistrement : le projet récupéré n'est encore nulle part ailleurs."""
         autosave = os.path.join(self.dir, project_module.AUTOSAVE_FILENAME)
         with open(autosave, "w", encoding="utf-8") as f:
             f.write("{abîmé")
@@ -501,10 +503,33 @@ class ProjectControllerTests(_QtTest):
             json.dump(self.project.data(), f)
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
             self.project.offer_autosave_recovery()
-        self.assertFalse(os.path.exists(autosave))
+        self.assertTrue(os.path.exists(autosave))
+        self.assertTrue(self.project.is_modified())
+        self.assertNotIn([autosave], self.recent)
         # Récupéré mais pas enregistré : ni fichier, ni le nom de la sauvegarde automatique.
         self.assertEqual((self.project.name, self.project.path), ("", ""))
         self.assertEqual(self.restored[-1][0]["bright"], 12)
+        self.save_to(os.path.join(self.dir, "recupere.lsp"))
+        self.assertFalse(os.path.exists(autosave))
+        self.assertFalse(self.project.is_modified())
+
+    def test_autosave_can_be_opened_again(self):
+        self.state["nœuds"] = [[i, i / 3, None, None] for i in range(3000)]
+        self.project.set_name("boîte")
+        self.project.autosave()
+        writer = project_module.get_background_writer()
+        self.assertTrue(writer.wait_idle(10))
+        path = os.path.join(self.dir, project_module.AUTOSAVE_FILENAME)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), json.dumps(self.project.data()))
+        # Une sauvegarde qui échoue laisse la précédente intacte.
+        self.state["nœuds"] = object()
+        self.project.autosave()
+        self.assertTrue(writer.wait_idle(10))
+        self.assertIsInstance(writer.pop_error(path), TypeError)
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+            self.assertTrue(self.project.open_path(path))          # projet modifié : la question peut être posée
+        self.assertEqual(len(self.restored[-1][0]["nœuds"]), 3000)
 
     def test_data_without_image(self):
         self.assertIsNone(

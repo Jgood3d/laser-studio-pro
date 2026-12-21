@@ -13,11 +13,10 @@ try:
     from PyQt6.QtCore import QPoint, QPointF, Qt
     from PyQt6.QtGui import QWheelEvent
     from PyQt6.QtWidgets import QApplication, QDoubleSpinBox, QScrollArea, QVBoxLayout, QWidget
-    from job_fakes import FakeDialogs, make_job
+    from job_fakes import FakeDialogs, make_drawn_job
     from laser_studio.controllers import job as job_module
     from laser_studio.models import machine_state as ms
     from laser_studio.ui.app.menu import AppActions
-    from laser_studio.ui.app.menu.toolbar import AppToolBar
     from laser_studio.ui.wheel_guard import install_wheel_guard
     from test_engraver_controller import make_engraver
 except ImportError:  # PyQt6 manquant
@@ -30,22 +29,28 @@ class EmergencyStopTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_toolbar_button_shows_while_the_machine_works(self):
+    def test_header_button_shows_while_an_engraver_can_be_stopped(self):
+        """Bouton rouge de l'en-tête : visible tant que F9 est actif (graveur connecté ou gravure suivie), avec un
+        texte et son raccourci dans l'infobulle ; un clic déclenche l'action F9, une seule fois."""
+        from laser_studio.ui.app.header import AppHeader
         actions = AppActions()
-        toolbar = AppToolBar(actions)
-        self.addCleanup(toolbar.deleteLater)
+        header = AppHeader()
+        self.addCleanup(header.deleteLater)
+        header.set_emergency_stop(actions.emergency_stop)
+        button = header.emergency_button
         self.assertEqual(actions.emergency_stop.shortcut().toString(), "F9")
+        self.assertIn("F9", button.toolTip())
+        self.assertTrue(button.text().strip())
         self.assertFalse(actions.emergency_stop.isEnabled())             # déconnecté
-        self.assertFalse(toolbar.stop_button_action.isVisible())
-        actions.set_machine_state(can_realtime=True, running=True)         # gravure, homing, cadrage…
-        self.assertTrue(actions.emergency_stop.isEnabled())
-        self.assertTrue(toolbar.stop_button_action.isVisible())
+        self.assertTrue(button.isHidden())
+        actions.set_machine_state(can_realtime=True)                       # connecté, au repos ou en gravure
+        self.assertFalse(button.isHidden())
         stops = []
         actions.emergency_stop_requested.connect(lambda: stops.append(True))
-        toolbar.stop_button.click()
+        button.click()
         self.assertEqual(stops, [True])
-        actions.set_machine_state(can_realtime=True, running=False)
-        self.assertFalse(toolbar.stop_button_action.isVisible())
+        actions.set_machine_state(can_realtime=False)
+        self.assertTrue(button.isHidden())
 
     def test_emergency_stop_resets_only_a_connected_engraver(self):
         engraver, connection, _dialogs, _events = make_engraver(connected=False)
@@ -66,7 +71,7 @@ class StaleGcodeTests(unittest.TestCase):
         """JobController qui vient de générer `gcode` (thread de génération simulé)."""
         worker = mock.Mock()
         with mock.patch.object(job_module, "AdvancedGCodeWorker", return_value=worker):
-            job, _dialogs = make_job()
+            job, _dialogs = make_drawn_job()
             self.assertTrue(job.generate())
         job.generated.emit(gcode, 1, 0.0, 0.0)
         for call in worker.finished.connect.call_args_list[1:]:             # le suivi, après generated

@@ -61,6 +61,7 @@ class JobRecordOut(Schema):
     error = String(allow_none=True, metadata={"description": "emergency_stop, port_lost, grbl_error, "
                                                              "service_stopped…"})
     resumed_from = String(allow_none=True)
+    resumed_by = String(allow_none=True, metadata={"description": "Gravure qui l'a reprise (une seule reprise)"})
     start_line = Integer(required=True)
 
 
@@ -140,7 +141,10 @@ def cancel_job(machine_id):
 @jobs.auth_required(auth)
 @jobs.output(JobOut, status_code=201)
 @jobs.doc(summary="Reprend une gravure interrompue là où elle s'était arrêtée",
-          description="Refusée si la gravure n'est pas interrompue (not_resumable). " + CHECK_ERRORS)
+          description="Refusée si la gravure n'est pas interrompue (not_resumable), si elle a déjà été reprise "
+                      "(already_resumed), ou si sa position a été perdue et que la machine ne l'a pas refaite, sauf "
+                      "si ses réglages lus disent qu'elle n'a pas de prise d'origine ($22) (homing_required). "
+                      + CHECK_ERRORS)
 def resume_from(machine_id, job_id):
     return _run(manager().resume_from, machine_id, job_id).summary()
 

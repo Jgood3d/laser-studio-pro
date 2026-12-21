@@ -2,13 +2,14 @@
 projets récents et sauvegarde automatique périodique."""
 
 import base64
+import hashlib
 import json
 import os
 from io import BytesIO
 
 from PIL import Image
 
-from laser_common.files import atomic_write_json, get_background_writer
+from laser_common.files import atomic_write_json, background_json, get_background_writer
 from laser_studio.core.paths import get_autosave_dir
 from laser_studio.i18n import tr
 from laser_studio.core.preferences import ui_preferences
@@ -23,6 +24,9 @@ PROJECT_EXTENSION = ".lsp"
 # Image d'un projet : 89 Mpx (Image.MAX_IMAGE_PIXELS de PIL), soit 400 x 400 mm à 23 lignes/mm.
 MAX_PROJECT_IMAGE_PIXELS = 89_478_485
 MAX_RECENT_PROJECTS = 10
+# Projet sans fichier : seul ce qui n'est gardé nulle part ailleurs compte comme du travail à enregistrer (la machine,
+# ses calques et ses matériaux sont mémorisés avec son profil).
+UNSAVED_WORK_KEYS = ("vector_objects", "vector_guides", "vector_parameters", "relief", "raw_image_b64")
 
 
 class ProjectController:
@@ -38,17 +42,20 @@ class ProjectController:
         )
         actions.save_project_requested.connect(project.save)
 
-    `capture()` : (état du projet en dictionnaire, image source PIL ou
-    None). `restore(data, image)` : réapplique un projet ouvert (image PIL
-    ou None). `show_recent_projects(paths)` : met à jour le menu Fichier.
+    `capture(deferred=False)` : (état du projet en dictionnaire, image source PIL ou
+    None) ; `deferred` : les longs calculs sont laissés au thread d'écriture (sauvegarde automatique).
+    `restore(data, image)` : réapplique un projet ouvert (image PIL ou None).
+    `show_recent_projects(paths)` : met à jour le menu Fichier.
     `log_to_console(text)` : message pour l'utilisateur (barre d'état).
     `dialogs` : UserDialogs (par défaut, celles de `parent`). `show_name(nom, chemin)` : nom du projet (vide :
     sans titre) et fichier où il est enregistré ("" : pas encore), à afficher en tête de la fenêtre.
+    `clear()` : vide la fenêtre pour « Nouveau ». `finish_edits()` : valide une saisie en cours (texte tapé sur le
+    canevas, champ) avant de regarder si le projet est modifié.
     """
 
     def __init__(
         self, parent, capture, restore, show_recent_projects, log_to_console, dialogs=None,
-        show_name=lambda name, path: None,
+        show_name=lambda name, path: None, clear=lambda: None, finish_edits=lambda: None,
     ):
         # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
         # qui répond à la place de l'utilisateur dans les tests.
@@ -61,8 +68,12 @@ class ProjectController:
         self._show_recent_projects = show_recent_projects
         self._log_to_console = log_to_console
         self._show_name = show_name
+        self._clear = clear
+        self._finish_edits = finish_edits
         self.name = ""             # nom du projet, enregistré avec lui ; proposé comme nom de fichier
         self.path = ""             # fichier où il a été enregistré ou d'où il a été ouvert
+        # Empreinte du dernier contenu enregistré, ouvert ou neuf ; None : inconnue, donc modifié (récupération).
+        self._saved = None
 
     def set_name(self, name):
         """Nom du projet, saisi en tête de la fenêtre."""
@@ -104,6 +115,50 @@ class ProjectController:
             raise ValueError(tr("project.image_too_large").format(width=image.width, height=image.height))
         return image.convert("L")
 
+    # -- modifié ou non
+
+    @staticmethod
+    def _fingerprint(data):
+        """Une empreinte par partie du projet, pour comparer sans garder une copie des images."""
+        return {key: hashlib.sha1(json.dumps(value, sort_keys=True).encode()).digest() for key, value in data.items()}
+
+    def mark_saved(self, data=None):
+        """Le contenu actuel (ou `data`, ce qui vient d'être écrit) est la référence : projet non modifié."""
+        try:
+            self._saved = self._fingerprint(self.data() if data is None else data)
+        except Exception:
+            log.exception("Projet : contenu illisible, considéré comme modifié")
+            self._saved = None
+
+    def is_modified(self):
+        """Ce qui serait enregistré diffère de ce qui l'a été en dernier. Dans le doute, vrai."""
+        try:
+            current = self._fingerprint(self.data())
+        except Exception:
+            log.exception("Projet : contenu illisible, considéré comme modifié")
+            return True
+        if self._saved is None or self.path:
+            return current != self._saved
+        return any(current.get(key) != self._saved.get(key) for key in UNSAVED_WORK_KEYS)
+
+    def confirm_leave(self):
+        """Avant de remplacer ou de fermer le projet : s'il est modifié, propose de l'enregistrer. False : on ne
+        touche à rien (Annuler, ou enregistrement annulé ou en échec)."""
+        self._finish_edits()
+        if not self.is_modified():
+            return True
+        answer = self._dialogs.ask_save(tr("project.unsaved_title"), tr("project.unsaved_body"))
+        return self.save() if answer else answer is not None
+
+    def new(self):
+        """« Nouveau » : projet vide ; la machine, les calques et les matériaux restent. False si refusé."""
+        if not self.confirm_leave():
+            return False
+        self._clear()
+        self._set_file("")
+        self.mark_saved()
+        return True
+
     # -- enregistrer, ouvrir
 
     def save(self):
@@ -121,8 +176,8 @@ class ProjectController:
         return self._write(path)
 
     def save_as(self):
-        """Entrée dans le nom du projet : la boîte d'enregistrement, ce nom proposé. True s'il l'a été (False :
-        annulé ou erreur)."""
+        """« Enregistrer sous », ou Entrée dans le nom du projet : la boîte d'enregistrement, ce nom proposé. True
+        s'il l'a été (False : annulé ou erreur, le nom et le fichier du projet n'ont pas changé)."""
         if self.path:     # le nom saisi, dans le dossier du projet (un ancien .json : en .lsp, à côté)
             default = os.path.join(os.path.dirname(self.path), (self.name or os.path.splitext(
                 os.path.basename(self.path))[0]) + PROJECT_EXTENSION)
@@ -141,8 +196,10 @@ class ProjectController:
 
     def _write(self, path):
         try:
-            atomic_write_json(path, self.data(), indent=4)
+            data = self.data()
+            atomic_write_json(path, data, indent=4)
             self._set_file(path, self.name)
+            self.mark_saved({**data, "project_name": self.name})      # sans nom : celui du fichier, à l'instant
             self._add_to_recent_projects(path)
             self.discard_autosave()
             self._dialogs.notify(tr("project.save_success"))
@@ -158,8 +215,15 @@ class ProjectController:
             self.open_path(path)
 
     def open_path(self, path):
-        """Ouvre le projet `path` (menu « Projets récents », récupération
-        de la sauvegarde automatique...). Renvoie True s'il est ouvert."""
+        """Ouvre le projet `path` (menu « Projets récents », fichier déposé ou reçu du système...), après la
+        question si le projet en cours est modifié. Renvoie True s'il est ouvert."""
+        if not self.confirm_leave() or not self._load(path):
+            return False
+        self._add_to_recent_projects(path)
+        return True
+
+    def _load(self, path):
+        """Remplace le projet en cours par celui de `path`. Illisible : un message, et rien n'a changé."""
         try:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
@@ -167,7 +231,7 @@ class ProjectController:
             image = self.decode_image(encoded) if encoded else None
             self._restore(data, image)
             self._set_file(path, data.get("project_name") or "")
-            self._add_to_recent_projects(path)
+            self.mark_saved()
             self._dialogs.notify(tr("project.load_success"))
         except Exception as e:
             self._dialogs.error(tr("laser.error"), tr("project.load_error").format(error=e))
@@ -211,9 +275,9 @@ class ProjectController:
                     tr("project.autosave_failed").format(error=error)
                 )
             # Ici, seulement la collecte de l'état (rapide) et une copie de
-            # l'image (quelques ms) ; l'encodage PNG / base64, le JSON et
-            # l'écriture se font dans le thread d'écriture.
-            data, image = self._capture()
+            # l'image (quelques ms) ; les nœuds des tracés, l'encodage PNG /
+            # base64, le JSON et l'écriture se font dans le thread d'écriture.
+            data, image = self._capture(deferred=True)
             data["project_name"] = self.name
             data["raw_image_b64"] = None
             image = image.copy() if image else None
@@ -221,7 +285,7 @@ class ProjectController:
             def produce():
                 if image is not None:
                     data["raw_image_b64"] = self.encode_image(image)
-                return json.dumps(data)
+                return background_json(data)
 
             writer.submit(path, produce)
         except Exception:
@@ -249,9 +313,10 @@ class ProjectController:
                                                 tr("project.autosave_recovery_body")):
             self.discard_autosave()
             return
-        if not self.open_path(path):
+        if not self.confirm_leave() or not self._load(path):
             return                     # récupération ratée : la sauvegarde reste pour un nouvel essai
-        # Récupéré, mais pas encore enregistré : ni fichier, ni le nom de la sauvegarde automatique.
+        # Récupéré, mais pas encore enregistré : modifié, sans fichier ni le nom de la sauvegarde automatique, qui
+        # reste jusqu'à l'enregistrement ou la fermeture (un second plantage perdrait tout).
         autosave_name = os.path.splitext(AUTOSAVE_FILENAME)[0]
         self._set_file("", "" if self.name == autosave_name else self.name)
-        self.discard_autosave()
+        self._saved = None

@@ -11,7 +11,9 @@ l'utilisateur agit ; le contrôleur de l'éditeur modifie le document.
     panel.move_requested.connect(editor.object_list.move)
     document.order_changed.connect(lambda: panel.show_objects(document.objects, layers.get))
 """
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QItemSelection, QItemSelectionModel, QItemSelectionRange, QPointF, QRectF, QSize, Qt, pyqtSignal,
+)
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QAbstractItemView, QHBoxLayout, QHeaderView, QMenu, QToolButton, QTreeWidget, QTreeWidgetItem,
@@ -101,6 +103,22 @@ def modify_icon(palette):
     return painted_icon(palette, draw)
 
 
+def scissors_icon(palette):
+    """Outil Ciseaux : deux lames croisées, deux anneaux, et un trait de coupe en pointillés."""
+    def draw(painter, color):
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(color, 2.4))
+        painter.drawLine(QPointF(9, 3), QPointF(21, 19))
+        painter.drawLine(QPointF(23, 3), QPointF(11, 19))
+        painter.drawEllipse(QPointF(9, 24), 4.0, 4.0)
+        painter.drawEllipse(QPointF(23, 24), 4.0, 4.0)
+        dashed = QPen(color, 1.2)
+        dashed.setStyle(Qt.PenStyle.DashLine)
+        painter.setPen(dashed)
+        painter.drawLine(QPointF(16, 1), QPointF(16, 12))
+    return painted_icon(palette, draw)
+
+
 def eye_icon(palette, open_eye):
     """Œil ouvert (objet affiché) ou barré (masqué)."""
     def draw(painter, color):
@@ -178,7 +196,8 @@ class ObjectsPanel(QWidget):
     - rename_requested(objet, nom) ;
     - visibility_requested(objet, affiché) : œil (affichage seulement, l'objet reste gravé) ;
     - ignore_requested(objet) : « X », calque « Ignoré » ou retour au calque d'avant ;
-    - delete_requested(groupe ou None, objet) : poubelle, supprimer l'objet (ou le retirer de son groupe).
+    - delete_requested(groupe ou None, objet) : poubelle, supprimer l'objet (ou le retirer de son groupe) ;
+    - delete_rows_requested([(groupe ou None, objet)]) : Suppr, les lignes choisies, dont un objet d'un groupe.
     """
 
     selection_requested = pyqtSignal(list)
@@ -190,6 +209,7 @@ class ObjectsPanel(QWidget):
     ignore_requested = pyqtSignal(object)
     lock_requested = pyqtSignal(object)
     delete_requested = pyqtSignal(object, object)
+    delete_rows_requested = pyqtSignal(list)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -322,7 +342,7 @@ class ObjectsPanel(QWidget):
                 item = self._item(obj, None, layer_of, obj)
                 self.tree.addTopLevelItem(item)
                 self._add_children(item, obj, obj, layer_of)
-                item.setSelected(id(obj) in selected)
+            self._select_rows(selected)
         finally:
             self._updating = False
         self._update_buttons()
@@ -382,20 +402,26 @@ class ObjectsPanel(QWidget):
 
     def show_selection(self, objects):
         """Sélectionne dans la liste les objets choisis sur le canevas."""
-        wanted = {id(o) for o in objects}
         self._updating = True
         try:
-            for index in range(self.tree.topLevelItemCount()):
-                item = self.tree.topLevelItem(index)
-                item.setSelected(id(item.data(0, OBJECT_ROLE)) in wanted)
-                stack = [item.child(i) for i in range(item.childCount())]
-                while stack:
-                    child = stack.pop()
-                    child.setSelected(False)
-                    stack += [child.child(i) for i in range(child.childCount())]
+            self._select_rows({id(o) for o in objects})
         finally:
             self._updating = False
         self._update_buttons()
+
+    def _select_rows(self, wanted):
+        """Choisit exactement les objets du document dont l'id() est dans `wanted`, en une fois et par suites de
+        lignes voisines : ligne par ligne, Qt relit à chaque fois tout ce qui est déjà choisi."""
+        model, selection, first = self.tree.model(), QItemSelection(), None
+        count = self.tree.topLevelItemCount()
+        for row in range(count + 1):
+            chosen = row < count and id(self.tree.topLevelItem(row).data(0, OBJECT_ROLE)) in wanted
+            if chosen and first is None:
+                first = row
+            elif not chosen and first is not None:
+                selection.append(QItemSelectionRange(model.index(first, 0), model.index(row - 1, COLUMNS - 1)))
+                first = None
+        self.tree.selectionModel().select(selection, QItemSelectionModel.SelectionFlag.ClearAndSelect)
 
     def selected_entries(self):
         """[(groupe ou None, objet)] des lignes sélectionnées, du dessus vers le dessous."""
@@ -403,6 +429,27 @@ class ObjectsPanel(QWidget):
         for item in self.tree.selectedItems():
             entries.append((item.data(0, PARENT_ROLE), item.data(0, OBJECT_ROLE)))
         return entries
+
+    def keep_inner_rows(self, objects):
+        """Liste refaite : les lignes de `objects` (choisis avant) qui sont dans un groupe choisi le redeviennent, à
+        la place de celle du groupe ; sinon une seconde action porterait sur tout le groupe."""
+        wanted = {id(obj) for obj in objects}
+        self._updating = True
+        try:
+            for top in self.tree.selectedItems():
+                stack, inner = [top.child(i) for i in range(top.childCount())], []
+                while stack:
+                    row = stack.pop()
+                    stack += [row.child(i) for i in range(row.childCount())]
+                    if id(row.data(0, OBJECT_ROLE)) in wanted:
+                        inner.append(row)
+                if inner:
+                    top.setSelected(id(top.data(0, OBJECT_ROLE)) in wanted)
+                for row in inner:
+                    row.setSelected(True)
+        finally:
+            self._updating = False
+        self._update_buttons()
 
     def selected_objects(self):
         """Objets du document choisis : un objet d'un groupe donne le groupe du dessus de la pile."""
@@ -428,9 +475,10 @@ class ObjectsPanel(QWidget):
     # -- actions de l'utilisateur
 
     def _on_selection_changed(self):
+        if self._updating:                    # une ligne cochée parmi d'autres : les boutons suivront, une fois
+            return
         self._update_buttons()
-        if not self._updating:
-            self.selection_requested.emit(self.selected_objects())
+        self.selection_requested.emit(self.selected_objects())
 
     def _on_clicked(self, item, column):
         obj, parent = item.data(0, OBJECT_ROLE), item.data(0, PARENT_ROLE)

@@ -30,6 +30,7 @@ from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
 LENT_MODULES = {
     "boolean_ops": "laser_studio.vector.boolean_ops",          # union, intersection de tracés
     "dithering": "laser_studio.image.dithering",               # tramages (ALGORITHMS), tons (apply_tone)
+    "library_image": "laser_studio.vector.library_image",      # image à graver d'un modèle de la bibliothèque
     "image_masks": "laser_studio.vector.image_masks",          # masque d'un objet, d'une pièce ; polygones d'un SVG
     "nesting": "laser_studio.vector.nesting",                  # imbrication des pièces d'une planche
     "paths": "laser_studio.core.paths",                        # dossiers des ressources (resource_candidates)

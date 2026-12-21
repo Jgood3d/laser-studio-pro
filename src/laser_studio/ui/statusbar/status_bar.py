@@ -1,5 +1,7 @@
 """Barre d'état de la fenêtre principale : messages, progression, durée estimée et état du graveur."""
 
+import math
+
 from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QLabel, QProgressBar, QSizePolicy, QStatusBar
 
@@ -132,7 +134,7 @@ class StatusBar(QStatusBar):
         graveur déconnecté."""
         color = STATE_COLORS.get(state, UNKNOWN_STATE_COLOR)
         text = tr("status.disconnected") if state is None else state_text(state)
-        if state is not None and x is not None and y is not None:
+        if state is not None and x is not None and y is not None and not math.isnan(x):
             text += f"  ·  X {x:.2f}  Y {y:.2f}"
         self.machine_label.setText(f'<span style="color:{color}">●</span>&nbsp;{text}')
 

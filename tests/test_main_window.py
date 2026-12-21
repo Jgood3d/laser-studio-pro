@@ -295,6 +295,8 @@ class MainWindowTests(unittest.TestCase):
 
     def test_cancelled_close_keeps_the_window_and_saves_the_settings(self):
         w = self.win
+        w.vector_document.add_guide("h", 12)                        # projet modifié : la question est posée
+        self.addCleanup(w.vector_document.set_guides, [])
         with mock.patch.object(QMessageBox, "question", return_value=self.answer("Cancel")):
             w.close()
         self.assertTrue(w.isVisible())

@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
@@ -20,7 +21,7 @@ try:
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.models.vector_objects import RasterObject, ShapeObject, SvgPathObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.vector import arrange
+    from laser_studio.vector import arrange, boolean_ops
     from laser_studio.i18n import tr
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6 manquant
@@ -599,13 +600,39 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(self.canvas.objects), 3)                    # trois régions
         self.canvas.document.undo()
         self.canvas.select_objects(list(self.canvas.objects))
-        commands["union"]()
+        commands["union_group"]()                                        # Maj + bouton : groupe modifiable
         group, = self.canvas.objects
         self.assertTrue(group.is_boolean())
         commands["flatten"]()
         flat, = self.canvas.objects
         self.assertEqual(flat.kind, "svg_path")
         self.assertAlmostEqual(flat.world_path().boundingRect().width(), 15.0, places=3)
+
+    def test_boolean_buttons_fuse_into_one_path_in_one_undo_step(self):
+        """Comme Inkscape : Union donne un seul tracé (un seul ensemble de nœuds), sur le calque du dessous."""
+        commands = self.editor.commands()
+        bottom, top = self.layers.layers[0].id, self.layers.layers[1].id
+        a = ShapeObject("Rectangle", 10, 10, layer_id=bottom, x_mm=0, y_mm=0)
+        b = ShapeObject("Rectangle", 10, 10, layer_id=top, x_mm=5, y_mm=5)
+        for obj in (a, b):
+            self.canvas.add_object(obj)
+        self.canvas.select_objects([a, b])
+        commands["union"]()
+        fused, = self.canvas.objects
+        self.assertEqual(fused.kind, "svg_path")
+        self.assertEqual(fused.layer_id, bottom)
+        self.assertAlmostEqual(fused.world_path().boundingRect().width(), 15.0, places=3)
+        self.canvas.document.undo()                                       # une seule étape
+        self.assertEqual(len(self.canvas.objects), 2)
+        self.canvas.select_objects(list(self.canvas.objects))
+        commands["difference"]()
+        cut, = self.canvas.objects
+        self.assertAlmostEqual(cut.world_path().boundingRect().width(), 10.0, places=3)
+        far = ShapeObject("Rectangle", 5, 5, layer_id=bottom, x_mm=50, y_mm=50)
+        self.canvas.add_object(far)
+        self.canvas.select_objects([cut, far])
+        self.assertIsNone(commands["intersection"]())                     # rien en commun : rien ne change
+        self.assertEqual(len(self.canvas.objects), 2)
 
     def test_path_retouches_replace_the_path_in_one_undo_step(self):
         from laser_studio.vector import path_ops
@@ -658,7 +685,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(len(pieces), 2)
         self.assertEqual(len(self.canvas.objects), 3)                     # deux morceaux et le trait
         self.canvas.select_objects(pieces)
-        commands["union"]()
+        commands["union_group"]()
         group = next(o for o in self.canvas.objects if isinstance(o, GroupObject))
         self.editor.edit_object(group)                                    # double-clic : le groupe s'ouvre
         self.assertFalse(any(isinstance(o, GroupObject) for o in self.canvas.objects))
@@ -675,10 +702,41 @@ class TabCommandsTests(unittest.TestCase):
         for obj in (a, b):
             self.canvas.add_object(obj)
         self.canvas.select_objects([a, b])
-        self.editor.grouping.preview_operation("union")
-        self.assertTrue(self.canvas._overlay.isVisible())
-        self.editor.grouping.preview_operation("")
-        self.assertFalse(self.canvas._overlay.isVisible())
+        grouping = self.editor.grouping
+        shown = []
+        self.canvas.show_overlay = lambda path=None, show=self.canvas.show_overlay: (shown.append(path), show(path))
+        with mock.patch.object(boolean_ops, "combine", wraps=boolean_ops.combine) as combine:
+            grouping.preview_operation("union")
+            grouping.preview_operation("")                                # la souris ne fait que passer
+            self.assertFalse(grouping.preview_timer.isActive())
+            combine.assert_not_called()
+            grouping.preview_operation("union")
+            grouping.preview_timer.timeout.emit()                         # elle s'arrête sur le bouton
+            combine.assert_called_once()
+            self.assertTrue(self.canvas._overlay.isVisible())
+            self.assertAlmostEqual(shown[-1].boundingRect().width(), 15.0, places=3)
+            grouping.preview_operation("")
+            self.assertFalse(self.canvas._overlay.isVisible())
+
+    def test_no_preview_when_it_would_freeze_the_window(self):
+        layer = self.layers.layers[0].id
+        objects = [ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=i, y_mm=0) for i in range(100)]
+        for obj in objects:
+            self.canvas.add_object(obj)
+        messages = []
+        self.editor.status.connect(messages.append)
+        self.canvas.select_objects(objects)
+        with mock.patch.object(boolean_ops, "combine", return_value=boolean_ops.QPainterPath()) as combine, \
+                mock.patch.object(boolean_ops, "divide", return_value=[]) as divide:
+            for operation, computed in (("exclusion", 0), ("divide", 0), ("union", 1)):
+                self.editor.grouping.preview_operation(operation)
+                self.editor.grouping.preview_timer.timeout.emit()
+                self.assertEqual(combine.call_count + divide.call_count, computed)
+            self.assertEqual(len(messages), 2)
+            self.canvas.select_objects(objects[:20])                      # moins d'objets : l'aperçu revient
+            self.editor.grouping.preview_operation("exclusion")
+            self.editor.grouping.preview_timer.timeout.emit()
+            self.assertEqual(combine.call_count, 2)
 
     def test_transform_window_with_copies_and_scale_by_measure(self):
         layer = self.layers.layers[0].id
@@ -778,7 +836,8 @@ class TabCommandsTests(unittest.TestCase):
         names = [name for part in parts for name in part]
         self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
         # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
-        keyboard = {"copy", "paste", "group", "ungroup", "resize", "close_path", "mirror_h", "mirror_v",
+        keyboard = {"copy", "cut", "zoom_plate", "paste", "group", "ungroup", "resize", "close_path",
+                    "mirror_h", "mirror_v",
                     "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten", "weld",
                     "punch", "cut_with_line", "close_group", "transform", "scale_by_measure", "concentric", "notches",
                     "stencil_bridges", "simplify", "smooth", "reverse", "close_gaps", "stroke_outline",
@@ -788,6 +847,12 @@ class TabCommandsTests(unittest.TestCase):
         keyboard |= {f"sketch_{name}" for name in ("horizontal", "vertical", "parallel", "perpendicular", "equal",
                                                    "midpoint", "fix", "make", "edit", "dimension", "unconstrain",
                                                    "parameters", "exit", "curves_refused", "new")}   # croquis
+        # Maj + bouton booléen : groupe combiné modifiable
+        keyboard |= {f"{operation}_group" for operation in ("union", "difference", "intersection", "exclusion")}
+        # Clic droit de l'édition des nœuds, aussi dans la recherche d'action (F3)
+        keyboard |= {"segment_delete", "segment_dissolve", "segment_split", "node_cut", "node_dissolve", "node_link",
+                     "node_separate", "node_merge_center", "node_merge_first", "node_merge_last", "nodes_exit",
+                     "text_resync"}
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 

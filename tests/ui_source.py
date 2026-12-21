@@ -35,4 +35,4 @@ def project_state_source():
     capture_project et restore_project, en fin de fichier)."""
     with open(os.path.join(ROOT, "ui", "app", "window_state.py"), encoding="utf-8") as f:
         src = f.read().replace("\r\n", "\n")
-    return src[src.index("    def capture_project(self):"):]
+    return src[src.index("    def capture_project(self"):]

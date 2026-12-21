@@ -46,20 +46,20 @@ TEXTS = {
     "mach.bed_info": {
         "fr": "Ces dimensions décrivent la surface physique maximale de ta machine.\n"
               "Elles définissent la zone visible dans l'Éditeur Vectoriel (quadrillage)\n"
-              "et servent de repère — elles sont indépendantes des dimensions du job\n"
-              "en cours (onglet 'Dimensions & Origine', qui peut être plus petit).",
+              "et servent de repère — elles sont indépendantes de la taille du dessin\n"
+              "à graver, qui peut être plus petit.",
         "en": "These dimensions describe the maximum physical surface of your machine.\n"
               "They define the visible area in the Vector Editor (grid) and act as a\n"
-              "reference — they are independent from the current job's dimensions\n"
-              "(the 'Dimensions & Origin' tab, which can be smaller).",
+              "reference — they are independent from the size of the design to\n"
+              "engrave, which can be smaller.",
         "de": "Diese Abmessungen beschreiben die maximale physische Fläche deiner\n"
               "Maschine. Sie legen den sichtbaren Bereich im Vektor-Editor (Raster)\n"
-              "fest und dienen als Referenz — sie sind unabhängig von den Abmessungen\n"
-              "des aktuellen Jobs (Reiter 'Abmessungen & Ursprung', der kleiner sein kann).",
+              "fest und dienen als Referenz — sie sind unabhängig von der Größe der\n"
+              "zu gravierenden Zeichnung, die kleiner sein kann.",
         "es": "Estas dimensiones describen la superficie física máxima de tu máquina.\n"
               "Definen el área visible en el Editor Vectorial (cuadrícula) y sirven de\n"
-              "referencia — son independientes de las dimensiones del trabajo actual\n"
-              "(pestaña 'Dimensiones y Origen', que puede ser más pequeño).",
+              "referencia — son independientes del tamaño del diseño que se va a\n"
+              "grabar, que puede ser más pequeño.",
     },
     "mach.laser_box": {
         "fr": "Caractéristiques du laser", "en": "Laser characteristics",
@@ -263,7 +263,7 @@ TEXTS = {
     "laser.connect": {
         "fr": "Connecter GRBL",
         "en": "Connect GRBL",
-        "de": "GRBL verbinden",
+        "de": "Verbinden",
         "es": "Conectar GRBL",
     },
     "laser.disconnect": {
@@ -1007,6 +1007,30 @@ TEXTS = {
         "de": "Schätzung",
         "es": "Estimación",
     },
+    "gen.nothing_title": {
+        "fr": "Rien à graver", "en": "Nothing to engrave", "de": "Nichts zu gravieren", "es": "Nada que grabar",
+    },
+    "gen.nothing_disabled": {
+        "fr": "Rien à graver : les objets du dessin sont sur des calques désactivés ({names}). Activez leur calque "
+              "dans Configurer, puis recalculez.",
+        "en": "Nothing to engrave: the drawing's objects are on disabled layers ({names}). Enable their layer in "
+              "Configure, then recalculate.",
+        "de": "Nichts zu gravieren: Die Objekte der Zeichnung liegen auf deaktivierten Ebenen ({names}). Aktivieren "
+              "Sie ihre Ebene in Konfigurieren und berechnen Sie dann neu.",
+        "es": "Nada que grabar: los objetos del dibujo están en capas desactivadas ({names}). Active su capa en "
+              "Configurar y vuelva a calcular.",
+    },
+    "gen.nothing_body": {
+        "fr": "Le dessin est vide, ou ses objets sont sur des calques désactivés ou sur le calque « Ignoré ».\n"
+              "Ajoutez ou importez un dessin dans Préparer, ou activez son calque dans Configurer.",
+        "en": "The drawing is empty, or its objects are on disabled layers or on the \"Ignored\" layer.\n"
+              "Add or import a drawing in Prepare, or enable its layer in Configure.",
+        "de": "Die Zeichnung ist leer, oder ihre Objekte liegen auf deaktivierten Ebenen oder auf der Ebene "
+              "„Ignoriert“.\nFügen Sie in Vorbereiten eine Zeichnung hinzu oder importieren Sie eine, oder "
+              "aktivieren Sie ihre Ebene in Konfigurieren.",
+        "es": "El dibujo está vacío, o sus objetos están en capas desactivadas o en la capa «Ignorado».\n"
+              "Añada o importe un dibujo en Preparar, o active su capa en Configurar.",
+    },
     "gcode.nothing_to_estimate": {
         "fr": "Rien à estimer : charge une image, un SVG ou ajoute des objets vectoriels.",
         "en": "Nothing to estimate: load an image or SVG, or add vector objects.",
@@ -1571,10 +1595,19 @@ TEXTS = {
         "es": "Posición no válida (sobrebarrido — capa vectorial)",
     },
     "gen.overscan_vec_body": {
-        "fr": "Le calque « {name} » (Gravure Remplie) commence trop près du bord gauche pour le surbalayage configuré ({overscan:.2f} mm) : le point de départ serait à X={start:.2f} mm — une position NÉGATIVE, impossible pour la machine.\n\nDéplace cet objet vers la droite dans l'éditeur vectoriel, ou réduis la distance de surbalayage (menu '{tab_grbl}') avant de générer.",
-        "en": "Layer “{name}” (Fill Engraving) starts too close to the left edge for the configured overscan ({overscan:.2f} mm): the start point would be at X={start:.2f} mm — a NEGATIVE position, impossible for the machine.\n\nMove this object to the right in the vector editor, or reduce the overscan distance ('{tab_grbl}' menu) before generating.",
-        "de": "Die Ebene „{name}“ (Gefüllte Gravur) beginnt zu nah am linken Rand für den eingestellten Overscan ({overscan:.2f} mm): Der Startpunkt läge bei X={start:.2f} mm — eine NEGATIVE Position, für die Maschine unmöglich.\n\nVerschiebe dieses Objekt im Vektor-Editor nach rechts oder verringere den Overscan-Abstand (Menü '{tab_grbl}'), bevor du generierst.",
-        "es": "La capa «{name}» (Grabado relleno) empieza demasiado cerca del borde izquierdo para el sobrebarrido configurado ({overscan:.2f} mm): el punto de inicio estaría en X={start:.2f} mm — una posición NEGATIVA, imposible para la máquina.\n\nMueve este objeto hacia la derecha en el editor vectorial, o reduce la distancia de sobrebarrido (menú '{tab_grbl}') antes de generar.",
+        "fr": "Le calque « {name} » (Gravure Remplie) commence trop près du bord gauche pour le surbalayage "
+              "({overscan:.2f} mm) : le départ serait à X={start:.2f} mm, une position négative impossible pour la "
+              "machine. Déplacez l'objet vers la droite dans Préparer, ou réduisez le surbalayage ({tab_grbl}).",
+        "en": "Layer “{name}” (Fill Engraving) starts too close to the left edge for the overscan "
+              "({overscan:.2f} mm): the start would be at X={start:.2f} mm, a negative position the machine cannot "
+              "reach. Move the object to the right in Prepare, or reduce the overscan ({tab_grbl}).",
+        "de": "Die Ebene „{name}“ (Gefüllte Gravur) beginnt zu nah am linken Rand für den Overscan "
+              "({overscan:.2f} mm): Der Start läge bei X={start:.2f} mm, einer negativen Position, die die Maschine "
+              "nicht erreichen kann. Verschieben Sie das Objekt in Vorbereiten nach rechts oder verringern Sie den "
+              "Overscan ({tab_grbl}).",
+        "es": "La capa «{name}» (Grabado relleno) empieza demasiado cerca del borde izquierdo para el sobrebarrido "
+              "({overscan:.2f} mm): el inicio estaría en X={start:.2f} mm, una posición negativa imposible para la "
+              "máquina. Mueva el objeto hacia la derecha en Preparar, o reduzca el sobrebarrido ({tab_grbl}).",
     },
     "gen.failed_title": {
         "fr": "Erreur de génération",
@@ -1713,7 +1746,7 @@ TEXTS = {
         "de": "Bereits graviert (während des Sendens)", "es": "Ya grabado (durante el envío)",
     },
     "gen.legend_overscan": {
-        "fr": "Overscan ({n} segments)",
+        "fr": "Surbalayage ({n} segments)",
         "en": "Overscan ({n} segments)",
         "de": "Overscan ({n} Segmente)",
         "es": "Sobrebarrido ({n} segmentos)",
@@ -2059,5 +2092,288 @@ TEXTS = {
         "en": "An edge that two cut contours share (parts placed edge to edge, puzzle…) is cut only once: less time, less scorching. Applied after kerf compensation; affected contours become open paths, so without tabs or lead-in arcs. No effect in piece-by-piece mode. Saved in the project.",
         "de": "Eine Kante, die zwei Schnittkonturen gemeinsam haben (Kante an Kante angeordnete Teile, Puzzle…), wird nur einmal geschnitten: weniger Zeit, weniger Verbrennung. Wird nach der Schnittfugenkompensation angewendet; betroffene Konturen werden zu offenen Pfaden, also ohne Haltestege und Einlaufbögen. Ohne Wirkung Teil für Teil. Wird im Projekt gespeichert.",
         "es": "Una arista que dos contornos de corte tienen en común (piezas colocadas borde con borde, puzle…) se corta una sola vez: menos tiempo, menos quemado. Se aplica tras la compensación del kerf; los contornos afectados pasan a ser trazados abiertos, sin puentes ni arcos de entrada. Sin efecto pieza por pieza. Se guarda en el proyecto.",
+    },
+    # Bloc de lancement de « Graver » (ui/tabs/preview_2d/launch_box.py, models/launch_step.py)
+    "badge.connected": {"fr": "Connecté", "en": "Connected", "de": "Verbunden", "es": "Conectado"},
+    "badge.engraving": {"fr": "En gravure", "en": "Engraving", "de": "Graviert", "es": "Grabando"},
+    "badge.engraving_percent": {"fr": "En gravure {percent} %", "en": "Engraving {percent}%",
+                                "de": "Graviert {percent} %", "es": "Grabando {percent} %"},
+    "badge.paused": {"fr": "En pause", "en": "Paused", "de": "Pausiert", "es": "En pausa"},
+    "badge.alarm": {"fr": "Alarme", "en": "Alarm", "de": "Alarm", "es": "Alarma"},
+    "badge.unresponsive": {"fr": "Ne répond pas", "en": "Not responding", "de": "Antwortet nicht",
+                           "es": "No responde"},
+    "badge.reconnecting": {"fr": "Reconnexion…", "en": "Reconnecting…", "de": "Neuverbindung…",
+                           "es": "Reconectando…"},
+    "badge.homing": {"fr": "Origine en cours", "en": "Homing", "de": "Referenzfahrt", "es": "Buscando el origen"},
+    "badge.busy": {"fr": "Occupé", "en": "Busy", "de": "Beschäftigt", "es": "Ocupado"},
+    "badge.accessible": {"fr": "État du graveur : {state}", "en": "Engraver status: {state}",
+                         "de": "Status des Lasergravierers: {state}", "es": "Estado del grabador: {state}"},
+    "badge.tip": {
+        "fr": "Graveur du panneau : {machine}, port {port}.\nCliquez pour ouvrir « Graver ».",
+        "en": "Panel engraver: {machine}, port {port}.\nClick to open \"Engrave\".",
+        "de": "Lasergravierer des Bereichs: {machine}, Port {port}.\nKlicken Sie, um „Gravieren“ zu öffnen.",
+        "es": "Grabador del panel: {machine}, puerto {port}.\nHaga clic para abrir «Grabar».",
+    },
+    "badge.tip_follow": {
+        "fr": "Gravure suivie sur {machine}.\nCliquez pour ouvrir son onglet.",
+        "en": "Followed engraving on {machine}.\nClick to open its tab.",
+        "de": "Verfolgte Gravur auf {machine}.\nKlicken Sie, um ihren Tab zu öffnen.",
+        "es": "Grabado seguido en {machine}.\nHaga clic para abrir su pestaña.",
+    },
+    "badge.tip_others": {
+        "fr": "Autres gravures suivies en cours : {n} (voir leurs onglets).",
+        "en": "Other followed engravings running: {n} (see their tabs).",
+        "de": "Weitere verfolgte Gravuren laufen: {n} (siehe ihre Tabs).",
+        "es": "Otros grabados seguidos en curso: {n} (vea sus pestañas).",
+    },
+    "launch.box": {
+        "fr": "Lancement",
+        "en": "Launch",
+        "de": "Start",
+        "es": "Lanzamiento",
+    },
+    "launch.connect": {
+        "fr": "Connecter",
+        "en": "Connect",
+        "de": "Verbinden",
+        "es": "Conectar",
+    },
+    "launch.hint.connect": {
+        "fr": "Le graveur n'est pas connecté : choisissez son port dans le panneau du bas, puis connectez-le.",
+        "en": "The engraver is not connected: choose its port in the bottom panel, then connect it.",
+        "de": "Der Lasergravierer ist nicht verbunden: Wählen Sie im unteren Bereich seinen Port und verbinden Sie ihn.",
+        "es": "El grabador no está conectado: elija su puerto en el panel inferior y conéctelo.",
+    },
+    "launch.home": {
+        "fr": "Origine",
+        "en": "Home",
+        "de": "Referenzfahrt",
+        "es": "Origen",
+    },
+    "launch.hint.home": {
+        "fr": "Prise d'origine ($H) : la tête rejoint ses fins de course, la position devient sûre. Sans elle, le zéro est la position de la tête à la mise sous tension, ou celle posée par « Placer l'origine ici ».",
+        "en": "Homing ($H): the head goes to its limit switches, so its position is known. Without it, zero is where the head was at power-on, or the point set with \"Set origin here\".",
+        "de": "Referenzfahrt ($H): Der Kopf fährt zu seinen Endschaltern, die Position ist danach bekannt. Ohne sie ist der Nullpunkt die Kopfposition beim Einschalten oder der mit „Ursprung hier setzen“ gesetzte Punkt.",
+        "es": "Búsqueda de origen ($H): el cabezal va a sus finales de carrera y su posición queda conocida. Sin ella, el cero es la posición del cabezal al encender, o la fijada con «Fijar el origen aquí».",
+    },
+    "launch.homing": {
+        "fr": "Origine en cours…",
+        "en": "Homing…",
+        "de": "Referenzfahrt läuft…",
+        "es": "Buscando el origen…",
+    },
+    "launch.hint.homing": {
+        "fr": "La tête rejoint ses fins de course.",
+        "en": "The head is going to its limit switches.",
+        "de": "Der Kopf fährt zu seinen Endschaltern.",
+        "es": "El cabezal va a sus finales de carrera.",
+    },
+    "launch.compute": {
+        "fr": "Calculer",
+        "en": "Calculate",
+        "de": "Berechnen",
+        "es": "Calcular",
+    },
+    "launch.hint.compute": {
+        "fr": "Calcule le G-Code du dessin, à refaire après chaque changement du dessin ou des réglages.",
+        "en": "Calculates the G-code of the drawing; do it again after any change to the drawing or the settings.",
+        "de": "Berechnet den G-Code der Zeichnung; nach jeder Änderung der Zeichnung oder der Einstellungen erneut ausführen.",
+        "es": "Calcula el G-code del dibujo; repítalo tras cualquier cambio del dibujo o de los ajustes.",
+    },
+    "launch.recompute": {
+        "fr": "Recalculer",
+        "en": "Recalculate",
+        "de": "Neu berechnen",
+        "es": "Recalcular",
+    },
+    "launch.hint.recompute": {
+        "fr": "Le dessin ou les réglages ont changé depuis le dernier calcul : recalculez le G-Code avant de l'envoyer.",
+        "en": "The drawing or the settings have changed since the last calculation: recalculate the G-code before "
+              "sending it.",
+        "de": "Die Zeichnung oder die Einstellungen haben sich seit der letzten Berechnung geändert: Berechnen Sie "
+              "den G-Code neu, bevor Sie ihn senden.",
+        "es": "El dibujo o los ajustes han cambiado desde el último cálculo: vuelva a calcular el G-code antes de "
+              "enviarlo.",
+    },
+    "launch.go_to": {
+        "fr": "Ouvrir « {name} »",
+        "en": "Open \"{name}\"",
+        "de": "„{name}“ öffnen",
+        "es": "Abrir «{name}»",
+    },
+    "launch.computing": {
+        "fr": "Calcul en cours…",
+        "en": "Calculating…",
+        "de": "Wird berechnet…",
+        "es": "Calculando…",
+    },
+    "launch.hint.computing": {
+        "fr": "L'aperçu se remplit à la fin du calcul.",
+        "en": "The preview fills in when the calculation ends.",
+        "de": "Die Vorschau erscheint am Ende der Berechnung.",
+        "es": "La vista previa aparece al terminar el cálculo.",
+    },
+    "launch.frame": {
+        "fr": "Cadrer",
+        "en": "Frame",
+        "de": "Umriss fahren",
+        "es": "Encuadrar",
+    },
+    "launch.hint.frame": {
+        "fr": "Le laser, à très faible puissance, fait le tour de la zone à graver : vérifiez la place de la pièce.",
+        "en": "The laser, at very low power, traces around the area to engrave: check where the piece is.",
+        "de": "Der Laser fährt mit sehr geringer Leistung um den Gravierbereich: Prüfen Sie die Lage des Werkstücks.",
+        "es": "El láser, a muy baja potencia, recorre el contorno de la zona a grabar: compruebe la posición de la pieza.",
+    },
+    "launch.launch": {
+        "fr": "Lancer",
+        "en": "Start",
+        "de": "Starten",
+        "es": "Iniciar",
+    },
+    "launch.hint.launch": {
+        "fr": "Démarre la gravure, après la confirmation de sécurité.",
+        "en": "Starts the engraving, after the safety confirmation.",
+        "de": "Startet die Gravur nach der Sicherheitsbestätigung.",
+        "es": "Inicia el grabado, tras la confirmación de seguridad.",
+    },
+    "launch.skip": {
+        "fr": "Lancer sans cadrer",
+        "en": "Start without framing",
+        "de": "Ohne Umriss starten",
+        "es": "Iniciar sin encuadrar",
+    },
+    "launch.skip_tip": {
+        "fr": "Pour regraver une pièce déjà en place : la confirmation de sécurité reste.",
+        "en": "To engrave again a piece already in place: the safety confirmation remains.",
+        "de": "Um ein bereits liegendes Werkstück erneut zu gravieren: Die Sicherheitsbestätigung bleibt.",
+        "es": "Para volver a grabar una pieza ya colocada: la confirmación de seguridad se mantiene.",
+    },
+    "launch.skip_home": {
+        "fr": "Passer l'origine",
+        "en": "Skip homing",
+        "de": "Referenzfahrt überspringen",
+        "es": "Omitir el origen",
+    },
+    "launch.skip_home_tip": {
+        "fr": "Sans origine, le zéro du job est la position de la tête à la mise sous tension du graveur, ou celle posée par « Placer l'origine ici » (cadre Jobs) : placez la tête, posez l'origine, puis cadrez. Rien n'est envoyé au graveur ; l'origine est redemandée après une déconnexion, une alarme ou une perte de position.",
+        "en": "Without homing, the job's zero is where the head was when the engraver was switched on, or the point set with \"Set origin here\" (Jobs box): place the head, set the origin, then frame. Nothing is sent to the engraver; homing is asked again after a disconnection, an alarm or a lost position.",
+        "de": "Ohne Referenzfahrt ist der Nullpunkt des Jobs die Kopfposition beim Einschalten des Lasergravierers oder der mit „Ursprung hier setzen“ (Bereich Aufträge) gesetzte Punkt: Kopf positionieren, Ursprung setzen, dann den Umriss fahren. Es wird nichts an den Lasergravierer gesendet; nach einer Trennung, einem Alarm oder einem Positionsverlust wird die Referenzfahrt erneut verlangt.",
+        "es": "Sin origen, el cero del trabajo es la posición del cabezal al encender el grabador, o la fijada con «Fijar el origen aquí» (recuadro Trabajos): coloque el cabezal, fije el origen y luego encuadre. No se envía nada al grabador; el origen se vuelve a pedir tras una desconexión, una alarma o una pérdida de posición.",
+    },
+    "launch.resume_job": {
+        "fr": "Reprendre le job", "en": "Resume the job", "de": "Auftrag fortsetzen", "es": "Reanudar el trabajo",
+    },
+    "launch.hint.resume_job": {
+        "fr": "Le job s'est arrêté avant la fin : il reprend au point d'arrêt, après la confirmation de sécurité "
+              "(F8). Vérifiez d'abord que la pièce n'a pas bougé.",
+        "en": "The job stopped before the end: it resumes at the stopping point, after the safety confirmation "
+              "(F8). First check that the workpiece has not moved.",
+        "de": "Der Auftrag wurde vor dem Ende angehalten: Er wird nach der Sicherheitsbestätigung am Haltepunkt "
+              "fortgesetzt (F8). Prüfen Sie zuerst, dass sich das Werkstück nicht bewegt hat.",
+        "es": "El trabajo se detuvo antes del final: se reanuda en el punto de parada, tras la confirmación de "
+              "seguridad (F8). Compruebe primero que la pieza no se ha movido.",
+    },
+    "launch.skip_resume": {
+        "fr": "Abandonner la reprise", "en": "Give up resuming", "de": "Fortsetzen verwerfen",
+        "es": "Renunciar a reanudar",
+    },
+    "launch.skip_resume_tip": {
+        "fr": "Le bloc revient au parcours normal (Calculer, Cadrer, Lancer). Rien n'est envoyé ; la reprise reste "
+              "possible par F8 (cadre Jobs) jusqu'au prochain envoi.",
+        "en": "The block goes back to the normal steps (Calculate, Frame, Start). Nothing is sent; resuming stays "
+              "possible with F8 (Jobs frame) until the next job is sent.",
+        "de": "Der Block kehrt zum normalen Ablauf zurück (Berechnen, Umriss fahren, Starten). Es wird nichts gesendet; "
+              "Fortsetzen bleibt mit F8 (Bereich Aufträge) bis zum nächsten Senden möglich.",
+        "es": "El recuadro vuelve a los pasos normales (Calcular, Encuadrar, Iniciar). No se envía nada; reanudar "
+              "sigue siendo posible con F8 (recuadro Trabajos) hasta el próximo envío.",
+    },
+    "launch.resume_pending": {
+        "fr": "Un job interrompu attend : « Reprendre le job » sera proposé après cette étape.",
+        "en": "An interrupted job is waiting: \"Resume the job\" will be offered after this step.",
+        "de": "Ein unterbrochener Auftrag wartet: „Auftrag fortsetzen“ wird nach diesem Schritt angeboten.",
+        "es": "Un trabajo interrumpido espera: «Reanudar el trabajo» se propondrá después de este paso.",
+    },
+    "launch.resume_pending_home": {
+        "fr": "Un job interrompu attend : l'origine est obligatoire avant de le reprendre, sinon la fin du job "
+              "serait gravée décalée.",
+        "en": "An interrupted job is waiting: homing is required before resuming it, otherwise the end of the job "
+              "would be engraved out of place.",
+        "de": "Ein unterbrochener Auftrag wartet: Vor dem Fortsetzen ist die Referenzfahrt nötig, sonst würde das "
+              "Ende des Auftrags versetzt graviert.",
+        "es": "Un trabajo interrumpido espera: el origen es obligatorio antes de reanudarlo; si no, el final del "
+              "trabajo se grabaría desplazado.",
+    },
+    "launch.pause": {
+        "fr": "Pause",
+        "en": "Pause",
+        "de": "Pause",
+        "es": "Pausa",
+    },
+    "launch.hint.pause": {
+        "fr": "Gravure en cours. L'arrêt d'urgence est en haut à droite de la fenêtre (F9).",
+        "en": "Engraving in progress. The emergency stop is at the top right of the window (F9).",
+        "de": "Gravur läuft. Der Not-Halt ist oben rechts im Fenster (F9).",
+        "es": "Grabado en curso. La parada de emergencia está arriba a la derecha de la ventana (F9).",
+    },
+    "launch.resume": {
+        "fr": "Reprendre",
+        "en": "Resume",
+        "de": "Fortsetzen",
+        "es": "Reanudar",
+    },
+    "launch.hint.resume": {
+        "fr": "Graveur en pause.",
+        "en": "Engraver paused.",
+        "de": "Lasergravierer pausiert.",
+        "es": "Grabador en pausa.",
+    },
+    "launch.unlock": {
+        "fr": "Déverrouiller",
+        "en": "Unlock",
+        "de": "Entsperren",
+        "es": "Desbloquear",
+    },
+    "launch.hint.unlock": {
+        "fr": "Graveur en alarme : vérifiez la machine avant de la déverrouiller ($X).",
+        "en": "Engraver in alarm: check the machine before unlocking it ($X).",
+        "de": "Lasergravierer im Alarm: Prüfen Sie die Maschine, bevor Sie sie entsperren ($X).",
+        "es": "Grabador en alarma: revise la máquina antes de desbloquearla ($X).",
+    },
+    "launch.disconnect": {
+        "fr": "Déconnecter",
+        "en": "Disconnect",
+        "de": "Trennen",
+        "es": "Desconectar",
+    },
+    "launch.hint.disconnect": {
+        "fr": "Le graveur ne répond plus : déconnectez-le, vérifiez qu'il est allumé, puis reconnectez-le.",
+        "en": "The engraver no longer answers: disconnect it, check that it is on, then connect it again.",
+        "de": "Der Lasergravierer antwortet nicht mehr: Trennen Sie ihn, prüfen Sie, ob er eingeschaltet ist, und verbinden Sie ihn erneut.",
+        "es": "El grabador ya no responde: desconéctelo, compruebe que está encendido y vuelva a conectarlo.",
+    },
+    "launch.busy": {
+        "fr": "Graveur occupé…",
+        "en": "Engraver busy…",
+        "de": "Lasergravierer beschäftigt…",
+        "es": "Grabador ocupado…",
+    },
+    "launch.hint.busy": {
+        "fr": "Une commande est en cours (cadrage, déplacement) : rien ne peut partir avant sa fin.",
+        "en": "A command is running (framing, move): nothing can be sent until it ends.",
+        "de": "Ein Befehl läuft (Umriss, Bewegung): Bis zu seinem Ende kann nichts gesendet werden.",
+        "es": "Hay una orden en curso (encuadre, movimiento): no se puede enviar nada hasta que termine.",
+    },
+    "launch.reconnecting": {
+        "fr": "Reconnexion…",
+        "en": "Reconnecting…",
+        "de": "Neu verbinden…",
+        "es": "Reconectando…",
+    },
+    "launch.hint.reconnecting": {
+        "fr": "Le câble a été coupé pendant la gravure : réouverture du port.",
+        "en": "The cable was cut during the engraving: reopening the port.",
+        "de": "Das Kabel wurde während der Gravur getrennt: Der Port wird wieder geöffnet.",
+        "es": "El cable se cortó durante el grabado: reabriendo el puerto.",
     },
 }

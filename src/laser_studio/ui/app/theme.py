@@ -6,8 +6,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from PyQt6.QtWidgets import QApplication
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPalette
+from PyQt6.QtWidgets import QApplication, QProxyStyle, QStyleFactory
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette
 
 from laser_studio.core.paths import resource_candidates
 from laser_studio.core.preferences import ui_preferences
@@ -543,6 +543,11 @@ def _build_stylesheet(c: dict) -> str:
     }}
     QPushButton[role="primary"]:hover {{
         background-color: {c.get("primary_hover", c["accent_hover"])};
+    }}
+    QPushButton[role="primary"]:disabled {{
+        background-color: {c["alt"]};
+        border: 1px solid {c["border"]};
+        color: {c["disabled"]};
     }}
     /* Arrêt d'urgence (barre d'outils) : rouge dans tous les thèmes, reconnaissable d'un coup d'œil. */
     QPushButton[role="danger"] {{
@@ -1190,9 +1195,30 @@ def _shell_stylesheet(c: dict) -> str:
     """
 
 
+class _ThemeStyle(QProxyStyle):
+    """Fusion, avec des icônes désactivées dans la couleur « désactivé » du thème, à demi transparentes : Fusion
+    les laissait presque aussi visibles que les actives (foncées en clair, claires en sombre). Vaut pour toutes
+    les icônes (thème d'icônes, style Qt, fichiers) ; celles dessinées par ui/utils.py prennent déjà cette couleur."""
+
+    def __init__(self):
+        super().__init__(QStyleFactory.create("Fusion"))
+
+    def generatedIconPixmap(self, mode, pixmap, option):
+        if mode != QIcon.Mode.Disabled or pixmap.isNull():
+            return super().generatedIconPixmap(mode, pixmap, option)
+        result = pixmap.copy()
+        painter = QPainter(result)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)    # garde la forme
+        color = QApplication.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText)
+        color.setAlphaF(0.6)
+        painter.fillRect(result.rect(), color)
+        painter.end()
+        return result
+
+
 def apply_app_theme(app: QApplication, theme_name: str):
     """Applique un thème nommé à toute l'application."""
-    app.setStyle("Fusion")
+    app.setStyle(_ThemeStyle())
     name = normalize_theme_name(theme_name)
     colors = THEMES[name]
     # Réinitialise d'abord pour éviter qu'un ancien stylesheet « clair »

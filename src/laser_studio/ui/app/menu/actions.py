@@ -53,7 +53,9 @@ class AppActions(QObject):
     """
 
     # Fichier
+    new_project_requested = pyqtSignal()
     save_project_requested = pyqtSignal()
+    save_project_as_requested = pyqtSignal()
     open_project_requested = pyqtSignal()
     recent_project_requested = pyqtSignal(str)  # chemin du projet
     gcode_export_requested = pyqtSignal(str)  # extension : ".gcode"…
@@ -83,6 +85,7 @@ class AppActions(QObject):
     # Aide
     documentation_requested = pyqtSignal()
     first_steps_requested = pyqtSignal()
+    search_requested = pyqtSignal()           # recherche d'une action par son nom (F3)
     diagnostic_log_requested = pyqtSignal()   # journal de lancement et de connexion, à copier pour le support
     about_requested = pyqtSignal()      # « À propos et soutien » : présentation, support, communauté, ko-fi
     # Image
@@ -99,8 +102,6 @@ class AppActions(QObject):
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
-    # Gravure, homing ou commandes en cours : le bouton d'arrêt d'urgence de la barre d'outils s'affiche.
-    machine_running_changed = pyqtSignal(bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -114,11 +115,10 @@ class AppActions(QObject):
 
     # -- état reçu de la fenêtre / du contrôleur
 
-    def set_machine_state(self, can_realtime, running):
-        """Arrêt d'urgence : actif si le graveur peut recevoir une commande temps réel (`can_realtime`) ;
-        `running` (gravure, homing ou commandes en cours) affiche le bouton de la barre d'outils."""
+    def set_machine_state(self, can_realtime):
+        """Arrêt d'urgence (F9, et son bouton de l'en-tête qui suit l'action) : actif si un graveur peut recevoir
+        une commande temps réel ou qu'une gravure suivie tourne (`can_realtime`)."""
         self.emergency_stop.setEnabled(can_realtime)
-        self.machine_running_changed.emit(running)
 
     def set_gcode_export_enabled(self, enabled):
         """Enregistrement du G-Code : actif une fois le G-Code généré."""
@@ -151,6 +151,12 @@ class AppActions(QObject):
         return action
 
     def _create_file_actions(self):
+        self.new_project = self._action(
+            standard_icon(QIcon.ThemeIcon.DocumentNew),
+            tr("menu.file.new_project"),
+            self.new_project_requested,
+        )
+        self.new_project.setShortcut(QKeySequence.StandardKey.New)
         self.save_project = self._action(
             standard_icon(
                 QIcon.ThemeIcon.DocumentSave,
@@ -160,6 +166,16 @@ class AppActions(QObject):
             self.save_project_requested,
         )
         self.save_project.setShortcut(QKeySequence.StandardKey.Save)
+        self.save_project_as = self._action(
+            standard_icon(
+                QIcon.ThemeIcon.DocumentSaveAs,
+                QStyle.StandardPixmap.SP_DialogSaveButton,
+            ),
+            tr("menu.file.save_project_as"),
+            self.save_project_as_requested,
+        )
+        # Pas StandardKey.SaveAs : vide sur certaines plateformes.
+        self.save_project_as.setShortcut(QKeySequence("Ctrl+Shift+S"))
         self.open_project = self._action(
             standard_icon(
                 QIcon.ThemeIcon.DocumentOpen,
@@ -374,6 +390,13 @@ class AppActions(QObject):
             self.documentation_requested,
         )
         self.documentation.setShortcut(QKeySequence.StandardKey.HelpContents)
+        # Recherche d'une action (controllers/action_search.py). Raccourci de toute l'application : l'onglet en plein
+        # écran et les fenêtres de réglages sont d'autres fenêtres.
+        self.search = self._action(
+            standard_icon(QIcon.ThemeIcon.EditFind, QStyle.StandardPixmap.SP_FileDialogContentsView),
+            tr("menu.help.search"), self.search_requested)
+        self.search.setShortcuts([QKeySequence("F3"), QKeySequence("Ctrl+Shift+P")])
+        self.search.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         # Premiers pas : machine, connexion, homing, cadrage (controllers/first_steps.py).
         self.first_steps = self._action(QIcon(), tr("menu.help.first_steps"), self.first_steps_requested)
         self.diagnostic_log = self._action(QIcon(), tr("menu.help.diagnostic"), self.diagnostic_log_requested)

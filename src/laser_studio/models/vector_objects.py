@@ -17,8 +17,8 @@ IGNORED_LAYER_ID = "__ignored__"
 
 class VectorObject:
     """Classe de base : position (mm), rotation, miroirs, calque associé.
-    Le repère utilisé est identique à celui du SVG existant dans l'appli :
-    origine en haut-gauche de la zone de travail, Y croissant vers le bas.
+    Position dans le repère machine : origine en bas à gauche de la zone de travail, Y vers le haut. Le tracé
+    local (local_path), lui, a son Y vers le bas (convention Qt) ; world_transform() le retourne.
     """
     kind = "generic"
     # Objet sans géométrie propre (une image liée à sa pièce) : il suit son groupe sans compter dans son contour.
@@ -137,6 +137,11 @@ class VectorObject:
         d["kind"] = self.kind
         return d
 
+    def deferred_dict(self):
+        """to_dict() pour la sauvegarde automatique : mêmes clés, mais une valeur longue à calculer est une
+        fonction sans argument, à appeler dans un autre thread (laser_common.files.json_pieces)."""
+        return self.to_dict()
+
     @staticmethod
     def from_dict(d):
         kind = d.get("kind")
@@ -161,9 +166,10 @@ class VectorObject:
         return obj
 
 
-# Champs qui placent un objet sans changer son tracé local (clé du cache des textes soudés).
-_PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
-                     "hidden", "locked", "name", "construction", "tab_points"}
+# Champs qui placent un objet sans changer son tracé local : hors de la clé du cache des textes soudés, et gardés
+# quand une forme devient un tracé (path_ops.as_path).
+PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
+                    "hidden", "locked", "name", "construction", "tab_points"}
 # Tracés des textes soudés, par réglages du texte ; les plus anciens partent au-delà de _WELDED_TEXT_MAX.
 _WELDED_TEXT = {}
 _WELDED_TEXT_MAX = 256
@@ -254,7 +260,7 @@ class TextObject(VectorObject):
         pair-impair de l'éditeur laisserait un trou non gravé (vector.fill_rule). Mis en cache : le canevas
         redemande le tracé à chaque affichage, et la soudure compare deux images."""
         key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
-                    if name not in _PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
+                    if name not in PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
         path = _WELDED_TEXT.get(key)
         if path is None:
             if len(_WELDED_TEXT) >= _WELDED_TEXT_MAX:
@@ -611,14 +617,16 @@ class SvgPathObject(VectorObject):
         return t.map(self._local_path_data)
 
     def to_dict(self):
+        return {key: value() if callable(value) else value for key, value in self.deferred_dict().items()}
+
+    def deferred_dict(self):
         d = dict(self.__dict__)
+        path = QPainterPath(d.pop("_local_path_data"))      # copie (partagée par Qt) : l'objet peut changer ensuite
         d["kind"] = self.kind
         # Le QPainterPath ne se sérialise pas tel quel : ses nœuds, courbes comprises (`_local_nodes`), et
         # aussi ses polygones (`_local_polys`, courbes aplaties), seuls lus par Laser Studio 3.0.3 et avant.
-        d["_local_nodes"] = bezier_nodes.to_data(bezier_path.path_to_subpaths(self._local_path_data, kinds=False))
-        polys = self._local_path_data.toSubpathPolygons(QTransform())
-        d["_local_polys"] = [[(p.x(), p.y()) for p in poly] for poly in polys]
-        d.pop("_local_path_data", None)
+        d["_local_nodes"] = lambda: bezier_nodes.to_data(bezier_path.path_to_subpaths(path, kinds=False))
+        d["_local_polys"] = lambda: [[(p.x(), p.y()) for p in poly] for poly in path.toSubpathPolygons(QTransform())]
         return d
 
     @staticmethod
@@ -903,9 +911,12 @@ class GroupObject(VectorObject):
     # -- enregistrement
 
     def to_dict(self):
+        return {**self.deferred_dict(), "children": [child.to_dict() for child in self.children]}
+
+    def deferred_dict(self):
         d = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
         d["kind"] = self.kind
-        d["children"] = [child.to_dict() for child in self.children]
+        d["children"] = [child.deferred_dict() for child in self.children]
         d["origin"] = list(self.origin)
         return d
 

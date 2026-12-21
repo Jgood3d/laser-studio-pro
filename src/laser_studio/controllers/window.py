@@ -49,7 +49,7 @@ class WindowController(QObject):
         self.placement = placement
         self.vector = vector
         self.pages = SimpleNamespace(**(pages or {}))
-        self._settings_pages = dict(settings_pages or {})
+        self.settings_pages = dict(settings_pages or {})
         self._main_tabs = dict(main_tabs or {})
         self.camera = None
         self._camera_live = None           # vue caméra en direct (CameraLiveFeed), créée à la demande
@@ -173,14 +173,14 @@ class WindowController(QObject):
         """Ouvre (ou ramène au premier plan) une fenêtre de réglages : « Paramètres » sur la page « Paramètres
         du graveur » (kind="machine_params") ou « Configuration GRBL » (kind="grbl"), ou la « Matrice de test »
         (kind="test_matrix"), un outil dans sa propre fenêtre. Créée à la première demande, puis réutilisée."""
-        if kind not in self._settings_pages:
+        if kind not in self.settings_pages:
             return                     # page pas (encore) construite
         if kind in SETTINGS_CATEGORIES:
-            pages = [(key, tr(self._settings_pages[key][1]), self._settings_pages[key][0])
-                     for key in SETTINGS_CATEGORIES if key in self._settings_pages]
+            pages = [(key, tr(self.settings_pages[key][1]), self.settings_pages[key][0])
+                     for key in SETTINGS_CATEGORIES if key in self.settings_pages]
             self.forms.settings_categories(tr("menu.settings"), pages, kind)
             return
-        page, title_key = self._settings_pages[kind]
+        page, title_key = self.settings_pages[kind]
         self.forms.settings_window(kind, tr(title_key), page)
 
     # -- matrice de test

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QByteArray, QRectF, Qt
-from PyQt6.QtGui import QPainter
+from PyQt6.QtCore import QByteArray, QEvent, QRectF, Qt
+from PyQt6.QtGui import QPainter, QPen
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsView
+
+from laser_studio.ui.app.theme import theme_color
 
 try:
     from PyQt6.QtSvgWidgets import QGraphicsSvgItem
@@ -16,12 +18,14 @@ except ImportError:  # sans QtSvgWidgets, le widget affiche un simple QLabel
 
 
 class ZoomableSvgView(QGraphicsView):
-    """Aperçu SVG avec zoom (molette ou boutons) et déplacement (glisser)."""
+    """Aperçu SVG avec zoom (molette ou boutons) et déplacement (glisser). Le fond suit le thème ; le dessin est
+    posé sur une feuille blanche, où ses traits noirs restent lisibles même en thème sombre."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._scene = QGraphicsScene(self)
         self.setScene(self._scene)
+        self._paper = self._scene.addRect(QRectF(), QPen(Qt.PenStyle.NoPen), Qt.GlobalColor.white)
         self._svg_item = QGraphicsSvgItem()
         self._renderer: QSvgRenderer | None = None
         self._scene.addItem(self._svg_item)
@@ -30,8 +34,13 @@ class ZoomableSvgView(QGraphicsView):
         self.setTransformationAnchor(
             QGraphicsView.ViewportAnchor.AnchorUnderMouse
         )
-        self.setBackgroundBrush(Qt.GlobalColor.white)
+        self.setBackgroundBrush(theme_color("canvas", "#ffffff"))
         self._has_content = False
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
+            self.setBackgroundBrush(theme_color("canvas", "#ffffff"))
+        super().changeEvent(event)
 
     def load_svg_bytes(self, svg_bytes: bytes):
         self._renderer = QSvgRenderer(QByteArray(svg_bytes))
@@ -40,6 +49,7 @@ class ZoomableSvgView(QGraphicsView):
         if rect.isEmpty():
             rect = QRectF(0, 0, 1, 1)
         self._scene.setSceneRect(rect)
+        self._paper.setRect(rect)
         was_empty = not self._has_content
         self._has_content = True
         if was_empty:
@@ -49,6 +59,7 @@ class ZoomableSvgView(QGraphicsView):
         """Vide l'aperçu (même nom que QLabel.clear, utilisé quand QtSvgWidgets manque)."""
         self._renderer = QSvgRenderer()
         self._svg_item.setSharedRenderer(self._renderer)
+        self._paper.setRect(QRectF())
         self._has_content = False
 
     def zoom_fit(self):

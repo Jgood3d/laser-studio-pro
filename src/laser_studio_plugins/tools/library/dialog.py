@@ -1,22 +1,26 @@
 """Fenêtre « Bibliothèque » : les modèles prêts à graver ou découper, filtrés
 par catégorie et par recherche, en grille dont on règle la taille."""
+import os
+
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QPixmap
+from PyQt6.QtGui import QFont, QIcon, QKeySequence, QPixmap, QShortcut, QTransform
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox, QFormLayout, QGroupBox,
-    QHBoxLayout, QLabel, QLineEdit,
-    QListView, QListWidget, QListWidgetItem, QSlider, QSplitter, QTabWidget,
-    QTextBrowser, QVBoxLayout, QWidget,
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
+    QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+    QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
+    QTabWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from laser_studio.plugin_api import get_logger, svg_import, tr
+from laser_studio.plugin_api import get_logger, library_image, svg_import, tr
 from laser_studio.plugin_ui import ZoomableGraphicsView
 
+from . import parametric
+from .image_view import ImageFraming
 from .thumbnails import item_image, photo_image, render_svg, stored_thumbnail, thumbnail
 
-SvgImportError, TextChange, document_size_mm, find_texts, find_variant_groups, svg_preview = (
-    svg_import.SvgImportError, svg_import.TextChange, svg_import.document_size_mm, svg_import.find_texts,
-    svg_import.find_variant_groups, svg_import.svg_preview)
+SvgImportError, TextChange, document_size_mm, find_image_slots, find_texts, find_variant_groups, svg_preview = (
+    svg_import.SvgImportError, svg_import.TextChange, svg_import.document_size_mm, svg_import.find_image_slots,
+    svg_import.find_texts, svg_import.find_variant_groups, svg_import.svg_preview)
 
 log = get_logger()
 
@@ -35,7 +39,7 @@ class LibraryDialog(QDialog):
     - Double-clic ou « Détails » : fiche du modèle (LibraryItemDialog).
     - « Importer » (ici ou dans la fiche) : la fenêtre se ferme acceptée, le
       choix est dans chosen() -> (modèle, {groupe de variantes: option},
-      {texte: nouveau contenu}).
+      {texte: nouveau contenu}), et chosen_params() -> {dimension: valeur} (modèle paramétrique ; {} sinon).
 
         dialog = LibraryDialog(self, load_catalog(library_roots()), icon_size=200)
         if dialog.exec() == QDialog.DialogCode.Accepted:
@@ -51,6 +55,8 @@ class LibraryDialog(QDialog):
         self._categories = categories
         self._items = {item.key: item for c in categories for item in c.items}
         self._chosen = None
+        self._chosen_params = {}
+        self._chosen_images = {}
         self._details_open = False
         self._entries = {}          # clé du modèle -> case de la grille
         self._pending = []          # modèles dont la vignette reste à calculer (clés)
@@ -75,7 +81,7 @@ class LibraryDialog(QDialog):
         self.import_button = buttons.addButton(tr("library.import"), QDialogButtonBox.ButtonRole.AcceptRole)
         buttons.addButton(tr("library.close"), QDialogButtonBox.ButtonRole.RejectRole)
         self.details_button.clicked.connect(self.show_details)
-        self.import_button.clicked.connect(lambda: self._import(self.current_item(), None, None))
+        self.import_button.clicked.connect(lambda: self._import(self.current_item(), None, None, None))
         buttons.rejected.connect(self.reject)
         bottom = QHBoxLayout()
         bottom.addWidget(self.count_label, 1)
@@ -171,6 +177,15 @@ class LibraryDialog(QDialog):
         """(modèle, variantes, textes remplacés) choisis par « Importer », ou None."""
         return self._chosen
 
+    def chosen_params(self):
+        """{dimension: valeur en mm} saisies dans la fiche du modèle choisi ; {} quand il a été importé sans
+        passer par la fiche, ou s'il n'est pas paramétrique (dimensions par défaut)."""
+        return dict(self._chosen_params)
+
+    def chosen_images(self):
+        """{zone image: ImageChoice} des images choisies dans la fiche (vide : aucune)."""
+        return dict(self._chosen_images)
+
     @staticmethod
     def _stored_image(item):
         """Vignette déjà connue (mémoire, puis disque), ou None : rien à calculer."""
@@ -259,9 +274,9 @@ class LibraryDialog(QDialog):
         finally:
             self._details_open = False
         if accepted:
-            self._import(item, details.variants(), details.texts())
+            self._import(item, details.variants(), details.texts(), details.params(), details.images())
 
-    def _import(self, item, variants, texts):
+    def _import(self, item, variants, texts, params=None, images=None):
         if item is None:
             return
         if variants is None:
@@ -270,27 +285,36 @@ class LibraryDialog(QDialog):
             except SvgImportError:
                 variants = {}
         self._chosen = (item, variants, texts or {})
+        self._chosen_params = dict(params or {})
+        self._chosen_images = images or {}
         self.accept()
 
 
 class LibraryItemDialog(QDialog):
     """Fiche d'un modèle : aperçu de la pièce en grand (zoom à la molette),
     dessin du SVG et photo éventuelle, avec la variante choisie, informations, texte d'accompagnement (readme),
-    choix des variantes, textes à remplacer (nom de la régate...).
-    « Importer » ferme la fiche acceptée : variants(), texts()."""
+    choix des variantes, textes à remplacer (nom de la régate...), dimensions d'un modèle paramétrique.
+    « Importer » ferme la fiche acceptée : variants(), texts(), params()."""
 
     def __init__(self, parent, item, icon=None):
         super().__init__(parent)
         self.item = item
         self.setWindowTitle(item.title)
-        self.resize(1000, 720)
+        screen = (parent.screen() if parent is not None else None) or QApplication.primaryScreen()
+        room = screen.availableGeometry() if screen is not None else None
+        self.resize(min(1000, room.width() - 40) if room else 1000, min(720, room.height() - 80) if room else 720)
         try:
             self._groups = find_variant_groups(item.svg_path)
         except SvgImportError:
             self._groups = []
         self._combos = {}
+        self._param_spins = {}     # clé de la dimension -> champ (modèle paramétrique)
+        self.size_label = None
         self._text_edits = {}      # clé -> (champ, police, taille), et le TextField d'origine
         self._typed = {}           # saisies (TextChange), gardées quand l'option change
+        self._image_files = {}     # zone image -> fichier choisi, gardé quand l'option change
+        self._image_views = {}     # zone image -> cadrage (zoom, cx, cy), gardé de même
+        self._image_rows = {}      # zone image -> (étiquette du fichier, bouton « Retirer », cadrage)
 
         splitter = QSplitter()
         # Aperçu de la pièce (calculé, suit les options et les textes), fichier SVG, et photo
@@ -320,6 +344,10 @@ class LibraryItemDialog(QDialog):
         import_button = buttons.addButton(tr("library.import_to_vector"), QDialogButtonBox.ButtonRole.AcceptRole)
         import_button.setDefault(True)
         buttons.addButton(tr("library.close"), QDialogButtonBox.ButtonRole.RejectRole)
+        self.fullscreen_button = buttons.addButton(tr("library.fullscreen"), QDialogButtonBox.ButtonRole.ActionRole)
+        self.fullscreen_button.setAutoDefault(False)
+        self.fullscreen_button.clicked.connect(self.toggle_fullscreen)
+        QShortcut(QKeySequence("F11"), self).activated.connect(self.toggle_fullscreen)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
@@ -328,7 +356,24 @@ class LibraryItemDialog(QDialog):
 
         self.refresh_drawing()
 
+    def toggle_fullscreen(self):
+        """Fiche en plein écran (aperçu et réglages en grand) ou de retour à sa taille ; F11 aussi."""
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+        self.fullscreen_button.setText(tr("library.exit_fullscreen" if self.isFullScreen() else "library.fullscreen"))
+        QTimer.singleShot(0, self.fit_views)
+
+    def keyPressEvent(self, event):
+        """Échap quitte d'abord le plein écran (il ne ferme pas la fiche)."""
+        if event.key() == Qt.Key.Key_Escape and self.isFullScreen():
+            self.toggle_fullscreen()
+            return
+        super().keyPressEvent(event)
+
     def _side_panel(self):
+        """Réglages du modèle, dans une zone défilante : la fiche reste dans l'écran, tout reste atteignable."""
         panel = QWidget()
         layout = QVBoxLayout(panel)
         title = QLabel(self.item.title)
@@ -343,12 +388,10 @@ class LibraryItemDialog(QDialog):
             description.setWordWrap(True)
             layout.addWidget(description)
         form = QFormLayout()
-        try:
-            size = document_size_mm(self.item.svg_path)
-        except SvgImportError:
-            size = None
-        if size:
-            form.addRow(tr("library.size"), QLabel(tr("library.size_value").format(w=size[0], h=size[1])))
+        if self._size() is not None:
+            self.size_label = QLabel()
+            form.addRow(tr("library.size"), self.size_label)
+            self._update_size()
         if self.item.author:
             form.addRow(tr("library.author"), QLabel(self.item.author))
         if self.item.license:
@@ -364,20 +407,79 @@ class LibraryItemDialog(QDialog):
             self._combos[group.key] = combo
             form.addRow(f"{group.label} :", combo)
         layout.addLayout(form)
+        if self.item.parameters:
+            layout.addWidget(self._parameters_box())
         # Textes du modèle, remplaçables avant l'import (reconstruits si la variante change).
         self.texts_box = QGroupBox(tr("library.texts"))
         self._texts_form = QFormLayout(self.texts_box)
         layout.addWidget(self.texts_box)
         self._fill_texts()
+        # Images : une zone du modèle (data-image) reçoit le fichier choisi ; reconstruites si la variante change.
+        self.images_box = QGroupBox(tr("library.images"))
+        self._images_form = QFormLayout(self.images_box)
+        layout.addWidget(self.images_box)
+        self._fill_images()
         if self.item.readme:
             readme = QTextBrowser()
             readme.setPlainText(self.item.readme)
             readme.setFont(QFont("monospace"))
             readme.setLineWrapMode(QTextBrowser.LineWrapMode.NoWrap)
+            readme.setMinimumHeight(220)
             layout.addWidget(readme, 1)
         else:
             layout.addStretch(1)
-        return panel
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll.setWidget(panel)
+        return self._scroll
+
+    def _parameters_box(self):
+        """Dimensions d'un modèle paramétrique : un champ par dimension, et le retour aux valeurs par défaut."""
+        box = QGroupBox(tr("library.parameters"))
+        form = QFormLayout(box)
+        for parameter in self.item.parameters:
+            spin = QDoubleSpinBox()
+            spin.setRange(parameter.minimum, parameter.maximum)
+            spin.setDecimals(1)
+            spin.setSingleStep(parameter.step)
+            spin.setSuffix(f" {parameter.unit}" if parameter.unit else "")
+            spin.setValue(parameter.default)
+            spin.valueChanged.connect(self._params_changed)
+            self._param_spins[parameter.key] = spin
+            form.addRow(f"{parameter.label} :", spin)
+        reset = QPushButton(tr("library.reset_parameters"))
+        reset.clicked.connect(self.reset_params)
+        form.addRow(reset)
+        return box
+
+    def params(self):
+        """{dimension: valeur en mm} d'un modèle paramétrique ({} pour un modèle ordinaire)."""
+        return {key: spin.value() for key, spin in self._param_spins.items()}
+
+    def reset_params(self):
+        """Dimensions par défaut du modèle."""
+        for parameter in self.item.parameters:
+            self._param_spins[parameter.key].setValue(parameter.default)
+
+    def _svg_path(self):
+        """Le SVG de la fiche : celui du modèle, ou calculé d'après les dimensions saisies."""
+        return parametric.svg_path(self.item, self.params())
+
+    def _size(self):
+        try:
+            return document_size_mm(self._svg_path())
+        except SvgImportError:
+            return None
+
+    def _update_size(self):
+        size = self._size()
+        if self.size_label is not None and size:
+            self.size_label.setText(tr("library.size_value").format(w=size[0], h=size[1]))
+
+    def _params_changed(self, *_args):
+        self._refresh_timer.start()
 
     def showEvent(self, event):
         """Aperçus affichés en entier à l'ouverture (la taille des vues
@@ -417,7 +519,7 @@ class LibraryItemDialog(QDialog):
             self._texts_form.removeRow(0)
         self._text_edits = {}
         try:
-            fields = find_texts(self.item.svg_path, self.variants())
+            fields = find_texts(self._svg_path(), self.variants())
         except SvgImportError:
             fields = []
         for field in fields:
@@ -453,6 +555,85 @@ class LibraryItemDialog(QDialog):
             self._texts_form.addRow(f"{field.label} :", block)
         self.texts_box.setVisible(bool(fields))
 
+    def images(self):
+        """{zone image: ImageChoice} des images choisies (fichier et cadrage), pour les zones du modèle avec les
+        options choisies."""
+        try:
+            keys = {slot.key for slot in find_image_slots(self._svg_path(), self.variants())}
+        except SvgImportError:
+            keys = set()
+        return {key: library_image.ImageChoice(path, *self._image_views.get(key, (1.0, 0.5, 0.5)))
+                for key, path in self._image_files.items() if key in keys}
+
+    def _fill_images(self):
+        """Une ligne par zone image du modèle : fichier choisi, « Choisir une image… » et « Retirer »."""
+        while self._images_form.rowCount():
+            self._images_form.removeRow(0)
+        self._image_rows = {}
+        try:
+            slots = find_image_slots(self._svg_path(), self.variants())
+        except SvgImportError:
+            slots = []
+        for slot in slots:
+            name = QLabel()
+            name.setWordWrap(True)
+            choose = QPushButton(tr("library.image_choose"))
+            remove = QPushButton(tr("library.image_remove"))
+            choose.clicked.connect(lambda _checked=False, key=slot.key: self._choose_image(key))
+            remove.clicked.connect(lambda _checked=False, key=slot.key: self._remove_image(key))
+            buttons = QHBoxLayout()
+            buttons.addWidget(choose)
+            buttons.addWidget(remove)
+            framing = ImageFraming()
+            box = slot.path.boundingRect()
+            framing.set_slot(QTransform(1 / box.width(), 0, 0, 1 / box.height(), -box.left() / box.width(),
+                                        -box.top() / box.height()).map(slot.path), box.width() / box.height())
+            framing.changed.connect(
+                lambda key=slot.key, framing=framing: self._image_views.__setitem__(key, framing.view()))
+            framing.committed.connect(self._refresh_timer.start)
+            block = QVBoxLayout()
+            block.addWidget(name)
+            block.addLayout(buttons)
+            block.addWidget(framing)
+            self._images_form.addRow(f"{slot.key} :", block)
+            self._image_rows[slot.key] = (name, remove, framing)
+            self._show_image(slot.key)
+        self.images_box.setVisible(bool(slots))
+
+    def _show_image(self, key):
+        name, remove, framing = self._image_rows[key]
+        path = self._image_files.get(key)
+        name.setText(os.path.basename(path) if path else tr("library.image_none"))
+        remove.setEnabled(bool(path))
+        if path:
+            framing.set_image(path, self._image_views.get(key))
+        else:
+            framing.clear()
+
+    def _choose_image(self, key):
+        path, _filter = QFileDialog.getOpenFileName(self, tr("library.image_choose"), "", tr("library.image_filter"))
+        if not path:
+            return
+        try:
+            from PIL import Image
+            with Image.open(path) as picture:
+                picture.verify()
+        except Exception as error:
+            QMessageBox.warning(self, tr("library.image_error_title"), tr("library.image_error").format(error=error))
+            return
+        self._image_files[key] = path
+        self._image_views.pop(key, None)                      # nouvelle image : elle remplit la zone
+        self._show_image(key)
+        self.refresh_drawing()
+        framing = self._image_rows[key][2]
+        QTimer.singleShot(0, lambda: self._scroll.ensureWidgetVisible(framing))      # le cadrage est en bas du panneau
+
+    def _remove_image(self, key):
+        self._image_files.pop(key, None)
+        self._image_views.pop(key, None)
+        self._show_image(key)
+        self.refresh_drawing()
+
     def _remember(self, key):
         """Saisie sur un texte : gardée si l'option change, aperçu recalculé."""
         change = self.texts().get(key)
@@ -464,21 +645,24 @@ class LibraryItemDialog(QDialog):
 
     def _variant_changed(self, *_args):
         self._fill_texts()
+        self._fill_images()
         self.refresh_drawing()
 
     def refresh_drawing(self, *_args):
         """Aperçu de la pièce et dessin du SVG, avec les options choisies et
         les textes saisis."""
-        preview = item_image(self.item, 1600, self.variants(), self.texts())
+        svg_path = self._svg_path()
+        self._update_size()
+        preview = item_image(self.item, 1600, self.variants(), self.texts(), svg_path, self.images())
         if not preview.isNull():
             self.preview_view.set_image(preview)
         try:
-            data = svg_preview(self.item.svg_path, self.variants(), self.texts())
+            data = svg_preview(svg_path, self.variants(), self.texts())
         except SvgImportError:
             return
         except Exception:
             log.warning("Bibliothèque : aperçu impossible pour %s", self.item.svg_path, exc_info=True)
             data = None
-        image = render_svg(data if data is not None else self.item.svg_path, 1600)
+        image = render_svg(data if data is not None else svg_path, 1600)
         if not image.isNull():
             self.drawing_view.set_image(image)

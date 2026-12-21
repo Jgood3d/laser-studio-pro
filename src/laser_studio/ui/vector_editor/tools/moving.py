@@ -2,11 +2,16 @@
 groupé de la sélection à la souris (Maj ou Ctrl + clic ajoute ou retire un objet ; Maj : sur un axe ; Alt : laisse
 une copie ; Ctrl : sans la grille), calé sur la grille magnétique si elle est active."""
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QPixmapCache
 
 from laser_studio.models.vector_document import clone_object
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
 from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.vector import group_transform, snap_targets
+
+# Place pour les images des dessins lourds pendant un glisser (Ko) : les 10 Mo de Qt ne suffisent pas à une fenêtre
+# en plein écran sur un écran à forte densité.
+DRAG_CACHE_KB = 128 * 1024
 
 
 class MoveTool:
@@ -25,6 +30,7 @@ class MoveTool:
         self.alt_current = False        # Alt + clic : l'objet choisi sous le pointeur avant le clic (None : aucun)
         self.duplicated = False
         self.moved = False
+        self.cache_limit = None         # limite de QPixmapCache avant le glisser, à rendre ensuite
         self.start_box = None           # encombrement (mm) de la sélection au début du glisser
         self.other_boxes = []           # ceux des autres objets : lignes d'alignement
 
@@ -123,9 +129,12 @@ class MoveTool:
             event.accept()
             return True
         self.drag_last_scene_pos = current_scene_pos
-        self.moved = True
-        if modifiers.alt(event) and not self.duplicated:
+        duplicate = modifiers.alt(event) and not self.duplicated
+        if duplicate:
             self._leave_copies()
+        if duplicate or not self.moved:
+            self._keep_drawings(True)
+        self.moved = True
         dx_mm = (current_scene_pos.x() - self.drag_origin.x()) / canvas.px_per_mm
         dy_mm = -(current_scene_pos.y() - self.drag_origin.y()) / canvas.px_per_mm
         if modifiers.shift(event):
@@ -144,7 +153,7 @@ class MoveTool:
         for item in self.drag_items:
             x0, y0 = self.drag_start[item]
             item.obj.x_mm, item.obj.y_mm = x0 + dx_mm, y0 + dy_mm
-            item.refresh()
+            item.place()
         event.accept()
         return True
 
@@ -187,6 +196,17 @@ class MoveTool:
             copy.x_mm, copy.y_mm = self.drag_start[item]
             self.canvas.document.add(copy)
 
+    def _keep_drawings(self, keep):
+        """Images des dessins lourds gardées pendant le glisser : ceux déplacés, et ceux qu'ils survolent."""
+        if keep and self.cache_limit is None:
+            self.cache_limit = QPixmapCache.cacheLimit()
+            QPixmapCache.setCacheLimit(max(DRAG_CACHE_KB, self.cache_limit))
+        for item in self.canvas.items.all():
+            item.keep_drawing(keep)
+        if not keep and self.cache_limit is not None:
+            QPixmapCache.setCacheLimit(self.cache_limit)
+            self.cache_limit = None
+
     def release_drag(self, event):
         """Fin du déplacement : chaque objet déplacé est annoncé (canvas.object_moved). Un Maj/Ctrl + clic sans
         déplacement sur un objet déjà choisi le retire de la sélection."""
@@ -201,6 +221,8 @@ class MoveTool:
         self.pending_toggle = None
         self.other_boxes = []
         self.canvas.snap.hide()
+        if self.moved:
+            self._keep_drawings(False)
         if toggled is not None and not self.moved:
             toggled.setSelected(False)
         if not self.moved:

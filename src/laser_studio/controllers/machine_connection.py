@@ -33,7 +33,7 @@ from laser_studio.i18n import tr
 from laser_studio.models import machine_state as ms
 from laser_common.grbl.commands import (
     CYCLE_START, FEED_HOLD, GO_TO_WORK_ZERO, HOME, SET_WORK_ZERO, SOFT_RESET, UNLOCK, READ_SETTINGS,
-    homing_succeeded, jog_command, parse_grbl_settings,
+    homing_succeeded, jog_command, read_grbl_settings,
 )
 from laser_common.grbl.connection import LaserUSBController
 from laser_studio.controllers.workers import (
@@ -88,7 +88,7 @@ class MachineConnection(QObject):
     Signaux :
     - connection_changed(bool) : port ouvert ou fermé (connexion,
       déconnexion, câble débranché, reconnexion automatique) ;
-    - status_updated(état, x, y, z) : état et position du graveur, en
+    - status_updated(état, x, y, z) : état et position du graveur (NaN : inconnue), en
       continu (sondage hors job, thread d'envoi pendant un job) ;
     - log(texte) : échanges et événements à afficher à l'utilisateur ;
     - position_lost() : la position n'est plus fiable (reset en mouvement,
@@ -284,12 +284,12 @@ class MachineConnection(QObject):
 
     def read_settings(self):
         """Réglages du graveur ($$) : {"$22": "1", ...} ; {} si le graveur
-        ne répond pas. Peut lever une exception (port fermé...)."""
+        ne répond pas, ou pas jusqu'au bout. Peut lever une exception (port fermé...)."""
         if self.remote is not None:
             return self.remote.settings()
         response = self.send_command(READ_SETTINGS)
         log.info("Connexion : réponse à $$ (%d caractères)", len(response or ""))
-        return parse_grbl_settings(response)
+        return read_grbl_settings(response)
 
     def run_commands(self, commands, activity=ms.ACTIVITY_COMMANDS):
         """Envoie une commande ou une liste de commandes en arrière-plan,

@@ -9,19 +9,19 @@ Une seule commande à la fois par machine (verrou) : deux clients ne mêlent pas
 La prise d'origine, longue (jusqu'à 90 s), tourne en arrière-plan : la machine passe en activité « homing »
 et son résultat se lit dans l'état (homed).
 """
-import logging
 import re
 import threading
 
 from laser_common.gcode.framing import box_path
 from laser_common.grbl.commands import (
-    CYCLE_START, GO_TO_WORK_ZERO, HOME, HOMING_SETTING, JOG_CANCEL, POINT_SECONDS, READ_SETTINGS, SET_WORK_ZERO,
-    SOFT_RESET, UNLOCK, frame_commands, homing_succeeded, jog_command, parse_grbl_settings, point_commands,
+    CYCLE_START, GO_TO_WORK_ZERO, HOME, JOG_CANCEL, POINT_SECONDS, READ_SETTINGS, SET_WORK_ZERO, SOFT_RESET, UNLOCK,
+    frame_commands, homing_succeeded, homing_support, jog_command, point_commands, read_grbl_settings,
     setting_lines,
 )
+from laser_common.grbl.journal import exchange_logger
 from laser_compagnon.machines import MachineError
 
-log = logging.getLogger("laser_compagnon.control")
+log = exchange_logger("laser_compagnon.control")
 
 MAX_SPINDLE_SETTING = "$30"         # S-Max : puissance laser maximale
 MAX_FRAME_POWER_PCT = 5.0           # cadrage : laser à peine visible, jamais une gravure
@@ -41,6 +41,11 @@ class MachineControl:
     def _lock(self, machine_id):
         with self._locks_lock:
             return self._locks.setdefault(machine_id, threading.Lock())
+
+    def _last_reset(self, machine_id):
+        """Dernier reset demandé, relevé avant les vérifications : un arrêt d'urgence survenu depuis annule la suite
+        (LaserUSBController.send_command)."""
+        return getattr(self.registry.get(machine_id).usb, "last_reset", None)
 
     def _ready(self, machine_id, states):
         """Machine connectée, libre, et dans un des `states` (état demandé à GRBL ; None : tout état, pour la
@@ -64,9 +69,10 @@ class MachineControl:
         if not lock.acquire(blocking=False):
             raise MachineError("machine_busy", "une autre commande est en cours sur cette machine")
         try:
+            since = self._last_reset(machine_id)
             machine = self._ready(machine_id, states)
             for line in lines:
-                response = machine.usb.send_command(line)
+                response = machine.usb.send_command(line, since=since)
                 if response.splitlines()[-1:] != ["ok"]:
                     raise MachineError("grbl_error", f"GRBL a répondu à « {line} » : {response}")
             return machine
@@ -79,13 +85,14 @@ class MachineControl:
         if not lock.acquire(blocking=False):
             raise MachineError("machine_busy", "une autre commande est en cours sur cette machine")
         try:
+            since = self._last_reset(machine_id)
             machine = self._ready(machine_id, states)
-            return machine, [machine.usb.send_command(line) for line in lines]
+            return machine, [machine.usb.send_command(line, since=since) for line in lines]
         finally:
             lock.release()
 
     def _refresh_settings(self, machine):
-        machine.grbl_settings = parse_grbl_settings(machine.usb.send_command(READ_SETTINGS))
+        machine.grbl_settings = read_grbl_settings(machine.usb.send_command(READ_SETTINGS))
 
     def ensure_settings(self, machine_id):
         """Réglages GRBL, relus s'ils manquent (Machine.read_missing_settings), hors gravure et commande."""
@@ -233,24 +240,26 @@ class MachineControl:
     def home(self, machine_id):
         """Lance la prise d'origine en arrière-plan ; renvoie la machine (activité « homing »)."""
         machine = self.registry.get(machine_id)
-        if self.ensure_settings(machine_id).get(HOMING_SETTING) != "1":
+        support = homing_support(self.ensure_settings(machine_id))
+        if support is not None and not support[0]:          # inconnu : GRBL décide (error:5 s'il refuse)
             raise MachineError("homing_disabled", "prise d'origine désactivée sur cette machine ($22=0)")
         lock = self._lock(machine_id)
         if not lock.acquire(blocking=False):
             raise MachineError("machine_busy", "une autre commande est en cours sur cette machine")
         try:
+            since = self._last_reset(machine_id)
             self._ready(machine_id, ("Idle", "Alarm"))
             machine.set_status(activity="homing", homed=False)
         except MachineError:
             lock.release()
             raise
-        threading.Thread(target=self._run_homing, args=(machine, lock), name=f"origine-{machine_id}",
+        threading.Thread(target=self._run_homing, args=(machine, lock, since), name=f"origine-{machine_id}",
                          daemon=True).start()
         return machine
 
-    def _run_homing(self, machine, lock):
+    def _run_homing(self, machine, lock, since):
         try:
-            response = machine.usb.send_command(HOME) if machine.usb is not None else ""
+            response = machine.usb.send_command(HOME, since=since) if machine.usb is not None else ""
             success = homing_succeeded(response)
             machine.set_status(homed=success)
             log.info("Machine %s : prise d'origine %s (%r)", machine.id, "réussie" if success else "échouée",
@@ -270,7 +279,7 @@ class MachineControl:
             raise MachineError("machine_busy", "gravure en cours : utiliser l'arrêt d'urgence (/stop)")
         if machine.activity == "homing":
             # Interrompt la prise d'origine, qui garde le verrou du port : écriture directe (voir jobs.py).
-            machine.usb.ser.write(SOFT_RESET)
+            machine.usb.send_raw_byte(SOFT_RESET, wait=False)
             machine.set_status(homed=False)
             return machine
         was_idle = machine.query_state() == "Idle"

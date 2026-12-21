@@ -1,5 +1,6 @@
 """Carte d'accueil posée au centre d'une zone vide (canevas, aperçu d'image) : un titre et des rangées de gros
-boutons pour commencer, masquée dès que la zone a un contenu.
+boutons pour commencer, masquée dès que la zone a un contenu. Une rangée trop large pour la zone passe sur
+plusieurs lignes : aucun bouton n'est coupé.
 
     hint = StartHint(view, tr("img.empty_title"), [(None, [("open", tr("img.empty_open"), "document-open")], 40)],
                      is_empty=lambda: image is None)
@@ -7,7 +8,7 @@ boutons pour commencer, masquée dès que la zone a un contenu.
     hint.refresh()                               # après un changement de contenu
 """
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from laser_studio.ui.utils import palette_icon
 
@@ -27,13 +28,14 @@ class StartHint(QWidget):
         self.setStyleSheet(
             "#start_hint { background: palette(window); border: 1px solid palette(mid); border-radius: 14px; }"
             " QToolButton { background: palette(button); border: 1px solid palette(mid); border-radius: 10px;"
-            " padding: 16px 20px; min-width: 120px; }"
+            " padding: 12px 20px; min-width: 120px; }"
             " QToolButton:hover { border: 1px solid palette(highlight); }")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 20, 24, 24)
         layout.setSpacing(14)
         layout.addWidget(self._label(title, "font-size: 15px;"))
         self.buttons = {}
+        self._rows = []                     # (grille, boutons) : boutons replacés selon la largeur de la zone
         for subtitle, entries, icon_px in rows:
             if subtitle:
                 layout.addWidget(self._label(subtitle, ""))
@@ -49,9 +51,10 @@ class StartHint(QWidget):
         return label
 
     def _row(self, entries, icon_px):
-        """Rangée de gros boutons (icône au-dessus du libellé)."""
-        row = QHBoxLayout()
+        """Rangée de gros boutons (icône au-dessus du libellé), placés par _arrange."""
+        row = QGridLayout()
         row.setSpacing(12)
+        buttons = []
         for name, text, icon in entries:
             button = QToolButton()
             button.setText(text)
@@ -61,15 +64,34 @@ class StartHint(QWidget):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)   # libellé jamais rogné
             button.clicked.connect(lambda _checked=False, n=name: self.command.emit(n))
-            row.addWidget(button)
+            buttons.append(button)
             self.buttons[name] = button
+        self._rows.append((row, buttons))
         return row
+
+    def _arrange(self):
+        """Autant de boutons par ligne que la zone en montre en entier (au moins un), lignes équilibrées."""
+        margins = self.layout().contentsMargins()
+        room = self.host.width() - 32 - margins.left() - margins.right()     # 16 px de marge autour de la carte
+        for grid, buttons in self._rows:
+            spacing = grid.horizontalSpacing()
+            widest = max(button.sizeHint().width() for button in buttons)
+            fits = max(1, min(len(buttons), (room + spacing) // (widest + spacing)))
+            lines = -(-len(buttons) // fits)
+            columns = -(-len(buttons) // lines)
+            for button in buttons:
+                grid.removeWidget(button)
+            for index, button in enumerate(buttons):
+                grid.addWidget(button, index // columns, index % columns)
 
     def refresh(self, *_args):
         """Visible si la zone est vide, centrée sur elle."""
         self.setVisible(self._is_empty())
+        self._arrange()
+        self.layout().activate()
         self.adjustSize()
-        self.move((self.host.width() - self.width()) // 2, (self.host.height() - self.height()) // 2)
+        # Zone trop basse pour la carte : collée en haut, son titre et ses premiers boutons restent visibles.
+        self.move(max(0, (self.host.width() - self.width()) // 2), max(0, (self.host.height() - self.height()) // 2))
         self.raise_()
 
     def eventFilter(self, watched, event):

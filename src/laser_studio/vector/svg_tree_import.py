@@ -17,8 +17,9 @@ Ce que devient chaque élément dans l'éditeur :
 - son calque vient de sa couleur (remplissage, sinon trait), avec une tolérance sur la teinte : noir ou
   gris foncé -> gravure, rouge -> découpe, vert -> marquage ; une autre couleur va sur le calque SVG par
   défaut ;
-- le blanc (et les couleurs très claires) n'est pas une couleur de laser : l'objet arrive sur le calque
-  « Ignoré » (ni gravé ni découpé). Pour évider une forme, on fait une Différence entre les objets ;
+- le blanc (et les couleurs très claires) n'est pas une couleur de laser : posé sur une gravure, il la creuse
+  (les deux objets forment une Différence, que l'utilisateur peut dégrouper) ; ailleurs, l'objet arrive sur le
+  calque « Ignoré » (ni gravé ni découpé) ;
 - un texte devient un texte modifiable ;
 - ce que l'afficheur ne dessinerait pas (caché) est importé sur le calque « Ignoré » : ni affiché ni
   gravé, avec son calque retenu ; la tête laser de la liste des objets le fait réapparaître ;
@@ -31,16 +32,20 @@ ensuite le dessin (VectorEditorController.import_objects).
 """
 import colorsys
 import io
+import math
 import re
 import xml.etree.ElementTree as ET
+from collections import Counter
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPainterPath, QTransform
 
+from laser_studio.models.vector_document import clone_object
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject, TextObject
-from laser_studio.vector.boolean_ops import paint_region
+from laser_studio.vector.boolean_ops import BOOLEAN_SCALE, DIFFERENCE, paint_region, stencil_bridges
 from laser_studio.vector.fill_rule import even_odd_equivalent
-from laser_studio.vector.library_weld import weld_names
+from laser_studio.vector.library_weld import BAR_DEFAULT_MIN_MM, BarSpec, weld_names
+from laser_studio.vector.path_ops import world_path_to_svg_object
 from laser_studio.vector.svg_import import (
     NON_RENDERED, ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, _attr, _document_transform, _fit_rotated_text, _length_mm, _local,
     _numbers, _parse, _shape_path, _stroke_outline, _text_glyphs, _text_object, parse_transform, svg_preview,
@@ -51,7 +56,7 @@ from laser_studio.vector.svg_geometry import (
 )
 from laser_studio.vector.svg_style import StyleSheet, computed_style, paint_alpha, parse_color
 
-# Couleur claire (blanc) : pas une couleur de laser, objet importé sur le calque « Ignoré ».
+# Couleur claire (blanc) : pas une couleur de laser, elle creuse la gravure qu'elle recouvre.
 LIGHT = "light"
 # Texte « soudé » d'un modèle de la bibliothèque : écrit en bleu, il reste de la matière dans les ouvertures qu'il
 # recouvre (vector/library_weld.py). Teinte de référence et tolérance, en degrés.
@@ -69,6 +74,13 @@ LIGHT_LUMINANCE = 0.8
 SHAPES = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}
 # Éléments qui regroupent leur contenu.
 CONTAINERS = {"g", "a", "svg"}
+# Un blanc plus transparent que cela est un reflet : il ne creuse pas la gravure.
+HOLLOW_MIN_ALPHA = 0.5
+# Pont de pochoir minimal (mm) quand un texte de découpe n'en donne pas : au moins deux fois le trait du laser.
+STENCIL_BRIDGE_MIN_MM = 1.2
+# Ce que l'éditeur ne sait pas lire, compté dans `skipped` (voir import_svg_tree).
+SKIPPED_IMAGE, SKIPPED_HTML, SKIPPED_GRADIENT, SKIPPED_MARKER, SKIPPED_TEXT_PATH = (
+    "image", "html", "gradient", "marker", "text_path")
 
 
 def color_role(color, current_color=None):
@@ -121,8 +133,10 @@ class _TreeImport:
 
     MAX_USE_DEPTH = 16          # <use> imbriqués : au-delà, référence circulaire
 
-    def __init__(self, root, layer_for, bed_h_mm, welds=None):
+    def __init__(self, root, layer_for, bed_h_mm, welds=None, skipped=None):
         self.layer_for = layer_for
+        self.skipped = Counter() if skipped is None else skipped
+        self.opacity = 1.0                  # opacité cumulée de l'élément en cours
         # Textes soudés (liste donnée par import_library_svg) : retirés du dessin et rangés ici ; None : un texte
         # bleu est un texte comme un autre.
         self.welds = welds
@@ -139,14 +153,16 @@ class _TreeImport:
 
     # -- objets
 
-    def _place(self, obj, role, hidden, name):
+    def _place(self, obj, role, hidden, name, alpha=1.0):
         """Calque d'après le rôle ; caché ou blanc : calque « Ignoré » (le blanc retient le calque SVG par
-        défaut)."""
+        défaut). `alpha` : opacité de sa peinture."""
         obj.layer_id = self.layer_for(None if role == LIGHT else role)
         if name:
             obj.name = name
         if hidden or role == LIGHT:
             obj.set_ignored(True)
+        if not hidden and (role == ROLE_ENGRAVE or (role == LIGHT and alpha * self.opacity >= HOLLOW_MIN_ALPHA)):
+            obj._paint = role               # pour hollow(), qui le retire
         return obj
 
     @staticmethod
@@ -158,14 +174,14 @@ class _TreeImport:
         local = QTransform(1, 0, 0, -1, -box.left(), box.top()).map(world)
         return SvgPathObject(local_path_data=local, source_tag="svg", x_mm=box.left(), y_mm=box.top())
 
-    def _path_object(self, path_mm, role, hidden, name, area=True):
+    def _path_object(self, path_mm, role, hidden, name, area=True, alpha=1.0):
         """Objet d'un tracé en mm du document ; `area` : surface remplie (sinon contour)."""
         obj = self._make_path(self.flip.map(path_mm))
         if obj is None:
             return None
         if not area:
             self._outlines[id(obj)] = obj
-        return self._place(obj, role, hidden, name)
+        return self._place(obj, role, hidden, name, alpha)
 
     def _group(self, children, name):
         group = GroupObject(children, name=name)
@@ -228,31 +244,47 @@ class _TreeImport:
         current = style.get("color")
         font = self._font_size(style)
         objects = []
+        if not hidden:
+            self._count_skipped_paint(style)
+            if tag not in ("rect", "circle", "ellipse") and any(
+                    style.get(name, "none").strip().lower() != "none"
+                    for name in ("marker", "marker-start", "marker-mid", "marker-end")):
+                self.skipped[SKIPPED_MARKER] += 1
         if paint_alpha(style, "fill") > 0 and tag != "line":
             role = color_role(style.get("fill", "black"), current)
             path = ctm.map(geometry)
             if role in (ROLE_ENGRAVE, LIGHT):
                 # Surface remplie : convertie en règle pair-impair, celle du remplissage de l'éditeur.
                 path = even_odd_equivalent(path, style.get("fill-rule"))
-            objects.append(self._path_object(path, role, hidden, name, area=role in (ROLE_ENGRAVE, LIGHT)))
+            objects.append(self._path_object(path, role, hidden, name, area=role in (ROLE_ENGRAVE, LIGHT),
+                                             alpha=paint_alpha(style, "fill")))
         width = user_length(style.get("stroke-width"), "diag", self.viewport, font, default=1.0)
         if paint_alpha(style, "stroke") > 0 and width > 0:
             role = color_role(style.get("stroke"), current)
             dashes = dash_pattern(style, self.viewport, font)
             if role in (ROLE_ENGRAVE, LIGHT):
-                outline = _stroke_outline(geometry, style, width=width, dashes=dashes)
+                outline = _stroke_outline(geometry, style, width=width, dashes=dashes,
+                                          unit_mm=math.sqrt(abs(ctm.determinant())))
                 path = ctm.map(outline) if outline is not None else None
                 area = True
             else:
                 path = ctm.map(dashed(geometry, *dashes) if dashes else geometry)
                 area = False
             if path is not None and not path.isEmpty():
-                objects.append(self._path_object(path, role, hidden, name, area=area))
+                objects.append(self._path_object(path, role, hidden, name, area=area,
+                                                 alpha=paint_alpha(style, "stroke")))
         return [obj for obj in objects if obj is not None]
+
+    def _count_skipped_paint(self, style):
+        if any(style.get(which, "").strip().lower().startswith("url(") for which in ("fill", "stroke")):
+            self.skipped[SKIPPED_GRADIENT] += 1
 
     def _text(self, elem, ctm, style, hidden, name):
         """Un texte modifiable par ligne (groupés s'il y en a plusieurs). Sa couleur : celle du remplissage,
         ou du trait pour un texte en contour seul (lettres à découper) ; caché si aucun des deux ne se voit."""
+        if not hidden:
+            self._count_skipped_paint(style)
+            self.skipped[SKIPPED_TEXT_PATH] += sum(1 for child in elem.iter() if _local(child.tag) == "textPath")
         paint = "fill" if paint_alpha(style, "fill") > 0 else "stroke" if paint_alpha(style, "stroke") > 0 else None
         if paint is None:
             hidden = True
@@ -264,16 +296,58 @@ class _TreeImport:
         objects = []
         weld = self.welds is not None and not hidden and is_weld_color(style.get(paint or "fill", "black"),
                                                                       style.get("color"))
+        bar = self._weld_bar(elem) if weld else None
+        bridge = self._stencil_bridge(elem) if role == ROLE_CUT and not hidden and not weld else None
         for run in _text_glyphs(elem, ctm, style):
             obj = _text_object(run)
             _fit_rotated_text(obj, run, self.bed_h_mm)
             if weld:
+                if bar is not None and not run.angle_deg:
+                    obj.weld_bar = BarSpec(bar[0], bar[1], self.bed_h_mm - run.baseline_mm, run.size_mm)
                 self.welds.append(obj)
                 continue
-            objects.append(self._place(obj, role, hidden, name))
+            placed = self._place(obj, role, hidden, name, paint_alpha(style, paint or "fill"))
+            if bridge is not None:
+                placed = self._bridged(placed, max(bridge[1], bridge[0] * run.size_mm), name)
+            objects.append(placed)
         if len(objects) > 1:
             return [self._group(objects, name)]
         return objects
+
+    @staticmethod
+    def _stencil_bridge(elem):
+        """(fraction de la taille, minimum en mm) des ponts de pochoir demandés par `data-stencil-bridge` sur un
+        texte de découpe, ou None. Le minimum (`data-stencil-bridge-min`) garde un pont solide à petite taille."""
+        ratio = (_numbers(elem.attrib.get("data-stencil-bridge")) or [0.0])[0]
+        if ratio <= 0:
+            return None
+        minimum = (_numbers(elem.attrib.get("data-stencil-bridge-min")) or [STENCIL_BRIDGE_MIN_MM])[0]
+        return ratio, max(0.0, minimum)
+
+    @staticmethod
+    def _bridged(obj, width, name):
+        """Texte de découpe en pochoir : l'intérieur des lettres fermées (a, e, o, p, 0…) tomberait à la découpe,
+        il reste relié à la matière par un pont de `width` mm (même calcul que « Ponts de pochoir » de l'éditeur).
+        Le texte devient alors un tracé ; sans lettre fermée, il reste un texte modifiable."""
+        bridged = stencil_bridges(obj.world_path(), width)
+        if bridged is None:
+            return obj
+        path = world_path_to_svg_object(bridged, obj.layer_id, source_tag="path")
+        if path is None:
+            return obj
+        if name:
+            path.name = name
+        return path
+
+    @staticmethod
+    def _weld_bar(elem):
+        """(fraction de la taille, minimum en mm) de la barre demandée par `data-weld-bar` sur un texte soudé,
+        ou None (voir library_weld.BarSpec)."""
+        ratio = (_numbers(elem.attrib.get("data-weld-bar")) or [0.0])[0]
+        if ratio <= 0:
+            return None
+        minimum = (_numbers(elem.attrib.get("data-weld-bar-min")) or [BAR_DEFAULT_MIN_MM])[0]
+        return ratio, max(0.0, minimum)
 
     def _children(self, elem, ctm, style, depth, hidden, opacity):
         return [obj for child in elem for obj in self.walk(child, ctm, style, depth + 1, hidden, opacity)]
@@ -446,7 +520,7 @@ class _TreeImport:
             if world.isEmpty():
                 return None
             replacement = self._make_path(world)
-            for attr in ("layer_id", "saved_layer_id", "name", "hidden"):
+            for attr in ("layer_id", "saved_layer_id", "name", "hidden", "_paint"):
                 if hasattr(obj, attr):
                     setattr(replacement, attr, getattr(obj, attr))
             return replacement
@@ -463,7 +537,7 @@ class _TreeImport:
         """Objets de `elem` et de son contenu, dans l'ordre du dessin (du dessous vers le dessus).
         `hidden` : un ancêtre ne se dessine pas (display:none) ; `opacity` : opacité cumulée des ancêtres."""
         tag = _local(elem.tag)
-        if tag in NON_RENDERED or tag in ("image", "foreignObject"):
+        if tag in NON_RENDERED:
             return []
         style = self._normalized(computed_style(elem, parent_style, self.sheet), parent_style)
         if style.get("display", "inline").strip().lower() == "none":
@@ -472,6 +546,11 @@ class _TreeImport:
             opacity *= max(0.0, min(1.0, float(style.get("opacity", "1"))))
         except ValueError:
             pass
+        if tag in ("image", "foreignObject"):
+            if not hidden and not self._invisible(style, opacity):
+                self.skipped[SKIPPED_IMAGE if tag == "image" else SKIPPED_HTML] += 1
+            return []
+        self.opacity = opacity
         name = element_name(elem)
         own = self._own_transform(elem, style) * ctm
         saved_viewport = self.viewport
@@ -493,7 +572,8 @@ class _TreeImport:
             return self._use(elem, own, style, depth, hidden, opacity, name)
         if tag == "switch":
             for child in elem:
-                if _local(child.tag) not in NON_RENDERED:
+                # foreignObject : données propres à Illustrator, suivies du vrai dessin.
+                if _local(child.tag) not in NON_RENDERED and _local(child.tag) != "foreignObject":
                     return self.walk(child, own, style, depth + 1, hidden, opacity)
             return []
         if tag in CONTAINERS:
@@ -506,6 +586,63 @@ class _TreeImport:
         if tag in SHAPES:
             return self._shape(elem, tag, own, style, hidden or self._invisible(style, opacity), name)
         return []
+
+
+def hollow(objects):
+    """Les objets d'un import (du dessous vers le dessus, groupes compris), où chaque gravure recouverte par du
+    blanc devient une Différence : elle, moins les objets blancs posés dessus. Un blanc qui creuse quitte le
+    calque « Ignoré » pour cette Différence (une copie par gravure s'il en recouvre plusieurs) ; une gravure
+    entièrement recouverte passe sur « Ignoré », comme tout ce qui ne se voit pas."""
+    leaves, paints = [], []
+
+    def collect(siblings):
+        for obj in siblings:
+            if isinstance(obj, GroupObject):
+                collect(obj.children)
+            elif hasattr(obj, "_paint"):
+                leaves.append(obj)
+                paints.append(vars(obj).pop("_paint"))
+
+    collect(objects)
+    if LIGHT not in paints:
+        return objects
+    up = QTransform.fromScale(BOOLEAN_SCALE, BOOLEAN_SCALE)
+    paths = [up.map(obj.world_path()) for obj in leaves]
+    boxes = [path.boundingRect() for path in paths]
+    lights = [i for i, paint in enumerate(paints) if paint == LIGHT]
+    replaced, used = {}, set()
+    for i, obj in enumerate(leaves):
+        if paints[i] == LIGHT:
+            continue
+        cutters = []
+        for j in lights:
+            if j > i and boxes[i].intersects(boxes[j]) and paths[i].intersects(paths[j]):
+                cutter = leaves[j] if j not in used else clone_object(leaves[j], 0.0)
+                used.add(j)
+                cutter.set_ignored(False)
+                cutter.layer_id = obj.layer_id
+                cutters.append(cutter)
+        if cutters:
+            group = GroupObject([obj, *cutters], operation=DIFFERENCE, name=getattr(obj, "name", ""))
+            if group.combined_path().isEmpty():
+                group.set_ignored(True)
+            replaced[id(obj)] = group
+    gone = {id(leaves[j]) for j in used}
+
+    def rebuild(siblings):
+        result = []
+        for obj in siblings:
+            if id(obj) in gone:
+                continue
+            if isinstance(obj, GroupObject):
+                obj.children = rebuild(obj.children)
+                if not obj.children:
+                    continue
+                obj.child_ignored_changed()
+            result.append(replaced.get(id(obj), obj))
+        return result
+
+    return rebuild(objects)
 
 
 def _rect_path(rect):
@@ -554,14 +691,15 @@ def document_px_mm(path, root):
     return 25.4 / 96.0
 
 
-def import_svg_tree(path, layer_for, bed_h_mm, welds=None):
+def import_svg_tree(path, layer_for, bed_h_mm, welds=None, skipped=None):
     """Objets du SVG `path`, du dessous vers le dessus : un groupe par groupe du fichier. `layer_for(rôle)` :
     identifiant du calque d'un rôle (ROLE_ENGRAVE, ROLE_CUT, ROLE_MARK) ou, pour None, du calque SVG par
     défaut. Lève SvgImportError si le fichier est illisible. `welds` : liste qui reçoit les textes bleus (non
     importés), pour que l'appelant les soude aux découpes (import_library_svg) ; None : ils sont importés
-    comme les autres textes."""
+    comme les autres textes. `skipped` : Counter qui reçoit ce que l'éditeur ne sait pas lire et qui se voyait
+    dans le fichier (SKIPPED_IMAGE…)."""
     root = _parse(path)
-    walker = _TreeImport(root, layer_for, bed_h_mm, welds)
+    walker = _TreeImport(root, layer_for, bed_h_mm, welds, skipped)
     px_mm = document_px_mm(path, root)
     vb = _numbers(root.attrib.get("viewBox"))
     if len(vb) == 4 and vb[2] > 0 and vb[3] > 0:
@@ -570,11 +708,11 @@ def import_svg_tree(path, layer_for, bed_h_mm, welds=None):
         width = _length_mm(root.attrib.get("width"), px_mm=px_mm)
         height = _length_mm(root.attrib.get("height"), px_mm=px_mm)
         walker.viewport = ((width or 0) / px_mm or 100.0, (height or 0) / px_mm or 100.0)
-    return walker.walk(root, _document_transform(root, px_mm), {}, 0, False, 1.0)
+    return hollow(walker.walk(root, _document_transform(root, px_mm), {}, 0, False, 1.0))
 
 
 def svg_tree_counts(objects, layers):
-    """{"count": objets importés, "hidden": dont cachés (calque « Ignoré »), "layers": calques utilisés}
+    """{"count": objets importés, "hidden": dont cachés ou blancs (calque « Ignoré »), "layers": calques utilisés}
     pour le message de fin d'import ; `layers` : LayersModel."""
     leaves = []
 
@@ -597,13 +735,18 @@ def svg_tree_counts(objects, layers):
             "layers": ", ".join(names) or "—"}
 
 
-def import_library_svg(path, layer_for, bed_h_mm, variants=None, texts=None):
+def import_library_svg(path, layer_for, bed_h_mm, variants=None, texts=None, images=None, raster_algo=""):
     """Modèle de la bibliothèque : les options choisies (`variants`) et les textes saisis (`texts`) sont
     appliqués au fichier (svg_import.svg_preview), qui est ensuite lu comme un SVG ordinaire. Ce qui est caché
-    (options non choisies) en est retiré avant : rien n'arrive sur le calque « Ignoré »."""
+    (options non choisies) en est retiré avant : rien n'arrive sur le calque « Ignoré ». `images` : {zone image:
+    fichier} (library_image.py), des images gravées en plus du dessin, sur le calque de la gravure, avec le
+    tramage `raster_algo`."""
     data = svg_preview(path, variants, texts, drop_hidden=True)
     welds = []
     objects = import_svg_tree(io.BytesIO(data), layer_for, bed_h_mm, welds=welds)
     if welds:
         weld_names(objects, welds, layer_for(ROLE_CUT))
+    if images:
+        from laser_studio.vector.library_image import slot_rasters   # PIL et numpy : seulement avec une image
+        objects.extend(slot_rasters(path, variants, images, layer_for(ROLE_ENGRAVE), bed_h_mm, raster_algo))
     return objects

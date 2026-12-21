@@ -43,7 +43,7 @@ Un graveur laser est une **machine dangereuse**. Le faisceau brûle la matière 
 - **Portez des lunettes de protection** prévues pour la longueur d'onde de votre laser (indiquée par le constructeur, souvent 445 à 455 nm pour une diode bleue). Des lunettes de soleil ne protègent pas. Faites-en porter aux personnes présentes.
 - **Aérez ou aspirez les fumées.** La gravure dégage des fumées et des particules : travaillez dans une pièce ventilée, idéalement avec une extraction vers l'extérieur.
 - **Gardez un extincteur à portée de main** (CO₂ ou poudre) et ne laissez rien d'inflammable autour de la machine.
-- **Connaissez l'arrêt d'urgence** : la touche **F9**, ou le bouton rouge **Arrêt d'urgence** qui apparaît dans la barre d'outils pendant une gravure. Le laser s'éteint aussitôt.
+- **Connaissez l'arrêt d'urgence** : la touche **F9**, ou le bouton rouge **Arrêt d'urgence**, en haut à droite de la fenêtre dès qu'un graveur est connecté. Le laser s'éteint aussitôt.
 
 **Les matières à ne jamais graver**
 
@@ -147,12 +147,12 @@ Si la pièce dépasse de la matière, décalez la matière (ou le travail) et re
 
 ## 4. Comprendre les calques et les matériaux
 
-Deux notions travaillent ensemble, dans l'onglet **Calques** :
+Deux notions travaillent ensemble, dans l'étape **Configurer** :
 
 - les **calques** disent **quoi faire** : graver, découper ou marquer ;
 - le **matériau** dit **avec quelle force** : on ne découpe pas du contreplaqué de 3 mm comme du cuir.
 
-![L'onglet Calques : un calque par action, avec sa puissance, sa vitesse et ses passes pour le matériau choisi](images/06-calques-et-materiaux.png)
+![L'étape Configurer : un calque par action, avec sa puissance, sa vitesse et ses passes pour le matériau choisi](images/06-calques-et-materiaux.png)
 
 **Les trois calques de base**
 
@@ -194,7 +194,7 @@ La méthode sûre, c'est la **matrice de test** : le logiciel grave une grille d
    - pour une **gravure**, choisissez le carré le plus beau : sombre sans être brûlé, avec des bords nets ;
    - pour une **découpe**, cherchez la vitesse la plus rapide qui traverse proprement (retournez la chute pour vérifier) ;
    - pour un **marquage**, la puissance la plus faible qui laisse un trait bien visible.
-6. Reportez la puissance et la vitesse de ce carré dans le calque correspondant (onglet **Calques**), dans votre matériau.
+6. Reportez la puissance et la vitesse de ce carré dans le calque correspondant (étape **Configurer**), dans votre matériau.
 
 > **Astuce** : la matrice peut aussi graver un morceau de votre propre image dans chaque carré. C'est le meilleur moyen de choisir les réglages d'une photo.
 
@@ -210,27 +210,27 @@ Une photo **bien contrastée**, avec un sujet net et un fond simple, donne les m
 
 ### Étape 2 — Charger la photo
 
-1. Ouvrez l'onglet **Graver une image**.
-2. Cliquez sur **Charger une image** (ou glissez le fichier dans la fenêtre). Les formats PNG, JPEG et BMP sont acceptés.
+1. Ouvrez l'étape **Préparer** (en haut de la fenêtre).
+2. Cliquez sur **Importer SVG / DXF / image** (ou glissez le fichier dans la fenêtre). Les formats PNG, JPEG, BMP, WebP et TIFF sont acceptés. La photo devient un objet du canevas ; sélectionnée, elle montre ses réglages dans le panneau des propriétés, à droite, et ses boutons en haut du canevas.
 
-![L'onglet Graver une image : la photo tramée à gauche, ses propriétés à droite](images/14-photo-reglages.png)
+![La photo sur le canevas : l'aperçu tramé, ses réglages à droite](images/14-photo-reglages.png)
 
 ### Étape 3 — Donner la taille
 
-Dans les **propriétés de l'image**, à droite, saisissez la **largeur** voulue en millimètres (ici 100). Laissez **Conserver le ratio** coché : la hauteur suit, la photo n'est pas déformée.
+Dans le **panneau des propriétés**, à droite, saisissez la **largeur** voulue en millimètres (ici 100), ou tirez les poignées de la photo. Laissez **Conserver le ratio** coché : la hauteur suit, la photo n'est pas déformée.
 
 > **Commencez petit.** Une photo de 30 cm demande plusieurs heures ; une de 10 cm, une demi-heure environ. Le temps estimé s'affiche en bas à droite de la fenêtre dès que le G-Code est généré.
 
 ### Étape 4 — Choisir la matière
 
-Dans **Matière**, choisissez :
+Dans les réglages de la photo, à **Matière**, choisissez :
 
 - **Fond clair** pour le bois, le carton, le cuir : le laser noircit ce qu'il brûle ;
 - **Fond noir** pour l'aluminium anodisé, l'ardoise, le verre peint : le laser éclaircit, et le logiciel inverse la photo pour que le résultat lui ressemble.
 
 ### Étape 5 — Régler l'image
 
-Ajustez **Luminosité**, **Contraste** et **Gamma** en regardant l'aperçu à gauche ; un peu de **Netteté** (20 à 40) fait ressortir les détails, les yeux d'un portrait par exemple. Chaque réglage s'annule avec **Ctrl+Z**.
+Ajustez **Luminosité**, **Contraste** et **Gamma** en regardant la photo sur le canevas ; un peu de **Netteté** (20 à 40) fait ressortir les détails, les yeux d'un portrait par exemple. Chaque réglage s'annule avec **Ctrl+Z**.
 
 Sur du bois, un aperçu légèrement **plus clair** que ce que vous voulez est souvent juste : le bois fonce à la gravure.
 
@@ -242,26 +242,26 @@ Un laser ne fait pas de gris : à chaque point, il grave ou non. Le **tramage** 
 - **Jarvis** ou **Stucki** : un grain plus fin, très bien pour les portraits.
 - **Seuil simple** : noir ou blanc, sans nuance, pour un logo ou un texte.
 
-Vous hésitez ? Le bouton **Algorithme de tramage**, en haut de la barre à gauche de l'aperçu, montre votre photo avec chaque tramage : cliquez sur celle qui vous plaît.
+Vous hésitez ? Le bouton **Algorithme de tramage**, dans la barre en haut du canevas quand la photo est sélectionnée, montre votre photo avec chaque tramage : cliquez sur celle qui vous plaît.
 
 ### Étape 7 — Vérifier le calque
 
-La photo est gravée avec les réglages du calque **Gravure** (liste **Calque de gravure**). Vérifiez dans l'onglet **Calques** que le bon **matériau** est choisi, et la puissance trouvée au chapitre 5.
+La photo est gravée avec les réglages de son calque (en mode *Gravure remplie*, **Gravure** par défaut), choisi dans le panneau des propriétés. Vérifiez dans l'étape **Configurer** que le bon **matériau** est choisi, et la puissance trouvée au chapitre 5.
 
 ### Étape 8 — Générer et vérifier
 
-Appuyez sur **F5** (ou **Générer le G-Code**), puis ouvrez **Visualisation 2D du G-Code** : vous voyez ce que le laser va faire, la position sur le plateau, le nombre de lignes et le **temps estimé**.
+Appuyez sur **F5** (ou **Générer le G-Code**) : l'étape **Graver** s'affiche. Vous voyez ce que le laser va faire, la position sur le plateau, le nombre de lignes et le **temps estimé**. Le bouton **Calculer** du bloc **Lancement**, en haut à droite de **Graver**, fait la même chose.
 
-![Visualisation 2D : le travail sur le plateau, sa position et ses statistiques](images/15-photo-apercu-2d.png)
+![L'étape Graver : le travail sur le plateau, sa position et ses statistiques](images/15-photo-apercu-2d.png)
 
 Le bouton **Simuler** (▶, à droite de l'aperçu) rejoue le parcours du laser en une quinzaine de secondes.
 
 ### Étape 9 — Placer, cadrer, graver
 
 1. Posez la planchette sur le plateau, faites la **mise au point** (§ 3.5).
-2. **Cadrez** (F6) : la tête fait le tour de la photo. Ajustez la planchette si besoin, recadrez.
+2. **Cadrez** (F6, ou le bouton **Cadrer** du bloc **Lancement**) : la tête fait le tour de la photo. Ajustez la planchette si besoin, recadrez.
 3. Mettez vos **lunettes**, lancez l'aspiration.
-4. Appuyez sur **Ctrl+Entrée** (ou **Envoyer au laser**). Une seule fenêtre récapitule la sécurité et ce qui pose éventuellement problème ; lisez-la, puis confirmez.
+4. Appuyez sur **Ctrl+Entrée** (ou **Lancer** dans le bloc **Lancement**, ou **Envoyer au laser** dans le panneau du bas). Une seule fenêtre récapitule la sécurité et ce qui pose éventuellement problème ; lisez-la, puis confirmez.
 
 ![Avant chaque gravure, une seule fenêtre de confirmation](images/12-confirmation-avant-gravure.png)
 
@@ -269,7 +269,7 @@ Le bouton **Simuler** (▶, à droite de l'aperçu) rejoue le parcours du laser 
 
 ![Le compte à rebours : le temps de mettre ses lunettes de protection](images/12b-compte-a-rebours.png)
 
-6. **Restez à côté** pendant toute la gravure. Le tracé rouge, dans la Visualisation 2D, montre ce qui est déjà gravé.
+6. **Restez à côté** pendant toute la gravure. Le tracé rouge, dans l'aperçu de **Graver**, montre ce qui est déjà gravé.
 
 Une fois la gravure finie, attendez quelques secondes que la fumée retombe avant d'ouvrir le capot ; nettoyez la surface avec un chiffon légèrement humide pour enlever la suie.
 
@@ -281,7 +281,7 @@ Une fois la gravure finie, attendez quelques secondes que la fumée retombe avan
 
 ### Étape 1 — Ouvrir la bibliothèque
 
-Dans l'onglet **Graver une image vectorielle**, cliquez sur **Bibliothèque de modèles** (sur le canevas vide, ou dans la barre à gauche du canevas). Vous pouvez aussi passer par **Outils › Bibliothèque…**.
+Dans l'étape **Préparer**, cliquez sur **Bibliothèque de modèles** (sur le canevas vide, ou dans la barre à gauche du canevas). Vous pouvez aussi passer par **Outils › Bibliothèque…**.
 
 ![La bibliothèque : des modèles prêts à graver, rangés par catégorie](images/08-bibliotheque.png)
 
@@ -293,7 +293,7 @@ Double-cliquez sur **Médaille sportive — modèle 1**. Sa fiche s'ouvre :
 
 1. Choisissez la **forme** (hexagonale ou ronde), le **résultat** (1re, 2e, 3e place ou étoile) et le **motif** (aviron, natation, course, vélo…).
 2. Dans **Textes**, remplacez « Compétition de XXXX » par le nom de votre compétition. Changez la police ou la taille si le texte déborde : l'aperçu se met à jour.
-3. Cliquez sur **Importer dans l'éditeur vectoriel**.
+3. Cliquez sur **Importer dans l'éditeur vectoriel** : la médaille arrive dans **Préparer**.
 
 ### Étape 3 — Vérifier la médaille dans l'éditeur
 
@@ -306,11 +306,11 @@ La médaille arrive sur la grille, à sa taille réelle (8 cm environ). Les part
 
 ### Étape 4 — Choisir le matériau
 
-Dans l'onglet **Calques**, choisissez le **profil matériau** de votre plaque (ici *Contreplaqué 3mm*), avec les réglages vérifiés grâce à la matrice de test (chapitre 5) : le calque **Gravure** pour le décor, le calque **Découpe** pour traverser les 3 mm.
+Dans l'étape **Configurer**, choisissez le **profil matériau** de votre plaque (ici *Contreplaqué 3mm*), avec les réglages vérifiés grâce à la matrice de test (chapitre 5) : le calque **Gravure** pour le décor, le calque **Découpe** pour traverser les 3 mm.
 
 ### Étape 5 — Générer et vérifier
 
-Appuyez sur **F5**, puis ouvrez **Visualisation 2D du G-Code**. Vérifiez la position de la médaille sur le plateau et le temps estimé.
+Appuyez sur **F5** : l'étape **Graver** s'affiche. Vérifiez la position de la médaille sur le plateau et le temps estimé.
 
 ![Aperçu 2D de la médaille : la gravure, puis la découpe du contour](images/11-medaille-apercu-2d.png)
 
@@ -320,7 +320,7 @@ Appuyez sur **F5**, puis ouvrez **Visualisation 2D du G-Code**. Vérifiez la pos
 2. Lunettes, aspiration, **Ctrl+Entrée**, lisez la fenêtre de sécurité, confirmez : le compte à rebours de 5 secondes démarre.
 3. Le laser grave d'abord le décor, puis découpe le trou du ruban et enfin le contour : la pièce ne se détache qu'à la toute fin, sans bouger pendant la gravure.
 
-![Gravure en cours : le tracé rouge avance, l'arrêt d'urgence est dans la barre d'outils](images/13-gravure-en-cours.png)
+![Gravure en cours : le tracé rouge avance, l'arrêt d'urgence est en haut de la fenêtre](images/13-gravure-en-cours.png)
 
 4. **Surveillez la découpe de près** : c'est le moment où une flamme peut apparaître. Si c'est le cas, appuyez sur **F9**.
 5. À la fin, laissez refroidir quelques secondes, puis sortez la médaille. Si elle tient encore par endroits, ne forcez pas : la découpe manquait de puissance. Ajoutez une passe au calque **Découpe** pour la prochaine fois.
@@ -333,7 +333,7 @@ Appuyez sur **F5**, puis ouvrez **Visualisation 2D du G-Code**. Vérifiez la pos
 
 **Exemple : un porte-clés en bois au prénom « Emma », pour un cadeau.**
 
-1. Dans l'onglet **Graver une image vectorielle**, cliquez sur **Porte-clés** (sur le canevas vide), ou sur l'icône **Générateurs** en tête de la barre à droite du canevas, puis **Porte-clés**.
+1. Dans l'étape **Préparer**, cliquez sur **Porte-clés** (sur le canevas vide), ou sur l'icône **Générateurs** en tête de la barre à droite du canevas, puis **Porte-clés**.
 
 ![Le générateur de porte-clés : texte, police, anneau, et l'aperçu en direct](images/16-generateur-porte-cles.png)
 
@@ -352,7 +352,7 @@ Appuyez sur **F5**, puis ouvrez **Visualisation 2D du G-Code**. Vérifiez la pos
 | Je veux… | Je fais… |
 |---|---|
 | Mettre en pause (remettre la matière en place, vérifier) | **F7**, puis **F8** pour reprendre |
-| Arrêter tout de suite (flamme, erreur, mauvaise position) | **F9**, ou le bouton rouge **Arrêt d'urgence** de la barre d'outils |
+| Arrêter tout de suite (flamme, erreur, mauvaise position) | **F9**, ou le bouton rouge **Arrêt d'urgence** en haut à droite de la fenêtre |
 | Reprendre un travail interrompu (arrêt d'urgence, coupure, erreur) | **F8**, ou **Reprendre le job** dans le cadre *Jobs* du panneau Graveur |
 
 **Reprendre après un arrêt.** Après un arrêt d'urgence, le graveur se met en **alarme** : par sécurité, il ne connaît plus sa position. Faites un **homing** (ou cliquez sur **Déverrouiller** si votre graveur n'a pas de fins de course), puis **F8** : la tête revient, laser éteint, au point exact de l'arrêt, et le travail continue sans double passage. Ne déplacez pas la pièce entre-temps.

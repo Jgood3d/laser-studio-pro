@@ -4,8 +4,9 @@ En haut, la machine, l'état de la gravure, sa progression et ses boutons (pause
 dessous, l'aperçu 2D de son G-Code, avec la tête et les traits déjà gravés en rouge. La vue émet les demandes de
 l'utilisateur ; la fenêtre les branche sur le JobFollow de l'onglet :
 
-    tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors)
+    tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors, resumable=follow.local)
     tab.pause_requested.connect(follow.pause)
+    tab.resume_in_panel_requested.connect(...)    # gravure USB arrêtée avant la fin : la reprendre depuis « Graver »
     follow.progress.connect(tab.set_progress)
 """
 from PyQt6.QtCore import pyqtSignal
@@ -27,9 +28,13 @@ class JobFollowTab(QWidget):
     resume_requested = pyqtSignal()
     stop_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
+    resume_in_panel_requested = pyqtSignal()
 
-    def __init__(self, machine_label, gcode_text, layer_colors=None, parent=None):
+    def __init__(self, machine_label, gcode_text, layer_colors=None, parent=None, *, resumable=()):
         super().__init__(parent)
+        # États d'où la gravure se reprend depuis « Graver » : USB, arrêtée avant la fin (le port y retourne) ;
+        # Compagnon, interrompue seulement (il ne reprend pas une gravure annulée).
+        self.resumable = resumable
         self.machine_label = machine_label
         self._gcode_text, self._layer_colors = gcode_text, layer_colors
         self.state = "starting"
@@ -44,11 +49,14 @@ class JobFollowTab(QWidget):
         self.emergency_button = QPushButton(tr("menu.job.emergency_stop"))
         self.emergency_button.setObjectName("emergency_stop")
         self.emergency_button.clicked.connect(self.emergency_stop_requested)
+        self.resume_in_panel_button = QPushButton(tr("follow.resume_in_panel"))
+        self.resume_in_panel_button.setToolTip(tr("follow.resume_in_panel_tip"))
+        self.resume_in_panel_button.clicked.connect(self.resume_in_panel_requested)
         header = QHBoxLayout()
         for widget in (self.machine_name, self.state_label):
             header.addWidget(widget)
         header.addWidget(self.progress_bar, 1)
-        for widget in (self.pause_button, self.stop_button, self.emergency_button):
+        for widget in (self.pause_button, self.stop_button, self.emergency_button, self.resume_in_panel_button):
             header.addWidget(widget)
         self.preview = Preview2DTab(None)
         self.preview.job_stats_panel.hide()                  # statistiques de préparation : rien à montrer ici
@@ -80,6 +88,7 @@ class JobFollowTab(QWidget):
         self.pause_button.setEnabled(state in ("running", "paused"))
         self.stop_button.setEnabled(active)
         self.emergency_button.setEnabled(active)
+        self.resume_in_panel_button.setVisible(state in self.resumable)
         if not active and state != "refused":
             self.preview.finish_burn(state == "finished")
         if state == "finished":

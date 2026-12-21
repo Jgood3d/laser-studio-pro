@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     version="1.1" width="270.00mm" height="170.00mm" viewBox="0 0 270.00 170.00">
+  <title>Support bloc-note et stylo</title>
+  <g inkscape:groupmode="layer" inkscape:label="Cut" id="cut" style="display:inline">
+    <path id="dessus_contour" style="fill:none;stroke:#ff0000;stroke-width:0.2" d="M 12.0000 0.0000 L 118.0000 0.0000 A 12.0000 12.0000 0 0 1 130.0000 12.0000 C 127.0000 37.5500 127.0000 110.5500 130.0000 158.0000 A 12.0000 12.0000 0 0 1 118.0000 170.0000 L 12.0000 170.0000 A 12.0000 12.0000 0 0 1 0.0000 158.0000 C 3.0000 110.5500 3.0000 37.5500 0.0000 12.0000 A 12.0000 12.0000 0 0 1 12.0000 0.0000 Z"/>
+    <path id="dessus_bloc_note" style="fill:none;stroke:#ff0000;stroke-width:0.2" d="M 20.8750 46.0000 L 86.8750 46.0000 A 6.0000 6.0000 0 0 1 92.8750 52.0000 L 92.8750 118.0000 A 6.0000 6.0000 0 0 1 86.8750 124.0000 L 20.8750 124.0000 A 6.0000 6.0000 0 0 1 14.8750 118.0000 L 14.8750 52.0000 A 6.0000 6.0000 0 0 1 20.8750 46.0000 Z"/>
+    <path id="dessus_stylo" style="fill:none;stroke:#ff0000;stroke-width:0.2" d="M 102.6250 21.2500 A 6.2500 6.2500 0 0 1 115.1250 21.2500 L 115.1250 148.7500 A 6.2500 6.2500 0 0 1 102.6250 148.7500 Z"/>
+    <path id="fond_contour" style="fill:none;stroke:#ff0000;stroke-width:0.2" d="M 152.0000 0.0000 L 258.0000 0.0000 A 12.0000 12.0000 0 0 1 270.0000 12.0000 C 267.0000 37.5500 267.0000 110.5500 270.0000 158.0000 A 12.0000 12.0000 0 0 1 258.0000 170.0000 L 152.0000 170.0000 A 12.0000 12.0000 0 0 1 140.0000 158.0000 C 143.0000 110.5500 143.0000 37.5500 140.0000 12.0000 A 12.0000 12.0000 0 0 1 152.0000 0.0000 Z"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Engrave" id="engrave" style="display:inline">
+    <text xml:space="preserve" style="font-weight:bold;font-size:14.0px;line-height:1.25;font-family:'Dancing Script';-inkscape-font-specification:'Dancing Script Bold';text-anchor:middle;text-align:center;fill:#000000"
+          x="53.8750" y="27.2000" id="text_prenom" inkscape:label="Prénom">
+      <tspan sodipodi:role="line" id="text_prenom_ligne" style="fill:#000000" x="53.8750" y="27.2000">Prénom</tspan>
+    </text>
+    <text xml:space="preserve" style="font-weight:bold;font-size:8.0px;line-height:1.25;font-family:'Dancing Script';-inkscape-font-specification:'Dancing Script Bold';text-anchor:middle;text-align:center;fill:#000000"
+          x="53.8750" y="149.6400" id="text_date" inkscape:label="Date">
+      <tspan sodipodi:role="line" id="text_date_ligne" style="fill:#000000" x="53.8750" y="149.6400">2026</tspan>
+    </text>
+  </g>
+</svg>

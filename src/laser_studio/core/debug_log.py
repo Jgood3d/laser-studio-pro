@@ -15,6 +15,7 @@ import platform
 import re
 import sys
 
+from laser_common.grbl.journal import exchange_logger, hide_private_data
 from laser_studio.core.paths import get_autosave_dir
 
 LOGGER_NAME = "laser_studio.gravure"
@@ -25,7 +26,7 @@ _GCODE_LINE_RE = re.compile(r'^(?:[GMSFTXYZIJKPNR][-+\d.]|\$|[?!~])', re.IGNOREC
 
 
 def get_logger():
-    return logging.getLogger(LOGGER_NAME)
+    return exchange_logger(LOGGER_NAME)
 
 
 # Lignes gardées en mémoire pour la fenêtre du journal : une longue séance reste lisible et légère.
@@ -69,7 +70,7 @@ def install_memory_log():
 
 def journal_text():
     """Texte du journal de diagnostic : système et application, puis les derniers messages."""
-    lines = startup_report()
+    lines = hide_private_data(startup_report())
     if _memory is not None:
         lines += ["", _memory.text()]
     return "\n".join(lines)

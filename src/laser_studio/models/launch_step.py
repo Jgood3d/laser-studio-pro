@@ -1,0 +1,63 @@
+"""Étape suivante du lancement d'une gravure, pour le bouton du bloc de lancement de « Graver » : ce que
+l'utilisateur doit faire maintenant (se connecter, faire l'origine, calculer, cadrer, lancer…). Sans Qt,
+testable seul ; l'état du graveur vient de models/machine_state.py.
+
+    launch_step(ms.READY, homing_needed=False, has_gcode=True, stale=False, computing=False, framed=False,
+                hold=False, resume=False)                                        # FRAME
+"""
+from laser_studio.models import machine_state as ms
+
+# Étapes : chacune a son libellé et son explication (i18n « launch.<étape> », « launch.hint.<étape> »).
+CONNECT = "connect"               # ouvrir le port choisi dans le panneau du bas
+HOME = "home"                     # homing ($H), seulement si la machine le gère et qu'il n'est pas fait
+RESUME_JOB = "resume_job"         # reprendre le job interrompu (alarme, arrêt, coupure), au point d'arrêt
+COMPUTE = "compute"               # calculer le G-Code (aucun encore)
+RECOMPUTE = "recompute"           # le recalculer : le dessin ou les réglages ont changé depuis le calcul
+COMPUTING = "computing"           # calcul en cours : bouton inactif
+FRAME = "frame"                   # cadrer (un bouton plus petit permet de lancer sans cadrer)
+LAUNCH = "launch"                 # lancer la gravure
+PAUSE = "pause"                   # gravure en cours
+RESUME = "resume"                 # graveur en pause
+UNLOCK = "unlock"                 # alarme : déverrouiller ($X)
+DISCONNECT = "disconnect"         # graveur muet : le déconnecter avant de réessayer
+HOMING = "homing"                 # homing en cours : bouton inactif
+BUSY = "busy"                     # commandes en cours (cadrage, déplacement) : bouton inactif
+RECONNECTING = "reconnecting"     # coupure USB pendant un job : bouton inactif
+
+# Étapes où le bouton n'a rien à faire : on attend la fin de ce qui tourne.
+WAITING = {COMPUTING, HOMING, BUSY, RECONNECTING}
+
+
+def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False):
+    """Étape suivante. `state` : état du graveur (ms.*) ; `homing_needed` : la machine gère le homing et il
+    n'est pas fait ; `has_gcode` / `stale` : un G-Code est prêt / il ne correspond plus aux réglages ;
+    `computing` : calcul en cours ; `framed` : cadrage fait depuis le dernier G-Code ou le dernier changement
+    de position ; `hold` : GRBL en pause (Hold) ; `resume` : un job interrompu peut être repris (F8). La
+    reprise vient après le déverrouillage et l'origine, que la sécurité impose avant."""
+    if state == ms.STREAMING:
+        return RESUME if hold else PAUSE
+    if state == ms.ALARM:
+        return UNLOCK
+    if state == ms.DISCONNECTED:
+        return CONNECT
+    if state == ms.UNRESPONSIVE:
+        return DISCONNECT
+    if state == ms.RECONNECTING:
+        return RECONNECTING
+    if state == ms.HOMING:
+        return HOMING
+    if state == ms.COMMANDS:
+        return BUSY
+    if hold:                                          # pause hors gravure : rien ne part avant la reprise
+        return RESUME
+    if homing_needed:
+        return HOME
+    if resume:
+        return RESUME_JOB
+    if computing:
+        return COMPUTING
+    if not has_gcode:
+        return COMPUTE
+    if stale:
+        return RECOMPUTE
+    return LAUNCH if framed else FRAME

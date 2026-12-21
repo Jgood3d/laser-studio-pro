@@ -105,7 +105,7 @@ plus ou moins foncées.
 
 Chaque calque a ses réglages, dans l'onglet *Configurer* :
 
-![L'onglet Calques](images/onglet-calques.jpg)
+![L'onglet Configurer](images/onglet-calques.jpg)
 
 | Réglage           | Rôle |
 |-------------------|------|
@@ -158,6 +158,47 @@ matériaux](calques-et-materiaux.md).
 **Graver** : l'aperçu du G-Code généré, la position du job sur le
 plateau et la durée estimée, avant de lancer la gravure.
 
+En tête de sa colonne de droite, le bloc **Lancement** a un seul bouton,
+dont le texte dit ce qu'il reste à faire : **Connecter**, **Origine**
+(seulement si la machine gère le homing et qu'il n'est pas fait),
+**Calculer** (le G-Code, à refaire après un changement), **Cadrer**, puis
+**Lancer** ; pendant une gravure, **Pause** ou **Reprendre**, et
+**Déverrouiller** en cas d'alarme. Il fait exactement ce que font les
+boutons du panneau du bas, avec la même confirmation de sécurité avant de
+lancer. À l'étape **Cadrer**, le petit bouton **Lancer sans cadrer** sert à
+regraver une pièce déjà en place. À l'étape **Origine**, le petit bouton
+**Passer l'origine** n'envoie rien au graveur et passe à l'étape suivante :
+sans origine, le zéro du job est la position de la tête à la mise sous
+tension du graveur, ou celle posée par **Placer l'origine ici** (cadre
+*Jobs*). Ce choix vaut jusqu'à la déconnexion, une alarme ou une perte de
+position ; l'origine est ensuite redemandée. Le cadrage est redemandé dès que la
+position du job ou le G-Code change. Quand il devient **Lancer**, le bouton
+reste inactif un court instant, pour qu'un double clic ne lance rien ; et un
+clic ne fait jamais que ce qu'annonçait le bouton au moment du clic.
+
+Après une alarme, un arrêt d'urgence ou une coupure en pleine gravure, le
+bloc mène à la reprise dans l'ordre que la sécurité impose : **Déverrouiller**
+s'il y a une alarme, **Origine** si la position est perdue (obligatoire ici :
+sans elle, la fin du job serait gravée décalée ; une origine passée avant
+l'incident est redemandée), puis **Reprendre le job**, qui fait exactement
+comme **F8** (reprise au point d'arrêt, avec la confirmation et le compte à
+rebours). Tant que la reprise n'est pas possible, une note rappelle qu'un job
+attend. Le petit bouton **Abandonner la reprise** ramène le bloc au parcours
+normal sans rien envoyer, avec de nouveau **Passer l'origine** ; la reprise
+reste possible par **F8** jusqu'au prochain envoi.
+
+Quand rien ne peut partir, le bloc dit pourquoi : graveur non connecté, en
+alarme ou occupé, ou G-Code à **Recalculer** parce que le dessin ou les
+réglages ont changé depuis le calcul. Si le calcul s'arrête (rien à graver,
+objets sur un calque désactivé, surbalayage qui sortirait du plateau), la
+raison s'affiche en rouge dans le bloc (la page **Graver** s'ouvre si vous
+avez lancé le calcul depuis une autre page), avec un bouton vers la page où la
+régler (*Préparer*, *Configurer* ou *Configuration GRBL*) ; elle reste aussi
+dans la barre d'état et le journal, et s'efface au calcul suivant ou dès
+que le dessin ou les réglages changent. Les questions de sécurité (vitesse
+au-delà de la limite de la machine, confirmation et compte à rebours avant
+l'envoi) restent des fenêtres.
+
 D'autres onglets s'ouvrent depuis le menu *Outils* et se ferment par leur
 croix : *Vectorisation d'image* (une image devient un dessin vectoriel),
 *Séparation couleur / verre* et *Gravure en relief*.
@@ -197,9 +238,30 @@ clic sur le bouton.
 
 Survolez un bouton : son infobulle donne aussi son raccourci clavier.
 
+Vous ne trouvez pas une action ? Tapez **F3** ou **Ctrl+Maj+P** (ou *Aide ›
+Rechercher une action…*), puis quelques lettres de son nom, sans vous soucier
+des accents. La liste dit où chaque action se trouve et donne son raccourci ;
+choisissez avec les flèches, **Entrée** lance, **Échap** ferme. Une action
+grisée est impossible pour l'instant : la raison est écrite à côté. Ce qui
+déplace le graveur ou allume le laser n'est jamais lancé d'ici : Entrée vous
+montre le bouton, à vous de cliquer.
+
 Le menu **Job** regroupe les raccourcis : **F5** générer, **F6** et
 **Maj+F6** cadrer, **Ctrl+Entrée** envoyer au laser, **F7** pause, **F8**
 reprise (après une pause ou un arrêt), **F9** arrêt d'urgence.
+
+Dès qu'un graveur est connecté (USB ou Compagnon), le bouton rouge
+**ARRÊT D'URGENCE** apparaît en haut à droite de la fenêtre, sur les trois
+pages. Un clic fait exactement comme **F9** : le graveur s'arrête tout de
+suite, et les gravures des onglets de suivi aussi.
+
+À sa gauche, une pastille dit en un mot l'état du graveur : **Connecté**,
+**En gravure** (avec le pourcentage), **En pause**, **Alarme**, **Ne répond
+pas**, **Reconnexion…**, **Origine en cours** ou **Occupé**. Elle montre
+aussi une gravure lancée dans un onglet de suivi (USB ou Compagnon) ; s'il y
+en a plusieurs, la première, et son infobulle compte les autres. L'infobulle
+donne la machine et le port ; un clic ouvre **Graver**, ou l'onglet de la
+gravure suivie. Elle disparaît quand aucun graveur n'est connecté.
 
 Après la confirmation, un **compte à rebours** de 5 secondes laisse le temps
 de mettre vos lunettes de protection, avec un bip doux à chaque seconde :
@@ -244,6 +306,22 @@ prochain enregistrement écrit un .lsp du même nom, à côté, sans toucher à
 l'ancien fichier. Un projet .lsp glissé sur la fenêtre
 s'ouvre directement, et un double-clic sur un .lsp dans le gestionnaire de
 fichiers ouvre Laser Studio Pro avec ce projet.
+
+**Ctrl + Maj + S** (Fichier › Enregistrer le projet sous…) choisit un autre
+nom ou un autre dossier ; annuler ne change rien au projet. **Ctrl + N**
+(Fichier › Nouveau projet) repart d'un plateau vide : le dessin, les guides,
+les paramètres de croquis, le nom du projet, les étapes d'annulation et le
+G-code généré s'effacent, les décalages du job reviennent à zéro et le point
+d'ancrage reprend celui du profil machine ; la machine, les calques, les matériaux et les réglages du
+relief restent. Une gravure en cours continue.
+
+Si le projet a changé depuis son dernier enregistrement, Laser Studio Pro
+propose de l'enregistrer avant un nouveau projet, une ouverture ou la
+fermeture : **Oui** l'enregistre, **Non** abandonne les changements,
+**Annuler** ne touche à rien. Un projet inchangé, ou vide et jamais
+enregistré, ne pose pas de question. Ouvrir un projet efface les étapes
+d'annulation et le G-code du précédent ; un projet illisible laisse le
+vôtre comme il était.
 
 Un G-code venu d'un autre logiciel qui modifierait la configuration du
 graveur (`$130=…`, `$RST=*`) ou dépasserait la puissance maximale n'est

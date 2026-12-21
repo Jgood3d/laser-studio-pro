@@ -1,6 +1,18 @@
 """Traductions de la bibliothèque."""
 
 TEXTS = {
+    "library.parameters": {
+        "fr": "Dimensions",
+        "en": "Dimensions",
+        "de": "Maße",
+        "es": "Dimensiones",
+    },
+    "library.reset_parameters": {
+        "fr": "Dimensions par défaut",
+        "en": "Default dimensions",
+        "de": "Standardmaße",
+        "es": "Dimensiones por defecto",
+    },
     "library.title": {
         "fr": "Bibliothèque de modèles",
         "en": "Design library",
@@ -90,6 +102,78 @@ TEXTS = {
         "en": "Texts",
         "de": "Texte",
         "es": "Textos",
+    },
+    "library.fullscreen": {
+        "fr": "Plein écran (F11)",
+        "en": "Full screen (F11)",
+        "de": "Vollbild (F11)",
+        "es": "Pantalla completa (F11)",
+    },
+    "library.exit_fullscreen": {
+        "fr": "Quitter le plein écran (F11)",
+        "en": "Exit full screen (F11)",
+        "de": "Vollbild beenden (F11)",
+        "es": "Salir de pantalla completa (F11)",
+    },
+    "library.images": {
+        "fr": "Images",
+        "en": "Images",
+        "de": "Bilder",
+        "es": "Imágenes",
+    },
+    "library.image_choose": {
+        "fr": "Choisir une image…",
+        "en": "Choose an image…",
+        "de": "Bild wählen…",
+        "es": "Elegir una imagen…",
+    },
+    "library.image_remove": {
+        "fr": "Retirer",
+        "en": "Remove",
+        "de": "Entfernen",
+        "es": "Quitar",
+    },
+    "library.image_zoom": {
+        "fr": "Zoom",
+        "en": "Zoom",
+        "de": "Zoom",
+        "es": "Zoom",
+    },
+    "library.image_reset": {
+        "fr": "Recentrer",
+        "en": "Reset",
+        "de": "Zurücksetzen",
+        "es": "Restablecer",
+    },
+    "library.image_hint": {
+        "fr": "Glissez l'image pour la déplacer, molette pour zoomer, double-clic pour recentrer",
+        "en": "Drag the image to move it, mouse wheel to zoom, double-click to reset",
+        "de": "Bild ziehen zum Verschieben, Mausrad zum Zoomen, Doppelklick zum Zurücksetzen",
+        "es": "Arrastre la imagen para moverla, rueda del ratón para zoom, doble clic para restablecer",
+    },
+    "library.image_none": {
+        "fr": "Aucune image",
+        "en": "No image",
+        "de": "Kein Bild",
+        "es": "Ninguna imagen",
+    },
+    "library.image_filter": {
+        "fr": "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)",
+        "en": "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)",
+        "de": "Bilder (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)",
+        "es": "Imágenes (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)",
+    },
+    "library.image_error_title": {
+        "fr": "Image illisible",
+        "en": "Unreadable image",
+        "de": "Bild nicht lesbar",
+        "es": "Imagen ilegible",
+    },
+    "library.image_error": {
+        "fr": "Ce fichier n'est pas une image lisible : {error}",
+        "en": "This file is not a readable image: {error}",
+        "de": "Diese Datei ist kein lesbares Bild: {error}",
+        "es": "Este archivo no es una imagen legible: {error}",
     },
     "library.text_font": {
         "fr": "Police du texte",

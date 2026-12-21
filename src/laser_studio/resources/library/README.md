@@ -44,6 +44,26 @@ Tous les champs sont facultatifs. Chaque texte peut être une simple chaîne, ou
 
 `tags` sert à la recherche ; `svg` choisit le fichier quand le dossier en contient plusieurs.
 
+## Modèles paramétriques (dimensions réglables)
+
+Un modèle ordinaire est un SVG fixe. Quand ses **dimensions** doivent se régler dans la fiche (largeur d'une ouverture, longueur d'une fente…), le dossier du modèle reste le même (`info.json`, readme, SVG), avec en plus un bloc `parametric` dans `info.json` :
+
+```json
+"parametric": {
+  "builder": "support-bloc-note-stylo",
+  "parameters": [
+    {"key": "bloc_w", "label": {"fr": "Bloc-note : largeur", "en": "Notepad: width"},
+     "default": 78, "min": 30, "max": 220, "step": 0.5, "unit": "mm"}
+  ]
+}
+```
+
+- `builder` nomme un générateur de Laser Studio Pro (`laser_studio_plugins/tools/library/builders.py`) : c'est du code du programme, un `info.json` ne peut que le désigner, jamais en apporter un. Un nom inconnu, ou des dimensions invalides, laissent un modèle ordinaire.
+- Chaque dimension a un `key`, un libellé (comme les autres textes : chaîne ou une traduction par langue), une valeur par défaut comprise entre `min` et `max`, un `step` et une `unit` (`mm` par défaut ; une chaîne vide n'affiche aucune unité, pour un choix numéroté comme le motif du support bloc-note).
+- Le générateur rend un SVG qui suit la convention ci-dessus (calques `Cut` / `Engrave`, textes remplaçables) : aperçu, textes, options et import sont ceux des autres modèles. La fiche recalcule l'aperçu à chaque changement.
+- Le **SVG du dossier** est le dessin aux dimensions par défaut (vignette de la grille, import direct sans passer par la fiche). Il est produit par le générateur : le régénérer avec `python -m laser_studio_plugins.tools.library.builders` après toute modification de celui-ci (`tests/test_library_parametric.py` le vérifie).
+- Exemple : « Support bloc-note et stylo » (catégorie Maison).
+
 ## Préparer le SVG : la convention
 
 Le fichier est importé tel qu'il est dessiné, en millimètres (unités du document : `width`, `height`, `viewBox`). Seul ce qui suit la convention est importé.
@@ -63,8 +83,16 @@ Le modèle est importé comme avec le bouton « Importer » de l'éditeur : **la
 - Le calque `Cut` doit être visible dans le fichier enregistré.
 - **Traits** : un trait (stroke) noir est gravé avec son épaisseur, comme Inkscape le dessine (bouts et angles compris) ; un pictogramme dessiné au trait s'utilise donc tel quel.
 - **Pas de blanc pour creuser** : le blanc n'est pas une couleur de laser, un objet blanc n'est pas gravé (il arriverait sur le calque « Ignoré ») et ne creuse rien. Pour évider une forme (pictogramme en réserve dans un rond noir), faire une **Différence** dans Inkscape (Chemin › Différence) : un seul chemin noir, déjà évidé. Si le pictogramme change selon l'option, chaque option porte son propre rond évidé.
-- **Prénom soudé** (texte qui reste en matière dans une ouverture découpée) : écrire le texte en **bleu** (`#0000ff`) dans le calque `Cut`. Il n'est ni gravé ni découpé : à l'import, chaque ouverture (contour de découpe contenu dans un nombre impair d'autres) qu'il recouvre est refaite sans lui, son contour contourne les lettres, et les contreformes (a, e, o) deviennent des contours à part. Le texte reste remplaçable dans la fiche (contenu, police, taille) et l'aperçu le montre. Poser sa **ligne de base un peu dans la matière** (une barre, le cadre) : un texte qui ne touche rien tombe avec la chute de l'ouverture, comme un point de i ou un accent. Les lettres sont épaissies de 0,35 mm de chaque côté (`WELD_GROW_MM`) pour tenir une fois découpées. La boule « Boule de Noël - prénom découpé » en est l'exemple. Code : `vector/library_weld.py`.
+- **Prénom soudé** (texte qui reste en matière dans une ouverture découpée) : écrire le texte en **bleu** (`#0000ff`) dans le calque `Cut`. Il n'est ni gravé ni découpé : à l'import, chaque ouverture (contour de découpe contenu dans un nombre impair d'autres) qu'il recouvre est refaite sans lui, son contour contourne les lettres, et les contreformes (a, e, o) deviennent des contours à part. Le texte reste remplaçable dans la fiche (contenu, police, taille) et l'aperçu le montre. Poser sa **ligne de base un peu dans la matière** (une barre, le cadre) : un texte qui ne touche rien tombe avec la chute de l'ouverture, comme un point de i ou un accent. Les lettres sont épaissies de 0,35 mm de chaque côté (`WELD_GROW_MM`) pour tenir une fois découpées. **Barre calculée** : au lieu de la dessiner, on peut demander à Laser Studio Pro de la construire sous le prénom, avec l'attribut `data-weld-bar` sur le texte bleu (éditeur XML d'Inkscape). Sa valeur est l'épaisseur de la barre en fraction de la taille du texte (`0.2` : 3,2 mm pour un prénom de 16 mm) ; `data-weld-bar-min` (facultatif, 2,5 mm par défaut) donne l'épaisseur minimale. La barre est posée sur la ligne de base du texte (elle monte de 0,6 mm au-dessus, pour noyer le pied des lettres), traverse chaque ouverture que le texte recouvre et dépasse de 1 mm de chaque côté dans la matière. Elle suit ainsi la taille saisie dans la fiche ; la position du prénom (`x`, `y`) place la barre. La boule « Boule de Noël - prénom découpé » en est l'exemple. Code : `vector/library_weld.py`.
 - **Texte en réserve** (texte remplaçable découpé dans un bandeau noir) : une Différence le figerait en chemin. On le met dans un **masque** du bandeau (Objet › Masque › Définir dans Inkscape, le texte en noir sur un rectangle blanc) : la fiche le propose toujours, et ce qui est saisi est découpé dans le bandeau (la médaille sportive : « Compétition de XXXX »).
+
+### Image à graver (zone image)
+
+Un modèle peut réserver une zone où l'utilisateur met sa propre image (photo, dessin). Dessiner la forme de la zone (cercle, rectangle, tracé quelconque) et lui donner l'attribut **`data-image="Nom"`** (éditeur XML d'Inkscape) : `Nom` est le libellé du bouton de la fiche. La forme n'est jamais importée : elle sert à placer l'image et à la limiter (hors de la forme, rien n'est gravé). Elle suit les options choisies comme le reste du dessin.
+
+- La fiche affiche, pour chaque zone, « Choisir une image… » et « Retirer » ; sans fichier choisi, rien n'est ajouté. Une fois l'image choisie, un cadre montre la zone (sa forme, le reste de l'image assombri) : on **fait glisser l'image**, on **zoome à la molette** (autour du pointeur) ou au curseur, un double-clic ou « Recentrer » remet l'image remplissant la zone. Zoom de 0,5 (l'image entière tient, marges blanches non gravées) à 8. L'aperçu montre l'image cadrée.
+- À l'import, la partie cadrée de l'image (par défaut, l'image remplit la zone, comme `background-size: cover`) est mise à la taille de la zone, passée en niveaux de gris (une image transparente est posée sur du blanc), puis ajoutée sur le calque de gravure comme une image ordinaire (tramage, luminosité et contraste se règlent ensuite dans l'éditeur). Résolution : 10 pixels par mm, plafonnée à 2400 pixels.
+- Garder la zone à l'écart des textes et des motifs gravés, qui se grave par-dessus. L'horloge (zone ronde de 150 mm) en est l'exemple. Code : `vector/library_image.py`, `svg_import.find_image_slots`.
 
 ### Options
 
@@ -94,6 +122,7 @@ Un élément nommé seul (un texte, un chemin) n'est pas une option : le mettre 
 
 - Chaque texte importé apparaît dans la fiche du modèle, où l'utilisateur peut changer, avant l'import, son contenu (nom de la régate, du club…), sa police et sa taille (en mm). Le nom du champ est le nom (ou l'id) du texte dans Inkscape ; la police et la taille proposées au départ sont celles du fichier.
 - Un texte noir devient un texte modifiable de l'éditeur (police, taille, gras) ; un texte dans un masque est découpé dans ce qu'il masque, il devient donc un tracé.
+- **Texte découpé** (les lettres traversent la pièce : lumière qui passe par un texte, pochoir) : écrire le texte en **rouge** (`stroke:#ff0000`, sans remplissage) dans le calque `Cut`. Il reste un texte modifiable de l'éditeur (contenu, police, taille, comme un texte noir), mais sur le rôle découpe : l'application découpe le contour des lettres. Les lettres fermées (a, e, o, p, d, b, g, q, 0, 4, 6, 8, 9) perdraient leur centre, qui tomberait à la découpe : l'attribut `data-stencil-bridge` du texte (fraction de la taille, ex. `0.06`) demande à l'import des ponts de pochoir, les mêmes que « Ponts de pochoir » de l'éditeur (une barre de matière verticale relie le centre de la lettre à la planche), et `data-stencil-bridge-min` donne la largeur minimale en mm (1,2 par défaut). Le texte devient alors un tracé ; sans lettre fermée, il reste un texte modifiable (exemple : `lampes/boite-lumineuse-led`).
 - **Police** : utiliser une police fournie avec Laser Studio Pro (dossier `resources/fonts/`, chargé au démarrage, donc disponible sur tous les systèmes) : **Dancing Script** pour une écriture manuscrite, **Rubik** en gras pour des titres. **Arial** convient aussi (sous Linux, Liberation Sans la remplace avec les mêmes dimensions). Une autre police n'est pas forcément installée chez l'utilisateur : une police de remplacement, souvent plus large, est alors utilisée. L'éditeur ne distingue que normal et gras : un `font-weight` de 600 ou plus donne le gras de la police. N'ajouter une police au dossier qu'en dernier recours : elle doit avoir une licence libre compatible avec la GPL (OFL par exemple), avec son texte joint, et exister en paquet dans les distributions Linux (le paquet Fedora utilise les polices du système à la place des copies embarquées). Le test `tests/test_bundled_fonts.py` refuse un modèle qui cite une autre police. Pour un rendu exact avec une police non fournie, convertir le texte en chemin dans Inkscape (Chemin → Objet en chemin), mais il ne sera plus remplaçable.
 
 ### Le reste

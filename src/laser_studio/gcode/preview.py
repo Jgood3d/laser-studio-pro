@@ -10,6 +10,7 @@ en direct. L'onglet Visualisation 2D (ui/tabs/preview_2d) dessine le résultat.
 """
 import math
 import re
+from array import array
 from dataclasses import dataclass, field
 
 import cv2
@@ -75,18 +76,28 @@ _LAYER_RE = re.compile(r"; --- CALQUE '(.+)' \[(.+)\] ---")
 _NAN = float('nan')
 
 
+def _numbers():
+    """Suite de nombres lus dans le G-Code. Un `array` et pas une liste : une photo donne des millions de traits, et
+    convertir une liste en tableau NumPy figeait l'interface plus d'une seconde (parse_preview le rend tel quel)."""
+    return array("d")
+
+
+def _pair():
+    return _numbers(), _numbers()
+
+
 @dataclass
 class TraceGroup:
     """Traits gravés (G1 à puissance non nulle) d'une même section du G-Code.
 
-    xs, ys : départ, arrivée, NaN pour chaque trait ; strokes : (x1, y1, x2, y2, S)."""
+    xs, ys : départ, arrivée, NaN pour chaque trait ; strokes : tableau (n, 5), x1, y1, x2, y2, S."""
     kind: str
     name: str
     color: str
     mode: object
-    xs: list = field(default_factory=list)
-    ys: list = field(default_factory=list)
-    strokes: list = field(default_factory=list)
+    xs: np.ndarray = field(default_factory=_numbers)
+    ys: np.ndarray = field(default_factory=_numbers)
+    strokes: np.ndarray = field(default_factory=_numbers)
 
     @property
     def key(self):
@@ -95,14 +106,14 @@ class TraceGroup:
 
 @dataclass
 class PreviewData:
-    """Contenu du G-Code pour l'aperçu. Chaque liste xs / ys : départ, arrivée,
+    """Contenu du G-Code pour l'aperçu, en tableaux NumPy. Chaque suite xs / ys : départ, arrivée,
     NaN pour chaque trait."""
-    rapid: tuple = field(default_factory=lambda: ([], []))       # G0
-    overscan: tuple = field(default_factory=lambda: ([], []))    # lignes marquées OVERSCAN_
-    travel: tuple = field(default_factory=lambda: ([], []))      # G1 à puissance nulle
+    rapid: tuple = field(default_factory=_pair)                 # G0
+    overscan: tuple = field(default_factory=_pair)              # lignes marquées OVERSCAN_
+    travel: tuple = field(default_factory=_pair)                # G1 à puissance nulle
     groups: list = field(default_factory=list)                  # TraceGroup, dans l'ordre d'apparition
-    burn_line_idx: list = field(default_factory=list)            # ligne d'envoi de chaque trait gravé
-    burn_segments: list = field(default_factory=list)            # (x1, y1, x2, y2) de chaque trait gravé
+    burn_line_idx: np.ndarray = field(default_factory=lambda: array("q"))     # ligne d'envoi de chaque trait gravé
+    burn_segments: np.ndarray = field(default_factory=_numbers)  # (n, 4), x1, y1, x2, y2 de chaque trait gravé
 
 
 # Dernière lecture de parse_preview_cached : (texte, couleurs, résultat). Un tuple remplacé d'un bloc, donc lisible
@@ -226,10 +237,10 @@ def parse_preview(gcode_text, layer_colors=None):
                         data.groups.append(group)
                     group.xs.extend([cx, nx, _NAN])
                     group.ys.extend([cy, ny, _NAN])
-                    group.strokes.append((cx, cy, nx, ny, last_modal_s))
+                    group.strokes.extend((cx, cy, nx, ny, last_modal_s))
                     if line_idx is not None:
                         data.burn_line_idx.append(line_idx)
-                        data.burn_segments.append((cx, cy, nx, ny))
+                        data.burn_segments.extend((cx, cy, nx, ny))
                 else:
                     # G1 à puissance nulle (laser éteint / M5) : un vrai déplacement, jamais de la
                     # gravure ; affiché comme un G0 pour ne pas se confondre avec un tracé gravé.
@@ -239,6 +250,14 @@ def parse_preview(gcode_text, layer_colors=None):
         except Exception:
             # Une ligne isolée mal formée ne doit jamais faire échouer tout l'aperçu.
             continue
+    # Tableaux NumPy sur la même mémoire : rien n'est recopié.
+    for pair in ("rapid", "overscan", "travel"):
+        setattr(data, pair, tuple(np.asarray(values) for values in getattr(data, pair)))
+    for group in data.groups:
+        group.xs, group.ys = np.asarray(group.xs), np.asarray(group.ys)
+        group.strokes = np.asarray(group.strokes).reshape(-1, 5)
+    data.burn_line_idx = np.asarray(data.burn_line_idx)
+    data.burn_segments = np.asarray(data.burn_segments).reshape(-1, 4)
     return data
 
 
@@ -269,8 +288,8 @@ def is_raster_group(group, matrix_engrave):
     if group.mode == MODE_FILL:
         return True
     if group.kind == KIND_UNKNOWN:
-        strokes = group.strokes
-        n_rows = len({round((y1 + y2) / 4.0, 4) for (_, y1, _, y2, _) in strokes})
+        strokes = np.asarray(group.strokes, dtype=np.float64).reshape(-1, 5)
+        n_rows = len(np.unique(np.round((strokes[:, 1] + strokes[:, 3]) / 4.0, 4)))
         avg_segs_per_row = len(strokes) / n_rows if n_rows else 0
         return n_rows >= 2 and len(strokes) >= 40 and avg_segs_per_row >= 4.0
     # Groupe identifié mais non reconnu : traits, pour éviter une fausse image.
@@ -302,6 +321,7 @@ def cut_contours(segment_lists):
     un seul contour (fermé par le dernier vide), pour que la matière de la pièce reste dessinée."""
     contours, seen = [], set()
     for xs, ys in segment_lists:
+        xs, ys = list(map(float, xs)), list(map(float, ys))       # un nombre à la fois : plus rapide sans NumPy
         chain = []
         for i in range(0, len(xs) - 1, 3):          # (départ, arrivée, NaN)
             start, end = (xs[i], ys[i]), (xs[i + 1], ys[i + 1])

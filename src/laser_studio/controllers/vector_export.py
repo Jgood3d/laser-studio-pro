@@ -98,7 +98,7 @@ class VectorExporter:
         """Enregistre le dessin en `kind` (« svg » ou « dxf ») dans un fichier choisi par l'utilisateur."""
         editor = self.editor
         write, file_filter = FORMATS[kind]
-        layers, skipped_rasters = collect_layers(editor.document.objects, editor.layers)
+        layers, skipped_rasters = collect_layers(editor.document.closed_objects(), editor.layers)
         if not layers:
             editor.dialogs.info(tr("vector.export_empty_title"), tr("vector.export_empty"))
             return ""

@@ -79,6 +79,36 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.canvas.document.load([])                                          # « Tout supprimer »
         self.assertFalse(hint.isHidden())                                      # l'accueil revient
 
+    def test_empty_canvas_cards_wrap_instead_of_being_cut(self):
+        """Canevas étroit : les gros boutons passent sur plusieurs lignes, chacun entier dans le canevas ; large :
+        une seule ligne par rangée."""
+        hint = self.tab.empty_hint
+        self.tab.show()
+        for width, one_line in ((1000, False), (3000, True)):
+            self.tab.resize(width, 800)
+            QApplication.processEvents()
+            hint.refresh()
+            area = self.canvas.rect()
+            for name, button in hint.buttons.items():
+                with self.subTest(width=width, button=name):
+                    corner = button.mapTo(self.canvas, button.rect().topLeft())
+                    self.assertTrue(area.contains(button.rect().translated(corner)))
+                    self.assertGreaterEqual(button.width(), button.sizeHint().width())   # libellé entier
+            lines = {button.y() for button in hint.buttons.values()}
+            self.assertEqual(len(lines) == 2, one_line, lines)        # deux rangées (commencer, pièces toutes faites)
+
+    def test_grid_snap_is_in_the_snapping_menu(self):
+        """« Accroche à la grille » et son pas : en bas du menu « Accroche », plus séparés de lui par « Vue laser »."""
+        from PyQt6.QtWidgets import QWidgetAction
+        menu = self.tab.snap_button.menu()
+        holder = menu.actions()[-1]
+        self.assertIsInstance(holder, QWidgetAction)
+        for widget in (self.tab.snap_check, self.tab.snap_step_spin):
+            self.assertTrue(holder.defaultWidget().isAncestorOf(widget))
+        self.tab.snap_check.setChecked(True)
+        self.tab.snap_step_spin.setValue(2.5)
+        self.assertEqual((self.canvas.snap_enabled, self.canvas.snap_step_mm), (True, 2.5))
+
     def test_vectorize_button_asks_for_the_vectorization_tab(self):
         asked = []
         self.tab.vectorize_requested.connect(lambda: asked.append(True))
@@ -102,11 +132,20 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
                                                     "ui.vector_tool_bezier", "ui.vector_tool_rect",
                                                     "ui.vector_tool_polygon", "ui.vector_tool_circle",
                                                     "ui.vector_tool_ellipse", "ui.vector_tool_measure",
-                                                    "ui.vector_tool_modify")])
+                                                    "ui.vector_tool_modify", "ui.vector_tool_scissors")])
         # Ni « + Forme » ni la bibliothèque (menu Outils, accueil du canevas vide) ; la caméra au bout de la
         # barre d'édition, à droite.
         self.assertNotIn(self.tab.camera_toggle, self.tab.create_toolbar.actions())
         self.assertIs(self.tab.edit_toolbar.actions()[-2], self.tab.camera_toggle)
+
+    def test_tool_menus_have_texts_and_leave_out_tools_with_their_own_button(self):
+        buttons = self.tab.draw_buttons
+        for action in buttons.values():
+            for entry in action.menu().actions() if action.menu() else ():
+                self.assertFalse(entry.text().startswith("ui."), entry.text())      # clé sans traduction
+        self.tab.show_draw_tool("scissors")
+        self.assertTrue(buttons["scissors"].isChecked())
+        self.assertFalse(buttons["trim"].isChecked())
 
     def test_polygon_sides_field(self):
         widgets = self.tab.properties_widgets

@@ -55,6 +55,12 @@ class JobPlacement(SettingsModel):
         return {"width_mm": v["width_mm"], "height_mm": v["height_mm"], "origin_pos": v["origin"],
                 "offset_x": v["offset_x"], "offset_y": v["offset_y"]}
 
+    def reset_position(self, profile):
+        """« Nouveau » : décalages à zéro et origine du profil machine (`profile`, dict ou None) ; celle par
+        défaut si le profil n'en a pas."""
+        origin = normalize_origin((profile or {}).get("origin")) or self.FIELDS["origin"][1]
+        return self.update(origin=origin, offset_x=self.FIELDS["offset_x"][1], offset_y=self.FIELDS["offset_y"][1])
+
     def follow_focal(self, focal):
         """Résolution par défaut des images calée sur la focale du laser (`focal` en mm) : une ligne par
         largeur de spot."""

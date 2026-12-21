@@ -86,13 +86,28 @@ class ObjectListActions:
     def delete(self, group, obj):
         """Poubelle : supprime `obj` du dessin (`group` None), ou le retire de son groupe (un groupe vidé
         disparaît à son tour)."""
+        self._delete([(group, obj)])
+
+    def delete_rows(self, entries):
+        """Suppr dans la liste : [(groupe ou None, objet)], comme la poubelle de chaque ligne, en une étape
+        d'annulation. Un objet dont un groupe est choisi aussi part avec lui. Plus rien n'est choisi ensuite : un
+        second appui n'emporte pas le groupe."""
+        chosen, objects = {id(obj) for _group, obj in entries}, self.editor.document.objects
+        self._delete([(group, obj) for group, obj in entries
+                      if not any(id(level) in chosen for level in object_tree.ancestors(objects, obj))])
+        self.editor.canvas.select_objects([])
+
+    def _delete(self, entries):
         editor, document = self.editor, self.editor.document
-        editor.canvas.nodes.exit()
         editor.canvas.push_undo_snapshot()
-        changed, removed = (None, obj) if group is None else object_tree.remove_from_group(document.objects, obj)
-        if removed is not None:
-            document.remove(removed)
-            editor.properties_changed.emit(None)
-        else:
-            document.notify_changed([changed])
-            editor.properties_changed.emit(changed)
+        changed = []
+        for group, obj in entries:
+            top, removed = (None, obj) if group is None else object_tree.remove_from_group(document.objects, obj)
+            if removed is not None:
+                document.remove(removed)
+            elif top not in changed:
+                changed.append(top)
+        changed = [top for top in changed if any(obj is top for obj in document.objects)]    # vidé ensuite
+        document.notify_changed(changed)
+        editor.properties_changed.emit(changed[0] if changed else None)
+        editor.canvas.nodes.exit()              # après : sortir referme le groupe de l'objet édité

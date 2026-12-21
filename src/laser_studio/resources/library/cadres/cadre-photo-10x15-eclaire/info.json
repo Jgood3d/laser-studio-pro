@@ -1,0 +1,75 @@
+{
+  "title": {
+    "fr": "Cadre photo 10x15 éclairé",
+    "en": "Backlit 10x15 photo frame",
+    "de": "Beleuchteter 10x15 Bilderrahmen",
+    "es": "Marco de fotos 10x15 iluminado"
+  },
+  "author": "Communauté Laser Studio Pro",
+  "license": {
+    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
+    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
+    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
+    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
+  },
+  "description": {
+    "fr": "Cadre boîte rétroéclairé pour photo ou lithophane 10 × 15 cm. Assemblage par tenons, trou pour câble LED, supports arrière optionnels. Épaisseur du bois et profondeur de la boîte réglables. Nom et date gravés (modifiables).",
+    "en": "Backlit box frame for a 10 × 15 cm photo or lithophane. Finger-joint assembly, LED cable hole, optional rear stands. Adjustable wood thickness and box depth. Engraved name and date (editable).",
+    "de": "Beleuchteter Kastenrahmen für Foto oder Lithophane 10 × 15 cm. Zapfenverbindung, Kabeldurchführung für LED, optionale Ständer. Holzdicke und Kastentiefe einstellbar. Name und Datum graviert (änderbar).",
+    "es": "Marco caja retroiluminado para foto o litofanía 10 × 15 cm. Montaje por espigas, orificio para cable LED, soportes traseros opcionales. Grosor de madera y profundidad de la caja ajustables. Nombre y fecha grabados (modificables)."
+  },
+  "tags": [
+    "cadre",
+    "frame",
+    "photo",
+    "10x15",
+    "éclairé",
+    "backlit",
+    "LED",
+    "lithophane",
+    "litho",
+    "vitre",
+    "boîte",
+    "box",
+    "tenon",
+    "support",
+    "prénom",
+    "nom",
+    "date",
+    "cadeau",
+    "gift"
+  ],
+  "parametric": {
+    "builder": "cadre-photo-10x15-eclaire",
+    "parameters": [
+      {
+        "key": "thickness",
+        "label": {
+          "fr": "Épaisseur du bois",
+          "en": "Wood thickness",
+          "de": "Holzdicke",
+          "es": "Grosor de la madera"
+        },
+        "default": 3,
+        "min": 2.5,
+        "max": 5,
+        "step": 0.5,
+        "unit": "mm"
+      },
+      {
+        "key": "depth",
+        "label": {
+          "fr": "Profondeur de la boîte",
+          "en": "Box depth",
+          "de": "Kastentiefe",
+          "es": "Profundidad de la caja"
+        },
+        "default": 25.8,
+        "min": 17,
+        "max": 40,
+        "step": 0.1,
+        "unit": "mm"
+      }
+    ]
+  }
+}

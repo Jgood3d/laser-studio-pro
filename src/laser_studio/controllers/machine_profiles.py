@@ -130,6 +130,11 @@ class MachineProfilesController:
         self._combo.blockSignals(False)
         self._notify()
 
+    def current_profile(self):
+        """Profil sélectionné (dict), ou None."""
+        index = self._current_index()
+        return None if index is None else self.profiles[index]
+
     def _current_index(self):
         index = self._combo.currentIndex()
         return index if 0 <= index < len(self.profiles) else None

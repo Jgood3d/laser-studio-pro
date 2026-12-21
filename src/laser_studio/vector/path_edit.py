@@ -1,5 +1,5 @@
 """Retouches de tracés à la façon de Fusion (« Modifier ») : ajuster un morceau entre deux croisements, prolonger
-une extrémité jusqu'au contour suivant, arrondir (congé) ou couper (chanfrein) un coin.
+une extrémité jusqu'au contour suivant, arrondir (congé) ou couper (chanfrein) un coin, couper au ciseau.
 
 Calcul pur, sans Qt, sur les sous-tracés de vector/bezier_nodes.py en coordonnées monde (mm). Une position le
 long d'un sous-tracé s'écrit u = i + t : segment i, paramètre t dans [0, 1]. Les courbes restent des courbes :
@@ -7,14 +7,20 @@ un morceau coupé l'est par de Casteljau (bezier_nodes.sub_curve).
 
     cuts = crossings(sub, polylines)             # les u où le sous-tracé croise les autres contours
     trim(sub, u, cuts)                           # ce qui reste une fois le morceau autour de u retiré
+    break_at(sub, u)                             # coupe en u : deux ouverts, ou un ouvert si fermé
+    break_mark(sub, u)                            # trait d'aperçu perpendiculaire au point de coupe
     fillet(sub, i, 2.0)                          # coin du nœud i arrondi au rayon 2 mm
+    bevel(sub, [i], 2.0, segments=4)             # coin coupé en 4 droites (touche B de l'édition des nœuds)
 """
 import math
+
+import numpy as np
 
 from laser_studio.vector.bezier_nodes import Node, Subpath, point_at, sub_curve
 
 CURVE_SAMPLES = 24     # morceaux droits par courbe pour chercher les croisements
 _EPS = 1e-9
+_PAIRS_AT_ONCE = 2_000_000     # paires de segments calculées ensemble (mémoire)
 _SAME_U = 1e-6         # deux croisements plus proches que cela (en u) n'en font qu'un
 MAX_EXTEND_MM = 2000.0
 
@@ -26,6 +32,58 @@ def _sub(p, q):
 def _unit(v):
     norm = math.hypot(*v)
     return (v[0] / norm, v[1] / norm) if norm > _EPS else None
+
+
+def _segments(points):
+    """Segments (x0, y0, x1, y1), un par ligne, d'une suite de points."""
+    points = np.asarray(points, dtype=float).reshape(-1, 2)
+    return np.hstack([points[:-1], points[1:]])
+
+
+def _close_pairs(a, b):
+    """Indices (i, j) des segments de `a` et de `b` dont les rectangles se touchent, par paquets. `b` est trié en x :
+    chaque segment de `a` n'est comparé qu'à ses voisins. Les segments larges de `b` (une ligne qui traverse le
+    plateau) sont traités à part : ils élargiraient ce voisinage pour tous les autres."""
+    ax0, ax1 = np.minimum(a[:, 0], a[:, 2]) - _EPS, np.maximum(a[:, 0], a[:, 2]) + _EPS
+    ay0, ay1 = np.minimum(a[:, 1], a[:, 3]) - _EPS, np.maximum(a[:, 1], a[:, 3]) + _EPS
+    bx0, bx1 = np.minimum(b[:, 0], b[:, 2]), np.maximum(b[:, 0], b[:, 2])
+    by0, by1 = np.minimum(b[:, 1], b[:, 3]), np.maximum(b[:, 1], b[:, 3])
+    widths = bx1 - bx0
+    wide = widths > 8 * widths.mean()
+    for group in (np.flatnonzero(~wide), np.flatnonzero(wide)):
+        if not len(group):
+            continue
+        group = group[np.argsort(bx0[group])]
+        starts = bx0[group]
+        low = np.searchsorted(starts, ax0 - widths[group].max())
+        counts = np.searchsorted(starts, ax1, "right") - low
+        total = np.concatenate([[0], np.cumsum(counts)])
+        first = 0
+        while first < len(a):
+            last = max(first + 1, int(np.searchsorted(total, total[first] + _PAIRS_AT_ONCE, "right")) - 1)
+            n = counts[first:last]
+            i = np.repeat(np.arange(first, last), n)
+            rank = np.arange(len(i)) - np.repeat(total[first:last] - total[first], n)
+            j = group[np.repeat(low[first:last], n) + rank]
+            near = (bx1[j] >= ax0[i]) & (by1[j] >= ay0[i]) & (by0[j] <= ay1[i])
+            yield i[near], j[near]
+            first = last
+
+
+def _crossed(a, b):
+    """(i, j, t, s) des croisements des segments de `a` et de `b` : _cross_params pour toutes les paires proches."""
+    found = []
+    for i, j in _close_pairs(a, b):
+        p, q = a[i], b[j]
+        d1, d2, w = p[:, 2:] - p[:, :2], q[:, 2:] - q[:, :2], q[:, :2] - p[:, :2]
+        den = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
+        crossing = np.abs(den) >= 1e-12
+        den = np.where(crossing, den, 1.0)
+        t = (w[:, 0] * d2[:, 1] - w[:, 1] * d2[:, 0]) / den
+        s = (w[:, 0] * d1[:, 1] - w[:, 1] * d1[:, 0]) / den
+        crossing &= (t >= -_EPS) & (t <= 1 + _EPS) & (s >= -_EPS) & (s <= 1 + _EPS)
+        found.append((i[crossing], j[crossing], t[crossing], s[crossing]))
+    return [np.concatenate(column) for column in zip(*found)] if found else [np.zeros(0, int)] * 2 + [np.zeros(0)] * 2
 
 
 def _cross_params(p1, p2, p3, p4):
@@ -67,22 +125,22 @@ def crossings(sub, polylines):
     """Positions u (triées) où `sub` croise l'une des `polylines` (listes de points) ou se recoupe lui-même.
     Les extrémités d'un tracé ouvert n'en sont pas."""
     parts = pieces(sub)
+    if not parts:
+        return []
+    starts = np.array([part[0] for part in parts])
+    steps = np.array([part[2] for part in parts]) - starts
+    own = np.array([(*part[1], *part[3]) for part in parts], dtype=float)
     found = []
-    for u0, a, u1, b in parts:
-        for line in polylines:
-            for c, d in zip(line, line[1:]):
-                hit = _cross_params(a, b, c, d)
-                if hit is not None:
-                    found.append(u0 + (u1 - u0) * hit[0])
-    count = len(parts)
-    for i, (u0, a, u1, b) in enumerate(parts):          # le sous-tracé se recoupe : morceaux non voisins
-        for j in range(i + 2, count):
-            if sub.closed and i == 0 and j == count - 1:
-                continue
-            hit = _cross_params(a, b, parts[j][1], parts[j][3])
-            if hit is not None:
-                found.append(u0 + (u1 - u0) * hit[0])
-                found.append(parts[j][0] + (parts[j][2] - parts[j][0]) * hit[1])
+    others = [_segments(line) for line in polylines if len(line) > 1]
+    if others:
+        i, _j, t, _s = _crossed(own, np.concatenate(others))
+        found += (starts[i] + steps[i] * t).tolist()
+    i, j, t, s = _crossed(own, own)                     # le sous-tracé se recoupe : morceaux non voisins
+    apart = j >= i + 2
+    if sub.closed:
+        apart &= ~((i == 0) & (j == len(parts) - 1))
+    i, j, t, s = i[apart], j[apart], t[apart], s[apart]
+    found += (starts[i] + steps[i] * t).tolist() + (starts[j] + steps[j] * s).tolist()
     end = sub.segment_count()
     if not sub.closed:
         found = [u for u in found if _SAME_U < u < end - _SAME_U]
@@ -163,6 +221,71 @@ def removed_piece(sub, u, cuts):
     if bounds is None:
         return sub
     return piece(sub, *bounds)
+
+
+CUT_GAP_MM = 0.02      # fente laissée par les ciseaux dans un contour fermé (voir break_at)
+
+
+def break_at(sub, u):
+    """Coupe le sous-tracé au paramètre u (ciseaux).
+
+    - tracé ouvert : deux sous-tracés ouverts (gauche et droite de u), ou une liste d'un seul élément
+      égal à `sub` si u est trop près d'une extrémité (aucun changement) ;
+    - tracé fermé : un seul sous-tracé ouvert, qui part de u et y revient avec une fente de CUT_GAP_MM : un tracé
+      dont le dernier point retombe sur le premier est relu comme fermé (bezier_path.path_to_subpaths).
+
+    Les courbes restent des courbes (piece / de Casteljau). Liste vide si le sous-tracé est trop court.
+    """
+    try:
+        end = sub.segment_count()
+        if end < 1 or len(sub.nodes) < 2:
+            return []
+        u = float(u)
+        if not sub.closed:
+            if u <= _SAME_U or u >= end - _SAME_U:
+                return [sub]
+            left = piece(sub, 0.0, u)
+            right = piece(sub, u, float(end))
+            parts = [p for p in (left, right) if p is not None and len(p.nodes) >= 2]
+            return parts or [sub]
+        i = int(math.floor(u + _EPS)) % end
+        a, b = point_at(sub.segment(i), 0.0), point_at(sub.segment(i), 1.0)
+        du = min(0.25, CUT_GAP_MM / 2 / max(math.hypot(b[0] - a[0], b[1] - a[1]), _EPS))
+        opened = piece(sub, u + du, u + end - du)
+        if opened is None or len(opened.nodes) < 2:
+            return []
+        opened.closed = False
+        return [opened]
+    except Exception:  # sous-tracé dégénéré (segment nul…) : pas de coupe, le clic des Ciseaux ne fait rien
+        return []
+
+
+def break_mark(sub, u, length_mm=1.5):
+    """Petit trait perpendiculaire au sous-tracé en u (aperçu du point de coupe), ou None."""
+    try:
+        end = sub.segment_count()
+        if end < 1:
+            return None
+        u = min(max(float(u), 0.0), float(end) - 1e-9)
+        i = min(int(math.floor(u + _EPS)), end - 1)
+        t = u - i
+        segment = sub.segment(i)
+        point = point_at(segment, t)
+        # Tangente approximée sur le segment (droite ou courbe)
+        a = point_at(segment, max(0.0, t - 0.02))
+        b = point_at(segment, min(1.0, t + 0.02))
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        norm = math.hypot(tx, ty)
+        if norm < _EPS:
+            tx, ty = 1.0, 0.0
+            norm = 1.0
+        nx, ny = -ty / norm, tx / norm
+        half = length_mm / 2.0
+        p0 = (point[0] - nx * half, point[1] - ny * half)
+        p1 = (point[0] + nx * half, point[1] + ny * half)
+        return Subpath([Node(*p0), Node(*p1)], closed=False)
+    except Exception:  # aperçu seulement : sans repère sur un sous-tracé dégénéré, rien n'est coupé
+        return None
 
 
 def nearest_position(sub, x, y):
@@ -273,6 +396,64 @@ def chamfer(sub, i, distance):
     if found is None:
         return None
     return _replace_node(sub, i, [Node(*found[0]), Node(*found[1])])
+
+
+def bevel_corners(sub, indices):
+    """Ceux des nœuds `indices` que bevel() peut couper : un coin entre deux droites."""
+    return [i for i in sorted(indices) if _corner_points(sub, i, lambda _angle: 1e-3) is not None]
+
+
+def bevel(sub, corners, distance, segments=1):
+    """Biseau à la façon de Blender : chaque coin de `corners` (voir bevel_corners) est coupé à `distance` mm de
+    part et d'autre, par `segments` droites posées sur l'arc tangent (1 : un chanfrein). Une distance trop longue
+    est ramenée à la plus grande possible, la même pour tous. Renvoie (sous-tracé, indices des nœuds posés)."""
+    chosen, n = set(corners), len(sub.nodes)
+    for i in chosen:
+        for j in ((i - 1) % n, (i + 1) % n):
+            length = math.hypot(sub.nodes[j].x - sub.nodes[i].x, sub.nodes[j].y - sub.nodes[i].y)
+            distance = min(distance, 0.999 * (length / 2 if j in chosen else length))     # côté partagé par deux coins
+    if not chosen or distance <= 1e-5:
+        return sub, sorted(chosen)
+    nodes, added = [], []
+    for i, node in enumerate(sub.nodes):
+        if i not in chosen:
+            nodes.append(node)
+            continue
+        t1, t2, u, v, angle = _corner_points(sub, i, lambda _angle: distance)
+        bisector, reach = _unit((u[0] + v[0], u[1] + v[1])), distance / math.cos(angle / 2)
+        center = (node.x + bisector[0] * reach, node.y + bisector[1] * reach)
+        a, b, sweep = _sub(t1, center), _sub(t2, center), math.pi - angle
+        for k in range(segments + 1):
+            p, q = (math.sin(sweep * part) / math.sin(sweep) for part in (1 - k / segments, k / segments))
+            added.append(len(nodes))
+            nodes.append(Node(center[0] + a[0] * p + b[0] * q, center[1] + a[1] * p + b[1] * q))
+    return Subpath(nodes, sub.closed), added
+
+
+def same_shape(sub, other, tolerance=1e-3):
+    """Les deux sous-tracés passent-ils par les mêmes nœuds (à `tolerance` mm) ?"""
+    return sub.closed == other.closed and len(sub.nodes) == len(other.nodes) and all(
+        abs(a.x - b.x) <= tolerance and abs(a.y - b.y) <= tolerance for a, b in zip(sub.nodes, other.nodes))
+
+
+def family(lines, k):
+    """Indices des contours `lines` (polylignes) qui forment une même figure avec le contour k : ceux qui
+    l'entourent, ses trous, et de proche en proche les leurs. k en fait partie."""
+    def inside(point, line):
+        hit = False
+        for (x0, y0), (x1, y1) in zip(line, line[1:] + line[:1]):
+            if (y0 > point[1]) != (y1 > point[1]) and point[0] < x0 + (point[1] - y0) * (x1 - x0) / (y1 - y0):
+                hit = not hit
+        return hit
+
+    found, todo = {k}, [k]
+    while todo:
+        here = lines[todo.pop()]
+        for j, line in enumerate(lines):
+            if j not in found and here and line and (inside(line[0], here) or inside(here[0], line)):
+                found.add(j)
+                todo.append(j)
+    return found
 
 
 def corners_applied(sub, operation, value):

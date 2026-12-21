@@ -4,7 +4,7 @@
 ================================================================================
 
 Technique    : Découpe laser + gravure du prénom
-Matière      : contreplaqué 3 mm ou 5 mm (choix « Épaisseur du contreplaqué »)
+Matière      : contreplaqué de 2,8 à 5,5 mm (choix « Épaisseur du contreplaqué »)
 Planche      : environ 141 × 150 mm
 Support monté: environ 80 mm de large, 75 mm de profondeur, 139 mm de haut
 
@@ -19,8 +19,15 @@ forment les pattes qui touchent la table. Le dossier, incliné à 68°, repose s
 ses deux pieds (de part et d'autre de l'arche).
 
 Choisissez l'épaisseur de votre plaque dans cette fiche avant l'import : les
-fentes sont dessinées à l'épaisseur du matériau moins 0,1 mm, pour un
-emboîtement serré qui se clipse sans colle.
+fentes sont dessinées à l'épaisseur choisie moins 0,1 mm, pour un emboîtement
+serré qui se clipse sans colle.
+
+Mesurez la plaque au pied à coulisse, à plusieurs endroits, et prenez l'option
+la plus proche : le choix se fait par pas de 0,1 mm, de 2,8 à 5,5 mm. Un
+contreplaqué « 3 mm » mesure souvent 3,1 à 3,4 mm.
+Le jeu dépend aussi de votre laser (largeur du trait de coupe) : si l'essai est
+trop serré ou trop lâche, refaites-le avec l'option voisine (un cran de 0,1 mm
+suffit) et gardez celle qui convient pour cette plaque.
 
 --------------------------------------------------------------------------------
   PRÉNOM
@@ -73,7 +80,9 @@ dossier fait 80 mm de large.
                 5 mm, ralentir ou ajouter une passe
   Gravure     : légère, pour ne pas affaiblir le dossier
   Mesure      : vérifier l'épaisseur réelle de la plaque au pied à coulisse
-  Si trop serré : poncer légèrement les tranches des branches du H
-  Si trop lâche : une goutte de colle à bois dans les fentes
+  Si trop serré : prendre l'option d'épaisseur 0,1 mm plus grande, ou
+                poncer légèrement les tranches des branches du H
+  Si trop lâche : prendre l'option plus petite, ou une goutte de colle à bois
+                dans les fentes
 
 Ajustez selon votre machine et vos essais.

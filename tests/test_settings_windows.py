@@ -97,8 +97,9 @@ class AppMenusTests(unittest.TestCase):
 
     def test_file_menu_order(self):
         tr, fm = self.tr, self.menu_bar.file_menu
-        self.assertEqual(self.texts(fm), [tr("menu.file.save_project"), tr("menu.file.open_project"),
-                                          tr("menu.file.recent_projects"), tr("gcode.import"),
+        self.assertEqual(self.texts(fm), [tr("menu.file.new_project"), tr("menu.file.open_project"),
+                                          tr("menu.file.recent_projects"), tr("menu.file.save_project"),
+                                          tr("menu.file.save_project_as"), tr("gcode.import"),
                                           tr("menu.file.save_gcode"), tr("menu.file.export_vector"),
                                           tr("menu.tools.history"),
                                           tr("menu.file.settings"), tr("menu.file.quit")])
@@ -208,7 +209,9 @@ class AppMenusTests(unittest.TestCase):
     def test_actions_emit_their_signal(self):
         a = self.actions
         for action, signal, expected in (
+                (a.new_project, a.new_project_requested, ()),
                 (a.save_project, a.save_project_requested, ()),
+                (a.save_project_as, a.save_project_as_requested, ()),
                 (a.open_project, a.open_project_requested, ()),
                 (a.quit, a.quit_requested, ()),
                 (a.test_matrix_window, a.settings_window_requested, ("test_matrix",)),

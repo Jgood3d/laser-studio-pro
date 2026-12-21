@@ -179,7 +179,7 @@ class PngToSvgWidget(QWidget):
         left.addWidget(self.btn_export)
 
         self.btn_send_vector = QPushButton()
-        self.btn_send_vector.setStyleSheet("background-color: #3a6b3a; color: white;")
+        self.btn_send_vector.setProperty("role", "primary")       # bouton principal, aux couleurs du thème
         self.btn_send_vector.clicked.connect(self._on_send_to_vector)
         self.btn_send_vector.setEnabled(False)
         left.addWidget(self.btn_send_vector)
@@ -220,7 +220,7 @@ class PngToSvgWidget(QWidget):
         self.btn_zoom_out = QPushButton("−")
         self.btn_zoom_fit = QPushButton()
         self.btn_zoom_in = QPushButton("+")
-        for b in (self.btn_zoom_out, self.btn_zoom_fit, self.btn_zoom_in):
+        for b in (self.btn_zoom_out, self.btn_zoom_in):         # « Ajuster » garde la largeur de son texte
             b.setMaximumWidth(60)
         svg_header.addWidget(self.lbl_svg_title)
         svg_header.addStretch(1)
@@ -239,7 +239,6 @@ class PngToSvgWidget(QWidget):
             self.btn_zoom_in.setEnabled(False)
             self.btn_zoom_fit.setEnabled(False)
         self.svg_view.setMinimumSize(300, 300)
-        self.svg_view.setStyleSheet("background:#ffffff;")
         svg_col.addLayout(svg_header)
         svg_col.addWidget(self.svg_view)
 

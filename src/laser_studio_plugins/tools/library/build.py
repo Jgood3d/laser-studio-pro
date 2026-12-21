@@ -3,8 +3,9 @@
 Le modèle est lu comme un SVG ordinaire (plugin_api.svg_tree_import) : chaque tracé va sur le calque du rôle de
 sa couleur (découpe, gravure, marquage) ; sans calque de ce rôle, sur le calque SVG par défaut.
 """
-from laser_studio.plugin_api import get_current_language, tr, ui_preferences
+from laser_studio.plugin_api import get_current_language, raster_algo, tr, ui_preferences
 
+from . import parametric
 from .catalog import library_roots, load_catalog
 
 # Clé de UIConfig : taille des vignettes de la bibliothèque (px).
@@ -36,13 +37,18 @@ def preload(roots=library_roots):
 
 
 def build(ctx, choice):
-    """Importe le modèle choisi (avec ses variantes et ses textes remplacés). Renvoie les objets ajoutés (liste
+    """Importe le modèle choisi (avec ses variantes, ses textes remplacés, ses images et, pour un modèle
+    paramétrique, ses dimensions : `choice.params`, absent ou vide = dimensions par défaut). Renvoie les objets
+    ajoutés (liste
     vide en cas d'erreur)."""
     from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt : chargé au premier import
 
     try:
-        objects = svg_tree_import.import_library_svg(choice.item.svg_path, ctx.layer_for_role, ctx.bed_h,
-                                                     variants=choice.variants, texts=choice.texts)
+        svg_path = parametric.svg_path(choice.item, getattr(choice, "params", None))
+        images = getattr(choice, "images", None)
+        objects = svg_tree_import.import_library_svg(svg_path, ctx.layer_for_role, ctx.bed_h,
+                                                     variants=choice.variants, texts=choice.texts, images=images,
+                                                     raster_algo=raster_algo(choice) if images else "")
     except svg_import.SvgImportError as e:
         ctx.dialogs.error(tr("vector.svg_error_title"), tr("vector.svg_error").format(error=e))
         return []

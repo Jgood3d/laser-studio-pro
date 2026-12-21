@@ -20,16 +20,16 @@ import math
 import time
 
 from PyQt6.QtCore import QEvent, QPointF, Qt, pyqtSignal
-from PyQt6.QtGui import QBrush, QColor, QKeySequence, QPainter, QPainterPath, QPen, QTransform
+from PyQt6.QtGui import QBrush, QColor, QCursor, QKeySequence, QPainter, QPainterPath, QPen, QTransform
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsView
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.vector_document import VectorDocument
-from laser_studio.models.vector_objects import VectorObject
+from laser_studio.models.vector_objects import GroupObject, VectorObject
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.vector_editor import shortcuts
-from laser_studio.ui.vector_editor.context_menu import build_context_menu, build_sketch_menu
+from laser_studio.ui.vector_editor.context_menu import build_context_menu, build_merge_menu, build_sketch_menu
 from laser_studio.ui.vector_editor.document_items import DocumentItems
 from laser_studio.ui.vector_editor.guides import GuideLines
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
@@ -68,6 +68,7 @@ class VectorCanvasView(QGraphicsView):
     selection_changed = pyqtSignal(object)  # VectorObject ou None
     object_moved = pyqtSignal(object)       # VectorObject déplacé à la souris
     edit_requested = pyqtSignal(object)     # double-clic sur un objet
+    group_nodes_requested = pyqtSignal(object, float, float)   # outil Nœuds : clic (mm) sur un objet d'un groupe
     guide_requested = pyqtSignal(int, float, float)   # guide à taper : n° (-1 : nouveau) et point cliqué (mm)
     nodes_mode_changed = pyqtSignal(bool)   # édition des nœuds commencée (True) ou finie (False)
     nodes_changed = pyqtSignal()            # nœuds choisis, ou déplacés (X / Y du panneau des propriétés)
@@ -306,7 +307,7 @@ class VectorCanvasView(QGraphicsView):
         self.navigation.view_resized()
 
     def wheelEvent(self, event):
-        if self.nodes.split_wheel(event.angleDelta().y()):     # Diviser le segment : nombre de nœuds ajoutés
+        if self.nodes.wheel(event.angleDelta().y()):   # Biseau, Diviser le segment : nombre de nœuds
             self.refresh_hint()
             return
         if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
@@ -370,7 +371,9 @@ class VectorCanvasView(QGraphicsView):
 
     def push_undo_snapshot(self):
         """À appeler AVANT toute action qui modifie les objets (ajout, suppression, déplacement,
-        redimensionnement…), pour pouvoir revenir en arrière (VectorDocument.push_snapshot)."""
+        redimensionnement…), pour pouvoir revenir en arrière (VectorDocument.push_snapshot). Un geste des nœuds
+        pas encore validé est abandonné : l'étape garde le vrai tracé."""
+        self.nodes.cancel_gesture()
         self.document.push_snapshot()
 
     def _make_item(self, obj):
@@ -408,7 +411,7 @@ class VectorCanvasView(QGraphicsView):
             self._draw_tool = tool
             self.drawing.layer_id = layer_id
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
-            self.setCursor(Qt.CursorShape.CrossCursor)
+            self.setCursor(self.modify.tool_cursor() or Qt.CursorShape.CrossCursor)
             self.scene_obj.clearSelection()
             self.setFocus(Qt.FocusReason.OtherFocusReason)
         self.draw_tool_changed.emit(self._draw_tool)
@@ -434,10 +437,8 @@ class VectorCanvasView(QGraphicsView):
 
     def current_hint(self):
         """Indice affiché sous le canevas : celui de l'outil actif, des nœuds, ou de la sélection."""
-        if self.nodes.split_count:
-            return tr("hint.nodes_split").format(count=self.nodes.split_count)
         if self.nodes.active:
-            return tr("hint.nodes")
+            return self.nodes.hint()
         if self.sketch.active and not self._draw_tool:
             return tr("hint.sketch")
         tool = self.active_tool()
@@ -466,6 +467,10 @@ class VectorCanvasView(QGraphicsView):
         left = event.button() == Qt.MouseButton.LeftButton
         if self.moving.press_pan(event):
             return
+        if event.button() == Qt.MouseButton.RightButton and self.nodes.cancel_gesture():
+            self._context_menu_blocked_until = time.monotonic() + CONTEXT_MENU_BLOCK_S
+            event.accept()
+            return
         if event.button() == Qt.MouseButton.RightButton and self._draw_tool:
             # Clic droit avec un outil, sans menu contextuel : termine le trait ou la courbe en cours, annule une
             # autre forme commencée ; rien en cours, retour à la sélection.
@@ -484,6 +489,13 @@ class VectorCanvasView(QGraphicsView):
         if left and self.sketch.active and not self._draw_tool:
             self.sketch.press(event)
             return
+        if left and self.nodes.waiting and not self._draw_tool:
+            item = self.object_at(event.position().toPoint())
+            if item is not None and isinstance(item.obj, GroupObject):
+                x_mm, y_mm = self.scene_to_mm(self.mapToScene(event.position().toPoint()))
+                self.group_nodes_requested.emit(item.obj, x_mm, y_mm)
+                event.accept()
+                return
         if left and not self._draw_tool and self.follow_handle.press(event):
             return
         if left and self.frame.press(event):
@@ -640,10 +652,12 @@ class VectorCanvasView(QGraphicsView):
             return True
         if self.frame.key(event):                      # valeur tapée pendant un geste du cadre
             return True
-        if enter and self.nodes.commit_split():
+        if enter and (self.nodes.commit_gesture() or self.nodes.commit_split()):
             return True
         if enter and self.nodes.active:
             self.nodes.exit()
+            return True
+        if self.nodes.key(event):                      # touches de Blender, avant les lettres des outils
             return True
         if self.sketch.active and not busy:
             if enter and not self._draw_tool:
@@ -661,7 +675,8 @@ class VectorCanvasView(QGraphicsView):
         if not busy and key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab) and self.items.selected():
             self.command_requested.emit("select_previous" if key == Qt.Key.Key_Backtab else "select_next")
             return True
-        if tool is not None and tool.key(event):       # cotes tapées : chiffres, unités, Tab (congé : avant le clic)
+        # Cotes tapées : chiffres, unités, Tab (congé : avant le clic). Avec Ctrl, c'est un raccourci (Ctrl+0, Ctrl++).
+        if tool is not None and not shortcuts.is_control(event) and tool.key(event):
             return True
         if enter and self._draw_tool:
             self.set_draw_tool(None)                   # Entrée, rien en cours : sélection (l'objet tracé reste choisi)
@@ -669,6 +684,9 @@ class VectorCanvasView(QGraphicsView):
         selected = self.items.selected()
         if enter and len(selected) == 1 and path_ops.opens_directly(selected[0].obj):
             self.nodes.enter(selected[0])               # Entrée sur un tracé : ses nœuds (Entrée à nouveau : sortir)
+            return True
+        if enter and len(selected) == 1 and isinstance(selected[0].obj, GroupObject):
+            self.tool_requested.emit("nodes")           # un groupe : reste à cliquer l'objet à éditer
             return True
         letter = None if busy else shortcuts.tool_key(event)
         if letter in TOOL_VARIANTS and self._draw_tool in TOOL_VARIANTS[letter]:
@@ -694,6 +712,8 @@ class VectorCanvasView(QGraphicsView):
             (self.navigation.zoom_in if zoom > 0 else self.navigation.zoom_out)()
             return True
         command = shortcuts.key_command(event)
+        if command in ("cut", "ungroup") and (busy or self.nodes.active or self.sketch.active):
+            return True                                # des objets entiers, jamais un tracé en cours d'édition
         if command is not None:
             self.command_requested.emit(command)
             return True
@@ -706,6 +726,12 @@ class VectorCanvasView(QGraphicsView):
         return False
 
     # -- menu du clic droit
+
+    def open_merge_menu(self):
+        """M en édition des nœuds : où réunir les deux nœuds choisis."""
+        menu = build_merge_menu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        menu.popup(QCursor.pos())
 
     def contextMenuEvent(self, event):
         """Clic droit : sur la sélection (ou un objet), ses actions ; dans le vide, « Ajouter une forme » à

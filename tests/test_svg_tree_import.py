@@ -1,22 +1,28 @@
 """Import SVG qui garde la structure du fichier (vector/svg_tree_import.py), d'après la spécification SVG :
 groupes, styles en cascade et héritage (vector/svg_style.py), visibilité, opacité, règle de remplissage,
 <use>, <switch>, <svg> imbriqué, viewBox ; calque d'après la couleur, textes modifiables, éléments cachés
-sur le calque « Ignoré », blanc qui efface la gravure ; puis les données de gravure (vector/layer_data.py)
-et le bouton Importer de l'éditeur."""
+sur le calque « Ignoré », blanc qui creuse la gravure, éléments que l'éditeur ne sait pas lire ; puis les données
+de gravure (vector/layer_data.py) et le bouton Importer de l'éditeur."""
+import io
+import json
+import math
 import os
 import sys
 import tempfile
 import unittest
+from collections import Counter
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
-    from PyQt6.QtCore import QPointF
-    from PyQt6.QtGui import QPainterPath
+    import numpy as np
+    from PyQt6.QtCore import QPointF, Qt
+    from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QTransform
     from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
+    from laser_studio.i18n import tr
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
@@ -130,26 +136,26 @@ class TreeImportTests(unittest.TestCase):
         gravure = self.objects[1]
         self.assertEqual([getattr(c, "name", "") for c in gravure.children], ["Bandeau", ""])
         self.assertEqual([c.layer_id for c in gravure.children], ["E", "M"])     # noir, vert
-        result = self.objects[2].children[1]
+        result = self.objects[2].children[0]
         self.assertEqual(result.name, "Résultat")
 
     def test_hidden_elements_are_ignored_but_remember_their_layer(self):
         cut = self.objects[0]
         self.assertTrue(cut.is_ignored())
         self.assertEqual(cut.children[0].saved_layer_id, "C")                  # rouge : découpe
-        one, two = self.objects[2].children[1].children
+        one, two = self.objects[2].children[0].children
         self.assertFalse(one.is_ignored())
         self.assertTrue(two.is_ignored())
         two.set_ignored(False)
         self.assertEqual(two.layer_id, "E")
 
-    def test_texts_are_editable_and_white_is_ignored(self):
-        title = self.objects[2].children[0]
+    def test_white_text_hollows_the_banner_and_stays_editable(self):
+        banner = self.objects[1].children[0]
+        self.assertEqual((banner.operation, banner.layer_id), (boolean_ops.DIFFERENCE, "E"))
+        plain, title = banner.children
+        self.assertLess(area(banner), area(plain) - 20.0)                     # les lettres sont en creux
         self.assertIsInstance(title, TextObject)
         self.assertEqual((title.text, title.name), ("ABC", "Titre"))
-        # Le blanc n'est pas une couleur de laser : ignoré, il garde le calque par défaut pour le X.
-        self.assertTrue(title.is_ignored())
-        self.assertEqual(title.saved_layer_id, "D")
         # Titre de 8 px de haut environ, centré sur le bandeau (x 5..55 décalé de 1 mm par le calque).
         box = title.world_path().boundingRect()
         self.assertAlmostEqual(box.center().x(), 30.0, delta=1.0)
@@ -182,14 +188,14 @@ class TreeImportTests(unittest.TestCase):
         layers = LayersModel()
         objects = import_svg_tree(self.path, lambda role: layers.layer_for_role(role).id, 100.0)
         counts = svg_tree_counts(objects, layers)
-        self.assertEqual((counts["count"], counts["hidden"]), (6, 3))             # 2 cachés + le titre blanc
+        self.assertEqual((counts["count"], counts["hidden"]), (6, 2))             # le titre blanc creuse le bandeau
 
     def test_engraving_keeps_each_object(self):
         layers = LayersModel()
         engrave = layers.layer_for_role(ROLE_ENGRAVE).id
         objects = import_svg_tree(self.path, lambda role: layers.layer_for_role(role).id, 100.0)
         data = extract_vector_layer_data(objects, layers, optimize_path=False)
-        self.assertEqual(len(data[engrave]["polygon_groups"]), 2)                # bandeau et « 1 », sans le titre
+        self.assertEqual(len(data[engrave]["polygon_groups"]), 2)                # bandeau creusé et « 1 »
         cut = layers.layer_for_role(ROLE_CUT).id
         self.assertEqual(data[cut]["polygon_groups"], [])                          # découpe cachée
 
@@ -276,6 +282,136 @@ class SpecTests(unittest.TestCase):
         self.assertEqual(len(self.objects), 8)
 
 
+def area(obj):
+    """Surface en mm² d'un objet, en pair-impair (comptée sur une image, 10 points par mm)."""
+    path = QTransform.fromScale(10, 10).map(obj.world_path())
+    box = path.boundingRect()
+    image = QImage(int(box.width()) + 4, int(box.height()) + 4, QImage.Format.Format_Grayscale8)
+    image.fill(0)
+    painter = QPainter(image)
+    painter.translate(-box.left() + 1, -box.top() + 1)
+    path.setFillRule(Qt.FillRule.OddEvenFill)
+    painter.fillPath(path, QColor("white"))
+    painter.end()
+    data = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), dtype=np.uint8)
+    return float((data > 127).sum()) / 100.0
+
+
+@unittest.skipIf(import_svg_tree is None, "PyQt6 non importable ici")
+class FidelityTests(unittest.TestCase):
+    """Ce que le fichier montre est ce qui sera gravé."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def load(self, body, size=100, skipped=None):
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 {size} {size}">'
+               f'{body}</svg>')
+        return import_svg_tree(io.BytesIO(svg.encode()), LAYERS.get, 100.0, skipped=skipped)
+
+    @staticmethod
+    def top_mm(obj):
+        return 100.0 - obj.world_path().boundingRect().bottom()
+
+    def test_lines_placed_with_dy_do_not_overlap(self):
+        lines = self.load('<text x="10" y="20" font-size="10">HH<tspan x="10" dy="1.2em">HH</tspan>'
+                          '<tspan x="10" dy="1.2em"> </tspan><tspan x="10" dy="1.2em">HH</tspan></text>')[0].children
+        tops = [self.top_mm(o) for o in lines]
+        self.assertAlmostEqual(tops[1] - tops[0], 12.0, delta=0.1)
+        self.assertAlmostEqual(tops[2] - tops[1], 24.0, delta=0.1)           # la ligne vide compte
+
+    def test_dy_of_the_text_itself(self):
+        plain, moved = (self.load(f'<text x="10" y="20" font-size="10"{dy}>H</text>')[0]
+                        for dy in ("", ' dy="0.5em"'))
+        self.assertAlmostEqual(self.top_mm(moved) - self.top_mm(plain), 5.0, delta=0.05)
+
+    def test_superscript_follows_the_text_and_nothing_is_lost(self):
+        base, power = self.load('<text x="10" y="50" font-size="20">H<tspan dy="-8" font-size="50%">H</tspan>'
+                                '</text>')[0].children
+        a, b = base.world_path().boundingRect(), power.world_path().boundingRect()
+        self.assertGreater(b.left(), a.right())
+        self.assertAlmostEqual(b.height() / a.height(), 0.5, delta=0.02)
+        self.assertAlmostEqual(b.top() - a.top(), 8.0, delta=0.1)
+        text = self.load('<text x="10" y="50">Pour <tspan font-weight="bold">Jean</tspan> et Léa</text>')[0]
+        self.assertEqual(text.text, "Pour Jean et Léa")
+
+    def test_centred_line_made_of_two_parts(self):
+        group = self.load('<text x="50" y="50" font-size="10" text-anchor="middle">HH<tspan dy="2">HH</tspan></text>')
+        self.assertAlmostEqual(group[0].world_path().boundingRect().center().x(), 50.0, delta=0.6)
+
+    def test_letter_spacing_is_kept(self):
+        plain, spaced = (self.load(f'<text x="10" y="50" font-size="10"{more}>HHHH</text>')[0]
+                         for more in ("", ' letter-spacing="3"'))
+        self.assertAlmostEqual(spaced.world_path().boundingRect().width()
+                               - plain.world_path().boundingRect().width(), 9.0, delta=0.1)
+        centred = self.load('<text x="50" y="50" font-size="10" letter-spacing="3" text-anchor="middle">HH</text>')
+        self.assertAlmostEqual(centred[0].world_path().boundingRect().center().x(), 48.5, delta=0.6)
+
+    def test_font_size_in_points(self):
+        points, pixels = (self.load(f'<text x="10" y="50" style="font-size:{size}">H</text>')[0]
+                          for size in ("12pt", "16px"))
+        self.assertAlmostEqual(points.world_path().boundingRect().height(),
+                               pixels.world_path().boundingRect().height(), delta=0.01)
+
+    def test_thick_black_stroke_is_round_whatever_the_unit(self):
+        for size in (10, 100, 1000):
+            k = size / 100
+            ring = self.load(f'<circle cx="{50 * k}" cy="{50 * k}" r="{35 * k}" fill="none" stroke="black" '
+                             f'stroke-width="{10 * k}"/>', size)[0]
+            path = QTransform.fromScale(100, 100).map(ring.world_path())
+            radii = [math.hypot(p.x() / 100 - 50, p.y() / 100 - 50) for poly in path.toSubpathPolygons() for p in poly]
+            self.assertLess(max(min(abs(r - 30), abs(r - 40)) for r in radii), 0.02, size)
+            self.assertLess(ring.world_path().elementCount(), 1000)
+
+    def test_stroke_that_overlaps_itself_stays_light_and_exact(self):
+        cross = self.load('<path d="M1 1 L9 9 M9 1 L1 9 M5 1 C9 3 9 7 5 9" fill="none" stroke="black"/>', 10)[0]
+        self.assertLess(cross.world_path().elementCount(), 300)
+        # Même surface que le même dessin dix fois plus grand.
+        big = self.load('<path d="M10 10 L90 90 M90 10 L10 90 M50 10 C90 30 90 70 50 90" fill="none" '
+                        'stroke="black" stroke-width="10"/>')[0]
+        self.assertAlmostEqual(area(cross), area(big), delta=3.0)
+
+    def test_white_hollows_only_what_is_under_it(self):
+        under, over = self.load('<g id="Dessous"><rect width="40" height="40"/></g>'
+                                '<rect x="10" y="10" width="20" height="20" fill="#fff"/>'
+                                '<rect x="15" y="15" width="5" height="5"/>')
+        self.assertAlmostEqual(area(under), 1200.0, delta=15.0)
+        self.assertAlmostEqual(area(over), 25.0, delta=2.0)
+        self.assertNotIn("_paint", json.dumps([o.to_dict() for o in under.children[0].children], default=str))
+        self.assertFalse(under.children[0].children[1].is_ignored())
+
+    def test_one_white_over_two_engravings(self):
+        left, right = self.load('<rect width="20" height="20"/><rect x="30" width="20" height="20"/>'
+                                '<rect x="10" width="30" height="20" fill="white"/>')
+        self.assertAlmostEqual(area(left), 200.0, delta=5.0)
+        self.assertAlmostEqual(area(right), 200.0, delta=5.0)
+        self.assertNotEqual(left.children[1].id, right.children[1].id)
+
+    def test_white_that_hollows_nothing(self):
+        sheet, black = self.load('<rect width="90" height="90" fill="white"/><rect width="20" height="20"/>')
+        self.assertTrue(sheet.is_ignored())                                  # fond blanc de la page
+        self.assertNotIsInstance(black, GroupObject)
+        shiny = self.load('<rect width="20" height="20"/><rect width="9" height="9" fill="white" opacity="0.2"/>')
+        self.assertNotIsInstance(shiny[0], GroupObject)                      # un reflet
+        hidden = self.load('<rect width="20" height="20"/><rect width="9" height="9" fill="white" display="none"/>')
+        self.assertNotIsInstance(hidden[0], GroupObject)
+        covered = self.load('<rect x="5" y="5" width="20" height="20"/><rect width="50" height="50" fill="white"/>')
+        self.assertTrue(covered[0].is_ignored())                             # plus rien ne se voit
+
+    def test_what_cannot_be_read_is_counted(self):
+        skipped = Counter()
+        self.load('<defs><linearGradient id="g"/><path id="p" d="M0 0 H 9"/></defs>'
+                  '<image width="9" height="9"/><image width="9" height="9" display="none"/>'
+                  '<rect width="9" height="9" fill="url(#g)"/><path d="M0 0 H 9" stroke="red" marker-end="url(#m)"/>'
+                  '<text><textPath href="#p">A</textPath></text>', skipped=skipped)
+        self.assertEqual({k: n for k, n in skipped.items() if n},
+                         {"image": 1, "gradient": 1, "marker": 1, "text_path": 1})
+
+    def test_illustrator_switch_keeps_the_drawing(self):
+        self.assertEqual(len(self.load('<switch><foreignObject/><g><rect width="9" height="9"/></g></switch>')), 1)
+
+
 @unittest.skipIf(import_svg_tree is None, "PyQt6 non importable ici")
 class PaintRegionTests(unittest.TestCase):
     @classmethod
@@ -317,6 +453,22 @@ class ImportButtonTests(unittest.TestCase):
         self.assertTrue(canvas.item_for(document.objects[0]).inactive)            # calque caché : ignoré
         self.assertFalse(canvas.item_for(document.objects[1]).inactive)
         self.assertNotIn(IGNORED_LAYER_ID, {o.layer_id for o in document.objects[1:]})
+
+    def test_the_user_is_told_what_was_left_out(self):
+        handle, path = tempfile.mkstemp(suffix=".svg")
+        with os.fdopen(handle, "w", encoding="utf-8") as f:
+            f.write('<svg xmlns="http://www.w3.org/2000/svg"><image width="9" height="9"/><rect width="9" height="9"/>'
+                    '</svg>')
+        self.addCleanup(os.remove, path)
+        layers, document = LayersModel(), VectorDocument()
+        canvas = VectorCanvasView(layers, document=document)
+        self.addCleanup(canvas.deleteLater)
+        canvas.set_work_area(300.0, 200.0)
+        dialogs = FakeDialogs()
+        VectorEditorController(document, canvas, layers, MachineConfig(), dialogs).importer.import_file(path)
+        shown = str(dialogs.__dict__)
+        self.assertIn(tr("vector.svg_skip.image").format(n=1), shown)
+        self.assertNotIn(tr("vector.svg_tree_hidden").format(hidden=0), shown)
 
 
 MORE = """<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">

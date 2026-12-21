@@ -1,6 +1,6 @@
 """Connexion au graveur : liste des ports, actualisation, connexion."""
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QIntValidator, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -108,6 +108,20 @@ class ConnectionPanel(QGroupBox):
                 CONNECTED_COLOR if connected else DISCONNECTED_COLOR
             )
         )
+        self._fit_connect_button()
+
+    def _fit_connect_button(self):
+        """Le texte entier du bouton : le « min-width » du thème l'emporte sur sa taille naturelle, et une fenêtre
+        étroite le rognait."""
+        button = self.connect_button
+        button.ensurePolished()
+        width = button.fontMetrics().horizontalAdvance(button.text()) + button.iconSize().width() + 6
+        button.setStyleSheet(f"min-width: {width}px")
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and hasattr(self, "connect_button"):
+            self._fit_connect_button()              # autre thème, autre police
 
     def set_ports(self, labels, index=0):
         """Remplace la liste des ports et sélectionne le libellé `index`."""
@@ -160,6 +174,7 @@ class ConnectionPanel(QGroupBox):
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         combo.setMinimumContentsLength(10)          # le port complet est dans l'infobulle
+        combo.setMinimumWidth(60)                   # fenêtre étroite : il cède avant les boutons
         combo.setToolTip(tr("usb.port"))
         combo.currentTextChanged.connect(
             lambda text: combo.setToolTip(text or tr("usb.port"))

@@ -93,11 +93,16 @@ def risky_lines(gcode_text, s_max, limit=10):
     return found
 
 
+def ends_with_ok(response):
+    """Vrai si la réponse de GRBL est complète et acceptée : sa dernière ligne est « ok »."""
+    lines = [line.strip() for line in (response or "").splitlines() if line.strip()]
+    return bool(lines) and lines[-1] == "ok"
+
+
 def homing_succeeded(response):
     """Vrai si la réponse de GRBL à « $H » se termine par « ok ». « ALARM:9 » (fin de course non atteinte),
     « error:5 » (homing désactivé), « Pas de réponse » ou une réponse coupée : position toujours inconnue."""
-    lines = [line.strip() for line in (response or "").splitlines() if line.strip()]
-    return bool(lines) and lines[-1] == "ok"
+    return ends_with_ok(response)
 
 
 def parse_grbl_settings(response):
@@ -110,6 +115,12 @@ def parse_grbl_settings(response):
             key, value = line.split("=", 1)
             grbl_settings[key.strip()] = value.split("(", 1)[0].strip()
     return grbl_settings
+
+
+def read_grbl_settings(response):
+    """Réglages d'une réponse du graveur à « $$ », ou {} si elle est incomplète (pas de « ok » final : délai dépassé,
+    refus, coupure). Un réglage manquant n'y prouverait rien : sans $22, on croirait la machine sans prise d'origine."""
+    return parse_grbl_settings(response) if ends_with_ok(response) else {}
 
 
 # Réglage numérique « $110=6000 », commentaire « (…) » éventuel écarté. Les autres commandes qui ont
@@ -150,12 +161,12 @@ def without_homing(gcode_text):
 
 def homing_support(grbl_settings):
     """Homing d'après les réglages lus ($22) :
-    - None : valeur illisible, rien ne change ;
+    - None : inconnu (réglages pas lus, valeur illisible), rien ne change ;
     - (True, None) : homing disponible ;
     - (False, "disabled") : $22=0, homing désactivé ;
     - (False, "unsupported") : $22 absent, homing non supporté."""
     value = grbl_settings.get(HOMING_SETTING)
-    if value is not None and not value.isdigit():
+    if not grbl_settings or value is not None and not value.isdigit():
         return None
     if value is None:
         return False, "unsupported"

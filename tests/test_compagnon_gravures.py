@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -127,15 +128,71 @@ class JobsTests(unittest.TestCase):
                          ("interrupted", "emergency_stop", True))
         self.assertIsNotNone(record["head"])
         self.assertGreater(record["acked"], 10)
-        # Reset en mouvement : GRBL en alarme (état relevé après l'arrêt), il faut déverrouiller avant de reprendre.
+        # Reset en mouvement : GRBL en alarme (état relevé après l'arrêt) et position perdue. La machine gère
+        # l'origine ($22=1 dans le simulateur) : déverrouiller ne suffit pas, il faut refaire l'origine.
         self.assertEqual(self.machine.to_dict()["state"], "Alarm")
-        self.assertCode("machine_alarm", self.jobs.resume_from, "simulation", job.id)
+        self.assertFalse(self.machine.to_dict()["homed"])
+        self.assertCode("homing_required", self.jobs.resume_from, "simulation", job.id)
         self.machine.usb.send_command("$X")
+        self.assertCode("homing_required", self.jobs.resume_from, "simulation", job.id)
+        self.home()
         self.machine.usb.ser.speed = 1000                      # la fin de la reprise n'a rien à tester : vite
         resumed = self.jobs.resume_from("simulation", job.id)
         self.assertEqual(resumed.resumed_from, job.id)
         self.assertGreater(resumed.start_line, 1)
+        self.assertEqual(self.jobs.history.get(job.id)["resumed_by"], resumed.id)
         self.assertEqual(self.wait_end(resumed)["status"], "finished")
+        self.assertCode("already_resumed", self.jobs.resume_from, "simulation", job.id)
+
+    def home(self):
+        """Prise d'origine comme MachineControl.home (homed vrai si GRBL répond ok)."""
+        self.assertIn("ok", self.machine.usb.send_command("$H"))
+        self.machine.set_status(homed=True)
+
+    def interrupted_job(self):
+        """Gravure arrêtée en urgence (position perdue), machine déverrouillée."""
+        job = self.jobs.start("simulation", self.add(LONG))
+        self.assertTrue(wait_for(lambda: job.acked > 10))
+        self.assertTrue(self.jobs.emergency_stop("simulation"))
+        self.assertTrue(self.wait_end(job)["position_lost"])
+        self.machine.usb.send_command("$X")
+        self.machine.usb.ser.speed = 1000
+        return job
+
+    def test_resume_without_homing_allowed_when_machine_has_none(self):
+        # $22=0 : pas d'origine possible, reprise permise (Laser Studio avertit, comme en USB).
+        job = self.interrupted_job()
+        self.machine.grbl_settings = {**self.machine.read_missing_settings(), "$22": "0"}
+        resumed = self.jobs.resume_from("simulation", job.id)
+        self.assertEqual(self.wait_end(resumed)["status"], "finished")
+
+    def test_resume_without_readable_settings_requires_homing(self):
+        # Réglages illisibles ou pas lus : dans le doute, l'origine est exigée.
+        job = self.interrupted_job()
+        for settings in ({}, {"$22": "abc"}):
+            with self.subTest(settings=settings), \
+                    mock.patch.object(self.machine, "read_missing_settings", return_value=settings):
+                self.assertCode("homing_required", self.jobs.resume_from, "simulation", job.id)
+
+    def test_two_clients_resume_at_once_only_one_wins(self):
+        job = self.interrupted_job()
+        self.home()
+        results = []
+
+        def click():
+            try:
+                results.append(self.jobs.resume_from("simulation", job.id).id)
+            except MachineError as error:
+                results.append(error.code)
+
+        threads = [threading.Thread(target=click) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(10)
+        resumed_by = self.jobs.history.get(job.id)["resumed_by"]
+        self.assertEqual(sorted(results), sorted([resumed_by, "already_resumed"]))
+        self.assertTrue(wait_for(lambda: self.machine.job is None))
 
     def test_emergency_stop_without_job_is_never_refused(self):
         self.assertTrue(self.jobs.emergency_stop("simulation"))
@@ -151,6 +208,15 @@ class JobsTests(unittest.TestCase):
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_same_second_newest_first(self):
+        # Une reprise lancée dans la même seconde que l'arrêt doit passer devant : les clients reprennent jobs[0].
+        with tempfile.TemporaryDirectory() as tmp:
+            history = JobHistory(tmp)
+            for job_id in ("old", "new"):
+                history.add({"id": job_id, "machine_id": "m", "file_id": "f", "name": "x", "status": "finished",
+                             "started": "2026-12-01T10:00:00+00:00", "acked": 0, "head": None})
+            self.assertEqual([r["id"] for r in history.all("m")], ["new", "old"])
+
     def test_running_job_becomes_interrupted_at_startup(self):
         with tempfile.TemporaryDirectory() as tmp:
             history = JobHistory(tmp)
@@ -223,6 +289,28 @@ class JobsApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/1/machines/inconnue/stop", headers=self.auth).get_json()["code"],
                          "machine_not_found")
         json.dumps(stop_all)
+
+    def test_resume_refusals_reach_the_client(self):
+        file_id = self.client.post("/api/1/files", headers=self.auth, content_type="multipart/form-data",
+                                   data={"file": (io.BytesIO(LONG), "long.gcode")}).get_json()["id"]
+        job = self.client.post("/api/1/machines/simulation/jobs", json={"file_id": file_id},
+                               headers=self.auth).get_json()
+        self.assertTrue(wait_for(lambda: self.machine.job is not None and self.machine.job.acked > 10))
+        self.client.post("/api/1/machines/simulation/stop", headers=self.auth)
+        self.assertTrue(wait_for(lambda: self.machine.job is None))
+        self.machine.usb.send_command("$X")
+        url = f"/api/1/machines/simulation/jobs/{job['id']}/resume-from"
+        refused = self.client.post(url, headers=self.auth)
+        self.assertEqual((refused.status_code >= 400, refused.get_json()["code"]), (True, "homing_required"))
+        self.machine.usb.send_command("$H")
+        self.machine.set_status(homed=True)
+        self.machine.usb.ser.speed = 1000
+        resumed = self.client.post(url, headers=self.auth)
+        self.assertEqual(resumed.status_code, 201, resumed.get_json())
+        self.assertTrue(wait_for(lambda: self.machine.job is None))
+        history = {j["id"]: j for j in self.client.get("/api/1/jobs", headers=self.auth).get_json()["jobs"]}
+        self.assertEqual(history[job["id"]]["resumed_by"], resumed.get_json()["id"])
+        self.assertEqual(self.client.post(url, headers=self.auth).get_json()["code"], "already_resumed")
 
 
 if __name__ == "__main__":

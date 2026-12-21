@@ -9,8 +9,9 @@ ROOT = os.path.join(REPO, "src", "laser_studio")
 sys.path.insert(0, os.path.dirname(ROOT))
 
 try:
-    from PyQt6.QtCore import QPointF, Qt
-    from PyQt6.QtWidgets import QApplication, QGroupBox, QLabel, QPushButton
+    from PyQt6.QtCore import QPoint, QPointF, Qt
+    from PyQt6.QtGui import QWheelEvent
+    from PyQt6.QtWidgets import QApplication, QGroupBox, QLabel, QPlainTextEdit, QPushButton
     from laser_studio.i18n import tr
     from laser_studio.ui.tabs.console import ConsoleTab
     from laser_studio.ui.tabs.job_queue import JobQueueTab
@@ -50,6 +51,22 @@ class Preview2DTabTests(_TabTest):
         self.assertEqual(len(received), 3)
         tab.optimize_path_check.toggle()  # prochaine génération seulement
         self.assertEqual(len(received), 3)
+
+    def test_empty_bed_says_what_to_do_in_the_theme_colour(self):
+        """Plateau vide : le conseil au milieu du plateau (pas sous l'axe), dans la couleur des textes du canevas ;
+        il revient quand le G-Code est effacé (« Nouveau »)."""
+        from laser_studio.ui.app.theme import theme_color
+        tab = self.make(Preview2DTab, QGroupBox("Position"))
+        tab.set_bed(300, 200)
+        color = theme_color("canvas_label", "#cccccc").name()
+        self.assertIn(color, tab.info_text_item.toHtml())
+        self.assertEqual((tab.info_text_item.pos().x(), tab.info_text_item.pos().y()), (150, 100))
+        tab.show_gcode("G0 X0 Y0\nG1 X10 Y10 S100\n")
+        self.assertNotIn(tr("ui.plot_empty_state"), tab.info_text_item.toPlainText())
+        tab.clear_gcode()
+        self.assertIn(tr("ui.plot_empty_state"), tab.info_text_item.toPlainText())
+        self.assertIs(tab.info_text_item.getViewBox(), tab.plot_widget.getPlotItem().vb)
+        self.assertEqual((tab.info_text_item.pos().x(), tab.info_text_item.pos().y()), (150, 100))
 
     def test_negative_preview_is_off_by_default(self):
         """Aperçu réaliste par défaut : le négatif inversait zones gravées et non gravées."""
@@ -99,9 +116,9 @@ class ConsoleTabTests(_TabTest):
     def test_a_big_gcode_fills_the_console_in_the_background(self):
         # 500 000 lignes d'un coup figeaient l'interface près d'une seconde : paquets, lecture seule pendant ce
         # temps, et gcode() déjà complet (envoi, export, file d'attente).
-        from laser_studio.ui.tabs.console.tab import FILL_CHUNK_LINES
         tab = self.make(ConsoleTab)
-        text = "\n".join(f"G1 X{i} S10" for i in range(FILL_CHUNK_LINES * 2 + 5)) + "\n"
+        text = "\n".join(f"G1 X{i} S10" for i in range(40_000)) + "\n"
+        tab.show()
         tab.set_gcode(text)
         self.assertTrue(tab.is_filling() and tab.console_edit.isReadOnly())
         self.assertEqual(tab.gcode(), text)
@@ -111,6 +128,47 @@ class ConsoleTabTests(_TabTest):
         tab.set_gcode("G0 X0")                                     # petit G-Code : tout de suite, modifiable
         self.assertEqual((tab.is_filling(), tab.gcode()), (False, "G0 X0"))
 
+    def test_a_hidden_console_waits_to_be_shown(self):
+        tab = self.make(ConsoleTab)
+        text = "\n".join(f"G1 X{i} S10" for i in range(40_000))
+        tab.set_gcode(text)
+        for _ in range(5):
+            QApplication.processEvents()
+        self.assertEqual((tab.console_edit.toPlainText(), tab.gcode()), ("", text))
+        tab.show()
+        for _ in range(3):
+            QApplication.processEvents()
+        tab.hide()                                                 # masquée en route : elle s'arrête, puis reprend
+        shown = len(tab.console_edit.toPlainText())
+        for _ in range(5):
+            QApplication.processEvents()
+        self.assertEqual((len(tab.console_edit.toPlainText()), tab.gcode()), (shown, text))
+        self.assertTrue(0 < shown < len(text))
+        tab.show()
+        while tab.is_filling():
+            QApplication.processEvents()
+        self.assertEqual(tab.gcode(), text)
+
+    def test_the_gcode_sent_never_depends_on_the_display(self):
+        """Octet pour octet : console pas encore remplie, en train, remplie, ou G-Code court affiché d'un coup."""
+        from laser_studio.ui.tabs.console.tab import INSTANT_CHARS
+        strange = ["; Début «\xa0été », 20\u202f°C\t", "G1 X1\r", "\r", "", "; \u2028a\u2029b\ufdd0c\ufdd1", "G1 X2 S0"]
+        for count, end in ((1, ""), (1, "\n"), (12_000, ""), (12_000, "\n"), (12_000, "\n\n"), (12_000, "\r")):
+            text = "\n".join(strange * count) + end
+            self.assertEqual(len(text) > INSTANT_CHARS, count > 1)
+            reference = self.make(QPlainTextEdit)
+            reference.setPlainText(text)                           # ce que rendait la console une fois remplie
+            expected = reference.toPlainText().encode("utf-8")
+            tab = self.make(ConsoleTab)
+            tab.set_gcode(text)
+            self.assertEqual(tab.gcode().encode("utf-8"), expected)
+            tab.show()
+            while tab.is_filling():
+                self.assertEqual(tab.gcode().encode("utf-8"), expected)
+                QApplication.processEvents()
+            self.assertEqual(tab.gcode().encode("utf-8"), expected)
+            tab.hide()
+
 
 @unittest.skipIf(ConsoleTab is None, "PyQt6 non importable ici")
 class JobStatsPanelTests(_TabTest):
@@ -118,7 +176,7 @@ class JobStatsPanelTests(_TabTest):
         box = QGroupBox("Position")
         tab = self.make(Preview2DTab, box)
         self.assertEqual(tab.splitter.orientation(), Qt.Orientation.Horizontal)
-        self.assertIs(tab.splitter.widget(1), tab.side_panel)
+        self.assertIs(tab.splitter.widget(1).widget(), tab.side_panel)
         self.assertTrue(tab.splitter.widget(0).isAncestorOf(tab.plot_widget))
         layout = tab.side_panel.layout()
         # Options d'affichage, puis position du job, génération (« Optimiser le chemin » change le G-Code, pas
@@ -143,13 +201,45 @@ class JobStatsPanelTests(_TabTest):
         tab.show_gcode("G0 X1 Y1\n")                               # nouveau G-Code : simulation arrêtée
         self.assertFalse(tab.simulate_action.isChecked())
 
+    def test_side_panel_scrolls_instead_of_crushing_its_boxes(self):
+        from laser_studio.ui.machine.job_position.box import JobPositionBox
+        from laser_studio.ui.wheel_guard import WheelGuard
+        box = JobPositionBox()
+        tab = self.make(Preview2DTab, box)
+        guard = WheelGuard()
+        self.app.installEventFilter(guard)
+        self.addCleanup(self.app.removeEventFilter, guard)
+        bar = tab.side_scroll.verticalScrollBar()
+        for height, scrolls in ((300, True), (1000, False)):
+            tab.resize(1000, height)
+            tab.show()
+            self.app.processEvents()
+            self.assertEqual(bar.maximum() > 0, scrolls)
+            self.assertEqual(tab.side_scroll.horizontalScrollBar().maximum(), 0)
+            layout = tab.side_panel.layout()
+            for group in (layout.itemAt(i).widget() for i in range(4)):
+                self.assertGreaterEqual(group.height(), group.minimumSizeHint().height())
+        tab.resize(1000, 300)
+        tab.setFocus()
+        self.app.processEvents()
+        for field, value in ((box.offset_x_spin, box.offset_x_spin.value), (box.origin_combo,
+                                                                          box.origin_combo.currentIndex)):
+            bar.setValue(0)
+            before = value()
+            self.assertFalse(field.hasFocus())
+            self.app.sendEvent(field, QWheelEvent(
+                QPointF(5, 5), QPointF(field.mapToGlobal(QPoint(5, 5))), QPoint(0, 0), QPoint(0, -120),
+                Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
+            self.assertEqual(value(), before)                       # la colonne défile, la valeur ne bouge pas
+            self.assertGreater(bar.value(), 0)
+
     def test_side_panel_is_as_narrow_as_possible(self):
         tab = self.make(Preview2DTab, QGroupBox("Position"))
         tab.resize(1400, 600)
         tab.show()
         self.app.processEvents()
         plot, side = tab.splitter.sizes()
-        self.assertEqual(side, tab.side_panel.minimumSizeHint().width())
+        self.assertEqual(side, tab.side_scroll.minimumSizeHint().width())
         self.assertGreater(plot, side)
 
     def test_set_stats(self):

@@ -19,7 +19,7 @@ try:
     from laser_studio.controllers import job as job_module
     from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE
     from laser_studio.gcode.test_matrix import matrix_cell_at
-    from job_fakes import FakeDialogs, make_job
+    from job_fakes import FakeDialogs, make_drawn_job, make_job
 except ImportError:  # PyQt6 manquant
     job_module = None
 
@@ -60,13 +60,55 @@ class GenerateTests(unittest.TestCase):
         self.assertIn(layer.name, dialogs.last_text("ask_yes_no"))
 
     def test_vector_only_job_has_no_confirmation(self):
-        job, dialogs = make_job()
+        job, dialogs = make_drawn_job()
         started, events = self.run_generate(job)
         self.assertTrue(started)
         self.assertEqual(dialogs.kinds(), [])
 
+    def test_empty_drawing_says_nothing_to_engrave_in_the_launch_box(self):
+        """Dessin vide : « Rien à graver » dans le bloc Lancement (problem_changed), avec un bouton vers Préparer,
+        et dans le journal ; pas de fenêtre, pas de G-Code vide ni de passage à « Graver »."""
+        job, dialogs = make_job()
+        problems, logs = [], []
+        job.problem_changed.connect(lambda text, target: problems.append((text, target)))
+        job.log.connect(logs.append)
+        started, events = self.run_generate(job)
+        self.assertEqual((started, events, dialogs.kinds()), (False, [], []))
+        self.assertEqual(problems[-1][1], "prepare")
+        self.assertIn(job.problem[0], logs)                               # trace quand le bloc n'est pas affiché
+
+    def test_objects_on_a_disabled_layer_name_it_and_lead_to_the_layers(self):
+        job, dialogs = make_drawn_job()
+        layer = job.layers.layers[0]
+        job.layers.update(layer.id, enabled=False)
+        started, events = self.run_generate(job)
+        self.assertEqual((started, events, dialogs.kinds()), (False, [], []))
+        self.assertEqual(job.problem[1], "layers")
+        self.assertIn(layer.name, job.problem[0])
+
+    def test_problem_goes_away_with_the_next_calculation_or_a_change(self):
+        job, _dialogs = make_drawn_job()
+        layer = job.layers.layers[0]
+        job.layers.update(layer.id, enabled=False)
+        job.generate()
+        job.layers.update(layer.id, enabled=True)                         # la cause disparaît
+        self.assertEqual(job.problem, ("", ""))
+        job.layers.update(layer.id, enabled=False)
+        job.generate()
+        job.layers.update(layer.id, enabled=True)
+        job.generate()                                                    # calcul suivant
+        self.assertEqual(job.problem, ("", ""))
+
+    def test_fill_too_close_to_the_left_edge_for_the_overscan_leads_to_grbl_settings(self):
+        job, dialogs = make_drawn_job()
+        job.layers.update(job.layers.layers[0].id, mode=job_module.MODE_FILL)
+        job.grbl.update(overscan_enabled=True, overscan_dist_mm=50.0)
+        job.placement.update(offset_x=0.0)
+        started, _events = self.run_generate(job)
+        self.assertEqual((started, dialogs.kinds(), job.problem[1]), (False, [], "grbl"))
+
     def test_worker_signals_are_relayed(self):
-        job, _ = make_job()
+        job, _ = make_drawn_job()
         job.generate()
         self.worker.finished.connect.assert_any_call(job.generated)      # puis le suivi du G-Code périmé
         self.worker.progress.connect.assert_called_once_with(job.progress)

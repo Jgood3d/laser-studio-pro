@@ -17,12 +17,16 @@ import math
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from typing import NamedTuple
 
+import numpy as np
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QFont, QPainterPath, QPainterPathStroker, QPolygonF, QTransform
+from PyQt6.QtGui import QFont, QFontMetricsF, QPainterPath, QPainterPathStroker, QPolygonF, QTransform
 
 from laser_studio.models.vector_objects import TextObject
+from laser_studio.vector.fill_rule import rules_differ
 from laser_studio.vector.svg_extract import _svg_path_element_to_single
+from laser_studio.vector.svg_geometry import user_length
 
 ROLE_CUT = "cut"
 ROLE_ENGRAVE = "engrave"
@@ -116,7 +120,7 @@ def _style(elem):
     props = {}
     for name in ("display", "visibility", "fill", "stroke", "stroke-width", "stroke-linecap",
                  "stroke-linejoin", "font-family", "font-size", "font-weight", "font-style",
-                 "text-anchor", "opacity"):
+                 "text-anchor", "letter-spacing", "opacity"):
         value = elem.attrib.get(name)
         if value is not None:
             props[name] = value.strip()
@@ -353,12 +357,41 @@ def find_texts(path, variants=None):
         if not name:
             continue                 # sans nom ni id : pas de clé pour le remplacer
         scale = _vertical_scale(parse_transform(elem.attrib.get("transform")) * ctm)
-        for index, (content, _x, _y, run_style) in enumerate(runs):
+        for index, (content, _x, _y, _dx, run_style) in enumerate(runs):
             key = name if len(runs) == 1 else f"{name}#{index + 1}"
             label = name if len(runs) == 1 else f"{name} ({index + 1})"
-            fields.append(TextField(key, label, content, _font_family(run_style),
+            fields.append(TextField(key, label, content.strip(), _font_family(run_style),
                                     round(_font_size(run_style) * scale, 2), _is_bold(run_style)))
     return fields
+
+
+IMAGE_SLOT_ATTRIBUTE = "data-image"
+
+
+class ImageSlot(NamedTuple):
+    """Zone d'un modèle de la bibliothèque où l'utilisateur peut mettre une image : `key` (et libellé de la fiche)
+    est la valeur de l'attribut `data-image` de la forme qui la dessine ; `path` sa forme en mm, dans le repère du
+    document (Y vers le bas), avec les options choisies."""
+    key: str
+    path: QPainterPath
+
+
+def find_image_slots(path, variants=None):
+    """Zones image du modèle (forme visible portant l'attribut `data-image`, dans un calque ou non), avec les
+    options choisies : [ImageSlot]. Une zone n'est jamais importée ni dessinée : c'est la fiche qui propose
+    d'y mettre une image (voir library_image.py)."""
+    root = _parse(path)
+    slots = []
+    for elem, _depth, _role, ctm in _visible_elements(root, variants):
+        key = (elem.attrib.get(IMAGE_SLOT_ATTRIBUTE) or "").strip()
+        tag = _local(elem.tag)
+        if not key or tag in ("g", "text") or any(slot.key == key for slot in slots):
+            continue
+        shape = _shape_path(elem, tag)
+        if shape is None or shape.isEmpty():
+            continue
+        slots.append(ImageSlot(key, (parse_transform(elem.attrib.get("transform")) * ctm).map(shape)))
+    return slots
 
 
 # -- import
@@ -366,21 +399,27 @@ def find_texts(path, variants=None):
 # Les opérations sur les tracés (union, différence) sont faites à cette échelle :
 # Qt aplatit les courbes avec une tolérance d'environ 1 unité, trop grossière en mm.
 BOOLEAN_SCALE = 100.0
+# Écart toléré entre un trait épaissi et son contour allégé (bien moins qu'un point de laser).
+STROKE_TOLERANCE_MM = 0.01
 
 
-def _stroke_outline(geometry, style, width=None, dashes=None):
+def _stroke_outline(geometry, style, width=None, dashes=None, unit_mm=1.0):
     """Trait d'une forme épaissi en surface (repère de la forme), comme le
     dessine un afficheur SVG : épaisseur `stroke-width` (ou `width`, déjà en
     unités utilisateur), bouts et angles selon `stroke-linecap` /
     `stroke-linejoin`, tirets `dashes` ((longueurs, décalage) en unités
-    utilisateur, voir svg_tree_import). None sans trait visible."""
+    utilisateur, voir svg_tree_import). `unit_mm` : taille d'une unité en mm, pour des courbes aussi fines dans
+    un petit dessin agrandi (icône de 24 unités) que dans un grand. None sans trait visible."""
     stroke = (style.get("stroke") or "none").strip().lower()
     if width is None:
         width = (_numbers(style.get("stroke-width")) or [1.0])[0]
     if stroke in ("none", "transparent") or width <= 0:
         return None
+    scale = BOOLEAN_SCALE * unit_mm
+    if scale <= 0:
+        return None
     stroker = QPainterPathStroker()
-    stroker.setWidth(width)
+    stroker.setWidth(width * scale)
     stroker.setCapStyle({"round": Qt.PenCapStyle.RoundCap, "square": Qt.PenCapStyle.SquareCap}.get(
         (style.get("stroke-linecap") or "butt").strip(), Qt.PenCapStyle.FlatCap))
     stroker.setJoinStyle({"round": Qt.PenJoinStyle.RoundJoin, "bevel": Qt.PenJoinStyle.BevelJoin}.get(
@@ -392,11 +431,28 @@ def _stroke_outline(geometry, style, width=None, dashes=None):
         # Qt compte les tirets en épaisseurs de trait.
         stroker.setDashPattern([max(v / width, 1e-6) for v in dashes[0]])
         stroker.setDashOffset(dashes[1] / width)
-    # simplified() : surface sans recouvrements (le trait se recoupe aux angles), lisible en
-    # pair-impair comme le reste de la gravure.
-    outline = stroker.createStroke(geometry).simplified()
+    outline = stroker.createStroke(QTransform.fromScale(scale, scale).map(geometry))
+    if rules_differ(outline):
+        # Le trait se recoupe (aux angles) : surface sans recouvrements, lisible en pair-impair comme le reste
+        # de la gravure. Qt l'aplatit en milliers de petites droites : allégée à STROKE_TOLERANCE_MM près.
+        outline = _fewer_points(outline.simplified(), STROKE_TOLERANCE_MM * BOOLEAN_SCALE)
+    outline = QTransform.fromScale(1 / scale, 1 / scale).map(outline)
     outline.setFillRule(Qt.FillRule.OddEvenFill)
     return outline
+
+
+def _fewer_points(path, tolerance):
+    """Contours fermés de `path` avec moins de points, à `tolerance` près."""
+    import cv2     # lourd à charger : seulement quand un trait en a besoin
+    corner = path.boundingRect().topLeft()     # float32 d'OpenCV : près de zéro, pour rester précis
+    result = QPainterPath()
+    for polygon in path.toSubpathPolygons():
+        points = np.array([(p.x() - corner.x(), p.y() - corner.y()) for p in polygon], dtype=np.float32)
+        kept = cv2.approxPolyDP(points, tolerance, True).reshape(-1, 2)
+        if len(kept) >= 3:
+            result.addPolygon(QPolygonF([QPointF(x + corner.x(), y + corner.y()) for x, y in kept.tolist()]))
+            result.closeSubpath()
+    return result
 
 
 def _inherited(style):
@@ -485,35 +541,65 @@ def _line_height(style):
     return number * size
 
 
+def _span_style(parent, elem):
+    """Style d'un <tspan> (ou d'un <text> lu seul), sa taille de police ramenée en unités utilisateur : « 12pt »,
+    « 1.5em » et « 65% » (de la police de `parent`) compris."""
+    own = _inherited(_style(elem))
+    size = own.get("font-size")
+    if size is not None:
+        inherited = _font_size(parent)
+        own["font-size"] = (f"{(_numbers(size) or [100.0])[0] / 100 * inherited:g}" if size.endswith("%")
+                            else f"{user_length(size, font_size=inherited, default=inherited):g}")
+    return {**parent, **own}
+
+
 def _text_runs(text_elem, style):
-    """[[texte, x, y, style]] : une ligne par <tspan> positionné, sinon tout
-    le texte en une ligne. Comme Inkscape, une ligne sodipodi:role="line" est
-    placée sous la précédente (x et y du texte, plus une hauteur de ligne par
-    ligne), quelles que soient ses propres coordonnées."""
-    style = {**style, **_inherited(_style(text_elem))}
-    x0 = (_numbers(text_elem.attrib.get("x")) or [0.0])[0]
-    y0 = (_numbers(text_elem.attrib.get("y")) or [0.0])[0]
+    """[[texte, x, y, dx, style]] : une ligne par <tspan> placé (x, y, dx, dy), sinon tout le texte en une
+    ligne. x None : la ligne suit la précédente, à `dx` près (exposant, indice). Comme Inkscape, une ligne
+    sodipodi:role="line" est placée sous la précédente (x et y du texte, plus une hauteur de ligne par
+    ligne), quelles que soient ses propres coordonnées. `style` : style calculé du <text> ({} : lu ici)."""
+    # shortcut: une seule valeur par attribut (dx="0 2 4" lettre par lettre non lu), et les <tspan> imbriqués
+    # ne se placent pas ; à revoir si des fichiers réels s'en servent.
+    style = dict(style) or _span_style({}, text_elem)
+
+    def shift(elem, name, elem_style):
+        first = (elem.attrib.get(name) or "").replace(",", " ").split()[:1]
+        return user_length(first[0], name[1], font_size=_font_size(elem_style)) if first else 0.0
+
+    x0 = (_numbers(text_elem.attrib.get("x")) or [0.0])[0] + shift(text_elem, "dx", style)
+    y0 = (_numbers(text_elem.attrib.get("y")) or [0.0])[0] + shift(text_elem, "dy", style)
+    y = y0
     runs = []
-    if text_elem.text and text_elem.text.strip():
-        runs.append([text_elem.text.strip(), x0, y0, style])
+
+    def add(text, x=None, dx=0.0, run_style=style, placed=False):
+        """Ajoute `text` à la dernière ligne, ou en commence une (première, ou placée)."""
+        text = re.sub(r"\s+", " ", text or "")
+        if runs and not placed:
+            runs[-1][0] = (runs[-1][0] + text).replace("  ", " ")
+        elif text.strip():
+            x = x0 if x is None and not runs else x
+            runs.append([text if x is None else text.lstrip(), x, y, dx, run_style])
+
+    add(text_elem.text)
     line = 0
     for tspan in text_elem:
-        if _local(tspan.tag) != "tspan" or _is_hidden(tspan):
+        if _local(tspan.tag) != "tspan":
             continue
-        span_style = {**style, **_inherited(_style(tspan))}
-        content = "".join(tspan.itertext()).strip()
-        if _attr(tspan, "role") == "line":
-            if content:
-                runs.append([content, x0, y0 + line * _line_height(span_style), span_style])
-            line += 1
-            continue
-        if not content:
-            continue
-        xs, ys = _numbers(tspan.attrib.get("x")), _numbers(tspan.attrib.get("y"))
-        if (xs or ys) or not runs:
-            runs.append([content, xs[0] if xs else x0, ys[0] if ys else y0, span_style])
-        else:
-            runs[-1][0] += content
+        if not _is_hidden(tspan):
+            span_style = _span_style(style, tspan)
+            content = "".join(tspan.itertext())
+            xs, ys = _numbers(tspan.attrib.get("x")), _numbers(tspan.attrib.get("y"))
+            dx, dy = shift(tspan, "dx", span_style), shift(tspan, "dy", span_style)
+            if _attr(tspan, "role") == "line":
+                y = y0 + line * _line_height(span_style)
+                line += 1
+                add(content, x0, 0.0, span_style, placed=True)
+            elif content:
+                # Une ligne vide (« <tspan dy="1.2em"> </tspan> ») descend quand même la suivante.
+                y = (ys[0] if ys else y) + dy
+                add(content, xs[0] + dx if xs else None, 0.0 if xs else dx, span_style,
+                    placed=bool(xs or ys or dx or dy or not runs))
+        add(tspan.tail)
     return runs
 
 
@@ -529,6 +615,8 @@ class _GlyphRun:
     box: object
     angle_deg: float = 0.0       # rotation du texte dans le SVG (sens horaire, Y vers le bas)
     upright_box: object = None   # boîte du texte remis droit : sa taille donne celle du texte
+    baseline_mm: float = 0.0     # ordonnée de la ligne de base en mm, Y vers le bas (texte droit)
+    size_mm: float = 0.0         # taille de la police en mm : celle que la fiche de la bibliothèque propose
 
 
 def _text_glyphs(text_elem, ctm, style, changes=None):
@@ -538,8 +626,9 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
     ctm = parse_transform(text_elem.attrib.get("transform")) * ctm
     runs = _text_runs(text_elem, style)
     name = _label(text_elem)
-    result = []
-    for index, (content, x, y, run_style) in enumerate(runs):
+    lines = []           # une entrée par suite de textes qui partagent un x : [x, ancrage, largeur, textes]
+    pen = 0.0
+    for index, (content, x, y, dx, run_style) in enumerate(runs):
         key = name if len(runs) == 1 else f"{name}#{index + 1}"
         change = _text_change(changes.get(key)) or TextChange()
         if change.text is not None:
@@ -556,25 +645,38 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
         font.setPixelSize(max(1, round(size * 100)))     # précision : dessiné en grand, puis réduit
         font.setBold(bold)
         font.setItalic(italic)
+        spacing = user_length(run_style.get("letter-spacing"), "x", font_size=size)
+        if spacing:
+            font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing * 100)
+        text = content.strip()
         glyphs = QPainterPath()
-        glyphs.addText(0, 0, font, content)
-        advance = glyphs.boundingRect().right()
-        anchor = (run_style.get("text-anchor") or "start").lower()
-        shift = {"middle": -advance / 2, "end": -advance}.get(anchor, 0.0)
-        local = QTransform()
-        local.translate(x, y)
-        local.scale(0.01, 0.01)
-        local.translate(shift, 0)
-        full = local * ctm
-        mapped = full.map(glyphs)
-        box = mapped.boundingRect()
-        if not box.isEmpty():
+        glyphs.addText(0, 0, font, text)
+        if x is not None or not lines:
+            lines.append([x or 0.0, (run_style.get("text-anchor") or "start").lower(), 0.0, []])
+            pen = 0.0
+        metrics = QFontMetricsF(font)
+        start = pen + dx + metrics.horizontalAdvance(content[:len(content) - len(content.lstrip())]) / 100
+        pen += dx + metrics.horizontalAdvance(content) / 100
+        # L'espace après la dernière lettre compte dans la largeur, comme dans les navigateurs.
+        lines[-1][2] = start + glyphs.boundingRect().right() / 100 + spacing
+        lines[-1][3].append((start, y, text, family, bold, italic, size, glyphs))
+    result = []
+    for x, anchor, width, parts in lines:
+        x += {"middle": -width / 2, "end": -width}.get(anchor, 0.0)
+        for start, y, text, family, bold, italic, size, glyphs in parts:
+            full = QTransform(0.01, 0, 0, 0.01, x + start, y) * ctm
+            mapped = full.map(glyphs)
+            box = mapped.boundingRect()
+            if box.isEmpty():
+                continue
             angle = math.degrees(math.atan2(full.m12(), full.m11()))
             upright = None
             if abs(angle) > 0.01:
                 # Texte pivoté (rotate, matrix) : taille mesurée sur le texte remis droit.
                 upright = (full * QTransform().rotate(-angle)).map(glyphs).boundingRect()
-            result.append(_GlyphRun(content, family, bold, italic, mapped, box, angle, upright))
+            result.append(_GlyphRun(text, family, bold, italic, mapped, box, angle, upright,
+                                    baseline_mm=full.map(QPointF(0.0, 0.0)).y(),
+                                    size_mm=size * _vertical_scale(ctm)))
     return result
 
 
@@ -717,7 +819,7 @@ def svg_preview(path, variants=None, texts=None, drop_hidden=False):
                 _set_style(node, props)
     if drop_hidden:
         parents = {child: parent for parent in root.iter() for child in parent}
-        for elem in [e for e in root.iter() if e is not root and _is_hidden(e)]:
+        for elem in [e for e in root.iter() if e is not root and (_is_hidden(e) or IMAGE_SLOT_ATTRIBUTE in e.attrib)]:
             if elem in parents and elem in list(parents[elem]):
                 parents[elem].remove(elem)
     return ET.tostring(root, encoding="utf-8")

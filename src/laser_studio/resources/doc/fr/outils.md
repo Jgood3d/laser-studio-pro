@@ -20,8 +20,15 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
 porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
 modèle : choisissez ses options (forme, motif…), modifiez ses textes
-(contenu, police, taille), l'aperçu suit vos choix. **Importer** le place
-dans l'éditeur.
+(contenu, police, taille) et, quand le modèle réserve une zone pour une
+image (l'horloge, par exemple), cliquez sur **Choisir une image…**, puis cadrez-la :
+faites-la glisser, zoomez à la molette ou au curseur, double-clic pour
+recentrer. Seule la partie visible dans la zone est gravée, à l'intérieur de
+sa forme ; une fois importée, c'est une image gravée comme les autres (tramage,
+luminosité et contraste se règlent dans l'éditeur). L'aperçu suit vos choix.
+La fiche passe en **plein écran** (bouton ou F11 ; Échap pour en sortir), et ses
+réglages défilent quand ils ne tiennent pas dans la fenêtre.
+**Importer** le place dans l'éditeur.
 
 La bibliothèque et les quatre générateurs (boîte, puzzle, boule de Noël,
 porte-clés) partagent une fenêtre : leur liste à gauche, les réglages au
@@ -340,9 +347,39 @@ gravure a son onglet.
 Une graveuse dont l'onglet est ouvert est grisée dans la liste des ports :
 fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
 d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
-continue sur le Compagnon. L'**Arrêt d'urgence** de la barre d'outils (F9)
+continue sur le Compagnon. L'**Arrêt d'urgence** de l'en-tête (F9)
 arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
 sienne.
+
+Une gravure USB arrêtée avant la fin (arrêt, alarme, coupure) se reprend
+depuis son onglet : **Reprendre depuis Graver** ferme l'onglet, rend le
+graveur au panneau du bas avec son point d'arrêt, et ouvre **Graver**, où le
+bloc *Lancement* mène à **Déverrouiller**, **Origine**, puis **Reprendre le
+job** (F8). Le panneau du bas doit être libre (déconnectez d'abord un autre
+graveur), et après une coupure il faut attendre que le port soit rouvert.
+
+Une gravure d'un Compagnon **interrompue** (arrêt d'urgence, coupure, erreur
+du graveur) se reprend de la même façon : **Reprendre depuis Graver** ferme
+l'onglet, connecte le panneau du bas à cette machine et ouvre **Graver**.
+Une gravure annulée ne se reprend pas. Plus généralement, connecter le
+panneau à une machine d'un Compagnon dont la dernière gravure a été
+interrompue la propose à la reprise : même bloc *Lancement*, même
+confirmation, même F8. C'est le Compagnon qui reprend la gravure, et il
+refuse :
+
+- une reprise sans nouvelle prise d'origine si la position a été perdue :
+  faites **Origine**, puis reprenez. Seule une machine dont les réglages
+  lus disent qu'elle n'a pas de prise d'origine ($22=0) reprend sans elle,
+  avec l'avertissement habituel ; dans le doute (réglages illisibles),
+  l'origine est exigée ;
+- une seconde reprise de la même gravure, même si deux postes cliquent en
+  même temps.
+
+Seule la dernière gravure de la machine est proposée : si une autre a suivi,
+la pièce a sans doute changé ; les plus anciennes restent dans l'historique
+de l'onglet **Compagnon**. Un Compagnon trop ancien pour faire ces
+vérifications est signalé : Laser Studio exige alors lui-même l'origine, et
+vous invite à mettre le paquet du Compagnon à jour.
 
 Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
 (lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
@@ -380,7 +417,8 @@ Compagnon (choisi en haut ; **Actualiser** relit sa liste) :
   annulée, interrompue). Pour une gravure interrompue (arrêt d'urgence,
   coupure de courant), **Reprendre la gravure** repart là où elle s'était
   arrêtée ; si la position a été perdue, faites d'abord une prise
-  d'origine.
+  d'origine (le Compagnon refuse sinon). Une gravure ne se reprend qu'une
+  fois.
 
 ### Console, réglages GRBL et macros
 
