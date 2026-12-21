@@ -27,7 +27,15 @@ Vous pouvez ajouter vos propres calques avec **+ Calque**, par exemple :
 Les boutons **Monter** et **Descendre** changent l'ordre des calques : ils
 sont exécutés de haut en bas.
 
-La colonne **Air** allume le soufflage (air assist, commande M8) pendant le
+La liste des calques montre l'essentiel : couleur, nom, mode, puissance,
+vitesse, passes et *Actif*. Cliquez sur une ligne : le volet de droite montre
+les autres réglages de ce calque, seulement ceux qui servent dans son mode.
+Par exemple, les ponts de maintien et la compensation de la saignée
+n'apparaissent que pour une découpe, l'écart entre les lignes que pour une
+gravure remplie. Changer le mode change les réglages montrés ; aucun réglage
+n'est perdu.
+
+Le réglage **Air assist** du volet allume le soufflage (air assist, commande M8) pendant le
 calque et l'éteint (M9) ensuite : utile en découpe, pour moins de flammes et
 une coupe plus nette.
 

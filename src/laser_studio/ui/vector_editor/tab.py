@@ -49,7 +49,7 @@ SIDE_LEFT_MARGIN = 6
 # Barre d'édition, verticale entre le canevas et la liste des objets : (commande, clé du libellé, icône) ;
 # None = séparateur. En tête, la fenêtre des générateurs (boîte, puzzle, boule de Noël, porte-clés).
 EDIT_ACTIONS = (
-    ("generators", "ui.vector_generators", "draw-cuboid"),
+    ("generators", "ui.vector_generators", "tools-wizard"),
     None,
     ("edit", "ui.vector_edit_selection", "document-edit"),
     ("rotate", "ui.vector_rotate_90", "object-rotate-right"),
@@ -71,7 +71,7 @@ EDIT_ACTIONS = (
     ("offset", "vector.offset_path", "vector-offset"),
     ("nodes", "vector.edit_nodes", "format-node-curve"),
     ("text_follow", "vector.text_follow", "text-follow-path"),
-    ("medal", "vector.medal", "insert-text"),
+    ("medal", "vector.medal", "games-highscores"),
     None,
     ("undo", "ui.vector_undo", "edit-undo"),
     ("redo", "ui.vector_redo", "edit-redo"),
@@ -84,7 +84,7 @@ COMBINE_COMMANDS = (*boolean_ops.BOOLEAN_OPERATIONS, "divide")
 # Outils plus rares de la barre d'édition, rangés dans un bouton à menu nommé (la barre passe de 19 à 12 icônes) :
 # groupe -> (clé du libellé, icône, commandes). Le bouton prend la place du premier outil du groupe.
 EDIT_GROUPS = {
-    "arrange": ("vector.group_arrange", "view-grid", ("serial", "circular", "nesting", "jig")),
+    "arrange": ("vector.group_arrange", "object-columns", ("serial", "circular", "nesting", "jig")),
     "paths": ("vector.group_paths", "format-node-curve", ("explode", "offset", "nodes", "text_follow", "medal")),
 }
 # Barre de gauche : ajouter un texte (les formes se dessinent avec les outils de la souris).
@@ -133,7 +133,7 @@ IMAGE_ACTIONS = (
     ("image_reset", "img.reset", "document-revert"),
     ("delete", "img.delete", "edit-delete"),
     None,
-    ("image_compare", "img.compare_algos", "view-app-grid"),
+    ("image_compare", "img.compare_algos", "view-split-left-right"),
 )
 # Alignement, dans les propriétés quand plusieurs objets sont choisis : (commande, clé du libellé) ; None = séparateur.
 ALIGN_ACTIONS = (
@@ -282,18 +282,8 @@ class VectorEditorTab(QWidget):
         self.nodes_toolbar.setVisible(False)               # seulement pendant l'édition des nœuds
         self.image_toolbar = FloatingToolBar(self._image_actions(), self.canvas, anchor="top")
         self.image_toolbar.setVisible(False)               # seulement quand une image est sélectionnée seule
-        self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, bibliothèque
-        self.empty_hint.command.connect(self._empty_hint_command)
-
-    def _empty_hint_command(self, name):
-        """Bouton de l'accueil du canevas vide : « Dessiner une forme » prend l'outil rectangle, « Vectoriser » ouvre
-        la vectorisation, les autres sont des commandes de l'onglet."""
-        if name == "vectorize":
-            self.vectorize_requested.emit()
-        elif name == "shape":
-            self.draw_tool_requested.emit("rect")
-        else:
-            self.command.emit(name)
+        self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, modèle, projets récents
+        self.empty_hint.command.connect(self.command)
 
     # -- construction
 
@@ -408,7 +398,7 @@ class VectorEditorTab(QWidget):
         button.clicked.connect(lambda: self.command.emit("import"))
         row.addWidget(button)
         # À côté : une image bitmap à transformer d'abord en dessin (onglet « Vectorisation d'image »).
-        vectorize = import_button(tr("ui.vector_vectorize"), palette_icon("draw-bezier-curves", self.palette()))
+        vectorize = import_button(tr("ui.vector_vectorize"), palette_icon("path-simplify", self.palette()))
         vectorize.setToolTip(tr("ui.vector_vectorize_tip"))
         vectorize.clicked.connect(lambda: self.vectorize_requested.emit())
         row.addWidget(vectorize)

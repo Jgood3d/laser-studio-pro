@@ -171,10 +171,10 @@ TEXTS = {
         "de": "Ausschneiden um das Relief", "es": "Corte alrededor del relieve",
     },
     "relief.cut_no_layer_body": {
-        "fr": "Aucun calque en mode Découpe : ajoute-en un dans l'onglet Configurer, ou décoche « Découper autour du relief ».",
+        "fr": "Aucun calque en mode Découpe : ajoutez-en un dans l'onglet Configurer, ou décochez « Découper autour du relief ».",
         "en": "There is no layer in Cut mode: add one in the Configure tab, or untick \"Cut around the relief\".",
-        "de": "Es gibt keine Ebene im Schneidemodus: Füge im Reiter Konfigurieren eine hinzu oder deaktiviere „Um das Relief ausschneiden“.",
-        "es": "No hay ninguna capa en modo Corte: añade una en la pestaña Configurar o desmarca «Cortar alrededor del relieve».",
+        "de": "Es gibt keine Ebene im Schneidemodus: Fügen Sie im Reiter Konfigurieren eine hinzu oder deaktivieren Sie „Um das Relief ausschneiden“.",
+        "es": "No hay ninguna capa en modo Corte: añada una en la pestaña Configurar o desmarque «Cortar alrededor del relieve».",
     },
     "relief.cut_outside_title": {
         "fr": "Découpe hors du plateau", "en": "Cut outside the bed",

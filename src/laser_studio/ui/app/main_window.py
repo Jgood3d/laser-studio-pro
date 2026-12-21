@@ -170,7 +170,8 @@ class FullLaserStudio(QMainWindow):
             capture=self.state.capture_project,
             restore=self.state.restore_project,
             show_recent_projects=lambda paths: (
-                self.app_menu_bar.file_menu.set_recent_projects(paths)
+                self.app_menu_bar.file_menu.set_recent_projects(paths),
+                self.tab_vector_editor.empty_hint.set_recent_projects(paths),
             ),
             log_to_console=self.log_message,
             dialogs=self.dialogs,
@@ -370,6 +371,8 @@ class FullLaserStudio(QMainWindow):
         actions.vector_export_requested.connect(self.vector_editor.exporter.export)
         actions.open_project_requested.connect(self.project.open)
         actions.recent_project_requested.connect(self.project.open_path)
+        self.tab_vector_editor.empty_hint.recent_requested.connect(self.project.open_path)
+        self.tab_vector_editor.empty_hint.open_requested.connect(self.project.open)
         actions.quit_requested.connect(self.close)
         # Paramètres et outils
         actions.settings_window_requested.connect(controller.show_settings_window)
