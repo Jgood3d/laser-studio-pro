@@ -17,7 +17,7 @@ script ; à mettre à jour ensemble).
 ### Installer
 
 ```bash
-sudo apt install ./laser-studio-compagnon_0.1.0_all.deb
+sudo apt install ./laser-studio-compagnon_1.0.0_all.deb
 ```
 
 L'installation :

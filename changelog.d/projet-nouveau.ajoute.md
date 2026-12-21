@@ -1,2 +1,0 @@
-**Nouveau projet et Enregistrer sous.** Fichier › Nouveau projet (Ctrl+N) repart d'un plateau vide, sans l'ancien G-Code et avec les décalages du job à zéro et le point d'ancrage du profil machine, en gardant la machine, les calques et les matériaux. Fichier › Enregistrer le projet sous… (Ctrl+Maj+S) choisit un autre nom ou un autre dossier.
-Code : `controllers/project.py` (`new`), `ui/app/window_state.py` (`clear_project`), `controllers/job.py` (`clear`), `ui/app/menu/`. Tests : `test_project_unsaved.py`.

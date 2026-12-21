@@ -229,14 +229,14 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
         lines.append(f"; image liée à sa pièce{(' : ' + item.name) if item.name else ''}")
         if getattr(params, "image_air", False):
             lines.append("M8 ; air assist")
-        part, part_seconds, part_samples = raster_image_gcode(arr, own, canvas=canvas)
+        part, part_seconds, part_samples = raster_image_gcode(
+            arr, own, canvas=canvas,
+            progress=progress and (lambda pct, _i=index: progress(int((_i + pct / 70) / total * 100))))
         lines.extend(part)
         if getattr(params, "image_air", False):
             lines.append("M9")
         seconds += part_seconds
         samples.extend(part_samples)
-        if progress is not None:
-            progress(int((index + 1) / total * 100))
     return lines, seconds, samples
 
 

@@ -294,7 +294,9 @@ def area(obj):
     painter.fillPath(path, QColor("white"))
     painter.end()
     data = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), dtype=np.uint8)
-    return float((data > 127).sum()) / 100.0
+    # Chaque ligne est complétée par des octets que Qt n'initialise pas : seuls les pixels comptent.
+    pixels = data.reshape(image.height(), image.bytesPerLine())[:, :image.width()]
+    return float((pixels > 127).sum()) / 100.0
 
 
 @unittest.skipIf(import_svg_tree is None, "PyQt6 non importable ici")

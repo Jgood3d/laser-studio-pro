@@ -482,11 +482,19 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   Noël, porte-clés) : voir [Les outils](outils.md).
 - **Vectoriser une image**, à côté d'*Importer SVG / DXF* : ouvre l'onglet
   *Vectorisation d'image*, pour transformer une photo ou un dessin en tracé.
-- Sur un canevas vide, de gros boutons proposent de commencer :
-  **Canevas vide** (les boutons s'effacent pour laisser dessiner à la
-  main ; ils reviennent quand le canevas est vidé), **Importer un fichier**, **Dessiner une forme**, ouvrir la
-  **Bibliothèque de modèles**, **Vectoriser une image**, ou créer une pièce
-  avec l'un des quatre générateurs (boîte, puzzle, boule de Noël, porte-clés).
+- Sur un canevas vide, l'accueil propose de commencer ou de reprendre :
+  - **Importer un fichier** (SVG, DXF ou image) ;
+  - **Dessiner** : l'accueil s'efface pour laisser dessiner texte et formes
+    avec les outils de gauche ; il revient quand le canevas est vidé ;
+  - **Partir d'un modèle** : un menu avec la **Bibliothèque de modèles**
+    et chacun des générateurs (boîte, puzzle, boule de Noël, porte-clés…) ;
+  - **reprendre un projet** : les quatre derniers projets, avec leur date
+    (« hier », « il y a 4 jours »), et **Ouvrir un autre projet…**. Tous les
+    projets récents restent dans **Fichier › Projets récents**.
+
+  Vous pouvez aussi glisser un fichier n'importe où dans la fenêtre. Pour
+  vectoriser une photo, utilisez **Vectoriser une image**, en haut, ou
+  importez l'image.
 
 **Modifier**
 

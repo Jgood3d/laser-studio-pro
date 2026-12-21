@@ -67,6 +67,12 @@ class TextFollowActions:
         editor.document.notify_changed([text])
         return True
 
+    def resync_selected(self):
+        """Recherche d'action : recale les textes choisis qui suivent le contour d'un objet."""
+        for obj in self.editor.selected_objects():
+            if isinstance(obj, TextObject):
+                self.resync(obj)
+
     def resync_linked(self, guides):
         """Recale, sans nouvelle étape d'annulation, les textes liés aux objets `guides` (déplacés ou modifiés à
         la souris). Renvoie le nombre de textes recalés."""

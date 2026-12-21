@@ -7,6 +7,7 @@ des calques en dictionnaires) : voir vector.layer_data.extract_vector_layer_data
 qui les prépare dans le thread de l'interface."""
 import math
 
+from laser_common.cancel import checked, checkpoint
 from laser_studio.gcode.common import LaserMoves, power_value
 from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import (
@@ -327,6 +328,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             y = y_min
             line_idx = 0
             while y <= y_max:
+                checkpoint()
                 segments = _scanline_fill_union(groups, y)
                 if segments:
                     ordered = segments if line_idx % 2 == 0 else list(reversed(
@@ -425,7 +427,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes} (puissance {pass_percent:.0f} %)")
                 elif n_passes > 1:
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes}")
-                for poly in passes_paths[pass_num]:
+                for poly in checked(passes_paths[pass_num], every=64):
                     if len(poly) < 2:
                         continue
                     sx, sy = to_gcode_xy(*poly[0])

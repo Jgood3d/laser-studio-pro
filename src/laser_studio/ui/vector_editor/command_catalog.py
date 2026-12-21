@@ -1,0 +1,159 @@
+"""Commandes de l'éditeur vectoriel pour la recherche d'action (F3) : leur nom, l'endroit où elles se trouvent, leur
+raccourci, et pourquoi elles sont impossibles en ce moment. Les noms viennent des tables des barres d'outils
+(tab.py) ; seules les commandes du clic droit et du clavier sont nommées ici. tests/test_action_search.py échoue
+si une commande de l'éditeur n'est ni ici ni dans INTERNAL.
+
+    state = EditorState(canvas, align_reference="selection")
+    for name, (key, place) in COMMANDS.items():
+        state.why(name)                      # "" : possible ; sinon la raison, traduite
+"""
+from PyQt6.QtGui import QGuiApplication
+
+from laser_studio.i18n import tr
+from laser_studio.models.vector_objects import RasterObject
+from laser_studio.plugin_loader import tool_plugins
+from laser_studio.ui.vector_editor import tab
+from laser_studio.ui.vector_editor.context_menu import (SKETCH_ENTRIES, node_shortcut, offered_commands,
+                                                        sketch_shortcut)
+from laser_studio.ui.vector_editor.shortcuts import command_shortcut
+from laser_studio.vector import boolean_ops
+
+MENU, KEYBOARD = "search.place.context", "search.place.keyboard"
+# Clic droit : (clé du sous-menu ou None, {commande: clé du nom}).
+_CONTEXT = (
+    (None, {"group": "objects.op.group", "ungroup": "vector.ungroup_objects", "cut_with_line": "vector.cut_with_line",
+            "flatten": "vector.flatten", "close_path": "vector.close_path", "lock": "vector.lock",
+            "unlock_all": "vector.unlock_all", "construction": "vector.construction", "sketch_edit": "sketch.edit",
+            "text_resync": "vector.text_resync", "nodes_exit": "vector.exit_nodes",
+            "segment_delete": "vector.delete_segment", "segment_dissolve": "vector.dissolve_segment",
+            "segment_split": "vector.split_segment", "node_cut": "vector.cut_node",
+            "node_dissolve": "vector.dissolve_node", "node_link": "vector.link_ends",
+            "node_separate": "vector.separate_nodes", **{entry[0]: entry[1] for entry in SKETCH_ENTRIES if entry}}),
+    ("vector.merge_nodes", {f"node_merge_{where}": f"vector.merge_{where}" for where in ("center", "first", "last")}),
+    ("objects.boolean_menu", {"punch": "vector.punch"}),
+    ("vector.path_menu", {"weld": "vector.weld", "stencil_bridges": "vector.stencil_bridges_ellipsis",
+                          "concentric": "vector.concentric_ellipsis", "notches": "vector.notches_ellipsis",
+                          "sketch_make": "sketch.make",
+                          **{name: f"vector.{name}" for name in ("simplify", "smooth", "reverse", "close_gaps",
+                                                                 "stroke_outline")}}),
+    ("vector.transform_menu", {"resize": "vector.resize_ellipsis", "transform": "vector.transform",
+                               "scale_by_measure": "vector.scale_measure_ellipsis", "mirror_h": "vector.mirror_h",
+                               "mirror_v": "vector.mirror_v"}),
+    ("vector.order_menu", {name: f"vector.{name}" for name in ("raise_top", "raise", "lower", "lower_bottom")}),
+    ("vector.select_menu", {f"select_{name}": f"vector.select_{name}" for name in (
+        "same_layer", "same_kind", "same_size", "invert", "open")}),
+    ("vector.ctx_add_shape", {"sketch_new": "ui.vector_sketch_new"}),
+)
+_KEYBOARD = {name: f"search.cmd.{name}" for name in (
+    "copy", "cut", "paste", "paste_in_place", "select_next", "select_previous", "zoom_plate", "align_center",
+    "rotate_step_ccw", "rotate_step_cw")}
+
+
+def _bar(entries, place, suffix=""):
+    return {entry[0]: (entry[1] + suffix, (place,)) for entry in entries if entry}
+
+
+# commande -> (clé du nom, clés de l'endroit, après « Préparer »)
+COMMANDS = {
+    **_bar(tab.IMAGE_ACTIONS, "search.place.image_bar"),
+    **_bar(tab.EDIT_ACTIONS, "search.place.edit_bar"),
+    **{name: (key, ("search.place.edit_bar", tab.EDIT_GROUPS[group][0]))
+       for group in tab.EDIT_GROUPS for name, key, _icon in filter(None, tab.EDIT_ACTIONS)
+       if name in tab.EDIT_GROUPS[group][2]},
+    **_bar(tab.CREATE_ACTIONS, "search.place.tools"),
+    **_bar(tab.ALIGN_ACTIONS, "ui.vector_align_box", "_tip"),
+    **_bar(tab.ALIGN_MENU, "ui.vector_align_box"),
+    **_bar(tab.NODE_ACTIONS, "search.place.node_bar"),
+    **{name: (key, (MENU, submenu) if submenu else (MENU,))
+       for submenu, names in _CONTEXT for name, key in names.items()},
+    **{name: (key, (KEYBOARD,)) for name, key in _KEYBOARD.items()},
+    **{f"{name}_group": (f"objects.op.{name}", ("search.place.edit_bar", "search.place.shift_click"))
+       for name in boolean_ops.BOOLEAN_OPERATIONS},
+}
+# Commandes sans ligne à elles : déjà au menu Outils (import, générateurs), ou touches et messages du canevas.
+INTERNAL = {"import", "close_group", "sketch_curves_refused", *(tool.key for tool in tool_plugins())}
+
+ALWAYS = {"generators", "jig", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out", "zoom_plate",
+          *(name for name, _key in tab.ALIGN_REFERENCES)}
+NEED_OBJECTS = {"delete_all", "nesting", "select_invert", "select_open", "select_next", "select_previous"}
+NEED_SELECTION = {"edit", "delete", "copy", "cut", "rotate_step_ccw", "rotate_step_cw"}
+# Objets entiers : jamais pendant qu'on modifie l'intérieur de l'un d'eux (comme Ctrl+X, Ctrl+Maj+G du canevas).
+WHOLE_OBJECTS = {"cut", "ungroup", "delete"}
+NEED_IMAGE = {entry[0] for entry in tab.IMAGE_ACTIONS if entry} - {"delete"}
+# Nombre d'objets à choisir.
+AT_LEAST = {**dict.fromkeys(("distribute_h", "distribute_v"), 3),
+            **dict.fromkeys(("group", "divide", "punch", "distribute_gap_h", "distribute_gap_v", "text_follow",
+                             "cut_with_line"), 2)}
+ALIGN = {"align_center", *(entry[0] for entry in tab.ALIGN_ACTIONS if entry)} - {"distribute_h", "distribute_v"}
+
+
+def label(name):
+    """Nom affiché de la commande `name`."""
+    return tr(COMMANDS[name][0])
+
+
+def place(name):
+    return [tr(key) for key in COMMANDS[name][1]]
+
+
+def shortcut(name):
+    """Raccourci de la commande, d'après les tables du clavier ; "" si elle n'en a pas."""
+    return node_shortcut(name) or sketch_shortcut(name) or command_shortcut(name)
+
+
+class EditorState:
+    """Ce que l'éditeur permet à un instant : sélection, édition des nœuds, croquis, clic droit."""
+
+    def __init__(self, canvas, align_reference):
+        self.canvas = canvas
+        self.selected = [item.obj for item in canvas.items.selected()]
+        self.offered = offered_commands(canvas)
+        self.align_reference = align_reference
+
+    def why(self, name):
+        """Pourquoi la commande `name` est impossible en ce moment, ou ""."""
+        reason = self._reason(name)
+        return tr(f"search.why.{reason}") if reason else ""
+
+    def why_image(self):
+        """Pour ce qui agit sur une image du canevas, choisie seule."""
+        return "" if len(self.selected) == 1 and isinstance(self.selected[0], RasterObject) else tr(
+            "search.why.no_image")
+
+    def _reason(self, name):
+        canvas, document, count = self.canvas, self.canvas.document, len(self.selected)
+        if name in ALWAYS:
+            return ""
+        if name in WHOLE_OBJECTS and (canvas.nodes.active or canvas.sketch.active or canvas.gesture_in_progress()):
+            return "editing"
+        if name in NEED_OBJECTS:
+            return "" if canvas.objects else "empty"
+        if name in NEED_IMAGE:
+            return "no_image" if self.why_image() else ""
+        if name in ("undo", "redo"):
+            return "" if getattr(document, f"can_{name}")() else f"no_{name}"
+        if name in ("paste", "paste_in_place"):
+            mime = QGuiApplication.clipboard().mimeData()
+            return "" if document.has_clipboard() or mime is not None and mime.hasImage() else "no_clipboard"
+        if name == "unlock_all":
+            return "" if any(obj.is_locked() for obj in canvas.objects) else "no_locked"
+        if name.startswith(("node_", "segment_")) or name == "nodes_exit":
+            return "" if name in self.offered else "pick_node" if canvas.nodes.active else "nodes"
+        if name in {entry[0] for entry in SKETCH_ENTRIES if entry}:
+            return "" if name in self.offered else "sketch"
+        # Tout ce qui suit agit sur les objets choisis.
+        base = name.removesuffix("_group")
+        needed = AT_LEAST.get(name, 1)
+        if name in ALIGN and self.align_reference != "bed":
+            needed = 2
+        if not count:
+            return "no_selection"
+        if count < needed:
+            return "three" if needed == 3 else "two"
+        if name in NEED_SELECTION or name in ALIGN or name in AT_LEAST and name.startswith("distribute"):
+            return ""
+        if base in self.offered:
+            return ""
+        if base in boolean_ops.BOOLEAN_OPERATIONS:
+            return "two"
+        return "measure" if name == "scale_by_measure" else "not_for_selection"

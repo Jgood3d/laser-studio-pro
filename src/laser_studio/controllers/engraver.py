@@ -119,6 +119,7 @@ class EngraverController(QObject):
                  selected_baudrate=lambda: DEFAULT_BAUDRATE, current_gcode=lambda: "",
                  job_geometry=None, set_homing_available=lambda available, tip: False,
                  gcode_stale=lambda gcode_text: False, launch_checks=lambda gcode_text: [], remote_ports=list,
+                 computing=lambda: False,
                  parent=None):
         super().__init__(parent)
         # Machines des Compagnons appairés, ajoutées à la liste des ports (CompagnonController.remote_ports).
@@ -147,6 +148,8 @@ class EngraverController(QObject):
         self._handed_homing = {}
         # G-Code généré avant un changement de réglage ? (JobController.is_stale)
         self._gcode_stale = gcode_stale
+        # Un G-Code se calcule (JobController.computing) : rien ne part avant la fin.
+        self._computing = computing
         # Points à vérifier en plus avant un envoi (phrases traduites) : launch_checks(gcode_text) -> liste.
         self._launch_checks = launch_checks
         connection.reconnected.connect(self._on_reconnect_result)
@@ -191,9 +194,10 @@ class EngraverController(QObject):
     def allowed(self, action, message_key="laser.connect_first"):
         """Vrai si `action` (models/machine_state.py : ms.JOG, ms.SEND_JOB…) est permise dans l'état du
         graveur ; sinon, dit pourquoi (pas connecté : `message_key`, occupé, en alarme) et renvoie Faux. Les
-        boutons sont déjà grisés d'après la même table : ce message couvre les raccourcis et la file."""
+        boutons sont déjà grisés d'après la même table : ce message couvre les raccourcis et la file. Aucun job
+        (envoi, reprise, file) ne part non plus pendant un calcul de G-Code."""
         if self.connection.can(action):
-            return True
+            return action != ms.SEND_JOB or not self._refuse_while_computing()
         state = self.connection.state
         if state == ms.DISCONNECTED:
             self.dialogs.warning(tr("laser.usb_not_connected_title"), tr(message_key))
@@ -498,12 +502,24 @@ class EngraverController(QObject):
 
     # -- envoi d'un job
 
+    def _refuse_while_computing(self):
+        if not self._computing():
+            return False
+        self.dialogs.warning(tr("laser.computing_title"), tr("laser.computing_body"))
+        return True
+
+    def _refuse_stale(self, gcode_text):
+        """Un G-Code périmé ne part jamais, par aucun chemin : il ne correspond plus à ce qui est affiché."""
+        if not self._gcode_stale(gcode_text):
+            return False
+        self.dialogs.warning(tr("laser.stale_gcode_title"), tr("laser.stale_gcode_body"))
+        return True
+
     def confirm_safe_gcode(self, gcode_text):
-        """Avant un envoi ou un ajout à la file : un G-Code généré avant un changement de réglage (calque, taille,
-        image…) ou qui réécrit la configuration de GRBL ($130=…, $RST=*) ou dépasse le S-Max n'est envoyé qu'après
-        confirmation. True pour continuer."""
-        if self._gcode_stale(gcode_text) and not self.dialogs.confirm_default_no(
-                tr("laser.stale_gcode_title"), tr("laser.stale_gcode_body")):
+        """Avant un ajout à la file ou un envoi au Compagnon : refusé pendant un calcul, ou si un réglage (calque,
+        taille, image…) a changé depuis ; un G-Code qui réécrit la configuration de GRBL ($130=…, $RST=*) ou dépasse
+        le S-Max demande une confirmation. True pour continuer."""
+        if self._refuse_while_computing() or self._refuse_stale(gcode_text):
             return False
         lines = commands.risky_lines(gcode_text, self.grbl.smax)
         if not lines:
@@ -513,12 +529,10 @@ class EngraverController(QObject):
             tr("laser.risky_gcode_body").format(smax=self.grbl.smax, lines="\n".join(lines)))
 
     def launch_warnings(self, gcode_text=None):
-        """Points à vérifier avant d'envoyer `gcode_text` (None : reprise, G-Code déjà vérifié) : G-Code périmé,
+        """Points à vérifier avant d'envoyer `gcode_text` (None : reprise, G-Code déjà vérifié) :
         lignes qui réécrivent la configuration ou dépassent le S-Max, pas de homing depuis la connexion."""
         warnings = []
         if gcode_text is not None:
-            if self._gcode_stale(gcode_text):
-                warnings.append(tr("laser.check_stale"))
             lines = commands.risky_lines(gcode_text, self.grbl.smax)
             if lines:
                 warnings.append(tr("laser.check_risky").format(smax=self.grbl.smax, lines="\n    ".join(lines)))
@@ -578,8 +592,9 @@ class EngraverController(QObject):
 
     def send_job(self, gcode_text=None):
         """« Envoyer au laser » : le G-Code affiché (ou `gcode_text`), après UNE fenêtre de confirmation qui
-        rappelle la sécurité et liste ce qui pose problème (G-Code périmé ou à risque, pas de homing) : une suite
-        de questions finissait par être validée sans être lue. Renvoie True si l'envoi a démarré."""
+        rappelle la sécurité et liste ce qui pose problème (G-Code à risque, pas de homing) : une suite de questions
+        finissait par être validée sans être lue. Refusé si le G-Code est périmé ou en cours de calcul. Renvoie
+        True si l'envoi a démarré."""
         if gcode_text is None:
             gcode_text = self._current_gcode()
         log.info("Envoi : clic sur « Envoyer au laser » (port ouvert=%s, homing fait=%s, état %s)",
@@ -590,7 +605,9 @@ class EngraverController(QObject):
             return False
         if not self._check_rotary(gcode_text):
             return False
-        if not self.allowed(ms.SEND_JOB, "laser.connect_via_usb"):     # aussi : job, homing en cours
+        if not self.allowed(ms.SEND_JOB, "laser.connect_via_usb"):     # aussi : job, homing, calcul en cours
+            return False
+        if self._refuse_stale(gcode_text):
             return False
         if not self.dialogs.confirm_default_no(
                 tr("laser.confirm_title"),
@@ -765,9 +782,9 @@ class EngraverController(QObject):
 
     def repeat_last_job(self):
         """Relance le dernier G-Code effectivement envoyé (même si la console
-        a changé depuis), avec les mêmes vérifications que send_job."""
+        a changé depuis), avec les mêmes vérifications que send_job. Refusé, il laisse la console telle quelle."""
         last = self.connection.last_sent_gcode
-        if not last:
+        if not last or self._refuse_while_computing() or self._refuse_stale(last):
             return
         self.gcode_restored.emit(last)
         self.send_job(last)

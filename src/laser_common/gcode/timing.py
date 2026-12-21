@@ -18,6 +18,8 @@ import math
 import re
 from dataclasses import dataclass
 
+from laser_common.cancel import checked
+
 _WORD_RE = re.compile(r"([A-Z])\s*([-+]?\d*\.?\d+)")
 # Déplacements plus courts : négligés (pas de bloc dans GRBL).
 _MIN_LENGTH_MM = 1e-6
@@ -64,7 +66,7 @@ def _segments(gcode_text, limits):
     motion = 0
     feed = None
     out = []
-    for raw in gcode_text.splitlines():
+    for raw in checked(gcode_text.splitlines()):
         line = re.sub(r"\([^)]*\)", "", raw.split(";", 1)[0]).strip().upper()
         if not line or line[0] in "$%":
             continue
@@ -148,7 +150,7 @@ def estimate_seconds(gcode_text, limits=None):
         return dwell_total
     # Vitesse maximale à chaque jonction j (entre moves[j-1] et moves[j]) ; départ et fin à l'arrêt.
     junction = [0.0] * (n + 1)
-    for j in range(1, n):
+    for j in checked(range(1, n)):
         prev, nxt = moves[j - 1], moves[j]
         junction[j] = min(_junction_speed(prev[3], nxt[3], limits, min(prev[2], nxt[2])), prev[1], nxt[1])
     # Tampon limité : à chaque jonction, la machine doit pouvoir s'arrêter avant la fin des
@@ -156,7 +158,7 @@ def estimate_seconds(gcode_text, limits=None):
     horizon = max(1, int(limits.planner_blocks))
     lengths = [m[0] for m in moves]
     window = sum(lengths[:horizon])
-    for j in range(n):
+    for j in checked(range(n)):
         if j > 0:
             window -= lengths[j - 1]
             if j - 1 + horizon < n:
@@ -164,14 +166,14 @@ def estimate_seconds(gcode_text, limits=None):
         junction[j] = min(junction[j], math.sqrt(2 * moves[j][2] * window))
     # Passe arrière puis passe avant : on doit pouvoir freiner vers la jonction suivante et accélérer
     # depuis la précédente.
-    for j in range(n - 1, -1, -1):
+    for j in checked(range(n - 1, -1, -1)):
         length, _speed, accel = moves[j][0], moves[j][1], moves[j][2]
         junction[j] = min(junction[j], math.sqrt(junction[j + 1] ** 2 + 2 * accel * length))
-    for j in range(n):
+    for j in checked(range(n)):
         length, _speed, accel = moves[j][0], moves[j][1], moves[j][2]
         junction[j + 1] = min(junction[j + 1], math.sqrt(junction[j] ** 2 + 2 * accel * length))
     total = dwell_total
-    for j, (length, speed, accel, _unit, _dwell) in enumerate(moves):
+    for j, (length, speed, accel, _unit, _dwell) in enumerate(checked(moves)):
         total += _trapezoid_time(length, junction[j], junction[j + 1], speed, accel)
     return total
 

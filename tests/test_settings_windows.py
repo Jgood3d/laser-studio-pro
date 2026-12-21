@@ -294,7 +294,7 @@ class MenuStructureTests(unittest.TestCase):
 
     def test_generate_shows_the_2d_tab_as_soon_as_it_starts(self):
         job = read(os.path.join("controllers", "job.py"))
-        start = job[:job.index("        self.worker.start()")]
+        start = job[:job.index("        worker.start()")]
         self.assertTrue(start.rstrip().endswith("self.started.emit()"))
         main = read(os.path.join("ui", "app", "main_window.py"))
         self.assertIn("self.job.started.connect(display.generation_started)", main)

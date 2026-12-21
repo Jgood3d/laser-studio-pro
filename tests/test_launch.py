@@ -20,9 +20,9 @@ except ImportError:  # PyQt6 manquant
 
 
 def step(state=ms.READY, homing_needed=False, has_gcode=True, stale=False, computing=False, framed=False,
-         hold=False, resume=False):
+         hold=False, resume=False, empty=False):
     return ls.launch_step(state, homing_needed=homing_needed, has_gcode=has_gcode, stale=stale,
-                          computing=computing, framed=framed, hold=hold, resume=resume)
+                          computing=computing, framed=framed, hold=hold, resume=resume, empty=empty)
 
 
 class LaunchStepTests(unittest.TestCase):
@@ -50,6 +50,10 @@ class LaunchStepTests(unittest.TestCase):
                 (ls.CONNECT, {"state": ms.DISCONNECTED, "resume": True}),
                 (ls.BUSY, {"state": ms.COMMANDS, "resume": True}),
                 (ls.RESUME_JOB, {"resume": True, "stale": True}),
+                (ls.COMPUTING, {"resume": True, "computing": True}),       # rien ne part pendant un calcul
+                (ls.EMPTY, {"has_gcode": False, "empty": True}),
+                (ls.EMPTY, {"stale": True, "empty": True}),
+                (ls.FRAME, {"empty": True}),                              # G-Code importé, sans dessin
                 (ls.PAUSE, {"state": ms.STREAMING, "resume": True})):
             with self.subTest(expected=expected, **kwargs):
                 self.assertEqual(step(**kwargs), expected)
@@ -67,15 +71,27 @@ class LaunchBoxTests(unittest.TestCase):
     def make(self):
         from laser_studio.ui.tabs.preview_2d.launch_box import LaunchBox
         box = LaunchBox()
-        self.addCleanup(box.deleteLater)
+        self.addCleanup(self.destroy, box)
         return box
+
+    @staticmethod
+    def destroy(box):
+        """Bloc détruit tout de suite, son délai arrêté. Avec un simple deleteLater, il était détruit pendant les
+        tests suivants, son délai encore en route : Python plantait sous EL10 (Qt 6.11, Python 3.12)."""
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        box._guard.stop()
+        box.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_every_step_has_its_text_and_hint(self):
         from laser_studio.i18n import tr
         box = self.make()
-        for name in (ls.CONNECT, ls.HOME, ls.COMPUTE, ls.RECOMPUTE, ls.COMPUTING, ls.LAUNCH, ls.FRAME, ls.PAUSE,
-                     ls.RESUME, ls.RESUME_JOB, ls.UNLOCK, ls.DISCONNECT, ls.HOMING, ls.BUSY, ls.RECONNECTING):
+        for name in (ls.CONNECT, ls.HOME, ls.COMPUTE, ls.RECOMPUTE, ls.COMPUTING, ls.EMPTY, ls.LAUNCH, ls.FRAME,
+                     ls.PAUSE, ls.RESUME, ls.RESUME_JOB, ls.UNLOCK, ls.DISCONNECT, ls.HOMING, ls.BUSY, ls.RECONNECTING):
             box.set_step(name)
+            if box._guard.isActive() and name not in (ls.LAUNCH, ls.RESUME_JOB):      # délai du changement de rôle
+                box._guard.stop()
+                box._end_guard()
             with self.subTest(step=name):
                 self.assertEqual(box.button.text(), tr(f"launch.{name}"))
                 self.assertNotEqual(box.hint.text(), f"launch.hint.{name}")          # traduite
@@ -94,6 +110,7 @@ class LaunchBoxTests(unittest.TestCase):
         box.set_step(ls.FRAME)
         box.set_step(ls.LAUNCH)
         box.button.click()
+        box.skip_button.click()
         self.assertEqual(clicks, [])
         QTest.qWait(launch_box.LAUNCH_GUARD_MS + 200)
         box.button.click()
@@ -156,6 +173,7 @@ class LaunchControllerTests(unittest.TestCase):
             started = pyqtSignal()
             generated = pyqtSignal(object, int, float, float)
             failed = pyqtSignal(str)
+            stopped = pyqtSignal()
             imported = pyqtSignal(str, str)
             cleared = pyqtSignal()
             gcode_stale_changed = pyqtSignal(bool)
@@ -174,7 +192,7 @@ class LaunchControllerTests(unittest.TestCase):
                              disconnected=signals.disconnected, resume_available=signals.resume_available,
                              resume_point=None)
         job = mock.Mock(**{name: getattr(signals, name) for name in (
-            "started", "generated", "failed", "imported", "cleared", "gcode_stale_changed")})
+            "started", "generated", "failed", "stopped", "imported", "cleared", "gcode_stale_changed")})
         job.is_stale.return_value = False
         placement = mock.Mock(changed=signals.changed)
         generate = mock.Mock()
@@ -391,6 +409,11 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
             time.sleep(0.005)
         self.assertTrue(condition())
 
+    def press(self, button):
+        """Clic, une fois passé le délai d'un bouton qui vient de changer de rôle."""
+        self.wait(button.isEnabled)
+        button.click()
+
     def test_nothing_to_engrave_shows_graver_and_its_button_opens_prepare(self):
         from laser_studio.models.vector_objects import ShapeObject
         win, box = self.win, self.win.launch_box
@@ -418,7 +441,7 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         win.engraver.toggle_connection()
         self.wait(lambda: connection.state == ms.READY and win.engraver.homing_supported is not None)
         if launch.step == ls.HOME:
-            box.button.click()
+            self.press(box.button)
             self.wait(lambda: connection.homed and connection.state == ms.READY)
         job = LONG_JOB
         win.tab_console_gcode.set_gcode(job)
@@ -429,14 +452,12 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
     def resume_from_the_block(self):
         """Clic sur « Reprendre le job » (après son délai) : la reprise F8 part, avec confirmation et compte à
         rebours ; puis arrêt pour finir proprement."""
-        from laser_studio.ui.tabs.preview_2d import launch_box
         win, launch, box, connection = self.win, self.win.launch, self.win.launch_box, self.win.connection
         self.wait(lambda: launch.step == ls.RESUME_JOB)
         self.assertTrue(box.resume_note.isHidden())
-        self.wait(lambda: box.button.isEnabled(), launch_box.LAUNCH_GUARD_MS / 1000 + 2)
         self.dialogs.calls.clear()
         self.dialogs.countdowns.clear()
-        box.button.click()
+        self.press(box.button)
         self.wait(lambda: connection.is_streaming())
         self.assertIn("confirm_default_no", self.dialogs.kinds())                   # confirmation de F8
         self.assertEqual(len(self.dialogs.countdowns), 1)
@@ -452,9 +473,9 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
             self.win.engraver.emergency_stop()                                     # en pleine gravure
         self.wait(lambda: launch.step == ls.UNLOCK)                                # alarme : d'abord déverrouiller
         self.assertFalse(box.resume_note.isHidden())                               # le job attend
-        box.button.click()
+        self.press(box.button)
         self.wait(lambda: launch.step == ls.HOME)                                  # position perdue : origine
-        box.button.click()
+        self.press(box.button)
         self.resume_from_the_block()
 
     def test_resume_after_an_alarm_during_the_engraving(self):
@@ -465,10 +486,10 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         board._emit("ALARM:1")
         self.wait(lambda: launch.step == ls.UNLOCK)
         self.wait(lambda: self.win.engraver.resume_point is not None)
-        box.button.click()
+        self.press(box.button)
         self.wait(lambda: launch.step in (ls.HOME, ls.RESUME_JOB))
         if launch.step == ls.HOME:
-            box.button.click()
+            self.press(box.button)
         self.resume_from_the_block()
 
     def test_cable_cut_then_origin_required_and_decline_resume(self):
@@ -480,7 +501,7 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         self.wait(lambda: connection.state == ms.READY and launch.step == ls.HOME, 60)   # port rouvert
         self.assertIsNotNone(engraver.resume_point)
         self.assertTrue(box.skip_home_button.isHidden())                           # reprise : origine obligatoire
-        box.button.click()                                                         # Origine
+        self.press(box.button)                                                         # Origine
         self.wait(lambda: launch.step == ls.RESUME_JOB)
         box.skip_resume_button.click()                                             # Abandonner la reprise
         self.assertNotEqual(launch.step, ls.RESUME_JOB)                            # parcours normal
@@ -492,7 +513,6 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         from laser_common.grbl.simulator import SIMULATED_PORT
         from laser_studio.i18n import tr
         from laser_studio.models.vector_objects import ShapeObject
-        from laser_studio.ui.tabs.preview_2d import launch_box
         win, launch, box = self.win, self.win.launch, self.win.launch_box
         connection = win.connection
         win.project._clear()                                                       # projet vide, sans question
@@ -502,7 +522,7 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         win.engraver.refresh_ports()
         ports = win.machine_panel.connection_panel.ports_combo
         ports.setCurrentIndex(next(i for i in range(ports.count()) if SIMULATED_PORT in ports.itemText(i)))
-        box.button.click()                                                         # Connecter
+        self.press(box.button)                                                         # Connecter
         self.wait(lambda: connection.state == ms.READY and win.engraver.homing_supported is not None)
         self.assertEqual(launch.step, ls.HOME)                                     # $22=1 : homing géré
         self.assertFalse(box.skip_home_button.isHidden())
@@ -510,21 +530,20 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         self.assertEqual((launch.step, connection.homed), (ls.COMPUTE, False))
         launch.forget_homing_skip()                                                # (même effet qu'une déconnexion)
         self.assertEqual(launch.step, ls.HOME)
-        box.button.click()                                                         # Origine
+        self.press(box.button)                                                         # Origine
         self.wait(lambda: connection.homed and connection.state == ms.READY)
         self.assertEqual(launch.step, ls.COMPUTE)
-        box.button.click()                                                         # Calculer
+        self.press(box.button)                                                         # Calculer
         self.wait(lambda: launch.step == ls.FRAME)
         self.assertTrue(win.tab_console_gcode.gcode().strip())
         self.assertFalse(box.skip_button.isHidden())
-        box.button.click()                                                         # Cadrer
+        self.press(box.button)                                                         # Cadrer
         self.wait(lambda: launch.step == ls.LAUNCH)
-        self.wait(lambda: box.button.isEnabled(), launch_box.LAUNCH_GUARD_MS / 1000 + 2)
         win.placement.update(offset_x=win.placement.offset_x + 1)                  # la pièce bouge
         self.assertEqual(launch.step, ls.RECOMPUTE)                                # G-Code périmé : recalculer
-        box.button.click()
+        self.press(box.button)
         self.wait(lambda: launch.step == ls.FRAME)
-        box.skip_button.click()                                                    # Lancer sans cadrer
+        self.press(box.skip_button)                                                    # Lancer sans cadrer
         self.assertIn("confirm_default_no", self.dialogs.kinds())                  # la sécurité d'avant reste
         self.assertEqual(len(self.dialogs.countdowns), 1)
         self.wait(lambda: launch.step == ls.PAUSE)
@@ -532,16 +551,16 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         badge = win.header.engraver_badge                                          # pastille de l'en-tête
         width = badge.width()
         self.wait(lambda: badge.text().startswith(tr("badge.engraving")) and "%" in badge.text())
-        box.button.click()                                                         # Pause
+        self.press(box.button)                                                         # Pause
         self.wait(lambda: launch.step == ls.RESUME)
         self.wait(lambda: badge.text() == tr("badge.paused"))
-        box.button.click()                                                         # Reprendre
+        self.press(box.button)                                                         # Reprendre
         self.wait(lambda: launch.step == ls.PAUSE)
         with engraving_in_motion(connection, self.wait):
             win.engraver.emergency_stop()                                          # arrêt d'urgence en marche
         self.wait(lambda: launch.step == ls.UNLOCK)
         self.assertEqual(badge.text(), tr("badge.alarm"))
-        box.button.click()                                                         # Déverrouiller
+        self.press(box.button)                                                         # Déverrouiller
         self.wait(lambda: launch.step == ls.HOME)                                  # position perdue : homing
         self.assertEqual((badge.text(), badge.isHidden()), (tr("badge.connected"), False))
         self.assertEqual(badge.width(), width)                                     # largeur stable

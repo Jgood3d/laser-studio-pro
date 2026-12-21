@@ -18,6 +18,22 @@ try:
 except ImportError:  # svg.path manquant
     parse_path = None
 
+_app = None
+
+
+def setUpModule():
+    """Application Qt gardée pour tout le fichier, polices du programme chargées avant tout texte (comme
+    tools/run_tests.py) : le paquet RPM lance ce fichier seul."""
+    global _app
+    try:
+        from PyQt6.QtWidgets import QApplication
+        from laser_studio.ui.fonts import load_bundled_fonts
+    except ImportError:   # PyQt6 manquant : les tests qui en ont besoin sont ignorés
+        return
+    _app = QApplication.instance() or QApplication([])
+    load_bundled_fonts()
+
+
 SVG = "{http://www.w3.org/2000/svg}"
 LOCATION = {
     "support-bloc-note-stylo": "bureau",
@@ -276,11 +292,9 @@ class LightBoxImportTests(unittest.TestCase):
 
     def test_text_field_is_listed_and_imported_as_a_cut(self):
         try:
-            from PyQt6.QtWidgets import QApplication
             from test_library import find_texts, read_model
         except ImportError:   # PyQt6 manquant
             self.skipTest("PyQt6 manquant")
-        QApplication.instance() or QApplication([])
         path = os.path.join(LIBRARY, "lampes", "boite-lumineuse-led", "boite-lumineuse-led.svg")
         self.assertEqual([(f.key, f.text, f.family) for f in find_texts(path)],
                          [("Texte lumineux", "Emy", "Rubik")])
@@ -290,12 +304,10 @@ class LightBoxImportTests(unittest.TestCase):
 
     def test_closed_letters_get_stencil_bridges(self):
         try:
-            from PyQt6.QtWidgets import QApplication
             from laser_studio.vector.boolean_ops import stencil_bridges
             from test_library import read_model
         except ImportError:   # PyQt6 manquant
             self.skipTest("PyQt6 manquant")
-        QApplication.instance() or QApplication([])
         path = os.path.join(LIBRARY, "lampes", "boite-lumineuse-led", "boite-lumineuse-led.svg")
         objects = read_model(path, texts={"Texte lumineux": "Boa 806"})
         kinds = [(o.kind, o.layer_id) for o in objects]

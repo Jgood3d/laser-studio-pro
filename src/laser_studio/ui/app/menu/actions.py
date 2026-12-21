@@ -85,6 +85,7 @@ class AppActions(QObject):
     # Aide
     documentation_requested = pyqtSignal()
     first_steps_requested = pyqtSignal()
+    search_requested = pyqtSignal()           # recherche d'une action par son nom (F3)
     diagnostic_log_requested = pyqtSignal()   # journal de lancement et de connexion, à copier pour le support
     about_requested = pyqtSignal()      # « À propos et soutien » : présentation, support, communauté, ko-fi
     # Image
@@ -307,7 +308,7 @@ class AppActions(QObject):
             "tab_separation",
         )
         self.png2svg_tab = self._action(
-            bundled_icon("draw-bezier-curves", QStyle.StandardPixmap.SP_FileIcon),
+            bundled_icon("path-simplify", QStyle.StandardPixmap.SP_FileIcon),
             tr("png2svg.tab_title"),
             self.main_tab_requested,
             "tab_png2svg",
@@ -389,6 +390,13 @@ class AppActions(QObject):
             self.documentation_requested,
         )
         self.documentation.setShortcut(QKeySequence.StandardKey.HelpContents)
+        # Recherche d'une action (controllers/action_search.py). Raccourci de toute l'application : l'onglet en plein
+        # écran et les fenêtres de réglages sont d'autres fenêtres.
+        self.search = self._action(
+            standard_icon(QIcon.ThemeIcon.EditFind, QStyle.StandardPixmap.SP_FileDialogContentsView),
+            tr("menu.help.search"), self.search_requested)
+        self.search.setShortcuts([QKeySequence("F3"), QKeySequence("Ctrl+Shift+P")])
+        self.search.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         # Premiers pas : machine, connexion, homing, cadrage (controllers/first_steps.py).
         self.first_steps = self._action(QIcon(), tr("menu.help.first_steps"), self.first_steps_requested)
         self.diagnostic_log = self._action(QIcon(), tr("menu.help.diagnostic"), self.diagnostic_log_requested)

@@ -14,6 +14,8 @@ from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QScrollArea
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 
+from laser_studio.controllers.action_search import ActionSearchController
+from laser_studio.controllers.auto_compute import AutoComputeController
 from laser_studio.controllers.compagnon import CompagnonController
 from laser_studio.controllers.compagnon_files import CompagnonFilesController
 from laser_studio.controllers.engraver import EngraverController
@@ -30,6 +32,7 @@ from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.gcode.rotary import RotaryConfig, surface_y
+from laser_studio.models import auto_state
 from laser_studio.models import machine_state as ms
 from laser_studio.models.grbl import GrblConfig
 from laser_studio.models.job_placement import JobPlacement
@@ -42,6 +45,7 @@ from laser_studio.ui.app.job_display import JobDisplay, set_homing_available
 from laser_studio.ui.app.menu import AppActions, AppMenuBar, AppToolBar
 from laser_studio.ui.app.bottom_panel import BottomPanel
 from laser_studio.ui.app.header import AppHeader
+from laser_studio.ui.app.search_entries import SearchEntries
 from laser_studio.ui.app.tabs import MainTabs
 from laser_studio.controllers.window import WindowController
 from laser_studio.ui.app.window_forms import WindowForms
@@ -140,6 +144,7 @@ class FullLaserStudio(QMainWindow):
                 (self.tab_grbl_config.homing_check, self.tab_matrix.homing_check), available, tip),
             gcode_stale=self.job.is_stale,
             launch_checks=self.job.launch_notes,
+            computing=lambda: self.job.computing,
             remote_ports=self.compagnon.remote_ports,
             parent=self,
         )
@@ -165,7 +170,8 @@ class FullLaserStudio(QMainWindow):
             capture=self.state.capture_project,
             restore=self.state.restore_project,
             show_recent_projects=lambda paths: (
-                self.app_menu_bar.file_menu.set_recent_projects(paths)
+                self.app_menu_bar.file_menu.set_recent_projects(paths),
+                self.tab_vector_editor.empty_hint.set_recent_projects(paths),
             ),
             log_to_console=self.log_message,
             dialogs=self.dialogs,
@@ -180,6 +186,7 @@ class FullLaserStudio(QMainWindow):
         self.init_ui()
         self.job_display.connect_machine(self.connection, self.engraver)
         self.job_display.follows_active = self.follows.any_active
+        self.job_display.automatic = lambda: self.job.automatic
         self.follows.changed.connect(self.job_display.update_machine_state)
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
                             log=self.log_message, resume_in_panel=self.resume_followed_job)
@@ -364,6 +371,8 @@ class FullLaserStudio(QMainWindow):
         actions.vector_export_requested.connect(self.vector_editor.exporter.export)
         actions.open_project_requested.connect(self.project.open)
         actions.recent_project_requested.connect(self.project.open_path)
+        self.tab_vector_editor.empty_hint.recent_requested.connect(self.project.open_path)
+        self.tab_vector_editor.empty_hint.open_requested.connect(self.project.open)
         actions.quit_requested.connect(self.close)
         # Paramètres et outils
         actions.settings_window_requested.connect(controller.show_settings_window)
@@ -401,11 +410,21 @@ class FullLaserStudio(QMainWindow):
             "home": self.engraver.home,
             "frame": self.engraver.frame,
         }, ui_preferences(), parent=self)
+        self.action_search = ActionSearchController(
+            SearchEntries(self).all, lambda entries: controller.forms.action_search(
+                entries, [actions.emergency_stop, actions.job_actions[4]]),            # F9 et F7 (pause)
+            status=self.show_status_message, parent=self)
+        actions.search_requested.connect(self.action_search.toggle)
         actions.first_steps_requested.connect(lambda: open_first_steps(self, self.first_steps))
         # Bloc de lancement de « Graver » : chaque étape appelle l'action des boutons existants.
+        self.auto_compute = AutoComputeController(
+            self.job, current_gcode=self.tab_console_gcode.gcode, visible=self.tab_vector_2d.isVisible,
+            burning=lambda: self.connection.is_streaming() or self.follows.local_active(),
+            resuming=lambda: self.launch.resume_wanted(), parent=self)
         self.launch = LaunchController(self.connection, self.engraver, self.job, self.placement,
                                        current_gcode=self.tab_console_gcode.gcode,
-                                       generate=self.generate_current, parent=self)
+                                       generate=self.generate_current,
+                                       is_empty=lambda: self.auto_compute.state == auto_state.EMPTY, parent=self)
         self.launch.changed.connect(self.launch_box.set_step)
         self.launch_box.set_step(self.launch.step)
         self.launch_box.run_requested.connect(self.launch.run)
@@ -413,6 +432,14 @@ class FullLaserStudio(QMainWindow):
         self.launch_box.skip_home_requested.connect(self.launch.skip_homing)
         self.launch_box.skip_resume_requested.connect(self.launch.decline_resume)
         self.launch.resume_pending.connect(self.launch_box.set_resume_pending)
+        # Calcul automatique du G-Code quand « Graver » s'affiche, et après chaque changement.
+        self.auto_compute.changed.connect(self.launch_box.set_auto)
+        self.auto_compute.changed.connect(self.launch.refresh)
+        for signal in (self.main_tabs_view.currentChanged, self.launch.changed, self.follows.changed):
+            signal.connect(self.auto_compute.wake)
+        self.tab_console_gcode.console_edit.textChanged.connect(self.auto_compute.console_edited)
+        self.launch_box.cancel_requested.connect(self.auto_compute.cancel)
+        self.launch_box.compute_requested.connect(self.generate_current)
         # Pastille d'état du graveur dans l'en-tête ; un clic : « Graver », ou l'onglet de la gravure suivie.
         self.engraver_badge = EngraverBadgeController(self.connection, self.follows,
                                                       machine_name=self.machines.current_name, parent=self)
@@ -423,7 +450,9 @@ class FullLaserStudio(QMainWindow):
         self.job.problem_changed.connect(self.launch_box.set_problem)
         self.launch_box.go_requested.connect(self.show_problem_target)
         # « Générer » depuis une autre page : on passe à « Graver », où le problème et son bouton se voient.
-        self.job.problem_changed.connect(lambda text, _target: text and self.tabs.show(self.tab_vector_2d))
+        # Jamais pour un calcul automatique, que l'utilisateur n'a pas demandé.
+        self.job.problem_changed.connect(
+            lambda text, _target: text and not self.job.automatic and self.tabs.show(self.tab_vector_2d))
         job_actions = self.machine_panel.job_actions_panel
         for signal in (job_actions.frame_requested, job_actions.frame_contour_requested, actions.frame_requested,
                        actions.frame_contour_requested):
@@ -479,6 +508,7 @@ class FullLaserStudio(QMainWindow):
         self.job.progress.connect(display.generation_progress)
         self.job.generated.connect(display.show_generated)
         self.job.failed.connect(display.generation_failed)
+        self.job.stopped.connect(display.generation_stopped)
         self.job.imported.connect(display.show_imported)
         self.job.cleared.connect(display.clear)
         self.tab_vector_2d.display_options_changed.connect(display.redraw)
@@ -639,6 +669,7 @@ class FullLaserStudio(QMainWindow):
         self._flush_background_writes()
         if getattr(self, "power_inhibit", None) is not None:
             self.power_inhibit.shutdown()
+        self.job.shutdown()
         self.connection.shutdown()
         self.follows.shutdown()
         event.accept()

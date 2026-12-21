@@ -8,6 +8,8 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 try:
+    from PyQt6.QtCore import QEvent
+    from PyQt6.QtGui import QFocusEvent
     from PyQt6.QtWidgets import QApplication
     from laser_studio.models.layers import LayersModel, LaserLayer
     from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
@@ -239,6 +241,65 @@ class LayerTableFollowsModelTests(unittest.TestCase):
         widget.layers_changed.connect(lambda: received.append(True))
         model.update(model.layers[0].id, passes=3)
         self.assertEqual(received, [True])
+
+
+@unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")
+class LayerDetailsPanelTests(unittest.TestCase):
+    """« Configurer » : la liste garde l'essentiel, le volet montre les réglages du calque choisi selon son mode."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def make(self):
+        model = LayersModel()
+        widget = LayerManagerWidget(model, focal_getter=lambda: 0.1)
+        self.addCleanup(widget.deleteLater)
+        return model, widget
+
+    def shown(self, widget, layer_id):
+        """Clés des réglages du volet visibles pour ce calque."""
+        form = widget._editors[layer_id]["form"]
+        return {key for row, (key, _l, _m) in enumerate(widget.DETAIL_ROWS, start=1) if form.isRowVisible(row)}
+
+    def test_list_has_seven_columns_with_active_visible(self):
+        _model, widget = self.make()
+        self.assertEqual(widget.table.columnCount(), 7)
+        self.assertEqual(widget.COLUMN_KEYS[-1], "layers.col.active")
+
+    def test_only_the_settings_of_the_mode_are_shown(self):
+        model, widget = self.make()
+        fill, cut = model.layers[0], model.layers[1]                 # calques de base : gravure, découpe
+        self.assertEqual(self.shown(widget, fill.id), {"line_interval", "scan_angle", "overscan", "laser_cmd", "air"})
+        self.assertEqual(self.shown(widget, cut.id), {"tabs", "tab_width", "kerf", "lead", "ramp", "laser_cmd", "air"})
+        model.update(cut.id, mode="perforate")              # changement de mode : le volet suit
+        self.assertEqual(self.shown(widget, cut.id), {"perf_dash", "perf_gap", "ramp", "laser_cmd", "air"})
+
+    def test_panel_follows_the_chosen_layer(self):
+        model, widget = self.make()
+        self.assertEqual(widget.details.currentIndex(), 0)
+        widget.table.setCurrentCell(2, 1)
+        self.assertEqual(widget.details.currentIndex(), 2)
+        # Un champ de la ligne qui prend le clavier choisit aussi le calque.
+        widget.eventFilter(widget._editors[model.layers[1].id]["power"], QFocusEvent(QEvent.Type.FocusIn))
+        self.assertEqual((widget.table.currentRow(), widget.details.currentIndex()), (1, 1))
+
+    def test_chosen_layer_stays_chosen_after_a_move_and_new_one_is_chosen(self):
+        model, widget = self.make()
+        widget.table.setCurrentCell(1, 1)
+        moved = model.layers[1].id
+        widget.on_move(1)
+        self.assertEqual(model.layers[widget.table.currentRow()].id, moved)
+        self.assertEqual(widget.details.currentIndex(), widget.table.currentRow())
+        widget.on_add()
+        self.assertEqual(widget.table.currentRow(), len(model.layers) - 1)
+        self.assertEqual(widget.details.count(), len(model.layers))
+
+    def test_title_follows_the_name(self):
+        model, widget = self.make()
+        layer = model.add_layer()
+        model.update(layer.id, name="Logo")
+        self.assertIn("Logo", widget._editors[layer.id]["title"].text())
 
 
 if __name__ == "__main__":
