@@ -67,8 +67,17 @@ class LaunchBoxTests(unittest.TestCase):
     def make(self):
         from laser_studio.ui.tabs.preview_2d.launch_box import LaunchBox
         box = LaunchBox()
-        self.addCleanup(box.deleteLater)
+        self.addCleanup(self.destroy, box)
         return box
+
+    @staticmethod
+    def destroy(box):
+        """Bloc détruit tout de suite, son délai arrêté. Avec un simple deleteLater, il était détruit pendant les
+        tests suivants, son délai encore en route : Python plantait sous EL10 (Qt 6.11, Python 3.12)."""
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        box._guard.stop()
+        box.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_every_step_has_its_text_and_hint(self):
         from laser_studio.i18n import tr
