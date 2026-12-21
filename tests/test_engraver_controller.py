@@ -820,6 +820,7 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertIsNotNone(win.engraver.resume_point)
             self.assertTrue(self.wait(lambda: launch.step == ls.HOME))      # origine perdue à la coupure
             self.assertTrue(box.skip_home_button.isHidden())               # et obligatoire
+            self.assertTrue(self.wait(box.button.isEnabled))                # délai du changement de rôle
             box.button.click()
             self.assertTrue(self.wait(lambda: launch.step == ls.RESUME_JOB))
             self.assertTrue(self.wait(lambda: box.button.isEnabled(), launch_box.LAUNCH_GUARD_MS / 1000 + 2))

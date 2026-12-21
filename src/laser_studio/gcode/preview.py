@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
+from laser_common.cancel import checked
 from laser_common.grbl.streaming import is_sent_line
 from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode
@@ -153,7 +154,7 @@ def parse_preview(gcode_text, layer_colors=None):
     # l'image tramée des cases (les traits de lettres, non horizontaux, y seraient écrasés).
     section_before_label = None
 
-    for line in gcode_text.split('\n'):
+    for line in checked(gcode_text.split('\n')):
         raw_line = line.strip()
         if not raw_line:
             continue

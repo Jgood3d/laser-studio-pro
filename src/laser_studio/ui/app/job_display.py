@@ -84,6 +84,9 @@ class JobDisplay(QObject):
         # Gravures suivies dans leurs onglets (JobFollowController.any_active, posé par la fenêtre) : l'arrêt
         # d'urgence de la barre d'outils reste actif pour elles, même ce panneau déconnecté.
         self.follows_active = lambda: False
+        # Calcul que l'utilisateur n'a pas demandé (JobController.automatic, posé par la fenêtre) : la page affichée
+        # ne change pas.
+        self.automatic = lambda: False
 
     # -- génération du G-Code (JobController)
 
@@ -91,7 +94,12 @@ class JobDisplay(QObject):
         """Génération lancée : barre de progression, et l'aperçu 2D est montré
         aussitôt (il se remplit à la fin, voir show_generated)."""
         self.status_bar.show_progress(0, tr("gen.in_progress"))
-        self._show_preview()
+        if not self.automatic():
+            self._show_preview()
+
+    def generation_stopped(self):
+        """Calcul arrêté sans résultat : l'aperçu et la console gardent ce qu'ils montraient."""
+        self.status_bar.hide_progress()
 
     def generation_progress(self, pct):
         self.status_bar.show_progress(pct, tr("gen.in_progress_pct").format(pct=pct))
@@ -119,7 +127,8 @@ class JobDisplay(QObject):
         # « Fichier > Enregistrer le G-Code » : actif une fois le G-Code généré.
         self.actions.set_gcode_export_enabled(True)
         self.plot(gcode_str)
-        self._show_preview()
+        if not self.automatic():
+            self._show_preview()
 
     def show_imported(self, gcode_text, path):
         """Affiche un fichier G-Code importé (JobController.import_gcode) dans

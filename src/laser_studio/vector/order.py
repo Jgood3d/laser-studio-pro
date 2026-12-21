@@ -10,6 +10,7 @@ encore être gravé ou découpé À L'INTÉRIEUR (détails, trous) doit donc l'�
 Pièce par pièce (split_into_pieces) : chaque pièce est gravée puis découpée avant la suivante ; une
 interruption ne perd que la pièce en cours, pas toute la plaque.
 """
+from laser_common.cancel import checkpoint
 from laser_studio.models.layer_modes import MODE_CUT as CUT_MODE
 from laser_studio.models.layer_modes import MODE_FILL
 
@@ -65,6 +66,7 @@ def nesting_depths(polygons, eps=1e-9):
     samples = [_samples(p) if len(p) >= 1 else [] for p in polygons]
     depths = [0] * n
     for i in range(n):
+        checkpoint()
         if not samples[i]:
             continue
         bi = boxes[i]
