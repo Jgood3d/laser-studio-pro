@@ -1,4 +1,4 @@
-"""Modèle de la bibliothèque : arbre de vie à prénoms (maison/arbre-de-vie-prenoms). Bibliothèque standard uniquement."""
+"""Modèle de la bibliothèque : arbre de vie à prénoms (maison/arbre-de-vie-prenoms). Bibliothèque standard seule."""
 import math
 import os
 import re
@@ -62,7 +62,7 @@ class TreeOfLifeTests(unittest.TestCase):
         self.assertEqual(tree.arbre_de_vie_personnalisable(tree.ARBRE_DEFAULTS), build(5, 0, 0))
 
     def test_built_in_tags_leave_no_opening_under_a_name_and_keep_the_cut_closed(self):
-        """Mode intégré : aucun ajour ne passe sous le centre d'un prénom ; tout ajour reste un contour fermé non nul."""
+        """Mode intégré : aucun ajour sous le centre d'un prénom ; tout ajour reste un contour fermé non nul."""
         for shape in (0, 1):
             svg = build(tree.MAX_NAMES, 0, shape)
             paths = _paths(svg)

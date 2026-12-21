@@ -117,10 +117,10 @@ def arbre_de_vie_personnalisable(values):
 
     svg = [
         "<?xml version='1.0' encoding='UTF-8'?>",
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
-        'xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" '
-        f'width="{TREE_SIZE_MM:.0f}mm" height="{height:.2f}mm" viewBox="0 0 {TREE_SIZE_MM:.0f} {height:.2f}" '
-        'version="1.1">',
+        ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
+         'xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" '
+         f'width="{TREE_SIZE_MM:.0f}mm" height="{height:.2f}mm" viewBox="0 0 {TREE_SIZE_MM:.0f} {height:.2f}" '
+         'version="1.1">'),
         "  <title>Arbre de vie</title>",
         f'  <g inkscape:groupmode="layer" inkscape:label="Cut" id="cut" style="{_STROKE}">',
         *cut,
