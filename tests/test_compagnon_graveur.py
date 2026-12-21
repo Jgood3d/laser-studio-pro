@@ -304,8 +304,10 @@ class RemoteEngraverTests(unittest.TestCase):
         with mock.patch.object(CompagnonClient, "discover",
                                lambda client: {**discover(client), "features": []}):
             engraver, dialogs = self.panel()
+        # Connexion finie (alarme lue, réglages relus) avant de déverrouiller, comme le ferait l'utilisateur.
+        self.assertTrue(self.wait(lambda: self.connection.state == ms.ALARM and engraver.homing_supported is not None))
         self.connection.unlock()
-        self.assertTrue(self.wait(lambda: self.connection.state == ms.READY))
+        self.assertTrue(self.wait(lambda: self.connection.state == ms.READY), self.logs)   # le refus y est écrit
         self.assertFalse(engraver.resume_job())
         self.assertEqual(dialogs.calls[-1][2], tr("remote.outdated_home"))
         self.assertEqual(self.client.jobs("simulation")[0]["status"], "interrupted")     # rien n'est parti
