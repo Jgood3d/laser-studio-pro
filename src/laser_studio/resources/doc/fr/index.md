@@ -103,7 +103,10 @@ Trois calques de base existent toujours : **Gravure**, **Découpe** et
 servent pas). Vous pouvez en ajouter d'autres, par exemple deux gravures
 plus ou moins foncées.
 
-Chaque calque a ses réglages, dans l'onglet *Configurer* :
+Chaque calque a ses réglages, dans l'onglet *Configurer*. La liste montre
+l'essentiel ; le volet de droite montre les autres réglages du calque choisi,
+seulement ceux qui servent dans son mode (cliquez sur une ligne pour le
+choisir) :
 
 ![L'onglet Configurer](images/onglet-calques.jpg)
 
@@ -113,10 +116,10 @@ Chaque calque a ses réglages, dans l'onglet *Configurer* :
 | Puissance (%)     | Force du laser. Plus elle est élevée, plus la trace est profonde |
 | Vitesse (mm/min)  | Vitesse de la tête. Plus elle est lente, plus le laser chauffe la matière |
 | Passes            | Nombre de fois où le travail est répété, utile pour découper une matière épaisse |
-| Pas remplissage   | Distance entre deux lignes de gravure (voir ci-dessous) |
-| Surbalayage       | Gravure remplie : la tête dépasse un peu du dessin pour graver à vitesse constante |
-| Laser             | Mode de puissance : *M3 fixe*, *M4 dynamique* ou *Auto* (voir ci-dessous) |
 | Actif             | Un calque décoché n'est pas envoyé au graveur |
+| Écart entre les lignes | Volet, gravure remplie : distance entre deux lignes de gravure (voir ci-dessous) |
+| Surbalayage       | Volet, gravure remplie : la tête dépasse un peu du dessin pour graver à vitesse constante |
+| Commande laser    | Volet : *M3 fixe*, *M4 dynamique* ou *Auto* (voir ci-dessous) |
 
 **Le remplissage.** En gravure remplie, la surface est couverte de lignes
 parallèles. Le *pas de remplissage* est l'écart entre ces lignes : trop

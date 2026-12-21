@@ -122,7 +122,7 @@ class VectorToolbarTests(unittest.TestCase):
     def test_one_row_with_import_and_tools(self):
         self.assertEqual(list(vector_tab.COMMANDS[:1]), ["import"])
         # Les générateurs : une icône en tête de la barre d'édition, qui ouvre leur fenêtre unique.
-        self.assertEqual(vector_tab.EDIT_ACTIONS[0], ("generators", "ui.vector_generators", "draw-cuboid"))
+        self.assertEqual(vector_tab.EDIT_ACTIONS[0], ("generators", "ui.vector_generators", "tools-wizard"))
         self.assertIn(("nesting", "ui.vector_nesting", "object-group"), vector_tab.EDIT_ACTIONS)
 
     def test_create_and_draw_tools_float_on_the_left_with_icons(self):
