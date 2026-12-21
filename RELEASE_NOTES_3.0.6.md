@@ -31,6 +31,6 @@ Laser Studio Pro 3.0.6 se connecte de nouveau aux **graveurs sans axe Z** comme 
 - **Regarder les nœuds d'une forme ou d'un texte ne les change plus en tracé**, et un groupe ouvert se referme toujours.
 - **Petits écrans** : la page « Graver » défile et l'accueil n'est plus coupé.
 
-Si vous utilisez un **Compagnon**, mettez-le à jour aussi pour profiter de l'arrêt d'urgence renforcé et de la reprise vérifiée.
+**Laser Studio Compagnon passe en version 1.0.0** : si vous en utilisez un, mettez-le à jour aussi pour profiter de l'arrêt d'urgence renforcé et de la reprise vérifiée.
 
 Le détail complet est dans le [CHANGELOG](CHANGELOG.md).
