@@ -39,6 +39,19 @@ class LayersTabTests(unittest.TestCase):
         edit.editingFinished.emit()
         self.assertIn("Mon calque", received)
 
+    def test_layer_buttons_sit_between_the_table_and_the_panel(self):
+        tab, _manager = self.make()
+        tab.resize(1366, 600)
+        tab.show()
+        self.addCleanup(tab.hide)
+        self.app.processEvents()
+        widget = tab.layer_widget
+        table, bar, panel = widget.table.geometry(), tab.actions_toolbar.geometry(), widget.details.geometry()
+        self.assertIs(tab.actions_toolbar.parentWidget(), widget)
+        self.assertLess(bar.left() - table.right(), 12)
+        self.assertLessEqual(bar.right(), panel.left())
+        self.assertLess(bar.top() - table.top(), 12)                    # en haut, à côté des premières lignes
+
     def test_focal_getter_is_shared_with_the_layer_list(self):
         tab, _ = self.make()
         self.assertEqual(tab.focal_getter(), 0.1)

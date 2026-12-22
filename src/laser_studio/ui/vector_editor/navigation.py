@@ -4,6 +4,7 @@ vector.work_area.fit_scale.
 
     nav = ViewNavigator(view, plate=lambda: grid.bounds(), items=lambda: selection or everything)
     nav.zoom_in()
+    nav.show_all(items)              # Cadrer : toutes les pièces, ou le plateau
     nav.request_recenter([item])     # cadré une fois la vue à sa taille définitive
     nav.view_resized()               # depuis resizeEvent de la vue
 """
@@ -100,6 +101,13 @@ class ViewNavigator:
                 pass
         plate = self._plate()
         self._frame(plate if rect.isNull() else rect, margin_px, max_scale)
+
+    def show_all(self, items):
+        """Cadrer : toutes les pièces `items` dans la vue, même avec une sélection ; le plateau entier sans pièce."""
+        if items:
+            self.center_on(items)
+        else:
+            self.show_plate()
 
     def show_plate(self):
         """Ctrl+0 : tout le plateau dans la vue, même avec une sélection ; un cadrage en attente est oublié."""

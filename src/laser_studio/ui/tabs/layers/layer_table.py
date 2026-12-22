@@ -5,7 +5,7 @@ from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QAction
 from PyQt6.QtWidgets import (
     QWidget, QHBoxLayout, QTableWidget, QHeaderView, QColorDialog, QComboBox, QFormLayout, QLabel,
-    QCheckBox, QLineEdit, QMessageBox, QAbstractItemView, QStackedWidget, QToolButton,
+    QCheckBox, QLineEdit, QMessageBox, QAbstractItemView, QStackedWidget, QToolButton, QVBoxLayout,
 )
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
@@ -324,7 +324,12 @@ class LayerManagerWidget(QWidget):
         # toutes les valeurs du volet s'alignent dans la même colonne.
         switched = {"tabs": "tab_count", "kerf": "kerf_width", "lead": "lead_radius", "ramp": "ramp_power"}
         page = QWidget()
-        form = QFormLayout(page)
+        # Réglages en haut, le vide en dessous : sans le ressort, le titre à plusieurs lignes et l'écart entre les
+        # lignes prenaient toute la hauteur libre (titre au milieu, réglages poussés en bas).
+        column = QVBoxLayout(page)
+        form = QFormLayout()
+        column.addLayout(form)
+        column.addStretch(1)
         title = QLabel()
         title.setStyleSheet("font-weight: bold;")
         title.setWordWrap(True)
@@ -349,7 +354,13 @@ class LayerManagerWidget(QWidget):
         self.table.setProperty(f"row_layer_{row}", lid)
 
     def eventFilter(self, obj, event):
-        if event.type() in (QEvent.Type.FocusIn, QEvent.Type.MouseButtonPress):
+        # Clic, ou Tab au clavier : le focus rendu par Qt sans geste (fenêtre réactivée en y revenant à la souris,
+        # champ voisin d'un champ disparu, menu refermé) changeait le calque choisi au simple survol. Le clic dans un
+        # champ numérique arrive à son champ de saisie intérieur : il compte par la raison du focus.
+        chosen = event.type() == QEvent.Type.FocusIn and event.reason() in (
+            Qt.FocusReason.MouseFocusReason, Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
+            Qt.FocusReason.ShortcutFocusReason)
+        if chosen or event.type() == QEvent.Type.MouseButtonPress:
             ids = [layer.id for layer in self.mgr.layers]
             lid = obj.property("layer_id")
             if lid in ids and self.table.currentRow() != ids.index(lid):

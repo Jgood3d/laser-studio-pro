@@ -9,26 +9,30 @@ origine bas-gauche, Y vers le haut ; repère local d'un SvgPathObject : ancré
 sur le coin bas-gauche de sa boîte englobante, Y vers le bas (comme
 vector/svg_tree_import.py).
 """
+import numpy as np
 from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QTransform
+from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPainterPathStroker, QPolygonF, QTransform
 
 from laser_studio.models.vector_objects import (
     PLACEMENT_FIELDS, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
 from laser_studio.vector import bezier_path, fill_rule, path_edit
 from laser_studio.vector.contour import is_closed
-from laser_studio.vector.kerf import offset_contours
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
+
+# Qt aplatit les courbes à environ une unité près : les tracés en mm sont agrandis d'autant avant d'être aplatis,
+# sinon un « o » de 10 mm devient un hexagone (précision ici : 0,05 mm, comme les porte-clés).
+FLATTEN_SCALE = 20.0
+# Décalage du contour : la forme est dessinée sur une image de OFFSET_MAX_PX de côté au plus, à OFFSET_MIN_PX_MM mm
+# par pixel au mieux ; le contour suit le bord à un demi-pixel près.
+OFFSET_MAX_PX = 4000
+OFFSET_MIN_PX_MM = 0.02
 
 
 def path_to_polylines(path):
-    """Convertit un QPainterPath en polylignes (liste de listes de QPointF).
-
-    Les courbes sont aplaties via toSubpathPolygons (précision suffisante
-    pour l'édition laser : segments / encoches).
-    """
+    """Convertit un QPainterPath (mm) en polylignes (liste de listes de QPointF), courbes aplaties à 0,05 mm près."""
     polylines = []
-    for poly in path.toSubpathPolygons(QTransform()):
-        pts = [QPointF(p) for p in poly]
+    for poly in path.toSubpathPolygons(QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)):
+        pts = [QPointF(p) / FLATTEN_SCALE for p in poly]
         if len(pts) >= 2:
             polylines.append(pts)
     return polylines
@@ -140,24 +144,55 @@ def _tuples(path):
     return [[(p.x(), p.y()) for p in pts] for pts in path_to_polylines(path)]
 
 
-def offset_object(obj, distance):
-    """Contour de `obj` décalé de `distance` mm (positif : vers l'extérieur, négatif : vers l'intérieur ; les trous
-    vont dans l'autre sens, voir vector.kerf.offset_contours), sur le même calque, en un seul objet : (objet, nombre
-    de contours impossibles à décaler). L'objet est None si rien n'a pu être décalé (tracé ouvert, détail plus fin
-    que le décalage). `obj` n'est pas modifié."""
-    shifted, _done, failed = offset_contours(_tuples(obj.world_path()), distance)
-    path = QPainterPath()
-    for poly in shifted:
-        if poly is None:
-            continue
-        path.moveTo(*poly[0])
-        for x, y in poly[1:]:
-            path.lineTo(x, y)
-        path.closeSubpath()
-    if path.isEmpty():
-        return None, failed
-    path.setFillRule(Qt.FillRule.OddEvenFill)
-    return world_path_to_svg_object(path, obj.layer_id, source_tag="path"), failed
+def offset_path(world_path, distance, outer=False):
+    """Surface de `world_path` (remplie en pair-impair, comme l'éditeur) agrandie de `distance` mm (négatif :
+    rétrécie), coins arrondis, comme la base d'un porte-clés : les lettres qui se rejoignent ne font plus qu'un
+    contour et les trous rétrécissent. `outer` : seuls les contours extérieurs, trous bouchés. Tracé vide si rien
+    ne reste (détail plus fin que le retrait).
+
+    Calcul sur une image : la forme y est dessinée, puis gardée là où la distance au bord dépasse (ou non) le
+    décalage. Une union de traits Qt prenait plusieurs minutes sur un tracé importé de 10 000 points ; ici, quelques
+    centièmes de seconde, quelle que soit la forme, à 0,02 mm près pour un objet de 80 mm."""
+    import cv2      # lourd à charger : seulement quand un contour est décalé
+    box = world_path.boundingRect()
+    grow = max(distance, 0.0)
+    mm = max(OFFSET_MIN_PX_MM, (max(box.width(), box.height()) + 2 * grow) / OFFSET_MAX_PX)     # mm par pixel
+    margin = grow / mm + 4
+    width, height = int(box.width() / mm + 2 * margin) + 1, int(box.height() / mm + 2 * margin) + 1
+    to_px = QTransform.fromTranslate(margin, margin).scale(1 / mm, 1 / mm).translate(-box.left(), -box.top())
+    image = QImage(width, height, QImage.Format.Format_Grayscale8)
+    image.fill(0)
+    painter = QPainter(image)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(255, 255, 255))
+    shape = QPainterPath(world_path)
+    shape.setFillRule(Qt.FillRule.OddEvenFill)
+    painter.drawPath(to_px.map(shape))
+    painter.end()
+    rows = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), np.uint8)
+    mask = rows.reshape(height, image.bytesPerLine())[:, :width].copy()
+    if distance > 0:          # distance de chaque pixel vide à la forme
+        kept = cv2.distanceTransform(255 - mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) <= distance / mm
+    else:                     # distance de chaque pixel de la forme au vide
+        kept = cv2.distanceTransform(mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) > -distance / mm
+    contours, _hierarchy = cv2.findContours(kept.astype(np.uint8) * 255, cv2.RETR_EXTERNAL if outer else cv2.RETR_LIST,
+                                            cv2.CHAIN_APPROX_NONE)
+    to_mm, _invertible = to_px.inverted()
+    result = QPainterPath()
+    for contour in contours:
+        points = cv2.approxPolyDP(contour, 0.5, True)[:, 0]          # marches d'escalier des pixels effacées
+        if len(points) >= 3:
+            result.addPolygon(to_mm.map(QPolygonF([QPointF(x + 0.5, y + 0.5) for x, y in points.tolist()])))
+            result.closeSubpath()
+    result.setFillRule(Qt.FillRule.OddEvenFill)
+    return result
+
+
+def offset_object(obj, distance, outer=False):
+    """Contour de `obj` décalé de `distance` mm (offset_path), sur le même calque, en un seul objet ; None si rien
+    n'en reste. `obj` n'est pas modifié."""
+    path = offset_path(obj.world_path(), distance, outer)
+    return None if path.isEmpty() else world_path_to_svg_object(path, obj.layer_id, source_tag="path")
 
 
 def stroke_outline(obj, width):

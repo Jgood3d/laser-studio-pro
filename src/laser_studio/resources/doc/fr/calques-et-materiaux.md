@@ -24,11 +24,11 @@ Vous pouvez ajouter vos propres calques avec **+ Calque**, par exemple :
 - une « Découpe intérieure » à faire avant le contour ;
 - un « Marquage fin » pour des lignes de pliage.
 
-Les boutons **Monter** et **Descendre** changent l'ordre des calques : ils
-sont exécutés de haut en bas.
+Les boutons **Monter** et **Descendre**, juste à droite de la liste, changent
+l'ordre des calques : ils sont exécutés de haut en bas.
 
 La liste des calques montre l'essentiel : couleur, nom, mode, puissance,
-vitesse, passes et *Actif*. Cliquez sur une ligne : le volet de droite montre
+vitesse, passes et *Actif*. Cliquez sur une ligne (le simple survol ne la choisit pas) : le volet de droite montre
 les autres réglages de ce calque, seulement ceux qui servent dans son mode.
 Par exemple, les ponts de maintien et la compensation de la saignée
 n'apparaissent que pour une découpe, l'écart entre les lignes que pour une
