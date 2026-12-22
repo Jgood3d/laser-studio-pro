@@ -1231,6 +1231,7 @@ def _shell_stylesheet(c: dict) -> str:
     QAbstractSpinBox[error="true"], QAbstractSpinBox[error="true"]:focus, QAbstractSpinBox[error="true"]:hover,
     QLineEdit[error="true"], QLineEdit[error="true"]:focus, QLineEdit[error="true"]:hover,
     QPlainTextEdit[error="true"], QPlainTextEdit[error="true"]:focus,
+    QTableView[error="true"], QTableView[error="true"]:focus,
     QComboBox[error="true"], QComboBox[error="true"]:focus, QComboBox[error="true"]:hover {{
         border: 2px solid #d32f2f;
     }}

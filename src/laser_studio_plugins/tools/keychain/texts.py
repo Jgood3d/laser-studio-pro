@@ -25,24 +25,6 @@ TEXTS = {
         "de": "2-Schicht-Schlüsselanhänger {w:.1f}×{h:.1f} mm erzeugt (Basis + Buchstaben + Klebehilfe).",
         "es": "Llavero de 2 capas {w:.1f}×{h:.1f} mm generado (fondo + letras + guía de pegado).",
     },
-    "keychain.text": {
-        "fr": "Texte :",
-        "en": "Text:",
-        "de": "Text:",
-        "es": "Texto:",
-    },
-    "keychain.text_placeholder": {
-        "fr": "Un prénom par ligne\n(ex. : Emma\nLéa\nNoah)",
-        "en": "One name per line\n(e.g. Emma\nLéa\nNoah)",
-        "de": "Ein Name pro Zeile\n(z.B. Emma\nLéa\nNoah)",
-        "es": "Un nombre por línea\n(ej. Emma\nLéa\nNoah)",
-    },
-    "keychain.batch_preview": {
-        "fr": "{n} porte-clés seront créés au clic sur « Importer ».\n(Pas d'aperçu pour plusieurs prénoms)",
-        "en": "{n} keychains will be created when you click “Import”.\n(No preview for several names)",
-        "de": "{n} Schlüsselanhänger werden beim Klick auf „Importieren“ erstellt.\n(Keine Vorschau bei mehreren Namen)",
-        "es": "Se crearán {n} llaveros al pulsar « Importar ».\n(Sin vista previa para varios nombres)",
-    },
     "keychain.text_height": {
         "fr": "Hauteur :",
         "en": "Height:",
@@ -155,12 +137,6 @@ TEXTS = {
         "de": "Vorschau wird berechnet…",
         "es": "Calculando la vista previa…",
     },
-    "keychain.hint": {
-        "fr": "Astuce : écrivez un prénom par ligne pour créer plusieurs porte-clés d'un coup.",
-        "en": "Tip: write one name per line to create several keychains at once.",
-        "de": "Tipp: Schreiben Sie einen Namen pro Zeile, um mehrere Schlüsselanhänger auf einmal zu erstellen.",
-        "es": "Consejo: escriba un nombre por línea para crear varios llaveros a la vez.",
-    },
     "keychain.err.empty_text": {
         "fr": "Veuillez saisir un texte ou un prénom.",
         "en": "Please enter a text or name.",
@@ -202,24 +178,6 @@ TEXTS = {
         "en": "Image (photo, logo, drawing)",
         "de": "Bild (Foto, Logo, Zeichnung)",
         "es": "Imagen (foto, logo, dibujo)",
-    },
-    "keychain.image_file": {
-        "fr": "Fichier :",
-        "en": "File:",
-        "de": "Datei:",
-        "es": "Archivo:",
-    },
-    "keychain.image_placeholder": {
-        "fr": "Choisir un fichier image…",
-        "en": "Choose an image file…",
-        "de": "Bilddatei wählen …",
-        "es": "Elegir un archivo de imagen…",
-    },
-    "keychain.image_browse": {
-        "fr": "Parcourir…",
-        "en": "Browse…",
-        "de": "Durchsuchen …",
-        "es": "Examinar…",
     },
     "keychain.image_height": {
         "fr": "Hauteur :",
@@ -473,41 +431,11 @@ TEXTS = {
         "de": "Platte",
         "es": "Plancha",
     },
-    "keychain.sheet_tip": {
-        "fr": "Range plusieurs modèles (prénoms, images vectorielles ou raster) sur la même feuille, avec l'imbrication : formes réelles, rotations, emboîtement. Réglez un modèle, cliquez « Ajouter ce modèle à la planche », puis changez de modèle et recommencez. Quand la liste est prête, le bouton « Importer » devient « Poser la planche » et range tout. Sans modèle ajouté, « Importer » pose le modèle affiché (en plusieurs exemplaires si × est supérieur à 1). Les images raster sont assemblées en UNE image à graver, tournée comme chaque découpe : image et contour restent alignés. La feuille est celle des boules de Noël et de l'imbrication (taille du plateau par défaut).",
-        "en": "Arranges several models (names, vector or raster images) on one sheet with nesting: real shapes, rotations, fitting into gaps. Set up a model, click “Add this model to the sheet”, then switch to another model and repeat. When the list is ready, the “Import” button becomes “Place the sheet” and arranges everything. With no model added, “Import” places the displayed model (several copies if × is above 1). Raster images are assembled into ONE image to engrave, rotated like each cut-out: image and outline stay aligned. The sheet is the one used by the Christmas balls and nesting (bed size by default).",
-        "de": "Ordnet mehrere Modelle (Namen, Vektor- oder Rasterbilder) per Schachtelung auf einer Platte an: echte Formen, Drehungen, Einpassen in Lücken. Modell einstellen, „Dieses Modell zur Platte hinzufügen“ klicken, dann das Modell wechseln und wiederholen. Ist die Liste fertig, wird die Schaltfläche „Importieren“ zu „Platte platzieren“ und ordnet alles an. Ohne hinzugefügtes Modell platziert „Importieren“ das angezeigte Modell (mehrfach, wenn × größer als 1 ist). Rasterbilder werden zu EINEM Gravurbild zusammengesetzt, wie jeder Ausschnitt gedreht: Bild und Kontur bleiben deckungsgleich. Die Platte ist die der Weihnachtskugeln und der Schachtelung (standardmäßig die Arbeitsfläche).",
-        "es": "Coloca varios modelos (nombres, imágenes vectoriales o raster) en la misma plancha con el anidado: formas reales, rotaciones, encaje en los huecos. Configure un modelo, pulse « Añadir este modelo a la plancha », cambie de modelo y repita. Con la lista lista, el botón « Importar » pasa a « Colocar la plancha » y lo ordena todo. Sin modelos añadidos, « Importar » coloca el modelo mostrado (varias copias si × es mayor que 1). Las imágenes raster se ensamblan en UNA sola imagen para grabar, girada como cada corte: imagen y contorno siguen alineados. La plancha es la de las bolas de Navidad y del anidado (el tamaño de la cama por defecto).",
-    },
-    "keychain.sheet.add_btn": {
-        "fr": "Ajouter ce modèle à la planche",
-        "en": "Add this model to the sheet",
-        "de": "Dieses Modell zur Platte hinzufügen",
-        "es": "Añadir este modelo a la plancha",
-    },
     "keychain.sheet.remove": {
         "fr": "Retirer",
         "en": "Remove",
         "de": "Entfernen",
         "es": "Quitar",
-    },
-    "keychain.sheet.clear_btn": {
-        "fr": "Vider",
-        "en": "Empty",
-        "de": "Leeren",
-        "es": "Vaciar",
-    },
-    "keychain.sheet.ok_place": {
-        "fr": "Poser la planche",
-        "en": "Place the sheet",
-        "de": "Platte platzieren",
-        "es": "Colocar la plancha",
-    },
-    "keychain.sheet.copies_tip": {
-        "fr": "Nombre d'exemplaires du modèle affiché (appliqué quand on l'ajoute à la planche, ou à la pose directe).",
-        "en": "Number of copies of the displayed model (applied when adding it to the sheet, or when placing it directly).",
-        "de": "Anzahl der Exemplare des angezeigten Modells (beim Hinzufügen zur Platte oder beim direkten Platzieren).",
-        "es": "Número de copias del modelo mostrado (se aplica al añadirlo a la plancha o al colocarlo directamente).",
     },
     "keychain.sheet.gap_tip": {
         "fr": "Écart minimal entre deux pièces de la planche.",
@@ -659,12 +587,6 @@ TEXTS = {
         "de": "Loch ",
         "es": "Agujero ",
     },
-    "keychain.sheet.copies": {
-        "fr": "Exemplaires :",
-        "en": "Copies:",
-        "de": "Exemplare:",
-        "es": "Copias:",
-    },
     "keychain.sheet.gap_prefix": {
         "fr": "Écart ",
         "en": "Gap ",
@@ -754,5 +676,60 @@ TEXTS = {
         "en": "Fit the piece",
         "de": "Teil einpassen",
         "es": "Encuadrar la pieza",
+    },
+    # Liste des porte-clés (tableau) : une ligne par prénom ou par image, avec ses exemplaires
+    "keychain.list.name": {
+        "fr": "Prénom",
+        "en": "Name",
+        "de": "Name",
+        "es": "Nombre",
+    },
+    "keychain.list.image": {
+        "fr": "Image",
+        "en": "Image",
+        "de": "Bild",
+        "es": "Imagen",
+    },
+    "keychain.list.copies": {
+        "fr": "Exemplaires",
+        "en": "Copies",
+        "de": "Exemplare",
+        "es": "Copias",
+    },
+    "keychain.list.add": {
+        "fr": "Ajouter",
+        "en": "Add",
+        "de": "Hinzufügen",
+        "es": "Añadir",
+    },
+    "keychain.list.paste": {
+        "fr": "Coller une liste",
+        "en": "Paste a list",
+        "de": "Liste einfügen",
+        "es": "Pegar una lista",
+    },
+    "keychain.list.paste_tip": {
+        "fr": "Ajoute à la liste les prénoms copiés, un par ligne (depuis un tableur ou un texte).",
+        "en": "Adds the copied names to the list, one per line (from a spreadsheet or a text).",
+        "de": "Fügt die kopierten Namen der Liste hinzu, einen pro Zeile (aus einer Tabelle oder einem Text).",
+        "es": "Añade a la lista los nombres copiados, uno por línea (desde una hoja de cálculo o un texto).",
+    },
+    "keychain.list.ok_place": {
+        "fr": "Poser {n} porte-clés",
+        "en": "Place {n} keychains",
+        "de": "{n} Schlüsselanhänger platzieren",
+        "es": "Colocar {n} llaveros",
+    },
+    "keychain.list.status": {
+        "fr": "{n} porte-clés sur {w:.0f} × {h:.0f} mm",
+        "en": "{n} keychains on {w:.0f} × {h:.0f} mm",
+        "de": "{n} Schlüsselanhänger auf {w:.0f} × {h:.0f} mm",
+        "es": "{n} llaveros en {w:.0f} × {h:.0f} mm",
+    },
+    "keychain.list.3d_row": {
+        "fr": "Planche : l'aperçu 3D montre la ligne choisie ({name}).",
+        "en": "Sheet: the 3D preview shows the selected row ({name}).",
+        "de": "Platte: Die 3D-Vorschau zeigt die gewählte Zeile ({name}).",
+        "es": "Plancha: la vista previa 3D muestra la fila elegida ({name}).",
     },
 }

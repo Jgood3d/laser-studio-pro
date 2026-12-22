@@ -1,5 +1,5 @@
 """Fenêtre du porte-clés rangée en sections : repli mémorisé, sections du mode prénom / image, curseurs liés aux
-champs, boutons côte à côte, « Poser la planche » dans la fenêtre des générateurs, largeur qui tient sur un écran de
+champs, boutons côte à côte, « Poser 10 porte-clés » dans la fenêtre des générateurs, largeur qui tient sur un écran de
 1366 × 768 dans les quatre langues."""
 import json
 import os
@@ -102,14 +102,6 @@ class KeychainSectionsTest(unittest.TestCase):
         dialog.chk_italic.click()
         self.assertEqual(dialog.font_options(), ("Rubik", True, True))
 
-    def test_tip_only_for_names(self):
-        dialog = self.open(source="image")
-        dialog._show_source_rows()
-        self.assertTrue(dialog.hint.isHidden())
-        dialog.combo_source.setCurrentIndex(dialog.combo_source.findData("text"))
-        dialog._show_source_rows()
-        self.assertFalse(dialog.hint.isHidden())
-
     def test_no_text_speaks_of_ok(self):
         # Les outils s'ouvrent dans la fenêtre des générateurs, dont le bouton s'appelle « Importer » : pas « OK »
         from laser_studio import plugin_loader
@@ -118,7 +110,7 @@ class KeychainSectionsTest(unittest.TestCase):
                 for lang, text in texts.items():
                     self.assertNotRegex(text, r"\bOK\b|Aceptar", f"{key} ({lang})")
 
-    def test_import_button_shows_place_the_sheet(self):
+    def test_import_button_says_how_many_keychains(self):
         page = ("keychain", "Porte-clés", QIcon(),
                 lambda parent: PLUGIN.dialog(parent, [], {"text": "Emma"}, (0.0, 0.0)))
         other = ("other", "Autre", QIcon(), lambda parent: PLUGIN.dialog(parent, [], {"text": "Léo"}, (0.0, 0.0)))
@@ -126,14 +118,17 @@ class KeychainSectionsTest(unittest.TestCase):
         self.addCleanup(window.deleteLater)
         keychain = window.page("keychain")
         self.assertEqual(window.import_button.text(), tr("library.import"))
-        keychain._sheet_add()
-        self.assertEqual(window.import_button.text(), tr("keychain.sheet.ok_place"))
+        keychain.rows.add(["Léo"], 9)                          # Emma + Léo × 9
+        keychain._worker.run_now()
+        self.assertEqual(window.import_button.text(), tr("keychain.list.ok_place").format(n=10))
         window.list.setCurrentRow(1)                           # autre page : son OK n'a pas changé
         self.assertEqual(window.import_button.text(), tr("library.import"))
         window.list.setCurrentRow(0)
-        self.assertEqual(window.import_button.text(), tr("keychain.sheet.ok_place"))
-        keychain._sheet_clear()
+        self.assertEqual(window.import_button.text(), tr("keychain.list.ok_place").format(n=10))
+        keychain.rows.remove([1])
+        keychain._worker.run_now()
         self.assertEqual(window.import_button.text(), tr("library.import"))
+        self.wait(keychain)
 
     def wait(self, dialog, timeout=10.0):
         end = time.monotonic() + timeout
@@ -163,7 +158,7 @@ class KeychainSectionsTest(unittest.TestCase):
     def test_image_error_frames_the_file(self):
         dialog = self.open(source="image", image_path="/chemin/absent.png")
         self.wait(dialog)
-        self.assertTrue(dialog.edit_image.property("error"))
+        self.assertTrue(dialog.table.property("error"))
         self.assertIsNone(dialog.preview.ghost)                # aucune pièce valide avant : rien à estomper
 
     def test_legend_status_and_size_under_the_preview(self):

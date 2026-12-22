@@ -69,14 +69,20 @@ class KeychainDialogTest(unittest.TestCase):
         choice = PLUGIN.choice(dialog)
         self.assertIs(choice.result, shown)
         self.assertEqual(len(self.threads), count, "« Importer » ne recalcule pas")
-        dialog.spin_copies.setValue(3)                         # planche : le modèle affiché, repris lui aussi
-        self.assertIs(PLUGIN.choice(dialog).sheet_entries[0].result, shown)
-        self.assertEqual(len(self.threads), count)
+        dialog.rows.set_copies(0, 3)                           # planche : rangée dans l'aperçu, posée telle quelle
+        self.wait(dialog)
+        plan = dialog.preview_plan()
+        self.assertIsNotNone(plan)
+        count = len(self.threads)
+        choice = PLUGIN.choice(dialog)
+        self.assertIs(choice.plan, plan)
+        self.assertIs(choice.sheet_entries, plan.entries)
+        self.assertEqual(len(self.threads), count, "« Importer » ne recalcule pas la planche")
 
     def test_changed_settings_are_not_taken_from_an_old_preview(self):
         dialog = self.open()
         self.wait(dialog)
-        dialog.edit_text.setPlainText("Léo")                  # aperçu pas encore recalculé
+        dialog.rows.setData(dialog.rows.index(0, 0), "Léo")    # aperçu pas encore recalculé
         self.assertIsNone(PLUGIN.choice(dialog).result)
         self.wait(dialog)
         self.assertIsNotNone(PLUGIN.choice(dialog).result)
@@ -90,13 +96,47 @@ class KeychainDialogTest(unittest.TestCase):
         self.assertTrue(dialog.preview.message)
         self.assertIsNone(PLUGIN.choice(dialog).result)
 
-    def test_batch_shows_no_preview_and_drops_the_running_one(self):
-        dialog = self.open()
-        dialog.edit_text.setPlainText("Emma\nLéo")
-        dialog._worker.run_now()
+    def test_several_names_show_the_whole_sheet_computed_in_the_background(self):
+        dialog = self.open(text="Emma\nLéo")                   # préférences d'avant la liste : deux lignes
+        dialog.rows.set_copies(1, 2)
         self.wait(dialog)
-        self.assertIsNone(dialog.preview.result)
-        self.assertTrue(dialog.preview.message)
+        pieces = dialog.preview.result.pieces
+        self.assertEqual(len(pieces), 3)                        # Emma, Léo × 2 : rangés comme à la pose
+        self.assertTrue(all(piece.text_contours for piece in pieces))
+        self.assertNotIn(threading.get_ident(), self.threads)
+        self.assertEqual(dialog.status.text(), tr("keychain.list.status").format(n=3, w=400.0, h=300.0))
+        count = len(self.threads)
+        dialog.table.selectRow(1)                               # autre ligne choisie : la planche ne change pas
+        self.wait(dialog)
+        self.assertEqual(len(self.threads), count)
+        self.assertIsNotNone(dialog.preview_plan())
+
+    def test_one_line_one_copy_shows_one_keychain(self):
+        dialog = self.open(text="Emma\nLéo")
+        dialog.rows.remove([1])
+        self.wait(dialog)
+        self.assertFalse(getattr(dialog.preview.result, "pieces", None))
+        self.assertIsNone(dialog.preview_plan())
+        self.assertIsNone(PLUGIN.choice(dialog).sheet_entries)
+
+    def test_sheet_with_a_raster_image_shows_the_composed_image(self):
+        from PIL import Image
+        path = os.path.join(self.tmp(), "carre.png")
+        img = Image.new("RGBA", (60, 60), (0, 0, 0, 0))
+        img.paste((20, 20, 20, 255), (10, 10, 50, 50))
+        img.save(path)
+        dialog = self.open(source="image", image_path=path, image_engrave="raster")
+        dialog.rows.set_copies(0, 2)
+        self.wait(dialog)
+        result = dialog.preview.result
+        self.assertEqual(len(result.pieces), 2)
+        self.assertFalse(result.preview_image.isNull())         # affichée sans fichier temporaire
+
+    def tmp(self):
+        import tempfile
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, folder, True)
+        return folder
 
     def test_closing_the_window_frees_the_kept_images(self):
         from laser_studio_plugins.tools.keychain import image as ki

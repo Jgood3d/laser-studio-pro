@@ -234,6 +234,32 @@ class GeneratorsTests(unittest.TestCase):
         self.generators.open_generators("keychain")
         self.assertEqual(seen["keychain"][2], (3.0, 4.0))
 
+    def test_keychain_window_receives_the_sheet_and_places_the_previewed_plan(self):
+        from unittest import mock
+        from laser_studio_plugins.tools.keychain import build as keychain_build
+        from laser_studio_plugins.tools.keychain import sheet as keychain_sheet
+        seen = {}
+
+        class Forms(FakeForms):
+            def generators(self, start, requests):
+                seen.update(requests)
+                return
+        self.make()
+        self.generators.forms = Forms()
+        self.layout.remember_sheet(300.0, 200.0)
+        self.generators.open_generators("keychain")
+        self.assertEqual(seen["keychain"][3], (300.0, 200.0))          # l'aperçu range sur cette feuille
+        # La planche de l'aperçu est posée telle quelle : pas de second rangement
+        params = keychain_generator.KeychainParams(text="")
+        plan = keychain_build.plan_sheet(params, ("Sans Serif", True, False), [("Emma", 2), ("Léo", 1)], 300, 200, 2)
+        choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
+                                 engrave_layer=self.cut, settings={}, job_offset=None, sheet_entries=plan.entries,
+                                 plan=plan, gap=2.0)
+        self.make(generators=("keychain", choice))
+        with mock.patch.object(keychain_sheet, "build_sheet", side_effect=AssertionError("rangée deux fois")):
+            self.generators.open_generators("keychain")
+        self.assertEqual(len(self.document.objects), 6)                 # 3 porte-clés : découpe + gravure
+
     def test_keychain_without_job_position_gets_no_offset_field(self):
         seen = {}
 
