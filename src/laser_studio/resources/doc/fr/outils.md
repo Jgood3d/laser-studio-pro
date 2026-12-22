@@ -62,6 +62,16 @@ tenons (profondeur, largeur du col, variations) se règle finement. Si une
 image est chargée, le puzzle s'ajuste à sa taille : gravez l'image, puis
 découpez le puzzle par-dessus.
 
+L'aperçu montre le puzzle entier, tel qu'il sera découpé : le contour en
+rouge, les coupes entre pièces en bleu. Sous l'aperçu, le nombre de pièces,
+la taille d'une pièce et celle du puzzle. Zoomez avec les boutons − et +, la
+molette ou Ctrl++ / Ctrl+-, déplacez la vue en la faisant glisser ;
+« Cadrer » ou un double-clic revient au puzzle entier. Un réglage
+impossible (des pièces de moins de 3 mm, par exemple) encadre le champ en
+cause en rouge, l'aperçu dit quoi corriger et « Importer » reste grisé
+jusqu'à la correction. « Importer » pose exactement le puzzle de
+l'aperçu.
+
 ### Guirlande / Prénom
 
 **Outils › Guirlande / Prénom…** Deux usages, un seul réglage de texte.

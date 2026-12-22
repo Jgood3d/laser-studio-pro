@@ -1,122 +1,170 @@
-"""Dialogue puzzle : valeurs toujours visibles (QLabel + boutons − / +), aperçu live."""
-from PyQt6.QtCore import Qt, QPointF, QRectF, pyqtSignal
-from PyQt6.QtGui import QPainter, QPen, QColor, QPainterPath
+"""Dialogue puzzle : valeurs toujours visibles (QLabel + boutons − / +), aperçu du vrai puzzle.
+
+L'aperçu est calculé ET dessiné dans un fil à part (BackgroundPreview) : le fil de l'interface ne fait que poser
+l'image. Le zoom refait l'image à la nouvelle échelle avec le puzzle gardé (net à tout zoom)."""
+from PyQt6.QtCore import Qt, QPointF, QRectF, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor, QImage, QPainter, QPalette, QPen, QPolygonF, QTransform
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QComboBox, QDialogButtonBox, QLabel, QWidget, QGroupBox,
     QToolButton,
 )
-from laser_studio.plugin_api import tr
-from laser_studio.plugin_ui import double_spin, int_spin, layer_label, theme_color
+from laser_studio.plugin_api import generator_error_text, get_current_language, tr
+from laser_studio.plugin_ui import (
+    BackgroundPreview, double_spin, int_spin, layer_label, palette_icon, theme_color, zoom_shortcuts,
+)
 
-from .geometry import PuzzleParams, build_puzzle, generate_jigsaw_edge, new_seed
+from .geometry import PuzzleError, PuzzleParams, build_puzzle, new_seed, validate_params
+
+# Couleurs des tracés de l'aperçu, reprises par les pastilles de la légende
+EDGE_COLORS = {"outline": "#ff4b4b", "edges": "#4da6ff"}
+PAD = 16                     # marge (px) autour du puzzle cadré
+ZOOM_STEP = 1.25             # un cran de zoom de l'aperçu (boutons, molette, Ctrl++ / Ctrl+-)
+ZOOM_MAX = 16.0
+GHOST_OPACITY = 0.3          # dernier puzzle valide, estompé, sous un message d'erreur
+BUSY_DELAY_MS = 150          # « Calcul de l'aperçu… » n'apparaît qu'au-delà de ce délai
+MUTED = "color: palette(placeholder-text);"     # texte discret, couleur du thème
+# Champs en cause pour chaque code d'erreur (PuzzleError) : encadrés en rouge (propriété « error » du thème).
+# « piece_too_small » : choisis selon le côté trop petit (voir _error_fields_for).
+ERROR_FIELDS = {"size": ("spin_w", "spin_h"), "grid": ("spin_cols", "spin_rows")}
 
 
-class TabShapePreview(QWidget):
+def fit_scale(width_mm, height_mm, width_px, height_px):
+    """Échelle (px/mm) du puzzle entier cadré dans l'aperçu (zoom 1)."""
+    return max(1e-6, min((width_px - 2 * PAD) / max(width_mm, 1e-6), (height_px - 2 * PAD) / max(height_mm, 1e-6)))
+
+
+def render_puzzle(result, width, height, zoom, pan, ratio):
+    """Image (fond transparent) du puzzle vu à `zoom`, déplacé de `pan` (px), dans un aperçu de `width` x `height`
+    px. Faite dans le fil de l'aperçu : QImage et QPainter y sont permis. Une polyligne par arête : un seul chemin
+    de milliers de sous-chemins coûte 9 fois plus cher à lisser (étude du puzzle, O1). Renvoie (image, échelle)."""
+    image = QImage(max(1, round(width * ratio)), max(1, round(height * ratio)),
+                   QImage.Format.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(ratio)
+    image.fill(Qt.GlobalColor.transparent)
+    scale = fit_scale(result.width, result.height, width, height) * zoom
+    view = QTransform()
+    view.translate(width / 2 + pan.x(), height / 2 + pan.y())
+    view.scale(scale, -scale)                                        # Y vers le haut, comme le canevas
+    view.translate(-(result.x_offset + result.width / 2), -(result.y_offset + result.height / 2))
+    p = QPainter(image)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    for key, lines in (("edges", result.edges), ("outline", [result.outline])):    # contour par-dessus
+        p.setPen(QPen(QColor(EDGE_COLORS[key]), 1.3))
+        for line in lines:
+            p.drawPolyline(view.map(QPolygonF([QPointF(x, y) for x, y in line])))
+    p.end()
+    return image, scale
+
+
+class PuzzlePreview(QWidget):
+    """Aperçu du puzzle : pose l'image faite dans le fil, avec zoom (boutons, molette), glisser pour déplacer et
+    double-clic pour cadrer. Chaque changement de vue émet `view_changed` : la fenêtre refait l'image à la nouvelle
+    échelle ; en attendant, l'image affichée est étirée et déplacée pour suivre le geste."""
+
+    view_changed = pyqtSignal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumSize(300, 220)
-        self.params = dict(tab_depth=0.22, tab_span=0.34, neck_width=0.45, style="Classique")
-        self._seed = 11
+        self.image = None
+        self._image_view = None             # (centre + déplacement, échelle) de l'image posée
+        self._dims = (1.0, 1.0)             # largeur, hauteur (mm) du puzzle de l'image
+        self.message = ""                   # erreur : dite par-dessus le dernier puzzle valide, estompé
+        self.zoom = 1.0                     # 1 : le puzzle entier, cadré
+        self.pan = QPointF()                # déplacement de la vue (px), zoom > 1 seulement
+        self._drag = None
 
-    def set_params(self, **kw):
-        self.params.update(kw)
+    def view(self):
+        """Ce que le fil doit dessiner : largeur, hauteur (px), zoom, déplacement, densité de pixels de l'écran."""
+        return self.width(), self.height(), self.zoom, QPointF(self.pan), self.devicePixelRatioF()
+
+    def set_image(self, image, dims, view, scale):
+        """Image faite par `render_puzzle` pour `view` (voir `view()`), puzzle de `dims` (mm)."""
+        self.image = image
+        self._dims = dims
+        width, height, _zoom, pan, _ratio = view
+        self._image_view = (QPointF(width / 2, height / 2) + pan, scale)
         self.update()
+
+    def set_message(self, message):
+        self.message = message
+        self.update()
+
+    # -- zoom : boutons, molette, glisser pour déplacer ; « Cadrer » revient au puzzle entier ------------------
+    def zoom_in(self):
+        self._set_zoom(self.zoom * ZOOM_STEP)
+
+    def zoom_out(self):
+        self._set_zoom(self.zoom / ZOOM_STEP)
+
+    def fit(self):
+        self._set_zoom(1.0)
+
+    def _set_zoom(self, zoom, anchor=None):
+        """Zoom borné ; `anchor` (px) reste sous la souris, sinon le centre de l'aperçu."""
+        zoom = min(max(zoom, 1.0), ZOOM_MAX)     # jamais plus petit que le puzzle cadré
+        if zoom == 1.0:
+            self.pan = QPointF()
+        else:
+            center = QPointF(self.width() / 2, self.height() / 2)
+            rel = (anchor if anchor is not None else center) - center
+            self.pan = rel - (rel - self.pan) * (zoom / self.zoom)
+        self.zoom = zoom
+        self._view_changed()
+
+    def _view_changed(self):
+        self.update()
+        self.view_changed.emit()
+
+    def wheelEvent(self, event):
+        step = event.angleDelta().y()
+        if step:
+            self._set_zoom(self.zoom * (ZOOM_STEP if step > 0 else 1 / ZOOM_STEP), event.position())
+        event.accept()
+
+    def mousePressEvent(self, event):
+        self._drag = event.position()
+
+    def mouseMoveEvent(self, event):
+        if self._drag is not None and self.zoom > 1.0:
+            self.pan += event.position() - self._drag
+            self._drag = event.position()
+            self._view_changed()
+
+    def mouseReleaseEvent(self, _event):
+        self._drag = None
+
+    def mouseDoubleClickEvent(self, _event):
+        self.fit()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.view_changed.emit()
 
     def paintEvent(self, _event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
-        style = self.params.get("style", "Classique")
-        w, h = self.width(), self.height()
-        if style == "Organique":
-            self._paint_grid(p, organic=True)
-        else:
-            self._paint_edge(p, QRectF(8, 8, w * 0.44, h - 16))
-            self._paint_grid(p, organic=False, rect=QRectF(w * 0.48, 8, w * 0.50, h - 16))
+        p.setPen(self.palette().color(QPalette.ColorRole.Mid))      # bord : le fond clair se confond avec la fenêtre
+        p.drawRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
+        if self.image is not None:
+            # L'image a été faite pour une vue peut-être déjà changée (zoom, déplacement, taille) : on l'étire et la
+            # déplace jusqu'à ce que la nouvelle arrive du fil.
+            origin, scale = self._image_view
+            now = fit_scale(*self._dims, self.width(), self.height()) * self.zoom
+            p.save()
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            p.setOpacity(GHOST_OPACITY if self.message else 1.0)
+            p.translate(QPointF(self.width() / 2, self.height() / 2) + self.pan)
+            p.scale(now / scale, now / scale)
+            p.translate(-origin)
+            p.drawImage(0, 0, self.image)
+            p.restore()
+        if self.message:
+            p.setPen(self.palette().color(QPalette.ColorRole.WindowText))
+            p.drawText(QRectF(self.rect()).adjusted(24, 24, -24, -24),
+                       Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.message)
         p.end()
-
-    def _paint_edge(self, p, rect):
-        p.save()
-        p.setPen(QPen(QColor("#3a4050"), 1))
-        p.drawRoundedRect(rect, 6, 6)
-        edge = generate_jigsaw_edge(
-            (0, 0), (40.0, 0), +1,
-            tab_depth=self.params["tab_depth"],
-            tab_span=self.params["tab_span"],
-            neck_width=self.params["neck_width"],
-            t_mid=0.50, jitter=0.0,
-        )
-        xs = [pt[0] for pt in edge]
-        ys = [pt[1] for pt in edge]
-        min_x, max_x = min(xs), max(xs)
-        min_y, max_y = min(ys), max(ys)
-        pad = 12
-        span_x = max(max_x - min_x, 1e-6)
-        span_y = max(max_y - min_y, 1e-6)
-        s = min((rect.width() - 2 * pad) / span_x, (rect.height() - 2 * pad) / span_y)
-        cx, cy = rect.center().x(), rect.center().y()
-        mid_x, mid_y = (min_x + max_x) / 2, (min_y + max_y) / 2
-        path = QPainterPath()
-        for i, (x, y) in enumerate(edge):
-            px = cx + (x - mid_x) * s
-            py = cy - (y - mid_y) * s
-            if i == 0:
-                path.moveTo(px, py)
-            else:
-                path.lineTo(px, py)
-        p.setPen(QPen(QColor("#4a5160"), 1, Qt.PenStyle.DashLine))
-        y0 = cy - (0 - mid_y) * s
-        p.drawLine(QPointF(rect.left() + pad, y0), QPointF(rect.right() - pad, y0))
-        p.setPen(QPen(QColor("#ff4b4b"), 2.4))
-        p.drawPath(path)
-        p.setPen(QColor("#8b93a7"))
-        p.drawText(rect.adjusted(8, 4, -8, -4),
-                   Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft, "Forme du tenon")
-        p.restore()
-
-    def _paint_grid(self, p, organic=False, rect=None):
-        if rect is None:
-            rect = QRectF(self.rect()).adjusted(8, 8, -8, -8)
-        p.save()
-        p.setPen(QPen(QColor("#3a4050"), 1))
-        p.drawRoundedRect(rect, 6, 6)
-        params = PuzzleParams(
-            width=40, height=40, nx=2, ny=2,
-            style="Organique" if organic else "Classique",
-            seed=self._seed,
-            tab_depth=self.params["tab_depth"],
-            tab_span=self.params["tab_span"],
-            neck_width=self.params["neck_width"],
-            pos_random=0.5, jitter=0.08,
-        )
-        result = build_puzzle(params)
-        all_x = [pt[0] for piece in result.pieces for pt in piece.cut]
-        all_y = [pt[1] for piece in result.pieces for pt in piece.cut]
-        min_x, max_x = min(all_x), max(all_x)
-        min_y, max_y = min(all_y), max(all_y)
-        pad = 12
-        span_x = max(max_x - min_x, 1e-6)
-        span_y = max(max_y - min_y, 1e-6)
-        s = min((rect.width() - 2 * pad) / span_x, (rect.height() - 2 * pad) / span_y)
-        cx, cy = rect.center().x(), rect.center().y()
-        mid_x, mid_y = (min_x + max_x) / 2, (min_y + max_y) / 2
-        p.setPen(QPen(QColor("#ff4b4b"), 1.4))
-        for piece in result.pieces:
-            path = QPainterPath()
-            for i, (x, y) in enumerate(piece.cut):
-                px = cx + (x - mid_x) * s
-                py = cy - (y - mid_y) * s
-                if i == 0:
-                    path.moveTo(px, py)
-                else:
-                    path.lineTo(px, py)
-            path.closeSubpath()
-            p.drawPath(path)
-        p.setPen(QColor("#8b93a7"))
-        p.drawText(rect.adjusted(8, 4, -8, -4),
-                   Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft,
-                   "Aperçu 2×2 (ondulé)" if organic else "Aperçu 2×2")
-        p.restore()
 
 
 class PlusMinusRow(QWidget):
@@ -253,7 +301,6 @@ class PuzzleGeneratorDialog(QDialog):
 
         def pm(label, lo, hi, key, default, step=0.01):
             w = PlusMinusRow(label, lo, hi, saved.get(key, default), step=step)
-            w.changed.connect(self._update_preview)
             shape_lay.addWidget(w)
             return w
 
@@ -264,38 +311,181 @@ class PuzzleGeneratorDialog(QDialog):
         self.row_jitter = pm(tr("puzzle.tab_jitter"), 0.00, 0.30, "jitter", 0.10)
         left.addWidget(self.grp_shape)
 
-        buttons = QDialogButtonBox(
+        self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        left.addWidget(buttons)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        left.addWidget(self.buttons)
 
         right = QVBoxLayout()
-        right.addWidget(QLabel(tr("puzzle.preview")))
-        self.preview = TabShapePreview()
+        self.preview = PuzzlePreview()
+        # En haut : légende en pastilles et zoom ; en bas : état du calcul et dimensions
+        head = QHBoxLayout()
+        legend = QLabel("&nbsp;&nbsp;&nbsp;".join(
+            f'<span style="color:{EDGE_COLORS[key]}">\u25cf</span>&nbsp;{tr(f"puzzle.legend.{key}")}'
+            for key in ("outline", "edges")))
+        legend.setWordWrap(True)
+        head.addWidget(legend, 1)
+        for icon, tip, slot in (("zoom-out", tr("ui.zoom_out_tip"), self.preview.zoom_out),
+                                ("zoom-in", tr("ui.zoom_in_tip"), self.preview.zoom_in),
+                                ("zoom-fit-best", tr("puzzle.zoom_fit"), self.preview.fit)):
+            button = QToolButton()
+            button.setIcon(palette_icon(icon, self.palette()))
+            button.setToolTip(tip)
+            button.setAutoRaise(True)
+            button.clicked.connect(slot)
+            head.addWidget(button)
+        zoom_shortcuts(self, self.preview.zoom_in, self.preview.zoom_out)
+        right.addLayout(head)
         right.addWidget(self.preview, 1)
+        foot = QHBoxLayout()
+        self.status = QLabel()
+        self.size_label = QLabel()
+        for label in (self.status, self.size_label):
+            label.setStyleSheet(MUTED)
+            label.setMinimumHeight(label.fontMetrics().height())    # vide (erreur), la ligne garde sa place
+        foot.addWidget(self.status, 1)
+        foot.addWidget(self.size_label)
+        right.addLayout(foot)
         hint = QLabel(tr("puzzle.tab_hint"))
         hint.setWordWrap(True)
-        hint.setStyleSheet("color: #8b93a7; font-size: 12px;")
+        hint.setStyleSheet(MUTED + " font-size: 12px;")
         right.addWidget(hint)
 
         root.addLayout(left, 3)
         root.addLayout(right, 4)
-        self.combo_style.currentIndexChanged.connect(self._update_preview)
         self._on_style_changed()
-        self._update_preview()
+
+        # Aperçu calculé et dessiné dans un fil à part, 180 ms après le dernier changement : la fenêtre ne fige pas.
+        self._worker = BackgroundPreview(self._prepare_preview, self._show_preview, 180, self)
+        self._built = {}                         # dernier puzzle calculé dans le fil : {"key", "result"}
+        self._shown = (None, None)               # (réglages, puzzle) de l'aperçu affiché
+        self._shown_grid = (1, 1)                # (colonnes, lignes) de ce puzzle
+        self._last_valid = None                  # dernier puzzle valide, montré estompé sous une erreur
+        self._error_fields = []                  # champs encadrés en rouge
+        self._busy_timer = QTimer(self)
+        self._busy_timer.setSingleShot(True)
+        self._busy_timer.setInterval(BUSY_DELAY_MS)
+        # « Calcul de l'aperçu… » seulement si le calcul dure : quelques ms ne doivent pas faire clignoter l'état
+        self._busy_timer.timeout.connect(lambda: self._refresh_status(True))
+        self._worker.busy_changed.connect(self._show_busy)
+        for widget in (self.spin_w, self.spin_h, self.spin_cols, self.spin_rows, self.spin_x, self.spin_y):
+            widget.valueChanged.connect(self._worker.schedule)
+        self.combo_style.currentIndexChanged.connect(self._worker.schedule)
+        for row in (self.row_depth, self.row_span, self.row_neck, self.row_pos, self.row_jitter):
+            row.changed.connect(self._worker.schedule)
+        self.preview.view_changed.connect(self._worker.run_now)    # zoom : seule l'image est refaite
+        self._worker.run_now()                   # la fenêtre s'ouvre sans attendre le calcul
 
     def _on_style_changed(self):
         self.grp_shape.setEnabled(self.combo_style.currentData() == "Classique")
 
-    def _update_preview(self):
-        self.preview.set_params(
-            style=self.combo_style.currentData(),
-            tab_depth=self.row_depth.value(),
-            tab_span=self.row_span.value(),
-            neck_width=self.row_neck.value(),
-        )
+    # -- aperçu ---------------------------------------------------------------------------------------------
+    @staticmethod
+    def _preview_key(params):
+        """Ce qui fait le puzzle : tous les réglages sauf le calque (le même puzzle va sur n'importe quel calque)."""
+        return repr({k: v for k, v in vars(params).items() if k != "cut_layer_id"})
+
+    def _prepare_preview(self):
+        """Fil de l'interface : lit et vérifie les réglages (erreur dans la fenêtre, tout de suite), puis renvoie le
+        calcul et le dessin à faire dans le fil de l'aperçu."""
+        params = self.params()
+        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        try:
+            validate_params(params)
+        except PuzzleError as e:
+            self._mark_error(self._error_fields_for(e, params))
+            ok.setEnabled(False)
+            self._shown = (None, None)
+            self.preview.set_message(generator_error_text("puzzle", e))
+            self._refresh_status()
+            ghost = self._last_valid
+            if ghost is None:
+                return None
+            view = self.preview.view()
+            return lambda: (None, ghost, None, view, *render_puzzle(ghost, *view))   # zoom sur le puzzle estompé
+        self._mark_error([])
+        ok.setEnabled(True)
+        key, view, built = self._preview_key(params), self.preview.view(), self._built
+        grid = (params.nx, params.ny)
+
+        def job():
+            if built.get("key") == key:
+                result = built["result"]                # même puzzle, autre vue (zoom) : seule l'image est refaite
+            else:
+                result = build_puzzle(params, with_pieces=False)    # l'aperçu dessine les arêtes, pas les pièces
+                built.update(key=key, result=result)
+            return (key, result, grid, view, *render_puzzle(result, *view))
+        return job
+
+    def _show_preview(self, res, error):
+        """Résultat du fil, rendu au fil de l'interface : (réglages ou None si erreur, puzzle, (colonnes, lignes),
+        vue, image, échelle)."""
+        if error is not None:
+            raise error                              # réglages vérifiés avant : une erreur ici est un bogue
+        key, result, grid, view, image, scale = res
+        self.preview.set_image(image, (result.width, result.height), view, scale)
+        if key is not None:
+            self._shown = (key, result)
+            self._shown_grid = grid
+            self._last_valid = result
+            self.preview.set_message("")
+        self._refresh_status()
+
+    def _show_busy(self, busy):
+        if busy:
+            self._busy_timer.start()
+        else:
+            self._busy_timer.stop()
+            self._refresh_status()
+
+    def _refresh_status(self, busy=False):
+        """Sous l'aperçu : « Calcul de l'aperçu… » ou « Aperçu à jour », le nombre et la taille des pièces."""
+        _key, result = self._shown
+        self.status.setText(tr("puzzle.computing") if busy else tr("puzzle.status_ok") if result is not None else "")
+        if result is None:
+            self.size_label.setText("")
+            return
+        nx, ny = self._shown_grid                # celles du puzzle affiché, pas des champs (calcul peut-être en cours)
+        size = tr("puzzle.preview_size").format(
+            count=nx * ny, pw=self._mm(result.width / nx), ph=self._mm(result.height / ny),
+            w=self._mm(result.width), h=self._mm(result.height))
+        self.size_label.setText(size)
+
+    @staticmethod
+    def _mm(value):
+        text = f"{value:.1f}"
+        return text if get_current_language() == "en" else text.replace(".", ",")
+
+    def _error_fields_for(self, error, params):
+        """Champs à encadrer pour l'erreur : pièces trop petites, les colonnes et/ou les lignes en cause."""
+        if error.code == "piece_too_small":
+            names = [name for name, side in (("spin_cols", params.width / params.nx),
+                                             ("spin_rows", params.height / params.ny))
+                     if side < error.info["minimum"]]
+        else:
+            names = ERROR_FIELDS.get(error.code, ())
+        return [getattr(self, name) for name in names]
+
+    def _mark_error(self, fields):
+        """Encadre en rouge les champs `fields` (liste vide : plus d'erreur)."""
+        for widget in set(self._error_fields) | set(fields):
+            widget.setProperty("error", widget in fields)
+            widget.style().unpolish(widget)      # le thème relit la propriété
+            widget.style().polish(widget)
+            widget.update()
+        self._error_fields = fields
+
+    def preview_busy(self) -> bool:
+        """Vrai tant que l'aperçu attend ou fait un calcul."""
+        return self._worker.busy()
+
+    def preview_result(self):
+        """Le puzzle de l'aperçu s'il correspond aux réglages affichés, sinon None : « Importer » le reprend tel quel
+        au lieu de le recalculer."""
+        key, result = self._shown
+        return result if result is not None and key == self._preview_key(self.params()) else None
 
     def cut_layer_id(self):
         return self.combo_layer.currentData()

@@ -152,11 +152,41 @@ TEXTS = {
         "de": "Größenvariation",
         "es": "Variación de tamaño",
     },
-    "puzzle.preview": {
-        "fr": "Aperçu :",
-        "en": "Preview:",
-        "de": "Vorschau:",
-        "es": "Vista previa:",
+    "puzzle.legend.outline": {
+        "fr": "Contour",
+        "en": "Outline",
+        "de": "Umriss",
+        "es": "Contorno",
+    },
+    "puzzle.legend.edges": {
+        "fr": "Coupes entre pièces",
+        "en": "Cuts between pieces",
+        "de": "Schnitte zwischen Teilen",
+        "es": "Cortes entre piezas",
+    },
+    "puzzle.zoom_fit": {
+        "fr": "Cadrer le puzzle (double-clic)",
+        "en": "Fit the puzzle (double-click)",
+        "de": "Puzzle einpassen (Doppelklick)",
+        "es": "Encuadrar el puzzle (doble clic)",
+    },
+    "puzzle.computing": {
+        "fr": "Calcul de l'aperçu…",
+        "en": "Computing the preview…",
+        "de": "Vorschau wird berechnet…",
+        "es": "Calculando la vista previa…",
+    },
+    "puzzle.status_ok": {
+        "fr": "Aperçu à jour",
+        "en": "Preview up to date",
+        "de": "Vorschau aktuell",
+        "es": "Vista previa actualizada",
+    },
+    "puzzle.preview_size": {
+        "fr": "{count} pièces de {pw} × {ph} mm · {w} × {h} mm",
+        "en": "{count} pieces of {pw} × {ph} mm · {w} × {h} mm",
+        "de": "{count} Teile von {pw} × {ph} mm · {w} × {h} mm",
+        "es": "{count} piezas de {pw} × {ph} mm · {w} × {h} mm",
     },
     "puzzle.tab_hint": {
         "fr": "Forme du tenon : réglage avec − et +.\nCol étroit + tête ronde = puzzle classique.",
