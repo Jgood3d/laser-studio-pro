@@ -271,6 +271,29 @@ class JobsApiTests(unittest.TestCase):
         self.assertEqual(log.mimetype, "text/plain")
         self.assertIn(b"Streamer", log.data)
 
+    def test_clear_history_is_admin_only_and_keeps_the_running_job(self):
+        store = self.app.extensions["compagnon_auth"]
+        code, _ = store.new_pairing_code(role="admin")
+        token, _ = store.pair(code, "Admin")
+        admin = {"Authorization": f"Bearer {token}"}
+
+        def upload(data):
+            return self.client.post("/api/1/machines/simulation/gcode", headers=self.auth,
+                                    data={"file": (io.BytesIO(data), "piece.gcode")},
+                                    content_type="multipart/form-data").get_json()
+
+        done = upload(SHORT)
+        self.assertTrue(wait_for(lambda: self.machine.job is None))
+        logs = self.app.extensions["compagnon_jobs"].logs_dir
+        running = upload(LONG)
+        self.assertEqual(self.client.delete("/api/1/jobs", headers=self.auth).status_code, 403)
+        self.assertEqual(self.client.delete("/api/1/jobs", headers=admin).get_json(), {"removed": 1})
+        history = self.client.get("/api/1/jobs", headers=self.auth).get_json()["jobs"]
+        self.assertEqual([j["id"] for j in history], [running["id"]])
+        self.assertFalse(os.path.exists(os.path.join(logs, f"{done['id']}.log")))
+        self.client.post("/api/1/machines/simulation/jobs/current/cancel", headers=self.auth)
+        self.assertTrue(wait_for(lambda: self.machine.job is None))
+
     def test_follow_cancel_and_stop(self):
         file_id = self.client.post("/api/1/files", headers=self.auth, content_type="multipart/form-data",
                                    data={"file": (io.BytesIO(LONG), "long.gcode")}).get_json()["id"]
