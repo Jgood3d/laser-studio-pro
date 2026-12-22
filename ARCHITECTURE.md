@@ -669,9 +669,9 @@ Fichier › Paramètres → page Caméra (CameraPage)
 
 | Fichier | Rôle |
 |---------|------|
-| **laser_studio_plugins/tools/puzzle/geometry.py** | Géométrie jigsaw (ergot à col étroit et tête ronde qui déborde : 3 Béziers, dimensionné sur la plus petite dimension d'une pièce, hauteur plafonnée par `MAX_TAB_DEPTH` = 0,30) + grille ondulée ; validation ; `PuzzleResult` : `pieces` (aperçu seulement), **`outline`** (contour extérieur fermé, agrandi de kerf/2) et **`edges`** (arêtes internes, chacune une seule fois, tracés ouverts) |
-| **laser_studio_plugins/tools/puzzle/dialog.py** | `PuzzleGeneratorDialog` (aperçu live, réglages forme, calque de découpe) |
-| **laser_studio_plugins/tools/puzzle/build.py** (`to_objects`) | `outline` + `edges` → 2 `SvgPathObject` (contour fermé ; arêtes internes regroupées en un objet) |
+| **laser_studio_plugins/tools/puzzle/geometry.py** | Géométrie jigsaw (ergot à col étroit et tête ronde qui déborde : 3 Béziers, dimensionné sur la plus petite dimension d'une pièce, hauteur plafonnée par `MAX_TAB_DEPTH` = 0,30) + grille ondulée ; validation ; graine du tirage (`PuzzleParams.seed`, `new_seed()` pour un nouveau tirage : mêmes réglages = même puzzle) ; `build_puzzle(params, with_pieces=False)` saute les contours de pièces (import) ; `PuzzleResult` : `pieces` (aperçu seulement), **`outline`** (contour extérieur fermé, agrandi de kerf/2) et **`edges`** (arêtes internes, chacune une seule fois, tracés ouverts) |
+| **laser_studio_plugins/tools/puzzle/dialog.py** | `PuzzleGeneratorDialog` (aperçu live, réglages forme, calque de découpe ; graine gardée dans `settings()["seed"]`, tirée si les réglages n'en ont pas) |
+| **laser_studio_plugins/tools/puzzle/build.py** (`to_objects`) | `outline` + `edges` → 2 `SvgPathObject` (contour fermé ; arêtes internes en un seul tracé ouvert, `compound_path_object(..., closed=False)`) |
 | **GeneratorsController.open_puzzle_generator** | Fenêtre des générateurs ouverte sur le puzzle (`open_generators`), puis `build` du plugin (`laser_studio_plugins/tools/puzzle/build.py`) : placement sur canevas |
 | **ui/vector_editor/tab.py** (`EDIT_ACTIONS`) | Bouton « Générateurs » de la barre d'édition (fenêtre unique des générateurs) ; `EDIT_GROUPS` range les outils plus rares dans les boutons à menu « Disposer », « Combiner » et « Tracés et textes » (`_grouped`) |
 | **laser_studio_plugins/tools/puzzle/texts.py** | Clés `menu.tools.puzzle`, `ui.vector_puzzle_*`, `puzzle.*`, `puzzle.err.*` | ; ajoutées aux traductions à la découverte du plugin

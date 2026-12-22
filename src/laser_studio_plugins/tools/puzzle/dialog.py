@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.plugin_api import tr
 from laser_studio.plugin_ui import double_spin, int_spin, layer_label, theme_color
 
-from .geometry import PuzzleParams, build_puzzle, generate_jigsaw_edge
+from .geometry import PuzzleParams, build_puzzle, generate_jigsaw_edge, new_seed
 
 
 class TabShapePreview(QWidget):
@@ -189,6 +189,10 @@ class PuzzleGeneratorDialog(QDialog):
         self.resize(740, 520)
         self.layers = layers or []
         saved = saved_settings or {}
+        # Graine du tirage, gardée avec les réglages : mêmes réglages = même puzzle. Anciens réglages sans graine
+        # (ou graine illisible) : on en tire une, enregistrée à la validation.
+        seed = saved.get("seed")
+        self.seed = seed if isinstance(seed, int) and not isinstance(seed, bool) else new_seed()
 
         if target_image_rect:
             self.def_x, self.def_y, self.def_w, self.def_h = target_image_rect
@@ -311,6 +315,7 @@ class PuzzleGeneratorDialog(QDialog):
             neck_width=self.row_neck.value(),
             pos_random=self.row_pos.value(),
             jitter=self.row_jitter.value(),
+            seed=self.seed,
         )
 
     def settings(self):
@@ -327,4 +332,5 @@ class PuzzleGeneratorDialog(QDialog):
             "neck_width": self.row_neck.value(),
             "pos_random": self.row_pos.value(),
             "jitter": self.row_jitter.value(),
+            "seed": self.seed,
         }
