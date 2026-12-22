@@ -157,8 +157,11 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
   jamais `QFontComboBox`, qui affiche « Rubik [NONE] » quand une police existe
   deux fois), `BackgroundPreview` (aperçu calculé en arrière-plan : délai
   anti-rafale, un seul fil, ticket qui jette les résultats périmés),
-  `palette_icon` (icône du thème, comme dans l'application) et `zoom_shortcuts`
-  (Ctrl++ / Ctrl+- d'un aperçu, comme dans « Graver »).
+  `palette_icon` (icône du thème, comme dans l'application), `zoom_shortcuts`
+  (Ctrl++ / Ctrl+- d'un aperçu, comme dans « Graver ») et `ui/widgets/form_controls.py` :
+  `Section` (section repliable ; l'outil garde l'état replié dans ses réglages),
+  `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox) et `with_slider`
+  (curseur à côté d'un champ numérique).
 
 Le bouton du bas de la fenêtre des générateurs porte « Importer ». Une page
 qui veut un autre texte (« Poser la planche ») émet son signal

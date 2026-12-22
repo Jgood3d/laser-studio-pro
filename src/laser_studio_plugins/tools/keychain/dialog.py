@@ -14,8 +14,9 @@ from laser_studio.plugin_api import (
     MODE_CUT, generator_error_text, get_current_language, get_logger, plate_3d, plate_texture, tr,
 )
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, BackgroundPreview, double_spin,
-    fit_scroll_width, import_names, layer_label, palette_icon, texture_from_pil, theme_color, zoom_shortcuts,
+    ENGRAVE_MODE, TEXT_FONT, ChoiceButtons, FontComboBox, Plate3DPanel, BackgroundPreview, Section, double_spin,
+    fit_scroll_width, import_names, layer_label, palette_icon, texture_from_pil, theme_color, with_slider,
+    zoom_shortcuts,
 )
 
 from . import build as kb
@@ -23,7 +24,6 @@ from . import generator as kg
 from . import image as ki
 from .sheet import SheetError, SheetPlan
 from .rows import COPIES, VALUE, KeychainRows, rows_from_settings, split_lines
-from .widgets import ChoiceButtons, Section, with_slider
 
 
 log = get_logger()

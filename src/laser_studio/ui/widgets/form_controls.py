@@ -1,4 +1,5 @@
-"""Éléments de la fenêtre du porte-clés : section repliable et curseur lié à un champ numérique."""
+"""Briques des fenêtres de réglages (générateurs) : section repliable, choix en boutons côte à côte, curseur lié
+à un champ numérique. Prêtées aux plugins par plugin_ui."""
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QHBoxLayout, QPushButton, QSlider, QToolButton, QVBoxLayout,
                              QWidget)
