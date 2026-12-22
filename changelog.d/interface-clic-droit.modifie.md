@@ -1,0 +1,2 @@
+**Clic droit plus court sur le canevas.** Sur une sélection, huit lignes seulement (Couper, Copier, Coller, Dupliquer, Calque, Ordre, une ligne propre à l'objet, Supprimer). « Grouper » s'écrit en un mot, une image propose « Recadrer l'image » et plus « Texte de médaille ». Les autres actions restent dans la recherche F3.
+Code : `ui/vector_editor/context_menu.py`, `vector/text_follow.py`. Tests : `test_canvas_groups_and_menu.py`, `test_canvas_tools.py`.

@@ -6,7 +6,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from PyQt6.QtWidgets import QApplication, QProxyStyle, QStyleFactory
+from PyQt6.QtWidgets import (QAbstractSpinBox, QApplication, QLabel, QLineEdit, QProxyStyle, QSizePolicy,
+                             QStyleFactory)
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette
 
 from laser_studio.core.paths import resource_candidates
@@ -1092,6 +1093,14 @@ def _shell_stylesheet(c: dict) -> str:
         background-color: {sidebar};
         border-bottom: 1px solid {edge};
     }}
+    QToolBar#main_toolbar {{
+        background-color: {sidebar};
+        border: none;
+        border-bottom: 1px solid {edge};
+    }}
+    QWidget#toolbar_spacer {{
+        background: transparent;
+    }}
     QLabel#app_badge {{
         background-color: {c["accent"]};
         color: {c["on_accent"]};
@@ -1186,6 +1195,31 @@ def _shell_stylesheet(c: dict) -> str:
         height: 1px;
         margin: 6px 8px;
     }}
+    QToolBar#edit_bar {{
+        background: transparent;
+        border: none;
+        spacing: 2px;
+    }}
+    QToolBar#edit_bar QToolButton {{
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        padding: 4px 6px;
+    }}
+    QToolBar#edit_bar QToolButton[popupMode="2"] {{
+        padding-right: 16px;
+    }}
+    QToolBar#edit_bar QToolButton:hover {{
+        background-color: {c["button_hover"]};
+    }}
+    QToolBar#edit_bar QToolButton:checked {{
+        background-color: {_rgba(c["accent"], 0.22)};
+    }}
+    QToolBar#edit_bar::separator {{
+        background-color: {edge};
+        width: 1px;
+        margin: 6px 4px;
+    }}
     QLabel#canvas_hint {{
         background-color: {sidebar};
         border-top: 1px solid {edge};
@@ -1195,6 +1229,10 @@ def _shell_stylesheet(c: dict) -> str:
     """
 
 
+# Marge à gauche des chiffres d'un champ numérique, en px (celui des autres champs est à 8 px du bord).
+SPIN_TEXT_MARGIN = 8
+
+
 class _ThemeStyle(QProxyStyle):
     """Fusion, avec des icônes désactivées dans la couleur « désactivé » du thème, à demi transparentes : Fusion
     les laissait presque aussi visibles que les actives (foncées en clair, claires en sombre). Vaut pour toutes
@@ -1202,6 +1240,19 @@ class _ThemeStyle(QProxyStyle):
 
     def __init__(self):
         super().__init__(QStyleFactory.create("Fusion"))
+
+    def polish(self, target):
+        # Libellé d'un formulaire (QFormLayout.addRow le lie à son champ) : il prend la hauteur de la rangée, son
+        # texte se centre sur le champ au lieu de rester en haut, plus petit que lui.
+        if isinstance(target, QLabel) and target.buddy() is not None:
+            policy = target.sizePolicy()
+            policy.setVerticalPolicy(QSizePolicy.Policy.Expanding)
+            target.setSizePolicy(policy)
+        # Chiffres d'un champ numérique : la même marge à gauche que le texte des autres champs (le style ignore
+        # le « padding » de la feuille de style pour le texte d'un QAbstractSpinBox).
+        if isinstance(target, QAbstractSpinBox) and (edit := target.findChild(QLineEdit)) is not None:
+            edit.setTextMargins(SPIN_TEXT_MARGIN, 0, 0, 0)
+        return super().polish(target)
 
     def generatedIconPixmap(self, mode, pixmap, option):
         if mode != QIcon.Mode.Disabled or pixmap.isNull():

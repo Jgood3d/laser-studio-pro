@@ -1,7 +1,7 @@
 """Onglet « Gravure en relief » : le gros bouton « Charger une image » en haut, l'image source et la carte du
 relief côte à côte, puis à droite les réglages (taille, couches, laser, courbe de profondeur)."""
-from PyQt6.QtCore import QPointF, Qt, pyqtSignal
-from PyQt6.QtGui import QImage, QPen, QPolygonF
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.i18n import tr
 from laser_studio.ui.binding import bind
 from laser_studio.ui.machine.job_position import JobPositionBox
-from laser_studio.ui.utils import import_button, painted_icon
+from laser_studio.ui.utils import import_button, picture_icon
 from laser_studio.ui.widgets import StartHint, ZoomableGraphicsView
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.image.relief import GAMMA_RANGE, LEVELS_RANGE
@@ -65,7 +65,7 @@ class ReliefTab(QWidget):
         layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(4)
         top = QHBoxLayout()
-        self.load_button = import_button(tr("img.load"), self._picture_icon())
+        self.load_button = import_button(tr("img.load"), picture_icon(self.palette()))
         self.load_button.clicked.connect(lambda: self.load_requested.emit())
         top.addWidget(self.load_button)
         top.addStretch()
@@ -83,21 +83,6 @@ class ReliefTab(QWidget):
         self._settings_scroll.setVisible(False)          # affichés une fois l'image chargée (show_source)
 
     # -- construction
-
-    @staticmethod
-    def _picture_icon_draw(painter, color):
-        painter.setPen(QPen(color, 2))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(3, 5, 26, 22, 3, 3)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(color)
-        painter.drawEllipse(QPointF(22, 12), 3, 3)
-        painter.drawPolygon(QPolygonF([QPointF(5, 25), QPointF(13, 14), QPointF(19, 21), QPointF(22, 18),
-                                       QPointF(27, 25)]))
-
-    def _picture_icon(self):
-        """Icône « image » : cadre, montagnes et soleil, dans la couleur du texte du thème."""
-        return painted_icon(self.palette(), self._picture_icon_draw)
 
     def _previews(self):
         """Image source et carte du relief, côte à côte dans un séparateur."""

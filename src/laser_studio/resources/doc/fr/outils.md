@@ -33,7 +33,7 @@ réglages défilent quand ils ne tiennent pas dans la fenêtre.
 La bibliothèque et les quatre générateurs (boîte, puzzle, boule de Noël,
 porte-clés) partagent une fenêtre : leur liste à gauche, les réglages au
 milieu et l'aperçu à droite. Le menu **Outils** l'ouvre sur le générateur choisi ;
-l'icône **Générateurs** en tête de la barre d'édition de l'éditeur vectoriel,
+le bouton **Générateurs** en tête de la barre d'édition de l'éditeur vectoriel,
 sur le dernier utilisé. **Importer** ajoute la pièce (ou le modèle) affiché.
 
 ### Générateur de boîte
@@ -132,7 +132,7 @@ dans « Graver et découper en vectoriel »).
 
 ### Imbrication automatique
 
-**Imbrication auto** (menu **Disposer** de la barre d'édition, à droite du canevas de l'éditeur vectoriel) place les pièces au plus serré sur la
+**Imbrication auto** (menu **Disposer** de la barre d'édition, en haut du canevas de l'éditeur vectoriel) place les pièces au plus serré sur la
 plaque, pour économiser la matière. Il tient compte de la forme réelle des
 pièces : une petite pièce peut se loger dans le creux d'une grande. Réglez
 la taille de la feuille, l'écart entre les pièces et les rotations
@@ -215,8 +215,8 @@ imprimés sur une feuille à plat sur le plateau, l'épaisseur de la matière
 s'ils sont gravés dessus. Les repères imprimés restent en place : on ne
 refait pas l'alignement à chaque pièce.
 
-**Fond caméra** : dans l'éditeur vectoriel, au bas de la barre d'icônes à
-droite du canevas, l'interrupteur « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
+**Fond caméra** : dans l'éditeur vectoriel, le menu **Affichage**, en haut
+à droite du canevas : « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
 caméra » la recapture (après avoir posé ou déplacé la matière). Le
 logiciel demande à chaque fois l'**épaisseur de la matière**, mesurée
 depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les

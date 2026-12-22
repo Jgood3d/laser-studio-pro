@@ -62,8 +62,10 @@ class Preview2DTabTests(_TabTest):
         self.assertIn(color, tab.info_text_item.toHtml())
         self.assertEqual((tab.info_text_item.pos().x(), tab.info_text_item.pos().y()), (150, 100))
         tab.show_gcode("G0 X0 Y0\nG1 X10 Y10 S100\n")
-        self.assertNotIn(tr("ui.plot_empty_state"), tab.info_text_item.toPlainText())
+        self.assertNotIn(tab.info_text_item, tab.plot_widget.getPlotItem().items)
+        self.assertFalse(tab.legend_label.isHidden())             # la légende, dans la colonne de droite
         tab.clear_gcode()
+        self.assertTrue(tab.legend_label.isHidden())
         self.assertIn(tr("ui.plot_empty_state"), tab.info_text_item.toPlainText())
         self.assertIs(tab.info_text_item.getViewBox(), tab.plot_widget.getPlotItem().vb)
         self.assertEqual((tab.info_text_item.pos().x(), tab.info_text_item.pos().y()), (150, 100))

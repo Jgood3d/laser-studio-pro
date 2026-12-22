@@ -3,8 +3,8 @@
 import os
 from contextlib import contextmanager
 
-from PyQt6.QtCore import QByteArray, QRect, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QIcon, QIconEngine, QPainter, QPalette, QPixmap
+from PyQt6.QtCore import QByteArray, QPointF, QRect, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QIcon, QIconEngine, QPainter, QPalette, QPen, QPixmap, QPolygonF
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import QApplication, QFrame, QPushButton, QScrollArea, QToolButton
 
@@ -61,6 +61,22 @@ def painted_icon(palette, draw):
         painter.scale(rect.width() / 32.0, rect.height() / 32.0)
         draw(painter, color)
     return QIcon(_ThemedIconEngine(render))
+
+
+def _picture(painter, color):
+    painter.setPen(QPen(color, 2))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawRoundedRect(3, 5, 26, 22, 3, 3)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(color)
+    painter.drawEllipse(QPointF(22, 12), 3, 3)
+    painter.drawPolygon(QPolygonF([QPointF(5, 25), QPointF(13, 14), QPointF(19, 21), QPointF(22, 18),
+                                   QPointF(27, 25)]))
+
+
+def picture_icon(palette):
+    """Icône « image » des boutons « Charger une image » : cadre, montagnes et soleil, couleur du texte du thème."""
+    return painted_icon(palette, _picture)
 
 
 def import_button(text, icon):

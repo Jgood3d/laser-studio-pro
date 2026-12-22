@@ -234,12 +234,6 @@ TEXTS = {
         "de": "Gravurzeit schätzen (schnell, ohne Generierung)",
         "es": "Estimar el tiempo de grabado (rápido, sin generar)",
     },
-    "gcode.generate": {
-        "fr": "GÉNÉRER LE G-CODE",
-        "en": "GENERATE G-CODE",
-        "de": "G-CODE GENERIEREN",
-        "es": "GENERAR G-CODE",
-    },
     "gcode.import": {
         "fr": "Importer un G-Code existant (.gcode/.nc/.txt)",
         "en": "Import Existing G-Code (.gcode/.nc/.txt)",

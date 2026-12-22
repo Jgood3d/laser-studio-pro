@@ -430,8 +430,15 @@ class CanvasToolsTests(unittest.TestCase):
     def test_close_shape_from_the_menu(self):
         from laser_studio.controllers.vector_editor import VectorEditorController
         from laser_studio.i18n import tr
-        from laser_studio.ui.vector_editor.context_menu import build_context_menu
+        from PyQt6.QtWidgets import QMenu
+        from laser_studio.ui.vector_editor.context_menu import add_selection_entries
         from laser_studio.vector.bezier_path import path_to_subpaths
+
+        def build_context_menu(canvas, selected, _click):          # liste complète, celle de la recherche (F3)
+            menu = QMenu()
+            self.addCleanup(menu.deleteLater)
+            add_selection_entries(menu, canvas, selected)
+            return menu
         editor = VectorEditorController(self.canvas.document, self.canvas, self.canvas.layer_manager,
                                         machine=None, dialogs=None)
         commands = editor.commands()

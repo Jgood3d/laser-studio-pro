@@ -33,8 +33,7 @@ class CameraBackgroundButtonsTests(unittest.TestCase):
     def test_toggle_and_refresh_emit(self):
         self.tab.camera_toggle.trigger()
         self.assertEqual(self.toggled, [True])
-        refresh = next(a for a in self.tab.edit_toolbar.actions() if a.text() == tr("ui.vector_camera_refresh"))
-        refresh.trigger()
+        self.tab.camera_refresh.trigger()
         self.assertEqual(self.refreshed, [True])
 
     def test_show_camera_background_does_not_emit(self):
@@ -53,6 +52,29 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.canvas = VectorCanvasView(LayersModel())
         self.tab = VectorEditorTab(self.canvas)
         self.addCleanup(self.tab.deleteLater)
+
+    def test_edit_bar_follows_the_selection(self):
+        """Canevas vide : Importer et Vectoriser ; un objet les efface. Une forme choisie : ses actions ; deux :
+        « Combiner » en plus ; « Plus » donne les actions qui ont quitté le clic droit."""
+        from laser_studio.models.vector_objects import ShapeObject
+        tab, layer = self.tab, self.canvas.layer_manager.layers[0].id
+        visible = lambda action: action.isVisible()                                 # noqa: E731
+        self.assertTrue(all(not b.isHidden() for b in tab.top_buttons.values()))
+        self.assertFalse(visible(tab.edit_actions["delete"]))
+        self.assertTrue(visible(tab.edit_actions["generators"]) and visible(tab.group_actions["arrange"]))
+        first = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=layer))
+        self.assertTrue(all(b.isHidden() for b in tab.top_buttons.values()))
+        first.setSelected(True)
+        self.assertTrue(visible(tab.edit_actions["delete"]) and visible(tab.group_actions["paths"]))
+        self.assertFalse(visible(tab.group_actions["combine"]))
+        second = self.canvas.add_object(ShapeObject("Ellipse", 10, 10, layer_id=layer))
+        second.setSelected(True)
+        self.assertTrue(visible(tab.group_actions["combine"]))
+        menu = tab.more_action.menu()
+        menu.aboutToShow.emit()
+        self.assertIn(tr("vector.transform_menu"), [a.text() for a in menu.actions()])
+        self.canvas.scene().clearSelection()
+        self.assertFalse(visible(tab.more_action))
 
     def test_empty_canvas_offers_ways_to_start(self):
         from laser_studio.models.vector_objects import ShapeObject
@@ -130,9 +152,10 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
             self.assertEqual(len(lines) == 2, one_line, lines)        # deux rangées (commencer, reprendre)
 
     def test_grid_snap_is_in_the_snapping_menu(self):
-        """« Accroche à la grille » et son pas : en bas du menu « Accroche », plus séparés de lui par « Vue laser »."""
+        """« Accroche à la grille » et son pas : en bas du menu « Accroche », lui-même dans « Affichage »."""
         from PyQt6.QtWidgets import QWidgetAction
-        menu = self.tab.snap_button.menu()
+        menu = self.tab.snap_menu
+        self.assertIn(menu.menuAction(), self.tab.view_button.menu().actions())
         holder = menu.actions()[-1]
         self.assertIsInstance(holder, QWidgetAction)
         for widget in (self.tab.snap_check, self.tab.snap_step_spin):
@@ -165,10 +188,24 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
                                                     "ui.vector_tool_polygon", "ui.vector_tool_circle",
                                                     "ui.vector_tool_ellipse", "ui.vector_tool_measure",
                                                     "ui.vector_tool_modify", "ui.vector_tool_scissors")])
-        # Ni « + Forme » ni la bibliothèque (menu Outils, accueil du canevas vide) ; la caméra au bout de la
-        # barre d'édition, à droite.
+        # Ni « + Forme » ni la bibliothèque (menu Outils, accueil du canevas vide) ; la caméra dans le menu
+        # « Affichage », à droite ; la vue laser, un interrupteur à côté, seul réglage de la vue laser.
         self.assertNotIn(self.tab.camera_toggle, self.tab.create_toolbar.actions())
-        self.assertIs(self.tab.edit_toolbar.actions()[-2], self.tab.camera_toggle)
+        view = self.tab.view_button.menu().actions()
+        for action in (self.tab.camera_toggle, self.tab.camera_refresh):
+            self.assertIn(action, view)
+        self.assertNotIn(tr("ui.vector_laser_view"), [a.text() for a in view])
+        self.assertIs(self.tab.laser_view_check.parentWidget(), self.tab.view_button.parentWidget())
+
+    def test_zoom_buttons_stay_visible_and_zoom(self):
+        got = []
+        self.tab.command.connect(got.append)
+        actions = [a for a in self.tab.zoom_toolbar.actions() if not a.isSeparator()]
+        self.canvas.scene().clearSelection()
+        self.assertTrue(all(a.isVisible() for a in actions))
+        for action in actions:
+            action.trigger()
+        self.assertEqual(got, ["zoom_out", "zoom_in"])
 
     def test_tool_menus_have_texts_and_leave_out_tools_with_their_own_button(self):
         buttons = self.tab.draw_buttons

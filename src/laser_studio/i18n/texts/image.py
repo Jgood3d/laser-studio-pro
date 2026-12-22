@@ -801,18 +801,6 @@ TEXTS = {
         "de": "Export abgeschlossen",
         "es": "Exportación terminada",
     },
-    "sep.load_image_btn": {
-        "fr": "📂 Charger une image",
-        "en": "📂 Load Image",
-        "de": "📂 Bild laden",
-        "es": "📂 Cargar imagen",
-    },
-    "sep.drag_drop_hint": {
-        "fr": "💡 Glisse-dépose une image ici",
-        "en": "💡 Drag & drop an image here",
-        "de": "💡 Bild hierher ziehen",
-        "es": "💡 Arrastra y suelta una imagen aquí",
-    },
     # --- Séparation Couleur : clés ajoutées pour la version PyQt (à coller avant le "}" final de TRANSLATIONS) ---
     "sep.black_info": {
         "fr": "Luminosité, contraste, gamma, tramage, négatif, miroir et résolution (spot laser) se règlent sur l'image « Séparation » du canevas de « Préparer ».",

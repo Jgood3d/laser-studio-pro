@@ -16,8 +16,16 @@ PREF_KEY = "toolbar/actions"
 # Identifiant réservé pour un séparateur dans la barre.
 SEPARATOR = "separator"
 
-# Ordre par défaut = comportement actuel de AppToolBar.
+# Barre par défaut, réduite : elle tient dans la rangée de l'en-tête. Le plein écran s'ajoute de lui-même à droite
+# (AppToolBar.rebuild) ; tout le reste est dans les menus et la recherche (F3).
 DEFAULT_ACTIONS = (
+    "open_project",
+    "estimate",
+)
+
+# Ancienne barre par défaut (jusqu'à la 3.0.6) : enregistrée telle quelle, elle n'a pas été choisie par
+# l'utilisateur et laisse place à la barre réduite ; toute autre liste enregistrée est gardée.
+OLD_DEFAULT_ACTIONS = (
     "quit",
     SEPARATOR,
     "save_project",
@@ -122,7 +130,7 @@ def load_toolbar_actions():
     retombe sur la configuration par défaut si la liste est vide ou absente.
     """
     raw = ui_preferences().get_list(PREF_KEY)
-    if not raw:
+    if not raw or tuple(str(item) for item in raw) == OLD_DEFAULT_ACTIONS:
         return list(DEFAULT_ACTIONS)
     cleaned = []
     for item in raw:

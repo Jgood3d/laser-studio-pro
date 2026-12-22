@@ -142,6 +142,16 @@ gravure](modes-de-gravure.md).
 
 ## Les trois onglets principaux
 
+Les trois onglets sont des boutons dans l'en-tête, en haut de la fenêtre. Sur
+la même rangée, à droite, une petite barre d'outils : **Ouvrir un projet**,
+**Estimer** le temps de gravure, puis le **plein écran** (F11). Le G-Code se
+calcule tout seul en ouvrant **Graver** ; pour le lancer à la main : menu
+*Job* › *Générer* (F5). Le reste est dans les menus (**Estimer** et la **file d'attente** sont
+aussi dans le menu *Job*) et dans la recherche (F3). Clic droit sur la barre :
+**Personnaliser la barre d'outils…** pour y mettre les icônes de votre choix.
+Au-delà de cinq, les suivantes passent dans le menu **…** au bout de la barre.
+Une barre déjà personnalisée garde ses icônes.
+
 **Préparer** : l'éditeur. Importez un fichier
 SVG, DXF ou une image (photo, dessin, logo), ajoutez du texte et des formes, arrangez le tout sur le
 plateau, puis attribuez chaque élément à un calque de gravure, de découpe
@@ -149,6 +159,9 @@ ou de marquage. Voir [Comment graver ou découper avec une image
 vectorielle](graver-decouper-vectoriel.md) et [Comment graver une
 image](graver-une-image.md) ; pour comprendre ce qu'est un
 dessin vectoriel, lisez la page [Images vectorielles](images-vectorielles.md).
+Au-dessus du dessin, la barre d'édition suit l'objet choisi ; à droite
+restent toujours visibles le zoom (**−** et **+**), l'interrupteur **Vue
+laser** et le menu **Affichage** (fond caméra, accroche).
 
 **Configurer** : la gestion des calques et des **profils
 matériaux**. Un profil matériau (bois, bambou, cuir, verre, ardoise…)
@@ -159,7 +172,9 @@ pour les partager. Voir [Comprendre les calques et les
 matériaux](calques-et-materiaux.md).
 
 **Graver** : l'aperçu du G-Code généré, la position du job sur le
-plateau et la durée estimée, avant de lancer la gravure.
+plateau et la durée estimée, avant de lancer la gravure. La légende de
+l'aperçu (déplacements, traits gravés, segments de chaque calque) est dans
+le cadre **Affichage** de la colonne de droite.
 
 En tête de sa colonne de droite, le bloc **Lancement** a un seul bouton,
 dont le texte dit ce qu'il reste à faire : **Connecter**, **Origine**
