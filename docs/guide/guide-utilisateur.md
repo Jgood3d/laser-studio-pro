@@ -172,9 +172,9 @@ Chaque élément de votre travail est rangé sur un calque, et sa couleur à l'�
 
 **Le matériau**
 
-En haut de l'onglet, la liste **Profil matériau** propose des matières de départ : contreplaqué 3 mm, MDF 4 mm, acrylique 3 mm, ardoise, cuir 2 mm… Choisir un matériau change d'un coup la puissance, la vitesse et les passes de tous les calques ; votre dessin, lui, ne change pas. Ces valeurs sont des **points de départ** : chaque laser est différent, le chapitre suivant explique comment trouver les vôtres.
+En haut de l'onglet, la liste **Profil matériau** propose des matières de départ. C'est le même choix que la liste **Matériau** de l'étape **Préparer** : changer l'une change l'autre, et le matériau est enregistré avec le projet. Les matériaux proposés : contreplaqué 3 mm, MDF 4 mm, acrylique 3 mm, ardoise, cuir 2 mm… Choisir un matériau change d'un coup la puissance, la vitesse et les passes de tous les calques ; votre dessin, lui, ne change pas. Ces valeurs sont des **points de départ** : chaque laser est différent, le chapitre suivant explique comment trouver les vôtres.
 
-Créez vos propres matériaux avec **Nouveau profil…** (« Bambou 4 mm », « Cuir de mon fournisseur »…) : vos réglages y sont enregistrés automatiquement, machine par machine.
+Créez vos propres matériaux avec **Nouveau profil…** (« Bambou 4 mm », « Cuir de mon fournisseur »…) : donnez-lui un nom, la couleur de la matière et celle de la gravure, pour que l'aperçu de **Graver** lui ressemble. Vos réglages y sont enregistrés automatiquement, machine par machine.
 
 ---
 
@@ -221,9 +221,9 @@ Dans le **panneau des propriétés**, à droite, saisissez la **largeur** voulue
 
 > **Commencez petit.** Une photo de 30 cm demande plusieurs heures ; une de 10 cm, une demi-heure environ. Le temps estimé s'affiche en bas à droite de la fenêtre dès que le G-Code est généré.
 
-### Étape 4 — Choisir la matière
+### Étape 4 — Choisir le préréglage d'image
 
-Dans les réglages de la photo, à **Matière**, choisissez :
+Dans les réglages de la photo, à **Préréglage d'image**, choisissez :
 
 - **Fond clair** pour le bois, le carton, le cuir : le laser noircit ce qu'il brûle ;
 - **Fond noir** pour l'aluminium anodisé, l'ardoise, le verre peint : le laser éclaircit, et le logiciel inverse la photo pour que le résultat lui ressemble.
@@ -248,9 +248,9 @@ Vous hésitez ? Le bouton **Algorithme de tramage**, dans la barre en haut du ca
 
 La photo est gravée avec les réglages de son calque (en mode *Gravure remplie*, **Gravure** par défaut), choisi dans le panneau des propriétés. Vérifiez dans l'étape **Configurer** que le bon **matériau** est choisi, et la puissance trouvée au chapitre 5.
 
-### Étape 8 — Générer et vérifier
+### Étape 8 — Vérifier dans Graver
 
-Appuyez sur **F5** (ou **Générer le G-Code**) : l'étape **Graver** s'affiche. Vous voyez ce que le laser va faire, la position sur le plateau, le nombre de lignes et le **temps estimé**. Le bouton **Calculer** du bloc **Lancement**, en haut à droite de **Graver**, fait la même chose.
+Ouvrez l'étape **Graver** (ou appuyez sur **F5**) : le travail se calcule tout seul. Vous voyez ce que le laser va faire, aux couleurs du matériau choisi, la position sur le plateau, le nombre de lignes et le **temps estimé**.
 
 ![L'étape Graver : le travail sur le plateau, sa position et ses statistiques](images/15-photo-apercu-2d.png)
 
@@ -306,21 +306,21 @@ La médaille arrive sur la grille, à sa taille réelle (8 cm environ). Les part
 
 ### Étape 4 — Choisir le matériau
 
-Dans l'étape **Configurer**, choisissez le **profil matériau** de votre plaque (ici *Contreplaqué 3mm*), avec les réglages vérifiés grâce à la matrice de test (chapitre 5) : le calque **Gravure** pour le décor, le calque **Découpe** pour traverser les 3 mm.
+En haut de l'étape **Préparer**, dans la liste **Matériau** (ou dans l'étape **Configurer**, à **Profil matériau** : c'est le même choix), prenez le matériau de votre plaque (ici *Contreplaqué 3mm*), avec les réglages vérifiés grâce à la matrice de test (chapitre 5) : le calque **Gravure** pour le décor, le calque **Découpe** pour traverser les 3 mm.
 
-### Étape 5 — Générer et vérifier
+### Étape 5 — Vérifier dans Graver
 
-Appuyez sur **F5** : l'étape **Graver** s'affiche. Vérifiez la position de la médaille sur le plateau et le temps estimé.
+Ouvrez l'étape **Graver** (ou appuyez sur **F5**) : le travail se calcule tout seul. Vérifiez la position de la médaille sur le plateau et le temps estimé.
 
 ![Aperçu 2D de la médaille : la gravure, puis la découpe du contour](images/11-medaille-apercu-2d.png)
 
 ### Étape 6 — Graver puis découper
 
 1. Posez la plaque, faites la **mise au point**, **cadrez** avec **Maj+F6** : la tête fait le tour exact de la médaille.
-2. Lunettes, aspiration, **Ctrl+Entrée**, lisez la fenêtre de sécurité, confirmez : le compte à rebours de 5 secondes démarre.
+2. Lunettes, aspiration, **Ctrl+Entrée**, lisez la fenêtre de sécurité, confirmez : le compte à rebours de 5 secondes démarre. La gravure s'ouvre dans son propre onglet, à côté de **Graver** : vous la suivez là, et **Graver** reste libre pour préparer la suivante.
 3. Le laser grave d'abord le décor, puis découpe le trou du ruban et enfin le contour : la pièce ne se détache qu'à la toute fin, sans bouger pendant la gravure.
 
-![Gravure en cours : le tracé rouge avance, l'arrêt d'urgence est en haut de la fenêtre](images/13-gravure-en-cours.png)
+![Gravure en cours dans son onglet : le tracé rouge avance ; Pause, Arrêter et l'arrêt d'urgence sont en haut](images/13-gravure-en-cours.png)
 
 4. **Surveillez la découpe de près** : c'est le moment où une flamme peut apparaître. Si c'est le cas, appuyez sur **F9**.
 5. À la fin, laissez refroidir quelques secondes, puis sortez la médaille. Si elle tient encore par endroits, ne forcez pas : la découpe manquait de puissance. Ajoutez une passe au calque **Découpe** pour la prochaine fois.
