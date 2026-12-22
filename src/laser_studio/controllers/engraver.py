@@ -517,7 +517,8 @@ class EngraverController(QObject):
         return True
 
     def _refuse_stale(self, gcode_text):
-        """Un G-Code périmé ne part jamais, par aucun chemin : il ne correspond plus à ce qui est affiché."""
+        """Un G-Code périmé ne part jamais, par aucun chemin : il ne correspond plus à ce qui est affiché. Seule la
+        reprise d'un job interrompu (resume_job) renvoie son G-Code tel qu'il est parti, même périmé."""
         if not self._gcode_stale(gcode_text):
             return False
         self.dialogs.warning(tr("laser.stale_gcode_title"), tr("laser.stale_gcode_body"))

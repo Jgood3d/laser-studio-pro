@@ -102,12 +102,12 @@ class AutoTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.job, self.dialogs = make_drawn_job() if drawn else make_job()
-        self.console, self.visible, self.burning, self.resuming = "", True, False, False
+        self.console, self.visible, self.burning = "", True, False
         self.job.generated.connect(lambda text, *_rest: setattr(self, "console", text))
         self.job.imported.connect(lambda text, _path: setattr(self, "console", text))
         self.auto = AutoComputeController(
             self.job, current_gcode=lambda: self.console, visible=lambda: self.visible,
-            burning=lambda: self.burning, resuming=lambda: self.resuming)
+            burning=lambda: self.burning)
         self.layer = self.job.layers.layers[0].id
         return self.job
 
@@ -214,15 +214,14 @@ class AutoTests(unittest.TestCase):
         self.open_page()
         self.assertEqual((len(self.workers), self.console), (1, "G1 X7 S1"))
 
-    def test_not_during_an_engraving_nor_with_a_job_to_resume(self):
+    def test_not_during_an_engraving(self):
+        """Pas pendant une gravure ; un job interrompu qui attend sa reprise, lui, ne bloque rien : la reprise garde
+        le G-Code tel qu'il est parti (controllers/launch.py)."""
         self.make()
         self.burning = True
         self.open_page()
         self.assertEqual((self.workers, self.auto.state), ([], au.BURNING))
-        self.burning, self.resuming = False, True
-        self.open_page()
-        self.assertEqual(self.workers, [])
-        self.resuming = False
+        self.burning = False
         self.open_page()                                                  # fin de la gravure
         self.assertEqual(len(self.workers), 1)
 

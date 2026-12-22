@@ -204,15 +204,18 @@ ou retouché à la main n'est jamais remplacé. Pendant le calcul, **Annuler**
 l'arrête aussitôt et garde le G-Code d'avant ; il ne repart alors qu'au
 prochain changement. Un dessin trop long à calculer (une grande photo, par
 exemple) attend un clic sur **Calculer l'aperçu**, avec sa durée estimée.
-Rien ne se calcule tout seul pendant une gravure, ni quand un job attend sa
-reprise. Une question du calcul (vitesse au-delà de la limite, tracés en
+Rien ne se calcule tout seul pendant une gravure. Un job interrompu qui
+attend sa reprise n'empêche pas le calcul : sa reprise garde le G-Code tel
+qu'il est parti. Une question du calcul (vitesse au-delà de la limite, tracés en
 double) s'affiche dans le bloc au lieu d'ouvrir une fenêtre : le bouton de
 calcul la pose ; votre réponse vaut ensuite pour la même situation jusqu'à
 la fermeture. Un dessin vide affiche **Rien à graver**.
 
 Un G-Code périmé (le dessin ou les réglages ont changé depuis son calcul) ou
-en cours de calcul ne part jamais au graveur, ni par le bouton, ni par **F8**,
-le menu, la file d'attente, **Répéter** ou le Compagnon.
+en cours de calcul ne part jamais au graveur, ni par le bouton, ni par le
+menu, la file d'attente, **Répéter** ou le Compagnon. Seule la reprise d'un job
+interrompu (**F8**, **Reprendre le job**) renvoie le G-Code tel qu'il était
+parti : un G-Code recalculé n'aurait plus le point d'arrêt à la même ligne.
 
 Après une alarme, un arrêt d'urgence ou une coupure en pleine gravure, le
 bloc mène à la reprise dans l'ordre que la sécurité impose : **Déverrouiller**
@@ -224,6 +227,14 @@ rebours). Tant que la reprise n'est pas possible, une note rappelle qu'un job
 attend. Le petit bouton **Abandonner la reprise** ramène le bloc au parcours
 normal sans rien envoyer, avec de nouveau **Passer l'origine** ; la reprise
 reste possible par **F8** jusqu'au prochain envoi.
+
+Si vous changez un réglage après l'arrêt (luminosité d'une image, puissance
+d'un calque, position…), le G-Code se recalcule comme d'habitude et le gros
+bouton reprend le parcours normal (**Cadrer**, **Lancer**) : une nouvelle
+gravure, depuis le début, avec vos nouveaux réglages. **Reprendre le job**
+reste proposé juste en dessous, avec une phrase qui le rappelle : il repart
+au point d'arrêt avec les réglages d'avant. Lancer la nouvelle gravure
+abandonne la reprise de l'ancienne.
 
 Quand rien ne peut partir, le bloc dit pourquoi : graveur non connecté, en
 alarme ou occupé, ou G-Code à **Recalculer** parce que le dessin ou les
