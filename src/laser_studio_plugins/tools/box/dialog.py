@@ -5,13 +5,13 @@ import re
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFontComboBox,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
     QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QPushButton, QScrollArea, QSlider, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import MODE_CUT, MODE_FILL, generator_error_text, tr
-from laser_studio.plugin_ui import double_spin, int_spin
+from laser_studio.plugin_ui import FontComboBox, double_spin, int_spin
 
 from . import geometry as bg
 from . import model_3d as box_3d
@@ -316,7 +316,7 @@ class BoxGeneratorDialog(QDialog):
         tform = QFormLayout(page_text)
         self.edit_decor_text = QLineEdit()
         self.edit_decor_text.setPlaceholderText(tr("box.decor_text_placeholder"))
-        self.combo_decor_font = QFontComboBox()
+        self.combo_decor_font = FontComboBox()
         self.spin_decor_size = _spin(2, 300, 10.0)
         self.chk_decor_bold = QCheckBox(tr("vector.dlg.bold"))
         self.chk_decor_italic = QCheckBox(tr("vector.dlg.italic"))

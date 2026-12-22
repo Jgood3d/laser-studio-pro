@@ -398,7 +398,7 @@ class ImageKeychainTest(unittest.TestCase):
                 ki.image_keychain_geometry(ki.ImageKeychainParams(**kw))
             return ctx.exception.code
         self.assertEqual(code(), "no_image")
-        self.assertEqual(code(image_path="/nulle/part.png"), "image_unreadable")
+        self.assertEqual(code(image_path="/nulle/part.png"), "image_missing")
         path = self.make("blank.png", lambda d: None)
         self.assertEqual(code(image_path=path), "image_empty")
         self.assertEqual(code(image_path=path, height_mm=2.0), "image_height")

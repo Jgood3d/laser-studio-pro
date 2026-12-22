@@ -32,10 +32,10 @@ TEXTS = {
         "es": "Un nombre por línea = una bola por línea\n(ej. Emma\nLéa\nNoah)",
     },
     "ornament.batch_preview": {
-        "fr": "{n} boules seront générées au clic sur OK (aperçu : « {name} »).",
-        "en": "{n} ornaments will be generated when you click OK (preview: \"{name}\").",
-        "de": "{n} Kugeln werden beim Klick auf OK erzeugt (Vorschau: „{name}“).",
-        "es": "Se generarán {n} bolas al pulsar Aceptar (vista previa: «{name}»).",
+        "fr": "{n} boules seront générées au clic sur « Importer » (aperçu : « {name} »).",
+        "en": "{n} ornaments will be generated when you click “Import” (preview: \"{name}\").",
+        "de": "{n} Kugeln werden beim Klick auf „Importieren“ erzeugt (Vorschau: „{name}“).",
+        "es": "Se generarán {n} bolas al pulsar « Importar » (vista previa: «{name}»).",
     },
     "ornament.done_batch": {
         "fr": "{n} boules de Noël générées, rangées en grille ({w:.0f}×{h:.0f} mm).",

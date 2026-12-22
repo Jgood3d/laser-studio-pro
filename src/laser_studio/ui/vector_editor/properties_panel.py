@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QLabel, QLineEdit,
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QLabel, QLineEdit,
                              QSpinBox, QToolButton, QWidget)
 
 from laser_studio.i18n import tr
@@ -24,6 +24,7 @@ from laser_studio.models.layers import layer_label
 from laser_studio.models.vector_objects import (IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject,
                                                SvgPathObject, TextObject)
 from laser_studio.vector import arrange, group_transform
+from laser_studio.ui.widgets.font_combo import FontComboBox
 
 
 # Nœuds choisis dont X (ou Y) diffère de plus que l'affichage (2 décimales) : valeur du premier, en rouge.
@@ -42,7 +43,7 @@ class PropertiesWidgets:
     layer: QComboBox
     text_row: QWidget             # réglages d'un texte seul
     text: QLineEdit
-    font: QFontComboBox
+    font: FontComboBox
     bold: QCheckBox
     italic: QCheckBox
     font_size: QDoubleSpinBox

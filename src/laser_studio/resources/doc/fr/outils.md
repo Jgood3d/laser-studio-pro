@@ -119,8 +119,34 @@ rapproché jusqu'à mordre la pièce elle-même (de la valeur de
 **Chevauchement**), même quand une lettre penchée ou un îlot écarte le
 bord du cadre : il ne flotte jamais à côté.
 
+Les réglages sont rangés en sections : **Texte** (ou **Image** et
+**Gravure** pour une image), **Plaque**, **Anneau**, **Planche** et
+**Calques**. Un clic sur le titre d'une section la replie ou la déplie ;
+la fenêtre s'en souvient à la prochaine ouverture. Planche et Calques sont
+repliées au départ. Les réglages qu'on ajuste à l'œil (hauteur, espacement,
+bordure, luminosité, contraste, seuil, lissage) ont un curseur à côté de
+leur champ, et les deux diamètres de l'anneau sont sur la même ligne. Le
+mode (gravé, 2 couches, lettres à coller) et la position de l'anneau se
+choisissent d'un clic sur des boutons côte à côte ; l'infobulle de chaque
+mode l'explique. **G** et **I**, à côté de la police : gras et italique.
+Quand des modèles attendent sur la planche, le bouton **Importer** devient
+**Poser la planche**.
+
+Une valeur qui empêche de fabriquer la pièce (trou plus grand que
+l'anneau, image illisible…) est encadrée en rouge, et sa section se
+déplie si elle était repliée. L'aperçu garde la dernière pièce valide,
+estompée, sous le message qui explique le problème ; l'encadré disparaît
+dès que la valeur redevient bonne.
+
+Au-dessus de l'aperçu, des pastilles de couleur disent ce que montre
+chaque tracé (découpe en rouge, gravure ou contour en bleu, lettres
+découpées en vert, selon le mode). Les loupes, la molette ou Ctrl++ et
+Ctrl+- zooment ; tirez l'aperçu pour vous déplacer, et **Cadrer** (ou un
+double-clic) revient à la pièce entière. Sous l'aperçu : « Aperçu à jour »
+et les dimensions de la pièce.
+
 L'aperçu se calcule à part : la fenêtre répond pendant le calcul, et
-« Calcul de l'aperçu… » s'affiche en bas de l'aperçu s'il dure.
+« Calcul de l'aperçu… » s'affiche sous l'aperçu s'il dure.
 **Importer** reprend la pièce de l'aperçu, sans la recalculer.
 
 ## Mettre en page

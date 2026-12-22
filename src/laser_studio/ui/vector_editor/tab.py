@@ -18,7 +18,7 @@ règle le canevas directement. Le panneau des propriétés
 """
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QIcon
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout,
                              QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
                              QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QWidgetAction)
 
@@ -38,6 +38,7 @@ from laser_studio.ui.vector_editor.rulers import Ruler
 from laser_studio.ui.vector_editor.shortcuts import PLAIN_COMMANDS, key_command, list_forwards, with_shortcut
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.ui.widgets import FloatingToolBar
+from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.vector import boolean_ops, snap_targets
 
@@ -669,7 +670,7 @@ class VectorEditorTab(QWidget):
         text_grid.setHorizontalSpacing(6)
         text_grid.setVerticalSpacing(4)
         text_edit = QLineEdit()
-        font = QFontComboBox()
+        font = FontComboBox()
         bold, italic = QCheckBox(tr("vector.dlg.bold")), QCheckBox(tr("vector.dlg.italic"))
         style = QHBoxLayout()
         style.setContentsMargins(0, 0, 0, 0)

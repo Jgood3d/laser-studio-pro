@@ -5,14 +5,14 @@ import os
 from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QKeySequence, QPixmap, QShortcut, QTransform
 from PyQt6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
     QTabWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import get_logger, library_image, svg_import, tr
-from laser_studio.plugin_ui import ZoomableGraphicsView
+from laser_studio.plugin_ui import FontComboBox, ZoomableGraphicsView
 
 from . import parametric
 from .image_view import ImageFraming
@@ -537,7 +537,7 @@ class LibraryItemDialog(QDialog):
         for field in fields:
             typed = self._typed.get(field.key) or TextChange()
             edit = QLineEdit(typed.text if typed.text is not None else field.text)
-            font = QFontComboBox()
+            font = FontComboBox()
             font.setToolTip(tr("library.text_font"))
             size = QDoubleSpinBox()
             size.setRange(0.5, 200.0)

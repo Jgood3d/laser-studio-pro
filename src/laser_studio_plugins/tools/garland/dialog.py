@@ -4,13 +4,13 @@ from __future__ import annotations
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout,
     QWidget,
 )
 
 from laser_studio.plugin_api import MODE_CUT, generator_error_text, plate_3d, tr
-from laser_studio.plugin_ui import ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, fit_scroll_width, layer_label
+from laser_studio.plugin_ui import ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, fit_scroll_width, layer_label
 
 from . import generator as gg
 from . import layout as gl
@@ -120,7 +120,7 @@ class GarlandGeneratorDialog(QDialog):
         font_row = QWidget()
         font_layout = QHBoxLayout(font_row)
         font_layout.setContentsMargins(0, 0, 0, 0)
-        self.combo_font = QFontComboBox()
+        self.combo_font = FontComboBox()
         self.combo_font.setCurrentFont(QFont(saved["font"]))
         self.chk_bold = QCheckBox(tr("garland.bold"))
         self.chk_bold.setChecked(bool(saved["bold"]))

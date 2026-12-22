@@ -3,12 +3,11 @@ from __future__ import annotations
 
 import os
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QFontComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -28,7 +27,8 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.plugin_api import MODE_CUT, generator_error_text, get_logger, tr
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, add_csv_button, double_spin, fit_scroll_width, int_spin, layer_label,
+    ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, add_csv_button, double_spin, fit_scroll_width, int_spin,
+    layer_label,
     texture_from_pil,
 )
 
@@ -264,6 +264,8 @@ DEFAULT_SETTINGS = {
 
 
 class CoasterGeneratorDialog(QDialog):
+    ok_text_changed = pyqtSignal()           # texte du bouton OK changé (« Poser la planche »)
+
     def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None):
         super().__init__(parent)
         self.setWindowTitle(tr("coaster.title"))
@@ -333,7 +335,7 @@ class CoasterGeneratorDialog(QDialog):
         form.addRow(tr("coaster.text"), self.edit_text)
         add_csv_button(form, self.edit_text)
 
-        self.combo_font = QFontComboBox()
+        self.combo_font = FontComboBox()
         self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         form.addRow(tr("coaster.font"), self.combo_font)
 
@@ -689,6 +691,7 @@ class CoasterGeneratorDialog(QDialog):
             ok.setEnabled(True)
         else:
             ok.setText(self._ok_text)
+        self.ok_text_changed.emit()            # la fenêtre des générateurs reprend ce texte
 
     def sheet_entries(self):
         if self._sheet:

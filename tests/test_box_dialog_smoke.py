@@ -167,6 +167,7 @@ def load_dialog_module():
                      "laser_studio.ui.widgets.spin_boxes"):
             sys.modules.pop(name, None)
         module = importlib.import_module(f"{box}.dialog")
+        module.FontComboBox = FontCombo                # liste des polices de plugin_ui : factice elle aussi
         module.preview_module = sys.modules[f"{box}.preview"]
     return module
 
