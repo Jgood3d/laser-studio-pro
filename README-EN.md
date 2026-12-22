@@ -181,21 +181,17 @@ The interface language is chosen in File › Settings… › Language and theme.
 
 ## Screenshots
 
-Engrave an image (dithering, photo settings, material):
+Prepare: draw, import a photo, an SVG or DXF file, or start from a generator, on a single canvas:
 
-![Engrave an image](docs/screenshots/en/01-engrave-an-image.png)
-
-Vector editor: draw, import an SVG or DXF file, or start from a generator:
-
-![Engrave a vector image](docs/screenshots/en/04-engrave-a-vector-image.png)
+![Prepare](docs/screenshots/en/04-prepare.png)
 
 Color / glass separation (black layer to engrave, color layer to print, simulation):
 
 ![Color / glass separation](docs/screenshots/en/03-color-glass-separation.png)
 
-2D G-Code preview, with the job position on the bed and its statistics:
+Engrave: the laser path preview in the material's colors, the launch block and the job position on the bed:
 
-![2D G-Code preview](docs/screenshots/en/06-2d-g-code-preview.png)
+![Engrave](docs/screenshots/en/06-engrave.png)
 
 Interface in German (also in French and Spanish):
 

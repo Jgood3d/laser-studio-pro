@@ -183,25 +183,21 @@ NOWARNING=1 python main.py
 
 ## Captures d’écran
 
-Graver une image (tramage, réglages photo, matière) :
+Préparer : dessiner, importer une photo, un SVG ou un DXF, ou partir d’un générateur, sur un même canevas :
 
-![Graver une image](docs/screenshots/01-onglet-graver-une-image.png)
-
-Éditeur vectoriel : dessiner, importer un SVG ou un DXF, ou partir d’un générateur :
-
-![Graver une image vectorielle](docs/screenshots/04-onglet-graver-une-image-vectorielle.png)
+![Préparer](docs/screenshots/04-onglet-preparer.png)
 
 Séparation couleur / verre (calque noir à graver, calque couleur à imprimer, simulation) :
 
 ![Séparation couleur / verre](docs/screenshots/03-onglet-separation-couleur-verre.png)
 
-Visualisation 2D du G-Code, avec la position du job sur le plateau et ses statistiques :
+Graver : l’aperçu du trajet du laser aux couleurs du matériau, le lancement et la position du job sur le plateau :
 
-![Visualisation 2D du G-Code](docs/screenshots/06-onglet-visualisation-2d-du-g-code.png)
+![Graver](docs/screenshots/06-onglet-graver.png)
 
 Interface en anglais et en allemand (aussi en espagnol) :
 
-![Interface en anglais](docs/screenshots/en/01-engrave-an-image.png)
+![Interface en anglais](docs/screenshots/en/04-prepare.png)
 
 ![Interface en allemand](docs/screenshots/31-interface-en-allemand.png)
 
@@ -234,9 +230,9 @@ Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’e
 
 ### Onglets
 
-**Graver une image :**
+**Gravure en relief :**
 
-![Graver une image](docs/screenshots/01-onglet-graver-une-image.png)
+![Gravure en relief](docs/screenshots/01-onglet-gravure-en-relief.png)
 
 **Vectorisation d’image :**
 
@@ -246,17 +242,17 @@ Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’e
 
 ![Séparation couleur / verre](docs/screenshots/03-onglet-separation-couleur-verre.png)
 
-**Graver une image vectorielle :**
+**Préparer :**
 
-![Graver une image vectorielle](docs/screenshots/04-onglet-graver-une-image-vectorielle.png)
+![Préparer](docs/screenshots/04-onglet-preparer.png)
 
-**Calques :**
+**Configurer :**
 
-![Calques](docs/screenshots/05-onglet-calques.png)
+![Configurer](docs/screenshots/05-onglet-configurer.png)
 
-**Visualisation 2D du G-Code :**
+**Graver :**
 
-![Visualisation 2D du G-Code](docs/screenshots/06-onglet-visualisation-2d-du-g-code.png)
+![Graver](docs/screenshots/06-onglet-graver.png)
 
 ### Fenêtre Paramètres (Fichier › Paramètres…)
 
@@ -284,12 +280,16 @@ Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’e
 
 **Premiers pas (au premier démarrage, et Aide › Premiers pas) :**
 
-![Premiers pas](docs/screenshots/25-boite-premiers-pas.png)
+![Premiers pas](docs/screenshots/23-boite-premiers-pas.png)
 
 **Générateur de boîte à encoches :**
 
-![Générateur de boîte à encoches](docs/screenshots/23-boite-generateur-de-boite-a-encoches.png)
+![Générateur de boîte à encoches](docs/screenshots/21-boite-generateur-de-boite-a-encoches.png)
 
 **Imbrication automatique :**
 
-![Imbrication automatique](docs/screenshots/24-boite-imbrication-automatique.png)
+![Imbrication automatique](docs/screenshots/22-boite-imbrication-automatique.png)
+
+**À propos et soutien (Aide › À propos) :**
+
+![À propos et soutien](docs/screenshots/20-boite-a-propos-et-soutien.png)
