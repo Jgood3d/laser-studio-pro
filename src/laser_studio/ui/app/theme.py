@@ -868,6 +868,15 @@ def _modern_stylesheet(c: dict) -> str:
         border: none;
         width: 22px;
     }}
+    /* Styler la zone de la flèche efface celle de Qt : on remet le même chevron que les champs numériques. */
+    QComboBox::down-arrow {{
+        image: url({_chevron("down", c["text"])});
+        width: 10px;
+        height: 8px;
+    }}
+    QComboBox::down-arrow:disabled {{
+        image: url({_chevron("down", c["disabled"])});
+    }}
     QComboBox QAbstractItemView {{
         border-radius: 6px;
         padding: 4px;
