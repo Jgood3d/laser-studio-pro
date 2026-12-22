@@ -524,8 +524,8 @@ TEXTS = {
     "layers.base_cannot_delete": {
         "fr": "« {name} » est un calque de base (gravure, découpe, marquage) : il ne peut pas être supprimé. Désactivez-le s'il ne sert pas.",
         "en": "\"{name}\" is a base layer (engraving, cut, marking): it cannot be deleted. Disable it if you don't need it.",
-        "de": "„{name}“ ist eine Basisebene (Gravur, Schneiden, Markierung): Sie kann nicht gelöscht werden. Deaktiviere sie, wenn du sie nicht brauchst.",
-        "es": "«{name}» es una capa base (grabado, corte, marcado): no se puede eliminar. Desactívala si no la necesitas.",
+        "de": "„{name}“ ist eine Basisebene (Gravur, Schneiden, Markierung): Sie kann nicht gelöscht werden. Deaktivieren Sie sie, wenn Sie sie nicht brauchen.",
+        "es": "«{name}» es una capa base (grabado, corte, marcado): no se puede eliminar. Desactívela si no la necesita.",
     },
 
     "ui.mat_image_group": {
@@ -535,10 +535,10 @@ TEXTS = {
         "es": "Prueba a partir de una imagen",
     },
     "ui.mat_image_hint": {
-        "fr": "Chaque case de la matrice grave la même zone d'une image, à l'échelle réelle, avec les réglages de l'image du canevas (luminosité, contraste, tramage…). Le négatif se règle ci-dessous. Clique ou glisse sur l'aperçu pour placer la zone.",
+        "fr": "Chaque case de la matrice grave la même zone d'une image, à l'échelle réelle, avec les réglages de l'image du canevas (luminosité, contraste, tramage…). Le négatif se règle ci-dessous. Cliquez ou glissez sur l'aperçu pour placer la zone.",
         "en": "Every cell of the matrix engraves the same area of an image at real scale, using the settings of the canvas image (brightness, contrast, dithering…). Negative is set below. Click or drag on the preview to place the area.",
-        "de": "Jede Zelle der Matrix graviert denselben Bildausschnitt in Originalgröße, mit den Einstellungen des Bildes auf der Arbeitsfläche (Helligkeit, Kontrast, Rasterung …). Das Negativ wird unten eingestellt. Klicke oder ziehe in der Vorschau, um den Ausschnitt zu platzieren.",
-        "es": "Cada casilla de la matriz graba la misma zona de una imagen a escala real, con los ajustes de la imagen del lienzo (brillo, contraste, tramado…). El negativo se elige abajo. Haz clic o arrastra en la vista previa para colocar la zona.",
+        "de": "Jede Zelle der Matrix graviert denselben Bildausschnitt in Originalgröße, mit den Einstellungen des Bildes auf der Arbeitsfläche (Helligkeit, Kontrast, Rasterung …). Das Negativ wird unten eingestellt. Klicken oder ziehen Sie in der Vorschau, um den Ausschnitt zu platzieren.",
+        "es": "Cada casilla de la matriz graba la misma zona de una imagen a escala real, con los ajustes de la imagen del lienzo (brillo, contraste, tramado…). El negativo se elige abajo. Haga clic o arrastre en la vista previa para colocar la zona.",
     },
     "ui.mat_image_invert": {
         "fr": "Négatif (inverser les couleurs)",
@@ -613,10 +613,10 @@ TEXTS = {
         "es": "La zona es mayor que la imagen: se reduce a {w:.1f} × {h:.1f} mm.",
     },
     "ui.mat_tile_too_small": {
-        "fr": "La zone est trop petite pour la résolution choisie (moins d'une ligne). Agrandis la zone ou augmente les lignes/mm.",
+        "fr": "La zone est trop petite pour la résolution choisie (moins d'une ligne). Agrandissez la zone ou augmentez les lignes/mm.",
         "en": "The area is too small for the chosen resolution (less than one line). Enlarge the area or increase lines/mm.",
-        "de": "Der Ausschnitt ist für die gewählte Auflösung zu klein (weniger als eine Zeile). Vergrößere den Ausschnitt oder erhöhe die Zeilen/mm.",
-        "es": "La zona es demasiado pequeña para la resolución elegida (menos de una línea). Agranda la zona o aumenta las líneas/mm.",
+        "de": "Der Ausschnitt ist für die gewählte Auflösung zu klein (weniger als eine Zeile). Vergrößern Sie den Ausschnitt oder erhöhen Sie die Zeilen/mm.",
+        "es": "La zona es demasiado pequeña para la resolución elegida (menos de una línea). Agrande la zona o aumente las líneas/mm.",
     },
     "ui.mat_size_from_image_tip": {
         "fr": "Avec un test à partir d'une image, la taille des cases est celle de la zone choisie.",
@@ -649,10 +649,10 @@ TEXTS = {
         "es": "Ninguna imagen",
     },
     "ui.mat_image_missing_body": {
-        "fr": "Choisis d'abord une image, ou importe-en une sur le canevas de « Préparer », pour faire un test à partir d'une image.",
+        "fr": "Choisissez d'abord une image, ou importez-en une sur le canevas de « Préparer », pour faire un test à partir d'une image.",
         "en": "First choose an image, or import one on the “Prepare” canvas, to run an image test.",
-        "de": "Wähle zuerst ein Bild oder importiere eines auf die Arbeitsfläche von „Vorbereiten“, um einen Bildtest durchzuführen.",
-        "es": "Primero elige una imagen, o importa una en el lienzo de «Preparar», para hacer una prueba a partir de una imagen.",
+        "de": "Wählen Sie zuerst ein Bild oder importieren Sie eines auf die Arbeitsfläche von „Vorbereiten“, um einen Bildtest durchzuführen.",
+        "es": "Primero elija una imagen, o importe una en el lienzo de «Preparar», para hacer una prueba a partir de una imagen.",
     },
     "ui.mat_image_loaded_none": {
         "fr": "Aucune image sur le canevas, ou plusieurs sans qu'aucune soit sélectionnée.",
@@ -683,13 +683,13 @@ TEXTS = {
         "fr": "Pas remplissage lié à la taille du spot : se met à jour automatiquement à chaque changement de focale. Cliquer pour déverrouiller et régler manuellement.",
         "en": "Fill step linked to the spot size: updates automatically whenever the focal spot changes. Click to unlock and set it manually.",
         "de": "Füllabstand an die Spotgröße gekoppelt: wird bei jeder Änderung der Brennweite automatisch aktualisiert. Klicken zum Entsperren und manuellen Einstellen.",
-        "es": "Paso de relleno vinculado al tamaño del punto: se actualiza automáticamente al cambiar la focal. Haz clic para desbloquear y ajustar manualmente.",
+        "es": "Paso de relleno vinculado al tamaño del punto: se actualiza automáticamente al cambiar la focal. Haga clic para desbloquear y ajustar manualmente.",
     },
     "layers.link_tip_unlinked": {
         "fr": "Cliquer pour lier ce pas de remplissage à la taille du spot (mise à jour automatique à chaque changement de focale)",
         "en": "Click to link this fill step to the spot size (updates automatically whenever the focal spot changes)",
         "de": "Klicken, um diesen Füllabstand an die Spotgröße zu koppeln (automatische Aktualisierung bei Änderung der Brennweite)",
-        "es": "Haz clic para vincular este paso de relleno al tamaño del punto (actualización automática al cambiar la focal)",
+        "es": "Haga clic para vincular este paso de relleno al tamaño del punto (actualización automática al cambiar la focal)",
     },
     "ui.mat_lmm_auto_tooltip": {
         "fr": "Repris automatiquement de la focale du laser (réglages de la machine)",

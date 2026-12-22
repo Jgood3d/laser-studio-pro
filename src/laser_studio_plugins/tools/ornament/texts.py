@@ -244,10 +244,10 @@ TEXTS = {
         "es": "Las letras, los copos y el aro se sueldan en una sola pieza: cada contorno se corta una sola vez. Cuidado con las letras con punto (i, j) o acento: quedan sueltas y se caerán.",
     },
     "ornament.warn.floating": {
-        "fr": "Le prénom ne touche pas l'anneau : il tomberait à la découpe. Choisis le soutien « Barre » ou agrandis le prénom.",
+        "fr": "Le prénom ne touche pas l'anneau : il tomberait à la découpe. Choisissez le soutien « Barre » ou agrandissez le prénom.",
         "en": "The name does not touch the ring: it would fall out when cut. Choose the “Bar” support or enlarge the name.",
-        "de": "Der Name berührt den Ring nicht: er würde beim Schneiden herausfallen. Wähle die Stütze „Steg“ oder vergrößere den Namen.",
-        "es": "El nombre no toca el aro: se caería al cortar. Elige el soporte «Barra» o agranda el nombre.",
+        "de": "Der Name berührt den Ring nicht: er würde beim Schneiden herausfallen. Wählen Sie die Stütze „Steg“ oder vergrößern Sie den Namen.",
+        "es": "El nombre no toca el aro: se caería al cortar. Elija el soporte «Barra» o agrande el nombre.",
     },
     "ornament.hanger.Anneau": {
         "fr": "Anneau",
@@ -679,7 +679,7 @@ TEXTS = {
         "fr": "Les vignettes utilisent votre prénom, votre police et vos dimensions. Rouge : découpe. Bleu : gravure. Double-clic pour choisir.",
         "en": "Thumbnails use your name, font and dimensions. Red: cut. Blue: engraving. Double-click to choose.",
         "de": "Die Vorschaubilder verwenden Ihren Namen, Ihre Schrift und Ihre Maße. Rot: Schnitt. Blau: Gravur. Doppelklick zum Wählen.",
-        "es": "Las miniaturas usan tu nombre, tu fuente y tus medidas. Rojo: corte. Azul: grabado. Doble clic para elegir.",
+        "es": "Las miniaturas usan su propio nombre, su fuente y sus medidas. Rojo: corte. Azul: grabado. Doble clic para elegir.",
     },
     "ornament.preset.flakes_opposed": {
         "fr": "Flocons opposés et bande",

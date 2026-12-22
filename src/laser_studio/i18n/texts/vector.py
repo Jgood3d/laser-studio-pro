@@ -133,10 +133,10 @@ TEXTS = {
         "es": "Importación DXF",
     },
     "vector.dxf_err.binary": {
-        "fr": "Ce DXF est au format binaire, non pris en charge. Dans ton logiciel de CAO, enregistre-le au format DXF ASCII (texte).",
+        "fr": "Ce DXF est au format binaire, non pris en charge. Dans votre logiciel de CAO, enregistrez-le au format DXF ASCII (texte).",
         "en": "This DXF is in binary format, which is not supported. In your CAD software, save it as ASCII (text) DXF.",
-        "de": "Diese DXF-Datei hat das Binärformat, das nicht unterstützt wird. Speichere sie in deiner CAD-Software als ASCII-DXF (Text).",
-        "es": "Este DXF está en formato binario, que no es compatible. En tu programa de CAD, guárdalo como DXF ASCII (texto).",
+        "de": "Diese DXF-Datei hat das Binärformat, das nicht unterstützt wird. Speichern Sie sie in Ihrer CAD-Software als ASCII-DXF (Text).",
+        "es": "Este DXF está en formato binario, que no es compatible. En su programa de CAD, guárdelo como DXF ASCII (texto).",
     },
     "vector.dxf_err.not_dxf": {
         "fr": "Ce fichier ne ressemble pas à un DXF texte (problème à la ligne {line}).",
@@ -163,10 +163,10 @@ TEXTS = {
         "es": "No se encontró ninguna línea, curva o polilínea utilizable en este DXF.",
     },
     "vector.dxf_skipped": {
-        "fr": "Éléments non gérés et ignorés : {skipped}.\nAstuce : convertis les textes en courbes dans ton logiciel de CAO avant l'export.",
+        "fr": "Éléments non gérés et ignorés : {skipped}.\nAstuce : convertissez les textes en courbes dans votre logiciel de CAO avant l'export.",
         "en": "Unsupported elements that were ignored: {skipped}.\nTip: convert text to curves in your CAD software before exporting.",
-        "de": "Nicht unterstützte, ignorierte Elemente: {skipped}.\nTipp: Wandle Texte in deiner CAD-Software vor dem Export in Kurven um.",
-        "es": "Elementos no compatibles que se ignoraron: {skipped}.\nConsejo: convierte los textos en curvas en tu programa de CAD antes de exportar.",
+        "de": "Nicht unterstützte, ignorierte Elemente: {skipped}.\nTipp: Wandeln Sie Texte in Ihrer CAD-Software vor dem Export in Kurven um.",
+        "es": "Elementos no compatibles que se ignoraron: {skipped}.\nConsejo: convierta los textos en curvas en su programa de CAD antes de exportar.",
     },
     "vector.dxf_success": {
         "fr": "{count} objet(s) importé(s) (groupés par calque DXF) dans l'éditeur vectoriel (unité : {unit}), assigné(s) au calque « {layer} ».\nPour séparer les tracés : clic droit → Dégrouper.",
@@ -365,10 +365,10 @@ TEXTS = {
         "es": "Ninguna capa",
     },
     "vector.no_layer_body": {
-        "fr": "Crée d'abord un calque dans l'onglet 'Calques'.",
+        "fr": "Créez d'abord un calque dans l'onglet 'Calques'.",
         "en": "Create a layer first in the 'Layers' tab.",
-        "de": "Erstelle zuerst eine Ebene im Reiter „Ebenen“.",
-        "es": "Crea primero una capa en la pestaña «Capas».",
+        "de": "Erstellen Sie zuerst eine Ebene im Reiter „Ebenen“.",
+        "es": "Cree primero una capa en la pestaña «Capas».",
     },
     "vector.selection_title": {
         "fr": "Sélection",
@@ -377,21 +377,21 @@ TEXTS = {
         "es": "Selección",
     },
     "vector.no_selection": {
-        "fr": "Sélectionne d'abord un objet dans le canevas.",
+        "fr": "Sélectionnez d'abord un objet dans le canevas.",
         "en": "Select an object in the canvas first.",
-        "de": "Wähle zuerst ein Objekt auf der Zeichenfläche aus.",
-        "es": "Selecciona primero un objeto en el lienzo.",
+        "de": "Wählen Sie zuerst ein Objekt auf der Zeichenfläche aus.",
+        "es": "Seleccione primero un objeto en el lienzo.",
     },
     "vector.nodes_pick": {
         "fr": "Édition des nœuds : cliquez sur un tracé, seul ou dans un groupe, pour faire apparaître ses points.",
         "en": "Node editing: click a path, alone or in a group, to show its points.",
         "de": "Knotenbearbeitung: Auf einen Pfad klicken, einzeln oder in einer Gruppe, um seine Punkte anzuzeigen.",
-        "es": "Edición de nodos: haz clic en un trazado, solo o en un grupo, para mostrar sus puntos.",
+        "es": "Edición de nodos: haga clic en un trazado, solo o en un grupo, para mostrar sus puntos.",
     },
     "vector.nodes_hint": {
-        "fr": "Édition des nœuds : clique sur un point pour voir ses poignées de courbe (Maj+clic ou un cadre pour "
-              "en choisir plusieurs, Ctrl+A pour tous), ou sur un trait pour le choisir avec ses deux points ; glisse "
-              "les points, un trait ou une poignée, double-clique sur un trait pour ajouter un point, Suppr pour "
+        "fr": "Édition des nœuds : cliquez sur un point pour voir ses poignées de courbe (Maj+clic ou un cadre pour "
+              "en choisir plusieurs, Ctrl+A pour tous), ou sur un trait pour le choisir avec ses deux points ; glissez "
+              "les points, un trait ou une poignée, double-cliquez sur un trait pour ajouter un point, Suppr pour "
               "retirer les points ou le trait choisis ; Entrée ou Échap pour terminer.",
         "en": "Node editing: click a point to show its curve handles (Shift+click or a frame to pick several, "
               "Ctrl+A for all), or a line to pick it with its two points; drag the points, a line or a handle, "
@@ -401,16 +401,16 @@ TEXTS = {
               "ein Rahmen für mehrere, Strg+A für alle), oder auf eine Linie, um sie mit ihren zwei Punkten zu "
               "wählen; Punkte, eine Linie oder Anfasser ziehen, Doppelklick auf eine Linie fügt einen Punkt hinzu, "
               "Entf entfernt die gewählten Punkte oder die Linie; Eingabe oder Esc zum Beenden.",
-        "es": "Edición de nodos: haz clic en un punto para ver sus tiradores de curva (Mayús+clic o un marco para "
-              "elegir varios, Ctrl+A para todos), o en una línea para elegirla con sus dos puntos; arrastra los "
+        "es": "Edición de nodos: haga clic en un punto para ver sus tiradores de curva (Mayús+clic o un marco para "
+              "elegir varios, Ctrl+A para todos), o en una línea para elegirla con sus dos puntos; arrastre los "
               "puntos, una línea o un tirador, doble clic en una línea para añadir un punto, Supr para quitar los "
               "puntos o la línea elegidos; Intro o Esc para terminar.",
     },
     "vector.nodes_pick_node": {
-        "fr": "Clique d'abord sur un point du tracé.",
+        "fr": "Cliquez d'abord sur un point du tracé.",
         "en": "Click a point of the path first.",
         "de": "Zuerst auf einen Punkt des Pfads klicken.",
-        "es": "Haz clic primero en un punto del trazado.",
+        "es": "Haga clic primero en un punto del trazado.",
     },
     "vector.svg_properties": {
         "fr": "Propriétés de l'élément SVG (calque, taille)",
@@ -469,7 +469,7 @@ TEXTS = {
     "vector.svg_success": {
         "fr": "{count} objet(s) importé(s) dans l'éditeur vectoriel (groupé), "
               "assigné(s) au calque « {layer} ».\n\n"
-              "Pour séparer les tracés : clic droit → Dégrouper, puis assigne "
+              "Pour séparer les tracés : clic droit → Dégrouper, puis assignez "
               "chaque partie au calque souhaité.",
         "en": "{count} object(s) imported into the vector editor (grouped), "
               "assigned to layer “{layer}”.\n\n"
@@ -481,7 +481,7 @@ TEXTS = {
               "jede Teilform einer Ebene zuweisen.",
         "es": "{count} objeto(s) importado(s) en el editor vectorial (agrupado) y "
               "asignado(s) a la capa «{layer}».\n\n"
-              "Para separar los trazos: clic derecho → Desagrupar, luego asigna "
+              "Para separar los trazos: clic derecho → Desagrupar, luego asigne "
               "cada parte a la capa deseada.",
     },
     "vector.no_engrave_layer": {

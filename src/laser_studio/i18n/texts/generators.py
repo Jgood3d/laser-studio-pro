@@ -14,10 +14,10 @@ TEXTS = {
         "es": "Duplicar en serie",
     },
     "serial.no_selection": {
-        "fr": "Sélectionne d'abord les objets à dupliquer (clic, Ctrl+clic ou rectangle de sélection) : contour de découpe, gravure et texte forment ensemble un exemplaire.",
+        "fr": "Sélectionnez d'abord les objets à dupliquer (clic, Ctrl+clic ou rectangle de sélection) : contour de découpe, gravure et texte forment ensemble un exemplaire.",
         "en": "First select the objects to duplicate (click, Ctrl+click or selection rectangle): the cut outline, engraving and text together make one copy.",
-        "de": "Wähle zuerst die zu duplizierenden Objekte aus (Klick, Strg+Klick oder Auswahlrechteck): Schnittkontur, Gravur und Text bilden zusammen ein Exemplar.",
-        "es": "Selecciona primero los objetos que quieres duplicar (clic, Ctrl+clic o rectángulo de selección): el contorno de corte, el grabado y el texto forman juntos un ejemplar.",
+        "de": "Wählen Sie zuerst die zu duplizierenden Objekte aus (Klick, Strg+Klick oder Auswahlrechteck): Schnittkontur, Gravur und Text bilden zusammen ein Exemplar.",
+        "es": "Seleccione primero los objetos que quiere duplicar (clic, Ctrl+clic o rectángulo de selección): el contorno de corte, el grabado y el texto forman juntos un ejemplar.",
     },
     "serial.selection_info": {
         "fr": "{count} objet(s) sélectionné(s) : ils forment un exemplaire. L'original devient le premier exemplaire.",
@@ -62,10 +62,10 @@ TEXTS = {
         "es": "Mantener cada texto centrado en la posición original",
     },
     "serial.no_text": {
-        "fr": "Aucun texte dans la sélection. Pour mettre un prénom différent sur chaque exemplaire, sélectionne aussi le texte du modèle.",
+        "fr": "Aucun texte dans la sélection. Pour mettre un prénom différent sur chaque exemplaire, sélectionnez aussi le texte du modèle.",
         "en": "There is no text in the selection. To put a different name on each copy, also select the text of the template.",
-        "de": "Die Auswahl enthält keinen Text. Um auf jedes Exemplar einen anderen Namen zu setzen, wähle auch den Text der Vorlage aus.",
-        "es": "No hay ningún texto en la selección. Para poner un nombre distinto en cada ejemplar, selecciona también el texto de la plantilla.",
+        "de": "Die Auswahl enthält keinen Text. Um auf jedes Exemplar einen anderen Namen zu setzen, wählen Sie auch den Text der Vorlage aus.",
+        "es": "No hay ningún texto en la selección. Para poner un nombre distinto en cada ejemplar, seleccione también el texto de la plantilla.",
     },
     "serial.layout": {
         "fr": "Disposition",
@@ -130,8 +130,8 @@ TEXTS = {
     "serial.avoid_existing_tip": {
         "fr": "Les objets du canevas qui ne sont pas dans la sélection (par exemple un lot dupliqué juste avant) ne sont pas recouverts. À décocher si un cadre ou un fond bloque toute la feuille.",
         "en": "Objects on the canvas that are not in the selection (for example a batch duplicated just before) are not covered. Untick if a frame or background blocks the whole sheet.",
-        "de": "Objekte auf der Zeichenfläche, die nicht zur Auswahl gehören (zum Beispiel eine gerade zuvor duplizierte Serie), werden nicht überdeckt. Deaktiviere dies, wenn ein Rahmen oder Hintergrund das ganze Blatt blockiert.",
-        "es": "Los objetos del lienzo que no están en la selección (por ejemplo un lote duplicado justo antes) no se cubren. Desmárcalo si un marco o un fondo bloquea toda la hoja.",
+        "de": "Objekte auf der Zeichenfläche, die nicht zur Auswahl gehören (zum Beispiel eine gerade zuvor duplizierte Serie), werden nicht überdeckt. Deaktivieren Sie dies, wenn ein Rahmen oder Hintergrund das ganze Blatt blockiert.",
+        "es": "Los objetos del lienzo que no están en la selección (por ejemplo un lote duplicado justo antes) no se cubren. Desmárquelo si un marco o un fondo bloquea toda la hoja.",
     },
     "serial.nest_hint": {
         "fr": "Chaque exemplaire (découpe, gravure et texte) est placé comme un bloc. Les rotations sont désactivées par défaut pour que les textes restent dans le bon sens.",
@@ -164,10 +164,10 @@ TEXTS = {
         "es": "{count} ejemplar(es) en total, superficie {w} x {h} mm.\n\nSe puede deshacer con Ctrl+Z.",
     },
     "serial.unplaced": {
-        "fr": "{count} exemplaire(s) n'ont pas trouvé de place sur la feuille et n'ont pas été créés : agrandis la feuille ou réduis l'écart.",
+        "fr": "{count} exemplaire(s) n'ont pas trouvé de place sur la feuille et n'ont pas été créés : agrandissez la feuille ou réduisez l'écart.",
         "en": "{count} copy(ies) found no room on the sheet and were not created: enlarge the sheet or reduce the spacing.",
-        "de": "{count} Exemplar(e) haben auf dem Blatt keinen Platz gefunden und wurden nicht erstellt: Vergrößere das Blatt oder verringere den Abstand.",
-        "es": "{count} ejemplar(es) no encontraron sitio en la hoja y no se crearon: agranda la hoja o reduce la separación.",
+        "de": "{count} Exemplar(e) haben auf dem Blatt keinen Platz gefunden und wurden nicht erstellt: Vergrößern Sie das Blatt oder verringern Sie den Abstand.",
+        "es": "{count} ejemplar(es) no encontraron sitio en la hoja y no se crearon: agrande la hoja o reduzca la separación.",
     },
     "serial.overflow": {
         "fr": "Attention : le texte dépasse du motif pour : {names}.",
@@ -188,16 +188,16 @@ TEXTS = {
         "es": "Plantilla de colocación",
     },
     "jig.selection_info": {
-        "fr": "Dimensions prises sur la sélection : {w} x {h} mm. Tu peux les corriger ci-dessous.",
+        "fr": "Dimensions prises sur la sélection : {w} x {h} mm. Vous pouvez les corriger ci-dessous.",
         "en": "Dimensions taken from the selection: {w} x {h} mm. You can adjust them below.",
-        "de": "Maße aus der Auswahl übernommen: {w} x {h} mm. Du kannst sie unten anpassen.",
-        "es": "Dimensiones tomadas de la selección: {w} x {h} mm. Puedes corregirlas abajo.",
+        "de": "Maße aus der Auswahl übernommen: {w} x {h} mm. Sie können sie unten anpassen.",
+        "es": "Dimensiones tomadas de la selección: {w} x {h} mm. Puede corregirlas abajo.",
     },
     "jig.no_selection_info": {
-        "fr": "Aucune sélection : entre les dimensions de l'objet à loger dans les poches.",
+        "fr": "Aucune sélection : entrez les dimensions de l'objet à loger dans les poches.",
         "en": "Nothing selected: enter the dimensions of the object that goes in the pockets.",
-        "de": "Keine Auswahl: Gib die Maße des Objekts ein, das in die Taschen kommt.",
-        "es": "No hay selección: introduce las dimensiones del objeto que irá en los huecos.",
+        "de": "Keine Auswahl: Geben Sie die Maße des Objekts ein, das in die Taschen kommt.",
+        "es": "No hay selección: introduzca las dimensiones del objeto que irá en los huecos.",
     },
     "jig.obj_w": {
         "fr": "Largeur de l'objet",
@@ -278,10 +278,10 @@ TEXTS = {
         "es": "Distancia entre dos objetos vecinos, de borde a borde (la misma noción que en «Duplicar en serie»).",
     },
     "jig.sync_hint": {
-        "fr": "Pour que les exemplaires de « Dupliquer en série » tombent chacun dans leur poche, utilise les mêmes colonnes, les mêmes espacements et le même sens des rangées, puis place la plaque « Autour de la sélection ».",
+        "fr": "Pour que les exemplaires de « Dupliquer en série » tombent chacun dans leur poche, utilisez les mêmes colonnes, les mêmes espacements et le même sens des rangées, puis placez la plaque « Autour de la sélection ».",
         "en": "For the copies made by “Duplicate in series” to each land in their pocket, use the same columns, spacings and row direction, then place the plate “Around the selection”.",
-        "de": "Damit die mit „In Serie duplizieren“ erzeugten Exemplare jeweils in ihrer Tasche landen, verwende dieselben Spalten, Abstände und dieselbe Reihenrichtung und platziere die Platte „Um die Auswahl“.",
-        "es": "Para que los ejemplares de «Duplicar en serie» caigan cada uno en su hueco, usa las mismas columnas, separaciones y sentido de las filas, y coloca la placa «Alrededor de la selección».",
+        "de": "Damit die mit „In Serie duplizieren“ erzeugten Exemplare jeweils in ihrer Tasche landen, verwenden Sie dieselben Spalten, Abstände und dieselbe Reihenrichtung und platzieren Sie die Platte „Um die Auswahl“.",
+        "es": "Para que los ejemplares de «Duplicar en serie» caigan cada uno en su hueco, use las mismas columnas, separaciones y sentido de las filas, y coloque la placa «Alrededor de la selección».",
     },
     "jig.margin": {
         "fr": "Bordure de la plaque",
@@ -356,10 +356,10 @@ TEXTS = {
         "es": "Pared entre dos huecos: {wall} mm.",
     },
     "jig.wall_thin": {
-        "fr": "Paroi fragile (moins de {min} mm) : augmente l'espacement ou réduis le jeu.",
+        "fr": "Paroi fragile (moins de {min} mm) : augmentez l'espacement ou réduisez le jeu.",
         "en": "Fragile wall (less than {min} mm): increase the spacing or reduce the clearance.",
-        "de": "Zerbrechlicher Steg (weniger als {min} mm): Vergrößere den Abstand oder verringere das Spiel.",
-        "es": "Pared frágil (menos de {min} mm): aumenta la separación o reduce la holgura.",
+        "de": "Zerbrechlicher Steg (weniger als {min} mm): Vergrößern Sie den Abstand oder verringern Sie das Spiel.",
+        "es": "Pared frágil (menos de {min} mm): aumente la separación o reduzca la holgura.",
     },
     "jig.too_big": {
         "fr": "La plaque dépasse la zone de travail de la machine ({bed_w} x {bed_h} mm).",
@@ -542,10 +542,10 @@ TEXTS = {
         "es": "{placed} pieza(s) colocada(s) en la hoja de {sheet_w:.0f} x {sheet_h:.0f} mm. Zona usada: {ext_w:.0f} x {ext_h:.0f} mm, ocupada al {percent:.0f} %.\n\nSe puede deshacer con Ctrl+Z.",
     },
     "nest.unplaced": {
-        "fr": "{count} pièce(s) n'ont pas trouvé de place et sont restées où elles étaient : agrandis la feuille, réduis l'écart ou autorise plus de rotations.",
+        "fr": "{count} pièce(s) n'ont pas trouvé de place et sont restées où elles étaient : agrandissez la feuille, réduisez l'écart ou autorisez plus de rotations.",
         "en": "{count} part(s) found no room and stayed where they were: enlarge the sheet, reduce the spacing or allow more rotations.",
-        "de": "{count} Teil(e) haben keinen Platz gefunden und blieben, wo sie waren: Vergrößere das Blatt, verringere den Abstand oder erlaube mehr Drehungen.",
-        "es": "{count} pieza(s) no encontraron sitio y se quedaron donde estaban: agranda la hoja, reduce la separación o permite más rotaciones.",
+        "de": "{count} Teil(e) haben keinen Platz gefunden und blieben, wo sie waren: Vergrößern Sie das Blatt, verringern Sie den Abstand oder erlauben Sie mehr Drehungen.",
+        "es": "{count} pieza(s) no encontraron sitio y se quedaron donde estaban: agrande la hoja, reduzca la separación o permita más rotaciones.",
     },
     "gen.raster_algo": {
         "fr": "Tramage de l'image :",

@@ -7,9 +7,10 @@ Sections :
   A. Clés définies mais jamais référencées (même indirectement).
   B. Textes d'interface écrits en dur dans le code (non traduits).
   C. Valeurs identiques entre deux langues (traduction oubliée ?).
-  D. Mélange tutoiement / vouvoiement par langue.
-Ce rapport est INFORMATIF (code de sortie 0) : certains résultats sont voulus
-(termes techniques, noms d'algorithmes, suffixes d'unités...).
+  D. Tutoiement (tu/du/tú) : l'interface vouvoie partout.
+Les sections A à C sont INFORMATIVES : certains résultats sont voulus (termes
+techniques, noms d'algorithmes, suffixes d'unités...). La section D est
+BLOQUANTE : le script sort en erreur (code 1) dès qu'un texte tutoie.
 """
 import ast
 import collections
@@ -122,27 +123,49 @@ def section_c():
         print(f"  {a}={b} : {len(same)}  {same}")
 
 
+# Tutoiement (tu, du, tú) : l'interface vouvoie partout. Les verbes ne comptent qu'en tête de
+# phrase, car une infobulle décrit souvent son bouton à la 3e personne (« Ouvre l'onglet… »).
+_START = r"(?:^|[.:;!?—]\s*|,\s*(?:puis|ou|luego|o|y)\s+)"
+INFORMAL = {
+    "fr": (r"\b(tu|ton|ta|tes|toi)\b|\bt'\w|-toi\b|\b\w+[^zs\W]-(le|la|les|en)\b"
+           r"|" + _START + r"(préfère|contacte|choisis|saisis|réduis|agrandis|clique|double-clique|"
+           r"sélectionne|vérifie|consulte|connecte|réessaie|attends|coche|décoche|glisse|tape|"
+           r"installe|redémarre)\b"),
+    "de": r"\b([Dd]u|[Dd]ein\w*|dich|dir|kannst|musst|möchtest|willst)\b",
+    "es": (r"\b(tú|tu|tus|te|ti|contigo|puedes|quieres|tienes|necesitas|llevas|haz)\b"
+           r"|" + _START + r"(selecciona|elige|comprueba|asegúrate|consulta|conecta|revisa|"
+           r"introduce|escribe)\b"),
+}
+FORMAL = {
+    "fr": r"\b(vous|votre|vos)\b|-vous\b|\b\w+ez\b",
+    "de": r"\b(Sie|Ihr\w*|Ihnen)\b",
+    "es": r"\b(usted|su|sus|puede|quiere|tiene|seleccione|elija|compruebe|asegúrese|imprima|pegue)\b",
+}
+
+
+def informal_keys(lang):
+    """Clés dont le texte dans cette langue tutoie l'utilisateur."""
+    flags = 0 if lang == "de" else re.IGNORECASE
+    return sorted(k for k, v in T.items() if re.search(INFORMAL[lang], v[lang], flags))
+
+
 def section_d():
-    R = {
-        "fr": ((r"\b(tu|ton|ta|tes|toi)\b|\bt'\w|-toi\b"
-                r"|\b(préfère|contacte|choisis|clique|sélectionne|vérifie|assure-toi)\b"),
-               r"\b(vous|votre|vos)\b|-vous\b|\b\w+ez\b"),
-        "de": (r"\b(du|dein\w*|dich|dir)\b", r"\b(Sie|Ihr\w*|Ihnen)\b"),
-        "es": (r"\b(tú|tu|tus|te|puedes|quieres|tienes|selecciona|elige|comprueba|asegúrate)\b",
-               r"\b(usted|su|sus|puede|quiere|tiene|seleccione|elija|compruebe|asegúrese|imprima|pegue)\b"),
-    }
-    print("\n== D. Registre : informel (tu/du/tú) ou formel (vous/Sie/usted) ==")
-    for lang, (inf, form) in R.items():
+    """Affiche le registre par langue ; renvoie le nombre de textes qui tutoient (bloquant)."""
+    print("\n== D. Registre : tutoiement interdit (tu/du/tú), vouvoiement attendu ==")
+    total = 0
+    for lang in INFORMAL:
         flags = 0 if lang == "de" else re.IGNORECASE
-        ki = sorted(k for k, v in T.items() if re.search(inf, v[lang], flags))
-        kf = sorted(k for k, v in T.items() if re.search(form, v[lang], flags))
+        ki = informal_keys(lang)
+        kf = sorted(k for k, v in T.items() if re.search(FORMAL[lang], v[lang], flags))
+        total += len(ki)
         print(f"  {lang}: informel={len(ki)}  formel={len(kf)}")
-        print(f"     informel : {ki}")
-        print(f"     formel   : {kf}")
+        if ki:
+            print(f"     informel (à vouvoyer) : {ki}")
+    return total
 
 
 if __name__ == "__main__":
     section_a()
     section_b()
     section_c()
-    section_d()
+    sys.exit(1 if section_d() else 0)

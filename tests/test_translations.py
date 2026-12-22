@@ -6,9 +6,10 @@
   - les {placeholders} diffèrent d'une langue à l'autre (KeyError à l'affichage) ;
   - le nombre de retours à la ligne ou de %s diffère d'une langue à l'autre ;
   - le code appelle tr("clé") avec une clé absente de i18n/translations.py ;
-  - un appel tr("clé").format(...) ne fournit pas tous les {placeholders} d'une langue.
+  - un appel tr("clé").format(...) ne fournit pas tous les {placeholders} d'une langue ;
+  - un texte tutoie l'utilisateur (tu, du, tú) : l'interface vouvoie partout.
 
-Pour un rapport plus complet (textes en dur, mélange tu/vous, valeurs identiques
+Pour un rapport plus complet (textes en dur, tutoiement, valeurs identiques
 entre langues) : python tools/check_translations.py
 
 Lancer :  python -m unittest discover tests -v
@@ -150,6 +151,24 @@ class TranslationTests(unittest.TestCase):
                 if missing:
                     problems.append(f"{f}:{ln} {key} [{lang}] manque {sorted(missing)}")
         self.assertEqual(problems, [], "\n".join(problems))
+
+    def test_interface_vouvoie(self):
+        import check_translations as ct
+        for lang in ct.INFORMAL:
+            self.assertEqual(ct.informal_keys(lang), [], f"textes qui tutoient en {lang}")
+        # Le contrôle voit le tutoiement sans prendre une description de bouton pour un ordre.
+        tutoie = {"fr": ["Vérifie que le laser est éteint.", "Appaire-le une fois.", "Veux-tu toi ?"],
+                  "de": ["Du kannst es ändern.", "Prüfe deine Maschine."],
+                  "es": ["Puedes moverlo.", "Comprueba que funciona."]}
+        vouvoie = {"fr": ["Ouvre l'onglet Image.", "Faites-la ensuite.", "Les objets choisis."],
+                   "de": ["Prüfen Sie Ihre Maschine.", "Dunkle Bereiche."],
+                   "es": ["Puede moverlo.", "Genera 2 piezas."]}
+        for lang, texts in tutoie.items():
+            flags = 0 if lang == "de" else ct.re.IGNORECASE
+            for text in texts:
+                self.assertRegex(text, ct.re.compile(ct.INFORMAL[lang], flags))
+            for text in vouvoie[lang]:
+                self.assertNotRegex(text, ct.re.compile(ct.INFORMAL[lang], flags))
 
 
 if __name__ == "__main__":
