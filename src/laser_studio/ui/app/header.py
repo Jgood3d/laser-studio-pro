@@ -21,7 +21,7 @@ gravures (`pause_clicked` au clic, controllers/pause_all.py) : un clic suffit, q
 """
 import os
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QSizePolicy,
                              QToolButton, QVBoxLayout, QWidget)
@@ -61,6 +61,20 @@ def _dot(color):
     painter.drawEllipse(1, 1, 10, 10)
     painter.end()
     return QIcon(pixmap)
+
+
+class _EmergencyButton(QPushButton):
+    """Bouton d'arrêt d'urgence, jamais plus étroit que sa taille. Le thème impose aux boutons un minimum de 44 px,
+    qui laisse la rangée rogner un bouton « Fixed » ; et il lui donne ses marges après coup, donc la taille juste
+    n'est connue qu'à la mise en forme : le minimum se recale à chaque changement de style ou de police."""
+
+    def event(self, event):
+        result = super().event(event)
+        if event.type() in (QEvent.Type.Polish, QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            self.setMinimumWidth(0)
+            self.setMinimumWidth(self.sizeHint().width())
+            self.updateGeometry()
+        return result
 
 
 class AppHeader(QWidget):
@@ -138,16 +152,17 @@ class AppHeader(QWidget):
         qui arrête aussi les gravures des onglets de suivi), et se montre tant qu'elle est active (un graveur
         connecté ou une gravure suivie). Dans l'en-tête, qu'on ne peut pas masquer, contrairement à la barre
         d'outils."""
-        button = QPushButton(tr("menu.job.emergency_stop_button"))
+        button = _EmergencyButton(tr("menu.job.emergency_stop_button"))
         button.setObjectName("header_emergency_stop")
         button.setProperty("role", "danger")              # rouge dans tous les thèmes (theme.py)
         button.setToolTip(tr("menu.job.emergency_stop_tip"))
         button.setAccessibleName(tr("menu.job.emergency_stop"))
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)     # Espace / Entrée restent au champ en cours de saisie
         button.clicked.connect(action.trigger)
-        # Toujours entier, quelle que soit la largeur de la fenêtre : jamais rogné par les étapes.
+        # Toujours entier, quelle que soit la largeur de la fenêtre : jamais rogné par les étapes. La politique
+        # Fixed suffit (taille = sizeHint, thème et police compris) : un minimum posé ici avec le sizeHint d'avant
+        # le thème resterait trop petit et laisserait l'en-tête écraser le bouton.
         button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        button.setMinimumWidth(button.sizeHint().width())
         action.changed.connect(lambda: button.setVisible(action.isEnabled()))
         button.setVisible(action.isEnabled())
         self._row.addWidget(button)

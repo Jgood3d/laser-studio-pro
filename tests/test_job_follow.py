@@ -432,7 +432,10 @@ class FollowTabViewTests(unittest.TestCase):
         self.assertEqual(header.engravings_button.text(), tr("header.engravings").format(count=2) + " ▾")
         header.close_requested.emit(second)
         self.assertIsNone(header.engravings_button)                           # plus qu'une : son bouton
-        self.assertEqual(header.buttons[third].text(), "Compagnon / Atomstack — 70 %")
+        single = header.buttons[third]
+        self.assertEqual(single.toolTip(), "Compagnon / Atomstack — 70 %")      # titre entier en infobulle
+        # Raccourci au milieu si la police est large : le début et l'avancement restent lisibles.
+        self.assertTrue(single.text().startswith("Compagnon") and single.text().endswith("— 70 %"))
 
 
 if __name__ == "__main__":
