@@ -27,6 +27,15 @@ RECONNECTING = "reconnecting"     # coupure USB pendant un job : bouton inactif
 
 # Étapes où le bouton n'a rien à faire : on attend la fin de ce qui tourne.
 WAITING = {COMPUTING, EMPTY, HOMING, BUSY, RECONNECTING}
+# Étapes d'une nouvelle gravure, machine prête : une reprise aux réglages d'avant y reste proposée à côté.
+NEW_JOB_STEPS = {COMPUTE, RECOMPUTE, COMPUTING, EMPTY, FRAME, LAUNCH}
+
+
+def second_resume(step, *, resume, resume_outdated):
+    """Vrai si « Reprendre le job » est proposé en second bouton : un job interrompu attend (`resume`), mais les
+    réglages ont changé depuis son envoi (`resume_outdated`) ; le bouton principal mène alors une nouvelle gravure
+    (étape `step`), et la reprise renvoie le G-Code tel qu'il était parti."""
+    return resume and resume_outdated and step in NEW_JOB_STEPS
 
 
 def header_pause(step, follow_states):
@@ -40,13 +49,15 @@ def header_pause(step, follow_states):
     return None
 
 
-def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False, empty=False):
+def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False, empty=False,
+                resume_outdated=False):
     """Étape suivante. `state` : état du graveur (ms.*) ; `homing_needed` : la machine gère le homing et il
     n'est pas fait ; `has_gcode` / `stale` : un G-Code est prêt / il ne correspond plus aux réglages ;
     `computing` : calcul en cours ; `framed` : cadrage fait depuis le dernier G-Code ou le dernier changement
     de position ; `hold` : GRBL en pause (Hold) ; `resume` : un job interrompu peut être repris (F8) ; `empty` :
-    le dessin est vide. La reprise vient après le déverrouillage et l'origine, que la sécurité impose avant, et
-    après un calcul en cours."""
+    le dessin est vide ; `resume_outdated` : les réglages ont changé depuis l'envoi du job interrompu, le parcours
+    normal (nouvelle gravure) passe avant sa reprise (second_resume). La reprise vient après le déverrouillage et
+    l'origine, que la sécurité impose avant, et après un calcul en cours."""
     if state == ms.STREAMING:
         return RESUME if hold else PAUSE
     if state == ms.ALARM:
@@ -67,7 +78,7 @@ def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, ho
         return HOME
     if computing:
         return COMPUTING
-    if resume:
+    if resume and not resume_outdated:
         return RESUME_JOB
     if empty and (stale or not has_gcode):
         return EMPTY

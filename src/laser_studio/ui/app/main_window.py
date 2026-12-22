@@ -422,8 +422,7 @@ class FullLaserStudio(QMainWindow):
         # Bloc de lancement de « Graver » : chaque étape appelle l'action des boutons existants.
         self.auto_compute = AutoComputeController(
             self.job, current_gcode=self.tab_console_gcode.gcode, visible=self.tab_vector_2d.isVisible,
-            burning=lambda: self.connection.is_streaming() or self.follows.local_active(),
-            resuming=lambda: self.launch.resume_wanted(), parent=self)
+            burning=lambda: self.connection.is_streaming() or self.follows.local_active(), parent=self)
         self.launch = LaunchController(self.connection, self.engraver, self.job, self.placement,
                                        current_gcode=self.tab_console_gcode.gcode,
                                        generate=self.generate_current,
@@ -440,6 +439,8 @@ class FullLaserStudio(QMainWindow):
         self.launch_box.skip_home_requested.connect(self.launch.skip_homing)
         self.launch_box.skip_resume_requested.connect(self.launch.decline_resume)
         self.launch.resume_pending.connect(self.launch_box.set_resume_pending)
+        self.launch.resume_second.connect(self.launch_box.set_resume_second)
+        self.launch_box.resume_requested.connect(self.launch.resume_outdated_job)
         # Calcul automatique du G-Code quand « Graver » s'affiche, et après chaque changement.
         self.auto_compute.changed.connect(self.launch_box.set_auto)
         self.auto_compute.changed.connect(self.launch.refresh)

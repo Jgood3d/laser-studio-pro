@@ -2379,6 +2379,26 @@ TEXTS = {
         "es": "El recuadro vuelve a los pasos normales (Calcular, Encuadrar, Iniciar). No se envía nada; reanudar "
               "sigue siendo posible con F8 (recuadro Trabajos) hasta el próximo envío.",
     },
+    "launch.resume_outdated": {
+        "fr": "Les réglages ont changé depuis l'arrêt : le bouton ci-dessus lance une nouvelle gravure depuis le "
+              "début ; « Reprendre le job » repart au point d'arrêt avec les réglages d'avant.",
+        "en": "The settings have changed since the stop: the button above starts a new job from the beginning; "
+              "\"Resume the job\" continues from the stopping point with the previous settings.",
+        "de": "Die Einstellungen haben sich seit dem Anhalten geändert: Die Schaltfläche oben startet einen neuen "
+              "Auftrag von vorn; „Auftrag fortsetzen“ macht am Haltepunkt mit den vorherigen Einstellungen weiter.",
+        "es": "Los ajustes han cambiado desde la parada: el botón de arriba inicia un trabajo nuevo desde el "
+              "principio; «Reanudar el trabajo» continúa desde el punto de parada con los ajustes anteriores.",
+    },
+    "launch.resume_outdated_tip": {
+        "fr": "Reprend le job arrêté au point d'arrêt, avec le G-Code tel qu'il a été envoyé (F8), après la "
+              "confirmation de sécurité. Vos nouveaux réglages n'y sont pas.",
+        "en": "Resumes the stopped job at the stopping point, with the G-Code as it was sent (F8), after the safety "
+              "confirmation. Your new settings are not in it.",
+        "de": "Setzt den angehaltenen Auftrag am Haltepunkt fort, mit dem G-Code wie gesendet (F8), nach der "
+              "Sicherheitsbestätigung. Ihre neuen Einstellungen sind darin nicht enthalten.",
+        "es": "Reanuda el trabajo detenido en el punto de parada, con el G-Code tal como se envió (F8), tras la "
+              "confirmación de seguridad. Sus nuevos ajustes no están incluidos.",
+    },
     "launch.resume_pending": {
         "fr": "Un job interrompu attend : « Reprendre le job » sera proposé après cette étape.",
         "en": "An interrupted job is waiting: \"Resume the job\" will be offered after this step.",

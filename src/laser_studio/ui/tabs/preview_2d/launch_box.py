@@ -9,6 +9,8 @@ et le problème qui a arrêté le calcul, avec un bouton vers l'endroit où le r
     box.skip_home_requested.connect(...)          # « Passer l'origine »
     box.skip_resume_requested.connect(...)        # « Abandonner la reprise »
     box.set_resume_pending(True)                  # note : un job interrompu sera proposé ensuite
+    box.set_resume_second(True)                   # réglages changés depuis l'arrêt : reprise en second bouton
+    box.resume_requested.connect(...)             # ce second bouton « Reprendre le job »
     box.set_problem(text, "grbl")                 # problème du calcul ; ("", "") l'efface
     box.set_auto("long", 24.0)                    # calcul automatique (models/auto_state.py), durée estimée
     box.cancel_requested.connect(...)             # « Annuler » (le calcul)
@@ -33,13 +35,15 @@ PROBLEM_TARGETS = {"prepare": "ui.tab_vector_editor", "layers": "tab.layers", "g
 
 class LaunchBox(QGroupBox):
     """Signaux : run_requested() (gros bouton), skip_requested() (« Lancer sans cadrer »), skip_home_requested()
-    (« Passer l'origine »), go_requested(cible) (bouton du problème), cancel_requested() et compute_requested()
-    (calcul automatique). Un bouton qui change de rôle est inactif pendant LAUNCH_GUARD_MS."""
+    (« Passer l'origine »), resume_requested() (« Reprendre le job » en second bouton), go_requested(cible) (bouton
+    du problème), cancel_requested() et compute_requested() (calcul automatique). Un bouton qui change de rôle est
+    inactif pendant LAUNCH_GUARD_MS."""
 
     run_requested = pyqtSignal()
     skip_requested = pyqtSignal()
     skip_home_requested = pyqtSignal()
     skip_resume_requested = pyqtSignal()
+    resume_requested = pyqtSignal()
     go_requested = pyqtSignal(str)
     cancel_requested = pyqtSignal()
     compute_requested = pyqtSignal()
@@ -67,6 +71,13 @@ class LaunchBox(QGroupBox):
         self.resume_note = QLabel(tr("launch.resume_pending"))
         self.resume_note.setWordWrap(True)
         self.resume_note.hide()
+        self.resume_button = QPushButton(tr("launch.resume_job"))
+        self.resume_button.setToolTip(tr("launch.resume_outdated_tip"))
+        self.resume_button.clicked.connect(self.resume_requested)
+        self.resume_button.hide()
+        self.resume_outdated_note = QLabel(tr("launch.resume_outdated"))
+        self.resume_outdated_note.setWordWrap(True)
+        self.resume_outdated_note.hide()
         self.auto_state = au.NONE
         self.auto_note = QLabel()
         self.auto_note.setWordWrap(True)
@@ -98,6 +109,8 @@ class LaunchBox(QGroupBox):
         layout.addWidget(self.auto_note)
         layout.addWidget(self.auto_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.resume_note)
+        layout.addWidget(self.resume_outdated_note)
+        layout.addWidget(self.resume_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.problem)
         layout.addWidget(self.problem_button, alignment=Qt.AlignmentFlag.AlignLeft)
         self._show_auto()
@@ -158,6 +171,12 @@ class LaunchBox(QGroupBox):
         l'origine » disparaît (reprendre sans origine graverait la fin du job décalée)."""
         self.resume_pending = bool(pending)
         self._show_resume_state()
+
+    def set_resume_second(self, shown):
+        """Réglages changés depuis l'arrêt d'un job : le gros bouton mène une nouvelle gravure, et « Reprendre le
+        job » (le G-Code tel qu'il est parti) reste proposé en second bouton, avec une phrase qui le dit."""
+        self.resume_button.setVisible(bool(shown))
+        self.resume_outdated_note.setVisible(bool(shown))
 
     def _show_resume_state(self):
         home = self.step == ls.HOME
