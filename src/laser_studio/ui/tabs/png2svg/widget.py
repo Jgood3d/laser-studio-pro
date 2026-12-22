@@ -106,7 +106,7 @@ class PngToSvgWidget(QWidget):
         self.blur_spin.setRange(0, 20)
         self.blur_spin.valueChanged.connect(self._queue_update)
 
-        self.simplify_spin = double_spin(0.0, 10.0, 1.0, step=0.1)
+        self.simplify_spin = double_spin(0.0, 10.0, 0.0, step=0.1)
         self.simplify_spin.valueChanged.connect(self._queue_update)
 
         self.min_area_spin = double_spin(0.0, 500.0, 6.0)
