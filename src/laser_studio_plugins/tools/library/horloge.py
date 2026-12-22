@@ -615,8 +615,8 @@ def _rings(prefix, center, single, double):
 
 
 def horloge_personnalisable(values):
-    """SVG de l'horloge : cadran de `values["diameter"]` mm (200, 220 ou 250), trou de mécanisme de `values["hole"]` mm de
-    diamètre (déjà borné par la fiche)."""
+    """SVG de l'horloge : cadran de `values["diameter"]` mm (200, 220 ou 250), trou de mécanisme de `values["hole"]`
+    mm de diamètre (déjà borné par la fiche)."""
     diameter = _diameter(values)
     radius = center = diameter / 2
     cx = cy = center
