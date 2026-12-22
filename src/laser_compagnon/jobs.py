@@ -105,6 +105,14 @@ class JobHistory:
         records.reverse()
         return sorted(records, key=lambda r: r["started"], reverse=True)
 
+    def clear(self):
+        """Efface les gravures terminées, annulées ou interrompues ; renvoie leurs identifiants. Une gravure en
+        cours reste : sa fin doit encore y être notée."""
+        with self._lock:
+            records = self._load()
+            self._save([r for r in records if r["status"] == "running"])
+        return [r["id"] for r in records if r["status"] != "running"]
+
     def _running_path(self, machine_id):
         return os.path.join(self.running_dir, f"{machine_id}.json")
 
@@ -216,6 +224,20 @@ class JobManager:
     def log_path(self, job_id):
         self.history.get(job_id)
         return os.path.join(self.logs_dir, f"{job_id}.log")
+
+    def clear_history(self):
+        """Efface l'historique et les journaux des gravures effacées (les fichiers G-Code restent). Une gravure
+        interrompue effacée ne peut plus être reprise. Renvoie le nombre de gravures effacées."""
+        with self._resume_lock:                       # pas pendant qu'une reprise lit puis marque sa gravure
+            removed = self.history.clear()
+        for job_id in removed:
+            try:
+                os.remove(os.path.join(self.logs_dir, f"{job_id}.log"))
+            except FileNotFoundError:
+                pass
+            except OSError:
+                log.warning("Journal de la gravure %s non supprimé", job_id, exc_info=True)
+        return len(removed)
 
     # --- lancement
 

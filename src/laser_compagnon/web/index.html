@@ -36,6 +36,12 @@
         <div id="machines" class="cards"></div>
       </section>
 
+      <section id="cameras-section" hidden>
+        <h2 data-i18n="cameras"></h2>
+        <div id="camera-choice" class="row"></div>
+        <div id="camera-views" class="camera-views"></div>
+      </section>
+
       <section>
         <h2 data-i18n="files"></h2>
         <form id="upload">
@@ -49,6 +55,8 @@
       <section>
         <h2 data-i18n="history"></h2>
         <div id="jobs"></div>
+        <div class="row"><button id="clear-history" class="danger" hidden data-action="clear-history"
+          data-i18n="clear_history"></button></div>
       </section>
 
       <section id="admin" hidden>
@@ -59,6 +67,10 @@
         <div id="clients"></div>
         <h3 data-i18n="system"></h3>
         <p id="system" class="muted"></p>
+        <div class="row">
+          <button data-action="reboot" data-i18n="reboot"></button>
+          <button class="danger" data-action="poweroff" data-i18n="poweroff"></button>
+        </div>
         <h3 data-i18n="console"></h3>
         <form id="console">
           <select name="machine" id="console-machine"></select>

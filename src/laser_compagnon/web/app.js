@@ -28,6 +28,18 @@ const TEXTS = {
     no_machine: "Aucune machine connectée pour graver.", warning: "Alerte du Compagnon : {code}",
     connection_lost: "Liaison perdue avec le Compagnon, nouvel essai…",
     system: "Système", console: "Console", send: "Envoyer",
+    cameras: "Caméras", clear_history: "Effacer l'historique", reboot: "Redémarrer le Raspberry",
+    poweroff: "Éteindre le Raspberry",
+    confirm_clear: "Effacer tout l'historique des gravures ?\n\nLes fichiers G-Code sont gardés. Une gravure " +
+      "interrompue ne pourra plus être reprise.",
+    confirm_reboot: "Redémarrer le Raspberry ? La page ne répondra plus pendant le redémarrage.",
+    confirm_poweroff: "Éteindre le Raspberry ? Il faudra couper puis rétablir l'alimentation pour le rallumer.",
+    reboot_sent: "Redémarrage demandé. Rechargez la page dans une minute ou deux.",
+    poweroff_sent: "Arrêt demandé. Attendez que la LED verte cesse de clignoter avant de couper l'alimentation.",
+    err_job_running: "Refusé : une gravure est en cours. Attendez la fin ou annulez-la.",
+    err_power_refused: "Le système a refusé l'arrêt ou le redémarrage (autorisation manquante sur le Raspberry).",
+    err_too_many_viewers: "Trop de caméras affichées en même temps.",
+    camera_failed: "Image impossible pour « {camera} » (caméra débranchée ou trop de vues ouvertes).",
     system_line: "Version {version} · disque libre {free} Mo sur {total} · {temperature} · {engraving} gravure(s) en cours",
     confirm_macro: "Lancer la macro « {macro} » sur « {machine} » ?",
     confirm_macro_laser: "La macro « {macro} » ALLUME LE LASER. La lancer sur « {machine} » ?",
@@ -56,6 +68,18 @@ const TEXTS = {
     no_machine: "No connected machine to engrave on.", warning: "Compagnon warning: {code}",
     connection_lost: "Connection to the Compagnon lost, retrying…",
     system: "System", console: "Console", send: "Send",
+    cameras: "Cameras", clear_history: "Clear history", reboot: "Restart the Raspberry",
+    poweroff: "Shut down the Raspberry",
+    confirm_clear: "Clear the whole engraving history?\n\nG-Code files are kept. An interrupted engraving " +
+      "can no longer be resumed.",
+    confirm_reboot: "Restart the Raspberry? The page will not answer while it restarts.",
+    confirm_poweroff: "Shut down the Raspberry? You will have to unplug and replug the power to start it again.",
+    reboot_sent: "Restart requested. Reload the page in a minute or two.",
+    poweroff_sent: "Shutdown requested. Wait until the green LED stops blinking before cutting the power.",
+    err_job_running: "Refused: an engraving is running. Wait for it to end or cancel it.",
+    err_power_refused: "The system refused to shut down or restart (missing permission on the Raspberry).",
+    err_too_many_viewers: "Too many cameras shown at once.",
+    camera_failed: "No image from “{camera}” (camera unplugged or too many views open).",
     system_line: "Version {version} · {free} MB free of {total} · {temperature} · {engraving} engraving(s) running",
     confirm_macro: "Run the macro “{macro}” on “{machine}”?",
     confirm_macro_laser: "The macro “{macro}” TURNS THE LASER ON. Run it on “{machine}”?",
@@ -125,6 +149,8 @@ function showLogin() {
   if (events) events.close();
   events = null;
   state.me = null;
+  state.camerasShown.clear();                              // coupe les flux caméra
+  render("cameras");
   $("#login").hidden = false;
   $("#app").hidden = $("#logout").hidden = $("#stop-all").hidden = true;
   $("#who").textContent = "";
@@ -145,7 +171,7 @@ async function start() {
   }
   $("#login").hidden = true;
   $("#app").hidden = $("#logout").hidden = $("#stop-all").hidden = false;
-  $("#admin").hidden = state.me.role !== "admin";
+  $("#admin").hidden = $("#clear-history").hidden = state.me.role !== "admin";
   $("#who").textContent = `${state.me.name} · ${state.me.role}`;
   await Promise.all([loadFiles(), loadJobs(), loadCameras(), loadMacros(), loadAdmin()]);
   listen();
@@ -159,7 +185,7 @@ async function login(body) {
 
 async function loadFiles() { const d = await act("GET", "/files"); if (d) { state.files = d.files; render("files"); } }
 async function loadJobs() { const d = await act("GET", "/jobs"); if (d) { state.jobs = d.jobs.slice(0, 20); render("jobs"); } }
-async function loadCameras() { const d = await act("GET", "/cameras"); state.cameras = d ? d.cameras : []; render("admin"); }
+async function loadCameras() { const d = await act("GET", "/cameras"); state.cameras = d ? d.cameras : []; render("admin", "cameras"); }
 
 async function loadMacros() { const d = await act("GET", "/macros"); state.macros = d ? d.macros : []; render("machines"); }
 
@@ -213,7 +239,7 @@ function listen() {
 
 // --- affichage
 
-const RENDERERS = { machines: () => renderMachines(), files: () => renderFiles(), jobs: () => renderJobs(),
+const RENDERERS = { cameras: () => renderCameras(), machines: () => renderMachines(), files: () => renderFiles(), jobs: () => renderJobs(),
                     admin: () => renderAdmin() };
 
 // Redessine seulement les sections données (toutes par défaut), une fois par image affichée.
@@ -235,19 +261,43 @@ const button = (action, label, data = {}, cls = "", disabled = false) =>
 function renderMachines() {
   const list = Object.values(state.machines);
   $("#machines").innerHTML = list.length ? list.map(machineCard).join("") : `<p class="muted">${t("none")}</p>`;
-  for (const slot of document.querySelectorAll(".camera-slot")) {
-    const id = slot.dataset.camera;
-    if (!cameraImages.has(id)) {
-      const img = document.createElement("img");
-      img.className = "camera";
-      img.alt = t("camera");
-      img.src = `/api/1/cameras/${encodeURIComponent(id)}/stream`;
-      cameraImages.set(id, img);
+}
+
+function cameraView(camera) {
+  const figure = document.createElement("figure");
+  const caption = document.createElement("figcaption");
+  const img = document.createElement("img");
+  caption.textContent = camera.name;
+  img.className = "camera";
+  img.alt = camera.name;
+  img.onerror = () => {                                     // flux refusé ou coupé
+    if (cameraImages.get(camera.id) !== figure || !state.camerasShown.has(camera.id)) return;
+    state.camerasShown.delete(camera.id);
+    toast(t("camera_failed", { camera: camera.name }));
+    render("cameras");
+  };
+  img.src = `/api/1/cameras/${encodeURIComponent(camera.id)}/stream`;
+  figure.append(caption, img);
+  return figure;
+}
+
+function renderCameras() {
+  $("#cameras-section").hidden = !state.cameras.length;
+  $("#camera-choice").innerHTML = state.cameras.map((c) =>
+    button("camera", c.name, { camera: c.id }, state.camerasShown.has(c.id) ? "primary" : "")).join("");
+  for (const [id, figure] of cameraImages) {                // caméra masquée : on coupe son flux
+    if (!state.camerasShown.has(id)) {
+      figure.querySelector("img").src = "";
+      figure.remove();
+      cameraImages.delete(id);
     }
-    slot.appendChild(cameraImages.get(id));
   }
-  for (const [id, img] of cameraImages) {                  // caméra masquée : on coupe son flux
-    if (!state.camerasShown.has(id)) { img.src = ""; cameraImages.delete(id); }
+  for (const camera of state.cameras) {
+    if (state.camerasShown.has(camera.id) && !cameraImages.has(camera.id)) {
+      const figure = cameraView(camera);
+      cameraImages.set(camera.id, figure);
+      $("#camera-views").appendChild(figure);
+    }
   }
 }
 
@@ -287,9 +337,6 @@ function machineCard(m) {
   html += `<div class="row">${button("stop", t("stop"), id, "danger")}${button("disconnect", t("disconnect"), id, "", busy)}`;
   if (m.camera_id) html += button("camera", t("camera"), { camera: m.camera_id });
   html += "</div>";
-  if (m.camera_id && state.camerasShown.has(m.camera_id)) {
-    html += `<div class="camera-slot" data-camera="${esc(m.camera_id)}"></div>`;
-  }
   return html + "</div>";
 }
 
@@ -364,6 +411,12 @@ function renderAdmin() {
 
 // --- actions
 
+async function power(action) {
+  if (confirm(t(`confirm_${action}`)) && await act("POST", "/system/power", { action })) {
+    alert(t(`${action}_sent`));                             // reste affiché : le Compagnon va cesser de répondre
+  }
+}
+
 const fileById = (id) => state.files.find((f) => f.id === id) || {};
 
 const ACTIONS = {
@@ -385,8 +438,14 @@ const ACTIONS = {
   "job-cancel": (d) => act("POST", `/machines/${d.machine}/jobs/current/cancel`),
   camera: (d) => {
     if (state.camerasShown.has(d.camera)) state.camerasShown.delete(d.camera); else state.camerasShown.add(d.camera);
-    render("machines");
+    render("cameras");
+    if (state.camerasShown.has(d.camera)) $("#cameras-section").scrollIntoView({ behavior: "smooth" });
   },
+  "clear-history": async () => {
+    if (confirm(t("confirm_clear")) && await act("DELETE", "/jobs")) loadJobs();
+  },
+  reboot: () => power("reboot"),
+  poweroff: () => power("poweroff"),
   engrave: (d, target) => {
     const machine = state.machines[target.closest("tr").querySelector(".machine-choice").value];
     const file = fileById(d.file);
