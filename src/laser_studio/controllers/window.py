@@ -114,7 +114,7 @@ class WindowController(QObject):
                 dialogs=self.dialogs,
                 remote_cameras=self.compagnon.remote_cameras if self.compagnon else list,
                 remote_capture=self.compagnon.remote_capture if self.compagnon else None,
-                editor=self.vector,
+                editor=self.vector.controller,
             )
             # L'image de la caméra (redressée sur le plateau) s'affiche sous la grille de l'éditeur vectoriel.
             canvas = self.vector.canvas

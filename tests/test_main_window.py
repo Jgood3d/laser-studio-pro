@@ -55,6 +55,22 @@ class MainWindowTests(unittest.TestCase):
         language._current_lang = cls._language
         cls._memory.__exit__(None, None, None)
 
+    def test_camera_tags_reach_the_real_vector_editor(self):
+        """Assistant d'alignement de la caméra : « Ajouter les tags à l'éditeur » passe par le vrai contrôleur de
+        l'éditeur vectoriel (un faux éditeur, dans test_camera_editor_targets, avait laissé passer un mauvais
+        branchement : le clic plantait sans rien ajouter)."""
+        from laser_studio.camera.workspace_alignment import generate_apriltag_targets
+        win = self.win
+        camera = win.window_controller.camera_controller()
+        document = win.vector_editor.document
+        before = len(document.objects)
+        with mock.patch.object(camera, "_dialogs") as dialogs:
+            self.assertTrue(camera.add_targets_to_editor(generate_apriltag_targets(300, 200)))
+            dialogs.warning.assert_not_called()
+        added = list(document.objects)[before:]
+        self.addCleanup(document.remove_all, added)
+        self.assertEqual(len(added), 4)
+
     def test_screenshot_tool_uses_existing_attributes(self):
         """tools/screenshots.py appelle la fenêtre (window.image.load_path, window.job.generate…) : chaque
         chemin qu'il emploie existe encore, sinon l'outil casse sans que personne ne le voie."""
