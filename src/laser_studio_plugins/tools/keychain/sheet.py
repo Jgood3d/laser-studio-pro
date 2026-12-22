@@ -238,7 +238,8 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
     raster_jobs = []                                         # (pièce d'origine, placement, matrice)
     for pl, _, res in posed:
         def fn(pt, pl=pl):
-            return (pl.apply(pt)[0] - min_x, pl.apply(pt)[1] - min_y)
+            x, y = pl.apply(pt)
+            return (x - min_x, y - min_y)
         piece = _clone(res, fn)
         if _is_raster(res):
             piece.text_contours = []                         # rien à vectoriser : la gravure est dans l'image
