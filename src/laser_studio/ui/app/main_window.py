@@ -23,6 +23,7 @@ from laser_studio.controllers.first_steps import FirstStepsController
 from laser_studio.controllers.job import JobController
 from laser_studio.controllers.engraver_badge import EngraverBadgeController
 from laser_studio.controllers.launch import LaunchController
+from laser_studio.controllers.pause_all import PauseAllController
 from laser_studio.controllers.separation_image import SeparationImage
 from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
@@ -188,6 +189,8 @@ class FullLaserStudio(QMainWindow):
         self.job_display.follows_active = self.follows.any_active
         self.job_display.automatic = lambda: self.job.automatic
         self.follows.changed.connect(self.job_display.update_machine_state)
+        self.follows.changed.connect(lambda: self.statusBar().set_engravings(
+            sum(follow.active for follow in self.follows.follows)))
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
                             log=self.log_message, resume_in_panel=self.resume_followed_job)
         # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
@@ -426,6 +429,11 @@ class FullLaserStudio(QMainWindow):
                                        is_empty=lambda: self.auto_compute.state == auto_state.EMPTY, parent=self)
         self.launch.changed.connect(self.launch_box.set_step)
         self.launch_box.set_step(self.launch.step)
+        # Pause / Reprendre de l'en-tête : toutes les gravures, sur toutes les pages, et rien d'autre.
+        self.pause_all = PauseAllController(self.launch, self.follows, parent=self)
+        self.pause_all.changed.connect(self.header.set_pause_action)
+        self.header.set_pause_action(self.pause_all.action())
+        self.header.pause_clicked.connect(self.pause_all.click)
         self.launch_box.run_requested.connect(self.launch.run)
         self.launch_box.skip_requested.connect(self.launch.launch_without_framing)
         self.launch_box.skip_home_requested.connect(self.launch.skip_homing)

@@ -256,6 +256,86 @@ class LaunchControllerTests(unittest.TestCase):
         launch.run()
         self.assertEqual((self.called(engraver), launch.step), ([], ls.FRAME))
 
+    def fake_follows(self, *states):
+        """JobFollowController réduit : des suivis dans les états `states`, pause_all / resume_all espionnés."""
+        from PyQt6.QtCore import QObject, pyqtSignal
+
+        class Follows(QObject):
+            changed = pyqtSignal()
+        follows = Follows()
+        self.addCleanup(follows.deleteLater)
+        follows.follows = [mock.Mock(state=state) for state in states]
+        follows.pause_all, follows.resume_all = mock.Mock(), mock.Mock()
+        return follows
+
+    def test_header_pause_button_only_pauses_or_resumes(self):
+        """Bouton Pause de l'en-tête (sans délai de changement de rôle) : même affiché « Pause » par retard, un clic
+        à l'étape Lancer, Cadrer ou Origine n'envoie rien ; il ne fait que pause et sortie de pause."""
+        from laser_studio.controllers.pause_all import PauseAllController
+        from laser_studio.ui.app.header import AppHeader
+        sending = ("start_stream", "run_commands", "send_command", "jog")
+        for state, homed, framed, step in ((ms.READY, True, True, ls.LAUNCH), (ms.READY, True, False, ls.FRAME),
+                                           (ms.READY, False, False, ls.HOME)):
+            launch, connection, engraver, generate, _signals = self.make(state, homed)
+            launch.framed = framed
+            launch.refresh()
+            follows = self.fake_follows()
+            pause = PauseAllController(launch, follows)
+            self.addCleanup(pause.deleteLater)
+            header = AppHeader()
+            self.addCleanup(header.deleteLater)
+            header.pause_clicked.connect(pause.click)
+            header.set_pause_action(ls.PAUSE)            # « Pause » encore affichée : l'étape vient de changer
+            with self.subTest(step=step):
+                self.assertEqual(launch.step, step)
+                self.assertIsNone(pause.action())
+                header.pause_button.click()
+                launch.pause_or_resume(ls.PAUSE)          # même appelé directement : l'étape n'est pas « Pause »
+                launch.pause_or_resume(ls.RESUME)
+                self.assertEqual(self.called(engraver), [])
+                generate.assert_not_called()
+                for name in sending:
+                    getattr(connection, name).assert_not_called()
+                follows.pause_all.assert_not_called()
+                follows.resume_all.assert_not_called()
+        # Gravure en cours, puis en pause : pause, puis sortie de pause seule (jamais la reprise d'un job).
+        launch, connection, engraver, _generate, _signals = self.make(ms.STREAMING, homed=True)
+        pause = PauseAllController(launch, self.fake_follows())
+        self.addCleanup(pause.deleteLater)
+        pause.click()
+        connection.last_state = "Hold:0"
+        launch.refresh()
+        launch.pause_or_resume(ls.PAUSE)                  # déjà en pause : rien
+        pause.click()
+        self.assertEqual(self.called(engraver), ["pause", "resume_realtime"])
+
+    def test_header_pause_applies_to_every_engraving(self):
+        """Plusieurs gravures : un clic les met TOUTES en pause, le second les reprend toutes ; états mêlés : pause
+        d'abord."""
+        from laser_studio.controllers.pause_all import PauseAllController
+        self.assertEqual(ls.header_pause(ls.FRAME, ["running", "paused"]), ls.PAUSE)     # mêlés : pause d'abord
+        self.assertEqual(ls.header_pause(ls.RESUME, ["running"]), ls.PAUSE)
+        self.assertEqual(ls.header_pause(ls.PAUSE, []), ls.PAUSE)
+        self.assertEqual(ls.header_pause(ls.FRAME, ["paused", "finished"]), ls.RESUME)
+        self.assertEqual(ls.header_pause(ls.RESUME, ["finished"]), ls.RESUME)
+        self.assertIsNone(ls.header_pause(ls.LAUNCH, ["finished", "cancelled", "refused"]))
+        launch, _connection, engraver, _generate, _signals = self.make(ms.READY, homed=True)
+        follows = self.fake_follows("running", "paused")
+        pause = PauseAllController(launch, follows)
+        self.addCleanup(pause.deleteLater)
+        shown = []
+        pause.changed.connect(shown.append)
+        pause.click()
+        follows.pause_all.assert_called_once_with()
+        follows.resume_all.assert_not_called()
+        for follow in follows.follows:
+            follow.state = "paused"
+        follows.changed.emit()
+        self.assertEqual(shown, [ls.PAUSE, ls.RESUME])                     # le libellé suit l'état
+        pause.click()
+        follows.resume_all.assert_called_once_with()
+        self.assertEqual(self.called(engraver), [])                        # panneau au repos : rien
+
     def test_launch_without_framing_needs_the_frame_or_launch_step_shown(self):
         launch, connection, engraver, _generate, _signals = self.make(ms.STREAMING, homed=True)
         connection.state = ms.READY                                      # gravure finie, bouton encore à « Pause »

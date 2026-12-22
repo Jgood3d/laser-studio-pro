@@ -44,21 +44,41 @@ class _Follow(QObject):
     """Ce que les onglets et le contrôleur lisent d'une gravure suivie, USB ou Compagnon.
 
     Signaux : state_changed(état) ; progress(lignes du G-Code gravées, total) ; position(x, y) de la tête ;
-    log(message). `gcode_text` : le G-Code affiché dans l'onglet (à plat) ; `port` : la machine occupée."""
+    log(message) ; job_changed() : job suivant de la file. `gcode_text` : le G-Code affiché dans l'onglet (à plat) ;
+    `port` : la machine occupée.
+
+    File d'attente (`queue`, [{name, gcode, stream, info}]) : ses jobs passent l'un après l'autre dans le même
+    suivi ; chaque fin propre lance le suivant, le premier échec arrête la file (état final de la gravure).
+    `index` : le job en cours. Sans file, `queue` est vide."""
 
     state_changed = pyqtSignal(str)
+    job_changed = pyqtSignal()
     progress = pyqtSignal(int, int)
     position = pyqtSignal(float, float)
     log = pyqtSignal(str)
     local = False                      # vrai : Laser Studio envoie lui-même les lignes (graveur USB)
 
-    def __init__(self, port, gcode_text, parent=None):
+    def __init__(self, port, gcode_text, parent=None, queue=None):
         super().__init__(parent)
         self.port = port
         self.gcode_text = gcode_text
         self.total = len(gcode_lines(gcode_text))
         self.state = STARTING
         self.acked = 0
+        self.queue = queue or []
+        self.index = 0
+
+    def _next_job(self):
+        """Job de la file fini proprement : passe au suivant (G-Code, total, avancement) ; False s'il n'y en a
+        plus."""
+        if self.index + 1 >= len(self.queue):
+            return False
+        self.index += 1
+        self.gcode_text = self.queue[self.index]["gcode"]
+        self.total, self.acked = len(gcode_lines(self.gcode_text)), 0
+        log.info("Suivi : file sur %s, job %d/%d", self.port, self.index + 1, len(self.queue))
+        self.job_changed.emit()
+        return True
 
     @property
     def active(self):
@@ -78,8 +98,8 @@ class JobFollow(_Follow):
     _refused = pyqtSignal(str)
     _ended = pyqtSignal(dict)          # fiche d'historique relue (thread d'arrière-plan)
 
-    def __init__(self, remote, port, gcode_text, parent=None):
-        super().__init__(port, gcode_text, parent)
+    def __init__(self, remote, port, gcode_text, parent=None, queue=None):
+        super().__init__(port, gcode_text, parent, queue)
         self.remote = remote
         self.job_id = None
         self._offset = 0               # gravure reprise : lignes du G-Code affiché avant la 1re gravée
@@ -165,21 +185,33 @@ class JobFollow(_Follow):
         self.acked = record.get("acked", self.acked)
         self.progress.emit(self.acked + self._offset, self.total)
         status = record.get("status")
+        if status == "finished" and self._next_job():
+            self.job_id = None
+            self._set_state(STARTING)
+            job = self.queue[self.index]
+            self.remote.start_job(job["stream"], default_file_name(), on_started=self._started.emit,
+                                  on_refused=self._refused.emit, **job["info"])
+            return
         self._set_state(FINISHED if status == "finished" else CANCELLED if status == "cancelled" else INTERRUPTED)
 
 
 class LocalJobFollow(_Follow):
     """Une gravure sur un graveur USB, envoyée par `connection` (MachineConnection reçue du panneau par
     hand_over) ; `label` : « /dev/ttyUSB0 - USB Serial ». `recorder` (JobHistoryRecorder sur `connection`, ou
-    None) note la gravure dans l'historique."""
+    None) note la gravure dans l'historique. Reprise (EngraverController.resume_job) : `offset` lignes du job
+    entier avant la 1re envoyée (aperçu, `acked` comptent en lignes du job entier), `start_line` notée dans
+    l'historique."""
 
     local = True
 
-    def __init__(self, connection, port, label, gcode_text, recorder=None, parent=None):
-        super().__init__(port, gcode_text, parent)
+    def __init__(self, connection, port, label, gcode_text, recorder=None, offset=0, start_line=None, parent=None,
+                 queue=None):
+        super().__init__(port, gcode_text, parent, queue)
         self.connection = connection
         self.label = label
         self._recorder = recorder
+        self._offset = offset
+        self._start_line = start_line
         connection.stream_lines_acked.connect(self._on_acked)
         connection.status_updated.connect(lambda _state, x, y, _z: self.position.emit(x, y))
         connection.log.connect(self.log)
@@ -187,8 +219,10 @@ class LocalJobFollow(_Follow):
     def start(self, stream_text):
         """Envoie `stream_text` (ce que reçoit la machine) ; l'aperçu garde `gcode_text`."""
         if self._recorder is not None:
-            self._recorder.job_started(self.gcode_text)
+            self._recorder.job_started(self.gcode_text, resumed_from_line=self._start_line)
         self._set_state(RUNNING)
+        if self._offset > 0:
+            self._on_acked(0)                          # lignes déjà gravées : tout de suite dans l'aperçu
         if self.connection.start_stream(self.gcode_text, self._on_finished, stream_text=stream_text) is None:
             self._set_state(REFUSED)
 
@@ -212,15 +246,17 @@ class LocalJobFollow(_Follow):
         self.connection.disconnect()
 
     def _on_acked(self, acked):
-        self.acked = acked
-        self.progress.emit(acked, self.total)
+        self.acked = max(acked + self._offset, 0)     # le prologue de reprise compte avant la 1re ligne reprise
+        self.progress.emit(self.acked, self.total)
 
     def _on_finished(self, clean):
         streamer = self.connection.streamer
         if self._recorder is not None:
             self._recorder.job_ended(clean)
         self.connection.check_position_after_stream()
-        if clean:
+        if clean and self._next_job():
+            self.start(self.queue[self.index]["stream"])
+        elif clean:
             self._set_state(FINISHED)
         else:
             self._set_state(CANCELLED if getattr(streamer, "stopped_by_user", False) else INTERRUPTED)
@@ -252,24 +288,35 @@ class JobFollowController(QObject):
         self._pending = set()                        # gravures en cours dont le G-Code se télécharge
         self._found.connect(self._on_found)
 
-    def launch(self, port, gcode_text, stream_text=None):
+    def launch(self, port, gcode_text, stream_text=None, queue=None):
         """Lance `gcode_text` (ou `stream_text`, G-Code converti pour la machine) sur la machine `port` d'un
-        Compagnon et ouvre son onglet de suivi. Renvoie le JobFollow."""
-        follow = JobFollow(self._remote_factory(port), port, gcode_text, parent=self)
+        Compagnon et ouvre son onglet de suivi ; `queue` : [(nom, G-Code, texte machine)] d'une file d'attente,
+        dont le premier job est celui-ci. Renvoie le JobFollow."""
+        follow = JobFollow(self._remote_factory(port), port, gcode_text, parent=self,
+                           queue=self._queue(queue, self._upload_info))
         self._add(follow)
         follow.start(stream_text or gcode_text, default_file_name(), **self._upload_info(gcode_text))
         self.changed.emit()
         return follow
 
-    def launch_local(self, connection, port, label, gcode_text, stream_text=None):
+    def launch_local(self, connection, port, label, gcode_text, stream_text=None, offset=0, start_line=None,
+                     queue=None):
         """Lance `gcode_text` (ou `stream_text`) sur le graveur USB dont `connection` (MachineConnection.hand_over)
-        tient la liaison série, et ouvre son onglet de suivi. Renvoie le LocalJobFollow."""
+        tient la liaison série, et ouvre son onglet de suivi ; `offset`, `start_line` : reprise (LocalJobFollow) ;
+        `queue` : file d'attente, comme pour launch. Renvoie le LocalJobFollow."""
         recorder = self._recorder_factory(connection) if self._recorder_factory is not None else None
-        follow = LocalJobFollow(connection, port, label, gcode_text, recorder=recorder, parent=self)
+        follow = LocalJobFollow(connection, port, label, gcode_text, recorder=recorder, offset=offset,
+                                start_line=start_line, parent=self, queue=self._queue(queue))
         self._add(follow)
         follow.start(stream_text or gcode_text)
         self.changed.emit()
         return follow
+
+    @staticmethod
+    def _queue(queue, info=lambda _gcode: {}):
+        """File d'attente [(nom, G-Code, texte machine)] -> entrées du suivi ; `info` : upload_info (Compagnon)."""
+        return [{"name": name, "gcode": gcode, "stream": stream, "info": info(gcode)}
+                for name, gcode, stream in queue or []]
 
     def follow_running_jobs(self, running):
         """Ouvre un onglet pour chaque gravure en cours de `running` ([(port, résumé du job)],
@@ -344,6 +391,21 @@ class JobFollowController(QObject):
         follow.deleteLater()
         self.changed.emit()
         return True
+
+    def pause_all(self):
+        """Pause de toutes les gravures suivies en cours (bouton de l'en-tête) ; une gravure pas encore partie
+        (starting) ne peut pas l'être : notée au journal."""
+        for follow in self.follows:
+            if follow.state == RUNNING:
+                follow.pause()
+            elif follow.state == STARTING:
+                log.warning("Pause : gravure de %s pas encore partie, pas mise en pause", follow.port)
+
+    def resume_all(self):
+        """Sortie de pause de toutes les gravures suivies en pause (bouton de l'en-tête)."""
+        for follow in self.follows:
+            if follow.state == PAUSED:
+                follow.resume()
 
     def emergency_stop_all(self):
         """Arrêt d'urgence de toutes les gravures suivies qui ne sont pas finies."""
