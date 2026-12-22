@@ -131,7 +131,8 @@ class ExportAdapterTests(unittest.TestCase):
         root = ET.parse(path).getroot()
         self.assertEqual(root.get("width"), "300mm")
         self.assertEqual(root.find(f"{SVG}title").text, "essai")      # le nom du fichier
-        self.assertEqual(len(root.findall(f"{SVG}g")), 1)
+        self.assertEqual(len(root.findall(f"{SVG}g")), 0)          # un objet seul : pas de groupe ni de calque
+        self.assertEqual(len(root.findall(f"{SVG}path")), 1)
         kinds = [call[0] for call in editor.dialogs.calls]
         self.assertEqual(kinds, ["save_file", "notify"])
         # L'image raster laissée de côté est signalée.
@@ -149,6 +150,57 @@ class ExportAdapterTests(unittest.TestCase):
             layers=self.layers, machine=SimpleNamespace(bed_w=300.0, bed_h=200.0), dialogs=FakeDialogs(""))
         self.assertEqual(ve.VectorExporter(editor).export("dxf"), "")
         self.assertEqual([call[0] for call in editor.dialogs.calls], ["save_file"])
+
+
+@unittest.skipUnless(HAS_QT, "PyQt6 absent")
+class SvgRoundTripTests(unittest.TestCase):
+    """Exporter en SVG puis réimporter rend les mêmes groupes, noms, ordre, calques et places."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_export_then_import_gives_back_the_drawing_tree(self):
+        from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, TextObject
+        from laser_studio.vector import export
+        from laser_studio.vector.svg_tree_import import import_svg_tree
+        layers = SimpleNamespace(layers=[
+            SimpleNamespace(id="g", name="Gravure", color="#000000", mode=MODE_FILL, enabled=True),
+            SimpleNamespace(id="c", name="Découpe", color="#ff0000", mode=MODE_CUT, enabled=True),
+        ])
+        inner = GroupObject([ShapeObject("Ellipse", 8, 8, layer_id="c", x_mm=70, y_mm=40)], name="Dedans")
+        plate = GroupObject([ShapeObject("Rectangle", 10, 10, layer_id="g", x_mm=10, y_mm=10),
+                             ShapeObject("Rectangle", 10, 10, layer_id="c", x_mm=30, y_mm=10), inner,
+                             RasterObject(width_mm=10, height_mm=10, layer_id="g", x_mm=50, y_mm=30)],
+                            name="Plaque & co")
+        plate.x_mm += 5                                     # groupe déplacé après le groupement
+        alone = ShapeObject("Rectangle", 10, 10, layer_id="g", x_mm=50, y_mm=10)
+        text = TextObject(text="Ab", size_mm=6.0, layer_id="g", x_mm=5, y_mm=60)
+        objects = [plate, alone, text]
+
+        tree, skipped = ve.collect_tree(objects, layers)
+        self.assertEqual(skipped, 1)                        # l'image n'est pas exportée, elle est comptée
+        path = os.path.join(tempfile.mkdtemp(), "aller-retour.svg")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(export.svg_text(tree, 300.0, 200.0))
+        back = import_svg_tree(path, {"engrave": "g", "cut": "c"}.get, 200.0)
+
+        def outline(obj):
+            if isinstance(obj, GroupObject):
+                return ("groupe", obj.name, [outline(child) for child in obj.children
+                                             if not isinstance(child, RasterObject)])
+            return ("tracé", obj.layer_id)
+
+        self.assertEqual([outline(obj) for obj in back], [
+            ("groupe", "Plaque & co", [("tracé", "g"), ("tracé", "c"), ("groupe", "Dedans", [("tracé", "c")])]),
+            ("tracé", "g"),
+            ("tracé", "g"),                                 # le texte revient en courbes
+        ])
+        for before, after in zip(objects, back):
+            for a, b in zip(before.world_path().boundingRect().getRect(),
+                            after.world_path().boundingRect().getRect()):
+                self.assertAlmostEqual(a, b, delta=0.05)
 
 
 if __name__ == "__main__":

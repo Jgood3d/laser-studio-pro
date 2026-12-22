@@ -44,7 +44,7 @@ from laser_studio.models.vector_objects import IGNORED_LAYER_ID
 from laser_studio.vector import path_checks
 from laser_studio.vector.path_checks import path_issues, remove_duplicates
 from laser_studio.controllers.image_object_actions import remembered_algorithm
-from laser_studio.controllers.workers import AdvancedGCodeWorker, ReliefGCodeWorker, TestMatrixWorker
+from laser_studio.controllers.workers import AdvancedGCodeWorker, PreviewWorker, ReliefGCodeWorker, TestMatrixWorker
 from laser_studio.image.gain_test import build_gain_test_array
 from laser_studio.core.debug_log import get_logger
 
@@ -102,6 +102,8 @@ class JobController(QObject):
     - stopped() : calcul arrêté sans résultat (cancel, ou échec d'un calcul automatique, dit dans le bloc
       Lancement) : le G-Code affiché reste celui d'avant ;
     - settings_changed() : quelque chose qui change le G-Code vient de changer ;
+    - reading(bool) : un fichier G-Code importé est en cours de lecture (True), ou ne l'est plus (False : montré
+      par imported, ou abandonné) ;
     - imported(gcode, chemin) : fichier G-Code importé ;
     - log(texte) : ligne pour la console ;
     - status(texte) : message pour la barre d'état ;
@@ -118,6 +120,7 @@ class JobController(QObject):
     failed = pyqtSignal(str)
     stopped = pyqtSignal()
     settings_changed = pyqtSignal()
+    reading = pyqtSignal(bool)
     imported = pyqtSignal(str, str)
     cleared = pyqtSignal()
     log = pyqtSignal(str)
@@ -164,6 +167,7 @@ class JobController(QObject):
         # arrive avec un vieux ticket est jeté. Les threads sont gardés jusqu'à leur fin (_ending).
         self.running = ""                        # "", "drawing" ou "relief"
         self._ticket = 0
+        self._reading = False                     # un G-Code importé se lit dans un thread
         self._ending = []
         self._changed_meanwhile = False          # un réglage a changé pendant le calcul d'un relief
         # Calcul automatique (generate(auto=True)) : jamais de fenêtre, et la page affichée ne change pas.
@@ -233,6 +237,7 @@ class JobController(QObject):
     def clear(self):
         """« Nouveau » ou projet ouvert : plus de G-Code de la pièce précédente, même celui qui se calcule encore."""
         self.cancel()
+        self._new_ticket()                        # un fichier importé pas encore montré ne l'est plus
         for worker in (self.matrix_worker, self.gain_test_worker, self.relief_worker):
             if worker is not None:
                 worker.blockSignals(True)
@@ -265,7 +270,7 @@ class JobController(QObject):
         self._learn(finished=False)
         worker = self.relief_worker if self.running == "relief" else self.worker
         self.running = ""
-        self._ticket += 1
+        self._new_ticket()
         worker.blockSignals(True)
         worker.requestInterruption()
         self.stopped.emit()
@@ -275,6 +280,7 @@ class JobController(QObject):
         """Fermeture de l'application : calcul arrêté, threads attendus (détruits en route, Qt s'arrête net)."""
         self.cancel()
         for worker in self._ending:
+            worker.requestInterruption()
             worker.wait(5000)
         self._ending = []
 
@@ -284,8 +290,7 @@ class JobController(QObject):
         # Le thread précédent (arrêté, ou fini à l'instant) est gardé jusqu'à sa vraie fin : Qt plante si on le détruit
         # avant.
         self._ending = [old for old in self._ending if not old.isFinished()] + [worker]
-        self._ticket += 1
-        ticket = self._ticket
+        ticket = self._new_ticket()
         self.running, self._changed_meanwhile, self._started_at = kind, False, time.monotonic()
         worker.finished.connect(lambda *result: self._finished(ticket, result))
         worker.progress.connect(lambda pct: self.progress.emit(pct) if ticket == self._ticket else None)
@@ -885,7 +890,7 @@ class JobController(QObject):
         """Importe un fichier G-Code existant (généré par un autre outil :
         LaserGRBL, le multi-générateur kpc29laser/MGL, un export G-Code de
         LightBurn, etc.) pour l'afficher et le visualiser, sans passer par la
-        génération interne. Émet imported(gcode, chemin)."""
+        génération interne. Émet imported(gcode, chemin) une fois son aperçu lu, dans un thread."""
         path = self.dialogs.open_file(tr("gcode.import_title"), tr("gcode.import_filter"))
         if not path:
             return
@@ -896,7 +901,30 @@ class JobController(QObject):
             self.dialogs.error(tr("gcode.export_error_title"), tr("gcode.import_error").format(error=e))
             return
         self.cancel()
-        self.imported.emit(gcode_text, path)
+        # L'aperçu est lu dans un thread, puis le fichier est montré (imported). Un calcul lancé, un autre import ou
+        # « Nouveau » d'ici là change le ticket : ce fichier n'est alors plus montré.
+        ticket = self._new_ticket()
+        worker = PreviewWorker(gcode_text, self.layers.colors_by_name())
+        self._ending = [old for old in self._ending if not old.isFinished()] + [worker]
+        worker.finished.connect(lambda: self._import_read(ticket, gcode_text, path))
+        self._reading = True
+        self.reading.emit(True)
+        worker.start()
+
+    def _import_read(self, ticket, gcode_text, path):
+        if ticket == self._ticket:
+            self._reading = False
+            self.reading.emit(False)
+            self.imported.emit(gcode_text, path)
+
+    def _new_ticket(self):
+        """Nouveau ticket : les résultats attendus jusqu'ici seront jetés ; une lecture de G-Code en cours est
+        abandonnée (reading(False)). Renvoie le ticket."""
+        self._ticket += 1
+        if self._reading:
+            self._reading = False
+            self.reading.emit(False)
+        return self._ticket
 
     # -- motifs de test
 

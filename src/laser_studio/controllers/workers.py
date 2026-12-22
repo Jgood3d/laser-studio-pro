@@ -147,6 +147,24 @@ class AdvancedGCodeWorker(QThread):
         self.finished.emit(*result)
 
 
+class PreviewWorker(QThread):
+    """Lecture de l'aperçu d'un G-Code (parse_preview_cached) dans un thread : celui d'un fichier importé de millions
+    de lignes figeait la fenêtre plusieurs secondes. L'aperçu le reprend ensuite tout lu. Rien n'est émis en dehors
+    de `finished` (QThread) : une erreur de lecture sera signalée par l'aperçu, qui relit le G-Code."""
+
+    def __init__(self, gcode_text, layer_colors):
+        super().__init__()
+        self.gcode_text = gcode_text
+        self.layer_colors = layer_colors
+
+    def run(self):
+        try:
+            with cancellable(self.isInterruptionRequested):      # JobController.shutdown
+                parse_preview_cached(self.gcode_text, self.layer_colors)
+        except Exception:                                       # Cancelled compris : l'aperçu relira le texte
+            pass
+
+
 class ReliefGCodeWorker(QThread):
     """Thread de génération du G-Code d'une gravure en relief (gcode.relief.relief_gcode) : une gravure d'image
     par couche, donc un calcul qui peut durer sur un relief fin à beaucoup de couches."""

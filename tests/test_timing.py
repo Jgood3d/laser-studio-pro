@@ -1,6 +1,8 @@
 """Durée d'un G-Code calculée comme GRBL planifie ses déplacements (gcode/timing.py) : accélération,
 jonctions, tampon de planification, G0, pauses, limites par axe, réglages $$."""
+import math
 import os
+import random
 import sys
 import unittest
 
@@ -8,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 
 from laser_studio.gcode.common import TIME_MARGIN, job_duration
 from laser_common.gcode.timing import (
-    MachineLimits, estimate_seconds, straight_lines_seconds,
+    MachineLimits, _segments, estimate_seconds, straight_lines_seconds,
 )
 
 LIMITS = MachineLimits(max_rate_x=6000, max_rate_y=6000, accel_x=500, accel_y=500, junction_deviation=0.01)
@@ -68,6 +70,70 @@ class SettingsAndFallbackTests(unittest.TestCase):
         gcode = "\n".join(f"G1 X{length} F3000\nG4 P0\nG1 X0" for length in lines)   # aller-retour, arrêt à chaque bout
         planner = estimate_seconds(gcode, LIMITS)
         self.assertAlmostEqual(straight_lines_seconds(lines * 2, 3000, 500), planner, delta=0.02)
+
+
+
+def planner_by_loops(gcode, limits):
+    """La planification de GRBL écrite déplacement par déplacement, comme avant le calcul d'un bloc avec NumPy :
+    la référence de estimate_seconds."""
+    *arrays, dwell = _segments(gcode, limits)
+    length, speed, accel, ux, uy = (values.tolist() for values in arrays)
+    n = len(length)
+    junction = [0.0] * (n + 1)
+    for j in range(1, n):
+        cos = -(ux[j - 1] * ux[j] + uy[j - 1] * uy[j])
+        if cos >= 0.999999:
+            corner = 0.0
+        elif cos <= -0.999999:
+            corner = math.inf
+        else:
+            sin_half = math.sqrt(0.5 * (1.0 - cos))
+            corner = math.sqrt(min(accel[j - 1], accel[j]) * limits.junction_deviation * sin_half / (1.0 - sin_half))
+        junction[j] = min(corner, speed[j - 1], speed[j])
+    for j in range(n):
+        window = sum(length[j:j + max(1, int(limits.planner_blocks))])
+        junction[j] = min(junction[j], math.sqrt(2 * accel[j] * window))
+    for j in range(n - 1, -1, -1):
+        junction[j] = min(junction[j], math.sqrt(junction[j + 1] ** 2 + 2 * accel[j] * length[j]))
+    for j in range(n):
+        junction[j + 1] = min(junction[j + 1], math.sqrt(junction[j] ** 2 + 2 * accel[j] * length[j]))
+    total = dwell
+    for j in range(n):
+        v0, v1, v, a, d = junction[j], junction[j + 1], speed[j], accel[j], length[j]
+        up, down = max(0.0, (v * v - v0 * v0) / (2 * a)), max(0.0, (v * v - v1 * v1) / (2 * a))
+        if up + down <= d:
+            total += ((v - v0) + (v - v1)) / a + (d - up - down) / v
+        else:
+            peak = math.sqrt(max((2 * a * d + v0 * v0 + v1 * v1) / 2.0, 0.0))
+            total += (max(peak - v0, 0.0) + max(peak - v1, 0.0)) / a
+    return total
+
+
+class PlannerTests(unittest.TestCase):
+    def test_same_duration_as_the_move_by_move_planner(self):
+        rng = random.Random(7)
+        for _ in range(150):
+            lines = []
+            for _ in range(rng.randint(1, 50)):
+                pick = rng.random()
+                if pick < 0.1:
+                    lines.append(f"G0 X{rng.uniform(-5, 50):.3f} Y{rng.uniform(-5, 50):.3f}")
+                elif pick < 0.5:
+                    feed = rng.choice([300, 1500, 6000, 9000])
+                    lines.append(f"G1 X{rng.uniform(0, 50):.3f} F{feed} S{rng.randint(0, 9)}")
+                elif pick < 0.7:
+                    lines.append(f"G1 X{rng.uniform(0, 50):.3f} Y{rng.uniform(0, 50):.3f}")
+                elif pick < 0.75:
+                    lines.append(f"G4 P{rng.uniform(0, 2):.2f}")
+                elif pick < 0.85:
+                    lines.append(rng.choice(["G91", "G90", "M5", "; rien", "(note) G1 X3", "$H", "g1 y4 (c) ;z"]))
+                else:
+                    lines.append(f"X{rng.uniform(0, 50):.1f}")
+            gcode = "\n".join(lines)
+            limits = MachineLimits(max_rate_y=rng.choice([3000, 6000]), accel_y=rng.choice([200, 500]),
+                                   planner_blocks=rng.choice([1, 4, 15]))
+            self.assertAlmostEqual(estimate_seconds(gcode, limits), planner_by_loops(gcode, limits),
+                                   delta=1e-9 * max(1.0, planner_by_loops(gcode, limits)), msg=gcode)
 
 
 if __name__ == "__main__":

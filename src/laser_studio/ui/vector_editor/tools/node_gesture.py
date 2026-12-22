@@ -14,7 +14,6 @@ import math
 from dataclasses import replace
 
 from PyQt6.QtCore import QPointF, Qt
-from scipy.spatial import cKDTree
 
 from laser_studio.i18n import tr
 from laser_studio.ui.vector_editor.tools import modifiers
@@ -164,6 +163,7 @@ class NodeGesture:
                 return [(self.start[pi].nodes[vi].x, self.start[pi].nodes[vi].y) for pi, vi in keys]
             others = [(pi, vi) for pi, sub in self.start.items() for vi in range(len(sub.nodes))
                       if (pi, vi) not in self.selected]
+            from scipy.spatial import cKDTree     # import local : 0,12 s au démarrage, pour l'édition proportionnelle
             found = cKDTree(points(self.selected)).query(points(others))[0] if others else ()
             self._distances = dict(zip(others, found))
         radius = self.editor.proportional_radius

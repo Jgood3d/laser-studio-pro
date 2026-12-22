@@ -4,6 +4,7 @@ sur une de ses cases. Sans fenêtre : boîtes de dialogue simulées (job_fakes).
 import os
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -18,10 +19,20 @@ try:
     from PyQt6.QtWidgets import QApplication as QCoreApplication
     from laser_studio.controllers import job as job_module
     from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE
+    from laser_studio.gcode import preview as preview_module
     from laser_studio.gcode.test_matrix import matrix_cell_at
     from job_fakes import FakeDialogs, make_drawn_job, make_job
 except ImportError:  # PyQt6 manquant
     job_module = None
+
+
+def wait_for(predicate, timeout=10.0):
+    """Laisse tourner la boucle d'événements (signaux des threads) jusqu'à `predicate()` ou `timeout`."""
+    deadline = time.monotonic() + timeout
+    while not predicate() and time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        time.sleep(0.005)
+    return predicate()
 
 
 def matrix_page(**kw):
@@ -177,6 +188,10 @@ class ParamsTests(unittest.TestCase):
 
 @unittest.skipIf(job_module is None, "PyQt6 non importable ici")
 class FileTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QCoreApplication.instance() or QCoreApplication([])         # signaux des threads (import)
+
     def test_export_adds_the_extension_and_writes_the_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             job, dialogs = make_job(dialogs=FakeDialogs(path=os.path.join(tmp, "job")))
@@ -202,10 +217,44 @@ class FileTests(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as f:
                 f.write("G1 X1\n")
             job, _ = make_job(dialogs=FakeDialogs(path=path))
-            got = []
+            got, events = [], []
+            job.reading.connect(lambda reading: events.append(reading))
             job.imported.connect(lambda text, p: got.append((text, p)))
+            job.imported.connect(lambda *_args: events.append("montré"))
             job.import_gcode()
+            self.assertEqual(got, [])                              # aperçu lu dans un thread, puis montré
+            self.assertEqual(events, [True])                       # « Lecture du G-Code… » dans la barre d'état
+            wait_for(lambda: got)
             self.assertEqual(got, [("G1 X1\n", path)])
+            self.assertEqual(events, [True, False, "montré"])      # effacé quand le fichier est montré
+            # Lu dans le thread : l'aperçu de la fenêtre le reprend sans relire le texte.
+            self.assertIs(preview_module.parse_preview_cached("G1 X1\n", job.layers.colors_by_name()),
+                          preview_module._last_parse[2])
+
+    def test_new_drawing_before_the_import_is_read_drops_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "autre.nc")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("G1 X2\n")
+            job, _ = make_job(dialogs=FakeDialogs(path=path))
+            got, reading = [], []
+            job.reading.connect(reading.append)
+            job.imported.connect(lambda text, p: got.append(text))
+            job.import_gcode()
+            job.clear()                                             # « Nouveau »
+            self.assertEqual(reading, [True, False])                # lecture abandonnée : message effacé
+            wait_for(lambda: all(w.isFinished() for w in job._ending))
+            QCoreApplication.processEvents()
+            self.assertEqual(got, [])
+            self.assertEqual(reading, [True, False])
+            reading.clear()
+            job.import_gcode()
+            job.import_gcode()                                      # deux fois : montré une seule fois
+            wait_for(lambda: len(got) >= 1)
+            wait_for(lambda: all(w.isFinished() for w in job._ending))
+            QCoreApplication.processEvents()
+            self.assertEqual(got, ["G1 X2\n"])
+            self.assertEqual(reading, [True, False, True, False])   # le second import remplace le premier
 
     def test_unreadable_import_shows_an_error(self):
         job, dialogs = make_job(dialogs=FakeDialogs(path="/chemin/introuvable.nc"))

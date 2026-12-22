@@ -10,17 +10,18 @@ dans un thread (controllers/workers.ImageProcessingWorker) ; la comparaison des
 algorithmes (comparison_thumbnails) est assez rapide pour le thread de
 l'interface.
 """
+import importlib.util
+
 import numpy as np
 from PIL import Image, ImageEnhance
 
 from laser_common.cancel import checkpoint
 from laser_studio.image.filters import cartoon_detail_px, cartoon_filter, cartoon_radius_px, sharpen_image
 
-try:
-    from numba import njit
-    HAS_NUMBA = True
-except ImportError:
-    HAS_NUMBA = False
+# numba n'est importé qu'au premier tramage par diffusion d'erreur (_numba_diffuse) : l'importer coûtait 0,1 s au
+# démarrage de l'application.
+HAS_NUMBA = importlib.util.find_spec("numba") is not None
+_compiled_diffuse = None
 
 GRAYSCALE = "Niveaux de Gris"
 THRESHOLD = "Seuil Simple (Binaire)"
@@ -75,23 +76,37 @@ ERROR_DIFFUSION_KERNELS = {
     ]
 }
 
-if HAS_NUMBA:
-    @njit(cache=True)
-    def _diffuse_numba(arr, out, kdy, kdx, kw):
-        h, w = arr.shape
-        n_taps = len(kw)
-        for y in range(h):
-            for x in range(w):
-                old_val = arr[y, x]
-                new_val = 255.0 if old_val > 128.0 else 0.0
-                out[y, x] = new_val
-                err = old_val - new_val
-                for i in range(n_taps):
-                    ny = y + kdy[i]
-                    nx = x + kdx[i]
-                    if 0 <= ny < h and 0 <= nx < w:
-                        arr[ny, nx] += err * kw[i]
-        return out
+
+def _diffuse_loops(arr, out, kdy, kdx, kw):
+    """Diffusion d'erreur, écrite pour numba (voir _numba_diffuse)."""
+    h, w = arr.shape
+    n_taps = len(kw)
+    for y in range(h):
+        for x in range(w):
+            old_val = arr[y, x]
+            new_val = 255.0 if old_val > 128.0 else 0.0
+            out[y, x] = new_val
+            err = old_val - new_val
+            for i in range(n_taps):
+                ny = y + kdy[i]
+                nx = x + kdx[i]
+                if 0 <= ny < h and 0 <= nx < w:
+                    arr[ny, nx] += err * kw[i]
+    return out
+
+
+def _numba_diffuse():
+    """_diffuse_loops compilé par numba (gardé en cache sur le disque, comme avant), ou None si numba ne se charge
+    pas (installé, mais incompatible avec NumPy par exemple)."""
+    global _compiled_diffuse
+    if _compiled_diffuse is None:
+        try:
+            from numba import njit      # import local : 0,1 s, seulement si l'on trame par diffusion d'erreur
+        except ImportError:
+            _compiled_diffuse = False
+        else:
+            _compiled_diffuse = njit(cache=True)(_diffuse_loops)
+    return _compiled_diffuse or None
 
 
 def _diffuse_pure_python(arr_in, kernel):
@@ -136,11 +151,12 @@ def apply_error_diffusion(arr_in, algo):
     out = np.zeros((h, w), dtype=np.uint8)
     kernel = ERROR_DIFFUSION_KERNELS.get(algo, ERROR_DIFFUSION_KERNELS.get("Jarvis, Judice & Ninke"))
 
-    if HAS_NUMBA:
+    compiled = _numba_diffuse() if HAS_NUMBA else None
+    if compiled is not None:
         kdy = np.array([k[0] for k in kernel], dtype=np.int64)
         kdx = np.array([k[1] for k in kernel], dtype=np.int64)
         kw = np.array([k[2] for k in kernel], dtype=np.float64)
-        return _diffuse_numba(arr, out, kdy, kdx, kw)
+        return compiled(arr, out, kdy, kdx, kw)
     return _diffuse_pure_python(arr, kernel)
 
 

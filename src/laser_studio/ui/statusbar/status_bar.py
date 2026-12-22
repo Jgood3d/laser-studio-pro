@@ -49,6 +49,7 @@ class StatusBar(QStatusBar):
         window.statusBar().show_log(">>> Connecté sur COM3")   # texte de journal : « Connecté sur COM3 »
         window.statusBar().show_progress(40, "Génération en cours… 40%")
         window.statusBar().hide_progress(delay_ms=1500)
+        window.statusBar().show_busy("Lecture du G-Code…")      # "" : effacé
         window.statusBar().set_duration("Temps Estimé: 12 min 30 s")    # None : rien
         window.statusBar().set_machine("Idle", 12.5, 30.0)                 # None : déconnecté
         window.statusBar().set_engravings(2)       # gravures en cours dans leurs onglets, ajoutées à l'état
@@ -116,6 +117,12 @@ class StatusBar(QStatusBar):
         self.progress_hide_timer.stop()
         self.progress_bar.setValue(percent)
         self.progress_bar.setVisible(True)
+        self.progress_label.setText(text)
+
+    def show_busy(self, text):
+        """Tâche longue sans pourcentage (« Lecture du G-Code… ») à la place de la progression ; "" l'efface."""
+        self.progress_hide_timer.stop()
+        self.progress_bar.setVisible(False)
         self.progress_label.setText(text)
 
     def hide_progress(self, delay_ms=0):

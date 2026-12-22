@@ -151,6 +151,29 @@ class LaserMoves:
             self.motion = 1
         self.lines.append(" ".join(words) + (f" ; {comment}" if comment else ""))
 
+    def moves_x(self, xs, powers, feed):
+        """move(x, power=p, feed=feed) pour chaque x de `xs` et p de `powers` (Y inchangé) : même texte, en une
+        boucle serrée, car une photo en compte des millions."""
+        lines = self.lines
+        for x, power in zip(xs, powers):
+            text = f"{float(x):.3f}".rstrip("0").rstrip(".")       # num(x), sans l'appel
+            if text in ("", "-0"):
+                text = "0"
+            if text == self._x_text:
+                continue
+            self.x, self._x_text = x, text
+            line = "X" + text
+            if feed is not None and feed != self.feed:
+                line += f" F{num(feed)}"
+                self.feed = feed
+            if power != self.power:
+                line += f" S{int(power)}"
+                self.power = power
+            if self.motion != 1:
+                line = "G1 " + line
+                self.motion = 1
+            lines.append(line)
+
     def _axes(self, x, y):
         # Chaque coordonnée n'est mise en forme qu'une fois : c'était le plus long d'une image à graver.
         words = []

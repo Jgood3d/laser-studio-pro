@@ -54,6 +54,18 @@ class StatusBarTests(unittest.TestCase):
         self.assertEqual(status_bar.progress_bar.value(), 10)
         self.assertEqual(status_bar.progress_label.text(), "Génération en cours… 10%")
 
+    def test_busy_text_stays_until_cleared_even_after_a_pending_hide(self):
+        # « Lecture du G-Code… » juste après une génération : la fin de celle-ci ne l'efface pas.
+        status_bar = self.make()
+        status_bar.show_progress(100, "Terminé")
+        status_bar.hide_progress(delay_ms=50)
+        status_bar.show_busy("Lecture du G-Code…")
+        self.wait(0.2)
+        self.assertTrue(status_bar.progress_bar.isHidden())       # pas de pourcentage
+        self.assertEqual(status_bar.progress_label.text(), "Lecture du G-Code…")
+        status_bar.show_busy("")
+        self.assertEqual(status_bar.progress_label.text(), "")
+
     def test_immediate_hide(self):
         status_bar = self.make()
         status_bar.show_progress(30, "En cours")

@@ -152,6 +152,53 @@ class RasterTests(unittest.TestCase):
         g = build_job_gcode(arr, job_params(enable_overscan=True, image_overscan=False)).gcode
         self.assertNotIn("OVERSCAN", g)
 
+    def test_moves_along_x_write_the_same_lines_as_one_move_at_a_time(self):
+        """LaserMoves.moves_x (une ligne d'image d'un coup) : mot pour mot ce qu'écrirait move() point par point,
+        X répété ou arrondi au même millième compris."""
+        from laser_studio.gcode.common import LaserMoves
+        rng = np.random.default_rng(3)
+        xs = np.round(np.cumsum(rng.choice([0.0, 0.0004, 0.1, -0.05, 1.0], 300)) - 5, 4).tolist()
+        powers = rng.choice([0, 0, 350, 500], 300).tolist()
+        for feed in (1000, 2400.5):
+            one, batch = [], []
+            moves_one, moves_batch = LaserMoves(one), LaserMoves(batch)
+            for moves in (moves_one, moves_batch):
+                moves.laser("M4")
+                moves.travel(-1.0, 2.0)
+                moves.move(0.0, 2.0, power=350, feed=1000)
+            for x, power in zip(xs, powers):
+                moves_one.move(x, None, power=power, feed=feed)
+            moves_batch.moves_x(xs, powers, feed)
+            self.assertEqual(one, batch)
+            self.assertEqual((moves_one.x, moves_one.power, moves_one.feed, moves_one.motion),
+                             (moves_batch.x, moves_batch.power, moves_batch.feed, moves_batch.motion))
+
+    def test_each_burned_pixel_run_is_engraved_once_at_its_place(self):
+        """Tramée au hasard, aller-retour, décalage des lignes retour : chaque suite de pixels brûlés d'une ligne est
+        gravée une fois, de son premier à son dernier pixel, et rien d'autre."""
+        from gcode_reader import burn_segments
+        arr = np.where(np.random.default_rng(5).random((12, 40)) < 0.45, 0, 255).astype(np.uint8)
+        arr[4] = 255                                                   # une ligne vide, sautée
+        offset = 0.2
+        params = job_params(width_mm=4.0, height_mm=1.2, enable_overscan=True, image_overscan=True,
+                            scan_offset_mm=offset)
+        x0, y0 = image_origin(params)
+        expected, scanned = [], 0
+        for row in range(arr.shape[0]):
+            burned = np.flatnonzero(arr[row] == 0)
+            if not burned.size:
+                continue
+            shift = 0.0 if scanned % 2 == 0 else offset
+            scanned += 1
+            starts = burned[np.r_[True, np.diff(burned) > 1]]
+            ends = burned[np.r_[np.diff(burned) > 1, True]] + 1
+            y = round(y0 + (arr.shape[0] - 1 - row) * 0.1, 3)
+            expected += [(y, round(x0 + shift + a * 0.1, 3), round(x0 + shift + b * 0.1, 3))
+                         for a, b in zip(starts, ends)]
+        got = [(round(y, 3), round(min(a, b), 3), round(max(a, b), 3))
+               for y, a, b, power in burn_segments(build_job_gcode(arr, params).gcode) if power > 0]
+        self.assertEqual(sorted(got), sorted(expected))
+
     def test_image_origin(self):
         self.assertEqual(image_origin(job_params(offset_x=5.0, offset_y=-3.0)), (5.0, -3.0))   # sans surbalayage
         self.assertEqual(image_origin(job_params(offset_x=5.0, offset_y=-3.0, enable_overscan=True,

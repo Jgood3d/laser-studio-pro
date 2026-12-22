@@ -1091,6 +1091,12 @@ TEXTS = {
         "de": "Die Datei konnte nicht gelesen werden:\n{error}",
         "es": "No se puede leer el archivo:\n{error}",
     },
+    "gcode.reading": {
+        "fr": "Lecture du G-Code…",
+        "en": "Reading the G-Code…",
+        "de": "G-Code wird gelesen…",
+        "es": "Leyendo el G-Code…",
+    },
     "gcode.imported_from": {
         "fr": "\n; --- Importé depuis : {path} ---",
         "en": "\n; --- Imported from: {path} ---",

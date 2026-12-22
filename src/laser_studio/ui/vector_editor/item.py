@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPainterPathStroker, QPen, QBrush, QTransform
-from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsItem
+from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsItem, QStyle
 from laser_studio.gcode.preview import PREVIEW_MATERIALS
 from laser_studio.gcode.raster_objects import preview_bgra
 from laser_studio.core.debug_log import get_logger
@@ -13,6 +13,9 @@ from laser_studio.ui.app.theme import theme_color
 
 OUTSIDE_OPACITY = 0.25                      # objet extérieur au groupe ouvert
 HEAVY_PATH_ELEMENTS = 300                   # au-delà, redessiner un tracé coûte plus que reposer son image
+# Au-delà, le trait d'un tracé est dessiné en lignes brisées à l'échelle de l'écran : Qt dessine un tracé de 100 000
+# nœuds en 1 s avec drawPath, en 0,07 s ainsi, pour la même image à l'anticrénelage près.
+POLYLINE_PATH_ELEMENTS = 2000
 HOVER_COLOR = QColor(61, 139, 253, 170)     # objet sous la souris, outil de sélection actif
 
 if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
@@ -292,16 +295,20 @@ class VectorGraphicsItem(QGraphicsPathItem):
         if self.hovered and not self.isSelected() and not self.locked and self.canvas.draw_tool is None:
             hover = QPen(HOVER_COLOR, 3)
             hover.setCosmetic(True)
-            painter.strokePath(self.path(), hover)
+            _draw_path(painter, self.path(), hover, QBrush(Qt.BrushStyle.NoBrush))
         if self._images:
             self._paint_images(painter)
         if not self._parts:
-            super().paint(painter, option, widget)
+            if self.path().elementCount() <= POLYLINE_PATH_ELEMENTS:
+                super().paint(painter, option, widget)
+                return
+            # Comme QGraphicsPathItem.paint, le trait plus vite.
+            _draw_path(painter, self.path(), self.pen(), self.brush())
+            if option.state & QStyle.StateFlag.State_Selected:
+                _highlight_selected(painter, self.boundingRect(), self.pen().widthF(), option.palette.windowText())
             return
         for path, pen, brush in self._parts:
-            painter.setPen(pen)
-            painter.setBrush(brush)
-            painter.drawPath(path)
+            _draw_path(painter, path, pen, brush)
         if self.isSelected():
             # Cadre de sélection, comme QGraphicsPathItem.
             selection = QPen(theme_color("canvas_selection", "#ffffff"), 1, Qt.PenStyle.DashLine)
@@ -309,3 +316,43 @@ class VectorGraphicsItem(QGraphicsPathItem):
             painter.setPen(selection)
             painter.drawRect(self.boundingRect())
 
+
+def _draw_path(painter, path, pen, brush):
+    """drawPath ; pour un très gros tracé, plus vite : l'intérieur rempli tel quel, puis le trait en lignes brisées,
+    aplaties à l'échelle de l'écran (une courbe reste lisse quel que soit le zoom)."""
+    if path.elementCount() <= POLYLINE_PATH_ELEMENTS or not pen.isCosmetic() or pen.style() != Qt.PenStyle.SolidLine:
+        painter.setPen(pen)
+        painter.setBrush(brush)
+        painter.drawPath(path)
+        return
+    if brush.style() != Qt.BrushStyle.NoBrush:
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(brush)
+        painter.drawPath(path)
+    polygons = path.toSubpathPolygons(painter.worldTransform())
+    painter.save()
+    painter.setWorldTransform(QTransform())
+    painter.setPen(pen)
+    for polygon in polygons:
+        painter.drawPolyline(polygon)
+    painter.restore()
+
+
+def _highlight_selected(painter, rect, pen_width, text_brush):
+    """Cadre de sélection de QGraphicsPathItem (qt_graphicsItem_highlightSelected) : un trait plein contrasté, puis
+    un pointillé de la couleur du texte."""
+    unit = painter.transform().mapRect(QRectF(0, 0, 1, 1))
+    if max(unit.width(), unit.height()) < 1e-12:
+        return
+    mapped = painter.transform().mapRect(rect)
+    if min(mapped.width(), mapped.height()) < 1.0:
+        return
+    pad = pen_width / 2
+    rect = rect.adjusted(pad, pad, -pad, -pad)
+    fg = text_brush.color()
+    bg = QColor(0 if fg.red() > 127 else 255, 0 if fg.green() > 127 else 255, 0 if fg.blue() > 127 else 255)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(QPen(bg, 0, Qt.PenStyle.SolidLine))
+    painter.drawRect(rect)
+    painter.setPen(QPen(text_brush, 0, Qt.PenStyle.DashLine))
+    painter.drawRect(rect)
