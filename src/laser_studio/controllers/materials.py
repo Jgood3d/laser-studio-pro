@@ -7,7 +7,7 @@ from PyQt6.QtGui import QColor
 
 from laser_studio.controllers.layer_memory import settings_from
 from laser_studio.gcode.preview import DEFAULT_PREVIEW_MATERIAL, PREVIEW_MATERIALS
-from laser_studio.models.materials import MaterialsModel
+from laser_studio.models.materials import MaterialsModel, material_label
 from laser_studio.i18n import tr
 
 # Réglages d'un calque qui dépendent du matériau (et non de la structure du
@@ -282,7 +282,7 @@ class MaterialsController:
         self.model.material_added.connect(self._on_added)
         self.model.material_removed.connect(self._on_removed)
         self.model.current_changed.connect(self._show_current)
-        self.model.set_materials(materials, current=combo.currentText() or None)
+        self.model.set_materials(materials, current=combo.currentData() or None)
 
     @property
     def materials(self):
@@ -311,19 +311,20 @@ class MaterialsController:
         if block_signals:
             self._combo.blockSignals(True)
         self._combo.clear()
-        self._combo.addItems(self.model.names())
+        for name in self.model.names():
+            self._combo.addItem(material_label(name), name)
         if self.model.current is not None:
-            self._combo.setCurrentText(self.model.current)
+            self._combo.setCurrentIndex(self._combo.findData(self.model.current))
         if block_signals:
             self._combo.blockSignals(False)
 
     def _on_added(self, name):
         self._combo.blockSignals(True)
-        self._combo.addItem(name)
+        self._combo.addItem(material_label(name), name)
         self._combo.blockSignals(False)
 
     def _on_removed(self, name):
-        index = self._combo.findText(name)
+        index = self._combo.findData(name)
         if index >= 0:
             self._combo.blockSignals(True)
             self._combo.removeItem(index)
@@ -331,16 +332,16 @@ class MaterialsController:
         self._show_current(self.model.current)
 
     def _show_current(self, name):
-        if name is not None and self._combo.currentText() != name:
+        if name is not None and self._combo.currentData() != name:
             self._combo.blockSignals(True)
-            self._combo.setCurrentText(name)
+            self._combo.setCurrentIndex(self._combo.findData(name))
             self._combo.blockSignals(False)
 
     # -- actions de la page
 
     def apply_selected(self, *_args):
         """Applique les réglages du matériau choisi dans la liste."""
-        self.choose(self._combo.currentText())
+        self.choose(self._combo.currentData())
 
     def choose(self, name):
         """Choisit le matériau `name` et applique ses réglages (liste de Configurer, ou celle de Préparer)."""
@@ -372,11 +373,12 @@ class MaterialsController:
         self.model.select(name)
 
     def delete_selected(self):
-        name = self._combo.currentText()
+        name = self._combo.currentData()
         if name == DEFAULT_MATERIAL:
             self._dialogs.warning(tr("material.delete_forbidden_title"), tr("material.delete_forbidden_body"))
             return
-        if self._dialogs.confirm_yes_no(tr("material.delete_title"), tr("material.delete_body").format(name=name)):
+        body = tr("material.delete_body").format(name=material_label(name))
+        if self._dialogs.confirm_yes_no(tr("material.delete_title"), body):
             self.model.remove(name)
 
     def export_materials(self):

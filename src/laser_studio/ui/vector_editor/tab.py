@@ -27,6 +27,7 @@ from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.vector_editor.image.settings_panel import ImageSettingsPanel
 from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
 from laser_studio.models.vector_objects import GroupObject, TextObject
+from laser_studio.models.materials import material_label
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.context_menu import add_select_entries, add_selection_entries
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
@@ -458,7 +459,8 @@ class VectorEditorTab(QWidget):
         self.material_combo.setAccessibleName(tr("vector.material"))
         # Largeur de son texte : la place libre reste à la barre d'outils, qui sinon range des boutons dans « » ».
         self.material_combo.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-        self.material_combo.textActivated.connect(self.material_chosen)
+        self.material_combo.activated.connect(lambda index: self.material_chosen.emit(
+            self.material_combo.itemData(index)))
         row.addWidget(QLabel(tr("vector.material")))
         row.addWidget(self.material_combo)
         row.addSpacing(8)
@@ -525,8 +527,9 @@ class VectorEditorTab(QWidget):
         combo = self.material_combo
         blocked = combo.blockSignals(True)
         combo.clear()
-        combo.addItems(names)
-        combo.setCurrentText(current or "")
+        for name in names:
+            combo.addItem(material_label(name), name)
+        combo.setCurrentIndex(combo.findData(current))
         combo.blockSignals(blocked)
 
     def _toolbars(self):

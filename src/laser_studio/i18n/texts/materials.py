@@ -721,4 +721,15 @@ TEXTS = {
         "de": "Automatisch aus dem Laser-Brennpunkt übernommen (Maschineneinstellungen)",
         "es": "Tomado automáticamente del punto focal del láser (ajustes de la máquina)",
     },
+    # Noms affichés des profils fournis : le nom enregistré (clé des profils machine et des projets) reste en
+    # français, voir models/materials.material_label.
+    "material.builtin.custom": {"fr": "Personnalisé", "en": "Custom", "de": "Benutzerdefiniert", "es": "Personalizado"},
+    "material.builtin.plywood_3mm": {"fr": "Contreplaqué 3mm", "en": "Plywood 3mm", "de": "Sperrholz 3mm",
+                                     "es": "Contrachapado 3mm"},
+    "material.builtin.mdf_4mm": {"fr": "MDF 4mm", "en": "MDF 4mm", "de": "MDF 4mm", "es": "MDF 4mm"},
+    "material.builtin.acrylic_3mm": {"fr": "Acrylique 3mm", "en": "Acrylic 3mm", "de": "Acryl 3mm",
+                                     "es": "Acrílico 3mm"},
+    "material.builtin.slate_tile": {"fr": "Ardoise / Carrelage", "en": "Slate / Tile", "de": "Schiefer / Fliese",
+                                    "es": "Pizarra / Azulejo"},
+    "material.builtin.leather_2mm": {"fr": "Cuir 2mm", "en": "Leather 2mm", "de": "Leder 2mm", "es": "Cuero 2mm"},
 }

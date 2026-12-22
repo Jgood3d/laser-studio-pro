@@ -5,6 +5,7 @@ from PyQt6.QtCore import QSize, Qt, pyqtSignal
 from PyQt6.QtWidgets import QComboBox, QLabel, QToolBar, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
+from laser_studio.models.materials import material_label
 from laser_studio.ui.utils import palette_icon
 from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
 
@@ -115,7 +116,8 @@ class LayersTab(QWidget):
         self.material_combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
-        self.material_combo.addItems(list(material_names))
+        for name in material_names:
+            self.material_combo.addItem(material_label(name), name)
         # activated : choix de l'utilisateur seulement (voir material_selected).
         self.material_combo.activated.connect(self.material_selected)
         toolbar.addWidget(self.material_combo)

@@ -39,6 +39,7 @@ from laser_studio.models.grbl import GrblConfig
 from laser_studio.models.job_placement import JobPlacement
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.machine import MachineConfig
+from laser_studio.models.materials import material_label
 from laser_studio.models.vector_document import VectorDocument
 from laser_studio.ui.app.follow_tabs import connect_follow_tabs
 from laser_studio.ui.app.image_actions import ImageToolbarActions
@@ -627,7 +628,8 @@ class FullLaserStudio(QMainWindow):
         # qu'il propose. Le canevas de « Préparer » reste neutre.
         materials, images = self.materials, self.vector_editor.images
         for show in (lambda: self.tab_vector_editor.show_materials(materials.model.names(), materials.model.current),
-                     lambda: self.tab_vector_2d.show_material(materials.model.current or "", materials.current_look()),
+                     lambda: self.tab_vector_2d.show_material(material_label(materials.model.current or ""),
+                                                                   materials.current_look()),
                      lambda: images.follow_material(materials.current_image_preset(), retune=False)):
             show()
             materials.model.changed.connect(show)

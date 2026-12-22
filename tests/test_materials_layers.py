@@ -208,6 +208,17 @@ class LayersTabMaterialsTests(unittest.TestCase):
         tab.material_combo.activated.emit(1)           # choix de l'utilisateur
         self.assertEqual(received, [1])
 
+    def test_builtin_profile_names_are_translated_but_stored_in_french(self):
+        from laser_studio.i18n import get_current_language, set_language
+        from laser_studio.models.materials import material_label
+        self.addCleanup(set_language, get_current_language())
+        set_language("de")
+        self.assertEqual(material_label("Personnalisé"), "Benutzerdefiniert")
+        self.assertEqual(material_label("Liège 5mm"), "Liège 5mm")      # profil de l'utilisateur : tel quel
+        tab = self.make()
+        index = tab.material_combo.findData("Personnalisé")
+        self.assertEqual(tab.material_combo.itemText(index), "Benutzerdefiniert")
+
 
 @unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")
 class PortHelpTests(unittest.TestCase):

@@ -114,9 +114,10 @@ class MainWindowTests(unittest.TestCase):
         before = win.materials.model.current
         brush = win.vector_canvas.grid.rect_item.brush()
         try:
-            self.assertEqual([prepare.itemText(i) for i in range(prepare.count())], win.materials.model.names())
-            prepare.setCurrentText("Ardoise / Carrelage")
-            prepare.textActivated.emit("Ardoise / Carrelage")
+            self.assertEqual([prepare.itemData(i) for i in range(prepare.count())], win.materials.model.names())
+            index = prepare.findData("Ardoise / Carrelage")
+            prepare.setCurrentIndex(index)
+            prepare.activated.emit(index)
             self.assertEqual((win.materials.model.current, configure.currentText()),
                              ("Ardoise / Carrelage", "Ardoise / Carrelage"))
             preview = win.tab_vector_2d
