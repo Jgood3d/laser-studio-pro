@@ -622,10 +622,18 @@ class FullLaserStudio(QMainWindow):
         self.machine.changed.connect(lambda changes: self.tab_vector_2d.set_bed(self.machine.bed_w, self.machine.bed_h)
                                      if {"bed_w", "bed_h"} & set(changes) else None)
         self.tab_vector_2d.plot_clicked.connect(self.job.apply_matrix_cell)
-        # Matière choisie pour une image du canevas (par l'utilisateur) : même matière dans l'aperçu 2D, quand
-        # il la connaît (matières fournies et « Fond clair » ; pas « Fond noir » ni les matières de l'utilisateur).
-        material_combo = self.tab_vector_editor.properties_widgets.image_row.material_combo
-        material_combo.activated.connect(lambda _index: self.tab_vector_2d.select_material(material_combo.material()))
+        # Matériau : le profil matériau de Configurer, choisi aussi dans « Préparer » (même choix, les deux listes
+        # suivent le modèle). « Graver » montre ses couleurs ; les images jamais retouchées prennent le préréglage
+        # qu'il propose. Le canevas de « Préparer » reste neutre.
+        materials, images = self.materials, self.vector_editor.images
+        for show in (lambda: self.tab_vector_editor.show_materials(materials.model.names(), materials.model.current),
+                     lambda: self.tab_vector_2d.show_material(materials.model.current or "", materials.current_look()),
+                     lambda: images.follow_material(materials.current_image_preset(), retune=False)):
+            show()
+            materials.model.changed.connect(show)
+        materials.model.current_changed.connect(lambda _name: images.follow_material(materials.current_image_preset()))
+        self.tab_vector_editor.material_chosen.connect(materials.choose)
+        self.tab_vector_editor.material_chosen.connect(self.machines.schedule_persist)
         self.tab_vector_2d.log.connect(self.log_message)
         tabs.addTab(self.tab_vector_2d, tr("ui.tab_2d_preview"))
 

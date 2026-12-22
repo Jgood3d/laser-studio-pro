@@ -57,7 +57,8 @@ Un **profil matériau** enregistre, pour chaque calque, sa **puissance**, sa
 il peut être réglé à 95 % et 2 passes pour le contreplaqué, et à 70 % et
 1 passe pour le cuir.
 
-Quand vous changez de matériau dans la liste **Profil matériau**, tous les
+Quand vous changez de matériau dans la liste **Profil matériau** (ou dans
+la liste **Matériau** de *Préparer*, qui est la même), tous les
 calques prennent les réglages de ce matériau. Le dessin, lui, ne change
 pas : le même fichier peut être découpé dans du bois ou de l'acrylique en
 changeant seulement de matériau.
@@ -67,6 +68,11 @@ défaut), *Contreplaqué 3mm*, *MDF 4mm*, *Acrylique 3mm*, *Ardoise /
 Carrelage* et *Cuir 2mm*. Ce sont des points de départ : chaque laser est
 différent, vérifiez-les avec une matrice de test.
 
+Le matériau choisi est enregistré dans le projet : en rouvrant le projet,
+vous retrouvez son matériau. Il donne aussi ses couleurs à l'aperçu de
+*Graver*, et propose un **préréglage d'image** (fond, négatif, tons,
+tramage) aux images que vous n'avez jamais retouchées.
+
 > ⚠ Les valeurs fournies ne remplacent pas un essai. Une puissance trop
 > forte peut enflammer la matière : surveillez toujours la machine.
 
@@ -74,7 +80,10 @@ différent, vérifiez-les avec une matrice de test.
 
 1. Choisissez le matériau le plus proche du vôtre.
 2. Cliquez sur **Nouveau profil…** et donnez-lui un nom (« Bambou 4mm »,
-   « Cuir végétal »…). Il démarre avec les réglages actuels.
+   « Cuir végétal »…) et choisissez ses deux couleurs pour l'aperçu de
+   *Graver* : la **couleur de la matière** (le fond) et la **couleur de la
+   gravure** (ce que devient la matière brûlée). Il démarre avec les
+   réglages actuels.
 3. Réglez la puissance, la vitesse, les passes et le pas de chaque calque.
 
 Les modifications sont enregistrées **automatiquement** dans le matériau

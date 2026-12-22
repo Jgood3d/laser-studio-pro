@@ -105,6 +105,56 @@ class MainWindowTests(unittest.TestCase):
             header.set_pause_action(None)
         self.assertIsNone(header.engravings_button)
 
+    def test_one_material_chosen_in_prepare_or_configure(self):
+        """Le matériau de Préparer est le profil matériau de Configurer : changer l'un change l'autre et applique
+        ses réglages ; « Graver » montre ses couleurs (une indication seulement) ; le canevas reste neutre."""
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
+        win = self.win
+        prepare, configure = win.tab_vector_editor.material_combo, win.layers_tab.material_combo
+        before = win.materials.model.current
+        brush = win.vector_canvas.grid.rect_item.brush()
+        try:
+            self.assertEqual([prepare.itemText(i) for i in range(prepare.count())], win.materials.model.names())
+            prepare.setCurrentText("Ardoise / Carrelage")
+            prepare.textActivated.emit("Ardoise / Carrelage")
+            self.assertEqual((win.materials.model.current, configure.currentText()),
+                             ("Ardoise / Carrelage", "Ardoise / Carrelage"))
+            preview = win.tab_vector_2d
+            self.assertEqual(preview.material_value.text(), "Ardoise / Carrelage")
+            self.assertEqual(preview.material_preset()["burn_rgb"], PREVIEW_MATERIALS["slate"]["burn_rgb"])
+            self.assertEqual(win.vector_editor.images.material, "slate")
+            self.assertFalse(hasattr(preview, "material_combo"))                # plus de liste dans « Graver »
+            self.assertEqual(win.vector_canvas.grid.rect_item.brush(), brush)    # canevas neutre
+            configure.setCurrentText("Cuir 2mm")                                # et dans l'autre sens
+            configure.activated.emit(configure.currentIndex())
+            self.assertEqual(prepare.currentText(), "Cuir 2mm")
+            self.assertEqual(preview.material_value.text(), "Cuir 2mm")
+        finally:
+            win.materials.choose(before)
+
+    def test_project_keeps_its_material(self):
+        """Le matériau choisi est enregistré dans le projet et reprend la main à l'ouverture ; un ancien projet,
+        sans matériau, garde le choix en cours."""
+        w = self.win
+        before = w.materials.model.current
+        try:
+            w.materials.choose("MDF 4mm")
+            data, _image = w.state.capture_project(deferred=True)
+            self.assertEqual(data["material"], "MDF 4mm")
+            w.materials.choose("Cuir 2mm")
+            w.state.restore_project(data, None)
+            self.assertEqual(w.materials.model.current, "MDF 4mm")
+            self.assertEqual((w.layers_tab.material_combo.currentText(),
+                              w.tab_vector_editor.material_combo.currentText()), ("MDF 4mm", "MDF 4mm"))
+            self.assertEqual(w.vector_editor.images.material, "wood")
+            del data["material"]                                                   # ancien projet
+            w.materials.choose("Cuir 2mm")
+            w.state.restore_project(data, None)
+            self.assertEqual(w.materials.model.current, "Cuir 2mm")
+        finally:
+            w.materials.choose(before)
+            w.vector_document.load(None)
+
     def pump(self, seconds=0.05):
         end = time.time() + seconds
         while time.time() < end:

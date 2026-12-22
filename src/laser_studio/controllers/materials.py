@@ -3,8 +3,10 @@ découpe enregistrées par matière."""
 
 import json
 
+from PyQt6.QtGui import QColor
 
 from laser_studio.controllers.layer_memory import settings_from
+from laser_studio.gcode.preview import DEFAULT_PREVIEW_MATERIAL, PREVIEW_MATERIALS
 from laser_studio.models.materials import MaterialsModel
 from laser_studio.i18n import tr
 
@@ -66,6 +68,40 @@ DEFAULT_MATERIALS_DB = {
 
 # Matériau qu'on ne peut pas supprimer.
 DEFAULT_MATERIAL = "Personnalisé"
+
+# Aspect des profils fournis : leur matière d'aperçu (gcode/preview.PREVIEW_MATERIALS), qui est aussi le préréglage
+# proposé aux images jamais retouchées (models/image_materials.BUILTIN). Par le nom : les bases déjà copiées dans
+# les profils machine n'ont pas de clé d'aspect. Acrylique : le noir, le seul qu'un laser à diode grave.
+PROFILE_PREVIEW = {
+    "Personnalisé": "light",
+    "Contreplaqué 3mm": "wood",
+    "MDF 4mm": "wood",
+    "Acrylique 3mm": "acrylic_black",
+    "Ardoise / Carrelage": "slate",
+    "Cuir 2mm": "leather",
+}
+# Couleurs d'un profil créé par l'utilisateur (« #rrggbb ») : la matière, et ce qu'elle devient une fois brûlée.
+LOOK_KEYS = ("material_color", "burn_color")
+
+
+def material_look(name, material):
+    """Couleurs de l'aperçu de « Graver » pour le profil `name` : {"material_rgb", "burn_rgb"}. Celles du profil
+    (créé par l'utilisateur, ou importé : une couleur illisible est ignorée), sinon celles de la matière d'aperçu
+    d'un profil fourni, sinon le fond clair."""
+    preset = PREVIEW_MATERIALS[PROFILE_PREVIEW.get(name, DEFAULT_PREVIEW_MATERIAL)]
+    look = {}
+    for key, rgb in zip(LOOK_KEYS, ("material_rgb", "burn_rgb")):
+        color = QColor(str((material or {}).get(key, "")))
+        look[rgb] = tuple(color.getRgb()[:3]) if color.isValid() else preset[rgb]
+    return look
+
+
+def image_preset(name, material):
+    """Préréglage d'image proposé par le profil `name` aux images jamais retouchées : celui de la matière d'aperçu
+    d'un profil fourni, "" pour un profil aux couleurs de l'utilisateur (réglages neutres)."""
+    if any(key in (material or {}) for key in LOOK_KEYS):
+        return ""
+    return PROFILE_PREVIEW.get(name, "")
 
 
 def capture_material_layers(layer_manager):
@@ -261,6 +297,14 @@ class MaterialsController:
         liste déroulante est toujours remplie sans émettre de signal."""
         self.model.set_materials(materials)
 
+    def current_look(self):
+        """Couleurs de l'aperçu de « Graver » pour le matériau choisi (material_look)."""
+        return material_look(self.model.current, self.model.current_material())
+
+    def current_image_preset(self):
+        """Préréglage d'image proposé par le matériau choisi (image_preset)."""
+        return image_preset(self.model.current, self.model.current_material())
+
     # -- modèle -> liste déroulante
 
     def _fill_combo(self, block_signals=True):
@@ -296,25 +340,36 @@ class MaterialsController:
 
     def apply_selected(self, *_args):
         """Applique les réglages du matériau choisi dans la liste."""
-        name = self._combo.currentText()
+        self.choose(self._combo.currentText())
+
+    def choose(self, name):
+        """Choisit le matériau `name` et applique ses réglages (liste de Configurer, ou celle de Préparer)."""
         if name in self.model.materials:
             self.model.select(name)
             self._apply_settings(self.model.get(name))
 
     def store_current_settings(self):
         """Enregistre les réglages en cours dans le matériau choisi (appelé à
-        chaque changement de calque). Renvoie True s'il a changé."""
+        chaque changement de calque), en gardant ses couleurs. Renvoie True s'il a changé."""
         name = self.model.current
         if name is None:
             return False
-        return self.model.store(name, self._current_settings())
+        material = self.model.get(name) or {}
+        look = {key: material[key] for key in LOOK_KEYS if key in material}
+        return self.model.store(name, {**self._current_settings(), **look})
 
     def new_material(self):
-        name = self._dialogs.ask_text(tr("material.new_profile_title"), tr("material.new_profile_prompt"))
-        if name is not None and name.strip():
-            name = name.strip()
-            self.model.store(name, self._current_settings())
-            self.model.select(name)
+        """Nouveau profil : les réglages en cours, un nom et deux couleurs (au départ celles du profil choisi)."""
+        look = material_look(self.model.current, self.model.current_material())
+        answer = self._dialogs.ask_material(tr("material.new_profile_title"), tr("material.new_profile_prompt"),
+                                            QColor(*look["material_rgb"]).name(), QColor(*look["burn_rgb"]).name())
+        if answer is None or not answer[0].strip():
+            return
+        name, material_color, burn_color = answer
+        name = name.strip()
+        self.model.store(name, {**self._current_settings(), "material_color": material_color,
+                                "burn_color": burn_color})
+        self.model.select(name)
 
     def delete_selected(self):
         name = self._combo.currentText()

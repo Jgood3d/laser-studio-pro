@@ -7,7 +7,7 @@ import pyqtgraph as pg
 from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QPainterPath, QPolygonF
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QFormLayout, QGraphicsPathItem, QGroupBox, QHBoxLayout, QLabel, QScrollArea, QSplitter,
+    QCheckBox, QFormLayout, QGraphicsPathItem, QGroupBox, QHBoxLayout, QLabel, QScrollArea, QSplitter,
     QToolBar, QVBoxLayout, QWidget,
 )
 import numpy as np
@@ -15,14 +15,13 @@ import numpy as np
 from laser_studio.gcode.preview import (
     DEFAULT_PREVIEW_MATERIAL, KIND_LABEL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN,
     PREVIEW_MATERIALS,
-    PREVIEW_MATERIAL_ORDER, BurnTracker, cut_contours, is_cut_group, is_raster_group,
+    BurnTracker, cut_contours, is_cut_group, is_raster_group,
     material_background_rect, parse_preview_cached, raster_image,
 )
 from laser_studio.i18n import tr
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.tabs.preview_2d.job_stats_panel import JobStatsPanel
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
-from laser_studio.core.preferences import app_preferences
 
 # Écart entre la poignée du séparateur et les cadres de la colonne de droite.
 SIDE_PANEL_LEFT_MARGIN = 6
@@ -192,7 +191,7 @@ class Preview2DTab(QWidget):
         panel.setProperty("role", "sidebar")              # panneau latéral (thèmes modernes)
         display = QGroupBox(tr("preview.display_box"))
         form = QFormLayout(display)
-        form.addRow(self.material_label, self.material_combo)
+        form.addRow(self.material_label, self.material_value)
         for check in (self.flip_check, self.negative_check, self.hide_rapid_check):
             form.addRow(check)
         # Légende de l'aperçu dessiné : ici plutôt que sur le plateau, où elle cachait le dessin et se coupait.
@@ -219,15 +218,10 @@ class Preview2DTab(QWidget):
     def _create_options(self):
         """Options de l'aperçu, affichées dans le cadre « Affichage » de la colonne de droite."""
         self.material_label = QLabel(tr("preview.material_label"))
-        self.material_combo = QComboBox()
-        self.material_combo.setToolTip(tr("preview.material_tip"))
-        for key in PREVIEW_MATERIAL_ORDER:
-            self.material_combo.addItem(tr(f"preview.material.{key}"), key)
-        # Dernier choix mémorisé (sinon fond clair, comme avant).
-        saved = app_preferences().get("preview_material", DEFAULT_PREVIEW_MATERIAL)
-        idx = self.material_combo.findData(saved)
-        self.material_combo.setCurrentIndex(max(idx, 0))
-        self.material_combo.currentIndexChanged.connect(self._on_material_changed)
+        # Profil matériau, choisi dans « Préparer » ou « Configurer » : ici, une indication seulement (show_material).
+        self._material_look = PREVIEW_MATERIALS[DEFAULT_PREVIEW_MATERIAL]
+        self.material_value = QLabel()
+        self.material_value.setToolTip(tr("preview.material_tip"))
 
         self.flip_check = self._option(
             "preview.flip", "preview.flip_tip", checked=False
@@ -250,12 +244,6 @@ class Preview2DTab(QWidget):
         self.optimize_path_check = self._option(
             "ui.optimize_path", "ui.optimize_path_tip"
         )
-
-    def _on_material_changed(self, *_args):
-        """Mémorise le preset et redessine l'aperçu."""
-        key = self.material_combo.currentData() or DEFAULT_PREVIEW_MATERIAL
-        app_preferences().set("preview_material", key)
-        self.display_options_changed.emit()
 
     @staticmethod
     def _option(key, tip_key, checked=True):
@@ -332,18 +320,17 @@ class Preview2DTab(QWidget):
     # -- options d'affichage
 
     def material_preset(self):
-        """Preset matière choisi (fond + couleur de brûlure), « light » si
-        inconnu."""
-        key = self.material_combo.currentData() or DEFAULT_PREVIEW_MATERIAL
-        return PREVIEW_MATERIALS.get(key) or PREVIEW_MATERIALS[DEFAULT_PREVIEW_MATERIAL]
+        """Couleurs du matériau affiché : {"material_rgb", "burn_rgb"} (fond, brûlure)."""
+        return self._material_look
 
-    def select_material(self, key):
-        """Affiche le preset matière `key` (celui d'une matière choisie pour une image du canevas : même
-        clé). Sans effet si l'aperçu n'a pas ce preset (matière de l'utilisateur, fond noir générique) ou
-        s'il est déjà affiché ; sinon le choix est mémorisé et l'aperçu redessiné, comme un choix à la main."""
-        index = self.material_combo.findData(key)
-        if index >= 0 and index != self.material_combo.currentIndex():
-            self.material_combo.setCurrentIndex(index)
+    def show_material(self, name, look):
+        """Affiche le profil matériau `name` et redessine l'aperçu avec ses couleurs `look`
+        (controllers/materials.material_look), s'il change."""
+        if (name, look) == (self.material_value.text(), self._material_look):
+            return
+        self.material_value.setText(name)
+        self._material_look = look
+        self.display_options_changed.emit()
 
     def _negative(self):
         return self.negative_check.isChecked()

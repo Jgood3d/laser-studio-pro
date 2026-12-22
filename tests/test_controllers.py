@@ -20,7 +20,6 @@ try:
         QApplication,
         QComboBox,
         QFileDialog,
-        QInputDialog,
         QMessageBox,
     )
     from laser_studio.controllers import job_queue as jq
@@ -601,9 +600,8 @@ class MaterialsControllerTests(_QtTest):
 
     def test_new_and_deleted_materials(self):
         controller, combo = self.make()
-        with mock.patch.object(
-            QInputDialog, "getText", return_value=(" Verre ", True)
-        ):
+        with mock.patch("laser_studio.ui.user_dialogs.MaterialDialog.answer",
+                        return_value=(" Verre ", "#102030", "#f0e0d0")):
             controller.new_material()
         self.assertEqual(combo.currentText(), "Verre")
         self.assertIn("Verre", controller.materials)
@@ -630,10 +628,45 @@ class MaterialsControllerTests(_QtTest):
         self.assertIn("Cuir", controller.materials)
         combo.setCurrentText("Personnalisé")
         controller.delete_selected()                     # le profil par défaut ne se supprime pas
-        self.assertEqual(dialogs.kinds(), ["ask_text", "confirm_yes_no", "warning"])
+        self.assertEqual(dialogs.kinds(), ["ask_material", "confirm_yes_no", "warning"])
         dialogs.text = None                              # saisie annulée
         controller.new_material()
         self.assertNotIn("", controller.materials)
+
+    def test_material_look_and_image_preset(self):
+        """Un profil fourni a les couleurs et le préréglage de sa matière d'aperçu ; un profil créé par l'utilisateur
+        a ses deux couleurs (proposées d'après le profil choisi), gardées quand les calques changent, exportées et
+        importées ; une couleur illisible (fichier importé) est ignorée."""
+        from job_fakes import FakeDialogs
+        from laser_studio.controllers.materials import image_preset, material_look
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
+        self.assertEqual(material_look("Ardoise / Carrelage", {}),
+                         {key: PREVIEW_MATERIALS["slate"][key] for key in ("material_rgb", "burn_rgb")})
+        self.assertEqual(image_preset("Cuir 2mm", {}), "leather")
+        self.assertEqual(image_preset("Inconnu", {}), "")
+        self.assertEqual(material_look("Inconnu", {"material_color": "pas une couleur"})["material_rgb"],
+                         PREVIEW_MATERIALS["light"]["material_rgb"])
+        controller, combo = self.make()
+        controller._dialogs = dialogs = FakeDialogs(text="Liège 5mm")
+        controller.new_material()
+        self.assertEqual(dialogs.kinds(), ["ask_material"])
+        cork = controller.materials["Liège 5mm"]
+        self.assertEqual((cork["material_color"], cork["burn_color"]), ("#e1e1e1", "#191919"))   # fond clair
+        self.assertEqual(controller.current_image_preset(), "")
+        cork_look = {"material_color": "#c8a070", "burn_color": "#503723"}
+        controller.model.store("Liège 5mm", {**cork, **cork_look})
+        self.assertEqual(controller.current_look(), {"material_rgb": (200, 160, 112), "burn_rgb": (80, 55, 35)})
+        self.current["sp_e"] = 77                        # un calque change : les couleurs restent
+        self.assertTrue(controller.store_current_settings())
+        self.assertEqual(controller.materials["Liège 5mm"]["burn_color"], "#503723")
+        with tempfile.TemporaryDirectory() as folder:
+            dialogs.path = os.path.join(folder, "m.json")
+            controller.export_materials()
+            with open(dialogs.path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["Liège 5mm"]["material_color"], "#c8a070")
+            controller.model.remove("Liège 5mm")
+            controller.import_materials()
+        self.assertEqual(controller.materials["Liège 5mm"]["burn_color"], "#503723")
 
     def test_replacing_the_list(self):
         controller, combo = self.make()

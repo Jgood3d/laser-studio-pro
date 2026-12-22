@@ -35,7 +35,7 @@ PREVIEW_MATERIALS = {
     # Carrelage blanc + blanc de titane : le laser noircit le pigment (TiO2 réduit), trait sombre sur fond blanc.
     "tile_titanium_white": {"material_rgb": (240, 240, 237), "burn_rgb": (45, 45, 50), "lightens": False},
     # Les autres matières des images du canevas (même clé que dans models/image_materials.BUILTIN) :
-    # choisir l'une d'elles pour une image affiche le même fond ici (Preview2DTab.select_material).
+    # c'est aussi l'aspect des profils matériaux fournis (controllers/materials.PROFILE_PREVIEW).
     "leather": {"material_rgb": (150, 98, 60), "burn_rgb": (45, 28, 18), "lightens": False},
     "cork": {"material_rgb": (200, 160, 112), "burn_rgb": (80, 55, 35), "lightens": False},
     "aluminium_anodized": {"material_rgb": (32, 32, 37), "burn_rgb": (205, 207, 212), "lightens": True},
@@ -44,10 +44,6 @@ PREVIEW_MATERIALS = {
     "glass": {"material_rgb": (40, 48, 52), "burn_rgb": (225, 235, 238), "lightens": True},
     "glass_painted_black": {"material_rgb": (18, 18, 20), "burn_rgb": (212, 226, 232), "lightens": True},
 }
-PREVIEW_MATERIAL_ORDER = (
-    "light", "wood", "bamboo", "slate", "acrylic_black", "tile_black_paint", "tile_titanium_white",
-    "leather", "cork", "aluminium_anodized", "stainless", "acrylic_clear", "glass", "glass_painted_black",
-)
 DEFAULT_PREVIEW_MATERIAL = "light"
 
 # Nature d'un groupe de traits gravés, d'après les commentaires du G-Code généré.

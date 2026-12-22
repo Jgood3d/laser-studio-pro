@@ -87,6 +87,30 @@ TEXTS = {
         "de": "Materialname:",
         "es": "Nombre del material:",
     },
+    "material.color_material": {
+        "fr": "Couleur de la matière :",
+        "en": "Material color:",
+        "de": "Materialfarbe:",
+        "es": "Color del material:",
+    },
+    "material.color_material_tip": {
+        "fr": "Fond de l'aperçu de « Graver » : la matière avant gravure.",
+        "en": "Background of the “Engrave” preview: the material before engraving.",
+        "de": "Hintergrund der Vorschau von „Gravieren“: das Material vor dem Gravieren.",
+        "es": "Fondo de la vista previa de «Grabar»: el material antes del grabado.",
+    },
+    "material.color_burn": {
+        "fr": "Couleur de la gravure :",
+        "en": "Engraving color:",
+        "de": "Gravurfarbe:",
+        "es": "Color del grabado:",
+    },
+    "material.color_burn_tip": {
+        "fr": "Ce que devient la matière brûlée, dans l'aperçu de « Graver ».",
+        "en": "What the burned material becomes, in the “Engrave” preview.",
+        "de": "Was aus dem gebrannten Material wird, in der Vorschau von „Gravieren“.",
+        "es": "En qué se convierte el material quemado, en la vista previa de «Grabar».",
+    },
     "material.delete_forbidden_title": {
         "fr": "Action interdite",
         "en": "Action Not Allowed",

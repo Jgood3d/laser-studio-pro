@@ -20,7 +20,7 @@ from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QIcon
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFontComboBox, QFrame, QGridLayout,
                              QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
-                             QScrollArea, QVBoxLayout, QWidget, QWidgetAction)
+                             QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QWidgetAction)
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -203,6 +203,7 @@ class VectorEditorTab(QWidget):
     camera_background_toggled = pyqtSignal(bool)
     camera_refresh_requested = pyqtSignal()
     vectorize_requested = pyqtSignal()        # « Vectoriser une image » : la fenêtre ouvre l'onglet Vectorisation
+    material_chosen = pyqtSignal(str)         # profil matériau choisi par l'utilisateur (nom)
 
     def __init__(self, canvas, parent=None):
         super().__init__(parent)
@@ -451,6 +452,16 @@ class VectorEditorTab(QWidget):
         row.addSpacing(8)
         row.addWidget(self.laser_view_check)
         row.addSpacing(12)
+        # Matériau : le profil matériau de Configurer, choisi ici aussi (même choix, voir show_materials).
+        self.material_combo = QComboBox()
+        self.material_combo.setToolTip(tr("vector.material_tip"))
+        self.material_combo.setAccessibleName(tr("vector.material"))
+        # Largeur de son texte : la place libre reste à la barre d'outils, qui sinon range des boutons dans « » ».
+        self.material_combo.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        self.material_combo.textActivated.connect(self.material_chosen)
+        row.addWidget(QLabel(tr("vector.material")))
+        row.addWidget(self.material_combo)
+        row.addSpacing(8)
         # « Affichage » : un bouton à menu, le fond caméra et l'accroche en sous-menu.
         self.view_button = QToolButton()
         self.view_button.setText(tr("vector.view_menu"))
@@ -508,6 +519,15 @@ class VectorEditorTab(QWidget):
         self.view_button.setMenu(view_menu)
         row.addWidget(self.view_button)
         return row
+
+    def show_materials(self, names, current):
+        """Profils matériaux `names`, `current` choisi (sans émettre material_chosen)."""
+        combo = self.material_combo
+        blocked = combo.blockSignals(True)
+        combo.clear()
+        combo.addItems(names)
+        combo.setCurrentText(current or "")
+        combo.blockSignals(blocked)
 
     def _toolbars(self):
         # Édition de la sélection : nom écrit sans raccourci (l'infobulle le donne).

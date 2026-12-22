@@ -1095,6 +1095,13 @@ TEXTS = {
         "de": "Alle Aktionen für die Auswahl: Pfad, Transformieren, Sperren, Auswählen…",
         "es": "Todas las acciones sobre la selección: trazado, transformar, bloquear, seleccionar…",
     },
+    "vector.material": {"fr": "Matériau :", "en": "Material:", "de": "Material:", "es": "Material:"},
+    "vector.material_tip": {
+        "fr": "Profil matériau, le même que dans « Configurer » : le choisir ici applique ses réglages aux calques. L'aperçu de « Graver » prend ses couleurs, et les images que vous n'avez jamais retouchées reçoivent le préréglage d'image qu'il propose. Le canevas reste neutre.",
+        "en": "Material profile, the same as in “Configure”: choosing it here applies its settings to the layers. The “Engrave” preview takes its colors, and the images you have never adjusted get the image preset it suggests. The canvas stays neutral.",
+        "de": "Materialprofil, dasselbe wie in „Konfigurieren“: Die Wahl hier wendet seine Einstellungen auf die Ebenen an. Die Vorschau von „Gravieren“ übernimmt seine Farben, und die Bilder, die Sie nie angepasst haben, erhalten die vorgeschlagene Bildvoreinstellung. Die Arbeitsfläche bleibt neutral.",
+        "es": "Perfil de material, el mismo que en «Configurar»: elegirlo aquí aplica sus ajustes a las capas. La vista previa de «Grabar» toma sus colores, y las imágenes que usted nunca ha retocado reciben el preajuste de imagen que propone. El lienzo sigue neutro.",
+    },
     "vector.view_menu": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
     "vector.view_menu_tip": {
         "fr": "Vue laser, fond caméra et accroche du dessin",

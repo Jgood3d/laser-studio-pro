@@ -12,8 +12,9 @@ from PyQt6.QtCore import QPointF
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.image.dithering import ALGORITHMS, comparison_thumbnails, is_binary
+from laser_studio.models.image_materials import project_material_fields
 from laser_studio.models.image_settings import DEFAULT_ALGORITHM, ImageSettings, processing_params
-from laser_studio.models.vector_objects import RasterObject
+from laser_studio.models.vector_objects import GroupObject, RasterObject
 
 # Clé de UIConfig : dernier algorithme de tramage choisi par l'utilisateur.
 ALGORITHM_SETTING = "image_algorithm"
@@ -59,6 +60,7 @@ class ImageObjectActions:
 
     def __init__(self, editor):
         self.editor = editor
+        self.material = ""          # préréglage proposé par le matériau du projet (follow_material)
 
     def selected(self):
         """L'image sélectionnée seule, ou None."""
@@ -172,6 +174,41 @@ class ImageObjectActions:
             obj.settings = kept
             for key in ("mirror_h", "mirror_v"):
                 self._flip(obj, key, False)
+
+    # -- matériau du projet : le profil matériau choisi propose un préréglage d'image (controllers/materials.py)
+
+    def _rasters(self, objects=None):
+        """Toutes les images du dessin, celles des groupes comprises."""
+        for obj in self.editor.document.objects if objects is None else objects:
+            if isinstance(obj, RasterObject):
+                yield obj
+            elif isinstance(obj, GroupObject):
+                yield from self._rasters(obj.children)
+
+    def follows_material(self, obj, key):
+        """Vrai si l'image `obj` n'a pas été réglée à la main depuis que le matériau `key` lui a été donné : ses
+        réglages de matière sont exactement ceux de `key` (ou les neutres)."""
+        values = self.values(obj)
+        return all(values[name] == value for name, value in project_material_fields(key).items())
+
+    def follow_material(self, key, retune=True):
+        """Le matériau du projet propose désormais le préréglage `key` ("" : aucun), donné aux images importées.
+        `retune` : choix de l'utilisateur, les images jamais retouchées passent de l'ancien préréglage à celui-ci ;
+        sinon (projet ouvert, profil machine), le préréglage est seulement retenu. Renvoie les images changées."""
+        old, self.material = self.material, key
+        return self.apply_project_material(old, key) if retune and old != key else []
+
+    def apply_project_material(self, old, new):
+        """Matériau du projet passé de `old` à `new` : les images qui suivaient `old` (jamais réglées à la main)
+        prennent `new` ; les autres gardent leurs réglages. Pas d'étape d'annulation : le matériau lui-même ne
+        s'annule pas. Renvoie les images changées."""
+        changed = [obj for obj in self._rasters() if self.follows_material(obj, old)]
+        fields = project_material_fields(new)
+        for obj in changed:
+            self._apply(obj, {name: value for name, value in fields.items() if self.values(obj)[name] != value})
+        if changed:
+            self.editor.document.notify_changed(changed)
+        return changed
 
     # -- recadrage
 
