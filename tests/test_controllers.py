@@ -344,6 +344,29 @@ class JobQueueControllerTests(_QtTest):
         self.assertEqual(len(queue.jobs), 2)  # file gardée
         self.assertEqual(self.messages, ["warning"])
 
+    def test_the_whole_queue_goes_to_one_engraving_tab(self):
+        """Onglets de gravure : la file entière part dans un seul onglet (EngraverController.send_queue) ; la file
+        n'envoie rien elle-même, se vide à la fin propre, et reste là après un échec."""
+        from PyQt6.QtCore import QObject, pyqtSignal
+
+        class Follow(QObject):
+            state_changed = pyqtSignal(str)
+
+        for end, messages, kept in (("finished", ["information"], 0), ("interrupted", ["warning"], 2)):
+            with self.subTest(end=end):
+                self.messages.clear()
+                queue, tab, fake = self.make(["G1 X1", "G1 X2"])
+                follow, handed = Follow(), []
+                queue._engraver.run_in_tab = lambda jobs: handed.append(jobs) or follow
+                queue.run()
+                self.assertEqual([[job["gcode"] for job in jobs] for jobs in handed], [["G1 X1", "G1 X2"]])
+                self.assertEqual(fake.calls, [])                     # ni envoi, ni pause du suivi d'état
+                self.assertFalse(tab.run_enabled)
+                follow.state_changed.emit("running")
+                self.assertEqual((self.messages, tab.run_enabled), ([], False))
+                follow.state_changed.emit(end)
+                self.assertEqual((self.messages, tab.run_enabled, len(queue.jobs)), (messages, True, kept))
+
     def test_nothing_is_sent_when_disconnected(self):
         queue, _, fake = self.make(["G1 X1"], connected=False)
         queue.run()

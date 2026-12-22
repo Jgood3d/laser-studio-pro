@@ -26,6 +26,14 @@ def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_pane
         def refresh_title(*_args):
             main_tabs.set_title(tab, tab.title())
 
+        def show_job():
+            job = follow.queue[follow.index]
+            tab.set_job(follow.gcode_text, follow.index + 1, len(follow.queue), job["name"])
+
+        if follow.queue:                                 # file d'attente : un seul onglet pour toute la file
+            show_job()                                   # titre lu à l'ajout de l'onglet, ci-dessous
+            follow.job_changed.connect(show_job)
+            follow.job_changed.connect(refresh_title)
         tab.pause_requested.connect(follow.pause)
         tab.resume_requested.connect(follow.resume)
         tab.stop_requested.connect(follow.cancel)

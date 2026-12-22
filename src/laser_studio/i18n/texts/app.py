@@ -508,6 +508,12 @@ TEXTS = {
         "de": "Projektname: zum Ändern klicken, dann mit der Eingabetaste das Projekt unter diesem Namen speichern",
         "es": "Nombre del proyecto: haga clic para cambiarlo y pulse Intro para guardar el proyecto con este nombre",
     },
+    "header.pause_tip": {
+        "fr": "Met en pause toutes les gravures en cours, ou les reprend toutes, depuis n'importe quelle page",
+        "en": "Pause every running job, or resume them all, from any page",
+        "de": "Alle laufenden Gravuren anhalten oder alle fortsetzen, von jeder Seite aus",
+        "es": "Pausa todos los grabados en curso, o los reanuda todos, desde cualquier página",
+    },
     "header.not_saved": {
         "fr": "Pas encore enregistré", "en": "Not saved yet", "de": "Noch nicht gespeichert",
         "es": "Aún no guardado",
@@ -515,6 +521,16 @@ TEXTS = {
     "header.bed": {
         "fr": "plateau {w:g} × {h:g} mm", "en": "bed {w:g} × {h:g} mm", "de": "Arbeitsfläche {w:g} × {h:g} mm",
         "es": "área {w:g} × {h:g} mm",
+    },
+    "header.engravings": {
+        "fr": "Gravures ({count})", "en": "Engravings ({count})", "de": "Gravuren ({count})",
+        "es": "Grabados ({count})",
+    },
+    "header.engravings_tip": {
+        "fr": "Les gravures en cours, chacune avec son avancement : choisissez-en une pour ouvrir son onglet",
+        "en": "Engravings in progress, each with its progress: choose one to open its tab",
+        "de": "Laufende Gravuren mit ihrem Fortschritt: Wählen Sie eine, um ihren Reiter zu öffnen",
+        "es": "Grabados en curso, cada uno con su avance: elija uno para abrir su pestaña",
     },
     "header.close_step": {
         "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",

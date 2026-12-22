@@ -60,6 +60,25 @@ class StatusBarTests(unittest.TestCase):
         status_bar.hide_progress()
         self.assertTrue(status_bar.progress_bar.isHidden())
 
+    def test_engravings_in_their_tabs_replace_disconnected(self):
+        """Panneau libre pendant des gravures en onglets : « N gravures en cours », pas « Graveur déconnecté » ;
+        connecté à une autre graveuse : son état, plus les gravures en cours."""
+        from laser_studio.i18n import tr
+        status_bar = self.make()
+        label = status_bar.machine_label
+        self.assertIn(tr("status.disconnected"), label.text())
+        status_bar.set_engravings(1)
+        self.assertIn(tr("status.engravings_one"), label.text())
+        self.assertNotIn(tr("status.disconnected"), label.text())
+        status_bar.set_engravings(3)
+        self.assertIn(tr("status.engravings_many").format(count=3), label.text())
+        status_bar.set_machine("Idle", 1.0, 2.0)                           # le panneau tient une autre graveuse
+        self.assertIn("X 1.00", label.text())
+        self.assertIn(tr("status.engravings_many").format(count=3), label.text())
+        status_bar.set_engravings(0)
+        status_bar.set_machine(None)
+        self.assertIn(tr("status.disconnected"), label.text())
+
 
 if __name__ == "__main__":
     unittest.main()

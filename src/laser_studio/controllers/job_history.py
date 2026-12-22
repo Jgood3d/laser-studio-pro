@@ -79,10 +79,13 @@ class JobHistoryRecorder:
         """G-Code généré (signal JobController.generated) : sa durée estimée, retrouvée s'il est envoyé."""
         self._estimates = {_key(gcode_text): float(seconds)}
 
-    def job_started(self, gcode_text):
+    def job_started(self, gcode_text, resumed_from_line=None):
+        """`resumed_from_line` : reprise d'une gravure arrêtée, à cette ligne du G-Code (notée dans l'entrée)."""
         started = self._clock()
         entry = {"started_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)),
                  "estimated_s": self._estimates.get(_key(gcode_text))}
+        if resumed_from_line is not None:
+            entry["resumed_from_line"] = resumed_from_line
         entry.update(self._context())
         speed = getattr(self.connection, "simulation_speed", lambda: None)()
         if speed:

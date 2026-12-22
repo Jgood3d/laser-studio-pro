@@ -349,13 +349,27 @@ fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
 d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
 continue sur le Compagnon. L'**Arrêt d'urgence** de l'en-tête (F9)
 arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
-sienne.
+sienne. De même, **Pause** / **Reprendre** de l'en-tête vaut pour toutes,
+celui d'un onglet pour la sienne seulement. Une graveuse occupée par son
+onglet ne peut pas être reconnectée au panneau.
+
+**Lancer la file** (onglet *File d'attente* du panneau du bas) envoie toute
+la file dans **un seul** onglet de gravure, sur la graveuse du panneau (USB
+ou Compagnon) : il montre le job en cours et sa place dans la file
+(« Job 2/5 »), son état et sa progression. Chaque job qui se termine bien
+lance le suivant ; le premier qui échoue (arrêt, alarme, coupure) arrête
+la file, et l'onglet montre où. La graveuse reste occupée, grisée dans la
+liste des ports, jusqu'à la fin de la file. Finie, la file se vide ;
+arrêtée, elle reste dans l'onglet *File d'attente*.
 
 Une gravure USB arrêtée avant la fin (arrêt, alarme, coupure) se reprend
 depuis son onglet : **Reprendre depuis Graver** ferme l'onglet, rend le
 graveur au panneau du bas avec son point d'arrêt, et ouvre **Graver**, où le
 bloc *Lancement* mène à **Déverrouiller**, **Origine**, puis **Reprendre le
-job** (F8). Le panneau du bas doit être libre (déconnectez d'abord un autre
+job** (F8). La reprise part alors dans un nouvel onglet de gravure : son
+aperçu montre le job entier avec les lignes déjà gravées, et l'historique
+des gravures note « reprise ligne N ». Une reprise ne se lance qu'une fois.
+Le panneau du bas doit être libre (déconnectez d'abord un autre
 graveur), et après une coupure il faut attendre que le port soit rouvert.
 
 Une gravure d'un Compagnon **interrompue** (arrêt d'urgence, coupure, erreur
