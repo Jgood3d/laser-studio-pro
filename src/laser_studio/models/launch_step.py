@@ -29,6 +29,17 @@ RECONNECTING = "reconnecting"     # coupure USB pendant un job : bouton inactif
 WAITING = {COMPUTING, EMPTY, HOMING, BUSY, RECONNECTING}
 
 
+def header_pause(step, follow_states):
+    """Bouton Pause / Reprendre de l'en-tête, pour TOUTES les gravures : PAUSE si l'une tourne (celle du panneau,
+    étape `step`, ou une gravure suivie, `follow_states` : états de controllers/job_follow.py), RESUME si toutes
+    sont en pause, None s'il n'y a rien à mettre en pause. États mêlés : PAUSE d'abord, le plus sûr."""
+    if step == PAUSE or any(state in ("starting", "running") for state in follow_states):
+        return PAUSE
+    if step == RESUME or "paused" in follow_states:
+        return RESUME
+    return None
+
+
 def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False, empty=False):
     """Étape suivante. `state` : état du graveur (ms.*) ; `homing_needed` : la machine gère le homing et il
     n'est pas fait ; `has_gcode` / `stale` : un G-Code est prêt / il ne correspond plus aux réglages ;

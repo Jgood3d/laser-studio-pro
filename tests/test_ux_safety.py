@@ -52,6 +52,26 @@ class EmergencyStopTests(unittest.TestCase):
         actions.set_machine_state(can_realtime=False)
         self.assertTrue(button.isHidden())
 
+    def test_header_pause_button_follows_the_launch_step(self):
+        """Gravure suivie dans « Graver » : Pause, puis Reprendre, en un clic depuis l'en-tête, sur toutes les
+        pages ; caché hors gravure."""
+        from laser_studio.i18n import tr
+        from laser_studio.models import launch_step as ls
+        from laser_studio.ui.app.header import AppHeader
+        header = AppHeader()
+        self.addCleanup(header.deleteLater)
+        button = header.pause_button
+        clicks = []
+        header.pause_clicked.connect(lambda: clicks.append(True))
+        for step, shown in ((ls.LAUNCH, False), (ls.PAUSE, True), (ls.RESUME, True), (ls.CONNECT, False)):
+            header.set_pause_action(step)
+            self.assertEqual(not button.isHidden(), shown, step)
+            if shown:
+                self.assertEqual(button.text(), tr(f"launch.{step}"))
+        header.set_pause_action(ls.PAUSE)
+        button.click()
+        self.assertEqual(clicks, [True])
+
     def test_emergency_stop_resets_only_a_connected_engraver(self):
         engraver, connection, _dialogs, _events = make_engraver(connected=False)
         engraver.emergency_stop()

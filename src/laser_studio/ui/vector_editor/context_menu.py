@@ -12,7 +12,8 @@ from PyQt6.QtWidgets import QApplication, QMenu
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import GroupObject, RasterObject, SketchObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject,
+                                                TextObject)
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.vector_editor.tools.sketch_edit import KEYS
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_cleanup, path_ops, text_follow
@@ -82,7 +83,7 @@ def build_context_menu(canvas, selected, click_mm):
         _connect(canvas, menu.addAction(tr("vector.unlock_all")), "unlock_all")
     menu.addSeparator()
     for key, name in (("ui.vector_zoom_in", "zoom_in"), ("ui.vector_zoom_out", "zoom_out"),
-                      ("search.cmd.zoom_plate", "zoom_plate")):
+                      ("ui.vector_zoom_fit", "zoom_fit"), ("search.cmd.zoom_plate", "zoom_plate")):
         _connect(canvas, menu.addAction(with_shortcut(tr(key).split(" (")[0], name)), name)
     if canvas.objects:
         menu.addSeparator()
@@ -279,9 +280,13 @@ def add_selection_entries(menu, canvas, selected):
         if any(isinstance(o, SvgPathObject) for o in objects):
             entries.append((tr("vector.weld"), "weld"))
     if any(path_ops.can_offset(o) for o in objects):
-        entries += [(tr("vector.offset_path"), "offset"), (tr("vector.stencil_bridges_ellipsis"), "stencil_bridges")]
+        entries += [(tr("vector.offset_path"), "offset"),
+                    *((with_shortcut(tr(f"vector.{name}"), name), name) for name in ("outline_grow", "outline_shrink")),
+                    (tr("vector.stencil_bridges_ellipsis"), "stencil_bridges")]
     if any(path_ops.can_explode(o) for o in objects):
         entries.append((tr("vector.explode_path"), "explode"))
+    if any(isinstance(o, (TextObject, ShapeObject)) for o in objects):
+        entries.append((tr("vector.to_path"), "to_path"))
     kinds = {getattr(o, "shape_type", None) for o in objects}
     if "Ellipse" in kinds:
         entries.append((tr("vector.concentric_ellipsis"), "concentric"))

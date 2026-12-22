@@ -132,6 +132,10 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(gap_text({"result": "stopped", "duration_s": 10, "estimated_s": 80}), "")   # pas allée au bout
         self.run_job(True, 5.0)
         self.assertEqual(dialog.table.rowCount(), 3)                    # suit le modèle
+        from laser_studio.i18n import tr
+        self.history.append({"result": DONE, "resumed_from_line": 120})  # reprise : notée avec sa ligne
+        self.assertEqual(dialog.table.item(0, 1).text(),
+                         tr("history.result.done") + " " + tr("history.resumed").format(line=120))
 
 
 

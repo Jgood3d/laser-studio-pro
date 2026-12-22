@@ -963,6 +963,12 @@ TEXTS = {
         "de": "Verkleinern (Ctrl+-)",
         "es": "Alejar (Ctrl+-)",
     },
+    "ui.vector_zoom_fit": {
+        "fr": "Cadrer toutes les pièces (4)",
+        "en": "Fit all pieces (4)",
+        "de": "Alle Teile einpassen (4)",
+        "es": "Encuadrar todas las piezas (4)",
+    },
     "ui.vector_align_box": {
         "fr": "Alignement / distribution",
         "en": "Alignment / distribution",
@@ -1260,12 +1266,6 @@ TEXTS = {
         "de": "Keine Kontur konnte versetzt werden: das Detail ist feiner als der gewünschte Versatz.",
         "es": "No se pudo desplazar ningún contorno: el detalle es más fino que el desplazamiento pedido.",
     },
-    "vector.offset_partial": {
-        "fr": "{count} contour(s) n'ont pas pu être décalés (détail trop fin).",
-        "en": "{count} outline(s) could not be offset (detail too fine).",
-        "de": "{count} Kontur(en) konnten nicht versetzt werden (Detail zu fein).",
-        "es": "{count} contorno(s) no se pudieron desplazar (detalle demasiado fino).",
-    },
     "vector.circular_array": {
         "fr": "Réseau circulaire…",
         "en": "Circular array…",
@@ -1319,6 +1319,30 @@ TEXTS = {
         "en": "Explode into segments",
         "de": "In Segmente zerlegen",
         "es": "Explotar en segmentos",
+    },
+    "vector.to_path": {
+        "fr": "Convertir en tracé",
+        "en": "Convert to path",
+        "de": "In Pfad umwandeln",
+        "es": "Convertir en trazado",
+    },
+    "vector.outline_grow": {
+        "fr": "Agrandir le contour",
+        "en": "Grow the outline",
+        "de": "Kontur vergrößern",
+        "es": "Agrandar el contorno",
+    },
+    "vector.outline_shrink": {
+        "fr": "Rétrécir le contour",
+        "en": "Shrink the outline",
+        "de": "Kontur verkleinern",
+        "es": "Encoger el contorno",
+    },
+    "vector.outline_status": {
+        "fr": "Contour décalé de {distance} mm",
+        "en": "Outline offset by {distance} mm",
+        "de": "Kontur um {distance} mm versetzt",
+        "es": "Contorno desplazado {distance} mm",
     },
     "vector.close_path": {
         "fr": "Fermer la forme",

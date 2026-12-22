@@ -126,9 +126,10 @@ class EngraverController(QObject):
         self._remote_ports = remote_ports
         # Gravures en parallèle (posés par la fenêtre, JobFollowController) : `launch_remote(port, gcode, texte
         # machine)` lance la gravure sur une machine d'un Compagnon dans son onglet de suivi ;
-        # `launch_local(connexion, port, libellé, gcode, texte machine)` fait de même pour un graveur USB, avec la
-        # liaison série du panneau ; `busy_ports()` : machines occupées par un onglet. None : « Envoyer au laser »
-        # garde la machine dans ce panneau. `follow_running(port, job, gcode)` : gravure trouvée en cours à la
+        # `launch_local(connexion, port, libellé, gcode, texte machine[, offset, start_line])` fait de même pour un
+        # graveur USB, avec la liaison série du panneau (offset, start_line : reprise, resume_job) ;
+        # `busy_ports()` : machines occupées par un onglet. None : « Envoyer au laser » garde la machine dans ce
+        # panneau. `follow_running(port, job, gcode)` : gravure trouvée en cours à la
         # connexion, suivie dans un onglet plutôt que dans ce panneau.
         self.follow_running = None
         self.launch_remote = None
@@ -259,6 +260,9 @@ class EngraverController(QObject):
             self.dialogs.warning(tr("laser.no_port_title"), tr("laser.no_port"))
             return
         port = port_of(selected)
+        if port in self.busy_ports():                 # sa gravure est dans un onglet : jamais deux liaisons
+            self.dialogs.warning(tr("laser.no_port_title"), tr("follow.port_busy"))
+            return
         baudrate = self._selected_baudrate()
         if not self.connection.connect(port, baudrate):
             self.dialogs.error(tr("laser.no_port_title"), tr("laser.connection_error").format(port=port))
@@ -479,6 +483,10 @@ class EngraverController(QObject):
         if self.resume_point is not None and not self.connection.is_streaming():
             self.resume_job()
             return
+        self.resume_realtime()
+
+    def resume_realtime(self):
+        """Sortie de pause seule (~), sans jamais lancer la reprise d'un job interrompu : bouton de l'en-tête."""
         if not self.connection.can(ms.REALTIME):
             return
         self.connection.resume()
@@ -616,44 +624,66 @@ class EngraverController(QObject):
         if not self.countdown():
             return False
         if self.connection.remote is not None and self.launch_remote is not None:
-            return self._launch_in_follow_tab(gcode_text)
+            return bool(self._launch_in_follow_tab(gcode_text))
         if self.connection.remote is None and self.launch_local is not None:
-            return self._launch_local_in_follow_tab(gcode_text)
+            return bool(self._launch_local_in_follow_tab(gcode_text))
         self.direct_job_started.emit()
         self.connection.pause_status_poll()
         self.start_stream(gcode_text, self._on_direct_job_finished)
         return True
 
-    def _launch_in_follow_tab(self, gcode_text):
+    def send_queue(self, jobs):
+        """File d'attente lancée (JobQueueController.run, vérifications faites) : tous ses jobs ([{name, gcode}])
+        partent dans UN onglet de gravure de la machine du panneau, l'un après l'autre. Renvoie le suivi ; False :
+        conversion impossible (signalée) ; None : pas d'onglets de gravure, la file envoie elle-même ses jobs."""
+        remote = self.connection.remote is not None
+        if (self.launch_remote if remote else self.launch_local) is None:
+            return None
+        queue = []
+        for job in jobs:
+            machine_text = self._machine_text(job["gcode"])
+            if machine_text is None:
+                return False
+            queue.append((job["name"], job["gcode"], machine_text))
+        launch = self._launch_in_follow_tab if remote else self._launch_local_in_follow_tab
+        return launch(queue[0][1], queue=queue)
+
+    def _launch_in_follow_tab(self, gcode_text, queue=None):
         """Machine d'un Compagnon : la gravure part dans son onglet de suivi, et ce panneau se déconnecte pour
         préparer le job suivant sur une autre machine, une fois la gravure lancée ou refusée (avant, le Compagnon
-        fermerait la liaison série sous l'envoi ; ensuite, il refuse de déconnecter une machine qui grave)."""
-        machine_text = self._machine_text(gcode_text)
+        fermerait la liaison série sous l'envoi ; ensuite, il refuse de déconnecter une machine qui grave).
+        `queue` : file d'attente (send_queue). Renvoie le suivi, ou False."""
+        machine_text = queue[0][2] if queue else self._machine_text(gcode_text)
         if machine_text is None:
             return False
         port = self.connection.port
         log.info("Envoi : gravure lancée sur %s dans un onglet de suivi", port)
         self.connection.last_sent_gcode = gcode_text
-        follow = self.launch_remote(port, gcode_text, machine_text)
+        follow = self.launch_remote(port, gcode_text, machine_text, queue=queue)
         follow.state_changed.connect(lambda _state: self._release_port(port))
         self.refresh_ports()
-        return True
+        return follow
 
-    def _launch_local_in_follow_tab(self, gcode_text):
+    def _launch_local_in_follow_tab(self, gcode_text, resume=None, queue=None):
         """Graveur USB : la liaison série ouverte passe à l'onglet de suivi de la gravure (sans fermer le port,
-        qui ferait redémarrer la carte), et ce panneau repart déconnecté pour préparer le job suivant."""
-        machine_text = self._machine_text(gcode_text)
+        qui ferait redémarrer la carte), et ce panneau repart déconnecté pour préparer le job suivant.
+        `resume` : (G-Code de reprise, décalage, ligne) d'une reprise (resume_job) ; l'onglet garde le job entier.
+        `queue` : file d'attente (send_queue). Renvoie le suivi, ou False."""
+        machine_text = queue[0][2] if queue else self._machine_text(gcode_text if resume is None else resume[0])
         if machine_text is None:
             return False
         port, label = self.connection.port, self._selected_port() or self.connection.port
-        log.info("Envoi : gravure lancée sur %s dans un onglet de suivi", port)
+        log.info("Envoi : gravure %s sur %s dans un onglet de suivi",
+                 "lancée" if resume is None else f"reprise ligne {resume[2]}", port)
         self.connection.last_sent_gcode = gcode_text
         self._handed_homing[port] = self._homing_supported
-        self.launch_local(self.connection.hand_over(), port, label, gcode_text, machine_text)
+        self._set_resume_point(None)                       # une reprise ne se lance qu'une fois
+        extra = {"queue": queue} if resume is None else {"offset": resume[1], "start_line": resume[2]}
+        follow = self.launch_local(self.connection.hand_over(), port, label, gcode_text, machine_text, **extra)
         self._homing_supported = None
         self.disconnected.emit()
         self.refresh_ports()
-        return True
+        return follow
 
     def take_back(self, connection, gcode_text, acked, clean_finish):
         """Onglet de suivi d'une gravure USB fermé : sa liaison série revient à ce panneau s'il est libre (port
@@ -700,10 +730,12 @@ class EngraverController(QObject):
             return False
         if not self.countdown():
             return False
-        self.direct_job_started.emit()
-        self.connection.pause_status_poll()
         start = line - 1                                       # 1re ligne du job reprise (lignes envoyées)
         prologue = len(gcode_lines(text)) - (total - start)    # retour au point d'arrêt, état du G-Code
+        if self.launch_local is not None:                      # dans un onglet de gravure, comme send_job
+            return bool(self._launch_local_in_follow_tab(gcode_text, resume=(text, start - prologue, line)))
+        self.direct_job_started.emit()
+        self.connection.pause_status_poll()
         self.resume_starting.emit(gcode_text, start - prologue)
         self.start_stream(text, self._on_direct_job_finished)
         return True

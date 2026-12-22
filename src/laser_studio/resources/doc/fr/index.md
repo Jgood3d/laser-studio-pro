@@ -247,7 +247,9 @@ croix : *Vectorisation d'image* (une image devient un dessin vectoriel),
 travail), **Console G-Code** et **File d'attente**. Replié, il ne montre
 que ses onglets ; un clic sur l'un d'eux, **Ctrl+J** ou
 un clic sur la pastille du graveur, en bas à droite (son état y est écrit :
-« Prêt », « En marche », « Alarme »…), le déplie, en passant à l'étape
+« Prêt », « En marche », « Alarme »… ; pendant des gravures lancées dans
+leurs onglets, « 1 gravure en cours » ou « N gravures en cours », ajouté à
+l'état de la graveuse du panneau s'il en tient une autre), le déplie, en passant à l'étape
 **Graver** s'il le faut. Il est
 déplié la première fois qu'on passe à **Graver**, et se déplie tout seul quand une gravure démarre et en cas d'alarme.
 
@@ -291,7 +293,24 @@ reprise (après une pause ou un arrêt), **F9** arrêt d'urgence.
 Dès qu'un graveur est connecté (USB ou Compagnon), le bouton rouge
 **ARRÊT D'URGENCE** apparaît en haut à droite de la fenêtre, sur les trois
 pages. Un clic fait exactement comme **F9** : le graveur s'arrête tout de
-suite, et les gravures des onglets de suivi aussi.
+suite, et les gravures des onglets de suivi aussi. Il garde toujours sa
+taille, quelle que soit la largeur de la fenêtre.
+
+Chaque gravure lancée a son onglet, en haut à côté des étapes. Dès qu'il y
+en a plus d'une, elles sont regroupées derrière un seul bouton
+**Gravures (N) ▾** : son menu liste chaque gravure avec son avancement, et
+un clic ouvre son onglet ; la croix à côté du bouton ferme la gravure
+affichée.
+
+Pendant une gravure, un bouton **Pause** apparaît juste à gauche, lui aussi
+sur toutes les pages. Comme l'arrêt d'urgence, il vaut pour TOUTES les
+gravures en cours, celles des onglets de suivi comprises : un clic les met
+toutes en pause, et le bouton devient **Reprendre** ; un second clic les
+reprend toutes. Si certaines tournent encore et d'autres sont déjà en pause,
+il affiche **Pause** : la mise en pause passe d'abord. Il ne fait rien
+d'autre (ni cadrage, ni lancement, ni reprise d'un job interrompu : celle-ci
+reste au bloc *Lancement* et à **F8**). Une gravure qui n'a pas encore
+démarré sur un Compagnon ne peut pas encore être mise en pause.
 
 À sa gauche, une pastille dit en un mot l'état du graveur : **Connecté**,
 **En gravure** (avec le pourcentage), **En pause**, **Alarme**, **Ne répond
@@ -321,7 +340,8 @@ le focus est entouré (ou souligné pour un onglet), et **Espace** l'active.
 
 Si un travail s'arrête avant la fin (alarme, arrêt, coupure de courant), le
 bouton vert de reprise (**F8**) ou **Reprendre le job** (cadre Jobs du
-panneau du graveur) le relance là où il s'était arrêté : la tête revient laser éteint au point exact de l'arrêt, puis
+panneau du graveur) le relance là où il s'était arrêté, dans un nouvel
+onglet de gravure : la tête revient laser éteint au point exact de l'arrêt, puis
 continue. Après une coupure de courant, ce point n'a pas pu être relu : les
 derniers traits avant l'arrêt sont alors regravés. Après une alarme (arrêt
 d'urgence compris), faites d'abord un homing ou déverrouillez le graveur

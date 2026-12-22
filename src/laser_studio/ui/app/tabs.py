@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QDialog, QPushButton, QVBoxLayout
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets import FullscreenWindow
+from laser_studio.ui.app.header import ENGRAVING
 
 class MainTabs(QObject):
     """Onglets du centre (`view`, QTabWidget) de la fenêtre `window`.
@@ -93,10 +94,11 @@ class MainTabs(QObject):
         if self._header is None:
             return
         view = self.view
-        closable = (*self._closable, *self._removable)
-        steps = [(view.widget(i), view.tabText(i), view.widget(i) in closable)
+        # Fermable : True (outil), ENGRAVING (onglet de gravure, ajouté par add_removable), False (étape).
+        steps = [(view.widget(i), view.tabText(i),
+                  ENGRAVING if view.widget(i) in self._removable else view.widget(i) in self._closable)
                  for i in range(view.count()) if view.isTabVisible(i)]
-        steps.sort(key=lambda step: step[2])          # les étapes d'abord, puis les onglets ouverts en cours de route
+        steps.sort(key=lambda step: bool(step[2]))    # les étapes d'abord, puis les onglets ouverts en cours de route
         self._header.set_steps(steps, view.currentWidget())
 
     # -- onglets fermables (ouverts depuis le menu Outils)

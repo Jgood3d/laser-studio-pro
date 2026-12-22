@@ -2,7 +2,7 @@
 réglages laser."""
 
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QToolBar, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QComboBox, QLabel, QToolBar, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 from laser_studio.ui.utils import palette_icon
@@ -48,8 +48,9 @@ class LayersTab(QWidget):
     `focal_getter` : fonction qui renvoie la taille du spot du laser, en mm.
     Les calques s'en servent pour leur intervalle de lignes.
 
-    Ajouter / supprimer / monter / descendre un calque : barre flottante
-    d'icônes à gauche de la table (actions_toolbar), libellés en infobulle.
+    Ajouter / supprimer / monter / descendre un calque : barre verticale
+    d'icônes juste à droite de la table, avant le volet des réglages
+    (actions_toolbar), libellés en infobulle.
     """
 
     layers_changed = pyqtSignal()
@@ -73,18 +74,16 @@ class LayersTab(QWidget):
         ):
             action.setIcon(palette_icon(icon, self.palette()))
             action.setToolTip(tr(tip_key))
-        # Actions des calques : barre verticale à droite du tableau, comme dans les autres onglets.
+        # Actions des calques : barre verticale collée à droite du tableau, entre lui et le volet des réglages.
         self.actions_toolbar = QToolBar()
         self.actions_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.actions_toolbar.setIconSize(QSize(20, 20))
         for action in self.layer_widget.layer_actions:
             self.actions_toolbar.addAction(action)
-        row = QHBoxLayout()
-        row.addWidget(self.layer_widget, 1)
-        row.addWidget(self.actions_toolbar)
+        self.layer_widget.layout().insertWidget(1, self.actions_toolbar, 0, Qt.AlignmentFlag.AlignTop)
         layout = QVBoxLayout(self)
         layout.addWidget(self._materials_toolbar(material_names))
-        layout.addLayout(row, 1)
+        layout.addWidget(self.layer_widget, 1)
 
     # -- état reçu de la fenêtre / du contrôleur
 

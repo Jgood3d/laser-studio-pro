@@ -205,7 +205,7 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.assertTrue(all(a.isVisible() for a in actions))
         for action in actions:
             action.trigger()
-        self.assertEqual(got, ["zoom_out", "zoom_in"])
+        self.assertEqual(got, ["zoom_out", "zoom_in", "zoom_fit"])
 
     def test_tool_menus_have_texts_and_leave_out_tools_with_their_own_button(self):
         buttons = self.tab.draw_buttons
