@@ -87,6 +87,30 @@ TEXTS = {
         "de": "Materialname:",
         "es": "Nombre del material:",
     },
+    "material.color_material": {
+        "fr": "Couleur de la matière :",
+        "en": "Material color:",
+        "de": "Materialfarbe:",
+        "es": "Color del material:",
+    },
+    "material.color_material_tip": {
+        "fr": "Fond de l'aperçu de « Graver » : la matière avant gravure.",
+        "en": "Background of the “Engrave” preview: the material before engraving.",
+        "de": "Hintergrund der Vorschau von „Gravieren“: das Material vor dem Gravieren.",
+        "es": "Fondo de la vista previa de «Grabar»: el material antes del grabado.",
+    },
+    "material.color_burn": {
+        "fr": "Couleur de la gravure :",
+        "en": "Engraving color:",
+        "de": "Gravurfarbe:",
+        "es": "Color del grabado:",
+    },
+    "material.color_burn_tip": {
+        "fr": "Ce que devient la matière brûlée, dans l'aperçu de « Graver ».",
+        "en": "What the burned material becomes, in the “Engrave” preview.",
+        "de": "Was aus dem gebrannten Material wird, in der Vorschau von „Gravieren“.",
+        "es": "En qué se convierte el material quemado, en la vista previa de «Grabar».",
+    },
     "material.delete_forbidden_title": {
         "fr": "Action interdite",
         "en": "Action Not Allowed",
@@ -697,4 +721,15 @@ TEXTS = {
         "de": "Automatisch aus dem Laser-Brennpunkt übernommen (Maschineneinstellungen)",
         "es": "Tomado automáticamente del punto focal del láser (ajustes de la máquina)",
     },
+    # Noms affichés des profils fournis : le nom enregistré (clé des profils machine et des projets) reste en
+    # français, voir models/materials.material_label.
+    "material.builtin.custom": {"fr": "Personnalisé", "en": "Custom", "de": "Benutzerdefiniert", "es": "Personalizado"},
+    "material.builtin.plywood_3mm": {"fr": "Contreplaqué 3mm", "en": "Plywood 3mm", "de": "Sperrholz 3mm",
+                                     "es": "Contrachapado 3mm"},
+    "material.builtin.mdf_4mm": {"fr": "MDF 4mm", "en": "MDF 4mm", "de": "MDF 4mm", "es": "MDF 4mm"},
+    "material.builtin.acrylic_3mm": {"fr": "Acrylique 3mm", "en": "Acrylic 3mm", "de": "Acryl 3mm",
+                                     "es": "Acrílico 3mm"},
+    "material.builtin.slate_tile": {"fr": "Ardoise / Carrelage", "en": "Slate / Tile", "de": "Schiefer / Fliese",
+                                    "es": "Pizarra / Azulejo"},
+    "material.builtin.leather_2mm": {"fr": "Cuir 2mm", "en": "Leather 2mm", "de": "Leder 2mm", "es": "Cuero 2mm"},
 }

@@ -10,8 +10,9 @@ mêmes méthodes et qui répond à la place de l'utilisateur.
         ...
     dialogs.notify(tr("project.save_success"))     # réussite : barre d'état, sans fenêtre à fermer
 """
-from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QInputDialog, QLabel, QMessageBox,
-                             QPushButton, QVBoxLayout)
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import (QColorDialog, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QInputDialog, QLabel,
+                             QLineEdit, QMessageBox, QPushButton, QVBoxLayout)
 
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
@@ -114,6 +115,11 @@ class UserDialogs:
         0 décimale donne un nombre entier. Renvoie la liste des valeurs, ou None si annulé."""
         return ValuesDialog(title, fields, self.parent).values()
 
+    def ask_material(self, title, label, material_color, burn_color):
+        """Nouveau profil matériau : (nom, couleur de la matière, couleur de la gravure), couleurs en « #rrggbb »
+        (au départ `material_color` et `burn_color`) ; None si annulé."""
+        return MaterialDialog(title, label, material_color, burn_color, self.parent).answer()
+
     def choose(self, title, text, choices):
         """Choix entre plusieurs réponses, plus Annuler. `choices` : liste de (clé, libellé), le premier
         étant le bouton par défaut. Renvoie la clé choisie, ou None si annulé (bouton ou Échap)."""
@@ -181,3 +187,51 @@ class ValuesDialog(QDialog):
         if self.exec() != QDialog.DialogCode.Accepted:
             return None
         return [spin.value() for spin in self.spins]
+
+
+class MaterialDialog(QDialog):
+    """Nom d'un nouveau profil matériau et ses deux couleurs pour l'aperçu de « Graver » : la matière, et ce que
+    devient la matière brûlée. Chaque couleur est un bouton qui la montre et ouvre le choix de couleur."""
+
+    def __init__(self, title, label, material_color, burn_color, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        form = QFormLayout(self)
+        self.name_edit = QLineEdit()
+        form.addRow(label, self.name_edit)
+        self.colors = {}
+        for key, color, text, tip in (("material_color", material_color, "material.color_material",
+                                       "material.color_material_tip"),
+                                      ("burn_color", burn_color, "material.color_burn", "material.color_burn_tip")):
+            button = QPushButton()
+            button.setToolTip(tr(tip))
+            button.setAccessibleName(tr(text))
+            button.clicked.connect(lambda _checked=False, k=key: self._pick(k))
+            form.addRow(tr(text), button)
+            self.colors[key] = button
+            self._show(key, color)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("common.cancel"))
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+        self.setMinimumWidth(380)
+
+    def _show(self, key, color):
+        """Le bouton prend la couleur `color` et l'écrit (lisible sur tous les thèmes)."""
+        button = self.colors[key]
+        button.setProperty("color", color)
+        text = "#000000" if QColor(color).lightness() > 128 else "#ffffff"
+        button.setText(color)
+        button.setStyleSheet(f"background-color: {color}; color: {text};")
+
+    def _pick(self, key):
+        color = QColorDialog.getColor(QColor(self.colors[key].property("color")), self, self.windowTitle())
+        if color.isValid():
+            self._show(key, color.name())
+
+    def answer(self):
+        if self.exec() != QDialog.DialogCode.Accepted:
+            return None
+        return (self.name_edit.text(), self.colors["material_color"].property("color"),
+                self.colors["burn_color"].property("color"))

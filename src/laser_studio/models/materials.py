@@ -12,6 +12,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 from laser_common.grbl.journal import exchange_logger
 from laser_studio.core.debug_log import LOGGER_NAME
+from laser_studio.i18n import tr
 
 log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
@@ -30,6 +31,22 @@ def _layers_diff(old, new):
         if diffs:
             parts.append(f"{entry.get('name') or key(entry)} : {', '.join(diffs)}")
     return " ; ".join(parts)
+
+
+# Profils fournis : leur nom enregistré (en français) -> la clé de leur nom affiché dans la langue choisie.
+BUILTIN_LABELS = {
+    "Personnalisé": "material.builtin.custom",
+    "Contreplaqué 3mm": "material.builtin.plywood_3mm",
+    "MDF 4mm": "material.builtin.mdf_4mm",
+    "Acrylique 3mm": "material.builtin.acrylic_3mm",
+    "Ardoise / Carrelage": "material.builtin.slate_tile",
+    "Cuir 2mm": "material.builtin.leather_2mm",
+}
+
+
+def material_label(name):
+    """Nom affiché du matériau `name` : traduit pour un profil fourni, tel quel pour un profil de l'utilisateur."""
+    return tr(BUILTIN_LABELS[name]) if name in BUILTIN_LABELS else name
 
 
 class MaterialsModel(QObject):

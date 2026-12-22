@@ -99,6 +99,35 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertFalse(self.image.mirror_v)
         self.assertEqual(self.image.algo, "Floyd-Steinberg")
 
+    def test_project_material_reaches_only_images_never_adjusted(self):
+        """Matériau du projet : les images jamais réglées le prennent (y compris dans un groupe), puis le suivent ;
+        une image réglée à la main garde ses réglages ; une image importée ensuite le reçoit."""
+        from laser_studio.models.image_materials import BUILTIN
+        from laser_studio.models.vector_objects import GroupObject
+        tuned = self.canvas.add_object(picture()).obj
+        tuned.settings = {"brightness": 25}                                   # réglée à la main
+        grouped = picture()
+        self.canvas.add_object(GroupObject([grouped]))
+        changed = self.images.apply_project_material("light", "slate")
+        self.assertEqual(len(changed), 2)
+        for image in (self.image, grouped):
+            self.assertEqual(image.settings["material"], "slate")
+            self.assertTrue(image.settings["invert"])                       # fond noir : le laser éclaircit
+            self.assertEqual(image.algo, BUILTIN["slate"]["algorithm"])
+        self.assertEqual(tuned.settings, {"brightness": 25})
+        self.images.apply_project_material("slate", "wood")                 # elles suivent le matériau
+        self.assertEqual(self.image.settings["material"], "wood")
+        self.assertNotIn("invert", self.image.settings)                     # neutre : rien d'enregistré
+        self.images.set_properties(contrast=40)                             # puis réglée à la main
+        self.images.apply_project_material("wood", "light")
+        self.assertEqual((self.image.settings["material"], self.image.settings["contrast"]), ("wood", 40))
+        self.assertEqual(grouped.settings.get("material", ""), "")          # retour au fond clair
+        self.assertEqual(self.images.follow_material("slate", retune=False), [])   # projet ouvert : retenu seulement
+        self.assertEqual(self.image.settings["material"], "wood")
+        from PIL import Image
+        imported, _dpi, _shrunk = self.editor.importer._image_object(Image.new("L", (40, 20), 128), 96, "photo")
+        self.assertEqual((imported.settings["material"], imported.algo), ("slate", BUILTIN["slate"]["algorithm"]))
+
     def test_compare_chooses_the_algorithm(self):
         self.images.compare()
         self.assertIn("Atkinson", self.forms.compared)

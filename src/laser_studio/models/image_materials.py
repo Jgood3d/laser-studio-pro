@@ -191,3 +191,17 @@ class ImageMaterials:
             return False
         self._user = data
         return True
+
+
+# Réglages d'une image sans matière : les neutres de models/image_settings.ImageSettings (fond clair).
+NEUTRAL = {"material": "", "material_bg": "light", "invert": False, "brightness": 0, "contrast": 0, "gamma": 100,
+           "sharpness": 0}
+
+
+def project_material_fields(key):
+    """Réglages que le préréglage `key`, proposé par le matériau du projet (controllers/materials.image_preset),
+    donne à une image jamais retouchée : ceux du préréglage fourni, avec son algorithme ; sinon ("", fond clair)
+    les neutres, sans algorithme (l'image garde le sien)."""
+    if key not in BUILTIN:
+        return dict(NEUTRAL)
+    return {**NEUTRAL, "material": key, **BUILTIN[key]}

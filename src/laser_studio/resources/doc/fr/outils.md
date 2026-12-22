@@ -95,7 +95,7 @@ lettre (ou toute la ligne) : réglez l'agrandissement (10 à 1000 %) et le
 décalage, ce qui dépasse du bord de la lettre est coupé. Elle est gravée :
 en **vectoriel** (contours), ou en **raster** (niveaux de gris) : l'image est
 alors posée sur le canevas, liée à sa pièce, où le **tramage** se règle
-(matière, algorithme) comme pour toute image, et la découpe est posée pile
+(préréglage d'image, algorithme) comme pour toute image, et la découpe est posée pile
 dessus.
 
 ### Boule de Noël

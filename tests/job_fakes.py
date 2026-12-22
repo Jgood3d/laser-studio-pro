@@ -61,6 +61,11 @@ class FakeDialogs:
         self._record("ask_text", title, label)
         return self.text
 
+    def ask_material(self, title, label, material_color, burn_color):
+        """Renvoie (`self.text`, couleurs proposées), ou None si `self.text` est None (annulé)."""
+        self._record("ask_material", title, label)
+        return None if self.text is None else (self.text, material_color, burn_color)
+
     def ask_lines(self, title, label, text=""):
         """Renvoie `self.lines` (None = annulé), sinon le texte proposé."""
         self._record("ask_lines", title, label)

@@ -161,7 +161,17 @@ image](graver-une-image.md) ; pour comprendre ce qu'est un
 dessin vectoriel, lisez la page [Images vectorielles](images-vectorielles.md).
 Au-dessus du dessin, la barre d'édition suit l'objet choisi ; à droite
 restent toujours visibles le zoom (**−** et **+**), l'interrupteur **Vue
-laser** et le menu **Affichage** (fond caméra, accroche).
+laser**, la liste **Matériau** et le menu **Affichage** (fond caméra,
+accroche).
+
+La liste **Matériau** de **Préparer** est la même que la liste **Profil
+matériau** de **Configurer** : choisir un matériau à l'un des deux endroits
+le choisit aussi à l'autre et applique ses réglages aux calques. Le canevas
+de **Préparer** reste neutre ; l'aperçu de **Graver** montre la gravure aux
+couleurs du matériau (il l'indique dans son cadre **Affichage**), et les
+images que vous n'avez jamais retouchées reçoivent le **préréglage
+d'image** qu'il propose, comme celles importées ensuite. Le matériau est
+enregistré dans le projet et retrouvé au démarrage suivant.
 
 **Configurer** : la gestion des calques et des **profils
 matériaux**. Un profil matériau (bois, bambou, cuir, verre, ardoise…)

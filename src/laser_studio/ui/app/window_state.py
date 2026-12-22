@@ -198,6 +198,7 @@ class WindowState(QObject):
         data = {key: value for model in self._project_models() for key, value in model.to_project().items()}
         data.update({
             "materials_db": copy.deepcopy(w.materials.materials) if deferred else w.materials.materials,
+            "material": w.materials.model.current or "",
             "raw_image_b64": None,  # rempli par ProjectController
             "layers": w.layer_manager.to_list(),
             "vector_objects": w.vector_document.serialize(deferred),
@@ -277,8 +278,10 @@ class WindowState(QObject):
         for model in self._project_models():
             model.load_project(data)
 
+        # Matériau du projet choisi (sans être appliqué : les calques du projet font foi) ; un ancien projet sans
+        # matériau garde le choix en cours s'il a ce profil.
         if "materials_db" in data:
-            w.materials.set_materials(data["materials_db"])
+            w.materials.model.set_materials(data["materials_db"], current=data.get("material"))
 
         if "layers" in data:
             w.layer_manager.load_list(data["layers"])
