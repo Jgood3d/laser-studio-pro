@@ -920,6 +920,19 @@ class NodeEditor:
 
     # -- événements (mode nœuds actif)
 
+    def leaves_on_click(self, event):
+        """Clic sur un autre objet, hors des nœuds, poignées et segments du tracé édité (et sans geste en cours) :
+        l'édition s'arrête, comme avec Échap, et ce clic choisit l'objet (VectorCanvasView.mousePressEvent)."""
+        if self.gesture is not None:
+            return False                        # le clic pose les nœuds du geste
+        point = event.position().toPoint()
+        item = self.canvas.object_at(point)
+        if item is None or item is self.target_item:
+            return False
+        scene_pos = self.canvas.mapToScene(point)
+        return self.hit_control(scene_pos) is None and self.hit_handle(scene_pos) is None \
+            and self.hit_segment(scene_pos) is None
+
     def press(self, event):
         """Clic gauche : sur une poignée de courbe, début de son glisser ; sur un nœud, il devient le nœud choisi
         (ses poignées apparaissent ; Maj : ajouté ou retiré du choix) et le glisser des nœuds choisis commence ;

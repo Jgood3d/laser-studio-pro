@@ -1,4 +1,4 @@
-"""Réseau circulaire (vector/circular_array.py) et décalage des contours (vector/kerf.offset_contours), sans Qt."""
+"""Réseau circulaire (vector/circular_array.py), sans Qt."""
 import os
 import sys
 import unittest
@@ -6,7 +6,6 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from laser_studio.vector import circular_array as ca
-from laser_studio.vector.kerf import offset_contours, signed_area
 
 
 class AnglesTests(unittest.TestCase):
@@ -43,38 +42,6 @@ class GeometryTests(unittest.TestCase):
         x, y = ca.moved_anchor((18, 14), (20, 15), (20, -10), 180, rotate_copy=False)
         self.assertAlmostEqual(x, 18.0)
         self.assertAlmostEqual(y, -36.0)
-
-
-def _square(x, y, size):
-    return [(x, y), (x + size, y), (x + size, y + size), (x, y + size), (x, y)]
-
-
-class OffsetContoursTests(unittest.TestCase):
-    def test_outward_and_inward(self):
-        out, done, failed = offset_contours([_square(0, 0, 10)], 1.0)
-        self.assertEqual((done, failed), (1, 0))
-        self.assertAlmostEqual(abs(signed_area(out[0][:-1])), 144.0, places=3)
-        inward, done, _failed = offset_contours([_square(0, 0, 10)], -1.0)
-        self.assertAlmostEqual(abs(signed_area(inward[0][:-1])), 64.0, places=3)
-
-    def test_holes_move_the_other_way(self):
-        plate, hole = _square(0, 0, 40), _square(10, 10, 10)
-        out, done, failed = offset_contours([plate, hole], 2.0)
-        self.assertEqual((done, failed), (2, 0))
-        self.assertAlmostEqual(abs(signed_area(out[0][:-1])), 44.0 ** 2, places=2)    # la plaque grandit
-        self.assertAlmostEqual(abs(signed_area(out[1][:-1])), 6.0 ** 2, places=2)     # le trou rétrécit
-
-    def test_open_paths_and_impossible_offsets_are_none(self):
-        line = [(0, 0), (5, 5), (9, 2)]
-        out, done, failed = offset_contours([line, _square(0, 0, 4)], -3.0)
-        self.assertEqual(out[0], None)
-        self.assertEqual((done, failed), (0, 1))
-        self.assertIsNone(out[1])
-
-    def test_zero_distance_returns_copies(self):
-        out, done, failed = offset_contours([_square(0, 0, 10)], 0)
-        self.assertEqual((done, failed), (1, 0))
-        self.assertEqual(out[0], _square(0, 0, 10))
 
 
 if __name__ == "__main__":

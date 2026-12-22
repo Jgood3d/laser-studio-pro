@@ -487,7 +487,20 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
 - **Point de départ** (barre des nœuds) : le nœud choisi devient le point
   où le laser entre dans le contour.
 - **Décaler le contour…** demande aussi un nombre de copies : 3 copies à
-  2 mm donnent des contours à 2, 4 et 6 mm.
+  2 mm donnent des contours à 2, 4 et 6 mm. Les coins du contour agrandi sont
+  arrondis, quelle que soit la forme (un rectangle aussi), les formes qui se touchent ne font plus qu'un contour et les trous
+  rétrécissent. Sur un texte, le contour agrandi entoure toutes les lettres,
+  trous bouchés, comme la base d'un porte-clés.
+- **Ctrl + )** agrandit le contour de l'objet choisi de 1 mm, **Ctrl + (** le
+  rétrécit (aussi dans **Plus › Tracé**) : le premier appui crée le contour
+  sous l'objet, les suivants agrandissent ou rétrécissent ce même contour,
+  que l'objet ou son contour soit choisi. Revenu à 0 mm, le contour
+  disparaît. Des appuis rapprochés s'annulent d'un seul **Ctrl+Z**.
+- **Convertir en tracé** (barre d'édition, quand un texte est choisi ; aussi
+  dans **Plus › Tracé** pour une forme) : le texte devient un tracé ordinaire
+  aux nœuds modifiables, à la même place, avec la même taille, la même
+  rotation et le même calque ; les trous des lettres restent des trous. Il ne
+  se retape plus au clavier.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (en tête de la
   barre d'édition, en haut du canevas : boîte, puzzle, boule de Noël,
   porte-clés) : voir [Les outils](outils.md).
@@ -545,12 +558,18 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
 - **Zoom avant** (Ctrl++), **Zoom arrière** (Ctrl+-) et tout le plateau (Ctrl+0) : les boutons **+** et
   **−**, toujours visibles en haut à droite du canevas, le clic droit dans le vide, ou la molette de la souris, qui zoome autour du
   pointeur : le point visé reste sous la souris, on recadre en zoomant.
+- **Cadrer** (touche **4** : en AZERTY, la touche « ' 4 » de la rangée du haut, avec ou sans Maj, ou le 4 du
+  pavé numérique), à côté des boutons **−** et **+** : le zoom
+  s'adapte pour montrer toutes les pièces de la scène, avec une petite marge, même si un objet est
+  choisi ; sur un canevas vide, tout le plateau.
 - **Éditer les nœuds** pour déplacer les points d'un tracé, ou **Exploser
   en segments** pour le découper en morceaux : le menu
   **Tracés et textes** de la barre d'édition (avec le texte sur un tracé et
   le texte de médaille). Plus court : un **double-clic sur un tracé**, ou
   **Entrée** sur l'objet sélectionné, passe en édition des nœuds ;
-  **Entrée** ou **Échap** pour en sortir. Le bouton **Nœuds**, sous la
+  **Entrée** ou **Échap** pour en sortir ; choisir un autre objet (clic sur
+  le canevas, liste des objets, **Tab**) en sort aussi, en gardant les
+  modifications. Le bouton **Nœuds**, sous la
   flèche **Sélection** de la barre d'outils du canevas, fait de même (sans
   sélection, puis un clic sur un tracé) ; la flèche ramène à la sélection.
   Une forme ne devient un tracé que si vous modifiez ses nœuds : sortir sans

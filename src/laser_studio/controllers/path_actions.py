@@ -1,16 +1,23 @@
 """Retouches d'un tracé entier, depuis le clic droit > Tracé (et Ctrl+L) : simplifier, lisser, inverser le sens,
-fermer les trous, contour du trait, décalage en plusieurs copies, ponts de pochoir. Calcul dans
+fermer les trous, contour du trait, décalage en plusieurs copies, contour agrandi ou rétréci au clavier (Ctrl+) et
+Ctrl+(), ponts de pochoir. Calcul dans
 vector/path_cleanup.py, vector/path_ops.py et vector/boolean_ops.py ; chaque retouche est une étape d'annulation
 et remplace l'objet retouché par un tracé.
 
     paths = PathActions(editor)                # editor.paths
     paths.simplify_selection()
 """
+import time
+
 from laser_studio.i18n import tr
+from laser_studio.models.vector_objects import ShapeObject, TextObject
 from laser_studio.vector import boolean_ops, path_cleanup, path_ops
+from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S
 
 STROKE_WIDTH_MM = 1.0
 STENCIL_BRIDGE_MM = 1.5
+# Pas de Ctrl+) et Ctrl+( : le contour grandit ou rétrécit d'autant à chaque appui.
+OUTLINE_STEP_MM = 1.0
 
 
 class PathActions:
@@ -22,6 +29,7 @@ class PathActions:
         self._gap_mm = path_cleanup.CLOSE_GAP_MM
         self._offset = (2.0, 1)
         self._bridge_mm = STENCIL_BRIDGE_MM
+        self._last_outline_time = -1e9        # appuis rapprochés sur Ctrl+) : une seule étape d'annulation
 
     def _targets(self):
         return [obj for obj in self.editor.selected_objects() if path_ops.can_retouch(obj)]
@@ -122,17 +130,76 @@ class PathActions:
             return []
         distance, copies = values[0], int(values[1])
         self._offset = (distance, copies)
-        created, failed = [], 0
+        created = []
         for obj in objects:
+            # Un texte reçoit une base, comme un porte-clés : un seul contour autour des lettres, trous bouchés.
+            outer = isinstance(obj, TextObject) and distance > 0
             for k in range(1, copies + 1):
-                shifted, bad = path_ops.offset_object(obj, distance * k)
-                failed += bad
+                shifted = path_ops.offset_object(obj, distance * k, outer)
                 if shifted is not None:
                     created.append(shifted)
         if not created:
             self.editor.dialogs.warning(tr("vector.offset_title"), tr("vector.offset_failed"))
             return []
         self.editor.add_objects(created, select=True)
-        if failed:
-            self.editor.status.emit(tr("vector.offset_partial").format(count=failed))
         return created
+
+    def to_path_selection(self):
+        """« Convertir en tracé » : chaque texte ou forme choisi devient un tracé aux nœuds modifiables, à la même place
+        (position, rotation, miroirs, calque, nom) ; les trous des lettres restent des trous. Une étape
+        d'annulation."""
+        self.editor.canvas.nodes.exit()
+        return self._replace([(obj, path_ops.as_path(obj)) for obj in self.editor.selected_objects()
+                              if isinstance(obj, (TextObject, ShapeObject))])
+
+    def outline_step(self, step):
+        """Ctrl+) (`step` > 0) et Ctrl+( : le contour de chaque objet choisi grandit ou rétrécit de `step` mm. Le
+        premier appui le crée sous l'objet, comme la base d'un porte-clés (`outline_of` : l'objet d'origine,
+        `outline_mm` : le décalage total) ; les suivants, l'objet ou son contour choisi, le recalculent depuis l'objet
+        d'origine, sans cumuler les arrondis. À 0, le contour disparaît ; un retrait qui ne laisse rien est refusé.
+        Les appuis rapprochés ne font qu'une étape d'annulation."""
+        editor, document = self.editor, self.editor.document
+        pairs, seen = [], set()
+        for obj in editor.selected_objects():
+            source = document.object_by_id(getattr(obj, "outline_of", None))
+            contour = obj if source is not None else None
+            if source is None:
+                source = obj
+                contour = next((o for o in document.objects if getattr(o, "outline_of", None) == obj.id), None)
+            if source.id not in seen and path_ops.can_offset(source):
+                seen.add(source.id)
+                pairs.append((source, contour))
+        if not pairs:
+            editor.status.emit(tr("vector.offset_nothing"))
+            return []
+        now = time.monotonic()
+        if now - self._last_outline_time > NUDGE_UNDO_WINDOW_S:
+            editor.canvas.push_undo_snapshot()
+        self._last_outline_time = now
+        shown, changed = [], []
+        for source, contour in pairs:
+            distance = round((contour.outline_mm if contour is not None else 0.0) + step, 6)
+            if not distance:
+                document.remove(contour)
+                shown.append(source)
+                continue
+            shape = path_ops.offset_object(source, distance, outer=distance > 0)
+            if shape is None:
+                editor.status.emit(tr("vector.offset_failed"))
+                shown.append(contour or source)
+                continue
+            shape.outline_of, shape.outline_mm = source.id, distance
+            if contour is None:
+                document.add(shape)
+                while document.objects.index(shape) > document.objects.index(source) and document.move([shape], -1):
+                    pass                                  # sous l'objet : il reste cliquable
+                contour = shape
+            else:                                         # même objet : son nom, son calque, ses réglages restent
+                contour.__dict__.update({name: value for name, value in shape.__dict__.items()
+                                         if name not in ("id", "name", "layer_id")})
+                changed.append(contour)
+            shown.append(contour)
+            editor.status.emit(tr("vector.outline_status").format(distance=f"{distance:+g}"))
+        document.notify_changed(changed)
+        editor.canvas.select_objects(shown)
+        return shown

@@ -26,7 +26,7 @@ from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.vector_editor.image.settings_panel import ImageSettingsPanel
 from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
-from laser_studio.models.vector_objects import GroupObject
+from laser_studio.models.vector_objects import GroupObject, TextObject
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.context_menu import add_select_entries, add_selection_entries
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
@@ -71,6 +71,7 @@ EDIT_ACTIONS = (
     ("nodes", "vector.edit_nodes", "format-node-curve"),
     ("text_follow", "vector.text_follow", "text-follow-path"),
     ("medal", "vector.medal", "games-highscores"),
+    ("to_path", "vector.to_path", "object-to-path"),          # un texte choisi seulement (update_edit_bar)
     ("delete", "ui.vector_delete", "edit-delete"),
 )
 # Boutons des opérations booléennes et de « Diviser » (icônes dessinées) : actifs dès deux objets choisis.
@@ -83,7 +84,8 @@ EDIT_GROUPS = {
     "paths": ("vector.group_paths", "format-node-curve", ("explode", "offset", "nodes", "text_follow", "medal")),
 }
 # Boutons de la barre d'édition sans nom écrit : leur icône suffit (le nom reste en infobulle).
-ICON_ONLY = {"undo", "redo", "image_rotate_left", "image_rotate_right", "image_mirror_h", "image_mirror_v",
+# « Convertir en tracé » aussi : écrit, il poussait Supprimer et Plus hors de la barre à 1366 px.
+ICON_ONLY = {"undo", "redo", "to_path", "image_rotate_left", "image_rotate_right", "image_mirror_h", "image_mirror_v",
              "image_reset"}
 # Barre de gauche : ajouter un texte (les formes se dessinent avec les outils de la souris).
 CREATE_ACTIONS = (
@@ -152,8 +154,10 @@ ALIGN_REFERENCES = (("align_ref_selection", "ui.vector_align_ref_selection"),
                     ("align_ref_bed", "ui.vector_align_ref_bed"))
 ALIGN_MENU = ALIGN_REFERENCES + (None, ("distribute_gap_h", "ui.vector_distribute_gap_h"),
                                  ("distribute_gap_v", "ui.vector_distribute_gap_v"))
-# Zoom, toujours visible à droite de la rangée du haut (aussi au clic droit dans le vide).
-ZOOM_ACTIONS = (("zoom_out", "ui.vector_zoom_out", "zoom-out"), ("zoom_in", "ui.vector_zoom_in", "zoom-in"))
+# Zoom et cadrage sur toutes les pièces, toujours visibles à droite de la rangée du haut (aussi au clic droit dans
+# le vide).
+ZOOM_ACTIONS = (("zoom_out", "ui.vector_zoom_out", "zoom-out"), ("zoom_in", "ui.vector_zoom_in", "zoom-in"),
+                ("zoom_fit", "ui.vector_zoom_fit", "zoom-fit-best"))
 # Toutes les commandes émises par l'onglet.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
     entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + ALIGN_MENU + NODE_ACTIONS + IMAGE_ACTIONS
@@ -363,7 +367,8 @@ class VectorEditorTab(QWidget):
         objects = [item.obj for item in self.canvas.selected_items_vector()]
         n, image = len(objects), getattr(self, "_image_shown", False)
         shapes = n > 0 and not image
-        shown = {"edit": shapes, "rotate": shapes, "duplicate": n > 0, "delete": shapes}
+        shown = {"edit": shapes, "rotate": shapes, "duplicate": n > 0, "delete": shapes,
+                 "to_path": any(isinstance(obj, TextObject) for obj in objects)}
         for name, visible in shown.items():
             self.edit_actions[name].setVisible(visible)
         self.group_actions["arrange"].setVisible(not image)
@@ -433,7 +438,7 @@ class VectorEditorTab(QWidget):
         row.addWidget(vectorize)
         self.top_buttons = {"import": button, "vectorize": vectorize}
         row.addWidget(self.edit_toolbar, 1)
-        # Zoom − et +, toujours là : avec l'affichage, à droite, la barre d'édition changeant avec la sélection.
+        # Zoom −, + et Cadrer, toujours là : avec l'affichage, à droite, la barre d'édition changeant avec la sélection.
         self.zoom_toolbar = _toolbar(self._actions(ZOOM_ACTIONS, lambda name, key, icon: self._action(
             tr(key), tr(key), name, icon)))
         self.zoom_toolbar.setObjectName("edit_bar")              # même allure que la barre d'édition

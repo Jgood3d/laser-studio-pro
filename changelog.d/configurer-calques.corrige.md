@@ -1,0 +1,2 @@
+**« Configurer » : la ligne ne change plus au survol, volet et boutons mieux placés.** Une ligne de la liste des calques n'est choisie que par un clic ou au clavier (Tab), plus quand Qt rend le focus tout seul (fenêtre réactivée, menu fermé). Les boutons pour ajouter, supprimer, monter et descendre un calque sont collés à droite de la liste, et les réglages du volet restent alignés en haut quel que soit le mode.
+Code : `ui/tabs/layers/layer_table.py`, `ui/tabs/layers/tab.py`. Tests : `test_layers_model.py`, `test_layers_tab.py`.
