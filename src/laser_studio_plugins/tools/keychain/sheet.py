@@ -24,7 +24,10 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image, ImageChops
 
+from laser_studio.plugin_api import get_logger
 from laser_studio.plugin_api import nesting as ng
+
+log = get_logger()
 
 Polygon = list[tuple[float, float]]
 
@@ -143,7 +146,8 @@ def _flatten_gray(path: str) -> Image.Image:
             img = Image.alpha_composite(Image.new("RGBA", img.size, (255, 255, 255, 255)), img)
         return img.convert("L")
     except Exception as e:                                   # fichier absent, illisible
-        raise SheetError("image_unreadable", error=str(e)) from e
+        log.warning("Porte-clés, planche : image illisible : %s (%s)", path, e)
+        raise SheetError("image_unreadable", name=os.path.basename(path)) from e
 
 
 def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
@@ -161,7 +165,8 @@ def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
         img = apply_tone(img, bright, contrast)
     left, top, right, bottom = res.crop_px
     if right - left < 1 or bottom - top < 1:
-        raise SheetError("image_unreadable", error="zone vide")
+        log.warning("Porte-clés, planche : zone d'image vide : %s", res.image_path)
+        raise SheetError("image_unreadable", name=os.path.basename(res.image_path))
     sheet = Image.new("L", (right - left, bottom - top), 255)
     sheet.paste(img, (-left, -top))
     arr = np.array(sheet)

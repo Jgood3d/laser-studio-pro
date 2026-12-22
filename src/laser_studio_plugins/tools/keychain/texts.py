@@ -540,10 +540,10 @@ TEXTS = {
         "es": "Demasiadas piezas en la plancha ({count}, máximo {limit}).",
     },
     "keychain.sheet.err.image_unreadable": {
-        "fr": "Une image de la planche est illisible : {error}",
-        "en": "An image of the sheet is unreadable: {error}",
-        "de": "Ein Bild der Platte ist nicht lesbar: {error}",
-        "es": "Una imagen de la plancha es ilegible: {error}",
+        "fr": "Image de la planche illisible : {name}",
+        "en": "Unreadable sheet image: {name}",
+        "de": "Bild der Platte nicht lesbar: {name}",
+        "es": "Imagen de la plancha ilegible: {name}",
     },
     "keychain.err.offset": {
         "fr": "Le décalage de l'image doit être compris entre -100 et 100 mm.",
