@@ -36,7 +36,7 @@ est à côté, dans le cadre **Génération** : elle change l'ordre des tracés 
 G-Code généré, pas l'affichage.
 
 À l'import, l'image est insérée à sa taille d'origine, ou réduite si
-elle dépasse la zone de travail. La barre en haut du canevas permet aussi de la
+elle dépasse la zone de travail. La barre d'édition, en haut du canevas, permet aussi de la
 **pivoter** de 90°, de la **retourner** (miroir horizontal ou vertical) et
 de la **supprimer**.
 

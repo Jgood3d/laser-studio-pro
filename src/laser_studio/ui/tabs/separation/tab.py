@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.ui.binding import bind
+from laser_studio.ui.utils import import_button, picture_icon
 from laser_studio.ui.widgets import ZoomableGraphicsView
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
@@ -82,10 +83,9 @@ class SeparationTab(QWidget):
 
         panel = QWidget()
         layout = QVBoxLayout(panel)
-        load_button = QPushButton(tr("sep.load_image_btn"))
+        load_button = import_button(tr("img.load"), picture_icon(self.palette()))     # comme Relief et Vectorisation
         load_button.clicked.connect(self.load_requested)
         layout.addWidget(load_button)
-        layout.addWidget(self._hint("sep.drag_drop_hint", wrap=False))
         self.file_label = QLabel(tr("sep.no_image_loaded"))
         self.file_label.setWordWrap(True)
         layout.addWidget(self.file_label)

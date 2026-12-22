@@ -127,6 +127,8 @@ TEXTS = {
 
 
     "toolbar.main": {"fr": "Barre d'outils", "en": "Toolbar", "de": "Werkzeugleiste", "es": "Barra de herramientas"},
+    "toolbar.more": {"fr": "Autres icônes de la barre", "en": "More toolbar icons",
+                     "de": "Weitere Symbole der Leiste", "es": "Más iconos de la barra"},
     "toolbar.customize": {
         "fr": "Personnaliser la barre d'outils…",
         "en": "Customize toolbar…",
@@ -736,8 +738,8 @@ TEXTS = {
         "es": "Enviar al láser (Ctrl+Intro)",
     },
     "ui.repeat_last_job": {
-        "fr": "🔁 Répéter le dernier job", "en": "🔁 Repeat last job",
-        "de": "🔁 Letzten Job wiederholen", "es": "🔁 Repetir el último trabajo",
+        "fr": "Répéter le dernier job", "en": "Repeat last job",
+        "de": "Letzten Job wiederholen", "es": "Repetir el último trabajo",
     },
     "ui.frame_contour": {
         "fr": "Cadrer au plus près : le tour réel de la gravure et de la découpe, laser à 0,5 % (Maj+F6)",
@@ -984,9 +986,6 @@ TEXTS = {
     },
     "search.place.node_bar": {
         "fr": "barre des nœuds", "en": "node bar", "de": "Knotenleiste", "es": "barra de nodos",
-    },
-    "search.place.image_bar": {
-        "fr": "barre de l'image", "en": "image bar", "de": "Bildleiste", "es": "barra de la imagen",
     },
     "search.place.top_row": {
         "fr": "en haut du dessin", "en": "above the drawing", "de": "über der Zeichnung", "es": "encima del dibujo",

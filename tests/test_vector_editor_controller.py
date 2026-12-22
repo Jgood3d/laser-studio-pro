@@ -853,6 +853,7 @@ class TabCommandsTests(unittest.TestCase):
         keyboard |= {"segment_delete", "segment_dissolve", "segment_split", "node_cut", "node_dissolve", "node_link",
                      "node_separate", "node_merge_center", "node_merge_first", "node_merge_last", "nodes_exit",
                      "text_resync"}
+        keyboard |= {"delete_all", "zoom_in", "zoom_out"}              # clic droit dans le vide
         self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 
@@ -862,17 +863,18 @@ class TabCommandsTests(unittest.TestCase):
         self.tab.top_buttons["import"].click()
         next(a for a in self.tab.edit_toolbar.actions() if a.text() == tr("ui.vector_generators")).trigger()
         self.tab.edit_actions["nesting"].trigger()                      # dans le menu « Disposer »
-        next(a for a in self.tab.edit_toolbar.actions() if a.text() == tr("ui.vector_rotate_90")).trigger()
+        self.tab.edit_actions["rotate"].trigger()
         self.assertEqual(got, ["import", "generators", "nesting", "rotate"])
 
     def test_rare_tools_are_grouped_in_named_menus(self):
-        # Barre d'édition : 12 boutons, les 5 des opérations booléennes et de « Diviser », plus les deux de la
-        # caméra au bout ; les outils plus rares sont dans « Disposer » et « Tracés et textes », chacun avec son nom
-        # écrit dans le menu.
+        # Barre d'édition : les outils plus rares sont dans « Disposer », « Combiner » et « Tracés et textes »,
+        # chacun avec son nom écrit dans le menu.
         bar = self.tab.edit_toolbar
         buttons = [a for a in bar.actions() if not a.isSeparator()]
-        self.assertEqual(len(buttons), 19)
         arrange, paths = self.tab.group_actions["arrange"], self.tab.group_actions["paths"]
+        self.assertEqual([a.text() for a in self.tab.group_actions["combine"].menu().actions()],
+                         [self.tab.edit_actions[n].text() for n in ("union", "difference", "intersection",
+                                                                    "exclusion", "divide")])
         self.assertIn(arrange, buttons)
         self.assertEqual([a.text() for a in arrange.menu().actions()],
                          [self.tab.edit_actions[n].text() for n in ("serial", "circular", "nesting", "jig")])

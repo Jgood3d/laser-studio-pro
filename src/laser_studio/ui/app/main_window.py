@@ -266,7 +266,7 @@ class FullLaserStudio(QMainWindow):
             png2svg=self.tab_png2svg, parent=self,
         )
         # En-tête : badge, nom du projet (modifiable sur place) et les étapes en boutons, à la place des onglets ;
-        # tout en haut, au-dessus de la barre d'outils.
+        # la barre d'outils, réduite, le suit sur la même rangée (au-delà de sa place, Qt range le reste sous « » »).
         self.header = AppHeader()
         header_bar = QToolBar()
         header_bar.setObjectName("header_bar")
@@ -275,7 +275,6 @@ class FullLaserStudio(QMainWindow):
         header_bar.toggleViewAction().setVisible(False)      # pas dans le clic droit des barres : toujours là
         header_bar.addWidget(self.header)
         self.insertToolBar(self.main_toolbar, header_bar)
-        self.insertToolBarBreak(self.main_toolbar)
         self.tabs.bind_header(self.header)
         self.header.set_emergency_stop(self.app_actions.emergency_stop)
         # Panneau du bas (graveur, G-Code, file d'attente) : seulement dans « Graver ».
@@ -515,8 +514,9 @@ class FullLaserStudio(QMainWindow):
 
     def _add_image_floating_toolbars(self):
         """Barres flottantes des onglets d'image ouverts par le menu Outils : mêmes actions partagées (état actif
-        partagé, voir ImageToolbarActions.update_state). Séparation, PNG ⇒ SVG et relief : pivoter, supprimer (les
-        miroirs et les réglages de l'image gravée sont ceux de l'image du canevas)."""
+        partagé, voir ImageToolbarActions.update_state), masquées tant que l'onglet n'a pas d'image. Séparation,
+        PNG ⇒ SVG et relief : pivoter, supprimer (les miroirs et les réglages de l'image gravée sont ceux de l'image
+        du canevas)."""
         a = self.app_actions
         rotate = [a.image_rotate_left, a.image_rotate_right]
         self.separation_floating_toolbar = FloatingToolBar(
@@ -525,6 +525,10 @@ class FullLaserStudio(QMainWindow):
             [*rotate, None, a.image_delete], self.tab_png2svg.converter.splitter)
         self.relief_floating_toolbar = FloatingToolBar(
             [*rotate, None, a.image_delete], self.tab_relief.preview_area, top_margin=34)
+        # Sans image, rien à pivoter ni supprimer : la barre ne cache pas le titre de l'aperçu.
+        for bar in (self.separation_floating_toolbar, self.png2svg_floating_toolbar, self.relief_floating_toolbar):
+            bar.setVisible(a.image_delete.isEnabled())
+            a.image_delete.changed.connect(lambda bar=bar: bar.setVisible(a.image_delete.isEnabled()))
 
     def _build_machine_panel(self):
         """Panneau machine (build_machine_panel), dans une zone qui défile : l'onglet « Graveur » du panneau

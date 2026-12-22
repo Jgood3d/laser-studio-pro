@@ -195,6 +195,11 @@ class Preview2DTab(QWidget):
         form.addRow(self.material_label, self.material_combo)
         for check in (self.flip_check, self.negative_check, self.hide_rapid_check):
             form.addRow(check)
+        # Légende de l'aperçu dessiné : ici plutôt que sur le plateau, où elle cachait le dessin et se coupait.
+        self.legend_label = QLabel()
+        self.legend_label.setWordWrap(True)
+        self.legend_label.setVisible(False)
+        form.addRow(self.legend_label)
         # « Optimiser le chemin » change le G-Code généré, pas l'affichage : cadre à part.
         generation = QGroupBox(tr("preview.generation_box"))
         QFormLayout(generation).addRow(self.optimize_path_check)
@@ -282,8 +287,8 @@ class Preview2DTab(QWidget):
         return self.plot_widget
 
     def _add_empty_state(self):
-        """Texte du plateau vide, remplacé par la légende au premier aperçu dessiné ; au milieu du plateau
-        (set_bed), loin des axes."""
+        """Texte du plateau vide, retiré au premier aperçu dessiné (la légende est dans la colonne de droite) ; au
+        milieu du plateau (set_bed), loin des axes."""
         self.info_text_item = pg.TextItem(anchor=(0.5, 0.5))
         self._color_empty_state()
         self.plot_widget.addItem(self.info_text_item)
@@ -440,6 +445,7 @@ class Preview2DTab(QWidget):
         """Plus de G-Code (« Nouveau », projet ouvert) : le plateau vide, comme au démarrage."""
         self.show_gcode("")
         self.plot_widget.removeItem(self.info_text_item)
+        self.legend_label.setVisible(False)
         self._showing_gcode = False
         self._add_empty_state()
         if self._bed is not None:
@@ -459,12 +465,8 @@ class Preview2DTab(QWidget):
         raster_keys = {g.key for g in preview.groups if is_raster_group(g, matrix_engrave)}
         raster_groups = [g for g in preview.groups if g.key in raster_keys]
 
-        self.info_text_item = pg.TextItem(
-            html='<div style="color: #ffffff; background-color: rgba(0,0,0,170); padding: 4px;">'
-                 f'{self._legend(preview, raster_keys)}</div>',
-            anchor=(0, 0),
-        )
-        plot.addItem(self.info_text_item)
+        self.legend_label.setText(self._legend(preview, raster_keys))
+        self.legend_label.setVisible(True)
         # plot.clear() a aussi retiré le point de la tête : on le remet, sans
         # qu'il compte dans le cadrage automatique de la vue.
         plot.addItem(self.position_marker, ignoreBounds=True)

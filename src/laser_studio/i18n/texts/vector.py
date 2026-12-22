@@ -297,10 +297,10 @@ TEXTS = {
 
     # --- Imbrication automatique ---
     "ui.vector_nesting": {
-        "fr": "🧩 Imbrication auto",
-        "en": "🧩 Auto-nesting",
-        "de": "🧩 Auto-Anordnung",
-        "es": "🧩 Anidado automático",
+        "fr": "Imbrication auto",
+        "en": "Auto-nesting",
+        "de": "Auto-Anordnung",
+        "es": "Anidado automático",
     },
     "ui.vector_nesting_tip": {
         "fr": "Range automatiquement les pièces sur la feuille pour gaspiller le moins de matière possible.",
@@ -868,10 +868,10 @@ TEXTS = {
         "es": "Editar selección",
     },
     "ui.vector_rotate_90": {
-        "fr": "↻ Pivoter 90°",
-        "en": "↻ Rotate 90°",
-        "de": "↻ 90° drehen",
-        "es": "↻ Girar 90°",
+        "fr": "Pivoter 90°",
+        "en": "Rotate 90°",
+        "de": "90° drehen",
+        "es": "Girar 90°",
     },
     "ui.vector_duplicate": {
         "fr": "Dupliquer",
@@ -940,16 +940,16 @@ TEXTS = {
         "es": "Añadir encima",
     },
     "ui.vector_undo": {
-        "fr": "↶ Annuler (Ctrl+Z)",
-        "en": "↶ Undo (Ctrl+Z)",
-        "de": "↶ Rückgängig (Ctrl+Z)",
-        "es": "↶ Deshacer (Ctrl+Z)",
+        "fr": "Annuler (Ctrl+Z)",
+        "en": "Undo (Ctrl+Z)",
+        "de": "Rückgängig (Ctrl+Z)",
+        "es": "Deshacer (Ctrl+Z)",
     },
     "ui.vector_redo": {
-        "fr": "↷ Refaire (Ctrl+Y)",
-        "en": "↷ Redo (Ctrl+Y)",
-        "de": "↷ Wiederholen (Ctrl+Y)",
-        "es": "↷ Rehacer (Ctrl+Y)",
+        "fr": "Refaire (Ctrl+Y)",
+        "en": "Redo (Ctrl+Y)",
+        "de": "Wiederholen (Ctrl+Y)",
+        "es": "Rehacer (Ctrl+Y)",
     },
     "ui.vector_zoom_in": {
         "fr": "Zoom avant (Ctrl++)",
@@ -1075,11 +1075,28 @@ TEXTS = {
         "de": "Größe ändern…", "es": "Redimensionar…",
     },
     "vector.group_objects": {
-        "fr": "Regrouper en un seul objet ({n} objets)",
-        "en": "Group into one object ({n} objects)",
-        "de": "Zu einem Objekt gruppieren ({n} Objekte)",
-        "es": "Agrupar en un solo objeto ({n} objetos)",
+        "fr": "Grouper ({n} objets)",
+        "en": "Group ({n} objects)",
+        "de": "Gruppieren ({n} Objekte)",
+        "es": "Agrupar ({n} objetos)",
     },
+    "vector.edit_short": {"fr": "Modifier", "en": "Edit", "de": "Bearbeiten", "es": "Editar"},
+    "vector.cut": {"fr": "Couper", "en": "Cut", "de": "Ausschneiden", "es": "Cortar"},
+    "vector.more_actions": {"fr": "Plus", "en": "More", "de": "Mehr", "es": "Más"},
+    "vector.more_actions_tip": {
+        "fr": "Toutes les actions sur la sélection : tracé, transformer, verrouiller, sélectionner…",
+        "en": "Every action on the selection: path, transform, lock, select…",
+        "de": "Alle Aktionen für die Auswahl: Pfad, Transformieren, Sperren, Auswählen…",
+        "es": "Todas las acciones sobre la selección: trazado, transformar, bloquear, seleccionar…",
+    },
+    "vector.view_menu": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
+    "vector.view_menu_tip": {
+        "fr": "Vue laser, fond caméra et accroche du dessin",
+        "en": "Laser view, camera background and drawing snap",
+        "de": "Laseransicht, Kamerahintergrund und Fangen beim Zeichnen",
+        "es": "Vista láser, fondo de cámara y ajuste del dibujo",
+    },
+    "vector.group": {"fr": "Grouper", "en": "Group", "de": "Gruppieren", "es": "Agrupar"},
     "vector.ungroup_objects": {
         "fr": "Dégrouper",
         "en": "Ungroup",
@@ -3072,6 +3089,13 @@ TEXTS = {
     },
     "objects.boolean_menu": {
         "fr": "Combiner", "en": "Combine", "de": "Kombinieren", "es": "Combinar",
+    },
+    "objects.boolean_menu_tip": {
+        "fr": "Combiner : union, différence, intersection, exclusion, diviser (Maj + clic : groupe modifiable)",
+        "en": "Combine: union, difference, intersection, exclusion, divide (Shift + click: editable group)",
+        "de": "Kombinieren: Vereinigung, Differenz, Schnittmenge, Ausschluss, Teilen (Umschalt + Klick: "
+              "bearbeitbare Gruppe)",
+        "es": "Combinar: unión, diferencia, intersección, exclusión, dividir (Mayús + clic: grupo editable)",
     },
     "objects.ignored_layer": {
         "fr": "Ignoré",

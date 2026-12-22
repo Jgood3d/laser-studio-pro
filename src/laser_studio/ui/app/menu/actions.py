@@ -450,9 +450,7 @@ class AppActions(QObject):
 
     def _create_gcode_actions(self):
         self.estimate = self._action(
-            standard_icon(
-                "chronometer", QStyle.StandardPixmap.SP_FileDialogInfoView
-            ),
+            bundled_icon("chronometer", QStyle.StandardPixmap.SP_FileDialogInfoView),
             tr("gcode.estimate"),
             self.estimate_requested,
         )

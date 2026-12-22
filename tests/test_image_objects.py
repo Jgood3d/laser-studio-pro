@@ -151,10 +151,11 @@ class ImageObjectActionsTests(unittest.TestCase):
         _connect_image_panel(tab, properties, self.editor, MachineConfig(), FakeDialogs(), None, None, materials)
         self.image.mirror_h = True
         self.canvas.select_objects([self.image])
-        self.assertFalse(tab.image_toolbar.isHidden())
+        self.assertTrue(tab.image_actions["image_crop"].isVisible())         # dans la barre d'édition
+        self.assertFalse(tab.edit_actions["rotate"].isVisible())            # ses propres pivotements
         self.assertTrue(tab.image_actions["image_mirror_h"].isChecked())
         self.canvas.select_objects([])
-        self.assertTrue(tab.image_toolbar.isHidden())
+        self.assertFalse(tab.image_actions["image_crop"].isVisible())
 
     def test_show_original_ignores_the_settings(self):
         from laser_studio.gcode.preview import PREVIEW_MATERIALS

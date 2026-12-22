@@ -134,11 +134,13 @@ class MainWindowTests(unittest.TestCase):
         self.assertFalse(panel.is_collapsed())
         self.assertTrue(w.app_actions.bottom_panel.isChecked())
 
-    def test_header_sits_above_the_toolbar(self):
+    def test_header_and_toolbar_share_one_row(self):
+        """La barre d'outils, réduite, suit l'en-tête sur la même rangée : le dessin gagne une rangée."""
         w = self.win
         bar = w.findChild(QToolBar, "header_bar")
         self.assertIs(bar.widgetForAction(bar.actions()[0]), w.header)
-        self.assertLess(bar.geometry().bottom(), w.main_toolbar.geometry().bottom())
+        self.assertEqual(bar.geometry().top(), w.main_toolbar.geometry().top())
+        self.assertLess(bar.geometry().right(), w.main_toolbar.geometry().left())
 
     def test_tools_menu_opens_a_hidden_tab(self):
         for name in ("tab_separation", "tab_relief"):
@@ -228,9 +230,11 @@ class MainWindowTests(unittest.TestCase):
         w, actions = self.win, self.win.app_actions
         w.tabs.show(w.tab_separation)
         self.pump()
+        self.assertTrue(w.separation_floating_toolbar.isHidden())      # sans image : rien à pivoter
         w.separation.load_path(self.image_path)
         self.pump(0.3)
         self.assertTrue(actions.image_rotate_left.isEnabled())
+        self.assertFalse(w.separation_floating_toolbar.isHidden())
         with mock.patch.object(QMessageBox, "question", return_value=self.answer("No")):
             actions.image_delete.trigger()
         self.assertTrue(w.separation.has_image())
