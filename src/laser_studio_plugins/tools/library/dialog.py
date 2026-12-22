@@ -440,13 +440,20 @@ class LibraryItemDialog(QDialog):
         box = QGroupBox(tr("library.parameters"))
         form = QFormLayout(box)
         for parameter in self.item.parameters:
-            spin = QDoubleSpinBox()
-            spin.setRange(parameter.minimum, parameter.maximum)
-            spin.setDecimals(1)
-            spin.setSingleStep(parameter.step)
-            spin.setSuffix(f" {parameter.unit}" if parameter.unit else "")
-            spin.setValue(parameter.default)
-            spin.valueChanged.connect(self._params_changed)
+            if parameter.choices:
+                spin = QComboBox()
+                for value in parameter.choices:
+                    spin.addItem(f"{value:g} {parameter.unit}".strip(), value)
+                spin.setCurrentIndex(spin.findData(parameter.default))
+                spin.currentIndexChanged.connect(self._params_changed)
+            else:
+                spin = QDoubleSpinBox()
+                spin.setRange(parameter.minimum, parameter.maximum)
+                spin.setDecimals(1)
+                spin.setSingleStep(parameter.step)
+                spin.setSuffix(f" {parameter.unit}" if parameter.unit else "")
+                spin.setValue(parameter.default)
+                spin.valueChanged.connect(self._params_changed)
             self._param_spins[parameter.key] = spin
             form.addRow(f"{parameter.label} :", spin)
         reset = QPushButton(tr("library.reset_parameters"))
@@ -456,12 +463,17 @@ class LibraryItemDialog(QDialog):
 
     def params(self):
         """{dimension: valeur en mm} d'un modèle paramétrique ({} pour un modèle ordinaire)."""
-        return {key: spin.value() for key, spin in self._param_spins.items()}
+        return {key: field.currentData() if isinstance(field, QComboBox) else field.value()
+                for key, field in self._param_spins.items()}
 
     def reset_params(self):
         """Dimensions par défaut du modèle."""
         for parameter in self.item.parameters:
-            self._param_spins[parameter.key].setValue(parameter.default)
+            field = self._param_spins[parameter.key]
+            if isinstance(field, QComboBox):
+                field.setCurrentIndex(field.findData(parameter.default))
+            else:
+                field.setValue(parameter.default)
 
     def _svg_path(self):
         """Le SVG de la fiche : celui du modèle, ou calculé d'après les dimensions saisies."""

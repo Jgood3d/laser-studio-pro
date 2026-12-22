@@ -5,17 +5,18 @@
 
 Technique    : Découpe laser + gravure
 Matière      : contreplaqué de 2,8 à 6 mm (l'épaisseur ne compte que pour les pieds)
-Dimension    : 250 mm ou 200 mm, au choix (rond : diamètre ; carré et octogone : de côté à côté)
+Dimension    : 250, 220 ou 200 mm, au choix (rond : diamètre ; carré et octogone : de côté à côté)
 Mécanisme    : trou central de 8 mm par défaut, diamètre réglable de 4 à 20 mm
 
 --------------------------------------------------------------------------------
   PRÉSENTATION
 --------------------------------------------------------------------------------
 
-Un cadran de 250 mm (ou de 200 mm, voir plus bas), percé en son centre pour un mécanisme à quartz, avec ses
+Un cadran de 250 mm (ou de 220 ou 200 mm, voir plus bas), percé en son centre pour un mécanisme à quartz, avec ses
 12 repères d'heures. Tout se règle dans cette fiche avant l'import.
 
-Le diamètre du cadran se choisit dans la fiche : 250 mm, ou 200 mm pour un modèle plus petit. Le 200 mm n'est pas
+Le diamètre du cadran se choisit dans la fiche : 250 mm, ou 220 ou 200 mm pour un modèle plus petit. Le 220 mm garde une zone
+d'image de 140 mm et des chiffres à 70 % de leur taille. Le 200 mm n'est pas
 le 250 mm réduit de 20 % : la zone de l'image y garde 130 mm (120 mm si tout était réduit à l'échelle) et ce sont les
 chiffres qui rapetissent le plus (55 % de leur taille). Décor extérieur, traits, accroche et pieds gardent leurs
 distances au bord.
@@ -62,7 +63,7 @@ l'import. Pour ne rien graver, effacez le texte dans la fiche.
 
 Dans la fiche, « Images » permet de choisir une photo ou un dessin (PNG, JPEG,
 BMP, GIF, TIFF, WebP) à graver au centre du cadran. L'image est recadrée pour
-remplir une zone ronde de 150 mm de diamètre (130 mm sur le cadran de 200 mm), passée en niveaux de gris, et
+remplir une zone ronde de 150 mm de diamètre (140 mm sur le cadran de 220 mm, 130 mm sur celui de 200 mm), passée en niveaux de gris, et
 n'est gravée qu'à l'intérieur de cette zone : elle ne touche ni les chiffres ni
 le décor. Sans image, rien n'est gravé à cet endroit.
 

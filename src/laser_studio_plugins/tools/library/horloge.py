@@ -3,8 +3,8 @@
 Le dessin suit la convention des modèles de la bibliothèque (calques Cut / Engrave, options en sous-calques,
 textes remplaçables, zone image `data-image`) : forme (rond, carré arrondi, octogone), repères des heures (traits,
 chiffres arabes ou romains), décor, accroche murale, pieds dont les fentes suivent l'épaisseur du contreplaqué,
-prénom, message et image. Deux dimensions se règlent dans la fiche : le diamètre du cadran (`diameter` : 200 ou
-250 mm) et celui du trou du mécanisme (`hole`). Le reste est en options, comme pour les autres modèles.
+prénom, message et image. Deux dimensions se règlent dans la fiche : le diamètre du cadran (`diameter` : 200, 220
+ou 250 mm) et celui du trou du mécanisme (`hole`). Le reste est en options, comme pour les autres modèles.
 
 Le cadran de 200 mm n'est pas le 250 mm réduit : la zone de l'image y garde 130 mm (au lieu de 120 mm à l'échelle) et
 ce sont les chiffres qui rapetissent le plus (voir `_LAYOUTS`). Un décor intérieur (filet, double filet) peut entourer
@@ -19,13 +19,14 @@ import math
 import re
 
 HORLOGE_DEFAULTS = {"hole": 8.0, "diameter": 250.0}
-DIAMETERS_MM = (200.0, 250.0)
+DIAMETERS_MM = (200.0, 220.0, 250.0)
 
 CENTER_MM = 125.0          # centre du cadran de 250 mm (en x comme en y), où les chiffres ci-dessous sont tracés
 # Par diamètre : (rayon de la zone image, échelle des chiffres, décalage de leur centre vers l'extérieur ou None pour
 # les poser tous sur un même cercle). Le 250 mm garde ses chiffres, repoussés de 3 mm pour laisser la place du décor
-# intérieur ; le 200 mm garde une image de 130 mm et des chiffres réduits à 55 %.
-_LAYOUTS = {250.0: (75.0, 1.0, 3.0), 200.0: (65.0, 0.55, None)}
+# intérieur ; le 220 mm garde une image de 140 mm et des chiffres à 70 %,
+# le 200 mm une image de 130 mm et des chiffres à 55 %.
+_LAYOUTS = {250.0: (75.0, 1.0, 3.0), 220.0: (70.0, 0.7, None), 200.0: (65.0, 0.55, None)}
 INNER_GAP_MM = 5.5         # de l'image au plus proche chiffre : le décor intérieur y est au milieu
 _DOUBLE_GAP_MM = 2.4       # écart entre les deux traits d'un double filet
 _TEXT_NAME_DY_MM, _TEXT_MESSAGE_DY_MM = 50.0, 66.0                      # sous le centre, pour le cadran de 250 mm
@@ -614,7 +615,7 @@ def _rings(prefix, center, single, double):
 
 
 def horloge_personnalisable(values):
-    """SVG de l'horloge : cadran de `values["diameter"]` mm (200 ou 250), trou de mécanisme de `values["hole"]` mm de
+    """SVG de l'horloge : cadran de `values["diameter"]` mm (200, 220 ou 250), trou de mécanisme de `values["hole"]` mm de
     diamètre (déjà borné par la fiche)."""
     diameter = _diameter(values)
     radius = center = diameter / 2

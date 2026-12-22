@@ -111,9 +111,15 @@ class BundledClock(unittest.TestCase):
         item = clock_item()
         self.assertEqual(item.builder, "horloge-personnalisable")
         self.assertEqual([(p.key, p.default, p.minimum, p.maximum, p.step) for p in item.parameters],
-                         [("diameter", 250.0, 200.0, 250.0, 50.0), ("hole", 8.0, 4.0, 20.0, 0.1)])
+                         [("diameter", 250.0, 200.0, 250.0, 10.0), ("hole", 8.0, 4.0, 20.0, 0.1)])
+        self.assertEqual(item.parameters[0].choices, self.sizes())
         self.assertEqual(parametric.svg_path(item, {"hole": 8.0}), item.svg_path)   # par défaut : le fichier du modèle
         self.assertEqual(parametric.svg_path(item, {"hole": 8.0, "diameter": 250.0}), item.svg_path)
+
+    @staticmethod
+    def sizes():
+        from laser_studio_plugins.tools.library import horloge
+        return horloge.DIAMETERS_MM
 
     def test_inner_decor_adds_one_or_two_circles_between_the_image_and_the_marks(self):
         none = len(self.load("engrave"))
@@ -127,7 +133,7 @@ class BundledClock(unittest.TestCase):
         from laser_studio_plugins.tools.library import parametric
         item = clock_item()
         zone = {}
-        for diameter in (250.0, 200.0):
+        for diameter in (250.0, 220.0, 200.0):
             path = parametric.svg_path(item, {"hole": 8.0, "diameter": diameter})
             keys = {g.label: g.key for g in find_variant_groups(path)}
 
@@ -147,7 +153,7 @@ class BundledClock(unittest.TestCase):
             self.assertAlmostEqual(hole.world_path().boundingRect().width(), 5.0, delta=0.01)
             feet = load("cut", **{FEET: "3 mm"})
             self.assertAlmostEqual(extent(feet)[0], diameter + 12.0 + 110.0, delta=0.3)      # pieds à droite du cadran
-        self.assertEqual(zone, {250.0: 150.0, 200.0: 130.0})
+        self.assertEqual(zone, {250.0: 150.0, 220.0: 140.0, 200.0: 130.0})
         # l'image rapetisse moins que le cadran : 130/150 = 87 % pour 200/250 = 80 %
         self.assertGreater(zone[200.0] / zone[250.0], 200.0 / 250.0)
 
@@ -184,7 +190,7 @@ class ClockGeometry(unittest.TestCase):
 
     def test_numerals_sit_between_the_inner_decor_and_the_outer_decor_for_both_sizes(self):
         h = self.horloge
-        for diameter in (250.0, 200.0):
+        for diameter in (250.0, 220.0, 200.0):
             photo = h._LAYOUTS[diameter][0]
             middle = photo + h.INNER_GAP_MM / 2
             inner_double = (middle - h._DOUBLE_GAP_MM / 2, middle + h._DOUBLE_GAP_MM / 2)

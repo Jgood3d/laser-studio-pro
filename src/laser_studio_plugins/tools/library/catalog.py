@@ -39,6 +39,7 @@ class LibraryParameter:
     maximum: float
     step: float = 0.5
     unit: str = "mm"
+    choices: tuple = ()      # seules valeurs permises (liste déroulante dans la fiche) ; vide : réglage libre
 
 
 @dataclass
@@ -149,12 +150,13 @@ def _read_parameters(info, language):
             key = str(entry["key"])
             default, minimum, maximum = (float(entry[name]) for name in ("default", "min", "max"))
             step = float(entry.get("step", 0.5))
+            choices = tuple(float(value) for value in entry.get("choices") or ())
         except (KeyError, TypeError, ValueError):
             continue
         if not key or minimum > maximum or not minimum <= default <= maximum or step <= 0:
             continue
         parameters.append(LibraryParameter(key, _localized(entry.get("label"), language) or pretty_name(key),
-                                           default, minimum, maximum, step, _unit(entry.get("unit"))))
+                                           default, minimum, maximum, step, _unit(entry.get("unit")), choices))
     return (block["builder"], parameters) if parameters else ("", [])
 
 
