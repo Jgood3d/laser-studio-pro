@@ -62,6 +62,29 @@ class MaskTest(unittest.TestCase):
                 holes = [c for c in ki.contours_mm(base, base.shape[0] / ki.PX_PER_MM) if area(c) < 0]
                 self.assertEqual(len(holes), 1)
 
+    def test_bridge_is_the_shortest_path_to_the_main_piece(self):
+        # Un îlot loin à droite, au niveau du haut de la pièce : le pont part de son bord gauche vers le bord droit
+        # de la pièce, à l'horizontale (avant : un trait vers le centre de la pièce, en travers).
+        mask = np.zeros((300, 800), np.uint8)
+        mask[50:250, 50:350] = 255                          # pièce principale
+        mask[60:100, 600:640] = 255                         # îlot
+        out = ki.bridge_islands(mask, 20)
+        n, _ = cv2.connectedComponents(out, connectivity=8)
+        self.assertEqual(n - 1, 1)
+        added = (out > 0) & (mask == 0)
+        ys, xs = np.nonzero(added)
+        self.assertGreaterEqual(xs.min(), 340)              # rien de plus à gauche que le bord de la pièce
+        self.assertLessEqual(xs.max(), 610)
+        self.assertTrue(ys.min() >= 45 and ys.max() <= 115, "pont horizontal, à hauteur de l'îlot")
+
+    def test_every_island_is_bridged(self):
+        mask = np.zeros((300, 900), np.uint8)
+        mask[100:200, 350:550] = 255                        # la plus grosse
+        for x in (50, 700, 820):
+            mask[120:170, x:x + 50] = 255
+        n, _ = cv2.connectedComponents(ki.bridge_islands(mask, 10), connectivity=8)
+        self.assertEqual(n - 1, 1)
+
     def test_ring_bites_the_piece_by_the_overlap(self):
         base = np.zeros((400, 600), np.uint8)
         base[100:300, 300:500] = 255
@@ -81,7 +104,8 @@ class NameKeychainPlateTest(unittest.TestCase):
 
     def test_border_is_at_the_margin_from_the_letters(self):
         for margin in (1.0, 3.0, 6.0):
-            res = self.build("Emma", ring_position="Aucun", margin_mm=margin)
+            # sans ponts : à 1 mm, les lettres d'« Emma » sont reliées par des ponts, plus loin que la bordure
+            res = self.build("Emma", ring_position="Aucun", margin_mm=margin, bridge_isolated=False)
             self.assertTrue(all(area(c) > 0 for c in res.base_contours), "aucun trou dans la plaque")
             d = distances_to_outline([p for c in res.base_contours for p in c], res.text_contours)
             with self.subTest(margin=margin):
@@ -116,6 +140,23 @@ class NameKeychainPlateTest(unittest.TestCase):
         res = self.build("Emma")
         d = distances_to_outline([p for c in res.text_contours for p in c], res.base_contours[:1])
         self.assertGreater(d.min(), 2.5)
+
+    def test_spread_letters_and_words_make_one_piece(self):
+        # Lettres ou mots trop écartés pour la bordure : sans pont, chacun tombait à la découpe
+        cases = (("Emma", "Rubik", {"margin_mm": 1.0}), ("Jiji ïj", "Rubik", {"margin_mm": 1.0}),
+                 ("Joyeux     anniversaire     Maman", "Rubik", {}),
+                 ("Emma", "Rubik", {"margin_mm": 1.0, "ring_position": "Haut"}),
+                 ("Léa Zoé", "Dancing Script", {"margin_mm": 1.0}))
+        for text, family, kw in cases:
+            res = self.build(text, family, **kw)
+            outer = [c for c in res.base_contours if area(c) > 0]
+            with self.subTest(text=text, **kw):
+                self.assertEqual(len(outer), 1, "îlot non relié")
+                self.assertEqual(len(res.base_contours), 2 if kw.get("ring_position") != "Aucun" else 1)
+
+    def test_islands_stay_apart_without_bridges(self):
+        res = self.build("Emma", margin_mm=1.0, ring_position="Aucun", bridge_isolated=False)
+        self.assertGreater(len([c for c in res.base_contours if area(c) > 0]), 1)
 
     def test_long_script_sentence_is_quick(self):
         # Avant : 10 s (union de tracés). Le moteur sur image prend quelques dizaines de ms ; large marge.

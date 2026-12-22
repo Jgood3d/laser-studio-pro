@@ -110,11 +110,18 @@ tombe pas à la découpe.
 
 **Outils › Générateur de porte-clés…** Un prénom découpé sur une base qui
 suit la forme des lettres, avec un anneau à gauche, à droite ou en haut.
-Réglez la hauteur du texte, l'espacement des lettres et la bordure. Les
-points isolés (i, accents) peuvent être reliés à la base. L'anneau est
+Réglez la hauteur du texte, l'espacement des lettres et la bordure. Case
+cochée, tout ce que la bordure ne relie pas (point du i, accent, lettre ou
+mot trop écarté pour une petite bordure ou de grands espaces) est rattaché
+à la pièce par un pont, au plus court : rien ne tombe à la découpe. Avec
+une image, la même case relie les morceaux détachés. L'anneau est
 rapproché jusqu'à mordre la pièce elle-même (de la valeur de
 **Chevauchement**), même quand une lettre penchée ou un îlot écarte le
 bord du cadre : il ne flotte jamais à côté.
+
+L'aperçu se calcule à part : la fenêtre répond pendant le calcul, et
+« Calcul de l'aperçu… » s'affiche en bas de l'aperçu s'il dure.
+**Importer** reprend la pièce de l'aperçu, sans la recalculer.
 
 ## Mettre en page
 

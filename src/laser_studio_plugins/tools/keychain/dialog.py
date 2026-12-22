@@ -12,8 +12,8 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.plugin_api import MODE_CUT, generator_error_text, get_logger, plate_3d, plate_texture, tr
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, add_csv_button, double_spin, fit_scroll_width, layer_label,
-    texture_from_pil, theme_color,
+    ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, BackgroundPreview, add_csv_button, double_spin, fit_scroll_width,
+    layer_label, texture_from_pil, theme_color,
 )
 
 from . import generator as kg
@@ -21,6 +21,7 @@ from . import image as ki
 
 
 log = get_logger()
+BUSY_DELAY_MS = 150          # « Calcul de l'aperçu… » n'apparaît qu'au-delà de ce délai
 
 
 class KeychainPreview(QWidget):
@@ -31,11 +32,16 @@ class KeychainPreview(QWidget):
         self.setMinimumSize(360, 280)
         self.result: kg.KeychainResult | None = None
         self.message = ""
+        self.busy = False                   # calcul de l'aperçu en cours (et qui dure)
         self._thumb = (None, None)          # (chemin, QImage) : vignette du porte-clés raster
 
     def set_result(self, result: kg.KeychainResult | None, message: str = ""):
         self.result = result
         self.message = message
+        self.update()
+
+    def set_busy(self, busy: bool):
+        self.busy = busy
         self.update()
 
     def paintEvent(self, _event):
@@ -143,6 +149,11 @@ class KeychainPreview(QWidget):
                 Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignRight,
                 f"{self.result.width:.1f} × {self.result.height:.1f} mm",
             )
+
+        if self.busy:
+            p.setPen(QColor("#a0a8b8"))
+            p.drawText(self.rect().adjusted(10, 6, -10, -6),
+                       Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignLeft, tr("keychain.computing"))
 
         if self.message:
             p.setPen(QColor("#ffb86b"))
@@ -349,7 +360,7 @@ class KeychainGeneratorDialog(QDialog):
         self.spin_margin = self._spin(1.0, 30.0, saved.get("margin_mm", 3.0), " mm")
         form.addRow(tr("keychain.margin"), self.spin_margin)
 
-        self.chk_bridge = QCheckBox(tr("keychain.bridge_isolated"))
+        self.chk_bridge = QCheckBox(tr("keychain.bridge_islands"))
         self.chk_bridge.setChecked(saved.get("bridge_isolated", True))
         form.addRow("", self.chk_bridge)
 
@@ -502,10 +513,16 @@ class KeychainGeneratorDialog(QDialog):
         root.addLayout(left, 4)
         root.addLayout(right, 5)
 
-        self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.setInterval(180)
-        self._timer.timeout.connect(self._update_preview)
+        # Aperçu calculé dans un fil à part, 180 ms après le dernier changement : la fenêtre ne fige pas.
+        self._worker = BackgroundPreview(self._update_preview, self._show_preview, 180, self)
+        self._shown = (None, None)               # (réglages, porte-clés) de l'aperçu affiché
+        self._request_key = None                 # réglages du dernier calcul demandé
+        self._busy_timer = QTimer(self)
+        self._busy_timer.setSingleShot(True)
+        self._busy_timer.setInterval(BUSY_DELAY_MS)
+        # « Calcul de l'aperçu… » seulement si le calcul dure : quelques ms ne doivent pas faire clignoter l'aperçu
+        self._busy_timer.timeout.connect(lambda: self.preview.set_busy(True))
+        self._worker.busy_changed.connect(self._show_busy)
         # La pièce 3D se construit seulement quand son onglet est ouvert : le plan, lui, suit chaque frappe.
         self._source_3d = ("message", "")
         self._dirty_3d = True
@@ -544,7 +561,7 @@ class KeychainGeneratorDialog(QDialog):
         ):
             getattr(widget, signal).connect(self._schedule)
 
-        self._update_preview()
+        self._worker.run_now()                   # la fenêtre s'ouvre sans attendre le calcul
 
     @staticmethod
     def _spin(lo, hi, value, suffix, decimals=1):
@@ -557,7 +574,27 @@ class KeychainGeneratorDialog(QDialog):
             combo.setCurrentIndex(idx)
 
     def _schedule(self, *_args):
-        self._timer.start()
+        self._worker.schedule()
+
+    def _show_busy(self, busy):
+        if busy:
+            self._busy_timer.start()
+        else:
+            self._busy_timer.stop()
+            self.preview.set_busy(False)
+
+    def preview_busy(self) -> bool:
+        """Vrai tant que l'aperçu attend ou fait un calcul."""
+        return self._worker.busy()
+
+    def _preview_key(self):
+        return repr(vars(self.params())), self.font_options()
+
+    def preview_result(self):
+        """Le porte-clés de l'aperçu s'il correspond aux réglages affichés, sinon None : « Importer » et la planche
+        le reprennent au lieu de tout recalculer."""
+        key, result = self._shown
+        return result if result is not None and key == self._preview_key() else None
 
     def cut_layer_id(self):
         return self.combo_cut_layer.currentData()
@@ -570,12 +607,14 @@ class KeychainGeneratorDialog(QDialog):
         montre alors l'erreur)."""
         from .sheet import SheetEntry
 
-        try:
-            family, bold, italic = self.font_options()
-            result = kg.build_keychain(self.params(), family, bold, italic)
-        except kg.KeychainError as e:
-            self.preview.set_result(None, error_text(e))
-            return None
+        result = self.preview_result()
+        if result is None:
+            try:
+                family, bold, italic = self.font_options()
+                result = kg.build_keychain(self.params(), family, bold, italic)
+            except kg.KeychainError as e:
+                self.preview.set_result(None, error_text(e))
+                return None
         image = self._image_params()
         path = getattr(image, "image_path", "") if image is not None else ""
         label = os.path.basename(path) if path else (self.edit_text.toPlainText().strip().replace("\n", ", ") or "?")
@@ -677,7 +716,7 @@ class KeychainGeneratorDialog(QDialog):
         self.combo_mode.setCurrentIndex(max(0, self.combo_mode.findData("classic")))
         for widget in widgets:
             widget.blockSignals(False)
-        self._timer.start()
+        self._worker.schedule()
 
     def _is_image(self) -> bool:
         return self.combo_source.currentData() == "image"
@@ -768,9 +807,12 @@ class KeychainGeneratorDialog(QDialog):
         }
 
     def _update_preview(self):
-        self._update_preview_core()
+        """Lit les réglages (fil de l'interface) et renvoie le calcul à faire dans le fil de l'aperçu, ou None (lot
+        de prénoms : rien à calculer)."""
+        job = self._update_preview_core()
         # une planche non vide garde OK actif, même si le modèle affiché est invalide
         self._sync_ok_for_sheet()
+        return job
 
     def _update_preview_core(self):
         has_ring = self.combo_ring.currentData() != "Aucun"
@@ -790,20 +832,28 @@ class KeychainGeneratorDialog(QDialog):
             self.preview.set_result(None, msg)
             self._set_source_3d(("batch", names[0]))
             ok.setEnabled(True)
-            return
+            return None
 
-        try:
-            family, bold, italic = self.font_options()
-            res = kg.build_keychain(self.params(), family, bold, italic)
-        except kg.KeychainError as e:
-            self.preview.set_result(None, error_text(e))
-            self._set_source_3d(("message", error_text(e)))
+        params, (family, bold, italic) = self.params(), self.font_options()
+        self._request_key = repr(vars(params)), (family, bold, italic)
+        return lambda: kg.build_keychain(params, family, bold, italic)
+
+    def _show_preview(self, res, error):
+        """Résultat du calcul de l'aperçu, rendu au fil de l'interface."""
+        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        if isinstance(error, kg.KeychainError):
+            self._shown = (None, None)
+            self.preview.set_result(None, error_text(error))
+            self._set_source_3d(("message", error_text(error)))
             ok.setEnabled(False)
-            return
-
-        self.preview.set_result(res)
-        self._set_source_3d(("result", res))
-        ok.setEnabled(True)
+        elif error is not None:
+            raise error
+        else:
+            self._shown = (self._request_key, res)
+            self.preview.set_result(res)
+            self._set_source_3d(("result", res))
+            ok.setEnabled(True)
+        self._sync_ok_for_sheet()
 
     def _show_source_rows(self):
         """Montre les champs de la source choisie : texte (prénom, police, espacement) ou image."""
@@ -829,8 +879,13 @@ class KeychainGeneratorDialog(QDialog):
             label = self._form.labelForField(widget)
             if label is not None:
                 label.setVisible(visible)
-        self.chk_bridge.setText(tr("keychain.bridge_islands") if image else tr("keychain.bridge_isolated"))
         self._fit_form_width()
+
+    def hideEvent(self, event):
+        # Fenêtre des générateurs fermée (ou autre générateur choisi) : les photos gardées pour l'aperçu libèrent
+        # la mémoire ; rouvrir la page les relit une fois.
+        ki.clear_image_cache()
+        super().hideEvent(event)
 
     def _fit_form_width(self):
         """La colonne des réglages garde la largeur de son contenu (plus celle de l'ascenseur) : le défilement ne

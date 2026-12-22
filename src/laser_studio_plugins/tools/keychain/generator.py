@@ -22,12 +22,11 @@ from __future__ import annotations
 
 import math
 
-import cv2
 import numpy as np
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QImage, QPainter, QPainterPath, QTransform
 
-from .image import PX_PER_MM, contours_mm, fill_voids, grow, weld_ring
+from .image import PX_PER_MM, bridge_islands, contours_mm, fill_voids, grow, weld_ring
 
 Point = tuple[float, float]
 Polygon = list[Point]
@@ -207,14 +206,8 @@ def _plate_mask(text_path: QPainterPath, params: KeychainParams) -> tuple[np.nda
 
     # Un pixel est allumé si son centre est dans la lettre : + 0,5 px rend la bordure centrée sur la vraie distance
     base = fill_voids(grow(text_mask, params.margin_mm * ppm + 0.5))
-    if params.bridge_isolated:
-        n, _labels, _stats, cents = cv2.connectedComponentsWithStats(base, connectivity=8)
-        if n > 2:                                              # îlots (point du i, accent) : pont vertical
-            row = int(round((top - r.center().y()) * ppm))     # jusqu'au milieu du texte
-            width = int(round(max(2.0, params.margin_mm * 1.2) * ppm))
-            for cx, cy in cents[1:]:
-                cv2.line(base, (int(round(cx)), int(round(cy))), (int(round(cx)), row), 255, width)
-            base = fill_voids(base)
+    if params.bridge_isolated:                                 # point du i, accent, lettre ou mot trop écarté
+        base = fill_voids(bridge_islands(base, int(round(max(2.0, params.margin_mm * 1.2) * ppm))))
     if ring:
         weld_ring(base, params.ring_position, params.ring_outer_d / 2.0 * ppm, params.ring_hole_d / 2.0 * ppm,
                   min(params.ring_overlap_mm, params.ring_outer_d / 2.0 * 0.9) * ppm)
