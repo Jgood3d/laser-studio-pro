@@ -152,7 +152,7 @@ class LibraryImage(unittest.TestCase):
                         return_value=(self.picture, "")):
             details._choose_image("Image")
         details._param_spins["hole"].setValue(12.0)
-        self.assertEqual(details.params(), {"hole": 12.0})
+        self.assertEqual(details.params(), {"diameter": 250.0, "hole": 12.0})
         self.assertEqual({k: v.path for k, v in details.images().items()}, {"Image": self.picture})
         self.assertFalse(details.images_box.isHidden())
 
