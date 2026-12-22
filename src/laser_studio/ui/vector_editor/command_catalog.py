@@ -43,7 +43,7 @@ _MORE = (
                           "concentric": "vector.concentric_ellipsis", "notches": "vector.notches_ellipsis",
                           "sketch_make": "sketch.make",
                           **{name: f"vector.{name}" for name in ("simplify", "smooth", "reverse", "close_gaps",
-                                                                 "stroke_outline")}}),
+                                                                 "stroke_outline", "outline_grow", "outline_shrink")}}),
     ("vector.transform_menu", {"resize": "vector.resize_ellipsis", "transform": "vector.transform",
                                "scale_by_measure": "vector.scale_measure_ellipsis", "mirror_h": "vector.mirror_h",
                                "mirror_v": "vector.mirror_v"}),
@@ -81,7 +81,7 @@ COMMANDS = {
 # Commandes sans ligne à elles : déjà au menu Outils (import, générateurs), ou touches et messages du canevas.
 INTERNAL = {"import", "close_group", "sketch_curves_refused", *(tool.key for tool in tool_plugins())}
 
-ALWAYS = {"generators", "jig", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out", "zoom_plate",
+ALWAYS = {"generators", "jig", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out", "zoom_plate", "zoom_fit",
           *(name for name, _key in tab.ALIGN_REFERENCES)}
 NEED_OBJECTS = {"delete_all", "nesting", "select_invert", "select_open", "select_next", "select_previous"}
 NEED_SELECTION = {"edit", "delete", "copy", "cut", "rotate_step_ccw", "rotate_step_cw"}

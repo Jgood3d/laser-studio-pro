@@ -484,7 +484,7 @@ class ModifyTool(CanvasTool):
         self.fields.reset()
         if not distance:
             return False
-        shifted, _failed = path_ops.offset_object(obj, distance)
+        shifted = path_ops.offset_object(obj, distance)
         if shifted is None:                     # détail plus fin que le décalage : l'aperçu était déjà vide
             return False
         self.canvas.push_undo_snapshot()
@@ -520,7 +520,7 @@ class ModifyTool(CanvasTool):
         dist = min(path_edit.nearest_position(sub, *pos)[1] for sub in path_ops.world_subpaths(obj))
         self.offset_live = -dist if obj.world_path().contains(QPointF(*pos)) else dist
         distance = self._offset_distance()
-        shifted = path_ops.offset_object(obj, distance)[0] if distance else None
+        shifted = path_ops.offset_object(obj, distance) if distance else None
         self._show_path(shifted.world_path() if shifted is not None else QPainterPath())
         self.label.show(self.canvas.mm_to_scene(*pos), self.fields.display([self.offset_live]))
 

@@ -14,8 +14,11 @@ confirmations de sécurité.
 """
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from laser_studio.core.debug_log import get_logger
 from laser_studio.models import launch_step as ls
 from laser_studio.models import machine_state as ms
+
+log = get_logger()
 
 
 class LaunchController(QObject):
@@ -171,6 +174,20 @@ class LaunchController(QObject):
             engraver.resume()                             # F8 : reprise après pause, ou du job interrompu
         elif step == ls.UNLOCK:
             engraver.unlock()
+        self.refresh()
+
+    def pause_or_resume(self, wanted):
+        """Bouton Pause / Reprendre de l'en-tête (controllers/pause_all.py), sans délai de changement de rôle : ne fait
+        QUE `wanted` (ls.PAUSE : mettre en pause ; ls.RESUME : sortir de pause, jamais la reprise d'un job
+        interrompu), et seulement si l'étape recalculée au clic est celle-là. Sinon (cadrer, lancer, origine…) :
+        rien, noté au journal."""
+        step = self._compute_step()
+        if step == wanted == ls.PAUSE:
+            self.engraver.pause()
+        elif step == wanted == ls.RESUME:
+            self.engraver.resume_realtime()
+        else:
+            log.info("Lancement : %s de l'en-tête sans effet sur le panneau (étape %s)", wanted, step)
         self.refresh()
 
     def launch_without_framing(self):

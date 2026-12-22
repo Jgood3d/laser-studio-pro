@@ -938,6 +938,12 @@ TEXTS = {
         "de": "Warteschlange unterbrochen",
         "es": "Cola interrumpida",
     },
+    "follow.queue_job": {
+        "fr": "Job {index}/{count} : {name}",
+        "en": "Job {index}/{count}: {name}",
+        "de": "Auftrag {index}/{count}: {name}",
+        "es": "Trabajo {index}/{count}: {name}",
+    },
     "queue.stopped_body": {
         "fr": "Un job de la file a été interrompu (erreur GRBL, alarme, perte de "
               "connexion ou arrêt manuel). La file est arrêtée — consultez la "
@@ -1681,6 +1687,18 @@ TEXTS = {
         "de": "Graviergerät getrennt",
         "es": "Grabadora desconectada",
     },
+    "status.engravings_one": {
+        "fr": "1 gravure en cours",
+        "en": "1 engraving in progress",
+        "de": "1 Gravur läuft",
+        "es": "1 grabado en curso",
+    },
+    "status.engravings_many": {
+        "fr": "{count} gravures en cours",
+        "en": "{count} engravings in progress",
+        "de": "{count} Gravuren laufen",
+        "es": "{count} grabados en curso",
+    },
     "status.machine_tip": {
         "fr": "État du graveur et position de la tête (mm) ; un clic ouvre le panneau du graveur",
         "en": "Engraver state and head position (mm); click to open the engraver panel",
@@ -1966,6 +1984,12 @@ TEXTS = {
         "en": "Interrupted",
         "de": "Unterbrochen",
         "es": "Interrumpido",
+    },
+    "history.resumed": {
+        "fr": "(reprise ligne {line})",
+        "en": "(resumed at line {line})",
+        "de": "(fortgesetzt ab Zeile {line})",
+        "es": "(reanudado en la línea {line})",
     },
     "history.summary": {
         "fr": "{count} gravure(s), {total} de gravures terminées",

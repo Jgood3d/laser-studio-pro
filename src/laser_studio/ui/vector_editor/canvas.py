@@ -381,6 +381,16 @@ class VectorCanvasView(QGraphicsView):
 
     def _on_selection_changed(self):
         current = self.items.selected()
+        target = self.nodes.target_item
+        if self.nodes.active and target is not None and current and target not in current:
+            # Un autre objet choisi (liste des objets, Tab) : on sort des nœuds comme avec Échap, et il reste choisi
+            # (sortir peut refermer un groupe ouvert et choisir le groupe).
+            chosen = [item.obj for item in current]
+            self.nodes.exit()
+            kept = [obj for obj in chosen if obj in self.document.objects]
+            if kept:
+                self.items.select(kept)
+            current = self.items.selected()
         kept = set(current)
         self._selection_order = [it for it in self._selection_order if it in kept]
         known = set(self._selection_order)
@@ -484,6 +494,10 @@ class VectorCanvasView(QGraphicsView):
             event.accept()
             return
         if left and self.nodes.active:
+            if self.nodes.leaves_on_click(event):
+                self.nodes.exit()
+                self.mousePressEvent(event)            # le même clic choisit l'autre objet
+                return
             self.nodes.press(event)
             return
         if left and self.sketch.active and not self._draw_tool:

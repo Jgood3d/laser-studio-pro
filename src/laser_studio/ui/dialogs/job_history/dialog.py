@@ -70,7 +70,10 @@ class JobHistoryDialog(QDialog):
         for row, entry in enumerate(entries):
             estimate = entry.get("estimated_s")
             burn = entry.get("burn_mm")
-            values = (entry.get("started_at", ""), tr(f"history.result.{entry.get('result', 'interrupted')}"),
+            result = tr(f"history.result.{entry.get('result', 'interrupted')}")
+            if entry.get("resumed_from_line"):
+                result += " " + tr("history.resumed").format(line=entry["resumed_from_line"])
+            values = (entry.get("started_at", ""), result,
                       duration_text(entry.get("duration_s") or 0),
                       duration_text(estimate) if estimate is not None else "—", gap_text(entry),
                       f"{burn / 1000:.2f} m" if burn else "", str(entry.get("lines") or ""), _machine_text(entry))

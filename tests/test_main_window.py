@@ -69,6 +69,42 @@ class MainWindowTests(unittest.TestCase):
                 self.assertTrue(hasattr(target, name), f"window{path}")
                 target = getattr(target, name)
 
+    def test_header_fits_1366_px_with_1_2_and_3_engravings(self):
+        """Onglets de gravure aux longs noms de port : l'en-tête tient à 1366 px avec 1, 2 et 3 gravures, et
+        l'arrêt d'urgence reste entier, à sa taille."""
+        from PyQt6.QtWidgets import QWidget
+        win, header = self.win, self.win.header
+        emergency = win.app_actions.emergency_stop
+        was_enabled = emergency.isEnabled()
+        emergency.setEnabled(True)
+        from laser_studio.models import engraver_badge as eb, launch_step as ls
+        header.set_engraver_badge((eb.ENGRAVING, 100, ""))                    # pendant une gravure : tout montré
+        header.set_pause_action(ls.RESUME)
+        added = []
+        try:
+            for count in (1, 2, 3):
+                tab = QWidget()
+                added.append(tab)
+                win.tabs.add_removable(tab, f"SIMULATION - Graveur simulé (LASER_STUDIO_SIMULATION) {count} — 42 %",
+                                       on_close=lambda: True)
+                win.resize(1366, 768)
+                self.pump(0.2)
+                with self.subTest(engravings=count):
+                    self.assertLessEqual(header.minimumSizeHint().width(), 1366)
+                    self.assertLessEqual(win.width(), 1366)
+                    button = header.emergency_button
+                    self.assertTrue(button.isVisible())
+                    self.assertGreaterEqual(button.width(), button.sizeHint().width())     # entier
+                    self.assertLessEqual(button.geometry().right(), header.width())
+                    self.assertEqual(header.engravings_button is None, count == 1)
+        finally:
+            for tab in added:
+                win.tabs.close(tab)
+            emergency.setEnabled(was_enabled)
+            header.set_engraver_badge(None)
+            header.set_pause_action(None)
+        self.assertIsNone(header.engravings_button)
+
     def pump(self, seconds=0.05):
         end = time.time() + seconds
         while time.time() < end:

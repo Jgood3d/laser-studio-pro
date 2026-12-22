@@ -25,6 +25,7 @@ def build_job_queue_tab(connection, engraver, dialogs, parent, *, current_gcode,
         confirm_gcode=engraver.confirm_safe_gcode,
         countdown=engraver.countdown,
         may_send=lambda: engraver.allowed(ms.SEND_JOB, "queue.usb_connect"),
+        run_in_tab=engraver.send_queue,
     )
     job_queue = JobQueueController(tab, parent, machine, current_gcode=current_gcode, log_to_console=log,
                                    sent_log=sent_log, dialogs=dialogs)
