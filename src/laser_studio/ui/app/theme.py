@@ -1226,6 +1226,14 @@ def _shell_stylesheet(c: dict) -> str:
         color: {c["muted"]};
         padding: 4px 10px;
     }}
+    /* Champ dont la valeur empêche le calcul (propriété « error », ex. porte-clés) : encadré rouge, même au focus,
+       dans tous les thèmes (même rouge que l'arrêt d'urgence). */
+    QAbstractSpinBox[error="true"], QAbstractSpinBox[error="true"]:focus, QAbstractSpinBox[error="true"]:hover,
+    QLineEdit[error="true"], QLineEdit[error="true"]:focus, QLineEdit[error="true"]:hover,
+    QPlainTextEdit[error="true"], QPlainTextEdit[error="true"]:focus,
+    QComboBox[error="true"], QComboBox[error="true"]:focus, QComboBox[error="true"]:hover {{
+        border: 2px solid #d32f2f;
+    }}
     """
 
 

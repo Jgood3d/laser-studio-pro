@@ -2,14 +2,15 @@
 from PyQt6.QtCore import QSize, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFontComboBox, QFormLayout,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
     QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget,
     QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import generator_error_text, plate_3d, tr
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, add_csv_button, double_spin, int_spin, layer_label, theme_color,
+    ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, add_csv_button, double_spin, int_spin, layer_label,
+    theme_color,
 )
 
 from . import batch as ornament_batch
@@ -188,7 +189,7 @@ class OrnamentGeneratorDialog(QDialog):
         add_csv_button(form, self.edit_name)
 
         font_row = QHBoxLayout()
-        self.combo_font = QFontComboBox()
+        self.combo_font = FontComboBox()
         self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
         self.chk_bold = QCheckBox(tr("ornament.bold"))
         self.chk_bold.setChecked(saved.get("bold", True))

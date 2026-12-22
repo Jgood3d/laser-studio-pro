@@ -31,8 +31,10 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from laser_studio.plugin_api import image_masks
+from laser_studio.plugin_api import get_logger, image_masks
 object_mask, svg_closed_polygons = image_masks.object_mask, image_masks.svg_closed_polygons
+
+log = get_logger()
 
 Point = tuple[float, float]
 Polygon = list[Point]
@@ -146,10 +148,15 @@ def _validate(p: ImageKeychainParams) -> None:
 
 
 def _load_rgba(path: str) -> np.ndarray:
+    """L'image en RGBA. Erreur à l'utilisateur : le nom du fichier seulement ; le détail technique va au journal."""
     try:
         return np.array(Image.open(path).convert("RGBA"))
-    except Exception as e:                                   # fichier absent, illisible, format inconnu
-        raise KeychainImageError("image_unreadable", error=str(e)) from e
+    except FileNotFoundError as e:
+        log.warning("Porte-clés : image introuvable : %s (%s)", path, e)
+        raise KeychainImageError("image_missing", name=os.path.basename(path)) from e
+    except Exception as e:                                   # illisible, format inconnu
+        log.warning("Porte-clés : image illisible : %s (%s)", path, e)
+        raise KeychainImageError("image_unreadable", name=os.path.basename(path)) from e
 
 
 def ai_mask(rgba: np.ndarray) -> np.ndarray:
@@ -415,7 +422,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     rgba, subject = _image_and_mask(p, p.shape in ("silhouette", "envelope"))
     ih, iw = rgba.shape[:2]
     if ih < 2 or iw < 2:
-        raise KeychainImageError("image_unreadable", error="image trop petite")
+        log.warning("Porte-clés : image trop petite : %s (%d × %d px)", p.image_path, iw, ih)
+        raise KeychainImageError("image_unreadable", name=os.path.basename(p.image_path))
     width_mm = p.height_mm * iw / ih
 
     ring = p.ring_position != "Aucun"

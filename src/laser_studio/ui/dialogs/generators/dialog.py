@@ -2,7 +2,8 @@
 avec ses réglages puis son aperçu. Chaque générateur garde sa propre fenêtre (BoxGeneratorDialog…), posée ici
 comme un simple widget ; ses boutons OK / Annuler sont masqués au profit des boutons communs « Importer » et
 « Annuler » de cette fenêtre. « Importer » appuie sur le OK du générateur affiché : ses vérifications restent les
-siennes, et il est grisé quand ce OK l'est."""
+siennes, et il est grisé quand ce OK l'est. Quand le générateur change le texte de son OK (« Poser la planche »), il
+émet `ok_text_changed` et « Importer » prend ce texte."""
 from PyQt6.QtCore import QEvent, QSize, Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
@@ -41,6 +42,7 @@ class GeneratorsDialog(QDialog):
             QListWidgetItem(icon, title, self.list)
             self.stack.addWidget(QLabel())             # remplacée par la fenêtre au premier affichage
         self._ok_buttons = {}                          # bouton OK (masqué) de chaque générateur
+        self._ok_texts = {}                            # texte d'origine de ce OK : « Importer » tant qu'il le garde
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
         self.import_button = self.buttons.addButton(tr("library.import"), QDialogButtonBox.ButtonRole.AcceptRole)
         self.import_button.setProperty("role", "primary")
@@ -80,12 +82,16 @@ class GeneratorsDialog(QDialog):
                     role = box.buttonRole(button)
                     if role == QDialogButtonBox.ButtonRole.AcceptRole:
                         self._ok_buttons[key] = button
+                        self._ok_texts[key] = button.text()
                         button.installEventFilter(self)   # grisé / actif : suivi par « Importer »
                         button.hide()
                     elif role == QDialogButtonBox.ButtonRole.RejectRole:
                         button.hide()
                 if not any(not b.isHidden() for b in box.buttons()):
                     box.hide()
+            changed = getattr(dialog, "ok_text_changed", None)
+            if changed is not None:
+                changed.connect(self._follow_ok)
             index = self._keys.index(key)
             placeholder = self.stack.widget(index)
             self.stack.insertWidget(index, dialog)
@@ -112,8 +118,11 @@ class GeneratorsDialog(QDialog):
             self.page(self.current_key()).accept()
 
     def _follow_ok(self):
-        ok = self._ok_buttons.get(self.current_key())
+        key = self.current_key()
+        ok = self._ok_buttons.get(key)
         self.import_button.setEnabled(ok is None or ok.isEnabled())
+        changed = ok is not None and ok.text() != self._ok_texts.get(key)
+        self.import_button.setText(ok.text() if changed else tr("library.import"))
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Type.EnabledChange:

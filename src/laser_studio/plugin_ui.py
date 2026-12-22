@@ -5,12 +5,15 @@ ici plutôt qu'importée directement : la liste dit ce que l'application s'engag
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.fonts import TEXT_FONT
+from laser_studio.ui.utils import palette_icon, zoom_shortcuts
 from laser_studio.ui.widgets.csv_import import add_csv_button
+from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, texture_from_pil
 from laser_studio.ui.widgets.background_preview import BackgroundPreview
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.ui.widgets.zoomable_graphics_view import ZoomableGraphicsView
 
-__all__ = ["ENGRAVE_MODE", "TEXT_FONT", "Plate3DPanel", "BackgroundPreview", "ZoomableGraphicsView", "add_csv_button",
-           "double_spin", "fit_scroll_width", "int_spin", "layer_label", "texture_from_pil", "theme_color"]
+__all__ = ["ENGRAVE_MODE", "TEXT_FONT", "FontComboBox", "Plate3DPanel", "BackgroundPreview", "ZoomableGraphicsView",
+           "add_csv_button", "double_spin", "fit_scroll_width", "int_spin", "layer_label", "palette_icon",
+           "texture_from_pil", "theme_color", "zoom_shortcuts"]

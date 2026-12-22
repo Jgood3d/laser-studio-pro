@@ -153,7 +153,15 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
   (projection et matières des aperçus 3D), `vector/plate_3d.py` et
   `vector/plate_texture.py` (aperçu 3D des plaques), `vector/nesting.py` ;
 - fenêtres : `ui/widgets/plate_3d_view.py`, `csv_import`, `scroll_fit`,
-  `spin_boxes`, `ui/fonts.TEXT_FONT`.
+  `spin_boxes`, `ui/fonts.TEXT_FONT`, `FontComboBox` (liste des polices :
+  jamais `QFontComboBox`, qui affiche « Rubik [NONE] » quand une police existe
+  deux fois), `BackgroundPreview` (aperçu calculé en arrière-plan : délai
+  anti-rafale, un seul fil, ticket qui jette les résultats périmés).
+
+Le bouton du bas de la fenêtre des générateurs porte « Importer ». Une page
+qui veut un autre texte (« Poser la planche ») émet son signal
+`ok_text_changed(texte)`, et le texte d'origine pour revenir à « Importer » ;
+aucun texte d'un outil ne parle d'« OK ».
 
 Repérer ce qui est partagé avant de déplacer du code :
 `grep -rln "<module>" src tests`. Un texte d'un outil repris par une autre
