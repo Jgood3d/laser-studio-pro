@@ -10,6 +10,12 @@ def _dialog(parent, layers, saved, job_offset=None):
     return KeychainGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
 
 
+def _choice(dialog):
+    choice = sheet_choice(dialog)
+    choice.result = dialog.preview_result()       # « Importer » reprend l'aperçu déjà calculé, s'il est à jour
+    return choice
+
+
 PLUGIN = ToolPlugin("keychain", "ui.vector_keychain_generator", "menu.tools.keychain", "keychain",
-                    dialog=_dialog, choice=sheet_choice, request=build.request, build=build.build,
+                    dialog=_dialog, choice=_choice, request=build.request, build=build.build,
                     order=40, texts=TEXTS)

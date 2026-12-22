@@ -61,12 +61,6 @@ TEXTS = {
         "de": "Rand um den Text:",
         "es": "Borde alrededor del texto:",
     },
-    "keychain.bridge_isolated": {
-        "fr": "Relier les points isolés (i, accents)",
-        "en": "Bridge isolated dots/accents",
-        "de": "Isolierte Punkte/Akzente verbinden",
-        "es": "Unir puntos y acentos aislados",
-    },
     "keychain.two_layers": {
         "fr": "2 couches (fond + dessus évidé)",
         "en": "2 layers (base + cut-out top)",
@@ -160,6 +154,12 @@ TEXTS = {
         "en": "Preview (red = cut, blue = engrave/outline, green = cut letters):",
         "de": "Vorschau (rot = Schnitt, blau = Gravur/Umriss, grün = ausgeschnittene Buchstaben):",
         "es": "Vista previa (rojo = corte, azul = grabado/contorno, verde = letras cortadas):",
+    },
+    "keychain.computing": {
+        "fr": "Calcul de l'aperçu…",
+        "en": "Computing the preview…",
+        "de": "Vorschau wird berechnet…",
+        "es": "Calculando la vista previa…",
     },
     "keychain.hint": {
         "fr": "Astuce : un prénom par ligne pour un lot. Puis « Dupliquer en série » si besoin.",

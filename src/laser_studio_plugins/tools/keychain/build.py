@@ -21,7 +21,8 @@ def build(ctx, choice):
         return
     try:
         family, bold, italic = choice.font
-        result = keychain_generator.build_keychain(choice.params, family, bold, italic)
+        result = getattr(choice, "result", None) or keychain_generator.build_keychain(
+            choice.params, family, bold, italic)
     except keychain_generator.KeychainError as e:
         ctx.dialogs.warning(tr("keychain.title"), generator_error_text("keychain", e))
         return
