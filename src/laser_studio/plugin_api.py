@@ -326,11 +326,11 @@ def user_data_dir():
     return get_autosave_dir()
 
 
-def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0):
+def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0, closed=True):
     """Plusieurs contours fermés (mm, Y vers le haut) -> UN objet de l'éditeur (remplissage pair-impair : un
-    contour dans un autre est un trou), ou None."""
+    contour dans un autre est un trou), ou None. `closed=False` : tracés ouverts, laissés tels quels."""
     from laser_studio.vector.importers import _compound_path_object   # Qt : chargé à la première pièce
-    return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y)
+    return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y, closed)
 
 
 def group_piece_image(objects, start, raster, only_plate=False):

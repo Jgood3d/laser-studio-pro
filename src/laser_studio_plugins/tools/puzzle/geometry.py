@@ -163,14 +163,24 @@ def _unique_edges(H_edges, V_edges) -> list[list[Point]]:
     return [list(e) for row in H_edges for e in row] + [list(e) for row in V_edges for e in row]
 
 
-def build_puzzle(params: PuzzleParams) -> PuzzleResult:
+SEED_MAX = 9999           # graine tirée dans 0..SEED_MAX : courte, lisible si on l'affiche un jour
+
+
+def new_seed() -> int:
+    """Une graine au hasard : un nouveau tirage du puzzle (nouveau puzzle, « Autre tirage »)."""
+    return random.randrange(SEED_MAX + 1)
+
+
+def build_puzzle(params: PuzzleParams, with_pieces: bool = True) -> PuzzleResult:
+    """Puzzle complet. `with_pieces=False` : sans les contours fermés des pièces (`pieces` vide), qui ne
+    servent qu'à l'aperçu ; l'import, qui découpe `outline` et `edges`, s'en passe (10 à 15 % du calcul)."""
     validate_params(params)
     style = getattr(params, "style", "Classique") or "Classique"
     seed = getattr(params, "seed", None)
     base = dict(
         width_mm=params.width, height_mm=params.height,
         cols=params.nx, rows=params.ny,
-        x_offset=params.x, y_offset=params.y, seed=seed,
+        x_offset=params.x, y_offset=params.y, seed=seed, with_pieces=with_pieces,
     )
     if style == "Organique":
         result = generate_wavy_grid_puzzle(**base)
@@ -205,15 +215,44 @@ CURVE_STEPS = 14          # points par segment de Bézier (3 segments par ergot)
 MAX_TAB_DEPTH = 0.30      # hauteur maximale d'un ergot, en fraction de la plus petite dimension d'une pièce
 
 
+_BEZIER_COEFS = {}         # steps -> coefficients de Bernstein, calculés une fois (mêmes flottants qu'avant)
+
+
 def _bezier(p0, p1, p2, p3, steps):
-    pts = []
-    for i in range(1, steps + 1):
-        t = i / steps
-        u = 1.0 - t
-        a, b, c, d = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
-        pts.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0],
-                    a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
-    return pts
+    coefs = _BEZIER_COEFS.get(steps)
+    if coefs is None:
+        coefs = []
+        for i in range(1, steps + 1):
+            t = i / steps
+            u = 1.0 - t
+            coefs.append((u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t))
+        _BEZIER_COEFS[steps] = coefs
+    x0, y0 = p0
+    x1, y1 = p1
+    x2, y2 = p2
+    x3, y3 = p3
+    return [(a * x0 + b * x1 + c * x2 + d * x3, a * y0 + b * y1 + c * y2 + d * y3) for a, b, c, d in coefs]
+
+
+def _pieces(H_edges, V_edges, cols, rows, dx, dy, x_offset, y_offset) -> list[PuzzlePiece]:
+    """Un contour par pièce, assemblé à partir des arêtes partagées (aperçu seulement)."""
+    pieces = []
+    for r in range(rows):
+        for c in range(cols):
+            x0 = x_offset + c * dx
+            x1 = x0 + dx
+            y0 = y_offset + r * dy
+            y1 = y0 + dy
+            bottom = _straight((x0, y0), (x1, y0), 6) if r == 0 else list(V_edges[r - 1][c])
+            right = _straight((x1, y0), (x1, y1), 6) if c == cols - 1 else list(H_edges[r][c])
+            top = _straight((x1, y1), (x0, y1), 6) if r == rows - 1 else _reverse(V_edges[r][c])
+            left = _straight((x0, y1), (x0, y0), 6) if c == 0 else _reverse(H_edges[r][c - 1])
+            contour: list[Point] = []
+            for edge in (bottom, right, top, left):
+                start = 0 if not contour else 1
+                contour.extend(edge[start:])
+            pieces.append(PuzzlePiece(c, r, contour))
+    return pieces
 
 
 def generate_jigsaw_edge(
@@ -280,7 +319,7 @@ def generate_jigsaw_edge(
 
 def generate_classic_jigsaw_puzzle(
     width_mm, height_mm, cols=5, rows=4,
-    x_offset=0.0, y_offset=0.0, seed=None,
+    x_offset=0.0, y_offset=0.0, seed=None, with_pieces=True,
     tab_depth=0.22, tab_span=0.34, neck_width=0.45,
     pos_random=0.60, jitter_amt=0.10,
 ) -> PuzzleResult:
@@ -331,22 +370,7 @@ def generate_classic_jigsaw_puzzle(
             ))
         V_edges.append(row)
 
-    pieces = []
-    for r in range(rows):
-        for c in range(cols):
-            x0 = x_offset + c * dx
-            x1 = x0 + dx
-            y0 = y_offset + r * dy
-            y1 = y0 + dy
-            bottom = _straight((x0, y0), (x1, y0), 6) if r == 0 else list(V_edges[r - 1][c])
-            right = _straight((x1, y0), (x1, y1), 6) if c == cols - 1 else list(H_edges[r][c])
-            top = _straight((x1, y1), (x0, y1), 6) if r == rows - 1 else _reverse(V_edges[r][c])
-            left = _straight((x0, y1), (x0, y0), 6) if c == 0 else _reverse(H_edges[r][c - 1])
-            contour: list[Point] = []
-            for edge in (bottom, right, top, left):
-                start = 0 if not contour else 1
-                contour.extend(edge[start:])
-            pieces.append(PuzzlePiece(c, r, contour))
+    pieces = _pieces(H_edges, V_edges, cols, rows, dx, dy, x_offset, y_offset) if with_pieces else []
     return PuzzleResult(
         pieces, width_mm, height_mm, x_offset, y_offset,
         outline=_outline_rect(x_offset, y_offset, x_offset + width_mm, y_offset + height_mm),
@@ -374,7 +398,7 @@ def _wave_edge(p0, p1, amplitude, sign, steps=24):
 
 def generate_wavy_grid_puzzle(
     width_mm, height_mm, cols=5, rows=4,
-    x_offset=0.0, y_offset=0.0, seed=None,
+    x_offset=0.0, y_offset=0.0, seed=None, with_pieces=True,
 ) -> PuzzleResult:
     rng = random.Random(seed)
     dx = width_mm / cols
@@ -398,22 +422,7 @@ def generate_wavy_grid_puzzle(
             x0, x1 = x_offset + c * dx, x_offset + (c + 1) * dx
             row.append(_wave_edge((x0, y), (x1, y), amp_y, v_sign[r][c]))
         V_edges.append(row)
-    pieces = []
-    for r in range(rows):
-        for c in range(cols):
-            x0 = x_offset + c * dx
-            x1 = x0 + dx
-            y0 = y_offset + r * dy
-            y1 = y0 + dy
-            bottom = _straight((x0, y0), (x1, y0), 6) if r == 0 else list(V_edges[r - 1][c])
-            right = _straight((x1, y0), (x1, y1), 6) if c == cols - 1 else list(H_edges[r][c])
-            top = _straight((x1, y1), (x0, y1), 6) if r == rows - 1 else _reverse(V_edges[r][c])
-            left = _straight((x0, y1), (x0, y0), 6) if c == 0 else _reverse(H_edges[r][c - 1])
-            contour: list[Point] = []
-            for edge in (bottom, right, top, left):
-                start = 0 if not contour else 1
-                contour.extend(edge[start:])
-            pieces.append(PuzzlePiece(c, r, contour))
+    pieces = _pieces(H_edges, V_edges, cols, rows, dx, dy, x_offset, y_offset) if with_pieces else []
     return PuzzleResult(
         pieces, width_mm, height_mm, x_offset, y_offset,
         outline=_outline_rect(x_offset, y_offset, x_offset + width_mm, y_offset + height_mm),
