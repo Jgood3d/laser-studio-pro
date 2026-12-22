@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 
 from laser_common.cancel import checked
-from laser_common.grbl.streaming import is_sent_line
+from laser_common.grbl.streaming import _GRBL_LINE_RE
 from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode
 
@@ -149,18 +149,19 @@ def parse_preview(gcode_text, layer_colors=None):
     # Section à retrouver après une étiquette de texte (matrice de test) : le texte reste en traits, jamais dans
     # l'image tramée des cases (les traits de lettres, non horizontaux, y seraient écrasés).
     section_before_label = None
+    rapid, overscan, travel = _numbers(), _numbers(), _numbers()
 
     for line in checked(gcode_text.split('\n')):
         raw_line = line.strip()
         if not raw_line:
             continue
         line_idx = None
-        if is_sent_line(raw_line):
+        if raw_line[0] != ';' and _GRBL_LINE_RE.match(raw_line) is not None:      # is_sent_line, sans l'appel
             line_idx = stream_count
             stream_count += 1
 
         try:
-            if raw_line.startswith(';'):
+            if raw_line[0] == ';':
                 if section_before_label is not None and not raw_line.startswith(LABEL_MARKER):
                     kind, name, color, mode = section_before_label
                     section_before_label = None
@@ -186,8 +187,9 @@ def parse_preview(gcode_text, layer_colors=None):
                         mode = normalize_mode(m.group(2))
                 continue
 
-            is_overscan = 'OVERSCAN_' in raw_line.upper()
-            code_part = raw_line.split(';')[0].strip()
+            # Une photo donne des millions de lignes « X12.3 S500 » : rien de plus que nécessaire par ligne.
+            is_overscan = '_' in raw_line and 'OVERSCAN_' in raw_line.upper()
+            code_part = raw_line.split(';', 1)[0].strip() if ';' in raw_line else raw_line
             if not code_part:
                 continue
             tokens = _TOKEN_RE.findall(code_part)
@@ -196,20 +198,16 @@ def parse_preview(gcode_text, layer_colors=None):
 
             nx, ny, g_word, s_word, m_word = cx, cy, None, None, None
             for letter, value in tokens:
-                letter = letter.upper()
-                try:
-                    if letter == 'G':
-                        g_word = int(float(value))
-                    elif letter == 'M':
-                        m_word = int(float(value))
-                    elif letter == 'X':
-                        nx = float(value)
-                    elif letter == 'Y':
-                        ny = float(value)
-                    elif letter == 'S':
-                        s_word = float(value)
-                except ValueError:
-                    pass
+                if letter == 'X' or letter == 'x':
+                    nx = float(value)
+                elif letter == 'S' or letter == 's':
+                    s_word = float(value)
+                elif letter == 'Y' or letter == 'y':
+                    ny = float(value)
+                elif letter == 'G' or letter == 'g':
+                    g_word = int(float(value))
+                elif letter == 'M' or letter == 'm':
+                    m_word = int(float(value))
 
             if g_word is not None:
                 last_modal_g = g_word
@@ -221,9 +219,9 @@ def parse_preview(gcode_text, layer_colors=None):
                 last_modal_s = 0.0
 
             if is_overscan:
-                _add(data.overscan, cx, cy, nx, ny)
+                overscan.extend((cx, cy, nx, ny))
             elif cmd_g == 0:
-                _add(data.rapid, cx, cy, nx, ny)
+                rapid.extend((cx, cy, nx, ny))
             elif cmd_g == 1:
                 if last_modal_s is not None and last_modal_s > 0:
                     # Gravure réelle, dans la couleur de sa section.
@@ -232,8 +230,6 @@ def parse_preview(gcode_text, layer_colors=None):
                     if group is None:
                         group = groups[key] = TraceGroup(kind, name, color, mode)
                         data.groups.append(group)
-                    group.xs.extend([cx, nx, _NAN])
-                    group.ys.extend([cy, ny, _NAN])
                     group.strokes.extend((cx, cy, nx, ny, last_modal_s))
                     if line_idx is not None:
                         data.burn_line_idx.append(line_idx)
@@ -241,27 +237,29 @@ def parse_preview(gcode_text, layer_colors=None):
                 else:
                     # G1 à puissance nulle (laser éteint / M5) : un vrai déplacement, jamais de la
                     # gravure ; affiché comme un G0 pour ne pas se confondre avec un tracé gravé.
-                    _add(data.travel, cx, cy, nx, ny)
+                    travel.extend((cx, cy, nx, ny))
 
             cx, cy = nx, ny
         except Exception:
             # Une ligne isolée mal formée ne doit jamais faire échouer tout l'aperçu.
             continue
-    # Tableaux NumPy sur la même mémoire : rien n'est recopié.
-    for pair in ("rapid", "overscan", "travel"):
-        setattr(data, pair, tuple(np.asarray(values) for values in getattr(data, pair)))
+    # Un trait par appel pendant la lecture (moins d'appels : une photo en donne des millions), puis les suites
+    # « départ, arrivée, NaN » d'un bloc avec NumPy.
+    data.rapid, data.overscan, data.travel = (
+        _xs_ys(np.asarray(seg).reshape(-1, 4)) for seg in (rapid, overscan, travel))
     for group in data.groups:
-        group.xs, group.ys = np.asarray(group.xs), np.asarray(group.ys)
         group.strokes = np.asarray(group.strokes).reshape(-1, 5)
+        group.xs, group.ys = _xs_ys(group.strokes)
     data.burn_line_idx = np.asarray(data.burn_line_idx)
     data.burn_segments = np.asarray(data.burn_segments).reshape(-1, 4)
     return data
 
 
-def _add(pair, x1, y1, x2, y2):
-    xs, ys = pair
-    xs.extend([x1, x2, _NAN])
-    ys.extend([y1, y2, _NAN])
+def _xs_ys(segments):
+    """Suites x et y « départ, arrivée, NaN » de chaque trait d'un tableau (n, ≥4) : x1, y1, x2, y2…"""
+    nan = np.full(len(segments), _NAN)
+    return (np.column_stack((segments[:, 0], segments[:, 2], nan)).ravel(),
+            np.column_stack((segments[:, 1], segments[:, 3], nan)).ravel())
 
 
 def is_raster_group(group, matrix_engrave):

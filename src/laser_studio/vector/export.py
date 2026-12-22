@@ -1,10 +1,12 @@
 """Export du dessin vectoriel en SVG ou en DXF, sans Qt.
 
-Le dessin arrive déjà découpé par calque, en mm, dans le repère du plateau de LSP (origine en bas à gauche,
-Y vers le haut : celui de `VectorObject.world_path`). Ce module ne connaît que des nombres :
+Le dessin arrive en mm, dans le repère du plateau de LSP (origine en bas à gauche, Y vers le haut : celui de
+`VectorObject.world_path`) : en arbre pour le SVG (groupes et tracés, dans l'ordre du dessin), découpé par calque
+pour le DXF. Ce module ne connaît que des nombres :
 
+    items = [ExportGroup("Porte-clés", [ExportShape("#000000", True, shape), ExportShape("#ff0000", False, shape)])]
+    svg = svg_text(items, width_mm=300, height_mm=200, title="Plaque")
     layers = [ExportLayer(name="Découpe", color="#ff3b30", filled=False, shapes=[...])]
-    svg = svg_text(layers, width_mm=300, height_mm=200, title="Plaque")
     dxf = dxf_text(layers, width_mm=300, height_mm=200)
 
 Un `shape` est un objet du dessin : une liste de sous-tracés. Un sous-tracé est une liste de segments,
@@ -12,11 +14,13 @@ le premier est ("M", x, y), les suivants ("L", x, y) ou ("C", x1, y1, x2, y2, x,
 L'adaptateur côté éditeur (controllers/vector_export.py) fait le passage QPainterPath -> segments.
 
 SVG 1.1, écrit avec ElementTree (bien formé et échappé par construction), avec un <title> (nom du document,
-lu par les lecteurs d'écran) : un groupe par calque (calque Inkscape), couleur du calque ; un calque rempli
-(gravure) garde son remplissage en règle pair-impair (les trous restent des trous), les autres sont des traits
-fins (0,1 mm). Les courbes de Bézier sont conservées, y compris celles du texte. Le fichier se relit dans LSP : l'import
-retrouve le calque par la couleur (rouge = découpe, vert = marquage, noir ou gris foncé = gravure) ; c'est à
-l'appelant de donner à chaque calque une couleur que LSP relit comme il faut (controllers/vector_export.py).
+lu par les lecteurs d'écran) : l'arbre du dessin, un <g> par groupe (son nom en inkscape:label), un <path> par
+tracé dans la couleur de son calque, dans l'ordre du dessin. Un tracé d'un calque rempli (gravure) garde son
+remplissage en règle pair-impair (les trous restent des trous), les autres sont des traits fins (0,1 mm). Les
+courbes de Bézier sont conservées, y compris celles du texte. Le fichier se relit dans LSP avec ses groupes, leurs
+noms et l'ordre : l'import retrouve le calque par la couleur (rouge = découpe, vert = marquage, noir ou gris foncé =
+gravure) ; c'est à l'appelant de donner à chaque calque une couleur que LSP relit comme il faut
+(controllers/vector_export.py).
 
 DXF : format R12 (AC1009), le plus largement lu (LightBurn, LibreCAD, QCAD, Inkscape, AutoCAD…), unités en mm.
 Un calque DXF par calque LSP, un POLYLINE par sous-tracé ; les courbes sont aplanies à 0,01 mm près
@@ -57,6 +61,22 @@ class ExportLayer:
     color: str = "#000000"
     filled: bool = False
     shapes: list = field(default_factory=list)
+
+
+@dataclass
+class ExportShape:
+    """Un tracé du SVG : la couleur « #rrggbb » de son calque, s'il est rempli (gravure), et ses sous-tracés."""
+    color: str
+    filled: bool
+    subpaths: list
+
+
+@dataclass
+class ExportGroup:
+    """Un groupe du SVG : son nom (« » : sans nom) et son contenu, ExportShape ou ExportGroup, du dessous vers le
+    dessus."""
+    name: str
+    items: list = field(default_factory=list)
 
 
 # -- géométrie
@@ -156,9 +176,28 @@ def _hex_color(color):
     return "#000000"
 
 
-def svg_text(layers, width_mm, height_mm, title=""):
-    """Le dessin en SVG 1.1 : 1 unité = 1 mm, `width` et `height` en mm, un groupe (calque Inkscape) par calque.
-    `title` : nom du document (élément <title>), omis s'il est vide."""
+def _paint(shape):
+    """Attributs de couleur d'un tracé : rempli en pair-impair (gravure), sinon trait fin."""
+    color = _hex_color(shape.color)
+    if shape.filled:
+        return {"fill": color, "fill-rule": "evenodd", "stroke": "none"}
+    return {"fill": "none", "stroke": color, "stroke-width": _num(HAIRLINE_MM), "stroke-linejoin": "round"}
+
+
+def _write_items(parent, items, height_mm):
+    for item in items:
+        if isinstance(item, ExportGroup):
+            group = ET.SubElement(parent, "g", {"inkscape:label": item.name} if item.name else {})
+            _write_items(group, item.items, height_mm)
+            continue
+        data = _path_data(item.subpaths, height_mm)
+        if data:
+            ET.SubElement(parent, "path", {"d": data, **_paint(item)})
+
+
+def svg_text(items, width_mm, height_mm, title=""):
+    """Le dessin `items` (ExportShape et ExportGroup, du dessous vers le dessus) en SVG 1.1 : 1 unité = 1 mm,
+    `width` et `height` en mm. `title` : nom du document (élément <title>), omis s'il est vide."""
     # Espaces de noms écrits tels quels (xmlns, inkscape:…) : ET.register_namespace changerait tout le module ET.
     root = ET.Element("svg", {
         "xmlns": SVG_NS, "xmlns:inkscape": INKSCAPE_NS, "version": "1.1",
@@ -167,18 +206,7 @@ def svg_text(layers, width_mm, height_mm, title=""):
     })
     if title:
         ET.SubElement(root, "title").text = title
-    for index, layer in enumerate(layers, start=1):
-        color = _hex_color(layer.color)
-        if layer.filled:
-            paint = {"fill": color, "fill-rule": "evenodd", "stroke": "none"}
-        else:
-            paint = {"fill": "none", "stroke": color, "stroke-width": _num(HAIRLINE_MM), "stroke-linejoin": "round"}
-        group = ET.SubElement(root, "g", {"id": f"layer{index}", "inkscape:groupmode": "layer",
-                                          "inkscape:label": layer.name, **paint})
-        for shape in layer.shapes:
-            data = _path_data(shape, height_mm)
-            if data:
-                ET.SubElement(group, "path", {"d": data})
+    _write_items(root, items, height_mm)
     ET.indent(root)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
 

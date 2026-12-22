@@ -517,6 +517,7 @@ class FullLaserStudio(QMainWindow):
         self.job.generated.connect(display.show_generated)
         self.job.failed.connect(display.generation_failed)
         self.job.stopped.connect(display.generation_stopped)
+        self.job.reading.connect(display.show_reading)
         self.job.imported.connect(display.show_imported)
         self.job.cleared.connect(display.clear)
         self.tab_vector_2d.display_options_changed.connect(display.redraw)

@@ -6,27 +6,26 @@ découpé, on demande où l'enregistrer et on écrit :
     exporter = VectorExporter(editor)        # editor.exporter
     exporter.export("svg")                   # ou "dxf" ; renvoie le chemin enregistré, ou "" si rien n'a été écrit
 
-Ce qui part dans le fichier est ce que le G-Code gravera : les objets des calques actifs, chacun sur son calque
-(un groupe booléen donne son tracé résultant). Les objets sur le calque « Ignoré » et ceux d'un calque
+Ce qui part dans le fichier est ce que le G-Code gravera : les objets des calques actifs, chacun dans la couleur de
+son calque (un groupe booléen donne son tracé résultant). Le SVG garde l'arbre du dessin (groupes, noms, ordre) ;
+le DXF range les tracés par calque. Les objets sur le calque « Ignoré » et ceux d'un calque
 désactivé n'y sont pas ; un objet masqué par l'œil, lui, y est (il reste gravé). Les images gravées (raster)
 ne sont pas exportées : le fichier est vectoriel, et l'utilisateur en est prévenu.
 """
 import os
 
+from PyQt6.QtGui import QTransform
+
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.models.layers import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF
+from laser_studio.models.vector_objects import GroupObject
 from laser_studio.vector import export
 from laser_studio.vector.svg_import import ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK
 from laser_studio.vector.svg_tree_import import color_role
 
 log = get_logger()
 
-# Format -> (fonction d'écriture, filtre de la boîte d'enregistrement).
-FORMATS = {
-    "svg": (export.svg_text, "SVG (*.svg)"),
-    "dxf": (export.dxf_text, "DXF (*.dxf)"),
-}
 
 
 # Mode du calque -> (rôle que l'import SVG de LSP relit d'une couleur, couleur conventionnelle de ce rôle :
@@ -88,6 +87,42 @@ def collect_layers(objects, layers):
     return [layer for layer in ordered if layer.shapes], skipped_rasters
 
 
+def collect_tree(objects, layers):
+    """(arbre du dessin pour le SVG : ExportShape et ExportGroup dans l'ordre des objets, nombre d'images raster
+    laissées de côté). Mêmes tracés que collect_layers ; un simple groupe reste un groupe (vide : omis), un groupe
+    booléen donne son tracé résultant."""
+    paints = {layer.id: (export_color(layer), layer.mode == MODE_FILL) for layer in layers.layers if layer.enabled}
+
+    def items(obj, outer):
+        if obj.is_ignored():
+            return []
+        if isinstance(obj, GroupObject) and not obj.is_boolean() and not obj.is_construction():
+            # Les objets d'un groupe sont gardés à leur place du groupement : placement() les y ramène.
+            inner = obj.placement() * outer
+            content = [item for child in obj.children for item in items(child, inner)]
+            return [export.ExportGroup(obj.name, content)] if content else []
+        shapes = []
+        for layer_id, path in obj.engraving_parts():
+            subpaths = path_to_subpaths(outer.map(path)) if layer_id in paints else []
+            if subpaths:
+                shapes.append(export.ExportShape(*paints[layer_id], subpaths))
+        return shapes
+
+    tree, skipped_rasters = [], 0
+    for obj in objects:
+        if not obj.is_ignored():
+            skipped_rasters += len(obj.raster_parts())
+        tree.extend(items(obj, QTransform()))
+    return tree, skipped_rasters
+
+
+# Format -> (contenu du dessin, fonction d'écriture, filtre de la boîte d'enregistrement).
+FORMATS = {
+    "svg": (collect_tree, export.svg_text, "SVG (*.svg)"),
+    "dxf": (collect_layers, export.dxf_text, "DXF (*.dxf)"),
+}
+
+
 class VectorExporter:
     """`editor` : VectorEditorController (document, calques, machine, boîtes de dialogue)."""
 
@@ -97,9 +132,9 @@ class VectorExporter:
     def export(self, kind):
         """Enregistre le dessin en `kind` (« svg » ou « dxf ») dans un fichier choisi par l'utilisateur."""
         editor = self.editor
-        write, file_filter = FORMATS[kind]
-        layers, skipped_rasters = collect_layers(editor.document.closed_objects(), editor.layers)
-        if not layers:
+        collect, write, file_filter = FORMATS[kind]
+        content, skipped_rasters = collect(editor.document.closed_objects(), editor.layers)
+        if not content:
             editor.dialogs.info(tr("vector.export_empty_title"), tr("vector.export_empty"))
             return ""
         path = editor.dialogs.save_file(
@@ -112,7 +147,7 @@ class VectorExporter:
         try:
             # SVG : le nom du fichier devient le titre du document (<title>) ; le DXF R12 n'en a pas.
             title = {"title": os.path.splitext(os.path.basename(path))[0]} if kind == "svg" else {}
-            text = write(layers, editor.machine.bed_w, editor.machine.bed_h, **title)
+            text = write(content, editor.machine.bed_w, editor.machine.bed_h, **title)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
         except Exception as e:  # disque plein, dossier protégé… : on le dit, le dessin n'est pas touché

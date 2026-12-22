@@ -130,6 +130,11 @@ class JobDisplay(QObject):
         if not self.automatic():
             self._show_preview()
 
+    def show_reading(self, reading):
+        """« Lecture du G-Code… » dans la barre d'état pendant la lecture d'un fichier importé
+        (JobController.reading)."""
+        self.status_bar.show_busy(tr("gcode.reading") if reading else "")
+
     def show_imported(self, gcode_text, path):
         """Affiche un fichier G-Code importé (JobController.import_gcode) dans
         la console et l'aperçu 2D."""

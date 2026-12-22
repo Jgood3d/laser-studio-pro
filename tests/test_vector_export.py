@@ -36,64 +36,76 @@ def sample_layers():
     ]
 
 
+def sample_tree():
+    """Le dessin des SvgTests : un groupe nommé qui mêle deux calques, avec un groupe imbriqué sans nom, puis un
+    trait ouvert hors groupe."""
+    return [
+        ex.ExportGroup("Plaque", [
+            ex.ExportShape("#0a84ff", True, [rect(10, 20, 30, 40), rect(15, 25, 20, 30)]),       # avec un trou
+            ex.ExportGroup("", [ex.ExportShape("#ff3b30", False, [circle(50, 50, 10)])]),
+        ]),
+        ex.ExportShape("#ff3b30", False, [[("M", 0, 0), ("L", 5, 0)]]),
+    ]
+
+
 class SvgTests(unittest.TestCase):
     def setUp(self):
-        self.root = ET.fromstring(ex.svg_text(sample_layers(), 100, 200))
-        self.groups = self.root.findall(f"{SVG}g")
+        self.root = ET.fromstring(ex.svg_text(sample_tree(), 100, 200))
+        self.group = self.root.find(f"{SVG}g")
+        self.engraved = self.group.find(f"{SVG}path")
+        self.circle = self.group.find(f"{SVG}g").find(f"{SVG}path")
 
     def test_size_in_mm_with_matching_viewbox(self):
         self.assertEqual(self.root.get("width"), "100mm")
         self.assertEqual(self.root.get("height"), "200mm")
         self.assertEqual(self.root.get("viewBox"), "0 0 100 200")
 
-    def test_one_inkscape_layer_per_layer(self):
-        self.assertEqual([g.get(f"{INK}label") for g in self.groups], ["Gravure", "Découpe"])
-        self.assertTrue(all(g.get(f"{INK}groupmode") == "layer" for g in self.groups))
+    def test_the_drawing_tree_is_kept_in_order_without_inkscape_layers(self):
+        self.assertEqual([child.tag for child in self.root], [f"{SVG}g", f"{SVG}path"])
+        self.assertEqual([child.tag for child in self.group], [f"{SVG}path", f"{SVG}g"])
+        self.assertEqual(self.group.get(f"{INK}label"), "Plaque")
+        self.assertIsNone(self.group.find(f"{SVG}g").get(f"{INK}label"))       # groupe sans nom
+        self.assertFalse([g for g in self.root.iter(f"{SVG}g") if g.get(f"{INK}groupmode")])
 
     def test_y_axis_is_flipped_for_svg(self):
         # Le plateau a l'origine en bas à gauche ; le SVG en haut à gauche : y' = 200 - y.
-        d = self.groups[0].find(f"{SVG}path").get("d")
-        self.assertTrue(d.startswith("M10 180 L30 180 L30 160 L10 160 Z"), d)
+        self.assertTrue(self.engraved.get("d").startswith("M10 180 L30 180 L30 160 L10 160 Z"))
 
     def test_holes_stay_in_the_same_path_with_evenodd(self):
-        paths = self.groups[0].findall(f"{SVG}path")
-        self.assertEqual(len(paths), 1)
-        self.assertEqual(paths[0].get("d").count("M"), 2)
-        self.assertEqual(self.groups[0].get("fill-rule"), "evenodd")
-        self.assertEqual(self.groups[0].get("fill"), "#0a84ff")
+        self.assertEqual(self.engraved.get("d").count("M"), 2)
+        self.assertEqual(self.engraved.get("fill-rule"), "evenodd")
+        self.assertEqual(self.engraved.get("fill"), "#0a84ff")
 
-    def test_cut_layers_are_hairlines_without_fill(self):
-        cut = self.groups[1]
-        self.assertEqual(cut.get("fill"), "none")
-        self.assertEqual(cut.get("stroke"), "#ff3b30")
-        self.assertEqual(cut.get("stroke-width"), "0.1")
+    def test_cut_paths_are_hairlines_without_fill(self):
+        self.assertEqual(self.circle.get("fill"), "none")
+        self.assertEqual(self.circle.get("stroke"), "#ff3b30")
+        self.assertEqual(self.circle.get("stroke-width"), "0.1")
 
     def test_curves_are_kept_as_beziers(self):
-        d = self.groups[1].findall(f"{SVG}path")[0].get("d")
+        d = self.circle.get("d")
         self.assertEqual(d.count("C"), 4)
         self.assertTrue(d.endswith("Z"))
 
     def test_open_path_is_not_closed(self):
-        d = self.groups[1].findall(f"{SVG}path")[1].get("d")
-        self.assertEqual(d, "M0 200 L5 200")
+        self.assertEqual(self.root.find(f"{SVG}path").get("d"), "M0 200 L5 200")
 
     def test_svg_1_1_without_title_when_none_is_given(self):
         self.assertEqual(self.root.get("version"), "1.1")
         self.assertIsNone(self.root.find(f"{SVG}title"))
 
     def test_title_comes_first_and_is_escaped(self):
-        root = ET.fromstring(ex.svg_text(sample_layers(), 100, 200, title="Plaque <1> & co"))
+        root = ET.fromstring(ex.svg_text(sample_tree(), 100, 200, title="Plaque <1> & co"))
         self.assertEqual(root[0].tag, f"{SVG}title")
         self.assertEqual(root[0].text, "Plaque <1> & co")
 
-    def test_layer_name_is_escaped(self):
-        layer = ex.ExportLayer('A "b" <c> & d', "#000000", False, [[rect(0, 0, 1, 1)]])
-        root = ET.fromstring(ex.svg_text([layer], 10, 10))
+    def test_group_name_is_escaped(self):
+        group = ex.ExportGroup('A "b" <c> & d', [ex.ExportShape("#000000", False, [rect(0, 0, 1, 1)])])
+        root = ET.fromstring(ex.svg_text([group], 10, 10))
         self.assertEqual(root.find(f"{SVG}g").get(f"{INK}label"), 'A "b" <c> & d')
 
     def test_invalid_color_falls_back_to_black(self):
-        layer = ex.ExportLayer("x", "rouge", False, [[rect(0, 0, 1, 1)]])
-        self.assertEqual(ET.fromstring(ex.svg_text([layer], 10, 10)).find(f"{SVG}g").get("stroke"), "#000000")
+        shape = ex.ExportShape("rouge", False, [rect(0, 0, 1, 1)])
+        self.assertEqual(ET.fromstring(ex.svg_text([shape], 10, 10)).find(f"{SVG}path").get("stroke"), "#000000")
 
 
 class DxfTests(unittest.TestCase):
