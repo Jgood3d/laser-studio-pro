@@ -45,10 +45,10 @@ TEXTS = {
         "es": "Puzzle {nx}×{ny} — {count} piezas ({w:.1f}×{h:.1f} mm) generado en la capa de corte.",
     },
     "puzzle.err.piece_too_small": {
-        "fr": "Pièces trop petites ({side:.1f} mm). Réduis le nombre de colonnes/lignes (minimum ~3 mm par pièce).",
+        "fr": "Pièces trop petites ({side:.1f} mm). Réduisez le nombre de colonnes/lignes (minimum ~3 mm par pièce).",
         "en": "Pieces too small ({side:.1f} mm). Reduce columns/rows (about 3 mm minimum per piece).",
         "de": "Teile zu klein ({side:.1f} mm). Weniger Spalten/Zeilen (mind. ca. 3 mm pro Teil).",
-        "es": "Piezas demasiado pequeñas ({side:.1f} mm). Reduce columnas/filas (mín. ~3 mm por pieza).",
+        "es": "Piezas demasiado pequeñas ({side:.1f} mm). Reduzca columnas/filas (mín. ~3 mm por pieza).",
     },
     "puzzle.err.tab_too_deep": {
         "fr": "Tenons trop profonds (ratio {value:.2f}). Maximum 0,40.",

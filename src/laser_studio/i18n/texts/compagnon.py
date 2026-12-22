@@ -8,13 +8,13 @@ TEXTS = {
     },
     "compagnon.intro": {
         "fr": "Le Compagnon est un petit ordinateur (Raspberry Pi…) branché au graveur : il reçoit les gravures "
-              "et les fait lui-même, même quand ce poste est éteint. Appaire-le une fois pour l'utiliser.",
+              "et les fait lui-même, même quand ce poste est éteint. Appairez-le une fois pour l'utiliser.",
         "en": "The Compagnon is a small computer (Raspberry Pi…) plugged into the engraver: it receives the jobs "
               "and engraves them itself, even when this computer is off. Pair it once to use it.",
         "de": "Der Compagnon ist ein kleiner Rechner (Raspberry Pi…) am Gravierer: Er empfängt die Aufträge und "
               "graviert sie selbst, auch wenn dieser Rechner aus ist. Einmal koppeln, dann nutzen.",
         "es": "El Compagnon es un pequeño ordenador (Raspberry Pi…) conectado al grabador: recibe los trabajos y "
-              "los graba él mismo, incluso con este ordenador apagado. Emparéjalo una vez para usarlo.",
+              "los graba él mismo, incluso con este ordenador apagado. Emparéjelo una vez para usarlo.",
     },
     "compagnon.known_box": {
         "fr": "Compagnons appairés", "en": "Paired Compagnons",
@@ -66,16 +66,16 @@ TEXTS = {
         "de": "Suche im Netzwerk…", "es": "Buscando en la red…",
     },
     "compagnon.nothing_found": {
-        "fr": "Aucun Compagnon trouvé : saisis son adresse ci-dessous.",
+        "fr": "Aucun Compagnon trouvé : saisissez son adresse ci-dessous.",
         "en": "No Compagnon found: type its address below.",
         "de": "Kein Compagnon gefunden: Adresse unten eingeben.",
-        "es": "Ningún Compagnon encontrado: escribe su dirección abajo.",
+        "es": "Ningún Compagnon encontrado: escriba su dirección abajo.",
     },
     "compagnon.no_discovery": {
-        "fr": "Recherche automatique indisponible (module zeroconf absent) : saisis l'adresse du Compagnon.",
+        "fr": "Recherche automatique indisponible (module zeroconf absent) : saisissez l'adresse du Compagnon.",
         "en": "Automatic search unavailable (zeroconf module missing): type the Compagnon's address.",
         "de": "Automatische Suche nicht verfügbar (Modul zeroconf fehlt): Adresse des Compagnon eingeben.",
-        "es": "Búsqueda automática no disponible (falta el módulo zeroconf): escribe la dirección del Compagnon.",
+        "es": "Búsqueda automática no disponible (falta el módulo zeroconf): escriba la dirección del Compagnon.",
     },
     "compagnon.refresh": {"fr": "Rechercher", "en": "Search", "de": "Suchen", "es": "Buscar"},
     "compagnon.address": {"fr": "Adresse :", "en": "Address:", "de": "Adresse:", "es": "Dirección:"},
