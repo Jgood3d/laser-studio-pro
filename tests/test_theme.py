@@ -91,3 +91,15 @@ class LiveIconTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(THEMES is None, "PyQt6 non importable ici")
+class ComboArrowTests(unittest.TestCase):
+    def test_every_list_keeps_its_down_arrow(self):
+        """Les thèmes modernes stylent la zone de la flèche des listes déroulantes, ce qui efface celle de Qt : sans
+        image de flèche, la liste des polices ou du mode ne montrait plus qu'elle se déroule."""
+        from laser_studio.ui.app.theme import _modern_stylesheet
+        modern = {name: colors for name, colors in THEMES.items() if colors.get("modern")}
+        self.assertTrue(modern)
+        for name, colors in modern.items():
+            self.assertRegex(_modern_stylesheet(colors), r"QComboBox::down-arrow \{\s*image: url\(", name)
