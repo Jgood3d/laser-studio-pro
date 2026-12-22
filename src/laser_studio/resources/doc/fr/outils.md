@@ -119,6 +119,27 @@ rapproché jusqu'à mordre la pièce elle-même (de la valeur de
 **Chevauchement**), même quand une lettre penchée ou un îlot écarte le
 bord du cadre : il ne flotte jamais à côté.
 
+En haut de la fenêtre, le tableau liste les porte-clés à fabriquer : une
+ligne par prénom (ou par image, avec la source **Image**), et dans la
+colonne **Exemplaires**, combien en faire. **Ajouter** crée une ligne
+(double-cliquez ou tapez pour écrire le prénom ; avec une image, choisissez
+un ou plusieurs fichiers), **Retirer** enlève les lignes choisies.
+**Coller une liste** ajoute les prénoms copiés ailleurs (tableur, texte),
+un par ligne, et **Importer un CSV…** ceux d'une colonne d'un fichier
+CSV. Les réglages en dessous (police, hauteur, bordure, mode, anneau…)
+valent pour toutes les lignes. Prénoms et images restent dans deux listes
+séparées : changer de source ne perd rien.
+
+Avec un seul porte-clés, l'aperçu le montre seul. Dès qu'il y en a
+plusieurs, il montre la planche entière, exemplaires compris, rangée
+comme elle sera posée sur la feuille de l'imbrication (la taille du
+plateau par défaut ; une pièce peut y être tournée d'un quart de tour
+pour gagner de la place, jamais posée à l'envers). Sous l'aperçu : le nombre de porte-clés et la feuille ; le bouton
+dit ce qu'il fera, par exemple **Poser 10 porte-clés**. Une pièce sans
+place sur la feuille est signalée sur l'aperçu. **Écart**, dans la section
+**Planche**, règle l'espace entre deux pièces. La vue **3D** montre la
+plaque de la ligne choisie.
+
 Les réglages sont rangés en sections : **Texte** (ou **Image** et
 **Gravure** pour une image), **Plaque**, **Anneau**, **Planche** et
 **Calques**. Un clic sur le titre d'une section la replie ou la déplie ;
@@ -129,8 +150,6 @@ leur champ, et les deux diamètres de l'anneau sont sur la même ligne. Le
 mode (gravé, 2 couches, lettres à coller) et la position de l'anneau se
 choisissent d'un clic sur des boutons côte à côte ; l'infobulle de chaque
 mode l'explique. **G** et **I**, à côté de la police : gras et italique.
-Quand des modèles attendent sur la planche, le bouton **Importer** devient
-**Poser la planche**.
 
 Une valeur qui empêche de fabriquer la pièce (trou plus grand que
 l'anneau, image illisible…) est encadrée en rouge, et sa section se
@@ -143,11 +162,12 @@ chaque tracé (découpe en rouge, gravure ou contour en bleu, lettres
 découpées en vert, selon le mode). Les loupes, la molette ou Ctrl++ et
 Ctrl+- zooment ; tirez l'aperçu pour vous déplacer, et **Cadrer** (ou un
 double-clic) revient à la pièce entière. Sous l'aperçu : « Aperçu à jour »
-et les dimensions de la pièce.
+et les dimensions de la pièce (ou de la planche).
 
 L'aperçu se calcule à part : la fenêtre répond pendant le calcul, et
 « Calcul de l'aperçu… » s'affiche sous l'aperçu s'il dure.
-**Importer** reprend la pièce de l'aperçu, sans la recalculer.
+**Importer** (ou **Poser 10 porte-clés**) reprend la pièce ou la planche
+de l'aperçu, sans la recalculer.
 
 ## Mettre en page
 

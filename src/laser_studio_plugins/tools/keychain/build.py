@@ -1,4 +1,10 @@
 """Porte-clés prénom ou image : arguments de la fenêtre et fabrication des pièces (seule ou en planche)."""
+import copy
+import dataclasses
+import os
+import threading
+from collections import OrderedDict
+
 from laser_studio.plugin_api import (
     GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, group_piece_image, merge_path_objects,
     path_object, piece_images, place_at_job_offset, raster_algo, tr,
@@ -6,13 +12,70 @@ from laser_studio.plugin_api import (
 
 
 def request(ctx, saved):
-    # Position du job actuelle : sans elle (None), la fenêtre n'affiche pas le champ.
-    return ctx.layers, saved, ctx.job_offset()
+    # Position du job actuelle : sans elle (None), la fenêtre n'affiche pas le champ. La feuille : celle où la
+    # planche sera rangée, montrée telle quelle dans l'aperçu.
+    return ctx.layers, saved, ctx.job_offset(), ctx.sheet_default()
+
+
+def for_value(params, value):
+    """Les réglages communs `params` appliqués à une ligne de la liste : son prénom, ou son fichier en mode image."""
+    single = copy.copy(params)
+    if params.image is not None:
+        single.image = dataclasses.replace(params.image, image_path=value)
+    else:
+        single.text = value
+    return single
+
+
+# Porte-clés déjà calculés pour un prénom (clé : prénom + réglages communs + police) : changer un prénom de la liste
+# ne recalcule que lui. Pas les images : leur fichier peut changer sous le même nom (image.py a son propre cache).
+_NAME_CACHE = OrderedDict()
+_NAME_CACHE_MAX = 300          # au-delà des MAX_COPIES (200) de la planche
+_NAME_LOCK = threading.Lock()  # fil de l'aperçu et fil de l'interface
+
+
+def clear_cache():
+    """Oublie les porte-clés gardés (fenêtre fermée)."""
+    with _NAME_LOCK:
+        _NAME_CACHE.clear()
+
+
+def _keychain(params, font):
+    from . import generator as keychain_generator
+    if params.image is not None:
+        return keychain_generator.build_keychain(params, *font)
+    key = repr(vars(params)), tuple(font)
+    with _NAME_LOCK:
+        if key in _NAME_CACHE:
+            _NAME_CACHE.move_to_end(key)
+            return _NAME_CACHE[key]
+    result = keychain_generator.build_keychain(params, *font)   # hors du verrou : peut durer
+    with _NAME_LOCK:
+        _NAME_CACHE[key] = result
+        while len(_NAME_CACHE) > _NAME_CACHE_MAX:
+            _NAME_CACHE.popitem(last=False)
+    return result
+
+
+def sheet_entries(params, font, rows):
+    """Modèles de la planche (sheet.SheetEntry) : un porte-clés par ligne `rows` [(valeur, exemplaires)], aux
+    réglages communs. Lève KeychainError si une ligne est impossible."""
+    from . import sheet as keychain_sheet
+
+    return [keychain_sheet.SheetEntry(os.path.basename(value) if params.image is not None else value,
+                                      _keychain(for_value(params, value), font), copies)
+            for value, copies in rows]
+
+
+def plan_sheet(params, font, rows, sheet_w, sheet_h, gap):
+    """Planche des lignes `rows`, rangée sur la feuille. Lève aussi sheet.SheetError (planche impossible)."""
+    from . import sheet as keychain_sheet
+    return keychain_sheet.build_sheet(sheet_entries(params, font, rows), sheet_w, sheet_h, gap)
 
 
 def build(ctx, choice):
-    """La base découpée et la gravure. Avec une planche (`choice.sheet_entries` : les modèles ajoutés dans la
-    fenêtre, ou le modèle affiché en plusieurs exemplaires), tous les modèles sont rangés ensemble sur la feuille."""
+    """La base découpée et la gravure. Avec une planche (`choice.sheet_entries` : un porte-clés par ligne de la
+    liste, exemplaires compris), tous sont rangés ensemble sur la feuille."""
     from . import generator as keychain_generator   # à la première utilisation (polices)
 
     entries = getattr(choice, "sheet_entries", None)
@@ -31,14 +94,17 @@ def build(ctx, choice):
 
 def _sheet_place(ctx, entries, choice):
     """Range tous les modèles de la planche sur la feuille (imbrication) et les pose : découpes, gravures
-    vectorielles et, s'il y a des images raster, une image liée à chaque pièce."""
+    vectorielles et, s'il y a des images raster, une image liée à chaque pièce. La planche de l'aperçu
+    (`choice.plan`), si elle est à jour, est posée telle quelle, sans refaire le rangement."""
     from . import sheet as keychain_sheet
 
     sheet_w, sheet_h = ctx.sheet_default()
+    plan = getattr(choice, "plan", None)
     try:
         with ctx.busy():
-            plan = keychain_sheet.build_sheet(entries, sheet_w, sheet_h,
-                                              float(getattr(choice, "gap", keychain_sheet.DEFAULT_GAP_MM)))
+            if plan is None:
+                plan = keychain_sheet.build_sheet(entries, sheet_w, sheet_h,
+                                                  float(getattr(choice, "gap", keychain_sheet.DEFAULT_GAP_MM)))
             keychain_sheet.save_image(plan)
     except keychain_sheet.SheetError as e:
         ctx.dialogs.warning(tr("keychain.title"), tr(f"keychain.sheet.err.{e.code}").format(**e.info))

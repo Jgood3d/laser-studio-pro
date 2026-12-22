@@ -108,7 +108,8 @@ class EditorForms:
         - box : (layers, bed_w, bed_h, saved) ;
         - puzzle : (layers, bed_w, bed_h, saved, target_image_rect) ;
         - ornament : (layers, saved, sheet) ;
-        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None) ;
+        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None, feuille de la
+          planche (largeur, hauteur)) ;
         - garland : (layers, saved).
 
         Renvoie (clé, choix) pour le générateur validé, ou None si annulé :
@@ -119,7 +120,8 @@ class EditorForms:
         - ornament : balls (liste de (prénom, params), au moins une), font (famille, gras, italique),
           sheet (largeur, hauteur), cut_layer, engrave_layer, settings ;
         - keychain : params, font, cut_layer, engrave_layer, settings, job_offset (X, Y voulus, ou None), sheet_entries
-          (liste de SheetEntry de la planche, ou None : pose du seul modèle affiché), gap (mm entre pièces) ;
+          (liste de SheetEntry de la planche, ou None : un seul porte-clés), plan (planche de l'aperçu, ou None),
+          gap (mm entre pièces) ;
         - garland : params, font, cut_layer, engrave_layer, settings."""
         # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog

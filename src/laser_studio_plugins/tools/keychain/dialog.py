@@ -1,25 +1,28 @@
 """Dialogue « Porte-clés prénom » (façon NameKey) : aperçu en direct découpe + gravure."""
 import os
 
+import numpy as np
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget,
-    QToolButton, QVBoxLayout,
-    QWidget,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton, QScrollArea, QTableView, QTabWidget,
+    QToolButton, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import (
     MODE_CUT, generator_error_text, get_current_language, get_logger, plate_3d, plate_texture, tr,
 )
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, BackgroundPreview, add_csv_button, double_spin,
-    fit_scroll_width, layer_label, palette_icon, texture_from_pil, theme_color, zoom_shortcuts,
+    ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, BackgroundPreview, double_spin,
+    fit_scroll_width, import_names, layer_label, palette_icon, texture_from_pil, theme_color, zoom_shortcuts,
 )
 
+from . import build as kb
 from . import generator as kg
 from . import image as ki
+from .sheet import SheetError, SheetPlan
+from .rows import COPIES, VALUE, KeychainRows, rows_from_settings, split_lines
 from .widgets import ChoiceButtons, Section, with_slider
 
 
@@ -37,10 +40,9 @@ SECTIONS = ("text", "image", "engraving", "plate", "ring", "sheet", "layers")
 # Champ(s) en cause pour chaque code d'erreur (KeychainError, et KeychainImageError qui garde son code) : encadrés
 # en rouge (propriété « error » du thème), leur section dépliée
 ERROR_FIELDS = {
-    "empty_text": ("edit_text",), "text_height": ("spin_text_h",), "margin": ("spin_margin",),
+    "empty_text": ("table",), "text_height": ("spin_text_h",), "margin": ("spin_margin",),
     "ring_position": ("combo_ring",), "ring_outer": ("spin_ring_d",), "ring_hole": ("spin_hole_d",),
-    "no_image": ("edit_image",), "image_missing": ("edit_image",), "image_unreadable": ("edit_image",),
-    "image_empty": ("edit_image",),
+    "no_image": ("table",), "image_missing": ("table",), "image_unreadable": ("table",), "image_empty": ("table",),
     "image_height": ("spin_image_h",), "image_too_large": ("spin_image_h",), "image_engrave": ("combo_engrave",),
     "shape": ("combo_shape",), "corner": ("spin_corner",), "mask_source": ("combo_mask",),
     "ai_unavailable": ("combo_mask",), "ai_failed": ("combo_mask",), "threshold": ("spin_threshold",),
@@ -48,6 +50,7 @@ ERROR_FIELDS = {
     "contrast": ("spin_contrast",),
 }
 COMBO_CHARS = 14             # largeur des listes (caractères) : un libellé long ne doit pas élargir la colonne
+DEFAULT_SHEET = (400.0, 300.0)   # feuille de la planche si la fenêtre n'en reçoit pas (mm)
 
 
 class KeychainPreview(QWidget):
@@ -123,7 +126,14 @@ class KeychainPreview(QWidget):
         base_opacity = GHOST_OPACITY if faded else 1.0
         p.setOpacity(base_opacity)
 
-        if result and result.base_contours:
+        # Planche (ou ancien lot) : chaque pièce porte ses tracés ; un porte-clés seul est sa propre pièce
+        pieces = (getattr(result, "pieces", None) or [result]) if result else []
+
+        def gather(attr):
+            return [c for piece in pieces for c in (getattr(piece, attr, None) or [])]
+
+        base = gather("base_contours")
+        if base:
             w = max(result.width, 1e-6)
             h = max(result.height, 1e-6)
             pad = 24
@@ -147,8 +157,8 @@ class KeychainPreview(QWidget):
             raster = getattr(result, "engrave", "") == "raster" and box
 
             # --- Pièce GAUCHE (fond) ---
-            if result.base_contours:
-                base_qp = to_qpath(result.base_contours)
+            if base:
+                base_qp = to_qpath(base)
                 p.setBrush(QColor(201, 164, 107, 75))
                 p.setPen(QPen(QColor("#ff4b4b"), 1.6))
                 p.drawPath(base_qp)
@@ -181,21 +191,21 @@ class KeychainPreview(QWidget):
 
             if two:
                 # Contour fin du prénom (guide de collage)
-                if getattr(result, "outline_contours", None):
-                    out_qp = to_qpath(result.outline_contours)
+                if gather("outline_contours"):
+                    out_qp = to_qpath(gather("outline_contours"))
                     p.setBrush(Qt.BrushStyle.NoBrush)
                     p.setPen(QPen(QColor("#4da6ff"), 1.4))
                     p.drawPath(out_qp)
 
                 # --- Pièce DROITE (dessus) ---
-                top_base = getattr(result, "top_base_contours", None) or []
+                top_base = gather("top_base_contours")
                 if top_base:
                     top_qp = to_qpath(top_base)
                     p.setBrush(QColor(201, 164, 107, 55))
                     p.setPen(QPen(QColor("#ff4b4b"), 1.6))
                     p.drawPath(top_qp)
 
-                top_text = getattr(result, "top_text_contours", None) or []
+                top_text = gather("top_text_contours")
                 if top_text:
                     letters_qp = to_qpath(top_text)
                     p.setBrush(QColor(120, 220, 140, 180))
@@ -203,13 +213,13 @@ class KeychainPreview(QWidget):
                     p.drawPath(letters_qp)
             else:
                 # Classique : texte gravé. Lettres à coller : le même texte gravé = repère de placement
-                if result.text_contours:
-                    text_qp = to_qpath(result.text_contours)
+                if gather("text_contours"):
+                    text_qp = to_qpath(gather("text_contours"))
                     p.setBrush(QColor(77, 166, 255, 160))
                     p.setPen(QPen(QColor("#4da6ff"), 1.0))
                     p.drawPath(text_qp)
                 # --- Pièce DROITE : les lettres seules, découpées, à coller sur la gravure ---
-                glue_letters = getattr(result, "top_text_contours", None) or []
+                glue_letters = gather("top_text_contours")
                 if glue and glue_letters:
                     letters_qp = to_qpath(glue_letters)
                     p.setBrush(QColor(120, 220, 140, 180))
@@ -239,6 +249,8 @@ class KeychainPreview(QWidget):
         sinon le cadrage de l'aperçu part en vrille. Conversion PIL → QImage toujours en RGBA8888
         (lignes 4-octets alignées : Format_RGB888 sans bytesPerLine fausse l'image).
         """
+        if getattr(result, "preview_image", None) is not None:    # planche : image composée, déjà en mémoire
+            return result.preview_image
         path = getattr(result, "image_path", "")
         bright = int(getattr(result, "brightness", 0) or 0)
         contrast = int(getattr(result, "contrast", 0) or 0)
@@ -295,10 +307,11 @@ class KeychainGeneratorDialog(QDialog):
     """`job_offset` : (X, Y) actuels de « Position du job » (mm), ou None. Le champ « Position du job » en part et
     n'apparaît que s'il est donné : ce n'est pas un réglage du porte-clés, il vient du job et y retourne."""
 
-    ok_text_changed = pyqtSignal()           # texte du bouton OK changé (« Poser la planche »)
+    ok_text_changed = pyqtSignal()           # texte du bouton OK changé (« Poser 10 porte-clés »)
 
-    def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None):
+    def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None, sheet=None):
         super().__init__(parent)
+        self.sheet = tuple(sheet or DEFAULT_SHEET)        # feuille (mm) où la planche est rangée
         self.setWindowTitle(tr("keychain.title"))
         self.resize(840, 560)
         self.layers = layers or []
@@ -319,6 +332,39 @@ class KeychainGeneratorDialog(QDialog):
         source_form.addRow(tr("keychain.source"), self.combo_source)
         column.addLayout(source_form)
 
+        # Les porte-clés à fabriquer : une ligne par prénom (ou par image), avec ses exemplaires ; les réglages
+        # en dessous sont communs à toutes les lignes. Une liste par source : passer à l'image ne perd pas les prénoms.
+        self.lists = {source: KeychainRows(source, rows_from_settings(saved, source), self)
+                      for source in ("text", "image")}
+        self.table = QTableView()
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        triggers = QAbstractItemView.EditTrigger
+        self.table.setEditTriggers(triggers.DoubleClicked | triggers.EditKeyPressed | triggers.AnyKeyPressed
+                                   | triggers.SelectedClicked)
+        self.table.verticalHeader().hide()
+        self.table.setMinimumHeight(200)
+        self.table.setMaximumHeight(200)        # environ 5 lignes
+        list_buttons = QHBoxLayout()
+        list_buttons.setContentsMargins(0, 0, 0, 0)
+        self.btn_add = QPushButton(tr("keychain.list.add"))
+        self.btn_add.clicked.connect(self._add_rows)
+        self.btn_paste = QPushButton(tr("keychain.list.paste"))
+        self.btn_paste.setToolTip(tr("keychain.list.paste_tip"))
+        self.btn_paste.clicked.connect(self._paste_rows)
+        self.btn_csv = QPushButton(tr("csv.button"))
+        self.btn_csv.setToolTip(tr("csv.button_tip"))
+        self.btn_csv.clicked.connect(self._import_csv)
+        self.btn_remove = QPushButton(tr("keychain.sheet.remove"))
+        self.btn_remove.clicked.connect(self._remove_rows)
+        for button in (self.btn_add, self.btn_paste, self.btn_csv, self.btn_remove):
+            list_buttons.addWidget(button)
+        list_box = QVBoxLayout()
+        list_box.setContentsMargins(18, 4, 0, 4)
+        list_box.setSpacing(4)
+        list_box.addWidget(self.table)
+        list_box.addLayout(list_buttons)
+        column.addLayout(list_box)
+
         # Réglages rangés en sections repliables ; l'état replié est gardé avec les réglages
         folded = set(saved.get("folded_sections", DEFAULT_SETTINGS["folded_sections"]))
         self.sections = {}
@@ -337,18 +383,7 @@ class KeychainGeneratorDialog(QDialog):
         sheet_form = self.sections["sheet"].form
         layers_form = self.sections["layers"].form
 
-        # --- Image : fichier, taille et forme de la découpe -----------------------------------------------------
-        self.image_box = QWidget()
-        image_row = QHBoxLayout(self.image_box)
-        image_row.setContentsMargins(0, 0, 0, 0)
-        self.edit_image = QLineEdit(saved.get("image_path", ""))
-        self.edit_image.setPlaceholderText(tr("keychain.image_placeholder"))
-        self.btn_image = QPushButton(tr("keychain.image_browse"))
-        self.btn_image.clicked.connect(self._browse_image)
-        image_row.addWidget(self.edit_image, 1)
-        image_row.addWidget(self.btn_image)
-        image_form.addRow(tr("keychain.image_file"), self.image_box)
-
+        # --- Image : taille et forme de la découpe (les fichiers sont les lignes de la liste) ---------------------
         self.spin_image_h = self._spin(4.0, 150.0, saved.get("image_height_mm", 30.0), " mm")
         image_form.addRow(tr("keychain.image_height"), self._slider(self.spin_image_h))
 
@@ -423,14 +458,7 @@ class KeychainGeneratorDialog(QDialog):
         offset_row.addWidget(self.spin_off_y)
         engrave_form.addRow(tr("keychain.image_offset"), self.offset_box)
 
-        # --- Texte --------------------------------------------------------------------------------------------
-        self.edit_text = QPlainTextEdit(saved.get("text", "Emma"))
-        self.edit_text.setMinimumHeight(56)
-        self.edit_text.setMaximumHeight(96)
-        self.edit_text.setPlaceholderText(tr("keychain.text_placeholder"))
-        text_form.addRow(tr("keychain.text"), self.edit_text)
-        add_csv_button(text_form, self.edit_text)
-
+        # --- Texte (les prénoms sont les lignes de la liste) ----------------------------------------------------
         self.font_box = QWidget()
         font_row = QHBoxLayout(self.font_box)
         font_row.setContentsMargins(0, 0, 0, 0)
@@ -488,37 +516,14 @@ class KeychainGeneratorDialog(QDialog):
         self.spin_overlap = self._spin(0.5, 15.0, saved.get("ring_overlap_mm", 2.0), " mm")
         ring_form.addRow(tr("keychain.ring_overlap"), self.spin_overlap)
 
-        # Planche : plusieurs modèles (prénoms, images) rangés sur la même feuille par l'imbrication. On règle un
-        # modèle, on l'ajoute, on en règle un autre... puis « Poser la planche » (le bouton OK) range tout. Sans modèle
-        # ajouté, OK pose le modèle affiché (× exemplaires). La liste n'est pas mémorisée.
-        self._sheet = []                       # [SheetEntry] ajoutés dans cette fenêtre
+        # Planche : les porte-clés de la liste, exemplaires compris, rangés sur la feuille par l'imbrication (formes
+        # réelles, rotations) ; l'aperçu montre la planche telle qu'elle sera posée.
         self._ok_text = ""
-        self.spin_copies = QSpinBox()
-        self.spin_copies.setRange(1, 50)
-        self.spin_copies.setPrefix("\u00d7 ")
-        self.spin_copies.setToolTip(tr("keychain.sheet.copies_tip"))
         self.spin_gap = self._spin(0.5, 20.0, 2.0, " mm")
         self.spin_gap.setPrefix(tr("keychain.sheet.gap_prefix"))
         self.spin_gap.setToolTip(tr("keychain.sheet.gap_tip"))
-        sheet_form.addRow(tr("keychain.sheet.copies"), self._pair(self.spin_copies, self.spin_gap))
-        self.btn_sheet_add = QPushButton(tr("keychain.sheet.add_btn"))
-        self.btn_sheet_add.setToolTip(tr("keychain.sheet_tip"))
-        self.btn_sheet_add.clicked.connect(self._sheet_add)
-        sheet_form.addRow("", self.btn_sheet_add)
-        self.list_sheet = QListWidget()
-        self.list_sheet.setMaximumHeight(96)
-        sheet_form.addRow("", self.list_sheet)
-        self.sheet_buttons = QWidget()
-        list_row = QHBoxLayout(self.sheet_buttons)
-        list_row.setContentsMargins(0, 0, 0, 0)
-        self.btn_sheet_remove = QPushButton(tr("keychain.sheet.remove"))
-        self.btn_sheet_remove.clicked.connect(self._sheet_remove)
-        self.btn_sheet_clear = QPushButton(tr("keychain.sheet.clear_btn"))
-        self.btn_sheet_clear.clicked.connect(self._sheet_clear)
-        list_row.addWidget(self.btn_sheet_remove)
-        list_row.addWidget(self.btn_sheet_clear)
-        sheet_form.addRow("", self.sheet_buttons)
-        self._refresh_sheet()
+        self.spin_gap.valueChanged.connect(self._schedule)
+        sheet_form.addRow("", self.spin_gap)
 
         # --- Calques Découpe et Gravure, position du job ---------------------------------------------------------
         self.combo_cut_layer = self._combo()
@@ -626,10 +631,6 @@ class KeychainGeneratorDialog(QDialog):
         self.tabs_preview.addTab(page_flat, tr("plate3d.tab_plan"))
         self.tabs_preview.addTab(self.panel_3d, tr("plate3d.tab_3d"))
         right.addWidget(self.tabs_preview, 1)
-        self.hint = QLabel(tr("keychain.hint"))           # prénoms seulement : masquée en mode image
-        self.hint.setWordWrap(True)
-        self.hint.setStyleSheet("color: #8b93a7; font-size: 12px;")
-        right.addWidget(self.hint)
 
         root.addLayout(left, 4)
         root.addLayout(right, 5)
@@ -654,7 +655,6 @@ class KeychainGeneratorDialog(QDialog):
 
         for widget, signal in (
             (self.combo_source, "currentIndexChanged"),
-            (self.edit_image, "textChanged"),
             (self.spin_image_h, "valueChanged"),
             (self.combo_engrave, "currentIndexChanged"),
             (self.combo_algo, "currentIndexChanged"),
@@ -668,7 +668,6 @@ class KeychainGeneratorDialog(QDialog):
             (self.spin_smooth, "valueChanged"),
             (self.spin_off_x, "valueChanged"),
             (self.spin_off_y, "valueChanged"),
-            (self.edit_text, "textChanged"),
             (self.combo_font, "currentFontChanged"),
             (self.chk_bold, "toggled"),
             (self.chk_italic, "toggled"),
@@ -683,6 +682,11 @@ class KeychainGeneratorDialog(QDialog):
             (self.spin_overlap, "valueChanged"),
         ):
             getattr(widget, signal).connect(self._schedule)
+        self.combo_source.currentIndexChanged.connect(self._set_table_model)     # tout de suite, pas après le délai
+        for rows in self.lists.values():
+            for signal in (rows.dataChanged, rows.rowsInserted, rows.rowsRemoved, rows.modelReset):
+                signal.connect(self._schedule)
+        self._set_table_model()
 
         self._worker.run_now()                   # la fenêtre s'ouvre sans attendre le calcul
 
@@ -719,7 +723,7 @@ class KeychainGeneratorDialog(QDialog):
 
     @staticmethod
     def _pair(first, second):
-        """Deux champs liés sur une ligne (diamètres de l'anneau, exemplaires et écart)."""
+        """Deux champs liés sur une ligne (diamètres de l'anneau)."""
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
@@ -763,10 +767,19 @@ class KeychainGeneratorDialog(QDialog):
         self._refresh_status()
 
     def _refresh_status(self):
-        """Sous l'aperçu : « Calcul de l'aperçu… », « Aperçu à jour » et les dimensions, ou rien (erreur, lot)."""
+        """Sous l'aperçu : « Calcul de l'aperçu… », « Aperçu à jour » (ou le nombre de porte-clés de la planche) et
+        les dimensions, ou rien (erreur)."""
         result = self.preview.result
-        self.status.setText(tr("keychain.computing") if self.preview.busy else
-                            tr("keychain.status_ok") if result is not None else "")
+        plan = self._shown[1] if isinstance(self._shown[1], SheetPlan) else None
+        if self.preview.busy:
+            status = tr("keychain.computing")
+        elif result is None:
+            status = ""
+        elif plan is not None:
+            status = tr("keychain.list.status").format(n=plan.placed, w=self.sheet[0], h=self.sheet[1])
+        else:
+            status = tr("keychain.status_ok")
+        self.status.setText(status)
         size = f"{result.width:.1f} × {result.height:.1f} mm" if result is not None else ""
         self.size_label.setText(size if get_current_language() == "en" else size.replace(".", ","))
 
@@ -790,14 +803,32 @@ class KeychainGeneratorDialog(QDialog):
         """Vrai tant que l'aperçu attend ou fait un calcul."""
         return self._worker.busy()
 
+    def _sheet_rows(self):
+        """Lignes [(valeur, exemplaires)] à ranger en planche, ou None pour un seul porte-clés."""
+        return self.rows.entries() if self.rows.total() > 1 else None
+
     def _preview_key(self):
-        return repr(vars(self.params())), self.font_options()
+        rows = self._sheet_rows()
+        if rows is None:
+            return repr(vars(self.params())), self.font_options()
+        # Planche : la ligne choisie n'y change rien (elle ne sert qu'à la vue 3D)
+        return repr(vars(kb.for_value(self.params(), ""))), self.font_options(), rows, self.spin_gap.value()
+
+    def _fresh(self):
+        """Le calcul affiché (porte-clés ou planche) s'il correspond aux réglages affichés, sinon None."""
+        key, shown = self._shown
+        return shown if shown is not None and key == self._preview_key() else None
 
     def preview_result(self):
-        """Le porte-clés de l'aperçu s'il correspond aux réglages affichés, sinon None : « Importer » et la planche
-        le reprennent au lieu de tout recalculer."""
-        key, result = self._shown
-        return result if result is not None and key == self._preview_key() else None
+        """Le porte-clés de l'aperçu s'il correspond aux réglages affichés, sinon None : « Importer » le reprend au
+        lieu de tout recalculer."""
+        shown = self._fresh()
+        return None if isinstance(shown, SheetPlan) else shown
+
+    def preview_plan(self):
+        """La planche de l'aperçu (sheet.SheetPlan) si elle est à jour, sinon None : posée telle quelle."""
+        shown = self._fresh()
+        return shown if isinstance(shown, SheetPlan) else None
 
     def cut_layer_id(self):
         return self.combo_cut_layer.currentData()
@@ -805,73 +836,32 @@ class KeychainGeneratorDialog(QDialog):
     def engrave_layer_id(self):
         return self.combo_engrave_layer.currentData()
 
-    def _current_entry(self):
-        """Le modèle affiché, avec ses exemplaires, prêt pour la planche ; None si le modèle est invalide (l'aperçu
-        montre alors l'erreur)."""
-        from .sheet import SheetEntry
-
-        result = self.preview_result()
-        if result is None:
-            try:
-                family, bold, italic = self.font_options()
-                result = kg.build_keychain(self.params(), family, bold, italic)
-            except kg.KeychainError as e:
-                self.preview.set_result(None, error_text(e))
-                return None
-        image = self._image_params()
-        path = getattr(image, "image_path", "") if image is not None else ""
-        label = os.path.basename(path) if path else (self.edit_text.toPlainText().strip().replace("\n", ", ") or "?")
-        return SheetEntry(label, result, self.spin_copies.value())
-
-    def _sheet_add(self):
-        entry = self._current_entry()
-        if entry is not None:
-            self._sheet.append(entry)
-            self._refresh_sheet()
-
-    def _sheet_remove(self):
-        row = self.list_sheet.currentRow()
-        if 0 <= row < len(self._sheet):
-            del self._sheet[row]
-            self._refresh_sheet()
-
-    def _sheet_clear(self):
-        self._sheet.clear()
-        self._refresh_sheet()
-
-    def _refresh_sheet(self):
-        """Liste des modèles ajoutés ; le bouton OK devient « Poser la planche » tant qu'elle n'est pas vide."""
-        self.list_sheet.clear()
-        for entry in self._sheet:
-            self.list_sheet.addItem(f"{entry.label}  \u00d7 {entry.copies}")
-        has = bool(self._sheet)
-        self._set_row_visible(self.list_sheet, has)
-        self._set_row_visible(self.sheet_buttons, has)
-        self._sync_ok_for_sheet()
-
     def _sync_ok_for_sheet(self):
+        """Le bouton dit ce qu'il fait : « Poser 10 porte-clés » dès qu'il y en a plusieurs."""
         buttons = getattr(self, "buttons", None)
         if buttons is None:                    # appelé pendant la construction, avant les boutons
             return
         ok = buttons.button(QDialogButtonBox.StandardButton.Ok)
         if not self._ok_text:
             self._ok_text = ok.text()
-        if self._sheet:
-            ok.setText(tr("keychain.sheet.ok_place"))
-            ok.setEnabled(True)                # la planche se pose même si le modèle affiché est incomplet
-        else:
-            ok.setText(self._ok_text)
+        count = self.rows.total()
+        ok.setText(tr("keychain.list.ok_place").format(n=count) if count > 1 else self._ok_text)
         self.ok_text_changed.emit()            # la fenêtre des générateurs reprend ce texte
 
     def sheet_entries(self):
-        """Modèles à ranger sur la planche : ceux ajoutés dans la fenêtre ; sinon le modèle affiché s'il a plusieurs
-        exemplaires ; sinon None (pose du seul modèle affiché, comme avant)."""
-        if self._sheet:
-            return list(self._sheet)
-        if self.spin_copies.value() > 1:
-            entry = self._current_entry()
-            return [entry] if entry is not None else None
-        return None
+        """Porte-clés à ranger en planche (SheetEntry : un par ligne de la liste, avec ses exemplaires), ou None pour
+        un seul porte-clés. Repris de l'aperçu s'il est à jour."""
+        rows = self._sheet_rows()
+        if rows is None:
+            return None
+        plan = self.preview_plan()
+        if plan is not None:
+            return plan.entries
+        try:
+            return kb.sheet_entries(self.params(), self.font_options(), rows)
+        except kg.KeychainError as e:
+            self.preview.set_result(None, error_text(e))
+            return None
 
     def sheet_gap(self):
         return self.spin_gap.value()
@@ -924,18 +914,77 @@ class KeychainGeneratorDialog(QDialog):
     def _is_image(self) -> bool:
         return self.combo_source.currentData() == "image"
 
-    def _browse_image(self):
-        path, _filter = QFileDialog.getOpenFileName(self, tr("image.open_title"), self.edit_image.text(),
-                                                    tr("image.file_filter"))
-        if path:
-            self.edit_image.setText(path)
+    # -- liste des porte-clés ----------------------------------------------------------------------------------
+    @property
+    def rows(self) -> KeychainRows:
+        """Lignes de la source choisie (prénoms ou images)."""
+        return self.lists[self.combo_source.currentData()]
+
+    def _set_table_model(self):
+        """Le tableau montre la liste de la source choisie ; la ligne choisie est gardée par liste."""
+        rows = self.rows
+        if self.table.model() is rows:
+            return
+        self.table.setModel(rows)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(VALUE, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(COPIES, QHeaderView.ResizeMode.ResizeToContents)
+        self.table.selectionModel().currentRowChanged.connect(self._schedule)
+        if rows.rowCount():
+            self.table.selectRow(0)
+        image = rows.source == "image"
+        self.btn_paste.setVisible(not image)
+        self.btn_csv.setVisible(not image)
+
+    def _current_row(self):
+        """Ligne choisie dans le tableau, sinon la première ligne remplie."""
+        row = self.table.currentIndex().row()
+        if row >= 0 and self.rows.value(row):
+            return row
+        return next((r for r in range(self.rows.rowCount()) if self.rows.value(r)), -1)
+
+    def _current_value(self):
+        return self.rows.value(self._current_row())
+
+    def _select_rows(self, first):
+        """Choisit la ligne `first` (ajoutée) et la montre."""
+        index = self.rows.index(first, VALUE)
+        self.table.setCurrentIndex(index)
+        self.table.scrollTo(index)
+
+    def _add_rows(self):
+        """« Ajouter » : une ligne à remplir (prénom) ou des fichiers à choisir (une ligne par image)."""
+        if self.rows.source == "image":
+            paths, _filter = QFileDialog.getOpenFileNames(self, tr("image.open_title"), self._current_value(),
+                                                          tr("image.file_filter"))
+            if paths:
+                self._select_rows(self.rows.add(paths))
+            return
+        first = self.rows.add([""])
+        self._select_rows(first)
+        self.table.edit(self.rows.index(first, VALUE))
+
+    def _paste_rows(self):
+        """« Coller une liste » : une ligne par prénom copié, ajoutées à la fin."""
+        names = split_lines(QApplication.clipboard().text())
+        if names:
+            self._select_rows(self.rows.add(names))
+
+    def _import_csv(self):
+        names = import_names(self)
+        if names:
+            self._select_rows(self.rows.add(names))
+
+    def _remove_rows(self):
+        selected = {index.row() for index in self.table.selectionModel().selectedRows()}
+        self.rows.remove(selected or {self.table.currentIndex().row()})
 
     def _image_params(self):
         """Réglages de l'image (porte-clés d'après une image), ou None en mode prénom."""
         if not self._is_image():
             return None
         return ki.ImageKeychainParams(
-            image_path=self.edit_image.text().strip(),
+            image_path=self._current_value(),
             height_mm=self.spin_image_h.value(),
             margin_mm=self.spin_margin.value(),
             ring_position=self.combo_ring.currentData(),
@@ -960,7 +1009,7 @@ class KeychainGeneratorDialog(QDialog):
         image = self._image_params()
         return kg.KeychainParams(
             image=image,
-            text=self.edit_text.toPlainText(),
+            text=self._current_value(),
             text_height_mm=self.spin_text_h.value(),
             letter_spacing=self.spin_spacing.value(),
             margin_mm=self.spin_margin.value(),
@@ -976,8 +1025,13 @@ class KeychainGeneratorDialog(QDialog):
     def settings(self) -> dict:
         p = self.params()
         family, bold, italic = self.font_options()
+        names, images = self.lists["text"].rows(), self.lists["image"].rows()
         return {
-            "text": p.text,
+            "names": names,
+            "images": images,
+            # Anciennes clés, toujours écrites : une version d'avant la liste retrouve ses prénoms et son image
+            "text": "\n".join(name for name, _copies in names if name),
+            "image_path": next((path for path, _copies in images if path), ""),
             "font": family,
             "bold": bold,
             "italic": italic,
@@ -992,7 +1046,6 @@ class KeychainGeneratorDialog(QDialog):
             "two_layers": p.two_layers,
             "glue_letters": p.glue_letters,
             "source": self.combo_source.currentData(),
-            "image_path": self.edit_image.text().strip(),
             "image_height_mm": self.spin_image_h.value(),
             "image_engrave": self.combo_engrave.currentData(),
             "raster_algo": self.combo_algo.currentData() or "",
@@ -1011,11 +1064,10 @@ class KeychainGeneratorDialog(QDialog):
         }
 
     def _update_preview(self):
-        """Lit les réglages (fil de l'interface) et renvoie le calcul à faire dans le fil de l'aperçu, ou None (lot
-        de prénoms : rien à calculer)."""
+        """Lit les réglages (fil de l'interface) et renvoie le calcul à faire dans le fil de l'aperçu, ou None (autre
+        ligne choisie de la même planche : rien à recalculer)."""
         job = self._update_preview_core()
-        # une planche non vide garde OK actif, même si le modèle affiché est invalide
-        self._sync_ok_for_sheet()
+        self._sync_ok_for_sheet()              # « Poser 10 porte-clés » suit la liste sans attendre le calcul
         return job
 
     def _update_preview_core(self):
@@ -1024,46 +1076,45 @@ class KeychainGeneratorDialog(QDialog):
             w.setEnabled(has_ring)
 
         self._show_source_rows()
-        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
-        names = [ln.strip() for ln in self.edit_text.toPlainText().splitlines() if ln.strip()]
-        if self._is_image():
-            names = []                       # une image : un seul porte-clés, jamais en lot
-
-        # Lot (plusieurs prénoms) : pas de génération live (trop lent).
-        # On affiche juste le nombre et on active OK.
-        if len(names) > 1:
-            msg = tr("keychain.batch_preview").format(n=len(names))
-            self.preview.set_result(None, msg)
-            self._refresh_status()
-            self._set_source_3d(("batch", names[0]))
-            ok.setEnabled(True)
-            return None
-
         params, (family, bold, italic) = self.params(), self.font_options()
-        self._request_key = repr(vars(params)), (family, bold, italic)
-        return lambda: kg.build_keychain(params, family, bold, italic)
+        key, rows = self._preview_key(), self._sheet_rows()
+        if rows is not None and key == self._shown[0]:
+            self._set_source_3d(("batch", self._current_value()))     # autre ligne choisie : la planche reste
+            return None
+        self._request_key = key
+        if rows is None:
+            return lambda: kg.build_keychain(params, family, bold, italic)
+        sheet_w, sheet_h, gap = *self.sheet, self.spin_gap.value()
+        return lambda: _with_preview_image(kb.plan_sheet(params, (family, bold, italic), rows, sheet_w, sheet_h, gap))
 
     def _show_preview(self, res, error):
         """Résultat du calcul de l'aperçu, rendu au fil de l'interface."""
         ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
-        if isinstance(error, kg.KeychainError):
+        if isinstance(error, (kg.KeychainError, SheetError)):
+            message = error_text(error) if isinstance(error, kg.KeychainError) else sheet_error_text(error)
             self._shown = (None, None)
             source, last = self._last_valid
-            self.preview.set_result(None, error_text(error),
-                                    ghost=last if source == self.combo_source.currentData() else None)
-            self._set_source_3d(("message", error_text(error)))
+            self.preview.set_result(None, message, ghost=last if source == self.combo_source.currentData() else None)
+            self._set_source_3d(("message", message))
             self._mark_error(error.code)
             ok.setEnabled(False)
         elif error is not None:
             raise error
         else:
+            plan = res if isinstance(res, SheetPlan) else None
+            result = plan.result if plan is not None else res
             self._shown = (self._request_key, res)
-            self._last_valid = (self.combo_source.currentData(), res)
+            self._last_valid = (self.combo_source.currentData(), result)
             self._mark_error(None)
-            self.preview.set_result(res)
-            self._refresh_legend(res)
-            self._set_source_3d(("result", res))
-            ok.setEnabled(True)
+            message = ""
+            if plan is not None and plan.unplaced:
+                message = tr("keychain.sheet.unplaced").format(n=len(plan.unplaced), w=self.sheet[0], h=self.sheet[1],
+                                                                names=", ".join(sorted(set(plan.unplaced))))
+            self.preview.set_result(result, message)
+            self._refresh_legend(result)
+            # Planche : la vue 3D montre la ligne choisie (une plaque, pas toute la feuille)
+            self._set_source_3d(("batch", self._current_value()) if plan is not None else ("result", res))
+            ok.setEnabled(plan is None or plan.placed > 0)
         self._sync_ok_for_sheet()
         self._refresh_status()
 
@@ -1091,7 +1142,7 @@ class KeychainGeneratorDialog(QDialog):
         text_rows = (self.combo_mode,)              # le reste du texte : sa section, cachée en mode image
         engrave_on = image and self.combo_engrave.currentData() != "none"
         shown = {
-            self.image_box: image, self.spin_image_h: image, self.combo_engrave: image, self.combo_shape: image,
+            self.spin_image_h: image, self.combo_engrave: image, self.combo_shape: image,
             self.combo_algo: image and self.combo_engrave.currentData() == "raster",
             self.spin_brightness: engrave_on, self.spin_contrast: engrave_on,
             self.spin_corner: image and shape == "rounded",
@@ -1107,13 +1158,14 @@ class KeychainGeneratorDialog(QDialog):
         self.sections["text"].setVisible(not image)
         self.sections["image"].setVisible(image)
         self.sections["engraving"].setVisible(image)
-        self.hint.setVisible(not image)
+        self._set_table_model()
         self._fit_form_width()
 
     def hideEvent(self, event):
         # Fenêtre des générateurs fermée (ou autre générateur choisi) : les photos gardées pour l'aperçu libèrent
         # la mémoire ; rouvrir la page les relit une fois.
         ki.clear_image_cache()
+        kb.clear_cache()
         super().hideEvent(event)
 
     def _fit_form_width(self):
@@ -1125,7 +1177,8 @@ class KeychainGeneratorDialog(QDialog):
 
     # -- aperçu 3D ------------------------------------------------------------------------------------------
     def _set_source_3d(self, source):
-        """Ce que la vue 3D montrera : ("result", KeychainResult), ("batch", premier prénom) ou ("message", texte)."""
+        """Ce que la vue 3D montrera : ("result", KeychainResult), ("batch", ligne choisie de la planche) ou
+        ("message", texte)."""
         self._source_3d = source
         self._dirty_3d = True
         self._show_3d_if_needed()
@@ -1140,16 +1193,15 @@ class KeychainGeneratorDialog(QDialog):
         kind, value = self._source_3d
         note = ""
         if kind == "batch":
-            # Lot : le plan n'est pas calculé (trop lent), mais un seul prénom l'est vite : le premier.
-            params = self.params()
-            params.text = value
+            # Planche : une plaque de la feuille, celle de la ligne choisie (quelques ms)
+            name = os.path.basename(value) if self._is_image() else value
             try:
                 family, bold, italic = self.font_options()
-                value = kg.build_keychain(params, family, bold, italic)
+                value = kg.build_keychain(kb.for_value(self.params(), value), family, bold, italic)
             except kg.KeychainError as e:
                 self.panel_3d.set_message(error_text(e))
                 return
-            note = tr("plate3d.batch_first").format(name=params.text)
+            note = tr("keychain.list.3d_row").format(name=name)
             kind = "result"
         if kind == "result" and value.base_contours:
             texture = texture_from_pil(plate_texture.keychain_texture(value))     # gravure raster : l'image visible
@@ -1160,3 +1212,21 @@ class KeychainGeneratorDialog(QDialog):
 
 def error_text(error: kg.KeychainError) -> str:
     return generator_error_text("keychain", error)
+
+
+def sheet_error_text(error: SheetError) -> str:
+    return tr(f"keychain.sheet.err.{error.code}").format(**error.info)
+
+
+def _with_preview_image(plan):
+    """Dans le fil de l'aperçu : l'image raster de la planche, convertie une fois pour l'affichage (QImage, pas
+    QPixmap : permis hors du fil de l'interface). Le blanc, qui ne brûle pas, devient transparent : la matière se
+    voit dessous, comme dans l'aperçu d'un seul porte-clés."""
+    if plan.image is not None:
+        ink = 255 - np.asarray(plan.image, dtype=np.uint8)
+        rgba = np.zeros((*ink.shape, 4), dtype=np.uint8)
+        rgba[..., 3] = ink                                     # noir, opaque là où le laser grave
+        height, width = ink.shape
+        plan.result.preview_image = QImage(rgba.tobytes(), width, height, width * 4,
+                                           QImage.Format.Format_RGBA8888).copy()
+    return plan

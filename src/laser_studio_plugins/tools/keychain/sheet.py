@@ -63,6 +63,7 @@ class SheetPlan:
     ppm: float = 0.0                         # pixels par mm de l'image composite
     placed: int = 0
     unplaced: list[str] = field(default_factory=list)   # libellés des exemplaires sans place
+    entries: list[SheetEntry] = field(default_factory=list)   # les modèles rangés (repris à la pose)
     warnings: list[str] = field(default_factory=list)
 
 
@@ -209,9 +210,10 @@ def _placement_matrix(pl: ng.Placement, shift: tuple[float, float]) -> np.ndarra
 
 # --------------------------------------------------------------------------------------------------------------
 def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_mm: float = DEFAULT_GAP_MM,
-                angles=ng.ANGLE_SETS["quarters"], cell: float = 1.0, progress=None) -> SheetPlan:
+                angles=ng.ANGLE_SETS["flip"], cell: float = 1.0, progress=None) -> SheetPlan:
     """Range les porte-clés de `entries` sur une feuille sheet_w x sheet_h et prépare découpes, gravures vectorielles
-    et image raster composite. Les exemplaires sans place sont listés dans `unplaced` (et absents du résultat)."""
+    et image raster composite. Angles par défaut : 0° et 90° seulement, jamais un prénom à l'envers (180°, 270°).
+    Les exemplaires sans place sont listés dans `unplaced` (et absents du résultat)."""
     if not entries:
         raise SheetError("empty")
     units = _units(entries)
@@ -252,10 +254,13 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
         out_pieces.append(piece)
 
     all_cut = [poly for piece in out_pieces for poly in _cut_polygons(piece)]
+    # Le mode des pièces (2 couches, lettres à coller) : pour la légende de l'aperçu et le message après la pose
     plan = SheetPlan(result=SheetKeychain(base_contours=all_cut, text_contours=[], width=width, height=height,
-                                           pieces=out_pieces),
+                                           pieces=out_pieces,
+                                           two_layers=any(piece.two_layers for piece in out_pieces),
+                                           glue_letters=any(piece.glue_letters for piece in out_pieces)),
                      width=width, height=height, placed=len(posed),
-                     unplaced=[units[i][0] for i in nested.unplaced])
+                     unplaced=[units[i][0] for i in nested.unplaced], entries=list(entries))
 
     if raster_jobs:
         plan.image, plan.ppm = _compose_raster(raster_jobs, width, height)
