@@ -1,8 +1,10 @@
 """Porte-clés à partir d'une image : silhouette de découpe + gravure de l'image (sans Qt).
 
 Même repère que `generator.py` : mm, Y vers le haut, coin bas-gauche de la pièce en (0, 0). Tout le calcul se
-fait sur un masque (OpenCV) : image -> masque de l'objet -> bordure (dilatation) -> vides comblés -> îlots reliés ->
-anneau -> contours. Pas de QPainterPath, donc testable sans interface.
+fait sur un masque (OpenCV) : image -> masque de l'objet -> bordure (transformée de distance) -> vides comblés ->
+îlots reliés -> anneau -> contours. Pas de QPainterPath, donc testable sans interface. Le porte-clés prénom
+(`generator.py`) passe par les mêmes étapes (`grow`, `fill_voids`, `weld_ring`, `contours_mm`) une fois le texte
+dessiné dans un masque.
 
 Deux façons de graver l'image dans la silhouette (`ImageKeychainParams.engrave`) :
   - "vector" : l'image est vectorisée avec `image.vectorize` (mêmes réglages que l'onglet PNG -> SVG) ; les
@@ -259,8 +261,8 @@ def _drop_specks(mask: np.ndarray) -> np.ndarray:
     return keep
 
 
-def _fill_voids(mask: np.ndarray) -> np.ndarray:
-    """Comble les vides intérieurs (comme `_remove_interior_voids` du prénom) : on garde l'enveloppe pleine."""
+def fill_voids(mask: np.ndarray) -> np.ndarray:
+    """Comble les vides intérieurs (entre deux lettres, dans un « o ») : on garde l'enveloppe pleine."""
     inv = cv2.bitwise_not(mask)
     flood = inv.copy()
     h, w = mask.shape
@@ -269,8 +271,11 @@ def _fill_voids(mask: np.ndarray) -> np.ndarray:
     return cv2.bitwise_or(mask, flood)
 
 
-def _disc(radius_px: int) -> np.ndarray:
-    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius_px + 1, 2 * radius_px + 1))
+def grow(mask: np.ndarray, radius_px: float) -> np.ndarray:
+    """Bordure : tout pixel à `radius_px` au plus de l'objet. La transformée de distance coûte le même temps quel que
+    soit le rayon (4 ms au lieu de 160 ms pour une dilatation par un disque de 3 mm)."""
+    dist = cv2.distanceTransform(cv2.bitwise_not(mask), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+    return np.where(dist <= radius_px, 255, 0).astype(np.uint8)
 
 
 def _bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
@@ -287,24 +292,41 @@ def _bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
     return out
 
 
-def _ring_center(box: tuple[int, int, int, int], position: str, r_out: float, overlap: float) -> Point:
-    x, y, w, h = box                                         # image : Y vers le bas
-    if position == "Gauche":
-        return x - r_out + overlap, y + h / 2.0
+def weld_ring(base: np.ndarray, position: str, r_out: float, r_in: float, overlap: float) -> None:
+    """Soude l'anneau à la pièce (en place, pixels, Y vers le bas) et perce son trou. L'anneau est centré sur le
+    milieu du cadre, puis rapproché jusqu'à mordre de `overlap` la pièce elle-même, pas son cadre : un îlot ou une
+    lettre penchée qui élargit le cadre le laissait flotter à côté, et il tombait à la découpe."""
+    m = base.T if position == "Haut" else base               # « Haut » : en haut de l'image, colonnes <-> lignes
     if position == "Droite":
-        return x + w + r_out - overlap, y + h / 2.0
-    return x + w / 2.0, y - r_out + overlap                  # « Haut » : au-dessus de la pièce à l'écran
+        m = m[:, ::-1]                                       # « Droite » : même calcul, image retournée
+    rows = np.flatnonzero(m.any(axis=1))
+    c = (rows[0] + rows[-1]) / 2.0
+    band = np.arange(max(0, math.ceil(c - r_out)), min(m.shape[0], math.floor(c + r_out) + 1))
+    sub = m[band]
+    hit = sub.any(axis=1)
+    if hit.any():                                            # premier contact de l'anneau qui avance vers la pièce
+        dy = band[hit] - c
+        u = float(np.min(sub[hit].argmax(axis=1) - np.sqrt(np.maximum(r_out * r_out - dy * dy, 0.0)))) + overlap
+    else:                                                    # rien en face (ne devrait pas arriver) : contre le cadre
+        u = float(np.flatnonzero(m.any(axis=0))[0]) - r_out + overlap
+    if position == "Droite":
+        u = m.shape[1] - 1 - u
+    cx, cy = (c, u) if position == "Haut" else (u, c)
+    center = (int(round(cx)), int(round(cy)))
+    cv2.circle(base, center, int(round(r_out)), 255, -1)
+    base[:] = fill_voids(base)                               # vide éventuel entre l'anneau et la pièce
+    cv2.circle(base, center, int(round(r_in)), 0, -1)
 
 
-def _contours_mm(mask: np.ndarray, canvas_h_mm: float) -> list[Polygon]:
+def contours_mm(mask: np.ndarray, canvas_h_mm: float, ppm: float = PX_PER_MM) -> list[Polygon]:
     """Contours fermés du masque (extérieurs et trous), en mm, Y vers le haut, du plus grand au plus petit."""
     cs, _ = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-    eps = SIMPLIFY_MM * PX_PER_MM
+    eps = SIMPLIFY_MM * ppm
     out: list[Polygon] = []
     for c in cs:
         c = cv2.approxPolyDP(c, eps, True)
         if len(c) >= 3:
-            out.append([(float(x) / PX_PER_MM, canvas_h_mm - float(y) / PX_PER_MM) for x, y in c.reshape(-1, 2)])
+            out.append([(float(x) / ppm, canvas_h_mm - float(y) / ppm) for x, y in c.reshape(-1, 2)])
     out.sort(key=lambda poly: -abs(_area(poly)))
     return out
 
@@ -348,8 +370,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
             raise KeychainImageError("image_empty")
 
         # Bordure -> vides comblés -> (enveloppe) -> îlots reliés -> lissage
-        base = cv2.dilate(obj, _disc(int(round(p.margin_mm * PX_PER_MM))))
-        base = _fill_voids(base)
+        base = grow(obj, p.margin_mm * PX_PER_MM)
+        base = fill_voids(base)
         if p.shape == "envelope":
             pts = cv2.findNonZero(base)
             hull = cv2.convexHull(pts)
@@ -358,22 +380,17 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
         else:
             if p.bridge_isolated:
                 base = _bridge_islands(base, int(round(max(2.0, p.margin_mm * 1.2) * PX_PER_MM)))
-                base = _fill_voids(base)
+                base = fill_voids(base)
             if p.smooth_mm > 0:
                 base = _smooth(base, p.smooth_mm)
     else:
         _frame_shape(base, p, ox, oy, iw_px, ih_px)
 
-    # Anneau soudé, puis trou percé
     if ring:
-        x, y, w, h = cv2.boundingRect(cv2.findNonZero(base))
-        r_out, r_in = p.ring_outer_d / 2.0 * PX_PER_MM, p.ring_hole_d / 2.0 * PX_PER_MM
-        cx, cy = _ring_center((x, y, w, h), p.ring_position, r_out,
-                              min(p.ring_overlap_mm, p.ring_outer_d / 2.0 * 0.9) * PX_PER_MM)
-        cv2.circle(base, (int(round(cx)), int(round(cy))), int(round(r_out)), 255, -1)
-        cv2.circle(base, (int(round(cx)), int(round(cy))), int(round(r_in)), 0, -1)
+        weld_ring(base, p.ring_position, p.ring_outer_d / 2.0 * PX_PER_MM, p.ring_hole_d / 2.0 * PX_PER_MM,
+                  min(p.ring_overlap_mm, p.ring_outer_d / 2.0 * 0.9) * PX_PER_MM)
 
-    base_contours = _contours_mm(base, canvas_h_mm)
+    base_contours = contours_mm(base, canvas_h_mm)
     if not base_contours:
         raise KeychainImageError("image_empty")
     xs = [x for poly in base_contours for x, _ in poly]

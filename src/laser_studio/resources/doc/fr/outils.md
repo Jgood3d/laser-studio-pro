@@ -111,7 +111,10 @@ tombe pas à la découpe.
 **Outils › Générateur de porte-clés…** Un prénom découpé sur une base qui
 suit la forme des lettres, avec un anneau à gauche, à droite ou en haut.
 Réglez la hauteur du texte, l'espacement des lettres et la bordure. Les
-points isolés (i, accents) peuvent être reliés à la base.
+points isolés (i, accents) peuvent être reliés à la base. L'anneau est
+rapproché jusqu'à mordre la pièce elle-même (de la valeur de
+**Chevauchement**), même quand une lettre penchée ou un îlot écarte le
+bord du cadre : il ne flotte jamais à côté.
 
 ## Mettre en page
 
