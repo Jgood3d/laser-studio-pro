@@ -152,11 +152,12 @@ laser-studio-pro/
 ├── requirements_principal.txt        # versions exactes figées pour les builds
 ├── requirements-compagnon.txt        # dépendances de Laser Studio Compagnon (sans PyQt6), installées aussi par la CI
 ├── .copr/Makefile                    # paquet source (SRPM) construit par Copr depuis le commit courant, voir packaging/fedora/
-├── .github/workflows/                # tests.yml (unittest hors écran ; job checks : ruff + check_ui_attributes), release.yml (tag vX.Y.Z → Linux AppImage et .deb, .deb du Compagnon, Windows, macOS, release en brouillon), macos-build.yml
+├── .github/workflows/                # tests.yml (unittest hors écran ; job checks : ruff + check_ui_attributes), release.yml (tag vX.Y.Z → Linux AppImage et .deb, .deb du Compagnon, Windows, macOS, release en brouillon), macos-build.yml, rpm.yml (paquet RPM comme Copr), image-fedora.yml (image de packaging/containers/fedora-tests/ testée puis publiée sur ghcr.io, le 1er et le 15 du mois), tests-fedora.yml (suite dans cette image, éteinte tant que la variable TESTS_FEDORA ne vaut pas « true »)
 ├── docs/                             # page de présentation (index.html), guide de démarrage (guide/ : guide-utilisateur.md, images/, pdf.yaml et pied-de-page.typ pour le PDF), captures (screenshots/, shot-*.png, result-*.jpg, gravure-test-*.jpg), bannière, architecture/ (signaux.svg / .png)
 ├── packaging/                        # compilation
 │   ├── windows/                      # build.bat, setup.iss (Inno Setup)
 │   ├── fedora/                       # laser-studio-pro.spec (paquet RPM, Copr), README.md
+│   ├── containers/fedora-tests/      # Containerfile : Fedora, bibliothèques de Qt hors écran, polices, venv /opt/venv avec les requirements et ruff, sans le code (monté au lancement) ; construit par tools/test_in_container.sh et .github/workflows/image-fedora.yml
 │   ├── debian/                       # build-deb.sh, debian/ (control, rules : paquet .deb, bibliothèques Debian), README.md
 │   ├── compagnon/                    # build-deb.sh, debian/ (control, rules, unité systemd durcie, postinst : utilisateur laser-compagnon, certificat ; preinst : mise à jour refusée pendant une gravure), 50-laser-studio-compagnon.rules (polkit : blocage de la veille et du capot permis au service), lanceur laser-compagnon, config.toml : paquet .deb de Laser Studio Compagnon (APIFlask embarqué, vérifié par empreinte) ; laser-studio-compagnon.spec et laser-compagnon.sysusers : paquet RPM (Fedora, EPEL 10 ; APIFlask, apispec, webargs et flask-marshmallow embarqués, vérifiés par empreinte), README.md
 │   ├── linux/                        # build-linux.sh, build-appimage.sh, io.github.jgood3d.LaserStudioPro.desktop (entrée de menu), .metainfo.xml (fiche AppStream des logithèques), .mime.xml (type de fichier des projets .lsp)
@@ -327,6 +328,7 @@ laser-studio-pro/
 │   ├── check_translations.py
 │   ├── check_ui_attributes.py
 │   ├── run_tests.py                  # suite de tests, polices embarquées chargées d'abord ; --strict (CI) : échoue sur un test ignoré hors « environnement : »
+│   ├── test_in_container.sh          # construit l'image Fedora des tests (podman, sinon docker) et y lance la suite sur le dépôt monté en lecture seule ; --shell, --no-build
 │   ├── project_files.py              # liste des fichiers Python de l'application (src/laser_studio)
 │   ├── signal_map.py                 # carte des signaux → docs/architecture/signaux.svg / .png (régénérée par release.py)
 │   ├── release.py                    # prépare une version : APP_VERSION, CHANGELOG (fragments de changelog.d/), spec RPM, AppStream, brouillons des notes

@@ -1,0 +1,56 @@
+# Image Fedora prête pour lancer la suite de tests de Laser Studio Pro, sans écran.
+#
+# Contenu : les bibliothèques dont Qt et QtWebEngine ont besoin même hors écran, des polices,
+# git, et un venv (/opt/venv) avec requirements-linux.txt, requirements-compagnon.txt et ruff.
+# Le code du dépôt n'est PAS dans l'image : il est monté au lancement (tools/test_in_container.sh)
+# ou récupéré par actions/checkout (job « Tests Fedora » de tests.yml).
+#
+# Construite depuis la racine du dépôt (contexte = racine, pour les requirements) :
+#   podman build -f packaging/containers/fedora-tests/Containerfile -t laser-studio-pro-tests:fedora .
+# Reconstruite le 1er et le 15 du mois par .github/workflows/image-fedora.yml.
+
+# Version épinglée : la monter ici quand une nouvelle Fedora sort (le workflow en tire le tag fedora-NN).
+ARG FEDORA_VERSION=45
+FROM registry.fedoraproject.org/fedora:${FEDORA_VERSION}
+# Python 3.15 de Fedora 45 n'a pas encore de roue onnxruntime : on prend la 3.14, la plus récente que
+# toutes les dépendances suivent (la CI Ubuntu reste en 3.12). À remonter quand onnxruntime suivra.
+ARG PYTHON=python3.14
+
+# Équivalents dnf de la liste apt de tests.yml, plus des polices (sans police, Qt ne mesure aucun
+# texte), une locale UTF-8, les fuseaux horaires, et les validateurs de la fiche AppStream et de
+# l'entrée de menu (tests de test_desktop_entry, ignorés sur Ubuntu). Pas de google-rubik-fonts : vide dans Qt sous
+# Fedora, tools/run_tests.py charge de toute façon le Rubik embarqué en premier.
+RUN dnf -y install --setopt=install_weak_deps=False \
+        ${PYTHON} git-core tzdata glibc-langpack-en appstream desktop-file-utils \
+        mesa-libEGL mesa-libGL mesa-libgbm libdrm libglvnd-egl \
+        libxkbcommon libxkbcommon-x11 libxkbfile xcb-util-cursor libxshmfence \
+        libXcomposite libXdamage libXrandr libXtst \
+        fontconfig dejavu-sans-fonts dejavu-sans-mono-fonts dejavu-serif-fonts \
+        dbus-libs glib2 nss nspr alsa-lib \
+    && dnf clean all && rm -rf /var/cache/dnf /var/log/dnf*
+
+COPY requirements-linux.txt requirements-compagnon.txt /opt/requirements/
+RUN ${PYTHON} -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/venv/bin/pip install --no-cache-dir \
+        -r /opt/requirements/requirements-linux.txt -r /opt/requirements/requirements-compagnon.txt \
+        ruff==0.17.6
+
+# Utilisateur ordinaire, uid 1000 : avec « podman --userns=keep-id », c'est le même que sur le poste,
+# et le dépôt monté en lecture seule reste lisible.
+# safe.directory : le dépôt monté appartient à un autre uid (runner de la CI), git refuserait d'y lire.
+RUN useradd --uid 1000 --create-home testeur \
+    && git config --system --add safe.directory '*'
+
+ENV PATH=/opt/venv/bin:$PATH \
+    QT_QPA_PLATFORM=offscreen \
+    LANG=C.UTF-8 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+LABEL org.opencontainers.image.source="https://github.com/Jgood3d/laser-studio-pro" \
+      org.opencontainers.image.description="Fedora prête pour les tests de Laser Studio Pro (Qt hors écran)"
+
+USER testeur
+WORKDIR /src
+CMD ["python", "tools/run_tests.py", "--strict"]

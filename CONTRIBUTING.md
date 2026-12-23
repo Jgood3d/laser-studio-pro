@@ -160,6 +160,7 @@ Le menu et la barre d’outils de la fenêtre passent par `AppActions` (`ui/app/
 - `tests/` — tests automatiques (G-Code, fin de job, calibrage, séparation couleur/verre, sauvegardes, reset/référencement, calques par machine, traductions)
 - `tools/check_translations.py` — rapport sur les traductions (clés inutilisées, textes en dur, valeurs identiques ; bloquant si un texte tutoie)
 - `tools/run_tests.py` — lance la suite de tests, polices embarquées chargées d'abord (comme l'application) ; avec `--strict` (CI), échoue si un test est ignoré pour une autre raison que l’environnement (import cassé qui passerait inaperçu)
+- `tools/test_in_container.sh` — la même suite dans l’image Fedora de `packaging/containers/fedora-tests/` (podman ou docker), sur le dépôt monté en lecture seule
 - `tools/check_ui_attributes.py` — détecte les widgets utilisés mais jamais construits (fichier resté à l’ancienne version)
 - `tools/signal_map.py` — carte des signaux (qui émet quoi, qui branche, quelle fonction s’exécute), dans `docs/architecture/signaux.svg` et `.png` ; régénérée à chaque version par `tools/release.py`
 - `tools/release.py` — prépare une version : numéros de version, CHANGELOG fait des fragments de `changelog.d/`, spec RPM, fiche AppStream, brouillons des notes de version (voir `BUILD.md`)
@@ -185,6 +186,23 @@ Lancer les tests automatiques (bibliothèque standard uniquement, aucune dépend
 ```bash
 QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict
 ```
+
+Ou la même suite dans un conteneur Fedora, sans rien installer sur le poste à part podman (ou docker) :
+la première fois, l’image se construit (une minute environ, 2 Go), ensuite le cache la réutilise.
+Le dépôt est monté en lecture seule et rien n’est monté depuis le dossier personnel : les préférences
+(`~/.config/LaserStudioPro`) ne sont jamais touchées. La sortie complète reste dans un fichier
+temporaire dont le chemin s’affiche à la fin.
+
+```bash
+tools/test_in_container.sh              # construit l'image puis lance la suite
+tools/test_in_container.sh --no-build   # sans reconstruire
+tools/test_in_container.sh --shell      # un shell dans le conteneur, dépôt sur /src
+```
+
+La CI construit la même image le 1er et le 15 du mois (`.github/workflows/image-fedora.yml`) : elle
+lance la suite dedans, puis la publie sur `ghcr.io/jgood3d/laser-studio-pro-tests` (`fedora-NN` et
+`latest`) ; `.github/workflows/tests-fedora.yml` s’en sert sur chaque MR quand la variable de dépôt
+`TESTS_FEDORA` vaut `true`.
 
 Puis l’analyse statique, comme la CI (PEP 8 en lignes de 120 caractères, réglages dans `pyproject.toml`) :
 

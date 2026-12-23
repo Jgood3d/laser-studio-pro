@@ -1,0 +1,72 @@
+name: Image Fedora des tests
+
+# Construit l'image de packaging/containers/fedora-tests/Containerfile (Fedora, Qt hors écran, venv
+# avec toutes les dépendances), lance la suite de tests dedans, et seulement si elle passe, la publie :
+#   ghcr.io/<propriétaire>/laser-studio-pro-tests:fedora-NN (NN : FEDORA_VERSION du Containerfile)
+#   ghcr.io/<propriétaire>/laser-studio-pro-tests:latest
+# Le job « Tests Fedora » de tests.yml l'utilise.
+#
+# Déclenché :
+# - le 1er et le 15 de chaque mois à 4 h UTC : cron ne sait pas compter « tous les 15 jours », ces deux
+#   dates donnent un intervalle de 13 à 16 jours, assez pour suivre les mises à jour de Fedora et de pip.
+#   GitHub ne lance les tâches planifiées que depuis la branche par défaut (main) ;
+# - quand le Containerfile, les requirements ou ce workflow changent sur Dev ;
+# - à la main.
+on:
+  schedule:
+    - cron: "0 4 1,15 * *"
+  push:
+    branches: [Dev]
+    paths:
+      - packaging/containers/fedora-tests/**
+      - requirements-linux.txt
+      - requirements-compagnon.txt
+      - .github/workflows/image-fedora.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-fedora
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write          # publier sur ghcr.io, rien d'autre
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Nom et tags de l'image
+        id: nom
+        run: |
+          version=$(sed -n 's/^ARG FEDORA_VERSION=//p' packaging/containers/fedora-tests/Containerfile)
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/laser-studio-pro-tests"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Construction
+        run: |
+          docker build --pull -f packaging/containers/fedora-tests/Containerfile \
+            -t "${{ steps.nom.outputs.image }}:fedora-${{ steps.nom.outputs.version }}" \
+            -t "${{ steps.nom.outputs.image }}:latest" .
+
+      # Le dépôt monté en lecture seule, comme tools/test_in_container.sh : rien n'est publié si la
+      # suite échoue dans l'image toute fraîche.
+      - name: Tests dans l'image
+        run: |
+          docker run --rm -v "$PWD:/src:ro" \
+            "${{ steps.nom.outputs.image }}:latest" python tools/run_tests.py --strict
+
+      - name: Publication sur ghcr.io
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "${{ steps.nom.outputs.image }}:fedora-${{ steps.nom.outputs.version }}"
+          docker push "${{ steps.nom.outputs.image }}:latest"
