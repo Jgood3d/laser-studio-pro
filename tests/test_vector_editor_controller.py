@@ -879,7 +879,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertIn(arrange, buttons)
         self.assertEqual([a.text() for a in arrange.menu().actions()],
                          [self.tab.edit_actions[n].text() for n in ("serial", "circular", "nesting", "jig")])
-        self.assertEqual(len(paths.menu().actions()), 5)             # dont « Décaler le contour… »
+        self.assertEqual(len(paths.menu().actions()), 6)             # dont Décaler, Découper autour
         self.assertFalse(any(a.text().startswith("🧩") for a in arrange.menu().actions()))   # pas d'emoji
         self.assertEqual(bar.widgetForAction(arrange).popupMode(), QToolButton.ToolButtonPopupMode.InstantPopup)
         self.assertEqual(arrange.toolTip(), tr("vector.group_arrange_tip"))

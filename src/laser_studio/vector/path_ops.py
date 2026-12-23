@@ -140,6 +140,14 @@ def can_offset(obj):
     return any(is_closed(pts) for pts in _tuples(obj.world_path()))
 
 
+def can_cut_around(obj):
+    """True pour ce qu'on peut entourer d'une découpe : un objet à contour fermé (voir can_offset) ou une image (ni
+    celle du calque « Ignoré »)."""
+    if isinstance(obj, RasterObject):
+        return not obj.is_ignored()
+    return can_offset(obj)
+
+
 def _tuples(path):
     return [[(p.x(), p.y()) for p in pts] for pts in path_to_polylines(path)]
 

@@ -70,6 +70,7 @@ EDIT_ACTIONS = (
     ("divide", "vector.divide", None),
     ("explode", "vector.explode_path", "object-ungroup"),
     ("offset", "vector.offset_path", "vector-offset"),
+    ("cut_around", "vector.cut_around", "vector-offset"),
     ("nodes", "vector.edit_nodes", "format-node-curve"),
     ("text_follow", "vector.text_follow", "text-follow-path"),
     ("medal", "vector.medal", "games-highscores"),
@@ -83,7 +84,8 @@ COMBINE_COMMANDS = (*boolean_ops.BOOLEAN_OPERATIONS, "divide")
 EDIT_GROUPS = {
     "arrange": ("vector.group_arrange", "object-columns", ("serial", "circular", "nesting", "jig")),
     "combine": ("objects.boolean_menu", None, COMBINE_COMMANDS),
-    "paths": ("vector.group_paths", "format-node-curve", ("explode", "offset", "nodes", "text_follow", "medal")),
+    "paths": ("vector.group_paths", "format-node-curve",
+              ("explode", "offset", "cut_around", "nodes", "text_follow", "medal")),
 }
 # Boutons de la barre d'édition sans nom écrit : leur icône suffit (le nom reste en infobulle).
 # « Convertir en tracé » aussi : écrit, il poussait Supprimer et Plus hors de la barre à 1366 px.

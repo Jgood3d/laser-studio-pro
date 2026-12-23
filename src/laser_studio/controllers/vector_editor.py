@@ -130,6 +130,7 @@ class VectorEditorController(QObject):
             "import": self.importer.open_dialog, "edit": self.edit_selected, "rotate": self.rotate_selected,
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
             "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
+            "cut_around": self.paths.cut_around_selection,
             "nodes": canvas.nodes.enter,
             "copy": self.copy_selected, "cut": self.cut_selected, "paste": self.paste_clipboard,
             "group": self.grouping.group_selection,

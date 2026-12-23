@@ -49,7 +49,7 @@ class Png2SvgController:
             return
         try:
             layer = self._layers.default_svg_layer()
-            objects = self._svg_objects(svg_text, layer.id)
+            objects = self._svg_objects(svg_text, self._layer_for(svg_text, layer))
         except Exception as e:
             self._dialogs.error(tr("vector.svg_error_title"), tr("vector.svg_error").format(error=e))
             return
@@ -57,7 +57,17 @@ class Png2SvgController:
             self._dialogs.info(tr("vector.svg_empty_title"), tr("vector.svg_empty"))
             return
         self._add_to_vector_editor(objects)
-        self._dialogs.notify(tr("vector.svg_success").format(count=len(objects), layer=layer.name))
+        names = {self._layers.get(obj.layer_id).name for obj in objects if self._layers.get(obj.layer_id)}
+        self._dialogs.notify(tr("vector.svg_success").format(count=len(objects),
+                                                             layer=", ".join(sorted(names)) or layer.name))
+
+    def _layer_for(self, svg_text, cut_layer):
+        """Calque de chaque rôle. Remplissages (rendu « Remplissage ») : même lecture que le bouton « Importer »,
+        noir sur le calque de gravure, rouge sur celui de découpe. Traits seuls (rendu « Contour », ligne centrale) :
+        tout sur le calque de découpe, car un trait noir est un trait à suivre et non une surface à graver."""
+        if 'fill="none"' in svg_text:
+            return lambda _role: cut_layer.id
+        return lambda role: self._layers.layer_for_role(role).id if role else cut_layer.id
 
     def export_svg(self, svg_text):
         """Enregistre le SVG dans le fichier choisi par l'utilisateur. Renvoie le chemin, ou None."""
@@ -74,14 +84,14 @@ class Png2SvgController:
         self._dialogs.notify(tr("png2svg.export_success"))
         return path
 
-    def _svg_objects(self, svg_text, layer_id):
-        """Objets vectoriels du SVG, tous sur `layer_id` (l'importeur lit un fichier : le texte passe par
-        un fichier temporaire)."""
+    def _svg_objects(self, svg_text, layer_for):
+        """Objets vectoriels du SVG, chacun sur le calque de `layer_for(rôle)` (l'importeur lit un fichier : le
+        texte passe par un fichier temporaire)."""
         fd, path = tempfile.mkstemp(suffix=".svg")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(svg_text)
-            return import_svg_tree(path, lambda _role: layer_id, self._bed_height())
+            return import_svg_tree(path, layer_for, self._bed_height())
         finally:
             try:
                 os.remove(path)

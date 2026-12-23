@@ -9,6 +9,10 @@ IGNORED_QT_MESSAGES = (
     # capturer la souris. Quand un widget de Qt le demande pour une fenêtre
     # normale, Qt ignore la demande et écrit ce message.
     "This plugin supports grabbing the mouse only for popup windows",
+    # Sous Windows, dès que le programme liste les polices (liste des polices du texte, police à chasse fixe), Qt
+    # essaie aussi les vieilles polices bitmap du système (Fixedsys, Terminal, MS Sans Serif, 8514oem…) que
+    # DirectWrite ne sait pas lire : une ligne par police, à chaque lancement. Aucune n'est utilisée par le programme.
+    "DirectWrite: CreateFontFaceFromHDC() failed",
 )
 
 

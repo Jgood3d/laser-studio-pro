@@ -36,7 +36,8 @@ _CONTEXT = (
 )
 # Menu « Plus » de la barre d'édition : ce qui a quitté le clic droit. (clé du sous-menu ou None, {commande: clé}).
 _MORE = (
-    (None, {"cut_with_line": "vector.cut_with_line", "flatten": "vector.flatten", "close_path": "vector.close_path",
+    (None, {"cut_around": "vector.cut_around", "cut_with_line": "vector.cut_with_line",
+            "flatten": "vector.flatten", "close_path": "vector.close_path",
             "lock": "vector.lock", "construction": "vector.construction", "text_resync": "vector.text_resync"}),
     ("objects.boolean_menu", {"punch": "vector.punch"}),
     ("vector.path_menu", {"weld": "vector.weld", "stencil_bridges": "vector.stencil_bridges_ellipsis",
