@@ -522,7 +522,7 @@ TEXTS = {
         "es": "El agujero debe ser de al menos 1,5 mm dejando 1 mm de borde.",
     },
     "menu.tools.keychain": {
-        "fr": "Générateur de porte-clés...",
+        "fr": "Générateur de porte-clés…",
         "en": "Keychain generator...",
         "de": "Schlüsselanhänger-Generator...",
         "es": "Generador de llaveros...",

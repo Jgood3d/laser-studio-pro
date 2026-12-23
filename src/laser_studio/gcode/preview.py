@@ -410,10 +410,6 @@ def _power_grid(data, stacked=False):
     min_y_data, max_y_data = float(row_ys[0]), float(row_ys[-1])
     bbox_h = max(max_y_data - min_y_data, 0.01)
 
-    target_cols = 1200
-    px_per_mm_x = target_cols / bbox_w
-    img_w = max(1, int(round(bbox_w * px_per_mm_x)))
-
     # Densité verticale calée sur l'écart RÉEL entre deux lignes de balayage
     # consécutives, pas sur la largeur : sinon certaines lignes de l'image ne
     # reçoivent aucune ligne source (bandes horizontales).
@@ -421,6 +417,11 @@ def _power_grid(data, stacked=False):
     row_gaps = row_gaps[row_gaps > 0.001]
     min_row_spacing = float(row_gaps.min()) if row_gaps.size else bbox_h
     px_per_mm_y_needed = 1.0 / min_row_spacing
+
+    # En X, au moins la finesse des lignes (points d'un tramage carrés) : avec des pixels plus larges qu'un point,
+    # chaque point noircit tout son pixel et un tramage à 50 % paraît presque entièrement gravé.
+    img_w = max(1, min(6000, int(round(max(1200.0, bbox_w * px_per_mm_y_needed)))))
+    px_per_mm_x = img_w / bbox_w
     img_h = max(1, min(6000, int(round(bbox_h * px_per_mm_y_needed))))
     px_per_mm_y = img_h / bbox_h
 
@@ -436,7 +437,8 @@ def _power_grid(data, stacked=False):
     burned = s_vals > 0
     row_idx = np.clip(np.round((row_ys - min_y_data) * px_per_mm_y).astype(np.int64), 0, img_h - 1)[row_of]
     col_a = np.clip(np.round((xa - min_x) * px_per_mm_x).astype(np.int64), 0, img_w - 1)
-    col_b = np.maximum(col_a + 1, np.minimum(img_w, np.round((xb - min_x) * px_per_mm_x).astype(np.int64) + 1))
+    # Fin exclue : un point de tramage ne déborde pas sur le pixel du point suivant.
+    col_b = np.maximum(col_a + 1, np.minimum(img_w, np.round((xb - min_x) * px_per_mm_x).astype(np.int64)))
     lengths = (col_b - col_a)[burned]
     starts = (row_idx * img_w + col_a)[burned]
     powers = np.clip(s_vals[burned] / max_s, 0.0, 1.0).astype(np.float32)

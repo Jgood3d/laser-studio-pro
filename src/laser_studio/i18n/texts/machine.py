@@ -422,7 +422,7 @@ TEXTS = {
         "es": "No se ha realizado ningún homing ($H) desde la conexión con la máquina.\n\nSin una referencia fiable, la posición de la pieza grabada puede estar desplazada.\n\n¿Continuar de todos modos?",
     },
     "laser.reconnecting": {
-        "fr": ">>> Connexion USB perdue — tentative de reconnexion automatique...",
+        "fr": ">>> Connexion USB perdue — tentative de reconnexion automatique…",
         "en": ">>> USB connection lost — attempting automatic reconnection...",
         "de": ">>> USB-Verbindung verloren — automatischer Wiederverbindungsversuch...",
         "es": ">>> Conexión USB perdida — intentando reconectar automáticamente...",
@@ -1144,7 +1144,7 @@ TEXTS = {
         "es": "Homing ($H)",
     },
     "ui.manual_grbl_placeholder": {
-        "fr": "Tapez une commande GRBL ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ pour l'historique)",
+        "fr": "Tapez une commande GRBL ($$, $I, $H, $X, G0 X10 Y10)… (↑/↓ pour l'historique)",
         "en": "Type a GRBL command ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ for history)",
         "de": "Geben Sie einen GRBL-Befehl ein ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ für Verlauf)",
         "es": "Escriba un comando GRBL ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ para historial)",
@@ -1369,7 +1369,7 @@ TEXTS = {
         "de": "Vollständige GRBL-Einstellungen ($$)", "es": "Ajustes completos de GRBL ($$)",
     },
     "ui.grbl_settings_placeholder": {
-        "fr": "Cliquez sur « Lire depuis la machine » pour récupérer tous les réglages $0 à $132...",
+        "fr": "Cliquez sur « Lire depuis la machine » pour récupérer tous les réglages $0 à $132…",
         "en": "Click \"Read from machine\" to retrieve all $0 to $132 settings...",
         "de": "Klicken Sie auf „Von Maschine lesen“, um alle Einstellungen $0 bis $132 abzurufen...",
         "es": "Haga clic en «Leer desde la máquina» para obtener todos los ajustes $0 a $132...",
@@ -1383,11 +1383,11 @@ TEXTS = {
         "de": "⬆️ An Maschine senden", "es": "⬆️ Enviar a la máquina",
     },
     "ui.grbl_export": {
-        "fr": "💾 Exporter...", "en": "💾 Export...",
+        "fr": "💾 Exporter…", "en": "💾 Export...",
         "de": "💾 Exportieren...", "es": "💾 Exportar...",
     },
     "ui.grbl_import": {
-        "fr": "📂 Importer...", "en": "📂 Import...",
+        "fr": "📂 Importer…", "en": "📂 Import...",
         "de": "📂 Importieren...", "es": "📂 Importar...",
     },
     "ui.grbl_link_profile": {

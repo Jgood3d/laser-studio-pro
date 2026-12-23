@@ -141,6 +141,14 @@ class MaterialAndImageTests(unittest.TestCase):
         flipped, _ = raster_image(strokes, (200, 200, 200), (0, 0, 0), flip=True)
         self.assertTrue(np.array_equal(flipped, pixels[:, ::-1]))
 
+    def test_a_fine_halftone_keeps_its_tone(self):
+        """Tramage à 50 % en points de 0,1 mm sur 300 mm : l'aperçu reste à moitié gravé, il ne noircit pas tout
+        (pixels plus larges qu'un point, ou point qui déborde sur son voisin)."""
+        strokes = [(c * 0.1, r * 0.1, c * 0.1 + 0.1, r * 0.1, 1000)
+                   for r in range(20) for c in range(3000) if (r + c) % 2 == 0]
+        pixels, _rect = raster_image(strokes, (255, 255, 255), (0, 0, 0))
+        self.assertAlmostEqual(float(pixels.mean()) / 255, 0.5, delta=0.05)
+
     def test_a_single_row_gives_no_image(self):
         self.assertIsNone(raster_image([(0, 0, 10, 0, 1000)], (200, 200, 200), (0, 0, 0)))
 

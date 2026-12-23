@@ -15,7 +15,7 @@ TEXTS = {
         "es": "Perfil de material:",
     },
     "material.new": {
-        "fr": "Nouveau profil...",
+        "fr": "Nouveau profil…",
         "en": "New Profile...",
         "de": "Neues Profil...",
         "es": "Nuevo perfil...",
@@ -27,13 +27,13 @@ TEXTS = {
         "es": "Eliminar perfil",
     },
     "material.export": {
-        "fr": "Exporter les profils (.json)...",
+        "fr": "Exporter les profils (.json)…",
         "en": "Export Profiles (.json)...",
         "de": "Profile exportieren (.json)...",
         "es": "Exportar perfiles (.json)...",
     },
     "material.import": {
-        "fr": "Importer des profils (.json)...",
+        "fr": "Importer des profils (.json)…",
         "en": "Import Profiles (.json)...",
         "de": "Profile importieren (.json)...",
         "es": "Importar perfiles (.json)...",
