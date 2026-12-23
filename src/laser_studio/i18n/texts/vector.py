@@ -778,7 +778,7 @@ TEXTS = {
         "es": "Distancia al borde:",
     },
     "vector.medal_need_guide": {
-        "fr": "Sélectionnez un seul objet à contour fermé (cercle, ellipse, rectangle...).",
+        "fr": "Sélectionnez un seul objet à contour fermé (cercle, ellipse, rectangle…).",
         "en": "Select a single object with a closed outline (circle, ellipse, rectangle...).",
         "de": "Wählen Sie ein einzelnes Objekt mit geschlossener Kontur (Kreis, Ellipse, Rechteck ...).",
         "es": "Seleccione un solo objeto con contorno cerrado (círculo, elipse, rectángulo...).",
@@ -814,7 +814,7 @@ TEXTS = {
         "es": "Texto a lo largo de un objeto",
     },
     "vector.text_follow_need_two": {
-        "fr": "Sélectionnez un texte ET l'objet dont il doit suivre le contour (cercle, ellipse, courbe, forme importée...) : cliquez sur l'un, puis Maj + clic sur l'autre.",
+        "fr": "Sélectionnez un texte ET l'objet dont il doit suivre le contour (cercle, ellipse, courbe, forme importée…) : cliquez sur l'un, puis Maj + clic sur l'autre.",
         "en": "Select a text AND the object whose outline it must follow (circle, ellipse, curve, imported shape...): click one, then Shift + click the other.",
         "de": "Wählen Sie einen Text UND das Objekt, dessen Kontur er folgen soll (Kreis, Ellipse, Kurve, importierte Form ...): erst eines anklicken, dann Umschalt + Klick auf das andere.",
         "es": "Seleccione un texto Y el objeto cuyo contorno debe seguir (círculo, elipse, curva, forma importada...): haga clic en uno y luego Mayús + clic en el otro.",
