@@ -272,6 +272,9 @@ def add_selection_entries(menu, canvas, selected):
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
         command(menu.addAction(with_shortcut(tr("vector.ungroup_objects"), "ungroup")), "ungroup")
 
+    if any(path_ops.can_cut_around(o) for o in objects):
+        command(menu.addAction(tr("vector.cut_around")), "cut_around")
+
     # Tracé : retouches et formes dérivées, seulement celles qui s'appliquent.
     entries = []
     if any(path_ops.can_retouch(o) for o in objects):

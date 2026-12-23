@@ -75,6 +75,31 @@ class Png2SvgControllerTests(_QtTest):
         self.assertGreaterEqual(len(added), 1)
         self.assertEqual(self.messages, ["information"])  # succès
 
+    def layer_ids(self, svg_body):
+        """Calque de gravure, calque de découpe et calques des objets d'un SVG envoyé à l'éditeur."""
+        layers = LayersModel()
+        controller, added = self.make(layers)
+        controller.send_to_vector_editor(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">{svg_body}</svg>')
+        return (layers.layer_for_role("engrave").id, layers.layer_for_role("cut").id,
+                {obj.layer_id for obj in added})
+
+    def test_filled_shapes_go_to_the_engraving_layer(self):
+        """Rendu « Remplissage » : surfaces noires à graver, pas à découper."""
+        engrave, _cut, used = self.layer_ids('<path d="M10 10 H60 V40 H10 Z" fill="#000000"/>')
+        self.assertEqual(used, {engrave})
+
+    def test_red_shapes_go_to_the_cut_layer_and_black_ones_to_the_engraving_layer(self):
+        engrave, cut, used = self.layer_ids(
+            '<path d="M10 10 H60 V40 H10 Z" fill="#000000"/><path d="M70 10 H90 V40 Z" fill="#ff0000"/>')
+        self.assertEqual(used, {engrave, cut})
+
+    def test_outline_and_centerline_strokes_go_to_the_cut_layer(self):
+        """Rendu « Contour » et ligne centrale : traits à suivre, donc découpe."""
+        _engrave, cut, used = self.layer_ids(
+            '<path d="M10 10 H60 V40 H10 Z" fill="none" stroke="#000000" stroke-width="0.3"/>')
+        self.assertEqual(used, {cut})
+
     def test_empty_svg_adds_nothing(self):
         controller, added = self.make()
         controller.send_to_vector_editor(

@@ -9,15 +9,20 @@ et remplace l'objet retouché par un tracé.
 """
 import time
 
+from PyQt6.QtGui import QPainterPath
+
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import ShapeObject, TextObject
-from laser_studio.vector import boolean_ops, path_cleanup, path_ops
+from laser_studio.models.vector_objects import RasterObject, ShapeObject, TextObject
+from laser_studio.vector import boolean_ops, image_outline, path_cleanup, path_ops
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S
 
 STROKE_WIDTH_MM = 1.0
 STENCIL_BRIDGE_MM = 1.5
 # Pas de Ctrl+) et Ctrl+( : le contour grandit ou rétrécit d'autant à chaque appui.
 OUTLINE_STEP_MM = 1.0
+# « Découper autour… » : marge de départ (mm) et forme choisie pour une image.
+CUT_AROUND_MARGIN_MM = 2.0
+CUT_SILHOUETTE, CUT_RECTANGLE = "silhouette", "rectangle"
 
 
 class PathActions:
@@ -29,6 +34,8 @@ class PathActions:
         self._gap_mm = path_cleanup.CLOSE_GAP_MM
         self._offset = (2.0, 1)
         self._bridge_mm = STENCIL_BRIDGE_MM
+        self._cut_margin = CUT_AROUND_MARGIN_MM
+        self._cut_shape = CUT_SILHOUETTE
         self._last_outline_time = -1e9        # appuis rapprochés sur Ctrl+) : une seule étape d'annulation
 
     def _targets(self):
@@ -143,6 +150,61 @@ class PathActions:
             return []
         self.editor.add_objects(created, select=True)
         return created
+
+    def cut_around_selection(self):
+        """« Découper autour… » : pour chaque objet choisi, un contour fermé à `marge` mm de son pourtour, sur le
+        calque de découpe (l'objet reste, sur son calque). Un objet vectoriel est entouré de sa forme, trous bouchés
+        (comme la base d'un porte-clés) ; une image, de sa silhouette ou d'un rectangle aux coins francs. Une seule
+        étape d'annulation ; les contours créés sont sélectionnés."""
+        editor = self.editor
+        objects = [obj for obj in editor.selected_objects() if path_ops.can_cut_around(obj)]
+        if not objects:
+            editor.dialogs.info(tr("vector.selection_title"), tr("vector.cut_around_nothing"))
+            return []
+        values = editor.dialogs.ask_values(tr("vector.cut_around_title"), [
+            (tr("vector.cut_around_label"), self._cut_margin, 0.0, 100.0, 2)])
+        if values is None:
+            return []
+        margin = float(values[0])
+        shape = self._cut_shape
+        if any(isinstance(obj, RasterObject) for obj in objects):
+            choices = [(CUT_SILHOUETTE, tr("vector.cut_around_silhouette")),
+                       (CUT_RECTANGLE, tr("vector.cut_around_rectangle"))]
+            choices.sort(key=lambda choice: choice[0] != self._cut_shape)        # la dernière forme en premier
+            shape = editor.dialogs.choose(tr("vector.cut_around_title"), tr("vector.cut_around_shape"), choices)
+            if shape is None:
+                return []
+            self._cut_shape = shape
+        self._cut_margin = margin
+        cut_layer = editor.layers.layer_for_role("cut") if editor.layers.layers else None
+        created, no_subject = [], False
+        for obj in objects:
+            path, found = self._surrounding_path(obj, margin, shape)
+            no_subject = no_subject or not found
+            if path is not None and not path.isEmpty():
+                created.append(path_ops.world_path_to_svg_object(
+                    path, cut_layer.id if cut_layer is not None else obj.layer_id, source_tag="path"))
+        if not created:
+            editor.dialogs.warning(tr("vector.cut_around_title"), tr("vector.cut_around_failed"))
+            return []
+        editor.add_objects(created, select=True)
+        if no_subject:
+            editor.status.emit(tr("vector.cut_around_no_subject"))
+        return created
+
+    @staticmethod
+    def _surrounding_path(obj, margin, shape):
+        """(contour monde à `margin` mm autour de `obj`, True) ; pour une image sans sujet repéré, le rectangle et
+        False."""
+        if not isinstance(obj, RasterObject):
+            return path_ops.offset_path(obj.world_path(), margin, outer=True), True
+        silhouette = image_outline.silhouette_local(obj) if shape == CUT_SILHOUETTE else None
+        if silhouette is not None:
+            return path_ops.offset_path(obj.world_transform().map(silhouette), margin, outer=True), True
+        frame = obj.local_path().boundingRect().adjusted(-margin, -margin, margin, margin)       # coins francs
+        rectangle = QPainterPath()
+        rectangle.addRect(frame)
+        return obj.world_transform().map(rectangle), shape != CUT_SILHOUETTE
 
     def to_path_selection(self):
         """« Convertir en tracé » : chaque texte ou forme choisi devient un tracé aux nœuds modifiables, à la même place

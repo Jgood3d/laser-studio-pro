@@ -4,6 +4,8 @@ import os
 import sys
 import unittest
 
+import numpy as np
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
@@ -18,7 +20,8 @@ try:
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
-    from laser_studio.models.vector_objects import ShapeObject, SvgPathObject, TextObject
+    from laser_studio.gcode.raster_objects import encode_image
+    from laser_studio.models.vector_objects import RasterObject, ShapeObject, SvgPathObject, TextObject
     from laser_studio.ui.fonts import load_bundled_fonts
     from laser_studio.ui.vector_editor import shortcuts
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
@@ -104,6 +107,107 @@ class CanvasToolsTests(unittest.TestCase):
         created = self.editor.paths.offset_selection()
         self.assertEqual(len(created), 1)
         self.assertEqual(set(nesting_depths(_polygons(created[0].world_path()))), {0})
+
+    # -- Découper autour…
+
+    class _Dialogs:
+        """Réponses toutes prêtes : marge, forme choisie pour une image."""
+
+        def __init__(self, margin=2.0, shape="silhouette"):
+            self.margin, self.shape, self.infos = margin, shape, []
+
+        def ask_values(self, _title, _fields):
+            return None if self.margin is None else [self.margin]
+
+        def choose(self, _title, _text, _choices):
+            return self.shape
+
+        def info(self, _title, text):
+            self.infos.append(text)
+
+        def warning(self, *_args):
+            self.infos.append("warning")
+
+    def raster(self, alpha_disc=True, **kwargs):
+        """Image de 40 x 20 mm : un disque de 12 mm sur un fond (transparent, ou blanc si `alpha_disc` est faux)."""
+        rows, columns = np.mgrid[0:100, 0:200]
+        disc = (rows - 50) ** 2 + (columns - 100) ** 2 <= 30 ** 2
+        if alpha_disc:
+            gray, alpha = np.full((100, 200), 128, np.uint8), np.where(disc, 255, 0).astype(np.uint8)
+        else:
+            gray, alpha = np.where(disc, 20, 255).astype(np.uint8), np.full((100, 200), 255, np.uint8)
+        return self.document.add(RasterObject(image_b64=encode_image(gray, alpha), width_mm=40.0, height_mm=20.0,
+                                              layer_id=self.layer, x_mm=50, y_mm=100, **kwargs))
+
+    def cut_around(self, obj, **answers):
+        self.editor.dialogs = self._Dialogs(**answers)
+        self.canvas.select_objects([obj])
+        return self.editor.paths.cut_around_selection()
+
+    def test_cut_around_a_vector_object_makes_a_cut_contour_beside_it(self):
+        box = self.text.world_path().boundingRect()
+        created = self.cut_around(self.text, margin=3.0)
+        self.assertEqual(len(created), 1)
+        self.assertEqual(created[0].layer_id, self.layers.layer_for_role("cut").id)
+        self.assertNotEqual(created[0].layer_id, self.text.layer_id)               # l'objet reste sur son calque
+        self.assertIn(self.text, self.document.objects)
+        self.assertAlmostEqual(created[0].world_path().boundingRect().width(), box.width() + 6, delta=0.2)
+        self.assertEqual(set(nesting_depths(_polygons(created[0].world_path()))), {0})  # trous bouchés
+        self.assertEqual(self.editor.selected_objects(), created)
+
+    def test_cut_around_an_image_rectangle_has_square_corners_and_the_margin(self):
+        image = self.raster()
+        frame = image.world_path().boundingRect()
+        created = self.cut_around(image, margin=3.0, shape="rectangle")
+        box = created[0].world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), frame.width() + 6, delta=0.01)
+        self.assertAlmostEqual(box.height(), frame.height() + 6, delta=0.01)
+        self.assertAlmostEqual(box.center().x(), frame.center().x(), delta=0.01)
+        self.assertEqual(len(_polygons(created[0].world_path())[0]), 5)             # 4 coins, fermé : pas arrondi
+
+    def test_cut_around_an_image_rectangle_follows_its_rotation(self):
+        image = self.raster()
+        image.rotation_deg = 90.0
+        frame = image.world_path().boundingRect()
+        created = self.cut_around(image, margin=0.0, shape="rectangle")
+        box = created[0].world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), frame.width(), delta=0.01)
+        self.assertAlmostEqual(box.height(), frame.height(), delta=0.01)
+        self.assertGreater(box.height(), box.width())                               # 20 x 40 : pivoté
+
+    def test_cut_around_a_cut_out_image_follows_its_piece(self):
+        image = self.raster(alpha_disc=True)
+        created = self.cut_around(image, margin=1.0, shape="silhouette")
+        box, frame = created[0].world_path().boundingRect(), image.world_path().boundingRect()
+        self.assertAlmostEqual(box.width(), 12 + 2, delta=0.5)  # disque de 12 mm + 1 mm autour
+        self.assertAlmostEqual(box.height(), 12 + 2, delta=0.5)
+        self.assertAlmostEqual(box.center().x(), frame.center().x(), delta=0.3)
+        self.assertAlmostEqual(box.center().y(), frame.center().y(), delta=0.3)
+
+    def test_cut_around_a_photo_follows_its_subject_on_a_plain_background(self):
+        image = self.raster(alpha_disc=False)
+        created = self.cut_around(image, margin=0.5, shape="silhouette")
+        box = created[0].world_path().boundingRect()
+        self.assertLess(box.width(), 20)                                            # le sujet, pas le cadre de 40 mm
+        self.assertGreater(box.width(), 12)
+
+    def test_cut_around_a_plain_image_falls_back_on_the_rectangle(self):
+        gray = np.full((50, 100), 200, np.uint8)
+        image = self.document.add(RasterObject(image_b64=encode_image(gray, np.full((50, 100), 255, np.uint8)),
+                                               width_mm=30.0, height_mm=15.0, layer_id=self.layer, x_mm=10, y_mm=10))
+        statuses = []
+        self.editor.status.connect(statuses.append)
+        created = self.cut_around(image, margin=1.0, shape="silhouette")
+        self.assertAlmostEqual(created[0].world_path().boundingRect().width(), 32.0, delta=0.01)
+        self.assertEqual(len(statuses), 1)
+
+    def test_cut_around_cancelled_or_without_target_does_nothing(self):
+        before = len(self.document.objects)
+        self.assertEqual(self.cut_around(self.text, margin=None), [])
+        self.assertEqual(len(self.document.objects), before)
+        self.canvas.select_objects([])
+        self.assertEqual(self.editor.paths.cut_around_selection(), [])
+        self.assertEqual(len(self.editor.dialogs.infos), 1)
 
     # -- Ctrl+) et Ctrl+(
 
