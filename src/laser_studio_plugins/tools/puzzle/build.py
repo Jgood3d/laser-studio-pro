@@ -12,7 +12,8 @@ def request(ctx, saved):
 
 
 def build(ctx, choice):
-    """Les pièces sur le calque de découpe, calées sur l'image s'il y en a une."""
+    """Les pièces sur le calque de découpe, calées sur l'image s'il y en a une ; avec la photo choisie dans la
+    fenêtre, cette image aussi."""
     params = choice.params
     try:
         # Le puzzle de l'aperçu, déjà calculé ; sinon le même, refait (les pièces fermées ne servent pas ici)
@@ -27,9 +28,18 @@ def build(ctx, choice):
     if not objects:
         ctx.dialogs.warning(tr("puzzle.title"), tr("puzzle.empty"))
         return
-    # Position choisie dans la fenêtre du puzzle (par défaut calée sur l'image) : gardée, sauf si
-    # l'utilisateur le place à côté des objets présents.
-    if not ctx.import_objects(objects, keep_position=True):
+    image_path = getattr(choice, "image_path", None)
+    if image_path:
+        # Photo choisie dans la fenêtre : un objet image comme l'import d'image, en (0, 0) comme dans l'aperçu,
+        # sous la découpe. Les deux sont posés d'un coup (une seule étape d'annulation) et placés ensemble comme
+        # une image importée.
+        raster = ctx.image_object(image_path)
+        if raster is None:
+            return
+        objects.insert(0, raster)
+    # Sans photo : position choisie dans la fenêtre du puzzle (par défaut calée sur l'image du canevas) gardée,
+    # sauf si l'utilisateur le place à côté des objets présents.
+    if not ctx.import_objects(objects, keep_position=not image_path):
         return
     ctx.dialogs.notify(tr("puzzle.done").format(
         nx=params.nx, ny=params.ny, w=params.width, h=params.height, count=params.nx * params.ny))

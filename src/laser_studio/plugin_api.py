@@ -47,9 +47,9 @@ LENT_MODULES = {
 __all__ = [
     "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group",
     "compound_path_object", "font_choice", "generator_error_text", "get_current_language", "get_logger",
-    "group_piece_image", "merge_path_objects", "path_object", "piece_images", "place_at_job_offset",
-    "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects", "text_object", "tr", "ui_preferences",
-    "user_data_dir", *LENT_MODULES,
+    "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
+    "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects",
+    "text_object", "tr", "ui_preferences", "user_data_dir", *LENT_MODULES,
 ]
 
 
@@ -127,6 +127,10 @@ class ToolContext:
     - `image_picture(max_px=1024)` : cette image, en lecture seule (une copie QImage, au plus `max_px` px de côté),
       posée dans ce cadre comme sur le canevas (haut de l'image = haut du cadre), ou None ; à demander seulement
       quand l'outil la montre (la copie coûte) ;
+    - `image_object(chemin)` : objet image (RasterObject) du fichier, fait comme l'import d'image de l'éditeur
+      (taille d'après sa résolution, réduite au plateau ; calque de gravure ; réglages par défaut), posé en (0, 0)
+      et pas encore ajouté : l'outil le passe à `import_objects` avec ses pièces. None si le fichier est illisible
+      (l'erreur est affichée). Pour le montrer avant, dans un fil à part : `image_file_preview` ;
     - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
     - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
       `set_job_offset(x, y)` les change ;
@@ -163,6 +167,9 @@ class ToolContext:
         except Exception:
             log.warning("Image du canevas illisible, outil sans image", exc_info=True)
             return None
+
+    def image_object(self, path):
+        return self.editor.importer.image_file_object(path)
 
     def sheet_default(self):
         return self.layout.sheet_default()
@@ -294,6 +301,30 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
         return raster
 
     return raster_for
+
+
+def image_file_filter():
+    """Filtre de la fenêtre de choix de fichier : les images que l'import de l'éditeur sait ouvrir."""
+    # Import ici : le contrôleur d'import charge numpy ; rien n'est chargé avant le premier outil
+    from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
+    return tr("image.files_filter").format(patterns=" ".join(f"*{ext}" for ext in IMAGE_EXTENSIONS))
+
+
+def image_file_preview(path, bed_w, bed_h, max_px=1024):
+    """(QImage en niveaux de gris d'au plus `max_px` px de côté, (largeur, hauteur) en mm) du fichier image `path`,
+    à la taille que lui donnera ToolContext.image_object (l'import d'image de l'éditeur) sur un plateau de
+    `bed_w` × `bed_h` mm. Faite pour un fil à part (une grosse photo se lit en quelques dixièmes de seconde) :
+    QImage seulement, aucun widget. Lève une exception si le fichier est illisible."""
+    # Importés ici : PIL et QtGui ne sont chargés qu'au premier outil qui montre une image
+    from PyQt6.QtGui import QImage
+
+    from laser_studio.image.size import natural_size_mm, open_grayscale_image
+    gray, dpi = open_grayscale_image(path)
+    w_mm, h_mm, _dpi, _shrunk = natural_size_mm(*gray.size, dpi, bed_w, bed_h)
+    gray.thumbnail((max_px, max_px))
+    data = gray.tobytes()
+    image = QImage(data, gray.width, gray.height, gray.width, QImage.Format.Format_Grayscale8).copy()
+    return image, (w_mm, h_mm)
 
 
 def path_object(points, closed, tag, layer_id, shift_x=0.0, shift_y=0.0):

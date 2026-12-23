@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from PyQt6 import sip
+    from PyQt6.QtCore import QEvent
     from PyQt6.QtWidgets import QApplication
 
     from job_fakes import memory_preferences
@@ -55,9 +56,20 @@ class PuzzlePreviewTest(unittest.TestCase):
     def open(self, **saved):
         dialog = PLUGIN.dialog(None, self.layers, 400.0, 400.0, {"seed": 7, **saved}, None)
         dialog.resize(900, 560)
-        self.addCleanup(lambda: sip.isdeleted(dialog) or dialog.deleteLater())
+        self.addCleanup(self.dispose, dialog)
         self.wait(dialog)
         return dialog
+
+    def dispose(self, dialog):
+        """Fenêtre vraiment détruite à la fin du test (aucune boucle d'événements ne tourne : deleteLater seul
+        n'agit pas). Des fenêtres gardées alourdissent le premier dessin des tests suivants, dont celui qui
+        chronomètre le fil de l'interface."""
+        if sip.isdeleted(dialog):
+            return
+        self.wait(dialog)
+        dialog.close()
+        dialog.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def wait(self, dialog, timeout=10.0):
         end = time.monotonic() + timeout
