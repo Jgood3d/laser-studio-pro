@@ -179,7 +179,7 @@ class PuzzlePreviewTest(unittest.TestCase):
         dialog.preview.grab()                                         # pose et dessin de l'image
         elapsed = (time.perf_counter() - start) * 1000
         self.assertIsNotNone(job)
-        self.assertLess(elapsed, 250)          # mesuré : 1 à 2 ms ; large pour une machine chargée (CI, tests en parallèle)
+        self.assertLess(elapsed, 250)          # mesuré : 1 à 2 ms ; large pour une machine chargée (CI)
 
 
 if __name__ == "__main__":
