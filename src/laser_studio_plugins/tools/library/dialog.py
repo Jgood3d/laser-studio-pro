@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.plugin_api import get_logger, library_image, svg_import, tr
-from laser_studio.plugin_ui import FontComboBox, ZoomableGraphicsView
+from laser_studio.plugin_ui import FontComboBox, PageState, ZoomableGraphicsView
 
 from . import parametric
 from .image_view import ImageFraming
@@ -37,7 +37,8 @@ class LibraryDialog(QDialog):
     - Curseur « Taille des aperçus » : les vignettes grandissent et le nombre
       de colonnes suit la largeur de la fenêtre (icon_size_changed(px)).
     - Double-clic ou « Détails » : fiche du modèle (LibraryItemDialog).
-    - « Importer » (ici ou dans la fiche) : la fenêtre se ferme acceptée, le
+    - « Importer » (pied de la fenêtre des générateurs, qui appelle accept(), ou
+      dans la fiche) : la fenêtre se ferme acceptée, le
       choix est dans chosen() -> (modèle, {groupe de variantes: option},
       {texte: nouveau contenu}), et chosen_params() -> {dimension: valeur} (modèle paramétrique ; {} sinon).
 
@@ -76,13 +77,11 @@ class LibraryDialog(QDialog):
         splitter.setSizes([220, 880])
         layout.addWidget(splitter, 1)
         self.count_label = QLabel()
+        # « Importer » et « Annuler » sont ceux du pied de la fenêtre des générateurs (page_state) ; « Détails » reste
+        self.page_state = PageState(self)
         buttons = QDialogButtonBox()
         self.details_button = buttons.addButton(tr("library.details"), QDialogButtonBox.ButtonRole.ActionRole)
-        self.import_button = buttons.addButton(tr("library.import"), QDialogButtonBox.ButtonRole.AcceptRole)
-        buttons.addButton(tr("library.close"), QDialogButtonBox.ButtonRole.RejectRole)
         self.details_button.clicked.connect(self.show_details)
-        self.import_button.clicked.connect(lambda: self._import(self.current_item(), None, None, None))
-        buttons.rejected.connect(self.reject)
         bottom = QHBoxLayout()
         bottom.addWidget(self.count_label, 1)
         bottom.addWidget(buttons)
@@ -258,9 +257,16 @@ class LibraryDialog(QDialog):
     def _update_buttons(self):
         selected = self.current_item() is not None
         self.details_button.setEnabled(selected)
-        self.import_button.setEnabled(selected)
+        self.page_state.update(ready=selected)
 
     # -- actions
+
+    def accept(self):
+        """« Importer » : le modèle sélectionné avec ses variantes par défaut (ou celui choisi dans sa fiche)."""
+        if self._chosen is None:
+            self._import(self.current_item(), None, None, None)     # revient ici, le choix fait
+        else:
+            super().accept()
 
     def show_details(self):
         item = self.current_item()

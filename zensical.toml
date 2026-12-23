@@ -49,7 +49,17 @@ nav = [
     { "Calques et matériaux" = "aide/calques-et-materiaux.md" },
     { "Modes de gravure" = "aide/modes-de-gravure.md" },
   ] },
-  { "Outils et générateurs" = "aide/outils.md" },
+  # Une page par outil, la même que son aide F1 (bouton « ? » de la fenêtre des générateurs).
+  { "Outils et générateurs" = [
+    "aide/outils.md",
+    { "Bibliothèque" = "aide/outil-bibliotheque.md" },
+    { "Boîte" = "aide/outil-boite.md" },
+    { "Puzzle" = "aide/outil-puzzle.md" },
+    { "Boule de Noël" = "aide/outil-boule-de-noel.md" },
+    { "Porte-clés" = "aide/outil-porte-cles.md" },
+    { "Dessous de verre" = "aide/outil-dessous-de-verre.md" },
+    { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
+  ] },
   { "Compagnon" = "compagnon.md" },
   { "Nouveautés" = [
     "nouveautes/index.md",

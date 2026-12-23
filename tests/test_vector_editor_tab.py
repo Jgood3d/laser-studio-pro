@@ -63,6 +63,15 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.tab = VectorEditorTab(self.canvas)
         self.addCleanup(self.tab.deleteLater)
 
+    def test_generators_tip_names_every_tool(self):
+        """L'infobulle du bouton « Générateurs » se fait depuis les plugins : aucun outil oublié."""
+        from laser_studio.plugin_loader import tool_plugins
+        tip = self.tab.edit_actions["generators"].toolTip()
+        self.assertTrue(tip.startswith(tr("ui.vector_generators_tip")))
+        self.assertEqual(tip.count("\n• "), len(tool_plugins()))
+        for tool in tool_plugins():
+            self.assertIn(tr(tool.title).split(" ", 1)[-1], tip)
+
     def test_edit_bar_follows_the_selection(self):
         """Canevas vide : Importer et Vectoriser ; un objet les efface. Une forme choisie : ses actions ; deux :
         « Combiner » en plus ; « Plus » donne les actions qui ont quitté le clic droit."""

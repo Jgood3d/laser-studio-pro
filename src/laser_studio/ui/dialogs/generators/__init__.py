@@ -1,14 +1,17 @@
-"""Fenêtre unique des générateurs de l'éditeur vectoriel (boîte, puzzle, boule de Noël, porte-clés).
+"""Fenêtre unique des outils de l'éditeur vectoriel (bibliothèque, boîte, puzzle, porte-clés…) et contrat
+facultatif de leurs pages (PageState, prêté aux plugins par plugin_ui).
 
 Utilisation :
 
-    from laser_studio.ui.dialogs.generators import GeneratorsDialog
+    from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry
 
-    dialog = GeneratorsDialog(parent, [("box", "Boîte", icon, make_box_dialog), ...], start="box")
+    dialog = GeneratorsDialog(parent, [PageEntry("box", "Boîte", icon, make_box_dialog,
+                                                 description="Boîte à encoches", group="Créer"), ...], start="box")
     if dialog.exec():
         kind, page = dialog.chosen, dialog.page(dialog.chosen)
 """
 
-from laser_studio.ui.dialogs.generators.dialog import GeneratorsDialog
+from laser_studio.ui.dialogs.generators.dialog import GeneratorsDialog, PageEntry
+from laser_studio.ui.dialogs.generators.page_state import PageState
 
-__all__ = ["GeneratorsDialog"]
+__all__ = ["GeneratorsDialog", "PageEntry", "PageState"]

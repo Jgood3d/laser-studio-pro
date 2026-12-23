@@ -303,7 +303,7 @@ class NotepadHolderDialogTests(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         dialog.search_edit.setText("bloc-note")
         dialog.grid.setCurrentRow(0)
-        dialog.import_button.click()
+        dialog.accept()                                         # « Importer » du pied de la fenêtre des générateurs
         self.assertEqual(dialog.chosen_params(), {})
 
 

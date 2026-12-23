@@ -1034,6 +1034,28 @@ TEXTS = {
         "de": "📦 Box-Generator",
         "es": "📦 Generador de cajas",
     },
+    "box.short_title": {
+        "fr": "Boîte",
+        "en": "Box",
+        "de": "Box",
+        "es": "Caja",
+    },
+    "box.description": {
+        "fr": "Boîte à encoches sur mesure",
+        "en": "Finger-jointed box made to measure",
+        "de": "Box mit Fingerzinken nach Maß",
+        "es": "Caja con encastres a medida",
+    },
+    "box.reset_tip": {
+        "fr": "Remet les réglages d'une boîte neuve (dimensions, couvercle, gravure, cloisons, pieds). Les décors, "
+              "les calques et la matière de l'aperçu 3D sont conservés.",
+        "en": "Restores the settings of a new box (dimensions, lid, engraving, dividers, feet). The decorations, "
+              "layers and 3D preview material are kept.",
+        "de": "Setzt die Einstellungen einer neuen Box zurück (Maße, Deckel, Gravur, Trennwände, Füße). Dekore, "
+              "Ebenen und das Material der 3D-Vorschau bleiben erhalten.",
+        "es": "Restablece los ajustes de una caja nueva (dimensiones, tapa, grabado, separadores, patas). Se "
+              "conservan las decoraciones, las capas y el material de la vista previa 3D.",
+    },
     "ui.vector_box_generator_tip": {
         "fr": "Crée une boîte à encoches de dimensions X, Y, Z, avec un décor texte ou SVG sur les faces.",
         "en": "Creates a finger-joint box with the X, Y, Z dimensions you choose, with text or SVG decoration on its faces.",

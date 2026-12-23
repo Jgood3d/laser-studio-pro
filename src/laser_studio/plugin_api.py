@@ -90,7 +90,11 @@ class ToolPlugin:
     - `start` : clé du libellé d'un bouton « pour commencer » (premier groupe de l'accueil du canevas vide, barre
       « Créer » de l'onglet), au lieu d'un bouton parmi les générateurs ; `tip` : son infobulle ;
     - `preload()` : travail fait d'avance, dans un fil d'exécution à part, peu après le démarrage (vignettes de
-      la bibliothèque), pour que la fenêtre s'ouvre vite ; sans Qt graphique hors QImage / QPainterPath / QFont.
+      la bibliothèque), pour que la fenêtre s'ouvre vite ; sans Qt graphique hors QImage / QPainterPath / QFont ;
+    - `short_title` : clé du nom court dans la liste et l'en-tête de la fenêtre des générateurs (« Boîte »), ou None
+      pour `title` ; `description` : clé de la ligne qui le décrit sous ce nom (« Boîte à encoches sur mesure ») ;
+    - `help_page` : sa page de l'aide intégrée (resources/doc/<langue>/), ouverte par le bouton d'aide et F1 de
+      la fenêtre des générateurs, ou None.
     """
     key: str
     title: str
@@ -108,6 +112,9 @@ class ToolPlugin:
     start: str | None = None
     tip: str | None = None
     preload: Callable | None = None
+    short_title: str | None = None
+    description: str | None = None
+    help_page: str | None = None
 
     @property
     def toolbar_id(self):

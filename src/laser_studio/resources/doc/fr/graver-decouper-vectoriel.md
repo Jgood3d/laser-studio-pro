@@ -503,7 +503,7 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   se retape plus au clavier.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (en tête de la
   barre d'édition, en haut du canevas : boîte, puzzle, boule de Noël,
-  porte-clés) : voir [Les outils](outils.md).
+  porte-clés, dessous de verre, guirlande) : voir [Les outils](outils.md).
 - **Vectoriser une image**, à côté d'*Importer SVG / DXF* : ouvre l'onglet
   *Vectorisation d'image*, pour transformer une photo ou un dessin en tracé.
   Ces deux gros boutons ne sont là que sur un canevas vide ; ensuite,

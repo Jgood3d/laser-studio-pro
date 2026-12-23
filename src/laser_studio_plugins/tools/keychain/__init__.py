@@ -20,4 +20,4 @@ def _choice(dialog):
 
 PLUGIN = ToolPlugin("keychain", "ui.vector_keychain_generator", "menu.tools.keychain", "keychain",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build,
-                    order=40, texts=TEXTS)
+                    order=40, texts=TEXTS, description="keychain.description", help_page="outil-porte-cles.md")

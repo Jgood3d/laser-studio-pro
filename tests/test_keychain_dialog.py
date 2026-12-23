@@ -104,7 +104,7 @@ class KeychainDialogTest(unittest.TestCase):
         self.assertEqual(len(pieces), 3)                        # Emma, Léo × 2 : rangés comme à la pose
         self.assertTrue(all(piece.text_contours for piece in pieces))
         self.assertNotIn(threading.get_ident(), self.threads)
-        self.assertEqual(dialog.status.text(), tr("keychain.list.status").format(n=3, w=400.0, h=300.0))
+        self.assertEqual(dialog.page_state.status, tr("keychain.list.status").format(n=3, w=400.0, h=300.0))
         count = len(self.threads)
         dialog.table.selectRow(1)                               # autre ligne choisie : la planche ne change pas
         self.wait(dialog)

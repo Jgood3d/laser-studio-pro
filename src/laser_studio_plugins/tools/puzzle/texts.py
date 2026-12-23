@@ -13,6 +13,12 @@ TEXTS = {
         "de": "🧩 Puzzle",
         "es": "🧩 Puzzle",
     },
+    "puzzle.description": {
+        "fr": "À découper, sur une photo",
+        "en": "To cut out, over a photo",
+        "de": "Zum Ausschneiden, auf einem Foto",
+        "es": "Para cortar, sobre una foto",
+    },
     "ui.vector_puzzle_generator_tip": {
         "fr": "Créer une grille de puzzle découpée (pièces à ergots)",
         "en": "Create a cut jigsaw puzzle grid (pieces with tabs)",
@@ -318,12 +324,6 @@ TEXTS = {
         "en": "Shifts the tabs along the sides and varies their size. 0%: all the same and centered.",
         "de": "Verschiebt die Nasen entlang der Seiten und variiert ihre Größe. 0 %: alle gleich und mittig.",
         "es": "Desplaza las lengüetas a lo largo de los lados y varía su tamaño. 0 %: todas iguales y centradas.",
-    },
-    "puzzle.reset": {
-        "fr": "Réinitialiser",
-        "en": "Reset",
-        "de": "Zurücksetzen",
-        "es": "Restablecer",
     },
     "puzzle.reset_tip": {
         "fr": "Remet les réglages par défaut (nombre de pièces, forme, irrégularité, trait). La taille, la position, "

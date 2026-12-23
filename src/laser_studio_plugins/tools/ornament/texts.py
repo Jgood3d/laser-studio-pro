@@ -856,6 +856,22 @@ TEXTS = {
         "de": "🎄 Weihnachtskugel",
         "es": "🎄 Bola de Navidad",
     },
+    "ornament.description": {
+        "fr": "Boule avec prénom et motifs",
+        "en": "Bauble with a name and patterns",
+        "de": "Kugel mit Namen und Motiven",
+        "es": "Bola con nombre y motivos",
+    },
+    "ornament.reset_tip": {
+        "fr": "Remet les réglages par défaut (dimensions, accroche, motifs, prénom découpé, remplissage). Les "
+              "prénoms, la police, les calques et la feuille sont conservés.",
+        "en": "Restores the default settings (dimensions, hanger, patterns, cut-out name, fill). The names, font, "
+              "layers and sheet are kept.",
+        "de": "Setzt die Einstellungen auf die Standardwerte zurück (Maße, Aufhängung, Motive, ausgeschnittener "
+              "Name, Füllung). Namen, Schrift, Ebenen und Blatt bleiben erhalten.",
+        "es": "Restablece los ajustes por defecto (dimensiones, colgador, motivos, nombre recortado, relleno). Se "
+              "conservan los nombres, la fuente, las capas y la hoja.",
+    },
     "ui.vector_ornament_generator_tip": {
         "fr": "Créer une boule de Noël découpée avec un prénom et des flocons",
         "en": "Create a cut Christmas ornament with a name and snowflakes",

@@ -595,6 +595,42 @@ TEXTS = {
         "de": "Vollbild (F11)",
         "es": "Pantalla completa (F11)",
     },
+    "generators.group_models": {
+        "fr": "Modèles",
+        "en": "Templates",
+        "de": "Vorlagen",
+        "es": "Plantillas",
+    },
+    "generators.group_create": {
+        "fr": "Créer",
+        "en": "Create",
+        "de": "Erstellen",
+        "es": "Crear",
+    },
+    "generators.reset": {
+        "fr": "Réinitialiser",
+        "en": "Reset",
+        "de": "Zurücksetzen",
+        "es": "Restablecer",
+    },
+    "generators.reset_tip": {
+        "fr": "Remet les réglages de cet outil à leurs valeurs de départ.",
+        "en": "Restores this tool's settings to their starting values.",
+        "de": "Setzt die Einstellungen dieses Werkzeugs auf ihre Ausgangswerte zurück.",
+        "es": "Devuelve los ajustes de esta herramienta a sus valores iniciales.",
+    },
+    "generators.reset_unavailable": {
+        "fr": "Cet outil ne sait pas encore remettre ses réglages de départ.",
+        "en": "This tool cannot restore its starting settings yet.",
+        "de": "Dieses Werkzeug kann seine Ausgangseinstellungen noch nicht wiederherstellen.",
+        "es": "Esta herramienta aún no puede restablecer sus ajustes iniciales.",
+    },
+    "generators.help": {
+        "fr": "Aide : {tool} (F1)",
+        "en": "Help: {tool} (F1)",
+        "de": "Hilfe: {tool} (F1)",
+        "es": "Ayuda: {tool} (F1)",
+    },
     "nest.fill_voids": {
         "fr": "Ranger les petites pièces dans les vides des lettres (O, D, A…)",
         "en": "Fit small parts into the voids of letters (O, D, A…)",

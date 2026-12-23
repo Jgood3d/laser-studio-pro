@@ -19,6 +19,12 @@ TEXTS = {
         "de": "Girlande / Name",
         "es": "Guirnalda / Nombre",
     },
+    "garland.description": {
+        "fr": "Lettres à suspendre ou à poser",
+        "en": "Letters to hang or to stand",
+        "de": "Buchstaben zum Aufhängen oder Hinstellen",
+        "es": "Letras para colgar o para apoyar",
+    },
     "garland.done_garland": {
         "fr": "Guirlande ajoutée à l'éditeur : {n} lettres, {w:.0f} × {h:.0f} mm.",
         "en": "Garland added to the editor: {n} letters, {w:.0f} × {h:.0f} mm.",
@@ -42,12 +48,6 @@ TEXTS = {
         "en": "Invalid setting",
         "de": "Ungültige Einstellung",
         "es": "Ajuste no válido",
-    },
-    "garland.reset": {
-        "fr": "Réinitialiser",
-        "en": "Reset",
-        "de": "Zurücksetzen",
-        "es": "Restablecer",
     },
     "garland.mode": {
         "fr": "Type :",
