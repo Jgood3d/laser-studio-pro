@@ -120,6 +120,13 @@ class UserDialogs:
         (au départ `material_color` et `burn_color`) ; None si annulé."""
         return MaterialDialog(title, label, material_color, burn_color, self.parent).answer()
 
+    def ask_material_colors(self, title, material_color, burn_color, reset_colors):
+        """Couleurs d'un profil matériau : (couleur de la matière, couleur de la gravure) en « #rrggbb », au départ
+        `material_color` et `burn_color` ; « Rétablir » remet `reset_colors` (les deux couleurs d'origine).
+        None si annulé."""
+        answer = MaterialDialog(title, None, material_color, burn_color, self.parent, reset_colors).answer()
+        return None if answer is None else answer[1:]
+
     def choose(self, title, text, choices):
         """Choix entre plusieurs réponses, plus Annuler. `choices` : liste de (clé, libellé), le premier
         étant le bouton par défaut. Renvoie la clé choisie, ou None si annulé (bouton ou Échap)."""
@@ -191,14 +198,17 @@ class ValuesDialog(QDialog):
 
 class MaterialDialog(QDialog):
     """Nom d'un nouveau profil matériau et ses deux couleurs pour l'aperçu de « Graver » : la matière, et ce que
-    devient la matière brûlée. Chaque couleur est un bouton qui la montre et ouvre le choix de couleur."""
+    devient la matière brûlée. Chaque couleur est un bouton qui la montre et ouvre le choix de couleur.
+    Sans `label`, pas de nom (couleurs d'un profil existant) ; avec `reset_colors` (matière, gravure), un bouton
+    « Rétablir » remet ces couleurs."""
 
-    def __init__(self, title, label, material_color, burn_color, parent=None):
+    def __init__(self, title, label, material_color, burn_color, parent=None, reset_colors=None):
         super().__init__(parent)
         self.setWindowTitle(title)
         form = QFormLayout(self)
         self.name_edit = QLineEdit()
-        form.addRow(label, self.name_edit)
+        if label is not None:
+            form.addRow(label, self.name_edit)
         self.colors = {}
         for key, color, text, tip in (("material_color", material_color, "material.color_material",
                                        "material.color_material_tip"),
@@ -212,6 +222,11 @@ class MaterialDialog(QDialog):
             self._show(key, color)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("common.cancel"))
+        if reset_colors is not None:
+            reset = buttons.addButton(QDialogButtonBox.StandardButton.RestoreDefaults)
+            reset.setText(tr("material.colors_reset"))
+            reset.setToolTip(tr("material.colors_reset_tip"))
+            reset.clicked.connect(lambda: [self._show(key, color) for key, color in zip(self.colors, reset_colors)])
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)

@@ -92,6 +92,23 @@ choisi : pas besoin de bouton « Enregistrer ».
 **Supprimer le profil** retire le matériau choisi (sauf *Personnalisé*, le
 profil par défaut).
 
+## Changer les couleurs d'un matériau
+
+**Couleurs…**, à côté de la liste des profils, change les deux couleurs de
+l'aperçu de *Graver* pour le matériau choisi, y compris un matériau fourni
+(par exemple un acrylique d'une autre teinte que le noir) : la **couleur de
+la matière** et la **couleur de la gravure**. L'aperçu suit aussitôt, et les
+couleurs partent avec le profil quand vous l'exportez.
+
+**Rétablir** remet les couleurs d'origine : celles du matériau fourni, ou le
+fond clair pour un matériau que vous avez créé.
+
+Les couleurs ne changent que l'aperçu : ni le G-Code ni le préréglage
+d'image proposé par un matériau fourni. Si vous indiquez une matière sombre
+que le laser éclaircit, vérifiez que l'image a bien le négatif activé
+(**Inverser les couleurs (négatif)**, ou un préréglage d'image à fond noir) :
+sinon l'aperçu montre, à juste titre, une gravure en négatif.
+
 ## Partager ses matériaux
 
 **Exporter les profils (.json)…** enregistre tous vos matériaux dans un

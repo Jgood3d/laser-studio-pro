@@ -292,6 +292,31 @@ class FollowTabViewTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def test_follow_tab_shows_the_material_colors(self):
+        """L'aperçu de l'onglet de suivi prend les couleurs du matériau au lancement (acrylique noir : fond sombre,
+        brûlure claire), comme celui de « Graver », et non le fond clair par défaut."""
+        from PyQt6.QtCore import QObject, pyqtSignal
+        from laser_studio.ui.app.follow_tabs import connect_follow_tabs
+
+        class Follows(QObject):
+            opened = pyqtSignal(object)
+
+        class Follow(QObject):
+            state_changed, progress, position, log, job_changed = (pyqtSignal(object), pyqtSignal(int, int),
+                                                                   pyqtSignal(float, float), pyqtSignal(str),
+                                                                   pyqtSignal())
+            pause = resume = cancel = emergency_stop = staticmethod(lambda: None)
+
+        follows, follow, tabs = Follows(), Follow(), mock.Mock()
+        follow.label, follow.gcode_text, follow.local, follow.queue = "Phecda", LONG, True, []
+        look = {"material_rgb": (25, 25, 28), "burn_rgb": (245, 245, 245)}
+        connect_follow_tabs(follows, tabs, layer_colors=dict, log=print, material=lambda: ("Acrylique 3mm", look))
+        follows.opened.emit(follow)
+        tab = tabs.add_removable.call_args[0][0]
+        self.addCleanup(tab.deleteLater)
+        self.assertEqual(tab.preview.material_preset(), look)
+        self.assertEqual(tab.preview.material_value.text(), "Acrylique 3mm")
+
     def test_tab_shows_state_progress_and_buttons(self):
         tab = JobFollowTab("Compagnon Atelier / Phecda", LONG)
         self.addCleanup(tab.deleteLater)
