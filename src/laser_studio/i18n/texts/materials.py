@@ -419,6 +419,18 @@ TEXTS = {
         "de": 'Laserbefehl',
         "es": 'Comando láser',
     },
+    "layers.detail.by_object": {
+        "fr": 'Graver objet par objet',
+        "en": 'Engrave object by object',
+        "de": 'Objekt für Objekt gravieren',
+        "es": 'Grabar objeto por objeto',
+    },
+    "layers.by_object_tip": {
+        "fr": "Chaque objet (ou groupe d'objets qui se chevauchent) est gravé l'un après l'autre, au lieu de balayer tout le calque ligne par ligne. Évite que la tête traverse le plateau entre des objets éloignés (AprilTags aux quatre coins, petites pièces dispersées) : gain de temps. Sans effet sur le rendu ; les objets qui se chevauchent restent balayés ensemble.",
+        "en": 'Each object (or group of overlapping objects) is engraved one after the other instead of sweeping the whole layer line by line. Stops the head crossing the bed between distant objects (AprilTags in the four corners, scattered small parts) and saves time. No effect on the result; overlapping objects are still swept together.',
+        "de": 'Jedes Objekt (oder jede Gruppe sich überlappender Objekte) wird nacheinander graviert, statt die ganze Ebene Zeile für Zeile zu überstreichen. Der Kopf fährt nicht mehr zwischen weit entfernten Objekten über die Fläche (AprilTags in den vier Ecken, verstreute Kleinteile): spart Zeit. Kein Einfluss auf das Ergebnis; sich überlappende Objekte werden weiter gemeinsam überstrichen.',
+        "es": 'Cada objeto (o grupo de objetos que se solapan) se graba uno tras otro en lugar de barrer toda la capa línea a línea. Evita que el cabezal cruce el área entre objetos lejanos (AprilTags en las cuatro esquinas, piezas pequeñas dispersas) y ahorra tiempo. No cambia el resultado; los objetos que se solapan se siguen barriendo juntos.',
+    },
     "layers.detail.air": {
         "fr": 'Air assist (soufflage)',
         "en": 'Air assist',
