@@ -193,7 +193,9 @@ class FullLaserStudio(QMainWindow):
         self.follows.changed.connect(lambda: self.statusBar().set_engravings(
             sum(follow.active for follow in self.follows.follows)))
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
-                            log=self.log_message, resume_in_panel=self.resume_followed_job)
+                            log=self.log_message, resume_in_panel=self.resume_followed_job,
+                            material=lambda: (material_label(self.materials.model.current or ""),
+                                              self.materials.current_look()))
         # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
         self.compagnon.machines_changed.connect(
             lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))

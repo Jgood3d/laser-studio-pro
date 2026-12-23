@@ -669,6 +669,10 @@ class MaterialsControllerTests(_QtTest):
                          {key: PREVIEW_MATERIALS["slate"][key] for key in ("material_rgb", "burn_rgb")})
         self.assertEqual(image_preset("Cuir 2mm", {}), "leather")
         self.assertEqual(image_preset("Inconnu", {}), "")
+        # Profil de l'utilisateur à matière sombre et brûlure claire : photo en négatif, comme l'acrylique noir.
+        self.assertEqual(image_preset("Mon acrylique", {"material_color": "#101010", "burn_color": "#f0f0f0"}),
+                         "acrylic_black")
+        self.assertEqual(image_preset("Mon bois", {"material_color": "#c8a070", "burn_color": "#503723"}), "")
         self.assertEqual(material_look("Inconnu", {"material_color": "pas une couleur"})["material_rgb"],
                          PREVIEW_MATERIALS["light"]["material_rgb"])
         controller, combo = self.make()
@@ -692,6 +696,36 @@ class MaterialsControllerTests(_QtTest):
             controller.model.remove("Liège 5mm")
             controller.import_materials()
         self.assertEqual(controller.materials["Liège 5mm"]["burn_color"], "#503723")
+
+    def test_colors_of_any_profile_are_edited_and_reset(self):
+        """« Couleurs… » : un profil fourni prend les couleurs choisies (gardées dans le profil, préréglage d'image
+        inchangé) ; « Rétablir » retire les clés de couleur ; un profil de l'utilisateur revient au fond clair."""
+        from job_fakes import FakeDialogs
+        from laser_studio.controllers.materials import LOOK_KEYS, image_preset
+        controller, combo = self.make()
+        controller.set_materials({"Acrylique 3mm": {"sp_e": 3}, "Mon bois": {"material_color": "#c8a070",
+                                                                             "burn_color": "#503723"}})
+        controller.choose("Acrylique 3mm")
+        controller._dialogs = dialogs = FakeDialogs()
+        dialogs.colors = ("#ffffff", "#202020")                       # acrylique blanc
+        controller.edit_colors()
+        acrylic = controller.materials["Acrylique 3mm"]
+        self.assertEqual((acrylic["material_color"], acrylic["burn_color"], acrylic["sp_e"]), ("#ffffff", "#202020", 3))
+        self.assertEqual(controller.current_look(), {"material_rgb": (255, 255, 255), "burn_rgb": (32, 32, 32)})
+        self.assertEqual(controller.current_image_preset(), "acrylic_black")    # les couleurs : l'aperçu seulement
+        self.assertEqual(dialogs.calls[-1][2], ("#19191c", "#f5f5f5"))            # Rétablir : l'acrylique noir
+        dialogs.colors = None                                         # annulé : rien ne change
+        controller.edit_colors()
+        self.assertEqual(controller.materials["Acrylique 3mm"]["material_color"], "#ffffff")
+        dialogs.colors = "reset"
+        controller.edit_colors()
+        self.assertFalse(set(LOOK_KEYS) & set(controller.materials["Acrylique 3mm"]))
+        self.assertEqual(controller.current_look()["burn_rgb"], (245, 245, 245))
+        controller.choose("Mon bois")
+        controller.edit_colors()
+        self.assertFalse(set(LOOK_KEYS) & set(controller.materials["Mon bois"]))
+        self.assertEqual(controller.current_look()["material_rgb"], (225, 225, 225))   # fond clair
+        self.assertEqual(image_preset("Mon bois", {"material_color": "#19191c"}), "")   # profil à soi : neutre
 
     def test_replacing_the_list(self):
         controller, combo = self.make()

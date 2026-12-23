@@ -111,6 +111,41 @@ TEXTS = {
         "de": "Was aus dem gebrannten Material wird, in der Vorschau von „Gravieren“.",
         "es": "En qué se convierte el material quemado, en la vista previa de «Grabar».",
     },
+    "material.colors": {
+        "fr": "Couleurs…",
+        "en": "Colors…",
+        "de": "Farben…",
+        "es": "Colores…",
+    },
+    "material.colors_tip": {
+        "fr": "Couleurs du profil choisi dans l'aperçu de « Graver » : la matière et la gravure. Elles ne changent "
+              "pas le G-Code.",
+        "en": "Colors of the chosen profile in the “Engrave” preview: the material and the engraving. They do not "
+              "change the G-Code.",
+        "de": "Farben des gewählten Profils in der Vorschau von „Gravieren“: das Material und die Gravur. Sie ändern "
+              "den G-Code nicht.",
+        "es": "Colores del perfil elegido en la vista previa de «Grabar»: el material y el grabado. No cambian el "
+              "G-Code.",
+    },
+    "material.colors_title": {
+        "fr": "Couleurs de « {name} »",
+        "en": "Colors of “{name}”",
+        "de": "Farben von „{name}“",
+        "es": "Colores de «{name}»",
+    },
+    "material.colors_reset": {
+        "fr": "Rétablir",
+        "en": "Reset",
+        "de": "Zurücksetzen",
+        "es": "Restablecer",
+    },
+    "material.colors_reset_tip": {
+        "fr": "Revenir aux couleurs d'origine du profil (fond clair pour un profil que vous avez créé).",
+        "en": "Go back to the profile's original colors (light background for a profile you created).",
+        "de": "Zu den ursprünglichen Farben des Profils zurückkehren (heller Hintergrund für ein von Ihnen erstelltes "
+              "Profil).",
+        "es": "Volver a los colores originales del perfil (fondo claro para un perfil que usted ha creado).",
+    },
     "material.delete_forbidden_title": {
         "fr": "Action interdite",
         "en": "Action Not Allowed",

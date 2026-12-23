@@ -128,6 +128,30 @@ class ImageObjectActionsTests(unittest.TestCase):
         imported, _dpi, _shrunk = self.editor.importer._image_object(Image.new("L", (40, 20), 128), 96, "photo")
         self.assertEqual((imported.settings["material"], imported.algo), ("slate", BUILTIN["slate"]["algorithm"]))
 
+    def test_photo_on_black_acrylic_is_engraved_and_previewed_in_positive(self):
+        """Acrylique 3mm (le laser blanchit), même recoloré : la photo importée prend le négatif, le G-Code brûle
+        où la photo est claire, et l'aperçu de « Graver » y montre la brûlure claire (photo à l'endroit)."""
+        from PIL import Image
+        from laser_studio.controllers.materials import image_preset, material_look
+        from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT
+        from laser_studio.gcode import JobParams, build_job_gcode
+        from laser_studio.gcode.preview import parse_preview, raster_image
+        self.images.follow_material(image_preset("Acrylique 3mm", {"material_color": "#202020"}))
+        photo, _dpi, _shrunk = self.editor.importer._image_object(Image.fromarray(picture().image_arrays()[0]), 96,
+                                                                   "photo")      # gauche noire, droite blanche
+        self.assertTrue(photo.settings["invert"])
+        params = JobParams(width_mm=10, height_mm=10, origin_pos=ORIGIN_BOTTOM_LEFT, offset_x=0.0, offset_y=0.0,
+                           speed_engrave=1000, power_engrave=40.0, laser_cmd="M4", s_max=1000, algo="Floyd-Steinberg")
+        (group,) = parse_preview(build_job_gcode(None, params, raster_items=extract_raster_items([photo])).gcode).groups
+        strokes = np.asarray(group.strokes).reshape(-1, 5)
+        burned = strokes[strokes[:, 4] > 0]
+        self.assertGreater(burned[:, [0, 2]].min(), photo.width_mm / 2 - 0.5)   # rien de gravé sur la moitié noire
+        look = material_look("Acrylique 3mm", {})
+        # L'image de l'aperçu ne couvre que la zone gravée : la moitié blanche, montrée claire (brûlure blanche).
+        pixels, (x, _y, _w, _h) = raster_image(strokes, look["material_rgb"], look["burn_rgb"])
+        self.assertGreater(x, photo.width_mm / 2 - 0.5)
+        self.assertGreater(pixels.mean(), 200)
+
     def test_compare_chooses_the_algorithm(self):
         self.images.compare()
         self.assertIn("Atkinson", self.forms.compared)

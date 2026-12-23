@@ -80,13 +80,14 @@ PROFILE_PREVIEW = {
     "Ardoise / Carrelage": "slate",
     "Cuir 2mm": "leather",
 }
-# Couleurs d'un profil créé par l'utilisateur (« #rrggbb ») : la matière, et ce qu'elle devient une fois brûlée.
+# Couleurs d'aperçu choisies pour un profil (« #rrggbb », à sa création ou par « Couleurs… », profils fournis compris) :
+# la matière, et ce qu'elle devient une fois brûlée.
 LOOK_KEYS = ("material_color", "burn_color")
 
 
 def material_look(name, material):
     """Couleurs de l'aperçu de « Graver » pour le profil `name` : {"material_rgb", "burn_rgb"}. Celles du profil
-    (créé par l'utilisateur, ou importé : une couleur illisible est ignorée), sinon celles de la matière d'aperçu
+    (choisies par l'utilisateur, ou importées : une couleur illisible est ignorée), sinon celles de la matière d'aperçu
     d'un profil fourni, sinon le fond clair."""
     preset = PREVIEW_MATERIALS[PROFILE_PREVIEW.get(name, DEFAULT_PREVIEW_MATERIAL)]
     look = {}
@@ -98,10 +99,20 @@ def material_look(name, material):
 
 def image_preset(name, material):
     """Préréglage d'image proposé par le profil `name` aux images jamais retouchées : celui de la matière d'aperçu
-    d'un profil fourni, "" pour un profil aux couleurs de l'utilisateur (réglages neutres)."""
-    if any(key in (material or {}) for key in LOOK_KEYS):
-        return ""
-    return PROFILE_PREVIEW.get(name, "")
+    d'un profil fourni, même recoloré (les couleurs ne changent que l'aperçu). Profil de l'utilisateur : réglages
+    neutres (""), sauf si sa brûlure est plus claire que sa matière (le laser éclaircit, comme sur l'acrylique
+    noir) : le préréglage de l'acrylique noir, qui met la photo en négatif pour qu'elle sorte à l'endroit."""
+    if name in PROFILE_PREVIEW:
+        return PROFILE_PREVIEW[name]
+    look = material_look(name, material)
+    if any(key in (material or {}) for key in LOOK_KEYS) and _luma(look["burn_rgb"]) > _luma(look["material_rgb"]):
+        return "acrylic_black"
+    return ""
+
+
+def _luma(rgb):
+    """Luminosité perçue d'une couleur (0-255)."""
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
 def capture_material_layers(layer_manager):
@@ -371,6 +382,26 @@ class MaterialsController:
         self.model.store(name, {**self._current_settings(), "material_color": material_color,
                                 "burn_color": burn_color})
         self.model.select(name)
+
+    def edit_colors(self):
+        """Bouton « Couleurs… » : les deux couleurs du profil choisi (fourni compris), enregistrées dans le profil.
+        Revenues à celles d'origine (« Rétablir » : la matière d'aperçu d'un profil fourni, le fond clair pour un
+        profil de l'utilisateur), les clés de couleur sont retirées."""
+        name = self.model.current
+        if name is None:
+            return
+        material = self.model.get(name) or {}
+        look, origin = material_look(name, material), material_look(name, {})
+        hex_colors = [QColor(*rgb).name() for rgb in (look["material_rgb"], look["burn_rgb"])]
+        origin_colors = tuple(QColor(*rgb).name() for rgb in (origin["material_rgb"], origin["burn_rgb"]))
+        answer = self._dialogs.ask_material_colors(tr("material.colors_title").format(name=material_label(name)),
+                                                   *hex_colors, origin_colors)
+        if answer is None:
+            return
+        kept = {key: value for key, value in material.items() if key not in LOOK_KEYS}
+        if tuple(answer) != origin_colors:
+            kept.update(zip(LOOK_KEYS, answer))
+        self.model.store(name, kept)
 
     def delete_selected(self):
         name = self._combo.currentData()
