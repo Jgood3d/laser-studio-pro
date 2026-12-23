@@ -1,2 +1,0 @@
-**F7 et F8 mettent de nouveau en pause et reprennent la gravure.** Depuis que chaque gravure part dans son propre onglet, ces touches n'agissaient plus pendant une gravure. Elles font maintenant comme le bouton Pause de l'en-tête : F7 met en pause toutes les gravures en cours, F8 les reprend ; sans gravure en pause, F8 reprend toujours un job interrompu dans « Graver ».
-Code : `controllers/pause_all.py` (`pause`, `resume`), `ui/app/main_window.py`. Tests : `test_launch.py`.

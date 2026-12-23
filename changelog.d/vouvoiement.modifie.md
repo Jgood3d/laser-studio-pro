@@ -1,2 +1,0 @@
-**L'interface vouvoie partout.** Les messages, infobulles et aides qui tutoyaient encore l'utilisateur passent au vouvoiement, sans changer de sens : « Vérifie que… » devient « Vérifiez que… », « Veux-tu la récupérer ? » devient « Voulez-vous la récupérer ? ». L'allemand et l'espagnol suivent la même forme polie (Sie, usted). Le contrôle des traductions refuse maintenant tout nouveau texte qui tutoie.
-Code : `i18n/texts/`, `texts.py` des outils boîte, boule de Noël et puzzle, `tools/check_translations.py`. Tests : `test_translations.py`.

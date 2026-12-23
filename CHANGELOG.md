@@ -7,6 +7,263 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 Les changements pas encore publiés sont dans [`changelog.d/`](https://github.com/Jgood3d/laser-studio-pro/tree/Dev/changelog.d), un fichier par
 changement ; `python tools/release.py --apercu` les montre comme ils apparaîtront ici.
 
+## [3.0.7] — 2026-12-23
+
+### Ajouté
+**Alignement caméra : graver le tag ou son contour.** Dans l'assistant d'alignement, une liste permet de choisir ce que le laser grave pour les AprilTags : « le tag » (ses cases noires, comme avant) ou « le contour du tag » (cases blanches et anneau d'une case autour, le tag restant en matière et se lisant en négatif), pensé pour le bois et les matières qui noircissent. Les coins détectés sont les mêmes dans les deux cas. Code : `camera/workspace_alignment.py` (`apriltag_engrave_polygons(…, negative)`), `controllers/camera.py`, `ui/dialogs/camera/align_wizard.py`.
+
+**Bibliothèque : arbre de vie à prénoms** (catégorie Maison). Arbre de vie ajouré de 190 mm (disque, deux oiseaux, feuilles et racines) où l'on grave de 1 à 10 prénoms dans des cartouches, ellipse ou cœur. Deux modes, au choix dans la fiche : cartouches intégrés à l'arbre (le cartouche devient de la matière, l'ajour qu'il recouvre est redessiné autour de lui ; emplacements fixes remplis dans l'ordre) ou cartouches à coller, découpés à part sous l'arbre, sans emplacement précis. Chaque prénom (contenu, police, taille) se règle dans la fiche. Les emplacements et les ajours modifiés sont calculés une fois pour toutes : aucun calcul géométrique à l'exécution.
+Code : `laser_studio_plugins/tools/library/arbre_de_vie.py` et `arbre_de_vie_data.py` (inscrit dans `builders.py`), `resources/library/maison/arbre-de-vie-prenoms/`. Tests : `test_library_tree_of_life.py`, `test_library_builders.py`.
+
+**Bibliothèque : horloge personnalisable en 200, 220 ou 250 mm, et décor intérieur.** Le diamètre du cadran se choisit dans la fiche, 250 mm (comme avant), 220 mm (image de 140 mm, chiffres à 70 %) ou 200 mm. Le 200 mm n'est pas le 250 mm réduit de 20 % : la zone de l'image y garde 130 mm (120 mm à l'échelle) et ce sont les chiffres qui rapetissent le plus (55 % de leur taille) ; décor extérieur, traits, accroche et pieds gardent leurs distances au bord. Un nouveau choix « Décor intérieur » (aucun, filet simple, double filet) grave un cercle entre l'image et les repères, en plus du décor extérieur. Pour lui faire de la place, les chiffres du 250 mm sont repoussés de 3 mm vers l'extérieur (même taille, mêmes formes).
+Code : `catalog.py` et `dialog.py` (`choices` : liste de valeurs d'une dimension), `laser_studio_plugins/tools/library/horloge.py` (`_LAYOUTS`, `_numerals_for`, `_rings`), `resources/library/maison/horloge-personnalisable/` (fiche, readme, SVG). Tests : `test_library_clock.py`, `test_library_image.py`.
+
+**Le G-Code se calcule tout seul à l'ouverture de « Graver ».** Quand le G-Code manque ou ne correspond plus au dessin, il est calculé dès que la page « Graver » s'affiche, puis un court instant après chaque changement ; **Annuler** l'arrête aussitôt et garde le G-Code d'avant. Un dessin trop long à calculer (une grande photo) attend un clic sur **Calculer l'aperçu**, avec sa durée estimée. Rien ne se calcule tout seul pendant une gravure, un G-Code importé ou retouché n'est jamais remplacé, et le calcul n'ouvre aucune fenêtre : ses questions s'affichent dans le bloc de lancement. Un dessin vide affiche « Rien à graver ».
+Code : `controllers/auto_compute.py`, `controllers/job.py`, `gcode/compute_time.py`, `laser_common/cancel.py`. Tests : `test_auto_compute.py`.
+
+**Fond caméra : actualisation d'un clic et réglages d'épaisseur et de décalage.** Dans l'éditeur vectoriel, « Fond caméra » affiche simplement l'image et « Actualiser l'image caméra » la rafraîchit, sans poser de question : bouton à côté du zoom et touche **F4** (il n'était que dans le menu Affichage). Un nouveau « Réglages du fond caméra… » (menu Affichage) donne l'**épaisseur de l'objet** et une **correction du décalage X / Y** (mm ; X positif vers la droite, Y positif vers le haut) pour affiner le fond ; elles sont mémorisées, reprises par l'actualisation et par le bouton « Actualiser » des réglages de la caméra, puis le fond est actualisé pour voir l'effet. 0 / 0 ne change rien. Code : `camera/workspace_alignment.py` (`warp_to_bed(offset_mm=…)`), `controllers/camera.py`, `controllers/window.py`, `ui/vector_editor/tab.py`.
+
+**Préparer : bouton Cadrer, Convertir en tracé, contour agrandi au clavier.** À côté du zoom − et +, **Cadrer** (touche 4 ; en AZERTY, la
+touche « ' 4 » de la rangée du haut, avec ou sans Maj) montre toutes les pièces de la scène, ou tout le plateau sur un canevas vide. **Convertir en tracé**, dans la barre
+d'édition quand un texte est choisi, en fait un tracé aux nœuds modifiables, à la même place, trous des lettres gardés.
+**Ctrl + )** et **Ctrl + (** agrandissent ou rétrécissent de 1 mm le contour de l'objet choisi, comme la base d'un
+porte-clés : le premier appui le crée, les suivants modifient le même contour, toujours recalculé depuis l'objet.
+Code : `vector/path_ops.py`, `controllers/path_actions.py`, `ui/vector_editor/navigation.py`. Tests :
+`test_canvas_outils.py`.
+
+**Couleurs de chaque matériau, profils fournis compris.** Le bouton **Couleurs…**, à côté de la liste des profils dans *Configurer*, change la couleur de la matière et celle de la gravure dans l'aperçu de *Graver* pour le matériau choisi (un acrylique blanc ou rouge au lieu du noir, par exemple). L'aperçu suit aussitôt, les couleurs sont enregistrées dans le profil et partent avec l'export ; **Rétablir** remet les couleurs d'origine. Elles ne changent ni le G-Code ni le préréglage d'image d'un matériau fourni.
+Code : `controllers/materials.py`, `ui/user_dialogs.py`, `ui/tabs/layers/`. Tests : `test_controllers.py`.
+
+**Nouveau site de documentation.** https://jgood3d.github.io/laser-studio-pro/ réunit en un seul endroit l'installation sur chaque système, le guide de démarrage chapitre par chapitre, l'aide détaillée (celle de la touche F1), les outils et générateurs, le Compagnon et les notes de chaque version. Le site a une recherche, un thème clair ou sombre qui suit celui de votre système, et se lit aussi sur téléphone. L'ancienne page de présentation, avec sa galerie et ses réalisations, reste accessible depuis l'accueil.
+Code : `documentation/`, `zensical.toml`, `tools/build_docs.py`, `.github/workflows/docs.yml`. Tests : `test_build_docs.py`.
+
+**Gravure remplie « objet par objet ».** Nouveau réglage de calque (case « Graver objet par objet », calques de gravure) : au lieu de balayer tout le calque ligne par ligne, chaque objet, ou paquet d'objets qui se chevauchent, est gravé l'un après l'autre, en passant à chaque fois au plus proche. La tête ne traverse plus le plateau entre des objets éloignés (AprilTags aux quatre coins, petites pièces dispersées) : sur quatre carrés de 40 mm aux coins d'un plateau de 400 mm, le trajet total passe d'environ 144 m à 33 m, pour le même gravé. Désactivé par défaut, enregistré avec le calque et les profils. Code : `gcode/vector.py`, `vector/order.py` (`object_batches`), `models/layers.py`, `ui/tabs/layers/layer_table.py`.
+
+**Une photo choisie directement dans le générateur de puzzle.** « Choisir une image… » (section Taille du puzzle) prend une photo sur le disque : elle s'affiche sous la découpe dans l'aperçu, le puzzle se cale dessus, et « Importer » pose l'image et la découpe ensemble sur le canevas, calées l'une sur l'autre, en une seule étape d'annulation. Elle prime sur l'image du canevas pour ce puzzle et se retire d'un clic ; elle est retenue pour la prochaine ouverture (fichier disparu : la fenêtre s'ouvre sans image, sans erreur). Une grosse photo est lue sans figer la fenêtre.
+Code : `laser_studio_plugins/tools/puzzle/`, `plugin_api.py` (`image_file_preview`, `image_file_filter`, `ToolContext.image_object`), `controllers/vector_import.py` (`image_file_object`). Tests : `test_puzzle_image.py`.
+
+**« Découper autour… » : un contour de découpe autour d'un objet ou d'une image.** Clic droit sur la sélection (ou groupe « Tracés et textes » de la barre d'édition, ou menu « Plus ») : on tape la marge en mm, et un contour fermé est créé sur le calque de découpe, l'objet restant sur son calque. Un objet vectoriel (forme, tracé fermé, texte) est entouré de sa forme, trous bouchés ; une image au choix de sa silhouette (la pièce si l'image est découpée, sinon le sujet repéré sur le fond) ou d'un rectangle aux coins francs, qui suit la rotation et les miroirs. Sans sujet repérable, le rectangle est utilisé. Une seule étape d'annulation. Code : `controllers/path_actions.py`, `vector/image_outline.py`, `vector/path_ops.py`.
+
+### Modifié
+**Un G-Code périmé ou en cours de calcul ne part plus du tout.** Avant, l'envoi d'un G-Code périmé demandait seulement une confirmation ; il est maintenant refusé par tous les chemins (bouton, F8, menu, file d'attente, « Répéter », Compagnon), comme tout envoi pendant un calcul. « Répéter » refuse aussi un G-Code remplacé depuis par un calcul plus récent. Le bouton du bloc de lancement reste inactif un court instant à chaque changement de rôle (sauf « Pause »), et la fenêtre ne se fige plus au début d'un gros calcul.
+Code : `controllers/engraver.py`, `ui/tabs/preview_2d/launch_box.py`, `main.py`. Tests : `test_auto_compute.py`, `test_launch.py`.
+
+**« Réinitialiser » marche aussi pour la boîte et la boule de Noël ; l'aperçu du dessous de verre et de la guirlande suit le thème.** Dans la fenêtre des générateurs, « Réinitialiser » remet les réglages d'une boîte neuve (dimensions, couvercle, gravure, cloisons, pieds ; les décors, les calques et la matière de l'aperçu 3D restent) et ceux d'une boule neuve (dimensions, accroche, motifs, remplissage ; les prénoms, la police, les calques et la feuille restent). Une boîte ou une boule impossible est dite en rouge en bas de la fenêtre, comme pour les autres outils, et « Importer » reste grisé jusqu'à la correction. Le fond de l'aperçu du dessous de verre et de la guirlande prend la couleur du thème, comme celui de la boule et du porte-clés, au lieu d'un gris foncé fixe. Dans l'aperçu du porte-clés, la molette zoome sur le point sous la souris, comme dans celui du puzzle.
+Code : `ui/widgets/preview_pane.py` (`ZoomablePreview`, `PreviewPane`, prêtés par `plugin_ui`), `ui/dialogs/generators/dialog.py` (ancien chemin des boutons OK cachés retiré), pages de la boîte, de la boule, de la bibliothèque, du puzzle, du porte-clés, du dessous de verre et de la guirlande. Tests : `test_preview_pane.py`, `test_ornament_dialog.py`, `test_box_dialog_smoke.py`, `test_generators_window.py`, `test_tool_plugins.py`, `test_library.py`, `test_library_parametric.py`, `test_puzzle_preview.py`, `test_keychain_sections.py`.
+
+**Fenêtre des générateurs refaite : outils décrits, mêmes boutons pour tous, aide de chaque outil.** La liste de gauche range les outils en deux groupes, « Modèles » (la bibliothèque) et « Créer » (les générateurs), chacun avec un nom court et une ligne qui le décrit ; quand la fenêtre est étroite (moins de 1400 pixels, sur un écran de portable), elle ne garde que les icônes, avec le nom et la description en infobulle, et laisse la place aux réglages. En haut, l'outil affiché, sa description, un bouton « ? » (ou F1) qui ouvre sa page d'aide, et le plein écran en simple icône (F11 reste). En bas, pour tous les outils : « Réinitialiser » à gauche, l'état de l'aperçu ou l'erreur en rouge au milieu (« Importer » reste grisé jusqu'à la correction), « Annuler » et « Importer » à droite. Ctrl+Page suivante et Ctrl+Page précédente passent d'un outil à l'autre. Chaque outil a désormais sa page dans l'aide (F1) et sur le site de la documentation.
+Code : `ui/dialogs/generators/dialog.py`, `ui/dialogs/generators/page_state.py` (`PageState`, prêté par `plugin_ui`), `plugin_api.py` (`short_title`, `description`, `help_page` de `ToolPlugin`), `ui/vector_editor/forms.py`, pages du puzzle, du porte-clés, du dessous de verre et de la guirlande, `resources/doc/fr/outil-*.md`, `zensical.toml`. Tests : `test_generators_window.py`, `test_tool_plugins.py`, `test_puzzle_preview.py`, `test_puzzle_interface.py`, `test_keychain_sections.py`, `test_keychain_dialog.py`.
+
+**Un accueil plus simple sur le canevas vide : commencer ou reprendre.** Trois choix au lieu de onze : *Importer un fichier* (SVG, DXF ou image), *Dessiner* (l'accueil s'efface pour dessiner texte et formes) et *Partir d'un modèle*, un menu qui réunit la bibliothèque de modèles et les générateurs. Dessous, les quatre derniers projets avec leur date (« hier », « il y a 4 jours ») et *Ouvrir un autre projet…*. *Vectoriser une image* reste en haut de l'éditeur et à l'import d'une image. La question posée à l'import quand l'éditeur contient déjà des objets ne change pas.
+Code : `ui/vector_editor/empty_hint.py`, `ui/widgets/start_hint.py`. Tests : `test_vector_editor_tab.py`.
+
+**La barre d'édition de Préparer suit l'objet choisi.** Elle passe en haut du canevas, avec des noms écrits, et ne montre que ce qui sert : sans sélection, Générateurs, Annuler, Refaire et Disposer ; une forme ou un texte, Modifier, Pivoter, Dupliquer, Tracés et textes, Supprimer ; deux objets, Combiner (union, différence, intersection, exclusion, diviser, avec l'aperçu au survol) ; une image, ses propres actions, qui remplacent la barre flottante de l'image. Le menu « Plus » réunit toutes les autres actions de la sélection. Les gros boutons Importer et Vectoriser ne restent que sur un canevas vide. À droite, toujours visibles : les boutons de zoom − et +, l'interrupteur « Vue laser » et un menu « Affichage » qui réunit le fond caméra et l'accroche. « Tout supprimer » passe au clic droit dans le vide, avec les zooms, et reste dans la recherche (F3). La colonne d'icônes à droite du canevas disparaît : la liste des objets gagne sa place.
+Code : `ui/vector_editor/tab.py`, `ui/vector_editor/context_menu.py`, `ui/vector_editor/command_catalog.py`, `ui/vector_editor/builder.py`, `ui/app/search_entries.py`, `ui/app/theme.py`. Tests : `test_vector_editor_tab.py`, `test_vector_editor_controller.py`, `test_vector_zoom.py`, `test_image_objects.py`, `test_widget_widths.py`.
+
+**Barre d'outils réduite, sur la rangée de l'en-tête.** Par défaut, elle ne garde que *Ouvrir un projet*, *Estimer* (avec son icône de chronomètre) et le plein écran, et rejoint l'en-tête : le dessin gagne une rangée. Le bouton *Générer le G-Code* disparaît : « Graver » calcule tout seul, et le calcul reste dans le menu *Job* (F5) et la recherche. *Quitter*, *Paramètres*, les outils et la file d'attente restent dans les menus (*Estimer* et *File d'attente* entrent dans le menu *Job*) et dans la recherche (F3). La barre reste personnalisable ; au-delà de cinq icônes, les suivantes passent dans un menu « … ». Une barre déjà personnalisée garde ses icônes ; l'ancienne barre par défaut, jamais modifiée, laisse place à la nouvelle.
+Code : `ui/app/menu/toolbar_config.py`, `ui/app/menu/toolbar.py`, `ui/app/menu/job_menu.py`, `ui/app/main_window.py`, `ui/app/theme.py`, `ui/app/menu/actions.py`. Tests : `test_toolbar_defaults.py`, `test_settings_windows.py`, `test_main_window.py`.
+
+**Clic droit plus court sur le canevas.** Sur une sélection, huit lignes seulement (Couper, Copier, Coller, Dupliquer, Calque, Ordre, une ligne propre à l'objet, Supprimer). « Grouper » s'écrit en un mot, une image propose « Recadrer l'image » et plus « Texte de médaille ». Les autres actions restent dans la recherche F3.
+Code : `ui/vector_editor/context_menu.py`, `vector/text_follow.py`. Tests : `test_canvas_groups_and_menu.py`, `test_canvas_tools.py`.
+
+**« Configurer » : l'essentiel dans la liste, le reste dans un volet qui suit le calque choisi.** La liste des calques n'a plus que sept colonnes (couleur, nom, mode, puissance, vitesse, passes, actif) au lieu de dix-huit : *Actif* n'est plus caché hors de l'écran. Le volet de droite montre les autres réglages du calque choisi, avec des libellés en mots, et seulement ceux qui servent dans son mode : ponts, saignée et arcs pour la découpe, écart et sens des lignes et surbalayage pour la gravure remplie, traits et vides pour la perforation. Aucun réglage n'est perdu, et changer le mode change les réglages montrés. Un calque ajouté est choisi tout de suite, et le calque choisi le reste quand on le monte ou le descend.
+Code : `ui/tabs/layers/layer_table.py`. Tests : `test_layers_model.py`.
+
+**Une icône par usage.** Dix commandes qui partageaient une icône avec une autre en ont maintenant une à elles : *Partir d'un modèle*, *Dessiner*, la médaille, la guirlande, le dessous de verre, la boule de Noël, le groupe des générateurs, *Comparer les tramages*, *Vectoriser une image* (bouton et menu) et le groupe *Arranger*. Les nouvelles icônes viennent de Breeze, avec leur version cyan pour le thème Cortex.
+Code : `resources/icons/`, `ui/vector_editor/tab.py`, `ui/vector_editor/empty_hint.py`, `ui/app/menu/actions.py`, plugins `coaster`, `garland`, `ornament`. Tests : `test_bundled_icons.py`.
+
+**Un seul matériau, choisi dans Préparer ou Configurer.** La liste « Matériau » de Préparer, à côté de « Affichage », est la même que « Profil matériau » de Configurer : changer l'une change l'autre et applique les réglages aux calques. Le matériau est enregistré dans le projet. Le canevas de Préparer reste neutre ; l'aperçu de « Graver » montre la gravure aux couleurs du matériau (sa liste « Matière » devient une indication). Un nouveau profil a deux couleurs à choisir, la matière et la gravure, gardées à l'export et à l'import. Dans le panneau d'une image, « Matière » devient « Préréglage d'image » ; les images jamais retouchées reçoivent le préréglage proposé par le matériau, comme celles importées ensuite.
+Code : `controllers/materials.py`, `controllers/image_object_actions.py`, `controllers/vector_import.py`, `ui/user_dialogs.py`, `ui/vector_editor/tab.py`, `ui/tabs/preview_2d/tab.py`, `ui/app/window_state.py`, `ui/app/main_window.py`, `i18n/texts/`. Tests : `test_controllers.py`, `test_image_objects.py`, `test_image_materials.py`, `test_main_window.py`.
+
+**Retouches visuelles.** Les chiffres des champs numériques ne collent plus au bord gauche, et les libellés des formulaires se centrent sur leur champ. Relief, Séparation et Vectorisation ont le même gros bouton « Charger une image (ou glisser-déposer) », et leur barre pivoter / supprimer n'apparaît qu'avec une image. Les pictogrammes « ↻ », « ↶ », « ↷ », « 🔁 » et « 🧩 » quittent les textes : l'icône suffit. La légende de l'aperçu de Graver passe dans le cadre Affichage de la colonne de droite, où elle n'est plus coupée et ne cache plus le dessin. L'interrupteur « Vue laser » ne touche plus le bouton voisin (menu Affichage) dans Préparer.
+Code : `ui/app/theme.py`, `ui/utils.py`, `ui/tabs/relief/tab.py`, `ui/tabs/separation/tab.py`, `ui/tabs/png2svg/widget.py`, `ui/app/main_window.py`, `ui/tabs/preview_2d/tab.py`, `i18n/texts/`. Tests : `test_job_tabs.py`, `test_form_alignment.py`, `test_main_window.py`.
+
+**Porte-clés : aperçu avec légende en couleurs, zoom et dimensions.** La longue phrase « rouge = découpe… » laisse la
+place à des pastilles de couleur, selon le mode (découpe, gravure ou contour, lettres découpées, image gravée). Les
+loupes, la molette ou Ctrl++ / Ctrl+- zooment, l'aperçu se déplace à la souris, et « Cadrer » (ou un double-clic)
+revient à la pièce entière. Sous l'aperçu : « Aperçu à jour » ou « Calcul de l'aperçu… », et les dimensions. Une
+image absente ou illisible donne un message court avec le seul nom du fichier (« Image introuvable : logo.png ») ;
+le détail technique va au journal.
+Code : `tools/keychain/dialog.py`, `tools/keychain/image.py`. Tests : `test_keychain_sections.py`,
+`test_keychain_image.py`.
+
+**Porte-clés : la fenêtre ne fige plus pendant le calcul de l'aperçu.** L'aperçu se calcule à part, après une courte
+pause dans la frappe : seul le dernier réglage est calculé, et « Calcul de l'aperçu… » s'affiche s'il dure. La fenêtre
+s'ouvre sans attendre le calcul du dernier modèle, et « Importer » reprend la pièce de l'aperçu au lieu de la
+recalculer.
+Code : `tools/keychain/dialog.py`, `ui/widgets/background_preview.py` (`BackgroundPreview` de `plugin_ui`).
+Tests : `test_background_preview.py`, `test_keychain_dialog.py`.
+
+**Porte-clés image : régler l'anneau, la bordure ou le décalage ne relit plus l'image.** L'image et la silhouette de
+l'objet, détourage IA compris, sont gardées pour les quatre dernières images : seul un changement du fichier, de la
+détection ou du seuil les refait. Avec le détourage IA, chaque cran ne relance plus l'IA.
+Code : `tools/keychain/image.py`. Tests : `test_keychain_image.py`.
+
+**Porte-clés : le champ en cause est encadré en rouge, et l'aperçu ne disparaît plus sur une erreur.** Une valeur qui
+empêche de fabriquer la pièce (trou plus grand que l'anneau, image illisible, hauteur hors limites…) est encadrée en
+rouge, dans tous les thèmes, et sa section se déplie si elle était repliée. L'aperçu garde la dernière pièce valide,
+estompée, sous le message ; l'encadré disparaît dès que la valeur redevient bonne.
+Code : `tools/keychain/dialog.py` (`ERROR_FIELDS`), `ui/app/theme.py` (propriété `error`).
+Tests : `test_keychain_sections.py`.
+
+**Porte-clés : libellés courts, boutons côte à côte, « Poser la planche » visible.** Dans chaque section, les libellés
+vont à l'essentiel (« Bordure », « Hauteur », « Position »…). Le mode (gravé, 2 couches, lettres à coller) et la
+position de l'anneau se choisissent sur des boutons côte à côte, le gras et l'italique avec « G » et « I ». Aucun texte
+ne parle plus d'un bouton « OK » absent de la fenêtre : quand des modèles attendent sur la planche du dessous de verre,
+« Importer » devient « Poser la planche ».
+Code : `tools/keychain/dialog.py`, `tools/keychain/widgets.py`, `tools/coaster/dialog.py`,
+`ui/dialogs/generators/dialog.py`. Tests : `test_keychain_sections.py`.
+
+**Porte-clés : une liste des porte-clés à fabriquer, avec l'aperçu de toute la planche.** Le champ « un prénom par
+ligne », le nombre d'exemplaires « × » et le bouton « Ajouter ce modèle à la planche » laissent place à un seul
+tableau : une ligne par prénom (ou par image), avec son nombre d'exemplaires. « Ajouter », « Retirer », « Coller une
+liste » et « Importer un CSV… » le remplissent ; les réglages (police, hauteur, bordure, mode, anneau…) valent pour
+toutes les lignes. Avec plusieurs porte-clés, l'aperçu montre enfin la planche entière, exemplaires compris, rangée
+comme elle sera posée, et le bouton dit ce qu'il fait (« Poser 10 porte-clés »). Les prénoms et l'image déjà
+enregistrés sont repris dans la liste à la mise à jour.
+Code : `tools/keychain/rows.py`, `tools/keychain/dialog.py`, `tools/keychain/build.py`, `tools/keychain/sheet.py`,
+`plugin_ui.py`. Tests : `test_keychain_list.py`, `test_keychain_dialog.py`, `test_keychain_sections.py`,
+`test_generators_controller.py`.
+
+**Porte-clés : l'aperçu se calcule en quelques centièmes de seconde.** La plaque (bordure, ponts, anneau) est
+maintenant calculée sur une image, comme pour le porte-clés image : 16 à 50 ms au lieu de 0,2 à 6 s selon le prénom, et
+de 4 à 20 s avec la police manuscrite. Le contour suit les lettres à quelques centièmes de millimètre près ; le
+prénom gravé reste le tracé exact de la police. Le porte-clés image calcule sa bordure de la même façon (160 ms de
+moins à chaque réglage), et la pose d'une planche est un peu plus rapide.
+Code : `tools/keychain/generator.py`, `image.py`, `sheet.py`. Tests : `test_keychain_plaque.py`.
+
+**Porte-clés : réglages rangés en sections repliables.** Texte (ou Image et Gravure), Plaque, Anneau, Planche et
+Calques : un clic sur le titre replie ou déplie la section, et la fenêtre s'en souvient. Les réglages qu'on ajuste à
+l'œil (hauteur, espacement, bordure, luminosité, contraste, seuil, lissage) ont un curseur à côté de leur champ, les
+deux diamètres de l'anneau tiennent sur une ligne, et les champs de la planche ont enfin un libellé. La fenêtre des
+générateurs tient sur un écran de 1366 × 768.
+Code : `tools/keychain/dialog.py`, `tools/keychain/widgets.py`, `ui/widgets/plate_3d_view.py`.
+Tests : `test_keychain_sections.py`.
+
+**L'aperçu du puzzle montre enfin le vrai puzzle.** Il dessinait toujours un carré de 2 × 2 pièces et un ergot seul, quels que soient les réglages. Il montre maintenant le puzzle entier aux réglages choisis (taille, pièces en largeur et en hauteur, style, forme des ergots), contour en rouge et coupes entre pièces en bleu, avec le nombre de pièces et leur taille en dessous. On peut zoomer (boutons, molette, Ctrl++ / Ctrl+-), déplacer la vue et cadrer d'un double-clic. Le calcul se fait en arrière-plan : la fenêtre reste fluide même à 2 500 pièces. Un réglage impossible (pièces trop petites) est signalé tout de suite dans la fenêtre, champ encadré en rouge et « Importer » grisé, au lieu d'un message après la fermeture. « Importer » pose exactement le puzzle de l'aperçu.
+Code : `laser_studio_plugins/tools/puzzle/` (dialog.py, build.py, `__init__.py`, texts.py). Tests : `test_puzzle_preview.py`.
+
+**La fenêtre du puzzle est plus simple à régler.** Les réglages sont rangés en sections repliables : taille, pièces, forme des pièces, découpe et position. On peut choisir un nombre de pièces (24, 48, 100, 300 ou un autre) : la grille la plus proche de pièces carrées est calculée et affichée. La forme des ergots (le mot remplace « tenon ») se règle au curseur, en % de la pièce, et un seul curseur « Irrégularité » remplace « Position aléatoire » et « Variation de taille ». Le « Tirage » du puzzle est affiché, « Autre tirage » en propose un autre avec les mêmes réglages. La largeur du trait du laser se règle enfin (« Découpe et position »). « Caler sur l'image » reprend la taille et la place de l'image du canevas à tout moment. Avec une image, l'aperçu peut la montrer sous la découpe et numéroter les pièces. Les nombres des messages d'erreur prennent la virgule, et la fenêtre suit les couleurs du thème clair. Les réglages déjà enregistrés sont repris.
+Code : `laser_studio_plugins/tools/puzzle/` (dialog.py, geometry.py, build.py, `__init__.py`, texts.py), `plugin_api.py` (`ToolContext.image_picture`), `controllers/image_object_actions.py` (`picture`), `i18n/errors.py`, `ui/widgets/form_controls.py`. Tests : `test_puzzle_interface.py`, `test_puzzle_preview.py`.
+
+**Le puzzle ne change plus d'un import à l'autre, et il s'importe plus vite.** Avec les mêmes réglages, « Importer » redonne exactement le même puzzle : le tirage (sens, place et taille des ergots) est gardé avec les réglages de la fenêtre au lieu d'être refait à chaque fois. On peut ainsi refaire une pièce cassée ou découper deux fois le même puzzle. Le calcul et la pose des arêtes sont aussi plus rapides (environ un tiers de temps en moins sur un puzzle de 2 500 pièces), avec un tracé identique.
+Code : `laser_studio_plugins/tools/puzzle/` (geometry.py, build.py, dialog.py), `vector/importers.py`, `plugin_api.py`. Tests : `test_puzzle_engine.py`.
+
+**Pause / Reprendre de l'en-tête, pour toutes les gravures.** Un bouton **Pause** apparaît à gauche de l'arrêt d'urgence pendant une gravure, sur toutes les pages. Comme l'arrêt d'urgence, il vaut pour toutes les gravures en cours, onglets de suivi compris (USB, ou Compagnon par son API) : un clic les met toutes en pause et il devient **Reprendre**, un second clic les reprend toutes ; s'il en reste une qui tourne, il propose d'abord la pause. Il ne peut rien faire d'autre (ni cadrer, ni lancer, ni reprendre un job interrompu), même cliqué juste au moment où l'étape change. « Graver » sert à préparer et lancer ; chaque gravure lancée part dans son propre onglet, et la graveuse occupée ne peut plus être reconnectée au panneau tant que son onglet est ouvert.
+Code : `controllers/pause_all.py`, `models/launch_step.py`, `controllers/launch.py`, `controllers/job_follow.py`, `controllers/engraver.py`, `ui/app/header.py`, `ui/app/main_window.py`. Tests : `test_launch.py`, `test_job_follow.py`, `test_engraver_controller.py`, `test_ux_safety.py`.
+
+**Reprise d'une gravure USB dans un onglet de gravure.** La reprise (F8, ou « Reprendre le job » après « Reprendre depuis Graver ») part dans un nouvel onglet de gravure, comme un envoi : l'aperçu garde le job entier avec les lignes déjà gravées, et l'historique des gravures note « reprise ligne N ». Les vérifications restent celles d'avant (alarme, origine, position à l'arrêt, confirmation, compte à rebours) et une reprise ne se lance qu'une fois.
+Code : `controllers/engraver.py`, `controllers/job_follow.py`, `controllers/job_history.py`, `ui/dialogs/job_history/dialog.py`. Tests : `test_engraver_controller.py` (graveur simulé : interruption, reprise, fin), `test_job_history.py`, `test_job_follow.py`.
+**Une file d'attente, un seul onglet de gravure.** « Lancer la file » envoie toute la file dans un seul onglet de gravure, sur la graveuse USB ou du Compagnon : il montre le job en cours et sa place (« Job 2/5 »), son état, et s'arrête au premier échec. La graveuse reste occupée, grisée, jusqu'à la fin de la file.
+Code : `controllers/job_queue.py`, `controllers/job_follow.py`, `controllers/engraver.py`, `ui/tabs/job_follow.py`, `ui/app/follow_tabs.py`, `ui/tabs/job_queue/builder.py`. Tests : `test_controllers.py`, `test_job_follow.py` (Compagnon et USB simulés), `test_engraver_controller.py`.
+
+**En-tête : plusieurs gravures regroupées, arrêt d'urgence toujours entier.** Dès qu'il y a plus d'un onglet de gravure, ils sont regroupés derrière un seul bouton « Gravures (N) ▾ » dont le menu liste chaque gravure avec son avancement et ouvre son onglet. Le bouton ARRÊT D'URGENCE garde sa taille, quelle que soit la largeur de la fenêtre.
+Code : `ui/app/header.py`, `ui/app/tabs.py`. Tests : `test_job_follow.py`, `test_main_window.py` (1, 2 et 3 gravures à 1366 px).
+
+**Barre d'état : les gravures en cours.** Pendant une gravure lancée dans son onglet, la barre d'état affiche « 1 gravure en cours » (ou « N gravures en cours ») au lieu de « Graveur déconnecté » ; si le panneau est connecté à une autre graveuse, elle garde son état et ajoute les gravures en cours.
+Code : `ui/statusbar/status_bar.py`, `ui/app/main_window.py`. Tests : `test_status_bar.py`, `test_engraver_controller.py`.
+
+**Vectorisation d'image : la simplification démarre à 0.** Le tracé suit ainsi l'image au plus près dès l'ouverture, sans
+lisser les détails ; le réglage reste modifiable de 0 à 10. Les autres outils qui vectorisent une image (sous-bocks,
+porte-clés) gardent leurs réglages. Code : `ui/tabs/png2svg/widget.py`.
+
+**L'interface vouvoie partout.** Les messages, infobulles et aides qui tutoyaient encore l'utilisateur passent au vouvoiement, sans changer de sens : « Vérifie que… » devient « Vérifiez que… », « Veux-tu la récupérer ? » devient « Voulez-vous la récupérer ? ». L'allemand et l'espagnol suivent la même forme polie (Sie, usted). Le contrôle des traductions refuse maintenant tout nouveau texte qui tutoie.
+Code : `i18n/texts/`, `texts.py` des outils boîte, boule de Noël et puzzle, `tools/check_translations.py`. Tests : `test_translations.py`.
+
+### Corrigé
+**L'aperçu 2D d'une photo tramée garde ses nuances.** Sur une grande pièce, chaque point de tramage noircissait un pixel trop large de l'aperçu : la photo paraissait presque entièrement brûlée. L'aperçu suit maintenant la finesse des lignes gravées.
+Code : `gcode/preview.py` (`_power_grid`). Tests : `test_preview_model.py`.
+
+**Boule de Noël : le message des lots parle du bouton « Importer ».** Il disait « au clic sur OK », un bouton absent de
+la fenêtre des générateurs.
+Code : `tools/ornament/texts.py`. Tests : `test_keychain_sections.py` (aucun texte d'outil ne parle d'« OK »).
+
+**Décaler le contour d'un texte donne un contour lisse.** Les courbes étaient aplaties à 1 mm près et chaque lettre
+décalée à part : on obtenait de gros polygones sans rapport avec les lettres. Le contour suit maintenant les lettres à
+quelques centièmes de millimètre près, calculé en une fraction de seconde même sur un tracé importé très détaillé, coins arrondis sur toutes les formes (un rectangle aussi), et les lettres qui se rejoignent ne font plus qu'un contour (sur un texte, une seule base
+qui les entoure toutes). Choisir un autre objet pendant l'édition des nœuds fait aussi sortir de l'édition, en gardant
+les modifications. Code : `vector/path_ops.py`, `ui/vector_editor/canvas.py`. Tests : `test_canvas_outils.py`.
+
+**« Configurer » : la ligne ne change plus au survol, volet et boutons mieux placés.** Une ligne de la liste des calques n'est choisie que par un clic ou au clavier (Tab), plus quand Qt rend le focus tout seul (fenêtre réactivée, menu fermé). Les boutons pour ajouter, supprimer, monter et descendre un calque sont collés à droite de la liste, et les réglages du volet restent alignés en haut quel que soit le mode.
+Code : `ui/tabs/layers/layer_table.py`, `ui/tabs/layers/tab.py`. Tests : `test_layers_model.py`, `test_layers_tab.py`.
+
+**Windows : la console n'affiche plus les avertissements de polices au démarrage.** Qt écrivait une ligne
+« DirectWrite: CreateFontFaceFromHDC() failed » par vieille police bitmap du système (Fixedsys, Terminal, MS Sans
+Serif…) dès que le programme listait les polices. Ces messages étaient sans conséquence et sont écartés ; les autres
+erreurs de polices restent affichées. Code : `ui/app/qt_messages.py`.
+
+**Un matériau fourni qui porte des couleurs garde son préréglage d'image.** Un profil fourni enregistré avec des couleurs (importé, ou recréé sous le même nom) ne proposait plus son préréglage d'image : sur *Acrylique 3mm*, une photo importée n'avait alors pas le négatif, et la gravure sortait en négatif (ce que l'aperçu de *Graver* montrait). Il garde désormais le préréglage de sa matière (fond noir et négatif pour l'acrylique noir).
+Code : `controllers/materials.py`. Tests : `test_controllers.py`.
+
+**L'onglet d'une gravure en cours montre les couleurs du matériau.** Son aperçu restait sur le fond clair par défaut, même avec l'acrylique noir ; il prend maintenant les couleurs du matériau choisi au lancement, comme « Graver ».
+Code : `ui/app/follow_tabs.py`, `ui/app/main_window.py`. Tests : `test_job_follow.py`.
+
+**Le bouton d'arrêt d'urgence de l'en-tête reste entier, quel que soit le thème.** Le thème impose aux boutons une
+largeur minimale de 44 px et leur donne leurs marges après coup : à 1366 px, l'en-tête pouvait garder la largeur
+d'avant le thème et rogner le bouton de plus de 20 px alors qu'il y avait la place. Le bouton recale maintenant sa
+largeur minimale à chaque changement de style ou de police. Code : `ui/app/header.py`. Tests : `test_job_follow.py` (le
+titre du dernier onglet de gravure est vérifié par son infobulle, car il est raccourci au milieu quand la police est
+large) ; `test_main_window.py` (en-tête à 1366 px) n'échouait que lorsqu'un test précédent avait appliqué le thème.
+
+**L'export SVG garde les groupes.** Fichier › Exporter le dessin vectoriel en SVG écrit désormais le dessin tel qu'il est : chaque groupe reste un groupe, avec son nom, dans l'ordre du dessin, et chaque tracé garde la couleur de son calque. Réimporté dans Laser Studio Pro, le fichier redonne les mêmes groupes, les mêmes noms et les mêmes calques. Le texte est exporté en courbes ; les images ne sont toujours pas exportées (un message le signale). Le SVG n'est plus rangé en calques Inkscape ; l'export DXF reste rangé par calque.
+Code : `vector/export.py` (`ExportShape`, `ExportGroup`, `svg_text`), `controllers/vector_export.py` (`collect_tree`). Tests : `test_vector_export.py`, `test_vector_export_qt.py` (aller-retour export puis import).
+
+**F7 et F8 mettent de nouveau en pause et reprennent la gravure.** Depuis que chaque gravure part dans son propre onglet, ces touches n'agissaient plus pendant une gravure. Elles font maintenant comme le bouton Pause de l'en-tête : F7 met en pause toutes les gravures en cours, F8 les reprend ; sans gravure en pause, F8 reprend toujours un job interrompu dans « Graver ».
+Code : `controllers/pause_all.py` (`pause`, `resume`), `ui/app/main_window.py`. Tests : `test_launch.py`.
+
+**Les listes déroulantes montrent de nouveau leur flèche.** Dans les thèmes Sombre et Clair, la petite flèche des
+listes (police, mode, position de l'anneau, matériau…) avait disparu : rien n'indiquait qu'on pouvait les dérouler.
+Elle est revenue, grisée sur une liste désactivée. Code : `ui/app/theme.py`. Test : `test_theme.py`.
+
+**La fenêtre des générateurs s'ouvre trois fois plus vite, et les listes de polices montrent chaque police.** Ouvrir la fenêtre sur le porte-clés ou la guirlande, ou passer pour la première fois à un outil qui écrit du texte, prenait près d'une seconde : la liste des polices se remesurait entière plusieurs fois pendant la construction de la page. Elle ne mesure plus que les lignes affichées, et chaque nom s'y écrit enfin dans sa police (le thème l'en empêchait), toutes les lignes à la même hauteur. Dans la fenêtre des générateurs, « Annuler » n'est plus écrit « Cancel », l'outil choisi n'a plus de cadre pointillé, et Tab passe de la liste aux réglages puis aux boutons du bas. L'infobulle du bouton « Générateurs » cite tous les outils, plus seulement quatre.
+Code : `ui/widgets/font_combo.py` (`FamilyDelegate`), `ui/dialogs/generators/dialog.py`, `ui/vector_editor/tab.py`. Tests : `test_font_combo.py`, `test_generators_window.py`, `test_vector_editor_tab.py`.
+
+**Les outils de la fenêtre des générateurs n'oublient plus vos réglages.** Ils n'étaient gardés qu'après « Importer », et disparaissaient tous au redémarrage. Les réglages de chaque outil sont maintenant gardés quelle que soit la façon de fermer la fenêtre (Annuler, Échap, croix) et d'un lancement à l'autre ; la fenêtre rouvre sur le dernier outil affiché, même sans import, à la taille et à la place où vous l'avez laissée (ramenée sur un écran branché si le sien a disparu). Le calque de découpe et le calque de gravure choisis à la main sont repris par tous les outils (seule la boîte s'en souvenait), et chaque outil propose sinon le premier calque du bon mode. Des réglages illisibles, par exemple d'une ancienne version, sont ignorés : l'outil repart de ses valeurs par défaut.
+Code : `controllers/generators.py`, `ui/vector_editor/forms.py`, `ui/dialogs/generators/dialog.py`, `ui/widgets/layer_picker.py` (`LayerPicker`, prêtée par `plugin_ui`), dialogues des six outils. Tests : `test_generators_controller.py`, `test_generators_window.py`, `test_layer_picker.py`.
+
+**Gravure objet par objet : un objet dans le trou d'un anneau n'est plus fondu avec lui.** Les objets étaient regroupés dès que leurs boîtes englobantes se chevauchaient : un grand anneau (médaille, cadre) dont la boîte contient tout ce qui est à l'intérieur entraînait tous les objets dans un seul lot, et la gravure repassait en balayage de tout le calque. Le regroupement se fait maintenant sur le recouvrement réel des contours (côtés qui se coupent, ou objet dans la matière de l'autre) : un objet posé dans le trou de l'anneau, des lettres, des points sur un cercle restent chacun leur lot. Les objets qui se recouvrent vraiment restent balayés ensemble. Code : `vector/order.py` (`groups_overlap`, `object_batches`).
+
+**Listes de polices : « Rubik » au lieu de « Rubik [NONE] ».** Quand une police existe deux fois (la nôtre et celle
+du système, comme le Rubik sous Fedora), les listes de polices affichaient le nom de la fonderie entre crochets.
+Chaque police n'apparaît plus qu'une fois, sous son nom, dans toutes les listes : texte et médaille de l'éditeur,
+porte-clés, dessous de verre, guirlande, boule de Noël, boîte et bibliothèque.
+Code : `ui/widgets/font_combo.py` (`FontComboBox`, aussi dans `plugin_ui`). Tests : `test_font_combo.py`.
+
+**Photos, gros G-Code et grands tracés plus rapides, démarrage plus court.** Le G-Code d'une grande photo se calcule deux fois plus vite, pour le même G-Code au caractère près et la même durée estimée. Importer un gros fichier G-Code ne fige plus la fenêtre : l'aperçu se prépare en arrière-plan, « Lecture du G-Code… » s'affiche dans la barre d'état pendant ce temps, puis le fichier s'affiche. Un tracé de dizaines de milliers de nœuds se redessine dix fois plus vite (relâcher la souris après l'avoir déplacé, zoomer, le survoler). La fenêtre principale se charge un peu plus vite : deux bibliothèques ne sont plus chargées qu'à leur première utilisation.
+Code : `laser_common/gcode/timing.py` (`estimate_seconds` calculé d'un bloc avec NumPy), `gcode/raster.py` et `gcode/common.py` (`LaserMoves.moves_x`), `gcode/preview.py`, `controllers/job.py` (signal `reading`) et `controllers/workers.py` (`PreviewWorker`), `ui/app/job_display.py` et `ui/statusbar/status_bar.py` (`show_busy`), `ui/vector_editor/item.py` (trait des très gros tracés), `image/dithering.py` et `ui/vector_editor/tools/node_gesture.py` (imports à la première utilisation). Tests : `test_timing.py`, `test_gcode_package.py`, `test_job_controller.py`, `test_status_bar.py`, `test_many_objects.py`, `test_startup_imports.py`.
+
+**Porte-clés : l'anneau touche toujours la pièce, et plus de contour en trop.** L'anneau était posé contre le cadre de
+la pièce : avec une lettre penchée ou un îlot, il pouvait flotter à côté et tomber à la découpe. Il est maintenant
+rapproché jusqu'à mordre la pièce elle-même, pour le prénom comme pour l'image. Un contour parasite dans le « o » de
+« Léo » à 40 mm, qui aurait été découpé, et les miettes laissées par la police manuscrite ont disparu.
+Code : `tools/keychain/generator.py`, `image.py`. Tests : `test_keychain_plaque.py`.
+
+**Porte-clés : les lettres et mots trop écartés restent attachés à la pièce.** Avec une petite bordure ou de grands
+espaces (« Emma » avec 1 mm de bordure, une phrase aux mots espacés), des lettres ou des mots formaient des pièces à
+part, qui tombaient à la découpe. Case « Relier » cochée, chacun est maintenant rattaché à la pièce par un pont, au plus
+court ; le point d'un « i » descend droit sur sa lettre. Le porte-clés image relie ses morceaux détachés de la même
+façon, par le chemin le plus court au lieu d'un trait vers le centre de l'image.
+Code : `tools/keychain/image.py`, `generator.py`. Tests : `test_keychain_plaque.py`.
+
+**Un réglage changé après l'arrêt d'une gravure est bien pris en compte.** Après une gravure arrêtée avant la fin, changer
+un réglage (la luminosité d'une image, par exemple) ne recalculait plus le G-Code, et le bouton « Reprendre le job » renvoyait
+l'ancien. Le calcul automatique se fait maintenant comme d'habitude, et le bouton du bloc de lancement mène une nouvelle
+gravure avec les nouveaux réglages. « Reprendre le job » reste proposé en second bouton, avec une phrase qui le dit : il
+repart au point d'arrêt avec le G-Code tel qu'il était parti (comme F8). Sans changement de réglage, rien ne change.
+Code : `models/launch_step.py`, `controllers/launch.py`, `controllers/auto_compute.py`,
+`ui/tabs/preview_2d/launch_box.py`. Tests : `test_launch.py`, `test_auto_compute.py`.
+
+**Les tags de calibration de la caméra arrivent de nouveau dans l'éditeur.** Dans l'assistant d'alignement de la
+caméra, « Ajouter les tags à l'éditeur » (et le gabarit de pose) ne faisait plus rien depuis la 3.0.2 : les AprilTags
+sont de nouveau posés sur le calque de gravure, aux positions exactes du plateau. Code : `controllers/window.py`.
+Test : `test_main_window.py`.
+
+**Vectorisation d'image : le remplissage repart sur le calque de gravure.** Depuis l'importeur structuré, tout ce que
+l'onglet « Vectorisation d'image » envoyait à l'éditeur arrivait sur le premier calque de découpe, même en rendu
+« Remplissage (gravure) » : l'objet était alors découpé au lieu d'être gravé. Les surfaces noires vont maintenant sur
+le calque de gravure et le rouge sur celui de découpe, comme avec le bouton « Importer ». Le rendu « Contour » et la
+« Ligne centrale » restent sur le calque de découpe, car ce sont des traits à suivre. Code : `controllers/png2svg.py`.
+
 ## [3.0.6] — 2026-12-20
 
 Laser Studio Compagnon passe en version 1.0.0.
