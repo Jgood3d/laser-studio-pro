@@ -32,10 +32,10 @@ TEXTS = {
         "es": "Un nombre por línea = una bola por línea\n(ej. Emma\nLéa\nNoah)",
     },
     "ornament.batch_preview": {
-        "fr": "{n} boules seront générées au clic sur OK (aperçu : « {name} »).",
-        "en": "{n} ornaments will be generated when you click OK (preview: \"{name}\").",
-        "de": "{n} Kugeln werden beim Klick auf OK erzeugt (Vorschau: „{name}“).",
-        "es": "Se generarán {n} bolas al pulsar Aceptar (vista previa: «{name}»).",
+        "fr": "{n} boules seront générées au clic sur « Importer » (aperçu : « {name} »).",
+        "en": "{n} ornaments will be generated when you click “Import” (preview: \"{name}\").",
+        "de": "{n} Kugeln werden beim Klick auf „Importieren“ erzeugt (Vorschau: „{name}“).",
+        "es": "Se generarán {n} bolas al pulsar « Importar » (vista previa: «{name}»).",
     },
     "ornament.done_batch": {
         "fr": "{n} boules de Noël générées, rangées en grille ({w:.0f}×{h:.0f} mm).",
@@ -244,10 +244,10 @@ TEXTS = {
         "es": "Las letras, los copos y el aro se sueldan en una sola pieza: cada contorno se corta una sola vez. Cuidado con las letras con punto (i, j) o acento: quedan sueltas y se caerán.",
     },
     "ornament.warn.floating": {
-        "fr": "Le prénom ne touche pas l'anneau : il tomberait à la découpe. Choisis le soutien « Barre » ou agrandis le prénom.",
+        "fr": "Le prénom ne touche pas l'anneau : il tomberait à la découpe. Choisissez le soutien « Barre » ou agrandissez le prénom.",
         "en": "The name does not touch the ring: it would fall out when cut. Choose the “Bar” support or enlarge the name.",
-        "de": "Der Name berührt den Ring nicht: er würde beim Schneiden herausfallen. Wähle die Stütze „Steg“ oder vergrößere den Namen.",
-        "es": "El nombre no toca el aro: se caería al cortar. Elige el soporte «Barra» o agranda el nombre.",
+        "de": "Der Name berührt den Ring nicht: er würde beim Schneiden herausfallen. Wählen Sie die Stütze „Steg“ oder vergrößern Sie den Namen.",
+        "es": "El nombre no toca el aro: se caería al cortar. Elija el soporte «Barra» o agrande el nombre.",
     },
     "ornament.hanger.Anneau": {
         "fr": "Anneau",
@@ -679,7 +679,7 @@ TEXTS = {
         "fr": "Les vignettes utilisent votre prénom, votre police et vos dimensions. Rouge : découpe. Bleu : gravure. Double-clic pour choisir.",
         "en": "Thumbnails use your name, font and dimensions. Red: cut. Blue: engraving. Double-click to choose.",
         "de": "Die Vorschaubilder verwenden Ihren Namen, Ihre Schrift und Ihre Maße. Rot: Schnitt. Blau: Gravur. Doppelklick zum Wählen.",
-        "es": "Las miniaturas usan tu nombre, tu fuente y tus medidas. Rojo: corte. Azul: grabado. Doble clic para elegir.",
+        "es": "Las miniaturas usan su propio nombre, su fuente y sus medidas. Rojo: corte. Azul: grabado. Doble clic para elegir.",
     },
     "ornament.preset.flakes_opposed": {
         "fr": "Flocons opposés et bande",
@@ -855,6 +855,22 @@ TEXTS = {
         "en": "🎄 Ornament",
         "de": "🎄 Weihnachtskugel",
         "es": "🎄 Bola de Navidad",
+    },
+    "ornament.description": {
+        "fr": "Boule avec prénom et motifs",
+        "en": "Bauble with a name and patterns",
+        "de": "Kugel mit Namen und Motiven",
+        "es": "Bola con nombre y motivos",
+    },
+    "ornament.reset_tip": {
+        "fr": "Remet les réglages par défaut (dimensions, accroche, motifs, prénom découpé, remplissage). Les "
+              "prénoms, la police, les calques et la feuille sont conservés.",
+        "en": "Restores the default settings (dimensions, hanger, patterns, cut-out name, fill). The names, font, "
+              "layers and sheet are kept.",
+        "de": "Setzt die Einstellungen auf die Standardwerte zurück (Maße, Aufhängung, Motive, ausgeschnittener "
+              "Name, Füllung). Namen, Schrift, Ebenen und Blatt bleiben erhalten.",
+        "es": "Restablece los ajustes por defecto (dimensiones, colgador, motivos, nombre recortado, relleno). Se "
+              "conservan los nombres, la fuente, las capas y la hoja.",
     },
     "ui.vector_ornament_generator_tip": {
         "fr": "Créer une boule de Noël découpée avec un prénom et des flocons",

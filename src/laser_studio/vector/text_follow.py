@@ -7,7 +7,7 @@ n'est jamais modifié, et le texte garde l'identifiant du guide (follow_guide_id
 quand le guide bouge."""
 from PyQt6.QtGui import QTransform
 
-from laser_studio.models.vector_objects import ShapeObject, TextObject
+from laser_studio.models.vector_objects import RasterObject, ShapeObject, TextObject
 from laser_studio.vector.text_on_path import (
     default_center_fraction, is_closed, orient_path, path_length, relative_points, side_center_fraction,
 )
@@ -129,8 +129,8 @@ def linked_guide(text, objects):
 
 
 def medal_guide(objects):
-    """L'objet si `objects` est un seul objet (hors texte) à contour fermé, sinon None."""
-    if len(objects) == 1 and closed_follow_path(objects[0]) is not None:
+    """L'objet si `objects` est un seul objet (hors texte et image) à contour fermé, sinon None."""
+    if len(objects) == 1 and not isinstance(objects[0], RasterObject) and closed_follow_path(objects[0]) is not None:
         return objects[0]
     return None
 

@@ -15,7 +15,7 @@ TEXTS = {
         "es": "Perfil de material:",
     },
     "material.new": {
-        "fr": "Nouveau profil...",
+        "fr": "Nouveau profil…",
         "en": "New Profile...",
         "de": "Neues Profil...",
         "es": "Nuevo perfil...",
@@ -27,13 +27,13 @@ TEXTS = {
         "es": "Eliminar perfil",
     },
     "material.export": {
-        "fr": "Exporter les profils (.json)...",
+        "fr": "Exporter les profils (.json)…",
         "en": "Export Profiles (.json)...",
         "de": "Profile exportieren (.json)...",
         "es": "Exportar perfiles (.json)...",
     },
     "material.import": {
-        "fr": "Importer des profils (.json)...",
+        "fr": "Importer des profils (.json)…",
         "en": "Import Profiles (.json)...",
         "de": "Profile importieren (.json)...",
         "es": "Importar perfiles (.json)...",
@@ -86,6 +86,65 @@ TEXTS = {
         "en": "Material name:",
         "de": "Materialname:",
         "es": "Nombre del material:",
+    },
+    "material.color_material": {
+        "fr": "Couleur de la matière :",
+        "en": "Material color:",
+        "de": "Materialfarbe:",
+        "es": "Color del material:",
+    },
+    "material.color_material_tip": {
+        "fr": "Fond de l'aperçu de « Graver » : la matière avant gravure.",
+        "en": "Background of the “Engrave” preview: the material before engraving.",
+        "de": "Hintergrund der Vorschau von „Gravieren“: das Material vor dem Gravieren.",
+        "es": "Fondo de la vista previa de «Grabar»: el material antes del grabado.",
+    },
+    "material.color_burn": {
+        "fr": "Couleur de la gravure :",
+        "en": "Engraving color:",
+        "de": "Gravurfarbe:",
+        "es": "Color del grabado:",
+    },
+    "material.color_burn_tip": {
+        "fr": "Ce que devient la matière brûlée, dans l'aperçu de « Graver ».",
+        "en": "What the burned material becomes, in the “Engrave” preview.",
+        "de": "Was aus dem gebrannten Material wird, in der Vorschau von „Gravieren“.",
+        "es": "En qué se convierte el material quemado, en la vista previa de «Grabar».",
+    },
+    "material.colors": {
+        "fr": "Couleurs…",
+        "en": "Colors…",
+        "de": "Farben…",
+        "es": "Colores…",
+    },
+    "material.colors_tip": {
+        "fr": "Couleurs du profil choisi dans l'aperçu de « Graver » : la matière et la gravure. Elles ne changent "
+              "pas le G-Code.",
+        "en": "Colors of the chosen profile in the “Engrave” preview: the material and the engraving. They do not "
+              "change the G-Code.",
+        "de": "Farben des gewählten Profils in der Vorschau von „Gravieren“: das Material und die Gravur. Sie ändern "
+              "den G-Code nicht.",
+        "es": "Colores del perfil elegido en la vista previa de «Grabar»: el material y el grabado. No cambian el "
+              "G-Code.",
+    },
+    "material.colors_title": {
+        "fr": "Couleurs de « {name} »",
+        "en": "Colors of “{name}”",
+        "de": "Farben von „{name}“",
+        "es": "Colores de «{name}»",
+    },
+    "material.colors_reset": {
+        "fr": "Rétablir",
+        "en": "Reset",
+        "de": "Zurücksetzen",
+        "es": "Restablecer",
+    },
+    "material.colors_reset_tip": {
+        "fr": "Revenir aux couleurs d'origine du profil (fond clair pour un profil que vous avez créé).",
+        "en": "Go back to the profile's original colors (light background for a profile you created).",
+        "de": "Zu den ursprünglichen Farben des Profils zurückkehren (heller Hintergrund für ein von Ihnen erstelltes "
+              "Profil).",
+        "es": "Volver a los colores originales del perfil (fondo claro para un perfil que usted ha creado).",
     },
     "material.delete_forbidden_title": {
         "fr": "Action interdite",
@@ -323,11 +382,95 @@ TEXTS = {
         "de": "Durchgänge",
         "es": "Pasadas",
     },
-    "layers.col.fill_step": {
-        "fr": "Pas remplissage (mm)",
-        "en": "Fill step (mm)",
-        "de": "Füllabstand (mm)",
-        "es": "Paso de relleno (mm)",
+    "layers.detail.title": {
+        "fr": 'Réglages du calque « {name} »',
+        "en": 'Settings of layer “{name}”',
+        "de": 'Einstellungen der Ebene „{name}“',
+        "es": 'Ajustes de la capa «{name}»',
+    },
+    "layers.detail.fill_step": {
+        "fr": 'Écart entre les lignes (mm)',
+        "en": 'Line spacing (mm)',
+        "de": 'Linienabstand (mm)',
+        "es": 'Separación entre líneas (mm)',
+    },
+    "layers.detail.scan_angle": {
+        "fr": 'Sens des lignes',
+        "en": 'Line direction',
+        "de": 'Linienrichtung',
+        "es": 'Sentido de las líneas',
+    },
+    "layers.detail.overscan": {
+        "fr": 'Surbalayage',
+        "en": 'Overscan',
+        "de": 'Overscan',
+        "es": 'Sobrebarrido',
+    },
+    "layers.detail.tabs": {
+        "fr": 'Ponts de maintien (nombre)',
+        "en": 'Holding tabs (count)',
+        "de": 'Haltestege (Anzahl)',
+        "es": 'Puentes de sujeción (número)',
+    },
+    "layers.detail.tab_width": {
+        "fr": "Largeur d'un pont (mm)",
+        "en": 'Tab width (mm)',
+        "de": 'Stegbreite (mm)',
+        "es": 'Ancho de un puente (mm)',
+    },
+    "layers.detail.kerf": {
+        "fr": 'Compenser la saignée (mm)',
+        "en": 'Kerf compensation (mm)',
+        "de": 'Schnittfuge ausgleichen (mm)',
+        "es": 'Compensar el kerf (mm)',
+    },
+    "layers.detail.lead": {
+        "fr": "Arc d'entrée et de sortie (rayon, mm)",
+        "en": 'Lead-in and lead-out arc (radius, mm)',
+        "de": 'Ein- und Auslaufbogen (Radius, mm)',
+        "es": 'Arco de entrada y salida (radio, mm)',
+    },
+    "layers.detail.perf_dash": {
+        "fr": "Longueur d'un trait (mm)",
+        "en": 'Dash length (mm)',
+        "de": 'Strichlänge (mm)',
+        "es": 'Longitud de un trazo (mm)',
+    },
+    "layers.detail.perf_gap": {
+        "fr": "Longueur d'un vide (mm)",
+        "en": 'Gap length (mm)',
+        "de": 'Lückenlänge (mm)',
+        "es": 'Longitud de un hueco (mm)',
+    },
+    "layers.detail.ramp": {
+        "fr": 'Rampe : puissance de la dernière passe (%)',
+        "en": 'Ramp: last pass power (%)',
+        "de": 'Rampe: Leistung des letzten Durchgangs (%)',
+        "es": 'Rampa: potencia de la última pasada (%)',
+    },
+    "layers.detail.laser": {
+        "fr": 'Commande laser',
+        "en": 'Laser command',
+        "de": 'Laserbefehl',
+        "es": 'Comando láser',
+    },
+    "layers.detail.by_object": {
+        "fr": 'Graver objet par objet',
+        "en": 'Engrave object by object',
+        "de": 'Objekt für Objekt gravieren',
+        "es": 'Grabar objeto por objeto',
+    },
+    "layers.by_object_tip": {
+        "fr": "Chaque objet (ou groupe d'objets qui se chevauchent) est gravé l'un après l'autre, au lieu de balayer tout le calque ligne par ligne. Évite que la tête traverse le plateau entre des objets éloignés (AprilTags aux quatre coins, petites pièces dispersées) : gain de temps. Sans effet sur le rendu ; les objets qui se chevauchent restent balayés ensemble.",
+        "en": 'Each object (or group of overlapping objects) is engraved one after the other instead of sweeping the whole layer line by line. Stops the head crossing the bed between distant objects (AprilTags in the four corners, scattered small parts) and saves time. No effect on the result; overlapping objects are still swept together.',
+        "de": 'Jedes Objekt (oder jede Gruppe sich überlappender Objekte) wird nacheinander graviert, statt die ganze Ebene Zeile für Zeile zu überstreichen. Der Kopf fährt nicht mehr zwischen weit entfernten Objekten über die Fläche (AprilTags in den vier Ecken, verstreute Kleinteile): spart Zeit. Kein Einfluss auf das Ergebnis; sich überlappende Objekte werden weiter gemeinsam überstrichen.',
+        "es": 'Cada objeto (o grupo de objetos que se solapan) se graba uno tras otro en lugar de barrer toda la capa línea a línea. Evita que el cabezal cruce el área entre objetos lejanos (AprilTags en las cuatro esquinas, piezas pequeñas dispersas) y ahorra tiempo. No cambia el resultado; los objetos que se solapan se siguen barriendo juntos.',
+    },
+    "layers.detail.air": {
+        "fr": 'Air assist (soufflage)',
+        "en": 'Air assist',
+        "de": 'Air Assist (Luft)',
+        "es": 'Asistencia de aire',
     },
     "layers.col.active": {
         "fr": "Actif",
@@ -335,47 +478,11 @@ TEXTS = {
         "de": "Aktiv",
         "es": "Activo",
     },
-    "layers.col.overscan": {
-        "fr": "Surbalayage",
-        "en": "Overscan",
-        "de": "Overscan",
-        "es": "Sobrebarrido",
-    },
-    "layers.col.laser": {
-        "fr": "Laser",
-        "en": "Laser",
-        "de": "Laser",
-        "es": "Láser",
-    },
-    "layers.col.tab_count": {
-        "fr": 'Ponts',
-        "en": 'Tabs',
-        "de": 'Haltestege',
-        "es": 'Puentes',
-    },
-    "layers.col.tab_width": {
-        "fr": 'Larg. pont (mm)',
-        "en": 'Tab width (mm)',
-        "de": 'Stegbreite (mm)',
-        "es": 'Ancho puente (mm)',
-    },
-    "layers.col.lead": {
-        "fr": "Arc (mm)",
-        "en": "Lead (mm)",
-        "de": "Bogen (mm)",
-        "es": "Arco (mm)",
-    },
     "layers.lead_tip": {
         "fr": "Entrée et sortie en arc (découpe) : le laser s'allume sur la chute, à côté du contour, et le rejoint par un quart de cercle tangent ; il repart de la même façon à la fin. La marque du perçage et du démarrage tombe dans la chute et non sur le bord de la pièce. Rayon de l'arc en mm. Sans place (pièce voisine, petit trou), le rayon est réduit, puis le contour est coupé sans arc (signalé dans le G-Code). Sans effet sur les tracés ouverts ni sur les contours à ponts de maintien. Décocher désactive sans perdre le rayon.",
         "en": "Lead-in and lead-out arcs (cut): the laser turns on in the waste, beside the contour, and joins it along a tangent quarter circle; it leaves the same way at the end. The pierce and start-up mark ends up in the waste rather than on the part's edge. Arc radius in mm. Without room (neighbouring part, small hole) the radius is reduced, then the contour is cut without an arc (flagged in the G-code). No effect on open paths or on contours with holding tabs. Unchecking disables it without losing the radius.",
         "de": "Ein- und Auslaufbogen (Schnitt): Der Laser schaltet sich im Abfall neben der Kontur ein und erreicht sie über einen tangentialen Viertelkreis; am Ende verlässt er sie ebenso. Die Einstech- und Startmarke liegt im Abfall statt am Teilrand. Bogenradius in mm. Ohne Platz (Nachbarteil, kleines Loch) wird der Radius verkleinert, dann wird die Kontur ohne Bogen geschnitten (im G-Code vermerkt). Keine Wirkung auf offene Pfade und Konturen mit Haltestegen. Abwählen deaktiviert, ohne den Radius zu verlieren.",
         "es": "Entrada y salida en arco (corte): el láser se enciende en el desecho, junto al contorno, y lo alcanza por un cuarto de círculo tangente; al final sale de la misma forma. La marca de perforación y arranque queda en el desecho y no en el borde de la pieza. Radio del arco en mm. Sin espacio (pieza vecina, agujero pequeño) se reduce el radio y luego el contorno se corta sin arco (se indica en el G-code). Sin efecto en trazados abiertos ni en contornos con puentes de sujeción. Desmarcar lo desactiva sin perder el radio.",
-    },
-    "layers.col.kerf": {
-        "fr": 'Kerf (mm)',
-        "en": 'Kerf (mm)',
-        "de": 'Schnittfuge (mm)',
-        "es": 'Kerf (mm)',
     },
     "layers.kerf_tip": {
         "fr": "Compensation du kerf (découpe) : le laser enlève une bande de matière large du kerf, centrée sur le tracé. Les contours extérieurs sont décalés vers l'extérieur et les trous vers l'intérieur de la moitié du kerf, pour que la pièce et les trous gardent les cotes du dessin. Les tracés ouverts ne changent pas. Un contour trop fin pour être décalé est coupé tel quel (signalé dans le G-Code). Décocher désactive sans perdre la largeur.",
@@ -431,8 +538,6 @@ TEXTS = {
         "de": "Laserbefehl dieser Ebene: Auto folgt der GRBL-Konfiguration; M4 passt die Leistung der tatsächlichen Geschwindigkeit an (dynamisch); M3 hält die Leistung konstant.",
         "es": "Comando láser de esta capa: Auto sigue la Configuración GRBL; M4 ajusta la potencia a la velocidad real (dinámico); M3 mantiene la potencia constante.",
     },
-    "layers.col.air": {"fr": "Air", "en": "Air", "de": "Luft", "es": "Aire"},
-    "layers.col.scan_angle": {"fr": "Sens", "en": "Scan angle", "de": "Richtung", "es": "Sentido"},
     "layers.scan_angle_tip": {
         "fr": "Sens du balayage de la gravure remplie : angle des lignes en degrés, 0° = horizontales (habituel), 90° = verticales, 45° ou 135° = diagonales. Choisissez dans la liste ou tapez n'importe quel angle (0 à 180). Valable pour le texte et les formes du calque, et pour l'image si c'est le calque de gravure.",
         "en": "Scan direction of the fill engraving: line angle in degrees, 0° = horizontal (usual), 90° = vertical, 45° or 135° = diagonal. Pick from the list or type any angle (0 to 180). Applies to the layer's text and shapes, and to the image if this is the engraving layer.",
@@ -445,12 +550,6 @@ TEXTS = {
         "de": "Air Assist: Die Luft wird während dieser Ebene eingeschaltet (M8) und danach ausgeschaltet (M9). Nützlich beim Schneiden (weniger Flammen, sauberer Schnitt); beim Gravieren oft unnötig.",
         "es": "Asistencia de aire: el aire se enciende (M8) durante esta capa y se apaga (M9) después. Útil para cortar (menos llamas, corte más limpio); a menudo innecesario para grabar.",
     },
-    "layers.col.ramp": {
-        "fr": "Rampe (%)",
-        "en": "Ramp (%)",
-        "de": "Rampe (%)",
-        "es": "Rampa (%)",
-    },
     "layers.ramp_tip": {
         "fr": "Rampe de puissance (découpe, perforation, marquage) : la puissance passe linéairement de celle du calque (première passe) à la puissance finale indiquée (dernière passe). Utile pour une première passe douce (carton, mousse, bois fin : moins de flammes et de carbonisation), puis la pleine puissance. Exemple : 4 passes de 40 % à 100 % donnent 40, 60, 80 et 100 %. Sans effet avec une seule passe. Décocher désactive sans perdre la valeur.",
         "en": "Power ramp (cut, perforate, mark): power changes linearly from the layer's power (first pass) to the final power shown (last pass). Useful for a gentle first pass (cardboard, foam, thin wood: fewer flames and less charring), then full power. Example: 4 passes from 40% to 100% give 40, 60, 80 and 100%. No effect with a single pass. Unchecking disables it without losing the value.",
@@ -462,12 +561,6 @@ TEXTS = {
         "en": "Perforate",
         "de": "Perforieren",
         "es": "Perforación",
-    },
-    "layers.col.perforation": {
-        "fr": "Perforation (mm)",
-        "en": "Perforation (mm)",
-        "de": "Perforation (mm)",
-        "es": "Perforación (mm)",
     },
     "layers.perf_tip": {
         "fr": "Perforation (mode Perforation) : le tracé est coupé par traits (premier nombre, en mm) séparés de vides (second nombre, en mm), pour plier ou déchirer, ou pour garder une pièce attachée. Le motif est ajusté à la longueur du tracé pour finir juste : un tracé fermé fait un nombre entier de périodes, un tracé ouvert commence et finit par un trait. Un tracé plus court qu'un trait est coupé en entier. Le kerf, les ponts et les arcs d'entrée et de sortie sont réservés au mode Découpe.",
@@ -502,8 +595,8 @@ TEXTS = {
     "layers.base_cannot_delete": {
         "fr": "« {name} » est un calque de base (gravure, découpe, marquage) : il ne peut pas être supprimé. Désactivez-le s'il ne sert pas.",
         "en": "\"{name}\" is a base layer (engraving, cut, marking): it cannot be deleted. Disable it if you don't need it.",
-        "de": "„{name}“ ist eine Basisebene (Gravur, Schneiden, Markierung): Sie kann nicht gelöscht werden. Deaktiviere sie, wenn du sie nicht brauchst.",
-        "es": "«{name}» es una capa base (grabado, corte, marcado): no se puede eliminar. Desactívala si no la necesitas.",
+        "de": "„{name}“ ist eine Basisebene (Gravur, Schneiden, Markierung): Sie kann nicht gelöscht werden. Deaktivieren Sie sie, wenn Sie sie nicht brauchen.",
+        "es": "«{name}» es una capa base (grabado, corte, marcado): no se puede eliminar. Desactívela si no la necesita.",
     },
 
     "ui.mat_image_group": {
@@ -513,10 +606,10 @@ TEXTS = {
         "es": "Prueba a partir de una imagen",
     },
     "ui.mat_image_hint": {
-        "fr": "Chaque case de la matrice grave la même zone d'une image, à l'échelle réelle, avec les réglages de l'image du canevas (luminosité, contraste, tramage…). Le négatif se règle ci-dessous. Clique ou glisse sur l'aperçu pour placer la zone.",
+        "fr": "Chaque case de la matrice grave la même zone d'une image, à l'échelle réelle, avec les réglages de l'image du canevas (luminosité, contraste, tramage…). Le négatif se règle ci-dessous. Cliquez ou glissez sur l'aperçu pour placer la zone.",
         "en": "Every cell of the matrix engraves the same area of an image at real scale, using the settings of the canvas image (brightness, contrast, dithering…). Negative is set below. Click or drag on the preview to place the area.",
-        "de": "Jede Zelle der Matrix graviert denselben Bildausschnitt in Originalgröße, mit den Einstellungen des Bildes auf der Arbeitsfläche (Helligkeit, Kontrast, Rasterung …). Das Negativ wird unten eingestellt. Klicke oder ziehe in der Vorschau, um den Ausschnitt zu platzieren.",
-        "es": "Cada casilla de la matriz graba la misma zona de una imagen a escala real, con los ajustes de la imagen del lienzo (brillo, contraste, tramado…). El negativo se elige abajo. Haz clic o arrastra en la vista previa para colocar la zona.",
+        "de": "Jede Zelle der Matrix graviert denselben Bildausschnitt in Originalgröße, mit den Einstellungen des Bildes auf der Arbeitsfläche (Helligkeit, Kontrast, Rasterung …). Das Negativ wird unten eingestellt. Klicken oder ziehen Sie in der Vorschau, um den Ausschnitt zu platzieren.",
+        "es": "Cada casilla de la matriz graba la misma zona de una imagen a escala real, con los ajustes de la imagen del lienzo (brillo, contraste, tramado…). El negativo se elige abajo. Haga clic o arrastre en la vista previa para colocar la zona.",
     },
     "ui.mat_image_invert": {
         "fr": "Négatif (inverser les couleurs)",
@@ -591,10 +684,10 @@ TEXTS = {
         "es": "La zona es mayor que la imagen: se reduce a {w:.1f} × {h:.1f} mm.",
     },
     "ui.mat_tile_too_small": {
-        "fr": "La zone est trop petite pour la résolution choisie (moins d'une ligne). Agrandis la zone ou augmente les lignes/mm.",
+        "fr": "La zone est trop petite pour la résolution choisie (moins d'une ligne). Agrandissez la zone ou augmentez les lignes/mm.",
         "en": "The area is too small for the chosen resolution (less than one line). Enlarge the area or increase lines/mm.",
-        "de": "Der Ausschnitt ist für die gewählte Auflösung zu klein (weniger als eine Zeile). Vergrößere den Ausschnitt oder erhöhe die Zeilen/mm.",
-        "es": "La zona es demasiado pequeña para la resolución elegida (menos de una línea). Agranda la zona o aumenta las líneas/mm.",
+        "de": "Der Ausschnitt ist für die gewählte Auflösung zu klein (weniger als eine Zeile). Vergrößern Sie den Ausschnitt oder erhöhen Sie die Zeilen/mm.",
+        "es": "La zona es demasiado pequeña para la resolución elegida (menos de una línea). Agrande la zona o aumente las líneas/mm.",
     },
     "ui.mat_size_from_image_tip": {
         "fr": "Avec un test à partir d'une image, la taille des cases est celle de la zone choisie.",
@@ -627,10 +720,10 @@ TEXTS = {
         "es": "Ninguna imagen",
     },
     "ui.mat_image_missing_body": {
-        "fr": "Choisis d'abord une image, ou importe-en une sur le canevas de « Préparer », pour faire un test à partir d'une image.",
+        "fr": "Choisissez d'abord une image, ou importez-en une sur le canevas de « Préparer », pour faire un test à partir d'une image.",
         "en": "First choose an image, or import one on the “Prepare” canvas, to run an image test.",
-        "de": "Wähle zuerst ein Bild oder importiere eines auf die Arbeitsfläche von „Vorbereiten“, um einen Bildtest durchzuführen.",
-        "es": "Primero elige una imagen, o importa una en el lienzo de «Preparar», para hacer una prueba a partir de una imagen.",
+        "de": "Wählen Sie zuerst ein Bild oder importieren Sie eines auf die Arbeitsfläche von „Vorbereiten“, um einen Bildtest durchzuführen.",
+        "es": "Primero elija una imagen, o importe una en el lienzo de «Preparar», para hacer una prueba a partir de una imagen.",
     },
     "ui.mat_image_loaded_none": {
         "fr": "Aucune image sur le canevas, ou plusieurs sans qu'aucune soit sélectionnée.",
@@ -661,13 +754,13 @@ TEXTS = {
         "fr": "Pas remplissage lié à la taille du spot : se met à jour automatiquement à chaque changement de focale. Cliquer pour déverrouiller et régler manuellement.",
         "en": "Fill step linked to the spot size: updates automatically whenever the focal spot changes. Click to unlock and set it manually.",
         "de": "Füllabstand an die Spotgröße gekoppelt: wird bei jeder Änderung der Brennweite automatisch aktualisiert. Klicken zum Entsperren und manuellen Einstellen.",
-        "es": "Paso de relleno vinculado al tamaño del punto: se actualiza automáticamente al cambiar la focal. Haz clic para desbloquear y ajustar manualmente.",
+        "es": "Paso de relleno vinculado al tamaño del punto: se actualiza automáticamente al cambiar la focal. Haga clic para desbloquear y ajustar manualmente.",
     },
     "layers.link_tip_unlinked": {
         "fr": "Cliquer pour lier ce pas de remplissage à la taille du spot (mise à jour automatique à chaque changement de focale)",
         "en": "Click to link this fill step to the spot size (updates automatically whenever the focal spot changes)",
         "de": "Klicken, um diesen Füllabstand an die Spotgröße zu koppeln (automatische Aktualisierung bei Änderung der Brennweite)",
-        "es": "Haz clic para vincular este paso de relleno al tamaño del punto (actualización automática al cambiar la focal)",
+        "es": "Haga clic para vincular este paso de relleno al tamaño del punto (actualización automática al cambiar la focal)",
     },
     "ui.mat_lmm_auto_tooltip": {
         "fr": "Repris automatiquement de la focale du laser (réglages de la machine)",
@@ -675,4 +768,15 @@ TEXTS = {
         "de": "Automatisch aus dem Laser-Brennpunkt übernommen (Maschineneinstellungen)",
         "es": "Tomado automáticamente del punto focal del láser (ajustes de la máquina)",
     },
+    # Noms affichés des profils fournis : le nom enregistré (clé des profils machine et des projets) reste en
+    # français, voir models/materials.material_label.
+    "material.builtin.custom": {"fr": "Personnalisé", "en": "Custom", "de": "Benutzerdefiniert", "es": "Personalizado"},
+    "material.builtin.plywood_3mm": {"fr": "Contreplaqué 3mm", "en": "Plywood 3mm", "de": "Sperrholz 3mm",
+                                     "es": "Contrachapado 3mm"},
+    "material.builtin.mdf_4mm": {"fr": "MDF 4mm", "en": "MDF 4mm", "de": "MDF 4mm", "es": "MDF 4mm"},
+    "material.builtin.acrylic_3mm": {"fr": "Acrylique 3mm", "en": "Acrylic 3mm", "de": "Acryl 3mm",
+                                     "es": "Acrílico 3mm"},
+    "material.builtin.slate_tile": {"fr": "Ardoise / Carrelage", "en": "Slate / Tile", "de": "Schiefer / Fliese",
+                                    "es": "Pizarra / Azulejo"},
+    "material.builtin.leather_2mm": {"fr": "Cuir 2mm", "en": "Leather 2mm", "de": "Leder 2mm", "es": "Cuero 2mm"},
 }

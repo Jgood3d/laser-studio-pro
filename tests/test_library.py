@@ -629,7 +629,8 @@ class LibraryDialogTests(unittest.TestCase):
     def test_import_gives_the_item_and_its_default_variants(self):
         d = self.dialog()
         d.grid.setCurrentRow(0)
-        d.import_button.click()
+        self.assertTrue(d.page_state.ready)
+        d.accept()                                              # « Importer » du pied de la fenêtre des générateurs
         item, variants, texts = d.chosen()
         self.assertEqual((item.key, variants, texts), ("medals/medaille", {"Niveau": "A"}, {}))
         self.assertEqual(d.result(), QDialog.DialogCode.Accepted)

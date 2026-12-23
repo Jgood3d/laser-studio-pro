@@ -13,110 +13,59 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 
 ## Créer une pièce
 
-### Bibliothèque de modèles
+La bibliothèque de modèles et les générateurs ont chacun leur page :
 
-**Outils › Bibliothèque…**
-(ou le bouton du canevas vide) : la première page de la fenêtre
-des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
-porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
-modèle : choisissez ses options (forme, motif…), modifiez ses textes
-(contenu, police, taille) et, quand le modèle réserve une zone pour une
-image (l'horloge, par exemple), cliquez sur **Choisir une image…**, puis cadrez-la :
-faites-la glisser, zoomez à la molette ou au curseur, double-clic pour
-recentrer. Seule la partie visible dans la zone est gravée, à l'intérieur de
-sa forme ; une fois importée, c'est une image gravée comme les autres (tramage,
-luminosité et contraste se règlent dans l'éditeur). L'aperçu suit vos choix.
-La fiche passe en **plein écran** (bouton ou F11 ; Échap pour en sortir), et ses
-réglages défilent quand ils ne tiennent pas dans la fenêtre.
-**Importer** le place dans l'éditeur.
+- [Bibliothèque de modèles](outil-bibliotheque.md) : modèles prêts à graver ;
+- [Boîte](outil-boite.md) : boîte à encoches sur mesure ;
+- [Puzzle](outil-puzzle.md) : à découper, sur une photo ;
+- [Boule de Noël](outil-boule-de-noel.md) : boule avec prénom et motifs ;
+- [Porte-clés](outil-porte-cles.md) : prénom ou image, en série ;
+- [Dessous de verre](outil-dessous-de-verre.md) : rond ou carré, texte ou
+  image ;
+- [Guirlande / Prénom](outil-guirlande.md) : lettres à suspendre ou à poser.
 
-La bibliothèque et les quatre générateurs (boîte, puzzle, boule de Noël,
-porte-clés) partagent une fenêtre : leur liste à gauche, les réglages au
-milieu et l'aperçu à droite. Le menu **Outils** l'ouvre sur le générateur choisi ;
-l'icône **Générateurs** en tête de la barre d'édition de l'éditeur vectoriel,
-sur le dernier utilisé. **Importer** ajoute la pièce (ou le modèle) affiché.
+### La fenêtre des générateurs
 
-### Générateur de boîte
+Ils partagent une fenêtre. À gauche, la liste des outils en deux groupes :
+**Modèles** (la bibliothèque) et **Créer** (les générateurs), chacun avec une
+ligne qui le décrit. Quand la fenêtre est étroite (moins de 1400 pixels de
+large, sur un écran de portable par exemple), la liste ne garde que les
+icônes, pour laisser la place aux réglages : survolez une icône pour lire le
+nom de l'outil.
 
-**Outils › Générateur de boîte…** Une boîte à encoches, dont les faces
-s'emboîtent comme des doigts. Donnez les dimensions et l'épaisseur du
-matériau, puis choisissez :
+En haut, le nom et la description de l'outil affiché ; à droite, le bouton
+**?** (ou F1) ouvre sa page d'aide, et le bouton de plein écran (ou F11)
+agrandit la fenêtre. Au milieu, les réglages et l'aperçu de l'outil. En bas,
+les mêmes boutons pour tous les outils :
 
-- le **couvercle** : aucun, à doigts, posé avec rebord, coulissant,
-  charnière vivante (bois rendu souple par des fentes) ou charnière à axe ;
-- des **cloisons** pour faire des compartiments ;
-- des pieds, des aimants de fermeture, une encoche pour le doigt, un motif
-  gravé sur le dessus, un numéro gravé sur chaque face pour l'assemblage.
+- **Réinitialiser**, à gauche, remet les réglages de l'outil affiché à leurs
+  valeurs de départ (son infobulle dit ce qui reste) ; il est grisé pour la
+  bibliothèque, qui n'a pas de réglages ;
+- au milieu, l'état de l'aperçu (« Aperçu à jour », « Calcul de
+  l'aperçu… ») ou, en rouge, ce qui empêche de fabriquer la pièce : **Importer**
+  reste alors grisé jusqu'à la correction ;
+- **Annuler** et **Importer**, à droite. **Importer** ajoute la pièce (ou le
+  modèle) affiché ; il dit parfois ce qu'il fera (« Poser 10 porte-clés »).
 
-Le **kerf** est la largeur de matière brûlée par le laser (souvent 0,1 à
-0,2 mm) : l'outil en tient compte pour que les pièces s'emboîtent sans jeu.
-Mesurez-le sur un essai. L'aperçu en 3D montre la boîte montée, ou ses
-pièces écartées pour vérifier l'assemblage.
+Le menu **Outils** ouvre la fenêtre sur l'outil choisi ; le bouton
+**Générateurs**, en tête de la barre d'édition de l'éditeur vectoriel, sur le
+dernier utilisé. Au clavier, les flèches changent d'outil dans la liste,
+**Ctrl+Page suivante** et **Ctrl+Page précédente** passent à l'outil suivant
+ou précédent d'où que vous soyez, et Tab va de la liste aux réglages, puis
+aux boutons du bas.
 
-### Générateur de puzzle
-
-**Outils › Générateur de puzzle…** Deux styles de découpe : le puzzle
-classique, à tenons et mortaises, ou une grille ondulée. Choisissez la
-taille et le nombre de pièces en largeur et en hauteur ; la forme des
-tenons (profondeur, largeur du col, variations) se règle finement. Si une
-image est chargée, le puzzle s'ajuste à sa taille : gravez l'image, puis
-découpez le puzzle par-dessus.
-
-### Guirlande / Prénom
-
-**Outils › Guirlande / Prénom…** Deux usages, un seul réglage de texte.
-
-- **Guirlande** : tapez le texte, une ligne par rangée (« Joyeux » puis
-  « Noël »). Chaque lettre devient une pièce avec 1 ou 2 trous, au choix :
-  une *oreille* au-dessus de la lettre, pour la suspendre à une ficelle, ou
-  un *trou percé dans la lettre*, pour relier les lettres entre elles. La
-  ficelle apparaît en pointillé dans l'aperçu, sans être découpée. Si une
-  lettre est trop fine pour un trou, un avertissement le dit.
-- **Prénom à poser** : un mot d'une seule pièce (ou une pièce par lettre)
-  sur une embase. Avec les *pieds en croix*, l'embase porte des encoches de
-  la largeur du contreplaqué (épaisseur + jeu) et chaque pied, découpé dans
-  le même contreplaqué, s'y emboîte ; avec *deux pieds* par pièce, le prénom
-  tient dans les deux sens. Le *socle plat à fente* reçoit des tenons.
-
-**Dessin dans les lettres** : étoiles, points, cœurs, flocons, votre
-fichier SVG ou une image (tracée comme pour les porte-clés), un par lettre
-ou en semis, gravé ou découpé (ajouré). Un dessin qui ne tient pas
-entièrement dans une lettre est laissé de côté. Les points et accents
-(i, ë) sont reliés à leur lettre pour ne pas tomber.
-
-Socle **Encoche sous chaque lettre** : pas de barre, chaque lettre est une pièce avec une encoche (deux pour une lettre à deux jambes) à son bas, où s'emboîte un pied en croix. Les pieds sont rangés sous le texte.
-
-Socle plat à fente : décochez **Barre sous les lettres** pour que le tenon parte directement du bas de chaque lettre (lettres séparées, un tenon à l'endroit où la lettre a de la matière), et non d'une barre.
-
-L'aperçu a un onglet **Plan** (l'image raster apparaît en filigrane sur les lettres) et un onglet **3D**. La fenêtre des générateurs se met en **plein écran** avec le bouton ou F11.
-
-Avec une image ou un SVG, la disposition **Recouvre la lettre** remplit la
-lettre (ou toute la ligne) : réglez l'agrandissement (10 à 1000 %) et le
-décalage, ce qui dépasse du bord de la lettre est coupé. Elle est gravée :
-en **vectoriel** (contours), ou en **raster** (niveaux de gris) : l'image est
-alors posée sur le canevas, liée à sa pièce, où le **tramage** se règle
-(matière, algorithme) comme pour toute image, et la découpe est posée pile
-dessus.
-
-### Boule de Noël
-
-**Outils › Boule de Noël…** Une boule ajourée à suspendre au sapin, avec un
-prénom et un motif : flocons, étoiles, sapins, Père Noël, bonhomme de
-neige, cadeaux, houx, cloche, bougie… L'aperçu montre les contours
-réellement découpés. Une barre relie le prénom à l'anneau pour qu'il ne
-tombe pas à la découpe.
-
-### Générateur de porte-clés
-
-**Outils › Générateur de porte-clés…** Un prénom découpé sur une base qui
-suit la forme des lettres, avec un anneau à gauche, à droite ou en haut.
-Réglez la hauteur du texte, l'espacement des lettres et la bordure. Les
-points isolés (i, accents) peuvent être reliés à la base.
+Rien de ce que vous réglez ne se perd : les réglages de chaque outil sont
+gardés même si vous fermez la fenêtre par **Annuler**, Échap ou la croix, et
+d'un lancement de Laser Studio Pro à l'autre. La fenêtre rouvre sur le dernier
+outil affiché, à la taille et à la place où vous l'avez laissée (sur un écran
+branché si le sien ne l'est plus). Le calque de découpe et le calque
+de gravure choisis dans un outil sont repris par les autres ; à défaut, chaque
+outil propose le premier calque du bon mode.
 
 ## Mettre en page
 
-Ces outils agissent sur les objets de l'éditeur vectoriel (clic droit sur
-le dessin, ou barre d'outils de l'éditeur).
+Ces outils agissent sur les objets de l'éditeur vectoriel : barre d'édition
+en haut du canevas (et son menu **Plus**), ou recherche **F3**.
 
 ### Dupliquer en série
 
@@ -132,7 +81,7 @@ dans « Graver et découper en vectoriel »).
 
 ### Imbrication automatique
 
-**Imbrication auto** (menu **Disposer** de la barre d'édition, à droite du canevas de l'éditeur vectoriel) place les pièces au plus serré sur la
+**Imbrication auto** (menu **Disposer** de la barre d'édition, en haut du canevas de l'éditeur vectoriel) place les pièces au plus serré sur la
 plaque, pour économiser la matière. Il tient compte de la forme réelle des
 pièces : une petite pièce peut se loger dans le creux d'une grande. Réglez
 la taille de la feuille, l'écart entre les pièces et les rotations
@@ -148,7 +97,8 @@ gravure tombe pile sur sa poche.
 
 ### Texte le long d'un objet
 
-Clic droit sur un texte et une forme : **Courber le texte sur le tracé**
+Choisissez un texte et une forme, puis **Plus › Courber le texte sur le tracé**
+(ou F3)
 fait suivre au texte le contour de la forme, par exemple un cercle.
 
 ## Préparer les images
@@ -215,8 +165,8 @@ imprimés sur une feuille à plat sur le plateau, l'épaisseur de la matière
 s'ils sont gravés dessus. Les repères imprimés restent en place : on ne
 refait pas l'alignement à chaque pièce.
 
-**Fond caméra** : dans l'éditeur vectoriel, au bas de la barre d'icônes à
-droite du canevas, l'interrupteur « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
+**Fond caméra** : dans l'éditeur vectoriel, le menu **Affichage**, en haut
+à droite du canevas : « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
 caméra » la recapture (après avoir posé ou déplacé la matière). Le
 logiciel demande à chaque fois l'**épaisseur de la matière**, mesurée
 depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les
@@ -349,13 +299,27 @@ fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
 d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
 continue sur le Compagnon. L'**Arrêt d'urgence** de l'en-tête (F9)
 arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
-sienne.
+sienne. De même, **Pause** / **Reprendre** de l'en-tête vaut pour toutes,
+celui d'un onglet pour la sienne seulement. Une graveuse occupée par son
+onglet ne peut pas être reconnectée au panneau.
+
+**Lancer la file** (onglet *File d'attente* du panneau du bas) envoie toute
+la file dans **un seul** onglet de gravure, sur la graveuse du panneau (USB
+ou Compagnon) : il montre le job en cours et sa place dans la file
+(« Job 2/5 »), son état et sa progression. Chaque job qui se termine bien
+lance le suivant ; le premier qui échoue (arrêt, alarme, coupure) arrête
+la file, et l'onglet montre où. La graveuse reste occupée, grisée dans la
+liste des ports, jusqu'à la fin de la file. Finie, la file se vide ;
+arrêtée, elle reste dans l'onglet *File d'attente*.
 
 Une gravure USB arrêtée avant la fin (arrêt, alarme, coupure) se reprend
 depuis son onglet : **Reprendre depuis Graver** ferme l'onglet, rend le
 graveur au panneau du bas avec son point d'arrêt, et ouvre **Graver**, où le
 bloc *Lancement* mène à **Déverrouiller**, **Origine**, puis **Reprendre le
-job** (F8). Le panneau du bas doit être libre (déconnectez d'abord un autre
+job** (F8). La reprise part alors dans un nouvel onglet de gravure : son
+aperçu montre le job entier avec les lignes déjà gravées, et l'historique
+des gravures note « reprise ligne N ». Une reprise ne se lance qu'une fois.
+Le panneau du bas doit être libre (déconnectez d'abord un autre
 graveur), et après une coupure il faut attendre que le port soit rouvert.
 
 Une gravure d'un Compagnon **interrompue** (arrêt d'urgence, coupure, erreur

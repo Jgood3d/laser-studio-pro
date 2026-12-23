@@ -5,7 +5,7 @@ Laser Studio Pro sur macOS, séparément des chaînes de build Windows
 (`requirements-windows.txt`, `LaserStudioPro_Setup.iss`) et Linux
 (`requirements-linux.txt`) qui restent à la racine du dépôt, inchangées.
 
-Voir aussi le [rapport d'audit du portage macOS](../MACOS_AUDIT.md).
+Voir aussi le [rapport d'audit du portage macOS](https://github.com/Jgood3d/laser-studio-pro/blob/Dev/MACOS_AUDIT.md).
 
 ## Installation (lancer depuis les sources)
 
@@ -78,5 +78,6 @@ CI, voir `.github/workflows/macos-build.yml`).
 
 L'app n'est pas signée par un compte développeur Apple. Pour l'ouvrir
 malgré Gatekeeper au premier lancement :
+
 - clic droit sur l'app > Ouvrir, ou
 - `xattr -dr com.apple.quarantine dist/LaserStudioPro.app`

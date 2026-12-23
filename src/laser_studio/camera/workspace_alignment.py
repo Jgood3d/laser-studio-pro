@@ -116,26 +116,18 @@ def apriltag_black_cells(tag_id: int, border_bits: int = 1) -> np.ndarray:
     return img == 0
 
 
-def apriltag_engrave_polygons(target: AlignmentTarget) -> list[list[tuple[float, float]]]:
-    """Le vrai motif d'un AprilTag, à graver : rectangles (mm, Y vers le haut) des cases NOIRES, centré sur la
-    cible. Les cases noires voisines sont regroupées en rectangles (une ligne de cases, puis fusion verticale des
-    lignes identiques). Les cases blanches ne sont pas gravées : c'est la matière claire qui les fait.
-
-    Le tag fait `target.size_mm` de côté, bordure noire comprise ; il lui faut une zone claire tout autour."""
-    cells = apriltag_black_cells(target.tag_id)
-    n_rows, n_cols = cells.shape
-    cell = target.size_mm / n_cols
-    x_left = target.cx_mm - target.size_mm / 2.0
-    y_top = target.cy_mm + target.size_mm / 2.0
-
-    rects = []      # [col_debut, col_fin, ligne_debut, ligne_fin] (fin exclue)
+def _cell_rectangles(mask: np.ndarray) -> list[list[int]]:
+    """Cases cochées d'une grille -> rectangles [col_début, col_fin, ligne_début, ligne_fin] (fin exclue) : une ligne
+    de cases voisines, puis fusion verticale des lignes identiques."""
+    n_rows, n_cols = mask.shape
+    rects = []
     open_runs = {}  # (col_debut, col_fin) -> rectangle encore extensible vers le bas
     for r in range(n_rows):
         runs, c = [], 0
         while c < n_cols:
-            if cells[r, c]:
+            if mask[r, c]:
                 c0 = c
-                while c < n_cols and cells[r, c]:
+                while c < n_cols and mask[r, c]:
                     c += 1
                 runs.append((c0, c))
             else:
@@ -150,13 +142,45 @@ def apriltag_engrave_polygons(target: AlignmentTarget) -> list[list[tuple[float,
                 rects.append(rect)
             still_open[run] = rect
         open_runs = still_open
+    return rects
+
+
+def apriltag_engrave_polygons(target: AlignmentTarget, negative: bool = False) -> list[list[tuple[float, float]]]:
+    """Le vrai motif d'un AprilTag, à graver : rectangles (mm, Y vers le haut), centré sur la cible. Les cases voisines
+    sont regroupées en rectangles (une ligne de cases, puis fusion verticale des lignes identiques).
+
+    Par défaut (`negative` faux), le tag : on grave les cases NOIRES ; les cases blanches ne sont pas gravées, c'est
+    la matière claire qui les fait. Le tag fait `target.size_mm` de côté, bordure noire comprise ; il lui faut une
+    zone claire tout autour.
+
+    `negative` : le contour, pour une matière qui noircit au laser (bois) ou une matière sombre : on grave les cases
+    BLANCHES et un anneau d'une case autour du tag ; les cases noires et la bordure restent en matière. Le tag est
+    alors en négatif (le détecteur le reconnaît) ; son carré et ses coins sont les mêmes. Il lui faut une zone claire
+    autour de l'anneau (voir `tag_engrave_footprint_mm`)."""
+    cells = apriltag_black_cells(target.tag_id)
+    n_rows, n_cols = cells.shape
+    cell = target.size_mm / n_cols
+    x_left = target.cx_mm - target.size_mm / 2.0
+    y_top = target.cy_mm + target.size_mm / 2.0
 
     polygons = []
-    for c0, c1, r0, r1 in rects:
+    for c0, c1, r0, r1 in _cell_rectangles(~cells if negative else cells):
         xa, xb = x_left + c0 * cell, x_left + c1 * cell
         ya, yb = y_top - r1 * cell, y_top - r0 * cell
         polygons.append([(xa, ya), (xb, ya), (xb, yb), (xa, yb)])
+    if negative:
+        # L'anneau : quatre rectangles (haut, bas, côtés) qui laissent le carré du tag en matière.
+        x0, x1 = x_left, x_left + target.size_mm
+        y1, y0 = y_top, y_top - target.size_mm
+        for xa, ya, xb, yb in ((x0 - cell, y1, x1 + cell, y1 + cell), (x0 - cell, y0 - cell, x1 + cell, y0),
+                               (x0 - cell, y0, x0, y1), (x1, y0, x1 + cell, y1)):
+            polygons.append([(xa, ya), (xb, ya), (xb, yb), (xa, yb)])
     return polygons
+
+
+def tag_engrave_footprint_mm(size_mm: float, negative: bool = False) -> float:
+    """Côté du carré occupé par un tag gravé : le tag, et son anneau en plus en mode `negative`."""
+    return size_mm * (1.25 if negative else 1.0)
 
 
 def tag_quiet_mm(size_mm: float) -> float:
@@ -492,6 +516,7 @@ def warp_to_bed(
     px_per_mm: float = 5.0,
     thickness_mm: float | None = None,
     camera_matrix: np.ndarray | None = None,
+    offset_mm: tuple[float, float] = (0.0, 0.0),
 ) -> np.ndarray:
     """Projette l'image caméra dans le repère machine (image orthographique).
 
@@ -500,6 +525,9 @@ def warp_to_bed(
     au lieu du plan des tags (`alignment.tag_height_mm`), ce qui supprime le décalage de parallaxe ; sans effet
     si les deux hauteurs sont égales. Sinon demande `camera_matrix` (celle de la caméra redressée) et lève
     ValueError si la pose de la caméra n'est pas calculable.
+
+    `offset_mm` : correction du décalage restant (X, Y en mm machine, Y vers le haut) : l'image est déplacée de ce
+    vecteur sur le plateau (X positif : vers la droite, Y positif : vers le haut). (0, 0) : aucune correction.
 
     Le résultat a une taille (bed_w * px_per_mm) × (bed_h * px_per_mm).
     Origine image = coin bas-gauche machine ; Y image vers le haut du plateau
@@ -517,8 +545,8 @@ def warp_to_bed(
     # [y_mm] = [ 0   -scale  bed_h  ] [row]
     # [ 1  ]   [ 0      0     1     ] [ 1 ]
     bed_from_out = np.array([
-        [scale, 0.0, 0.0],
-        [0.0, -scale, bed_h],
+        [scale, 0.0, -float(offset_mm[0])],
+        [0.0, -scale, bed_h - float(offset_mm[1])],
         [0.0, 0.0, 1.0],
     ], dtype=np.float64)
     # pixel_cam = inverse @ bed_from_out @ pixel_out

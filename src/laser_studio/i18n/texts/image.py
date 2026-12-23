@@ -4,8 +4,8 @@ TEXTS = {
 
     # --- Images du canevas (réglages, recadrage, filtres) ---
     "img.empty_title": {
-        "fr": "Aucune image : glisse-dépose un fichier ici, ou", "en": "No image yet: drop a file here, or",
-        "de": "Noch kein Bild: Datei hierher ziehen, oder", "es": "Ninguna imagen: suelta un archivo aquí, o",
+        "fr": "Aucune image : glissez-déposez un fichier ici, ou", "en": "No image yet: drop a file here, or",
+        "de": "Noch kein Bild: Datei hierher ziehen, oder", "es": "Ninguna imagen: suelte un archivo aquí, o",
     },
     "img.empty_open": {
         "fr": "Ouvrir une image", "en": "Open an image", "de": "Bild öffnen", "es": "Abrir una imagen",
@@ -39,20 +39,22 @@ TEXTS = {
         "de": "Farben invertieren (Negativ)", "es": "Invertir colores (negativo)",
     },
     "img.material_bg": {
-        "fr": "Matière :", "en": "Material:",
-        "de": "Material:", "es": "Material:",
+        "fr": "Préréglage d'image :",
+        "en": "Image preset:",
+        "de": "Bildvoreinstellung:",
+        "es": "Preajuste de imagen:",
     },
     "img.material_placeholder": {
-        "fr": "Choisir une matière…",
-        "en": "Choose a material…",
-        "de": "Material wählen…",
-        "es": "Elegir un material…",
+        "fr": "Choisir un préréglage…",
+        "en": "Choose a preset…",
+        "de": "Voreinstellung wählen…",
+        "es": "Elegir un preajuste…",
     },
     "img.material_bg_tooltip": {
-        "fr": "Choisis une matière : elle règle le fond (donc « Inverser les couleurs »), la luminosité, le contraste, le gamma, la netteté et l'algorithme. Tu peux ensuite tout modifier à la main. Ni la puissance ni la vitesse ne changent (elles restent dans le calque), ni le miroir.\nMatière à fond sombre : le laser éclaircit ce qu'il brûle (négatif activé, les zones claires sont gravées). Matière à fond clair : il le noircit (négatif désactivé, les zones sombres sont gravées).\n« + » enregistre tes réglages comme matière à toi, sans modifier les matières fournies ; « − » supprime une de tes matières.",
-        "en": "Choose a material: it sets the background (so \"Invert colors\"), brightness, contrast, gamma, sharpness and algorithm. You can then change everything by hand. Neither power nor speed change (they stay in the layer), nor the mirror.\nDark-background material: the laser lightens what it burns (negative on, light areas are engraved). Light-background material: it darkens it (negative off, dark areas are engraved).\n\"+\" saves your settings as your own material, without changing the built-in ones; \"−\" deletes one of your materials.",
-        "de": "Wähle ein Material: Es stellt den Untergrund (also „Farben invertieren“), Helligkeit, Kontrast, Gamma, Schärfe und Algorithmus ein. Danach kannst du alles von Hand ändern. Leistung und Geschwindigkeit bleiben unverändert (sie liegen in der Ebene), ebenso der Spiegel.\nMaterial mit dunklem Untergrund: Der Laser hellt Gebranntes auf (Negativ an, helle Bereiche werden graviert). Material mit hellem Untergrund: Er dunkelt es ab (Negativ aus, dunkle Bereiche werden graviert).\n„+“ speichert deine Einstellungen als eigenes Material, ohne die mitgelieferten zu ändern; „−“ löscht eines deiner Materialien.",
-        "es": "Elige un material: ajusta el fondo (y por tanto «Invertir colores»), brillo, contraste, gamma, nitidez y algoritmo. Después puedes cambiarlo todo a mano. No cambian ni la potencia ni la velocidad (quedan en la capa), ni el espejo.\nMaterial de fondo oscuro: el láser aclara lo que quema (negativo activado, se graban las zonas claras). Material de fondo claro: lo oscurece (negativo desactivado, se graban las zonas oscuras).\n«+» guarda tus ajustes como material propio, sin modificar los incluidos; «−» elimina uno de tus materiales.",
+        "fr": "Préréglage d'image : il règle le fond (donc « Inverser les couleurs »), la luminosité, le contraste, le gamma, la netteté et le tramage. Vous pouvez ensuite tout modifier à la main. Ni la puissance ni la vitesse ne changent (elles restent dans le calque), ni le miroir.\nUne image que vous n'avez jamais retouchée reçoit le préréglage proposé par le matériau du projet.\nPréréglage à fond sombre : le laser éclaircit ce qu'il brûle (négatif activé, les zones claires sont gravées). Préréglage à fond clair : il le noircit (négatif désactivé, les zones sombres sont gravées).\n« + » enregistre vos réglages comme préréglage personnel, sans modifier ceux fournis ; « − » supprime un de vos préréglages.",
+        "en": "Image preset: it sets the background (so \"Invert colors\"), brightness, contrast, gamma, sharpness and dithering. You can then change everything by hand. Neither power nor speed change (they stay in the layer), nor the mirror.\nAn image you have never adjusted gets the preset suggested by the project material.\nDark-background preset: the laser lightens what it burns (negative on, light areas are engraved). Light-background preset: it darkens it (negative off, dark areas are engraved).\n\"+\" saves your settings as your own preset, without changing the built-in ones; \"−\" deletes one of your presets.",
+        "de": "Bildvoreinstellung: Sie stellt den Untergrund (also „Farben invertieren“), Helligkeit, Kontrast, Gamma, Schärfe und Rasterung ein. Danach können Sie alles von Hand ändern. Leistung und Geschwindigkeit bleiben unverändert (sie liegen in der Ebene), ebenso der Spiegel.\nEin Bild, das Sie nie angepasst haben, erhält die vom Projektmaterial vorgeschlagene Voreinstellung.\nVoreinstellung mit dunklem Untergrund: Der Laser hellt Gebranntes auf (Negativ an, helle Bereiche werden graviert). Voreinstellung mit hellem Untergrund: Er dunkelt es ab (Negativ aus, dunkle Bereiche werden graviert).\n„+“ speichert Ihre Einstellungen als eigene Voreinstellung, ohne die mitgelieferten zu ändern; „−“ löscht eine Ihrer Voreinstellungen.",
+        "es": "Preajuste de imagen: ajusta el fondo (y por tanto «Invertir colores»), brillo, contraste, gamma, nitidez y tramado. Después puede cambiarlo todo a mano. No cambian ni la potencia ni la velocidad (quedan en la capa), ni el espejo.\nUna imagen que usted nunca ha retocado recibe el preajuste propuesto por el material del proyecto.\nPreajuste de fondo oscuro: el láser aclara lo que quema (negativo activado, se graban las zonas claras). Preajuste de fondo claro: lo oscurece (negativo desactivado, se graban las zonas oscuras).\n«+» guarda sus ajustes como preajuste propio, sin modificar los incluidos; «−» elimina uno de sus preajustes.",
     },
     "img.mat.wood": {
         "fr": "Bois clair",
@@ -127,46 +129,46 @@ TEXTS = {
         "es": "Azulejo blanco pintado de negro",
     },
     "img.mat_save_tip": {
-        "fr": "Enregistrer les réglages actuels (fond, négatif, luminosité, contraste, gamma, netteté, algorithme) comme matière à toi. Les matières fournies ne sont jamais modifiées.",
-        "en": "Save the current settings (background, negative, brightness, contrast, gamma, sharpness, algorithm) as your own material. The built-in materials are never changed.",
-        "de": "Aktuelle Einstellungen (Untergrund, Negativ, Helligkeit, Kontrast, Gamma, Schärfe, Algorithmus) als eigenes Material speichern. Die mitgelieferten Materialien werden nie geändert.",
-        "es": "Guardar los ajustes actuales (fondo, negativo, brillo, contraste, gamma, nitidez, algoritmo) como material propio. Los materiales incluidos nunca se modifican.",
+        "fr": "Enregistrer les réglages actuels (fond, négatif, luminosité, contraste, gamma, netteté, tramage) comme préréglage personnel. Les préréglages fournis ne sont jamais modifiés.",
+        "en": "Save the current settings (background, negative, brightness, contrast, gamma, sharpness, dithering) as your own preset. The built-in presets are never changed.",
+        "de": "Aktuelle Einstellungen (Untergrund, Negativ, Helligkeit, Kontrast, Gamma, Schärfe, Rasterung) als eigene Voreinstellung speichern. Die mitgelieferten Voreinstellungen werden nie geändert.",
+        "es": "Guardar los ajustes actuales (fondo, negativo, brillo, contraste, gamma, nitidez, tramado) como preajuste propio. Los preajustes incluidos nunca se modifican.",
     },
     "img.mat_delete_tip": {
-        "fr": "Supprimer la matière",
-        "en": "Delete the material",
-        "de": "Material löschen",
-        "es": "Eliminar el material",
+        "fr": "Supprimer le préréglage",
+        "en": "Delete the preset",
+        "de": "Voreinstellung löschen",
+        "es": "Eliminar el preajuste",
     },
     "img.mat_save_title": {
-        "fr": "Enregistrer la matière",
-        "en": "Save the material",
-        "de": "Material speichern",
-        "es": "Guardar el material",
+        "fr": "Enregistrer le préréglage",
+        "en": "Save the preset",
+        "de": "Voreinstellung speichern",
+        "es": "Guardar el preajuste",
     },
     "img.mat_save_label": {
-        "fr": "Nom de la matière :",
-        "en": "Material name:",
-        "de": "Name des Materials:",
-        "es": "Nombre del material:",
+        "fr": "Nom du préréglage :",
+        "en": "Preset name:",
+        "de": "Name der Voreinstellung:",
+        "es": "Nombre del preajuste:",
     },
     "img.mat_replace_confirm": {
-        "fr": "La matière « {name} » existe déjà. La remplacer ?",
-        "en": "The material \"{name}\" already exists. Replace it?",
-        "de": "Das Material „{name}“ gibt es schon. Ersetzen?",
-        "es": "El material «{name}» ya existe. ¿Reemplazarlo?",
+        "fr": "Le préréglage « {name} » existe déjà. Le remplacer ?",
+        "en": "The preset \"{name}\" already exists. Replace it?",
+        "de": "Die Voreinstellung „{name}“ gibt es schon. Ersetzen?",
+        "es": "El preajuste «{name}» ya existe. ¿Reemplazarlo?",
     },
     "img.mat_delete_confirm": {
-        "fr": "Supprimer la matière « {name} » ? Les réglages actuels de l'image ne changent pas.",
-        "en": "Delete the material \"{name}\"? The current image settings are not changed.",
-        "de": "Das Material „{name}“ löschen? Die aktuellen Bildeinstellungen bleiben unverändert.",
-        "es": "¿Eliminar el material «{name}»? Los ajustes actuales de la imagen no cambian.",
+        "fr": "Supprimer le préréglage « {name} » ? Les réglages actuels de l'image ne changent pas.",
+        "en": "Delete the preset \"{name}\"? The current image settings are not changed.",
+        "de": "Die Voreinstellung „{name}“ löschen? Die aktuellen Bildeinstellungen bleiben unverändert.",
+        "es": "¿Eliminar el preajuste «{name}»? Los ajustes actuales de la imagen no cambian.",
     },
     "img.mat_save_failed": {
-        "fr": "Impossible d'enregistrer la matière (nom vide ou fichier non accessible en écriture).",
-        "en": "Could not save the material (empty name or file not writable).",
-        "de": "Das Material konnte nicht gespeichert werden (leerer Name oder Datei nicht beschreibbar).",
-        "es": "No se pudo guardar el material (nombre vacío o archivo no escribible).",
+        "fr": "Impossible d'enregistrer le préréglage (nom vide ou fichier non accessible en écriture).",
+        "en": "Could not save the preset (empty name or file not writable).",
+        "de": "Die Voreinstellung konnte nicht gespeichert werden (leerer Name oder Datei nicht beschreibbar).",
+        "es": "No se pudo guardar el preajuste (nombre vacío o archivo no escribible).",
     },
     "sep.gain_test_btn": {
         "fr": "Tester le gain de point…",
@@ -175,10 +177,10 @@ TEXTS = {
         "es": "Probar la ganancia de punto…",
     },
     "sep.gain_test_tip": {
-        "fr": "Génère une grille de test à graver sur ton verre pour trouver la bonne valeur du gain de point.",
+        "fr": "Génère une grille de test à graver sur votre verre pour trouver la bonne valeur du gain de point.",
         "en": "Generates a test grid to engrave on your glass to find the right dot gain value.",
-        "de": "Erzeugt ein Testraster zum Gravieren auf deinem Glas, um den richtigen Punktzuwachs zu finden.",
-        "es": "Genera una cuadrícula de prueba para grabar en tu vidrio y encontrar el valor correcto de ganancia de punto.",
+        "de": "Erzeugt ein Testraster zum Gravieren auf Ihrem Glas, um den richtigen Punktzuwachs zu finden.",
+        "es": "Genera una cuadrícula de prueba para grabar en su vidrio y encontrar el valor correcto de ganancia de punto.",
     },
     "sep.gain_test_title": {
         "fr": "Test du gain de point",
@@ -193,10 +195,10 @@ TEXTS = {
         "es": "La cuadrícula de prueba ({w:.0f} x {h:.0f} mm) supera la superficie de trabajo de la máquina ({bed_w:.0f} x {bed_h:.0f} mm).",
     },
     "sep.gain_test_done": {
-        "fr": "La grille est prête (aperçu 2D et console).\n\nGrave-la sur ton verre avec la résolution, la vitesse et la puissance habituelles. Elle comporte une ligne par valeur du gain (0, 5, 10, 15 et 20, écrites à gauche) et 11 colonnes, de 0 % (peinture intacte) à 100 % (verre dégagé).\n\nPlace le verre devant la lumière et choisis la ligne dont les cases passent régulièrement du noir au clair (la case à 50 % doit paraître à mi-chemin). Règle ensuite le curseur « Gain de point » sur la valeur de cette ligne.",
+        "fr": "La grille est prête (aperçu 2D et console).\n\nGravez-la sur votre verre avec la résolution, la vitesse et la puissance habituelles. Elle comporte une ligne par valeur du gain (0, 5, 10, 15 et 20, écrites à gauche) et 11 colonnes, de 0 % (peinture intacte) à 100 % (verre dégagé).\n\nPlacez le verre devant la lumière et choisissez la ligne dont les cases passent régulièrement du noir au clair (la case à 50 % doit paraître à mi-chemin). Réglez ensuite le curseur « Gain de point » sur la valeur de cette ligne.",
         "en": "The grid is ready (2D preview and console).\n\nEngrave it on your glass with your usual resolution, speed and power. It has one row per gain value (0, 5, 10, 15 and 20, written on the left) and 11 columns, from 0 % (paint untouched) to 100 % (glass fully cleared).\n\nHold the glass in front of a light and pick the row whose cells go evenly from black to light (the 50 % cell should look halfway). Then set the “Dot gain” slider to that row's value.",
-        "de": "Das Raster ist fertig (2D-Vorschau und Konsole).\n\nGraviere es mit deiner üblichen Auflösung, Geschwindigkeit und Leistung auf dein Glas. Es hat eine Zeile pro Gain-Wert (0, 5, 10, 15 und 20, links geschrieben) und 11 Spalten, von 0 % (Farbe unberührt) bis 100 % (Glas vollständig freigelegt).\n\nHalte das Glas vor eine Lichtquelle und wähle die Zeile, deren Felder gleichmäßig von Schwarz zu Hell übergehen (das 50-%-Feld sollte genau in der Mitte wirken). Stelle dann den Regler „Punktzuwachs“ auf den Wert dieser Zeile ein.",
-        "es": "La cuadrícula está lista (vista previa 2D y consola).\n\nGrábala en tu vidrio con tu resolución, velocidad y potencia habituales. Tiene una fila por valor de ganancia (0, 5, 10, 15 y 20, escritos a la izquierda) y 11 columnas, de 0 % (pintura intacta) a 100 % (vidrio totalmente despejado).\n\nColoca el vidrio frente a la luz y elige la fila cuyas casillas pasan de forma uniforme del negro al claro (la casilla del 50 % debe verse a medio camino). Después ajusta el control «Ganancia de punto» al valor de esa fila.",
+        "de": "Das Raster ist fertig (2D-Vorschau und Konsole).\n\nGravieren Sie es mit Ihrer üblichen Auflösung, Geschwindigkeit und Leistung auf Ihr Glas. Es hat eine Zeile pro Gain-Wert (0, 5, 10, 15 und 20, links geschrieben) und 11 Spalten, von 0 % (Farbe unberührt) bis 100 % (Glas vollständig freigelegt).\n\nHalten Sie das Glas vor eine Lichtquelle und wählen Sie die Zeile, deren Felder gleichmäßig von Schwarz zu Hell übergehen (das 50-%-Feld sollte genau in der Mitte wirken). Stellen Sie dann den Regler „Punktzuwachs“ auf den Wert dieser Zeile ein.",
+        "es": "La cuadrícula está lista (vista previa 2D y consola).\n\nGrábela en su vidrio con su resolución, velocidad y potencia habituales. Tiene una fila por valor de ganancia (0, 5, 10, 15 y 20, escritos a la izquierda) y 11 columnas, de 0 % (pintura intacta) a 100 % (vidrio totalmente despejado).\n\nColoque el vidrio frente a la luz y elija la fila cuyas casillas pasan de forma uniforme del negro al claro (la casilla del 50 % debe verse a medio camino). Después ajuste el control «Ganancia de punto» al valor de esa fila.",
     },
     # --- Netteté ---
     "img.sharpness": {
@@ -206,10 +208,10 @@ TEXTS = {
         "es": "Nitidez:",
     },
     "img.sharpness_tip": {
-        "fr": "Accentue les contours avant le tramage (masque flou) : les petits détails, visages et textes ressortent mieux à la gravure. 0 = aucun effet. Au-delà de 60, des halos peuvent apparaître : vérifie dans l'aperçu.",
+        "fr": "Accentue les contours avant le tramage (masque flou) : les petits détails, visages et textes ressortent mieux à la gravure. 0 = aucun effet. Au-delà de 60, des halos peuvent apparaître : vérifiez dans l'aperçu.",
         "en": "Sharpens edges before dithering (unsharp mask): small details, faces and text stand out better when engraved. 0 = no effect. Above 60, halos may appear: check the preview.",
-        "de": "Verstärkt die Kanten vor der Rasterung (Unscharf-Maskierung): feine Details, Gesichter und Texte treten beim Gravieren besser hervor. 0 = keine Wirkung. Über 60 können Lichthöfe entstehen: prüfe die Vorschau.",
-        "es": "Realza los bordes antes del tramado (máscara de enfoque): los detalles pequeños, rostros y textos destacan mejor al grabar. 0 = sin efecto. Por encima de 60 pueden aparecer halos: comprueba la vista previa.",
+        "de": "Verstärkt die Kanten vor der Rasterung (Unscharf-Maskierung): feine Details, Gesichter und Texte treten beim Gravieren besser hervor. 0 = keine Wirkung. Über 60 können Lichthöfe entstehen: prüfen Sie die Vorschau.",
+        "es": "Realza los bordes antes del tramado (máscara de enfoque): los detalles pequeños, rostros y textos destacan mejor al grabar. 0 = sin efecto. Por encima de 60 pueden aparecer halos: compruebe la vista previa.",
     },
     # --- Recadrer ---
     "img.crop_tip": {
@@ -373,100 +375,16 @@ TEXTS = {
     },
     "preview.generation_box": {"fr": "Génération", "en": "Generation", "de": "Erzeugung", "es": "Generación"},
     "preview.material_label": {
-        "fr": "Matière :",
+        "fr": "Matériau :",
         "en": "Material:",
         "de": "Material:",
         "es": "Material:",
     },
     "preview.material_tip": {
-        "fr": "Simule le rendu de la gravure sur différentes matières dans l'aperçu 2D (tons seulement, pas une simulation physique).",
-        "en": "Simulates how the engraving looks on different materials in the 2D preview (tones only, not a physical simulation).",
-        "de": "Simuliert die Gravur auf verschiedenen Materialien in der 2D-Vorschau (nur Töne, keine physikalische Simulation).",
-        "es": "Simula el aspecto del grabado sobre distintos materiales en la vista 2D (solo tonos, no es una simulación física).",
-    },
-    "preview.material.light": {
-        "fr": "Clair (papier / acrylique)",
-        "en": "Light (paper / acrylic)",
-        "de": "Hell (Papier / Acryl)",
-        "es": "Claro (papel / acrílico)",
-    },
-    "preview.material.wood": {
-        "fr": "Bois",
-        "en": "Wood",
-        "de": "Holz",
-        "es": "Madera",
-    },
-    "preview.material.bamboo": {
-        "fr": "Bambou",
-        "en": "Bamboo",
-        "de": "Bambus",
-        "es": "Bambú",
-    },
-    "preview.material.slate": {
-        "fr": "Ardoise",
-        "en": "Slate",
-        "de": "Schiefer",
-        "es": "Pizarra",
-    },
-    "preview.material.acrylic_black": {
-        "fr": "Acrylique noir",
-        "en": "Black acrylic",
-        "de": "Schwarzes Acryl",
-        "es": "Acrílico negro",
-    },
-    "preview.material.tile_black_paint": {
-        "fr": "Carrelage blanc peint en noir",
-        "en": "White tile painted black",
-        "de": "Weiße Fliese, schwarz lackiert",
-        "es": "Azulejo blanco pintado de negro",
-    },
-    "preview.material.tile_titanium_white": {
-        "fr": "Carrelage blanc + blanc de titane",
-        "en": "White tile + titanium white",
-        "de": "Weiße Fliese + Titanweiß",
-        "es": "Azulejo blanco + blanco de titanio",
-    },
-    "preview.material.leather": {
-        "fr": "Cuir",
-        "en": "Leather",
-        "de": "Leder",
-        "es": "Cuero",
-    },
-    "preview.material.cork": {
-        "fr": "Liège",
-        "en": "Cork",
-        "de": "Kork",
-        "es": "Corcho",
-    },
-    "preview.material.aluminium_anodized": {
-        "fr": "Aluminium anodisé",
-        "en": "Anodized aluminium",
-        "de": "Eloxiertes Aluminium",
-        "es": "Aluminio anodizado",
-    },
-    "preview.material.stainless": {
-        "fr": "Inox (avec produit de marquage)",
-        "en": "Stainless steel (with marking spray)",
-        "de": "Edelstahl (mit Markierspray)",
-        "es": "Acero inoxidable (con spray de marcado)",
-    },
-    "preview.material.acrylic_clear": {
-        "fr": "Acrylique transparent",
-        "en": "Clear acrylic",
-        "de": "Klares Acryl",
-        "es": "Acrílico transparente",
-    },
-    "preview.material.glass": {
-        "fr": "Verre",
-        "en": "Glass",
-        "de": "Glas",
-        "es": "Vidrio",
-    },
-    "preview.material.glass_painted_black": {
-        "fr": "Verre peint noir",
-        "en": "Glass painted black",
-        "de": "Schwarz lackiertes Glas",
-        "es": "Vidrio pintado de negro",
+        "fr": "Profil matériau, choisi dans « Préparer » ou « Configurer » : l'aperçu montre la gravure avec ses couleurs (tons seulement, pas une simulation physique).",
+        "en": "Material profile, chosen in “Prepare” or “Configure”: the preview shows the engraving in its colors (tones only, not a physical simulation).",
+        "de": "Materialprofil, gewählt in „Vorbereiten“ oder „Konfigurieren“: Die Vorschau zeigt die Gravur in seinen Farben (nur Töne, keine physikalische Simulation).",
+        "es": "Perfil de material, elegido en «Preparar» o «Configurar»: la vista previa muestra el grabado con sus colores (solo tonos, no es una simulación física).",
     },
     "preview.flip": {
         "fr": "Inverser l'aperçu", "en": "Flip Preview",
@@ -553,6 +471,13 @@ TEXTS = {
         "de": "Bilder (*.png *.jpg *.jpeg *.bmp)",
         "es": "Imágenes (*.png *.jpg *.jpeg *.bmp)",
     },
+    # Images que l'import de l'éditeur sait ouvrir (plugin_api.image_file_filter : {patterns} = *.png *.jpg…)
+    "image.files_filter": {
+        "fr": "Images ({patterns})",
+        "en": "Images ({patterns})",
+        "de": "Bilder ({patterns})",
+        "es": "Imágenes ({patterns})",
+    },
     "image.delete_title": {
         "fr": "Supprimer l'image",
         "en": "Delete Image",
@@ -565,7 +490,7 @@ TEXTS = {
         "en": "Delete the loaded image? This action cannot be undone "
               "(you will have to load it again).",
         "de": "Geladenes Bild löschen? Dieser Vorgang kann nicht rückgängig "
-              "gemacht werden (du musst es erneut laden).",
+              "gemacht werden (Sie müssen es erneut laden).",
         "es": "¿Eliminar la imagen cargada? Esta acción no se puede deshacer "
               "(tendrás que cargarla de nuevo).",
     },
@@ -786,7 +711,7 @@ TEXTS = {
     "sep.tab_engraving": {"fr": "Fichier de gravure", "en": "Engraving file", "de": "Gravurdatei", "es": "Archivo de grabado"},
     "sep.tab_print": {"fr": "Fichier d'impression", "en": "Print file", "de": "Druckdatei", "es": "Archivo de impresión"},
     "sep.tab_simulation": {"fr": "Simulation", "en": "Simulation", "de": "Simulation", "es": "Simulación"},
-    "sep.no_image_loaded": {"fr": "Ouvre d'abord une image.", "en": "Open an image first.", "de": "Öffne zuerst ein Bild.", "es": "Abre primero una imagen."},
+    "sep.no_image_loaded": {"fr": "Ouvrez d'abord une image.", "en": "Open an image first.", "de": "Öffnen Sie zuerst ein Bild.", "es": "Abra primero una imagen."},
     "sep.export_folder": {"fr": "Dossier d'exportation", "en": "Export Folder", "de": "Exportordner", "es": "Carpeta de exportación"},
     "sep.files_created": {"fr": "Fichiers créés :", "en": "Files created:", "de": "Erstellte Dateien:", "es": "Archivos creados:"},
     "sep.pdf_too_large": {
@@ -800,18 +725,6 @@ TEXTS = {
         "en": "Export Complete",
         "de": "Export abgeschlossen",
         "es": "Exportación terminada",
-    },
-    "sep.load_image_btn": {
-        "fr": "📂 Charger une image",
-        "en": "📂 Load Image",
-        "de": "📂 Bild laden",
-        "es": "📂 Cargar imagen",
-    },
-    "sep.drag_drop_hint": {
-        "fr": "💡 Glisse-dépose une image ici",
-        "en": "💡 Drag & drop an image here",
-        "de": "💡 Bild hierher ziehen",
-        "es": "💡 Arrastra y suelta una imagen aquí",
     },
     # --- Séparation Couleur : clés ajoutées pour la version PyQt (à coller avant le "}" final de TRANSLATIONS) ---
     "sep.black_info": {
@@ -831,16 +744,16 @@ TEXTS = {
         "de": "Punktzuwachs (%):", "es": "Ganancia de punto (%):",
     },
     "sep.gain_tip": {
-        "fr": "Augmente si les tons moyens sortent trop clairs après gravure (points brûlés qui débordent). 0 = aucune correction.",
+        "fr": "À augmenter si les tons moyens sortent trop clairs après gravure (points brûlés qui débordent). 0 = aucune correction.",
         "en": "Increase if midtones come out too light after engraving (burned dots spreading). 0 = no correction.",
         "de": "Erhöhen, wenn die Mitteltöne nach dem Gravieren zu hell werden (verbrannte Punkte laufen aus). 0 = keine Korrektur.",
-        "es": "Aumenta si los tonos medios salen demasiado claros tras el grabado (los puntos quemados se expanden). 0 = sin corrección.",
+        "es": "Aumentar si los tonos medios salen demasiado claros tras el grabado (los puntos quemados se expanden). 0 = sin corrección.",
     },
     "sep.mirror_print_tip": {
-        "fr": "Coche si le film est collé avec l'encre vers l'extérieur (image vue à travers le film).",
+        "fr": "Cochez si le film est collé avec l'encre vers l'extérieur (image vue à travers le film).",
         "en": "Tick if the film is glued with the ink facing away from the glass (image seen through the film).",
         "de": "Aktivieren, wenn die Folie mit der Tintenseite vom Glas abgewandt aufgeklebt wird (Bild wird durch die Folie betrachtet).",
-        "es": "Marca si la película se pega con la tinta hacia fuera del vidrio (imagen vista a través de la película).",
+        "es": "Marque si la película se pega con la tinta hacia fuera del vidrio (imagen vista a través de la película).",
     },
     "sep.sync_note": {
         "fr": "Les dimensions de la plaque sont celles de l'image « Séparation » du canevas : les calques noir et couleur ont ainsi exactement la même taille.",
@@ -849,16 +762,16 @@ TEXTS = {
         "es": "Las dimensiones de la placa son las de la imagen «Séparation» del lienzo, así las capas negra y de color tienen exactamente el mismo tamaño.",
     },
     "sep.not_ready": {
-        "fr": "Le calque noir est en cours de calcul, réessaie dans un instant.",
+        "fr": "Le calque noir est en cours de calcul, réessayez dans un instant.",
         "en": "The black layer is still being computed, try again in a moment.",
-        "de": "Die schwarze Ebene wird noch berechnet, versuche es gleich noch einmal.",
-        "es": "La capa negra aún se está calculando, inténtalo de nuevo en un momento.",
+        "de": "Die schwarze Ebene wird noch berechnet, versuchen Sie es gleich noch einmal.",
+        "es": "La capa negra aún se está calculando, inténtelo de nuevo en un momento.",
     },
     "sep.tip": {
-        "fr": "Astuce : imprime le PDF à 100 % (sans mise à l'échelle) sur film transparent imprimable, puis colle-le à l'arrière du verre en alignant soigneusement avec la gravure.",
+        "fr": "Astuce : imprimez le PDF à 100 % (sans mise à l'échelle) sur film transparent imprimable, puis collez-le à l'arrière du verre en alignant soigneusement avec la gravure.",
         "en": "Tip: print the PDF at 100 % (no scaling) on printable transparent film, then glue it to the back of the glass, aligning it carefully with the engraving.",
-        "de": "Tipp: Drucke das PDF zu 100 % (ohne Skalierung) auf bedruckbare Klarsichtfolie und klebe es sorgfältig ausgerichtet auf die Rückseite des Glases.",
-        "es": "Consejo: imprime el PDF al 100 % (sin escalar) en película transparente imprimible y pégalo en la parte trasera del vidrio, alineándolo con cuidado con el grabado.",
+        "de": "Tipp: Drucken Sie das PDF zu 100 % (ohne Skalierung) auf bedruckbare Klarsichtfolie und kleben Sie es sorgfältig ausgerichtet auf die Rückseite des Glases.",
+        "es": "Consejo: imprima el PDF al 100 % (sin escalar) en película transparente imprimible y péguelo en la parte trasera del vidrio, alineándolo con cuidado con el grabado.",
     },
     # --- Séparation Couleur : proportions et recadrage (à coller avant le "}" final de TRANSLATIONS) ---
     "sep.keep_ratio": {

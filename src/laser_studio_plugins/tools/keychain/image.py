@@ -1,8 +1,10 @@
 """Porte-clés à partir d'une image : silhouette de découpe + gravure de l'image (sans Qt).
 
 Même repère que `generator.py` : mm, Y vers le haut, coin bas-gauche de la pièce en (0, 0). Tout le calcul se
-fait sur un masque (OpenCV) : image -> masque de l'objet -> bordure (dilatation) -> vides comblés -> îlots reliés ->
-anneau -> contours. Pas de QPainterPath, donc testable sans interface.
+fait sur un masque (OpenCV) : image -> masque de l'objet -> bordure (transformée de distance) -> vides comblés ->
+îlots reliés -> anneau -> contours. Pas de QPainterPath, donc testable sans interface. Le porte-clés prénom
+(`generator.py`) passe par les mêmes étapes (`grow`, `fill_voids`, `weld_ring`, `contours_mm`) une fois le texte
+dessiné dans un masque.
 
 Deux façons de graver l'image dans la silhouette (`ImageKeychainParams.engrave`) :
   - "vector" : l'image est vectorisée avec `image.vectorize` (mêmes réglages que l'onglet PNG -> SVG) ; les
@@ -20,6 +22,8 @@ demande : `generator.py` charge Qt).
 from __future__ import annotations
 
 import math
+import os
+import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
@@ -27,8 +31,10 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from laser_studio.plugin_api import image_masks
+from laser_studio.plugin_api import get_logger, image_masks
 object_mask, svg_closed_polygons = image_masks.object_mask, image_masks.svg_closed_polygons
+
+log = get_logger()
 
 Point = tuple[float, float]
 Polygon = list[Point]
@@ -43,6 +49,18 @@ SHAPES = ("silhouette", "envelope", "rectangle", "rounded", "ellipse")
 MASK_SOURCES = ("auto", "ai", "ai_text")
 VECTOR_CACHE_MAX = 8                # vectorisations récentes (aperçu live : anneau / offset ne revectorisent pas)
 _VECTOR_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
+# Image lue et masque de l'objet (détourage IA compris), gardés d'un cran à l'autre : bouger l'anneau, le décalage
+# ou la bordure ne relit plus l'image et ne refait plus le détourage. Clé : fichier (chemin, date, taille) et
+# réglages qui changent le masque. Les entrées d'un même fichier partagent l'image lue et le détourage IA.
+MASK_CACHE_MAX = 4
+_MASK_CACHE: OrderedDict[tuple, dict] = OrderedDict()
+_MASK_LOCK = threading.Lock()            # l'aperçu calcule dans un fil, « Importer » dans celui de l'interface
+
+
+def clear_image_cache() -> None:
+    """Oublie les images lues et leurs masques (fenêtre fermée : jusqu'à 4 grandes photos, environ 200 Mo)."""
+    with _MASK_LOCK:
+        _MASK_CACHE.clear()
 
 
 class KeychainImageError(ValueError):
@@ -130,10 +148,15 @@ def _validate(p: ImageKeychainParams) -> None:
 
 
 def _load_rgba(path: str) -> np.ndarray:
+    """L'image en RGBA. Erreur à l'utilisateur : le nom du fichier seulement ; le détail technique va au journal."""
     try:
         return np.array(Image.open(path).convert("RGBA"))
-    except Exception as e:                                   # fichier absent, illisible, format inconnu
-        raise KeychainImageError("image_unreadable", error=str(e)) from e
+    except FileNotFoundError as e:
+        log.warning("Porte-clés : image introuvable : %s (%s)", path, e)
+        raise KeychainImageError("image_missing", name=os.path.basename(path)) from e
+    except Exception as e:                                   # illisible, format inconnu
+        log.warning("Porte-clés : image illisible : %s (%s)", path, e)
+        raise KeychainImageError("image_unreadable", name=os.path.basename(path)) from e
 
 
 def ai_mask(rgba: np.ndarray) -> np.ndarray:
@@ -196,14 +219,20 @@ def _drop_background_blobs(mask: np.ndarray) -> np.ndarray:
     return out
 
 
-def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams) -> np.ndarray:
-    """Masque de l'objet (255 = objet), à la résolution de l'image : IA, ou alpha / contraste (seuil réglable)."""
+def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams, cache: dict | None = None) -> np.ndarray:
+    """Masque de l'objet (255 = objet), à la résolution de l'image : IA, ou alpha / contraste (seuil réglable).
+    `cache` (entrée de _MASK_CACHE) garde le détourage IA, le plus long, pour les autres seuils."""
+    if p.mask_source in ("ai", "ai_text"):
+        ai = cache.get("ai") if cache is not None else None
+        if ai is None:
+            ai = ai_mask(rgba)
+            if cache is not None:
+                cache["ai"] = ai
     if p.mask_source == "ai":
-        return ai_mask(rgba)
+        return ai
     if p.mask_source == "ai_text":
         # L'IA (U2-Net à 320 px) perd les traits fins : on lui ajoute ce qui tranche sur le fond. Si le fond est
         # chargé (photo), le contraste couvrirait tout : on ne l'ajoute alors que s'il reste raisonnable.
-        ai = ai_mask(rgba)
         extra = background_contrast_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold))
         if p.invert:
             extra = cv2.bitwise_not(extra)
@@ -217,6 +246,42 @@ def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams) -> np.ndarray:
         settings = p.vectorize
         binary_fn = lambda gray: _binary_mask(gray, settings)           # noqa: E731
     return object_mask(rgba, p.invert if binary_fn is None else False, binary_fn, p.threshold)
+
+
+def _file_key(path: str):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return os.path.abspath(path), st.st_mtime_ns, st.st_size
+
+
+def _image_and_mask(p: ImageKeychainParams, need_mask: bool) -> tuple[np.ndarray, np.ndarray | None]:
+    """Image lue (RGBA) et, si `need_mask`, masque de l'objet à la résolution de l'image : repris de _MASK_CACHE
+    quand le fichier et les réglages du masque n'ont pas changé."""
+    fkey = _file_key(p.image_path)
+    if fkey is None:                                         # fichier absent : _load_rgba donne l'erreur claire
+        rgba = _load_rgba(p.image_path)
+        return rgba, _subject_mask(rgba, p) if need_mask else None
+    binary = repr(p.vectorize) if p.vectorize is not None and p.engrave == "vector" else None
+    key = (fkey, p.mask_source, int(p.threshold), bool(p.invert), binary)
+    with _MASK_LOCK:
+        entry = _MASK_CACHE.get(key)
+        if entry is not None:
+            _MASK_CACHE.move_to_end(key)
+        else:
+            sibling = next((e for k, e in reversed(_MASK_CACHE.items()) if k[0] == fkey), {})
+            entry = {"rgba": sibling.get("rgba"), "ai": sibling.get("ai"), "mask": None}
+    if entry["rgba"] is None:
+        entry["rgba"] = _load_rgba(p.image_path)
+    if need_mask and entry["mask"] is None:
+        entry["mask"] = _subject_mask(entry["rgba"], p, entry)
+    with _MASK_LOCK:
+        _MASK_CACHE[key] = entry
+        _MASK_CACHE.move_to_end(key)
+        while len(_MASK_CACHE) > MASK_CACHE_MAX:
+            _MASK_CACHE.popitem(last=False)
+    return entry["rgba"], entry["mask"]
 
 
 def _smooth(mask: np.ndarray, radius_mm: float) -> np.ndarray:
@@ -259,8 +324,8 @@ def _drop_specks(mask: np.ndarray) -> np.ndarray:
     return keep
 
 
-def _fill_voids(mask: np.ndarray) -> np.ndarray:
-    """Comble les vides intérieurs (comme `_remove_interior_voids` du prénom) : on garde l'enveloppe pleine."""
+def fill_voids(mask: np.ndarray) -> np.ndarray:
+    """Comble les vides intérieurs (entre deux lettres, dans un « o ») : on garde l'enveloppe pleine."""
     inv = cv2.bitwise_not(mask)
     flood = inv.copy()
     h, w = mask.shape
@@ -269,42 +334,78 @@ def _fill_voids(mask: np.ndarray) -> np.ndarray:
     return cv2.bitwise_or(mask, flood)
 
 
-def _disc(radius_px: int) -> np.ndarray:
-    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius_px + 1, 2 * radius_px + 1))
+def grow(mask: np.ndarray, radius_px: float) -> np.ndarray:
+    """Bordure : tout pixel à `radius_px` au plus de l'objet. La transformée de distance coûte le même temps quel que
+    soit le rayon (4 ms au lieu de 160 ms pour une dilatation par un disque de 3 mm)."""
+    dist = cv2.distanceTransform(cv2.bitwise_not(mask), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+    return np.where(dist <= radius_px, 255, 0).astype(np.uint8)
 
 
-def _bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
-    """Relie chaque îlot au plus gros par un trait entre leurs centres (un îlot libre tomberait à la découpe)."""
+def bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
+    """Relie chaque îlot au plus gros par le trait le plus court, du point de l'îlot le plus proche de la pièce au
+    point de la pièce le plus proche (un îlot libre tomberait à la découpe) : le point d'un « i » descend sur sa
+    lettre, une lettre ou un mot trop écarté rejoint son voisin, sans trait en travers de la pièce."""
     n, labels, stats, cents = cv2.connectedComponentsWithStats(mask, connectivity=8)
     if n <= 2:
         return mask
     main = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    piece = np.where(labels == main, 255, 0).astype(np.uint8)
+    dist = cv2.distanceTransform(cv2.bitwise_not(piece), cv2.DIST_L2, cv2.DIST_MASK_3)   # distance à la pièce
+    edge = np.vstack([c.reshape(-1, 2) for c in cv2.findContours(piece, cv2.RETR_EXTERNAL,
+                                                                  cv2.CHAIN_APPROX_NONE)[0]])
     out = mask.copy()
-    mx, my = cents[main]
     for i in range(1, n):
-        if i != main:
-            cv2.line(out, (int(cents[i][0]), int(cents[i][1])), (int(mx), int(my)), 255, max(1, width_px))
+        if i == main:
+            continue
+        x, y, w, h = stats[i, :4]
+        ys, xs = np.nonzero(labels[y:y + h, x:x + w] == i)
+        ys, xs = ys + y, xs + x
+        d = dist[ys, xs]
+        # Parmi les points les plus proches (à un pixel près), celui du milieu de l'îlot : pas de pont en bosse sur
+        # un bord quand deux mots se font face sur toute leur hauteur.
+        near = np.flatnonzero(d <= d.min() + 1.0)
+        k = near[int(np.argmin((xs[near] - cents[i][0]) ** 2 + (ys[near] - cents[i][1]) ** 2))]
+        start = np.array([xs[k], ys[k]])
+        end = edge[int(np.argmin(((edge - start) ** 2).sum(axis=1)))]
+        cv2.line(out, (int(start[0]), int(start[1])), (int(end[0]), int(end[1])), 255, max(1, width_px))
     return out
 
 
-def _ring_center(box: tuple[int, int, int, int], position: str, r_out: float, overlap: float) -> Point:
-    x, y, w, h = box                                         # image : Y vers le bas
-    if position == "Gauche":
-        return x - r_out + overlap, y + h / 2.0
+def weld_ring(base: np.ndarray, position: str, r_out: float, r_in: float, overlap: float) -> None:
+    """Soude l'anneau à la pièce (en place, pixels, Y vers le bas) et perce son trou. L'anneau est centré sur le
+    milieu du cadre, puis rapproché jusqu'à mordre de `overlap` la pièce elle-même, pas son cadre : un îlot ou une
+    lettre penchée qui élargit le cadre le laissait flotter à côté, et il tombait à la découpe."""
+    m = base.T if position == "Haut" else base               # « Haut » : en haut de l'image, colonnes <-> lignes
     if position == "Droite":
-        return x + w + r_out - overlap, y + h / 2.0
-    return x + w / 2.0, y - r_out + overlap                  # « Haut » : au-dessus de la pièce à l'écran
+        m = m[:, ::-1]                                       # « Droite » : même calcul, image retournée
+    rows = np.flatnonzero(m.any(axis=1))
+    c = (rows[0] + rows[-1]) / 2.0
+    band = np.arange(max(0, math.ceil(c - r_out)), min(m.shape[0], math.floor(c + r_out) + 1))
+    sub = m[band]
+    hit = sub.any(axis=1)
+    if hit.any():                                            # premier contact de l'anneau qui avance vers la pièce
+        dy = band[hit] - c
+        u = float(np.min(sub[hit].argmax(axis=1) - np.sqrt(np.maximum(r_out * r_out - dy * dy, 0.0)))) + overlap
+    else:                                                    # rien en face (ne devrait pas arriver) : contre le cadre
+        u = float(np.flatnonzero(m.any(axis=0))[0]) - r_out + overlap
+    if position == "Droite":
+        u = m.shape[1] - 1 - u
+    cx, cy = (c, u) if position == "Haut" else (u, c)
+    center = (int(round(cx)), int(round(cy)))
+    cv2.circle(base, center, int(round(r_out)), 255, -1)
+    base[:] = fill_voids(base)                               # vide éventuel entre l'anneau et la pièce
+    cv2.circle(base, center, int(round(r_in)), 0, -1)
 
 
-def _contours_mm(mask: np.ndarray, canvas_h_mm: float) -> list[Polygon]:
+def contours_mm(mask: np.ndarray, canvas_h_mm: float, ppm: float = PX_PER_MM) -> list[Polygon]:
     """Contours fermés du masque (extérieurs et trous), en mm, Y vers le haut, du plus grand au plus petit."""
     cs, _ = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-    eps = SIMPLIFY_MM * PX_PER_MM
+    eps = SIMPLIFY_MM * ppm
     out: list[Polygon] = []
     for c in cs:
         c = cv2.approxPolyDP(c, eps, True)
         if len(c) >= 3:
-            out.append([(float(x) / PX_PER_MM, canvas_h_mm - float(y) / PX_PER_MM) for x, y in c.reshape(-1, 2)])
+            out.append([(float(x) / ppm, canvas_h_mm - float(y) / ppm) for x, y in c.reshape(-1, 2)])
     out.sort(key=lambda poly: -abs(_area(poly)))
     return out
 
@@ -318,10 +419,11 @@ def _area(poly: Polygon) -> float:
 def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     """Silhouette de découpe (+ anneau) et gravure vectorielle éventuelle, d'après l'image de `p`."""
     _validate(p)
-    rgba = _load_rgba(p.image_path)
+    rgba, subject = _image_and_mask(p, p.shape in ("silhouette", "envelope"))
     ih, iw = rgba.shape[:2]
     if ih < 2 or iw < 2:
-        raise KeychainImageError("image_unreadable", error="image trop petite")
+        log.warning("Porte-clés : image trop petite : %s (%d × %d px)", p.image_path, iw, ih)
+        raise KeychainImageError("image_unreadable", name=os.path.basename(p.image_path))
     width_mm = p.height_mm * iw / ih
 
     ring = p.ring_position != "Aucun"
@@ -338,7 +440,7 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     base = np.zeros((ch, cw), np.uint8)
     if p.shape in ("silhouette", "envelope"):
         # Masque de l'objet à la taille voulue, posé au centre du canevas
-        mask_small = cv2.resize(_subject_mask(rgba, p), (iw_px, ih_px), interpolation=cv2.INTER_AREA)
+        mask_small = cv2.resize(subject, (iw_px, ih_px), interpolation=cv2.INTER_AREA)
         # « ai_text » : seuil bas, sinon un trait fin réduit par INTER_AREA tombe sous 128 et disparaît
         mask_small = np.where(mask_small >= (24 if p.mask_source == "ai_text" else 128), 255, 0).astype(np.uint8)
         obj = np.zeros((ch, cw), np.uint8)
@@ -348,8 +450,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
             raise KeychainImageError("image_empty")
 
         # Bordure -> vides comblés -> (enveloppe) -> îlots reliés -> lissage
-        base = cv2.dilate(obj, _disc(int(round(p.margin_mm * PX_PER_MM))))
-        base = _fill_voids(base)
+        base = grow(obj, p.margin_mm * PX_PER_MM)
+        base = fill_voids(base)
         if p.shape == "envelope":
             pts = cv2.findNonZero(base)
             hull = cv2.convexHull(pts)
@@ -357,23 +459,18 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
             cv2.fillPoly(base, [hull], 255)
         else:
             if p.bridge_isolated:
-                base = _bridge_islands(base, int(round(max(2.0, p.margin_mm * 1.2) * PX_PER_MM)))
-                base = _fill_voids(base)
+                base = bridge_islands(base, int(round(max(2.0, p.margin_mm * 1.2) * PX_PER_MM)))
+                base = fill_voids(base)
             if p.smooth_mm > 0:
                 base = _smooth(base, p.smooth_mm)
     else:
         _frame_shape(base, p, ox, oy, iw_px, ih_px)
 
-    # Anneau soudé, puis trou percé
     if ring:
-        x, y, w, h = cv2.boundingRect(cv2.findNonZero(base))
-        r_out, r_in = p.ring_outer_d / 2.0 * PX_PER_MM, p.ring_hole_d / 2.0 * PX_PER_MM
-        cx, cy = _ring_center((x, y, w, h), p.ring_position, r_out,
-                              min(p.ring_overlap_mm, p.ring_outer_d / 2.0 * 0.9) * PX_PER_MM)
-        cv2.circle(base, (int(round(cx)), int(round(cy))), int(round(r_out)), 255, -1)
-        cv2.circle(base, (int(round(cx)), int(round(cy))), int(round(r_in)), 0, -1)
+        weld_ring(base, p.ring_position, p.ring_outer_d / 2.0 * PX_PER_MM, p.ring_hole_d / 2.0 * PX_PER_MM,
+                  min(p.ring_overlap_mm, p.ring_outer_d / 2.0 * 0.9) * PX_PER_MM)
 
-    base_contours = _contours_mm(base, canvas_h_mm)
+    base_contours = contours_mm(base, canvas_h_mm)
     if not base_contours:
         raise KeychainImageError("image_empty")
     xs = [x for poly in base_contours for x, _ in poly]
@@ -400,7 +497,6 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
                                   "keep_aspect_ratio": True})
         bright, contrast = int(p.brightness or 0), int(p.contrast or 0)
         try:
-            import os
             st = os.stat(p.image_path)
             cache_key = (os.path.abspath(p.image_path), st.st_mtime_ns, st.st_size,
                          p.height_mm, bright, contrast, repr(s))

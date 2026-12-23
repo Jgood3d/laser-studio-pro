@@ -1,0 +1,1 @@
+--8<-- "src/laser_studio/resources/doc/fr/modes-de-gravure.md"

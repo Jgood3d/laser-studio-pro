@@ -20,7 +20,6 @@ try:
         QApplication,
         QComboBox,
         QFileDialog,
-        QInputDialog,
         QMessageBox,
     )
     from laser_studio.controllers import job_queue as jq
@@ -75,6 +74,31 @@ class Png2SvgControllerTests(_QtTest):
         controller.send_to_vector_editor(SVG)
         self.assertGreaterEqual(len(added), 1)
         self.assertEqual(self.messages, ["information"])  # succès
+
+    def layer_ids(self, svg_body):
+        """Calque de gravure, calque de découpe et calques des objets d'un SVG envoyé à l'éditeur."""
+        layers = LayersModel()
+        controller, added = self.make(layers)
+        controller.send_to_vector_editor(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">{svg_body}</svg>')
+        return (layers.layer_for_role("engrave").id, layers.layer_for_role("cut").id,
+                {obj.layer_id for obj in added})
+
+    def test_filled_shapes_go_to_the_engraving_layer(self):
+        """Rendu « Remplissage » : surfaces noires à graver, pas à découper."""
+        engrave, _cut, used = self.layer_ids('<path d="M10 10 H60 V40 H10 Z" fill="#000000"/>')
+        self.assertEqual(used, {engrave})
+
+    def test_red_shapes_go_to_the_cut_layer_and_black_ones_to_the_engraving_layer(self):
+        engrave, cut, used = self.layer_ids(
+            '<path d="M10 10 H60 V40 H10 Z" fill="#000000"/><path d="M70 10 H90 V40 Z" fill="#ff0000"/>')
+        self.assertEqual(used, {engrave, cut})
+
+    def test_outline_and_centerline_strokes_go_to_the_cut_layer(self):
+        """Rendu « Contour » et ligne centrale : traits à suivre, donc découpe."""
+        _engrave, cut, used = self.layer_ids(
+            '<path d="M10 10 H60 V40 H10 Z" fill="none" stroke="#000000" stroke-width="0.3"/>')
+        self.assertEqual(used, {cut})
 
     def test_empty_svg_adds_nothing(self):
         controller, added = self.make()
@@ -344,6 +368,29 @@ class JobQueueControllerTests(_QtTest):
         self.assertEqual(len(queue.jobs), 2)  # file gardée
         self.assertEqual(self.messages, ["warning"])
 
+    def test_the_whole_queue_goes_to_one_engraving_tab(self):
+        """Onglets de gravure : la file entière part dans un seul onglet (EngraverController.send_queue) ; la file
+        n'envoie rien elle-même, se vide à la fin propre, et reste là après un échec."""
+        from PyQt6.QtCore import QObject, pyqtSignal
+
+        class Follow(QObject):
+            state_changed = pyqtSignal(str)
+
+        for end, messages, kept in (("finished", ["information"], 0), ("interrupted", ["warning"], 2)):
+            with self.subTest(end=end):
+                self.messages.clear()
+                queue, tab, fake = self.make(["G1 X1", "G1 X2"])
+                follow, handed = Follow(), []
+                queue._engraver.run_in_tab = lambda jobs: handed.append(jobs) or follow
+                queue.run()
+                self.assertEqual([[job["gcode"] for job in jobs] for jobs in handed], [["G1 X1", "G1 X2"]])
+                self.assertEqual(fake.calls, [])                     # ni envoi, ni pause du suivi d'état
+                self.assertFalse(tab.run_enabled)
+                follow.state_changed.emit("running")
+                self.assertEqual((self.messages, tab.run_enabled), ([], False))
+                follow.state_changed.emit(end)
+                self.assertEqual((self.messages, tab.run_enabled, len(queue.jobs)), (messages, True, kept))
+
     def test_nothing_is_sent_when_disconnected(self):
         queue, _, fake = self.make(["G1 X1"], connected=False)
         queue.run()
@@ -564,7 +611,7 @@ class MaterialsControllerTests(_QtTest):
 
     def test_selected_material_is_applied_and_saved(self):
         controller, combo = self.make()
-        combo.setCurrentText("Bois")
+        combo.setCurrentIndex(combo.findData("Bois"))
         controller.apply_selected()
         # Matériau complété avec les trois calques de base (gravure, découpe, marquage).
         (applied,) = self.applied
@@ -578,13 +625,13 @@ class MaterialsControllerTests(_QtTest):
 
     def test_new_and_deleted_materials(self):
         controller, combo = self.make()
-        with mock.patch.object(
-            QInputDialog, "getText", return_value=(" Verre ", True)
-        ):
+        with mock.patch("laser_studio.ui.user_dialogs.MaterialDialog.answer",
+                        return_value=(" Verre ", "#102030", "#f0e0d0")):
             controller.new_material()
         self.assertEqual(combo.currentText(), "Verre")
         self.assertIn("Verre", controller.materials)
-        combo.setCurrentText("Personnalisé")
+        # Choix par le nom interne : le texte affiché est traduit (« Custom » en anglais, comme dans le RPM).
+        combo.setCurrentIndex(combo.findData("Personnalisé"))
         controller.delete_selected()  # interdit
         self.assertIn("Personnalisé", controller.materials)
         with mock.patch.object(
@@ -592,7 +639,7 @@ class MaterialsControllerTests(_QtTest):
             "question",
             return_value=QMessageBox.StandardButton.Yes,
         ):
-            combo.setCurrentText("Verre")
+            combo.setCurrentIndex(combo.findData("Verre"))
             controller.delete_selected()
         self.assertNotIn("Verre", controller.materials)
 
@@ -605,12 +652,81 @@ class MaterialsControllerTests(_QtTest):
         self.assertEqual(combo.currentText(), "Cuir")
         controller.delete_selected()                     # suppression refusée
         self.assertIn("Cuir", controller.materials)
-        combo.setCurrentText("Personnalisé")
+        combo.setCurrentIndex(combo.findData("Personnalisé"))
         controller.delete_selected()                     # le profil par défaut ne se supprime pas
-        self.assertEqual(dialogs.kinds(), ["ask_text", "confirm_yes_no", "warning"])
+        self.assertEqual(dialogs.kinds(), ["ask_material", "confirm_yes_no", "warning"])
         dialogs.text = None                              # saisie annulée
         controller.new_material()
         self.assertNotIn("", controller.materials)
+
+    def test_material_look_and_image_preset(self):
+        """Un profil fourni a les couleurs et le préréglage de sa matière d'aperçu ; un profil créé par l'utilisateur
+        a ses deux couleurs (proposées d'après le profil choisi), gardées quand les calques changent, exportées et
+        importées ; une couleur illisible (fichier importé) est ignorée."""
+        from job_fakes import FakeDialogs
+        from laser_studio.controllers.materials import image_preset, material_look
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
+        self.assertEqual(material_look("Ardoise / Carrelage", {}),
+                         {key: PREVIEW_MATERIALS["slate"][key] for key in ("material_rgb", "burn_rgb")})
+        self.assertEqual(image_preset("Cuir 2mm", {}), "leather")
+        self.assertEqual(image_preset("Inconnu", {}), "")
+        # Profil de l'utilisateur à matière sombre et brûlure claire : photo en négatif, comme l'acrylique noir.
+        self.assertEqual(image_preset("Mon acrylique", {"material_color": "#101010", "burn_color": "#f0f0f0"}),
+                         "acrylic_black")
+        self.assertEqual(image_preset("Mon bois", {"material_color": "#c8a070", "burn_color": "#503723"}), "")
+        self.assertEqual(material_look("Inconnu", {"material_color": "pas une couleur"})["material_rgb"],
+                         PREVIEW_MATERIALS["light"]["material_rgb"])
+        controller, combo = self.make()
+        controller._dialogs = dialogs = FakeDialogs(text="Liège 5mm")
+        controller.new_material()
+        self.assertEqual(dialogs.kinds(), ["ask_material"])
+        cork = controller.materials["Liège 5mm"]
+        self.assertEqual((cork["material_color"], cork["burn_color"]), ("#e1e1e1", "#191919"))   # fond clair
+        self.assertEqual(controller.current_image_preset(), "")
+        cork_look = {"material_color": "#c8a070", "burn_color": "#503723"}
+        controller.model.store("Liège 5mm", {**cork, **cork_look})
+        self.assertEqual(controller.current_look(), {"material_rgb": (200, 160, 112), "burn_rgb": (80, 55, 35)})
+        self.current["sp_e"] = 77                        # un calque change : les couleurs restent
+        self.assertTrue(controller.store_current_settings())
+        self.assertEqual(controller.materials["Liège 5mm"]["burn_color"], "#503723")
+        with tempfile.TemporaryDirectory() as folder:
+            dialogs.path = os.path.join(folder, "m.json")
+            controller.export_materials()
+            with open(dialogs.path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["Liège 5mm"]["material_color"], "#c8a070")
+            controller.model.remove("Liège 5mm")
+            controller.import_materials()
+        self.assertEqual(controller.materials["Liège 5mm"]["burn_color"], "#503723")
+
+    def test_colors_of_any_profile_are_edited_and_reset(self):
+        """« Couleurs… » : un profil fourni prend les couleurs choisies (gardées dans le profil, préréglage d'image
+        inchangé) ; « Rétablir » retire les clés de couleur ; un profil de l'utilisateur revient au fond clair."""
+        from job_fakes import FakeDialogs
+        from laser_studio.controllers.materials import LOOK_KEYS, image_preset
+        controller, combo = self.make()
+        controller.set_materials({"Acrylique 3mm": {"sp_e": 3}, "Mon bois": {"material_color": "#c8a070",
+                                                                             "burn_color": "#503723"}})
+        controller.choose("Acrylique 3mm")
+        controller._dialogs = dialogs = FakeDialogs()
+        dialogs.colors = ("#ffffff", "#202020")                       # acrylique blanc
+        controller.edit_colors()
+        acrylic = controller.materials["Acrylique 3mm"]
+        self.assertEqual((acrylic["material_color"], acrylic["burn_color"], acrylic["sp_e"]), ("#ffffff", "#202020", 3))
+        self.assertEqual(controller.current_look(), {"material_rgb": (255, 255, 255), "burn_rgb": (32, 32, 32)})
+        self.assertEqual(controller.current_image_preset(), "acrylic_black")    # les couleurs : l'aperçu seulement
+        self.assertEqual(dialogs.calls[-1][2], ("#19191c", "#f5f5f5"))            # Rétablir : l'acrylique noir
+        dialogs.colors = None                                         # annulé : rien ne change
+        controller.edit_colors()
+        self.assertEqual(controller.materials["Acrylique 3mm"]["material_color"], "#ffffff")
+        dialogs.colors = "reset"
+        controller.edit_colors()
+        self.assertFalse(set(LOOK_KEYS) & set(controller.materials["Acrylique 3mm"]))
+        self.assertEqual(controller.current_look()["burn_rgb"], (245, 245, 245))
+        controller.choose("Mon bois")
+        controller.edit_colors()
+        self.assertFalse(set(LOOK_KEYS) & set(controller.materials["Mon bois"]))
+        self.assertEqual(controller.current_look()["material_rgb"], (225, 225, 225))   # fond clair
+        self.assertEqual(image_preset("Mon bois", {"material_color": "#19191c"}), "")   # profil à soi : neutre
 
     def test_replacing_the_list(self):
         controller, combo = self.make()

@@ -263,6 +263,53 @@ class ImageKeychainTest(unittest.TestCase):
         self.assertGreater(both.height, ai.height + 3.0)                  # la découpe descend jusqu'au slogan
         self.assertGreater(both.width, ai.width)
 
+    # -- cache de l'image et du masque ----------------------------------------------------------------------
+    def counted(self, name, calls):
+        original = getattr(ki, name)
+
+        def wrapper(*args, **kw):
+            calls.append(name)
+            return original(*args, **kw)
+        setattr(ki, name, wrapper)
+        self.addCleanup(setattr, ki, name, original)
+
+    def test_image_and_ai_mask_are_kept_between_steps(self):
+        calls = []
+        self.counted("_load_rgba", calls)
+        def fake_ai(rgba):                                                # détourage IA : le sombre
+            calls.append("ai")
+            return np.where(rgba[:, :, 0] < 128, 255, 0).astype(np.uint8)
+        self.addCleanup(setattr, ki, "ai_mask", ki.ai_mask)
+        ki.ai_mask = fake_ai
+        path = self.make("disc.png", lambda d: d.ellipse((60, 20, 240, 180), fill=(0, 0, 0, 255)))
+        first = ki.image_keychain_geometry(self.params(path, mask_source="ai"))
+        self.assertEqual(calls, ["_load_rgba", "ai"])
+        # Anneau, bordure, décalage, lissage : ni relecture, ni détourage
+        for kw in ({"ring_position": "Droite"}, {"margin_mm": 5.0}, {"offset_x_mm": 2.0}, {"smooth_mm": 1.0},
+                   {"threshold": 90}):
+            ki.image_keychain_geometry(self.params(path, mask_source="ai", **kw))
+        self.assertEqual(calls, ["_load_rgba", "ai"])
+        # Le seuil change le masque « IA + texte » : il est refait, mais le détourage IA et l'image sont repris
+        ki.image_keychain_geometry(self.params(path, mask_source="ai_text", threshold=60))
+        self.assertEqual(calls, ["_load_rgba", "ai"])
+        again = ki.image_keychain_geometry(self.params(path, mask_source="ai"))
+        self.assertEqual(again.base_contours, first.base_contours)
+        # Image modifiée sur le disque : relue
+        Image.new("RGBA", (300, 200), (0, 0, 0, 255)).save(path)
+        os.utime(path, ns=(1, 1))
+        ki.image_keychain_geometry(self.params(path, mask_source="ai"))
+        self.assertEqual(calls, ["_load_rgba", "ai", "_load_rgba", "ai"])
+
+    def test_cache_keeps_four_images_at_most(self):
+        paths = [self.make(f"disc{i}.png", lambda d: d.ellipse((60, 20, 240, 180), fill=(0, 0, 0, 255)))
+                 for i in range(5)]
+        for path in paths:
+            ki.image_keychain_geometry(self.params(path))
+        self.assertLessEqual(len(ki._MASK_CACHE), ki.MASK_CACHE_MAX)
+        cached = {key[0][0] for key in ki._MASK_CACHE}
+        self.assertNotIn(os.path.abspath(paths[0]), cached)                  # le plus ancien est sorti
+        self.assertIn(os.path.abspath(paths[-1]), cached)
+
     # -- anneau ---------------------------------------------------------------------------------------------
     def test_ring_adds_a_hole_inside_the_outer_contour(self):
         path = self.make("disc.png", lambda d: d.ellipse((60, 20, 240, 180), fill=(0, 0, 0, 255)))
@@ -351,7 +398,7 @@ class ImageKeychainTest(unittest.TestCase):
                 ki.image_keychain_geometry(ki.ImageKeychainParams(**kw))
             return ctx.exception.code
         self.assertEqual(code(), "no_image")
-        self.assertEqual(code(image_path="/nulle/part.png"), "image_unreadable")
+        self.assertEqual(code(image_path="/nulle/part.png"), "image_missing")
         path = self.make("blank.png", lambda d: None)
         self.assertEqual(code(image_path=path), "image_empty")
         self.assertEqual(code(image_path=path, height_mm=2.0), "image_height")

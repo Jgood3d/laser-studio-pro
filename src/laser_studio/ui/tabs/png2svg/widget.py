@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
 from laser_studio.i18n import tr
 from laser_studio.ui.tabs.png2svg.svg_view import HAS_SVG_WIDGET, ZoomableSvgView
+from laser_studio.ui.utils import import_button, picture_icon
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
@@ -65,7 +66,7 @@ class PngToSvgWidget(QWidget):
         # ---- Panneau de gauche : réglages ----
         left = QVBoxLayout()
 
-        self.btn_open = QPushButton()
+        self.btn_open = import_button("", picture_icon(self.palette()))        # comme Relief et Séparation
         self.btn_open.clicked.connect(self._on_open)
         left.addWidget(self.btn_open)
 
@@ -105,7 +106,7 @@ class PngToSvgWidget(QWidget):
         self.blur_spin.setRange(0, 20)
         self.blur_spin.valueChanged.connect(self._queue_update)
 
-        self.simplify_spin = double_spin(0.0, 10.0, 1.0, step=0.1)
+        self.simplify_spin = double_spin(0.0, 10.0, 0.0, step=0.1)
         self.simplify_spin.valueChanged.connect(self._queue_update)
 
         self.min_area_spin = double_spin(0.0, 500.0, 6.0)
@@ -260,7 +261,7 @@ class PngToSvgWidget(QWidget):
         root.addWidget(self.splitter)
 
     def _retranslate(self):
-        self.btn_open.setText(tr("png2svg.open_image"))
+        self.btn_open.setText(tr("img.load"))
         self.btn_export.setText(tr("png2svg.export_svg"))
         self.btn_send_vector.setText(tr("png2svg.send_to_vector"))
         self.group_settings.setTitle(tr("png2svg.settings"))

@@ -1,0 +1,1 @@
+--8<-- "packaging/macos/README.md"

@@ -23,6 +23,7 @@ OUTPUT = os.path.join(REPO, "docs", "guide", "images")
 PHOTO = os.path.join(REPO, "docs", "gravure-test-original.jpg")
 WINDOW_SIZE = (1600, 980)
 MEDAL = "medaille-sportive-modele-1"
+PLYWOOD = "Contreplaqué 3mm"
 COMPETITION = "Régate de printemps 2026"
 
 
@@ -50,6 +51,10 @@ def main():
     from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
 
     app = QApplication([])
+    # Nos polices avant tout dessin, comme au démarrage (main.py) : sinon le Rubik du système peut donner des
+    # textes vides (porte-clés sans aperçu).
+    from laser_studio.ui.fonts import load_bundled_fonts
+    load_bundled_fonts()
     from laser_studio.core.paths import find_resource
     from laser_studio.core.preferences import ui_preferences
     from laser_studio.ui.app.theme import apply_saved_theme, install_breeze_icon_theme
@@ -129,6 +134,8 @@ def main():
     panel = window.machine_panel
 
     print("Premier réglage")
+    window.tabs.show(window.tab_vector_editor)
+    shot(window, "17-accueil-du-canevas")
     first_steps = FirstStepsDialog(True, window)
     first_steps.show()
     shot(first_steps, "01-premiers-pas")
@@ -155,7 +162,8 @@ def main():
     window.bottom_panel.show_page("machine")
     window.engraver.home()
     wait(lambda: window.connection.homed and not window.connection.is_busy())
-    window.tabs.show(window.tab_vector_editor)
+    window.tabs.show(window.tab_vector_2d)            # le panneau du graveur n'apparaît que sous « Graver »
+    window.bottom_panel.show_page("machine")
     shot(window, "05-graveur-connecte")
 
     print("Calques, matériaux, matrice de test")
@@ -177,10 +185,12 @@ def main():
         shot(dialog, "08-bibliotheque")
         item = page.current_item()
         details = LibraryItemDialog(page, item, page._icon(item))
+        details.resize(1100, 720)                  # assez large pour voir la taille du texte
         details.show()
         pump(1.0)
-        field = next(iter(details._text_edits.values()))[0]
+        field, _font, size = next(iter(details._text_edits.values()))[:3]
         field.setText(COMPETITION)
+        size.setValue(size.value() * 0.8)          # nom plus long que « Compétition de XXXX » : tient sur la médaille
         pump(1.5)
         shot(details, "09-fiche-du-modele")
         page._import(item, details.variants(), details.texts())
@@ -201,6 +211,8 @@ def main():
     window.tabs.show(window.tab_vector_editor)
     window.vector_generators.open_generators("library")
     pump(1.0)
+    window.tab_vector_editor.material_chosen.emit(PLYWOOD)   # comme la liste « Matériau » de Préparer
+    pump(0.5)
     shot(window, "10-medaille-dans-l-editeur")
     generated = []
     window.job.generated.connect(lambda *_result: generated.append(True))
@@ -209,16 +221,25 @@ def main():
     window.tabs.show(window.tab_vector_2d)
     shot(window, "11-medaille-apercu-2d")
     question_names.append("12-confirmation-avant-gravure")
+    follows = []                             # chaque gravure part dans son onglet, avec la liaison du panneau
+    window.follows.opened.connect(follows.append)
     window.engraver.send_job()
-    wait(lambda: window.engraver._acked > 300, 60)
+    wait(lambda: follows and follows[0].acked > follows[0].total * 0.4, 60)
     shot(window, "13-gravure-en-cours")
-    window.engraver.emergency_stop()
-    wait(lambda: not window.connection.is_streaming(), 20)
+    follow = follows[0]
+    window.follows.emergency_stop_all()
+    wait(lambda: not follow.active, 20)
     pump(1.0)
+    # « Reprendre depuis Graver » : l'onglet se ferme, le graveur revient au panneau, le bloc Lancement guide.
+    window.resume_followed_job(window.main_tabs_view.currentWidget(), follow)
+    wait(window.connection.is_connected, 10)
+    pump(1.0)
+    shot(window, "13b-reprise-dans-graver")
 
     print("Photo")
     window.engraver.unlock()                 # alarme laissée par l'arrêt d'urgence de la médaille
     wait(lambda: not window.connection.is_busy(), 10)
+    window.engraver._set_resume_point(None)  # la médaille ne sera pas reprise : parcours normal pour la photo
     window.vector_editor.delete_all()
     window.vector_editor.importer.import_file(PHOTO)
     pump(2.0)
@@ -230,6 +251,19 @@ def main():
     wait(lambda: generated, 180)
     window.tabs.show(window.tab_vector_2d)
     shot(window, "15-photo-apercu-2d")
+
+    print("Puzzle")
+
+    def puzzle_scenario(dialog):
+        dialog.list.setCurrentRow(dialog._keys.index("puzzle"))
+        pump(2.5)
+        shot(dialog, "18-generateur-puzzle")
+        return False
+
+    scenarios[GeneratorsDialog] = puzzle_scenario
+    window.tabs.show(window.tab_vector_editor)
+    window.vector_canvas.select_objects(window.vector_document.objects[-1:])   # la photo : « Caler sur l'image »
+    window.vector_generators.open_generators("puzzle")
 
     print("Porte-clés")
     window.vector_document.load(None)

@@ -29,13 +29,22 @@ class CameraBackgroundButtonsTests(unittest.TestCase):
         self.toggled, self.refreshed = [], []
         self.tab.camera_background_toggled.connect(self.toggled.append)
         self.tab.camera_refresh_requested.connect(lambda: self.refreshed.append(True))
+        self.settings = []
+        self.tab.camera_settings_requested.connect(lambda: self.settings.append(True))
 
     def test_toggle_and_refresh_emit(self):
         self.tab.camera_toggle.trigger()
         self.assertEqual(self.toggled, [True])
-        refresh = next(a for a in self.tab.edit_toolbar.actions() if a.text() == tr("ui.vector_camera_refresh"))
-        refresh.trigger()
+        self.tab.camera_refresh.trigger()
         self.assertEqual(self.refreshed, [True])
+
+    def test_refresh_has_a_toolbar_button_and_the_f4_key(self):
+        self.assertIn(self.tab.camera_refresh, self.tab.zoom_toolbar.actions())
+        self.assertEqual(self.tab.camera_refresh.shortcut().toString(), "F4")
+        self.assertIn("F4", self.tab.camera_refresh.toolTip())
+        self.assertIn(self.tab.camera_refresh, self.tab.actions())
+        self.tab.camera_settings.trigger()
+        self.assertEqual(self.settings, [True])
 
     def test_show_camera_background_does_not_emit(self):
         self.tab.show_camera_background(True)
@@ -54,30 +63,92 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         self.tab = VectorEditorTab(self.canvas)
         self.addCleanup(self.tab.deleteLater)
 
+    def test_generators_tip_names_every_tool(self):
+        """L'infobulle du bouton « Générateurs » se fait depuis les plugins : aucun outil oublié."""
+        from laser_studio.plugin_loader import tool_plugins
+        tip = self.tab.edit_actions["generators"].toolTip()
+        self.assertTrue(tip.startswith(tr("ui.vector_generators_tip")))
+        self.assertEqual(tip.count("\n• "), len(tool_plugins()))
+        for tool in tool_plugins():
+            self.assertIn(tr(tool.title).split(" ", 1)[-1], tip)
+
+    def test_edit_bar_follows_the_selection(self):
+        """Canevas vide : Importer et Vectoriser ; un objet les efface. Une forme choisie : ses actions ; deux :
+        « Combiner » en plus ; « Plus » donne les actions qui ont quitté le clic droit."""
+        from laser_studio.models.vector_objects import ShapeObject
+        tab, layer = self.tab, self.canvas.layer_manager.layers[0].id
+        visible = lambda action: action.isVisible()                                 # noqa: E731
+        self.assertTrue(all(not b.isHidden() for b in tab.top_buttons.values()))
+        self.assertFalse(visible(tab.edit_actions["delete"]))
+        self.assertTrue(visible(tab.edit_actions["generators"]) and visible(tab.group_actions["arrange"]))
+        first = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=layer))
+        self.assertTrue(all(b.isHidden() for b in tab.top_buttons.values()))
+        first.setSelected(True)
+        self.assertTrue(visible(tab.edit_actions["delete"]) and visible(tab.group_actions["paths"]))
+        self.assertFalse(visible(tab.group_actions["combine"]))
+        second = self.canvas.add_object(ShapeObject("Ellipse", 10, 10, layer_id=layer))
+        second.setSelected(True)
+        self.assertTrue(visible(tab.group_actions["combine"]))
+        menu = tab.more_action.menu()
+        menu.aboutToShow.emit()
+        self.assertIn(tr("vector.transform_menu"), [a.text() for a in menu.actions()])
+        self.canvas.scene().clearSelection()
+        self.assertFalse(visible(tab.more_action))
+
     def test_empty_canvas_offers_ways_to_start(self):
         from laser_studio.models.vector_objects import ShapeObject
-        got, vectorize = [], []
+        from laser_studio.plugin_loader import tool_plugins
+        got = []
         self.tab.command.connect(got.append)
-        self.tab.vectorize_requested.connect(lambda: vectorize.append(True))
-        tools = []
-        self.tab.draw_tool_requested.connect(tools.append)
         hint = self.tab.empty_hint
         self.assertFalse(hint.isHidden())
-        hint.buttons["blank"].click()                                          # « Canevas vide » : place au dessin
+        hint.buttons["import"].click()
+        # « Partir d'un modèle » : un menu, la bibliothèque puis un générateur par outil du registre.
+        for action in hint.buttons["model"].menu().actions():
+            action.trigger()
+        tools = tool_plugins()
+        self.assertEqual(got, ["import", *(t.key for t in tools if t.start), *(t.key for t in tools if not t.start)])
+        hint.buttons["draw"].click()                                           # « Dessiner » : place au dessin
         self.assertTrue(hint.isHidden())
         hint.dismissed = False
         hint.refresh()
-        for button in hint.buttons.values():
-            button.click()
-        # Pour commencer, puis un bouton par outil du registre (sa page de la fenêtre des générateurs).
-        from laser_studio.plugin_loader import tool_plugins
-        self.assertEqual(got, ["import", "library", *(tool.key for tool in tool_plugins() if not tool.start)])
-        self.assertEqual(vectorize, [True])                                    # l'onglet Vectorisation
-        self.assertEqual(tools, ["rect"])                                      # « Dessiner une forme » : rectangle
         self.canvas.add_object(ShapeObject("Rectangle", 10, 10))
         self.assertTrue(hint.isHidden())                                       # un objet : l'accueil s'efface
         self.canvas.document.load([])                                          # « Tout supprimer »
         self.assertFalse(hint.isHidden())                                      # l'accueil revient
+
+    def test_recent_projects_in_the_empty_canvas(self):
+        import tempfile
+        from laser_studio.ui.vector_editor.empty_hint import RECENT_SHOWN
+        hint = self.tab.empty_hint
+        opened, other = [], []
+        hint.recent_requested.connect(opened.append)
+        hint.open_requested.connect(lambda: other.append(True))
+        folder = tempfile.mkdtemp()
+        paths = []
+        for i in range(RECENT_SHOWN + 2):
+            paths.append(os.path.join(folder, f"projet{i}.lsp"))
+            open(paths[-1], "w").close()
+        hint.set_recent_projects(paths)
+        shown = [hint.buttons[f"recent{i}"] for i in range(RECENT_SHOWN)]
+        self.assertTrue(all(not button.isHidden() for button in shown))
+        self.assertEqual(shown[1].text(), "projet1\n" + tr("vector.empty_recent_today"))
+        shown[2].click()
+        hint.buttons["open_project"].click()
+        self.assertEqual((opened, other), ([paths[2]], [True]))
+        hint.set_recent_projects(paths[:1])                                    # un seul : les autres se cachent
+        self.assertEqual([button.isHidden() for button in shown], [False] + [True] * (RECENT_SHOWN - 1))
+
+    def test_relative_date(self):
+        import time
+        from laser_studio.ui.vector_editor.empty_hint import relative_date
+        now = time.mktime((2026, 12, 21, 10, 0, 0, 0, 0, -1))
+        day = 86400
+        self.assertEqual(relative_date(now - 3600, now), tr("vector.empty_recent_today"))
+        self.assertEqual(relative_date(now - 11 * 3600, now), tr("vector.empty_recent_yesterday"))   # hier, 23 h
+        self.assertEqual(relative_date(now - 5 * day, now), tr("vector.empty_recent_days").format(n=5))
+        self.assertEqual(relative_date(now - 45 * day, now), tr("vector.empty_recent_days").format(n=45))
+        self.assertEqual(relative_date(now - 95 * day, now), tr("vector.empty_recent_months").format(n=3))
 
     def test_empty_canvas_cards_wrap_instead_of_being_cut(self):
         """Canevas étroit : les gros boutons passent sur plusieurs lignes, chacun entier dans le canevas ; large :
@@ -90,17 +161,20 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
             hint.refresh()
             area = self.canvas.rect()
             for name, button in hint.buttons.items():
+                if button.isHidden():
+                    continue                                          # projet récent absent
                 with self.subTest(width=width, button=name):
                     corner = button.mapTo(self.canvas, button.rect().topLeft())
                     self.assertTrue(area.contains(button.rect().translated(corner)))
                     self.assertGreaterEqual(button.width(), button.sizeHint().width())   # libellé entier
-            lines = {button.y() for button in hint.buttons.values()}
-            self.assertEqual(len(lines) == 2, one_line, lines)        # deux rangées (commencer, pièces toutes faites)
+            lines = {button.geometry().center().y() for button in hint.buttons.values() if not button.isHidden()}
+            self.assertEqual(len(lines) == 2, one_line, lines)        # deux rangées (commencer, reprendre)
 
     def test_grid_snap_is_in_the_snapping_menu(self):
-        """« Accroche à la grille » et son pas : en bas du menu « Accroche », plus séparés de lui par « Vue laser »."""
+        """« Accroche à la grille » et son pas : en bas du menu « Accroche », lui-même dans « Affichage »."""
         from PyQt6.QtWidgets import QWidgetAction
-        menu = self.tab.snap_button.menu()
+        menu = self.tab.snap_menu
+        self.assertIn(menu.menuAction(), self.tab.view_button.menu().actions())
         holder = menu.actions()[-1]
         self.assertIsInstance(holder, QWidgetAction)
         for widget in (self.tab.snap_check, self.tab.snap_step_spin):
@@ -133,10 +207,25 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
                                                     "ui.vector_tool_polygon", "ui.vector_tool_circle",
                                                     "ui.vector_tool_ellipse", "ui.vector_tool_measure",
                                                     "ui.vector_tool_modify", "ui.vector_tool_scissors")])
-        # Ni « + Forme » ni la bibliothèque (menu Outils, accueil du canevas vide) ; la caméra au bout de la
-        # barre d'édition, à droite.
+        # Ni « + Forme » ni la bibliothèque (menu Outils, accueil du canevas vide) ; la caméra dans le menu
+        # « Affichage », à droite ; la vue laser, un interrupteur à côté, seul réglage de la vue laser.
         self.assertNotIn(self.tab.camera_toggle, self.tab.create_toolbar.actions())
-        self.assertIs(self.tab.edit_toolbar.actions()[-2], self.tab.camera_toggle)
+        view = self.tab.view_button.menu().actions()
+        for action in (self.tab.camera_toggle, self.tab.camera_refresh, self.tab.camera_settings):
+            self.assertIn(action, view)
+        self.assertNotIn(tr("ui.vector_laser_view"), [a.text() for a in view])
+        self.assertIs(self.tab.laser_view_check.parentWidget(), self.tab.view_button.parentWidget())
+
+    def test_zoom_buttons_stay_visible_and_zoom(self):
+        got = []
+        self.tab.command.connect(got.append)
+        actions = [a for a in self.tab.zoom_toolbar.actions()
+                   if not a.isSeparator() and a is not self.tab.camera_refresh]
+        self.canvas.scene().clearSelection()
+        self.assertTrue(all(a.isVisible() for a in actions))
+        for action in actions:
+            action.trigger()
+        self.assertEqual(got, ["zoom_out", "zoom_in", "zoom_fit"])
 
     def test_tool_menus_have_texts_and_leave_out_tools_with_their_own_button(self):
         buttons = self.tab.draw_buttons

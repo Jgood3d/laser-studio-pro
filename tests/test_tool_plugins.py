@@ -97,9 +97,16 @@ class ToolRegistryTests(unittest.TestCase):
 
     def test_texts_exist_in_every_language(self):
         for tool in tool_plugins():
-            for key in (tool.title, tool.menu_title):
+            for key in (tool.title, tool.menu_title, tool.short_title or tool.title, tool.description):
                 self.assertIn(key, TRANSLATIONS, tool.key)
                 self.assertEqual(set(TRANSLATIONS[key]), set(SUPPORTED_LANGUAGES), key)
+
+    def test_every_tool_has_its_help_page(self):
+        """Une page d'aide par outil (bouton d'aide et F1 de la fenêtre des générateurs), au moins en français."""
+        from laser_studio.core.paths import find_doc_page
+        for tool in tool_plugins():
+            self.assertTrue(tool.help_page, tool.key)
+            self.assertIsNotNone(find_doc_page("fr", tool.help_page), tool.help_page)
 
     def test_lookup(self):
         self.assertEqual(tool_plugin("box").icon, "draw-cuboid")
@@ -120,9 +127,10 @@ class ToolRegistryTests(unittest.TestCase):
         """Chaque fenêtre se construit avec les arguments de GeneratorsController et renvoie ce qu'attend sa
         fabrication."""
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication, QDialogButtonBox
         except ImportError:
             raise unittest.SkipTest("PyQt6 non importable ici") from None
+        from laser_studio.plugin_ui import PageState
         from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
         from laser_studio.models.layers import LaserLayer
         type(self).app = QApplication.instance() or QApplication([])   # gardée : les tests suivants la reprennent
@@ -134,6 +142,11 @@ class ToolRegistryTests(unittest.TestCase):
         for tool in tool_plugins():
             with self.subTest(tool.key):
                 dialog = tool.dialog(None, *requests[tool.key])
+                # Contrat de page : un état pour le pied commun, aucun bouton OK / Annuler à elle
+                self.assertIsInstance(dialog.page_state, PageState)
+                roles = {box.buttonRole(b) for box in dialog.findChildren(QDialogButtonBox) for b in box.buttons()}
+                self.assertFalse(roles & {QDialogButtonBox.ButtonRole.AcceptRole,
+                                          QDialogButtonBox.ButtonRole.RejectRole})
                 if tool.key == "library":
                     # Rien de choisi tant que l'utilisateur n'a pas cliqué sur « Importer ».
                     dialog._chosen = (requests["library"][0][0].items[0], None, None)

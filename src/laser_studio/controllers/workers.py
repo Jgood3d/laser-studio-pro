@@ -11,6 +11,7 @@ import numpy as np
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from laser_common.cancel import Cancelled, cancellable
 from laser_studio.gcode.job import build_job_gcode
 from laser_studio.gcode.preview import parse_preview_cached
 from laser_studio.gcode.relief import HATCH_REVERSE, relief_gcode
@@ -130,7 +131,10 @@ class AdvancedGCodeWorker(QThread):
 
     def run(self):
         try:
-            self._run_impl()
+            with cancellable(self.isInterruptionRequested):      # JobController.cancel
+                self._run_impl()
+        except Cancelled:
+            pass
         except Exception as e:
             import traceback
             self.error.emit(f"{e}\n\n{traceback.format_exc()}")
@@ -141,6 +145,24 @@ class AdvancedGCodeWorker(QThread):
         if self.layer_colors is not None:
             parse_preview_cached(result[0], self.layer_colors)
         self.finished.emit(*result)
+
+
+class PreviewWorker(QThread):
+    """Lecture de l'aperçu d'un G-Code (parse_preview_cached) dans un thread : celui d'un fichier importé de millions
+    de lignes figeait la fenêtre plusieurs secondes. L'aperçu le reprend ensuite tout lu. Rien n'est émis en dehors
+    de `finished` (QThread) : une erreur de lecture sera signalée par l'aperçu, qui relit le G-Code."""
+
+    def __init__(self, gcode_text, layer_colors):
+        super().__init__()
+        self.gcode_text = gcode_text
+        self.layer_colors = layer_colors
+
+    def run(self):
+        try:
+            with cancellable(self.isInterruptionRequested):      # JobController.shutdown
+                parse_preview_cached(self.gcode_text, self.layer_colors)
+        except Exception:                                       # Cancelled compris : l'aperçu relira le texte
+            pass
 
 
 class ReliefGCodeWorker(QThread):
@@ -163,11 +185,14 @@ class ReliefGCodeWorker(QThread):
 
     def run(self):
         try:
-            result = relief_gcode(self.level_map, self.params, self.passes_per_level, progress=self.progress.emit,
-                                  cut=self.cut, hatch=self.hatch)
-            if self.layer_colors is not None:
-                parse_preview_cached(result[0], self.layer_colors)
+            with cancellable(self.isInterruptionRequested):      # JobController.cancel
+                result = relief_gcode(self.level_map, self.params, self.passes_per_level, progress=self.progress.emit,
+                                      cut=self.cut, hatch=self.hatch)
+                if self.layer_colors is not None:
+                    parse_preview_cached(result[0], self.layer_colors)
             self.finished.emit(*result)
+        except Cancelled:
+            pass
         except Exception as e:
             import traceback
             self.error.emit(f"{e}\n\n{traceback.format_exc()}")

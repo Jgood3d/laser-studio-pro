@@ -127,6 +127,8 @@ TEXTS = {
 
 
     "toolbar.main": {"fr": "Barre d'outils", "en": "Toolbar", "de": "Werkzeugleiste", "es": "Barra de herramientas"},
+    "toolbar.more": {"fr": "Autres icônes de la barre", "en": "More toolbar icons",
+                     "de": "Weitere Symbole der Leiste", "es": "Más iconos de la barra"},
     "toolbar.customize": {
         "fr": "Personnaliser la barre d'outils…",
         "en": "Customize toolbar…",
@@ -297,13 +299,13 @@ TEXTS = {
         "de": "Neustart erforderlich", "es": "Reinicio necesario",
     },
     "menu.language.restart_body": {
-        "fr": "La langue a été changée. Redémarre l'application pour que ce "
+        "fr": "La langue a été changée. Redémarrez l'application pour que ce "
               "changement soit appliqué à l'ensemble de l'interface.",
         "en": "The language has been changed. Restart the application for "
               "this change to apply to the whole interface.",
-        "de": "Die Sprache wurde geändert. Starte die Anwendung neu, damit "
+        "de": "Die Sprache wurde geändert. Starten Sie die Anwendung neu, damit "
               "diese Änderung auf die gesamte Oberfläche angewendet wird.",
-        "es": "Se ha cambiado el idioma. Reinicia la aplicación para que "
+        "es": "Se ha cambiado el idioma. Reinicie la aplicación para que "
               "este cambio se aplique a toda la interfaz.",
     },
 
@@ -394,7 +396,7 @@ TEXTS = {
         "fr": "Nous joindre et soutenir le projet",
         "en": "Contact us and support the project",
         "de": "Kontakt und Unterstützung des Projekts",
-        "es": "Contáctanos y apoya el proyecto",
+        "es": "Contáctenos y apoye el proyecto",
     },
     "dialog.about.support_title": {
         "fr": "Écrire au support",
@@ -403,10 +405,10 @@ TEXTS = {
         "es": "Escribir al soporte",
     },
     "dialog.about.support_text": {
-        "fr": "Suggestion, problème rencontré… on te répond par e-mail.",
+        "fr": "Suggestion, problème rencontré… on vous répond par e-mail.",
         "en": "A suggestion, a problem… we answer by e-mail.",
         "de": "Vorschlag, Problem… wir antworten per E-Mail.",
-        "es": "Sugerencia, problema… te respondemos por correo.",
+        "es": "Sugerencia, problema… le respondemos por correo.",
     },
     "dialog.about.copy": {
         "fr": "Copier",
@@ -439,10 +441,10 @@ TEXTS = {
         "es": "Unirse a la comunidad",
     },
     "dialog.about.community_text": {
-        "fr": "Échange avec les autres utilisateurs sur WhatsApp : scanne le code ou ouvre le lien.",
+        "fr": "Échangez avec les autres utilisateurs sur WhatsApp : scannez le code ou ouvrez le lien.",
         "en": "Talk with other users on WhatsApp: scan the code or open the link.",
-        "de": "Tausche dich mit anderen Nutzern auf WhatsApp aus: scanne den Code oder öffne den Link.",
-        "es": "Habla con otros usuarios en WhatsApp: escanea el código o abre el enlace.",
+        "de": "Tauschen Sie sich mit anderen Nutzern auf WhatsApp aus: scannen Sie den Code oder öffnen Sie den Link.",
+        "es": "Hable con otros usuarios en WhatsApp: escanee el código o abra el enlace.",
     },
     "dialog.about.open_link": {
         "fr": "Ouvrir le lien",
@@ -457,10 +459,10 @@ TEXTS = {
         "es": "Apoyar el proyecto",
     },
     "dialog.about.coffee_text": {
-        "fr": "Si le logiciel t'est utile et que tu veux soutenir son développement, tu peux offrir un café. Merci !",
+        "fr": "Si le logiciel vous est utile et que vous voulez soutenir son développement, vous pouvez offrir un café. Merci !",
         "en": "If this software is useful to you and you want to support its development, you can buy me a coffee. Thank you!",
-        "de": "Wenn dir die Software nützt und du ihre Entwicklung unterstützen möchtest, kannst du mir einen Kaffee spendieren. Danke!",
-        "es": "Si el programa te resulta útil y quieres apoyar su desarrollo, puedes invitarme a un café. ¡Gracias!",
+        "de": "Wenn Ihnen die Software nützt und Sie ihre Entwicklung unterstützen möchten, können Sie mir einen Kaffee spendieren. Danke!",
+        "es": "Si el programa le resulta útil y quiere apoyar su desarrollo, puede invitarme a un café. ¡Gracias!",
     },
     "dialog.about.coffee_button": {
         "fr": "Offrir un café",
@@ -477,7 +479,7 @@ TEXTS = {
     "dialog.about.doc_hint": {
         "fr": "Avant d'écrire, la {documentation} (F1) répond à beaucoup de questions.",
         "en": "Before writing, the {documentation} (F1) answers many questions.",
-        "de": "Bevor du schreibst: die {documentation} (F1) beantwortet viele Fragen.",
+        "de": "Bevor Sie schreiben: die {documentation} (F1) beantwortet viele Fragen.",
         "es": "Antes de escribir, la {documentation} (F1) responde a muchas preguntas.",
     },
     "dialog.about.description": {
@@ -506,6 +508,12 @@ TEXTS = {
         "de": "Projektname: zum Ändern klicken, dann mit der Eingabetaste das Projekt unter diesem Namen speichern",
         "es": "Nombre del proyecto: haga clic para cambiarlo y pulse Intro para guardar el proyecto con este nombre",
     },
+    "header.pause_tip": {
+        "fr": "Met en pause toutes les gravures en cours, ou les reprend toutes, depuis n'importe quelle page",
+        "en": "Pause every running job, or resume them all, from any page",
+        "de": "Alle laufenden Gravuren anhalten oder alle fortsetzen, von jeder Seite aus",
+        "es": "Pausa todos los grabados en curso, o los reanuda todos, desde cualquier página",
+    },
     "header.not_saved": {
         "fr": "Pas encore enregistré", "en": "Not saved yet", "de": "Noch nicht gespeichert",
         "es": "Aún no guardado",
@@ -513,6 +521,16 @@ TEXTS = {
     "header.bed": {
         "fr": "plateau {w:g} × {h:g} mm", "en": "bed {w:g} × {h:g} mm", "de": "Arbeitsfläche {w:g} × {h:g} mm",
         "es": "área {w:g} × {h:g} mm",
+    },
+    "header.engravings": {
+        "fr": "Gravures ({count})", "en": "Engravings ({count})", "de": "Gravuren ({count})",
+        "es": "Grabados ({count})",
+    },
+    "header.engravings_tip": {
+        "fr": "Les gravures en cours, chacune avec son avancement : choisissez-en une pour ouvrir son onglet",
+        "en": "Engravings in progress, each with its progress: choose one to open its tab",
+        "de": "Laufende Gravuren mit ihrem Fortschritt: Wählen Sie eine, um ihren Reiter zu öffnen",
+        "es": "Grabados en curso, cada uno con su avance: elija uno para abrir su pestaña",
     },
     "header.close_step": {
         "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",
@@ -598,16 +616,16 @@ TEXTS = {
     "project.autosave_recovery_body": {
         "fr": "Une sauvegarde automatique d'une session précédente a été trouvée "
               "(probablement suite à une fermeture inattendue).\n\n"
-              "Veux-tu la récupérer ?",
+              "Voulez-vous la récupérer ?",
         "en": "An automatic save from a previous session was found "
               "(probably after an unexpected shutdown).\n\n"
               "Would you like to recover it?",
         "de": "Eine automatische Sicherung einer vorherigen Sitzung wurde gefunden "
               "(wahrscheinlich nach einem unerwarteten Beenden).\n\n"
-              "Möchtest du sie wiederherstellen?",
+              "Möchten Sie sie wiederherstellen?",
         "es": "Se encontró un guardado automático de una sesión anterior "
               "(probablemente después de un cierre inesperado).\n\n"
-              "¿Quieres recuperarlo?",
+              "¿Quiere recuperarlo?",
     },
     "ui.window_title": {
         "fr": "Laser Studio Pro — contrôleur GRBL", "en": "Laser Studio Pro — GRBL controller",
@@ -736,8 +754,8 @@ TEXTS = {
         "es": "Enviar al láser (Ctrl+Intro)",
     },
     "ui.repeat_last_job": {
-        "fr": "🔁 Répéter le dernier job", "en": "🔁 Repeat last job",
-        "de": "🔁 Letzten Job wiederholen", "es": "🔁 Repetir el último trabajo",
+        "fr": "Répéter le dernier job", "en": "Repeat last job",
+        "de": "Letzten Job wiederholen", "es": "Repetir el último trabajo",
     },
     "ui.frame_contour": {
         "fr": "Cadrer au plus près : le tour réel de la gravure et de la découpe, laser à 0,5 % (Maj+F6)",
@@ -838,7 +856,7 @@ TEXTS = {
     "startup.safety.detail": {
         "fr": "L'utilisateur reste seul responsable des fichiers envoyés à sa machine.",
         "en": "You remain solely responsible for the files sent to your machine.",
-        "de": "Du bleibst allein verantwortlich für die Dateien, die an deine Maschine gesendet werden.",
+        "de": "Sie bleiben allein verantwortlich für die Dateien, die an Ihre Maschine gesendet werden.",
         "es": "El usuario es el único responsable de los archivos enviados a su máquina.",
     },
     "startup.safety.dont_show": {
@@ -984,9 +1002,6 @@ TEXTS = {
     },
     "search.place.node_bar": {
         "fr": "barre des nœuds", "en": "node bar", "de": "Knotenleiste", "es": "barra de nodos",
-    },
-    "search.place.image_bar": {
-        "fr": "barre de l'image", "en": "image bar", "de": "Bildleiste", "es": "barra de la imagen",
     },
     "search.place.top_row": {
         "fr": "en haut du dessin", "en": "above the drawing", "de": "über der Zeichnung", "es": "encima del dibujo",

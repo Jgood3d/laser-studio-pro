@@ -16,6 +16,7 @@ import math
 import os
 import sys
 
+from .arbre_de_vie import ARBRE_DEFAULTS, arbre_de_vie_personnalisable
 from .horloge import HORLOGE_DEFAULTS, horloge_personnalisable
 
 # --- Support bloc-note et stylo (deux plaques collées : un fond plein et un dessus évidé) -------------------------
@@ -1688,6 +1689,7 @@ BUILDERS = {
     "boite-lumineuse-led": boite_led_svg,
     "banc-coffre": banc_coffre,
     "horloge-personnalisable": horloge_personnalisable,
+    "arbre-de-vie-prenoms": arbre_de_vie_personnalisable,
 }
 DEFAULTS = {
     "support-bloc-note-stylo": NOTEPAD_DEFAULTS,
@@ -1697,6 +1699,7 @@ DEFAULTS = {
     "boite-lumineuse-led": BOITE_LED_DEFAULTS,
     "banc-coffre": BANC_DEFAULTS,
     "horloge-personnalisable": HORLOGE_DEFAULTS,
+    "arbre-de-vie-prenoms": ARBRE_DEFAULTS,
 }
 
 

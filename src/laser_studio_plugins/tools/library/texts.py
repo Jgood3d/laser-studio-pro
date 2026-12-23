@@ -217,6 +217,12 @@ TEXTS = {
         "de": "Bibliothek",
         "es": "Biblioteca",
     },
+    "library.description": {
+        "fr": "Modèles prêts à graver",
+        "en": "Ready-to-engrave designs",
+        "de": "Fertige Vorlagen zum Gravieren",
+        "es": "Modelos listos para grabar",
+    },
     "ui.vector_library_tip": {
         "fr": "Bibliothèque de modèles prêts à graver ou découper (trophées, médailles…), à importer dans l'éditeur.",
         "en": "Ready-to-engrave or cut designs (trophies, medals…), to import into the editor.",

@@ -62,10 +62,10 @@ TEXTS = {
         "es": "Compensación del corte (kerf):",
     },
     "box.kerf_tip": {
-        "fr": "Largeur de matière retirée par le laser (souvent 0,1 à 0,2 mm). Les contours sont décalés de la moitié de cette valeur pour que les pièces s'emboîtent sans jeu. Mesure-la sur un essai : trop grande, les assemblages sont serrés ; trop petite, ils sont lâches.",
+        "fr": "Largeur de matière retirée par le laser (souvent 0,1 à 0,2 mm). Les contours sont décalés de la moitié de cette valeur pour que les pièces s'emboîtent sans jeu. Mesurez-la sur un essai : trop grande, les assemblages sont serrés ; trop petite, ils sont lâches.",
         "en": "Width of material removed by the laser (often 0.1 to 0.2 mm). Outlines are offset by half this value so that parts fit without play. Measure it on a test piece: too large and the joints are tight; too small and they are loose.",
-        "de": "Breite des vom Laser entfernten Materials (oft 0,1 bis 0,2 mm). Die Konturen werden um die Hälfte dieses Werts versetzt, damit die Teile spielfrei passen. Miss sie an einem Test: zu groß, und die Verbindungen sitzen stramm; zu klein, und sie sind locker.",
-        "es": "Anchura de material que retira el láser (a menudo 0,1 a 0,2 mm). Los contornos se desplazan la mitad de este valor para que las piezas encajen sin holgura. Mídela con una prueba: si es demasiado grande, los ensambles quedan apretados; si es demasiado pequeña, quedan flojos.",
+        "de": "Breite des vom Laser entfernten Materials (oft 0,1 bis 0,2 mm). Die Konturen werden um die Hälfte dieses Werts versetzt, damit die Teile spielfrei passen. Messen Sie sie an einem Test: zu groß, und die Verbindungen sitzen stramm; zu klein, und sie sind locker.",
+        "es": "Anchura de material que retira el láser (a menudo 0,1 a 0,2 mm). Los contornos se desplazan la mitad de este valor para que las piezas encajen sin holgura. Mídala con una prueba: si es demasiado grande, los ensambles quedan apretados; si es demasiado pequeña, quedan flojos.",
     },
     "box.finger": {
         "fr": "Largeur des doigts :",
@@ -350,16 +350,16 @@ TEXTS = {
         "es": "{n} paneles, caja de {w:.1f} x {d:.1f} x {h:.1f} mm (exterior). Dedos por arista: X {fx}, Y {fy}, Z {fz}. Superficie de corte: {fw:.0f} x {fh:.0f} mm.",
     },
     "box.too_big": {
-        "fr": "Les pièces dépassent la zone de travail de la machine ({bed_w:.0f} x {bed_h:.0f} mm) : réduis la boîte ou découpe en plusieurs fois.",
+        "fr": "Les pièces dépassent la zone de travail de la machine ({bed_w:.0f} x {bed_h:.0f} mm) : réduisez la boîte ou découpez en plusieurs fois.",
         "en": "The parts exceed the machine's work area ({bed_w:.0f} x {bed_h:.0f} mm): make the box smaller or cut it in several runs.",
-        "de": "Die Teile überschreiten den Arbeitsbereich der Maschine ({bed_w:.0f} x {bed_h:.0f} mm): Verkleinere die Box oder schneide in mehreren Durchgängen.",
-        "es": "Las piezas superan la zona de trabajo de la máquina ({bed_w:.0f} x {bed_h:.0f} mm): reduce la caja o córtala en varias tandas.",
+        "de": "Die Teile überschreiten den Arbeitsbereich der Maschine ({bed_w:.0f} x {bed_h:.0f} mm): Verkleinern Sie die Box oder schneiden Sie in mehreren Durchgängen.",
+        "es": "Las piezas superan la zona de trabajo de la máquina ({bed_w:.0f} x {bed_h:.0f} mm): reduzca la caja o córtela en varias tandas.",
     },
     "box.done": {
-        "fr": "{count} panneau(x) créé(s) dans le calque de découpe, {decor} élément(s) de décor dans le calque de gravure. Emprise : {w:.0f} x {h:.0f} mm.\n\nTu peux déplacer chaque pièce, et annuler avec Ctrl+Z.",
+        "fr": "{count} panneau(x) créé(s) dans le calque de découpe, {decor} élément(s) de décor dans le calque de gravure. Emprise : {w:.0f} x {h:.0f} mm.\n\nVous pouvez déplacer chaque pièce, et annuler avec Ctrl+Z.",
         "en": "{count} panel(s) created on the cut layer, {decor} decoration element(s) on the engraving layer. Footprint: {w:.0f} x {h:.0f} mm.\n\nYou can move each part, and undo with Ctrl+Z.",
-        "de": "{count} Teil(e) auf der Schneide-Ebene erstellt, {decor} Dekor-Element(e) auf der Gravur-Ebene. Fläche: {w:.0f} x {h:.0f} mm.\n\nDu kannst jedes Teil verschieben und mit Strg+Z rückgängig machen.",
-        "es": "{count} panel(es) creado(s) en la capa de corte, {decor} elemento(s) de decoración en la capa de grabado. Superficie: {w:.0f} x {h:.0f} mm.\n\nPuedes mover cada pieza y deshacer con Ctrl+Z.",
+        "de": "{count} Teil(e) auf der Schneide-Ebene erstellt, {decor} Dekor-Element(e) auf der Gravur-Ebene. Fläche: {w:.0f} x {h:.0f} mm.\n\nSie können jedes Teil verschieben und mit Strg+Z rückgängig machen.",
+        "es": "{count} panel(es) creado(s) en la capa de corte, {decor} elemento(s) de decoración en la capa de grabado. Superficie: {w:.0f} x {h:.0f} mm.\n\nPuede mover cada pieza y deshacer con Ctrl+Z.",
     },
     "box.decor_error": {
         "fr": "Décor ignoré : {error}",
@@ -416,22 +416,22 @@ TEXTS = {
         "es": "El ancho de los dedos ({value:.1f} mm) debe ser al menos igual al grosor del material ({minimum:.1f} mm).",
     },
     "box.err.empty_panel": {
-        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifie légèrement les dimensions ou la largeur des doigts.",
+        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifiez légèrement les dimensions ou la largeur des doigts.",
         "en": "The outline of a panel could not be computed with these dimensions: change the dimensions or the finger width slightly.",
-        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändere die Maße oder die Fingerbreite leicht.",
-        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifica un poco las dimensiones o el ancho de los dedos.",
+        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändern Sie die Maße oder die Fingerbreite leicht.",
+        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifique un poco las dimensiones o el ancho de los dedos.",
     },
     "box.err.pinched_panel": {
-        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifie légèrement les dimensions ou la largeur des doigts.",
+        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifiez légèrement les dimensions ou la largeur des doigts.",
         "en": "The outline of a panel could not be computed with these dimensions: change the dimensions or the finger width slightly.",
-        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändere die Maße oder die Fingerbreite leicht.",
-        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifica un poco las dimensiones o el ancho de los dedos.",
+        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändern Sie die Maße oder die Fingerbreite leicht.",
+        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifique un poco las dimensiones o el ancho de los dedos.",
     },
     "box.err.open_outline": {
-        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifie légèrement les dimensions ou la largeur des doigts.",
+        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifiez légèrement les dimensions ou la largeur des doigts.",
         "en": "The outline of a panel could not be computed with these dimensions: change the dimensions or the finger width slightly.",
-        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändere die Maße oder die Fingerbreite leicht.",
-        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifica un poco las dimensiones o el ancho de los dedos.",
+        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändern Sie die Maße oder die Fingerbreite leicht.",
+        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifique un poco las dimensiones o el ancho de los dedos.",
     },
     "box.err.lid_type": {
         "fr": "Type de couvercle inconnu : {value}.",
@@ -452,22 +452,22 @@ TEXTS = {
         "es": "Número de tabiques no válido ({value}): entre 0 y {maximum}.",
     },
     "box.err.compartment_too_small": {
-        "fr": "Les compartiments en {axis} seraient trop étroits ({value:.1f} mm, minimum {minimum:.1f} mm) : réduis le nombre de cloisons ou agrandis la boîte.",
+        "fr": "Les compartiments en {axis} seraient trop étroits ({value:.1f} mm, minimum {minimum:.1f} mm) : réduisez le nombre de cloisons ou agrandissez la boîte.",
         "en": "The compartments along {axis} would be too narrow ({value:.1f} mm, minimum {minimum:.1f} mm): use fewer dividers or a bigger box.",
         "de": "Die Fächer in {axis} wären zu schmal ({value:.1f} mm, mindestens {minimum:.1f} mm): weniger Trennwände oder eine größere Box wählen.",
-        "es": "Los compartimentos en {axis} serían demasiado estrechos ({value:.1f} mm, mínimo {minimum:.1f} mm): usa menos tabiques o una caja más grande.",
+        "es": "Los compartimentos en {axis} serían demasiado estrechos ({value:.1f} mm, mínimo {minimum:.1f} mm): use menos tabiques o una caja más grande.",
     },
     "box.err.dividers_too_low": {
-        "fr": "Les cloisons seraient trop basses ({value:.1f} mm, minimum {minimum:.1f} mm) : augmente la hauteur ou choisis un autre couvercle.",
+        "fr": "Les cloisons seraient trop basses ({value:.1f} mm, minimum {minimum:.1f} mm) : augmentez la hauteur ou choisissez un autre couvercle.",
         "en": "The dividers would be too low ({value:.1f} mm, minimum {minimum:.1f} mm): increase the height or choose another lid.",
         "de": "Die Trennwände wären zu niedrig ({value:.1f} mm, mindestens {minimum:.1f} mm): Höhe erhöhen oder einen anderen Deckel wählen.",
-        "es": "Los tabiques serían demasiado bajos ({value:.1f} mm, mínimo {minimum:.1f} mm): aumenta la altura o elige otra tapa.",
+        "es": "Los tabiques serían demasiado bajos ({value:.1f} mm, mínimo {minimum:.1f} mm): aumente la altura o elija otra tapa.",
     },
     "box.err.several_outlines": {
-        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifie légèrement les dimensions ou la largeur des doigts.",
+        "fr": "Le contour d'un panneau n'a pas pu être calculé avec ces dimensions : modifiez légèrement les dimensions ou la largeur des doigts.",
         "en": "The outline of a panel could not be computed with these dimensions: change the dimensions or the finger width slightly.",
-        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändere die Maße oder die Fingerbreite leicht.",
-        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifica un poco las dimensiones o el ancho de los dedos.",
+        "de": "Die Kontur eines Teils konnte mit diesen Maßen nicht berechnet werden: Ändern Sie die Maße oder die Fingerbreite leicht.",
+        "es": "No se pudo calcular el contorno de un panel con estas dimensiones: modifique un poco las dimensiones o el ancho de los dedos.",
     },
     "box.lid_hinged": {
         "fr": "Charnière vivante",
@@ -482,10 +482,10 @@ TEXTS = {
         "es": "Longitud de la bisagra",
     },
     "box.hinge_length_tip": {
-        "fr": "Longueur de la zone à fentes une fois dépliée. Plus elle est longue, plus le couvercle s'ouvre facilement (et plus il s'écarte de l'arrière). 20 mm convient pour du contreplaqué de 3 mm ; teste sur une chute. Réservé au couvercle à charnière vivante.",
+        "fr": "Longueur de la zone à fentes une fois dépliée. Plus elle est longue, plus le couvercle s'ouvre facilement (et plus il s'écarte de l'arrière). 20 mm convient pour du contreplaqué de 3 mm ; testez sur une chute. Réservé au couvercle à charnière vivante.",
         "en": "Length of the slitted zone when unfolded. The longer it is, the easier the lid opens (and the further it sits from the back). 20 mm suits 3 mm plywood; test on an offcut. Only for the living-hinge lid.",
         "de": "Länge der geschlitzten Zone im flachen Zustand. Je länger, desto leichter öffnet sich der Deckel (und desto weiter steht er von der Rückseite ab). 20 mm passt für 3-mm-Sperrholz; an einem Reststück testen. Nur für den Deckel mit Filmscharnier.",
-        "es": "Longitud de la zona con ranuras desplegada. Cuanto más larga, más fácil se abre la tapa (y más se separa de la parte trasera). 20 mm sirve para contrachapado de 3 mm; prueba con un recorte. Solo para la tapa con bisagra viva.",
+        "es": "Longitud de la zona con ranuras desplegada. Cuanto más larga, más fácil se abre la tapa (y más se separa de la parte trasera). 20 mm sirve para contrachapado de 3 mm; pruebe con un recorte. Solo para la tapa con bisagra viva.",
     },
     "box.err.hinge_length": {
         "fr": "La longueur de charnière ({value:.1f} mm) doit être comprise entre {minimum:.1f} et {maximum:.0f} mm.",
@@ -494,10 +494,10 @@ TEXTS = {
         "es": "La longitud de la bisagra ({value:.1f} mm) debe estar entre {minimum:.1f} y {maximum:.0f} mm.",
     },
     "box.err.hinge_too_long": {
-        "fr": "Avec cette charnière, le couvercle ne ferait que {value:.1f} mm de profondeur (minimum {minimum:.1f} mm) : raccourcis la charnière ou agrandis la boîte.",
+        "fr": "Avec cette charnière, le couvercle ne ferait que {value:.1f} mm de profondeur (minimum {minimum:.1f} mm) : raccourcissez la charnière ou agrandissez la boîte.",
         "en": "With this hinge the lid would only be {value:.1f} mm deep (minimum {minimum:.1f} mm): shorten the hinge or enlarge the box.",
         "de": "Mit diesem Scharnier wäre der Deckel nur {value:.1f} mm tief (mindestens {minimum:.1f} mm): Scharnier kürzen oder Box vergrößern.",
-        "es": "Con esta bisagra la tapa tendría solo {value:.1f} mm de fondo (mínimo {minimum:.1f} mm): acorta la bisagra o agranda la caja.",
+        "es": "Con esta bisagra la tapa tendría solo {value:.1f} mm de fondo (mínimo {minimum:.1f} mm): acorte la bisagra o agrande la caja.",
     },
     "box.lid_pinned": {
         "fr": "Charnière à axe (tige)",
@@ -644,10 +644,10 @@ TEXTS = {
         "es": "El radio de las placas ({value:.1f} mm) debe ser 0 (automático) o estar entre {minimum:.1f} y {maximum:.0f} mm.",
     },
     "box.err.handle_finger": {
-        "fr": "L'encoche d'ouverture est impossible avec le couvercle à doigts (son bord avant est assemblé) : choisis un autre couvercle.",
+        "fr": "L'encoche d'ouverture est impossible avec le couvercle à doigts (son bord avant est assemblé) : choisissez un autre couvercle.",
         "en": "The opening notch is not possible with the finger-jointed lid (its front edge is joined): choose another lid.",
         "de": "Die Öffnungskerbe ist beim Fingerzinken-Deckel nicht möglich (die Vorderkante ist verbunden): anderen Deckel wählen.",
-        "es": "La muesca de apertura no es posible con la tapa de dedos (su borde delantero está ensamblado): elige otra tapa.",
+        "es": "La muesca de apertura no es posible con la tapa de dedos (su borde delantero está ensamblado): elija otra tapa.",
     },
     "box.err.handle_radius": {
         "fr": "Le rayon de l'encoche ({value:.1f} mm) doit être compris entre {minimum:.1f} et {maximum:.1f} mm pour cette boîte.",
@@ -692,10 +692,10 @@ TEXTS = {
         "es": "Grabar el número de cada pieza",
     },
     "box.index_tip": {
-        "fr": "Grave un numéro sur chaque panneau (à un endroit libre) pour s'y retrouver à l'assemblage. Il part sur le calque de gravure : décoche l'option une fois la boîte maîtrisée.",
+        "fr": "Grave un numéro sur chaque panneau (à un endroit libre) pour s'y retrouver à l'assemblage. Il part sur le calque de gravure : décochez l'option une fois la boîte maîtrisée.",
         "en": "Engraves a number on each panel (in a free spot) to help assembly. It goes on the engraving layer: untick once you know the box.",
         "de": "Graviert eine Nummer auf jedes Teil (an einer freien Stelle) als Montagehilfe. Sie landet auf der Gravurebene: abwählen, sobald die Box bekannt ist.",
-        "es": "Graba un número en cada panel (en un sitio libre) para el montaje. Va a la capa de grabado: desmárcalo cuando ya conozcas la caja.",
+        "es": "Graba un número en cada panel (en un sitio libre) para el montaje. Va a la capa de grabado: desmárquelo cuando ya conozca la caja.",
     },
     "box.index_size": {
         "fr": "Hauteur des chiffres",
@@ -770,22 +770,22 @@ TEXTS = {
         "es": "Imanes: diámetro entre {minimum:.0f} y {maximum:.0f} mm, de 1 a {count} par(es).",
     },
     "box.err.magnet_room": {
-        "fr": "Les plaques d'aimant ({size:.1f} mm de côté) ne tiennent pas dans l'espace disponible de la façade : réduis le diamètre ou le nombre d'aimants, ou agrandis la boîte.",
+        "fr": "Les plaques d'aimant ({size:.1f} mm de côté) ne tiennent pas dans l'espace disponible de la façade : réduisez le diamètre ou le nombre d'aimants, ou agrandissez la boîte.",
         "en": "The magnet plates ({size:.1f} mm square) don't fit in the space along the front: use smaller or fewer magnets, or a bigger box.",
         "de": "Die Magnetplatten ({size:.1f} mm Kantenlänge) passen nicht an die Vorderwand: kleinere oder weniger Magnete wählen oder die Box vergrößern.",
-        "es": "Las placas de imán ({size:.1f} mm de lado) no caben a lo largo del frente: usa imanes más pequeños o menos, o una caja más grande.",
+        "es": "Las placas de imán ({size:.1f} mm de lado) no caben a lo largo del frente: use imanes más pequeños o menos, o una caja más grande.",
     },
     "box.err.magnet_dividers": {
-        "fr": "Une cloison croise une plaque d'aimant : change le nombre d'aimants ou de cloisons.",
+        "fr": "Une cloison croise une plaque d'aimant : changez le nombre d'aimants ou de cloisons.",
         "en": "A divider crosses a magnet plate: change the number of magnets or dividers.",
         "de": "Eine Trennwand kreuzt eine Magnetplatte: Anzahl der Magnete oder Trennwände ändern.",
-        "es": "Un tabique cruza una placa de imán: cambia el número de imanes o de tabiques.",
+        "es": "Un tabique cruza una placa de imán: cambie el número de imanes o de tabiques.",
     },
     "box.err.magnet_handle": {
-        "fr": "Un aimant tombe sous l'encoche d'ouverture : réduis l'encoche, ou choisis 2 paires d'aimants plus écartées.",
+        "fr": "Un aimant tombe sous l'encoche d'ouverture : réduisez l'encoche, ou choisissez 2 paires d'aimants plus écartées.",
         "en": "A magnet sits under the opening notch: make the notch smaller, or use two magnet pairs further apart.",
         "de": "Ein Magnet liegt unter der Öffnungskerbe: Kerbe verkleinern oder zwei weiter auseinanderliegende Magnetpaare wählen.",
-        "es": "Un imán queda bajo la muesca de apertura: reduce la muesca o usa dos pares de imanes más separados.",
+        "es": "Un imán queda bajo la muesca de apertura: reduzca la muesca o use dos pares de imanes más separados.",
     },
     "box.group_lid": {
         "fr": "Couvercle et fermeture",
@@ -800,10 +800,10 @@ TEXTS = {
         "es": "Grabado automático",
     },
     "box.magnets_hint": {
-        "fr": "Aimants : choisis un couvercle à charnière vivante ou à charnière à axe.",
+        "fr": "Aimants : choisissez un couvercle à charnière vivante ou à charnière à axe.",
         "en": "Magnets: choose a living-hinge or pinned-hinge lid.",
         "de": "Magnete: Deckel mit Filmscharnier oder Achsscharnier wählen.",
-        "es": "Imanes: elige una tapa con bisagra viva o de eje.",
+        "es": "Imanes: elija una tapa con bisagra viva o de eje.",
     },
     "box.handle_hint": {
         "fr": "Encoche d'ouverture : impossible avec le couvercle à doigts ou sans couvercle.",
@@ -1016,10 +1016,10 @@ TEXTS = {
         "es": "El número de placas por bisagra ({value}) debe ser impar, entre 3 y 9.",
     },
     "box.err.hinges_dont_fit": {
-        "fr": "Les charnières ne tiennent pas dans la largeur ({value:.1f} mm, minimum {minimum:.1f} mm) : réduis leur nombre ou le nombre de plaques, ou élargis la boîte.",
+        "fr": "Les charnières ne tiennent pas dans la largeur ({value:.1f} mm, minimum {minimum:.1f} mm) : réduisez leur nombre ou le nombre de plaques, ou élargissez la boîte.",
         "en": "The hinges don't fit across the width ({value:.1f} mm, minimum {minimum:.1f} mm): use fewer hinges or plates, or a wider box.",
         "de": "Die Scharniere passen nicht in die Breite ({value:.1f} mm, mindestens {minimum:.1f} mm): weniger Scharniere oder Platten wählen oder die Box verbreitern.",
-        "es": "Las bisagras no caben a lo ancho ({value:.1f} mm, mínimo {minimum:.1f} mm): usa menos bisagras o placas, o una caja más ancha.",
+        "es": "Las bisagras no caben a lo ancho ({value:.1f} mm, mínimo {minimum:.1f} mm): use menos bisagras o placas, o una caja más ancha.",
     },
     "menu.tools.box": {
         "fr": "Générateur de boîte…",
@@ -1033,6 +1033,28 @@ TEXTS = {
         "en": "📦 Box generator",
         "de": "📦 Box-Generator",
         "es": "📦 Generador de cajas",
+    },
+    "box.short_title": {
+        "fr": "Boîte",
+        "en": "Box",
+        "de": "Box",
+        "es": "Caja",
+    },
+    "box.description": {
+        "fr": "Boîte à encoches sur mesure",
+        "en": "Finger-jointed box made to measure",
+        "de": "Box mit Fingerzinken nach Maß",
+        "es": "Caja con encastres a medida",
+    },
+    "box.reset_tip": {
+        "fr": "Remet les réglages d'une boîte neuve (dimensions, couvercle, gravure, cloisons, pieds). Les décors, "
+              "les calques et la matière de l'aperçu 3D sont conservés.",
+        "en": "Restores the settings of a new box (dimensions, lid, engraving, dividers, feet). The decorations, "
+              "layers and 3D preview material are kept.",
+        "de": "Setzt die Einstellungen einer neuen Box zurück (Maße, Deckel, Gravur, Trennwände, Füße). Dekore, "
+              "Ebenen und das Material der 3D-Vorschau bleiben erhalten.",
+        "es": "Restablece los ajustes de una caja nueva (dimensiones, tapa, grabado, separadores, patas). Se "
+              "conservan las decoraciones, las capas y el material de la vista previa 3D.",
     },
     "ui.vector_box_generator_tip": {
         "fr": "Crée une boîte à encoches de dimensions X, Y, Z, avec un décor texte ou SVG sur les faces.",

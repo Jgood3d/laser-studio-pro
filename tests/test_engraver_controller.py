@@ -143,7 +143,7 @@ class SendJobTests(unittest.TestCase):
         connection.remote = object()
         connection.port = "compagnon:abc/m1"
         launched, follow = [], Follow()
-        engraver.launch_remote = lambda port, text, machine: launched.append((port, text, machine)) or follow
+        engraver.launch_remote = lambda port, text, machine, queue: launched.append((port, text, machine)) or follow
         engraver.busy_ports = lambda: {"compagnon:abc/m1"}
         busy = []
         engraver.busy_ports_changed.connect(busy.append)
@@ -179,7 +179,8 @@ class SendJobTests(unittest.TestCase):
         engraver.launch_remote.assert_not_called()
         connection.start_stream.assert_not_called()
         engraver.launch_local.assert_called_once_with(connection.hand_over.return_value, "/dev/ttyUSB0",
-                                                      "/dev/ttyUSB0 - USB Serial", "G0 X1\n", "G0 X1\n")
+                                                      "/dev/ttyUSB0 - USB Serial", "G0 X1\n", "G0 X1\n",
+                                                      queue=None)
         self.assertIn("disconnected", events)
 
     def test_without_follow_tabs_the_usb_job_stays_in_the_panel(self):
@@ -451,6 +452,20 @@ class ControlTests(unittest.TestCase):
         connection.disconnect.assert_called_once()
         self.assertIn("disconnected", events)
 
+    def test_never_connects_to_an_engraver_busy_in_its_tab(self):
+        """Gravure dans un onglet : le panneau reste libre pour une AUTRE graveuse, jamais pour celle-ci (deux
+        liaisons sur le même port)."""
+        engraver, connection, dialogs, _ = make_engraver(connected=False, selected_port=lambda: "/dev/ttyUSB0 - X")
+        engraver.busy_ports = lambda: {"/dev/ttyUSB0"}
+        engraver.toggle_connection()
+        connection.connect.assert_not_called()
+        self.assertEqual(dialogs.kinds(), ["warning"])
+        engraver, connection, dialogs, _ = make_engraver(connected=False, selected_port=lambda: "/dev/ttyUSB1 - Y")
+        engraver.busy_ports = lambda: {"/dev/ttyUSB0"}
+        connection.connect.return_value = False
+        engraver.toggle_connection()
+        connection.connect.assert_called_once_with("/dev/ttyUSB1", 115200)
+
     def test_failed_connection_shows_an_error(self):
         engraver, connection, dialogs, _ = make_engraver(connected=False, selected_port=lambda: "/dev/ttyUSB9 - X")
         connection.connect.return_value = False
@@ -701,6 +716,11 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertEqual(tab.machine_label, follow.label)
             self.assertFalse(win.connection.is_connected())
             self.assertFalse(stop.isHidden())                               # arrêt d'urgence dans l'en-tête
+            # Panneau libre pour une autre graveuse, pas pour celle-ci : grisée dans la liste des ports.
+            model = panel.connection_panel.ports_combo.model()
+            busy = [model.item(row) for row in range(model.rowCount())
+                    if model.item(row).text().startswith(SIMULATED_PORT)]
+            self.assertTrue(busy and not any(item.isEnabled() for item in busy))
             self.assertTrue(win.app_actions.emergency_stop.isEnabled())
             self.assertTrue(self.wait(lambda: follow.state == "finished"), "le job ne s'est pas terminé")
         self.assertTrue(stop.isHidden())                                  # gravure finie, panneau sans port
@@ -711,6 +731,47 @@ class SimulatedWindowTests(unittest.TestCase):
         self.assertTrue(panel.connection_panel.selected_port().startswith(SIMULATED_PORT))
         panel.connection_panel.connect_requested.emit()                   # déconnexion
         self.assertFalse(win.connection.is_connected())
+
+    def test_the_queue_runs_in_one_engraving_tab(self):
+        """File d'attente de 3 jobs : un seul onglet de gravure pour toute la file, qui montre le job et sa place ;
+        la graveuse reste occupée (grisée) jusqu'à la fin, puis la file se vide."""
+        from PyQt6.QtWidgets import QMessageBox
+        from laser_common.grbl.simulator import SIMULATED_PORT
+        win, panel = self.win, self.win.machine_panel
+        yes = QMessageBox.StandardButton.Yes
+        job = "G21\nG90\nM4 S0\n" + "".join(f"G1 X{i % 20} Y{i // 20} F600 S300\n" for i in range(60)) + "M5\n"
+        with mock.patch.object(QMessageBox, "question", return_value=yes), \
+                mock.patch.object(QMessageBox, "warning", return_value=yes), \
+                mock.patch.object(QMessageBox, "information") as information:
+            panel.connection_panel.refresh_requested.emit()
+            panel.connection_panel.connect_requested.emit()
+            self.assertTrue(win.connection.is_connected())
+            win.tab_console_gcode.set_gcode(job)
+            for _ in range(3):
+                win.job_queue.add_current_gcode()
+            win.job_queue.run()
+            (follow,) = win.follows.follows
+            tab = win.main_tabs_view.currentWidget()
+            self.assertEqual(tab.machine_label, follow.label)
+            self.assertFalse(win.connection.is_connected())
+            self.assertIn("1/3", tab.queue_label.text())
+            bar = win.statusBar().machine_label.text()                   # panneau libre : pas « déconnecté »
+            self.assertIn(tr("status.engravings_one"), bar)
+            self.assertTrue(self.wait(lambda: follow.index == 1, 30))
+            self.assertIn("2/3", tab.queue_label.text())
+            self.assertIn("2/3", win.main_tabs_view.tabText(win.main_tabs_view.indexOf(tab)))
+            model = panel.connection_panel.ports_combo.model()
+            busy = [model.item(row) for row in range(model.rowCount())
+                    if model.item(row).text().startswith(SIMULATED_PORT)]
+            self.assertTrue(busy and not any(item.isEnabled() for item in busy))    # grisée pendant la file
+            self.assertTrue(self.wait(lambda: follow.state == "finished", 30))
+            self.assertEqual((len(win.follows.follows), follow.index), (1, 2))
+            self.assertTrue(self.wait(lambda: information.called))
+            self.assertEqual(win.job_queue.jobs, [])                       # file vidée à la fin propre
+            self.close_follow_tab(follow)
+            self.assertTrue(win.connection.is_connected())                  # le port revient au panneau
+        panel.connection_panel.connect_requested.emit()
+        self.assertTrue(self.wait(lambda: not win.connection.is_connected()))
 
     def test_first_steps_with_the_simulated_engraver(self):
         # Aide › Premiers pas : catalogue, connexion, homing et cadrage, chaque étape cochée quand elle est faite.
@@ -761,6 +822,12 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertTrue(self.wait(lambda: follow.acked > 40))
             win.tabs.show(win.tab_vector_editor)                            # depuis « Préparer »
             self.assertFalse(stop.isHidden())
+            pause = win.header.pause_button                                 # Pause de l'en-tête, un clic
+            self.assertTrue(self.wait(lambda: not pause.isHidden() and pause.text() == tr("launch.pause")))
+            pause.click()
+            self.assertTrue(self.wait(lambda: follow.state == "paused" and pause.text() == tr("launch.resume")))
+            pause.click()
+            self.assertTrue(self.wait(lambda: follow.state == "running" and pause.text() == tr("launch.pause")))
             self.assertTrue(follow.active)                                  # gravure toujours en cours
             with engraving_in_motion(follow.connection, self.wait):
                 stop.click()                                                # un seul clic
@@ -820,14 +887,21 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertIsNotNone(win.engraver.resume_point)
             self.assertTrue(self.wait(lambda: launch.step == ls.HOME))      # origine perdue à la coupure
             self.assertTrue(box.skip_home_button.isHidden())               # et obligatoire
+            self.assertTrue(self.wait(box.button.isEnabled))                # délai du changement de rôle
             box.button.click()
             self.assertTrue(self.wait(lambda: launch.step == ls.RESUME_JOB))
             self.assertTrue(self.wait(lambda: box.button.isEnabled(), launch_box.LAUNCH_GUARD_MS / 1000 + 2))
             box.button.click()                                              # F8
-            self.assertTrue(self.wait(lambda: win.connection.is_streaming()), "la reprise n'est pas partie")
-            self.assertTrue(self.wait(lambda: win.engraver._acked > 5))
-            with engraving_in_motion(win.connection, self.wait):
-                win.engraver.emergency_stop()
+            # La reprise part dans un nouvel onglet de gravure ; le panneau est libre.
+            self.assertTrue(self.wait(lambda: len(win.follows.follows) == 1), "la reprise n'est pas partie")
+            (resumed,) = win.follows.follows
+            self.assertFalse(win.connection.is_connected())
+            self.assertIsNone(win.engraver.resume_point)                    # une seule reprise
+            self.assertTrue(self.wait(lambda: resumed.acked > follow.acked + 5))
+            with engraving_in_motion(resumed.connection, self.wait):
+                win.header.emergency_button.click()
+            self.assertTrue(self.wait(lambda: not resumed.active))
+            self.close_follow_tab(resumed)
             self.assertTrue(self.wait(lambda: win.connection.state == ms.ALARM))
             win.engraver.unlock()
             self.assertTrue(self.wait(lambda: win.connection.state == ms.READY))   # le graveur suivant part de là
@@ -873,22 +947,36 @@ class SimulatedWindowTests(unittest.TestCase):
             self.assertFalse(win.connection.is_streaming())
             win.engraver.unlock()
             self.assertTrue(self.wait(lambda: win.connection.state == ms.READY and resume.isEnabled()))
-            burn = win.tab_vector_2d.burn
-            burned = burn.done
+            entries = len(win.job_history.entries())
+            stopped_at = follow.acked
             panel.jog_panel.resume_requested.emit()                          # bouton vert « Reprise » (F8)
-            self.assertTrue(self.wait(lambda: win.connection.is_streaming()), "la reprise n'est pas partie")
-            first_lines = win.connection.last_sent_gcode.split("\n")[:4]
+            # La reprise part dans un nouvel onglet de gravure, le panneau repart libre.
+            self.assertTrue(self.wait(lambda: len(win.follows.follows) == 1), "la reprise n'est pas partie")
+            (resumed,) = win.follows.follows
+            tab = win.main_tabs_view.currentWidget()
+            self.assertEqual(tab.machine_label, resumed.label)
+            self.assertFalse(win.connection.is_connected())
+            self.assertIsNone(win.engraver.resume_point)                    # une seule reprise
+            self.assertFalse(resume.isEnabled())
+            first_lines = resumed.connection.streamer.lines[:4]
             self.assertEqual(first_lines[:3], ["G21", "M5", "G90"])
             self.assertTrue(first_lines[3].startswith("G0 X"))                # retour, laser éteint, au point d'arrêt
-            # L'aperçu garde le job entier et le tracé déjà gravé, qui continue d'avancer (pas le reste seul).
-            self.assertEqual(win.job_display.last_gcode_text, job)
-            # Job lancé dans son onglet de suivi : l'aperçu principal le dessine à la reprise (nouveau suivi).
-            self.assertGreaterEqual(win.tab_vector_2d.burn.done, burned)
-            self.assertTrue(self.wait(lambda: win.tab_vector_2d.burn.done > burned))
-            win.engraver.emergency_stop()
-            self.wait(lambda: not win.connection.is_streaming())
+            # L'onglet garde le job entier ; le tracé déjà gravé y est tout de suite, puis avance jusqu'à la fin.
+            self.assertEqual(resumed.gcode_text, job)
+            self.assertTrue(0 < resumed.acked < stopped_at)                  # reprise un peu avant l'arrêt
+            already = resumed.acked
+            self.assertTrue(self.wait(lambda: resumed.acked > already))     # avancement en lignes du job entier
+            self.assertEqual(tab.progress_bar.value(), int(100 * resumed.acked / resumed.total))
+            self.assertTrue(self.wait(lambda: resumed.state == "finished", 60), "la reprise ne s'est pas terminée")
+            self.assertEqual(tab.progress_bar.value(), 100)
+            self.assertEqual(tab.preview.burn.done, len(tab.preview.burn.segments))   # tout est rouge
+            self.assertTrue(self.wait(lambda: len(win.job_history.entries()) == entries + 1))
+            entry = win.job_history.entries()[-1]
+            self.assertEqual((entry["result"], entry["resumed_from_line"] > already), ("done", True))
+            self.close_follow_tab(resumed)
+            self.assertTrue(win.connection.is_connected())                  # le port revient au panneau
+            self.assertIsNone(win.engraver.resume_point)                    # fin propre : rien à reprendre
         panel.connection_panel.connect_requested.emit()
-        self.assertEqual(len(win.tab_vector_2d.position_marker.getData()[0]), 0)   # plus de position
 
 
 if __name__ == "__main__":

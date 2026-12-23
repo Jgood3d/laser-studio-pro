@@ -36,7 +36,8 @@ pas de points brûlés, teinte régulière.
 
 - Pour toute la machine : **Fichier › Paramètres › Configuration GRBL**, réglage
   *Commande laser*.
-- Pour un calque : colonne **Laser** de l'onglet *Configurer* :
+- Pour un calque : réglage **Commande laser** du volet de
+  droite, dans l'onglet *Configurer* :
   - **Auto (global)** reprend le choix de la Configuration GRBL ;
   - **M4 dynamique** ou **M3 fixe** l'impose à ce calque seulement.
 
@@ -84,8 +85,8 @@ l'est à vitesse constante.
 - **Fichier › Paramètres › Configuration GRBL** : *Activer le surbalayage*, puis le
   mode (**Distance fixe** en mm, ou **Pourcentage** de la largeur gravée)
   et la valeur.
-- Onglet *Configurer* : la case **Surbalayage** de chaque calque en
-  gravure remplie. Elle ne sert que si le surbalayage est activé dans la
+- Onglet *Configurer* : la case **Surbalayage** du volet de droite,
+  pour chaque calque en gravure remplie. Elle ne sert que si le surbalayage est activé dans la
   Configuration GRBL.
 
 Le surbalayage n'a pas d'effet sur la découpe et le marquage, qui suivent

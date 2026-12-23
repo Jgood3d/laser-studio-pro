@@ -99,6 +99,59 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertFalse(self.image.mirror_v)
         self.assertEqual(self.image.algo, "Floyd-Steinberg")
 
+    def test_project_material_reaches_only_images_never_adjusted(self):
+        """Matériau du projet : les images jamais réglées le prennent (y compris dans un groupe), puis le suivent ;
+        une image réglée à la main garde ses réglages ; une image importée ensuite le reçoit."""
+        from laser_studio.models.image_materials import BUILTIN
+        from laser_studio.models.vector_objects import GroupObject
+        tuned = self.canvas.add_object(picture()).obj
+        tuned.settings = {"brightness": 25}                                   # réglée à la main
+        grouped = picture()
+        self.canvas.add_object(GroupObject([grouped]))
+        changed = self.images.apply_project_material("light", "slate")
+        self.assertEqual(len(changed), 2)
+        for image in (self.image, grouped):
+            self.assertEqual(image.settings["material"], "slate")
+            self.assertTrue(image.settings["invert"])                       # fond noir : le laser éclaircit
+            self.assertEqual(image.algo, BUILTIN["slate"]["algorithm"])
+        self.assertEqual(tuned.settings, {"brightness": 25})
+        self.images.apply_project_material("slate", "wood")                 # elles suivent le matériau
+        self.assertEqual(self.image.settings["material"], "wood")
+        self.assertNotIn("invert", self.image.settings)                     # neutre : rien d'enregistré
+        self.images.set_properties(contrast=40)                             # puis réglée à la main
+        self.images.apply_project_material("wood", "light")
+        self.assertEqual((self.image.settings["material"], self.image.settings["contrast"]), ("wood", 40))
+        self.assertEqual(grouped.settings.get("material", ""), "")          # retour au fond clair
+        self.assertEqual(self.images.follow_material("slate", retune=False), [])   # projet ouvert : retenu seulement
+        self.assertEqual(self.image.settings["material"], "wood")
+        from PIL import Image
+        imported, _dpi, _shrunk = self.editor.importer._image_object(Image.new("L", (40, 20), 128), 96, "photo")
+        self.assertEqual((imported.settings["material"], imported.algo), ("slate", BUILTIN["slate"]["algorithm"]))
+
+    def test_photo_on_black_acrylic_is_engraved_and_previewed_in_positive(self):
+        """Acrylique 3mm (le laser blanchit), même recoloré : la photo importée prend le négatif, le G-Code brûle
+        où la photo est claire, et l'aperçu de « Graver » y montre la brûlure claire (photo à l'endroit)."""
+        from PIL import Image
+        from laser_studio.controllers.materials import image_preset, material_look
+        from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT
+        from laser_studio.gcode import JobParams, build_job_gcode
+        from laser_studio.gcode.preview import parse_preview, raster_image
+        self.images.follow_material(image_preset("Acrylique 3mm", {"material_color": "#202020"}))
+        photo, _dpi, _shrunk = self.editor.importer._image_object(Image.fromarray(picture().image_arrays()[0]), 96,
+                                                                   "photo")      # gauche noire, droite blanche
+        self.assertTrue(photo.settings["invert"])
+        params = JobParams(width_mm=10, height_mm=10, origin_pos=ORIGIN_BOTTOM_LEFT, offset_x=0.0, offset_y=0.0,
+                           speed_engrave=1000, power_engrave=40.0, laser_cmd="M4", s_max=1000, algo="Floyd-Steinberg")
+        (group,) = parse_preview(build_job_gcode(None, params, raster_items=extract_raster_items([photo])).gcode).groups
+        strokes = np.asarray(group.strokes).reshape(-1, 5)
+        burned = strokes[strokes[:, 4] > 0]
+        self.assertGreater(burned[:, [0, 2]].min(), photo.width_mm / 2 - 0.5)   # rien de gravé sur la moitié noire
+        look = material_look("Acrylique 3mm", {})
+        # L'image de l'aperçu ne couvre que la zone gravée : la moitié blanche, montrée claire (brûlure blanche).
+        pixels, (x, _y, _w, _h) = raster_image(strokes, look["material_rgb"], look["burn_rgb"])
+        self.assertGreater(x, photo.width_mm / 2 - 0.5)
+        self.assertGreater(pixels.mean(), 200)
+
     def test_compare_chooses_the_algorithm(self):
         self.images.compare()
         self.assertIn("Atkinson", self.forms.compared)
@@ -151,10 +204,11 @@ class ImageObjectActionsTests(unittest.TestCase):
         _connect_image_panel(tab, properties, self.editor, MachineConfig(), FakeDialogs(), None, None, materials)
         self.image.mirror_h = True
         self.canvas.select_objects([self.image])
-        self.assertFalse(tab.image_toolbar.isHidden())
+        self.assertTrue(tab.image_actions["image_crop"].isVisible())         # dans la barre d'édition
+        self.assertFalse(tab.edit_actions["rotate"].isVisible())            # ses propres pivotements
         self.assertTrue(tab.image_actions["image_mirror_h"].isChecked())
         self.canvas.select_objects([])
-        self.assertTrue(tab.image_toolbar.isHidden())
+        self.assertFalse(tab.image_actions["image_crop"].isVisible())
 
     def test_show_original_ignores_the_settings(self):
         from laser_studio.gcode.preview import PREVIEW_MATERIALS

@@ -8,6 +8,8 @@ laisse passer en silence.
 Les fonctions ne lisent que des nombres : le contrôleur du job leur donne les traits gravés du G-Code (aperçu)
 et les polygones des calques de découpe, et met les phrases en forme.
 """
+import numpy as np
+
 from laser_common.gcode.framing import burn_extent
 
 BED_TOL_MM = 0.05            # dépassement du plateau toléré (arrondis du G-Code)
@@ -59,19 +61,17 @@ def small_inner_contours(polygons, max_size=SMALL_INNER_MM):
     """Indices des contours fermés dont la plus grande dimension est au plus `max_size` mm et qui sont à
     l'intérieur d'un autre contour fermé (la chute d'un trou : une fois découpée, elle tombe ou bouge)."""
     closed = [i for i, poly in enumerate(polygons) if _closed(poly)]
-    boxes = {i: _box(polygons[i]) for i in closed}
+    boxes = np.array([_box(polygons[i]) for i in closed]).reshape(-1, 4)
+    left, bottom, right, top = boxes.T
     found = []
-    for i in closed:
-        x0, y0, x1, y1 = boxes[i]
+    for i, (x0, y0, x1, y1) in zip(closed, boxes):
         if max(x1 - x0, y1 - y0) > max_size:
             continue
         px, py = polygons[i][0]
-        for j in closed:
-            if j == i:
-                continue
-            bx0, by0, bx1, by1 = boxes[j]
-            if bx0 <= x0 and by0 <= y0 and bx1 >= x1 and by1 >= y1 and (bx1 - bx0 > x1 - x0 or by1 - by0 > y1 - y0) \
-                    and _contains_point(polygons[j], px, py):
-                found.append(i)
-                break
+        # Rectangles plus grands qui contiennent le sien : comparés d'un bloc (le dessin peut avoir des milliers
+        # de contours, et ce contrôle tourne dans le fil de l'interface).
+        around = (left <= x0) & (bottom <= y0) & (right >= x1) & (top >= y1) \
+            & ((right - left > x1 - x0) | (top - bottom > y1 - y0))
+        if any(_contains_point(polygons[closed[j]], px, py) for j in np.flatnonzero(around)):
+            found.append(i)
     return found

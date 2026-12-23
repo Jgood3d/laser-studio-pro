@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from laser_common.grbl.streaming import is_sent_line
+from laser_common.cancel import checked
+from laser_common.grbl.streaming import _GRBL_LINE_RE
 from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode
 
@@ -34,7 +35,7 @@ PREVIEW_MATERIALS = {
     # Carrelage blanc + blanc de titane : le laser noircit le pigment (TiO2 réduit), trait sombre sur fond blanc.
     "tile_titanium_white": {"material_rgb": (240, 240, 237), "burn_rgb": (45, 45, 50), "lightens": False},
     # Les autres matières des images du canevas (même clé que dans models/image_materials.BUILTIN) :
-    # choisir l'une d'elles pour une image affiche le même fond ici (Preview2DTab.select_material).
+    # c'est aussi l'aspect des profils matériaux fournis (controllers/materials.PROFILE_PREVIEW).
     "leather": {"material_rgb": (150, 98, 60), "burn_rgb": (45, 28, 18), "lightens": False},
     "cork": {"material_rgb": (200, 160, 112), "burn_rgb": (80, 55, 35), "lightens": False},
     "aluminium_anodized": {"material_rgb": (32, 32, 37), "burn_rgb": (205, 207, 212), "lightens": True},
@@ -43,10 +44,6 @@ PREVIEW_MATERIALS = {
     "glass": {"material_rgb": (40, 48, 52), "burn_rgb": (225, 235, 238), "lightens": True},
     "glass_painted_black": {"material_rgb": (18, 18, 20), "burn_rgb": (212, 226, 232), "lightens": True},
 }
-PREVIEW_MATERIAL_ORDER = (
-    "light", "wood", "bamboo", "slate", "acrylic_black", "tile_black_paint", "tile_titanium_white",
-    "leather", "cork", "aluminium_anodized", "stainless", "acrylic_clear", "glass", "glass_painted_black",
-)
 DEFAULT_PREVIEW_MATERIAL = "light"
 
 # Nature d'un groupe de traits gravés, d'après les commentaires du G-Code généré.
@@ -152,18 +149,19 @@ def parse_preview(gcode_text, layer_colors=None):
     # Section à retrouver après une étiquette de texte (matrice de test) : le texte reste en traits, jamais dans
     # l'image tramée des cases (les traits de lettres, non horizontaux, y seraient écrasés).
     section_before_label = None
+    rapid, overscan, travel = _numbers(), _numbers(), _numbers()
 
-    for line in gcode_text.split('\n'):
+    for line in checked(gcode_text.split('\n')):
         raw_line = line.strip()
         if not raw_line:
             continue
         line_idx = None
-        if is_sent_line(raw_line):
+        if raw_line[0] != ';' and _GRBL_LINE_RE.match(raw_line) is not None:      # is_sent_line, sans l'appel
             line_idx = stream_count
             stream_count += 1
 
         try:
-            if raw_line.startswith(';'):
+            if raw_line[0] == ';':
                 if section_before_label is not None and not raw_line.startswith(LABEL_MARKER):
                     kind, name, color, mode = section_before_label
                     section_before_label = None
@@ -189,8 +187,9 @@ def parse_preview(gcode_text, layer_colors=None):
                         mode = normalize_mode(m.group(2))
                 continue
 
-            is_overscan = 'OVERSCAN_' in raw_line.upper()
-            code_part = raw_line.split(';')[0].strip()
+            # Une photo donne des millions de lignes « X12.3 S500 » : rien de plus que nécessaire par ligne.
+            is_overscan = '_' in raw_line and 'OVERSCAN_' in raw_line.upper()
+            code_part = raw_line.split(';', 1)[0].strip() if ';' in raw_line else raw_line
             if not code_part:
                 continue
             tokens = _TOKEN_RE.findall(code_part)
@@ -199,20 +198,16 @@ def parse_preview(gcode_text, layer_colors=None):
 
             nx, ny, g_word, s_word, m_word = cx, cy, None, None, None
             for letter, value in tokens:
-                letter = letter.upper()
-                try:
-                    if letter == 'G':
-                        g_word = int(float(value))
-                    elif letter == 'M':
-                        m_word = int(float(value))
-                    elif letter == 'X':
-                        nx = float(value)
-                    elif letter == 'Y':
-                        ny = float(value)
-                    elif letter == 'S':
-                        s_word = float(value)
-                except ValueError:
-                    pass
+                if letter == 'X' or letter == 'x':
+                    nx = float(value)
+                elif letter == 'S' or letter == 's':
+                    s_word = float(value)
+                elif letter == 'Y' or letter == 'y':
+                    ny = float(value)
+                elif letter == 'G' or letter == 'g':
+                    g_word = int(float(value))
+                elif letter == 'M' or letter == 'm':
+                    m_word = int(float(value))
 
             if g_word is not None:
                 last_modal_g = g_word
@@ -224,9 +219,9 @@ def parse_preview(gcode_text, layer_colors=None):
                 last_modal_s = 0.0
 
             if is_overscan:
-                _add(data.overscan, cx, cy, nx, ny)
+                overscan.extend((cx, cy, nx, ny))
             elif cmd_g == 0:
-                _add(data.rapid, cx, cy, nx, ny)
+                rapid.extend((cx, cy, nx, ny))
             elif cmd_g == 1:
                 if last_modal_s is not None and last_modal_s > 0:
                     # Gravure réelle, dans la couleur de sa section.
@@ -235,8 +230,6 @@ def parse_preview(gcode_text, layer_colors=None):
                     if group is None:
                         group = groups[key] = TraceGroup(kind, name, color, mode)
                         data.groups.append(group)
-                    group.xs.extend([cx, nx, _NAN])
-                    group.ys.extend([cy, ny, _NAN])
                     group.strokes.extend((cx, cy, nx, ny, last_modal_s))
                     if line_idx is not None:
                         data.burn_line_idx.append(line_idx)
@@ -244,27 +237,29 @@ def parse_preview(gcode_text, layer_colors=None):
                 else:
                     # G1 à puissance nulle (laser éteint / M5) : un vrai déplacement, jamais de la
                     # gravure ; affiché comme un G0 pour ne pas se confondre avec un tracé gravé.
-                    _add(data.travel, cx, cy, nx, ny)
+                    travel.extend((cx, cy, nx, ny))
 
             cx, cy = nx, ny
         except Exception:
             # Une ligne isolée mal formée ne doit jamais faire échouer tout l'aperçu.
             continue
-    # Tableaux NumPy sur la même mémoire : rien n'est recopié.
-    for pair in ("rapid", "overscan", "travel"):
-        setattr(data, pair, tuple(np.asarray(values) for values in getattr(data, pair)))
+    # Un trait par appel pendant la lecture (moins d'appels : une photo en donne des millions), puis les suites
+    # « départ, arrivée, NaN » d'un bloc avec NumPy.
+    data.rapid, data.overscan, data.travel = (
+        _xs_ys(np.asarray(seg).reshape(-1, 4)) for seg in (rapid, overscan, travel))
     for group in data.groups:
-        group.xs, group.ys = np.asarray(group.xs), np.asarray(group.ys)
         group.strokes = np.asarray(group.strokes).reshape(-1, 5)
+        group.xs, group.ys = _xs_ys(group.strokes)
     data.burn_line_idx = np.asarray(data.burn_line_idx)
     data.burn_segments = np.asarray(data.burn_segments).reshape(-1, 4)
     return data
 
 
-def _add(pair, x1, y1, x2, y2):
-    xs, ys = pair
-    xs.extend([x1, x2, _NAN])
-    ys.extend([y1, y2, _NAN])
+def _xs_ys(segments):
+    """Suites x et y « départ, arrivée, NaN » de chaque trait d'un tableau (n, ≥4) : x1, y1, x2, y2…"""
+    nan = np.full(len(segments), _NAN)
+    return (np.column_stack((segments[:, 0], segments[:, 2], nan)).ravel(),
+            np.column_stack((segments[:, 1], segments[:, 3], nan)).ravel())
 
 
 def is_raster_group(group, matrix_engrave):
@@ -415,10 +410,6 @@ def _power_grid(data, stacked=False):
     min_y_data, max_y_data = float(row_ys[0]), float(row_ys[-1])
     bbox_h = max(max_y_data - min_y_data, 0.01)
 
-    target_cols = 1200
-    px_per_mm_x = target_cols / bbox_w
-    img_w = max(1, int(round(bbox_w * px_per_mm_x)))
-
     # Densité verticale calée sur l'écart RÉEL entre deux lignes de balayage
     # consécutives, pas sur la largeur : sinon certaines lignes de l'image ne
     # reçoivent aucune ligne source (bandes horizontales).
@@ -426,6 +417,11 @@ def _power_grid(data, stacked=False):
     row_gaps = row_gaps[row_gaps > 0.001]
     min_row_spacing = float(row_gaps.min()) if row_gaps.size else bbox_h
     px_per_mm_y_needed = 1.0 / min_row_spacing
+
+    # En X, au moins la finesse des lignes (points d'un tramage carrés) : avec des pixels plus larges qu'un point,
+    # chaque point noircit tout son pixel et un tramage à 50 % paraît presque entièrement gravé.
+    img_w = max(1, min(6000, int(round(max(1200.0, bbox_w * px_per_mm_y_needed)))))
+    px_per_mm_x = img_w / bbox_w
     img_h = max(1, min(6000, int(round(bbox_h * px_per_mm_y_needed))))
     px_per_mm_y = img_h / bbox_h
 
@@ -441,7 +437,8 @@ def _power_grid(data, stacked=False):
     burned = s_vals > 0
     row_idx = np.clip(np.round((row_ys - min_y_data) * px_per_mm_y).astype(np.int64), 0, img_h - 1)[row_of]
     col_a = np.clip(np.round((xa - min_x) * px_per_mm_x).astype(np.int64), 0, img_w - 1)
-    col_b = np.maximum(col_a + 1, np.minimum(img_w, np.round((xb - min_x) * px_per_mm_x).astype(np.int64) + 1))
+    # Fin exclue : un point de tramage ne déborde pas sur le pixel du point suivant.
+    col_b = np.maximum(col_a + 1, np.minimum(img_w, np.round((xb - min_x) * px_per_mm_x).astype(np.int64)))
     lengths = (col_b - col_a)[burned]
     starts = (row_idx * img_w + col_a)[burned]
     powers = np.clip(s_vals[burned] / max_s, 0.0, 1.0).astype(np.float32)

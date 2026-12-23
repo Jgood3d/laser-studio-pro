@@ -76,8 +76,8 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(toggled, [(True,)])
 
     def test_fullscreen_sits_just_before_kofi(self):
-        # Barre personnalisable (#190) : fullscreen est dans DEFAULT_ACTIONS, puis
-        # les widgets fixes (Générer, arrêt d'urgence, spacer) et enfin ko-fi.
+        # Barre personnalisable (#190) : ses icônes, les widgets fixes (Générer, spacer), le plein écran ajouté de
+        # lui-même, et enfin ko-fi.
         from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeButton
         entries = self.toolbar.actions()
         self.assertIn(self.actions.fullscreen, entries)
@@ -107,9 +107,9 @@ class AppMenusTests(unittest.TestCase):
         self.actions.gcode_import.trigger()
         self.assertEqual(received, [()])
 
-    def test_job_queue_in_view_menu_and_toolbar(self):
+    def test_job_queue_in_job_menu(self):
         a = self.actions
-        self.assertIn(a.job_queue, self.toolbar.actions())
+        self.assertIn(a.job_queue, self.menu_bar.job_menu.actions())
         self.assertEqual(a.job_queue.text(), self.tr("menu.view.job_queue"))
         received = self.record(a.job_queue_requested)
         a.job_queue.trigger()
@@ -163,18 +163,18 @@ class AppMenusTests(unittest.TestCase):
         self.assertIn(self.actions.history, self.menu_bar.file_menu.actions())
 
     def test_toolbar_reuses_the_menu_actions(self):
-        # Mêmes QAction que le menu pour les boutons présents par défaut (#190).
+        # Mêmes QAction que le menu pour les boutons présents par défaut (#190) : la barre réduite.
         # Caméra et outils vectoriels sont au catalogue, pas dans DEFAULT_ACTIONS.
         a = self.actions
         in_toolbar = set(self.toolbar.actions())
-        default_on_bar = (
-            a.quit, a.save_project, a.open_project, a.machine_params_window,
-            a.test_matrix_window, a.stencil_studio, a.separation_tab, a.png2svg_tab,
-            a.estimate, a.job_queue, a.fullscreen,
-        )
-        for action in default_on_bar:
+        for action in (a.open_project, a.estimate, a.fullscreen):
             self.assertIn(action, in_toolbar, action.text())
+        self.assertNotIn(a.quit, in_toolbar)
         self.assertNotIn(a.camera, in_toolbar)
+        # Ce qui quitte la barre reste dans les menus.
+        for menu, action in ((self.menu_bar.file_menu, a.quit), (self.menu_bar.file_menu, a.machine_params_window),
+                             (self.menu_bar.job_menu, a.estimate), (self.menu_bar.job_menu, a.job_queue)):
+            self.assertIn(action, menu.actions(), action.text())
         # Barre allégée : les outils de l'éditeur vectoriel restent dans le menu et dans l'éditeur.
         self.assertFalse(set(a.vector_tool_actions) & in_toolbar)
         tools = self.menu_bar.tools_menu.actions()
@@ -183,20 +183,41 @@ class AppMenusTests(unittest.TestCase):
         self.assertIn(a.save_project, self.menu_bar.file_menu.actions())
 
     def test_toolbar_order_image_and_gcode(self):
-        from PyQt6.QtWidgets import QWidgetAction
+        from PyQt6.QtWidgets import QPushButton
         a = self.actions
         entries = [x for x in self.toolbar.actions() if not x.isSeparator()]
-        widgets = [x for x in entries if isinstance(x, QWidgetAction)]
-        order = [entries.index(x) for x in (a.quit, a.save_project, a.png2svg_tab, a.estimate)]
-        order += [entries.index(widgets[0])]
-        self.assertEqual(order, sorted(order))
+        self.assertLess(entries.index(a.open_project), entries.index(a.estimate))
+        self.assertLess(entries.index(a.estimate), entries.index(a.fullscreen))
         # Actions sur l'image : barre flottante des aperçus d'image.
         for action in (a.image_rotate_left, a.image_rotate_right, a.image_delete):
             self.assertNotIn(action, entries, action.text())
         self.assertNotIn(a.gcode_import, entries)          # passé dans le menu Fichier
-        self.assertEqual(widgets[0].defaultWidget().text(), self.tr("gcode.generate"))
+        # Plus de « Générer le G-Code » : « Graver » calcule seul ; le calcul reste dans le menu Job (F5).
+        self.assertEqual([type(b).__name__ for b in self.toolbar.findChildren(QPushButton)], ["BuyMeACoffeeButton"])
+        self.assertIn(a.job_actions[0], self.menu_bar.job_menu.actions())
         # La connexion au graveur est passée dans le panneau machine.
         self.assertFalse(hasattr(self.toolbar, "ports_combo"))
+
+    def test_long_toolbar_puts_the_rest_under_more(self):
+        """Au-delà de VISIBLE_ACTIONS icônes, la suite va dans le menu « … » : la barre tient dans la rangée de
+        l'en-tête, et aucune icône choisie n'est perdue."""
+        from PyQt6.QtWidgets import QToolButton
+        from laser_studio.ui.app.menu.toolbar import VISIBLE_ACTIONS
+        a = self.actions
+        ids = ["quit", "separator", "save_project", "open_project", "machine_params", "test_matrix",
+               "separation", "png2svg"]
+        try:
+            self.toolbar.rebuild(ids)
+            more = [w for w in self.toolbar.findChildren(QToolButton) if w.text() == "…"]
+            self.assertEqual(len(more), 1)
+            on_bar = [x for x in self.toolbar.actions() if not x.isSeparator()]
+            self.assertIn(a.test_matrix_window, on_bar)                       # la 5ᵉ icône
+            self.assertEqual(len(set(on_bar) & {a.quit, a.save_project, a.open_project, a.machine_params_window,
+                                                a.test_matrix_window}), VISIBLE_ACTIONS)
+            self.assertEqual(more[0].menu().actions(), [a.separation_tab, a.png2svg_tab])
+        finally:
+            from laser_studio.ui.app.menu.toolbar_config import DEFAULT_ACTIONS
+            self.toolbar.rebuild(list(DEFAULT_ACTIONS))
 
     def test_image_actions_are_disabled_until_an_image_is_shown(self):
         from laser_studio.ui.app.menu import AppActions
@@ -252,7 +273,7 @@ class MenuStructureTests(unittest.TestCase):
         self.assertIn("panel.undo_requested.connect(controller.document.undo)", src)
         self.assertNotIn('QPushButton(tr("img.reset"))', src)      # seul celui de la barre d'outils reste
         self.assertNotIn("MachineProfilesPage", src)            # fenêtre Matériaux et connexion supprimée
-        for key in ("gcode.estimate", "gcode.generate", "gcode.import"):   # plus dans la colonne de gauche
+        for key in ("gcode.estimate", "gcode.import"):   # plus dans la colonne de gauche
             self.assertEqual(src.count(f'tr("{key}")'), 1, key)
 
     def test_separation_vectorization_and_relief_tabs_are_hidden_at_startup(self):
@@ -294,7 +315,7 @@ class MenuStructureTests(unittest.TestCase):
 
     def test_generate_shows_the_2d_tab_as_soon_as_it_starts(self):
         job = read(os.path.join("controllers", "job.py"))
-        start = job[:job.index("        self.worker.start()")]
+        start = job[:job.index("        worker.start()")]
         self.assertTrue(start.rstrip().endswith("self.started.emit()"))
         main = read(os.path.join("ui", "app", "main_window.py"))
         self.assertIn("self.job.started.connect(display.generation_started)", main)

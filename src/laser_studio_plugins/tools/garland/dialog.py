@@ -4,13 +4,15 @@ from __future__ import annotations
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontComboBox, QFormLayout,
+    QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout,
     QWidget,
 )
 
-from laser_studio.plugin_api import MODE_CUT, generator_error_text, plate_3d, tr
-from laser_studio.plugin_ui import ENGRAVE_MODE, TEXT_FONT, Plate3DPanel, fit_scroll_width, layer_label
+from laser_studio.plugin_api import generator_error_text, plate_3d, tr
+from laser_studio.plugin_ui import (
+    TEXT_FONT, FontComboBox, LayerPicker, PageState, Plate3DPanel, fit_scroll_width, theme_color,
+)
 
 from . import generator as gg
 from . import layout as gl
@@ -55,7 +57,7 @@ class GarlandPreview(QWidget):
     def paintEvent(self, _event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), QColor("#2b303b"))
+        p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))   # fond du thème, comme la boule et le porte-clés
         if self.result is None:
             p.setPen(QColor("#8b93a7"))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, tr("garland.preview_empty"))
@@ -98,6 +100,10 @@ class GarlandPreview(QWidget):
 class GarlandGeneratorDialog(QDialog):
     def __init__(self, parent=None, layers=None, saved_settings=None):
         super().__init__(parent)
+        # Pas de boutons à elle : « Importer », « Réinitialiser » et l'erreur sont dans le pied de la fenêtre des
+        # générateurs, qui lit page_state.
+        self.page_state = PageState(self)
+        self._error_text = ""
         self.setWindowTitle(tr("garland.title"))
         self.resize(980, 680)
         self.layers = layers or []
@@ -120,7 +126,7 @@ class GarlandGeneratorDialog(QDialog):
         font_row = QWidget()
         font_layout = QHBoxLayout(font_row)
         font_layout.setContentsMargins(0, 0, 0, 0)
-        self.combo_font = QFontComboBox()
+        self.combo_font = FontComboBox()
         self.combo_font.setCurrentFont(QFont(saved["font"]))
         self.chk_bold = QCheckBox(tr("garland.bold"))
         self.chk_bold.setChecked(bool(saved["bold"]))
@@ -242,19 +248,8 @@ class GarlandGeneratorDialog(QDialog):
 
         # -- calques
         layer_form = QFormLayout()
-        self.combo_cut_layer = QComboBox()
-        self.combo_engrave_layer = QComboBox()
-        cut_idx = eng_idx = 0
-        for i, layer in enumerate(self.layers):
-            self.combo_cut_layer.addItem(layer_label(layer), layer.id)
-            self.combo_engrave_layer.addItem(layer_label(layer), layer.id)
-            if layer.mode == MODE_CUT:
-                cut_idx = i
-            elif layer.mode == ENGRAVE_MODE:
-                eng_idx = i
-        if self.layers:
-            self.combo_cut_layer.setCurrentIndex(cut_idx)
-            self.combo_engrave_layer.setCurrentIndex(eng_idx)
+        self.combo_cut_layer = LayerPicker(self.layers, "cut")
+        self.combo_engrave_layer = LayerPicker(self.layers, "engrave")
         layer_form.addRow(tr("garland.cut_layer"), self.combo_cut_layer)
         layer_form.addRow(tr("garland.engrave_layer"), self.combo_engrave_layer)
         column.addLayout(layer_form)
@@ -265,13 +260,6 @@ class GarlandGeneratorDialog(QDialog):
         scroll.setWidget(content)
         fit_scroll_width(scroll)
         left.addWidget(scroll, 1)
-        btn_reset = QPushButton(tr("garland.reset"))
-        btn_reset.clicked.connect(self._reset_settings)
-        left.addWidget(btn_reset)
-        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        self.buttons.accepted.connect(self.accept)
-        self.buttons.rejected.connect(self.reject)
-        left.addWidget(self.buttons)
 
         right = QVBoxLayout()
         self.preview = GarlandPreview()
@@ -279,10 +267,6 @@ class GarlandGeneratorDialog(QDialog):
         flat = QVBoxLayout(page_flat)
         flat.setContentsMargins(0, 0, 0, 0)
         flat.addWidget(self.preview, 1)
-        self.lbl_error = QLabel()
-        self.lbl_error.setWordWrap(True)
-        self.lbl_error.setStyleSheet("color: #e06c75;")
-        flat.addWidget(self.lbl_error)
         self.lbl_warning = QLabel()
         self.lbl_warning.setWordWrap(True)
         self.lbl_warning.setStyleSheet("color: #e5c07b;")
@@ -482,7 +466,8 @@ class GarlandGeneratorDialog(QDialog):
                       "raster_algo": self.combo_algo.currentData() or ""})
         return saved
 
-    def _reset_settings(self):
+    def reset_settings(self):
+        """« Réinitialiser » (pied de la fenêtre des générateurs) : tous les réglages par défaut."""
         d = DEFAULT_SETTINGS
         for combo, key in ((self.combo_mode, "mode"), (self.combo_holes, "holes"),
                            (self.combo_hole_style, "hole_style"), (self.combo_socle, "socle"),
@@ -546,7 +531,7 @@ class GarlandGeneratorDialog(QDialog):
         self._dirty_3d = False
         result = self._built
         if result is None:
-            self.panel_3d.set_message(self.lbl_error.text() or tr("plate3d.empty"))
+            self.panel_3d.set_message(self._error_text or tr("plate3d.empty"))
             return
         try:
             faces = plate_3d.garland_faces(result, self.spin_thickness.value())
@@ -566,19 +551,21 @@ class GarlandGeneratorDialog(QDialog):
             self._built = result
             texture = self._raster_texture(params, result, 6.0)
             self.preview.set_result(result, texture[0] if texture else None)
-            self.lbl_error.clear()
             self.lbl_warning.setText("\n".join(garland_warning_text(w) for w in result.warnings))
-            self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(True)
+            self._show_error("")
         except gl.GarlandError as e:
             self._built = None
             self.preview.set_result(None)
             self.lbl_warning.clear()
-            self.lbl_error.setText(generator_error_text("garland", e))
-            self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
+            self._show_error(generator_error_text("garland", e))
         except Exception as e:  # noqa: BLE001  l'aperçu ne doit jamais faire tomber la fenêtre (comme les autres)
             self._built = None
             self.preview.set_result(None)
-            self.lbl_error.setText(str(e))
-            self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
+            self._show_error(str(e))
         self._dirty_3d = True
         self._show_3d_if_needed()
+
+    def _show_error(self, message):
+        """Erreur des réglages (ou "" : plus d'erreur) : dans le pied de la fenêtre des générateurs, Importer grisé."""
+        self._error_text = message
+        self.page_state.update(ready=not message, status=message, level="error" if message else "")

@@ -11,31 +11,47 @@ confirmations de sécurité.
     box.skip_home_requested.connect(launch.skip_homing)
     box.skip_resume_requested.connect(launch.decline_resume)
     launch.resume_pending.connect(box.set_resume_pending)   # job interrompu, proposé après l'étape affichée
+    launch.resume_second.connect(box.set_resume_second)     # réglages changés depuis : reprise en second bouton
+    box.resume_requested.connect(launch.resume_outdated_job)
 """
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from laser_studio.core.debug_log import get_logger
 from laser_studio.models import launch_step as ls
 from laser_studio.models import machine_state as ms
+
+log = get_logger()
 
 
 class LaunchController(QObject):
     """`connection` : MachineConnection ; `engraver` : EngraverController ; `job` : JobController ; `placement` :
-    JobPlacement ; `current_gcode()` : G-Code affiché ; `generate()` : « Générer le G-Code ».
+    JobPlacement ; `current_gcode()` : G-Code affiché ; `generate()` : « Générer le G-Code » ; `is_empty()` : le
+    dessin est vide.
 
     « Passer l'origine » (skip_homing) vaut jusqu'à la déconnexion, une alarme ou une perte de position.
     Le cadrage compte jusqu'au prochain G-Code, au prochain changement de position du job ou à la perte de la
-    connexion ou de la position : ensuite, le bouton redemande « Cadrer ». Signal changed(étape)."""
+    connexion ou de la position : ensuite, le bouton redemande « Cadrer ».
+
+    Un job interrompu se reprend toujours avec SON G-Code, tel qu'il est parti (la ligne du point d'arrêt n'aurait
+    plus la même place dans un G-Code recalculé). Si les réglages ont changé depuis (resume_outdated), le bouton
+    mène une nouvelle gravure et la reprise reste proposée à côté.
+
+    Signaux : changed(étape) ; resume_pending(bool) : un job interrompu sera proposé après l'étape affichée ;
+    resume_second(bool) : « Reprendre le job » proposé en second bouton (réglages changés depuis l'arrêt)."""
 
     changed = pyqtSignal(str)
     resume_pending = pyqtSignal(bool)
+    resume_second = pyqtSignal(bool)
 
-    def __init__(self, connection, engraver, job, placement, *, current_gcode, generate, parent=None):
+    def __init__(self, connection, engraver, job, placement, *, current_gcode, generate, is_empty=lambda: False,
+                 parent=None):
         super().__init__(parent)
         self.connection = connection
         self.engraver = engraver
         self.job = job
         self._current_gcode = current_gcode
         self._generate = generate
+        self._is_empty = is_empty
         self.framed = False
         self.computing = False
         # « Passer l'origine » : vaut jusqu'à la déconnexion, une alarme ou une perte de position ; jamais enregistré.
@@ -45,8 +61,9 @@ class LaunchController(QObject):
         self.resume_declined = False
         self._step = None
         self._pending = False
+        self._second = False
         job.started.connect(lambda: self._set_computing(True))
-        for signal in (job.generated, job.failed, job.cleared):
+        for signal in (job.generated, job.failed, job.stopped, job.cleared):
             signal.connect(lambda *_args: self._set_computing(False))
         for signal in (job.generated, job.imported, job.cleared, engraver.gcode_restored, placement.changed,
                        connection.connection_changed, connection.position_lost, engraver.disconnected):
@@ -78,18 +95,31 @@ class LaunchController(QObject):
             computing=self.computing,
             framed=self.framed,
             hold=(connection.last_state or "").startswith("Hold"),
-            resume=self._resume_wanted())
+            resume=self.resume_wanted(), empty=self._is_empty(), resume_outdated=self.resume_outdated())
 
     def _homing_needed(self):
         if self.connection.homed:
             return False
-        if self._resume_wanted():
+        if self._resume_first():
             return self.engraver.homing_supported is not False
         return self.engraver.homing_supported is True and not self.homing_skipped
 
-    def _resume_wanted(self):
+    def resume_wanted(self):
         """Un job interrompu à proposer : point de reprise d'EngraverController (celui de F8), pas refusé ici."""
         return self.engraver.resume_point is not None and not self.resume_declined
+
+    def resume_outdated(self):
+        """Vrai si les réglages ont changé depuis l'envoi du job interrompu (USB) : son G-Code n'est plus celui du
+        dessin à jour."""
+        point = self.engraver.resume_point
+        return isinstance(point, tuple) and self.job.is_stale(point[0])
+
+    def _resume_first(self):
+        """La reprise passe avant une nouvelle gravure : un job interrompu attend, réglages inchangés depuis."""
+        return self.resume_wanted() and not self.resume_outdated()
+
+    def _second_resume(self, step):
+        return ls.second_resume(step, resume=self.resume_wanted(), resume_outdated=self.resume_outdated())
 
     def _resume_available(self, available):
         if available:
@@ -104,10 +134,14 @@ class LaunchController(QObject):
         if step != self._step:
             self._step = step
             self.changed.emit(step)
-        pending = self._resume_wanted() and step not in (ls.RESUME_JOB, ls.PAUSE, ls.RESUME)
+        pending = self._resume_first() and step not in (ls.RESUME_JOB, ls.PAUSE, ls.RESUME)
         if pending != self._pending:
             self._pending = pending
             self.resume_pending.emit(pending)
+        second = self._second_resume(step)
+        if second != self._second:
+            self._second = second
+            self.resume_second.emit(second)
 
     def _set_computing(self, computing):
         self.computing = computing
@@ -120,7 +154,7 @@ class LaunchController(QObject):
     def skip_homing(self):
         """Petit bouton « Passer l'origine » : rien n'est envoyé au graveur, le bouton passe à l'étape suivante ;
         seulement si l'étape affichée et l'étape réelle sont « Origine », et jamais pendant une reprise."""
-        if self._step == ls.HOME and self._compute_step() == ls.HOME and not self._resume_wanted():
+        if self._step == ls.HOME and self._compute_step() == ls.HOME and not self._resume_first():
             self.homing_skipped = True
         self.refresh()
 
@@ -129,6 +163,13 @@ class LaunchController(QObject):
         l'étape réelle sont « Reprendre le job »."""
         if self._step == ls.RESUME_JOB and self._compute_step() == ls.RESUME_JOB:
             self.resume_declined = True
+        self.refresh()
+
+    def resume_outdated_job(self):
+        """Second bouton « Reprendre le job » (réglages changés depuis l'arrêt) : la reprise F8, avec le G-Code tel
+        qu'il est parti et ses confirmations ; seulement si ce bouton est toujours proposé."""
+        if self._second and self._second_resume(self._compute_step()):
+            self.engraver.resume()
         self.refresh()
 
     def forget_framing(self, *_args):
@@ -168,6 +209,20 @@ class LaunchController(QObject):
             engraver.resume()                             # F8 : reprise après pause, ou du job interrompu
         elif step == ls.UNLOCK:
             engraver.unlock()
+        self.refresh()
+
+    def pause_or_resume(self, wanted):
+        """Bouton Pause / Reprendre de l'en-tête (controllers/pause_all.py), sans délai de changement de rôle : ne fait
+        QUE `wanted` (ls.PAUSE : mettre en pause ; ls.RESUME : sortir de pause, jamais la reprise d'un job
+        interrompu), et seulement si l'étape recalculée au clic est celle-là. Sinon (cadrer, lancer, origine…) :
+        rien, noté au journal."""
+        step = self._compute_step()
+        if step == wanted == ls.PAUSE:
+            self.engraver.pause()
+        elif step == wanted == ls.RESUME:
+            self.engraver.resume_realtime()
+        else:
+            log.info("Lancement : %s de l'en-tête sans effet sur le panneau (étape %s)", wanted, step)
         self.refresh()
 
     def launch_without_framing(self):

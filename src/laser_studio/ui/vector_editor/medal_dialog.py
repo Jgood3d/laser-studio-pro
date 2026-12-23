@@ -1,10 +1,10 @@
 """Textes d'une médaille, en haut et en bas d'un contour fermé (MedalTextDialog)."""
 from PyQt6.QtWidgets import (
     QHBoxLayout, QFormLayout, QComboBox, QCheckBox, QDialog, QDialogButtonBox, QLineEdit,
-    QFontComboBox,
 )
 from laser_studio.i18n import tr
 from laser_studio.models.layers import LayersModel, layer_label
+from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Ancien nom du modèle des calques (models/layers.py).
@@ -21,7 +21,7 @@ class MedalTextDialog(QDialog):
         layout.addRow(tr("vector.medal.top"), self.edit_top)
         self.edit_bottom = QLineEdit()
         layout.addRow(tr("vector.medal.bottom"), self.edit_bottom)
-        self.combo_font = QFontComboBox()
+        self.combo_font = FontComboBox()
         layout.addRow(tr("vector.dlg.font"), self.combo_font)
         style_row = QHBoxLayout()
         self.chk_bold = QCheckBox(tr("vector.dlg.bold"))

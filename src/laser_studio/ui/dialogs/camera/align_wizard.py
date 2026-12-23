@@ -146,6 +146,14 @@ class WorkspaceAlignmentWizard(QDialog):
             wdg.valueChanged.connect(self._update_target_summary)
 
         # Les vrais AprilTags à graver : placés dans l'éditeur vectoriel, aux positions du plateau.
+        # Ce qu'on grave : le tag (cases noires) ou son contour (tag en négatif, pour le bois et les matières sombres).
+        self.combo_engrave = QComboBox()
+        self.combo_engrave.addItem(tr("camera.align_wizard.engrave_tag"), "tag")
+        self.combo_engrave.addItem(tr("camera.align_wizard.engrave_outline"), "outline")
+        self.combo_engrave.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_engrave.setMinimumContentsLength(24)       # le texte long ne fixe pas la largeur de la fenêtre
+        self.combo_engrave.setToolTip(tr("camera.align_wizard.engrave_tip"))
+        lay.addWidget(self.combo_engrave)
         self.btn_add_tags = QPushButton(tr("camera.align_wizard.add_tags"))
         self.btn_add_tags.clicked.connect(self._add_tags_to_editor)
         lay.addWidget(self.btn_add_tags)
@@ -435,4 +443,4 @@ class WorkspaceAlignmentWizard(QDialog):
 
     def _add_tags_to_editor(self):
         """Crée les AprilTags (gravure) dans l'éditeur vectoriel, aux positions calculées pour le plateau."""
-        self._ctrl.add_targets_to_editor(self._targets)
+        self._ctrl.add_targets_to_editor(self._targets, negative=self.combo_engrave.currentData() == "outline")

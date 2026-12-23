@@ -34,6 +34,13 @@ class QtMessageHandlerTests(unittest.TestCase):
         self.assertNotIn("grabbing the mouse", self.emit(
             "This plugin supports grabbing the mouse only for popup windows"))
 
+    def test_windows_legacy_bitmap_font_warnings_are_dropped(self):
+        self.assertNotIn("Fixedsys", self.emit(
+            'DirectWrite: CreateFontFaceFromHDC() failed (erreur) for QFontDef(Family="Fixedsys", pointsize=9)'))
+
+    def test_other_font_messages_are_still_shown(self):
+        self.assertIn("Cannot open font file\n", self.emit("Cannot open font file"))
+
     def test_other_messages_are_still_shown(self):
         self.assertIn("Something else went wrong\n", self.emit("Something else went wrong"))
 

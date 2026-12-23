@@ -20,14 +20,14 @@ TEXTS = {
     "mach.update": {"fr": "Mettre à jour", "en": "Update", "de": "Aktualisieren", "es": "Actualizar"},
     "mach.delete": {"fr": "Supprimer", "en": "Delete", "de": "Löschen", "es": "Eliminar"},
     "mach.profile_info": {
-        "fr": "Choisis une machine dans la liste pour charger ses dimensions, ou\n"
-              "crée-en une nouvelle à partir des dimensions actuelles ci-dessous.",
+        "fr": "Choisissez une machine dans la liste pour charger ses dimensions, ou\n"
+              "créez-en une nouvelle à partir des dimensions actuelles ci-dessous.",
         "en": "Choose a machine from the list to load its dimensions, or\n"
               "create a new one from the current dimensions below.",
-        "de": "Wähle eine Maschine aus der Liste, um ihre Abmessungen zu laden,\n"
-              "oder erstelle eine neue aus den aktuellen Abmessungen unten.",
-        "es": "Elige una máquina de la lista para cargar sus dimensiones, o\n"
-              "crea una nueva a partir de las dimensiones actuales de abajo.",
+        "de": "Wählen Sie eine Maschine aus der Liste, um ihre Abmessungen zu laden,\n"
+              "oder erstellen Sie eine neue aus den aktuellen Abmessungen unten.",
+        "es": "Elija una máquina de la lista para cargar sus dimensiones, o\n"
+              "cree una nueva a partir de las dimensiones actuales de abajo.",
     },
     "mach.bed_box": {
         "fr": "Dimensions du graveur (zone de travail physique)",
@@ -44,7 +44,7 @@ TEXTS = {
         "de": "Betttiefe (Y):", "es": "Profundidad de la mesa (Y):",
     },
     "mach.bed_info": {
-        "fr": "Ces dimensions décrivent la surface physique maximale de ta machine.\n"
+        "fr": "Ces dimensions décrivent la surface physique maximale de votre machine.\n"
               "Elles définissent la zone visible dans l'Éditeur Vectoriel (quadrillage)\n"
               "et servent de repère — elles sont indépendantes de la taille du dessin\n"
               "à graver, qui peut être plus petit.",
@@ -52,11 +52,11 @@ TEXTS = {
               "They define the visible area in the Vector Editor (grid) and act as a\n"
               "reference — they are independent from the size of the design to\n"
               "engrave, which can be smaller.",
-        "de": "Diese Abmessungen beschreiben die maximale physische Fläche deiner\n"
+        "de": "Diese Abmessungen beschreiben die maximale physische Fläche Ihrer\n"
               "Maschine. Sie legen den sichtbaren Bereich im Vektor-Editor (Raster)\n"
               "fest und dienen als Referenz — sie sind unabhängig von der Größe der\n"
               "zu gravierenden Zeichnung, die kleiner sein kann.",
-        "es": "Estas dimensiones describen la superficie física máxima de tu máquina.\n"
+        "es": "Estas dimensiones describen la superficie física máxima de su máquina.\n"
               "Definen el área visible en el Editor Vectorial (cuadrícula) y sirven de\n"
               "referencia — son independientes del tamaño del diseño que se va a\n"
               "grabar, que puede ser más pequeño.",
@@ -70,10 +70,10 @@ TEXTS = {
         "de": "Spotgröße (Fokus):", "es": "Tamaño del punto (focal):",
     },
     "mach.focal_help": {
-        "fr": "Diamètre du point focal de ton laser (ex: 0.06 mm pour un module\ntype Phecda). Sert à proposer pour les images un intervalle de lignes\ncalé sur cette taille de spot.",
+        "fr": "Diamètre du point focal de votre laser (ex: 0.06 mm pour un module\ntype Phecda). Sert à proposer pour les images un intervalle de lignes\ncalé sur cette taille de spot.",
         "en": "Diameter of your laser's focal point (e.g. 0.06 mm for a Phecda-type\nmodule). Used to suggest a line interval for images matched to this\nspot size.",
         "de": "Durchmesser des Laser-Brennpunkts (z. B. 0,06 mm bei einem Phecda-Modul).\nDient dazu, für Bilder einen zu dieser Spotgröße passenden\nZeilenabstand vorzuschlagen.",
-        "es": "Diámetro del punto focal de tu láser (ej.: 0,06 mm para un módulo tipo\nPhecda). Sirve para proponer para las imágenes un intervalo de líneas\najustado a ese tamaño de punto.",
+        "es": "Diámetro del punto focal de su láser (ej.: 0,06 mm para un módulo tipo\nPhecda). Sirve para proponer para las imágenes un intervalo de líneas\najustado a ese tamaño de punto.",
     },
     "mach.limits_box": {
         "fr": "Limites de la machine (pour information)", "en": "Machine limits (for information)",
@@ -88,7 +88,7 @@ TEXTS = {
         "de": "Beschleunigung:", "es": "Aceleración:",
     },
     "mach.limits_info": {
-        "fr": "Ces valeurs servent à t'avertir si une vitesse configurée dépasse\n"
+        "fr": "Ces valeurs servent à vous avertir si une vitesse configurée dépasse\n"
               "les capacités de la machine active, et à estimer la durée des\n"
               "gravures (si la config GRBL n'a pas été lue). Elles ne modifient\n"
               "pas les réglages GRBL eux-mêmes ($110/$120 etc.).",
@@ -96,11 +96,11 @@ TEXTS = {
               "the active machine's capabilities, and to estimate job durations\n"
               "(if the GRBL config has not been read). They do not change the\n"
               "GRBL settings themselves ($110/$120 etc.).",
-        "de": "Diese Werte dienen dazu, dich zu warnen, wenn eine eingestellte Geschwindigkeit\n"
+        "de": "Diese Werte dienen dazu, Sie zu warnen, wenn eine eingestellte Geschwindigkeit\n"
               "die Fähigkeiten der aktiven Maschine übersteigt, und um die Gravurdauer zu\n"
               "schätzen (wenn die GRBL-Konfiguration nicht gelesen wurde). Sie ändern nicht\n"
               "die GRBL-Einstellungen selbst ($110/$120 usw.).",
-        "es": "Estos valores sirven para avisarte si una velocidad configurada\n"
+        "es": "Estos valores sirven para avisarle si una velocidad configurada\n"
               "supera las capacidades de la máquina activa, y para estimar la\n"
               "duración de los grabados (si no se ha leído la config GRBL). No\n"
               "modifican los ajustes de GRBL en sí ($110/$120, etc.).",
@@ -117,10 +117,10 @@ TEXTS = {
         "es": "Desplazamiento de líneas de retorno:",
     },
     "ui.scan_offset_tip": {
-        "fr": "Décale les lignes gravées en balayage retour (droite → gauche) par rapport à l'aller, pour corriger le jeu mécanique et le délai d'allumage du laser. Positif = vers la droite. Pour trouver la bonne valeur, grave le motif de test et choisis la colonne au bord le plus droit.",
+        "fr": "Décale les lignes gravées en balayage retour (droite → gauche) par rapport à l'aller, pour corriger le jeu mécanique et le délai d'allumage du laser. Positif = vers la droite. Pour trouver la bonne valeur, gravez le motif de test et choisissez la colonne au bord le plus droit.",
         "en": "Shifts the lines engraved on the return pass (right → left) relative to the forward pass, to compensate for mechanical play and the laser's turn-on delay. Positive = to the right. To find the right value, engrave the test pattern and pick the column with the straightest edge.",
-        "de": "Verschiebt die im Rücklauf (rechts → links) gravierten Zeilen gegenüber dem Hinlauf, um mechanisches Spiel und die Einschaltverzögerung des Lasers auszugleichen. Positiv = nach rechts. Um den richtigen Wert zu finden, graviere das Testmuster und wähle die Spalte mit der geradesten Kante.",
-        "es": "Desplaza las líneas grabadas en la pasada de retorno (derecha → izquierda) respecto a la de ida, para compensar el juego mecánico y el retardo de encendido del láser. Positivo = hacia la derecha. Para encontrar el valor correcto, graba el patrón de prueba y elige la columna con el borde más recto.",
+        "de": "Verschiebt die im Rücklauf (rechts → links) gravierten Zeilen gegenüber dem Hinlauf, um mechanisches Spiel und die Einschaltverzögerung des Lasers auszugleichen. Positiv = nach rechts. Um den richtigen Wert zu finden, gravieren Sie das Testmuster und wählen Sie die Spalte mit der geradesten Kante.",
+        "es": "Desplaza las líneas grabadas en la pasada de retorno (derecha → izquierda) respecto a la de ida, para compensar el juego mecánico y el retardo de encendido del láser. Positivo = hacia la derecha. Para encontrar el valor correcto, grabe el patrón de prueba y elija la columna con el borde más recto.",
     },
     "gen.bidir_test_title": {
         "fr": "Test aller/retour",
@@ -129,10 +129,10 @@ TEXTS = {
         "es": "Prueba de ida y vuelta",
     },
     "gen.bidir_test_body": {
-        "fr": "Le motif est prêt (aperçu 2D et console).\n\nGrave-le avec la vitesse et la puissance habituelles. Repère ensuite le numéro de la colonne dont le bord vertical est le plus droit, sans dents de scie : la colonne 9 correspond à 0,00 mm, et chaque colonne décale de 0,05 mm (colonne 1 = -0,40 mm, colonne 17 = +0,40 mm).\n\nSaisis cette valeur dans « Décalage lignes retour ».",
+        "fr": "Le motif est prêt (aperçu 2D et console).\n\nGravez-le avec la vitesse et la puissance habituelles. Repérez ensuite le numéro de la colonne dont le bord vertical est le plus droit, sans dents de scie : la colonne 9 correspond à 0,00 mm, et chaque colonne décale de 0,05 mm (colonne 1 = -0,40 mm, colonne 17 = +0,40 mm).\n\nSaisissez cette valeur dans « Décalage lignes retour ».",
         "en": "The pattern is ready (2D preview and console).\n\nEngrave it with your usual speed and power. Then find the number of the column whose vertical edge is the straightest, without a saw-tooth look: column 9 is 0.00 mm, and each column shifts by 0.05 mm (column 1 = -0.40 mm, column 17 = +0.40 mm).\n\nEnter that value in “Return-line offset”.",
-        "de": "Das Muster ist fertig (2D-Vorschau und Konsole).\n\nGraviere es mit deiner üblichen Geschwindigkeit und Leistung. Suche dann die Nummer der Spalte, deren senkrechte Kante am geradesten ist, ohne Sägezahn: Spalte 9 entspricht 0,00 mm, jede Spalte verschiebt um 0,05 mm (Spalte 1 = -0,40 mm, Spalte 17 = +0,40 mm).\n\nTrage diesen Wert bei „Versatz der Rücklauf-Zeilen“ ein.",
-        "es": "El patrón está listo (vista previa 2D y consola).\n\nGrábalo con tu velocidad y potencia habituales. Después busca el número de la columna cuyo borde vertical sea el más recto, sin efecto de sierra: la columna 9 equivale a 0,00 mm y cada columna desplaza 0,05 mm (columna 1 = -0,40 mm, columna 17 = +0,40 mm).\n\nIntroduce ese valor en «Desplazamiento de líneas de retorno».",
+        "de": "Das Muster ist fertig (2D-Vorschau und Konsole).\n\nGravieren Sie es mit Ihrer üblichen Geschwindigkeit und Leistung. Suchen Sie dann die Nummer der Spalte, deren senkrechte Kante am geradesten ist, ohne Sägezahn: Spalte 9 entspricht 0,00 mm, jede Spalte verschiebt um 0,05 mm (Spalte 1 = -0,40 mm, Spalte 17 = +0,40 mm).\n\nTragen Sie diesen Wert bei „Versatz der Rücklauf-Zeilen“ ein.",
+        "es": "El patrón está listo (vista previa 2D y consola).\n\nGrábelo con su velocidad y potencia habituales. Después busque el número de la columna cuyo borde vertical sea el más recto, sin efecto de sierra: la columna 9 equivale a 0,00 mm y cada columna desplaza 0,05 mm (columna 1 = -0,40 mm, columna 17 = +0,40 mm).\n\nIntroduzca ese valor en «Desplazamiento de líneas de retorno».",
     },
     # --- Ordre de découpe sûr ---
     "ui.safe_cut_order": {
@@ -162,10 +162,10 @@ TEXTS = {
               "guarda en el proyecto.",
     },
     "ui.safe_cut_order_tip": {
-        "fr": "Les calques de gravure et de marquage passent avant les calques de découpe, et dans un calque de découpe les contours intérieurs (trous, détails) sont coupés avant ceux qui les contiennent : la pièce ne bouge ni ne bascule avant que ses détails soient faits. Décoche pour suivre strictement l'ordre de la liste des calques.",
+        "fr": "Les calques de gravure et de marquage passent avant les calques de découpe, et dans un calque de découpe les contours intérieurs (trous, détails) sont coupés avant ceux qui les contiennent : la pièce ne bouge ni ne bascule avant que ses détails soient faits. Décochez pour suivre strictement l'ordre de la liste des calques.",
         "en": "Engraving and marking layers run before cutting layers, and within a cutting layer inner outlines (holes, details) are cut before the outlines containing them: the part does not move or tip over before its details are done. Uncheck to follow the layer list order strictly.",
-        "de": "Gravur- und Markierungsebenen laufen vor den Schneideebenen, und innerhalb einer Schneideebene werden innere Konturen (Löcher, Details) vor den umgebenden geschnitten: das Teil verrutscht oder kippt nicht, bevor seine Details fertig sind. Deaktiviere es, um die Ebenenreihenfolge strikt einzuhalten.",
-        "es": "Las capas de grabado y marcado se ejecutan antes que las de corte, y dentro de una capa de corte los contornos interiores (agujeros, detalles) se cortan antes que los que los contienen: la pieza no se mueve ni se vuelca antes de terminar sus detalles. Desmarca para seguir estrictamente el orden de la lista de capas.",
+        "de": "Gravur- und Markierungsebenen laufen vor den Schneideebenen, und innerhalb einer Schneideebene werden innere Konturen (Löcher, Details) vor den umgebenden geschnitten: das Teil verrutscht oder kippt nicht, bevor seine Details fertig sind. Deaktivieren Sie es, um die Ebenenreihenfolge strikt einzuhalten.",
+        "es": "Las capas de grabado y marcado se ejecutan antes que las de corte, y dentro de una capa de corte los contornos interiores (agujeros, detalles) se cortan antes que los que los contienen: la pieza no se mueve ni se vuelca antes de terminar sus detalles. Desmarque para seguir estrictamente el orden de la lista de capas.",
     },
     "ui.job_position_box": {
         "fr": "Position du job sur le plateau", "en": "Job Position on the Bed",
@@ -233,12 +233,6 @@ TEXTS = {
         "en": "Estimate engraving time (quick, without generating)",
         "de": "Gravurzeit schätzen (schnell, ohne Generierung)",
         "es": "Estimar el tiempo de grabado (rápido, sin generar)",
-    },
-    "gcode.generate": {
-        "fr": "GÉNÉRER LE G-CODE",
-        "en": "GENERATE G-CODE",
-        "de": "G-CODE GENERIEREN",
-        "es": "GENERAR G-CODE",
     },
     "gcode.import": {
         "fr": "Importer un G-Code existant (.gcode/.nc/.txt)",
@@ -330,10 +324,22 @@ TEXTS = {
         "fr": "G-Code à régénérer", "en": "G-Code out of date", "de": "G-Code veraltet", "es": "G-Code desactualizado",
     },
     "laser.stale_gcode_body": {
-        "fr": "Des réglages ont changé depuis la génération de ce G-Code (calque, taille, position, image ou dessin) : il ne correspond plus à ce qui est affiché.\n\nRégénérez-le (F5) avant d'envoyer, sauf si c'est voulu.\n\nEnvoyer quand même l'ancien G-Code ?",
-        "en": "Settings have changed since this G-Code was generated (layer, size, position, image or drawing): it no longer matches what is shown.\n\nGenerate it again (F5) before sending, unless this is intended.\n\nSend the old G-Code anyway?",
-        "de": "Seit der Erzeugung dieses G-Codes haben sich Einstellungen geändert (Ebene, Größe, Position, Bild oder Zeichnung): Er entspricht nicht mehr dem Angezeigten.\n\nVor dem Senden neu erzeugen (F5), außer es ist so gewollt.\n\nDen alten G-Code trotzdem senden?",
-        "es": "Los ajustes han cambiado desde que se generó este G-Code (capa, tamaño, posición, imagen o dibujo): ya no corresponde a lo que se muestra.\n\nVuelva a generarlo (F5) antes de enviar, salvo que sea intencionado.\n\n¿Enviar el G-Code antiguo de todos modos?",
+        "fr": "Le dessin ou des réglages ont changé depuis le calcul de ce G-Code : il ne correspond plus à ce qui est affiché, il n'est donc pas envoyé.\n\nRecalculez-le (F5, ou ouvrez « Graver »), puis recommencez.",
+        "en": "The drawing or some settings have changed since this G-Code was calculated: it no longer matches what is shown, so it is not sent.\n\nRecalculate it (F5, or open \"Engrave\"), then try again.",
+        "de": "Die Zeichnung oder Einstellungen haben sich seit der Berechnung dieses G-Codes geändert: Er entspricht nicht mehr dem Angezeigten und wird daher nicht gesendet.\n\nBerechnen Sie ihn neu (F5 oder „Gravieren“ öffnen) und versuchen Sie es dann erneut.",
+        "es": "El dibujo o algunos ajustes han cambiado desde el cálculo de este G-Code: ya no corresponde a lo que se muestra, por eso no se envía.\n\nVuelva a calcularlo (F5, o abra «Grabar») e inténtelo de nuevo.",
+    },
+    "laser.computing_title": {
+        "fr": "Calcul en cours",
+        "en": "Calculation in progress",
+        "de": "Berechnung läuft",
+        "es": "Cálculo en curso",
+    },
+    "laser.computing_body": {
+        "fr": "Le G-Code est en cours de calcul : rien n'est envoyé avant la fin. Attendez la fin du calcul, ou annulez-le, puis recommencez.",
+        "en": "The G-Code is being calculated: nothing is sent before it ends. Wait for the calculation to end, or cancel it, then try again.",
+        "de": "Der G-Code wird gerade berechnet: Vorher wird nichts gesendet. Warten Sie das Ende der Berechnung ab oder brechen Sie sie ab und versuchen Sie es dann erneut.",
+        "es": "El G-Code se está calculando: no se envía nada antes de que termine. Espere a que acabe el cálculo, o cancélelo, e inténtelo de nuevo.",
     },
     "laser.resume_alarm": {
         "fr": "Le graveur est en alarme après l'arrêt : sa position n'est plus sûre.\n\nFaites d'abord un homing (recommandé) ou déverrouillez-le, puis cliquez de nouveau sur « Reprendre ».",
@@ -350,12 +356,6 @@ TEXTS = {
     "laser.check_title": {
         "fr": "⚠ À vérifier avant de lancer :", "en": "⚠ Check before starting:",
         "de": "⚠ Vor dem Start prüfen:", "es": "⚠ Revisar antes de lanzar:",
-    },
-    "laser.check_stale": {
-        "fr": "le G-Code ne correspond plus aux réglages (un calque, la taille, l'image ou le dessin a changé) : régénérez-le avec F5.",
-        "en": "the G-Code no longer matches the settings (a layer, the size, the image or the drawing changed): generate it again with F5.",
-        "de": "der G-Code passt nicht mehr zu den Einstellungen (Ebene, Größe, Bild oder Zeichnung geändert): mit F5 neu erzeugen.",
-        "es": "el G-Code ya no corresponde a los ajustes (cambió una capa, el tamaño, la imagen o el dibujo): vuelva a generarlo con F5.",
     },
     "laser.check_not_homed": {
         "fr": "aucun homing ($H) depuis la connexion : la pièce peut être gravée décalée.",
@@ -422,7 +422,7 @@ TEXTS = {
         "es": "No se ha realizado ningún homing ($H) desde la conexión con la máquina.\n\nSin una referencia fiable, la posición de la pieza grabada puede estar desplazada.\n\n¿Continuar de todos modos?",
     },
     "laser.reconnecting": {
-        "fr": ">>> Connexion USB perdue — tentative de reconnexion automatique...",
+        "fr": ">>> Connexion USB perdue — tentative de reconnexion automatique…",
         "en": ">>> USB connection lost — attempting automatic reconnection...",
         "de": ">>> USB-Verbindung verloren — automatischer Wiederverbindungsversuch...",
         "es": ">>> Conexión USB perdida — intentando reconectar automáticamente...",
@@ -438,10 +438,10 @@ TEXTS = {
         "de": "Verbindung wiederhergestellt", "es": "Conexión restablecida",
     },
     "laser.reconnect_success_body": {
-        "fr": "La liaison USB a été rétablie automatiquement.\n\nLe job a été arrêté par sécurité : la position de la machine n'est plus fiable après une coupure. Vérifie la position et refais un homing ($H) avant de relancer.",
+        "fr": "La liaison USB a été rétablie automatiquement.\n\nLe job a été arrêté par sécurité : la position de la machine n'est plus fiable après une coupure. Vérifiez la position et refaites un homing ($H) avant de relancer.",
         "en": "The USB link was automatically restored.\n\nThe job was stopped for safety: the machine's position is no longer reliable after a disconnection. Check the position and re-home ($H) before restarting.",
         "de": "Die USB-Verbindung wurde automatisch wiederhergestellt.\n\nDer Job wurde aus Sicherheitsgründen gestoppt: Die Maschinenposition ist nach einer Unterbrechung nicht mehr zuverlässig. Position prüfen und vor dem Neustart erneut referenzieren ($H).",
-        "es": "El enlace USB se restableció automáticamente.\n\nEl trabajo se detuvo por seguridad: la posición de la máquina ya no es fiable tras una desconexión. Verifica la posición y vuelve a hacer homing ($H) antes de reiniciar.",
+        "es": "El enlace USB se restableció automáticamente.\n\nEl trabajo se detuvo por seguridad: la posición de la máquina ya no es fiable tras una desconexión. Verifique la posición y vuelva a hacer homing ($H) antes de reiniciar.",
     },
     "laser.reconnect_failed": {
         "fr": ">>> Échec de la reconnexion USB automatique.",
@@ -454,10 +454,10 @@ TEXTS = {
         "de": "Wiederverbindung nicht möglich", "es": "Reconexión imposible",
     },
     "laser.reconnect_failed_body": {
-        "fr": "Impossible de rétablir la connexion USB après plusieurs tentatives.\n\nVérifie le câble, le port, et reconnecte-toi manuellement.",
+        "fr": "Impossible de rétablir la connexion USB après plusieurs tentatives.\n\nVérifiez le câble, le port, et reconnectez-vous manuellement.",
         "en": "Could not restore the USB connection after several attempts.\n\nCheck the cable, the port, and reconnect manually.",
         "de": "Die USB-Verbindung konnte nach mehreren Versuchen nicht wiederhergestellt werden.\n\nKabel und Port prüfen und manuell erneut verbinden.",
-        "es": "No se pudo restablecer la conexión USB tras varios intentos.\n\nRevisa el cable, el puerto, y reconéctate manualmente.",
+        "es": "No se pudo restablecer la conexión USB tras varios intentos.\n\nRevise el cable, el puerto, y vuelva a conectarse manualmente.",
     },
     "laser.busy_title": {
         "fr": "Graveur occupé",
@@ -466,10 +466,10 @@ TEXTS = {
         "es": "Grabador ocupado",
     },
     "laser.busy": {
-        "fr": "Un job ou une commande est en cours d'envoi. Attends la fin (ou arrête-le) avant d'envoyer autre chose.",
+        "fr": "Un job ou une commande est en cours d'envoi. Attendez la fin (ou arrêtez-le) avant d'envoyer autre chose.",
         "en": "A job or a command is being sent. Wait until it ends (or stop it) before sending anything else.",
-        "de": "Ein Auftrag oder Befehl wird gerade gesendet. Warte das Ende ab (oder stoppe ihn), bevor du etwas anderes sendest.",
-        "es": "Se está enviando un trabajo o un comando. Espera a que termine (o deténlo) antes de enviar otra cosa.",
+        "de": "Ein Auftrag oder Befehl wird gerade gesendet. Warten Sie das Ende ab (oder stoppen Sie ihn), bevor Sie etwas anderes senden.",
+        "es": "Se está enviando un trabajo o un comando. Espere a que termine (o deténgalo) antes de enviar otra cosa.",
     },
     "laser.alarm_title": {
         "fr": "Graveur en alarme",
@@ -478,22 +478,22 @@ TEXTS = {
         "es": "Grabador en alarma",
     },
     "laser.alarm_blocked": {
-        "fr": "Le graveur est en alarme (fin de course, reset pendant un mouvement…). Déverrouille-le ou fais un homing avant de le déplacer ou d'envoyer un job.",
+        "fr": "Le graveur est en alarme (fin de course, reset pendant un mouvement…). Déverrouillez-le ou faites un homing avant de le déplacer ou d'envoyer un job.",
         "en": "The engraver is in alarm (limit switch, reset while moving…). Unlock it or home it before moving it or sending a job.",
-        "de": "Das Graviergerät ist im Alarm (Endschalter, Reset während einer Bewegung…). Entsperre es oder führe eine Referenzfahrt aus, bevor du es bewegst oder einen Auftrag sendest.",
-        "es": "El grabador está en alarma (final de carrera, reinicio en movimiento…). Desbloquéalo o haz un homing antes de moverlo o de enviar un trabajo.",
+        "de": "Das Graviergerät ist im Alarm (Endschalter, Reset während einer Bewegung…). Entsperren Sie es oder führen Sie eine Referenzfahrt aus, bevor Sie es bewegen oder einen Auftrag senden.",
+        "es": "El grabador está en alarma (final de carrera, reinicio en movimiento…). Desbloquéelo o haga un homing antes de moverlo o de enviar un trabajo.",
     },
     "laser.connect_first": {
-        "fr": "Connecte d'abord le laser.",
+        "fr": "Connectez d'abord le laser.",
         "en": "Connect the laser first.",
-        "de": "Verbinde zuerst den Laser.",
-        "es": "Conecta primero el láser.",
+        "de": "Verbinden Sie zuerst den Laser.",
+        "es": "Conecte primero el láser.",
     },
     "laser.connect_via_usb": {
-        "fr": "Connecte le laser via USB.",
+        "fr": "Connectez le laser via USB.",
         "en": "Connect the laser via USB.",
-        "de": "Verbinde den Laser über USB.",
-        "es": "Conecta el láser mediante USB.",
+        "de": "Verbinden Sie den Laser über USB.",
+        "es": "Conecte el láser mediante USB.",
     },
     "laser.no_port_title": {
         "fr": "Erreur",
@@ -532,21 +532,21 @@ TEXTS = {
         "es": "Confirmar inicio",
     },
     "laser.confirm_body": {
-        "fr": "Le laser va démarrer.\n\nVérifie que :\n- la zone de travail est dégagée,\n- le capot/protection est en place,\n- tu portes une protection oculaire adaptée.\n\nLancer le job maintenant ?",
+        "fr": "Le laser va démarrer.\n\nVérifiez que :\n- la zone de travail est dégagée,\n- le capot/protection est en place,\n- vous portez une protection oculaire adaptée.\n\nLancer le job maintenant ?",
         "en": "The laser is about to start.\n\nMake sure that:\n"
               "- the work area is clear,\n"
               "- the cover/protection is in place,\n"
               "- you are wearing suitable eye protection.\n\n"
               "Start the job now?",
-        "de": "Der Laser wird gestartet.\n\nStelle sicher, dass:\n"
+        "de": "Der Laser wird gestartet.\n\nStellen Sie sicher, dass:\n"
               "- der Arbeitsbereich frei ist,\n"
               "- die Abdeckung/Schutzvorrichtung angebracht ist,\n"
-              "- du geeigneten Augenschutz trägst.\n\n"
+              "- Sie geeigneten Augenschutz tragen.\n\n"
               "Job jetzt starten?",
-        "es": "El láser va a iniciarse.\n\nComprueba que:\n"
+        "es": "El láser va a iniciarse.\n\nCompruebe que:\n"
               "- el área de trabajo está despejada,\n"
               "- la cubierta/protección está colocada,\n"
-              "- llevas protección ocular adecuada.\n\n"
+              "- lleva protección ocular adecuada.\n\n"
               "¿Iniciar el trabajo ahora?",
     },
     "laser.finished_title": {
@@ -568,14 +568,14 @@ TEXTS = {
         "es": "Trabajo interrumpido",
     },
     "laser.interrupted": {
-        "fr": "L'envoi du G-Code a été interrompu (erreur GRBL, alarme, perte de connexion ou arrêt manuel). Consulte la console avant de relancer.",
+        "fr": "L'envoi du G-Code a été interrompu (erreur GRBL, alarme, perte de connexion ou arrêt manuel). Consultez la console avant de relancer.",
         "en": "G-Code transmission was interrupted (GRBL error, alarm, lost "
               "connection, or manual stop). Check the console before restarting.",
         "de": "Die G-Code-Übertragung wurde unterbrochen (GRBL-Fehler, Alarm, "
-              "Verbindungsverlust oder manueller Stopp). Prüfe die Konsole vor "
+              "Verbindungsverlust oder manueller Stopp). Prüfen Sie die Konsole vor "
               "einem Neustart.",
         "es": "El envío del G-Code se interrumpió (error GRBL, alarma, pérdida "
-              "de conexión o parada manual). Consulta la consola antes de reiniciar.",
+              "de conexión o parada manual). Consulte la consola antes de reiniciar.",
     },
     "laser.grbl_dynamic_off_title": {
         "fr": "Mode laser GRBL désactivé",
@@ -590,7 +590,7 @@ TEXTS = {
               "rester actif pendant les déplacements rapides (G0) dans certains "
               "G-Codes générés (mode M4), ce qui peut créer des marques de "
               "brûlure indésirables.\n\n"
-              "Pour l'activer, envoie la commande $32=1 dans la console "
+              "Pour l'activer, envoyez la commande $32=1 dans la console "
               "ci-dessous, puis $$ pour vérifier.",
         "en": "GRBL setting $32 (laser mode) is not enabled on this machine "
               "(current value: {value}).\n\n"
@@ -605,7 +605,7 @@ TEXTS = {
               "Andernfalls kann der Laser bei schnellen Bewegungen (G0) in "
               "bestimmten G-Code-Dateien (M4-Modus) aktiv bleiben und "
               "unerwünschte Brandspuren verursachen.\n\n"
-              "Sende zum Aktivieren den Befehl $32=1 in der Konsole und danach "
+              "Senden Sie zum Aktivieren den Befehl $32=1 in der Konsole und danach "
               "$$, um die Einstellung zu prüfen.",
         "es": "El ajuste GRBL $32 (modo láser) no está activado en esta máquina "
               "(valor actual: {value}).\n\n"
@@ -613,7 +613,7 @@ TEXTS = {
               "láser puede permanecer activo durante los movimientos rápidos "
               "(G0) en algunos G-Codes generados (modo M4), causando marcas de "
               "quemado no deseadas.\n\n"
-              "Para activarlo, envía el comando $32=1 en la consola y después "
+              "Para activarlo, envíe el comando $32=1 en la consola y después "
               "$$ para comprobarlo.",
     },
     "laser.grbl_mode_unknown": {
@@ -678,8 +678,8 @@ TEXTS = {
         "fr": "Le graveur ne renvoie pas le réglage $32 : impossible de vérifier que le "
               "mode laser est actif.\n\n"
               "Sans ce mode, en M4, le laser peut rester allumé pendant les déplacements "
-              "rapides (G0) et laisser des traces de brûlure. Vérifie la documentation "
-              "de ton graveur avant de lancer un job.",
+              "rapides (G0) et laisser des traces de brûlure. Vérifiez la documentation "
+              "de votre graveur avant de lancer un job.",
         "en": "The engraver does not report the $32 setting: unable to check that "
               "laser mode is on.\n\n"
               "Without this mode, in M4, the laser may stay on during rapid moves (G0) "
@@ -688,13 +688,13 @@ TEXTS = {
         "de": "Der Graveur meldet die Einstellung $32 nicht: Es lässt sich nicht prüfen, "
               "ob der Lasermodus aktiv ist.\n\n"
               "Ohne diesen Modus kann der Laser in M4 bei Eilbewegungen (G0) eingeschaltet "
-              "bleiben und Brandspuren hinterlassen. Prüfe die Dokumentation deines "
-              "Graveurs, bevor du einen Auftrag startest.",
+              "bleiben und Brandspuren hinterlassen. Prüfen Sie die Dokumentation Ihres "
+              "Graveurs, bevor Sie einen Auftrag starten.",
         "es": "El grabador no devuelve el ajuste $32: no se puede comprobar que el "
               "modo láser esté activo.\n\n"
               "Sin este modo, en M4, el láser puede quedar encendido durante los "
-              "desplazamientos rápidos (G0) y dejar marcas de quemado. Consulta la "
-              "documentación de tu grabador antes de lanzar un trabajo.",
+              "desplazamientos rápidos (G0) y dejar marcas de quemado. Consulte la "
+              "documentación de su grabador antes de lanzar un trabajo.",
     },
     "laser.grbl_paused": {
         "fr": "Le graveur est en pause (Hold) : cliquez sur « Reprendre » (bouton vert ▶, F8) pour l'en sortir ; ses réglages seront lus ensuite.",
@@ -710,7 +710,7 @@ TEXTS = {
     },
     "laser.grbl_no_answer": {
         "fr": "Le port {port} est ouvert, mais aucun graveur GRBL n'y répond.\n\n"
-              "Vérifie que le graveur est allumé et branché, et que le bon port est "
+              "Vérifiez que le graveur est allumé et branché, et que le bon port est "
               "choisi dans la liste (en général /dev/ttyUSB… ou /dev/ttyACM… sous "
               "Linux, COM… sous Windows). Rien ne sera gravé tant qu'il ne répond pas.",
         "en": "Port {port} is open, but no GRBL engraver answers on it.\n\n"
@@ -718,11 +718,11 @@ TEXTS = {
               "port is selected in the list (usually /dev/ttyUSB… or /dev/ttyACM… on "
               "Linux, COM… on Windows). Nothing will be engraved until it answers.",
         "de": "Der Port {port} ist geöffnet, aber kein GRBL-Graveur antwortet.\n\n"
-              "Prüfe, ob der Graveur eingeschaltet und angeschlossen ist und der richtige "
+              "Prüfen Sie, ob der Graveur eingeschaltet und angeschlossen ist und der richtige "
               "Port in der Liste gewählt ist (meist /dev/ttyUSB… oder /dev/ttyACM… unter "
               "Linux, COM… unter Windows). Solange er nicht antwortet, wird nichts graviert.",
         "es": "El puerto {port} está abierto, pero ningún grabador GRBL responde.\n\n"
-              "Comprueba que el grabador está encendido y conectado, y que el puerto "
+              "Compruebe que el grabador está encendido y conectado, y que el puerto "
               "elegido en la lista es el correcto (normalmente /dev/ttyUSB… o /dev/ttyACM… "
               "en Linux, COM… en Windows). No se grabará nada mientras no responda.",
     },
@@ -841,10 +841,10 @@ TEXTS = {
     },
     # --- File d'attente ---
     "queue.no_gcode": {
-        "fr": "Aucun G-Code à ajouter (génère d'abord un job).",
+        "fr": "Aucun G-Code à ajouter (générez d'abord un job).",
         "en": "No G-Code to add (generate a job first).",
         "de": "Kein G-Code zum Hinzufügen (erst einen Job erzeugen).",
-        "es": "No hay G-Code para añadir (primero genera un trabajo).",
+        "es": "No hay G-Code para añadir (primero genere un trabajo).",
     },
     "queue.empty_title": {
         "fr": "File d'attente",
@@ -853,10 +853,10 @@ TEXTS = {
         "es": "Cola de trabajos",
     },
     "queue.usb_connect": {
-        "fr": "Connecte le laser en USB.",
+        "fr": "Connectez le laser en USB.",
         "en": "Please connect the laser via USB.",
-        "de": "Bitte verbinde den Laser per USB.",
-        "es": "Por favor, conecta el láser por USB.",
+        "de": "Bitte verbinden Sie den Laser per USB.",
+        "es": "Por favor, conecte el láser por USB.",
     },
     "queue.confirm_title": {
         "fr": "Lancer la file d'attente",
@@ -866,10 +866,10 @@ TEXTS = {
     },
     "queue.confirm_body": {
         "fr": "{count} job(s) vont être envoyés l'un après l'autre.\n\n"
-              "Vérifie que :\n"
+              "Vérifiez que :\n"
               "- la zone de travail est dégagée entre chaque pièce,\n"
               "- le capot/protection est en place,\n"
-              "- tu portes une protection oculaire adaptée.\n\n"
+              "- vous portez une protection oculaire adaptée.\n\n"
               "Lancer la file maintenant ?",
         "en": "{count} job(s) will be sent one after another.\n\n"
               "Make sure that:\n"
@@ -878,16 +878,16 @@ TEXTS = {
               "- you are wearing suitable eye protection.\n\n"
               "Start the queue now?",
         "de": "{count} Job(s) werden nacheinander gesendet.\n\n"
-              "Vergewissere dich, dass:\n"
+              "Vergewissern Sie sich, dass:\n"
               "- der Arbeitsbereich zwischen den einzelnen Teilen frei ist,\n"
               "- die Abdeckung/Schutzvorrichtung sitzt,\n"
-              "- du geeigneten Augenschutz trägst.\n\n"
+              "- Sie geeigneten Augenschutz tragen.\n\n"
               "Warteschlange jetzt starten?",
         "es": "Se enviarán {count} trabajo(s) uno tras otro.\n\n"
-              "Comprueba que:\n"
+              "Compruebe que:\n"
               "- el área de trabajo está despejada entre cada pieza,\n"
               "- la cubierta/protección está colocada,\n"
-              "- llevas protección ocular adecuada.\n\n"
+              "- lleva protección ocular adecuada.\n\n"
               "¿Iniciar la cola ahora?",
     },
     "queue.done_title": {
@@ -938,18 +938,24 @@ TEXTS = {
         "de": "Warteschlange unterbrochen",
         "es": "Cola interrumpida",
     },
+    "follow.queue_job": {
+        "fr": "Job {index}/{count} : {name}",
+        "en": "Job {index}/{count}: {name}",
+        "de": "Auftrag {index}/{count}: {name}",
+        "es": "Trabajo {index}/{count}: {name}",
+    },
     "queue.stopped_body": {
         "fr": "Un job de la file a été interrompu (erreur GRBL, alarme, perte de "
-              "connexion ou arrêt manuel). La file est arrêtée — consulte la "
+              "connexion ou arrêt manuel). La file est arrêtée — consultez la "
               "console avant de relancer.",
         "en": "A queued job was interrupted (GRBL error, alarm, lost connection, "
               "or manual stop). The queue has stopped — check the console before "
               "restarting.",
         "de": "Ein Job in der Warteschlange wurde unterbrochen (GRBL-Fehler, Alarm, "
               "Verbindungsabbruch oder manueller Stopp). Die Warteschlange wurde "
-              "gestoppt — prüfe die Konsole, bevor du erneut startest.",
+              "gestoppt — prüfen Sie die Konsole, bevor Sie erneut starten.",
         "es": "Un trabajo de la cola fue interrumpido (error GRBL, alarma, pérdida "
-              "de conexión o parada manual). La cola se ha detenido — consulta la "
+              "de conexión o parada manual). La cola se ha detenido — consulte la "
               "consola antes de reiniciar.",
     },
     # --- Génération et export G-Code ---
@@ -960,10 +966,10 @@ TEXTS = {
         "es": "G-Code vacío",
     },
     "gcode.empty_export": {
-        "fr": "Génère d'abord le job G-Code avant de l'exporter.",
-        "en": "Generate the G-Code job before exporting it.",
-        "de": "Generiere zuerst den G-Code-Job, bevor du ihn exportierst.",
-        "es": "Genera primero el trabajo G-Code antes de exportarlo.",
+        "fr": "Aucun G-Code à exporter : ouvrez « Graver » pour le calculer, ou utilisez Job › Générer le G-Code (F5).",
+        "en": "No G-Code to export: open “Engrave” to compute it, or use Job › Generate G-Code (F5).",
+        "de": "Kein G-Code zum Exportieren: Öffnen Sie „Gravieren“, um ihn zu berechnen, oder nutzen Sie Job › G-Code erzeugen (F5).",
+        "es": "No hay G-Code para exportar: abra «Grabar» para calcularlo o use Trabajo › Generar el G-Code (F5).",
     },
     "gcode.export_title": {
         "fr": "Exporter au format {extension}",
@@ -1032,10 +1038,10 @@ TEXTS = {
               "Añada o importe un dibujo en Preparar, o active su capa en Configurar.",
     },
     "gcode.nothing_to_estimate": {
-        "fr": "Rien à estimer : charge une image, un SVG ou ajoute des objets vectoriels.",
+        "fr": "Rien à estimer : chargez une image, un SVG ou ajoutez des objets vectoriels.",
         "en": "Nothing to estimate: load an image or SVG, or add vector objects.",
-        "de": "Nichts zu schätzen: Lade ein Bild oder SVG oder füge Vektorobjekte hinzu.",
-        "es": "Nada que estimar: carga una imagen o SVG, o añade objetos vectoriales.",
+        "de": "Nichts zu schätzen: Laden Sie ein Bild oder SVG oder fügen Sie Vektorobjekte hinzu.",
+        "es": "Nada que estimar: cargue una imagen o SVG, o añada objetos vectoriales.",
     },
     "gcode.estimate_title_full": {
         "fr": "Estimation du temps de gravure",
@@ -1085,6 +1091,12 @@ TEXTS = {
         "de": "Die Datei konnte nicht gelesen werden:\n{error}",
         "es": "No se puede leer el archivo:\n{error}",
     },
+    "gcode.reading": {
+        "fr": "Lecture du G-Code…",
+        "en": "Reading the G-Code…",
+        "de": "G-Code wird gelesen…",
+        "es": "Leyendo el G-Code…",
+    },
     "gcode.imported_from": {
         "fr": "\n; --- Importé depuis : {path} ---",
         "en": "\n; --- Imported from: {path} ---",
@@ -1132,10 +1144,10 @@ TEXTS = {
         "es": "Homing ($H)",
     },
     "ui.manual_grbl_placeholder": {
-        "fr": "Tape une commande GRBL ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ pour l'historique)",
+        "fr": "Tapez une commande GRBL ($$, $I, $H, $X, G0 X10 Y10)… (↑/↓ pour l'historique)",
         "en": "Type a GRBL command ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ for history)",
-        "de": "Gib einen GRBL-Befehl ein ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ für Verlauf)",
-        "es": "Escribe un comando GRBL ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ para historial)",
+        "de": "Geben Sie einen GRBL-Befehl ein ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ für Verlauf)",
+        "es": "Escriba un comando GRBL ($$, $I, $H, $X, G0 X10 Y10)... (↑/↓ para historial)",
     },
     "ui.manual_send": {
         "fr": "Envoyer",
@@ -1357,10 +1369,10 @@ TEXTS = {
         "de": "Vollständige GRBL-Einstellungen ($$)", "es": "Ajustes completos de GRBL ($$)",
     },
     "ui.grbl_settings_placeholder": {
-        "fr": "Clique sur « Lire depuis la machine » pour récupérer tous les réglages $0 à $132...",
+        "fr": "Cliquez sur « Lire depuis la machine » pour récupérer tous les réglages $0 à $132…",
         "en": "Click \"Read from machine\" to retrieve all $0 to $132 settings...",
-        "de": "Klicke auf „Von Maschine lesen“, um alle Einstellungen $0 bis $132 abzurufen...",
-        "es": "Haz clic en «Leer desde la máquina» para obtener todos los ajustes $0 a $132...",
+        "de": "Klicken Sie auf „Von Maschine lesen“, um alle Einstellungen $0 bis $132 abzurufen...",
+        "es": "Haga clic en «Leer desde la máquina» para obtener todos los ajustes $0 a $132...",
     },
     "ui.grbl_read": {
         "fr": "📥 Lire depuis la machine", "en": "📥 Read from machine",
@@ -1371,11 +1383,11 @@ TEXTS = {
         "de": "⬆️ An Maschine senden", "es": "⬆️ Enviar a la máquina",
     },
     "ui.grbl_export": {
-        "fr": "💾 Exporter...", "en": "💾 Export...",
+        "fr": "💾 Exporter…", "en": "💾 Export...",
         "de": "💾 Exportieren...", "es": "💾 Exportar...",
     },
     "ui.grbl_import": {
-        "fr": "📂 Importer...", "en": "📂 Import...",
+        "fr": "📂 Importer…", "en": "📂 Import...",
         "de": "📂 Importieren...", "es": "📂 Importar...",
     },
     "ui.grbl_link_profile": {
@@ -1451,10 +1463,10 @@ TEXTS = {
         "es": "Eje Y (mm)",
     },
     "ui.plot_empty_state": {
-        "fr": "Génère un job pour voir l'aperçu ici.",
-        "en": "Generate a job to see the preview here.",
-        "de": "Erzeuge einen Job, um hier die Vorschau zu sehen.",
-        "es": "Genera un trabajo para ver la vista previa aquí.",
+        "fr": "L'aperçu s'affiche ici dès que le G-Code est calculé.",
+        "en": "The preview appears here as soon as the G-Code is computed.",
+        "de": "Die Vorschau erscheint hier, sobald der G-Code berechnet ist.",
+        "es": "La vista previa aparece aquí en cuanto se calcula el G-Code.",
     },
     "ui.jog_step_label": {
         "fr": "Pas (mm) :",
@@ -1516,6 +1528,18 @@ TEXTS = {
         "de": "Unverändert erzeugen",
         "es": "Generar tal cual",
     },
+    "gen.auto_paths": {
+        "fr": "Tracés à vérifier :\n{lines}\nPour choisir quoi en faire, cliquez sur le bouton de calcul.",
+        "en": "Paths to check:\n{lines}\nTo choose what to do with them, click the calculate button.",
+        "de": "Zu prüfende Pfade:\n{lines}\nKlicken Sie auf die Berechnen-Schaltfläche, um zu wählen, was damit geschehen soll.",
+        "es": "Trazados por revisar:\n{lines}\nPara elegir qué hacer con ellos, pulse el botón de cálculo.",
+    },
+    "gen.auto_speed": {
+        "fr": "Vitesse au-delà de la limite du graveur ({limit:.0f} mm/min) :\n{details}\nRéduisez-la, ou cliquez sur le bouton de calcul pour la garder.",
+        "en": "Speed above the engraver's limit ({limit:.0f} mm/min):\n{details}\nReduce it, or click the calculate button to keep it.",
+        "de": "Geschwindigkeit über der Grenze des Lasergravierers ({limit:.0f} mm/min):\n{details}\nVerringern Sie sie oder klicken Sie auf die Berechnen-Schaltfläche, um sie beizubehalten.",
+        "es": "Velocidad por encima del límite del grabador ({limit:.0f} mm/min):\n{details}\nRedúzcala, o pulse el botón de cálculo para mantenerla.",
+    },
     "rotary.too_tall_title": {
         "fr": "Motif trop haut pour l'objet",
         "en": "Design too tall for the object",
@@ -1541,10 +1565,10 @@ TEXTS = {
         "es": "Este G-code no se puede convertir para el eje rotativo ({reason}). Los arcos G2/G3 y las pulgadas no son compatibles: desmarque el eje rotativo o regenere el G-code.",
     },
     "gen.too_big_body": {
-        "fr": "La zone de gravure configurée ({job_w:.1f} x {job_h:.1f} mm) dépasse la surface de travail de la machine ({bed_w:.1f} x {bed_h:.1f} mm, définie dans l'menu '{tab_machine}').\n\nCe n'est pas possible avec ces réglages : réduis les dimensions du job (onglet '{tab_dims}') ou agrandis la zone machine avant de continuer.",
+        "fr": "La zone de gravure configurée ({job_w:.1f} x {job_h:.1f} mm) dépasse la surface de travail de la machine ({bed_w:.1f} x {bed_h:.1f} mm, définie dans l'menu '{tab_machine}').\n\nCe n'est pas possible avec ces réglages : réduisez les dimensions du job (onglet '{tab_dims}') ou agrandissez la zone machine avant de continuer.",
         "en": "The configured engraving area ({job_w:.1f} x {job_h:.1f} mm) exceeds the machine's work area ({bed_w:.1f} x {bed_h:.1f} mm, set in the '{tab_machine}' menu).\n\nThis is not possible with these settings: reduce the job dimensions ('{tab_dims}' tab) or enlarge the machine area before continuing.",
-        "de": "Der eingestellte Gravurbereich ({job_w:.1f} x {job_h:.1f} mm) überschreitet die Arbeitsfläche der Maschine ({bed_w:.1f} x {bed_h:.1f} mm, festgelegt im Menü '{tab_machine}').\n\nMit diesen Einstellungen ist das nicht möglich: Verkleinere die Job-Abmessungen (Tab '{tab_dims}') oder vergrößere den Maschinenbereich, bevor du fortfährst.",
-        "es": "El área de grabado configurada ({job_w:.1f} x {job_h:.1f} mm) supera la superficie de trabajo de la máquina ({bed_w:.1f} x {bed_h:.1f} mm, definida en la menú '{tab_machine}').\n\nNo es posible con estos ajustes: reduce las dimensiones del trabajo (pestaña '{tab_dims}') o amplía el área de la máquina antes de continuar.",
+        "de": "Der eingestellte Gravurbereich ({job_w:.1f} x {job_h:.1f} mm) überschreitet die Arbeitsfläche der Maschine ({bed_w:.1f} x {bed_h:.1f} mm, festgelegt im Menü '{tab_machine}').\n\nMit diesen Einstellungen ist das nicht möglich: Verkleinern Sie die Job-Abmessungen (Tab '{tab_dims}') oder vergrößern Sie den Maschinenbereich, bevor Sie fortfahren.",
+        "es": "El área de grabado configurada ({job_w:.1f} x {job_h:.1f} mm) supera la superficie de trabajo de la máquina ({bed_w:.1f} x {bed_h:.1f} mm, definida en la menú '{tab_machine}').\n\nNo es posible con estos ajustes: reduzca las dimensiones del trabajo (pestaña '{tab_dims}') o amplíe el área de la máquina antes de continuar.",
     },
     "gen.speed_limit_title": {
         "fr": "Vitesse au-delà des limites machine",
@@ -1583,10 +1607,10 @@ TEXTS = {
         "es": "Posición no válida (sobrebarrido)",
     },
     "gen.overscan_body": {
-        "fr": "Avec le surbalayage actuel ({overscan:.2f} mm) et le décalage X configuré ({offset:.2f} mm), le point de départ calculé serait à X={start:.2f} mm — une position NÉGATIVE, impossible pour la machine.\n\nAugmente le décalage X (onglet '{tab_dims}') ou réduis la distance de surbalayage (menu '{tab_grbl}') avant de générer.",
+        "fr": "Avec le surbalayage actuel ({overscan:.2f} mm) et le décalage X configuré ({offset:.2f} mm), le point de départ calculé serait à X={start:.2f} mm — une position NÉGATIVE, impossible pour la machine.\n\nAugmentez le décalage X (onglet '{tab_dims}') ou réduisez la distance de surbalayage (menu '{tab_grbl}') avant de générer.",
         "en": "With the current overscan ({overscan:.2f} mm) and the configured X offset ({offset:.2f} mm), the calculated start point would be at X={start:.2f} mm — a NEGATIVE position, impossible for the machine.\n\nIncrease the X offset ('{tab_dims}' tab) or reduce the overscan distance ('{tab_grbl}' menu) before generating.",
-        "de": "Mit dem aktuellen Overscan ({overscan:.2f} mm) und dem eingestellten X-Versatz ({offset:.2f} mm) läge der berechnete Startpunkt bei X={start:.2f} mm — eine NEGATIVE Position, für die Maschine unmöglich.\n\nErhöhe den X-Versatz (Tab '{tab_dims}') oder verringere den Overscan-Abstand (Menü '{tab_grbl}'), bevor du generierst.",
-        "es": "Con el sobrebarrido actual ({overscan:.2f} mm) y el desplazamiento X configurado ({offset:.2f} mm), el punto de inicio calculado estaría en X={start:.2f} mm — una posición NEGATIVA, imposible para la máquina.\n\nAumenta el desplazamiento X (pestaña '{tab_dims}') o reduce la distancia de sobrebarrido (menú '{tab_grbl}') antes de generar.",
+        "de": "Mit dem aktuellen Overscan ({overscan:.2f} mm) und dem eingestellten X-Versatz ({offset:.2f} mm) läge der berechnete Startpunkt bei X={start:.2f} mm — eine NEGATIVE Position, für die Maschine unmöglich.\n\nErhöhen Sie den X-Versatz (Tab '{tab_dims}') oder verringern Sie den Overscan-Abstand (Menü '{tab_grbl}'), bevor Sie generieren.",
+        "es": "Con el sobrebarrido actual ({overscan:.2f} mm) y el desplazamiento X configurado ({offset:.2f} mm), el punto de inicio calculado estaría en X={start:.2f} mm — una posición NEGATIVA, imposible para la máquina.\n\nAumente el desplazamiento X (pestaña '{tab_dims}') o reduzca la distancia de sobrebarrido (menú '{tab_grbl}') antes de generar.",
     },
     "gen.overscan_vec_title": {
         "fr": "Position invalide (surbalayage — calque vectoriel)",
@@ -1668,6 +1692,18 @@ TEXTS = {
         "en": "Engraver disconnected",
         "de": "Graviergerät getrennt",
         "es": "Grabadora desconectada",
+    },
+    "status.engravings_one": {
+        "fr": "1 gravure en cours",
+        "en": "1 engraving in progress",
+        "de": "1 Gravur läuft",
+        "es": "1 grabado en curso",
+    },
+    "status.engravings_many": {
+        "fr": "{count} gravures en cours",
+        "en": "{count} engravings in progress",
+        "de": "{count} Gravuren laufen",
+        "es": "{count} grabados en curso",
     },
     "status.machine_tip": {
         "fr": "État du graveur et position de la tête (mm) ; un clic ouvre le panneau du graveur",
@@ -1774,10 +1810,10 @@ TEXTS = {
         "de": "Port nicht gefunden?", "es": "¿No aparece el puerto?",
     },
     "usb.driver_hint": {
-        "fr": "Port introuvable ? Installe le driver USB de ton contrôleur (le plus courant : CH340) : <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. Sous Linux, aucun driver à installer, mais ton utilisateur doit être dans le groupe « dialout ».",
+        "fr": "Port introuvable ? Installez le driver USB de votre contrôleur (le plus courant : CH340) : <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. Sous Linux, aucun driver à installer, mais votre utilisateur doit être dans le groupe « dialout ».",
         "en": "Port not showing up? Install your controller's USB driver (most common: CH340): <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. On Linux no driver is needed, but your user must be in the \"dialout\" group.",
-        "de": "Port nicht gefunden? Installiere den USB-Treiber deines Controllers (am häufigsten: CH340): <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. Unter Linux ist kein Treiber nötig, aber dein Benutzer muss in der Gruppe „dialout“ sein.",
-        "es": "¿No aparece el puerto? Instala el driver USB de tu controlador (el más común: CH340): <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. En Linux no hace falta driver, pero tu usuario debe estar en el grupo «dialout».",
+        "de": "Port nicht gefunden? Installieren Sie den USB-Treiber Ihres Controllers (am häufigsten: CH340): <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. Unter Linux ist kein Treiber nötig, aber Ihr Benutzer muss in der Gruppe „dialout“ sein.",
+        "es": "¿No aparece el puerto? Instale el driver USB de su controlador (el más común: CH340): <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. En Linux no hace falta driver, pero su usuario debe estar en el grupo «dialout».",
     },
     # --- Catalogue des machines ---
     "mach.from_catalog": {
@@ -1954,6 +1990,12 @@ TEXTS = {
         "en": "Interrupted",
         "de": "Unterbrochen",
         "es": "Interrumpido",
+    },
+    "history.resumed": {
+        "fr": "(reprise ligne {line})",
+        "en": "(resumed at line {line})",
+        "de": "(fortgesetzt ab Zeile {line})",
+        "es": "(reanudado en la línea {line})",
     },
     "history.summary": {
         "fr": "{count} gravure(s), {total} de gravures terminées",
@@ -2169,22 +2211,22 @@ TEXTS = {
         "es": "El cabezal va a sus finales de carrera.",
     },
     "launch.compute": {
-        "fr": "Calculer",
-        "en": "Calculate",
-        "de": "Berechnen",
-        "es": "Calcular",
+        "fr": "Calculer l'aperçu",
+        "en": "Calculate the preview",
+        "de": "Vorschau berechnen",
+        "es": "Calcular la vista previa",
     },
     "launch.hint.compute": {
-        "fr": "Calcule le G-Code du dessin, à refaire après chaque changement du dessin ou des réglages.",
-        "en": "Calculates the G-code of the drawing; do it again after any change to the drawing or the settings.",
-        "de": "Berechnet den G-Code der Zeichnung; nach jeder Änderung der Zeichnung oder der Einstellungen erneut ausführen.",
-        "es": "Calcula el G-code del dibujo; repítalo tras cualquier cambio del dibujo o de los ajustes.",
+        "fr": "Calcule le G-Code du dessin et remplit l'aperçu. Rien n'est envoyé au graveur.",
+        "en": "Calculates the G-code of the drawing and fills in the preview. Nothing is sent to the engraver.",
+        "de": "Berechnet den G-Code der Zeichnung und füllt die Vorschau. Es wird nichts an den Lasergravierer gesendet.",
+        "es": "Calcula el G-code del dibujo y rellena la vista previa. No se envía nada al grabador.",
     },
     "launch.recompute": {
-        "fr": "Recalculer",
-        "en": "Recalculate",
-        "de": "Neu berechnen",
-        "es": "Recalcular",
+        "fr": "Recalculer l'aperçu",
+        "en": "Recalculate the preview",
+        "de": "Vorschau neu berechnen",
+        "es": "Recalcular la vista previa",
     },
     "launch.hint.recompute": {
         "fr": "Le dessin ou les réglages ont changé depuis le dernier calcul : recalculez le G-Code avant de l'envoyer.",
@@ -2212,6 +2254,55 @@ TEXTS = {
         "en": "The preview fills in when the calculation ends.",
         "de": "Die Vorschau erscheint am Ende der Berechnung.",
         "es": "La vista previa aparece al terminar el cálculo.",
+    },
+    "launch.empty": {
+        "fr": "Rien à graver",
+        "en": "Nothing to engrave",
+        "de": "Nichts zu gravieren",
+        "es": "Nada que grabar",
+    },
+    "launch.hint.empty": {
+        "fr": "Le dessin est vide : ajoutez ou importez un dessin dans « Préparer ».",
+        "en": "The drawing is empty: add or import a drawing in \"Prepare\".",
+        "de": "Die Zeichnung ist leer: Fügen Sie in „Vorbereiten“ eine Zeichnung hinzu oder importieren Sie eine.",
+        "es": "El dibujo está vacío: añada o importe un dibujo en «Preparar».",
+    },
+    # Calcul automatique (models/auto_state.py)
+    "launch.auto.computing": {
+        "fr": "Calcul de l'aperçu en cours…",
+        "en": "Calculating the preview…",
+        "de": "Vorschau wird berechnet…",
+        "es": "Calculando la vista previa…",
+    },
+    "launch.auto.cancel": {
+        "fr": "Annuler",
+        "en": "Cancel",
+        "de": "Abbrechen",
+        "es": "Cancelar",
+    },
+    "launch.auto.long": {
+        "fr": "Dessin long à calculer (environ {duration}) : le calcul attend votre clic.",
+        "en": "This drawing takes long to calculate (about {duration}): the calculation waits for your click.",
+        "de": "Diese Zeichnung braucht lange zum Berechnen (etwa {duration}): Die Berechnung wartet auf Ihren Klick.",
+        "es": "Este dibujo tarda en calcularse (unos {duration}): el cálculo espera su clic.",
+    },
+    "launch.auto.cancelled": {
+        "fr": "Calcul annulé : il repartira tout seul au prochain changement.",
+        "en": "Calculation cancelled: it will start again by itself at the next change.",
+        "de": "Berechnung abgebrochen: Sie startet bei der nächsten Änderung von selbst wieder.",
+        "es": "Cálculo cancelado: volverá a empezar solo con el próximo cambio.",
+    },
+    "launch.auto.burning": {
+        "fr": "Gravure en cours : l'aperçu du dessin sera calculé à la fin.",
+        "en": "Engraving in progress: the preview of the drawing will be calculated when it ends.",
+        "de": "Gravur läuft: Die Vorschau der Zeichnung wird danach berechnet.",
+        "es": "Grabado en curso: la vista previa del dibujo se calculará al terminar.",
+    },
+    "launch.auto.empty": {
+        "fr": "Rien à graver : le dessin est vide.",
+        "en": "Nothing to engrave: the drawing is empty.",
+        "de": "Nichts zu gravieren: Die Zeichnung ist leer.",
+        "es": "Nada que grabar: el dibujo está vacío.",
     },
     "launch.frame": {
         "fr": "Cadrer",
@@ -2287,6 +2378,26 @@ TEXTS = {
               "Fortsetzen bleibt mit F8 (Bereich Aufträge) bis zum nächsten Senden möglich.",
         "es": "El recuadro vuelve a los pasos normales (Calcular, Encuadrar, Iniciar). No se envía nada; reanudar "
               "sigue siendo posible con F8 (recuadro Trabajos) hasta el próximo envío.",
+    },
+    "launch.resume_outdated": {
+        "fr": "Les réglages ont changé depuis l'arrêt : le bouton ci-dessus lance une nouvelle gravure depuis le "
+              "début ; « Reprendre le job » repart au point d'arrêt avec les réglages d'avant.",
+        "en": "The settings have changed since the stop: the button above starts a new job from the beginning; "
+              "\"Resume the job\" continues from the stopping point with the previous settings.",
+        "de": "Die Einstellungen haben sich seit dem Anhalten geändert: Die Schaltfläche oben startet einen neuen "
+              "Auftrag von vorn; „Auftrag fortsetzen“ macht am Haltepunkt mit den vorherigen Einstellungen weiter.",
+        "es": "Los ajustes han cambiado desde la parada: el botón de arriba inicia un trabajo nuevo desde el "
+              "principio; «Reanudar el trabajo» continúa desde el punto de parada con los ajustes anteriores.",
+    },
+    "launch.resume_outdated_tip": {
+        "fr": "Reprend le job arrêté au point d'arrêt, avec le G-Code tel qu'il a été envoyé (F8), après la "
+              "confirmation de sécurité. Vos nouveaux réglages n'y sont pas.",
+        "en": "Resumes the stopped job at the stopping point, with the G-Code as it was sent (F8), after the safety "
+              "confirmation. Your new settings are not in it.",
+        "de": "Setzt den angehaltenen Auftrag am Haltepunkt fort, mit dem G-Code wie gesendet (F8), nach der "
+              "Sicherheitsbestätigung. Ihre neuen Einstellungen sind darin nicht enthalten.",
+        "es": "Reanuda el trabajo detenido en el punto de parada, con el G-Code tal como se envió (F8), tras la "
+              "confirmación de seguridad. Sus nuevos ajustes no están incluidos.",
     },
     "launch.resume_pending": {
         "fr": "Un job interrompu attend : « Reprendre le job » sera proposé après cette étape.",

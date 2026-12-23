@@ -29,8 +29,9 @@ def _path_object(points, closed, tag, layer_id, shift_x, shift_y):
                          x_mm=min_x + shift_x, y_mm=min_y + shift_y)
 
 
-def _compound_path_object(polys, tag, layer_id, shift_x, shift_y):
-    """Plusieurs contours fermés (points en mm, Y vers le haut) -> un seul SvgPathObject ancré en bas à gauche."""
+def _compound_path_object(polys, tag, layer_id, shift_x, shift_y, closed=True):
+    """Plusieurs contours fermés (points en mm, Y vers le haut) -> un seul SvgPathObject ancré en bas à gauche.
+    `closed=False` : tracés ouverts (arêtes du puzzle, chacune découpée une fois)."""
     xs = [p[0] for poly in polys for p in poly]
     ys = [p[1] for poly in polys for p in poly]
     if not xs:
@@ -41,7 +42,8 @@ def _compound_path_object(polys, tag, layer_id, shift_x, shift_y):
         path.moveTo(poly[0][0] - min_x, -(poly[0][1] - min_y))
         for x, y in poly[1:]:
             path.lineTo(x - min_x, -(y - min_y))
-        path.closeSubpath()
+        if closed:
+            path.closeSubpath()
     return SvgPathObject(local_path_data=path, source_tag=tag, layer_id=layer_id,
                          x_mm=min_x + shift_x, y_mm=min_y + shift_y)
 
@@ -141,14 +143,15 @@ def svg_file_objects(path, layer_id, bed_h_mm):
     return [obj] if obj is not None else []
 
 
-def apriltags_to_objects(targets, layer_id):
+def apriltags_to_objects(targets, layer_id, negative=False):
     """AprilTags d'alignement caméra -> un objet de gravure (remplissage) par tag, aux positions exactes du
-    plateau (mm machine : les coordonnées des cibles sont absolues, donc aucun décalage)."""
+    plateau (mm machine : les coordonnées des cibles sont absolues, donc aucun décalage). `negative` : on grave le
+    contour du tag (cases blanches et anneau) au lieu de ses cases noires."""
     from laser_studio.camera.workspace_alignment import apriltag_engrave_polygons
 
     objects = []
     for target in targets:
-        obj = _compound_path_object(apriltag_engrave_polygons(target), f"apriltag:{target.tag_id}",
+        obj = _compound_path_object(apriltag_engrave_polygons(target, negative), f"apriltag:{target.tag_id}",
                                     layer_id, 0.0, 0.0)
         if obj is not None:
             objects.append(obj)

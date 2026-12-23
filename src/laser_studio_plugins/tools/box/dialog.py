@@ -5,13 +5,13 @@ import re
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFontComboBox,
+    QCheckBox, QComboBox, QDialog, QFileDialog,
     QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QPushButton, QScrollArea, QSlider, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from laser_studio.plugin_api import MODE_CUT, MODE_FILL, generator_error_text, tr
-from laser_studio.plugin_ui import double_spin, int_spin
+from laser_studio.plugin_api import generator_error_text, tr
+from laser_studio.plugin_ui import FontComboBox, LayerPicker, PageState, double_spin, int_spin
 
 from . import geometry as bg
 from . import model_3d as box_3d
@@ -25,6 +25,17 @@ LID_LABEL_KEYS = {
     "hinged": "box.lid_hinged", "pinned": "box.lid_pinned",
 }
 _ROLE = Qt.ItemDataRole.UserRole
+# Réglages remis par « Réinitialiser » (ceux d'une boîte neuve ; tests/test_box_dialog_smoke.py le vérifie). Les
+# décors, les calques et la matière de l'aperçu 3D restent.
+DEFAULTS = {
+    "dimensions": "outer", "width": 100.0, "depth": 70.0, "height": 50.0, "thickness": 3.0, "kerf": 0.1,
+    "finger_width": 0.0, "clearance": 0.1, "gap": 3.0, "lid_type": "finger", "hinge_length": 20.0,
+    "hinge_count": 2, "hinge_plates": 3, "pin_diameter": 3.0, "hinge_style": "round", "plate_radius": 0.0,
+    "pin_through": True, "pin_fit": 0.1, "handle": False, "handle_radius": 10.0, "magnets": False,
+    "magnet_diameter": 6.0, "magnet_count": 2, "engrave_motif": False, "motif_shape": "butterfly",
+    "motif_size": 30.0, "engrave_index": False, "index_size": 4.0, "dividers_x": 0, "dividers_y": 0,
+    "ratios_x": [], "ratios_y": [], "feet": False, "foot_size": 15.0, "foot_layers": 2,
+}
 
 
 def error_message(error):
@@ -67,10 +78,12 @@ class BoxGeneratorDialog(QDialog):
         self._bed_w = float(bed_w_mm)
         self._bed_h = float(bed_h_mm)
         init = initial or {}
+        # Pas de boutons à elle : « Importer », « Réinitialiser » et l'erreur sont dans le pied de la fenêtre des
+        # générateurs, qui lit page_state.
+        self.page_state = PageState(self, reset_tip=tr("box.reset_tip"))
 
-        # Le contenu défile : sur un écran peu haut, la fenêtre entière dépassait de l'écran et les
-        # boutons Valider / Annuler devenaient inaccessibles. Résumé et boutons restent donc HORS de
-        # la zone qui défile, toujours visibles en bas de la fenêtre.
+        # Le contenu défile : sur un écran peu haut, la fenêtre entière dépassait de l'écran. Le résumé reste
+        # HORS de la zone qui défile, toujours visible en bas de la fenêtre.
         outer = QVBoxLayout(self)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -285,13 +298,8 @@ class BoxGeneratorDialog(QDialog):
         # ---- Calques ----
         box_layers = QGroupBox(tr("box.group_layers"))
         lform = QFormLayout(box_layers)
-        self.combo_cut_layer = QComboBox()
-        self.combo_engrave_layer = QComboBox()
-        for layer in self._layers:
-            self.combo_cut_layer.addItem(layer.name, layer.id)
-            self.combo_engrave_layer.addItem(layer.name, layer.id)
-        self.combo_cut_layer.setCurrentIndex(self._default_layer_index(init.get("cut_layer"), (MODE_CUT,)))
-        self.combo_engrave_layer.setCurrentIndex(self._default_layer_index(init.get("engrave_layer"), (MODE_FILL,)))
+        self.combo_cut_layer = LayerPicker(self._layers, "cut", init.get("cut_layer"))
+        self.combo_engrave_layer = LayerPicker(self._layers, "engrave", init.get("engrave_layer"))
         lform.addRow(tr("box.cut_layer"), self.combo_cut_layer)
         lform.addRow(tr("box.engrave_layer"), self.combo_engrave_layer)
         main.addWidget(box_layers)
@@ -316,7 +324,7 @@ class BoxGeneratorDialog(QDialog):
         tform = QFormLayout(page_text)
         self.edit_decor_text = QLineEdit()
         self.edit_decor_text.setPlaceholderText(tr("box.decor_text_placeholder"))
-        self.combo_decor_font = QFontComboBox()
+        self.combo_decor_font = FontComboBox()
         self.spin_decor_size = _spin(2, 300, 10.0)
         self.chk_decor_bold = QCheckBox(tr("vector.dlg.bold"))
         self.chk_decor_italic = QCheckBox(tr("vector.dlg.italic"))
@@ -370,14 +378,10 @@ class BoxGeneratorDialog(QDialog):
         for decor in init.get("decors", []):
             self._append_decor_item(decor)
 
-        # ---- Résumé et validation ----
+        # ---- Résumé ----
         self.lbl_summary = QLabel()
         self.lbl_summary.setWordWrap(True)
         outer.addWidget(self.lbl_summary)
-        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        self.buttons.accepted.connect(self.accept)
-        self.buttons.rejected.connect(self.reject)
-        outer.addWidget(self.buttons)
 
         for spin in (self.spin_x, self.spin_y, self.spin_z, self.spin_thickness, self.spin_kerf,
                      self.spin_finger, self.spin_gap, self.spin_clearance, self.spin_div_x, self.spin_div_y,
@@ -454,6 +458,11 @@ class BoxGeneratorDialog(QDialog):
                 widget.setCurrentIndex(widget.findData(s[key]))
         self._refresh_summary()
 
+    def reset_settings(self):
+        """« Réinitialiser » (pied de la fenêtre des générateurs) : les réglages d'une boîte neuve ; restent les
+        décors, les calques et la matière de l'aperçu 3D."""
+        self.apply_settings(DEFAULTS)
+
     def _export_png(self):
         path, _ = QFileDialog.getSaveFileName(self, tr("plate3d.export_png"), "boite.png", tr("plate3d.png_filter"))
         if path:
@@ -472,15 +481,6 @@ class BoxGeneratorDialog(QDialog):
         except (AttributeError, TypeError):
             width = 1000
         self.resize(min(max(width, 700), 1100), min(max(height, 420), 900))
-
-    def _default_layer_index(self, wanted_id, mode_names):
-        for i, layer in enumerate(self._layers):
-            if wanted_id and layer.id == wanted_id:
-                return i
-        for i, layer in enumerate(self._layers):
-            if getattr(layer, "mode", "") in mode_names:
-                return i
-        return 0
 
     def params(self):
         return bg.BoxParams(
@@ -575,10 +575,10 @@ class BoxGeneratorDialog(QDialog):
             result = bg.build_box(self.params())
         except bg.BoxError as exc:
             message = error_message(exc)
-            self.lbl_summary.setText(f"<span style='color:#d9534f'>{message}</span>")
+            self.lbl_summary.setText("")                              # l'erreur est dans le pied et l'aperçu
             self.preview.set_error(message)
             self.view3d.set_error(message)
-            self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
+            self.page_state.update(ready=False, status=message, level="error")
             return
         W, D, H = result.outer
         counts = result.finger_counts
@@ -603,7 +603,7 @@ class BoxGeneratorDialog(QDialog):
             text += "<br><span style='color:#f0ad4e'>" + tr("box.too_big").format(bed_w=self._bed_w,
                                                                                   bed_h=self._bed_h) + "</span>"
         self.lbl_summary.setText(text)
-        self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(True)
+        self.page_state.update(ready=True, status="", level="")
 
     def _browse_svg(self):
         path, _ = QFileDialog.getOpenFileName(self, tr("box.decor_svg_file"), "", tr("box.svg_filter"))

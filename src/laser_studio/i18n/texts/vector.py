@@ -133,10 +133,10 @@ TEXTS = {
         "es": "Importación DXF",
     },
     "vector.dxf_err.binary": {
-        "fr": "Ce DXF est au format binaire, non pris en charge. Dans ton logiciel de CAO, enregistre-le au format DXF ASCII (texte).",
+        "fr": "Ce DXF est au format binaire, non pris en charge. Dans votre logiciel de CAO, enregistrez-le au format DXF ASCII (texte).",
         "en": "This DXF is in binary format, which is not supported. In your CAD software, save it as ASCII (text) DXF.",
-        "de": "Diese DXF-Datei hat das Binärformat, das nicht unterstützt wird. Speichere sie in deiner CAD-Software als ASCII-DXF (Text).",
-        "es": "Este DXF está en formato binario, que no es compatible. En tu programa de CAD, guárdalo como DXF ASCII (texto).",
+        "de": "Diese DXF-Datei hat das Binärformat, das nicht unterstützt wird. Speichern Sie sie in Ihrer CAD-Software als ASCII-DXF (Text).",
+        "es": "Este DXF está en formato binario, que no es compatible. En su programa de CAD, guárdelo como DXF ASCII (texto).",
     },
     "vector.dxf_err.not_dxf": {
         "fr": "Ce fichier ne ressemble pas à un DXF texte (problème à la ligne {line}).",
@@ -163,10 +163,10 @@ TEXTS = {
         "es": "No se encontró ninguna línea, curva o polilínea utilizable en este DXF.",
     },
     "vector.dxf_skipped": {
-        "fr": "Éléments non gérés et ignorés : {skipped}.\nAstuce : convertis les textes en courbes dans ton logiciel de CAO avant l'export.",
+        "fr": "Éléments non gérés et ignorés : {skipped}.\nAstuce : convertissez les textes en courbes dans votre logiciel de CAO avant l'export.",
         "en": "Unsupported elements that were ignored: {skipped}.\nTip: convert text to curves in your CAD software before exporting.",
-        "de": "Nicht unterstützte, ignorierte Elemente: {skipped}.\nTipp: Wandle Texte in deiner CAD-Software vor dem Export in Kurven um.",
-        "es": "Elementos no compatibles que se ignoraron: {skipped}.\nConsejo: convierte los textos en curvas en tu programa de CAD antes de exportar.",
+        "de": "Nicht unterstützte, ignorierte Elemente: {skipped}.\nTipp: Wandeln Sie Texte in Ihrer CAD-Software vor dem Export in Kurven um.",
+        "es": "Elementos no compatibles que se ignoraron: {skipped}.\nConsejo: convierta los textos en curvas en su programa de CAD antes de exportar.",
     },
     "vector.dxf_success": {
         "fr": "{count} objet(s) importé(s) (groupés par calque DXF) dans l'éditeur vectoriel (unité : {unit}), assigné(s) au calque « {layer} ».\nPour séparer les tracés : clic droit → Dégrouper.",
@@ -181,34 +181,64 @@ TEXTS = {
         "es": "El lienzo está vacío: ¿por dónde empezar?",
     },
     "vector.empty_import": {
-        "fr": "Importer un fichier",
-        "en": "Import a file",
-        "de": "Datei importieren",
-        "es": "Importar un archivo",
+        "fr": 'Importer un fichier\nSVG, DXF ou image',
+        "en": 'Import a file\nSVG, DXF or image',
+        "de": 'Datei importieren\nSVG, DXF oder Bild',
+        "es": 'Importar un archivo\nSVG, DXF o imagen',
     },
-    "vector.empty_blank": {
-        "fr": "Canevas vide",
-        "en": "Blank canvas",
-        "de": "Leere Zeichenfläche",
-        "es": "Lienzo vacío",
+    "vector.empty_draw": {
+        "fr": 'Dessiner\ntexte et formes',
+        "en": 'Draw\ntext and shapes',
+        "de": 'Zeichnen\nText und Formen',
+        "es": 'Dibujar\ntexto y formas',
     },
-    "vector.empty_shape": {
-        "fr": "Dessiner une forme",
-        "en": "Draw a shape",
-        "de": "Form zeichnen",
-        "es": "Dibujar una forma",
+    "vector.empty_model": {
+        "fr": "Partir d'un modèle\nbibliothèque, générateurs",
+        "en": 'Start from a template\nlibrary, generators',
+        "de": 'Mit einer Vorlage beginnen\nBibliothek, Generatoren',
+        "es": 'Partir de una plantilla\nbiblioteca, generadores',
     },
-    "vector.empty_vectorize": {
-        "fr": "Vectoriser une image",
-        "en": "Vectorize an image",
-        "de": "Bild vektorisieren",
-        "es": "Vectorizar una imagen",
+    "vector.empty_resume": {
+        "fr": 'ou reprendre un projet :',
+        "en": 'or resume a project:',
+        "de": 'oder ein Projekt fortsetzen:',
+        "es": 'o retomar un proyecto:',
     },
-    "vector.empty_generators": {
-        "fr": "ou créer une pièce toute faite :",
-        "en": "or create a ready-made piece:",
-        "de": "oder ein fertiges Teil erstellen:",
-        "es": "o crear una pieza lista:",
+    "vector.empty_open_other": {
+        "fr": 'Ouvrir un autre\nprojet…',
+        "en": 'Open another\nproject…',
+        "de": 'Anderes Projekt\nöffnen…',
+        "es": 'Abrir otro\nproyecto…',
+    },
+    "vector.empty_drop": {
+        "fr": "ou glissez un fichier n'importe où dans la fenêtre",
+        "en": 'or drop a file anywhere in the window',
+        "de": 'oder ziehen Sie eine Datei an eine beliebige Stelle im Fenster',
+        "es": 'o arrastre un archivo a cualquier lugar de la ventana',
+    },
+    "vector.empty_recent_today": {
+        "fr": "aujourd'hui",
+        "en": 'today',
+        "de": 'heute',
+        "es": 'hoy',
+    },
+    "vector.empty_recent_yesterday": {
+        "fr": 'hier',
+        "en": 'yesterday',
+        "de": 'gestern',
+        "es": 'ayer',
+    },
+    "vector.empty_recent_days": {
+        "fr": 'il y a {n} jours',
+        "en": '{n} days ago',
+        "de": 'vor {n} Tagen',
+        "es": 'hace {n} días',
+    },
+    "vector.empty_recent_months": {
+        "fr": 'il y a {n} mois',
+        "en": '{n} months ago',
+        "de": 'vor {n} Monaten',
+        "es": 'hace {n} meses',
     },
     "ui.vector_import_drop": {
         "fr": "Importer SVG / DXF / image\n(ou glisser-déposer)",
@@ -235,10 +265,11 @@ TEXTS = {
         "es": "Generadores",
     },
     "ui.vector_generators_tip": {
-        "fr": "Créer une pièce toute faite : boîte, puzzle, boule de Noël, porte-clés.",
-        "en": "Create a ready-made piece: box, puzzle, Christmas ornament, keychain.",
-        "de": "Ein fertiges Teil erstellen: Box, Puzzle, Weihnachtskugel, Schlüsselanhänger.",
-        "es": "Crear una pieza lista: caja, puzle, bola de Navidad, llavero.",
+        # Suivi de la liste des outils, faite depuis les plugins (vector_editor/tab.py)
+        "fr": "Créer une pièce toute faite ou partir d'un modèle :",
+        "en": "Create a ready-made piece or start from a model:",
+        "de": "Ein fertiges Teil erstellen oder von einer Vorlage ausgehen:",
+        "es": "Crear una pieza lista o partir de un modelo:",
     },
     "ui.vector_camera_toggle": {
         "fr": "Fond caméra",
@@ -258,19 +289,31 @@ TEXTS = {
         "de": "Kamerabild aktualisieren",
         "es": "Actualizar la imagen de la cámara",
     },
+    "ui.vector_camera_settings": {
+        "fr": 'Réglages du fond caméra…',
+        "en": 'Camera background settings…',
+        "de": 'Einstellungen des Kamera-Hintergrunds…',
+        "es": 'Ajustes del fondo de cámara…',
+    },
+    "ui.vector_camera_settings_tip": {
+        "fr": "Épaisseur de l'objet et correction du décalage X / Y du fond caméra, pour l'affiner ; le fond est ensuite actualisé.",
+        "en": 'Object thickness and X / Y offset correction of the camera background, to fine-tune it; the background is then refreshed.',
+        "de": 'Dicke des Objekts und X-/Y-Versatzkorrektur des Kamera-Hintergrunds zur Feinabstimmung; danach wird der Hintergrund aktualisiert.',
+        "es": 'Grosor del objeto y corrección del desfase X / Y del fondo de cámara, para afinarlo; después se actualiza el fondo.',
+    },
     "ui.vector_camera_refresh_tip": {
-        "fr": "Recapture la caméra et met à jour le fond (après avoir posé ou déplacé la matière).",
-        "en": "Captures the camera again and updates the background (after placing or moving the material).",
-        "de": "Nimmt die Kamera erneut auf und aktualisiert den Hintergrund (nach dem Auflegen oder Verschieben des Materials).",
-        "es": "Vuelve a capturar la cámara y actualiza el fondo (tras colocar o mover el material).",
+        "fr": "Recapture la caméra et rafraîchit l'image du fond, avec les réglages d'épaisseur et de décalage (après avoir posé ou déplacé la matière).",
+        "en": 'Captures the camera again and refreshes the background image, with the thickness and offset settings (after placing or moving the material).',
+        "de": 'Nimmt die Kamera erneut auf und aktualisiert das Hintergrundbild mit den Einstellungen für Dicke und Versatz (nach dem Auflegen oder Verschieben des Materials).',
+        "es": 'Vuelve a capturar la cámara y actualiza la imagen del fondo, con los ajustes de grosor y desfase (tras colocar o mover el material).',
     },
 
     # --- Imbrication automatique ---
     "ui.vector_nesting": {
-        "fr": "🧩 Imbrication auto",
-        "en": "🧩 Auto-nesting",
-        "de": "🧩 Auto-Anordnung",
-        "es": "🧩 Anidado automático",
+        "fr": "Imbrication auto",
+        "en": "Auto-nesting",
+        "de": "Auto-Anordnung",
+        "es": "Anidado automático",
     },
     "ui.vector_nesting_tip": {
         "fr": "Range automatiquement les pièces sur la feuille pour gaspiller le moins de matière possible.",
@@ -335,10 +378,10 @@ TEXTS = {
         "es": "Ninguna capa",
     },
     "vector.no_layer_body": {
-        "fr": "Crée d'abord un calque dans l'onglet 'Calques'.",
+        "fr": "Créez d'abord un calque dans l'onglet 'Calques'.",
         "en": "Create a layer first in the 'Layers' tab.",
-        "de": "Erstelle zuerst eine Ebene im Reiter „Ebenen“.",
-        "es": "Crea primero una capa en la pestaña «Capas».",
+        "de": "Erstellen Sie zuerst eine Ebene im Reiter „Ebenen“.",
+        "es": "Cree primero una capa en la pestaña «Capas».",
     },
     "vector.selection_title": {
         "fr": "Sélection",
@@ -347,21 +390,21 @@ TEXTS = {
         "es": "Selección",
     },
     "vector.no_selection": {
-        "fr": "Sélectionne d'abord un objet dans le canevas.",
+        "fr": "Sélectionnez d'abord un objet dans le canevas.",
         "en": "Select an object in the canvas first.",
-        "de": "Wähle zuerst ein Objekt auf der Zeichenfläche aus.",
-        "es": "Selecciona primero un objeto en el lienzo.",
+        "de": "Wählen Sie zuerst ein Objekt auf der Zeichenfläche aus.",
+        "es": "Seleccione primero un objeto en el lienzo.",
     },
     "vector.nodes_pick": {
         "fr": "Édition des nœuds : cliquez sur un tracé, seul ou dans un groupe, pour faire apparaître ses points.",
         "en": "Node editing: click a path, alone or in a group, to show its points.",
         "de": "Knotenbearbeitung: Auf einen Pfad klicken, einzeln oder in einer Gruppe, um seine Punkte anzuzeigen.",
-        "es": "Edición de nodos: haz clic en un trazado, solo o en un grupo, para mostrar sus puntos.",
+        "es": "Edición de nodos: haga clic en un trazado, solo o en un grupo, para mostrar sus puntos.",
     },
     "vector.nodes_hint": {
-        "fr": "Édition des nœuds : clique sur un point pour voir ses poignées de courbe (Maj+clic ou un cadre pour "
-              "en choisir plusieurs, Ctrl+A pour tous), ou sur un trait pour le choisir avec ses deux points ; glisse "
-              "les points, un trait ou une poignée, double-clique sur un trait pour ajouter un point, Suppr pour "
+        "fr": "Édition des nœuds : cliquez sur un point pour voir ses poignées de courbe (Maj+clic ou un cadre pour "
+              "en choisir plusieurs, Ctrl+A pour tous), ou sur un trait pour le choisir avec ses deux points ; glissez "
+              "les points, un trait ou une poignée, double-cliquez sur un trait pour ajouter un point, Suppr pour "
               "retirer les points ou le trait choisis ; Entrée ou Échap pour terminer.",
         "en": "Node editing: click a point to show its curve handles (Shift+click or a frame to pick several, "
               "Ctrl+A for all), or a line to pick it with its two points; drag the points, a line or a handle, "
@@ -371,16 +414,16 @@ TEXTS = {
               "ein Rahmen für mehrere, Strg+A für alle), oder auf eine Linie, um sie mit ihren zwei Punkten zu "
               "wählen; Punkte, eine Linie oder Anfasser ziehen, Doppelklick auf eine Linie fügt einen Punkt hinzu, "
               "Entf entfernt die gewählten Punkte oder die Linie; Eingabe oder Esc zum Beenden.",
-        "es": "Edición de nodos: haz clic en un punto para ver sus tiradores de curva (Mayús+clic o un marco para "
-              "elegir varios, Ctrl+A para todos), o en una línea para elegirla con sus dos puntos; arrastra los "
+        "es": "Edición de nodos: haga clic en un punto para ver sus tiradores de curva (Mayús+clic o un marco para "
+              "elegir varios, Ctrl+A para todos), o en una línea para elegirla con sus dos puntos; arrastre los "
               "puntos, una línea o un tirador, doble clic en una línea para añadir un punto, Supr para quitar los "
               "puntos o la línea elegidos; Intro o Esc para terminar.",
     },
     "vector.nodes_pick_node": {
-        "fr": "Clique d'abord sur un point du tracé.",
+        "fr": "Cliquez d'abord sur un point du tracé.",
         "en": "Click a point of the path first.",
         "de": "Zuerst auf einen Punkt des Pfads klicken.",
-        "es": "Haz clic primero en un punto del trazado.",
+        "es": "Haga clic primero en un punto del trazado.",
     },
     "vector.svg_properties": {
         "fr": "Propriétés de l'élément SVG (calque, taille)",
@@ -439,7 +482,7 @@ TEXTS = {
     "vector.svg_success": {
         "fr": "{count} objet(s) importé(s) dans l'éditeur vectoriel (groupé), "
               "assigné(s) au calque « {layer} ».\n\n"
-              "Pour séparer les tracés : clic droit → Dégrouper, puis assigne "
+              "Pour séparer les tracés : clic droit → Dégrouper, puis assignez "
               "chaque partie au calque souhaité.",
         "en": "{count} object(s) imported into the vector editor (grouped), "
               "assigned to layer “{layer}”.\n\n"
@@ -451,7 +494,7 @@ TEXTS = {
               "jede Teilform einer Ebene zuweisen.",
         "es": "{count} objeto(s) importado(s) en el editor vectorial (agrupado) y "
               "asignado(s) a la capa «{layer}».\n\n"
-              "Para separar los trazos: clic derecho → Desagrupar, luego asigna "
+              "Para separar los trazos: clic derecho → Desagrupar, luego asigne "
               "cada parte a la capa deseada.",
     },
     "vector.no_engrave_layer": {
@@ -736,7 +779,7 @@ TEXTS = {
         "es": "Distancia al borde:",
     },
     "vector.medal_need_guide": {
-        "fr": "Sélectionnez un seul objet à contour fermé (cercle, ellipse, rectangle...).",
+        "fr": "Sélectionnez un seul objet à contour fermé (cercle, ellipse, rectangle…).",
         "en": "Select a single object with a closed outline (circle, ellipse, rectangle...).",
         "de": "Wählen Sie ein einzelnes Objekt mit geschlossener Kontur (Kreis, Ellipse, Rechteck ...).",
         "es": "Seleccione un solo objeto con contorno cerrado (círculo, elipse, rectángulo...).",
@@ -772,7 +815,7 @@ TEXTS = {
         "es": "Texto a lo largo de un objeto",
     },
     "vector.text_follow_need_two": {
-        "fr": "Sélectionnez un texte ET l'objet dont il doit suivre le contour (cercle, ellipse, courbe, forme importée...) : cliquez sur l'un, puis Maj + clic sur l'autre.",
+        "fr": "Sélectionnez un texte ET l'objet dont il doit suivre le contour (cercle, ellipse, courbe, forme importée…) : cliquez sur l'un, puis Maj + clic sur l'autre.",
         "en": "Select a text AND the object whose outline it must follow (circle, ellipse, curve, imported shape...): click one, then Shift + click the other.",
         "de": "Wählen Sie einen Text UND das Objekt, dessen Kontur er folgen soll (Kreis, Ellipse, Kurve, importierte Form ...): erst eines anklicken, dann Umschalt + Klick auf das andere.",
         "es": "Seleccione un texto Y el objeto cuyo contorno debe seguir (círculo, elipse, curva, forma importada...): haga clic en uno y luego Mayús + clic en el otro.",
@@ -838,10 +881,10 @@ TEXTS = {
         "es": "Editar selección",
     },
     "ui.vector_rotate_90": {
-        "fr": "↻ Pivoter 90°",
-        "en": "↻ Rotate 90°",
-        "de": "↻ 90° drehen",
-        "es": "↻ Girar 90°",
+        "fr": "Pivoter 90°",
+        "en": "Rotate 90°",
+        "de": "90° drehen",
+        "es": "Girar 90°",
     },
     "ui.vector_duplicate": {
         "fr": "Dupliquer",
@@ -910,16 +953,16 @@ TEXTS = {
         "es": "Añadir encima",
     },
     "ui.vector_undo": {
-        "fr": "↶ Annuler (Ctrl+Z)",
-        "en": "↶ Undo (Ctrl+Z)",
-        "de": "↶ Rückgängig (Ctrl+Z)",
-        "es": "↶ Deshacer (Ctrl+Z)",
+        "fr": "Annuler (Ctrl+Z)",
+        "en": "Undo (Ctrl+Z)",
+        "de": "Rückgängig (Ctrl+Z)",
+        "es": "Deshacer (Ctrl+Z)",
     },
     "ui.vector_redo": {
-        "fr": "↷ Refaire (Ctrl+Y)",
-        "en": "↷ Redo (Ctrl+Y)",
-        "de": "↷ Wiederholen (Ctrl+Y)",
-        "es": "↷ Rehacer (Ctrl+Y)",
+        "fr": "Refaire (Ctrl+Y)",
+        "en": "Redo (Ctrl+Y)",
+        "de": "Wiederholen (Ctrl+Y)",
+        "es": "Rehacer (Ctrl+Y)",
     },
     "ui.vector_zoom_in": {
         "fr": "Zoom avant (Ctrl++)",
@@ -932,6 +975,12 @@ TEXTS = {
         "en": "Zoom out (Ctrl+-)",
         "de": "Verkleinern (Ctrl+-)",
         "es": "Alejar (Ctrl+-)",
+    },
+    "ui.vector_zoom_fit": {
+        "fr": "Cadrer toutes les pièces (4)",
+        "en": "Fit all pieces (4)",
+        "de": "Alle Teile einpassen (4)",
+        "es": "Encuadrar todas las piezas (4)",
     },
     "ui.vector_align_box": {
         "fr": "Alignement / distribution",
@@ -1045,11 +1094,35 @@ TEXTS = {
         "de": "Größe ändern…", "es": "Redimensionar…",
     },
     "vector.group_objects": {
-        "fr": "Regrouper en un seul objet ({n} objets)",
-        "en": "Group into one object ({n} objects)",
-        "de": "Zu einem Objekt gruppieren ({n} Objekte)",
-        "es": "Agrupar en un solo objeto ({n} objetos)",
+        "fr": "Grouper ({n} objets)",
+        "en": "Group ({n} objects)",
+        "de": "Gruppieren ({n} Objekte)",
+        "es": "Agrupar ({n} objetos)",
     },
+    "vector.edit_short": {"fr": "Modifier", "en": "Edit", "de": "Bearbeiten", "es": "Editar"},
+    "vector.cut": {"fr": "Couper", "en": "Cut", "de": "Ausschneiden", "es": "Cortar"},
+    "vector.more_actions": {"fr": "Plus", "en": "More", "de": "Mehr", "es": "Más"},
+    "vector.more_actions_tip": {
+        "fr": "Toutes les actions sur la sélection : tracé, transformer, verrouiller, sélectionner…",
+        "en": "Every action on the selection: path, transform, lock, select…",
+        "de": "Alle Aktionen für die Auswahl: Pfad, Transformieren, Sperren, Auswählen…",
+        "es": "Todas las acciones sobre la selección: trazado, transformar, bloquear, seleccionar…",
+    },
+    "vector.material": {"fr": "Matériau :", "en": "Material:", "de": "Material:", "es": "Material:"},
+    "vector.material_tip": {
+        "fr": "Profil matériau, le même que dans « Configurer » : le choisir ici applique ses réglages aux calques. L'aperçu de « Graver » prend ses couleurs, et les images que vous n'avez jamais retouchées reçoivent le préréglage d'image qu'il propose. Le canevas reste neutre.",
+        "en": "Material profile, the same as in “Configure”: choosing it here applies its settings to the layers. The “Engrave” preview takes its colors, and the images you have never adjusted get the image preset it suggests. The canvas stays neutral.",
+        "de": "Materialprofil, dasselbe wie in „Konfigurieren“: Die Wahl hier wendet seine Einstellungen auf die Ebenen an. Die Vorschau von „Gravieren“ übernimmt seine Farben, und die Bilder, die Sie nie angepasst haben, erhalten die vorgeschlagene Bildvoreinstellung. Die Arbeitsfläche bleibt neutral.",
+        "es": "Perfil de material, el mismo que en «Configurar»: elegirlo aquí aplica sus ajustes a las capas. La vista previa de «Grabar» toma sus colores, y las imágenes que usted nunca ha retocado reciben el preajuste de imagen que propone. El lienzo sigue neutro.",
+    },
+    "vector.view_menu": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
+    "vector.view_menu_tip": {
+        "fr": "Vue laser, fond caméra et accroche du dessin",
+        "en": "Laser view, camera background and drawing snap",
+        "de": "Laseransicht, Kamerahintergrund und Fangen beim Zeichnen",
+        "es": "Vista láser, fondo de cámara y ajuste del dibujo",
+    },
+    "vector.group": {"fr": "Grouper", "en": "Group", "de": "Gruppieren", "es": "Agrupar"},
     "vector.ungroup_objects": {
         "fr": "Dégrouper",
         "en": "Ungroup",
@@ -1183,6 +1256,60 @@ TEXTS = {
         "de": 'Eckenradius:',
         "es": 'Radio de las esquinas:',
     },
+    "vector.cut_around": {
+        "fr": 'Découper autour…',
+        "en": 'Cut around…',
+        "de": 'Ausschneiden um…',
+        "es": 'Cortar alrededor…',
+    },
+    "vector.cut_around_title": {
+        "fr": 'Découper autour',
+        "en": 'Cut around',
+        "de": 'Ausschneiden um',
+        "es": 'Cortar alrededor',
+    },
+    "vector.cut_around_label": {
+        "fr": "Marge entre l'objet et la découpe (mm) :",
+        "en": 'Margin between the object and the cut (mm):',
+        "de": 'Abstand zwischen Objekt und Schnitt (mm):',
+        "es": 'Margen entre el objeto y el corte (mm):',
+    },
+    "vector.cut_around_shape": {
+        "fr": "Forme de la découpe autour de l'image :",
+        "en": 'Shape of the cut around the image:',
+        "de": 'Form des Schnitts um das Bild:',
+        "es": 'Forma del corte alrededor de la imagen:',
+    },
+    "vector.cut_around_silhouette": {
+        "fr": 'Silhouette du sujet',
+        "en": 'Outline of the subject',
+        "de": 'Umriss des Motivs',
+        "es": 'Silueta del sujeto',
+    },
+    "vector.cut_around_rectangle": {
+        "fr": 'Rectangle',
+        "en": 'Rectangle',
+        "de": 'Rechteck',
+        "es": 'Rectángulo',
+    },
+    "vector.cut_around_nothing": {
+        "fr": 'Choisissez au moins un objet à entourer : forme, tracé fermé, texte ou image.',
+        "en": 'Select at least one object to surround: shape, closed path, text or image.',
+        "de": 'Wählen Sie mindestens ein Objekt zum Umschneiden: Form, geschlossener Pfad, Text oder Bild.',
+        "es": 'Seleccione al menos un objeto que rodear: forma, trazado cerrado, texto o imagen.',
+    },
+    "vector.cut_around_failed": {
+        "fr": "Aucun contour n'a pu être créé autour de la sélection.",
+        "en": 'No outline could be created around the selection.',
+        "de": 'Um die Auswahl konnte keine Kontur erstellt werden.',
+        "es": 'No se pudo crear ningún contorno alrededor de la selección.',
+    },
+    "vector.cut_around_no_subject": {
+        "fr": "Aucun sujet repéré dans l'image : un rectangle a été utilisé.",
+        "en": 'No subject found in the image: a rectangle was used.',
+        "de": 'Kein Motiv im Bild erkannt: ein Rechteck wurde verwendet.',
+        "es": 'No se encontró ningún sujeto en la imagen: se usó un rectángulo.',
+    },
     "vector.offset_path": {
         "fr": "Décaler le contour…",
         "en": "Offset outline…",
@@ -1212,12 +1339,6 @@ TEXTS = {
         "en": "No outline could be offset: the detail is thinner than the requested offset.",
         "de": "Keine Kontur konnte versetzt werden: das Detail ist feiner als der gewünschte Versatz.",
         "es": "No se pudo desplazar ningún contorno: el detalle es más fino que el desplazamiento pedido.",
-    },
-    "vector.offset_partial": {
-        "fr": "{count} contour(s) n'ont pas pu être décalés (détail trop fin).",
-        "en": "{count} outline(s) could not be offset (detail too fine).",
-        "de": "{count} Kontur(en) konnten nicht versetzt werden (Detail zu fein).",
-        "es": "{count} contorno(s) no se pudieron desplazar (detalle demasiado fino).",
     },
     "vector.circular_array": {
         "fr": "Réseau circulaire…",
@@ -1272,6 +1393,30 @@ TEXTS = {
         "en": "Explode into segments",
         "de": "In Segmente zerlegen",
         "es": "Explotar en segmentos",
+    },
+    "vector.to_path": {
+        "fr": "Convertir en tracé",
+        "en": "Convert to path",
+        "de": "In Pfad umwandeln",
+        "es": "Convertir en trazado",
+    },
+    "vector.outline_grow": {
+        "fr": "Agrandir le contour",
+        "en": "Grow the outline",
+        "de": "Kontur vergrößern",
+        "es": "Agrandar el contorno",
+    },
+    "vector.outline_shrink": {
+        "fr": "Rétrécir le contour",
+        "en": "Shrink the outline",
+        "de": "Kontur verkleinern",
+        "es": "Encoger el contorno",
+    },
+    "vector.outline_status": {
+        "fr": "Contour décalé de {distance} mm",
+        "en": "Outline offset by {distance} mm",
+        "de": "Kontur um {distance} mm versetzt",
+        "es": "Contorno desplazado {distance} mm",
     },
     "vector.close_path": {
         "fr": "Fermer la forme",
@@ -3042,6 +3187,13 @@ TEXTS = {
     },
     "objects.boolean_menu": {
         "fr": "Combiner", "en": "Combine", "de": "Kombinieren", "es": "Combinar",
+    },
+    "objects.boolean_menu_tip": {
+        "fr": "Combiner : union, différence, intersection, exclusion, diviser (Maj + clic : groupe modifiable)",
+        "en": "Combine: union, difference, intersection, exclusion, divide (Shift + click: editable group)",
+        "de": "Kombinieren: Vereinigung, Differenz, Schnittmenge, Ausschluss, Teilen (Umschalt + Klick: "
+              "bearbeitbare Gruppe)",
+        "es": "Combinar: unión, diferencia, intersección, exclusión, dividir (Mayús + clic: grupo editable)",
     },
     "objects.ignored_layer": {
         "fr": "Ignoré",

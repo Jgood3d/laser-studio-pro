@@ -54,11 +54,42 @@ class StatusBarTests(unittest.TestCase):
         self.assertEqual(status_bar.progress_bar.value(), 10)
         self.assertEqual(status_bar.progress_label.text(), "Génération en cours… 10%")
 
+    def test_busy_text_stays_until_cleared_even_after_a_pending_hide(self):
+        # « Lecture du G-Code… » juste après une génération : la fin de celle-ci ne l'efface pas.
+        status_bar = self.make()
+        status_bar.show_progress(100, "Terminé")
+        status_bar.hide_progress(delay_ms=50)
+        status_bar.show_busy("Lecture du G-Code…")
+        self.wait(0.2)
+        self.assertTrue(status_bar.progress_bar.isHidden())       # pas de pourcentage
+        self.assertEqual(status_bar.progress_label.text(), "Lecture du G-Code…")
+        status_bar.show_busy("")
+        self.assertEqual(status_bar.progress_label.text(), "")
+
     def test_immediate_hide(self):
         status_bar = self.make()
         status_bar.show_progress(30, "En cours")
         status_bar.hide_progress()
         self.assertTrue(status_bar.progress_bar.isHidden())
+
+    def test_engravings_in_their_tabs_replace_disconnected(self):
+        """Panneau libre pendant des gravures en onglets : « N gravures en cours », pas « Graveur déconnecté » ;
+        connecté à une autre graveuse : son état, plus les gravures en cours."""
+        from laser_studio.i18n import tr
+        status_bar = self.make()
+        label = status_bar.machine_label
+        self.assertIn(tr("status.disconnected"), label.text())
+        status_bar.set_engravings(1)
+        self.assertIn(tr("status.engravings_one"), label.text())
+        self.assertNotIn(tr("status.disconnected"), label.text())
+        status_bar.set_engravings(3)
+        self.assertIn(tr("status.engravings_many").format(count=3), label.text())
+        status_bar.set_machine("Idle", 1.0, 2.0)                           # le panneau tient une autre graveuse
+        self.assertIn("X 1.00", label.text())
+        self.assertIn(tr("status.engravings_many").format(count=3), label.text())
+        status_bar.set_engravings(0)
+        status_bar.set_machine(None)
+        self.assertIn(tr("status.disconnected"), label.text())
 
 
 if __name__ == "__main__":

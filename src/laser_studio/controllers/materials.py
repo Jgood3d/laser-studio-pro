@@ -3,9 +3,11 @@ découpe enregistrées par matière."""
 
 import json
 
+from PyQt6.QtGui import QColor
 
 from laser_studio.controllers.layer_memory import settings_from
-from laser_studio.models.materials import MaterialsModel
+from laser_studio.gcode.preview import DEFAULT_PREVIEW_MATERIAL, PREVIEW_MATERIALS
+from laser_studio.models.materials import MaterialsModel, material_label
 from laser_studio.i18n import tr
 
 # Réglages d'un calque qui dépendent du matériau (et non de la structure du
@@ -66,6 +68,51 @@ DEFAULT_MATERIALS_DB = {
 
 # Matériau qu'on ne peut pas supprimer.
 DEFAULT_MATERIAL = "Personnalisé"
+
+# Aspect des profils fournis : leur matière d'aperçu (gcode/preview.PREVIEW_MATERIALS), qui est aussi le préréglage
+# proposé aux images jamais retouchées (models/image_materials.BUILTIN). Par le nom : les bases déjà copiées dans
+# les profils machine n'ont pas de clé d'aspect. Acrylique : le noir, le seul qu'un laser à diode grave.
+PROFILE_PREVIEW = {
+    "Personnalisé": "light",
+    "Contreplaqué 3mm": "wood",
+    "MDF 4mm": "wood",
+    "Acrylique 3mm": "acrylic_black",
+    "Ardoise / Carrelage": "slate",
+    "Cuir 2mm": "leather",
+}
+# Couleurs d'aperçu choisies pour un profil (« #rrggbb », à sa création ou par « Couleurs… », profils fournis compris) :
+# la matière, et ce qu'elle devient une fois brûlée.
+LOOK_KEYS = ("material_color", "burn_color")
+
+
+def material_look(name, material):
+    """Couleurs de l'aperçu de « Graver » pour le profil `name` : {"material_rgb", "burn_rgb"}. Celles du profil
+    (choisies par l'utilisateur, ou importées : une couleur illisible est ignorée), sinon celles de la matière d'aperçu
+    d'un profil fourni, sinon le fond clair."""
+    preset = PREVIEW_MATERIALS[PROFILE_PREVIEW.get(name, DEFAULT_PREVIEW_MATERIAL)]
+    look = {}
+    for key, rgb in zip(LOOK_KEYS, ("material_rgb", "burn_rgb")):
+        color = QColor(str((material or {}).get(key, "")))
+        look[rgb] = tuple(color.getRgb()[:3]) if color.isValid() else preset[rgb]
+    return look
+
+
+def image_preset(name, material):
+    """Préréglage d'image proposé par le profil `name` aux images jamais retouchées : celui de la matière d'aperçu
+    d'un profil fourni, même recoloré (les couleurs ne changent que l'aperçu). Profil de l'utilisateur : réglages
+    neutres (""), sauf si sa brûlure est plus claire que sa matière (le laser éclaircit, comme sur l'acrylique
+    noir) : le préréglage de l'acrylique noir, qui met la photo en négatif pour qu'elle sorte à l'endroit."""
+    if name in PROFILE_PREVIEW:
+        return PROFILE_PREVIEW[name]
+    look = material_look(name, material)
+    if any(key in (material or {}) for key in LOOK_KEYS) and _luma(look["burn_rgb"]) > _luma(look["material_rgb"]):
+        return "acrylic_black"
+    return ""
+
+
+def _luma(rgb):
+    """Luminosité perçue d'une couleur (0-255)."""
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
 def capture_material_layers(layer_manager):
@@ -246,7 +293,7 @@ class MaterialsController:
         self.model.material_added.connect(self._on_added)
         self.model.material_removed.connect(self._on_removed)
         self.model.current_changed.connect(self._show_current)
-        self.model.set_materials(materials, current=combo.currentText() or None)
+        self.model.set_materials(materials, current=combo.currentData() or None)
 
     @property
     def materials(self):
@@ -261,25 +308,34 @@ class MaterialsController:
         liste déroulante est toujours remplie sans émettre de signal."""
         self.model.set_materials(materials)
 
+    def current_look(self):
+        """Couleurs de l'aperçu de « Graver » pour le matériau choisi (material_look)."""
+        return material_look(self.model.current, self.model.current_material())
+
+    def current_image_preset(self):
+        """Préréglage d'image proposé par le matériau choisi (image_preset)."""
+        return image_preset(self.model.current, self.model.current_material())
+
     # -- modèle -> liste déroulante
 
     def _fill_combo(self, block_signals=True):
         if block_signals:
             self._combo.blockSignals(True)
         self._combo.clear()
-        self._combo.addItems(self.model.names())
+        for name in self.model.names():
+            self._combo.addItem(material_label(name), name)
         if self.model.current is not None:
-            self._combo.setCurrentText(self.model.current)
+            self._combo.setCurrentIndex(self._combo.findData(self.model.current))
         if block_signals:
             self._combo.blockSignals(False)
 
     def _on_added(self, name):
         self._combo.blockSignals(True)
-        self._combo.addItem(name)
+        self._combo.addItem(material_label(name), name)
         self._combo.blockSignals(False)
 
     def _on_removed(self, name):
-        index = self._combo.findText(name)
+        index = self._combo.findData(name)
         if index >= 0:
             self._combo.blockSignals(True)
             self._combo.removeItem(index)
@@ -287,41 +343,73 @@ class MaterialsController:
         self._show_current(self.model.current)
 
     def _show_current(self, name):
-        if name is not None and self._combo.currentText() != name:
+        if name is not None and self._combo.currentData() != name:
             self._combo.blockSignals(True)
-            self._combo.setCurrentText(name)
+            self._combo.setCurrentIndex(self._combo.findData(name))
             self._combo.blockSignals(False)
 
     # -- actions de la page
 
     def apply_selected(self, *_args):
         """Applique les réglages du matériau choisi dans la liste."""
-        name = self._combo.currentText()
+        self.choose(self._combo.currentData())
+
+    def choose(self, name):
+        """Choisit le matériau `name` et applique ses réglages (liste de Configurer, ou celle de Préparer)."""
         if name in self.model.materials:
             self.model.select(name)
             self._apply_settings(self.model.get(name))
 
     def store_current_settings(self):
         """Enregistre les réglages en cours dans le matériau choisi (appelé à
-        chaque changement de calque). Renvoie True s'il a changé."""
+        chaque changement de calque), en gardant ses couleurs. Renvoie True s'il a changé."""
         name = self.model.current
         if name is None:
             return False
-        return self.model.store(name, self._current_settings())
+        material = self.model.get(name) or {}
+        look = {key: material[key] for key in LOOK_KEYS if key in material}
+        return self.model.store(name, {**self._current_settings(), **look})
 
     def new_material(self):
-        name = self._dialogs.ask_text(tr("material.new_profile_title"), tr("material.new_profile_prompt"))
-        if name is not None and name.strip():
-            name = name.strip()
-            self.model.store(name, self._current_settings())
-            self.model.select(name)
+        """Nouveau profil : les réglages en cours, un nom et deux couleurs (au départ celles du profil choisi)."""
+        look = material_look(self.model.current, self.model.current_material())
+        answer = self._dialogs.ask_material(tr("material.new_profile_title"), tr("material.new_profile_prompt"),
+                                            QColor(*look["material_rgb"]).name(), QColor(*look["burn_rgb"]).name())
+        if answer is None or not answer[0].strip():
+            return
+        name, material_color, burn_color = answer
+        name = name.strip()
+        self.model.store(name, {**self._current_settings(), "material_color": material_color,
+                                "burn_color": burn_color})
+        self.model.select(name)
+
+    def edit_colors(self):
+        """Bouton « Couleurs… » : les deux couleurs du profil choisi (fourni compris), enregistrées dans le profil.
+        Revenues à celles d'origine (« Rétablir » : la matière d'aperçu d'un profil fourni, le fond clair pour un
+        profil de l'utilisateur), les clés de couleur sont retirées."""
+        name = self.model.current
+        if name is None:
+            return
+        material = self.model.get(name) or {}
+        look, origin = material_look(name, material), material_look(name, {})
+        hex_colors = [QColor(*rgb).name() for rgb in (look["material_rgb"], look["burn_rgb"])]
+        origin_colors = tuple(QColor(*rgb).name() for rgb in (origin["material_rgb"], origin["burn_rgb"]))
+        answer = self._dialogs.ask_material_colors(tr("material.colors_title").format(name=material_label(name)),
+                                                   *hex_colors, origin_colors)
+        if answer is None:
+            return
+        kept = {key: value for key, value in material.items() if key not in LOOK_KEYS}
+        if tuple(answer) != origin_colors:
+            kept.update(zip(LOOK_KEYS, answer))
+        self.model.store(name, kept)
 
     def delete_selected(self):
-        name = self._combo.currentText()
+        name = self._combo.currentData()
         if name == DEFAULT_MATERIAL:
             self._dialogs.warning(tr("material.delete_forbidden_title"), tr("material.delete_forbidden_body"))
             return
-        if self._dialogs.confirm_yes_no(tr("material.delete_title"), tr("material.delete_body").format(name=name)):
+        body = tr("material.delete_body").format(name=material_label(name))
+        if self._dialogs.confirm_yes_no(tr("material.delete_title"), body):
             self.model.remove(name)
 
     def export_materials(self):

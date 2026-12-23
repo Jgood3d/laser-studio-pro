@@ -5,25 +5,30 @@ les étapes du travail en boutons, à la place de la barre d'onglets.
     header.name_edited.connect(project.set_name)
     header.save_requested.connect(project.save_as)
     header.set_project("Porte-clés atelier", "/chemin/porte-cles.lsp", 410.0, 400.0)
-    header.set_steps([(tab, "Préparer", False), (relief, "Gravure en relief", True)], current=tab)
+    header.set_steps([(tab, "Préparer", False), (relief, "Gravure en relief", True), (suivi, "Phecda — 42 %",
+                      ENGRAVING)], current=tab)
 
 C'est une vue : `step_requested(onglet)` quand on clique une étape, `close_requested(onglet)` sur sa croix
 (onglets fermables : relief, vectorisation, séparation, suivi d'une gravure), `name_edited(nom)` quand le
-nom est validé (Entrée ou sortie du champ), puis `save_requested` si c'est par Entrée. MainTabs.bind_header
+nom est validé (Entrée ou sortie du champ), puis `save_requested` si c'est par Entrée. Dès qu'il y a plus d'un
+onglet de gravure (ENGRAVING), ils sont regroupés derrière un seul bouton « Gravures (N) ▾ » dont le menu les
+liste (titre et avancement) ; la croix à côté ferme celui qui est affiché. MainTabs.bind_header
 la tient d'accord avec les onglets. `set_emergency_stop(action)` ajoute à droite le bouton rouge de l'arrêt
 d'urgence (l'action F9), visible tant que l'action est active. À sa gauche, la pastille d'état du graveur :
 `set_engraver_badge((sorte, pourcentage, infobulle))` ou None pour la cacher (controllers/engraver_badge.py),
-`badge_clicked` au clic.
+`badge_clicked` au clic. Entre les deux, `set_pause_action(action)` montre « Pause » ou « Reprendre » pendant les
+gravures (`pause_clicked` au clic, controllers/pause_all.py) : un clic suffit, quelle que soit la page.
 """
 import os
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
-from PyQt6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QPushButton, QToolButton, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QSizePolicy,
+                             QToolButton, QVBoxLayout, QWidget)
 
 from laser_studio.i18n import tr
 from laser_studio.models import engraver_badge as eb
+from laser_studio.models import launch_step as ls
 from laser_studio.ui.machine.status.state import STATE_COLORS, UNRESPONSIVE_STATE
 
 # Couleur du point de chaque sorte de pastille : celles des états GRBL du panneau du graveur. Le texte dit l'état,
@@ -32,6 +37,11 @@ BADGE_COLORS = {eb.CONNECTED: STATE_COLORS["Idle"], eb.ENGRAVING: STATE_COLORS["
                 eb.PAUSED: STATE_COLORS["Hold"], eb.ALARM: STATE_COLORS["Alarm"],
                 eb.UNRESPONSIVE: STATE_COLORS[UNRESPONSIVE_STATE], eb.RECONNECTING: STATE_COLORS[UNRESPONSIVE_STATE],
                 eb.HOMING: STATE_COLORS["Home"], eb.BUSY: STATE_COLORS["Jog"]}
+
+# Largeur maximale du titre d'un onglet fermable (suivi d'une gravure, relief…), en pixels.
+CLOSABLE_STEP_WIDTH = 190
+# Étape « fermable » d'un onglet de gravure (set_steps) : regroupés dès qu'il y en a plus d'un.
+ENGRAVING = "engraving"
 
 
 def badge_text(kind, percent=None):
@@ -53,12 +63,27 @@ def _dot(color):
     return QIcon(pixmap)
 
 
+class _EmergencyButton(QPushButton):
+    """Bouton d'arrêt d'urgence, jamais plus étroit que sa taille. Le thème impose aux boutons un minimum de 44 px,
+    qui laisse la rangée rogner un bouton « Fixed » ; et il lui donne ses marges après coup, donc la taille juste
+    n'est connue qu'à la mise en forme : le minimum se recale à chaque changement de style ou de police."""
+
+    def event(self, event):
+        result = super().event(event)
+        if event.type() in (QEvent.Type.Polish, QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            self.setMinimumWidth(0)
+            self.setMinimumWidth(self.sizeHint().width())
+            self.updateGeometry()
+        return result
+
+
 class AppHeader(QWidget):
     step_requested = pyqtSignal(object)
     close_requested = pyqtSignal(object)
     name_edited = pyqtSignal(str)
     save_requested = pyqtSignal()      # Entrée dans le nom : enregistrer le projet sous ce nom
     badge_clicked = pyqtSignal()       # pastille d'état du graveur
+    pause_clicked = pyqtSignal()       # bouton Pause / Reprendre de toutes les gravures
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -109,9 +134,17 @@ class AppHeader(QWidget):
         self.engraver_badge.setFixedWidth(widest + 12 + 40)          # point, marges du bouton
         self.engraver_badge.hide()
         row.addWidget(self.engraver_badge)
+        self.pause_button = QPushButton()
+        self.pause_button.setObjectName("header_pause")
+        self.pause_button.setToolTip(tr("header.pause_tip"))
+        self.pause_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)    # Espace / Entrée restent au champ en cours
+        self.pause_button.clicked.connect(self.pause_clicked)
+        self.pause_button.hide()
+        row.addWidget(self.pause_button)
         self.emergency_button = None
         self._group = QButtonGroup(self)
         self.buttons = {}                  # onglet -> bouton de l'étape
+        self.engravings_button = None      # « Gravures (N) ▾ », s'il y a plus d'un onglet de gravure
         self._shown_name = ""
 
     def set_emergency_stop(self, action):
@@ -119,17 +152,30 @@ class AppHeader(QWidget):
         qui arrête aussi les gravures des onglets de suivi), et se montre tant qu'elle est active (un graveur
         connecté ou une gravure suivie). Dans l'en-tête, qu'on ne peut pas masquer, contrairement à la barre
         d'outils."""
-        button = QPushButton(tr("menu.job.emergency_stop_button"))
+        button = _EmergencyButton(tr("menu.job.emergency_stop_button"))
         button.setObjectName("header_emergency_stop")
         button.setProperty("role", "danger")              # rouge dans tous les thèmes (theme.py)
         button.setToolTip(tr("menu.job.emergency_stop_tip"))
         button.setAccessibleName(tr("menu.job.emergency_stop"))
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)     # Espace / Entrée restent au champ en cours de saisie
         button.clicked.connect(action.trigger)
+        # Toujours entier, quelle que soit la largeur de la fenêtre : jamais rogné par les étapes. La politique
+        # Fixed suffit (taille = sizeHint, thème et police compris) : un minimum posé ici avec le sizeHint d'avant
+        # le thème resterait trop petit et laisserait l'en-tête écraser le bouton.
+        button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         action.changed.connect(lambda: button.setVisible(action.isEnabled()))
         button.setVisible(action.isEnabled())
         self._row.addWidget(button)
         self.emergency_button = button
+
+    def set_pause_action(self, step):
+        """Bouton « Pause » ou « Reprendre » à gauche de l'arrêt d'urgence, sur toutes les pages, pour toutes les
+        gravures (controllers/pause_all.py) : ls.PAUSE, ls.RESUME, ou None (caché, aucune gravure en cours)."""
+        shown = step in (ls.PAUSE, ls.RESUME)
+        self.pause_button.setVisible(shown)
+        if shown:
+            self.pause_button.setText(tr(f"launch.{step}"))
+            self.pause_button.setAccessibleName(tr(f"launch.{step}"))
 
     def set_engraver_badge(self, badge):
         """Pastille d'état du graveur : (sorte, pourcentage ou None, infobulle), ou None pour la cacher."""
@@ -169,7 +215,16 @@ class AppHeader(QWidget):
     # -- étapes
 
     def set_steps(self, steps, current):
-        """`steps` : (onglet, titre, fermable) des onglets affichés, dans l'ordre ; `current` : l'onglet affiché."""
+        """`steps` : (onglet, titre, fermable) des onglets affichés, dans l'ordre ; `current` : l'onglet affiché.
+        Fermable : False (étape), True, ou ENGRAVING (onglet de gravure)."""
+        menu = self.engravings_button.menu() if self.engravings_button is not None else None
+        if menu is not None and menu.isVisible():
+            # Menu des gravures ouvert : seuls les avancements changent, sans le refermer sous la souris.
+            titles = {tab: title for tab, title, _closable in steps}
+            for item in menu.actions():
+                if item.data() in titles:
+                    item.setText(titles[item.data()])
+            return
         for button in self._group.buttons():
             self._group.removeButton(button)
         while self._steps_row.count():
@@ -178,6 +233,10 @@ class AppHeader(QWidget):
                 widget.hide()              # tout de suite : deleteLater n'agit qu'au retour dans la boucle d'événements
                 widget.deleteLater()
         self.buttons = {}
+        self.engravings_button = None
+        engravings = [(tab, title) for tab, title, closable in steps if closable == ENGRAVING]
+        if len(engravings) > 1:
+            steps = [step for step in steps if step[2] != ENGRAVING]
         for tab, title, closable in steps:
             button = QToolButton()
             button.setObjectName("step_button")
@@ -197,6 +256,10 @@ class AppHeader(QWidget):
             cell_row.setContentsMargins(0, 0, 0, 0)
             cell_row.setSpacing(0)
             button.setProperty("closable", True)
+            # Onglet de suivi au nom technique du port : raccourci au milieu (l'avancement, à la fin, reste lisible),
+            # pour que la pastille, Pause et l'arrêt d'urgence tiennent à 1366 px.
+            button.setText(button.fontMetrics().elidedText(title, Qt.TextElideMode.ElideMiddle, CLOSABLE_STEP_WIDTH))
+            button.setToolTip(title)
             cell_row.addWidget(button)
             close = QToolButton()
             close.setObjectName("step_close")
@@ -206,3 +269,46 @@ class AppHeader(QWidget):
             close.clicked.connect(lambda _checked=False, t=tab: self.close_requested.emit(t))
             cell_row.addWidget(close)
             self._steps_row.addWidget(cell)
+        if len(engravings) > 1:
+            self._add_engravings(engravings, current)
+
+    def _add_engravings(self, engravings, current):
+        """Plusieurs onglets de gravure : un seul bouton « Gravures (N) ▾ », dont le menu les liste (titre avec
+        l'avancement) et ouvre celui choisi ; coché quand l'un d'eux est affiché, avec la croix qui le ferme."""
+        button = QToolButton()
+        button.setObjectName("step_button")
+        button.setProperty("closable", True)
+        button.setText(f"{tr('header.engravings').format(count=len(engravings))} ▾")
+        button.setToolTip(tr("header.engravings_tip"))
+        button.setCheckable(True)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        button.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0px; }")    # le ▾ du texte suffit
+        menu = QMenu(button)
+        for tab, title in engravings:
+            item = menu.addAction(title)
+            item.setData(tab)
+            item.setCheckable(True)
+            item.setChecked(tab is current)
+            item.triggered.connect(lambda _checked=False, t=tab: self.step_requested.emit(t))
+        button.setMenu(menu)
+        self._group.addButton(button)
+        shown = next(((tab, title) for tab, title in engravings if tab is current), None)
+        button.setChecked(shown is not None)
+        self.engravings_button = button
+        for tab, _title in engravings:
+            self.buttons[tab] = button
+        cell = QWidget()
+        cell_row = QHBoxLayout(cell)
+        cell_row.setContentsMargins(0, 0, 0, 0)
+        cell_row.setSpacing(0)
+        cell_row.addWidget(button)
+        if shown is not None:
+            close = QToolButton()
+            close.setObjectName("step_close")
+            close.setText("×")
+            close.setToolTip(f"{tr('header.close_step')} {shown[1]}")
+            close.setAccessibleName(f"{tr('header.close_step')} {shown[1]}")
+            close.clicked.connect(lambda _checked=False, t=shown[0]: self.close_requested.emit(t))
+            cell_row.addWidget(close)
+        self._steps_row.addWidget(cell)

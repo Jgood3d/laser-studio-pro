@@ -98,12 +98,12 @@ class SplitterTests(unittest.TestCase):
         self.assertNotIn("self.left_v_splitter", src)
         self.assertIn("main_layout.addWidget(center_widget)", src)
 
-    def test_generate_button_takes_the_theme_colors(self):
-        # Bouton principal : ses couleurs viennent du thème (QPushButton[role="primary"] dans theme.py).
+    def test_toolbar_has_no_fixed_colors(self):
+        # Couleurs du thème seulement (theme.py) ; « Générer le G-Code » n'y est plus : « Graver » calcule seul.
         with open(os.path.join(ROOT, "ui", "app", "menu", "toolbar.py"), encoding="utf-8") as f:
             toolbar = f.read()
-        self.assertIn('button.setProperty("role", "primary")', toolbar)
         self.assertNotIn("setStyleSheet", toolbar)
+        self.assertNotIn("generate_requested", toolbar)
 
 
 @unittest.skipIf(i18n is None or vector_tab is None, "i18n / PyQt6 non importables ici")
@@ -122,7 +122,7 @@ class VectorToolbarTests(unittest.TestCase):
     def test_one_row_with_import_and_tools(self):
         self.assertEqual(list(vector_tab.COMMANDS[:1]), ["import"])
         # Les générateurs : une icône en tête de la barre d'édition, qui ouvre leur fenêtre unique.
-        self.assertEqual(vector_tab.EDIT_ACTIONS[0], ("generators", "ui.vector_generators", "draw-cuboid"))
+        self.assertEqual(vector_tab.EDIT_ACTIONS[0], ("generators", "ui.vector_generators", "tools-wizard"))
         self.assertIn(("nesting", "ui.vector_nesting", "object-group"), vector_tab.EDIT_ACTIONS)
 
     def test_create_and_draw_tools_float_on_the_left_with_icons(self):
@@ -134,12 +134,11 @@ class VectorToolbarTests(unittest.TestCase):
             self.assertIn(pair, pairs)
         with open(os.path.join(ROOT, "ui", "vector_editor", "tab.py"), encoding="utf-8") as f:
             src = f.read()
-        # Les outils dans une barre fixe à gauche du canevas ; flottantes, seulement la barre des nœuds (pendant
-        # leur édition) et celle de l'image (une image sélectionnée seule).
-        self.assertEqual(src.count("FloatingToolBar("), 2)
+        # Les outils dans une barre fixe à gauche du canevas ; flottante, seulement la barre des nœuds (pendant
+        # leur édition) : les actions de l'image sont dans la barre d'édition.
+        self.assertEqual(src.count("FloatingToolBar("), 1)
         self.assertIn('self.create_toolbar.setObjectName("tool_rail")', src)
         self.assertIn("self.nodes_toolbar.setVisible(False)", src)
-        self.assertIn("self.image_toolbar.setVisible(False)", src)
         # Alignement : pictogramme seul sur le bouton, action complète en infobulle (4 langues).
         self.assertIn('tr(key).split(" ", 1)[0], tr(f"{key}_tip")', src)
 

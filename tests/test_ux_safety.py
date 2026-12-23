@@ -52,6 +52,26 @@ class EmergencyStopTests(unittest.TestCase):
         actions.set_machine_state(can_realtime=False)
         self.assertTrue(button.isHidden())
 
+    def test_header_pause_button_follows_the_launch_step(self):
+        """Gravure suivie dans « Graver » : Pause, puis Reprendre, en un clic depuis l'en-tête, sur toutes les
+        pages ; caché hors gravure."""
+        from laser_studio.i18n import tr
+        from laser_studio.models import launch_step as ls
+        from laser_studio.ui.app.header import AppHeader
+        header = AppHeader()
+        self.addCleanup(header.deleteLater)
+        button = header.pause_button
+        clicks = []
+        header.pause_clicked.connect(lambda: clicks.append(True))
+        for step, shown in ((ls.LAUNCH, False), (ls.PAUSE, True), (ls.RESUME, True), (ls.CONNECT, False)):
+            header.set_pause_action(step)
+            self.assertEqual(not button.isHidden(), shown, step)
+            if shown:
+                self.assertEqual(button.text(), tr(f"launch.{step}"))
+        header.set_pause_action(ls.PAUSE)
+        button.click()
+        self.assertEqual(clicks, [True])
+
     def test_emergency_stop_resets_only_a_connected_engraver(self):
         engraver, connection, _dialogs, _events = make_engraver(connected=False)
         engraver.emergency_stop()
@@ -73,9 +93,7 @@ class StaleGcodeTests(unittest.TestCase):
         with mock.patch.object(job_module, "AdvancedGCodeWorker", return_value=worker):
             job, _dialogs = make_drawn_job()
             self.assertTrue(job.generate())
-        job.generated.emit(gcode, 1, 0.0, 0.0)
-        for call in worker.finished.connect.call_args_list[1:]:             # le suivi, après generated
-            call[0][0](gcode, 1, 0.0, 0.0)
+        worker.finished.connect.call_args[0][0](gcode, 1, 0.0, 0.0)         # le thread a fini
         return job
 
     def test_a_setting_changed_after_generation_makes_it_stale(self):
@@ -83,7 +101,7 @@ class StaleGcodeTests(unittest.TestCase):
         changes = []
         job.gcode_stale_changed.connect(changes.append)
         self.assertFalse(job.is_stale("G1 X1 S100"))
-        job.grbl.update(frame_power_pct=2.0)                               # cadrage seulement : sans effet
+        job.grbl.update(frame_power_pct=2.0, countdown_s=9)              # sans effet sur le G-Code
         self.assertEqual(changes, [])
         job.layers.update(job.layers.layers[0].id, power=12.0)
         self.assertEqual(changes, [True])
@@ -98,11 +116,11 @@ class StaleGcodeTests(unittest.TestCase):
         job.layers.update(job.layers.layers[0].id, power=12.0)
         self.assertFalse(job.is_stale("G1 X5"))
 
-    def test_sending_a_stale_gcode_asks_first(self):
-        engraver, connection, dialogs, _events = make_engraver(gcode="G1 X1 S100", dialogs=FakeDialogs(answer=False),
+    def test_sending_a_stale_gcode_is_refused(self):
+        engraver, connection, dialogs, _events = make_engraver(gcode="G1 X1 S100", dialogs=FakeDialogs(answer=True),
                                                                gcode_stale=lambda text: True)
         self.assertFalse(engraver.send_job())
-        self.assertEqual(dialogs.kinds(), ["confirm_default_no"])
+        self.assertEqual(dialogs.kinds(), ["warning"])
         connection.start_stream.assert_not_called()
 
 

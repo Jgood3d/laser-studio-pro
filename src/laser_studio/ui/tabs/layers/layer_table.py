@@ -1,10 +1,11 @@
 """Tableau des calques (LayerManagerWidget) : vue du modèle LayersModel,
-dans l'onglet Calques."""
-from PyQt6.QtCore import Qt, pyqtSignal
+dans l'onglet Configurer. La liste garde l'essentiel ; le volet de droite montre
+les autres réglages du calque choisi, ceux de son mode seulement."""
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QAction
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QHeaderView, QColorDialog, QComboBox,
-    QCheckBox, QLineEdit, QMessageBox, QAbstractItemView, QToolButton,
+    QWidget, QHBoxLayout, QTableWidget, QHeaderView, QColorDialog, QComboBox, QFormLayout, QLabel,
+    QCheckBox, QLineEdit, QMessageBox, QAbstractItemView, QStackedWidget, QToolButton, QVBoxLayout,
 )
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
@@ -18,8 +19,9 @@ from laser_studio.models.layers import (
 
 
 class LayerManagerWidget(QWidget):
-    """Table façon LightBurn : Couleur | Nom | Mode | Puissance | Vitesse | Passes | Pas | Surbalayage | Laser |
-    Ponts (case + nombre) | Larg. pont | Kerf | Arc | Perforation | Rampe | Sens | Air | Actif
+    """Liste des calques : Couleur | Nom | Mode | Puissance | Vitesse | Passes | Actif. À droite, le volet
+    `details` montre les autres réglages du calque choisi (une page par calque), en mots, et seulement ceux
+    qui servent dans son mode (DETAIL_MODES).
 
     Vue du modèle des calques (LayersModel) : chaque saisie appelle
     `mgr.update(...)`, et la table se met à jour à partir des signaux du
@@ -29,11 +31,24 @@ class LayerManagerWidget(QWidget):
     layers_changed = pyqtSignal()
 
     COLUMN_KEYS = ["layers.col.color", "layers.col.name", "layers.col.mode",
-                   "layers.col.power", "layers.col.speed", "layers.col.passes",
-                   "layers.col.fill_step", "layers.col.overscan", "layers.col.laser", "layers.col.tab_count",
-                   "layers.col.tab_width", "layers.col.kerf", "layers.col.lead",
-                   "layers.col.perforation", "layers.col.ramp", "layers.col.scan_angle", "layers.col.air",
-                   "layers.col.active"]
+                   "layers.col.power", "layers.col.speed", "layers.col.passes", "layers.col.active"]
+
+    # Réglages du volet, dans l'ordre : (clé de l'éditeur, libellé, modes où il sert ; None = tous).
+    DETAIL_ROWS = (
+        ("line_interval", "layers.detail.fill_step", (ENGRAVE_MODE,)),
+        ("scan_angle", "layers.detail.scan_angle", (ENGRAVE_MODE,)),
+        ("overscan", "layers.detail.overscan", (ENGRAVE_MODE,)),
+        ("by_object", "layers.detail.by_object", (ENGRAVE_MODE,)),
+        ("tabs", "layers.detail.tabs", (CUT_MODE,)),
+        ("tab_width", "layers.detail.tab_width", (CUT_MODE,)),
+        ("kerf", "layers.detail.kerf", (CUT_MODE,)),
+        ("lead", "layers.detail.lead", (CUT_MODE,)),
+        ("perf_dash", "layers.detail.perf_dash", (PERF_MODE,)),
+        ("perf_gap", "layers.detail.perf_gap", (PERF_MODE,)),
+        ("ramp", "layers.detail.ramp", CONTOUR_MODES),
+        ("laser_cmd", "layers.detail.laser", None),
+        ("air", "layers.detail.air", None),
+    )
 
     def __init__(self, layer_manager: LayersModel, parent=None, focal_getter=None):
         super().__init__(parent)
@@ -48,7 +63,7 @@ class LayerManagerWidget(QWidget):
 
         self.COLUMNS = [tr(k) for k in self.COLUMN_KEYS]
 
-        layout = QVBoxLayout(self)
+        layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
         # Ajouter / supprimer / monter / descendre : des actions, affichées par
@@ -78,7 +93,13 @@ class LayerManagerWidget(QWidget):
                 col, QHeaderView.ResizeMode.Stretch if col == 1 else QHeaderView.ResizeMode.ResizeToContents)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        layout.addWidget(self.table)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        layout.addWidget(self.table, 1)
+        # Volet des réglages du calque choisi : une page par ligne, dans le même ordre.
+        self.details = QStackedWidget()
+        self.details.setMinimumWidth(340)
+        layout.addWidget(self.details)
+        self.table.currentCellChanged.connect(lambda row, *_: self._show_details(row))
 
         # Abonnement au modèle.
         for signal in (self.mgr.layers_reset, self.mgr.layer_added,
@@ -91,13 +112,23 @@ class LayerManagerWidget(QWidget):
 
     # -- construction des lignes -------------------------------------------------
     def refresh(self, *_args):
-        """Reconstruit toutes les lignes à partir du modèle."""
+        """Reconstruit toutes les lignes à partir du modèle ; le calque choisi le reste s'il existe encore."""
+        chosen = self.table.property(f"row_layer_{self.table.currentRow()}")   # avant un déplacement éventuel
         self.table.blockSignals(True)
         self.table.setRowCount(0)
+        while self.details.count():
+            page = self.details.widget(0)
+            self.details.removeWidget(page)
+            page.deleteLater()
         self._editors = {}
         for layer in self.mgr.layers:
             self._add_row(layer)
         self.table.blockSignals(False)
+        ids = [layer.id for layer in self.mgr.layers]
+        if ids:
+            row = ids.index(chosen) if chosen in ids else 0
+            self.table.setCurrentCell(row, 1)
+            self._show_details(row)
 
     def _add_row(self, layer: LaserLayer):
         row = self.table.rowCount()
@@ -172,7 +203,6 @@ class LayerManagerWidget(QWidget):
         spin_fill.setEnabled(not layer.line_interval_linked)
         editors["line_interval_linked"] = btn_focal
 
-        self.table.setCellWidget(row, 6, fill_cell)
         self._update_fill_quality(spin_fill)
 
         # Surbalayage : propre à la gravure remplie (grisé pour les autres modes), et seulement si l'option
@@ -182,7 +212,6 @@ class LayerManagerWidget(QWidget):
         chk_overscan.setToolTip(tr("layers.overscan_tip"))
         chk_overscan.setEnabled(layer.mode == ENGRAVE_MODE)
         chk_overscan.stateChanged.connect(lambda v, i=lid: self._set(i, "overscan", bool(v)))
-        self.table.setCellWidget(row, 7, self._centered(chk_overscan))
         editors["overscan"] = chk_overscan
 
         # Commande laser du calque : celle de Configuration GRBL, ou M4 / M3 pour ce calque seulement.
@@ -194,27 +223,19 @@ class LayerManagerWidget(QWidget):
         combo_laser.currentIndexChanged.connect(
             lambda idx, i=lid, c=combo_laser: self._set(i, "laser_cmd", c.itemData(idx))
         )
-        self.table.setCellWidget(row, 8, combo_laser)
         editors["laser_cmd"] = combo_laser
 
         # Ponts de maintien : propres à la découpe (grisés pour les autres modes) ; la largeur ne sert que si
         # le calque a au moins un pont.
-        tabs_cell = QWidget()
-        tabs_layout = QHBoxLayout(tabs_cell)
-        tabs_layout.setContentsMargins(2, 0, 2, 0)
-        tabs_layout.setSpacing(4)
         chk_tabs = QCheckBox()
         chk_tabs.setChecked(layer.tabs)
         chk_tabs.setToolTip(tr("layers.tabs_tip"))
         chk_tabs.setEnabled(layer.mode == CUT_MODE)
         chk_tabs.stateChanged.connect(lambda v, i=lid: self._set(i, "tabs", bool(v)))
-        tabs_layout.addWidget(chk_tabs)
         spin_tabs = int_spin(1, TAB_COUNT_MAX, max(1, layer.tab_count))
         spin_tabs.setToolTip(tr("layers.tab_count_tip"))
         spin_tabs.setEnabled(layer.mode == CUT_MODE and layer.tabs)
         spin_tabs.valueChanged.connect(lambda v, i=lid: self._set(i, "tab_count", v))
-        tabs_layout.addWidget(spin_tabs)
-        self.table.setCellWidget(row, 9, tabs_cell)
         editors["tabs"] = chk_tabs
         editors["tab_count"] = spin_tabs
 
@@ -222,80 +243,52 @@ class LayerManagerWidget(QWidget):
         spin_tab_width.setToolTip(tr("layers.tab_width_tip"))
         spin_tab_width.setEnabled(layer.mode == CUT_MODE and layer.tabs)
         spin_tab_width.valueChanged.connect(lambda v, i=lid: self._set(i, "tab_width", v))
-        self.table.setCellWidget(row, 10, spin_tab_width)
         editors["tab_width"] = spin_tab_width
 
         # Compensation du kerf : case + largeur de la saignée, propres à la découpe.
-        kerf_cell = QWidget()
-        kerf_layout = QHBoxLayout(kerf_cell)
-        kerf_layout.setContentsMargins(2, 0, 2, 0)
-        kerf_layout.setSpacing(4)
         chk_kerf = QCheckBox()
         chk_kerf.setChecked(layer.kerf)
         chk_kerf.setToolTip(tr("layers.kerf_tip"))
         chk_kerf.setEnabled(layer.mode == CUT_MODE)
         chk_kerf.stateChanged.connect(lambda v, i=lid: self._set(i, "kerf", bool(v)))
-        kerf_layout.addWidget(chk_kerf)
         spin_kerf = double_spin(KERF_WIDTH_MIN_MM, KERF_WIDTH_MAX_MM, layer.kerf_width, decimals=2, step=0.01)
         spin_kerf.setToolTip(tr("layers.kerf_tip"))
         spin_kerf.setEnabled(layer.mode == CUT_MODE and layer.kerf)
         spin_kerf.valueChanged.connect(lambda v, i=lid: self._set(i, "kerf_width", v))
-        kerf_layout.addWidget(spin_kerf)
-        self.table.setCellWidget(row, 11, kerf_cell)
         editors["kerf"] = chk_kerf
         editors["kerf_width"] = spin_kerf
 
         # Arcs d'entrée et de sortie : case + rayon, propres à la découpe.
-        lead_cell = QWidget()
-        lead_layout = QHBoxLayout(lead_cell)
-        lead_layout.setContentsMargins(2, 0, 2, 0)
-        lead_layout.setSpacing(4)
         chk_lead = QCheckBox()
         chk_lead.setChecked(layer.lead)
         chk_lead.setToolTip(tr("layers.lead_tip"))
         chk_lead.setEnabled(layer.mode == CUT_MODE)
         chk_lead.stateChanged.connect(lambda v, i=lid: self._set(i, "lead", bool(v)))
-        lead_layout.addWidget(chk_lead)
         spin_lead = double_spin(LEAD_RADIUS_MIN_MM, LEAD_RADIUS_MAX_MM, layer.lead_radius, decimals=1, step=0.1)
         spin_lead.setToolTip(tr("layers.lead_tip"))
         spin_lead.setEnabled(layer.mode == CUT_MODE and layer.lead)
         spin_lead.valueChanged.connect(lambda v, i=lid: self._set(i, "lead_radius", v))
-        lead_layout.addWidget(spin_lead)
-        self.table.setCellWidget(row, 12, lead_cell)
         editors["lead"] = chk_lead
         editors["lead_radius"] = spin_lead
 
         # Perforation (mode Perforation seulement) : longueur d'un trait | longueur d'un vide, en mm.
-        perf_cell = QWidget()
-        perf_layout = QHBoxLayout(perf_cell)
-        perf_layout.setContentsMargins(2, 0, 2, 0)
-        perf_layout.setSpacing(4)
         for field, editor_key in (("perf_dash", "perf_dash"), ("perf_gap", "perf_gap")):
             spin_perf = double_spin(PERF_LENGTH_MIN_MM, PERF_LENGTH_MAX_MM, getattr(layer, field), decimals=1, step=0.1)
             spin_perf.setToolTip(tr("layers.perf_tip"))
             spin_perf.setEnabled(layer.mode == PERF_MODE)
             spin_perf.valueChanged.connect(lambda v, i=lid, f=field: self._set(i, f, v))
-            perf_layout.addWidget(spin_perf)
             editors[editor_key] = spin_perf
-        self.table.setCellWidget(row, 13, perf_cell)
 
         # Rampe de puissance : case + puissance de la dernière passe (%), pour les modes de contour.
-        ramp_cell = QWidget()
-        ramp_layout = QHBoxLayout(ramp_cell)
-        ramp_layout.setContentsMargins(2, 0, 2, 0)
-        ramp_layout.setSpacing(4)
         chk_ramp = QCheckBox()
         chk_ramp.setChecked(layer.ramp)
         chk_ramp.setToolTip(tr("layers.ramp_tip"))
         chk_ramp.setEnabled(layer.mode in CONTOUR_MODES)
         chk_ramp.stateChanged.connect(lambda v, i=lid: self._set(i, "ramp", bool(v)))
-        ramp_layout.addWidget(chk_ramp)
         spin_ramp = double_spin(RAMP_POWER_MIN_PCT, RAMP_POWER_MAX_PCT, layer.ramp_power, decimals=0, step=5.0)
         spin_ramp.setToolTip(tr("layers.ramp_tip"))
         spin_ramp.setEnabled(layer.mode in CONTOUR_MODES and layer.ramp)
         spin_ramp.valueChanged.connect(lambda v, i=lid: self._set(i, "ramp_power", v))
-        ramp_layout.addWidget(spin_ramp)
-        self.table.setCellWidget(row, 14, ramp_cell)
         editors["ramp"] = chk_ramp
         editors["ramp_power"] = spin_ramp
 
@@ -311,7 +304,6 @@ class LayerManagerWidget(QWidget):
         combo_scan.setEnabled(layer.mode == ENGRAVE_MODE)
         combo_scan.activated.connect(lambda _i, i=lid, c=combo_scan: self._commit_scan_angle(i, c))
         combo_scan.lineEdit().editingFinished.connect(lambda i=lid, c=combo_scan: self._commit_scan_angle(i, c))
-        self.table.setCellWidget(row, 15, combo_scan)
         editors["scan_angle"] = combo_scan
 
         # Air assist : soufflage pendant ce calque (M8 / M9), quel que soit le mode.
@@ -319,19 +311,82 @@ class LayerManagerWidget(QWidget):
         chk_air.setChecked(layer.air)
         chk_air.setToolTip(tr("layers.air_tip"))
         chk_air.stateChanged.connect(lambda v, i=lid: self._set(i, "air", bool(v)))
-        self.table.setCellWidget(row, 16, self._centered(chk_air))
         editors["air"] = chk_air
+
+        # Gravure objet par objet (gravure remplie seulement).
+        chk_by_object = QCheckBox()
+        chk_by_object.setChecked(layer.by_object)
+        chk_by_object.setToolTip(tr("layers.by_object_tip"))
+        chk_by_object.stateChanged.connect(lambda v, i=lid: self._set(i, "by_object", bool(v)))
+        editors["by_object"] = chk_by_object
 
         chk_enabled = QCheckBox()
 
         chk_enabled.setChecked(layer.enabled)
         chk_enabled.stateChanged.connect(lambda v, i=lid: self._set(i, "enabled", bool(v)))
-        self.table.setCellWidget(row, 17, self._centered(chk_enabled))
+        self.table.setCellWidget(row, 6, self._centered(chk_enabled))
         editors["enabled"] = chk_enabled
 
+        # Volet : un champ seul, ou la cellule qui le groupe avec sa case (ponts, kerf, arc, rampe, pas).
+        # Interrupteur + valeur (ponts, saignée, arc, rampe) : l'interrupteur porte le libellé, à gauche, pour que
+        # toutes les valeurs du volet s'alignent dans la même colonne.
+        switched = {"tabs": "tab_count", "kerf": "kerf_width", "lead": "lead_radius", "ramp": "ramp_power"}
+        page = QWidget()
+        # Réglages en haut, le vide en dessous : sans le ressort, le titre à plusieurs lignes et l'écart entre les
+        # lignes prenaient toute la hauteur libre (titre au milieu, réglages poussés en bas).
+        column = QVBoxLayout(page)
+        form = QFormLayout()
+        column.addLayout(form)
+        column.addStretch(1)
+        title = QLabel()
+        title.setStyleSheet("font-weight: bold;")
+        title.setWordWrap(True)
+        form.addRow(title)
+        editors["title"] = title
+        for key, label_key, _modes in self.DETAIL_ROWS:
+            if key in switched:
+                editors[key].setText(tr(label_key))
+                form.addRow(editors[key], editors[switched[key]])
+            else:
+                form.addRow(tr(label_key), fill_cell if key == "line_interval" else editors[key])
+        fill_layout.setStretch(0, 1)
+        editors["form"] = form
+        self.details.addWidget(page)
         self._editors[lid] = editors
+        self._update_details(lid)
+        # Un clic dans un champ de la ligne choisit le calque (le volet suit) : les champs prennent le clic.
+        for key in ("color", "name", "mode", "power", "speed", "passes", "enabled"):
+            editors[key].installEventFilter(self)
+            editors[key].setProperty("layer_id", lid)
         self.table.setRowHeight(row, 30)
         self.table.setProperty(f"row_layer_{row}", lid)
+
+    def eventFilter(self, obj, event):
+        # Clic, ou Tab au clavier : le focus rendu par Qt sans geste (fenêtre réactivée en y revenant à la souris,
+        # champ voisin d'un champ disparu, menu refermé) changeait le calque choisi au simple survol. Le clic dans un
+        # champ numérique arrive à son champ de saisie intérieur : il compte par la raison du focus.
+        chosen = event.type() == QEvent.Type.FocusIn and event.reason() in (
+            Qt.FocusReason.MouseFocusReason, Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
+            Qt.FocusReason.ShortcutFocusReason)
+        if chosen or event.type() == QEvent.Type.MouseButtonPress:
+            ids = [layer.id for layer in self.mgr.layers]
+            lid = obj.property("layer_id")
+            if lid in ids and self.table.currentRow() != ids.index(lid):
+                self.table.setCurrentCell(ids.index(lid), 1)
+        return super().eventFilter(obj, event)
+
+    def _show_details(self, row):
+        if 0 <= row < self.details.count():
+            self.details.setCurrentIndex(row)
+
+    def _update_details(self, layer_id):
+        """Titre du volet, et seulement les réglages qui servent dans le mode du calque."""
+        editors, layer = self._editors.get(layer_id), self.mgr.get(layer_id)
+        if editors is None or layer is None:
+            return
+        editors["title"].setText(tr("layers.detail.title").format(name=layer.name))
+        for row, (_key, _label, modes) in enumerate(self.DETAIL_ROWS, start=1):
+            editors["form"].setRowVisible(row, modes is None or layer.mode in modes)
 
     @staticmethod
     def _centered(widget):
@@ -375,7 +430,8 @@ class LayerManagerWidget(QWidget):
                     idx = widget.findData(value)
                     if idx >= 0 and idx != widget.currentIndex():
                         widget.setCurrentIndex(idx)
-                elif key in ("line_interval_linked", "enabled", "overscan", "tabs", "kerf", "lead", "ramp", "air"):
+                elif key in ("line_interval_linked", "enabled", "overscan", "tabs", "kerf", "lead", "ramp", "air",
+                             "by_object"):
                     if widget.isChecked() != value:
                         widget.setChecked(value)
                 elif widget.value() != value:
@@ -386,6 +442,8 @@ class LayerManagerWidget(QWidget):
                 editors["overscan"].setEnabled(value == ENGRAVE_MODE)
             if key == "mode" and "scan_angle" in editors:
                 editors["scan_angle"].setEnabled(value == ENGRAVE_MODE)
+            if key == "mode" and "by_object" in editors:
+                editors["by_object"].setEnabled(value == ENGRAVE_MODE)
             if key in ("mode", "tabs") and "tabs" in editors:
                 is_cut = layer.mode == CUT_MODE
                 editors["tabs"].setEnabled(is_cut)
@@ -411,6 +469,8 @@ class LayerManagerWidget(QWidget):
                 editors["line_interval"].setEnabled(not value)
             if key == "line_interval":
                 self._update_fill_quality(editors["line_interval"])
+        if "mode" in changes or "name" in changes:
+            self._update_details(layer_id)
 
     # -- vue -> modèle -----------------------------------------------------------
     def _set(self, layer_id, attr, value):
@@ -529,6 +589,7 @@ class LayerManagerWidget(QWidget):
         linked = self.focal_getter is not None
         default_interval = self.focal_getter() if linked else None
         self.mgr.add_layer(line_interval=default_interval, line_interval_linked=linked)
+        self.table.setCurrentCell(self.table.rowCount() - 1, 1)          # le nouveau calque, prêt à régler
 
     def on_remove(self):
         row = self.table.currentRow()

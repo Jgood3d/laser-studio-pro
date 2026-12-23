@@ -24,9 +24,13 @@ from laser_studio.ui.vector_editor.assign_layer_dialog import AssignLayerDialog
 from laser_studio.ui.vector_editor.medal_dialog import MedalTextDialog
 from laser_studio.ui.vector_editor.resize_dialog import GroupResizeDialog
 from laser_studio.ui.vector_editor.text_dialog import TextInsertDialog
+from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.utils import palette_icon
+
+
+log = get_logger()
 
 
 def _without_emoji(label):
@@ -99,7 +103,7 @@ class EditorForms:
 
     # -- générateurs
 
-    def generators(self, start, requests):
+    def generators(self, start, requests, geometry=None, on_close=None, fresh=None):
         """Fenêtre unique des générateurs, ouverte sur `start` (« library », « box », « puzzle », « ornament »,
         « keychain »). `requests` : arguments de chaque générateur, par clé (un générateur absent n'a pas de
         page) :
@@ -108,7 +112,8 @@ class EditorForms:
         - box : (layers, bed_w, bed_h, saved) ;
         - puzzle : (layers, bed_w, bed_h, saved, target_image_rect) ;
         - ornament : (layers, saved, sheet) ;
-        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None) ;
+        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None, feuille de la
+          planche (largeur, hauteur)) ;
         - garland : (layers, saved).
 
         Renvoie (clé, choix) pour le générateur validé, ou None si annulé :
@@ -119,18 +124,43 @@ class EditorForms:
         - ornament : balls (liste de (prénom, params), au moins une), font (famille, gras, italique),
           sheet (largeur, hauteur), cut_layer, engrave_layer, settings ;
         - keychain : params, font, cut_layer, engrave_layer, settings, job_offset (X, Y voulus, ou None), sheet_entries
-          (liste de SheetEntry de la planche, ou None : pose du seul modèle affiché), gap (mm entre pièces) ;
-        - garland : params, font, cut_layer, engrave_layer, settings."""
-        # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
-        from laser_studio.ui.dialogs.generators import GeneratorsDialog
+          (liste de SheetEntry de la planche, ou None : un seul porte-clés), plan (planche de l'aperçu, ou None),
+          gap (mm entre pièces) ;
+        - garland : params, font, cut_layer, engrave_layer, settings.
 
-        entries = [(tool.key, tool.title, tool.icon, tool.dialog, tool.choice) for tool in tool_plugins()]
-        choices = {key: choice for key, _title, _icon, _make, choice in entries}
-        pages = [(key, _without_emoji(tr(title)), palette_icon(icon, QApplication.palette()),
-                  lambda parent, make=make, key=key: make(parent, *requests[key]))
-                 for key, title, icon, make, _choice in entries if key in requests]
+        `geometry` : taille et position enregistrées de la fenêtre (octets), ou None. `on_close(outil affiché,
+        {clé: réglages des pages construites}, géométrie)` est appelé à chaque fermeture (Importer, Annuler, Échap,
+        croix), avant le retour. `fresh(clé)` : arguments de l'outil sans ses réglages gardés, pour refaire une
+        page qui ne se construit pas avec eux (réglages d'une ancienne version)."""
+        # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
+        from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry
+
+        tools = [tool for tool in tool_plugins() if tool.key in requests]
+        choices = {tool.key: tool.choice for tool in tools}
+
+        def build(parent, make, key):
+            try:
+                return make(parent, *requests[key])
+            except Exception:  # réglages gardés illisibles pour cet outil : la page repart de ses valeurs par défaut
+                if fresh is None:
+                    raise
+                log.exception("Page de l'outil %s refaite sans ses réglages gardés", key)
+                return make(parent, *fresh(key))
+
+        # Deux groupes : les points de départ (« pour commencer » : la bibliothèque) puis les outils qui créent.
+        pages = [PageEntry(tool.key, _without_emoji(tr(tool.short_title or tool.title)),
+                           palette_icon(tool.icon, QApplication.palette()),
+                           lambda parent, make=tool.dialog, key=tool.key: build(parent, make, key),
+                           description=tr(tool.description) if tool.description else "",
+                           group=tr("generators.group_models" if tool.start else "generators.group_create"),
+                           help_page=tool.help_page)
+                 for tool in sorted(tools, key=lambda tool: not tool.start)]
         dialog = GeneratorsDialog(self.parent, pages, start)
-        if not _accepted(dialog) or dialog.chosen is None:
+        dialog.restore_geometry(geometry)
+        accepted = _accepted(dialog)
+        if on_close is not None:
+            on_close(dialog.current_key(), dialog.page_settings(), dialog.geometry_state())
+        if not accepted or dialog.chosen is None:
             return None
         return dialog.chosen, choices[dialog.chosen](dialog.page(dialog.chosen))
 

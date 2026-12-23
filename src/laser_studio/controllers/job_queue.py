@@ -47,6 +47,9 @@ class Engraver:
     confirm_gcode: Callable[[str], bool] = lambda _gcode: True
     # Compte à rebours avant le premier job (lunettes de protection) ; False si annulé.
     countdown: Callable[[], bool] = lambda: True
+    # Toute la file dans UN onglet de gravure (EngraverController.send_queue) : le suivi, False (refusée) ou
+    # None (pas d'onglets : la file envoie elle-même ses jobs).
+    run_in_tab: Callable[[list], object] = lambda _jobs: None
 
 
 class JobQueueController:
@@ -221,6 +224,13 @@ class JobQueueController:
             "File : démarrage, dernier état GRBL connu %s",
             engraver.last_state(),
         )
+        follow = engraver.run_in_tab([dict(job) for job in self.jobs])
+        if follow is False:
+            return
+        if follow is not None:                      # l'onglet de gravure enchaîne les jobs
+            self._tab.set_run_enabled(False)
+            follow.state_changed.connect(self._on_tab_state)
+            return
         self._running_index = 0
         self._sent_log.clear_lines()
         self._tab.set_run_enabled(False)
@@ -263,6 +273,19 @@ class JobQueueController:
         )
         if self._engraver.start_stream(job["gcode"], self._on_job_finished) is None:
             self._on_job_finished(False)            # graveur occupé : la file s'arrête
+
+    def _on_tab_state(self, state):
+        """État du suivi de la file (onglet de gravure) : à la fin, comme l'envoi par la file elle-même."""
+        if state not in ("finished", "cancelled", "interrupted", "refused"):
+            return
+        log.info("File : fin dans l'onglet de gravure, état %s", state)
+        self._tab.set_run_enabled(True)
+        if state != "finished":
+            self._dialogs.warning(tr("queue.stopped_title"), tr("queue.stopped_body"))
+            return
+        self._log_to_console(tr("queue.finished_log"))
+        self._dialogs.info(tr("queue.done_title"), tr("queue.done_body"))
+        self.clear()
 
     def _on_job_finished(self, clean_finish):
         log.info(

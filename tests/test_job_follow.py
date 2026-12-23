@@ -148,8 +148,28 @@ class ParallelJobsTests(unittest.TestCase):
         self.assertTrue(wait(self.app, lambda: follow.state == jf.PAUSED))
         follow.resume()
         self.assertTrue(wait(self.app, lambda: follow.state == jf.RUNNING))
+        # Bouton Pause de l'en-tête : toutes les gravures en pause par l'API du Compagnon, puis toutes reprises.
+        self.follows.pause_all()
+        self.assertTrue(wait(self.app, lambda: follow.state == other.state == jf.PAUSED))
+        self.follows.resume_all()
+        self.assertTrue(wait(self.app, lambda: follow.state == other.state == jf.RUNNING))
         self.follows.emergency_stop_all()
         self.assertTrue(wait(self.app, lambda: follow.state == other.state == jf.INTERRUPTED))
+
+    def test_a_whole_queue_in_one_follow(self):
+        """File d'attente sur une machine du Compagnon : un seul suivi, les jobs l'un après l'autre jusqu'au
+        dernier ; la machine reste occupée jusqu'à la fin."""
+        short = LONG[:LONG.index("G1 X0 Y10")] + "M5\n"
+        queue = [(f"Job {i}", short, short) for i in (1, 2, 3)]
+        opened, changed = [], []
+        self.follows.opened.connect(opened.append)
+        follow = self.follows.launch(self.ports[0], short, short, queue=queue)
+        follow.job_changed.connect(lambda: changed.append(follow.index))
+        self.assertEqual(opened, [follow])
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.FINISHED, timeout=40))
+        self.assertEqual((changed, len(self.follows.follows)), ([1, 2], 1))
+        self.assertEqual(follow.acked, follow.total)
+        self.assertEqual(self.follows.busy_ports(), {self.ports[0]})         # jusqu'à la fermeture de l'onglet
 
     def start_on_the_compagnon(self, machine):
         """Gravure lancée sans ce Laser Studio (avant son ouverture, ou par un autre poste) ; son résumé."""
@@ -225,12 +245,37 @@ class UsbFollowTests(unittest.TestCase):
         self.assertEqual(self.dialogs.kinds(), ["warning"])
         self.assertTrue(wait(self.app, lambda: follow.state == jf.FINISHED, timeout=30))
         self.assertEqual(follow.acked, follow.total)
-        self.recorder.job_started.assert_called_once_with(LONG)
+        self.recorder.job_started.assert_called_once_with(LONG, resumed_from_line=None)
         self.recorder.job_ended.assert_called_once_with(True)
         self.assertFalse(self.follows.local_active())
         self.assertTrue(self.follows.close(follow))
         self.assertFalse(taken.is_connected())                         # port libéré
         self.assertEqual(self.follows.busy_ports(), set())
+
+    def test_queue_in_one_follow_stops_at_the_first_failure(self):
+        """File d'attente USB : un seul suivi enchaîne les jobs ; un arrêt pendant le 2e arrête la file (le 3e ne
+        part pas). Sans échec, elle va jusqu'au bout."""
+        queue = [(f"Job {i}", LONG, LONG) for i in (1, 2, 3)]
+        follow = self.follows.launch_local(self.panel.hand_over(), SIMULATED_PORT, "Graveur simulé", LONG,
+                                           queue=queue)
+        self.assertTrue(wait(self.app, lambda: follow.index == 1 and follow.acked > 3, timeout=30))
+        self.assertEqual(follow.state, jf.RUNNING)                     # toujours la même gravure, job suivant
+        self.follows.emergency_stop_all()
+        self.assertTrue(wait(self.app, lambda: not follow.active))
+        self.assertIn(follow.state, (jf.CANCELLED, jf.INTERRUPTED))
+        self.assertEqual(follow.index, 1)
+        self.assertEqual(self.recorder.job_started.call_count, 2)     # le 3e job n'est jamais parti
+        self.assertEqual([c.args for c in self.recorder.job_ended.call_args_list], [(True,), (False,)])
+        follow.close()
+
+    def test_queue_in_one_follow_goes_to_the_end(self):
+        short = LONG[:LONG.index("G1 X0 Y10")] + "M5\n"
+        queue = [(f"Job {i}", short, short) for i in (1, 2, 3)]
+        follow = self.follows.launch_local(self.panel.hand_over(), SIMULATED_PORT, "Graveur simulé", short,
+                                           queue=queue)
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.FINISHED, timeout=30))
+        self.assertEqual((follow.index, follow.acked, self.recorder.job_ended.call_count), (2, follow.total, 3))
+        follow.close()
 
     def test_emergency_stop_interrupts_the_usb_job(self):
         follow = self.follows.launch_local(self.panel.hand_over(), SIMULATED_PORT, "Graveur simulé", LONG)
@@ -246,6 +291,31 @@ class FollowTabViewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_follow_tab_shows_the_material_colors(self):
+        """L'aperçu de l'onglet de suivi prend les couleurs du matériau au lancement (acrylique noir : fond sombre,
+        brûlure claire), comme celui de « Graver », et non le fond clair par défaut."""
+        from PyQt6.QtCore import QObject, pyqtSignal
+        from laser_studio.ui.app.follow_tabs import connect_follow_tabs
+
+        class Follows(QObject):
+            opened = pyqtSignal(object)
+
+        class Follow(QObject):
+            state_changed, progress, position, log, job_changed = (pyqtSignal(object), pyqtSignal(int, int),
+                                                                   pyqtSignal(float, float), pyqtSignal(str),
+                                                                   pyqtSignal())
+            pause = resume = cancel = emergency_stop = staticmethod(lambda: None)
+
+        follows, follow, tabs = Follows(), Follow(), mock.Mock()
+        follow.label, follow.gcode_text, follow.local, follow.queue = "Phecda", LONG, True, []
+        look = {"material_rgb": (25, 25, 28), "burn_rgb": (245, 245, 245)}
+        connect_follow_tabs(follows, tabs, layer_colors=dict, log=print, material=lambda: ("Acrylique 3mm", look))
+        follows.opened.emit(follow)
+        tab = tabs.add_removable.call_args[0][0]
+        self.addCleanup(tab.deleteLater)
+        self.assertEqual(tab.preview.material_preset(), look)
+        self.assertEqual(tab.preview.material_value.text(), "Acrylique 3mm")
 
     def test_tab_shows_state_progress_and_buttons(self):
         tab = JobFollowTab("Compagnon Atelier / Phecda", LONG)
@@ -265,6 +335,23 @@ class FollowTabViewTests(unittest.TestCase):
         tab.set_state(jf.FINISHED)
         self.assertFalse(tab.stop_button.isEnabled())
         self.assertEqual(tab.progress_bar.value(), 100)
+
+    def test_queue_tab_shows_the_job_and_its_place(self):
+        tab = JobFollowTab("Phecda", LONG)
+        self.addCleanup(tab.deleteLater)
+        self.assertTrue(tab.queue_label.isHidden())                          # gravure seule : rien de plus
+        tab.set_job(LONG, 1, 5, "Job 1")
+        tab.set_state(jf.RUNNING)
+        tab.preview.burn.done, tab.preview.burn.lines_acked = 5, 30           # job 1 en partie gravé
+        tab.set_job(LONG, 2, 5, "Job 2")                                     # même G-Code : tracé remis à zéro
+        self.assertEqual(tab.preview.burn.done, 0)
+        self.assertEqual(tab.preview.burn.lines_acked, 0)
+        tab.set_state(jf.RUNNING)
+        self.assertFalse(tab.queue_label.isHidden())
+        self.assertIn("2/5", tab.queue_label.text())
+        self.assertEqual(tab.title(), "Phecda — 2/5 — 0 %")
+        tab.set_state(jf.INTERRUPTED)
+        self.assertTrue(tab.title().startswith("Phecda — 2/5 — "))          # arrêt au premier échec : où
 
     def test_resume_from_graver_only_for_an_engraving_stopped_before_the_end(self):
         usb = JobFollowTab("/dev/ttyUSB0 - USB Serial", LONG, resumable=RESUMABLE_USB)
@@ -332,6 +419,48 @@ class FollowTabViewTests(unittest.TestCase):
         self.assertEqual(header.buttons[tab].text(), "Phecda — 10 %")
         header.close_requested.emit(tab)
         self.assertNotIn(tab, header.buttons)
+
+    def test_several_engraving_tabs_are_grouped_behind_one_button(self):
+        """Un onglet de gravure : son bouton, comme avant. Dès deux : un seul « Gravures (N) ▾ », dont le menu
+        liste chacune avec son avancement et ouvre son onglet ; la croix ferme celle qui est affichée."""
+        from laser_studio.i18n import tr
+        from laser_studio.ui.app.header import AppHeader
+        view, header = QTabWidget(), AppHeader()
+        self.addCleanup(view.deleteLater)
+        self.addCleanup(header.deleteLater)
+        tabs = MainTabs(view, QWidget(), splitter=None, bottom_panel=None, preview_splitter=None,
+                        vector_editor=None, recenter_vector_editor=None, png2svg=None)
+        editor = QWidget()
+        view.addTab(editor, "Préparer")
+        tabs.bind_header(header)
+        first, second, third = QWidget(), QWidget(), QWidget()
+        tabs.add_removable(first, "Phecda — 10 %", on_close=lambda: True)
+        self.assertIsNone(header.engravings_button)
+        self.assertEqual(header.buttons[first].text(), "Phecda — 10 %")
+        tabs.add_removable(second, "Ray5 — 40 %", on_close=lambda: True)
+        tabs.add_removable(third, "Compagnon / Atomstack — 70 %", on_close=lambda: True)
+        grouped = header.engravings_button
+        self.assertEqual(grouped.text(), tr("header.engravings").format(count=3) + " ▾")
+        self.assertIs(header.buttons[first], grouped)
+        menu = grouped.menu()
+        self.assertEqual([a.text() for a in menu.actions()],
+                         ["Phecda — 10 %", "Ray5 — 40 %", "Compagnon / Atomstack — 70 %"])
+        tabs.set_title(second, "Ray5 — 45 %")                                 # l'avancement suit
+        menu = header.engravings_button.menu()
+        self.assertEqual(menu.actions()[1].text(), "Ray5 — 45 %")
+        tabs.show(editor)
+        self.assertFalse(header.engravings_button.isChecked())
+        header.engravings_button.menu().actions()[0].trigger()                # ouvre son onglet
+        self.assertIs(view.currentWidget(), first)
+        self.assertTrue(header.engravings_button.isChecked())
+        header.close_requested.emit(first)                                    # la croix : celle affichée
+        self.assertEqual(header.engravings_button.text(), tr("header.engravings").format(count=2) + " ▾")
+        header.close_requested.emit(second)
+        self.assertIsNone(header.engravings_button)                           # plus qu'une : son bouton
+        single = header.buttons[third]
+        self.assertEqual(single.toolTip(), "Compagnon / Atomstack — 70 %")      # titre entier en infobulle
+        # Raccourci au milieu si la police est large : le début et l'avancement restent lisibles.
+        self.assertTrue(single.text().startswith("Compagnon") and single.text().endswith("— 70 %"))
 
 
 if __name__ == "__main__":

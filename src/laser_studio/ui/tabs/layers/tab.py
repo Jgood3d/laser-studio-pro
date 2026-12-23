@@ -2,9 +2,10 @@
 réglages laser."""
 
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QToolBar, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QComboBox, QLabel, QToolBar, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
+from laser_studio.models.materials import material_label
 from laser_studio.ui.utils import palette_icon
 from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
 
@@ -31,11 +32,12 @@ class LayersTab(QWidget):
     """Page de l'onglet « Calques ».
 
     En haut, une barre d'outils des profils matériaux : la liste des
-    matériaux (material_combo), puis Nouveau, Supprimer, Exporter et
-    Importer. Un matériau mémorise les réglages des calques : en choisir un
-    dans la liste émet material_selected, et la fenêtre met le tableau à
-    jour. Il n'y a pas de bouton « Enregistrer » : le matériau choisi suit
-    chaque changement de calque (MaterialsController.store_current_settings).
+    matériaux (material_combo), « Couleurs… » (couleurs d'aperçu du profil
+    choisi), puis Nouveau, Supprimer, Exporter et Importer. Un matériau
+    mémorise les réglages des calques : en choisir un dans la liste émet
+    material_selected, et la fenêtre met le tableau à jour. Il n'y a pas de
+    bouton « Enregistrer » : le matériau choisi suit chaque changement de
+    calque (MaterialsController.store_current_settings).
 
     Dessous, la liste des calques (LayerManagerWidget, ui/tabs/layers/layer_table.py),
     dont elle relaie le signal layers_changed, émis à
@@ -48,8 +50,9 @@ class LayersTab(QWidget):
     `focal_getter` : fonction qui renvoie la taille du spot du laser, en mm.
     Les calques s'en servent pour leur intervalle de lignes.
 
-    Ajouter / supprimer / monter / descendre un calque : barre flottante
-    d'icônes à gauche de la table (actions_toolbar), libellés en infobulle.
+    Ajouter / supprimer / monter / descendre un calque : barre verticale
+    d'icônes juste à droite de la table, avant le volet des réglages
+    (actions_toolbar), libellés en infobulle.
     """
 
     layers_changed = pyqtSignal()
@@ -57,6 +60,7 @@ class LayersTab(QWidget):
     # remplie par programme : projet ouvert, profil machine choisi).
     material_selected = pyqtSignal(int)
     new_material_requested = pyqtSignal()
+    material_colors_requested = pyqtSignal()
     delete_material_requested = pyqtSignal()
     export_materials_requested = pyqtSignal()
     import_materials_requested = pyqtSignal()
@@ -73,18 +77,16 @@ class LayersTab(QWidget):
         ):
             action.setIcon(palette_icon(icon, self.palette()))
             action.setToolTip(tr(tip_key))
-        # Actions des calques : barre verticale à droite du tableau, comme dans les autres onglets.
+        # Actions des calques : barre verticale collée à droite du tableau, entre lui et le volet des réglages.
         self.actions_toolbar = QToolBar()
         self.actions_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.actions_toolbar.setIconSize(QSize(20, 20))
         for action in self.layer_widget.layer_actions:
             self.actions_toolbar.addAction(action)
-        row = QHBoxLayout()
-        row.addWidget(self.layer_widget, 1)
-        row.addWidget(self.actions_toolbar)
+        self.layer_widget.layout().insertWidget(1, self.actions_toolbar, 0, Qt.AlignmentFlag.AlignTop)
         layout = QVBoxLayout(self)
         layout.addWidget(self._materials_toolbar(material_names))
-        layout.addLayout(row, 1)
+        layout.addWidget(self.layer_widget, 1)
 
     # -- état reçu de la fenêtre / du contrôleur
 
@@ -116,10 +118,17 @@ class LayersTab(QWidget):
         self.material_combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
-        self.material_combo.addItems(list(material_names))
+        for name in material_names:
+            self.material_combo.addItem(material_label(name), name)
         # activated : choix de l'utilisateur seulement (voir material_selected).
         self.material_combo.activated.connect(self.material_selected)
         toolbar.addWidget(self.material_combo)
+        # « Couleurs… » collé à la liste, écrit en toutes lettres : il agit sur le profil choisi.
+        self.colors_action = toolbar.addAction(palette_icon("color-management", self.palette()),
+                                               tr("material.colors"))
+        self.colors_action.setToolTip(tr("material.colors_tip"))
+        self.colors_action.triggered.connect(self.material_colors_requested)
+        toolbar.widgetForAction(self.colors_action).setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         toolbar.addSeparator()
         self.material_actions = {}
         for signal_name, icon, key in MATERIAL_ACTIONS:

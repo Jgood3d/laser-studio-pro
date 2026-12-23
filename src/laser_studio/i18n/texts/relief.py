@@ -60,10 +60,10 @@ TEXTS = {
         "es": "Profundidad máxima estimada: {depth:.2f} mm (como máximo {passes} pasadas)",
     },
     "relief.depth_unknown": {
-        "fr": "Profondeur maximale inconnue : indique la profondeur par passe mesurée sur la matrice de test en relief ({passes} passes au plus).",
+        "fr": "Profondeur maximale inconnue : indiquez la profondeur par passe mesurée sur la matrice de test en relief ({passes} passes au plus).",
         "en": "Maximum depth unknown: enter the depth per pass measured on the relief test matrix (at most {passes} passes).",
-        "de": "Maximale Tiefe unbekannt: Gib die an der Relief-Testmatrix gemessene Tiefe pro Durchgang an (höchstens {passes} Durchgänge).",
-        "es": "Profundidad máxima desconocida: indica la profundidad por pasada medida en la matriz de prueba en relieve (como máximo {passes} pasadas).",
+        "de": "Maximale Tiefe unbekannt: Geben Sie die an der Relief-Testmatrix gemessene Tiefe pro Durchgang an (höchstens {passes} Durchgänge).",
+        "es": "Profundidad máxima desconocida: indique la profundidad por pasada medida en la matriz de prueba en relieve (como máximo {passes} pasadas).",
     },
     "relief.speed": {
         "fr": "Vitesse (mm/min) :", "en": "Speed (mm/min):", "de": "Geschwindigkeit (mm/min):",
@@ -73,10 +73,10 @@ TEXTS = {
         "fr": "Puissance (%) :", "en": "Power (%):", "de": "Leistung (%):", "es": "Potencia (%):",
     },
     "relief.laser_tip": {
-        "fr": "Vitesse et puissance restent les mêmes à chaque passe. Cherche-les avec la matrice de test en relief : la profondeur d'une passe dépend de la matière.",
+        "fr": "Vitesse et puissance restent les mêmes à chaque passe. Cherchez-les avec la matrice de test en relief : la profondeur d'une passe dépend de la matière.",
         "en": "Speed and power stay the same on every pass. Find them with the relief test matrix: the depth of one pass depends on the material.",
-        "de": "Geschwindigkeit und Leistung bleiben bei jedem Durchgang gleich. Ermittle sie mit der Relief-Testmatrix: Die Tiefe eines Durchgangs hängt vom Material ab.",
-        "es": "La velocidad y la potencia son las mismas en cada pasada. Búscalas con la matriz de prueba en relieve: la profundidad de una pasada depende del material.",
+        "de": "Geschwindigkeit und Leistung bleiben bei jedem Durchgang gleich. Ermitteln Sie sie mit der Relief-Testmatrix: Die Tiefe eines Durchgangs hängt vom Material ab.",
+        "es": "La velocidad y la potencia son las mismas en cada pasada. Búsquelas con la matriz de prueba en relieve: la profundidad de una pasada depende del material.",
     },
     "relief.gamma": {
         "fr": "Courbe de profondeur :", "en": "Depth curve:", "de": "Tiefenkurve:", "es": "Curva de profundidad:",
@@ -101,10 +101,10 @@ TEXTS = {
         "de": "Invertieren (Hell ist am tiefsten)", "es": "Invertir (lo claro es lo más profundo)",
     },
     "relief.invert_tip": {
-        "fr": "Par défaut le noir est le plus profond et le blanc reste à la surface. Coche pour l'inverse (carte de hauteur d'un creux, d'un moule).",
+        "fr": "Par défaut le noir est le plus profond et le blanc reste à la surface. Cochez pour l'inverse (carte de hauteur d'un creux, d'un moule).",
         "en": "By default black is deepest and white stays at the surface. Tick for the opposite (height map of a hollow, of a mold).",
         "de": "Standardmäßig ist Schwarz am tiefsten und Weiß bleibt an der Oberfläche. Anhaken für das Gegenteil (Höhenkarte einer Mulde, einer Form).",
-        "es": "Por defecto el negro es lo más profundo y el blanco queda en la superficie. Marca para lo contrario (mapa de alturas de un hueco, de un molde).",
+        "es": "Por defecto el negro es lo más profundo y el blanco queda en la superficie. Marque para lo contrario (mapa de alturas de un hueco, de un molde).",
     },
     "relief.generate": {
         "fr": "Générer le G-Code du relief", "en": "Generate the relief G-Code",
@@ -123,10 +123,10 @@ TEXTS = {
         "es": "{used} capa(s) utilizada(s) de {levels}: {passes} pasadas.",
     },
     "relief.hint": {
-        "fr": "Un laser diode n'a pas de profondeur réglable : il retire à peu près la même épaisseur à chaque passage. Le relief est donc gravé par couches, comme en impression 3D : plus un point est sombre, plus il est gravé de fois. Règle vitesse et puissance avec la matrice de test en relief (Outils › Matrice de test › Relief).",
+        "fr": "Un laser diode n'a pas de profondeur réglable : il retire à peu près la même épaisseur à chaque passage. Le relief est donc gravé par couches, comme en impression 3D : plus un point est sombre, plus il est gravé de fois. Réglez vitesse et puissance avec la matrice de test en relief (Outils › Matrice de test › Relief).",
         "en": "A diode laser has no adjustable depth: it removes about the same thickness on every pass. The relief is therefore engraved in layers, like 3D printing: the darker a point, the more times it is engraved. Set speed and power with the relief test matrix (Tools › Test matrix › Relief).",
-        "de": "Ein Diodenlaser hat keine einstellbare Tiefe: Er trägt bei jedem Durchgang etwa die gleiche Dicke ab. Das Relief wird deshalb schichtweise graviert, wie beim 3D-Druck: Je dunkler ein Punkt, desto öfter wird er graviert. Stelle Geschwindigkeit und Leistung mit der Relief-Testmatrix ein (Werkzeuge › Testmatrix › Relief).",
-        "es": "Un láser de diodo no tiene profundidad regulable: retira aproximadamente el mismo espesor en cada pasada. El relieve se graba por tanto por capas, como en la impresión 3D: cuanto más oscuro es un punto, más veces se graba. Ajusta velocidad y potencia con la matriz de prueba en relieve (Herramientas › Matriz de prueba › Relieve).",
+        "de": "Ein Diodenlaser hat keine einstellbare Tiefe: Er trägt bei jedem Durchgang etwa die gleiche Dicke ab. Das Relief wird deshalb schichtweise graviert, wie beim 3D-Druck: Je dunkler ein Punkt, desto öfter wird er graviert. Stellen Sie Geschwindigkeit und Leistung mit der Relief-Testmatrix ein (Werkzeuge › Testmatrix › Relief).",
+        "es": "Un láser de diodo no tiene profundidad regulable: retira aproximadamente el mismo espesor en cada pasada. El relieve se graba por tanto por capas, como en la impresión 3D: cuanto más oscuro es un punto, más veces se graba. Ajuste velocidad y potencia con la matriz de prueba en relieve (Herramientas › Matriz de prueba › Relieve).",
     },
     # --- Découpe autour du relief ---
     "relief.cut_box": {
@@ -171,20 +171,20 @@ TEXTS = {
         "de": "Ausschneiden um das Relief", "es": "Corte alrededor del relieve",
     },
     "relief.cut_no_layer_body": {
-        "fr": "Aucun calque en mode Découpe : ajoute-en un dans l'onglet Configurer, ou décoche « Découper autour du relief ».",
+        "fr": "Aucun calque en mode Découpe : ajoutez-en un dans l'onglet Configurer, ou décochez « Découper autour du relief ».",
         "en": "There is no layer in Cut mode: add one in the Configure tab, or untick \"Cut around the relief\".",
-        "de": "Es gibt keine Ebene im Schneidemodus: Füge im Reiter Konfigurieren eine hinzu oder deaktiviere „Um das Relief ausschneiden“.",
-        "es": "No hay ninguna capa en modo Corte: añade una en la pestaña Configurar o desmarca «Cortar alrededor del relieve».",
+        "de": "Es gibt keine Ebene im Schneidemodus: Fügen Sie im Reiter Konfigurieren eine hinzu oder deaktivieren Sie „Um das Relief ausschneiden“.",
+        "es": "No hay ninguna capa en modo Corte: añada una en la pestaña Configurar o desmarque «Cortar alrededor del relieve».",
     },
     "relief.cut_outside_title": {
         "fr": "Découpe hors du plateau", "en": "Cut outside the bed",
         "de": "Schnitt außerhalb des Tisches", "es": "Corte fuera de la mesa",
     },
     "relief.cut_outside_body": {
-        "fr": "La découpe irait de X {x_min:.1f} à {x_max:.1f} mm et de Y {y_min:.1f} à {y_max:.1f} mm, hors du plateau ({bed_w:g} x {bed_h:g} mm). Réduis la marge, ou déplace le relief (cadre « Position du job »).",
+        "fr": "La découpe irait de X {x_min:.1f} à {x_max:.1f} mm et de Y {y_min:.1f} à {y_max:.1f} mm, hors du plateau ({bed_w:g} x {bed_h:g} mm). Réduisez la marge, ou déplacez le relief (cadre « Position du job »).",
         "en": "The cut would run from X {x_min:.1f} to {x_max:.1f} mm and Y {y_min:.1f} to {y_max:.1f} mm, outside the bed ({bed_w:g} x {bed_h:g} mm). Reduce the margin, or move the relief (\"Job position\" box).",
-        "de": "Der Schnitt ginge von X {x_min:.1f} bis {x_max:.1f} mm und Y {y_min:.1f} bis {y_max:.1f} mm, außerhalb des Tisches ({bed_w:g} x {bed_h:g} mm). Verkleinere den Rand oder verschiebe das Relief (Feld „Jobposition“).",
-        "es": "El corte iría de X {x_min:.1f} a {x_max:.1f} mm y de Y {y_min:.1f} a {y_max:.1f} mm, fuera de la mesa ({bed_w:g} x {bed_h:g} mm). Reduce el margen o mueve el relieve (cuadro «Posición del trabajo»).",
+        "de": "Der Schnitt ginge von X {x_min:.1f} bis {x_max:.1f} mm und Y {y_min:.1f} bis {y_max:.1f} mm, außerhalb des Tisches ({bed_w:g} x {bed_h:g} mm). Verkleinern Sie den Rand oder verschieben Sie das Relief (Feld „Jobposition“).",
+        "es": "El corte iría de X {x_min:.1f} a {x_max:.1f} mm y de Y {y_min:.1f} a {y_max:.1f} mm, fuera de la mesa ({bed_w:g} x {bed_h:g} mm). Reduzca el margen o mueva el relieve (cuadro «Posición del trabajo»).",
     },
     "relief.cut_shape_silhouette": {
         "fr": "Silhouette de l'image",
@@ -193,10 +193,10 @@ TEXTS = {
         "es": "Silueta de la imagen",
     },
     "relief.cut_no_silhouette_body": {
-        "fr": "Aucune silhouette trouvée : l'image est unie, il n'y a rien à entourer. Choisis rectangle ou cercle / ellipse, ou décoche la découpe.",
+        "fr": "Aucune silhouette trouvée : l'image est unie, il n'y a rien à entourer. Choisissez rectangle ou cercle / ellipse, ou décochez la découpe.",
         "en": "No silhouette found: the image is uniform, there is nothing to outline. Choose rectangle or circle / ellipse, or untick the cut.",
-        "de": "Keine Silhouette gefunden: Das Bild ist einfarbig, es gibt nichts zu umranden. Wähle Rechteck oder Kreis / Ellipse oder deaktiviere den Schnitt.",
-        "es": "No se encontró ninguna silueta: la imagen es uniforme, no hay nada que rodear. Elige rectángulo o círculo / elipse, o desmarca el corte.",
+        "de": "Keine Silhouette gefunden: Das Bild ist einfarbig, es gibt nichts zu umranden. Wählen Sie Rechteck oder Kreis / Ellipse oder deaktivieren Sie den Schnitt.",
+        "es": "No se encontró ninguna silueta: la imagen es uniforme, no hay nada que rodear. Elija rectángulo o círculo / elipse, o desmarque el corte.",
     },
     "relief.hatch": {
         "fr": "Sens des lignes :",
@@ -265,10 +265,10 @@ TEXTS = {
         "es": "Curva medida: {count} medidas, profundidad máxima {depth:.3f} mm. Las capas, las pasadas por capa y la curva se deducen de las medidas.",
     },
     "relief.measured_invalid": {
-        "fr": "Mesures illisibles ou décroissantes : indique au moins 2 nombres croissants (profondeur pour 1, 2, 3… passes), séparés par des espaces.",
+        "fr": "Mesures illisibles ou décroissantes : indiquez au moins 2 nombres croissants (profondeur pour 1, 2, 3… passes), séparés par des espaces.",
         "en": "Unreadable or decreasing measurements: enter at least 2 increasing numbers (depth for 1, 2, 3… passes) separated by spaces.",
-        "de": "Messwerte unlesbar oder fallend: Gib mindestens 2 steigende Zahlen (Tiefe für 1, 2, 3… Durchgänge) durch Leerzeichen getrennt ein.",
-        "es": "Medidas ilegibles o decrecientes: indica al menos 2 números crecientes (profundidad para 1, 2, 3… pasadas) separados por espacios.",
+        "de": "Messwerte unlesbar oder fallend: Geben Sie mindestens 2 steigende Zahlen (Tiefe für 1, 2, 3… Durchgänge) durch Leerzeichen getrennt ein.",
+        "es": "Medidas ilegibles o decrecientes: indique al menos 2 números crecientes (profundidad para 1, 2, 3… pasadas) separados por espacios.",
     },
     "relief.estimate": {
         "fr": "Temps estimé : ≈ {duration} (sans les accélérations ni la découpe).",
@@ -388,16 +388,16 @@ TEXTS = {
         "fr": "Gravure en relief", "en": "Relief engraving", "de": "Reliefgravur", "es": "Grabado en relieve",
     },
     "relief.no_image_body": {
-        "fr": "Aucune image n'est chargée : charge d'abord l'image dont tu veux faire un relief.",
+        "fr": "Aucune image n'est chargée : chargez d'abord l'image dont vous voulez faire un relief.",
         "en": "No image is loaded: load the image you want to turn into a relief first.",
-        "de": "Es ist kein Bild geladen: Lade zuerst das Bild, aus dem ein Relief werden soll.",
-        "es": "No hay ninguna imagen cargada: carga primero la imagen que quieres convertir en relieve.",
+        "de": "Es ist kein Bild geladen: Laden Sie zuerst das Bild, aus dem ein Relief werden soll.",
+        "es": "No hay ninguna imagen cargada: cargue primero la imagen que quiere convertir en relieve.",
     },
     "relief.nothing_body": {
-        "fr": "Rien à graver : à ces réglages, aucun point de l'image n'atteint la première couche. Vérifie le négatif (le noir est le plus profond), la courbe de profondeur et l'image.",
+        "fr": "Rien à graver : à ces réglages, aucun point de l'image n'atteint la première couche. Vérifiez le négatif (le noir est le plus profond), la courbe de profondeur et l'image.",
         "en": "Nothing to engrave: with these settings no point of the image reaches the first layer. Check the negative (black is deepest), the depth curve and the image.",
-        "de": "Nichts zu gravieren: Bei diesen Einstellungen erreicht kein Punkt des Bildes die erste Schicht. Prüfe das Negativ (Schwarz ist am tiefsten), die Tiefenkurve und das Bild.",
-        "es": "Nada que grabar: con estos ajustes ningún punto de la imagen alcanza la primera capa. Comprueba el negativo (el negro es lo más profundo), la curva de profundidad y la imagen.",
+        "de": "Nichts zu gravieren: Bei diesen Einstellungen erreicht kein Punkt des Bildes die erste Schicht. Prüfen Sie das Negativ (Schwarz ist am tiefsten), die Tiefenkurve und das Bild.",
+        "es": "Nada que grabar: con estos ajustes ningún punto de la imagen alcanza la primera capa. Compruebe el negativo (el negro es lo más profundo), la curva de profundidad y la imagen.",
     },
     "relief.error_body": {
         "fr": "Le relief ne peut pas être calculé : {error}",
@@ -427,10 +427,10 @@ TEXTS = {
         "es": "Escalones de la escalera:",
     },
     "relief.matrix_steps_tip": {
-        "fr": "Chaque case est un escalier de profondeur : sa première bande est gravée une fois, la deuxième deux fois, etc. jusqu'à ce nombre de passes. Mesure l'épaisseur retirée à chaque marche pour trouver la profondeur par passe.",
+        "fr": "Chaque case est un escalier de profondeur : sa première bande est gravée une fois, la deuxième deux fois, etc. jusqu'à ce nombre de passes. Mesurez l'épaisseur retirée à chaque marche pour trouver la profondeur par passe.",
         "en": "Each cell is a depth staircase: its first band is engraved once, the second twice, and so on up to this number of passes. Measure the thickness removed at each step to find the depth per pass.",
-        "de": "Jedes Feld ist eine Tiefentreppe: Das erste Band wird einmal graviert, das zweite zweimal usw. bis zu dieser Anzahl Durchgänge. Miss die an jeder Stufe abgetragene Dicke, um die Tiefe pro Durchgang zu finden.",
-        "es": "Cada celda es una escalera de profundidad: su primera banda se graba una vez, la segunda dos veces, etc., hasta este número de pasadas. Mide el espesor retirado en cada escalón para hallar la profundidad por pasada.",
+        "de": "Jedes Feld ist eine Tiefentreppe: Das erste Band wird einmal graviert, das zweite zweimal usw. bis zu dieser Anzahl Durchgänge. Messen Sie die an jeder Stufe abgetragene Dicke, um die Tiefe pro Durchgang zu finden.",
+        "es": "Cada celda es una escalera de profundidad: su primera banda se graba una vez, la segunda dos veces, etc., hasta este número de pasadas. Mida el espesor retirado en cada escalón para hallar la profundidad por pasada.",
     },
     "relief.matrix_note": {
         "fr": "Relief : chaque case est un escalier. Le clic sur une case dans la visualisation 2D en reprend la vitesse et la puissance dans l'onglet « Gravure en relief ».",

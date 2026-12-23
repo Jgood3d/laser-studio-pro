@@ -44,7 +44,10 @@ Les binaires des versions sont compilés par GitHub, pas à la main :
 - `.github/workflows/rpm.yml` : paquet RPM construit comme Copr (Fedora et
   EL10, même SRPM, mêmes dépendances, même `%check`) sur les MR vers `main` et
   chaque push sur `main`. À rendre obligatoire pour fusionner dans `main` : un
-  job vert ici veut dire un build Copr vert.
+  job vert ici veut dire un build Copr vert ;
+- `.github/workflows/docs.yml` : site de documentation (Zensical) construit
+  sur chaque MR et chaque push vers `Dev` et `main` (artefact), et publié sur
+  GitHub Pages à chaque push sur `main`.
 
 Pour sortir la version X.Y.Z :
 
@@ -71,7 +74,17 @@ Pour sortir la version X.Y.Z :
    `tests/test_release_consistency.py` échoue tant qu'il en reste. Relire
    `git diff`, lancer les tests, commiter (`chore(release): version X.Y.Z`),
    puis MR de `release/X.Y.Z` vers `Dev` ;
-3. une fois fusionnée, MR de `Dev` vers `main` ; après sa fusion, sur `main`,
+3. une fois fusionnée, MR de `Dev` vers `main`.
+   **Une seule fois, à la première version qui publie la documentation
+   Zensical** : avant de fusionner cette MR, le propriétaire du dépôt (Julien,
+   seul à pouvoir changer ce réglage) passe *Settings › Pages › Build and
+   deployment › Source* sur **GitHub Actions** (au lieu de « Deploy from a
+   branch », `main` / `docs/`). Sinon le job `deploy` du workflow
+   Documentation échoue. Après la fusion, vérifier que le workflow
+   Documentation est vert sur `main` et ouvrir
+   https://jgood3d.github.io/laser-studio-pro/ (l'ancienne page de
+   présentation est dans `presentation/`).
+   Après la fusion, sur `main`,
    poser et pousser le tag : `git tag -a vX.Y.Z -m "Version X.Y.Z"` puis
    `git push origin vX.Y.Z` (le tag doit être égal à `APP_VERSION`) ;
 4. attendre la fin du workflow Release, relire le brouillon dans

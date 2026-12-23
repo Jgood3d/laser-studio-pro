@@ -32,7 +32,7 @@ from laser_studio.controllers.grouping_actions import GroupingActions
 from laser_studio.controllers.selection_actions import SIMILAR, SelectionActions
 from laser_studio.controllers.image_object_actions import ImageObjectActions
 from laser_studio.controllers.object_list_actions import ObjectListActions
-from laser_studio.controllers.path_actions import PathActions
+from laser_studio.controllers.path_actions import OUTLINE_STEP_MM, PathActions
 from laser_studio.controllers.shape_actions import ShapeActions
 from laser_studio.controllers.sketch_actions import SketchActions
 from laser_studio.controllers.transform_actions import TransformActions
@@ -130,6 +130,7 @@ class VectorEditorController(QObject):
             "import": self.importer.open_dialog, "edit": self.edit_selected, "rotate": self.rotate_selected,
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
             "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
+            "cut_around": self.paths.cut_around_selection,
             "nodes": canvas.nodes.enter,
             "copy": self.copy_selected, "cut": self.cut_selected, "paste": self.paste_clipboard,
             "group": self.grouping.group_selection,
@@ -141,6 +142,10 @@ class VectorEditorController(QObject):
             "zoom_out": canvas.navigation.zoom_out,
             # Le cadre de la sélection garde sa taille à l'écran : il suit le nouveau zoom.
             "zoom_plate": lambda: (canvas.navigation.show_plate(), canvas.frame.sync()),
+            "zoom_fit": lambda: (canvas.navigation.show_all(canvas.items.all()), canvas.frame.sync()),
+            "to_path": self.paths.to_path_selection,
+            "outline_grow": lambda: self.paths.outline_step(OUTLINE_STEP_MM),
+            "outline_shrink": lambda: self.paths.outline_step(-OUTLINE_STEP_MM),
             "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
             "distribute_gap_h": lambda: self.distribute_with_gap("h"),

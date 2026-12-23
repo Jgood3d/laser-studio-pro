@@ -202,6 +202,9 @@ class Plate3DPanel(QWidget):
         self.view3d.setToolTip(tr("plate3d.view3d_hint"))
 
         self.combo_material = QComboBox()
+        # Le nom de matière le plus long n'impose pas sa largeur à l'aperçu (fenêtre des générateurs en 1366 x 768)
+        self.combo_material.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_material.setMinimumContentsLength(6)
         for key in view_3d.MATERIALS:
             self.combo_material.addItem(tr(f"plate3d.material_{key}"), key)
         index = self.combo_material.findData(saved.get("material", view_3d.DEFAULT_MATERIAL))

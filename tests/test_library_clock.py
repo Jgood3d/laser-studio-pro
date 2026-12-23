@@ -1,6 +1,7 @@
 """Modèle de la bibliothèque : horloge personnalisable (maison/horloge-personnalisable)."""
 import math
 import os
+import re
 import sys
 import unittest
 
@@ -11,11 +12,12 @@ CLOCK = os.path.join(REPO, "src", "laser_studio", "resources", "library", "maiso
                      "horloge-personnalisable", "horloge-personnalisable.svg")
 FEET = "Pieds (épaisseur du contreplaqué)"
 MARKS = "Repères des heures"
+INNER = "Décor intérieur"
 
 try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import load_bundled_fonts
-    from laser_studio.vector.svg_import import find_texts, find_variant_groups
+    from laser_studio.vector.svg_import import find_image_slots, find_texts, find_variant_groups
     from laser_studio.vector.svg_tree_import import import_library_svg
 except ImportError:  # PyQt6 manquant
     import_library_svg = None
@@ -28,6 +30,19 @@ def leaves(objects):
             yield from leaves(children)
         else:
             yield obj
+
+
+def clock_item():
+    from laser_studio_plugins.tools.library.catalog import library_roots, load_catalog
+    return next(i for category in load_catalog(library_roots(), "fr") for i in category.items
+                if i.key.endswith("horloge-personnalisable"))
+
+
+def extent(objects):
+    """(largeur, hauteur) de l'ensemble des objets, d'après leurs rectangles englobants."""
+    rects = [obj.world_path().boundingRect() for obj in objects]
+    return (max(r.right() for r in rects) - min(r.left() for r in rects),
+            max(r.bottom() for r in rects) - min(r.top() for r in rects))
 
 
 def points(objects):
@@ -55,7 +70,9 @@ class BundledClock(unittest.TestCase):
 
     def test_choices_and_texts(self):
         groups = {g.label: g for g in find_variant_groups(CLOCK)}
-        self.assertEqual(set(groups), {"Forme", "Accroche murale", FEET, MARKS, "Décor"})
+        self.assertEqual(set(groups), {"Forme", "Accroche murale", FEET, MARKS, "Décor", INNER})
+        self.assertEqual(groups[INNER].default, "Aucun")
+        self.assertEqual([label for label, _ in groups[INNER].options], ["Aucun", "Filet simple", "Double filet"])
         self.assertEqual(groups["Forme"].default, "Rond")
         self.assertEqual(groups[FEET].default, "Sans pieds")
         self.assertEqual(len(groups[FEET].options), 1 + 33)          # 2,8 à 6 mm par pas de 0,1 mm
@@ -89,26 +106,56 @@ class BundledClock(unittest.TestCase):
             radius = max(math.hypot(x - 125.0, y - 125.0) for x, y in corners)
             self.assertLess(radius, 112.0, style)
 
-    def test_hole_diameter_is_a_parameter_of_the_sheet(self):
-        from laser_studio_plugins.tools.library import builders, parametric
-        from laser_studio_plugins.tools.library.catalog import library_roots, load_catalog
-        item = next(i for category in load_catalog(library_roots(), "fr") for i in category.items
-                    if i.key.endswith("horloge-personnalisable"))
+    def test_diameter_and_hole_are_parameters_of_the_sheet(self):
+        from laser_studio_plugins.tools.library import parametric
+        item = clock_item()
         self.assertEqual(item.builder, "horloge-personnalisable")
-        self.assertEqual([(p.key, p.default, p.minimum, p.maximum) for p in item.parameters],
-                         [("hole", 8.0, 4.0, 20.0)])
+        self.assertEqual([(p.key, p.default, p.minimum, p.maximum, p.step) for p in item.parameters],
+                         [("diameter", 250.0, 200.0, 250.0, 10.0), ("hole", 8.0, 4.0, 20.0, 0.1)])
+        self.assertEqual(item.parameters[0].choices, self.sizes())
         self.assertEqual(parametric.svg_path(item, {"hole": 8.0}), item.svg_path)   # par défaut : le fichier du modèle
-        for diameter in (4.0, 8.2, 12.0, 20.0):
-            path = parametric.svg_path(item, {"hole": diameter})
-            cuts = (o for o in leaves(import_library_svg(path, lambda role: role, 250.0)) if str(o.layer_id) == "cut")
-            hole = min(cuts, key=lambda o: o.world_path().boundingRect().width())
-            self.assertAlmostEqual(hole.world_path().boundingRect().width(), diameter, delta=0.01)
-        # les options et la zone image sont celles du dessin par défaut
-        self.assertEqual({g.label for g in find_variant_groups(parametric.svg_path(item, {"hole": 10.0}))},
-                         {g.label for g in find_variant_groups(item.svg_path)})
-        with open(item.svg_path, encoding="utf-8") as handle:
-            shipped = handle.read()
-        self.assertEqual(builders.BUILDERS[item.builder](builders.DEFAULTS[item.builder]), shipped)
+        self.assertEqual(parametric.svg_path(item, {"hole": 8.0, "diameter": 250.0}), item.svg_path)
+
+    @staticmethod
+    def sizes():
+        from laser_studio_plugins.tools.library import horloge
+        return horloge.DIAMETERS_MM
+
+    def test_inner_decor_adds_one_or_two_circles_between_the_image_and_the_marks(self):
+        none = len(self.load("engrave"))
+        self.assertEqual(len(self.load("engrave", **{INNER: "Filet simple"})) - none, 1)
+        self.assertEqual(len(self.load("engrave", **{INNER: "Double filet"})) - none, 2)
+        # il s'ajoute au décor extérieur, il ne le remplace pas
+        both = len(self.load("engrave", Décor="Double filet", **{INNER: "Double filet"}))
+        self.assertEqual(both - none, 4)
+
+    def test_each_dial_size_has_its_own_disc_image_zone_sheet_and_hanging_hole(self):
+        from laser_studio_plugins.tools.library import parametric
+        item = clock_item()
+        zone = {}
+        for diameter in (250.0, 220.0, 200.0):
+            path = parametric.svg_path(item, {"hole": 8.0, "diameter": diameter})
+            keys = {g.label: g.key for g in find_variant_groups(path)}
+
+            def load(role, path=path, keys=keys, **choices):
+                variants = {keys[name]: value for name, value in choices.items()}
+                found = leaves(import_library_svg(path, lambda r: r, 250.0, variants=variants))
+                return [obj for obj in found if str(obj.layer_id) == role]
+
+            width, height = extent(load("cut"))
+            self.assertAlmostEqual(width, diameter, delta=0.3)
+            self.assertAlmostEqual(height, diameter, delta=0.3)
+            zone[diameter] = find_image_slots(path)[0].path.boundingRect().width()
+            plain = load("cut")
+            hung = load("cut", **{"Accroche murale": "Oui (trou Ø5 mm)"})
+            self.assertEqual(len(hung) - len(plain), 1)                              # le trou d'accroche
+            hole = min(hung, key=lambda o: o.world_path().boundingRect().width())
+            self.assertAlmostEqual(hole.world_path().boundingRect().width(), 5.0, delta=0.01)
+            feet = load("cut", **{FEET: "3 mm"})
+            self.assertAlmostEqual(extent(feet)[0], diameter + 12.0 + 110.0, delta=0.3)      # pieds à droite du cadran
+        self.assertEqual(zone, {250.0: 150.0, 220.0: 140.0, 200.0: 130.0})
+        # l'image rapetisse moins que le cadran : 130/150 = 87 % pour 200/250 = 80 %
+        self.assertGreater(zone[200.0] / zone[250.0], 200.0 / 250.0)
 
     def test_feet_slots_follow_the_thickness(self):
         self.assertEqual(len(self.load("cut", **{FEET: "Sans pieds"})), 2)
@@ -122,6 +169,59 @@ class BundledClock(unittest.TestCase):
                 xs = sorted({round(p.x(), 3) for p in points([foot])})
                 self.assertEqual(len(xs), 4, thickness)               # deux bords, deux côtés de la fente
                 self.assertAlmostEqual(xs[2] - xs[1], expected, places=3, msg=thickness)
+
+
+class ClockGeometry(unittest.TestCase):
+    """Rayons du cadran : image, décor intérieur, chiffres et décor extérieur restent à distance (sans Qt)."""
+
+    def setUp(self):
+        from laser_studio_plugins.tools.library import horloge
+        self.horloge = horloge
+
+    def radii(self, diameter):
+        h = self.horloge
+        center = diameter / 2
+        out = {}
+        for style, paths in zip(("arabes", "romains"), h._numerals_for(diameter)):
+            numbers = [float(t) for d in paths for t in h._TOKEN.findall(d) if t not in "MLCZ"]
+            r = [math.hypot(x - center, y - center) for x, y in zip(numbers[0::2], numbers[1::2])]
+            out[style] = (min(r), max(r))
+        return out
+
+    def test_numerals_sit_between_the_inner_decor_and_the_outer_decor_for_both_sizes(self):
+        h = self.horloge
+        for diameter in (250.0, 220.0, 200.0):
+            photo = h._LAYOUTS[diameter][0]
+            middle = photo + h.INNER_GAP_MM / 2
+            inner_double = (middle - h._DOUBLE_GAP_MM / 2, middle + h._DOUBLE_GAP_MM / 2)
+            outer_inner_line = diameter / 2 - 11.5 - 0.9                  # trait intérieur du double filet extérieur
+            for style, (low, high) in self.radii(diameter).items():
+                msg = f"{style} {diameter:g} mm"
+                self.assertGreaterEqual(inner_double[0] - photo, 1.2, msg)         # filets intérieurs / image
+                self.assertGreaterEqual(low - inner_double[1], 1.2, msg)           # filets intérieurs / chiffres
+                self.assertGreaterEqual(outer_inner_line - high, 2.0, msg)         # chiffres / décor extérieur
+
+    def test_numerals_are_kept_as_drawn_apart_from_the_250_mm_shift(self):
+        h = self.horloge
+        before = [h._box(d) for d in h._ARABIC]
+        after = [h._box(d) for d in h._numerals_for(250.0)[0]]
+        for hour, (old, new) in enumerate(zip(before, after), 1):
+            self.assertAlmostEqual(old[2] - old[0], new[2] - new[0], delta=0.01)   # même taille
+            self.assertAlmostEqual(old[3] - old[1], new[3] - new[1], delta=0.01)
+            angle = math.radians(30 * hour)
+            move = (((new[0] + new[2]) - (old[0] + old[2])) * math.sin(angle)
+                    - ((new[1] + new[3]) - (old[1] + old[3])) * math.cos(angle)) / 2
+            self.assertAlmostEqual(move, 3.0, delta=0.01)                           # repoussés de 3 mm vers l'extérieur
+
+    def test_default_values_and_odd_sizes(self):
+        from laser_studio_plugins.tools.library import horloge as h
+        self.assertEqual(h.horloge_personnalisable({"hole": 8.0}),
+                         h.horloge_personnalisable({"hole": 8.0, "diameter": 250.0}))
+        self.assertEqual(h.horloge_personnalisable({"hole": 8.0, "diameter": 210.0}),
+                         h.horloge_personnalisable({"hole": 8.0, "diameter": 200.0}))     # la taille la plus proche
+        svg = h.horloge_personnalisable({"hole": 8.0, "diameter": 200.0})
+        self.assertIn('viewBox="0 0 322 200"', svg)
+        self.assertIsNotNone(re.search(r'id="zone_image"[^>]*cx="100" cy="100" r="65"', svg))
 
 
 if __name__ == "__main__":

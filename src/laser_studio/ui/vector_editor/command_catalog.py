@@ -21,31 +21,37 @@ from laser_studio.vector import boolean_ops
 MENU, KEYBOARD = "search.place.context", "search.place.keyboard"
 # Clic droit : (clé du sous-menu ou None, {commande: clé du nom}).
 _CONTEXT = (
-    (None, {"group": "objects.op.group", "ungroup": "vector.ungroup_objects", "cut_with_line": "vector.cut_with_line",
-            "flatten": "vector.flatten", "close_path": "vector.close_path", "lock": "vector.lock",
-            "unlock_all": "vector.unlock_all", "construction": "vector.construction", "sketch_edit": "sketch.edit",
-            "text_resync": "vector.text_resync", "nodes_exit": "vector.exit_nodes",
+    (None, {"group": "vector.group", "ungroup": "vector.ungroup_objects", "unlock_all": "vector.unlock_all",
+            "sketch_edit": "sketch.edit", "nodes_exit": "vector.exit_nodes",
             "segment_delete": "vector.delete_segment", "segment_dissolve": "vector.dissolve_segment",
             "segment_split": "vector.split_segment", "node_cut": "vector.cut_node",
             "node_dissolve": "vector.dissolve_node", "node_link": "vector.link_ends",
-            "node_separate": "vector.separate_nodes", **{entry[0]: entry[1] for entry in SKETCH_ENTRIES if entry}}),
+            "node_separate": "vector.separate_nodes", "zoom_plate": "search.cmd.zoom_plate",
+            "delete_all": "ui.vector_delete_all", **{entry[0]: entry[1] for entry in SKETCH_ENTRIES if entry}}),
     ("vector.merge_nodes", {f"node_merge_{where}": f"vector.merge_{where}" for where in ("center", "first", "last")}),
-    ("objects.boolean_menu", {"punch": "vector.punch"}),
-    ("vector.path_menu", {"weld": "vector.weld", "stencil_bridges": "vector.stencil_bridges_ellipsis",
-                          "concentric": "vector.concentric_ellipsis", "notches": "vector.notches_ellipsis",
-                          "sketch_make": "sketch.make",
-                          **{name: f"vector.{name}" for name in ("simplify", "smooth", "reverse", "close_gaps",
-                                                                 "stroke_outline")}}),
-    ("vector.transform_menu", {"resize": "vector.resize_ellipsis", "transform": "vector.transform",
-                               "scale_by_measure": "vector.scale_measure_ellipsis", "mirror_h": "vector.mirror_h",
-                               "mirror_v": "vector.mirror_v"}),
     ("vector.order_menu", {name: f"vector.{name}" for name in ("raise_top", "raise", "lower", "lower_bottom")}),
     ("vector.select_menu", {f"select_{name}": f"vector.select_{name}" for name in (
         "same_layer", "same_kind", "same_size", "invert", "open")}),
     ("vector.ctx_add_shape", {"sketch_new": "ui.vector_sketch_new"}),
 )
+# Menu « Plus » de la barre d'édition : ce qui a quitté le clic droit. (clé du sous-menu ou None, {commande: clé}).
+_MORE = (
+    (None, {"cut_around": "vector.cut_around", "cut_with_line": "vector.cut_with_line",
+            "flatten": "vector.flatten", "close_path": "vector.close_path",
+            "lock": "vector.lock", "construction": "vector.construction", "text_resync": "vector.text_resync"}),
+    ("objects.boolean_menu", {"punch": "vector.punch"}),
+    ("vector.path_menu", {"weld": "vector.weld", "stencil_bridges": "vector.stencil_bridges_ellipsis",
+                          "concentric": "vector.concentric_ellipsis", "notches": "vector.notches_ellipsis",
+                          "sketch_make": "sketch.make",
+                          **{name: f"vector.{name}" for name in ("simplify", "smooth", "reverse", "close_gaps",
+                                                                 "stroke_outline", "outline_grow", "outline_shrink")}}),
+    ("vector.transform_menu", {"resize": "vector.resize_ellipsis", "transform": "vector.transform",
+                               "scale_by_measure": "vector.scale_measure_ellipsis", "mirror_h": "vector.mirror_h",
+                               "mirror_v": "vector.mirror_v"}),
+)
+MORE = ("search.place.edit_bar", "vector.more_actions")
 _KEYBOARD = {name: f"search.cmd.{name}" for name in (
-    "copy", "cut", "paste", "paste_in_place", "select_next", "select_previous", "zoom_plate", "align_center",
+    "copy", "cut", "paste", "paste_in_place", "select_next", "select_previous", "align_center",
     "rotate_step_ccw", "rotate_step_cw")}
 
 
@@ -55,17 +61,20 @@ def _bar(entries, place, suffix=""):
 
 # commande -> (clé du nom, clés de l'endroit, après « Préparer »)
 COMMANDS = {
-    **_bar(tab.IMAGE_ACTIONS, "search.place.image_bar"),
+    **_bar(tab.IMAGE_ACTIONS, "search.place.edit_bar"),
     **_bar(tab.EDIT_ACTIONS, "search.place.edit_bar"),
     **{name: (key, ("search.place.edit_bar", tab.EDIT_GROUPS[group][0]))
        for group in tab.EDIT_GROUPS for name, key, _icon in filter(None, tab.EDIT_ACTIONS)
        if name in tab.EDIT_GROUPS[group][2]},
     **_bar(tab.CREATE_ACTIONS, "search.place.tools"),
+    **_bar(tab.ZOOM_ACTIONS, "search.place.top_row"),
     **_bar(tab.ALIGN_ACTIONS, "ui.vector_align_box", "_tip"),
     **_bar(tab.ALIGN_MENU, "ui.vector_align_box"),
     **_bar(tab.NODE_ACTIONS, "search.place.node_bar"),
     **{name: (key, (MENU, submenu) if submenu else (MENU,))
        for submenu, names in _CONTEXT for name, key in names.items()},
+    **{name: (key, MORE + ((submenu,) if submenu else ()))
+       for submenu, names in _MORE for name, key in names.items()},
     **{name: (key, (KEYBOARD,)) for name, key in _KEYBOARD.items()},
     **{f"{name}_group": (f"objects.op.{name}", ("search.place.edit_bar", "search.place.shift_click"))
        for name in boolean_ops.BOOLEAN_OPERATIONS},
@@ -73,7 +82,7 @@ COMMANDS = {
 # Commandes sans ligne à elles : déjà au menu Outils (import, générateurs), ou touches et messages du canevas.
 INTERNAL = {"import", "close_group", "sketch_curves_refused", *(tool.key for tool in tool_plugins())}
 
-ALWAYS = {"generators", "jig", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out", "zoom_plate",
+ALWAYS = {"generators", "jig", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out", "zoom_plate", "zoom_fit",
           *(name for name, _key in tab.ALIGN_REFERENCES)}
 NEED_OBJECTS = {"delete_all", "nesting", "select_invert", "select_open", "select_next", "select_previous"}
 NEED_SELECTION = {"edit", "delete", "copy", "cut", "rotate_step_ccw", "rotate_step_cw"}

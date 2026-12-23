@@ -55,6 +55,22 @@ class MainWindowTests(unittest.TestCase):
         language._current_lang = cls._language
         cls._memory.__exit__(None, None, None)
 
+    def test_camera_tags_reach_the_real_vector_editor(self):
+        """Assistant d'alignement de la caméra : « Ajouter les tags à l'éditeur » passe par le vrai contrôleur de
+        l'éditeur vectoriel (un faux éditeur, dans test_camera_editor_targets, avait laissé passer un mauvais
+        branchement : le clic plantait sans rien ajouter)."""
+        from laser_studio.camera.workspace_alignment import generate_apriltag_targets
+        win = self.win
+        camera = win.window_controller.camera_controller()
+        document = win.vector_editor.document
+        before = len(document.objects)
+        with mock.patch.object(camera, "_dialogs") as dialogs:
+            self.assertTrue(camera.add_targets_to_editor(generate_apriltag_targets(300, 200)))
+            dialogs.warning.assert_not_called()
+        added = list(document.objects)[before:]
+        self.addCleanup(document.remove_all, added)
+        self.assertEqual(len(added), 4)
+
     def test_screenshot_tool_uses_existing_attributes(self):
         """tools/screenshots.py appelle la fenêtre (window.image.load_path, window.job.generate…) : chaque
         chemin qu'il emploie existe encore, sinon l'outil casse sans que personne ne le voie."""
@@ -68,6 +84,93 @@ class MainWindowTests(unittest.TestCase):
             for name in path.strip(".").split("."):
                 self.assertTrue(hasattr(target, name), f"window{path}")
                 target = getattr(target, name)
+
+    def test_header_fits_1366_px_with_1_2_and_3_engravings(self):
+        """Onglets de gravure aux longs noms de port : l'en-tête tient à 1366 px avec 1, 2 et 3 gravures, et
+        l'arrêt d'urgence reste entier, à sa taille."""
+        from PyQt6.QtWidgets import QWidget
+        win, header = self.win, self.win.header
+        emergency = win.app_actions.emergency_stop
+        was_enabled = emergency.isEnabled()
+        emergency.setEnabled(True)
+        from laser_studio.models import engraver_badge as eb, launch_step as ls
+        header.set_engraver_badge((eb.ENGRAVING, 100, ""))                    # pendant une gravure : tout montré
+        header.set_pause_action(ls.RESUME)
+        added = []
+        try:
+            for count in (1, 2, 3):
+                tab = QWidget()
+                added.append(tab)
+                win.tabs.add_removable(tab, f"SIMULATION - Graveur simulé (LASER_STUDIO_SIMULATION) {count} — 42 %",
+                                       on_close=lambda: True)
+                win.resize(1366, 768)
+                self.pump(0.2)
+                with self.subTest(engravings=count):
+                    self.assertLessEqual(header.minimumSizeHint().width(), 1366)
+                    self.assertLessEqual(win.width(), 1366)
+                    button = header.emergency_button
+                    self.assertTrue(button.isVisible())
+                    self.assertGreaterEqual(button.width(), button.sizeHint().width())     # entier
+                    self.assertLessEqual(button.geometry().right(), header.width())
+                    self.assertEqual(header.engravings_button is None, count == 1)
+        finally:
+            for tab in added:
+                win.tabs.close(tab)
+            emergency.setEnabled(was_enabled)
+            header.set_engraver_badge(None)
+            header.set_pause_action(None)
+        self.assertIsNone(header.engravings_button)
+
+    def test_one_material_chosen_in_prepare_or_configure(self):
+        """Le matériau de Préparer est le profil matériau de Configurer : changer l'un change l'autre et applique
+        ses réglages ; « Graver » montre ses couleurs (une indication seulement) ; le canevas reste neutre."""
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
+        win = self.win
+        prepare, configure = win.tab_vector_editor.material_combo, win.layers_tab.material_combo
+        before = win.materials.model.current
+        brush = win.vector_canvas.grid.rect_item.brush()
+        try:
+            self.assertEqual([prepare.itemData(i) for i in range(prepare.count())], win.materials.model.names())
+            index = prepare.findData("Ardoise / Carrelage")
+            prepare.setCurrentIndex(index)
+            prepare.activated.emit(index)
+            self.assertEqual((win.materials.model.current, configure.currentText()),
+                             ("Ardoise / Carrelage", "Ardoise / Carrelage"))
+            preview = win.tab_vector_2d
+            self.assertEqual(preview.material_value.text(), "Ardoise / Carrelage")
+            self.assertEqual(preview.material_preset()["burn_rgb"], PREVIEW_MATERIALS["slate"]["burn_rgb"])
+            self.assertEqual(win.vector_editor.images.material, "slate")
+            self.assertFalse(hasattr(preview, "material_combo"))                # plus de liste dans « Graver »
+            self.assertEqual(win.vector_canvas.grid.rect_item.brush(), brush)    # canevas neutre
+            configure.setCurrentText("Cuir 2mm")                                # et dans l'autre sens
+            configure.activated.emit(configure.currentIndex())
+            self.assertEqual(prepare.currentText(), "Cuir 2mm")
+            self.assertEqual(preview.material_value.text(), "Cuir 2mm")
+        finally:
+            win.materials.choose(before)
+
+    def test_project_keeps_its_material(self):
+        """Le matériau choisi est enregistré dans le projet et reprend la main à l'ouverture ; un ancien projet,
+        sans matériau, garde le choix en cours."""
+        w = self.win
+        before = w.materials.model.current
+        try:
+            w.materials.choose("MDF 4mm")
+            data, _image = w.state.capture_project(deferred=True)
+            self.assertEqual(data["material"], "MDF 4mm")
+            w.materials.choose("Cuir 2mm")
+            w.state.restore_project(data, None)
+            self.assertEqual(w.materials.model.current, "MDF 4mm")
+            self.assertEqual((w.layers_tab.material_combo.currentText(),
+                              w.tab_vector_editor.material_combo.currentText()), ("MDF 4mm", "MDF 4mm"))
+            self.assertEqual(w.vector_editor.images.material, "wood")
+            del data["material"]                                                   # ancien projet
+            w.materials.choose("Cuir 2mm")
+            w.state.restore_project(data, None)
+            self.assertEqual(w.materials.model.current, "Cuir 2mm")
+        finally:
+            w.materials.choose(before)
+            w.vector_document.load(None)
 
     def pump(self, seconds=0.05):
         end = time.time() + seconds
@@ -134,11 +237,13 @@ class MainWindowTests(unittest.TestCase):
         self.assertFalse(panel.is_collapsed())
         self.assertTrue(w.app_actions.bottom_panel.isChecked())
 
-    def test_header_sits_above_the_toolbar(self):
+    def test_header_and_toolbar_share_one_row(self):
+        """La barre d'outils, réduite, suit l'en-tête sur la même rangée : le dessin gagne une rangée."""
         w = self.win
         bar = w.findChild(QToolBar, "header_bar")
         self.assertIs(bar.widgetForAction(bar.actions()[0]), w.header)
-        self.assertLess(bar.geometry().bottom(), w.main_toolbar.geometry().bottom())
+        self.assertEqual(bar.geometry().top(), w.main_toolbar.geometry().top())
+        self.assertLess(bar.geometry().right(), w.main_toolbar.geometry().left())
 
     def test_tools_menu_opens_a_hidden_tab(self):
         for name in ("tab_separation", "tab_relief"):
@@ -228,9 +333,11 @@ class MainWindowTests(unittest.TestCase):
         w, actions = self.win, self.win.app_actions
         w.tabs.show(w.tab_separation)
         self.pump()
+        self.assertTrue(w.separation_floating_toolbar.isHidden())      # sans image : rien à pivoter
         w.separation.load_path(self.image_path)
         self.pump(0.3)
         self.assertTrue(actions.image_rotate_left.isEnabled())
+        self.assertFalse(w.separation_floating_toolbar.isHidden())
         with mock.patch.object(QMessageBox, "question", return_value=self.answer("No")):
             actions.image_delete.trigger()
         self.assertTrue(w.separation.has_image())

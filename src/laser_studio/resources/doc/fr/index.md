@@ -103,7 +103,10 @@ Trois calques de base existent toujours : **Gravure**, **Découpe** et
 servent pas). Vous pouvez en ajouter d'autres, par exemple deux gravures
 plus ou moins foncées.
 
-Chaque calque a ses réglages, dans l'onglet *Configurer* :
+Chaque calque a ses réglages, dans l'onglet *Configurer*. La liste montre
+l'essentiel ; le volet de droite montre les autres réglages du calque choisi,
+seulement ceux qui servent dans son mode (cliquez sur une ligne pour le
+choisir) :
 
 ![L'onglet Configurer](images/onglet-calques.jpg)
 
@@ -113,10 +116,10 @@ Chaque calque a ses réglages, dans l'onglet *Configurer* :
 | Puissance (%)     | Force du laser. Plus elle est élevée, plus la trace est profonde |
 | Vitesse (mm/min)  | Vitesse de la tête. Plus elle est lente, plus le laser chauffe la matière |
 | Passes            | Nombre de fois où le travail est répété, utile pour découper une matière épaisse |
-| Pas remplissage   | Distance entre deux lignes de gravure (voir ci-dessous) |
-| Surbalayage       | Gravure remplie : la tête dépasse un peu du dessin pour graver à vitesse constante |
-| Laser             | Mode de puissance : *M3 fixe*, *M4 dynamique* ou *Auto* (voir ci-dessous) |
 | Actif             | Un calque décoché n'est pas envoyé au graveur |
+| Écart entre les lignes | Volet, gravure remplie : distance entre deux lignes de gravure (voir ci-dessous) |
+| Surbalayage       | Volet, gravure remplie : la tête dépasse un peu du dessin pour graver à vitesse constante |
+| Commande laser    | Volet : *M3 fixe*, *M4 dynamique* ou *Auto* (voir ci-dessous) |
 
 **Le remplissage.** En gravure remplie, la surface est couverte de lignes
 parallèles. Le *pas de remplissage* est l'écart entre ces lignes : trop
@@ -139,6 +142,16 @@ gravure](modes-de-gravure.md).
 
 ## Les trois onglets principaux
 
+Les trois onglets sont des boutons dans l'en-tête, en haut de la fenêtre. Sur
+la même rangée, à droite, une petite barre d'outils : **Ouvrir un projet**,
+**Estimer** le temps de gravure, puis le **plein écran** (F11). Le G-Code se
+calcule tout seul en ouvrant **Graver** ; pour le lancer à la main : menu
+*Job* › *Générer* (F5). Le reste est dans les menus (**Estimer** et la **file d'attente** sont
+aussi dans le menu *Job*) et dans la recherche (F3). Clic droit sur la barre :
+**Personnaliser la barre d'outils…** pour y mettre les icônes de votre choix.
+Au-delà de cinq, les suivantes passent dans le menu **…** au bout de la barre.
+Une barre déjà personnalisée garde ses icônes.
+
 **Préparer** : l'éditeur. Importez un fichier
 SVG, DXF ou une image (photo, dessin, logo), ajoutez du texte et des formes, arrangez le tout sur le
 plateau, puis attribuez chaque élément à un calque de gravure, de découpe
@@ -146,6 +159,19 @@ ou de marquage. Voir [Comment graver ou découper avec une image
 vectorielle](graver-decouper-vectoriel.md) et [Comment graver une
 image](graver-une-image.md) ; pour comprendre ce qu'est un
 dessin vectoriel, lisez la page [Images vectorielles](images-vectorielles.md).
+Au-dessus du dessin, la barre d'édition suit l'objet choisi ; à droite
+restent toujours visibles le zoom (**−** et **+**), l'interrupteur **Vue
+laser**, la liste **Matériau** et le menu **Affichage** (fond caméra,
+accroche).
+
+La liste **Matériau** de **Préparer** est la même que la liste **Profil
+matériau** de **Configurer** : choisir un matériau à l'un des deux endroits
+le choisit aussi à l'autre et applique ses réglages aux calques. Le canevas
+de **Préparer** reste neutre ; l'aperçu de **Graver** montre la gravure aux
+couleurs du matériau (il l'indique dans son cadre **Affichage**), et les
+images que vous n'avez jamais retouchées reçoivent le **préréglage
+d'image** qu'il propose, comme celles importées ensuite. Le matériau est
+enregistré dans le projet et retrouvé au démarrage suivant.
 
 **Configurer** : la gestion des calques et des **profils
 matériaux**. Un profil matériau (bois, bambou, cuir, verre, ardoise…)
@@ -156,12 +182,14 @@ pour les partager. Voir [Comprendre les calques et les
 matériaux](calques-et-materiaux.md).
 
 **Graver** : l'aperçu du G-Code généré, la position du job sur le
-plateau et la durée estimée, avant de lancer la gravure.
+plateau et la durée estimée, avant de lancer la gravure. La légende de
+l'aperçu (déplacements, traits gravés, segments de chaque calque) est dans
+le cadre **Affichage** de la colonne de droite.
 
 En tête de sa colonne de droite, le bloc **Lancement** a un seul bouton,
 dont le texte dit ce qu'il reste à faire : **Connecter**, **Origine**
 (seulement si la machine gère le homing et qu'il n'est pas fait),
-**Calculer** (le G-Code, à refaire après un changement), **Cadrer**, puis
+**Calculer l'aperçu** (le G-Code), **Cadrer**, puis
 **Lancer** ; pendant une gravure, **Pause** ou **Reprendre**, et
 **Déverrouiller** en cas d'alarme. Il fait exactement ce que font les
 boutons du panneau du bas, avec la même confirmation de sécurité avant de
@@ -172,9 +200,32 @@ sans origine, le zéro du job est la position de la tête à la mise sous
 tension du graveur, ou celle posée par **Placer l'origine ici** (cadre
 *Jobs*). Ce choix vaut jusqu'à la déconnexion, une alarme ou une perte de
 position ; l'origine est ensuite redemandée. Le cadrage est redemandé dès que la
-position du job ou le G-Code change. Quand il devient **Lancer**, le bouton
-reste inactif un court instant, pour qu'un double clic ne lance rien ; et un
-clic ne fait jamais que ce qu'annonçait le bouton au moment du clic.
+position du job ou le G-Code change. Quand il change de rôle (sauf pour
+**Pause**), le bouton reste inactif un court instant, pour qu'un double clic
+ne fasse rien de plus ; et un clic ne fait jamais que ce qu'annonçait le
+bouton au moment du clic.
+
+Le G-Code se calcule tout seul quand la page **Graver** est affichée et qu'il
+manque ou ne correspond plus au dessin, puis un court instant après chaque
+changement (dessin, calques, réglages, position). Ce calcul ne fait que
+remplir l'aperçu : il ne cadre, n'envoie et ne déplace jamais rien. Revenir
+sur **Graver** sans rien avoir changé ne recalcule rien, et un G-Code importé
+ou retouché à la main n'est jamais remplacé. Pendant le calcul, **Annuler**
+l'arrête aussitôt et garde le G-Code d'avant ; il ne repart alors qu'au
+prochain changement. Un dessin trop long à calculer (une grande photo, par
+exemple) attend un clic sur **Calculer l'aperçu**, avec sa durée estimée.
+Rien ne se calcule tout seul pendant une gravure. Un job interrompu qui
+attend sa reprise n'empêche pas le calcul : sa reprise garde le G-Code tel
+qu'il est parti. Une question du calcul (vitesse au-delà de la limite, tracés en
+double) s'affiche dans le bloc au lieu d'ouvrir une fenêtre : le bouton de
+calcul la pose ; votre réponse vaut ensuite pour la même situation jusqu'à
+la fermeture. Un dessin vide affiche **Rien à graver**.
+
+Un G-Code périmé (le dessin ou les réglages ont changé depuis son calcul) ou
+en cours de calcul ne part jamais au graveur, ni par le bouton, ni par le
+menu, la file d'attente, **Répéter** ou le Compagnon. Seule la reprise d'un job
+interrompu (**F8**, **Reprendre le job**) renvoie le G-Code tel qu'il était
+parti : un G-Code recalculé n'aurait plus le point d'arrêt à la même ligne.
 
 Après une alarme, un arrêt d'urgence ou une coupure en pleine gravure, le
 bloc mène à la reprise dans l'ordre que la sécurité impose : **Déverrouiller**
@@ -186,6 +237,14 @@ rebours). Tant que la reprise n'est pas possible, une note rappelle qu'un job
 attend. Le petit bouton **Abandonner la reprise** ramène le bloc au parcours
 normal sans rien envoyer, avec de nouveau **Passer l'origine** ; la reprise
 reste possible par **F8** jusqu'au prochain envoi.
+
+Si vous changez un réglage après l'arrêt (luminosité d'une image, puissance
+d'un calque, position…), le G-Code se recalcule comme d'habitude et le gros
+bouton reprend le parcours normal (**Cadrer**, **Lancer**) : une nouvelle
+gravure, depuis le début, avec vos nouveaux réglages. **Reprendre le job**
+reste proposé juste en dessous, avec une phrase qui le rappelle : il repart
+au point d'arrêt avec les réglages d'avant. Lancer la nouvelle gravure
+abandonne la reprise de l'ancienne.
 
 Quand rien ne peut partir, le bloc dit pourquoi : graveur non connecté, en
 alarme ou occupé, ou G-Code à **Recalculer** parce que le dessin ou les
@@ -209,7 +268,9 @@ croix : *Vectorisation d'image* (une image devient un dessin vectoriel),
 travail), **Console G-Code** et **File d'attente**. Replié, il ne montre
 que ses onglets ; un clic sur l'un d'eux, **Ctrl+J** ou
 un clic sur la pastille du graveur, en bas à droite (son état y est écrit :
-« Prêt », « En marche », « Alarme »…), le déplie, en passant à l'étape
+« Prêt », « En marche », « Alarme »… ; pendant des gravures lancées dans
+leurs onglets, « 1 gravure en cours » ou « N gravures en cours », ajouté à
+l'état de la graveuse du panneau s'il en tient une autre), le déplie, en passant à l'étape
 **Graver** s'il le faut. Il est
 déplié la première fois qu'on passe à **Graver**, et se déplie tout seul quand une gravure démarre et en cas d'alarme.
 
@@ -253,7 +314,24 @@ reprise (après une pause ou un arrêt), **F9** arrêt d'urgence.
 Dès qu'un graveur est connecté (USB ou Compagnon), le bouton rouge
 **ARRÊT D'URGENCE** apparaît en haut à droite de la fenêtre, sur les trois
 pages. Un clic fait exactement comme **F9** : le graveur s'arrête tout de
-suite, et les gravures des onglets de suivi aussi.
+suite, et les gravures des onglets de suivi aussi. Il garde toujours sa
+taille, quelle que soit la largeur de la fenêtre.
+
+Chaque gravure lancée a son onglet, en haut à côté des étapes. Dès qu'il y
+en a plus d'une, elles sont regroupées derrière un seul bouton
+**Gravures (N) ▾** : son menu liste chaque gravure avec son avancement, et
+un clic ouvre son onglet ; la croix à côté du bouton ferme la gravure
+affichée.
+
+Pendant une gravure, un bouton **Pause** apparaît juste à gauche, lui aussi
+sur toutes les pages. Comme l'arrêt d'urgence, il vaut pour TOUTES les
+gravures en cours, celles des onglets de suivi comprises : un clic les met
+toutes en pause, et le bouton devient **Reprendre** ; un second clic les
+reprend toutes. Si certaines tournent encore et d'autres sont déjà en pause,
+il affiche **Pause** : la mise en pause passe d'abord. Il ne fait rien
+d'autre (ni cadrage, ni lancement, ni reprise d'un job interrompu : celle-ci
+reste au bloc *Lancement* et à **F8**). Une gravure qui n'a pas encore
+démarré sur un Compagnon ne peut pas encore être mise en pause.
 
 À sa gauche, une pastille dit en un mot l'état du graveur : **Connecté**,
 **En gravure** (avec le pourcentage), **En pause**, **Alarme**, **Ne répond
@@ -272,8 +350,8 @@ Pendant une gravure, un homing ou un cadrage, un bouton rouge **Arrêt
 d'urgence** reste dans la barre d'outils, même panneau du graveur replié.
 
 Si vous changez un réglage après avoir généré le G-code, la barre d'état
-affiche **⚠ G-Code à régénérer** (cliquez dessus pour régénérer), et l'envoi
-vous le rappelle avant de partir avec l'ancien G-code.
+affiche **⚠ G-Code à régénérer** (cliquez dessus pour régénérer), et l'ancien
+G-code n'est plus envoyé tant qu'il n'est pas recalculé.
 
 Dans les panneaux de réglages, la molette fait défiler le panneau : elle ne
 modifie un champ qu'après un clic dedans.
@@ -283,14 +361,15 @@ le focus est entouré (ou souligné pour un onglet), et **Espace** l'active.
 
 Si un travail s'arrête avant la fin (alarme, arrêt, coupure de courant), le
 bouton vert de reprise (**F8**) ou **Reprendre le job** (cadre Jobs du
-panneau du graveur) le relance là où il s'était arrêté : la tête revient laser éteint au point exact de l'arrêt, puis
+panneau du graveur) le relance là où il s'était arrêté, dans un nouvel
+onglet de gravure : la tête revient laser éteint au point exact de l'arrêt, puis
 continue. Après une coupure de courant, ce point n'a pas pu être relu : les
 derniers traits avant l'arrêt sont alors regravés. Après une alarme (arrêt
 d'urgence compris), faites d'abord un homing ou déverrouillez le graveur
 (`$X`) : la reprise vous le rappelle tant que ce n'est pas fait.
 
 Avant l'envoi, une seule fenêtre réunit l'avertissement de sécurité, les
-points à vérifier (G-code à régénérer, lignes à risque, graveur sans homing)
+points à vérifier (lignes à risque, graveur sans homing, dépassement du plateau)
 et la question. Les réussites (projet enregistré, G-code exporté, fichier
 importé…) s'affichent simplement dans la barre d'état.
 

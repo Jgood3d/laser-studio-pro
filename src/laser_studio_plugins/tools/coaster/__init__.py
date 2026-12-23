@@ -10,6 +10,6 @@ def _dialog(parent, layers, saved, job_offset=None):
     return CoasterGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset)
 
 
-PLUGIN = ToolPlugin("coaster", "ui.vector_coaster_generator", "menu.tools.coaster", "draw-ellipse",
+PLUGIN = ToolPlugin("coaster", "ui.vector_coaster_generator", "menu.tools.coaster", "draw-donut",
                     dialog=_dialog, choice=sheet_choice, request=build.request, build=build.build,
-                    order=50, texts=TEXTS)
+                    order=50, texts=TEXTS, description="coaster.description", help_page="outil-dessous-de-verre.md")

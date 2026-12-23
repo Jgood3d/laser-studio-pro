@@ -308,7 +308,7 @@ class AppActions(QObject):
             "tab_separation",
         )
         self.png2svg_tab = self._action(
-            bundled_icon("draw-bezier-curves", QStyle.StandardPixmap.SP_FileIcon),
+            bundled_icon("path-simplify", QStyle.StandardPixmap.SP_FileIcon),
             tr("png2svg.tab_title"),
             self.main_tab_requested,
             "tab_png2svg",
@@ -450,9 +450,7 @@ class AppActions(QObject):
 
     def _create_gcode_actions(self):
         self.estimate = self._action(
-            standard_icon(
-                "chronometer", QStyle.StandardPixmap.SP_FileDialogInfoView
-            ),
+            bundled_icon("chronometer", QStyle.StandardPixmap.SP_FileDialogInfoView),
             tr("gcode.estimate"),
             self.estimate_requested,
         )

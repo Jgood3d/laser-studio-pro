@@ -6,6 +6,11 @@
 
 ## Présentation
 
+<!-- Les marqueurs « --8<-- » reprennent ces passages dans le site de documentation
+(documentation/, voir ARCHITECTURE.md) ; ils n'apparaissent pas sur GitHub. -->
+
+<!-- --8<-- [start:presentation] -->
+
 Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse laser, avec les fonctionnalités suivantes :
 
 - gravure d’images,
@@ -23,13 +28,19 @@ Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse
 
 La gravure s'appuie sur la notion de calques, avec réglages mémorisés par machine et par calques, permettant de paramétrer finement les options et le nombre de passes de gravure ou de découpe. Vous pouvez, par exemple, paramétrer un calque de découpe normal et un calque de découpe renforcé (puissance du graveur supérieure et nombre de passes augmentées)
 
+<!-- --8<-- [end:presentation] -->
+
 L’historique détaillé des versions est dans [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Pourquoi Laser Studio Pro est-il gratuit, et le restera-t-il ?
 
+<!-- --8<-- [start:gratuit] -->
+
 Laser Studio Pro a été développé par des passionnés de gravure laser pour des passionnés de gravure laser, et parce que le logiciel de référence, LaserGRBL, n’évolue plus depuis début 2025.
 
 Ses développeurs ont choisi la licence libre [GNU GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html) (voir [Licence](#licence)) pour que ce logiciel reste libre et open source. Chacun est libre de l’utiliser, sans payer, pour tous ses projets, de copier son code, de le modifier, de l’améliorer et d’en faire profiter la communauté. La GPL garantit aussi qu’il le restera : toute version modifiée et redistribuée doit être publiée sous la même licence, avec son code source.
+
+<!-- --8<-- [end:gratuit] -->
 
 ## Licence
 
@@ -38,6 +49,8 @@ Laser Studio Pro est un logiciel libre : il peut être redistribué et modifié 
 Il est distribué dans l’espoir d’être utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de QUALITÉ MARCHANDE ou d’ADÉQUATION À UN USAGE PARTICULIER. Le texte complet de la licence se trouve dans le fichier [`LICENSE`](LICENSE).
 
 ## Installation
+
+<!-- --8<-- [start:installation] -->
 
 | Système | Versions | Installation |
 |---|---|---|
@@ -181,27 +194,25 @@ Au démarrage, un avertissement de sécurité demande une confirmation. Sa case 
 NOWARNING=1 python main.py
 ```
 
+<!-- --8<-- [end:installation] -->
+
 ## Captures d’écran
 
-Graver une image (tramage, réglages photo, matière) :
+Préparer : dessiner, importer une photo, un SVG ou un DXF, ou partir d’un générateur, sur un même canevas :
 
-![Graver une image](docs/screenshots/01-onglet-graver-une-image.png)
-
-Éditeur vectoriel : dessiner, importer un SVG ou un DXF, ou partir d’un générateur :
-
-![Graver une image vectorielle](docs/screenshots/04-onglet-graver-une-image-vectorielle.png)
+![Préparer](docs/screenshots/04-onglet-preparer.png)
 
 Séparation couleur / verre (calque noir à graver, calque couleur à imprimer, simulation) :
 
 ![Séparation couleur / verre](docs/screenshots/03-onglet-separation-couleur-verre.png)
 
-Visualisation 2D du G-Code, avec la position du job sur le plateau et ses statistiques :
+Graver : l’aperçu du trajet du laser aux couleurs du matériau, le lancement et la position du job sur le plateau :
 
-![Visualisation 2D du G-Code](docs/screenshots/06-onglet-visualisation-2d-du-g-code.png)
+![Graver](docs/screenshots/06-onglet-graver.png)
 
 Interface en anglais et en allemand (aussi en espagnol) :
 
-![Interface en anglais](docs/screenshots/en/01-engrave-an-image.png)
+![Interface en anglais](docs/screenshots/en/04-prepare.png)
 
 ![Interface en allemand](docs/screenshots/31-interface-en-allemand.png)
 
@@ -234,9 +245,9 @@ Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’e
 
 ### Onglets
 
-**Graver une image :**
+**Gravure en relief :**
 
-![Graver une image](docs/screenshots/01-onglet-graver-une-image.png)
+![Gravure en relief](docs/screenshots/01-onglet-gravure-en-relief.png)
 
 **Vectorisation d’image :**
 
@@ -246,17 +257,17 @@ Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’e
 
 ![Séparation couleur / verre](docs/screenshots/03-onglet-separation-couleur-verre.png)
 
-**Graver une image vectorielle :**
+**Préparer :**
 
-![Graver une image vectorielle](docs/screenshots/04-onglet-graver-une-image-vectorielle.png)
+![Préparer](docs/screenshots/04-onglet-preparer.png)
 
-**Calques :**
+**Configurer :**
 
-![Calques](docs/screenshots/05-onglet-calques.png)
+![Configurer](docs/screenshots/05-onglet-configurer.png)
 
-**Visualisation 2D du G-Code :**
+**Graver :**
 
-![Visualisation 2D du G-Code](docs/screenshots/06-onglet-visualisation-2d-du-g-code.png)
+![Graver](docs/screenshots/06-onglet-graver.png)
 
 ### Fenêtre Paramètres (Fichier › Paramètres…)
 
@@ -284,12 +295,16 @@ Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’e
 
 **Premiers pas (au premier démarrage, et Aide › Premiers pas) :**
 
-![Premiers pas](docs/screenshots/25-boite-premiers-pas.png)
+![Premiers pas](docs/screenshots/23-boite-premiers-pas.png)
 
 **Générateur de boîte à encoches :**
 
-![Générateur de boîte à encoches](docs/screenshots/23-boite-generateur-de-boite-a-encoches.png)
+![Générateur de boîte à encoches](docs/screenshots/21-boite-generateur-de-boite-a-encoches.png)
 
 **Imbrication automatique :**
 
-![Imbrication automatique](docs/screenshots/24-boite-imbrication-automatique.png)
+![Imbrication automatique](docs/screenshots/22-boite-imbrication-automatique.png)
+
+**À propos et soutien (Aide › À propos) :**
+
+![À propos et soutien](docs/screenshots/20-boite-a-propos-et-soutien.png)

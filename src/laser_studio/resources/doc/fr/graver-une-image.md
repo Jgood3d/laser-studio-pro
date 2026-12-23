@@ -16,8 +16,8 @@ côtoyer des textes, des formes et une découpe sur la même pièce (voir
    panneau des propriétés et ses **boutons** en haut du canevas.
 2. Donnez-lui la **taille** voulue, comme à tout objet (poignées, ou largeur
    et hauteur dans les propriétés).
-3. Choisissez la **matière** (fond clair ou fond noir) et le **calque** de
-   l'image.
+3. Choisissez le **préréglage d'image** (fond clair ou fond noir) et le
+   **calque** de l'image.
 4. Ajustez **luminosité, contraste, gamma et netteté** en regardant
    l'aperçu.
 5. Choisissez l'**algorithme de tramage**.
@@ -36,7 +36,7 @@ est à côté, dans le cadre **Génération** : elle change l'ordre des tracés 
 G-Code généré, pas l'affichage.
 
 À l'import, l'image est insérée à sa taille d'origine, ou réduite si
-elle dépasse la zone de travail. La barre en haut du canevas permet aussi de la
+elle dépasse la zone de travail. La barre d'édition, en haut du canevas, permet aussi de la
 **pivoter** de 90°, de la **retourner** (miroir horizontal ou vertical) et
 de la **supprimer**.
 
@@ -47,9 +47,14 @@ choix). L'image garde sa place et son échelle : seul ce qui est hors du cadre d
 modifiable : rouvrez **Recadrer** pour l'élargir, ou cliquez sur **Toute
 l'image** pour revenir à l'image complète.
 
-## La matière
+## Le préréglage d'image
 
-Le laser ne grave pas de la même façon sur toutes les surfaces :
+Le laser ne grave pas de la même façon sur toutes les surfaces. La liste
+**Préréglage d'image** du panneau de l'image règle d'un coup le fond, le
+négatif, les tons, la netteté et le tramage ; **+** enregistre vos réglages
+comme préréglage personnel, **−** en supprime un. Une image que vous n'avez
+jamais retouchée reçoit le préréglage proposé par le **matériau** du projet
+(liste **Matériau** de *Préparer*) ; une image retouchée garde ses réglages.
 
 - **Fond clair** (bois, carton, cuir) : le laser **noircit** ce qu'il
   brûle. Les zones sombres de l'image sont gravées.
@@ -57,7 +62,7 @@ Le laser ne grave pas de la même façon sur toutes les surfaces :
   noir) : le laser **éclaircit** ce qu'il brûle. L'image est inversée
   automatiquement pour que le résultat ressemble à la photo.
 
-Le choix de la matière coche ou décoche pour vous la case **Inverser
+Le choix du préréglage coche ou décoche pour vous la case **Inverser
 Couleurs (Négatif)**, que vous pouvez aussi régler à la main.
 
 ## Le calque de gravure

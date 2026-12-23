@@ -14,6 +14,9 @@ from laser_studio.ui.widgets import AutoHideLabel
 CONSOLE_MARKERS = (">>>", "!!!", ";")
 
 
+# Pastille des gravures en cours dans leurs onglets : la couleur d'un graveur en marche.
+ENGRAVING_COLOR = STATE_COLORS["Run"]
+
 # Repère orange devant « G-Code à régénérer » (balisage seulement, le texte est traduit).
 STALE_MARK = '<span style="color:#e6a700">⚠</span>&nbsp;'
 
@@ -46,8 +49,10 @@ class StatusBar(QStatusBar):
         window.statusBar().show_log(">>> Connecté sur COM3")   # texte de journal : « Connecté sur COM3 »
         window.statusBar().show_progress(40, "Génération en cours… 40%")
         window.statusBar().hide_progress(delay_ms=1500)
+        window.statusBar().show_busy("Lecture du G-Code…")      # "" : effacé
         window.statusBar().set_duration("Temps Estimé: 12 min 30 s")    # None : rien
         window.statusBar().set_machine("Idle", 12.5, 30.0)                 # None : déconnecté
+        window.statusBar().set_engravings(2)       # gravures en cours dans leurs onglets, ajoutées à l'état
     """
 
     # Clic sur la pastille du graveur : la fenêtre ouvre l'onglet « Graveur » du panneau du bas.
@@ -77,6 +82,8 @@ class StatusBar(QStatusBar):
         self.machine_label.setToolTip(tr("status.machine_tip"))
         self.machine_label.installEventFilter(self)
         self.addPermanentWidget(self.machine_label)
+        self._machine = (None, None, None)
+        self._engravings = 0
         self.set_machine(None)
         self.message_timer = self._message_timer()
         self.progress_hide_timer = self._progress_hide_timer()
@@ -112,6 +119,12 @@ class StatusBar(QStatusBar):
         self.progress_bar.setVisible(True)
         self.progress_label.setText(text)
 
+    def show_busy(self, text):
+        """Tâche longue sans pourcentage (« Lecture du G-Code… ») à la place de la progression ; "" l'efface."""
+        self.progress_hide_timer.stop()
+        self.progress_bar.setVisible(False)
+        self.progress_label.setText(text)
+
     def hide_progress(self, delay_ms=0):
         """Masque la progression, tout de suite ou après `delay_ms` ms."""
         if delay_ms:
@@ -131,12 +144,28 @@ class StatusBar(QStatusBar):
 
     def set_machine(self, state, x=None, y=None):
         """Pastille de l'état GRBL (couleurs du panneau machine) et position de la tête ; `state` None :
-        graveur déconnecté."""
+        graveur déconnecté (ou libre : ses gravures sont parties dans leurs onglets, voir set_engravings)."""
+        self._machine = (state, x, y)
+        engravings = ""
+        if self._engravings:
+            key = "status.engravings_one" if self._engravings == 1 else "status.engravings_many"
+            engravings = tr(key).format(count=self._engravings)
         color = STATE_COLORS.get(state, UNKNOWN_STATE_COLOR)
         text = tr("status.disconnected") if state is None else state_text(state)
+        if state is None and engravings:
+            # Panneau libre pendant des gravures en onglets : pas « déconnecté », elles tournent.
+            color, text, engravings = ENGRAVING_COLOR, engravings, ""
         if state is not None and x is not None and y is not None and not math.isnan(x):
             text += f"  ·  X {x:.2f}  Y {y:.2f}"
+        if engravings:
+            text += f"  ·  {engravings}"
         self.machine_label.setText(f'<span style="color:{color}">●</span>&nbsp;{text}')
+
+    def set_engravings(self, count):
+        """Nombre de gravures en cours dans leurs onglets : à la place de « Graveur déconnecté » quand le panneau
+        est libre, sinon ajouté à l'état de la graveuse du panneau."""
+        self._engravings = count
+        self.set_machine(*self._machine)
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Type.MouseButtonRelease and watched in (self.machine_label, self.stale_label):

@@ -41,6 +41,7 @@ LOCATION = {
     "lampe-tele-retro": "lampes",
     "chevalet-photo": "supports",
     "boite-lumineuse-led": "lampes",
+    "arbre-de-vie-prenoms": "maison",
 }
 
 

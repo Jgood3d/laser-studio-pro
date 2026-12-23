@@ -114,7 +114,7 @@ class WindowController(QObject):
                 dialogs=self.dialogs,
                 remote_cameras=self.compagnon.remote_cameras if self.compagnon else list,
                 remote_capture=self.compagnon.remote_capture if self.compagnon else None,
-                editor=self.vector,
+                editor=self.vector.controller,
             )
             # L'image de la caméra (redressée sur le plateau) s'affiche sous la grille de l'éditeur vectoriel.
             canvas = self.vector.canvas
@@ -138,22 +138,37 @@ class WindowController(QObject):
         self.forms.camera_live(self._camera_live)
 
     def refresh_camera_background(self):
-        """Demande l'épaisseur de la matière, capture la caméra et met l'image en fond de l'éditeur vectoriel.
-        Renvoie True si l'image est posée (False si annulé ou si la caméra n'est pas prête)."""
+        """Capture la caméra et met l'image en fond de l'éditeur vectoriel, avec l'épaisseur et la correction de
+        décalage réglées (voir camera_background_settings) : aucune question. Renvoie True si l'image est posée
+        (False si la caméra n'est pas prête)."""
         camera = self.camera_controller()
         profile = camera.profile
         if profile is None or not profile.is_ready:
             camera.refresh_overlay()                   # affiche le message « calibrez / alignez d'abord »
             return False
-        thickness = self.dialogs.ask_number(
-            tr("camera.thickness_title"),
-            tr("camera.thickness_label").format(tag=f"{profile.alignment.tag_height_mm:g}"),
-            camera.overlay_thickness_mm, 0.0, 200.0,
-        )
-        if thickness is None:
-            return False
         with self.forms.busy():
-            return bool(camera.refresh_overlay(thickness_mm=thickness))
+            return bool(camera.refresh_overlay())
+
+    def camera_background_settings(self):
+        """« Réglages du fond caméra » : épaisseur de l'objet et correction du décalage X / Y, mémorisées ; puis
+        le fond est actualisé pour voir l'effet. Renvoie True si l'image est posée (False si annulé)."""
+        camera = self.camera_controller()
+        profile = camera.profile
+        if profile is None or not profile.is_ready:
+            camera.refresh_overlay()
+            return False
+        offset_x, offset_y = camera.overlay_offset_mm
+        values = self.dialogs.ask_values(tr("camera.settings_title"), [
+            (tr("camera.refresh_thickness").format(tag=f"{profile.alignment.tag_height_mm:g}"),
+             camera.overlay_thickness_mm, 0.0, 200.0, 1),
+            (tr("camera.refresh_offset_x"), offset_x, -100.0, 100.0, 1),
+            (tr("camera.refresh_offset_y"), offset_y, -100.0, 100.0, 1),
+        ])
+        if values is None:
+            return False
+        thickness, offset_x, offset_y = values
+        with self.forms.busy():
+            return bool(camera.refresh_overlay(thickness_mm=thickness, offset_mm=(offset_x, offset_y)))
 
     def set_camera_background_enabled(self, enabled):
         """Interrupteur « Fond caméra » de l'éditeur vectoriel : capture et affiche, ou retire l'image."""
@@ -167,6 +182,11 @@ class WindowController(QObject):
     def refresh_camera_clicked(self):
         """Bouton « Actualiser l'image » : recapture, et allume l'interrupteur si l'image est posée."""
         if self.refresh_camera_background():
+            self.vector.tab.show_camera_background(True)
+
+    def camera_settings_clicked(self):
+        """« Réglages du fond caméra… » : épaisseur et décalage, puis le fond est actualisé et affiché."""
+        if self.camera_background_settings():
             self.vector.tab.show_camera_background(True)
 
     def show_settings_window(self, kind):

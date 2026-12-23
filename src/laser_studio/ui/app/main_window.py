@@ -15,6 +15,7 @@ from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 
 from laser_studio.controllers.action_search import ActionSearchController
+from laser_studio.controllers.auto_compute import AutoComputeController
 from laser_studio.controllers.compagnon import CompagnonController
 from laser_studio.controllers.compagnon_files import CompagnonFilesController
 from laser_studio.controllers.engraver import EngraverController
@@ -22,6 +23,7 @@ from laser_studio.controllers.first_steps import FirstStepsController
 from laser_studio.controllers.job import JobController
 from laser_studio.controllers.engraver_badge import EngraverBadgeController
 from laser_studio.controllers.launch import LaunchController
+from laser_studio.controllers.pause_all import PauseAllController
 from laser_studio.controllers.separation_image import SeparationImage
 from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
@@ -31,11 +33,13 @@ from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.gcode.rotary import RotaryConfig, surface_y
+from laser_studio.models import auto_state
 from laser_studio.models import machine_state as ms
 from laser_studio.models.grbl import GrblConfig
 from laser_studio.models.job_placement import JobPlacement
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.machine import MachineConfig
+from laser_studio.models.materials import material_label
 from laser_studio.models.vector_document import VectorDocument
 from laser_studio.ui.app.follow_tabs import connect_follow_tabs
 from laser_studio.ui.app.image_actions import ImageToolbarActions
@@ -142,6 +146,7 @@ class FullLaserStudio(QMainWindow):
                 (self.tab_grbl_config.homing_check, self.tab_matrix.homing_check), available, tip),
             gcode_stale=self.job.is_stale,
             launch_checks=self.job.launch_notes,
+            computing=lambda: self.job.computing,
             remote_ports=self.compagnon.remote_ports,
             parent=self,
         )
@@ -167,7 +172,8 @@ class FullLaserStudio(QMainWindow):
             capture=self.state.capture_project,
             restore=self.state.restore_project,
             show_recent_projects=lambda paths: (
-                self.app_menu_bar.file_menu.set_recent_projects(paths)
+                self.app_menu_bar.file_menu.set_recent_projects(paths),
+                self.tab_vector_editor.empty_hint.set_recent_projects(paths),
             ),
             log_to_console=self.log_message,
             dialogs=self.dialogs,
@@ -182,9 +188,14 @@ class FullLaserStudio(QMainWindow):
         self.init_ui()
         self.job_display.connect_machine(self.connection, self.engraver)
         self.job_display.follows_active = self.follows.any_active
+        self.job_display.automatic = lambda: self.job.automatic
         self.follows.changed.connect(self.job_display.update_machine_state)
+        self.follows.changed.connect(lambda: self.statusBar().set_engravings(
+            sum(follow.active for follow in self.follows.follows)))
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
-                            log=self.log_message, resume_in_panel=self.resume_followed_job)
+                            log=self.log_message, resume_in_panel=self.resume_followed_job,
+                            material=lambda: (material_label(self.materials.model.current or ""),
+                                              self.materials.current_look()))
         # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
         self.compagnon.machines_changed.connect(
             lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))
@@ -261,7 +272,7 @@ class FullLaserStudio(QMainWindow):
             png2svg=self.tab_png2svg, parent=self,
         )
         # En-tête : badge, nom du projet (modifiable sur place) et les étapes en boutons, à la place des onglets ;
-        # tout en haut, au-dessus de la barre d'outils.
+        # la barre d'outils, réduite, le suit sur la même rangée (au-delà de sa place, Qt range le reste sous « » »).
         self.header = AppHeader()
         header_bar = QToolBar()
         header_bar.setObjectName("header_bar")
@@ -270,7 +281,6 @@ class FullLaserStudio(QMainWindow):
         header_bar.toggleViewAction().setVisible(False)      # pas dans le clic droit des barres : toujours là
         header_bar.addWidget(self.header)
         self.insertToolBar(self.main_toolbar, header_bar)
-        self.insertToolBarBreak(self.main_toolbar)
         self.tabs.bind_header(self.header)
         self.header.set_emergency_stop(self.app_actions.emergency_stop)
         # Panneau du bas (graveur, G-Code, file d'attente) : seulement dans « Graver ».
@@ -366,6 +376,8 @@ class FullLaserStudio(QMainWindow):
         actions.vector_export_requested.connect(self.vector_editor.exporter.export)
         actions.open_project_requested.connect(self.project.open)
         actions.recent_project_requested.connect(self.project.open_path)
+        self.tab_vector_editor.empty_hint.recent_requested.connect(self.project.open_path)
+        self.tab_vector_editor.empty_hint.open_requested.connect(self.project.open)
         actions.quit_requested.connect(self.close)
         # Paramètres et outils
         actions.settings_window_requested.connect(controller.show_settings_window)
@@ -410,16 +422,35 @@ class FullLaserStudio(QMainWindow):
         actions.search_requested.connect(self.action_search.toggle)
         actions.first_steps_requested.connect(lambda: open_first_steps(self, self.first_steps))
         # Bloc de lancement de « Graver » : chaque étape appelle l'action des boutons existants.
+        self.auto_compute = AutoComputeController(
+            self.job, current_gcode=self.tab_console_gcode.gcode, visible=self.tab_vector_2d.isVisible,
+            burning=lambda: self.connection.is_streaming() or self.follows.local_active(), parent=self)
         self.launch = LaunchController(self.connection, self.engraver, self.job, self.placement,
                                        current_gcode=self.tab_console_gcode.gcode,
-                                       generate=self.generate_current, parent=self)
+                                       generate=self.generate_current,
+                                       is_empty=lambda: self.auto_compute.state == auto_state.EMPTY, parent=self)
         self.launch.changed.connect(self.launch_box.set_step)
         self.launch_box.set_step(self.launch.step)
+        # Pause / Reprendre de l'en-tête : toutes les gravures, sur toutes les pages, et rien d'autre.
+        self.pause_all = PauseAllController(self.launch, self.follows, parent=self)
+        self.pause_all.changed.connect(self.header.set_pause_action)
+        self.header.set_pause_action(self.pause_all.action())
+        self.header.pause_clicked.connect(self.pause_all.click)
         self.launch_box.run_requested.connect(self.launch.run)
         self.launch_box.skip_requested.connect(self.launch.launch_without_framing)
         self.launch_box.skip_home_requested.connect(self.launch.skip_homing)
         self.launch_box.skip_resume_requested.connect(self.launch.decline_resume)
         self.launch.resume_pending.connect(self.launch_box.set_resume_pending)
+        self.launch.resume_second.connect(self.launch_box.set_resume_second)
+        self.launch_box.resume_requested.connect(self.launch.resume_outdated_job)
+        # Calcul automatique du G-Code quand « Graver » s'affiche, et après chaque changement.
+        self.auto_compute.changed.connect(self.launch_box.set_auto)
+        self.auto_compute.changed.connect(self.launch.refresh)
+        for signal in (self.main_tabs_view.currentChanged, self.launch.changed, self.follows.changed):
+            signal.connect(self.auto_compute.wake)
+        self.tab_console_gcode.console_edit.textChanged.connect(self.auto_compute.console_edited)
+        self.launch_box.cancel_requested.connect(self.auto_compute.cancel)
+        self.launch_box.compute_requested.connect(self.generate_current)
         # Pastille d'état du graveur dans l'en-tête ; un clic : « Graver », ou l'onglet de la gravure suivie.
         self.engraver_badge = EngraverBadgeController(self.connection, self.follows,
                                                       machine_name=self.machines.current_name, parent=self)
@@ -430,7 +461,9 @@ class FullLaserStudio(QMainWindow):
         self.job.problem_changed.connect(self.launch_box.set_problem)
         self.launch_box.go_requested.connect(self.show_problem_target)
         # « Générer » depuis une autre page : on passe à « Graver », où le problème et son bouton se voient.
-        self.job.problem_changed.connect(lambda text, _target: text and self.tabs.show(self.tab_vector_2d))
+        # Jamais pour un calcul automatique, que l'utilisateur n'a pas demandé.
+        self.job.problem_changed.connect(
+            lambda text, _target: text and not self.job.automatic and self.tabs.show(self.tab_vector_2d))
         job_actions = self.machine_panel.job_actions_panel
         for signal in (job_actions.frame_requested, job_actions.frame_contour_requested, actions.frame_requested,
                        actions.frame_contour_requested):
@@ -446,8 +479,10 @@ class FullLaserStudio(QMainWindow):
         actions.send_job_requested.connect(lambda: self.engraver.send_job())
         actions.frame_requested.connect(self.engraver.frame)
         actions.frame_contour_requested.connect(lambda: self.engraver.frame(contour=True))
-        actions.pause_requested.connect(self.engraver.pause)
-        actions.resume_requested.connect(self.engraver.resume)
+        # F7 / F8 comme le bouton Pause de l'en-tête : une gravure part dans son onglet de suivi, qui prend la
+        # liaison ; le panneau seul n'a plus rien à mettre en pause. F8 sans gravure en pause : reprise d'un job.
+        actions.pause_requested.connect(self.pause_all.pause)
+        actions.resume_requested.connect(lambda: self.pause_all.resume() or self.engraver.resume())
         actions.emergency_stop_requested.connect(self.engraver.emergency_stop)
         actions.emergency_stop_requested.connect(self.follows.emergency_stop_all)     # et toutes les gravures suivies
         # G-Code à régénérer : mention cliquable dans la barre d'état.
@@ -486,14 +521,17 @@ class FullLaserStudio(QMainWindow):
         self.job.progress.connect(display.generation_progress)
         self.job.generated.connect(display.show_generated)
         self.job.failed.connect(display.generation_failed)
+        self.job.stopped.connect(display.generation_stopped)
+        self.job.reading.connect(display.show_reading)
         self.job.imported.connect(display.show_imported)
         self.job.cleared.connect(display.clear)
         self.tab_vector_2d.display_options_changed.connect(display.redraw)
 
     def _add_image_floating_toolbars(self):
         """Barres flottantes des onglets d'image ouverts par le menu Outils : mêmes actions partagées (état actif
-        partagé, voir ImageToolbarActions.update_state). Séparation, PNG ⇒ SVG et relief : pivoter, supprimer (les
-        miroirs et les réglages de l'image gravée sont ceux de l'image du canevas)."""
+        partagé, voir ImageToolbarActions.update_state), masquées tant que l'onglet n'a pas d'image. Séparation,
+        PNG ⇒ SVG et relief : pivoter, supprimer (les miroirs et les réglages de l'image gravée sont ceux de l'image
+        du canevas)."""
         a = self.app_actions
         rotate = [a.image_rotate_left, a.image_rotate_right]
         self.separation_floating_toolbar = FloatingToolBar(
@@ -502,6 +540,10 @@ class FullLaserStudio(QMainWindow):
             [*rotate, None, a.image_delete], self.tab_png2svg.converter.splitter)
         self.relief_floating_toolbar = FloatingToolBar(
             [*rotate, None, a.image_delete], self.tab_relief.preview_area, top_margin=34)
+        # Sans image, rien à pivoter ni supprimer : la barre ne cache pas le titre de l'aperçu.
+        for bar in (self.separation_floating_toolbar, self.png2svg_floating_toolbar, self.relief_floating_toolbar):
+            bar.setVisible(a.image_delete.isEnabled())
+            a.image_delete.changed.connect(lambda bar=bar: bar.setVisible(a.image_delete.isEnabled()))
 
     def _build_machine_panel(self):
         """Panneau machine (build_machine_panel), dans une zone qui défile : l'onglet « Graveur » du panneau
@@ -569,6 +611,7 @@ class FullLaserStudio(QMainWindow):
         editor.tab.camera_background_toggled.connect(
             lambda enabled: self.window_controller.set_camera_background_enabled(enabled))
         editor.tab.camera_refresh_requested.connect(lambda: self.window_controller.refresh_camera_clicked())
+        editor.tab.camera_settings_requested.connect(lambda: self.window_controller.camera_settings_clicked())
         # Séparation : sa tonalité devient une image du canevas (SeparationImage).
         self.separation_image = SeparationImage(self.vector_editor, overscan_margin=self.job.overscan_margin,
                                                 parent=self)
@@ -587,10 +630,19 @@ class FullLaserStudio(QMainWindow):
         self.machine.changed.connect(lambda changes: self.tab_vector_2d.set_bed(self.machine.bed_w, self.machine.bed_h)
                                      if {"bed_w", "bed_h"} & set(changes) else None)
         self.tab_vector_2d.plot_clicked.connect(self.job.apply_matrix_cell)
-        # Matière choisie pour une image du canevas (par l'utilisateur) : même matière dans l'aperçu 2D, quand
-        # il la connaît (matières fournies et « Fond clair » ; pas « Fond noir » ni les matières de l'utilisateur).
-        material_combo = self.tab_vector_editor.properties_widgets.image_row.material_combo
-        material_combo.activated.connect(lambda _index: self.tab_vector_2d.select_material(material_combo.material()))
+        # Matériau : le profil matériau de Configurer, choisi aussi dans « Préparer » (même choix, les deux listes
+        # suivent le modèle). « Graver » montre ses couleurs ; les images jamais retouchées prennent le préréglage
+        # qu'il propose. Le canevas de « Préparer » reste neutre.
+        materials, images = self.materials, self.vector_editor.images
+        for show in (lambda: self.tab_vector_editor.show_materials(materials.model.names(), materials.model.current),
+                     lambda: self.tab_vector_2d.show_material(material_label(materials.model.current or ""),
+                                                                   materials.current_look()),
+                     lambda: images.follow_material(materials.current_image_preset(), retune=False)):
+            show()
+            materials.model.changed.connect(show)
+        materials.model.current_changed.connect(lambda _name: images.follow_material(materials.current_image_preset()))
+        self.tab_vector_editor.material_chosen.connect(materials.choose)
+        self.tab_vector_editor.material_chosen.connect(self.machines.schedule_persist)
         self.tab_vector_2d.log.connect(self.log_message)
         tabs.addTab(self.tab_vector_2d, tr("ui.tab_2d_preview"))
 
@@ -646,6 +698,7 @@ class FullLaserStudio(QMainWindow):
         self._flush_background_writes()
         if getattr(self, "power_inhibit", None) is not None:
             self.power_inhibit.shutdown()
+        self.job.shutdown()
         self.connection.shutdown()
         self.follows.shutdown()
         event.accept()

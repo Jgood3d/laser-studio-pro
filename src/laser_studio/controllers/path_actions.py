@@ -1,16 +1,28 @@
 """Retouches d'un tracé entier, depuis le clic droit > Tracé (et Ctrl+L) : simplifier, lisser, inverser le sens,
-fermer les trous, contour du trait, décalage en plusieurs copies, ponts de pochoir. Calcul dans
+fermer les trous, contour du trait, décalage en plusieurs copies, contour agrandi ou rétréci au clavier (Ctrl+) et
+Ctrl+(), ponts de pochoir. Calcul dans
 vector/path_cleanup.py, vector/path_ops.py et vector/boolean_ops.py ; chaque retouche est une étape d'annulation
 et remplace l'objet retouché par un tracé.
 
     paths = PathActions(editor)                # editor.paths
     paths.simplify_selection()
 """
+import time
+
+from PyQt6.QtGui import QPainterPath
+
 from laser_studio.i18n import tr
-from laser_studio.vector import boolean_ops, path_cleanup, path_ops
+from laser_studio.models.vector_objects import RasterObject, ShapeObject, TextObject
+from laser_studio.vector import boolean_ops, image_outline, path_cleanup, path_ops
+from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S
 
 STROKE_WIDTH_MM = 1.0
 STENCIL_BRIDGE_MM = 1.5
+# Pas de Ctrl+) et Ctrl+( : le contour grandit ou rétrécit d'autant à chaque appui.
+OUTLINE_STEP_MM = 1.0
+# « Découper autour… » : marge de départ (mm) et forme choisie pour une image.
+CUT_AROUND_MARGIN_MM = 2.0
+CUT_SILHOUETTE, CUT_RECTANGLE = "silhouette", "rectangle"
 
 
 class PathActions:
@@ -22,6 +34,9 @@ class PathActions:
         self._gap_mm = path_cleanup.CLOSE_GAP_MM
         self._offset = (2.0, 1)
         self._bridge_mm = STENCIL_BRIDGE_MM
+        self._cut_margin = CUT_AROUND_MARGIN_MM
+        self._cut_shape = CUT_SILHOUETTE
+        self._last_outline_time = -1e9        # appuis rapprochés sur Ctrl+) : une seule étape d'annulation
 
     def _targets(self):
         return [obj for obj in self.editor.selected_objects() if path_ops.can_retouch(obj)]
@@ -122,17 +137,131 @@ class PathActions:
             return []
         distance, copies = values[0], int(values[1])
         self._offset = (distance, copies)
-        created, failed = [], 0
+        created = []
         for obj in objects:
+            # Un texte reçoit une base, comme un porte-clés : un seul contour autour des lettres, trous bouchés.
+            outer = isinstance(obj, TextObject) and distance > 0
             for k in range(1, copies + 1):
-                shifted, bad = path_ops.offset_object(obj, distance * k)
-                failed += bad
+                shifted = path_ops.offset_object(obj, distance * k, outer)
                 if shifted is not None:
                     created.append(shifted)
         if not created:
             self.editor.dialogs.warning(tr("vector.offset_title"), tr("vector.offset_failed"))
             return []
         self.editor.add_objects(created, select=True)
-        if failed:
-            self.editor.status.emit(tr("vector.offset_partial").format(count=failed))
         return created
+
+    def cut_around_selection(self):
+        """« Découper autour… » : pour chaque objet choisi, un contour fermé à `marge` mm de son pourtour, sur le
+        calque de découpe (l'objet reste, sur son calque). Un objet vectoriel est entouré de sa forme, trous bouchés
+        (comme la base d'un porte-clés) ; une image, de sa silhouette ou d'un rectangle aux coins francs. Une seule
+        étape d'annulation ; les contours créés sont sélectionnés."""
+        editor = self.editor
+        objects = [obj for obj in editor.selected_objects() if path_ops.can_cut_around(obj)]
+        if not objects:
+            editor.dialogs.info(tr("vector.selection_title"), tr("vector.cut_around_nothing"))
+            return []
+        values = editor.dialogs.ask_values(tr("vector.cut_around_title"), [
+            (tr("vector.cut_around_label"), self._cut_margin, 0.0, 100.0, 2)])
+        if values is None:
+            return []
+        margin = float(values[0])
+        shape = self._cut_shape
+        if any(isinstance(obj, RasterObject) for obj in objects):
+            choices = [(CUT_SILHOUETTE, tr("vector.cut_around_silhouette")),
+                       (CUT_RECTANGLE, tr("vector.cut_around_rectangle"))]
+            choices.sort(key=lambda choice: choice[0] != self._cut_shape)        # la dernière forme en premier
+            shape = editor.dialogs.choose(tr("vector.cut_around_title"), tr("vector.cut_around_shape"), choices)
+            if shape is None:
+                return []
+            self._cut_shape = shape
+        self._cut_margin = margin
+        cut_layer = editor.layers.layer_for_role("cut") if editor.layers.layers else None
+        created, no_subject = [], False
+        for obj in objects:
+            path, found = self._surrounding_path(obj, margin, shape)
+            no_subject = no_subject or not found
+            if path is not None and not path.isEmpty():
+                created.append(path_ops.world_path_to_svg_object(
+                    path, cut_layer.id if cut_layer is not None else obj.layer_id, source_tag="path"))
+        if not created:
+            editor.dialogs.warning(tr("vector.cut_around_title"), tr("vector.cut_around_failed"))
+            return []
+        editor.add_objects(created, select=True)
+        if no_subject:
+            editor.status.emit(tr("vector.cut_around_no_subject"))
+        return created
+
+    @staticmethod
+    def _surrounding_path(obj, margin, shape):
+        """(contour monde à `margin` mm autour de `obj`, True) ; pour une image sans sujet repéré, le rectangle et
+        False."""
+        if not isinstance(obj, RasterObject):
+            return path_ops.offset_path(obj.world_path(), margin, outer=True), True
+        silhouette = image_outline.silhouette_local(obj) if shape == CUT_SILHOUETTE else None
+        if silhouette is not None:
+            return path_ops.offset_path(obj.world_transform().map(silhouette), margin, outer=True), True
+        frame = obj.local_path().boundingRect().adjusted(-margin, -margin, margin, margin)       # coins francs
+        rectangle = QPainterPath()
+        rectangle.addRect(frame)
+        return obj.world_transform().map(rectangle), shape != CUT_SILHOUETTE
+
+    def to_path_selection(self):
+        """« Convertir en tracé » : chaque texte ou forme choisi devient un tracé aux nœuds modifiables, à la même place
+        (position, rotation, miroirs, calque, nom) ; les trous des lettres restent des trous. Une étape
+        d'annulation."""
+        self.editor.canvas.nodes.exit()
+        return self._replace([(obj, path_ops.as_path(obj)) for obj in self.editor.selected_objects()
+                              if isinstance(obj, (TextObject, ShapeObject))])
+
+    def outline_step(self, step):
+        """Ctrl+) (`step` > 0) et Ctrl+( : le contour de chaque objet choisi grandit ou rétrécit de `step` mm. Le
+        premier appui le crée sous l'objet, comme la base d'un porte-clés (`outline_of` : l'objet d'origine,
+        `outline_mm` : le décalage total) ; les suivants, l'objet ou son contour choisi, le recalculent depuis l'objet
+        d'origine, sans cumuler les arrondis. À 0, le contour disparaît ; un retrait qui ne laisse rien est refusé.
+        Les appuis rapprochés ne font qu'une étape d'annulation."""
+        editor, document = self.editor, self.editor.document
+        pairs, seen = [], set()
+        for obj in editor.selected_objects():
+            source = document.object_by_id(getattr(obj, "outline_of", None))
+            contour = obj if source is not None else None
+            if source is None:
+                source = obj
+                contour = next((o for o in document.objects if getattr(o, "outline_of", None) == obj.id), None)
+            if source.id not in seen and path_ops.can_offset(source):
+                seen.add(source.id)
+                pairs.append((source, contour))
+        if not pairs:
+            editor.status.emit(tr("vector.offset_nothing"))
+            return []
+        now = time.monotonic()
+        if now - self._last_outline_time > NUDGE_UNDO_WINDOW_S:
+            editor.canvas.push_undo_snapshot()
+        self._last_outline_time = now
+        shown, changed = [], []
+        for source, contour in pairs:
+            distance = round((contour.outline_mm if contour is not None else 0.0) + step, 6)
+            if not distance:
+                document.remove(contour)
+                shown.append(source)
+                continue
+            shape = path_ops.offset_object(source, distance, outer=distance > 0)
+            if shape is None:
+                editor.status.emit(tr("vector.offset_failed"))
+                shown.append(contour or source)
+                continue
+            shape.outline_of, shape.outline_mm = source.id, distance
+            if contour is None:
+                document.add(shape)
+                while document.objects.index(shape) > document.objects.index(source) and document.move([shape], -1):
+                    pass                                  # sous l'objet : il reste cliquable
+                contour = shape
+            else:                                         # même objet : son nom, son calque, ses réglages restent
+                contour.__dict__.update({name: value for name, value in shape.__dict__.items()
+                                         if name not in ("id", "name", "layer_id")})
+                changed.append(contour)
+            shown.append(contour)
+            editor.status.emit(tr("vector.outline_status").format(distance=f"{distance:+g}"))
+        document.notify_changed(changed)
+        editor.canvas.select_objects(shown)
+        return shown

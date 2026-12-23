@@ -3,7 +3,7 @@ import math
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QHBoxLayout, QFormLayout, QPushButton, QLabel, QComboBox, QDoubleSpinBox, QCheckBox, QDialog,
-    QDialogButtonBox, QLineEdit, QFontComboBox, QRadioButton, QButtonGroup, QInputDialog,
+    QDialogButtonBox, QLineEdit, QRadioButton, QButtonGroup, QInputDialog,
 )
 from laser_studio.i18n import tr
 from laser_studio.vector.text_on_arc import default_center_deg
@@ -14,6 +14,7 @@ from laser_studio.vector.text_on_path import (
 from laser_studio.vector import text_presets
 from laser_studio.models.layers import LayersModel, layer_label
 from laser_studio.models.vector_objects import TextObject
+from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.spin_boxes import double_spin
 
 # Ancien nom du modèle des calques (models/layers.py).
@@ -64,7 +65,7 @@ class TextInsertDialog(QDialog):
             self.edit_text.selectAll()      # on tape directement le texte voulu
         layout.addRow(tr("vector.dlg.text_label"), self.edit_text)
 
-        self.combo_font = QFontComboBox()
+        self.combo_font = FontComboBox()
         if text_obj:
             self.combo_font.setCurrentFont(QFont(text_obj.font_family))
         layout.addRow(tr("vector.dlg.font"), self.combo_font)

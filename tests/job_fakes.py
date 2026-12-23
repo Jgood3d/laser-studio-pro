@@ -61,6 +61,17 @@ class FakeDialogs:
         self._record("ask_text", title, label)
         return self.text
 
+    def ask_material(self, title, label, material_color, burn_color):
+        """Renvoie (`self.text`, couleurs proposées), ou None si `self.text` est None (annulé)."""
+        self._record("ask_material", title, label)
+        return None if self.text is None else (self.text, material_color, burn_color)
+
+    def ask_material_colors(self, title, material_color, burn_color, reset_colors):
+        """Renvoie `self.colors` (None = annulé, "reset" = bouton Rétablir), sinon les couleurs proposées."""
+        self._record("ask_material_colors", title, reset_colors)
+        colors = getattr(self, "colors", (material_color, burn_color))
+        return tuple(reset_colors) if colors == "reset" else colors
+
     def ask_lines(self, title, label, text=""):
         """Renvoie `self.lines` (None = annulé), sinon le texte proposé."""
         self._record("ask_lines", title, label)

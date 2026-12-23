@@ -7,6 +7,7 @@ des calques en dictionnaires) : voir vector.layer_data.extract_vector_layer_data
 qui les prépare dans le thread de l'interface."""
 import math
 
+from laser_common.cancel import checked, checkpoint
 from laser_studio.gcode.common import LaserMoves, power_value
 from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import (
@@ -17,7 +18,9 @@ from laser_studio.vector.contour import is_closed, perimeter, restart_at
 from laser_studio.vector.kerf import compensate_kerf
 from laser_studio.vector.lead import add_leads, lead_context
 from laser_studio.vector.merge_edges import merge_shared_edges
-from laser_studio.vector.order import nesting_depths, order_layers_for_cutting, order_polygons_inner_first
+from laser_studio.vector.order import (
+    nesting_depths, object_batches, order_layers_for_cutting, order_polygons_inner_first,
+)
 from laser_studio.vector.perforate import perforate
 from laser_studio.vector.tabs import cut_runs, cut_runs_at, effective_count, manual_centres
 
@@ -322,53 +325,67 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     return to_gcode_xy(*_frame.to_machine(x_mm, y_mm))
             else:
                 to_xy = to_gcode_xy
-            y_min, y_max = min(ys), max(ys)
-            step = max(layer["line_interval"], 0.02)
-            y = y_min
-            line_idx = 0
-            while y <= y_max:
-                segments = _scanline_fill_union(groups, y)
-                if segments:
-                    ordered = segments if line_idx % 2 == 0 else list(reversed(
-                        [(b + scan_offset, a + scan_offset) for a, b in segments]))
-                    for run in _overscan_runs(ordered, layer_overscan):
-                        if layer_overscan > 0:
-                            # Une seule passe pour tout le groupe : surbalayage avant le premier segment et
-                            # après le dernier ; entre deux segments, la tête continue dans le même sens,
-                            # laser à 0 (comme la gravure d'image). Avant, chaque segment avait son propre
-                            # surbalayage : entre deux lettres proches, la tête dépassait la lettre puis
-                            # revenait en arrière pour reprendre l'élan avant la suivante.
-                            first_sx, last_ex = run[0][0], run[-1][1]
-                            direction = 1.0 if run[0][1] >= first_sx else -1.0
-                            pre_x, pre_y = to_xy(first_sx - direction * layer_overscan, y)
-                            post_x, post_y = to_xy(last_ex + direction * layer_overscan, y)
+            # Objet par objet (option du calque) : chaque objet, ou paquet d'objets qui se chevauchent, est balayé
+            # seul, puis la tête passe au plus proche. Sinon les lignes traversent tout le calque : avec des objets
+            # éloignés (les AprilTags aux quatre coins), la tête parcourait le plateau à chaque ligne pour rien.
+            if layer.get("by_object", False):
+                batches = object_batches(groups)
+                gcode.append(f"; Gravure objet par objet : {len(batches)} lots")
+            else:
+                batches = [groups]
+            for batch in batches:
+                ys = [p[1] for group in batch for poly in group for p in poly]
+                if not ys:
+                    continue
+                y_min, y_max = min(ys), max(ys)
+                step = max(layer["line_interval"], 0.02)
+                y = y_min
+                line_idx = 0
+                while y <= y_max:
+                    checkpoint()
+                    segments = _scanline_fill_union(batch, y)
+                    if segments:
+                        ordered = segments if line_idx % 2 == 0 else list(reversed(
+                            [(b + scan_offset, a + scan_offset) for a, b in segments]))
+                        for run in _overscan_runs(ordered, layer_overscan):
+                            if layer_overscan > 0:
+                                # Une seule passe pour tout le groupe : surbalayage avant le premier segment et
+                                # après le dernier ; entre deux segments, la tête continue dans le même sens,
+                                # laser à 0 (comme la gravure d'image). Avant, chaque segment avait son propre
+                                # surbalayage : entre deux lettres proches, la tête dépassait la lettre puis
+                                # revenait en arrière pour reprendre l'élan avant la suivante.
+                                first_sx, last_ex = run[0][0], run[-1][1]
+                                direction = 1.0 if run[0][1] >= first_sx else -1.0
+                                pre_x, pre_y = to_xy(first_sx - direction * layer_overscan, y)
+                                post_x, post_y = to_xy(last_ex + direction * layer_overscan, y)
 
-                            # Déplacement avant balayage avec laser éteint.
-                            moves.travel(pre_x, pre_y)
-                            for sx_mm, ex_mm in run:
+                                # Déplacement avant balayage avec laser éteint.
+                                moves.travel(pre_x, pre_y)
+                                for sx_mm, ex_mm in run:
+                                    real_sx, real_sy = to_xy(sx_mm, y)
+                                    real_ex, real_ey = to_xy(ex_mm, y)
+                                    # Approche (surbalayage, ou écart depuis le segment précédent) laser à 0,
+                                    # puis le segment gravé : la tête ne s'arrête pas entre les deux.
+                                    moves.move(real_sx, real_sy, 0, speed)
+                                    moves.move(real_ex, real_ey, power_val, speed)
+                                    power_samples.append(layer["power"])
+
+                                # Sortie de balayage avec laser éteint.
+                                moves.move(post_x, post_y, 0, speed)
+
+                                run_mm = math.hypot(post_x - pre_x, post_y - pre_y)
+                                total_time_seconds += (run_mm / max(speed, 1)) * 60.0
+                            else:
+                                sx_mm, ex_mm = run[0]
                                 real_sx, real_sy = to_xy(sx_mm, y)
                                 real_ex, real_ey = to_xy(ex_mm, y)
-                                # Approche (surbalayage, ou écart depuis le segment précédent) laser à 0,
-                                # puis le segment gravé : la tête ne s'arrête pas entre les deux.
-                                moves.move(real_sx, real_sy, 0, speed)
+                                moves.travel(real_sx, real_sy)
                                 moves.move(real_ex, real_ey, power_val, speed)
+                                length = math.hypot(real_ex - real_sx, real_ey - real_sy)
+                                total_time_seconds += (length / max(speed, 1)) * 60.0
                                 power_samples.append(layer["power"])
-
-                            # Sortie de balayage avec laser éteint.
-                            moves.move(post_x, post_y, 0, speed)
-
-                            total_time_seconds += (math.hypot(post_x - pre_x, post_y - pre_y) / max(speed, 1)) * 60.0
-                        else:
-                            sx_mm, ex_mm = run[0]
-                            real_sx, real_sy = to_xy(sx_mm, y)
-                            real_ex, real_ey = to_xy(ex_mm, y)
-                            moves.travel(real_sx, real_sy)
-                            moves.move(real_ex, real_ey, power_val, speed)
-                            length = math.hypot(real_ex - real_sx, real_ey - real_sy)
-                            total_time_seconds += (length / max(speed, 1)) * 60.0
-                            power_samples.append(layer["power"])
-                y += step
-                line_idx += 1
+                    y += step
+                    line_idx += 1
         else:
             # Découpe ou Marquage : contour(s) uniquement
             # Garde-fou : passes <= 0 (ancien matériau pass_c=0, profil mal
@@ -425,7 +442,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes} (puissance {pass_percent:.0f} %)")
                 elif n_passes > 1:
                     gcode.append(f"; Passe {pass_num + 1}/{n_passes}")
-                for poly in passes_paths[pass_num]:
+                for poly in checked(passes_paths[pass_num], every=64):
                     if len(poly) < 2:
                         continue
                     sx, sy = to_gcode_xy(*poly[0])

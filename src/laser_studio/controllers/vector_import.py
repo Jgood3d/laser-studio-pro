@@ -23,6 +23,7 @@ from laser_studio.gcode.raster_objects import encode_image
 from laser_studio.i18n import tr
 from laser_studio.image.resolution import focal_to_lmm
 from laser_studio.image.size import natural_size_mm
+from laser_studio.models.image_materials import NEUTRAL, project_material_fields
 from laser_studio.models.vector_objects import RasterObject
 from laser_studio.vector import dxf as dxf_import
 from laser_studio.vector.importers import dxf_to_objects
@@ -110,14 +111,27 @@ class VectorImporter:
         editor.status.emit(f"{tr('image.loaded').format(path=os.path.basename(path))} — {size}")
         return obj
 
+    def image_file_object(self, path):
+        """Objet image du fichier `path`, fait comme import_image mais pas encore posé (un outil le pose avec ses
+        pièces : ToolContext.image_object). None si le fichier est illisible (l'erreur est affichée)."""
+        try:
+            gray, dpi = open_grayscale_image(path)
+        except Exception as e:
+            self.editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
+            return None
+        return self._image_object(gray, dpi, os.path.basename(path))[0]
+
     def _image_object(self, gray, dpi, name):
         """Objet image d'une image en niveaux de gris (PIL) : taille d'origine réduite au plateau, calque de
-        gravure, dernier algorithme choisi, résolution calée sur la focale. Renvoie (objet, dpi, réduite)."""
+        gravure, dernier algorithme choisi, résolution calée sur la focale, préréglage proposé par le matériau
+        du projet (ImageObjectActions.material). Renvoie (objet, dpi, réduite)."""
         editor = self.editor
         w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
+        fields = project_material_fields(editor.images.material)
+        settings = {name: value for name, value in fields.items() if name in NEUTRAL and value != NEUTRAL[name]}
         obj = RasterObject(image_b64=encode_image(np.asarray(gray, dtype=np.uint8)), width_mm=w_mm,
-                           height_mm=h_mm, algo=remembered_algorithm(),
-                           name=name, settings={"lines_mm": focal_to_lmm(editor.machine.focal)},
+                           height_mm=h_mm, algo=fields.get("algorithm") or remembered_algorithm(),
+                           name=name, settings={"lines_mm": focal_to_lmm(editor.machine.focal), **settings},
                            layer_id=editor.layers.layer_for_role("engrave").id, x_mm=0.0, y_mm=0.0)
         return obj, used_dpi, shrunk
 

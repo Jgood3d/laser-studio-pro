@@ -175,5 +175,16 @@ class SheetTests(unittest.TestCase):
             self.assertEqual(saved.size, plan.image.size)
 
 
+    def test_unreadable_image_names_only_the_file(self):
+        """Message de la planche : le nom du fichier seulement, le détail technique va au journal."""
+        path = os.path.join(self.tmp, "logo-chat.png")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("pas une image")
+        with self.assertLogs(level="WARNING"), self.assertRaises(ks.SheetError) as caught:
+            ks._flatten_gray(path)
+        self.assertEqual(caught.exception.code, "image_unreadable")
+        self.assertEqual(caught.exception.info, {"name": "logo-chat.png"})
+
+
 if __name__ == "__main__":
     unittest.main()

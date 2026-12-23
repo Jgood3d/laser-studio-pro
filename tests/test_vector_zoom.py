@@ -71,10 +71,21 @@ class ZoomTests(unittest.TestCase):
         self.press(Qt.Key.Key_Plus, Qt.KeyboardModifier.NoModifier, "+")
         self.assertAlmostEqual(self.scale(), 1.0)
 
-    def test_buttons_are_in_the_edit_toolbar_with_their_icons(self):
+    def test_zooms_are_in_the_right_click_and_the_search(self):
+        """Hors de la barre d'édition (boutons − et + à droite de la rangée du haut) : aussi au clic droit dans le
+        vide, et dans la recherche (F3)."""
+        from laser_studio.models.layers import LayersModel
+        from laser_studio.ui.vector_editor.canvas import VectorCanvasView
+        from laser_studio.ui.vector_editor.command_catalog import COMMANDS
+        from laser_studio.ui.vector_editor.context_menu import build_context_menu
         from laser_studio.ui.vector_editor.tab import EDIT_ACTIONS
-        self.assertIn(("zoom_in", "ui.vector_zoom_in", "zoom-in"), EDIT_ACTIONS)
-        self.assertIn(("zoom_out", "ui.vector_zoom_out", "zoom-out"), EDIT_ACTIONS)
+        self.assertFalse({"zoom_in", "zoom_out", "delete_all"} & {entry[0] for entry in EDIT_ACTIONS if entry})
+        canvas = VectorCanvasView(LayersModel())
+        self.addCleanup(canvas.deleteLater)
+        menu = build_context_menu(canvas, [], (0.0, 0.0))
+        self.addCleanup(menu.deleteLater)
+        self.assertLessEqual({"zoom_in", "zoom_out", "zoom_plate"}, {a.data() for a in menu.actions()})
+        self.assertLessEqual({"zoom_in", "zoom_out", "zoom_plate", "delete_all"}, set(COMMANDS))
         with open(os.path.join(ROOT, "controllers", "vector_editor.py"), encoding="utf-8") as f:
             src = f.read()
         self.assertIn('"zoom_in": canvas.navigation.zoom_in,', src)

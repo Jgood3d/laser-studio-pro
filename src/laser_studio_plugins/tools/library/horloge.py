@@ -1,10 +1,14 @@
-"""Horloge personnalisable de la bibliothèque : le SVG d'après le diamètre du trou du mécanisme, sans Qt.
+"""Horloge personnalisable de la bibliothèque : le SVG d'après le diamètre du cadran et du trou du mécanisme, sans Qt.
 
 Le dessin suit la convention des modèles de la bibliothèque (calques Cut / Engrave, options en sous-calques,
 textes remplaçables, zone image `data-image`) : forme (rond, carré arrondi, octogone), repères des heures (traits,
 chiffres arabes ou romains), décor, accroche murale, pieds dont les fentes suivent l'épaisseur du contreplaqué,
-prénom, message et image. Une seule dimension est réglable dans la fiche : le diamètre du trou du mécanisme
-(`hole`). Le reste est en options, comme pour les autres modèles.
+prénom, message et image. Deux dimensions se règlent dans la fiche : le diamètre du cadran (`diameter` : 200, 220
+ou 250 mm) et celui du trou du mécanisme (`hole`). Le reste est en options, comme pour les autres modèles.
+
+Le cadran de 200 mm n'est pas le 250 mm réduit : la zone de l'image y garde 130 mm (au lieu de 120 mm à l'échelle) et
+ce sont les chiffres qui rapetissent le plus (voir `_LAYOUTS`). Un décor intérieur (filet, double filet) peut entourer
+l'image, entre elle et les repères.
 
 Les chiffres sont des contours de la police Rubik Gras (licence libre, voir resources/fonts/), tracés une fois pour
 toutes : le générateur n'a pas besoin de Qt. Un changement de leur taille ou de leur place se refait à partir de la
@@ -12,10 +16,20 @@ police, puis se recopie ici. builders.py inscrit `horloge_personnalisable` dans 
 modèle est celui des valeurs par défaut (`python -m laser_studio_plugins.tools.library.builders` le réécrit).
 """
 import math
+import re
 
-HORLOGE_DEFAULTS = {"hole": 8.0}
+HORLOGE_DEFAULTS = {"hole": 8.0, "diameter": 250.0}
+DIAMETERS_MM = (200.0, 220.0, 250.0)
 
-CENTER_MM = 125.0          # centre du cadran, en x comme en y (le cadran fait 250 mm)
+CENTER_MM = 125.0          # centre du cadran de 250 mm (en x comme en y), où les chiffres ci-dessous sont tracés
+# Par diamètre : (rayon de la zone image, échelle des chiffres, décalage de leur centre vers l'extérieur ou None pour
+# les poser tous sur un même cercle). Le 250 mm garde ses chiffres, repoussés de 3 mm pour laisser la place du décor
+# intérieur ; le 220 mm garde une image de 140 mm et des chiffres à 70 %,
+# le 200 mm une image de 130 mm et des chiffres à 55 %.
+_LAYOUTS = {250.0: (75.0, 1.0, 3.0), 220.0: (70.0, 0.7, None), 200.0: (65.0, 0.55, None)}
+INNER_GAP_MM = 5.5         # de l'image au plus proche chiffre : le décor intérieur y est au milieu
+_DOUBLE_GAP_MM = 2.4       # écart entre les deux traits d'un double filet
+_TEXT_NAME_DY_MM, _TEXT_MESSAGE_DY_MM = 50.0, 66.0                      # sous le centre, pour le cadran de 250 mm
 _RED = "fill:none;stroke:#ff0000;stroke-width:0.2"
 _BLACK = "fill:#000000;fill-rule:evenodd;stroke:none"
 _LINE = "fill:none;stroke:#000000;stroke-width:0.8"
@@ -25,7 +39,7 @@ FOOT_LENGTH_MM = 110.0
 FOOT_HEIGHT_MM = 40.0
 FOOT_SLOT_DEPTH_MM = 22.0
 FOOT_THICKNESSES_MM = [round(2.8 + 0.1 * k, 1) for k in range(33)]      # 2,8 à 6 mm par pas de 0,1 mm
-_FOOT_X_MM, _FOOT_Y_MM = 262.0, (0.0, 50.0)                              # place des pieds, à droite du cadran
+_FOOT_GAP_MM, _FOOT_Y_MM = 12.0, (0.0, 50.0)                            # pieds : à droite du cadran, à cet écart
 
 _HOUR_TICK_FROM_MM, _HOUR_TICK_TO_MM = 94.828, 109.828                   # traits d'heures : rayons de début et de fin
 
@@ -430,12 +444,12 @@ def _rounded_square(size, r):
                      "L" + point(0, r), arc + point(r, 0), "Z"])
 
 
-def _octagon(apothem):
+def _octagon(apothem, center):
     radius = apothem / math.cos(math.radians(22.5))
     points = []
     for k in range(8):
         angle = math.radians(22.5 + 45 * k)
-        points.append((CENTER_MM + radius * math.sin(angle), CENTER_MM - radius * math.cos(angle)))
+        points.append((center + radius * math.sin(angle), center - radius * math.cos(angle)))
     return "M" + " L".join(f"{_f(x)} {_f(y)}" for x, y in points) + " Z"
 
 
@@ -458,12 +472,87 @@ def _foot(x0, y0, thickness):
     return "M" + " L".join(f"{_f(x0 + x)} {_f(y0 + y)}" for x, y in points) + " Z"
 
 
+_TOKEN = re.compile(r"[MLCZ]|-?\d+\.?\d*")
+
+
+def _map_path(d, convert):
+    """Chemin `d` (M, L, C, Z en coordonnées absolues) dont chaque point (x, y) passe par `convert`."""
+    out, pending = [], []
+
+    def flush():
+        for x, y in zip(pending[0::2], pending[1::2]):
+            new_x, new_y = convert(x, y)
+            out.append(f"{_f(new_x)} {_f(new_y)}")
+        pending.clear()
+
+    for token in _TOKEN.findall(d):
+        if token in "MLCZ":
+            flush()
+            out.append(token)
+        else:
+            pending.append(float(token))
+    flush()
+    return " ".join(out)
+
+
+def _box(d):
+    numbers = [float(token) for token in _TOKEN.findall(d) if token not in "MLCZ"]
+    xs, ys = numbers[0::2], numbers[1::2]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _place_numerals(paths, center, scale, radius_of):
+    """Chiffres (tracés pour un cadran de 250 mm) replacés pour un cadran de centre `center` : chacun réduit de `scale`
+    autour de son centre, qui glisse le long de son rayon vers le cercle `radius_of(rayon actuel)`."""
+    placed = []
+    for hour, d in enumerate(paths, 1):
+        x0, y0, x1, y1 = _box(d)
+        mid_x, mid_y = (x0 + x1) / 2, (y0 + y1) / 2
+        angle = math.radians(30 * hour)
+        ux, uy = math.sin(angle), -math.cos(angle)
+        current = (mid_x - CENTER_MM) * ux + (mid_y - CENTER_MM) * uy
+        move = radius_of(current) - current
+        dx, dy = center - CENTER_MM + move * ux, center - CENTER_MM + move * uy
+
+        def convert(x, y, mid_x=mid_x, mid_y=mid_y, dx=dx, dy=dy):
+            return mid_x + scale * (x - mid_x) + dx, mid_y + scale * (y - mid_y) + dy
+
+        placed.append(_map_path(d, convert))
+    return placed
+
+
+def _min_radius(paths, center):
+    radius = float("inf")
+    for d in paths:
+        numbers = [float(token) for token in _TOKEN.findall(d) if token not in "MLCZ"]
+        for x, y in zip(numbers[0::2], numbers[1::2]):
+            radius = min(radius, math.hypot(x - center, y - center))
+    return radius
+
+
+def _numerals_for(diameter):
+    """(chiffres arabes, chiffres romains) pour ce diamètre : en 250 mm, les chiffres d'origine repoussés de 3 mm ; en
+    200 mm, réduits et posés sur un même cercle dont le plus proche arrive à INNER_GAP_MM de l'image."""
+    center = diameter / 2
+    photo, scale, shift = _LAYOUTS[diameter]
+    if shift is not None:
+        return tuple(_place_numerals(paths, center, scale, lambda current: current + shift)
+                     for paths in (_ARABIC, _ROMAN))
+    target = photo + INNER_GAP_MM
+    circle = target + 8.0
+    for _ in range(3):
+        both = [_place_numerals(paths, center, scale, lambda current, circle=circle: circle)
+                for paths in (_ARABIC, _ROMAN)]
+        circle += target - min(_min_radius(paths, center) for paths in both)
+    return tuple(both)
+
+
 def _numerals(paths):
     return "\n".join(f'        <path id="chiffre_{hour}" d="{d}" />' for hour, d in enumerate(paths, 1))
 
 
-def _text(id_, label, style, y, content):
-    x, y = _f(CENTER_MM), _f(y)
+def _text(id_, label, style, center, y, content):
+    x, y = _f(center), _f(y)
     return (f'    <text xml:space="preserve"\n          style="{style}"\n          x="{x}" y="{y}" id="text_{id_}" '
             f'inkscape:label="{label}">\n      <tspan sodipodi:role="line" id="tspan_{id_}" style="fill:#000000" '
             f'x="{x}" y="{y}">{content}</tspan>\n    </text>')
@@ -477,7 +566,7 @@ _MESSAGE_STYLE = ("font-weight:normal;font-size:8.0px;line-height:1.25;font-fami
 _TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
      xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-     version="1.1" width="372.00mm" height="250.00mm" viewBox="0 0 372 250">
+     version="1.1" width="%(width)smm" height="%(height)smm" viewBox="0 0 %(width)s %(height)s">
   <title>Horloge personnalisable</title>
   <g inkscape:groupmode="layer" inkscape:label="Cut" id="cut" style="display:inline">
     <path id="trou_mecanisme" style="%(red)s" d="%(hole)s" />
@@ -498,7 +587,10 @@ _TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
     <g inkscape:groupmode="layer" inkscape:label="Décor" id="decor">
 %(decor)s
     </g>
-    <circle id="zone_image" inkscape:label="Zone image" data-image="Image" cx="125" cy="125" r="75"
+    <g inkscape:groupmode="layer" inkscape:label="Décor intérieur" id="decor_int">
+%(decor_int)s
+    </g>
+    <circle id="zone_image" inkscape:label="Zone image" data-image="Image" cx="%(center)s" cy="%(center)s" r="%(photo)s"
             style="fill:none;stroke:#8a8a8a;stroke-width:0.3;stroke-dasharray:2,2" />
 %(prenom)s
 %(message)s
@@ -507,49 +599,80 @@ _TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+def _diameter(values):
+    """Diamètre du cadran demandé, ramené au plus proche des tailles proposées (250 mm par défaut)."""
+    wanted = float(values.get("diameter", HORLOGE_DEFAULTS["diameter"]))
+    return min(DIAMETERS_MM, key=lambda size: abs(size - wanted))
+
+
+def _rings(prefix, center, single, double):
+    """Corps des deux décors à filets centrés en (center, center) : un filet au rayon `single`, deux filets aux
+    rayons `double`."""
+    one = _path(prefix, _LINE, _circle(center, center, single))
+    two = (_path(f"{prefix}_int", _LINE, _circle(center, center, double[0])) + "\n"
+           + _path(f"{prefix}_ext", _LINE, _circle(center, center, double[1])))
+    return one, two
+
+
 def horloge_personnalisable(values):
-    """SVG de l'horloge, avec un trou de mécanisme de `values["hole"]` mm de diamètre (déjà borné par la fiche)."""
-    cx = cy = CENTER_MM
+    """SVG de l'horloge : cadran de `values["diameter"]` mm (200, 220 ou 250), trou de mécanisme de `values["hole"]`
+    mm de diamètre (déjà borné par la fiche)."""
+    diameter = _diameter(values)
+    radius = center = diameter / 2
+    cx = cy = center
+    photo_radius = _LAYOUTS[diameter][0]
+    ratio = radius / CENTER_MM
+    arabic, roman = _numerals_for(diameter)
     shapes = [
-        _layer("Rond", "forme_rond", True, _path("contour_rond", _RED, _circle(cx, cy, 125))),
-        _layer("Carré arrondi", "forme_carre", False, _path("contour_carre", _RED, _rounded_square(250, 18))),
-        _layer("Octogone", "forme_octogone", False, _path("contour_octogone", _RED, _octagon(125)))]
+        _layer("Rond", "forme_rond", True, _path("contour_rond", _RED, _circle(cx, cy, radius))),
+        _layer("Carré arrondi", "forme_carre", False,
+               _path("contour_carre", _RED, _rounded_square(diameter, 18 * ratio))),
+        _layer("Octogone", "forme_octogone", False, _path("contour_octogone", _RED, _octagon(radius, center)))]
     hanging = [_layer("Non", "accroche_non", True, ""),
                _layer("Oui (trou Ø5 mm)", "accroche_oui", False,
-                      _path("trou_accroche", _RED, _circle(cx, cy - 119.5, 2.5)))]
+                      _path("trou_accroche", _RED, _circle(cx, cy - (radius - 5.5), 2.5)))]
     feet = [_layer("Sans pieds", "pieds_aucun", True, "")]
     for thickness in FOOT_THICKNESSES_MM:
         name = f"{thickness:g}".replace(".", "_") + "mm"
         feet.append(_layer(f"{thickness:g}".replace(".", ",") + " mm", "pieds_" + name, False, "\n".join(
-            _path(f"pied{number}_{name}", _RED, _foot(_FOOT_X_MM, y, thickness))
+            _path(f"pied{number}_{name}", _RED, _foot(diameter + _FOOT_GAP_MM, y, thickness))
             for number, y in enumerate(_FOOT_Y_MM, 1))))
+    tick_from = radius - (CENTER_MM - _HOUR_TICK_FROM_MM)
+    tick_to = radius - (CENTER_MM - _HOUR_TICK_TO_MM)
     ticks = []
     for hour in range(12):
         angle = math.radians(hour * 30)
         sine, cosine = math.sin(angle), math.cos(angle)
-        start = f"{_f(cx + _HOUR_TICK_FROM_MM * sine)} {_f(cy - _HOUR_TICK_FROM_MM * cosine)}"
-        end = f"{_f(cx + _HOUR_TICK_TO_MM * sine)} {_f(cy - _HOUR_TICK_TO_MM * cosine)}"
+        start = f"{_f(cx + tick_from * sine)} {_f(cy - tick_from * cosine)}"
+        end = f"{_f(cx + tick_to * sine)} {_f(cy - tick_to * cosine)}"
         ticks.append(_path(f"trait_{hour or 12}", "fill:none;stroke:#000000;stroke-width:1.6;stroke-linecap:butt",
                            f"M{start} L{end}"))
     marks = [_layer("Traits", "reperes_traits", True, "\n".join(ticks)),
              _layer("Chiffres arabes", "reperes_arabes", False,
-                    f'        <g style="{_BLACK}">\n{_numerals(_ARABIC)}\n        </g>'),
+                    f'        <g style="{_BLACK}">\n{_numerals(arabic)}\n        </g>'),
              _layer("Chiffres romains", "reperes_romains", False,
-                    f'        <g style="{_BLACK}">\n{_numerals(_ROMAN)}\n        </g>'),
+                    f'        <g style="{_BLACK}">\n{_numerals(roman)}\n        </g>'),
              _layer("Aucun", "reperes_aucun", False, "")]
+    outer = radius - 11.5                              # décor extérieur : à 11,5 mm du bord, comme au 250 mm d'origine
     pearls = []
     for k in range(72):
         angle = math.radians(k * 5)
-        x, y = cx + 113.5 * math.sin(angle), cy - 113.5 * math.cos(angle)
+        x, y = cx + outer * math.sin(angle), cy - outer * math.cos(angle)
         right, left, top = _f(x + 1.0), _f(x - 1.0), _f(y)
         pearls.append(f"M{right} {top} A1.0 1.0 0 1 1 {left} {top} A1.0 1.0 0 1 1 {right} {top} Z")
-    decor = [_layer("Aucun", "decor_aucun", True, ""),
-             _layer("Filet simple", "decor_filet", False, _path("filet", _LINE, _circle(cx, cy, 113.5))),
-             _layer("Double filet", "decor_double", False, _path("filet_int", _LINE, _circle(cx, cy, 112.6)) + "\n"
-                    + _path("filet_ext", _LINE, _circle(cx, cy, 115))),
+    one, two = _rings("filet", center, outer, (outer - 0.9, outer + 1.5))
+    decor = [_layer("Aucun", "decor_aucun", True, ""), _layer("Filet simple", "decor_filet", False, one),
+             _layer("Double filet", "decor_double", False, two),
              _layer("Perles", "decor_perles", False, _path("perles", _BLACK, " ".join(pearls)))]
+    middle = photo_radius + INNER_GAP_MM / 2           # décor intérieur : au milieu, entre l'image et les chiffres
+    one, two = _rings("filet_centre", center, middle, (middle - _DOUBLE_GAP_MM / 2, middle + _DOUBLE_GAP_MM / 2))
+    decor_inner = [_layer("Aucun", "decor_centre_aucun", True, ""),
+                   _layer("Filet simple", "decor_centre_filet", False, one),
+                   _layer("Double filet", "decor_centre_double", False, two)]
     return _TEMPLATE % dict(
-        red=_RED, hole=_circle(cx, cy, values["hole"] / 2), formes="\n".join(shapes), accroche="\n".join(hanging),
-        pieds="\n".join(feet), repere="\n".join(marks), decor="\n".join(decor),
-        prenom=_text("prenom", "Prénom", _NAME_STYLE, cy + 50, "Emma"),
-        message=_text("message", "Date ou message", _MESSAGE_STYLE, cy + 66, "2026"))
+        width=f"{diameter + _FOOT_GAP_MM + FOOT_LENGTH_MM:g}", height=f"{diameter:g}", center=f"{center:g}",
+        photo=f"{photo_radius:g}", red=_RED, hole=_circle(cx, cy, values["hole"] / 2), formes="\n".join(shapes),
+        accroche="\n".join(hanging), pieds="\n".join(feet), repere="\n".join(marks), decor="\n".join(decor),
+        decor_int="\n".join(decor_inner),
+        prenom=_text("prenom", "Prénom", _NAME_STYLE, center, cy + _TEXT_NAME_DY_MM * ratio, "Emma"),
+        message=_text("message", "Date ou message", _MESSAGE_STYLE, center, cy + _TEXT_MESSAGE_DY_MM * ratio, "2026"))

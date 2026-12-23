@@ -1,7 +1,9 @@
 """Objets de l'éditeur vectoriel -> polygones en mm groupés par calque, pour la
 génération du G-Code (gcode/vector.py). À appeler dans le thread de
 l'interface : le résultat ne contient plus d'objet Qt."""
+import numpy as np
 from PyQt6.QtGui import QTransform
+
 from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 
 # Ancien nom du modèle des calques (models/layers.py).
@@ -17,23 +19,18 @@ def _optimize_polygon_order(polygons):
     import des objets, souvent loin d'être optimal.
 
     Plafonné en pratique par l'appelant (voir extract_vector_layer_data) :
-    algorithme glouton en O(n²), appelé dans le thread principal Qt — pas
-    de coût significatif pour un nombre raisonnable de tracés, mais à
-    éviter sur des milliers d'objets."""
+    algorithme glouton en O(n²), appelé dans le thread principal Qt (les
+    distances sont calculées d'un bloc)."""
     if len(polygons) < 2:
         return polygons
-    remaining = list(polygons)
-    ordered = [remaining.pop(0)]
-    current_end = ordered[-1][-1]
-    while remaining:
-        best_idx = min(
-            range(len(remaining)),
-            key=lambda i: (remaining[i][0][0] - current_end[0]) ** 2
-                        + (remaining[i][0][1] - current_end[1]) ** 2
-        )
-        nxt = remaining.pop(best_idx)
-        ordered.append(nxt)
-        current_end = nxt[-1]
+    starts = np.array([poly[0] for poly in polygons], dtype=np.float64)
+    ordered = [polygons[0]]
+    starts[0] = np.inf                        # déjà placé
+    for _ in range(len(polygons) - 1):
+        # À distance égale, argmin garde le premier : l'ordre du dessin.
+        best = int(((starts - ordered[-1][-1]) ** 2).sum(axis=1).argmin())
+        ordered.append(polygons[best])
+        starts[best] = np.inf
     return ordered
 
 

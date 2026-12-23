@@ -25,13 +25,14 @@ def build_layers_tab(layers, machine, machines, state, dialogs, parent):
     )
     tab.material_selected.connect(materials.apply_selected)
     tab.new_material_requested.connect(materials.new_material)
+    tab.material_colors_requested.connect(materials.edit_colors)
     tab.delete_material_requested.connect(materials.delete_selected)
     tab.export_materials_requested.connect(materials.export_materials)
     tab.import_materials_requested.connect(materials.import_materials)
     # Matériaux et matériau choisi : rangés dans le profil de la machine active et écrits sur
     # disque (voir WindowState.machine_memory), pour les retrouver au prochain démarrage. Connecté après
     # le contrôleur : enregistré une fois la liste à jour.
-    for signal in (tab.material_selected, tab.new_material_requested,
+    for signal in (tab.material_selected, tab.new_material_requested, tab.material_colors_requested,
                    tab.delete_material_requested, tab.import_materials_requested):
         signal.connect(machines.schedule_persist)
     # Chaque changement de calque est aussitôt recopié dans le matériau choisi (plus de bouton

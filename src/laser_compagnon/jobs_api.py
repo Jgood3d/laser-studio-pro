@@ -69,6 +69,10 @@ class JobsOut(Schema):
     jobs = List(Nested(JobRecordOut), required=True)
 
 
+class ClearOut(Schema):
+    removed = Integer(required=True, metadata={"description": "Gravures effacées de l'historique"})
+
+
 class JobIn(Schema):
     file_id = String(required=True, metadata={"description": "Fichier enregistré (GET /files)"})
 
@@ -173,6 +177,16 @@ def emergency_stop_all():
           description="Paramètre facultatif « machine » : une seule machine.")
 def list_jobs():
     return {"jobs": manager().history.all(request.args.get("machine"))}
+
+
+@jobs.delete("/jobs")
+@jobs.auth_required(auth, roles=["admin"])
+@jobs.output(ClearOut)
+@jobs.doc(summary="Efface l'historique des gravures (administrateur)",
+          description="Les gravures en cours sont gardées, les fichiers G-Code aussi. Les journaux des gravures "
+                      "effacées sont supprimés ; une gravure interrompue effacée ne peut plus être reprise.")
+def clear_jobs():
+    return {"removed": manager().clear_history()}
 
 
 @jobs.get("/jobs/<job_id>/log")

@@ -14,18 +14,29 @@ RESUMABLE_USB = ("cancelled", "interrupted")
 RESUMABLE_COMPAGNON = ("interrupted",)
 
 
-def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None):
-    """Ouvre un onglet pour chaque gravure que `follows` (JobFollowController) annonce, et le relie à elle."""
+def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None, material=None):
+    """Ouvre un onglet pour chaque gravure que `follows` (JobFollowController) annonce, et le relie à elle.
+    `material` : () -> (nom, couleurs) du matériau au lancement, pour l'aperçu de l'onglet (comme « Graver »)."""
 
     def open_tab(follow):
         resumable = () if resume_in_panel is None else RESUMABLE_USB if follow.local else RESUMABLE_COMPAGNON
         tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors(), resumable=resumable)
+        if material is not None:
+            tab.preview.show_material(*material())
         if resume_in_panel is not None:
             tab.resume_in_panel_requested.connect(lambda: resume_in_panel(tab, follow))
 
         def refresh_title(*_args):
             main_tabs.set_title(tab, tab.title())
 
+        def show_job():
+            job = follow.queue[follow.index]
+            tab.set_job(follow.gcode_text, follow.index + 1, len(follow.queue), job["name"])
+
+        if follow.queue:                                 # file d'attente : un seul onglet pour toute la file
+            show_job()                                   # titre lu à l'ajout de l'onglet, ci-dessous
+            follow.job_changed.connect(show_job)
+            follow.job_changed.connect(refresh_title)
         tab.pause_requested.connect(follow.pause)
         tab.resume_requested.connect(follow.resume)
         tab.stop_requested.connect(follow.cancel)

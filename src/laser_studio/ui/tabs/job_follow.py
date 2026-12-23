@@ -40,6 +40,9 @@ class JobFollowTab(QWidget):
         self.state = "starting"
         self.machine_name = QLabel(f"<b>{machine_label}</b>")
         self.state_label = QLabel()
+        self.queue_label = QLabel()                          # file d'attente : « Job 2/5 : nom »
+        self.queue_label.hide()
+        self._queue_position = None
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
         self.pause_button = QPushButton(tr("menu.job.pause"))
@@ -53,7 +56,7 @@ class JobFollowTab(QWidget):
         self.resume_in_panel_button.setToolTip(tr("follow.resume_in_panel_tip"))
         self.resume_in_panel_button.clicked.connect(self.resume_in_panel_requested)
         header = QHBoxLayout()
-        for widget in (self.machine_name, self.state_label):
+        for widget in (self.machine_name, self.queue_label, self.state_label):
             header.addWidget(widget)
         header.addWidget(self.progress_bar, 1)
         for widget in (self.pause_button, self.stop_button, self.emergency_button, self.resume_in_panel_button):
@@ -73,11 +76,23 @@ class JobFollowTab(QWidget):
     def _pause_or_resume(self):
         (self.resume_requested if self.state == "paused" else self.pause_requested).emit()
 
+    def set_job(self, gcode_text, index, count, name):
+        """File d'attente : le job `index` (à partir de 1) sur `count`, nommé `name`, est en cours ; l'aperçu
+        montre son G-Code."""
+        self._queue_position = f"{index}/{count}"
+        self.queue_label.setText(tr("follow.queue_job").format(index=index, count=count, name=name))
+        self.queue_label.show()
+        self._gcode_text = gcode_text
+        self._draw()                                         # même G-Code que le job d'avant : tracé remis à zéro
+        self.progress_bar.setValue(0)
+
     def title(self):
-        """Titre de l'onglet : la machine, et l'avancement pendant la gravure."""
+        """Titre de l'onglet : la machine, sa place dans la file, et l'avancement pendant la gravure."""
+        machine = self.machine_label if self._queue_position is None else \
+            f"{self.machine_label} — {self._queue_position}"
         if self.state in ("running", "paused"):
-            return f"{self.machine_label} — {self.progress_bar.value()} %"
-        return f"{self.machine_label} — {self.state_label.text()}"
+            return f"{machine} — {self.progress_bar.value()} %"
+        return f"{machine} — {self.state_label.text()}"
 
     def set_state(self, state):
         """État de la gravure (controllers/job_follow.py) : texte, boutons utiles, fin du tracé rouge."""

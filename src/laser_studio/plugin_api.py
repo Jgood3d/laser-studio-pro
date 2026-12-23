@@ -47,9 +47,9 @@ LENT_MODULES = {
 __all__ = [
     "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group",
     "compound_path_object", "font_choice", "generator_error_text", "get_current_language", "get_logger",
-    "group_piece_image", "merge_path_objects", "path_object", "piece_images", "place_at_job_offset",
-    "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects", "text_object", "tr", "ui_preferences",
-    "user_data_dir", *LENT_MODULES,
+    "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
+    "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects",
+    "text_object", "tr", "ui_preferences", "user_data_dir", *LENT_MODULES,
 ]
 
 
@@ -90,7 +90,11 @@ class ToolPlugin:
     - `start` : clé du libellé d'un bouton « pour commencer » (premier groupe de l'accueil du canevas vide, barre
       « Créer » de l'onglet), au lieu d'un bouton parmi les générateurs ; `tip` : son infobulle ;
     - `preload()` : travail fait d'avance, dans un fil d'exécution à part, peu après le démarrage (vignettes de
-      la bibliothèque), pour que la fenêtre s'ouvre vite ; sans Qt graphique hors QImage / QPainterPath / QFont.
+      la bibliothèque), pour que la fenêtre s'ouvre vite ; sans Qt graphique hors QImage / QPainterPath / QFont ;
+    - `short_title` : clé du nom court dans la liste et l'en-tête de la fenêtre des générateurs (« Boîte »), ou None
+      pour `title` ; `description` : clé de la ligne qui le décrit sous ce nom (« Boîte à encoches sur mesure ») ;
+    - `help_page` : sa page de l'aide intégrée (resources/doc/<langue>/), ouverte par le bouton d'aide et F1 de
+      la fenêtre des générateurs, ou None.
     """
     key: str
     title: str
@@ -108,6 +112,9 @@ class ToolPlugin:
     start: str | None = None
     tip: str | None = None
     preload: Callable | None = None
+    short_title: str | None = None
+    description: str | None = None
+    help_page: str | None = None
 
     @property
     def toolbar_id(self):
@@ -124,6 +131,13 @@ class ToolContext:
       éléments créés, vide si l'utilisateur a renoncé ;
     - `busy()` : curseur d'attente pendant un calcul long (gestionnaire de contexte) ;
     - `image_frame()` : (x, y, largeur, hauteur) en mm de l'image du canevas (sélectionnée, ou la seule), ou None ;
+    - `image_picture(max_px=1024)` : cette image, en lecture seule (une copie QImage, au plus `max_px` px de côté),
+      posée dans ce cadre comme sur le canevas (haut de l'image = haut du cadre), ou None ; à demander seulement
+      quand l'outil la montre (la copie coûte) ;
+    - `image_object(chemin)` : objet image (RasterObject) du fichier, fait comme l'import d'image de l'éditeur
+      (taille d'après sa résolution, réduite au plateau ; calque de gravure ; réglages par défaut), posé en (0, 0)
+      et pas encore ajouté : l'outil le passe à `import_objects` avec ses pièces. None si le fichier est illisible
+      (l'erreur est affichée). Pour le montrer avant, dans un fil à part : `image_file_preview` ;
     - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
     - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
       `set_job_offset(x, y)` les change ;
@@ -153,6 +167,16 @@ class ToolContext:
         except Exception:
             log.warning("Cadre de l'image illisible, outil non calé dessus", exc_info=True)
             return None
+
+    def image_picture(self, max_px=1024):
+        try:
+            return self.editor.images.picture(max_px)
+        except Exception:
+            log.warning("Image du canevas illisible, outil sans image", exc_info=True)
+            return None
+
+    def image_object(self, path):
+        return self.editor.importer.image_file_object(path)
 
     def sheet_default(self):
         return self.layout.sheet_default()
@@ -286,6 +310,30 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
     return raster_for
 
 
+def image_file_filter():
+    """Filtre de la fenêtre de choix de fichier : les images que l'import de l'éditeur sait ouvrir."""
+    # Import ici : le contrôleur d'import charge numpy ; rien n'est chargé avant le premier outil
+    from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
+    return tr("image.files_filter").format(patterns=" ".join(f"*{ext}" for ext in IMAGE_EXTENSIONS))
+
+
+def image_file_preview(path, bed_w, bed_h, max_px=1024):
+    """(QImage en niveaux de gris d'au plus `max_px` px de côté, (largeur, hauteur) en mm) du fichier image `path`,
+    à la taille que lui donnera ToolContext.image_object (l'import d'image de l'éditeur) sur un plateau de
+    `bed_w` × `bed_h` mm. Faite pour un fil à part (une grosse photo se lit en quelques dixièmes de seconde) :
+    QImage seulement, aucun widget. Lève une exception si le fichier est illisible."""
+    # Importés ici : PIL et QtGui ne sont chargés qu'au premier outil qui montre une image
+    from PyQt6.QtGui import QImage
+
+    from laser_studio.image.size import natural_size_mm, open_grayscale_image
+    gray, dpi = open_grayscale_image(path)
+    w_mm, h_mm, _dpi, _shrunk = natural_size_mm(*gray.size, dpi, bed_w, bed_h)
+    gray.thumbnail((max_px, max_px))
+    data = gray.tobytes()
+    image = QImage(data, gray.width, gray.height, gray.width, QImage.Format.Format_Grayscale8).copy()
+    return image, (w_mm, h_mm)
+
+
 def path_object(points, closed, tag, layer_id, shift_x=0.0, shift_y=0.0):
     """Un tracé (points en mm, Y vers le haut) -> objet de l'éditeur, décalé de (shift_x, shift_y) ; None s'il
     est réduit à un point. `tag` : origine de l'objet (« puzzle:edge »…)."""
@@ -326,11 +374,11 @@ def user_data_dir():
     return get_autosave_dir()
 
 
-def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0):
+def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0, closed=True):
     """Plusieurs contours fermés (mm, Y vers le haut) -> UN objet de l'éditeur (remplissage pair-impair : un
-    contour dans un autre est un trou), ou None."""
+    contour dans un autre est un trou), ou None. `closed=False` : tracés ouverts, laissés tels quels."""
     from laser_studio.vector.importers import _compound_path_object   # Qt : chargé à la première pièce
-    return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y)
+    return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y, closed)
 
 
 def group_piece_image(objects, start, raster, only_plate=False):

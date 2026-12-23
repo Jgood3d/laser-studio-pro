@@ -30,12 +30,14 @@ class LibraryTests(unittest.TestCase):
             self.assertEqual(im.clean(preset), preset, key)          # valeurs dans les bornes, algorithme connu
 
     def test_every_builtin_material_has_a_matching_2d_preview(self):
-        """Choisir une matière dans « Graver une image » affiche la matière de même clé dans l'aperçu 2D."""
-        from laser_studio.gcode.preview import PREVIEW_MATERIAL_ORDER, PREVIEW_MATERIALS
+        """Chaque préréglage d'image a ses couleurs d'aperçu (même clé), comme chaque profil matériau fourni."""
+        from laser_studio.controllers.materials import DEFAULT_MATERIALS_DB, PROFILE_PREVIEW
+        from laser_studio.gcode.preview import PREVIEW_MATERIALS
         for key in im.BUILTIN:
             self.assertIn(key, PREVIEW_MATERIALS, key)
-            self.assertIn(key, PREVIEW_MATERIAL_ORDER, key)
-        self.assertEqual(set(PREVIEW_MATERIAL_ORDER), set(PREVIEW_MATERIALS))
+        self.assertEqual(set(PROFILE_PREVIEW), set(DEFAULT_MATERIALS_DB))
+        for key in PROFILE_PREVIEW.values():
+            self.assertIn(key, PREVIEW_MATERIALS, key)
 
     def test_save_get_delete_user_material(self):
         lib = im.ImageMaterials(self.path)

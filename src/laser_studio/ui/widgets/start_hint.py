@@ -73,16 +73,19 @@ class StartHint(QWidget):
         """Autant de boutons par ligne que la zone en montre en entier (au moins un), lignes équilibrées."""
         margins = self.layout().contentsMargins()
         room = self.host.width() - 32 - margins.left() - margins.right()     # 16 px de marge autour de la carte
-        for grid, buttons in self._rows:
+        for grid, every in self._rows:
+            buttons = [button for button in every if not button.isHidden()] or every   # boutons masqués : hors calcul
             spacing = grid.horizontalSpacing()
             widest = max(button.sizeHint().width() for button in buttons)
             fits = max(1, min(len(buttons), (room + spacing) // (widest + spacing)))
             lines = -(-len(buttons) // fits)
             columns = -(-len(buttons) // lines)
-            for button in buttons:
+            for button in every:
                 grid.removeWidget(button)
+            # Un bouton seul (pas encore de projet récent) garde sa largeur au lieu de toute la carte.
+            align = Qt.AlignmentFlag.AlignHCenter if len(buttons) == 1 else Qt.AlignmentFlag(0)
             for index, button in enumerate(buttons):
-                grid.addWidget(button, index // columns, index % columns)
+                grid.addWidget(button, index // columns, index % columns, align)
 
     def refresh(self, *_args):
         """Visible si la zone est vide, centrée sur elle."""

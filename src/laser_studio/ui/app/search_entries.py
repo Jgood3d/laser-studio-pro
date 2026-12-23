@@ -184,19 +184,21 @@ class SearchEntries:
                                            canvas.shape_requested.emit(kind, *self._view_centre())))
         yield Entry(clean(tr("vector.add_guide")), path(step, tr(catalog.MENU)),
                     lambda: (self._show_editor(), canvas.guide_requested.emit(-1, *self._view_centre())))
-        original = self._action(tab.show_original_action, path(step, tr("search.place.image_bar")),
+        original = self._action(tab.show_original_action, path(step, tr("search.place.edit_bar")),
                                 before=self._show_editor)
         original.why = lambda: (self._state or self._editor_state()).why_image()
         yield original
-        for action in self._menu_actions(tab.snap_button.menu()):
+        view = tr("vector.view_menu")
+        for action in self._menu_actions(tab.snap_menu):
             if action.text() and action.menu() is None:
                 titles = [action.parent().title()] if action in tab.snap_choices.values() else []
-                yield self._action(action, path(step, tr("snap.menu"), *titles), before=self._show_editor)
-        for box in (tab.snap_check, tab.laser_view_check):
-            yield Entry(clean(box.text()), path(step, tr("search.place.top_row")),
+                yield self._action(action, path(step, view, tr("snap.menu"), *titles), before=self._show_editor)
+        for box, place in ((tab.snap_check, (view, tr("snap.menu"))),
+                           (tab.laser_view_check, (tr("search.place.top_row"),))):
+            yield Entry(clean(box.text()), path(step, *place),
                         lambda box=box: (self._show_editor(), box.click()), checked=box.isChecked(), source=box)
-        for action in (tab.camera_toggle, tab.camera_refresh):
-            yield self._action(action, path(step, tr("search.place.edit_bar")), before=self._show_editor)
+        for action in (tab.camera_toggle, tab.camera_refresh, tab.camera_settings):
+            yield self._action(action, path(step, view), before=self._show_editor)
 
     def _view_centre(self):
         canvas = self.window.vector_canvas

@@ -2,6 +2,7 @@
 décalage des lignes retour (phase 1 d'un job)."""
 import numpy as np
 
+from laser_common.cancel import checkpoint
 from laser_studio.core.constants import ORIGIN_CENTER
 from laser_studio.gcode.common import LaserMoves
 from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
@@ -126,6 +127,7 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
 
     scanned_rows = 0    # lignes réellement balayées (sens aller/retour, voir is_ltr)
     for y in range(h):
+        checkpoint()
         if progress is not None and h > 0 and y % max(1, h // 50) == 0:
             # La gravure image occupe ~0-70% de la barre : c'est de très loin
             # la phase la plus longue (une ligne de gcode par transition de
@@ -176,26 +178,30 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
         changes = np.flatnonzero(powers != np.concatenate(([0], powers[:-1])))
 
         cx = image_start_x
-        last_p_val = 0
-
-        for k in changes:
-            x_pixel = int(pixels[k])
-            p_val = int(powers[k])
-            p_percent = float(row_pct[x_pixel])
-
-            if p_val != last_p_val:
-                # Frontière entre le pixel précédent et celui-ci, dans le sens du balayage : bord gauche du
-                # pixel en balayage gauche->droite, bord droit en droite->gauche.
-                boundary_x = row_x0 + (x_pixel if is_ltr else x_pixel + 1) * step_x
-                # GRBL applique le S d'une ligne G1 au déplacement de CETTE ligne : le trajet jusqu'à la
-                # frontière appartient au run qui se termine, donc il se fait à SA puissance (last_p_val).
-                if abs(boundary_x - cx) > 1e-9:
-                    move(boundary_x, actual_y, last_p_val)
-                    total_time_seconds += (abs(boundary_x - cx) / max(speed_engrave, 1)) * 60.0
-                    cx = boundary_x
-                last_p_val = p_val
-                if p_val > 0:
-                    total_power_samples.append(p_percent)
+        # Une ligne de G-Code par changement de puissance, calculées pour toute la ligne d'un coup (une photo en
+        # donne des millions) : chaque changement, et la puissance du run qui s'y termine.
+        change_pixels = pixels[changes]
+        change_powers = powers[changes]
+        # Frontière entre le pixel précédent et celui-ci, dans le sens du balayage : bord gauche du pixel en
+        # balayage gauche->droite, bord droit en droite->gauche.
+        boundaries = (row_x0 + (change_pixels if is_ltr else change_pixels + 1) * step_x).tolist()
+        # GRBL applique le S d'une ligne G1 au déplacement de CETTE ligne : le trajet jusqu'à la frontière
+        # appartient au run qui se termine, donc il se fait à SA puissance.
+        ending = [0] + change_powers[:-1].tolist()
+        xs, xs_powers = [], []
+        for boundary_x, ending_power in zip(boundaries, ending):
+            if abs(boundary_x - cx) > 1e-9:
+                xs.append(boundary_x)
+                xs_powers.append(ending_power)
+                total_time_seconds += (abs(boundary_x - cx) / max(speed_engrave, 1)) * 60.0
+                cx = boundary_x
+        if frame is None:
+            moves.moves_x(xs, xs_powers, speed_engrave)
+        else:
+            for boundary_x, ending_power in zip(xs, xs_powers):
+                move(boundary_x, actual_y, ending_power)
+        last_p_val = int(change_powers[-1])
+        total_power_samples.extend(row_pct[change_pixels[change_powers > 0]].tolist())
 
         if cx != image_edge_x:
             move(image_edge_x, actual_y, last_p_val)

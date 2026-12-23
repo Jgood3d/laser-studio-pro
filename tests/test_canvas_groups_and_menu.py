@@ -4,6 +4,8 @@ import os
 import sys
 import unittest
 
+import numpy as np
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
@@ -11,9 +13,12 @@ try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.i18n import tr
     from laser_studio.models.layers import LayersModel
-    from laser_studio.models.vector_objects import ShapeObject, TextObject
+    from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.ui.vector_editor.context_menu import build_context_menu
+    from PyQt6.QtWidgets import QMenu
+    from laser_studio.ui.vector_editor.context_menu import (
+        add_selection_entries, build_context_menu, offered_commands,
+    )
     from laser_studio.vector import group_transform, text_follow
 except ImportError:  # PyQt6 manquant
     VectorCanvasView = None
@@ -76,13 +81,77 @@ class ContextMenuTests(unittest.TestCase):
         self.assertEqual(labels(menu)[0], tr("vector.ctx_add_shape"))
         self.assertNotIn(tr("ui.vector_delete"), labels(menu))
 
-    def test_menu_shows_only_what_applies(self):
-        """Une sélection : ses actions, sans « Ajouter une forme » ; en édition des nœuds : celles du segment ou
-        du nœud choisi, rien d'autre."""
+    def full_labels(self, items):
+        """Liste complète des actions sur la sélection, celle que la recherche (F3) propose."""
+        menu = QMenu()
+        self.addCleanup(menu.deleteLater)
+        add_selection_entries(menu, self.canvas, items)
+        return labels(menu)
+
+    def top_lines(self, menu):
+        return [a.text() for a in menu.actions() if not a.isSeparator()]
+
+    def test_short_menu_on_a_selection(self):
+        """Huit lignes : Couper, Copier, Coller, Dupliquer, Calque, Ordre, la ligne propre à l'objet, Supprimer.
+        Ce qui n'y est plus reste proposé par la recherche."""
         item = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
         item.setSelected(True)
-        found = labels(build_context_menu(self.canvas, [item], (0.0, 0.0)))
-        self.assertNotIn(tr("vector.ctx_add_shape"), found)
+        menu = build_context_menu(self.canvas, [item], (0.0, 0.0))
+        lines = self.top_lines(menu)
+        self.assertEqual(len(lines), 8)
+        self.assertTrue(lines[1].startswith(tr("search.cmd.copy")))
+        self.assertTrue(lines[2].startswith(tr("search.cmd.paste")))
+        self.assertTrue(lines[6].startswith(tr("vector.edit_nodes")))
+        self.assertTrue(lines[7].startswith(tr("ui.vector_delete")))
+        self.assertNotIn(tr("vector.ctx_add_shape"), labels(menu))
+        self.assertIn("rotate", offered_commands(self.canvas))                    # retiré du menu, gardé dans F3
+        ring = self.canvas.add_object(ShapeObject("Ellipse", 40, 40, layer_id=self.layer))
+        ring.setSelected(True)
+        lines = self.top_lines(build_context_menu(self.canvas, [item, ring], (0.0, 0.0)))
+        self.assertTrue(lines[6].startswith(tr("vector.group") + " ("))      # « Grouper (Ctrl+G) »
+
+    def test_short_menu_line_follows_the_object(self):
+        """Forme, plusieurs objets, image, groupe : mêmes sept lignes communes, seule la ligne propre change.
+        Aucun des sous-menus retirés (Tracé, Transformer, Sélectionner…) ni le texte de médaille n'y revient."""
+        def commands(items):
+            for it in self.canvas.objects:
+                self.canvas.item_for(it).setSelected(False)
+            for it in items:
+                it.setSelected(True)
+            menu = build_context_menu(self.canvas, items, (0.0, 0.0))
+            self.addCleanup(menu.deleteLater)
+            return [a.data() if a.menu() is None else a.text() for a in menu.actions() if not a.isSeparator()]
+
+        shape = self.canvas.add_object(ShapeObject("Ellipse", 40, 40, layer_id=self.layer))
+        other = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
+        raster = RasterObject(width_mm=20, height_mm=20, layer_id=self.layer)
+        raster.set_image(np.zeros((10, 10), np.uint8))
+        image = self.canvas.add_object(raster)
+        group = self.canvas.add_object(GroupObject([ShapeObject("Rectangle", 5, 5, layer_id=self.layer)]))
+        head = ["cut", "copy", "paste", "duplicate", tr("vector.assign_to_layer"), tr("vector.order_menu")]
+        for items, line in (([shape], "nodes"), ([shape, other], "group"), ([image], "image_crop"),
+                            ([group], "ungroup")):
+            self.assertEqual(commands(items), head + [line, "delete"], line)
+        lines = labels(build_context_menu(self.canvas, [image], (0.0, 0.0)))
+        for key in ("vector.path_menu", "vector.transform_menu", "vector.select_menu", "vector.duplicate_menu",
+                    "vector.lock", "vector.medal"):
+            self.assertNotIn(tr(key), lines)
+
+    def test_image_menu_crops_without_medal(self):
+        raster = RasterObject(width_mm=20, height_mm=20, layer_id=self.layer)
+        raster.set_image(np.zeros((10, 10), np.uint8))
+        image = self.canvas.add_object(raster)
+        image.setSelected(True)
+        lines = self.top_lines(build_context_menu(self.canvas, [image], (0.0, 0.0)))
+        self.assertTrue(lines[6].startswith(tr("img.crop_tip")))
+        self.assertIsNone(text_follow.medal_guide([image.obj]))
+        self.assertNotIn(tr("vector.medal"), self.full_labels([image]))
+
+    def test_menu_shows_only_what_applies(self):
+        """Une sélection : ses actions ; en édition des nœuds : celles du segment ou du nœud choisi, rien d'autre."""
+        item = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
+        item.setSelected(True)
+        found = self.full_labels([item])
         self.assertNotIn(tr("vector.group_objects").format(n=1), found)
         self.assertNotIn(tr("vector.concentric_ellipsis"), found)                  # pour une ellipse
         self.assertIn(tr("vector.notches_ellipsis"), found)                       # pour un rectangle
@@ -105,7 +174,7 @@ class ContextMenuTests(unittest.TestCase):
         ring = self.canvas.add_object(ShapeObject("Ellipse", 40, 40, layer_id=self.layer))
         text.setSelected(True)
         ring.setSelected(True)
-        found = labels(build_context_menu(self.canvas, [text, ring], (0.0, 0.0)))
+        found = self.full_labels([text, ring])
         self.assertIn(tr("vector.text_follow"), found)
         self.assertIn(tr("vector.group_objects").format(n=2), found)
 
@@ -122,7 +191,9 @@ class ContextMenuTests(unittest.TestCase):
         self.canvas.layer_requested.connect(editor.assign_layer)
         item = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
         item.setSelected(True)
-        menu = build_context_menu(self.canvas, [item], (0.0, 0.0))
+        menu = QMenu()
+        self.addCleanup(menu.deleteLater)
+        add_selection_entries(menu, self.canvas, [item])
         transform = next(a.menu() for a in menu.actions() if a.text() == tr("vector.transform_menu"))
         next(a for a in transform.actions() if a.text().startswith(tr("ui.vector_rotate_90"))).trigger()
         self.assertEqual(asked, ["rotate"])

@@ -208,6 +208,17 @@ class LayersTabMaterialsTests(unittest.TestCase):
         tab.material_combo.activated.emit(1)           # choix de l'utilisateur
         self.assertEqual(received, [1])
 
+    def test_builtin_profile_names_are_translated_but_stored_in_french(self):
+        from laser_studio.i18n import get_current_language, set_language
+        from laser_studio.models.materials import material_label
+        self.addCleanup(set_language, get_current_language())
+        set_language("de")
+        self.assertEqual(material_label("Personnalisé"), "Benutzerdefiniert")
+        self.assertEqual(material_label("Liège 5mm"), "Liège 5mm")      # profil de l'utilisateur : tel quel
+        tab = self.make()
+        index = tab.material_combo.findData("Personnalisé")
+        self.assertEqual(tab.material_combo.itemText(index), "Benutzerdefiniert")
+
 
 @unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")
 class PortHelpTests(unittest.TestCase):
@@ -305,13 +316,13 @@ from PyQt6.QtTest import QTest
 app = QApplication([])
 from laser_studio.ui.app.main_window import FullLaserStudio
 w = FullLaserStudio(); tab = w.layers_tab; combo = tab.material_combo
-combo.setCurrentText("Acrylique 3mm"); combo.activated.emit(combo.currentIndex())
+combo.setCurrentIndex(combo.findData("Acrylique 3mm")); combo.activated.emit(combo.currentIndex())   # nom, pas libellé
 w.layer_manager.update(w.layer_manager.layers[2].id, power=42.0)   # recopié dans le matériau
 QTest.qWait(1500)
 w.deleteLater(); app.processEvents()
 w2 = FullLaserStudio()
 mark = next(d for d in w2.materials.materials["Acrylique 3mm"]["layers"] if d.get("role") == "mark")
-print("RÉSULTAT", w2.layers_tab.material_combo.currentText().replace(" ", "_"), mark["power"], flush=True)
+print("RÉSULTAT", w2.layers_tab.material_combo.currentData().replace(" ", "_"), mark["power"], flush=True)
 w2.deleteLater(); app.processEvents()
 """
 

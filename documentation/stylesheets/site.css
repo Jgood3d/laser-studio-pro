@@ -1,0 +1,9 @@
+/* Pages de l'aide F1 (documentation/aide/) : le lien « ‹ Retour au sommaire » qui suit le titre
+   sert dans l'application, pas sur le site, qui a son menu. Le texte de l'aide n'est pas modifié.
+   Le lien vise le sommaire de l'aide : « ../ » dans le HTML, réécrit en adresse complète
+   (…/aide/) par la navigation instantanée, ou « index.html » dans la version hors ligne. */
+.md-typeset h1 + p:has(> a:only-child[href="../"]),
+.md-typeset h1 + p:has(> a:only-child[href$="/aide/"]),
+.md-typeset h1 + p:has(> a:only-child[href="index.html"]) {
+  display: none;
+}

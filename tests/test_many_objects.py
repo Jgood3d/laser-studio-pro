@@ -240,6 +240,46 @@ class HeavyDrawingTests(unittest.TestCase):
         self.canvas.item_for(self.heavy).refresh()                       # la place posée est la bonne
         self.assertAlmostEqual(self.canvas.item_for(self.heavy).sceneTransform().dx(), scene_x)
 
+    def render(self):
+        from PyQt6.QtGui import QImage, QPainter
+        image = QImage(self.canvas.viewport().size(), QImage.Format.Format_ARGB32)
+        image.fill(0)
+        painter = QPainter(image)
+        self.canvas.render(painter)
+        painter.end()
+        return image
+
+    def test_a_very_big_path_looks_the_same_drawn_as_lines(self):
+        """Plus de POLYLINE_PATH_ELEMENTS éléments : le trait part en lignes brisées (15 fois plus vite sur 100 000
+        nœuds), sélectionné ou non, pour la même image à l'anticrénelage près."""
+        import numpy as np
+
+        def pixels(image):
+            bits = image.constBits()
+            bits.setsize(image.sizeInBytes())
+            return np.frombuffer(bits, np.uint8).reshape(image.height(), image.bytesPerLine() // 4, 4).astype(int)
+        big = self.document.add(SvgPathObject(wavy_path(1200), x_mm=20, y_mm=150))
+        item = self.canvas.item_for(big)
+        self.assertGreater(item.path().elementCount(), item_module.POLYLINE_PATH_ELEMENTS)
+        self.canvas.scale(8, 8)                                  # des courbes de quelques pixels, pas d'un seul
+        self.canvas.centerOn(item.mapToScene(item.path().pointAtPercent(0.5)))
+        big.hidden = True
+        item.refresh()
+        empty = pixels(self.render())
+        big.hidden = False
+        item.refresh()
+        for selected in (False, True):
+            self.canvas.scene_obj.clearSelection()
+            self.canvas.item_for(big).setSelected(selected)
+            self.app.processEvents()
+            lines = pixels(self.render())
+            with mock.patch.object(item_module, "POLYLINE_PATH_ELEMENTS", 10 ** 9):    # drawPath de Qt
+                reference = pixels(self.render())
+            drawn = (np.abs(reference - empty).max(axis=2) > 0).sum()
+            different = (np.abs(lines - reference).max(axis=2) > 96).sum()
+            self.assertGreater(drawn, 1000, selected)
+            self.assertLess(different, 0.1 * drawn, selected)          # pointes des rebroussements
+
     def test_a_turned_object_is_drawn_again(self):
         self.canvas.item_for(self.heavy).keep_drawing(True)
         self.heavy.rotation_deg = 90

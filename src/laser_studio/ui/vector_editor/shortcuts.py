@@ -47,6 +47,12 @@ LETTER_COMMANDS = {Qt.Key.Key_X: "construction"}
 ALT_COMMANDS = {Qt.Key.Key_Plus: "union", Qt.Key.Key_Minus: "difference", Qt.Key.Key_Asterisk: "intersection",
                 Qt.Key.Key_AsciiCircum: "exclusion", Qt.Key.Key_Dead_Circumflex: "exclusion",
                 Qt.Key.Key_Slash: "divide"}
+# Ctrl+) et Ctrl+( : agrandir et rétrécir le contour (comme Inkscape). Maj permise : « ( » et « ) » la demandent en
+# QWERTY (Maj+9, Maj+0), pas en AZERTY (touches 5 et °) ; Qt donne la parenthèse dans les deux cas.
+PAREN_COMMANDS = {Qt.Key.Key_ParenRight: "outline_grow", Qt.Key.Key_ParenLeft: "outline_shrink"}
+# 4 : cadrer toutes les pièces (« Zoom dessin » d'Inkscape). En AZERTY, la touche 4 du haut donne « ' » sans Maj et
+# « 4 » avec : les deux comptent, comme le 4 du pavé numérique.
+FIT_KEYS = (Qt.Key.Key_4, Qt.Key.Key_Apostrophe)
 # Caractère tapé, quelle que soit la disposition du clavier (« [ » demande AltGr en AZERTY) : rotation par pas.
 TEXT_COMMANDS = {"[": "rotate_step_ccw", "]": "rotate_step_cw"}
 # Flèches : direction du déplacement fin (repère machine, Y vers le haut).
@@ -81,6 +87,10 @@ def key_command(event):
     """Commande de l'éditeur d'un raccourci clavier, ou None."""
     control, alt, shift = (Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.AltModifier,
                            Qt.KeyboardModifier.ShiftModifier)
+    if is_control(event) and event.key() in PAREN_COMMANDS:
+        return PAREN_COMMANDS[event.key()]
+    if event.key() in FIT_KEYS and not event.modifiers() & (control | alt):
+        return "zoom_fit"
     if _only(event, control, shift) and event.key() in CONTROL_SHIFT_COMMANDS:
         return CONTROL_SHIFT_COMMANDS[event.key()]
     if _only(event, control, alt) and event.key() in CONTROL_ALT_COMMANDS:
@@ -129,6 +139,9 @@ def command_shortcut(command):
     control_alt = Qt.KeyboardModifier.ControlModifier.value | Qt.KeyboardModifier.AltModifier.value
     sequences += [QKeySequence(control_alt | key.value) for key, name in CONTROL_ALT_COMMANDS.items()
                   if name == command]
+    sequences += [QKeySequence(Qt.KeyboardModifier.ControlModifier.value | key.value)
+                  for key, name in PAREN_COMMANDS.items() if name == command]
+    sequences += [QKeySequence(FIT_KEYS[0].value)] if command == "zoom_fit" else []
     sequences += [QKeySequence(key.value) for key, name in ORDER_COMMANDS.items() if name == command]
     sequences += [QKeySequence(text) for text, name in TEXT_COMMANDS.items() if name == command]
     sequences += [QKeySequence(key.value) for key, name in LETTER_COMMANDS.items() if name == command]

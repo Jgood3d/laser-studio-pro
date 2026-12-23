@@ -1,20 +1,19 @@
-"""Barre d'outils principale, sous le menu.
+"""Barre d'outils principale, sur la rangée de l'en-tête.
 
 La liste des boutons est personnalisable (issue #190) : configuration
-chargée depuis les préférences, reconstruite à la volée. Restent toujours
-présents :
-- le bouton principal « Générer le G-Code » ;
-- le bouton rouge « Arrêt d'urgence » (visible seulement pendant une gravure) ;
-- le bouton de soutien ko-fi, aligné à droite avec le plein écran.
+chargée depuis les préférences, reconstruite à la volée ; au-delà de
+VISIBLE_ACTIONS icônes, la suite va dans un menu « … ». Restent toujours
+présents, alignés à droite : le plein écran et le bouton de soutien ko-fi.
+« Générer le G-Code » n'y est plus : « Graver » calcule tout seul (menu Job, F5, recherche F3).
 """
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
     QMenu,
-    QPushButton,
     QSizePolicy,
     QToolBar,
+    QToolButton,
     QWidget,
 )
 
@@ -27,13 +26,16 @@ from laser_studio.ui.app.menu.toolbar_config import (
 )
 from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeButton
 
+# Icônes montrées dans la barre ; les suivantes vont dans son menu « … ».
+VISIBLE_ACTIONS = 5
+
 
 class AppToolBar(QToolBar):
     """Barre d'outils : raccourcis du menu, image et G-code.
 
     Elle reprend les actions de AppActions (mêmes icône, libellé, raccourci
-    et état que dans le menu) et y ajoute des widgets : le bouton
-    « Générer le G-code » et, tout à droite, le bouton de soutien ko-fi.
+    et état que dans le menu) et y ajoute, tout à droite, le plein écran et
+    le bouton de soutien ko-fi.
     La connexion au graveur est dans le panneau machine (ConnectionPanel).
     """
 
@@ -64,20 +66,24 @@ class AppToolBar(QToolBar):
         self.clear()
         self._action_ids.clear()
 
+        # La barre partage la rangée de l'en-tête : au-delà de VISIBLE_ACTIONS icônes, la suite va dans « … ».
+        more = None
+        shown = 0
         for action_id in action_ids:
             if action_id == SEPARATOR:
-                self.addSeparator()
+                if more is None:
+                    self.addSeparator()
+                else:
+                    more.addSeparator()
                 continue
             action = action_for_id(self._actions, action_id)
             if action is None:
                 continue
-            self.addAction(action)
+            if shown == VISIBLE_ACTIONS:
+                more = self._more_menu()
+            (self if more is None else more).addAction(action)
             self._action_ids[action] = action_id
-
-        # Bouton principal « Générer le G-Code » (toujours présent).
-        self.addWidget(self._generate_button(self._actions))
-
-        self.addSeparator()
+            shown += 1
 
         # Plein écran + soutien du projet, alignés à droite.
         # Si fullscreen est déjà dans la liste personnalisée, on ne le double pas.
@@ -100,22 +106,26 @@ class AppToolBar(QToolBar):
 
     # -- widgets fixes
 
+    def _more_menu(self):
+        """Bouton « … » en fin de barre et son menu, pour les icônes qui ne tiennent pas dans la rangée."""
+        button = QToolButton()
+        button.setText("…")
+        button.setToolTip(tr("toolbar.more"))
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(button)
+        button.setMenu(menu)
+        self.addWidget(button)
+        return menu
+
     @staticmethod
     def _spacer():
         """Espace extensible : pousse les widgets suivants à droite."""
         spacer = QWidget()
+        spacer.setObjectName("toolbar_spacer")         # fond de la barre, pas celui des fenêtres (theme.py)
         spacer.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
         return spacer
-
-    @staticmethod
-    def _generate_button(actions):
-        """Bouton principal « Générer le G-code », avec son libellé."""
-        button = QPushButton(tr("gcode.generate"))
-        button.setProperty("role", "primary")    # couleurs du thème (theme.py)
-        button.clicked.connect(actions.generate_requested)
-        return button
 
     # -- menu contextuel
 

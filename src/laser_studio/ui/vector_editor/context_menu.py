@@ -1,14 +1,19 @@
 """Menu du clic droit sur le canevas vectoriel, selon ce qui est cliqué : en édition des nœuds, les actions des
-nœuds ou segments choisis ; sur une sélection, seulement ce qui s'applique à elle (les entrées moins courantes en
-sous-menus) ; dans le vide, « Ajouter une forme » à l'endroit cliqué, un guide, sélectionner. Chaque entrée émet
-un signal du canevas (traité par VectorEditorController), sauf celles des nœuds, outil du canevas."""
+nœuds ou segments choisis ; sur une sélection, un menu court de huit lignes au plus (add_short_entries) ; dans le
+vide, « Ajouter une forme » à l'endroit cliqué, un guide, sélectionner, les zooms et « Tout supprimer ». Chaque
+entrée émet un signal du canevas (traité par VectorEditorController), sauf celles des nœuds, outil du canevas.
+
+Les autres actions d'une sélection (Tracé, Transformer, Verrouiller, Sélectionner…) ne sont plus au clic droit :
+add_selection_entries les range dans le menu « Plus » de la barre d'édition (tab.py), et la recherche (F3) s'en sert
+pour savoir lesquelles s'appliquent."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QApplication, QMenu
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import GroupObject, RasterObject, SketchObject, SvgPathObject, TextObject
+from laser_studio.models.vector_objects import (GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject,
+                                                TextObject)
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.vector_editor.tools.sketch_edit import KEYS
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_cleanup, path_ops, text_follow
@@ -68,10 +73,7 @@ def build_context_menu(canvas, selected, click_mm):
         return build_nodes_menu(canvas)
     menu = QMenu(canvas)
     if selected:
-        add_selection_entries(menu, canvas, selected)
-        menu.addSeparator()
-        add_select_entries(menu, canvas, selected)
-        _connect(canvas, menu.addAction(tr("ui.vector_delete")), "delete")
+        add_short_entries(menu, canvas, selected)
         return menu
     add_insert_entries(menu, canvas, click_mm)
     if canvas.objects:
@@ -79,6 +81,13 @@ def build_context_menu(canvas, selected, click_mm):
     if any(obj.is_locked() for obj in canvas.objects):
         # Un objet verrouillé ne se clique plus : il se libère d'ici (ou du cadenas de la liste).
         _connect(canvas, menu.addAction(tr("vector.unlock_all")), "unlock_all")
+    menu.addSeparator()
+    for key, name in (("ui.vector_zoom_in", "zoom_in"), ("ui.vector_zoom_out", "zoom_out"),
+                      ("ui.vector_zoom_fit", "zoom_fit"), ("search.cmd.zoom_plate", "zoom_plate")):
+        _connect(canvas, menu.addAction(with_shortcut(tr(key).split(" (")[0], name)), name)
+    if canvas.objects:
+        menu.addSeparator()
+        _connect(canvas, menu.addAction(tr("ui.vector_delete_all")), "delete_all")
     return menu
 
 
@@ -158,6 +167,44 @@ def build_sketch_menu(canvas):
     return menu
 
 
+def add_short_entries(menu, canvas, selected):
+    """Clic droit sur une sélection : Couper, Copier, Coller, Dupliquer, Calque, Ordre, une ligne propre à ce qui
+    est choisi (nœuds, grouper, dégrouper, recadrer ou croquis), Supprimer."""
+    objects = [it.obj for it in selected]
+    single = objects[0] if len(objects) == 1 else None
+
+    def command(key, name):
+        _connect(canvas, menu.addAction(with_shortcut(tr(key), name)), name)
+
+    for key, name in (("vector.cut", "cut"), ("search.cmd.copy", "copy"), ("search.cmd.paste", "paste"),
+                      ("ui.vector_duplicate", "duplicate")):
+        command(key, name)
+    menu.addSeparator()
+    if len(canvas.layer_manager.layers) > 1:
+        layer_menu = menu.addMenu(tr("vector.assign_to_layer"))
+        for layer in canvas.layer_manager.layers:
+            action = layer_menu.addAction(layer_label(layer))
+            action.triggered.connect(lambda _checked=False, lid=layer.id: canvas.layer_requested.emit(lid))
+    order = menu.addMenu(tr("vector.order_menu"))
+    for name in ("raise_top", "raise", "lower", "lower_bottom"):
+        _connect(canvas, order.addAction(with_shortcut(tr(f"vector.{name}"), name)), name)
+    # La ligne qui change avec l'objet.
+    if single is None:
+        command("vector.group", "group")
+    elif isinstance(single, GroupObject):
+        command("vector.ungroup_objects", "ungroup")
+    elif isinstance(single, RasterObject):
+        command("img.crop_tip", "image_crop")
+    elif isinstance(single, SketchObject):
+        command("sketch.edit", "sketch_edit")
+    else:
+        edit_nodes = menu.addAction(with_shortcut(tr("vector.edit_nodes"), "nodes"))
+        edit_nodes.setData("nodes")
+        edit_nodes.triggered.connect(lambda: canvas.nodes.enter(selected[0]))
+    menu.addSeparator()
+    command("ui.vector_delete", "delete")
+
+
 def add_selection_entries(menu, canvas, selected):
     """Entrées qui s'appliquent à la sélection courante, les moins courantes rangées en sous-menus (Tracé,
     Transformer, Ordre, Dupliquer) : chacune émet un signal du canevas, traité par VectorEditorController."""
@@ -225,6 +272,9 @@ def add_selection_entries(menu, canvas, selected):
     if any(isinstance(o, GroupObject) or path_ops.can_ungroup(o) for o in objects):
         command(menu.addAction(with_shortcut(tr("vector.ungroup_objects"), "ungroup")), "ungroup")
 
+    if any(path_ops.can_cut_around(o) for o in objects):
+        command(menu.addAction(tr("vector.cut_around")), "cut_around")
+
     # Tracé : retouches et formes dérivées, seulement celles qui s'appliquent.
     entries = []
     if any(path_ops.can_retouch(o) for o in objects):
@@ -233,9 +283,13 @@ def add_selection_entries(menu, canvas, selected):
         if any(isinstance(o, SvgPathObject) for o in objects):
             entries.append((tr("vector.weld"), "weld"))
     if any(path_ops.can_offset(o) for o in objects):
-        entries += [(tr("vector.offset_path"), "offset"), (tr("vector.stencil_bridges_ellipsis"), "stencil_bridges")]
+        entries += [(tr("vector.offset_path"), "offset"),
+                    *((with_shortcut(tr(f"vector.{name}"), name), name) for name in ("outline_grow", "outline_shrink")),
+                    (tr("vector.stencil_bridges_ellipsis"), "stencil_bridges")]
     if any(path_ops.can_explode(o) for o in objects):
         entries.append((tr("vector.explode_path"), "explode"))
+    if any(isinstance(o, (TextObject, ShapeObject)) for o in objects):
+        entries.append((tr("vector.to_path"), "to_path"))
     kinds = {getattr(o, "shape_type", None) for o in objects}
     if "Ellipse" in kinds:
         entries.append((tr("vector.concentric_ellipsis"), "concentric"))
