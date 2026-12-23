@@ -611,7 +611,7 @@ class MaterialsControllerTests(_QtTest):
 
     def test_selected_material_is_applied_and_saved(self):
         controller, combo = self.make()
-        combo.setCurrentText("Bois")
+        combo.setCurrentIndex(combo.findData("Bois"))
         controller.apply_selected()
         # Matériau complété avec les trois calques de base (gravure, découpe, marquage).
         (applied,) = self.applied
@@ -630,7 +630,8 @@ class MaterialsControllerTests(_QtTest):
             controller.new_material()
         self.assertEqual(combo.currentText(), "Verre")
         self.assertIn("Verre", controller.materials)
-        combo.setCurrentText("Personnalisé")
+        # Choix par le nom interne : le texte affiché est traduit (« Custom » en anglais, comme dans le RPM).
+        combo.setCurrentIndex(combo.findData("Personnalisé"))
         controller.delete_selected()  # interdit
         self.assertIn("Personnalisé", controller.materials)
         with mock.patch.object(
@@ -638,7 +639,7 @@ class MaterialsControllerTests(_QtTest):
             "question",
             return_value=QMessageBox.StandardButton.Yes,
         ):
-            combo.setCurrentText("Verre")
+            combo.setCurrentIndex(combo.findData("Verre"))
             controller.delete_selected()
         self.assertNotIn("Verre", controller.materials)
 
@@ -651,7 +652,7 @@ class MaterialsControllerTests(_QtTest):
         self.assertEqual(combo.currentText(), "Cuir")
         controller.delete_selected()                     # suppression refusée
         self.assertIn("Cuir", controller.materials)
-        combo.setCurrentText("Personnalisé")
+        combo.setCurrentIndex(combo.findData("Personnalisé"))
         controller.delete_selected()                     # le profil par défaut ne se supprime pas
         self.assertEqual(dialogs.kinds(), ["ask_material", "confirm_yes_no", "warning"])
         dialogs.text = None                              # saisie annulée
