@@ -13,7 +13,7 @@ try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.i18n import tr
     from laser_studio.models.layers import LayersModel
-    from laser_studio.models.vector_objects import RasterObject, ShapeObject, TextObject
+    from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, TextObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from PyQt6.QtWidgets import QMenu
     from laser_studio.ui.vector_editor.context_menu import (
@@ -109,6 +109,33 @@ class ContextMenuTests(unittest.TestCase):
         ring.setSelected(True)
         lines = self.top_lines(build_context_menu(self.canvas, [item, ring], (0.0, 0.0)))
         self.assertTrue(lines[6].startswith(tr("vector.group") + " ("))      # « Grouper (Ctrl+G) »
+
+    def test_short_menu_line_follows_the_object(self):
+        """Forme, plusieurs objets, image, groupe : mêmes sept lignes communes, seule la ligne propre change.
+        Aucun des sous-menus retirés (Tracé, Transformer, Sélectionner…) ni le texte de médaille n'y revient."""
+        def commands(items):
+            for it in self.canvas.objects:
+                self.canvas.item_for(it).setSelected(False)
+            for it in items:
+                it.setSelected(True)
+            menu = build_context_menu(self.canvas, items, (0.0, 0.0))
+            self.addCleanup(menu.deleteLater)
+            return [a.data() if a.menu() is None else a.text() for a in menu.actions() if not a.isSeparator()]
+
+        shape = self.canvas.add_object(ShapeObject("Ellipse", 40, 40, layer_id=self.layer))
+        other = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer))
+        raster = RasterObject(width_mm=20, height_mm=20, layer_id=self.layer)
+        raster.set_image(np.zeros((10, 10), np.uint8))
+        image = self.canvas.add_object(raster)
+        group = self.canvas.add_object(GroupObject([ShapeObject("Rectangle", 5, 5, layer_id=self.layer)]))
+        head = ["cut", "copy", "paste", "duplicate", tr("vector.assign_to_layer"), tr("vector.order_menu")]
+        for items, line in (([shape], "nodes"), ([shape, other], "group"), ([image], "image_crop"),
+                            ([group], "ungroup")):
+            self.assertEqual(commands(items), head + [line, "delete"], line)
+        lines = labels(build_context_menu(self.canvas, [image], (0.0, 0.0)))
+        for key in ("vector.path_menu", "vector.transform_menu", "vector.select_menu", "vector.duplicate_menu",
+                    "vector.lock", "vector.medal"):
+            self.assertNotIn(tr(key), lines)
 
     def test_image_menu_crops_without_medal(self):
         raster = RasterObject(width_mm=20, height_mm=20, layer_id=self.layer)

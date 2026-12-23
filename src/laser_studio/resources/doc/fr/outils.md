@@ -215,8 +215,8 @@ de l'aperçu, sans la recalculer.
 
 ## Mettre en page
 
-Ces outils agissent sur les objets de l'éditeur vectoriel (clic droit sur
-le dessin, ou barre d'outils de l'éditeur).
+Ces outils agissent sur les objets de l'éditeur vectoriel : barre d'édition
+en haut du canevas (et son menu **Plus**), ou recherche **F3**.
 
 ### Dupliquer en série
 
@@ -248,7 +248,8 @@ gravure tombe pile sur sa poche.
 
 ### Texte le long d'un objet
 
-Clic droit sur un texte et une forme : **Courber le texte sur le tracé**
+Choisissez un texte et une forme, puis **Plus › Courber le texte sur le tracé**
+(ou F3)
 fait suivre au texte le contour de la forme, par exemple un cercle.
 
 ## Préparer les images
