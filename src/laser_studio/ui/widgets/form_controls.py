@@ -1,8 +1,8 @@
 """Briques des fenêtres de réglages (générateurs) : section repliable, choix en boutons côte à côte, curseur lié
 à un champ numérique. Prêtées aux plugins par plugin_ui."""
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QHBoxLayout, QPushButton, QSlider, QToolButton, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QHBoxLayout, QPushButton, QSlider, QSpinBox, QToolButton,
+                             QVBoxLayout, QWidget)
 
 SPIN_WIDTH = 104             # champ à droite d'un curseur (px)
 
@@ -99,8 +99,9 @@ def with_slider(spin, scale=10):
     slider.setRange(round(spin.minimum() * scale), round(spin.maximum() * scale))
     slider.setValue(round(spin.value() * scale))
     slider.setMinimumWidth(80)
-    # Pas de boucle : un setValue à la même valeur n'émet rien
-    slider.valueChanged.connect(lambda v: spin.setValue(v / scale))
+    # Pas de boucle : un setValue à la même valeur n'émet rien. Un QSpinBox (entiers) refuse un float.
+    integer = isinstance(spin, QSpinBox)
+    slider.valueChanged.connect(lambda v: spin.setValue(round(v / scale) if integer else v / scale))
     spin.valueChanged.connect(lambda v: slider.setValue(round(v * scale)))
     row = QWidget()
     layout = QHBoxLayout(row)

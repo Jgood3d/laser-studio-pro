@@ -124,6 +124,9 @@ class ToolContext:
       éléments créés, vide si l'utilisateur a renoncé ;
     - `busy()` : curseur d'attente pendant un calcul long (gestionnaire de contexte) ;
     - `image_frame()` : (x, y, largeur, hauteur) en mm de l'image du canevas (sélectionnée, ou la seule), ou None ;
+    - `image_picture(max_px=1024)` : cette image, en lecture seule (une copie QImage, au plus `max_px` px de côté),
+      posée dans ce cadre comme sur le canevas (haut de l'image = haut du cadre), ou None ; à demander seulement
+      quand l'outil la montre (la copie coûte) ;
     - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
     - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
       `set_job_offset(x, y)` les change ;
@@ -152,6 +155,13 @@ class ToolContext:
             return self._image_frame()
         except Exception:
             log.warning("Cadre de l'image illisible, outil non calé dessus", exc_info=True)
+            return None
+
+    def image_picture(self, max_px=1024):
+        try:
+            return self.editor.images.picture(max_px)
+        except Exception:
+            log.warning("Image du canevas illisible, outil sans image", exc_info=True)
             return None
 
     def sheet_default(self):

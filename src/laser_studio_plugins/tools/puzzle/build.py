@@ -5,8 +5,10 @@ from . import geometry
 
 
 def request(ctx, saved):
-    # Cadre de l'image du canevas (sélectionnée, ou la seule) : le puzzle se cale dessus.
-    return ctx.layers, ctx.bed_w, ctx.bed_h, saved, ctx.image_frame()
+    # Cadre de l'image du canevas (sélectionnée, ou la seule) : le puzzle se cale dessus. L'image elle-même n'est
+    # copiée que si l'aperçu la montre (la fonction, pas l'image : la fenêtre des générateurs ouvre toutes les pages).
+    frame = ctx.image_frame()
+    return ctx.layers, ctx.bed_w, ctx.bed_h, saved, frame, ctx.image_picture if frame else None
 
 
 def build(ctx, choice):

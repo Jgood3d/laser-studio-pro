@@ -55,18 +55,43 @@ pièces écartées pour vérifier l'assemblage.
 
 ### Générateur de puzzle
 
-**Outils › Générateur de puzzle…** Deux styles de découpe : le puzzle
-classique, à tenons et mortaises, ou une grille ondulée. Choisissez la
-taille et le nombre de pièces en largeur et en hauteur ; la forme des
-tenons (profondeur, largeur du col, variations) se règle finement. Si une
-image est chargée, le puzzle s'ajuste à sa taille : gravez l'image, puis
-découpez le puzzle par-dessus.
+**Outils › Générateur de puzzle…** Les réglages sont rangés en sections,
+qu'un clic sur leur titre replie ou déplie (l'état est retenu) :
+
+- **Taille du puzzle** : largeur et hauteur. Si une image est sur le
+  canevas (sélectionnée, ou la seule), le puzzle prend sa taille et sa place
+  à l'ouverture ; **Caler sur l'image** les reprend après un changement, et
+  « Calé sur l'image » le confirme. Gravez l'image, puis découpez le puzzle
+  par-dessus.
+- **Pièces** : **Par nombre** (24, 48, 100, 300 ou « Autre… »), la grille la
+  plus proche de pièces carrées est calculée et affichée (« Grille 13 × 7 =
+  91 pièces de 9,2 × 9,3 mm » : le nombre réel peut différer un peu du
+  nombre demandé) ; ou **Colonnes × lignes**, au choix. À la première
+  ouverture, le puzzle compte environ 24 pièces.
+- **Forme des pièces** : style **Classique** (pièces à ergots) ou
+  **Ondulé** (grille sans ergot). La taille des ergots, la largeur de leur
+  tête et celle du col se règlent au curseur, en % du plus petit côté d'une
+  pièce : la forme reste la même quand la grille change. **Irrégularité**
+  décale les ergots le long des côtés et fait varier leur taille (0 % : tous
+  pareils et centrés). **Tirage** est le numéro du puzzle : mêmes réglages et
+  même tirage donnent le même puzzle, pour refaire une pièce perdue ;
+  **Autre tirage** en propose un autre.
+- **Découpe et position** (repliée au départ) : calque de découpe, largeur
+  du trait du laser (le contour extérieur est agrandi de la moitié du trait,
+  pour que le puzzle fini ait la taille demandée) et position X / Y.
+
+**Réinitialiser** remet le nombre de pièces, la forme, l'irrégularité et le
+trait par défaut ; la taille, la position, le tirage et le calque restent.
 
 L'aperçu montre le puzzle entier, tel qu'il sera découpé : le contour en
 rouge, les coupes entre pièces en bleu. Sous l'aperçu, le nombre de pièces,
 la taille d'une pièce et celle du puzzle. Zoomez avec les boutons − et +, la
 molette ou Ctrl++ / Ctrl+-, déplacez la vue en la faisant glisser ;
-« Cadrer » ou un double-clic revient au puzzle entier. Un réglage
+« Cadrer » ou un double-clic revient au puzzle entier. Avec une image sur le
+canevas, **Image dessous** la montre sous la découpe : vous voyez où passent
+les coupes sur la photo. **Numéros** numérote les pièces, de gauche à droite
+et de haut en bas ; les numéros ne sont que dans l'aperçu, ils ne sont pas
+gravés. Un réglage
 impossible (des pièces de moins de 3 mm, par exemple) encadre le champ en
 cause en rouge, l'aperçu dit quoi corriger et « Importer » reste grisé
 jusqu'à la correction. « Importer » pose exactement le puzzle de

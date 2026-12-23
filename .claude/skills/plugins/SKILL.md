@@ -103,7 +103,9 @@ un module qui charge Qt, numpy ou PIL s'importe **dans la fonction** (comme
 
 Ce que l'application prête à `build` (`ToolContext`, argument `ctx`) :
 `layers`, `bed_w`, `bed_h`, `dialogs`, `import_objects(objets,
-keep_position=False)`, `busy()`, `image_frame()`, `sheet_default()`,
+keep_position=False)`, `busy()`, `image_frame()`, `image_picture(max_px=1024)` (l'image du canevas
+en lecture seule : une copie QImage posée dans le cadre de `image_frame()`, ou None ; à demander seulement
+quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), `sheet_default()`,
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
 `nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
