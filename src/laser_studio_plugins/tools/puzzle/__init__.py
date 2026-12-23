@@ -20,7 +20,9 @@ def _dialog(parent, layers, bed_w, bed_h, saved, target):
 
 
 def _choice(d):
-    return SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings())
+    # « Importer » reprend le puzzle de l'aperçu s'il est à jour (même graine : c'est de toute façon le même)
+    return SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings(),
+                           result=d.preview_result())
 
 
 PLUGIN = ToolPlugin("puzzle", "ui.vector_puzzle_generator", "menu.tools.puzzle", "games-config-board",

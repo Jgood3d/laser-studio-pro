@@ -13,7 +13,8 @@ def build(ctx, choice):
     """Les pièces sur le calque de découpe, calées sur l'image s'il y en a une."""
     params = choice.params
     try:
-        result = geometry.build_puzzle(params, with_pieces=False)   # les pièces fermées ne servent qu'à l'aperçu
+        # Le puzzle de l'aperçu, déjà calculé ; sinon le même, refait (les pièces fermées ne servent pas ici)
+        result = getattr(choice, "result", None) or geometry.build_puzzle(params, with_pieces=False)
     except geometry.PuzzleError as e:
         ctx.dialogs.warning(tr("puzzle.title"), generator_error_text("puzzle", e))
         return
@@ -29,7 +30,7 @@ def build(ctx, choice):
     if not ctx.import_objects(objects, keep_position=True):
         return
     ctx.dialogs.notify(tr("puzzle.done").format(
-        nx=params.nx, ny=params.ny, w=params.width, h=params.height, count=len(result.pieces)))
+        nx=params.nx, ny=params.ny, w=params.width, h=params.height, count=params.nx * params.ny))
 
 
 def to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
