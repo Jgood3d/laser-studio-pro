@@ -74,6 +74,24 @@ class FontCombo(Combo):
         return types.SimpleNamespace(family=lambda: "DejaVu Sans")
 
 
+class LayerPicker(Combo):
+    """LayerPicker de plugin_ui en factice (le vrai est une QComboBox, impossible sans QApplication quand ce fichier
+    tourne seul, comme dans le %check du RPM) : même choix du calque, sans mémoire dans les préférences."""
+
+    def __init__(self, layers, role, saved_id=None, parent=None):
+        super().__init__()
+        for layer in layers:
+            self.addItem(layer.name, layer.id)
+        index = self.findData(saved_id) if saved_id else -1
+        if index < 0:
+            mode = {"cut": "cut", "engrave": "engrave_fill"}.get(role)
+            index = next((i for i, layer in enumerate(layers) if layer.mode == mode), 0)
+        self.setCurrentIndex(index)
+
+    def layer_id(self):
+        return self.currentData()
+
+
 class Check(W):
     def __init__(self, *a, **k):
         super().__init__(*a)
@@ -168,6 +186,7 @@ def load_dialog_module():
             sys.modules.pop(name, None)
         module = importlib.import_module(f"{box}.dialog")
         module.FontComboBox = FontCombo                # liste des polices de plugin_ui : factice elle aussi
+        module.LayerPicker = LayerPicker               # liste des calques de plugin_ui : factice aussi
         page_state = module.PageState                  # vrai QObject : la fenêtre factice ne peut être son parent
         module.PageState = lambda _parent, **kw: page_state(**kw)
         module.preview_module = sys.modules[f"{box}.preview"]

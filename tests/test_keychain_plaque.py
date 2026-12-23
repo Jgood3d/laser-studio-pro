@@ -99,6 +99,8 @@ class NameKeychainPlateTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1] + ["-platform", "offscreen"])
+        from laser_studio.ui.fonts import load_bundled_fonts
+        load_bundled_fonts()  # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
 
     def build(self, text="Emma", family="Rubik", **kw):
         return kg.build_keychain(kg.KeychainParams(text=text, **kw), family, True, False)

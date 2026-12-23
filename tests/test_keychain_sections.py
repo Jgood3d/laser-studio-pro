@@ -30,6 +30,8 @@ class KeychainSectionsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        from laser_studio.ui.fonts import load_bundled_fonts
+        load_bundled_fonts()  # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
         from laser_studio import plugin_loader
         plugin_loader.tool_plugins()                           # textes du porte-clés (texts.py du plugin)
 

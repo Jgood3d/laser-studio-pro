@@ -27,6 +27,8 @@ class KeychainDialogTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        from laser_studio.ui.fonts import load_bundled_fonts
+        load_bundled_fonts()  # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
 
     def setUp(self):
         self.threads = []
