@@ -30,6 +30,7 @@ LAYER_SETTING_CASTS = (
     ("ramp_power", float),
     ("air", bool),
     ("scan_angle", float),
+    ("by_object", bool),
 )
 
 

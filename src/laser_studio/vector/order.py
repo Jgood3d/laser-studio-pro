@@ -142,3 +142,61 @@ def split_into_pieces(layers_data):
                 pieces[piece_of([poly])][lid]["polygons"].append(poly)
     order = sorted(range(rest), key=lambda k: (round(boxes[k][1], 1), boxes[k][0])) + [rest]
     return [pieces[k] for k in order if any(d["polygons"] for d in pieces[k].values())]
+
+
+MAX_BATCH_ORDER = 3000      # au-delà, l'ordre se fait par rangées (le plus proche voisin devient trop long)
+
+
+def object_batches(groups):
+    """Gravure objet par objet : `groups` (un groupe de contours par objet, voir gcode.vector) -> liste de lots, un
+    lot par objet ou par paquet d'objets qui se touchent (boîtes englobantes qui se chevauchent : ils sont balayés
+    ensemble, pour que leur recouvrement reste une union et non un vide). Les lots sont dans l'ordre de passage : on
+    part du plus bas à gauche, puis chaque fois du lot le plus proche du précédent."""
+    boxes = []
+    for group in groups:
+        pts = [p for poly in group for p in poly]
+        if pts:
+            boxes.append((_bbox(pts), group))
+    if not boxes:
+        return []
+    parent = list(range(len(boxes)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    by_x = sorted(range(len(boxes)), key=lambda i: boxes[i][0][0])
+    active = []                                        # boîtes dont le x_max n'est pas encore dépassé
+    for i in by_x:
+        x0, y0, _x1, y1 = boxes[i][0]
+        active = [j for j in active if boxes[j][0][2] >= x0]
+        for j in active:
+            if boxes[j][0][1] <= y1 and y0 <= boxes[j][0][3]:
+                parent[find(i)] = find(j)
+        active.append(i)
+    clusters = {}
+    for i in range(len(boxes)):
+        clusters.setdefault(find(i), []).append(i)
+    batches = []
+    for members in clusters.values():
+        members.sort()
+        xs0 = [boxes[i][0][0] for i in members]
+        ys0 = [boxes[i][0][1] for i in members]
+        xs1 = [boxes[i][0][2] for i in members]
+        ys1 = [boxes[i][0][3] for i in members]
+        batches.append(((min(xs0), min(ys0), max(xs1), max(ys1)), [boxes[i][1] for i in members]))
+    if len(batches) > MAX_BATCH_ORDER:
+        batches.sort(key=lambda b: (round(b[0][1], 1), b[0][0]))
+        return [b[1] for b in batches]
+    remaining = sorted(batches, key=lambda b: (round(b[0][1], 1), b[0][0]))
+    ordered = [remaining.pop(0)]
+    while remaining:
+        checkpoint()
+        px, py = (ordered[-1][0][0] + ordered[-1][0][2]) / 2.0, (ordered[-1][0][1] + ordered[-1][0][3]) / 2.0
+        nearest = min(range(len(remaining)), key=lambda k: (
+            ((remaining[k][0][0] + remaining[k][0][2]) / 2.0 - px) ** 2
+            + ((remaining[k][0][1] + remaining[k][0][3]) / 2.0 - py) ** 2))
+        ordered.append(remaining.pop(nearest))
+    return [b[1] for b in ordered]

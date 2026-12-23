@@ -38,6 +38,7 @@ class LayerManagerWidget(QWidget):
         ("line_interval", "layers.detail.fill_step", (ENGRAVE_MODE,)),
         ("scan_angle", "layers.detail.scan_angle", (ENGRAVE_MODE,)),
         ("overscan", "layers.detail.overscan", (ENGRAVE_MODE,)),
+        ("by_object", "layers.detail.by_object", (ENGRAVE_MODE,)),
         ("tabs", "layers.detail.tabs", (CUT_MODE,)),
         ("tab_width", "layers.detail.tab_width", (CUT_MODE,)),
         ("kerf", "layers.detail.kerf", (CUT_MODE,)),
@@ -312,6 +313,13 @@ class LayerManagerWidget(QWidget):
         chk_air.stateChanged.connect(lambda v, i=lid: self._set(i, "air", bool(v)))
         editors["air"] = chk_air
 
+        # Gravure objet par objet (gravure remplie seulement).
+        chk_by_object = QCheckBox()
+        chk_by_object.setChecked(layer.by_object)
+        chk_by_object.setToolTip(tr("layers.by_object_tip"))
+        chk_by_object.stateChanged.connect(lambda v, i=lid: self._set(i, "by_object", bool(v)))
+        editors["by_object"] = chk_by_object
+
         chk_enabled = QCheckBox()
 
         chk_enabled.setChecked(layer.enabled)
@@ -422,7 +430,8 @@ class LayerManagerWidget(QWidget):
                     idx = widget.findData(value)
                     if idx >= 0 and idx != widget.currentIndex():
                         widget.setCurrentIndex(idx)
-                elif key in ("line_interval_linked", "enabled", "overscan", "tabs", "kerf", "lead", "ramp", "air"):
+                elif key in ("line_interval_linked", "enabled", "overscan", "tabs", "kerf", "lead", "ramp", "air",
+                             "by_object"):
                     if widget.isChecked() != value:
                         widget.setChecked(value)
                 elif widget.value() != value:
@@ -433,6 +442,8 @@ class LayerManagerWidget(QWidget):
                 editors["overscan"].setEnabled(value == ENGRAVE_MODE)
             if key == "mode" and "scan_angle" in editors:
                 editors["scan_angle"].setEnabled(value == ENGRAVE_MODE)
+            if key == "mode" and "by_object" in editors:
+                editors["by_object"].setEnabled(value == ENGRAVE_MODE)
             if key in ("mode", "tabs") and "tabs" in editors:
                 is_cut = layer.mode == CUT_MODE
                 editors["tabs"].setEnabled(is_cut)

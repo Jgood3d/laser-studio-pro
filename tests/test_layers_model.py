@@ -271,7 +271,8 @@ class LayerDetailsPanelTests(unittest.TestCase):
     def test_only_the_settings_of_the_mode_are_shown(self):
         model, widget = self.make()
         fill, cut = model.layers[0], model.layers[1]                 # calques de base : gravure, découpe
-        self.assertEqual(self.shown(widget, fill.id), {"line_interval", "scan_angle", "overscan", "laser_cmd", "air"})
+        self.assertEqual(self.shown(widget, fill.id),
+                         {"line_interval", "scan_angle", "overscan", "by_object", "laser_cmd", "air"})
         self.assertEqual(self.shown(widget, cut.id), {"tabs", "tab_width", "kerf", "lead", "ramp", "laser_cmd", "air"})
         model.update(cut.id, mode="perforate")              # changement de mode : le volet suit
         self.assertEqual(self.shown(widget, cut.id), {"perf_dash", "perf_gap", "ramp", "laser_cmd", "air"})
