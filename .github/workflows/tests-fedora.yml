@@ -1,0 +1,44 @@
+name: Tests Fedora
+
+# La suite de tests dans l'image Fedora publiée par image-fedora.yml (Python 3.14 de Fedora, Qt hors
+# écran) : voit ce que la CI Ubuntu ne voit pas (polices, bibliothèques, Python plus récent).
+#
+# Workflow à part de tests.yml, et non bloquant tant qu'il n'est pas rendu obligatoire dans la
+# protection des branches : tests.yml est aussi appelé par release.yml, qui ne donne pas le droit
+# packages: read nécessaire pour tirer l'image.
+#
+# Éteint tant que l'image n'existe pas : il ne tourne que si la variable de dépôt TESTS_FEDORA vaut
+# « true » (Settings > Secrets and variables > Actions > Variables), à créer après la première
+# publication de l'image (lancer « Image Fedora des tests » à la main).
+on:
+  push:
+    branches: [Dev, main]
+  pull_request:
+    branches: [Dev, main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  tests-fedora:
+    if: vars.TESTS_FEDORA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read           # tirer l'image, même si le paquet ghcr.io reste privé
+    container:
+      image: ghcr.io/jgood3d/laser-studio-pro-tests:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      # root : actions/checkout écrit dans le dossier de travail monté par le runner, qui n'appartient
+      # pas à l'utilisateur « testeur » de l'image.
+      options: --user root
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Tests
+        run: python tools/run_tests.py --strict
