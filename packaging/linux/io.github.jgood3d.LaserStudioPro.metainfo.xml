@@ -91,6 +91,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="3.0.7" date="2026-12-23">
+      <description>
+        <p>The G-Code is now computed automatically when opening the Engrave page, and an outdated G-Code is never sent. The editor toolbar follows the selected object, the key ring, puzzle and generators windows are redesigned and keep their settings, each material profile can have its own preview colors, and a new documentation website gathers installation, guide and help. F7 and F8 pause and resume engravings again.</p>
+      </description>
+    </release>
     <release version="3.0.6" date="2026-12-20">
       <description>
         <p>Engravers without a Z axis, such as the Longer Ray5, stay connected, and nothing is sent to the engraver after an emergency stop. A single launch button on the Engrave page leads from connecting to starting, and also resumes an interrupted job. The header shows the state of the engraver and the emergency stop, and F3 finds any action by its name. The vector editor gains scissors and Blender-like keys for node editing, SVG import is more faithful, and large drawings and photos respond much faster. The library adds four models, adjustable dimensions and a spot for your own picture. Diagnostic logs no longer contain Wi-Fi passwords or other personal data.</p>
