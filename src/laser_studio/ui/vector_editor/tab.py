@@ -30,7 +30,7 @@ from laser_studio.models.vector_objects import GroupObject, TextObject
 from laser_studio.models.materials import material_label
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.context_menu import add_select_entries, add_selection_entries
-from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint
+from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint, _without_emoji
 from laser_studio.ui.vector_editor.tools.snapping import RADIUS_PX
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon, scissors_icon
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
@@ -544,7 +544,9 @@ class VectorEditorTab(QWidget):
         # Édition de la sélection : nom écrit sans raccourci (l'infobulle le donne).
         edit_actions = self._actions(EDIT_ACTIONS, lambda name, key, icon: self._action(
             tr(key).split(" (")[0], tr(key), name, icon))
-        edit_actions[0].setToolTip(tr("ui.vector_generators_tip"))
+        # Liste faite depuis les plugins : un outil ajouté ou retiré y est aussitôt.
+        edit_actions[0].setToolTip("\n• ".join([tr("ui.vector_generators_tip"),
+                                               *(_without_emoji(tr(tool.title)) for tool in tool_plugins())]))
         # Nom court dans la barre (« Modifier la sélection » en infobulle) : avec le zoom et la vue laser, la barre
         # tient à 1366 px pour deux objets choisis.
         edit_actions[EDIT_ACTIONS.index(("edit", "ui.vector_edit_selection", "document-edit"))].setText(

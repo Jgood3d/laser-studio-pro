@@ -132,10 +132,8 @@ class PuzzleInterfaceTest(unittest.TestCase):
         dialog = self.open({"style": "Organique", "w": 150.0, "h": 90.0, "tab_depth": 0.28, "pos_random": 0.0,
                             "jitter": 0.0, "kerf": 0.3, "cols": 9, "rows": 3})
         layer = dialog.cut_layer_id()
-        reset = [b for b in dialog.buttons.buttons()
-                 if dialog.buttons.buttonRole(b) == dialog.buttons.ButtonRole.ResetRole][0]
-        self.assertEqual(reset.text(), tr("puzzle.reset"))
-        reset.click()
+        self.assertEqual(dialog.page_state.reset_tip, tr("puzzle.reset_tip"))   # infobulle du bouton du pied
+        dialog.reset_settings()                                                  # « Réinitialiser » du pied commun
         params = dialog.params()
         self.assertEqual(dialog.combo_pieces_mode.currentData(), "count")
         self.assertEqual((params.nx, params.ny), pg.grid_for_count(24, 150.0, 90.0))

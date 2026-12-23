@@ -25,7 +25,7 @@ try:
     from laser_studio_plugins.tools.box import geometry as box_generator
     from laser_studio_plugins.tools.keychain import generator as keychain_generator
     from laser_studio_plugins.tools.keychain import image as keychain_image
-    from job_fakes import FakeDialogs
+    from job_fakes import FakeDialogs, memory_preferences
 except ImportError:  # PyQt6 manquant
     GeneratorsController = None
 
@@ -75,6 +75,8 @@ class GeneratorsTests(unittest.TestCase):
         self.assertFalse(thread.is_alive())
 
     def make(self, **answers):
+        # Le contrôleur enregistre réglages, dernier outil et taille de fenêtre : jamais chez l'utilisateur.
+        self.prefs = memory_preferences(self)["UIConfig"].values
         if getattr(self, "layers", None) is None:      # LayoutTests emprunte make() sans passer par setUp
             self.layers = LayersModel()
             self.cut = self.layers.layers[0].id
@@ -224,7 +226,7 @@ class GeneratorsTests(unittest.TestCase):
         seen = {}
 
         class Forms(FakeForms):
-            def generators(self, start, requests):
+            def generators(self, start, requests, **_close):
                 seen.update(requests)
                 return
         self.make()
@@ -241,7 +243,7 @@ class GeneratorsTests(unittest.TestCase):
         seen = {}
 
         class Forms(FakeForms):
-            def generators(self, start, requests):
+            def generators(self, start, requests, **_close):
                 seen.update(requests)
                 return
         self.make()
@@ -264,7 +266,7 @@ class GeneratorsTests(unittest.TestCase):
         seen = {}
 
         class Forms(FakeForms):
-            def generators(self, start, requests):
+            def generators(self, start, requests, **_close):
                 seen.update(requests)
                 return
         self.make()
@@ -297,7 +299,7 @@ class GeneratorsTests(unittest.TestCase):
 
     def test_one_window_for_the_four_generators_reopens_on_the_last_one(self):
         class Forms(FakeForms):
-            def generators(self, start, requests):
+            def generators(self, start, requests, **_close):
                 self.opened.append((start, sorted(requests)))
                 return self.answers.get("generators")
         params = box_generator.BoxParams(width=60, depth=40, height=30, lid=False)
@@ -313,6 +315,70 @@ class GeneratorsTests(unittest.TestCase):
         kinds = ["box", "coaster", "garland", "keychain", "library", "ornament", "puzzle"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
         self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
+
+    def _closing_forms(self, current, page_settings, geometry=b"geo", answer=None):
+        """Fenêtre fermée par l'utilisateur sur `current` (Annuler, Échap, croix si `answer` est None)."""
+        class Forms(FakeForms):
+            def generators(self, start, requests, geometry=None, on_close=None, fresh=None):
+                self.opened.append((start, requests, geometry))
+                self.fresh = fresh
+                on_close(current, page_settings, closing_geometry)
+                return answer
+        closing_geometry = geometry
+        self.forms = Forms()
+        self.generators.forms = self.forms
+        return self.forms
+
+    def test_cancelled_window_keeps_every_setting_until_the_next_launch(self):
+        self.make()
+        self._closing_forms("keychain", {"keychain": {"text": "Emma"}, "puzzle": {"cols": 7}})
+        self.generators.open_generators("puzzle")                       # regarde le porte-clés, puis Annuler
+        self.assertEqual(self.document.objects, [])
+        # Nouveau lancement : nouveau contrôleur, mêmes préférences.
+        self.generators = GeneratorsController(self.editor, self.layout, self.forms)
+        forms = self._closing_forms("keychain", {})
+        self.generators.open_generators()
+        start, requests, geometry = forms.opened[0]
+        self.assertEqual(start, "keychain")                             # dernier outil affiché, sans import
+        self.assertEqual(geometry, b"geo")                              # taille et position de la fenêtre
+        self.assertEqual(requests["keychain"][1], {"text": "Emma"})
+        self.assertEqual(requests["puzzle"][3], {"cols": 7})
+
+    def test_imported_settings_are_kept_too(self):
+        params = box_generator.BoxParams(width=60, depth=40, height=30, lid=False)
+        self.make()
+        choice = SimpleNamespace(params=params, cut_layer=self.cut, engrave_layer=None, decors=[],
+                                 settings={"w": 60})
+        self._closing_forms("box", {}, answer=("box", choice))
+        self.generators.open_generators("box")
+        self.assertEqual(len(self.document.objects), 5)
+        self.assertEqual(self.prefs["generators/settings/box"], '{"w": 60}')
+
+    def test_unreadable_or_old_preferences_are_ignored(self):
+        self.make()
+        self.prefs.update({"generators/settings/box": "{pas du json", "generators/settings/puzzle": "[1, 2]",
+                           "generators/settings/garland": 3, "generators/last": "outil-disparu"})
+        self.generators = GeneratorsController(self.editor, self.layout, self.forms)
+        forms = self._closing_forms("box", {"garland": {"bad": {1, 2}}}, geometry=None)
+        self.generators.open_generators()
+        start, requests, _geometry = forms.opened[0]
+        self.assertNotEqual(start, "outil-disparu")
+        self.assertIsNone(requests["box"][3])
+        self.assertIsNone(requests["puzzle"][3])
+        self.assertIsNone(requests["garland"][1])
+        # Réglages qui ne s'écrivent pas en JSON (un ensemble) : gardés pour la session, rien d'écrit.
+        self.assertEqual(self.generators.saved_settings("garland"), {"bad": {1, 2}})
+        self.assertEqual(self.prefs["generators/settings/garland"], 3)
+        self.assertNotIn("generators/geometry", self.prefs)
+
+    def test_page_refused_saved_settings_gets_fresh_arguments(self):
+        self.make()
+        self.prefs["generators/settings/garland"] = '{"text": "Emma"}'
+        forms = self._closing_forms("garland", {})
+        self.generators.open_generators("garland")
+        self.assertEqual(forms.opened[0][1]["garland"][1], {"text": "Emma"})
+        self.assertIsNone(forms.fresh("garland")[1])                   # mêmes arguments, sans les réglages
+        self.assertIsNone(self.generators.saved_settings("garland"))
 
     def test_tool_without_request_has_no_page_and_says_why(self):
         """Bibliothèque vide : pas de page ; demandée directement, son message `unavailable`, sans fenêtre."""

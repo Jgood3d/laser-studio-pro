@@ -3,13 +3,12 @@ from __future__ import annotations
 
 import os
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
-    QDialogButtonBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -25,11 +24,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from laser_studio.plugin_api import MODE_CUT, generator_error_text, get_logger, tr
+from laser_studio.plugin_api import generator_error_text, get_logger, tr
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, add_csv_button, double_spin, fit_scroll_width, int_spin,
-    layer_label,
-    texture_from_pil,
+    TEXT_FONT, FontComboBox, LayerPicker, PageState, Plate3DPanel, add_csv_button, double_spin, fit_scroll_width,
+    int_spin, texture_from_pil, theme_color,
 )
 
 from . import generator as cg
@@ -116,7 +114,8 @@ class CoasterPreview(QWidget):
     def paintEvent(self, _event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), QColor("#2b303b"))
+        background = theme_color("canvas", "#1a1d24")      # fond du thème, comme la boule et le porte-clés
+        p.fillRect(self.rect(), background)
         if self.result is None:
             p.setPen(QColor("#8b93a7"))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, tr("coaster.preview_empty"))
@@ -222,7 +221,7 @@ class CoasterPreview(QWidget):
             # plaque
             draw_polys(base[:1], QPen(QColor("#c4a574"), 1.5), QColor("#d4b896"))
             if len(base) > 1:
-                draw_polys(base[1:], QPen(QColor("#2b303b"), 1.0), QColor("#2b303b"))
+                draw_polys(base[1:], QPen(background, 1.0), background)     # trous : le fond se voit
             # image en filigrane (raster ou simple aperçu de placement)
             draw_image_on(res, clip)
             # art vectoriel puis texte par-dessus
@@ -264,10 +263,12 @@ DEFAULT_SETTINGS = {
 
 
 class CoasterGeneratorDialog(QDialog):
-    ok_text_changed = pyqtSignal()           # texte du bouton OK changé (« Poser la planche »)
-
     def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None):
         super().__init__(parent)
+        # Pas de boutons à elle : « Importer » (« Poser la planche »), « Réinitialiser » et l'erreur sont dans le
+        # pied de la fenêtre des générateurs, qui lit page_state.
+        self.page_state = PageState(self)
+        self._error_text = ""
         self.setWindowTitle(tr("coaster.title"))
         self.resize(900, 600)
         self.layers = layers or []
@@ -421,7 +422,6 @@ class CoasterGeneratorDialog(QDialog):
 
         # Planche : plusieurs modèles (texte / image / les deux), comme les porte-clés
         self._sheet = []
-        self._ok_text = ""
         self.sheet_box = QWidget()
         sheet_col = QVBoxLayout(self.sheet_box)
         sheet_col.setContentsMargins(0, 0, 0, 0)
@@ -453,21 +453,8 @@ class CoasterGeneratorDialog(QDialog):
         form.addRow(tr("coaster.sheet"), self.sheet_box)
 
         # Layers
-        self.combo_cut_layer = QComboBox()
-
-        self.combo_engrave_layer = QComboBox()
-        cut_idx = eng_idx = 0
-        for i, layer in enumerate(self.layers):
-            lbl = layer_label(layer)
-            self.combo_cut_layer.addItem(lbl, layer.id)
-            self.combo_engrave_layer.addItem(lbl, layer.id)
-            if layer.mode == MODE_CUT:
-                cut_idx = i
-            elif layer.mode == ENGRAVE_MODE:
-                eng_idx = i
-        if self.layers:
-            self.combo_cut_layer.setCurrentIndex(cut_idx)
-            self.combo_engrave_layer.setCurrentIndex(eng_idx)
+        self.combo_cut_layer = LayerPicker(self.layers, "cut")
+        self.combo_engrave_layer = LayerPicker(self.layers, "engrave")
         form.addRow(tr("coaster.cut_layer"), self.combo_cut_layer)
         form.addRow(tr("coaster.engrave_layer"), self.combo_engrave_layer)
 
@@ -484,17 +471,6 @@ class CoasterGeneratorDialog(QDialog):
         scroll.setWidget(form_host)
         fit_scroll_width(scroll)
         left.addWidget(scroll, 1)
-
-        btn_reset = QPushButton(tr("coaster.reset"))
-        btn_reset.clicked.connect(self._reset_settings)
-        left.addWidget(btn_reset)
-
-        self.buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        self.buttons.accepted.connect(self.accept)
-        self.buttons.rejected.connect(self.reject)
-        left.addWidget(self.buttons)
         self._refresh_sheet()
 
         # Aperçu Plan / 3D (comme les porte-clés)
@@ -505,10 +481,6 @@ class CoasterGeneratorDialog(QDialog):
         lay_flat.setContentsMargins(0, 0, 0, 0)
         lay_flat.addWidget(QLabel(tr("coaster.preview")))
         lay_flat.addWidget(self.preview, 1)
-        self.lbl_error = QLabel()
-        self.lbl_error.setWordWrap(True)
-        self.lbl_error.setStyleSheet("color: #e06c75;")
-        lay_flat.addWidget(self.lbl_error)
         self.lbl_warning = QLabel()
         self.lbl_warning.setWordWrap(True)
         self.lbl_warning.setStyleSheet("color: #d19a66;")
@@ -680,18 +652,16 @@ class CoasterGeneratorDialog(QDialog):
         self._sync_ok_for_sheet()
 
     def _sync_ok_for_sheet(self):
-        buttons = getattr(self, "buttons", None)
-        if buttons is None:
-            return
-        ok = buttons.button(QDialogButtonBox.StandardButton.Ok)
-        if not self._ok_text:
-            self._ok_text = ok.text()
-        if self._sheet:
-            ok.setText(tr("coaster.sheet.ok_place"))
-            ok.setEnabled(True)
-        else:
-            ok.setText(self._ok_text)
-        self.ok_text_changed.emit()            # la fenêtre des générateurs reprend ce texte
+        """« Importer » dit « Poser la planche » quand la planche a des modèles ; grisé sur une erreur des réglages,
+        sauf si une planche est prête (elle ne dépend pas des réglages affichés)."""
+        self.page_state.update(import_text=tr("coaster.sheet.ok_place") if self._sheet else "",
+                               ready=bool(self._sheet) or not self._error_text)
+
+    def _show_error(self, message):
+        """Erreur des réglages (ou "" : plus d'erreur) : dans le pied de la fenêtre des générateurs."""
+        self._error_text = message
+        self.page_state.update(status=message, level="error" if message else "")
+        self._sync_ok_for_sheet()
 
     def sheet_entries(self):
         if self._sheet:
@@ -800,7 +770,9 @@ class CoasterGeneratorDialog(QDialog):
             **(self.panel_3d.settings() if hasattr(self, "panel_3d") else {}),
         }
 
-    def _reset_settings(self):
+    def reset_settings(self):
+        """« Réinitialiser » (pied de la fenêtre des générateurs) : forme, texte, image et exemplaires par défaut. Les
+        textes, le fichier image, les modèles de la planche et les calques restent."""
         d = DEFAULT_SETTINGS
         self._select(self.combo_shape, d["shape"])
         self.spin_size.setValue(d["size_mm"])
@@ -840,23 +812,22 @@ class CoasterGeneratorDialog(QDialog):
             result = cg.build_coaster(self.params(), family, bold, italic)
             self.preview.set_result(result)
             self._last_result = result
-            self.lbl_error.clear()
+            self._show_error("")
             self.lbl_warning.setText("\n".join(coaster_warning_text(w) for w in cg.collect_warnings(result)))
             self._dirty_3d = True
             self._show_3d_if_needed()
-            self._sync_ok_for_sheet()
         except cg.CoasterError as e:
             self.preview.set_result(None)
             self._last_result = None
             msg = generator_error_text("coaster", e)
-            self.lbl_error.setText(msg)
+            self._show_error(msg)
             self.lbl_warning.clear()
             if hasattr(self, "panel_3d"):
                 self.panel_3d.set_message(msg)
         except Exception as e:
             self.preview.set_result(None)
             self._last_result = None
-            self.lbl_error.setText(str(e))
+            self._show_error(str(e))
             self.lbl_warning.clear()
             if hasattr(self, "panel_3d"):
                 self.panel_3d.set_message(str(e))

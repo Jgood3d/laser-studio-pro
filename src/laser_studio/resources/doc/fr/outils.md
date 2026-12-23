@@ -13,205 +13,54 @@ mise en page s'ouvrent depuis l'éditeur vectoriel.
 
 ## Créer une pièce
 
-### Bibliothèque de modèles
+La bibliothèque de modèles et les générateurs ont chacun leur page :
 
-**Outils › Bibliothèque…**
-(ou le bouton du canevas vide) : la première page de la fenêtre
-des générateurs. Des modèles prêts à graver, rangés par catégorie : médailles,
-porte-clefs, totems, boules de Noël… Un double-clic ouvre la fiche du
-modèle : choisissez ses options (forme, motif…), modifiez ses textes
-(contenu, police, taille) et, quand le modèle réserve une zone pour une
-image (l'horloge, par exemple), cliquez sur **Choisir une image…**, puis cadrez-la :
-faites-la glisser, zoomez à la molette ou au curseur, double-clic pour
-recentrer. Seule la partie visible dans la zone est gravée, à l'intérieur de
-sa forme ; une fois importée, c'est une image gravée comme les autres (tramage,
-luminosité et contraste se règlent dans l'éditeur). L'aperçu suit vos choix.
-La fiche passe en **plein écran** (bouton ou F11 ; Échap pour en sortir), et ses
-réglages défilent quand ils ne tiennent pas dans la fenêtre.
-**Importer** le place dans l'éditeur.
+- [Bibliothèque de modèles](outil-bibliotheque.md) : modèles prêts à graver ;
+- [Boîte](outil-boite.md) : boîte à encoches sur mesure ;
+- [Puzzle](outil-puzzle.md) : à découper, sur une photo ;
+- [Boule de Noël](outil-boule-de-noel.md) : boule avec prénom et motifs ;
+- [Porte-clés](outil-porte-cles.md) : prénom ou image, en série ;
+- [Dessous de verre](outil-dessous-de-verre.md) : rond ou carré, texte ou
+  image ;
+- [Guirlande / Prénom](outil-guirlande.md) : lettres à suspendre ou à poser.
 
-La bibliothèque et les quatre générateurs (boîte, puzzle, boule de Noël,
-porte-clés) partagent une fenêtre : leur liste à gauche, les réglages au
-milieu et l'aperçu à droite. Le menu **Outils** l'ouvre sur le générateur choisi ;
-le bouton **Générateurs** en tête de la barre d'édition de l'éditeur vectoriel,
-sur le dernier utilisé. **Importer** ajoute la pièce (ou le modèle) affiché.
+### La fenêtre des générateurs
 
-### Générateur de boîte
+Ils partagent une fenêtre. À gauche, la liste des outils en deux groupes :
+**Modèles** (la bibliothèque) et **Créer** (les générateurs), chacun avec une
+ligne qui le décrit. Quand la fenêtre est étroite (moins de 1400 pixels de
+large, sur un écran de portable par exemple), la liste ne garde que les
+icônes, pour laisser la place aux réglages : survolez une icône pour lire le
+nom de l'outil.
 
-**Outils › Générateur de boîte…** Une boîte à encoches, dont les faces
-s'emboîtent comme des doigts. Donnez les dimensions et l'épaisseur du
-matériau, puis choisissez :
+En haut, le nom et la description de l'outil affiché ; à droite, le bouton
+**?** (ou F1) ouvre sa page d'aide, et le bouton de plein écran (ou F11)
+agrandit la fenêtre. Au milieu, les réglages et l'aperçu de l'outil. En bas,
+les mêmes boutons pour tous les outils :
 
-- le **couvercle** : aucun, à doigts, posé avec rebord, coulissant,
-  charnière vivante (bois rendu souple par des fentes) ou charnière à axe ;
-- des **cloisons** pour faire des compartiments ;
-- des pieds, des aimants de fermeture, une encoche pour le doigt, un motif
-  gravé sur le dessus, un numéro gravé sur chaque face pour l'assemblage.
+- **Réinitialiser**, à gauche, remet les réglages de l'outil affiché à leurs
+  valeurs de départ (son infobulle dit ce qui reste) ; il est grisé pour la
+  bibliothèque, qui n'a pas de réglages ;
+- au milieu, l'état de l'aperçu (« Aperçu à jour », « Calcul de
+  l'aperçu… ») ou, en rouge, ce qui empêche de fabriquer la pièce : **Importer**
+  reste alors grisé jusqu'à la correction ;
+- **Annuler** et **Importer**, à droite. **Importer** ajoute la pièce (ou le
+  modèle) affiché ; il dit parfois ce qu'il fera (« Poser 10 porte-clés »).
 
-Le **kerf** est la largeur de matière brûlée par le laser (souvent 0,1 à
-0,2 mm) : l'outil en tient compte pour que les pièces s'emboîtent sans jeu.
-Mesurez-le sur un essai. L'aperçu en 3D montre la boîte montée, ou ses
-pièces écartées pour vérifier l'assemblage.
+Le menu **Outils** ouvre la fenêtre sur l'outil choisi ; le bouton
+**Générateurs**, en tête de la barre d'édition de l'éditeur vectoriel, sur le
+dernier utilisé. Au clavier, les flèches changent d'outil dans la liste,
+**Ctrl+Page suivante** et **Ctrl+Page précédente** passent à l'outil suivant
+ou précédent d'où que vous soyez, et Tab va de la liste aux réglages, puis
+aux boutons du bas.
 
-### Générateur de puzzle
-
-**Outils › Générateur de puzzle…** Les réglages sont rangés en sections,
-qu'un clic sur leur titre replie ou déplie (l'état est retenu) :
-
-- **Taille du puzzle** : largeur et hauteur. Si une image est sur le
-  canevas (sélectionnée, ou la seule), le puzzle prend sa taille et sa place
-  à l'ouverture ; **Caler sur l'image** les reprend après un changement, et
-  « Calé sur l'image » le confirme. Gravez l'image, puis découpez le puzzle
-  par-dessus.
-  **Choisir une image…** prend une photo sur le disque, sans passer par le
-  canevas : elle s'affiche sous la découpe, le puzzle se cale dessus (à la
-  taille que lui donnerait l'import d'image) et son nom s'affiche à côté du
-  bouton. Pour ce puzzle, elle remplace l'image du canevas ; la corbeille la
-  retire (retour à l'image du canevas, s'il y en a une). « Importer » pose
-  alors l'image et la découpe ensemble sur le canevas, calées l'une sur
-  l'autre ; un seul Ctrl+Z retire les deux. La photo est retenue pour la
-  prochaine ouverture ; si le fichier a disparu, la fenêtre l'indique
-  discrètement et s'ouvre sans image.
-- **Pièces** : **Par nombre** (24, 48, 100, 300 ou « Autre… »), la grille la
-  plus proche de pièces carrées est calculée et affichée (« Grille 13 × 7 =
-  91 pièces de 9,2 × 9,3 mm » : le nombre réel peut différer un peu du
-  nombre demandé) ; ou **Colonnes × lignes**, au choix. À la première
-  ouverture, le puzzle compte environ 24 pièces.
-- **Forme des pièces** : style **Classique** (pièces à ergots) ou
-  **Ondulé** (grille sans ergot). La taille des ergots, la largeur de leur
-  tête et celle du col se règlent au curseur, en % du plus petit côté d'une
-  pièce : la forme reste la même quand la grille change. **Irrégularité**
-  décale les ergots le long des côtés et fait varier leur taille (0 % : tous
-  pareils et centrés). **Tirage** est le numéro du puzzle : mêmes réglages et
-  même tirage donnent le même puzzle, pour refaire une pièce perdue ;
-  **Autre tirage** en propose un autre.
-- **Découpe et position** (repliée au départ) : calque de découpe, largeur
-  du trait du laser (le contour extérieur est agrandi de la moitié du trait,
-  pour que le puzzle fini ait la taille demandée) et position X / Y.
-
-**Réinitialiser** remet le nombre de pièces, la forme, l'irrégularité et le
-trait par défaut ; la taille, la position, le tirage et le calque restent.
-
-L'aperçu montre le puzzle entier, tel qu'il sera découpé : le contour en
-rouge, les coupes entre pièces en bleu. Sous l'aperçu, le nombre de pièces,
-la taille d'une pièce et celle du puzzle. Zoomez avec les boutons − et +, la
-molette ou Ctrl++ / Ctrl+-, déplacez la vue en la faisant glisser ;
-« Cadrer » ou un double-clic revient au puzzle entier. Avec une image (sur le
-canevas, ou choisie dans la fenêtre), **Image dessous** la montre sous la découpe : vous voyez où passent
-les coupes sur la photo. **Numéros** numérote les pièces, de gauche à droite
-et de haut en bas ; les numéros ne sont que dans l'aperçu, ils ne sont pas
-gravés. Un réglage
-impossible (des pièces de moins de 3 mm, par exemple) encadre le champ en
-cause en rouge, l'aperçu dit quoi corriger et « Importer » reste grisé
-jusqu'à la correction. « Importer » pose exactement le puzzle de
-l'aperçu.
-
-### Guirlande / Prénom
-
-**Outils › Guirlande / Prénom…** Deux usages, un seul réglage de texte.
-
-- **Guirlande** : tapez le texte, une ligne par rangée (« Joyeux » puis
-  « Noël »). Chaque lettre devient une pièce avec 1 ou 2 trous, au choix :
-  une *oreille* au-dessus de la lettre, pour la suspendre à une ficelle, ou
-  un *trou percé dans la lettre*, pour relier les lettres entre elles. La
-  ficelle apparaît en pointillé dans l'aperçu, sans être découpée. Si une
-  lettre est trop fine pour un trou, un avertissement le dit.
-- **Prénom à poser** : un mot d'une seule pièce (ou une pièce par lettre)
-  sur une embase. Avec les *pieds en croix*, l'embase porte des encoches de
-  la largeur du contreplaqué (épaisseur + jeu) et chaque pied, découpé dans
-  le même contreplaqué, s'y emboîte ; avec *deux pieds* par pièce, le prénom
-  tient dans les deux sens. Le *socle plat à fente* reçoit des tenons.
-
-**Dessin dans les lettres** : étoiles, points, cœurs, flocons, votre
-fichier SVG ou une image (tracée comme pour les porte-clés), un par lettre
-ou en semis, gravé ou découpé (ajouré). Un dessin qui ne tient pas
-entièrement dans une lettre est laissé de côté. Les points et accents
-(i, ë) sont reliés à leur lettre pour ne pas tomber.
-
-Socle **Encoche sous chaque lettre** : pas de barre, chaque lettre est une pièce avec une encoche (deux pour une lettre à deux jambes) à son bas, où s'emboîte un pied en croix. Les pieds sont rangés sous le texte.
-
-Socle plat à fente : décochez **Barre sous les lettres** pour que le tenon parte directement du bas de chaque lettre (lettres séparées, un tenon à l'endroit où la lettre a de la matière), et non d'une barre.
-
-L'aperçu a un onglet **Plan** (l'image raster apparaît en filigrane sur les lettres) et un onglet **3D**. La fenêtre des générateurs se met en **plein écran** avec le bouton ou F11.
-
-Avec une image ou un SVG, la disposition **Recouvre la lettre** remplit la
-lettre (ou toute la ligne) : réglez l'agrandissement (10 à 1000 %) et le
-décalage, ce qui dépasse du bord de la lettre est coupé. Elle est gravée :
-en **vectoriel** (contours), ou en **raster** (niveaux de gris) : l'image est
-alors posée sur le canevas, liée à sa pièce, où le **tramage** se règle
-(préréglage d'image, algorithme) comme pour toute image, et la découpe est posée pile
-dessus.
-
-### Boule de Noël
-
-**Outils › Boule de Noël…** Une boule ajourée à suspendre au sapin, avec un
-prénom et un motif : flocons, étoiles, sapins, Père Noël, bonhomme de
-neige, cadeaux, houx, cloche, bougie… L'aperçu montre les contours
-réellement découpés. Une barre relie le prénom à l'anneau pour qu'il ne
-tombe pas à la découpe.
-
-### Générateur de porte-clés
-
-**Outils › Générateur de porte-clés…** Un prénom découpé sur une base qui
-suit la forme des lettres, avec un anneau à gauche, à droite ou en haut.
-Réglez la hauteur du texte, l'espacement des lettres et la bordure. Case
-cochée, tout ce que la bordure ne relie pas (point du i, accent, lettre ou
-mot trop écarté pour une petite bordure ou de grands espaces) est rattaché
-à la pièce par un pont, au plus court : rien ne tombe à la découpe. Avec
-une image, la même case relie les morceaux détachés. L'anneau est
-rapproché jusqu'à mordre la pièce elle-même (de la valeur de
-**Chevauchement**), même quand une lettre penchée ou un îlot écarte le
-bord du cadre : il ne flotte jamais à côté.
-
-En haut de la fenêtre, le tableau liste les porte-clés à fabriquer : une
-ligne par prénom (ou par image, avec la source **Image**), et dans la
-colonne **Exemplaires**, combien en faire. **Ajouter** crée une ligne
-(double-cliquez ou tapez pour écrire le prénom ; avec une image, choisissez
-un ou plusieurs fichiers), **Retirer** enlève les lignes choisies.
-**Coller une liste** ajoute les prénoms copiés ailleurs (tableur, texte),
-un par ligne, et **Importer un CSV…** ceux d'une colonne d'un fichier
-CSV. Les réglages en dessous (police, hauteur, bordure, mode, anneau…)
-valent pour toutes les lignes. Prénoms et images restent dans deux listes
-séparées : changer de source ne perd rien.
-
-Avec un seul porte-clés, l'aperçu le montre seul. Dès qu'il y en a
-plusieurs, il montre la planche entière, exemplaires compris, rangée
-comme elle sera posée sur la feuille de l'imbrication (la taille du
-plateau par défaut ; une pièce peut y être tournée d'un quart de tour
-pour gagner de la place, jamais posée à l'envers). Sous l'aperçu : le nombre de porte-clés et la feuille ; le bouton
-dit ce qu'il fera, par exemple **Poser 10 porte-clés**. Une pièce sans
-place sur la feuille est signalée sur l'aperçu. **Écart**, dans la section
-**Planche**, règle l'espace entre deux pièces. La vue **3D** montre la
-plaque de la ligne choisie.
-
-Les réglages sont rangés en sections : **Texte** (ou **Image** et
-**Gravure** pour une image), **Plaque**, **Anneau**, **Planche** et
-**Calques**. Un clic sur le titre d'une section la replie ou la déplie ;
-la fenêtre s'en souvient à la prochaine ouverture. Planche et Calques sont
-repliées au départ. Les réglages qu'on ajuste à l'œil (hauteur, espacement,
-bordure, luminosité, contraste, seuil, lissage) ont un curseur à côté de
-leur champ, et les deux diamètres de l'anneau sont sur la même ligne. Le
-mode (gravé, 2 couches, lettres à coller) et la position de l'anneau se
-choisissent d'un clic sur des boutons côte à côte ; l'infobulle de chaque
-mode l'explique. **G** et **I**, à côté de la police : gras et italique.
-
-Une valeur qui empêche de fabriquer la pièce (trou plus grand que
-l'anneau, image illisible…) est encadrée en rouge, et sa section se
-déplie si elle était repliée. L'aperçu garde la dernière pièce valide,
-estompée, sous le message qui explique le problème ; l'encadré disparaît
-dès que la valeur redevient bonne.
-
-Au-dessus de l'aperçu, des pastilles de couleur disent ce que montre
-chaque tracé (découpe en rouge, gravure ou contour en bleu, lettres
-découpées en vert, selon le mode). Les loupes, la molette ou Ctrl++ et
-Ctrl+- zooment ; tirez l'aperçu pour vous déplacer, et **Cadrer** (ou un
-double-clic) revient à la pièce entière. Sous l'aperçu : « Aperçu à jour »
-et les dimensions de la pièce (ou de la planche).
-
-L'aperçu se calcule à part : la fenêtre répond pendant le calcul, et
-« Calcul de l'aperçu… » s'affiche sous l'aperçu s'il dure.
-**Importer** (ou **Poser 10 porte-clés**) reprend la pièce ou la planche
-de l'aperçu, sans la recalculer.
+Rien de ce que vous réglez ne se perd : les réglages de chaque outil sont
+gardés même si vous fermez la fenêtre par **Annuler**, Échap ou la croix, et
+d'un lancement de Laser Studio Pro à l'autre. La fenêtre rouvre sur le dernier
+outil affiché, à la taille et à la place où vous l'avez laissée (sur un écran
+branché si le sien ne l'est plus). Le calque de découpe et le calque
+de gravure choisis dans un outil sont repris par les autres ; à défaut, chaque
+outil propose le premier calque du bon mode.
 
 ## Mettre en page
 

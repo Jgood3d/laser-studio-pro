@@ -168,6 +168,8 @@ def load_dialog_module():
             sys.modules.pop(name, None)
         module = importlib.import_module(f"{box}.dialog")
         module.FontComboBox = FontCombo                # liste des polices de plugin_ui : factice elle aussi
+        page_state = module.PageState                  # vrai QObject : la fenêtre factice ne peut être son parent
+        module.PageState = lambda _parent, **kw: page_state(**kw)
         module.preview_module = sys.modules[f"{box}.preview"]
     return module
 
@@ -193,7 +195,7 @@ class DialogSmokeTests(unittest.TestCase):
         return bd.BoxGeneratorDialog(None, LAYERS, 400.0, 300.0, kw.get("initial"))
 
     def ok_enabled(self, d):
-        return d.buttons.button(bd.QDialogButtonBox.StandardButton.Ok)._enabled
+        return d.page_state.ready                                 # « Importer » du pied de la fenêtre
 
     def test_defaults_build_a_valid_box(self):
         d = self.make()
@@ -205,16 +207,29 @@ class DialogSmokeTests(unittest.TestCase):
         self.assertIn("6", d.lbl_summary.text())
         self.assertIn("100.0 x 70.0 x 50.0", d.lbl_summary.text())
 
-    def test_content_scrolls_and_buttons_stay_outside_the_scroll_area(self):
-        """Écran peu haut : valider doit rester accessible (boutons et résumé hors de la zone qui défile)."""
+    def test_content_scrolls_and_the_summary_stays_outside_the_scroll_area(self):
+        """Écran peu haut : le résumé reste visible (hors de la zone qui défile) ; pas de boutons à la page."""
         d = self.make()
         self.assertIsInstance(d.scroll, bd.QScrollArea)
         with open(bd.__file__, encoding="utf-8") as f:
             src = f.read()
         self.assertIn("outer.addWidget(self.lbl_summary)", src)
-        self.assertIn("outer.addWidget(self.buttons)", src)
         self.assertIn("self.scroll.setWidgetResizable(True)", src)
-        self.assertNotIn("main.addWidget(self.buttons)", src)
+        self.assertNotIn("QDialogButtonBox", src)
+
+    def test_defaults_are_those_of_a_new_box_and_reset_brings_them_back(self):
+        """DEFAULTS (« Réinitialiser ») = les réglages d'une boîte neuve ; décors et calques restent."""
+        fresh = self.make().settings()
+        self.assertEqual({key: fresh[key] for key in bd.DEFAULTS}, bd.DEFAULTS)
+        d = self.make(initial={"width": 250.0, "lid_type": "hinged", "feet": True, "ratios_x": [1, 2],
+                               "motif_shape": "star", "material": "walnut"})
+        d.edit_decor_text.setText("Lou")
+        d._add_decor()
+        d.reset_settings()
+        settings = d.settings()
+        self.assertEqual({key: settings[key] for key in bd.DEFAULTS}, bd.DEFAULTS)
+        self.assertEqual((len(settings["decors"]), settings["material"]), (1, "walnut"))
+        self.assertEqual(settings["cut_layer"], "c")
 
     def test_default_layers_are_chosen_by_mode(self):
         d = self.make()
@@ -240,7 +255,8 @@ class DialogSmokeTests(unittest.TestCase):
         d.spin_thickness.setValue(5)
         d._refresh_summary()
         self.assertFalse(self.ok_enabled(d))
-        self.assertIn("Z", d.lbl_summary.text())
+        self.assertEqual(d.page_state.level, "error")             # le message va dans le pied de la fenêtre
+        self.assertIn("Z", d.page_state.status)
         d.spin_z.setValue(50)
         d._refresh_summary()
         self.assertTrue(self.ok_enabled(d))

@@ -93,7 +93,7 @@ class KeychainSectionsTest(unittest.TestCase):
         dialog.combo_mode._group.button(dialog.combo_mode.findData("glue")).click()
         self.assertEqual(seen, [dialog.combo_mode.findData("glue")])
         self.assertTrue(dialog.params().glue_letters)
-        dialog._reset_settings()                               # « Réinitialiser » : retour au mode classique
+        dialog.reset_settings()                                # « Réinitialiser » : retour au mode classique
         self.assertEqual(dialog.combo_mode.currentData(), "classic")
 
     def test_bold_and_italic_buttons(self):
@@ -164,16 +164,18 @@ class KeychainSectionsTest(unittest.TestCase):
     def test_legend_status_and_size_under_the_preview(self):
         dialog = self.open(two_layers=True)
         self.wait(dialog)
-        self.assertIn(tr("keychain.legend.letters"), dialog.legend.text())
-        self.assertIn(tr("keychain.legend.outline"), dialog.legend.text())
-        self.assertEqual(dialog.status.text(), tr("keychain.status_ok"))
-        self.assertRegex(dialog.size_label.text(), r"^\d+[,.]\d × \d+[,.]\d mm$")
+        self.assertIn(tr("keychain.legend.letters"), dialog.pane.legend.text())
+        self.assertIn(tr("keychain.legend.outline"), dialog.pane.legend.text())
+        self.assertEqual((dialog.page_state.status, dialog.page_state.level), (tr("keychain.status_ok"), ""))
+        self.assertRegex(dialog.pane.size_label.text(), r"^\d+[,.]\d × \d+[,.]\d mm$")
         dialog.combo_mode.setCurrentIndex(dialog.combo_mode.findData("classic"))
         self.wait(dialog)
-        self.assertNotIn(tr("keychain.legend.letters"), dialog.legend.text())
-        dialog.spin_hole_d.setValue(dialog.spin_ring_d.value())     # erreur : ni « à jour » ni dimensions
+        self.assertNotIn(tr("keychain.legend.letters"), dialog.pane.legend.text())
+        dialog.spin_hole_d.setValue(dialog.spin_ring_d.value())     # erreur : dans le pied, plus de dimensions
         self.wait(dialog)
-        self.assertEqual((dialog.status.text(), dialog.size_label.text()), ("", ""))
+        self.assertEqual((dialog.page_state.status, dialog.page_state.level), (dialog.preview.message, "error"))
+        self.assertFalse(dialog.page_state.ready)
+        self.assertEqual(dialog.pane.size_label.text(), "")
 
     def test_preview_zoom_and_fit(self):
         dialog = self.open()

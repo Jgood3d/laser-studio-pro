@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.plugin_api import generator_error_text, plate_3d, tr
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, FontComboBox, Plate3DPanel, add_csv_button, double_spin, int_spin, layer_label,
+    TEXT_FONT, FontComboBox, LayerPicker, PageState, Plate3DPanel, add_csv_button, double_spin, int_spin,
     theme_color,
 )
 
@@ -22,6 +22,14 @@ from .region import build_ornament_parts
 # Couleurs de l'aperçu : la découpe en rouge (comme le laser la suit), la gravure en bleu.
 CUT_COLOR = QColor("#ff4b4b")
 ENGRAVE_COLOR = QColor("#5aa9ff")
+# Réglages remis par « Réinitialiser » : ceux d'une boule neuve (tests/test_ornament_dialog.py le vérifie)
+DEFAULTS = {
+    "diameter": 80.0, "ring_width": 4.0, "hole_diameter": 3.0, "hanger": "Anneau", "crown": "Aucune",
+    "motif": "Flocons", "flake_layout": "Suspendus", "flake_style": "Classique", "flake_count": 3,
+    "flake_size": 16.0, "motif_drop": 0.0, "stem_width": 0.0, "fill": "Aucun", "fill_zone": "Haut et bas",
+    "fill_pitch": 6.0, "name_offset": None, "name_size": 0.0, "name_mode": "Découpé", "support": "Barre",
+    "band_height": 0.0, "band_frame": False,
+}
 
 
 def _contours_path(contours, ox, oy, s):
@@ -165,8 +173,7 @@ class OrnamentGeneratorDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(tr("ornament.title"))
         self.resize(1100, 760)
-        # Plein écran par défaut : le formulaire est long et l'aperçu gagne à être grand. Les boutons OK / Annuler
-        # restent hors de la zone défilante, donc toujours visibles, quelle que soit la taille de l'écran.
+        # Plein écran par défaut : le formulaire est long et l'aperçu gagne à être grand.
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
         self.layers = layers or []
@@ -292,23 +299,9 @@ class OrnamentGeneratorDialog(QDialog):
         self.chk_frame.setChecked(saved.get("band_frame", False))
         form.addRow("", self.chk_frame)
 
-        self.combo_layer = QComboBox()
-        default_index = 0
-        for idx, layer in enumerate(self.layers):
-            self.combo_layer.addItem(layer_label(layer), layer.id)
-            if "découpe" in layer.mode.lower() or "cut" in layer.mode.lower():
-                default_index = idx
-        if self.combo_layer.count() > 0:
-            self.combo_layer.setCurrentIndex(default_index)
+        self.combo_layer = LayerPicker(self.layers, "cut")
         form.addRow(tr("ornament.layer"), self.combo_layer)
-        self.combo_engrave_layer = QComboBox()
-        engrave_index = 0
-        for idx, layer in enumerate(self.layers):
-            self.combo_engrave_layer.addItem(layer_label(layer), layer.id)
-            if layer.mode == ENGRAVE_MODE:
-                engrave_index = idx
-        if self.combo_engrave_layer.count() > 0:
-            self.combo_engrave_layer.setCurrentIndex(engrave_index)
+        self.combo_engrave_layer = LayerPicker(self.layers, "engrave")
         form.addRow(tr("ornament.engrave_layer"), self.combo_engrave_layer)
         # Dimensions du matériau : elles décident du nombre de boules par rangée, et sont reprises par l'imbrication.
         self.spin_sheet_w = self._spin(10, 5000, float(sheet[0]), " mm")
@@ -325,10 +318,9 @@ class OrnamentGeneratorDialog(QDialog):
         left.addWidget(self.lbl_warning)
         left.addStretch(1)
 
-        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        self.buttons.accepted.connect(self.accept)
-        self.buttons.rejected.connect(self.reject)
-        # Le formulaire défile ; les boutons restent fixes en bas de la colonne.
+        # Pas de boutons à elle : « Importer », « Réinitialiser » et l'erreur sont dans le pied de la fenêtre des
+        # générateurs, qui lit page_state. Le formulaire défile.
+        self.page_state = PageState(self, reset_tip=tr("ornament.reset_tip"))
         left_host = QWidget()
         left_host.setLayout(left)
         scroll = QScrollArea()
@@ -338,7 +330,6 @@ class OrnamentGeneratorDialog(QDialog):
         scroll.setWidget(left_host)
         left_column = QVBoxLayout()
         left_column.addWidget(scroll, 1)
-        left_column.addWidget(self.buttons)
 
         right = QVBoxLayout()
         # Deux vues de la même boule : le plan (ce que le laser suit) et la plaque en 3D, dans la matière choisie.
@@ -437,9 +428,19 @@ class OrnamentGeneratorDialog(QDialog):
     def apply_preset(self, key):
         """Recopie les réglages d'un modèle dans le formulaire (prénom, police, dimensions et calques restent)."""
         preset = ornament_presets.BY_KEY.get(key)
-        if preset is None:
-            return
-        s = preset.settings
+        if preset is not None:
+            self._apply_settings(preset.settings)
+
+    def reset_settings(self):
+        """« Réinitialiser » (pied de la fenêtre des générateurs) : dimensions, accroche, motifs et bande par défaut ;
+        restent les prénoms, la police, les calques, la feuille et la vue 3D."""
+        self.spin_d.setValue(DEFAULTS["diameter"])
+        self.spin_ring.setValue(DEFAULTS["ring_width"])
+        self.spin_hole.setValue(DEFAULTS["hole_diameter"])
+        self._apply_settings(DEFAULTS)
+
+    def _apply_settings(self, s):
+        """Recopie les réglages d'un modèle (ou ceux par défaut) dans le formulaire."""
         # Le motif d'abord : en changer remet la taille et le décalage par défaut, qu'on écrase ensuite.
         self._select(self.combo_motif, s["motif"])
         self._fill_styles(s.get("flake_style"))
@@ -539,7 +540,6 @@ class OrnamentGeneratorDialog(QDialog):
         filled = self.combo_fill.currentData() != "Aucun"
         self.combo_fill_zone.setEnabled(filled)
         self.spin_fill_pitch.setEnabled(filled)
-        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         try:
             family, bold, italic = self.font_options()
             parts = build_ornament_parts(self.params(), family, bold, italic)
@@ -548,7 +548,7 @@ class OrnamentGeneratorDialog(QDialog):
             self.preview.set_contours([], error_text(e))
             self._set_source_3d(("message", error_text(e)))
             self.lbl_warning.clear()
-            ok.setEnabled(False)
+            self.page_state.update(ready=False, status=error_text(e), level="error")
             return
         self.preview.set_contours(contours, name=parts.name, frame=parts.frame)
         self._set_source_3d(("parts", parts))
@@ -567,7 +567,7 @@ class OrnamentGeneratorDialog(QDialog):
                     batch += "\n" + tr("ornament.batch_too_big_preview")
             warning = (warning + "\n" + batch) if warning else batch
         self.lbl_warning.setText(warning)
-        ok.setEnabled(bool(contours))
+        self.page_state.update(ready=bool(contours), status="", level="")
 
     # -- aperçu 3D ------------------------------------------------------------------------------------------
     def _set_source_3d(self, source):

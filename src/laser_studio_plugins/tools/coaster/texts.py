@@ -19,6 +19,12 @@ TEXTS = {
         "de": "Untersetzer",
         "es": "Posavasos",
     },
+    "coaster.description": {
+        "fr": "Rond ou carré, texte ou image",
+        "en": "Round or square, text or image",
+        "de": "Rund oder eckig, Text oder Bild",
+        "es": "Redondo o cuadrado, texto o imagen",
+    },
     "coaster.overscan_aligned": {
         "fr": "Alignement surbalayage : découpe et texte décalés de {x} mm (X), {y} mm (Y) pour coller à l'image raster.",
         "en": "Overscan alignment: cut and text shifted by {x} mm (X), {y} mm (Y) to match the raster image.",
@@ -266,12 +272,6 @@ TEXTS = {
         "en": "Job offset Y",
         "de": "Job-Versatz Y",
         "es": "Desplazamiento job Y",
-    },
-    "coaster.reset": {
-        "fr": "Réinitialiser",
-        "en": "Reset",
-        "de": "Zurücksetzen",
-        "es": "Restablecer",
     },
     "coaster.raster_unavailable": {
         "fr": "Gravure raster indisponible (pas d'image chargée dans le job).",

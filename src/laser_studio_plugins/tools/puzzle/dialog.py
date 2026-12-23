@@ -8,18 +8,18 @@ L'image montrée sous la découpe est celle du canevas, ou une photo choisie dan
 image… », lue dans un autre fil) : celle-ci prime, et « Importer » la pose avec la découpe."""
 import os
 
-from PyQt6.QtCore import Qt, QPointF, QRectF, QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QPointF, QRectF
 from PyQt6.QtGui import QColor, QImage, QPainter, QPalette, QPen, QPolygonF, QTransform
 from PyQt6.QtWidgets import (
-    QCheckBox, QDialog, QVBoxLayout, QHBoxLayout, QFileDialog, QFormLayout, QComboBox, QDialogButtonBox, QFrame,
+    QCheckBox, QDialog, QVBoxLayout, QHBoxLayout, QFileDialog, QFormLayout, QFrame,
     QLabel, QPushButton, QScrollArea, QWidget, QToolButton,
 )
 from laser_studio.plugin_api import (
     generator_error_text, get_current_language, image_file_filter, image_file_preview, tr,
 )
 from laser_studio.plugin_ui import (
-    BackgroundPreview, ChoiceButtons, Section, double_spin, fit_scroll_width, int_spin, layer_label, palette_icon,
-    theme_color, with_slider, zoom_shortcuts,
+    BackgroundPreview, ChoiceButtons, LayerPicker, PageState, PreviewPane, Section, ZoomablePreview, double_spin,
+    fit_scroll_width, int_spin, palette_icon, theme_color, with_slider,
 )
 
 from .geometry import (
@@ -30,10 +30,7 @@ from .geometry import (
 # Couleurs des tracés de l'aperçu, reprises par les pastilles de la légende
 EDGE_COLORS = {"outline": "#ff4b4b", "edges": "#4da6ff"}
 PAD = 16                     # marge (px) autour du puzzle cadré
-ZOOM_STEP = 1.25             # un cran de zoom de l'aperçu (boutons, molette, Ctrl++ / Ctrl+-)
-ZOOM_MAX = 16.0
 GHOST_OPACITY = 0.3          # dernier puzzle valide, estompé, sous un message d'erreur
-BUSY_DELAY_MS = 150          # « Calcul de l'aperçu… » n'apparaît qu'au-delà de ce délai
 MUTED = "color: palette(placeholder-text);"     # texte discret, couleur du thème
 NUMBER_MIN_PX, NUMBER_MAX_PX = 7, 14            # taille des numéros des pièces dans l'aperçu (en deçà : aucun)
 PICTURE_MAX_PX = 1024        # l'image du canevas, réduite une fois pour l'aperçu
@@ -120,12 +117,10 @@ def _draw_numbers(p, view, result, scale, grid, text_color, back_color):
             p.setPen(Qt.PenStyle.NoPen)
 
 
-class PuzzlePreview(QWidget):
-    """Aperçu du puzzle : pose l'image faite dans le fil, avec zoom (boutons, molette), glisser pour déplacer et
-    double-clic pour cadrer. Chaque changement de vue émet `view_changed` : la fenêtre refait l'image à la nouvelle
-    échelle ; en attendant, l'image affichée est étirée et déplacée pour suivre le geste."""
-
-    view_changed = pyqtSignal()
+class PuzzlePreview(ZoomablePreview):
+    """Aperçu du puzzle : pose l'image faite dans le fil. Chaque changement de vue (zoom, déplacement) émet
+    `view_changed` : la fenêtre refait l'image à la nouvelle échelle ; en attendant, l'image affichée est étirée et
+    déplacée pour suivre le geste."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -134,9 +129,6 @@ class PuzzlePreview(QWidget):
         self._image_view = None             # (centre + déplacement, échelle) de l'image posée
         self._dims = (1.0, 1.0)             # largeur, hauteur (mm) du puzzle de l'image
         self.message = ""                   # erreur : dite par-dessus le dernier puzzle valide, estompé
-        self.zoom = 1.0                     # 1 : le puzzle entier, cadré
-        self.pan = QPointF()                # déplacement de la vue (px), zoom > 1 seulement
-        self._drag = None
 
     def view(self):
         """Ce que le fil doit dessiner : largeur, hauteur (px), zoom, déplacement, densité de pixels de l'écran."""
@@ -153,57 +145,6 @@ class PuzzlePreview(QWidget):
     def set_message(self, message):
         self.message = message
         self.update()
-
-    # -- zoom : boutons, molette, glisser pour déplacer ; « Cadrer » revient au puzzle entier ------------------
-    def zoom_in(self):
-        self._set_zoom(self.zoom * ZOOM_STEP)
-
-    def zoom_out(self):
-        self._set_zoom(self.zoom / ZOOM_STEP)
-
-    def fit(self):
-        self._set_zoom(1.0)
-
-    def _set_zoom(self, zoom, anchor=None):
-        """Zoom borné ; `anchor` (px) reste sous la souris, sinon le centre de l'aperçu."""
-        zoom = min(max(zoom, 1.0), ZOOM_MAX)     # jamais plus petit que le puzzle cadré
-        if zoom == 1.0:
-            self.pan = QPointF()
-        else:
-            center = QPointF(self.width() / 2, self.height() / 2)
-            rel = (anchor if anchor is not None else center) - center
-            self.pan = rel - (rel - self.pan) * (zoom / self.zoom)
-        self.zoom = zoom
-        self._view_changed()
-
-    def _view_changed(self):
-        self.update()
-        self.view_changed.emit()
-
-    def wheelEvent(self, event):
-        step = event.angleDelta().y()
-        if step:
-            self._set_zoom(self.zoom * (ZOOM_STEP if step > 0 else 1 / ZOOM_STEP), event.position())
-        event.accept()
-
-    def mousePressEvent(self, event):
-        self._drag = event.position()
-
-    def mouseMoveEvent(self, event):
-        if self._drag is not None and self.zoom > 1.0:
-            self.pan += event.position() - self._drag
-            self._drag = event.position()
-            self._view_changed()
-
-    def mouseReleaseEvent(self, _event):
-        self._drag = None
-
-    def mouseDoubleClickEvent(self, _event):
-        self.fit()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self.view_changed.emit()
 
     def paintEvent(self, _event):
         p = QPainter(self)
@@ -370,14 +311,7 @@ class PuzzleGeneratorDialog(QDialog):
         shape_form.addRow(tr("puzzle.seed"), self._row(self.spin_seed, self.btn_new_seed))
 
         # --- Découpe et position ------------------------------------------------------------------------------
-        self.combo_layer = QComboBox()
-        default_index = 0
-        for idx, layer in enumerate(self.layers):
-            self.combo_layer.addItem(layer_label(layer), layer.id)
-            if "découpe" in layer.mode.lower() or "cut" in layer.mode.lower():
-                default_index = idx
-        if self.combo_layer.count() > 0:
-            self.combo_layer.setCurrentIndex(default_index)
+        self.combo_layer = LayerPicker(self.layers, "cut")
         cut_form.addRow(tr("puzzle.cut_layer"), self.combo_layer)
         self.spin_kerf = double_spin(0.0, 1.0, saved.get("kerf", 0.1), decimals=2, step=0.05)
         self.spin_kerf.setToolTip(tr("puzzle.kerf_tip"))
@@ -406,25 +340,16 @@ class PuzzleGeneratorDialog(QDialog):
         fit_scroll_width(self._scroll)
         left.addWidget(self._scroll, 1)
 
-        self.buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        self.buttons.accepted.connect(self.accept)
-        self.buttons.rejected.connect(self.reject)
-        btn_reset = self.buttons.addButton(tr("puzzle.reset"), QDialogButtonBox.ButtonRole.ResetRole)
-        btn_reset.setToolTip(tr("puzzle.reset_tip"))
-        btn_reset.clicked.connect(self._reset_settings)
-        left.addWidget(self.buttons)
+        # Pas de boutons à elle : « Importer », « Réinitialiser » et l'état sont dans le pied de la fenêtre des
+        # générateurs, qui lit page_state.
+        self.page_state = PageState(self, reset_tip=tr("puzzle.reset_tip"))
+        self._error_text = ""                    # erreur des réglages affichés, montrée dans le pied
 
-        right = QVBoxLayout()
         self.preview = PuzzlePreview()
-        # En haut : légende en pastilles et zoom ; en bas : état du calcul et dimensions
-        head = QHBoxLayout()
-        legend = QLabel("&nbsp;&nbsp;&nbsp;".join(
-            f'<span style="color:{EDGE_COLORS[key]}">\u25cf</span>&nbsp;{tr(f"puzzle.legend.{key}")}'
-            for key in ("outline", "edges")))
-        legend.setWordWrap(True)
-        head.addWidget(legend, 1)
+        # En haut : légende en pastilles, cases de l'aperçu et zoom ; en bas : dimensions. Ctrl++ / Ctrl+- dans
+        # toute la page.
+        self.pane = PreviewPane(self.preview, [(EDGE_COLORS[key], tr(f"puzzle.legend.{key}"))
+                                               for key in ("outline", "edges")], tr("puzzle.zoom_fit"), self)
         # L'image sous la découpe (celle du canevas copiée à la première demande) et les numéros des pièces : aperçu
         # seulement, rien n'est gravé.
         self._get_picture = self._canvas_picture
@@ -437,31 +362,10 @@ class PuzzleGeneratorDialog(QDialog):
         self.chk_numbers.setChecked(saved.get("show_numbers", False))
         for check in (self.chk_image, self.chk_numbers):
             check.toggled.connect(lambda _on: self._worker.run_now())   # même puzzle : seule l'image est refaite
-            head.addWidget(check)
-        for icon, tip, slot in (("zoom-out", tr("ui.zoom_out_tip"), self.preview.zoom_out),
-                                ("zoom-in", tr("ui.zoom_in_tip"), self.preview.zoom_in),
-                                ("zoom-fit-best", tr("puzzle.zoom_fit"), self.preview.fit)):
-            button = QToolButton()
-            button.setIcon(palette_icon(icon, self.palette()))
-            button.setToolTip(tip)
-            button.setAutoRaise(True)
-            button.clicked.connect(slot)
-            head.addWidget(button)
-        zoom_shortcuts(self, self.preview.zoom_in, self.preview.zoom_out)
-        right.addLayout(head)
-        right.addWidget(self.preview, 1)
-        foot = QHBoxLayout()
-        self.status = QLabel()
-        self.size_label = QLabel()
-        for label in (self.status, self.size_label):
-            label.setStyleSheet(MUTED)
-            label.setMinimumHeight(label.fontMetrics().height())    # vide (erreur), la ligne garde sa place
-        foot.addWidget(self.status, 1)
-        foot.addWidget(self.size_label)
-        right.addLayout(foot)
+            self.pane.add_tool(check)
 
         root.addLayout(left, 3)
-        root.addLayout(right, 4)
+        root.addWidget(self.pane, 4)
         self.combo_style.currentIndexChanged.connect(self._on_style_changed)
         self._on_style_changed()
 
@@ -472,12 +376,9 @@ class PuzzleGeneratorDialog(QDialog):
         self._shown_grid = (1, 1)                # (colonnes, lignes) de ce puzzle
         self._last_valid = None                  # dernier puzzle valide, montré estompé sous une erreur
         self._error_fields = []                  # champs encadrés en rouge
-        self._busy_timer = QTimer(self)
-        self._busy_timer.setSingleShot(True)
-        self._busy_timer.setInterval(BUSY_DELAY_MS)
-        # « Calcul de l'aperçu… » seulement si le calcul dure : quelques ms ne doivent pas faire clignoter l'état
-        self._busy_timer.timeout.connect(lambda: self._refresh_status(True))
-        self._worker.busy_changed.connect(self._show_busy)
+        # « Calcul de l'aperçu… » seulement si le calcul dure (voir PreviewPane)
+        self.pane.follow(self._worker)
+        self.pane.busy_shown.connect(self._refresh_status)
         for widget in (self.spin_w, self.spin_h, self.spin_cols, self.spin_rows, self.spin_x, self.spin_y,
                        self.spin_kerf, self.spin_irregularity, self.spin_seed, *self.tab_spins.values()):
             widget.valueChanged.connect(self._worker.schedule)
@@ -644,9 +545,9 @@ class PuzzleGeneratorDialog(QDialog):
             seed = new_seed()
         self.spin_seed.setValue(seed)
 
-    def _reset_settings(self):
-        """« Réinitialiser » : pièces et forme par défaut (par nombre, 24 pièces, classique), trait de 0,1 mm. Restent
-        la taille et la position (calées sur l'image), le tirage et le calque."""
+    def reset_settings(self):
+        """« Réinitialiser » (pied de la fenêtre des générateurs) : pièces et forme par défaut (par nombre, 24 pièces,
+        classique), trait de 0,1 mm. Restent la taille et la position (calées sur l'image), le tirage et le calque."""
         self._select(self.combo_pieces_mode, "count")
         self._select(self.combo_count, DEFAULT_COUNT)
         self.spin_count.setValue(DEFAULT_COUNT)
@@ -670,15 +571,15 @@ class PuzzleGeneratorDialog(QDialog):
         """Fil de l'interface : lit et vérifie les réglages (erreur dans la fenêtre, tout de suite), puis renvoie le
         calcul et le dessin à faire dans le fil de l'aperçu."""
         params = self.params()
-        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         picture = self._preview_picture()
         try:
             validate_params(params)
         except PuzzleError as e:
             self._mark_error(self._error_fields_for(e, params))
-            ok.setEnabled(False)
             self._shown = (None, None)
-            self.preview.set_message(generator_error_text("puzzle", e))
+            self._error_text = generator_error_text("puzzle", e)
+            self.preview.set_message(self._error_text)
+            self.page_state.update(ready=False)
             self._refresh_status()
             ghost = self._last_valid
             if ghost is None:
@@ -687,7 +588,8 @@ class PuzzleGeneratorDialog(QDialog):
             return lambda: (None, ghost, None, view,                   # zoom sur le puzzle estompé
                             *render_puzzle(ghost, *view, picture=picture))
         self._mark_error([])
-        ok.setEnabled(True)
+        self._error_text = ""
+        self.page_state.update(ready=True)
         key, view, built = self._preview_key(params), self.preview.view(), self._built
         grid = (params.nx, params.ny)
         palette = self.palette()
@@ -729,25 +631,24 @@ class PuzzleGeneratorDialog(QDialog):
             self.preview.set_message("")
         self._refresh_status()
 
-    def _show_busy(self, busy):
-        if busy:
-            self._busy_timer.start()
-        else:
-            self._busy_timer.stop()
-            self._refresh_status()
-
     def _refresh_status(self, busy=False):
-        """Sous l'aperçu : « Calcul de l'aperçu… » ou « Aperçu à jour », le nombre et la taille des pièces."""
+        """Pied de la fenêtre : l'erreur, « Calcul de l'aperçu… » ou « Aperçu à jour » ; sous l'aperçu : le nombre et
+        la taille des pièces."""
         _key, result = self._shown
-        self.status.setText(tr("puzzle.computing") if busy else tr("puzzle.status_ok") if result is not None else "")
+        if self._error_text:
+            self.page_state.update(status=self._error_text, level="error")
+        elif busy:
+            self.page_state.update(status=tr("puzzle.computing"), level="busy")
+        else:
+            self.page_state.update(status=tr("puzzle.status_ok") if result is not None else "", level="")
         if result is None:
-            self.size_label.setText("")
+            self.pane.size_label.setText("")
             return
         nx, ny = self._shown_grid                # celles du puzzle affiché, pas des champs (calcul peut-être en cours)
         size = tr("puzzle.preview_size").format(
             count=nx * ny, pw=self._mm(result.width / nx), ph=self._mm(result.height / ny),
             w=self._mm(result.width), h=self._mm(result.height))
-        self.size_label.setText(size)
+        self.pane.size_label.setText(size)
 
     @staticmethod
     def _mm(value):

@@ -88,8 +88,39 @@ Et aussi :
   `preload()` (travail fait d'avance dans un fil d'exécution à part, une fois,
   peu après le démarrage : vignettes ; pas de widget, seulement QImage,
   QPainterPath, QFont).
+- **Nom, description, aide : pour tout outil.** `description` (clé de
+  traduction de la ligne grise sous son nom dans la liste et l'en-tête de la
+  fenêtre des générateurs : « Boîte à encoches sur mesure », courte, sans
+  point final), `short_title` (clé du nom court quand `title` est long :
+  « Boîte » pour « Générateur de boîte » ; sinon `title`) et `help_page`
+  (sa page d'aide, ouverte par le bouton « ? » et F1 de la fenêtre).
+  **Une page d'aide par outil**, même courte (« Page à compléter ») :
+  `src/laser_studio/resources/doc/fr/outil-<nom>.md`, qui commence par
+  `# Nom` puis `[‹ Retour aux outils](outils.md)` ; l'ajouter à la liste de
+  `outils.md`, créer `documentation/aide/outil-<nom>.md` (une ligne
+  `--8<-- "src/laser_studio/resources/doc/fr/outil-<nom>.md"`), l'ajouter à la
+  navigation « Outils et générateurs » de `zensical.toml`, et vérifier
+  `python tools/build_docs.py build`. `tests/test_tool_plugins.py` vérifie
+  la description et la page d'aide de chaque outil. Le groupe de la liste
+  (« Modèles » / « Créer ») vient de `start` : rien à déclarer.
 - `choice(fenêtre)` renvoie au moins `settings`, gardés pour la prochaine
   ouverture ; `request(ctx, saved)` les reçoit dans `saved`.
+- **Mémoire des réglages : rien à écrire dans l'outil.** La fenêtre des
+  générateurs appelle la méthode `settings()` de chaque page construite à
+  **chaque** fermeture (Importer, Annuler, Échap, croix) ; le contrôleur les
+  enregistre en JSON dans les préférences (`generators/settings/<clé>`) et
+  les rend dans `saved` au lancement suivant. Donc : une page a une méthode
+  `settings()` qui renvoie un dictionnaire de valeurs simples (str, nombres,
+  booléens, listes, dictionnaires à clés texte), et lit `saved` avec des
+  valeurs par défaut (`saved.get("cle", défaut)`), sans supposer qu'une clé
+  existe : `saved` peut venir d'une ancienne version. Si la page plante avec
+  `saved`, elle est refaite avec `saved=None`. N'enregistre pas toi-même les
+  réglages dans `ui_preferences`.
+- **Calque de destination : `LayerPicker(layers, "cut" | "engrave",
+  saved.get(...))`** de `plugin_ui`, jamais une QComboBox remplie à la main.
+  Elle affiche `layer_label`, propose le calque gardé par l'outil, sinon le
+  dernier choisi à la main dans n'importe quel outil, sinon le premier calque
+  du bon mode ; `layer_id()` (ou `currentData()`) donne l'identifiant.
 - Les fichiers de l'outil importent les leurs en relatif (`from . import
   geometry`, `from .dialog import …`).
 
@@ -130,9 +161,13 @@ Un module Qt-free et léger de l'application dont un outil a besoin en entier s'
 2. Créer `src/laser_studio_plugins/tools/<clé>/` avec les cinq fichiers.
 3. Écrire le calcul dans `geometry.py` et son test dans
    `tests/test_<clé>_geometry.py` (sans Qt).
-4. Traductions dans `texts.py`, quatre langues, style du skill `contribuer`.
+4. Traductions dans `texts.py`, quatre langues, style du skill `contribuer`,
+   dont `<clé>.description` (et `short_title` si le titre est long).
 5. Choisir une icône Breeze qui existe dans `resources/icons/breeze/`.
-6. Lancer l'application : l'outil doit apparaître dans le menu Outils, la
+6. Sa page d'aide `resources/doc/fr/outil-<nom>.md` et sa place dans le site
+   de la documentation (voir « Nom, description, aide » plus haut) ; sa
+   fenêtre suit le contrat de page (`PageState`, pas de boutons à elle).
+7. Lancer l'application : l'outil doit apparaître dans le menu Outils, la
    fenêtre des générateurs et l'accueil du canevas vide.
 
 Rien d'autre à toucher : ni le menu, ni la barre, ni le contrôleur, ni les
@@ -163,16 +198,91 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
   jamais `QFontComboBox`, qui affiche « Rubik [NONE] » quand une police existe
   deux fois), `BackgroundPreview` (aperçu calculé en arrière-plan : délai
   anti-rafale, un seul fil, ticket qui jette les résultats périmés),
-  `palette_icon` (icône du thème, comme dans l'application), `zoom_shortcuts`
+  `palette_icon` (icône du thème, comme dans l'application), `LayerPicker`
+  (calque de destination, dernier choix retenu pour tous les outils), `PageState`
+  (contrat de la page avec la fenêtre des générateurs, voir plus bas), `ZoomablePreview`
+  et `PreviewPane` (zone d'aperçu commune, voir plus bas), `zoom_shortcuts`
   (Ctrl++ / Ctrl+- d'un aperçu, comme dans « Graver ») et `ui/widgets/form_controls.py` :
   `Section` (section repliable ; l'outil garde l'état replié dans ses réglages),
   `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox) et `with_slider`
   (curseur à côté d'un champ numérique).
 
-Le bouton du bas de la fenêtre des générateurs porte « Importer ». Une page
-qui veut un autre texte (« Poser la planche ») émet son signal
-`ok_text_changed(texte)`, et le texte d'origine pour revenir à « Importer » ;
-aucun texte d'un outil ne parle d'« OK ».
+### Contrat de page : pas de boutons dans la page
+
+Le pied de la fenêtre des générateurs est commun à tous les outils :
+« Réinitialiser » à gauche, l'état de l'aperçu ou l'erreur au milieu,
+« Annuler » et « Importer » à droite. Une page **neuve ou refaite** suit le
+contrat de page, sur le modèle du puzzle et du porte-clés :
+
+```python
+from laser_studio.plugin_ui import PageState
+
+# au début de __init__, avant tout ce qui peut écrire l'état :
+self.page_state = PageState(self, reset_tip=tr("mon_outil.reset_tip"))
+...
+self.page_state.update(ready=False, status=message, level="error")   # erreur : Importer grisé
+self.page_state.update(ready=True, status=tr("mon_outil.status_ok"), level="")
+self.page_state.update(status=tr("mon_outil.computing"), level="busy")
+self.page_state.update(import_text=tr("mon_outil.place").format(n=10))  # "" : « Importer »
+
+def reset_settings(self):        # « Réinitialiser » ; absente : bouton grisé
+    ...
+```
+
+- pas de `QDialogButtonBox` ni de bouton « Réinitialiser » dans la page ; pas
+  d'étiquette d'erreur en couleur écrite en dur : l'erreur va dans
+  `page_state` (l'aperçu peut aussi l'afficher) ;
+- « Importer » appelle `accept()` de la page, seulement si `ready` ;
+- `reset_tip` dit ce qui est remis et ce qui reste ; `update` n'émet
+  `changed` que si une valeur change ;
+- valeurs par défaut de « Réinitialiser » : un dictionnaire `DEFAULTS` ou
+  `DEFAULT_SETTINGS` du module, avec un test qui vérifie qu'il est égal aux
+  réglages d'une page neuve (`test_box_dialog_smoke`, `test_ornament_dialog`).
+
+Tous les outils suivent ce contrat (`tests/test_tool_plugins.py` vérifie
+`page_state` et l'absence de OK / Annuler). L'ancien chemin (OK caché par la
+fenêtre) n'existe plus : une page sans `page_state` reçoit un état neutre,
+« Importer » toujours actif. La bibliothèque, sans réglages, n'a pas de
+`reset_settings()` ; son `accept()` prend le modèle sélectionné. Aucun texte
+d'un outil ne parle d'« OK ».
+
+### Zone d'aperçu commune : `ZoomablePreview` et `PreviewPane`
+
+Un aperçu qui se zoome n'écrit pas son propre zoom : il hérite de
+`ZoomablePreview` (`zoom_in`, `zoom_out`, `fit`, molette ancrée sous la
+souris, glisser, double-clic pour cadrer ; `self.zoom`, 1 = la pièce
+cadrée, et `self.pan` en px, lus par son `paintEvent` ; signal
+`view_changed`). Il se pose dans un `PreviewPane`, qui fait l'en-tête et le
+pied de la zone :
+
+```python
+from laser_studio.plugin_ui import PreviewPane, ZoomablePreview
+
+class MonApercu(ZoomablePreview):
+    def paintEvent(self, event): ...      # échelle de la pièce cadrée × self.zoom, décalée de self.pan
+
+self.preview = MonApercu()
+self.pane = PreviewPane(self.preview, [(couleur, tr("mon_outil.legend.cut"))], tr("mon_outil.zoom_fit"),
+                        shortcuts=self)   # Ctrl++ / Ctrl+- dans toute la page (défaut : la zone seule)
+self.pane.add_tool(case)                  # case à cocher de l'aperçu, entre la légende et le zoom
+self.pane.set_legend([...])               # légende qui change avec le mode
+self.pane.follow(self._worker)            # BackgroundPreview : pane.busy, signal busy_shown(bool)
+self.pane.busy_shown.connect(self._refresh_status)   # « Calcul… » seulement au-delà de 150 ms
+self.pane.size_label.setText("80,0 × 40,0 mm")       # ligne discrète sous l'aperçu
+```
+
+Le puzzle et le porte-clés s'en servent ; la boule, le dessous de verre et la
+guirlande y passeront à leur refonte (avec `BackgroundPreview`). Fond d'un
+aperçu : `theme_color("canvas", "#1a1d24")`, jamais une couleur écrite en dur.
+
+Aides proposées par l'étude de la fenêtre des générateurs, à créer au moment
+de la refonte de l'outil qui en a besoin en premier (ne pas recopier le code
+d'un autre outil en attendant) : `SettingsBinder` (un champ ↔ une clé :
+`settings()`, lecture de `saved`, remise à zéro), `SettingsColumn` (colonne de
+réglages qui défile), `PlanAnd3DTabs` (onglets Plan / 3D, 3D construite à la
+demande), `FontRow` (police + Gras + Italique), messages par rôle du thème
+(plus de `#e06c75` / `#d19a66` en dur), `select_data` / `choose_file`, et
+retrait des `resize` / plein écran de page seule.
 
 Repérer ce qui est partagé avant de déplacer du code :
 `grep -rln "<module>" src tests`. Un texte d'un outil repris par une autre

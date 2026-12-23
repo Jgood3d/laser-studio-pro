@@ -2,21 +2,20 @@
 import os
 
 import numpy as np
-from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
-    QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton, QScrollArea, QTableView, QTabWidget,
-    QToolButton, QVBoxLayout, QWidget,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
+    QFrame, QHBoxLayout, QHeaderView, QPushButton, QScrollArea, QTableView, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import (
-    MODE_CUT, generator_error_text, get_current_language, get_logger, plate_3d, plate_texture, tr,
+    generator_error_text, get_current_language, get_logger, plate_3d, plate_texture, tr,
 )
 from laser_studio.plugin_ui import (
-    ENGRAVE_MODE, TEXT_FONT, ChoiceButtons, FontComboBox, Plate3DPanel, BackgroundPreview, Section, double_spin,
-    fit_scroll_width, import_names, layer_label, palette_icon, texture_from_pil, theme_color, with_slider,
-    zoom_shortcuts,
+    TEXT_FONT, ChoiceButtons, FontComboBox, LayerPicker, PageState, Plate3DPanel, BackgroundPreview, PreviewPane,
+    Section, ZoomablePreview, double_spin, fit_scroll_width, import_names, texture_from_pil, theme_color,
+    with_slider,
 )
 
 from . import build as kb
@@ -30,10 +29,7 @@ log = get_logger()
 # Couleurs des pastilles de la légende : celles des tracés de KeychainPreview
 LEGEND_COLORS = {"cut": "#ff4b4b", "engrave": "#4da6ff", "outline": "#4da6ff", "image": "#4da6ff",
                  "letters": "#3dba5c"}
-ZOOM_STEP = 1.25             # un cran de zoom de l'aperçu (boutons, molette)
-ZOOM_MAX = 16.0
 GHOST_OPACITY = 0.3          # dernière pièce valide, estompée, sous un message d'erreur
-BUSY_DELAY_MS = 150          # « Calcul de l'aperçu… » n'apparaît qu'au-delà de ce délai
 # Sections repliables des réglages, dans l'ordre de la fenêtre (« text » en mode prénom, « image » et « engraving »
 # en mode image)
 SECTIONS = ("text", "image", "engraving", "plate", "ring", "sheet", "layers")
@@ -53,7 +49,7 @@ COMBO_CHARS = 14             # largeur des listes (caractères) : un libellé lo
 DEFAULT_SHEET = (400.0, 300.0)   # feuille de la planche si la fenêtre n'en reçoit pas (mm)
 
 
-class KeychainPreview(QWidget):
+class KeychainPreview(ZoomablePreview):
     """Aperçu en direct : base découpée (rouge) et texte gravé (bleu/cyan), Y vers le haut."""
 
     def __init__(self, parent=None):
@@ -62,11 +58,7 @@ class KeychainPreview(QWidget):
         self.result: kg.KeychainResult | None = None
         self.ghost: kg.KeychainResult | None = None   # dernière pièce valide, estompée sous un message d'erreur
         self.message = ""
-        self.busy = False                   # calcul de l'aperçu en cours (et qui dure)
         self._thumb = (None, None)          # (chemin, QImage) : vignette du porte-clés raster
-        self.zoom = 1.0                     # 1 : la pièce entière, cadrée
-        self.pan = QPointF()                # déplacement de la vue (px), zoom > 1 seulement
-        self._drag = None
 
     def set_result(self, result: kg.KeychainResult | None, message: str = "", ghost=None):
         """`ghost` : pièce à montrer estompée quand `result` manque (la dernière valide, sous le message d'erreur)."""
@@ -74,48 +66,6 @@ class KeychainPreview(QWidget):
         self.ghost = ghost if result is None else None
         self.message = message
         self.update()
-
-    def set_busy(self, busy: bool):
-        self.busy = busy                    # affiché sous l'aperçu par la fenêtre (« Calcul de l'aperçu… »)
-
-    # -- zoom : boutons, molette, glisser pour déplacer ; « Cadrer » revient à la pièce entière --------------
-    def zoom_in(self):
-        self._set_zoom(self.zoom * ZOOM_STEP)
-
-    def zoom_out(self):
-        self._set_zoom(self.zoom / ZOOM_STEP)
-
-    def fit(self):
-        self.zoom, self.pan = 1.0, QPointF()
-        self.update()
-
-    def _set_zoom(self, zoom):
-        zoom = min(max(zoom, 1.0), ZOOM_MAX)     # jamais plus petit que la pièce cadrée
-        self.pan = self.pan * (zoom / self.zoom) if zoom > 1.0 else QPointF()
-        self.zoom = zoom
-        self.update()
-
-    def wheelEvent(self, event):
-        if event.angleDelta().y() > 0:
-            self.zoom_in()
-        elif event.angleDelta().y() < 0:
-            self.zoom_out()
-        event.accept()
-
-    def mousePressEvent(self, event):
-        self._drag = event.position()
-
-    def mouseMoveEvent(self, event):
-        if self._drag is not None and self.zoom > 1.0:
-            self.pan += event.position() - self._drag
-            self._drag = event.position()
-            self.update()
-
-    def mouseReleaseEvent(self, _event):
-        self._drag = None
-
-    def mouseDoubleClickEvent(self, _event):
-        self.fit()
 
     def paintEvent(self, _event):
         p = QPainter(self)
@@ -307,10 +257,12 @@ class KeychainGeneratorDialog(QDialog):
     """`job_offset` : (X, Y) actuels de « Position du job » (mm), ou None. Le champ « Position du job » en part et
     n'apparaît que s'il est donné : ce n'est pas un réglage du porte-clés, il vient du job et y retourne."""
 
-    ok_text_changed = pyqtSignal()           # texte du bouton OK changé (« Poser 10 porte-clés »)
-
     def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None, sheet=None):
         super().__init__(parent)
+        # Pas de boutons à elle : « Importer » (« Poser 10 porte-clés »), « Réinitialiser » et l'état sont dans le
+        # pied de la fenêtre des générateurs, qui lit page_state.
+        self.page_state = PageState(self, reset_tip=tr("keychain.reset_tip"))
+        self._error_text = ""                    # erreur des réglages affichés, montrée dans le pied
         self.sheet = tuple(sheet or DEFAULT_SHEET)        # feuille (mm) où la planche est rangée
         self.setWindowTitle(tr("keychain.title"))
         self.resize(840, 560)
@@ -518,7 +470,6 @@ class KeychainGeneratorDialog(QDialog):
 
         # Planche : les porte-clés de la liste, exemplaires compris, rangés sur la feuille par l'imbrication (formes
         # réelles, rotations) ; l'aperçu montre la planche telle qu'elle sera posée.
-        self._ok_text = ""
         self.spin_gap = self._spin(0.5, 20.0, 2.0, " mm")
         self.spin_gap.setPrefix(tr("keychain.sheet.gap_prefix"))
         self.spin_gap.setToolTip(tr("keychain.sheet.gap_tip"))
@@ -526,21 +477,8 @@ class KeychainGeneratorDialog(QDialog):
         sheet_form.addRow("", self.spin_gap)
 
         # --- Calques Découpe et Gravure, position du job ---------------------------------------------------------
-        self.combo_cut_layer = self._combo()
-        self.combo_engrave_layer = self._combo()
-        cut_idx = 0
-        eng_idx = 0
-        for idx, layer in enumerate(self.layers):
-            lbl = layer_label(layer)
-            self.combo_cut_layer.addItem(lbl, layer.id)
-            self.combo_engrave_layer.addItem(lbl, layer.id)
-            if layer.mode == MODE_CUT:
-                cut_idx = idx
-            elif layer.mode == ENGRAVE_MODE:
-                eng_idx = idx
-        if self.layers:
-            self.combo_cut_layer.setCurrentIndex(cut_idx)
-            self.combo_engrave_layer.setCurrentIndex(eng_idx)
+        self.combo_cut_layer = self._narrow(LayerPicker(self.layers, "cut"))
+        self.combo_engrave_layer = self._narrow(LayerPicker(self.layers, "engrave"))
 
         layers_form.addRow(tr("keychain.cut_layer"), self.combo_cut_layer)
         layers_form.addRow(tr("keychain.engrave_layer"), self.combo_engrave_layer)
@@ -584,51 +522,14 @@ class KeychainGeneratorDialog(QDialog):
         self._form_host = form_host
         left.addWidget(self._scroll, 1)
 
-        self.buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        self.buttons.accepted.connect(self.accept)
-        self.buttons.rejected.connect(self.reject)
-        btn_reset = self.buttons.addButton(tr("keychain.reset"), QDialogButtonBox.ButtonRole.ResetRole)
-        btn_reset.setToolTip(tr("keychain.reset_tip"))
-        btn_reset.clicked.connect(self._reset_settings)
-        left.addWidget(self.buttons)
-
         right = QVBoxLayout()
         # Deux vues de la même pièce : le plan (ce que le laser suit) et la plaque en 3D, dans la matière choisie.
         self.preview = KeychainPreview()
-        page_flat = QWidget()
-        lay_flat = QVBoxLayout(page_flat)
-        lay_flat.setContentsMargins(0, 0, 0, 0)
-        # En haut : légende en pastilles (selon le mode) et zoom ; en bas : état du calcul et dimensions
-        head = QHBoxLayout()
-        self.legend = QLabel()
-        self.legend.setWordWrap(True)
-        head.addWidget(self.legend, 1)
-        for icon, tip, slot in (("zoom-out", tr("ui.zoom_out_tip"), self.preview.zoom_out),
-                                ("zoom-in", tr("ui.zoom_in_tip"), self.preview.zoom_in),
-                                ("zoom-fit-best", tr("keychain.zoom_fit"), self.preview.fit)):
-            button = QToolButton()
-            button.setIcon(palette_icon(icon, self.palette()))
-            button.setToolTip(tip)
-            button.setAutoRaise(True)
-            button.clicked.connect(slot)
-            head.addWidget(button)
-        zoom_shortcuts(page_flat, self.preview.zoom_in, self.preview.zoom_out)
-        lay_flat.addLayout(head)
-        lay_flat.addWidget(self.preview, 1)
-        foot = QHBoxLayout()
-        self.status = QLabel()
-        self.size_label = QLabel()
-        for label in (self.status, self.size_label):
-            label.setStyleSheet("color: #8b93a7;")
-            label.setMinimumHeight(label.fontMetrics().height())    # vide (erreur), la ligne garde sa place
-        foot.addWidget(self.status, 1)
-        foot.addWidget(self.size_label)
-        lay_flat.addLayout(foot)
+        # En haut : légende en pastilles (selon le mode) et zoom ; en bas : dimensions
+        self.pane = PreviewPane(self.preview, fit_tip=tr("keychain.zoom_fit"))
         self.panel_3d = Plate3DPanel(saved)
         self.tabs_preview = QTabWidget()
-        self.tabs_preview.addTab(page_flat, tr("plate3d.tab_plan"))
+        self.tabs_preview.addTab(self.pane, tr("plate3d.tab_plan"))
         self.tabs_preview.addTab(self.panel_3d, tr("plate3d.tab_3d"))
         right.addWidget(self.tabs_preview, 1)
 
@@ -641,12 +542,9 @@ class KeychainGeneratorDialog(QDialog):
         self._last_valid = (None, None)          # (source, porte-clés) : dernière pièce valide, montrée sous une erreur
         self._error_fields = []                  # champs encadrés en rouge
         self._request_key = None                 # réglages du dernier calcul demandé
-        self._busy_timer = QTimer(self)
-        self._busy_timer.setSingleShot(True)
-        self._busy_timer.setInterval(BUSY_DELAY_MS)
-        # « Calcul de l'aperçu… » seulement si le calcul dure : quelques ms ne doivent pas faire clignoter l'aperçu
-        self._busy_timer.timeout.connect(lambda: self._set_busy_shown(True))
-        self._worker.busy_changed.connect(self._show_busy)
+        # « Calcul de l'aperçu… » seulement si le calcul dure (voir PreviewPane)
+        self.pane.follow(self._worker)
+        self.pane.busy_shown.connect(self._refresh_status)
         # La pièce 3D se construit seulement quand son onglet est ouvert : le plan, lui, suit chaque frappe.
         self._source_3d = ("message", "")
         self._dirty_3d = True
@@ -755,33 +653,25 @@ class KeychainGeneratorDialog(QDialog):
     def _schedule(self, *_args):
         self._worker.schedule()
 
-    def _show_busy(self, busy):
-        if busy:
-            self._busy_timer.start()
-        else:
-            self._busy_timer.stop()
-            self._set_busy_shown(False)
-
-    def _set_busy_shown(self, busy):
-        self.preview.set_busy(busy)
-        self._refresh_status()
-
-    def _refresh_status(self):
-        """Sous l'aperçu : « Calcul de l'aperçu… », « Aperçu à jour » (ou le nombre de porte-clés de la planche) et
-        les dimensions, ou rien (erreur)."""
+    def _refresh_status(self, *_busy):
+        """Pied de la fenêtre : l'erreur, « Calcul de l'aperçu… », « Aperçu à jour » (ou le nombre de porte-clés de
+        la planche) ; sous l'aperçu : les dimensions, ou rien (erreur)."""
         result = self.preview.result
         plan = self._shown[1] if isinstance(self._shown[1], SheetPlan) else None
-        if self.preview.busy:
-            status = tr("keychain.computing")
+        level = ""
+        if self._error_text:
+            status, level = self._error_text, "error"
+        elif self.pane.busy:
+            status, level = tr("keychain.computing"), "busy"
         elif result is None:
             status = ""
         elif plan is not None:
             status = tr("keychain.list.status").format(n=plan.placed, w=self.sheet[0], h=self.sheet[1])
         else:
             status = tr("keychain.status_ok")
-        self.status.setText(status)
+        self.page_state.update(status=status, level=level)
         size = f"{result.width:.1f} × {result.height:.1f} mm" if result is not None else ""
-        self.size_label.setText(size if get_current_language() == "en" else size.replace(".", ","))
+        self.pane.size_label.setText(size if get_current_language() == "en" else size.replace(".", ","))
 
     def _refresh_legend(self, result):
         """Pastilles de couleur des tracés montrés, selon le mode (les couleurs de KeychainPreview)."""
@@ -795,9 +685,7 @@ class KeychainGeneratorDialog(QDialog):
             keys = ("cut",)
         else:
             keys = ("cut", "engrave")
-        self.legend.setText("&nbsp;&nbsp;&nbsp;".join(
-            f'<span style="color:{LEGEND_COLORS[key]}">\u25cf</span>&nbsp;{tr(f"keychain.legend.{key}")}'
-            for key in keys))
+        self.pane.set_legend([(LEGEND_COLORS[key], tr(f"keychain.legend.{key}")) for key in keys])
 
     def preview_busy(self) -> bool:
         """Vrai tant que l'aperçu attend ou fait un calcul."""
@@ -837,16 +725,9 @@ class KeychainGeneratorDialog(QDialog):
         return self.combo_engrave_layer.currentData()
 
     def _sync_ok_for_sheet(self):
-        """Le bouton dit ce qu'il fait : « Poser 10 porte-clés » dès qu'il y en a plusieurs."""
-        buttons = getattr(self, "buttons", None)
-        if buttons is None:                    # appelé pendant la construction, avant les boutons
-            return
-        ok = buttons.button(QDialogButtonBox.StandardButton.Ok)
-        if not self._ok_text:
-            self._ok_text = ok.text()
+        """Le bouton « Importer » dit ce qu'il fait : « Poser 10 porte-clés » dès qu'il y en a plusieurs."""
         count = self.rows.total()
-        ok.setText(tr("keychain.list.ok_place").format(n=count) if count > 1 else self._ok_text)
-        self.ok_text_changed.emit()            # la fenêtre des générateurs reprend ce texte
+        self.page_state.update(import_text=tr("keychain.list.ok_place").format(n=count) if count > 1 else "")
 
     def sheet_entries(self):
         """Porte-clés à ranger en planche (SheetEntry : un par ligne de la liste, avec ses exemplaires), ou None pour
@@ -879,7 +760,7 @@ class KeychainGeneratorDialog(QDialog):
             self.chk_italic.isChecked(),
         )
 
-    def _reset_settings(self):
+    def reset_settings(self):
         """Remet les réglages par défaut (tailles, bordure, anneau, mode, forme, détection, décalage…). Le contenu
         reste : source, prénom, police, fichier image, calques, matière 3D."""
         d = DEFAULT_SETTINGS
@@ -1089,21 +970,22 @@ class KeychainGeneratorDialog(QDialog):
 
     def _show_preview(self, res, error):
         """Résultat du calcul de l'aperçu, rendu au fil de l'interface."""
-        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         if isinstance(error, (kg.KeychainError, SheetError)):
             message = error_text(error) if isinstance(error, kg.KeychainError) else sheet_error_text(error)
             self._shown = (None, None)
+            self._error_text = message
             source, last = self._last_valid
             self.preview.set_result(None, message, ghost=last if source == self.combo_source.currentData() else None)
             self._set_source_3d(("message", message))
             self._mark_error(error.code)
-            ok.setEnabled(False)
+            self.page_state.update(ready=False)
         elif error is not None:
             raise error
         else:
             plan = res if isinstance(res, SheetPlan) else None
             result = plan.result if plan is not None else res
             self._shown = (self._request_key, res)
+            self._error_text = ""
             self._last_valid = (self.combo_source.currentData(), result)
             self._mark_error(None)
             message = ""
@@ -1114,7 +996,7 @@ class KeychainGeneratorDialog(QDialog):
             self._refresh_legend(result)
             # Planche : la vue 3D montre la ligne choisie (une plaque, pas toute la feuille)
             self._set_source_3d(("batch", self._current_value()) if plan is not None else ("result", res))
-            ok.setEnabled(plan is None or plan.placed > 0)
+            self.page_state.update(ready=plan is None or plan.placed > 0)
         self._sync_ok_for_sheet()
         self._refresh_status()
 

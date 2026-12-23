@@ -25,8 +25,13 @@ Un plugin n'importe de l'application que deux modules (un test le vérifie) :
   `generator_error_text`, `path_object` / `merge_path_objects` (tracés →
   objets de l'éditeur), `piece_images` (image raster liée à chaque pièce),
   `place_at_job_offset`, `font_choice`, `sheet_choice`… ;
-- `laser_studio.plugin_ui` : aides Qt pour la fenêtre (`layer_label`,
-  `theme_color`, `double_spin`, `int_spin`).
+- `laser_studio.plugin_ui` : aides Qt pour la fenêtre (`LayerPicker` pour
+  le calque de destination, `layer_label`, `theme_color`, `double_spin`,
+  `int_spin`).
+
+La fenêtre de l'outil a une méthode `settings()` : la fenêtre des générateurs
+la relève à chaque fermeture et ces réglages reviennent dans `saved`, même
+après un redémarrage. L'outil n'enregistre rien lui-même.
 
 S'il manque quelque chose, on l'ajoute à l'un de ces deux modules plutôt que
 d'importer le reste de l'application. Les plugins ne s'importent pas entre eux.
@@ -78,10 +83,19 @@ def _choice(d):
 
 PLUGIN = ToolPlugin("mon_outil", "mon_outil.title", "mon_outil.menu", "draw-cuboid",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build,
-                    order=70, texts=TEXTS)
+                    order=70, texts=TEXTS, description="mon_outil.description",
+                    help_page="outil-mon-outil.md")
 ```
 
 Les arguments de `_dialog` (après `parent`) sont ceux que renvoie `request`.
+`description` : la ligne grise sous le nom dans la fenêtre des générateurs ;
+`help_page` : sa page d'aide `src/laser_studio/resources/doc/fr/outil-mon-outil.md`
+(une par outil, ouverte par « ? » et F1 ; voir le skill `plugins` pour le
+site de la documentation). La fenêtre n'a pas de boutons à elle : elle crée
+`self.page_state = PageState(self)` (`plugin_ui`) et y écrit si l'import est
+possible, l'état ou l'erreur ; « Réinitialiser » appelle sa méthode
+`reset_settings()`. Son aperçu hérite de `ZoomablePreview` et se pose dans un
+`PreviewPane` (`plugin_ui`) : légende, zoom, dimensions, comme le puzzle.
 `choice(fenêtre)` renvoie au moins `settings` (gardés pour la prochaine
 ouverture). Les traductions sont ajoutées à celles de l'application quand le
 plugin est découvert ; une clé déjà prise écarte le plugin.

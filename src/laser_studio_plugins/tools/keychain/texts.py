@@ -389,12 +389,6 @@ TEXTS = {
         "de": "Die KI-Freistellung hat in diesem Bild kein Motiv gefunden. Versuchen Sie „Automatisch“ oder eine Rahmenform.",
         "es": "El recorte por IA no encontró ningún sujeto en esta imagen. Pruebe «Automática» o una forma de marco.",
     },
-    "keychain.reset": {
-        "fr": "Réinitialiser",
-        "en": "Reset",
-        "de": "Zurücksetzen",
-        "es": "Restablecer",
-    },
     "keychain.reset_tip": {
         "fr": "Remet les réglages par défaut (tailles, bordure, anneau, forme, détection, décalage…). Le prénom, l'image, la police et les calques sont conservés.",
         "en": "Restores the default settings (sizes, border, ring, shape, detection, offset…). The name, image, font and layers are kept.",
@@ -532,6 +526,12 @@ TEXTS = {
         "en": "Keychain",
         "de": "Anhänger",
         "es": "Llavero",
+    },
+    "keychain.description": {
+        "fr": "Prénom ou image, en série",
+        "en": "Name or image, in batches",
+        "de": "Name oder Bild, in Serie",
+        "es": "Nombre o imagen, en serie",
     },
     "ui.vector_keychain_generator_tip": {
         "fr": "Générer un porte-clés prénom personnalisé (base découpée + texte gravé)",

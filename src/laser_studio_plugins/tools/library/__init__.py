@@ -38,4 +38,5 @@ def _choice(dialog):
 PLUGIN = ToolPlugin("library", "ui.vector_library", "menu.tools.library", "view-app-grid",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build, preload=build.preload,
                     order=0, texts=TEXTS, toolbar_key="library", unavailable="library.empty",
-                    start="vector.empty_library", tip="ui.vector_library_tip")
+                    start="vector.empty_library", tip="ui.vector_library_tip", description="library.description",
+                    help_page="outil-bibliotheque.md")

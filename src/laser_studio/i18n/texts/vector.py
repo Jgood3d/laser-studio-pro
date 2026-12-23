@@ -265,10 +265,11 @@ TEXTS = {
         "es": "Generadores",
     },
     "ui.vector_generators_tip": {
-        "fr": "Créer une pièce toute faite : boîte, puzzle, boule de Noël, porte-clés.",
-        "en": "Create a ready-made piece: box, puzzle, Christmas ornament, keychain.",
-        "de": "Ein fertiges Teil erstellen: Box, Puzzle, Weihnachtskugel, Schlüsselanhänger.",
-        "es": "Crear una pieza lista: caja, puzle, bola de Navidad, llavero.",
+        # Suivi de la liste des outils, faite depuis les plugins (vector_editor/tab.py)
+        "fr": "Créer une pièce toute faite ou partir d'un modèle :",
+        "en": "Create a ready-made piece or start from a model:",
+        "de": "Ein fertiges Teil erstellen oder von einer Vorlage ausgehen:",
+        "es": "Crear una pieza lista o partir de un modelo:",
     },
     "ui.vector_camera_toggle": {
         "fr": "Fond caméra",

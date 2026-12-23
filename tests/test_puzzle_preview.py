@@ -21,6 +21,7 @@ try:
     from laser_studio.i18n import get_current_language, set_language, tr
     from laser_studio.models.layer_modes import MODE_CUT
     from laser_studio.models.layers import LaserLayer
+    from laser_studio.ui.widgets.preview_pane import ZOOM_STEP
     from laser_studio_plugins.tools.puzzle import PLUGIN
     from laser_studio_plugins.tools.puzzle import build as pb
     from laser_studio_plugins.tools.puzzle import dialog as pd
@@ -83,8 +84,9 @@ class PuzzlePreviewTest(unittest.TestCase):
     def shown(self, dialog):
         return dialog.preview_result()
 
-    def ok(self, dialog):
-        return dialog.buttons.button(dialog.buttons.StandardButton.Ok)
+    def ready(self, dialog):
+        """« Importer » actif : dit par la page à la fenêtre des générateurs (contrat de page)."""
+        return dialog.page_state.ready
 
     def test_preview_is_the_real_puzzle_computed_off_the_interface_thread(self):
         dialog = self.open()
@@ -108,32 +110,34 @@ class PuzzlePreviewTest(unittest.TestCase):
         dialog._worker.run_now()                                      # vérifié tout de suite, avant tout calcul
         self.assertTrue(dialog.spin_cols.property("error"))
         self.assertFalse(dialog.spin_rows.property("error"))          # les lignes, elles, vont bien
-        self.assertFalse(self.ok(dialog).isEnabled())
+        self.assertFalse(self.ready(dialog))
         self.assertIn("2,0 mm", dialog.preview.message)               # virgule décimale en français
+        self.assertEqual((dialog.page_state.status, dialog.page_state.level), (dialog.preview.message, "error"))
         self.assertIs(dialog.preview.image, image)                    # dernier puzzle valide, estompé
         self.assertIsNone(dialog.preview_result())
-        self.assertEqual(dialog.size_label.text(), "")
+        self.assertEqual(dialog.pane.size_label.text(), "")
         self.wait(dialog)
         dialog.spin_cols.setValue(5)
         self.wait(dialog)
         self.assertFalse(dialog.spin_cols.property("error"))
-        self.assertTrue(self.ok(dialog).isEnabled())
+        self.assertTrue(self.ready(dialog))
         self.assertEqual(dialog.preview.message, "")
+        self.assertEqual((dialog.page_state.status, dialog.page_state.level), (tr("puzzle.status_ok"), ""))
 
     def test_status_gives_the_number_and_size_of_pieces(self):
         dialog = self.open(w=119.21, h=65.02, cols=5, rows=4)
-        self.assertEqual(dialog.status.text(), tr("puzzle.status_ok"))
-        self.assertEqual(dialog.size_label.text(), "20 pièces de 23,8 × 16,3 mm · 119,2 × 65,0 mm")
+        self.assertEqual(dialog.page_state.status, tr("puzzle.status_ok"))
+        self.assertEqual(dialog.pane.size_label.text(), "20 pièces de 23,8 × 16,3 mm · 119,2 × 65,0 mm")
         set_language("en")
         dialog._refresh_status()
-        self.assertEqual(dialog.size_label.text(), "20 pieces of 23.8 × 16.3 mm · 119.2 × 65.0 mm")
+        self.assertEqual(dialog.pane.size_label.text(), "20 pieces of 23.8 × 16.3 mm · 119.2 × 65.0 mm")
 
     def test_zoom_redraws_the_image_at_the_new_scale(self):
         dialog = self.open()
         fit = dialog.preview._image_view[1]
         dialog.preview.zoom_in()
         self.wait(dialog)
-        self.assertAlmostEqual(dialog.preview._image_view[1], fit * pd.ZOOM_STEP)
+        self.assertAlmostEqual(dialog.preview._image_view[1], fit * ZOOM_STEP)
         calls = len(self.threads)
         dialog.preview.zoom_in()
         self.wait(dialog)

@@ -21,4 +21,4 @@ def _choice(d):
 
 PLUGIN = ToolPlugin("ornament", "ui.vector_ornament_generator", "menu.tools.ornament", "draw-star",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build,
-                    order=30, texts=TEXTS)
+                    order=30, texts=TEXTS, description="ornament.description", help_page="outil-boule-de-noel.md")
