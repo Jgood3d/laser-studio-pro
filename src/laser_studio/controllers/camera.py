@@ -82,10 +82,11 @@ class CameraController(QObject):
         self._profile: CameraProfile | None = None
         self._load_active_profile()
 
-    def add_targets_to_editor(self, targets, template: bool = False) -> bool:
+    def add_targets_to_editor(self, targets, template: bool = False, negative: bool = False) -> bool:
         """Ajoute à l'éditeur vectoriel, sur le calque de gravure et sélectionnés, les AprilTags à graver ou
         (`template`) leur gabarit de pose : un cadre de la taille du tag et son numéro, à marquer au laser sur
-        le plateau. Renvoie True si c'est fait."""
+        le plateau. `negative` : graver le contour du tag (cases blanches et anneau) et non ses cases noires.
+        Renvoie True si c'est fait."""
         # Importé ici : le module des importeurs vectoriels n'est utile qu'à ce moment.
         from laser_studio.vector.importers import apriltag_template_to_objects, apriltags_to_objects
 
@@ -105,9 +106,9 @@ class CameraController(QObject):
             done = tr("camera.template.added").format(n=len(targets), size=f"{targets[0].size_mm:g}",
                                                       layer=layer.name)
         else:
-            objects = apriltags_to_objects(targets, layer.id)
-            done = tr("camera.align_wizard.tags_added").format(n=len(targets), layer=layer.name,
-                                                               size=f"{targets[0].size_mm:.0f}")
+            objects = apriltags_to_objects(targets, layer.id, negative)
+            done = tr("camera.align_wizard.tags_added_negative" if negative else "camera.align_wizard.tags_added")
+            done = done.format(n=len(targets), layer=layer.name, size=f"{targets[0].size_mm:.0f}")
         if not objects:
             self._dialogs.warning(title, tr("camera.align_wizard.tags_unavailable"))
             return False

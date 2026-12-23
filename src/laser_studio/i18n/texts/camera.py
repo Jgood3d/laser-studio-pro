@@ -504,6 +504,30 @@ TEXTS = {
         "de": "{n} AprilTags mit {size} mm wurden als Gravur auf Ebene „{layer}“ an den exakten Positionen der Fläche hinzugefügt.\n\nSchließen Sie das Kamerafenster, gravieren Sie sie (helles mattes oder dunkel lackiertes Material), ohne das Werkstück zu bewegen, und öffnen Sie den Assistenten erneut: die Einstellungen bleiben erhalten.",
         "es": "Se añadieron {n} AprilTags de {size} mm como grabado en la capa «{layer}», en las posiciones exactas del área.\n\nCierre la cámara, grábelos (material claro y mate, o material oscuro pintado) sin mover la pieza y vuelva a abrir el asistente: los ajustes se conservan.",
     },
+    "camera.align_wizard.engrave_tag": {
+        "fr": 'Graver le tag : ses cases noires',
+        "en": 'Engrave the tag: its black cells',
+        "de": 'Tag gravieren: seine schwarzen Felder',
+        "es": 'Grabar la etiqueta: sus casillas negras',
+    },
+    "camera.align_wizard.engrave_outline": {
+        "fr": 'Graver le contour du tag : cases blanches et anneau (tag en négatif)',
+        "en": 'Engrave the tag outline: white cells and ring (negative tag)',
+        "de": 'Tag-Kontur gravieren: weiße Felder und Ring (Negativ-Tag)',
+        "es": 'Grabar el contorno de la etiqueta: casillas blancas y anillo (etiqueta en negativo)',
+    },
+    "camera.align_wizard.engrave_tip": {
+        "fr": "Tag : les cases noires sont gravées, la matière claire fait les cases blanches (carton, bois très clair, matière peinte).\nContour : on grave le fond du tag et un anneau autour ; le tag reste en matière claire et se lit en négatif. À essayer sur le bois : l'anneau doit rester entouré de bois clair.",
+        "en": "Tag: the black cells are engraved and the light material makes the white cells (card, very light wood, painted material).\nOutline: the tag's background and a ring around it are engraved; the tag stays in light material and reads as a negative. Try it on wood: the ring must stay surrounded by light wood.",
+        "de": 'Tag: die schwarzen Felder werden graviert, das helle Material bildet die weißen Felder (Karton, sehr helles Holz, lackiertes Material).\nKontur: Der Hintergrund des Tags und ein Ring darum werden graviert; der Tag bleibt hell und wird als Negativ gelesen. Auf Holz ausprobieren: Der Ring muss von hellem Holz umgeben bleiben.',
+        "es": 'Etiqueta: se graban las casillas negras y el material claro forma las blancas (cartón, madera muy clara, material pintado).\nContorno: se graba el fondo de la etiqueta y un anillo alrededor; la etiqueta queda en material claro y se lee en negativo. Pruébelo en madera: el anillo debe quedar rodeado de madera clara.',
+    },
+    "camera.align_wizard.tags_added_negative": {
+        "fr": "{n} AprilTags de {size} mm ajoutés en gravure sur le calque « {layer} », en contour (cases blanches et anneau gravés, tag en négatif), aux positions exactes du plateau.\n\nFermez la caméra, gravez-les sans bouger la pièce, puis rouvrez l'assistant : les réglages sont conservés.",
+        "en": '{n} AprilTags of {size} mm added as engraving on layer "{layer}", as outline (white cells and ring engraved, negative tag), at the exact bed positions.\n\nClose the camera window, engrave them without moving the piece, then reopen the wizard: the settings are kept.',
+        "de": '{n} AprilTags mit {size} mm wurden als Gravur auf Ebene „{layer}“ als Kontur (weiße Felder und Ring graviert, Negativ-Tag) an den exakten Positionen der Fläche hinzugefügt.\n\nSchließen Sie das Kamerafenster, gravieren Sie sie, ohne das Werkstück zu bewegen, und öffnen Sie den Assistenten erneut: die Einstellungen bleiben erhalten.',
+        "es": 'Se añadieron {n} AprilTags de {size} mm como grabado en la capa «{layer}», en contorno (casillas blancas y anillo grabados, etiqueta en negativo), en las posiciones exactas del área.\n\nCierre la cámara, grábelos sin mover la pieza y vuelva a abrir el asistente: los ajustes se conservan.',
+    },
     "camera.align_wizard.tags_unavailable": {
         "fr": "L'éditeur vectoriel n'est pas disponible depuis cette fenêtre.",
         "en": "The vector editor is not available from this window.",

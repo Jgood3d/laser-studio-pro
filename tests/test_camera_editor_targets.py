@@ -42,6 +42,18 @@ class EditorTargetsTests(unittest.TestCase):
             self.assertEqual({o.layer_id for o in objects}, {"l1"})
             self.assertEqual(self.editor.add_objects.call_args.kwargs, {"show": False, "select": True})
 
+    def test_outline_mode_engraves_a_bigger_pattern_than_the_tag_itself(self):
+        def width(negative):
+            self.editor.add_objects.reset_mock()
+            self.assertTrue(self.controller.add_targets_to_editor(self.targets[:1], negative=negative))
+            return self.editor.add_objects.call_args.args[0][0].world_path().boundingRect().width()
+
+        self.assertAlmostEqual(width(False), self.targets[0].size_mm, delta=0.01)
+        self.assertAlmostEqual(width(True), self.targets[0].size_mm * 1.25, delta=0.01)       # tag + anneau
+        negative_text = self.dialogs.info.call_args.args[1]
+        width(False)
+        self.assertNotEqual(self.dialogs.info.call_args.args[1], negative_text)          # message propre au contour
+
     def test_nothing_added_without_targets_editor_or_layer(self):
         self.assertFalse(self.controller.add_targets_to_editor([]))
         self.editor.require_layers.return_value = False

@@ -23,6 +23,7 @@ from laser_studio.camera.workspace_alignment import (  # noqa: E402
     tag_cut_side_mm,
     warp_to_bed,
     apriltag_engrave_polygons,
+    tag_engrave_footprint_mm,
     pixel_to_mm,
     mm_to_pixel,
 )
@@ -160,7 +161,7 @@ class StorageTests(unittest.TestCase):
         self.assertIsNone(load_profile("cam_test_0"))
 
 
-def _render_scene(targets, bed_w, bed_h, ppm=2.0, rotate=True, seed=1):
+def _render_scene(targets, bed_w, bed_h, ppm=2.0, rotate=True, seed=1, negative=False):
     """Plateau vu en perspective avec les tags (tournés au hasard) : renvoie (image, matrice mm→pixel)."""
     rng = np.random.default_rng(seed)
     W, H = int(bed_w * ppm), int(bed_h * ppm)
@@ -168,7 +169,7 @@ def _render_scene(targets, bed_w, bed_h, ppm=2.0, rotate=True, seed=1):
     for t in targets:
         angle = rng.integers(0, 4) * np.pi / 2 if rotate else 0.0
         rot = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
-        for poly in apriltag_engrave_polygons(AlignmentTarget(t.tag_id, 0.0, 0.0, t.size_mm)):
+        for poly in apriltag_engrave_polygons(AlignmentTarget(t.tag_id, 0.0, 0.0, t.size_mm), negative):
             pts = np.array(poly) @ rot.T + [t.cx_mm, t.cy_mm]
             px = np.c_[pts[:, 0] * ppm, (bed_h - pts[:, 1]) * ppm]
             cv2.fillPoly(img, [np.round(px * 16).astype(np.int32)], 25, lineType=cv2.LINE_AA, shift=4)
@@ -202,6 +203,26 @@ class CornerAlignmentTests(unittest.TestCase):
             u, v = found[t.tag_id].mean(axis=0)
             self.assertAlmostEqual(u / 2.0, t.cx_mm, delta=1.0)
             self.assertAlmostEqual(400.0 - v / 2.0, t.cy_mm, delta=1.0)
+
+    def test_engraving_the_tag_outline_is_read_like_the_tag_itself(self):
+        """Contour (tag en négatif) : cases blanches et anneau gravés, les mêmes positions détectées."""
+        img = _render_scene(self.targets, 400, 400, negative=True)
+        det = detect_apriltag_corners(img, self.ids)
+        self.assertEqual(sorted(det), self.ids)
+        al = compute_alignment(self.targets, det, img.shape[::-1])
+        self.assertLess(al.reprojection_error_mm, 1.0)
+
+    def test_outline_engraves_the_white_cells_and_a_ring_but_never_the_black_ones(self):
+        target = AlignmentTarget(3, 100.0, 100.0, 40.0)
+        tag = apriltag_engrave_polygons(target)
+        outline = apriltag_engrave_polygons(target, negative=True)
+
+        def area(polys):
+            return sum((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) for p in polys)
+
+        self.assertAlmostEqual(area(tag) + area(outline), 50.0 ** 2, delta=0.01)   # carré avec anneau
+        xs = [x for p in outline for x, _y in p]
+        self.assertAlmostEqual(max(xs) - min(xs), tag_engrave_footprint_mm(40.0, True), delta=0.01)
 
     def test_merging_captures_recovers_tags_hidden_by_the_gantry(self):
         h, w = self.img.shape

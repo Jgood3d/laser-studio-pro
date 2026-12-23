@@ -116,26 +116,18 @@ def apriltag_black_cells(tag_id: int, border_bits: int = 1) -> np.ndarray:
     return img == 0
 
 
-def apriltag_engrave_polygons(target: AlignmentTarget) -> list[list[tuple[float, float]]]:
-    """Le vrai motif d'un AprilTag, à graver : rectangles (mm, Y vers le haut) des cases NOIRES, centré sur la
-    cible. Les cases noires voisines sont regroupées en rectangles (une ligne de cases, puis fusion verticale des
-    lignes identiques). Les cases blanches ne sont pas gravées : c'est la matière claire qui les fait.
-
-    Le tag fait `target.size_mm` de côté, bordure noire comprise ; il lui faut une zone claire tout autour."""
-    cells = apriltag_black_cells(target.tag_id)
-    n_rows, n_cols = cells.shape
-    cell = target.size_mm / n_cols
-    x_left = target.cx_mm - target.size_mm / 2.0
-    y_top = target.cy_mm + target.size_mm / 2.0
-
-    rects = []      # [col_debut, col_fin, ligne_debut, ligne_fin] (fin exclue)
+def _cell_rectangles(mask: np.ndarray) -> list[list[int]]:
+    """Cases cochées d'une grille -> rectangles [col_début, col_fin, ligne_début, ligne_fin] (fin exclue) : une ligne
+    de cases voisines, puis fusion verticale des lignes identiques."""
+    n_rows, n_cols = mask.shape
+    rects = []
     open_runs = {}  # (col_debut, col_fin) -> rectangle encore extensible vers le bas
     for r in range(n_rows):
         runs, c = [], 0
         while c < n_cols:
-            if cells[r, c]:
+            if mask[r, c]:
                 c0 = c
-                while c < n_cols and cells[r, c]:
+                while c < n_cols and mask[r, c]:
                     c += 1
                 runs.append((c0, c))
             else:
@@ -150,13 +142,45 @@ def apriltag_engrave_polygons(target: AlignmentTarget) -> list[list[tuple[float,
                 rects.append(rect)
             still_open[run] = rect
         open_runs = still_open
+    return rects
+
+
+def apriltag_engrave_polygons(target: AlignmentTarget, negative: bool = False) -> list[list[tuple[float, float]]]:
+    """Le vrai motif d'un AprilTag, à graver : rectangles (mm, Y vers le haut), centré sur la cible. Les cases voisines
+    sont regroupées en rectangles (une ligne de cases, puis fusion verticale des lignes identiques).
+
+    Par défaut (`negative` faux), le tag : on grave les cases NOIRES ; les cases blanches ne sont pas gravées, c'est
+    la matière claire qui les fait. Le tag fait `target.size_mm` de côté, bordure noire comprise ; il lui faut une
+    zone claire tout autour.
+
+    `negative` : le contour, pour une matière qui noircit au laser (bois) ou une matière sombre : on grave les cases
+    BLANCHES et un anneau d'une case autour du tag ; les cases noires et la bordure restent en matière. Le tag est
+    alors en négatif (le détecteur le reconnaît) ; son carré et ses coins sont les mêmes. Il lui faut une zone claire
+    autour de l'anneau (voir `tag_engrave_footprint_mm`)."""
+    cells = apriltag_black_cells(target.tag_id)
+    n_rows, n_cols = cells.shape
+    cell = target.size_mm / n_cols
+    x_left = target.cx_mm - target.size_mm / 2.0
+    y_top = target.cy_mm + target.size_mm / 2.0
 
     polygons = []
-    for c0, c1, r0, r1 in rects:
+    for c0, c1, r0, r1 in _cell_rectangles(~cells if negative else cells):
         xa, xb = x_left + c0 * cell, x_left + c1 * cell
         ya, yb = y_top - r1 * cell, y_top - r0 * cell
         polygons.append([(xa, ya), (xb, ya), (xb, yb), (xa, yb)])
+    if negative:
+        # L'anneau : quatre rectangles (haut, bas, côtés) qui laissent le carré du tag en matière.
+        x0, x1 = x_left, x_left + target.size_mm
+        y1, y0 = y_top, y_top - target.size_mm
+        for xa, ya, xb, yb in ((x0 - cell, y1, x1 + cell, y1 + cell), (x0 - cell, y0 - cell, x1 + cell, y0),
+                               (x0 - cell, y0, x0, y1), (x1, y0, x1 + cell, y1)):
+            polygons.append([(xa, ya), (xb, ya), (xb, yb), (xa, yb)])
     return polygons
+
+
+def tag_engrave_footprint_mm(size_mm: float, negative: bool = False) -> float:
+    """Côté du carré occupé par un tag gravé : le tag, et son anneau en plus en mode `negative`."""
+    return size_mm * (1.25 if negative else 1.0)
 
 
 def tag_quiet_mm(size_mm: float) -> float:
