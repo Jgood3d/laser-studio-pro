@@ -6,7 +6,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 ## What is signed
 
-The Windows release files of Laser Studio Pro: the program `LaserStudioPro.exe` and the installer `LaserStudioPro_Setup-<version>-Windows.exe`. They are built by the [Release workflow](.github/workflows/release.yml) on GitHub Actions, from the source code of this repository only, for a version tag (`v<version>`). Nothing built on a personal computer is signed.
+The Windows release files of Laser Studio Pro: the program `LaserStudioPro.exe` and the installer `LaserStudioPro_Setup-<version>-Windows.exe`. They are built by the [Release workflow](https://github.com/Jgood3d/laser-studio-pro/blob/main/.github/workflows/release.yml) on GitHub Actions, from the source code of this repository only, for a version tag (`v<version>`). Nothing built on a personal computer is signed.
 
 Each signed file carries the product name "Laser Studio Pro" and the version of the release (`APP_VERSION` in `src/laser_studio/core/version.py`, the same as the tag).
 
@@ -33,7 +33,7 @@ Signature du code gratuite fournie par [SignPath.io](https://about.signpath.io/)
 
 ## Ce qui est signé
 
-Les fichiers Windows publiés de Laser Studio Pro : le programme `LaserStudioPro.exe` et l'installeur `LaserStudioPro_Setup-<version>-Windows.exe`. Ils sont compilés par le [workflow Release](.github/workflows/release.yml) sur GitHub Actions, uniquement à partir du code source de ce dépôt, pour un tag de version (`v<version>`). Rien de ce qui est compilé sur un ordinateur personnel n'est signé.
+Les fichiers Windows publiés de Laser Studio Pro : le programme `LaserStudioPro.exe` et l'installeur `LaserStudioPro_Setup-<version>-Windows.exe`. Ils sont compilés par le [workflow Release](https://github.com/Jgood3d/laser-studio-pro/blob/main/.github/workflows/release.yml) sur GitHub Actions, uniquement à partir du code source de ce dépôt, pour un tag de version (`v<version>`). Rien de ce qui est compilé sur un ordinateur personnel n'est signé.
 
 Chaque fichier signé porte le nom de produit « Laser Studio Pro » et la version publiée (`APP_VERSION` dans `src/laser_studio/core/version.py`, identique au tag).
 

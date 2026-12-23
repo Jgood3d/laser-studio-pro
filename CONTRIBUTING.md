@@ -1,14 +1,15 @@
 # Contribuer à Laser Studio Pro
 
-Ce document est destiné aux développeurs : organisation du code, compilation, tests et outils de vérification. Pour installer et utiliser l’application, voir le [README](README.md).
+Ce document est destiné aux développeurs : organisation du code, compilation, tests et outils de vérification. Pour installer et utiliser l’application, voir le [README](https://github.com/Jgood3d/laser-studio-pro/blob/Dev/README.md).
 
-Les règles de contribution (mise à jour du dépôt, modèle / vue / contrôleur, PEP 8, documentation à mettre à jour, vérifications avant un commit) sont détaillées dans [`.claude/skills/contribuer/SKILL.md`](.claude/skills/contribuer/SKILL.md). Le rôle de chaque dossier et de chaque fichier est dans [ARCHITECTURE.md](ARCHITECTURE.md), la compilation dans [BUILD.md](BUILD.md).
+Les règles de contribution (mise à jour du dépôt, modèle / vue / contrôleur, PEP 8, documentation à mettre à jour, vérifications avant un commit) sont détaillées dans [`.claude/skills/contribuer/SKILL.md`](https://github.com/Jgood3d/laser-studio-pro/blob/Dev/.claude/skills/contribuer/SKILL.md). Le rôle de chaque dossier et de chaque fichier est dans [ARCHITECTURE.md](ARCHITECTURE.md), la compilation dans [BUILD.md](BUILD.md).
 
 ## Structure du projet
 
 > **Glossaire** : chaque objet du code (`VectorDocument`, `WorkArea`, `DocumentItems`, `JobParams`…) expliqué en une phrase, avec son fichier, en tête d’[ARCHITECTURE.md](ARCHITECTURE.md#0-glossaire).
 
 Le code suit la disposition `src/` recommandée pour les projets Python (voir `pyproject.toml`) :
+
 - `src/laser_studio/` — l’application Laser Studio ; les chemins ci-dessous lui sont relatifs ;
 - `src/laser_common/` — code partagé par Laser Studio, Stencil Studio et le futur Compagnon, indépendant d’eux et sans PyQt6 : `files.py` (écriture sûre des fichiers de données), `grbl/` (dialogue avec le graveur : `connection.py`, `LaserUSBController`, connexion série ; `streaming.py`, envoi d'un job : tampon de GRBL, lecture des réponses ; `workers.py`, envoi, sondage, commandes et reconnexion en arrière-plan ; `commands.py`, `macros.py`, `ports.py`, `journal.py` (données personnelles masquées), et `simulator.py`, `SimulatedGrblSerial`, graveur simulé de `LASER_STUDIO_SIMULATION`), `gcode/` (analyse d'un G-Code produit : `timing.py`, `stats.py`, `framing.py`), `camera/` (`capture.py` : webcams, partagé avec le Compagnon), `power.py` (blocage de la mise en veille pendant une gravure), `cancel.py` (arrêt propre d'un long calcul dans un thread) ;
 - `src/laser_compagnon/` — Laser Studio Compagnon, serveur HTTPS sur mini-PC qui grave à la place du poste (`python -m laser_compagnon serve`) : `app.py` (API APIFlask sous `/api/1/`, Swagger, authentification par token), `announce.py` (annonce sur le réseau local, mDNS), `auth.py` et `auth_store.py` (appairage, tokens hachés, rôles), `files.py` et `files_api.py` (fichiers G-Code envoyés), `cameras.py` et `cameras_api.py` (caméras : photo, flux MJPEG), `jobs.py` et `jobs_api.py` (gravures : lancement, suivi, arrêts, reprise, historique), `control.py` et `control_api.py` (pilotage : origine, JOG, cadrage…), `admin_api.py` et `macros.py` (console, réglages GRBL, macros, état du système, journaux, arrêt ou redémarrage de l'ordinateur), `events.py` et `events_api.py` (flux d'événements temps réel, SSE), `machines.py` et `machines_api.py` (graveuses : validation, connexion, état ; graveur simulé avec `LASER_STUDIO_SIMULATION`), `tls.py` (certificat HTTPS et empreinte), `config.py` (`config.toml`, identifiant du Compagnon), `web.py`, `web_password.py` et `web/` (page web : session par cookie, page HTML / CSS / JS sans étape de construction), `server.py` (Gunicorn), `cli.py` (`serve`, `pair`, `tokens`, `revoke`, `fingerprint`, `set-password`) ; paquets `.deb` et RPM dans `packaging/compagnon/` ; sans PyQt6, dépendances dans `requirements-compagnon.txt`, hors du paquet Laser Studio ;
@@ -166,6 +167,7 @@ Le menu et la barre d’outils de la fenêtre passent par `AppActions` (`ui/app/
 - `tools/release.py` — prépare une version : numéros de version, CHANGELOG fait des fragments de `changelog.d/`, spec RPM, fiche AppStream, brouillons des notes de version (voir `BUILD.md`)
 - `tools/screenshots.py` — captures d’écran de tous les onglets, pages de réglages et boîtes de dialogue, dans `docs/screenshots/` (thème Sombre par défaut, `--theme` et `--language` pour un autre thème ou une autre langue)
 - `tools/library_photo.py` — photo d’un modèle paramétrique de la bibliothèque (rendu 3D monté et éclaté, dans le dossier du modèle) ; demande numpy, Pillow et mapbox-earcut
+- `tools/build_docs.py` — construit le site de documentation (Zensical, pages dans `documentation/`, configuration `zensical.toml`) ou le sert en local (voir plus bas)
 
 ## Compilation (PyInstaller)
 
@@ -233,6 +235,20 @@ Refaire les captures d’écran (les fenêtres s’ouvrent quelques secondes ; `
 ```bash
 python tools/screenshots.py
 ```
+
+### Site de documentation
+
+Le site de documentation est construit par [Zensical](https://zensical.org). Ses pages, dans `documentation/`, reprennent surtout des textes qui vivent ailleurs, par une ligne d’inclusion `--8<-- "fichier"` ou `--8<-- "fichier:section"` : le README (sections entre marqueurs `<!-- --8<-- [start:…] -->` et `[end:…]`), le guide de démarrage (un chapitre par page), l’aide F1, les notes de version, ce document… Modifiez donc le texte à sa source ; dans `documentation/`, on ne touche qu’à la navigation (`zensical.toml`) et aux pages propres au site.
+
+```bash
+python tools/build_docs.py          # construit le site dans build/documentation/ (ouvrir index.html)
+python tools/build_docs.py serve    # le sert sur http://localhost:8000, rechargé à chaque modification
+python tools/build_docs.py zip      # version hors ligne : build/laser-studio-pro-documentation.zip
+```
+
+Le script installe Zensical, à la version de `requirements-docs.txt`, dans son propre environnement (`build/docs-venv/`), et copie dans `documentation/` les images du dépôt (Zensical les veut à côté des pages) et l’ancienne page de présentation (`docs/index.html` et ses images, publiées telles quelles dans `presentation/`). La construction échoue sur un lien, une ancre ou un fichier inclus introuvable : c’est aussi ce que vérifie la CI (workflow `docs.yml`), qui publie le site construit en artefact, puis sur GitHub Pages depuis `main` seulement. Sous Windows : `py tools/build_docs.py`.
+
+`zip` construit une copie à ouvrir sans serveur, par un double-clic sur `index.html` (pour l’envoyer à quelqu’un, par exemple) : liens en `…/index.html` (`use_directory_urls = false`) et sans navigation instantanée, dans `build/documentation-hors-ligne/`, avec un `LISEZ-MOI.txt`. La recherche n’y fonctionne pas : le navigateur l’interdit aux pages ouvertes depuis un fichier. La configuration hors ligne est dérivée de `zensical.toml` à chaque fois (fichier temporaire `zensical-hors-ligne.toml`, supprimé ensuite).
 
 ### Variables d’environnement
 

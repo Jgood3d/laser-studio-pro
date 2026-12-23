@@ -1,0 +1,5 @@
+# Site de documentation (Zensical), pour tools/build_docs.py et le workflow docs.yml.
+# Versions épinglées : Zensical évolue vite, une nouvelle version se teste avant de monter ici.
+zensical==0.1.7
+# Sous-listes indentées de 2 espaces, comme sur GitHub (mdx_truly_sane_lists dans zensical.toml).
+mdx-truly-sane-lists==1.3

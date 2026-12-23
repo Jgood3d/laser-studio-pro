@@ -4,7 +4,7 @@ Toutes les modifications notables du projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) —
 versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 
-Les changements pas encore publiés sont dans [`changelog.d/`](changelog.d/), un fichier par
+Les changements pas encore publiés sont dans [`changelog.d/`](https://github.com/Jgood3d/laser-studio-pro/tree/Dev/changelog.d), un fichier par
 changement ; `python tools/release.py --apercu` les montre comme ils apparaîtront ici.
 
 ## [3.0.6] — 2026-12-20
@@ -556,6 +556,7 @@ Graver une image : le bouton « Charger Image » est plus grand, avec une image 
 Macros : vos propres boutons de commandes G-code, sous les actions de job (décaler la tête, origine machine, pointeur…). **Outils › Macros…** ou le bouton à droite des actions de job ouvre l'éditeur : nom, infobulle, confirmation, profils machine où la macro apparaît, G-code. Une macro part seulement graveur connecté et jamais pendant un job ; si elle allume le laser, elle est marquée d'un ⚠ et toujours confirmée (Non par défaut). Enregistrées dans `macros.yaml`, exportables et importables (nouvelle dépendance : PyYAML).
 
 Caméra, alignement sur le plateau :
+
 - 4 AprilTags de 40 mm aux coins du plateau par défaut (au lieu de 9 de 20 mm), à 20 mm du bord ; l'orientation d'un tag collé n'a plus d'importance. L'homographie utilise les 4 coins de chaque tag.
 - Détection renforcée (affinage des coins, contraste renforcé, image agrandie ×2 si des tags manquent) ; les tags gravés sur une matière sombre peinte (en négatif) sont reconnus.
 - L'assistant fait 2 à 3 captures et fusionne les tags vus : le portique peut en cacher une partie, il suffit de le déplacer entre deux captures. Il affiche la taille d'une case en pixels (6 px ou plus recommandé) et propose le choix de la résolution de la caméra (la correction de distorsion suit la résolution).
@@ -571,6 +572,7 @@ Fedora : paquet RPM dans le dépôt Copr `alemorvan/laser-studio-pro` (Fedora 43
 Éditeur vectoriel : bouton « Tout supprimer » dans la barre d'édition (après confirmation, annulable par Ctrl+Z).
 
 Bibliothèque de modèles (Outils → Bibliothèque…, icône « Bibliothèque » de la barre de gauche de l'éditeur vectoriel) :
+
 - Modèles prêts à graver ou découper, rangés par catégorie, avec recherche et taille des aperçus réglable (colonnes adaptées à la largeur de la fenêtre).
 - Aperçus calculés à partir du SVG, tels que la pièce sortira de la machine (matière, trous, gravure) ; dans la fiche, ils suivent les options et les textes saisis.
 - Fiche de chaque modèle : aperçu, fichier SVG et photo éventuelle en grand (zoom à la molette), taille, auteur, licence, notice, choix des variantes (ex. niveau du brevet) et textes à modifier avant l'import (contenu, police et taille ; ex. nom de la régate).
@@ -581,6 +583,7 @@ Bibliothèque de modèles (Outils → Bibliothèque…, icône « Bibliothèque 
 - Polices embarquées (`resources/fonts/`, chargées au démarrage) : Dancing Script (police manuscrite) et Rubik (titres des médailles et des totems), sous licence OFL, disponibles sur tous les systèmes pour les textes des modèles.
 
 Générateur de boîte :
+
 - Aperçu en direct dans la fenêtre : les panneaux tels qu'ils seront découpés, avec les fentes de cloison et la position du décor, mis à jour à chaque réglage.
 - Types de couvercle : à doigts (comme avant), posé avec rebord intérieur, coulissant (rainure dans les parois gauche et droite, façade abaissée), ou aucun (boîte ouverte).
 - Cloisons : nombre réglable dans la largeur (X) et la profondeur (Y), compartiments égaux, languettes dans des fentes des parois et du fond, emboîtement à mi-hauteur quand elles se croisent.
@@ -770,6 +773,7 @@ Gravure remplie des calques vectoriels avec surbalayage : entre deux lettres pro
 La gravure d'une image utilisait parfois une ancienne puissance (30 %) au lieu de celle du calque de gravure, après un changement de profil machine.
 
 Installation et compilation :
+
 - numpy 2 (au lieu de numpy 1.26) : l'application s'installe avec Python 3.10 à 3.14, donc avec le Python fourni par les distributions récentes (Debian 13, Fedora 41+, Ubuntu 25.04+), sans installer Python 3.12 à côté.
 - OpenCV sans interface graphique (`opencv-python-headless`) et fichiers Qt inutilisés retirés de l'exécutable : environ 170 Mo de moins une fois installé.
 

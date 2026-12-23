@@ -1,0 +1,128 @@
+# Site de documentation de Laser Studio Pro, construit par Zensical (https://zensical.org).
+#
+# Construire ou voir le site en local : python tools/build_docs.py [serve|zip] (voir CONTRIBUTING.md).
+# Le script copie d'abord les images du dépôt dans documentation/ : lancer « zensical » seul
+# donnerait des pages sans images. « zip » relit ce fichier (site_dir, navigation.instant) :
+# voir config_hors_ligne() dans tools/build_docs.py avant de changer ces lignes.
+#
+# Les pages de documentation/ reprennent en grande partie des textes qui vivent ailleurs
+# (README.md, docs/guide/guide-utilisateur.md, aide F1, CHANGELOG…) par l'extension Snippets :
+# une ligne --8<-- "fichier" ou --8<-- "fichier:section" inclut le fichier, ou la partie
+# entre les marqueurs « --8<-- [start:section] » et « --8<-- [end:section] ».
+
+[project]
+site_name = "Laser Studio Pro"
+site_description = "Documentation de Laser Studio Pro, logiciel libre de pilotage de graveurs laser GRBL"
+site_url = "https://jgood3d.github.io/laser-studio-pro/"
+repo_url = "https://github.com/Jgood3d/laser-studio-pro"
+repo_name = "Jgood3d/laser-studio-pro"
+copyright = "Laser Studio Pro, logiciel libre sous licence GNU GPL v3 ou ultérieure"
+docs_dir = "documentation"
+# build/ est déjà ignoré par git (comme les compilations PyInstaller).
+site_dir = "build/documentation"
+extra_css = ["stylesheets/site.css"]
+
+nav = [
+  { "Accueil" = "index.md" },
+  { "Installation" = "installation.md" },
+  # Titres courts dans le menu ; chaque page garde le titre complet de son texte.
+  # Les numéros suivent ceux du guide (son texte renvoie à « § 3.2 », « § 3.5 »…).
+  { "Guide de démarrage" = [
+    "guide/index.md",
+    { "1. Sécurité" = "guide/securite.md" },
+    { "2. Premier démarrage" = "guide/premier-demarrage.md" },
+    { "3. Régler le graveur" = "guide/regler-le-graveur.md" },
+    { "4. Calques et matériaux" = "guide/calques-et-materiaux.md" },
+    { "5. Trouver les réglages" = "guide/trouver-les-reglages.md" },
+    { "6. Graver une photo" = "guide/graver-une-photo.md" },
+    { "7. Créer une médaille" = "guide/creer-une-medaille.md" },
+    { "8. Porte-clés et prénom" = "guide/porte-cles-prenom.md" },
+    { "9. Pendant la gravure" = "guide/pendant-la-gravure.md" },
+    { "10. Dépannage" = "guide/depannage.md" },
+    { "11. Raccourcis clavier" = "guide/raccourcis.md" },
+  ] },
+  { "Aide détaillée" = [
+    "aide/index.md",
+    { "Graver une image" = "aide/graver-une-image.md" },
+    { "Graver ou découper en vectoriel" = "aide/graver-decouper-vectoriel.md" },
+    { "Images vectorielles" = "aide/images-vectorielles.md" },
+    { "Calques et matériaux" = "aide/calques-et-materiaux.md" },
+    { "Modes de gravure" = "aide/modes-de-gravure.md" },
+  ] },
+  { "Outils et générateurs" = "aide/outils.md" },
+  { "Compagnon" = "compagnon.md" },
+  { "Nouveautés" = [
+    "nouveautes/index.md",
+    { "Journal des modifications" = "nouveautes/CHANGELOG.md" },
+  ] },
+  # Pages pour les développeurs : les noms des fichiers inclus sont gardés pour que leurs liens
+  # entre eux (ARCHITECTURE.md, BUILD.md…) mènent aussi aux bonnes pages du site.
+  { "Contribuer" = [
+    { "Contribuer au projet" = "contribuer/CONTRIBUTING.md" },
+    { "Architecture du code" = "contribuer/ARCHITECTURE.md" },
+    { "Compiler" = "contribuer/BUILD.md" },
+    { "Signature du code" = "contribuer/CODE_SIGNING.md" },
+    { "Paquet Fedora (RPM, Copr)" = "contribuer/paquet-fedora.md" },
+    { "Paquet Debian" = "contribuer/paquet-debian.md" },
+    { "macOS" = "contribuer/paquet-macos.md" },
+  ] },
+]
+
+[project.theme]
+language = "fr"
+logo = "images/logo.png"
+favicon = "images/logo.png"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+# Thème clair / sombre : suit le système, avec un bouton pour forcer l'un ou l'autre.
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Passer en thème clair"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Passer en thème sombre"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Suivre le thème du système"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/Jgood3d/laser-studio-pro"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+# Ancres comme celles de GitHub (accents gardés) : les liens #… des fichiers inclus marchent aux deux endroits.
+toc.slugify.object = "pymdownx.slugs.slugify"
+toc.slugify.kwds.case = "lower"
+# Sous-listes indentées de 2 espaces (README, aide F1…), comme sur GitHub et dans l'aide de l'application ;
+# Python-Markdown en demande 4 sans cette extension.
+mdx_truly_sane_lists = {}
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+# Chemins des inclusions relatifs à la racine du dépôt (dossier d'où l'on construit) ;
+# un fichier ou une section introuvable arrête la construction.
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true

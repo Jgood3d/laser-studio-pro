@@ -1,0 +1,1 @@
+--8<-- "packaging/fedora/README.md"
