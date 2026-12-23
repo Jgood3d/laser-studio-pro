@@ -171,6 +171,42 @@ def new_seed() -> int:
     return random.randrange(SEED_MAX + 1)
 
 
+GRID_MIN, GRID_MAX = 2, 50       # colonnes et lignes proposées par la fenêtre
+
+
+def grid_for_count(count: int, width: float, height: float) -> tuple[int, int]:
+    """(colonnes, lignes) pour environ `count` pièces sur `width` x `height` mm : d'abord des pièces presque
+    carrées, puis un nombre proche de celui demandé (100 pièces sur 119 x 65 mm : 13 x 7 = 91 pièces de
+    9,2 x 9,3 mm plutôt que 14 x 7 = 98 pièces de 8,5 x 9,3 mm)."""
+    count = max(1, int(count))
+    width, height = max(width, 1e-6), max(height, 1e-6)
+
+    def cost(grid):
+        nx, ny = grid
+        squareness = abs(math.log((width / nx) / (height / ny)))
+        return squareness + 0.5 * abs(math.log(nx * ny / count))
+    return min(((nx, ny) for nx in range(GRID_MIN, GRID_MAX + 1) for ny in range(GRID_MIN, GRID_MAX + 1)), key=cost)
+
+
+# « Irrégularité » (un seul curseur, 0..1) règle les deux tirages des ergots : leur décalage le long du côté
+# (pos_random = irrégularité) et leur variation de taille (jitter = irrégularité / 6). Les valeurs par défaut
+# d'avant (0,60 et 0,10) font 60 %.
+JITTER_PER_IRREGULARITY = 1 / 6
+
+
+def irregularity_params(irregularity: float) -> tuple[float, float]:
+    """(pos_random, jitter) d'une irrégularité entre 0 et 1."""
+    irregularity = max(0.0, min(1.0, float(irregularity)))
+    # Arrondi : 60 % redonne exactement l'ancien 0,10 (0,6 / 6 = 0,0999…), donc le même puzzle qu'avant
+    return irregularity, round(irregularity * JITTER_PER_IRREGULARITY, 9)
+
+
+def irregularity_from(pos_random: float, jitter: float) -> float:
+    """Irrégularité (0..1) qui remplace d'anciens réglages séparés : la moyenne des deux, ramenés à la même
+    échelle (0,60 et 0,10 donnent 0,60)."""
+    return max(0.0, min(1.0, (float(pos_random) + float(jitter) / JITTER_PER_IRREGULARITY) / 2))
+
+
 def build_puzzle(params: PuzzleParams, with_pieces: bool = True) -> PuzzleResult:
     """Puzzle complet. `with_pieces=False` : sans les contours fermés des pièces (`pieces` vide), qui ne
     servent qu'à l'aperçu ; l'import, qui découpe `outline` et `edges`, s'en passe (10 à 15 % du calcul)."""

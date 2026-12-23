@@ -85,6 +85,37 @@ class ImageObjectActions:
         box = image.world_path().boundingRect()
         return box.x(), box.y(), box.width(), box.height()
 
+    def picture(self, max_px=1024):
+        """Copie de l'image de `frame()`, posée comme sur le canevas (tournée, retournée) dans ce cadre : le haut
+        de la QImage est le haut du cadre, au plus `max_px` px de côté, transparente hors de l'image (masque, coins
+        d'une image tournée). Pixels enregistrés, sans les réglages photo. None s'il n'y a pas d'image."""
+        image = self._image_or_only_one()
+        if image is None:
+            return None
+        # Importés ici : numpy et QtGui ne servent qu'à cette copie (outil puzzle, aperçu sur l'image)
+        import numpy as np
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QImage, QPainter, QTransform
+        gray, alpha = image.cropped_arrays()
+        rows, cols = gray.shape
+        bgra = np.ascontiguousarray(np.dstack([gray, gray, gray, alpha]).astype(np.uint8))
+        source = QImage(bgra.data, cols, rows, 4 * cols, QImage.Format.Format_ARGB32).copy()
+        box = image.world_path().boundingRect()
+        # px par mm : au plus max_px sur le grand côté, jamais plus fin que l'image enregistrée
+        k = min(max_px / max(box.width(), box.height(), 1e-6), cols / max(image.width_mm, 1e-6))
+        out = QImage(max(1, round(box.width() * k)), max(1, round(box.height() * k)),
+                     QImage.Format.Format_ARGB32_Premultiplied)
+        out.fill(Qt.GlobalColor.transparent)
+        to_world = QTransform(image.width_mm / cols, 0, 0, image.height_mm / rows, 0, -image.height_mm) \
+            * image.world_transform()
+        to_out = QTransform(k, 0, 0, -k, -box.left() * k, box.bottom() * k)     # Y du canevas vers le haut
+        painter = QPainter(out)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setTransform(to_world * to_out)
+        painter.drawImage(0, 0, source)
+        painter.end()
+        return out
+
     @staticmethod
     def values(obj):
         """Réglages de `obj` aux noms de ImageSettings (plus `lines_mm`), valeurs par défaut comprises."""

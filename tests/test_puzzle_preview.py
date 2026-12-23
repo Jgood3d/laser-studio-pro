@@ -85,8 +85,7 @@ class PuzzlePreviewTest(unittest.TestCase):
         self.wait(dialog)
         self.assertEqual(len(self.shown(dialog).edges), 8 * 3 + 7 * 4)
         before = self.shown(dialog).edges
-        dialog.seed = 1234                                            # autre tirage : autre aperçu
-        dialog._worker.run_now()
+        dialog.new_draw()                                             # autre tirage : autre aperçu
         self.wait(dialog)
         self.assertNotEqual(self.shown(dialog).edges, before)
 
@@ -98,7 +97,7 @@ class PuzzlePreviewTest(unittest.TestCase):
         self.assertTrue(dialog.spin_cols.property("error"))
         self.assertFalse(dialog.spin_rows.property("error"))          # les lignes, elles, vont bien
         self.assertFalse(self.ok(dialog).isEnabled())
-        self.assertIn("2.0 mm", dialog.preview.message)
+        self.assertIn("2,0 mm", dialog.preview.message)               # virgule décimale en français
         self.assertIs(dialog.preview.image, image)                    # dernier puzzle valide, estompé
         self.assertIsNone(dialog.preview_result())
         self.assertEqual(dialog.size_label.text(), "")

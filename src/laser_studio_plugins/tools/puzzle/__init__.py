@@ -13,10 +13,10 @@ from . import build
 from .texts import TEXTS
 
 
-def _dialog(parent, layers, bed_w, bed_h, saved, target):
+def _dialog(parent, layers, bed_w, bed_h, saved, target, picture=None):
     from .dialog import PuzzleGeneratorDialog   # à la première ouverture
     return PuzzleGeneratorDialog(parent=parent, layers=layers, bed_w=bed_w, bed_h=bed_h, saved_settings=saved,
-                                 target_image_rect=target)
+                                 target_image_rect=target, image_picture=picture)
 
 
 def _choice(d):
