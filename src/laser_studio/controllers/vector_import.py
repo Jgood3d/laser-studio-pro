@@ -111,6 +111,16 @@ class VectorImporter:
         editor.status.emit(f"{tr('image.loaded').format(path=os.path.basename(path))} — {size}")
         return obj
 
+    def image_file_object(self, path):
+        """Objet image du fichier `path`, fait comme import_image mais pas encore posé (un outil le pose avec ses
+        pièces : ToolContext.image_object). None si le fichier est illisible (l'erreur est affichée)."""
+        try:
+            gray, dpi = open_grayscale_image(path)
+        except Exception as e:
+            self.editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
+            return None
+        return self._image_object(gray, dpi, os.path.basename(path))[0]
+
     def _image_object(self, gray, dpi, name):
         """Objet image d'une image en niveaux de gris (PIL) : taille d'origine réduite au plateau, calque de
         gravure, dernier algorithme choisi, résolution calée sur la focale, préréglage proposé par le matériau

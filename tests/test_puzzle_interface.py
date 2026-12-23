@@ -18,6 +18,7 @@ from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 try:
     import numpy as np
     from PyQt6 import sip
+    from PyQt6.QtCore import QEvent
     from PyQt6.QtGui import QColor, QImage
     from PyQt6.QtWidgets import QApplication, QSlider
 
@@ -77,9 +78,20 @@ class PuzzleInterfaceTest(unittest.TestCase):
         dialog = PLUGIN.dialog(None, [LaserLayer("Découpe", mode=MODE_CUT)], 400.0, 400.0,
                                {"seed": 7, **(saved or {})}, frame, picture)
         dialog.resize(900, 560)
-        self.addCleanup(lambda: sip.isdeleted(dialog) or dialog.deleteLater())
+        self.addCleanup(self.dispose, dialog)
         self.wait(dialog)
         return dialog
+
+    def dispose(self, dialog):
+        """Fenêtre vraiment détruite à la fin du test (aucune boucle d'événements ne tourne : deleteLater seul
+        n'agit pas). Des fenêtres gardées alourdissent le premier dessin des tests suivants, dont celui qui
+        chronomètre le fil de l'interface."""
+        if sip.isdeleted(dialog):
+            return
+        self.wait(dialog)
+        dialog.close()
+        dialog.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def wait(self, dialog, timeout=10.0):
         end = time.monotonic() + timeout
@@ -108,7 +120,7 @@ class PuzzleInterfaceTest(unittest.TestCase):
 
     def test_new_user_chooses_by_number_old_settings_keep_the_grid(self):
         new = PLUGIN.dialog(None, [], 400.0, 400.0, None, None)                # aucun réglage enregistré
-        self.addCleanup(new.deleteLater)
+        self.addCleanup(self.dispose, new)
         self.wait(new)
         self.assertEqual(new.combo_pieces_mode.currentData(), "count")
         self.assertEqual(new.spin_count.value(), 24)
@@ -327,7 +339,9 @@ for theme in ("new_dusk", "new_dawn"):
     for lang in ("fr", "en", "de", "es"):
         language._current_lang = lang          # sans l'écrire dans les préférences
         for mode in ("grid", "count"):
-            saved = {{"pieces_mode": mode, "count": 300, "folded_sections": []}}
+            # Photo disparue au nom très long : son message, raccourci, ne doit pas élargir la fenêtre
+            saved = {{"pieces_mode": mode, "count": 300, "folded_sections": [],
+                     "image_path": "/absente/" + "photo-de-vacances-" * 8 + ".jpg"}}
             page = ("puzzle", "", QIcon(),
                     lambda parent: puzzle.dialog(parent, [], 400.0, 400.0, saved, (0.0, 0.0, 100.0, 80.0), None))
             window = GeneratorsDialog(None, [page], "puzzle")

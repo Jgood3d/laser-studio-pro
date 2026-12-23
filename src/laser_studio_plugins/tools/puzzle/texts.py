@@ -75,19 +75,57 @@ TEXTS = {
         "es": "Ajustar a la imagen",
     },
     "puzzle.fit_image_tip": {
-        "fr": "Reprend la taille et la position de l'image du canevas : le puzzle se découpe juste dessus.",
-        "en": "Takes the size and position of the canvas image: the puzzle is cut right on it.",
-        "de": "Übernimmt Größe und Position des Bildes auf der Arbeitsfläche: Das Puzzle wird genau darauf "
-              "geschnitten.",
-        "es": "Toma el tamaño y la posición de la imagen del lienzo: el puzzle se corta justo encima.",
+        "fr": "Reprend la taille et la position de l'image : le puzzle se découpe juste dessus.",
+        "en": "Takes the size and position of the image: the puzzle is cut right on it.",
+        "de": "Übernimmt Größe und Position des Bildes: Das Puzzle wird genau darauf geschnitten.",
+        "es": "Toma el tamaño y la posición de la imagen: el puzzle se corta justo encima.",
     },
     "puzzle.no_image_tip": {
-        "fr": "Aucune image sur le canevas. Sélectionnez une image avant d'ouvrir le puzzle pour le caler dessus.",
-        "en": "No image on the canvas. Select an image before opening the puzzle to fit it on it.",
-        "de": "Kein Bild auf der Arbeitsfläche. Wählen Sie ein Bild aus, bevor Sie das Puzzle öffnen, um es daran "
-              "anzupassen.",
-        "es": "No hay ninguna imagen en el lienzo. Seleccione una imagen antes de abrir el puzzle para ajustarlo "
-              "a ella.",
+        "fr": "Aucune image. Choisissez-en une avec « Choisir une image… », ou sélectionnez une image du canevas "
+              "avant d'ouvrir le puzzle.",
+        "en": "No image. Choose one with “Choose an image…”, or select an image on the canvas before opening the "
+              "puzzle.",
+        "de": "Kein Bild. Wählen Sie eines mit „Bild wählen…“ oder markieren Sie ein Bild auf der Arbeitsfläche, "
+              "bevor Sie das Puzzle öffnen.",
+        "es": "No hay ninguna imagen. Elija una con «Elegir una imagen…», o seleccione una imagen del lienzo antes "
+              "de abrir el puzzle.",
+    },
+    # Image choisie dans la fenêtre du puzzle : montrée sous la découpe, importée avec elle
+    "puzzle.choose_image": {
+        "fr": "Choisir une image…",
+        "en": "Choose an image…",
+        "de": "Bild wählen…",
+        "es": "Elegir una imagen…",
+    },
+    "puzzle.choose_image_tip": {
+        "fr": "Choisissez la photo du puzzle : elle s'affiche sous la découpe, le puzzle se cale dessus, et "
+              "« Importer » pose l'image et la découpe ensemble sur le canevas. Pour ce puzzle, elle remplace "
+              "l'image du canevas.",
+        "en": "Choose the puzzle photo: it is shown under the cut, the puzzle fits on it, and “Import” places the "
+              "image and the cut together on the canvas. For this puzzle, it replaces the canvas image.",
+        "de": "Wählen Sie das Foto des Puzzles: Es erscheint unter dem Schnitt, das Puzzle passt sich daran an, und "
+              "„Importieren“ legt Bild und Schnitt zusammen auf die Arbeitsfläche. Für dieses Puzzle ersetzt es "
+              "das Bild der Arbeitsfläche.",
+        "es": "Elija la foto del puzzle: se muestra bajo el corte, el puzzle se ajusta a ella, e «Importar» coloca "
+              "la imagen y el corte juntos en el lienzo. Para este puzzle, sustituye a la imagen del lienzo.",
+    },
+    "puzzle.remove_image": {
+        "fr": "Retirer l'image : le puzzle revient à l'image du canevas, s'il y en a une.",
+        "en": "Remove the image: the puzzle goes back to the canvas image, if there is one.",
+        "de": "Bild entfernen: Das Puzzle nutzt wieder das Bild der Arbeitsfläche, falls vorhanden.",
+        "es": "Quitar la imagen: el puzzle vuelve a la imagen del lienzo, si la hay.",
+    },
+    "puzzle.image_loading": {
+        "fr": "Lecture de l'image…",
+        "en": "Reading the image…",
+        "de": "Bild wird gelesen…",
+        "es": "Leyendo la imagen…",
+    },
+    "puzzle.image_missing": {
+        "fr": "Image introuvable ou illisible : {name}",
+        "en": "Image not found or unreadable: {name}",
+        "de": "Bild nicht gefunden oder unlesbar: {name}",
+        "es": "Imagen no encontrada o ilegible: {name}",
     },
     "puzzle.fitted": {
         "fr": "Calé sur l'image",
@@ -341,10 +379,10 @@ TEXTS = {
         "es": "Imagen debajo",
     },
     "puzzle.show_image_tip": {
-        "fr": "Montre l'image du canevas sous la découpe : vous voyez où passent les coupes sur la photo.",
-        "en": "Shows the canvas image under the cut: you see where the cuts go on the photo.",
-        "de": "Zeigt das Bild der Arbeitsfläche unter dem Schnitt: Sie sehen, wo die Schnitte im Foto verlaufen.",
-        "es": "Muestra la imagen del lienzo bajo el corte: verá por dónde pasan los cortes en la foto.",
+        "fr": "Montre l'image sous la découpe : vous voyez où passent les coupes sur la photo.",
+        "en": "Shows the image under the cut: you see where the cuts go on the photo.",
+        "de": "Zeigt das Bild unter dem Schnitt: Sie sehen, wo die Schnitte im Foto verlaufen.",
+        "es": "Muestra la imagen bajo el corte: verá por dónde pasan los cortes en la foto.",
     },
     "puzzle.show_numbers": {
         "fr": "Numéros",

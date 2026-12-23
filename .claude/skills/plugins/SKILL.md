@@ -105,14 +105,18 @@ Ce que l'application prête à `build` (`ToolContext`, argument `ctx`) :
 `layers`, `bed_w`, `bed_h`, `dialogs`, `import_objects(objets,
 keep_position=False)`, `busy()`, `image_frame()`, `image_picture(max_px=1024)` (l'image du canevas
 en lecture seule : une copie QImage posée dans le cadre de `image_frame()`, ou None ; à demander seulement
-quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), `sheet_default()`,
+quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), `image_object(chemin)`
+(objet image d'un fichier, fait comme l'import d'image de l'éditeur, en (0, 0), pas encore posé : le passer à
+`import_objects` avec les pièces, une seule étape d'annulation ; None si illisible), `sheet_default()`,
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
 `nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
 `sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
 `compound_path_object`, `group_piece_image`, `polygon_path`, `get_logger`, `MODE_CUT`, `MODE_FILL`,
 `generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
-`get_current_language`.
+`get_current_language`, `image_file_preview(chemin, bed_w, bed_h, max_px)` (QImage réduite d'un fichier
+image et sa taille en mm à l'import ; à appeler dans un fil à part, par exemple un `BackgroundPreview`),
+`image_file_filter()` (filtre des images que l'import de l'éditeur ouvre).
 
 Modules prêtés (`LENT_MODULES` de `plugin_api`, chargés à la première demande) :
 `from laser_studio.plugin_api import nesting`, à écrire dans la fonction qui s'en sert.

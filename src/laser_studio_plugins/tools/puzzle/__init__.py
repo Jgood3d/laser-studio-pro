@@ -20,9 +20,10 @@ def _dialog(parent, layers, bed_w, bed_h, saved, target, picture=None):
 
 
 def _choice(d):
-    # « Importer » reprend le puzzle de l'aperçu s'il est à jour (même graine : c'est de toute façon le même)
+    # « Importer » reprend le puzzle de l'aperçu s'il est à jour (même graine : c'est de toute façon le même) ; la
+    # photo choisie dans la fenêtre est posée avec la découpe.
     return SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings(),
-                           result=d.preview_result())
+                           result=d.preview_result(), image_path=d.image_path())
 
 
 PLUGIN = ToolPlugin("puzzle", "ui.vector_puzzle_generator", "menu.tools.puzzle", "games-config-board",

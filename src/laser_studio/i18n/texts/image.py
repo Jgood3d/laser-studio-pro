@@ -471,6 +471,13 @@ TEXTS = {
         "de": "Bilder (*.png *.jpg *.jpeg *.bmp)",
         "es": "Imágenes (*.png *.jpg *.jpeg *.bmp)",
     },
+    # Images que l'import de l'éditeur sait ouvrir (plugin_api.image_file_filter : {patterns} = *.png *.jpg…)
+    "image.files_filter": {
+        "fr": "Images ({patterns})",
+        "en": "Images ({patterns})",
+        "de": "Bilder ({patterns})",
+        "es": "Imágenes ({patterns})",
+    },
     "image.delete_title": {
         "fr": "Supprimer l'image",
         "en": "Delete Image",

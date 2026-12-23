@@ -63,6 +63,15 @@ qu'un clic sur leur titre replie ou déplie (l'état est retenu) :
   à l'ouverture ; **Caler sur l'image** les reprend après un changement, et
   « Calé sur l'image » le confirme. Gravez l'image, puis découpez le puzzle
   par-dessus.
+  **Choisir une image…** prend une photo sur le disque, sans passer par le
+  canevas : elle s'affiche sous la découpe, le puzzle se cale dessus (à la
+  taille que lui donnerait l'import d'image) et son nom s'affiche à côté du
+  bouton. Pour ce puzzle, elle remplace l'image du canevas ; la corbeille la
+  retire (retour à l'image du canevas, s'il y en a une). « Importer » pose
+  alors l'image et la découpe ensemble sur le canevas, calées l'une sur
+  l'autre ; un seul Ctrl+Z retire les deux. La photo est retenue pour la
+  prochaine ouverture ; si le fichier a disparu, la fenêtre l'indique
+  discrètement et s'ouvre sans image.
 - **Pièces** : **Par nombre** (24, 48, 100, 300 ou « Autre… »), la grille la
   plus proche de pièces carrées est calculée et affichée (« Grille 13 × 7 =
   91 pièces de 9,2 × 9,3 mm » : le nombre réel peut différer un peu du
@@ -87,8 +96,8 @@ L'aperçu montre le puzzle entier, tel qu'il sera découpé : le contour en
 rouge, les coupes entre pièces en bleu. Sous l'aperçu, le nombre de pièces,
 la taille d'une pièce et celle du puzzle. Zoomez avec les boutons − et +, la
 molette ou Ctrl++ / Ctrl+-, déplacez la vue en la faisant glisser ;
-« Cadrer » ou un double-clic revient au puzzle entier. Avec une image sur le
-canevas, **Image dessous** la montre sous la découpe : vous voyez où passent
+« Cadrer » ou un double-clic revient au puzzle entier. Avec une image (sur le
+canevas, ou choisie dans la fenêtre), **Image dessous** la montre sous la découpe : vous voyez où passent
 les coupes sur la photo. **Numéros** numérote les pièces, de gauche à droite
 et de haut en bas ; les numéros ne sont que dans l'aperçu, ils ne sont pas
 gravés. Un réglage

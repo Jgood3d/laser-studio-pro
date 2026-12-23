@@ -2,14 +2,21 @@
 champs, aperçu du vrai puzzle.
 
 L'aperçu est calculé ET dessiné dans un fil à part (BackgroundPreview) : le fil de l'interface ne fait que poser
-l'image. Le zoom refait l'image à la nouvelle échelle avec le puzzle gardé (net à tout zoom)."""
+l'image. Le zoom refait l'image à la nouvelle échelle avec le puzzle gardé (net à tout zoom).
+
+L'image montrée sous la découpe est celle du canevas, ou une photo choisie dans la fenêtre (« Choisir une
+image… », lue dans un autre fil) : celle-ci prime, et « Importer » la pose avec la découpe."""
+import os
+
 from PyQt6.QtCore import Qt, QPointF, QRectF, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter, QPalette, QPen, QPolygonF, QTransform
 from PyQt6.QtWidgets import (
-    QCheckBox, QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QComboBox, QDialogButtonBox, QFrame, QLabel, QPushButton,
-    QScrollArea, QWidget, QToolButton,
+    QCheckBox, QDialog, QVBoxLayout, QHBoxLayout, QFileDialog, QFormLayout, QComboBox, QDialogButtonBox, QFrame,
+    QLabel, QPushButton, QScrollArea, QWidget, QToolButton,
 )
-from laser_studio.plugin_api import generator_error_text, get_current_language, tr
+from laser_studio.plugin_api import (
+    generator_error_text, get_current_language, image_file_filter, image_file_preview, tr,
+)
 from laser_studio.plugin_ui import (
     BackgroundPreview, ChoiceButtons, Section, double_spin, fit_scroll_width, int_spin, layer_label, palette_icon,
     theme_color, with_slider, zoom_shortcuts,
@@ -30,6 +37,7 @@ BUSY_DELAY_MS = 150          # « Calcul de l'aperçu… » n'apparaît qu'au-de
 MUTED = "color: palette(placeholder-text);"     # texte discret, couleur du thème
 NUMBER_MIN_PX, NUMBER_MAX_PX = 7, 14            # taille des numéros des pièces dans l'aperçu (en deçà : aucun)
 PICTURE_MAX_PX = 1024        # l'image du canevas, réduite une fois pour l'aperçu
+IMAGE_NAME_PX = 110          # nom du fichier choisi, raccourci au milieu : la fenêtre ne s'élargit pas
 # Sections repliables des réglages, dans l'ordre de la fenêtre ; « Découpe et position » (rarement touchée, déjà
 # calée sur l'image) commence repliée.
 SECTIONS = ("size", "pieces", "shape", "cut")
@@ -230,13 +238,18 @@ class PuzzleGeneratorDialog(QDialog):
         self.setWindowTitle(tr("puzzle.title"))
         self.resize(740, 520)
         self.layers = layers or []
+        self.bed_w, self.bed_h = bed_w, bed_h
         saved = saved_settings or {}
         # Graine du tirage, gardée avec les réglages : mêmes réglages = même puzzle. Anciens réglages sans graine
         # (ou graine illisible) : on en tire une, enregistrée à la validation.
         seed = saved.get("seed")
         seed = seed if isinstance(seed, int) and not isinstance(seed, bool) and 0 <= seed <= SEED_MAX else new_seed()
+        # Image choisie dans la fenêtre, gardée avec les réglages ; disparue : pas d'erreur, un mot discret.
+        saved_path = saved.get("image_path")
+        saved_path = saved_path if isinstance(saved_path, str) and saved_path else None
+        reload_path = saved_path if saved_path and os.path.isfile(saved_path) else None
 
-        if target_image_rect:
+        if target_image_rect and reload_path is None:    # avec une image choisie : sa taille réglée d'avant
             self.def_x, self.def_y, self.def_w, self.def_h = target_image_rect
         else:
             self.def_w = saved.get("w", 119.21)
@@ -267,11 +280,34 @@ class PuzzleGeneratorDialog(QDialog):
         self.spin_h = double_spin(1, 3000, self.def_h, decimals=2)
         size_form.addRow(tr("dim.width"), self.spin_w)
         size_form.addRow(tr("dim.height"), self.spin_h)
-        # Caler sur l'image du canevas (sélectionnée, ou la seule) : sa taille et sa position. Sans image, grisé.
-        self._image_frame = tuple(target_image_rect) if target_image_rect else None
+        # Image du puzzle : une photo choisie ici, sinon celle du canevas (sélectionnée, ou la seule) ; voir
+        # _use_image_source.
+        self._canvas_frame = tuple(target_image_rect) if target_image_rect else None
+        self._canvas_picture = image_picture if self._canvas_frame else None
+        self._file = None                    # (chemin, QImage réduite, cadre en mm) de la photo choisie
+        self._loading = None                 # (chemin, caler dessus ?) de la photo en cours de lecture
+        self._image_frame = self._canvas_frame
+        self.btn_choose_image = QPushButton(tr("puzzle.choose_image"))
+        self.btn_choose_image.setToolTip(tr("puzzle.choose_image_tip"))
+        # Jamais rogné par un long nom de fichier à côté (le nom, lui, est raccourci)
+        self.btn_choose_image.setMinimumWidth(self.btn_choose_image.sizeHint().width())
+        self.btn_choose_image.clicked.connect(self.choose_image)
+        self.image_label = QLabel()
+        self.image_label.setStyleSheet(MUTED)
+        self.btn_remove_image = QToolButton()
+        self.btn_remove_image.setIcon(palette_icon("edit-delete", self.palette()))
+        self.btn_remove_image.setToolTip(tr("puzzle.remove_image"))
+        self.btn_remove_image.setAutoRaise(True)
+        self.btn_remove_image.clicked.connect(self.remove_image)
+        size_form.addRow("", self._row(self.btn_choose_image, self.image_label, self.btn_remove_image))
+        # Photo introuvable ou illisible : le message en entier, sur sa propre ligne (pas raccourci comme le nom)
+        self.image_error = QLabel()
+        self.image_error.setStyleSheet(MUTED)
+        self.image_error.setWordWrap(True)
+        self.image_error.setVisible(False)
+        size_form.addRow("", self.image_error)
+        # Caler sur l'image : sa taille et sa position. Sans image, grisé.
         self.btn_fit_image = QPushButton(tr("puzzle.fit_image"))
-        self.btn_fit_image.setToolTip(tr("puzzle.fit_image_tip" if self._image_frame else "puzzle.no_image_tip"))
-        self.btn_fit_image.setEnabled(self._image_frame is not None)
         self.btn_fit_image.clicked.connect(self.fit_to_image)
         self.fitted_label = QLabel()
         self.fitted_label.setStyleSheet(MUTED)
@@ -389,14 +425,12 @@ class PuzzleGeneratorDialog(QDialog):
             for key in ("outline", "edges")))
         legend.setWordWrap(True)
         head.addWidget(legend, 1)
-        # L'image du canevas sous la découpe (copiée à la première demande) et les numéros des pièces : aperçu
+        # L'image sous la découpe (celle du canevas copiée à la première demande) et les numéros des pièces : aperçu
         # seulement, rien n'est gravé.
-        self._get_picture = image_picture if self._image_frame else None
+        self._get_picture = self._canvas_picture
         self._picture = None
         self._show_image_saved = bool(saved.get("show_image", True))
         self.chk_image = QCheckBox(tr("puzzle.show_image"))
-        self.chk_image.setToolTip(tr("puzzle.show_image_tip" if self._get_picture else "puzzle.no_image_tip"))
-        self.chk_image.setEnabled(self._get_picture is not None)
         self.chk_image.setChecked(self._get_picture is not None and self._show_image_saved)
         self.chk_numbers = QCheckBox(tr("puzzle.show_numbers"))
         self.chk_numbers.setToolTip(tr("puzzle.show_numbers_tip"))
@@ -456,7 +490,13 @@ class PuzzleGeneratorDialog(QDialog):
             signal.connect(self._sync_grid)
         self._sync_grid()
         self.preview.view_changed.connect(self._worker.run_now)    # zoom : seule l'image est refaite
-        self._worker.run_now()                   # la fenêtre s'ouvre sans attendre le calcul
+        # Photo choisie lue dans un autre fil : une grosse photo ne fige pas la fenêtre
+        self._loader = BackgroundPreview(self._prepare_image, self._image_loaded, 0, self)
+        self._use_image_source()                 # lance aussi le premier aperçu : la fenêtre s'ouvre sans l'attendre
+        if reload_path:
+            self._load_image(reload_path, fit=False)     # taille et position réglées d'avant, gardées
+        elif saved_path:
+            self._show_image_error(tr("puzzle.image_missing").format(name=os.path.basename(saved_path)), saved_path)
 
     @staticmethod
     def _row(*widgets):
@@ -502,10 +542,92 @@ class PuzzleGeneratorDialog(QDialog):
             nx=nx, ny=ny, count=nx * ny, pw=self._mm(self.spin_w.value() / nx), ph=self._mm(self.spin_h.value() / ny)))
 
     def fit_to_image(self):
-        """« Caler sur l'image » : la taille et la position de l'image du canevas."""
+        """« Caler sur l'image » : la taille et la position de l'image (choisie, sinon celle du canevas)."""
         x, y, w, h = self._image_frame
         for spin, value in ((self.spin_w, w), (self.spin_h, h), (self.spin_x, x), (self.spin_y, y)):
             spin.setValue(value)
+
+    # -- image choisie dans la fenêtre ----------------------------------------------------------------------
+    def choose_image(self):
+        """« Choisir une image… » : la photo devient l'image du puzzle, qui se cale dessus une fois lue."""
+        start = self._file[0] if self._file else ""
+        path, _filter = QFileDialog.getOpenFileName(self, tr("image.open_title"), start, image_file_filter())
+        if path:
+            self._load_image(path, fit=True)
+
+    def remove_image(self):
+        """Retire la photo choisie : retour à l'image du canevas, s'il y en a une, sinon à aucune."""
+        self._loader.cancel()
+        self._loading = None
+        self._file = None
+        self._use_image_source()
+
+    def _load_image(self, path, fit):
+        self._loading = (path, fit)
+        self._set_image_text(tr("puzzle.image_loading"), path)
+        self._loader.run_now()
+
+    def _prepare_image(self):
+        path, fit = self._loading
+        bed = (self.bed_w, self.bed_h)
+        return lambda: (path, fit, *image_file_preview(path, *bed, PICTURE_MAX_PX))
+
+    def _image_loaded(self, res, error):
+        """Photo lue dans le fil : elle remplace l'image du canevas ; illisible, on revient sans elle."""
+        path, _fit = self._loading
+        self._loading = None
+        if error is not None:
+            self._file = None
+            self._use_image_source()
+            self._show_image_error(tr("puzzle.image_missing").format(name=os.path.basename(path)), f"{path}\n{error}")
+            return
+        path, fit, image, (width, height) = res
+        # Posée en (0, 0) comme une image importée : « Importer » place ensuite l'image et la découpe ensemble
+        self._file = (path, image, (0.0, 0.0, width, height))
+        self._use_image_source()
+        # Choisie : montrée et calée ; relue à l'ouverture : la case comme on l'avait laissée
+        self.chk_image.setChecked(fit or self._show_image_saved)
+        if fit:
+            self.fit_to_image()
+
+    def _use_image_source(self):
+        """Branche l'image du puzzle (photo choisie, sinon image du canevas, sinon aucune) sur « Caler sur
+        l'image », « Image dessous », le nom affiché et l'aperçu."""
+        if self._file is not None:
+            path, image, self._image_frame = self._file
+            self._get_picture = lambda _max_px: image
+        else:
+            self._image_frame, self._get_picture = self._canvas_frame, self._canvas_picture
+        self._picture = None
+        has_image = self._image_frame is not None
+        self.btn_fit_image.setEnabled(has_image)
+        self.btn_fit_image.setToolTip(tr("puzzle.fit_image_tip" if has_image else "puzzle.no_image_tip"))
+        self.chk_image.setEnabled(self._get_picture is not None)
+        self.chk_image.setToolTip(tr("puzzle.show_image_tip" if self._get_picture else "puzzle.no_image_tip"))
+        if self._get_picture is None:
+            self.chk_image.setChecked(False)
+        self._set_image_text(os.path.basename(path) if self._file else "", path if self._file else "")
+        self.btn_remove_image.setVisible(self._file is not None)
+        self._refresh_fitted()
+        self._worker.run_now()
+
+    def _set_image_text(self, text, tip):
+        """Nom de la photo (ou état de sa lecture) à côté du bouton, raccourci au milieu ; en entier en infobulle."""
+        metrics = self.image_label.fontMetrics()
+        self.image_label.setText(metrics.elidedText(text, Qt.TextElideMode.ElideMiddle, IMAGE_NAME_PX))
+        self.image_label.setToolTip(tip)
+        self.image_error.setVisible(False)
+
+    def _show_image_error(self, text, tip):
+        """Photo introuvable ou illisible : le message en entier sous le bouton, le détail en infobulle."""
+        self._set_image_text("", tip)
+        self.image_error.setText(text)
+        self.image_error.setToolTip(tip)
+        self.image_error.setVisible(True)
+
+    def image_path(self):
+        """Chemin de la photo choisie et lue (« Importer » la pose avec la découpe), ou None."""
+        return self._file[0] if self._file else None
 
     def _refresh_fitted(self):
         """« Calé sur l'image » quand la taille et la position sont celles de l'image (au centième de mm)."""
@@ -660,8 +782,8 @@ class PuzzleGeneratorDialog(QDialog):
                 parent.set_expanded(True)
 
     def preview_busy(self) -> bool:
-        """Vrai tant que l'aperçu attend ou fait un calcul."""
-        return self._worker.busy()
+        """Vrai tant que l'aperçu attend ou fait un calcul, ou que la photo choisie est en cours de lecture."""
+        return self._worker.busy() or self._loader.busy()
 
     def preview_result(self):
         """Le puzzle de l'aperçu s'il correspond aux réglages affichés, sinon None : « Importer » le reprend tel quel
@@ -717,4 +839,6 @@ class PuzzleGeneratorDialog(QDialog):
             # Sans image, la case est grisée : on garde le choix d'avant pour la prochaine image
             "show_image": self.chk_image.isChecked() if self.chk_image.isEnabled() else self._show_image_saved,
             "show_numbers": self.chk_numbers.isChecked(),
+            # Photo choisie (ou encore en lecture), relue à la prochaine ouverture
+            "image_path": self._loading[0] if self._loading else self.image_path(),
         }
