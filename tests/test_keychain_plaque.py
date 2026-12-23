@@ -40,6 +40,7 @@ class MaskTest(unittest.TestCase):
     def test_grow_is_the_old_disc_dilation(self):
         obj = np.zeros((400, 600), np.uint8)
         cv2.putText(obj, "Leo", (60, 280), cv2.FONT_HERSHEY_SIMPLEX, 7, 255, 25)
+        obj = np.where(obj > 127, 255, 0).astype(np.uint8)   # OpenCV 5 lisse le texte : un masque est noir et blanc
         r = 60
         disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
         old = cv2.dilate(obj, disc)
