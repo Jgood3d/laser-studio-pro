@@ -5,6 +5,7 @@
 > Version applicative : `APP_VERSION` dans `core/version.py`
 
 Ce fichier regroupe :
+
 0. Le glossaire : chaque objet du code, en une phrase
 1. L’arborescence complète
 2. Le rôle de chaque module / fichier
@@ -152,7 +153,10 @@ laser-studio-pro/
 ├── requirements_principal.txt        # versions exactes figées pour les builds
 ├── requirements-compagnon.txt        # dépendances de Laser Studio Compagnon (sans PyQt6), installées aussi par la CI
 ├── .copr/Makefile                    # paquet source (SRPM) construit par Copr depuis le commit courant, voir packaging/fedora/
-├── .github/workflows/                # tests.yml (unittest hors écran ; job checks : ruff + check_ui_attributes), release.yml (tag vX.Y.Z → Linux AppImage et .deb, .deb du Compagnon, Windows, macOS, release en brouillon), macos-build.yml, rpm.yml (paquet RPM comme Copr), image-fedora.yml (image de packaging/containers/fedora-tests/ testée puis publiée sur ghcr.io, le 1er et le 15 du mois), tests-fedora.yml (suite dans cette image, éteinte tant que la variable TESTS_FEDORA ne vaut pas « true »)
+├── .github/workflows/                # tests.yml (unittest hors écran ; job checks : ruff + check_ui_attributes), release.yml (tag vX.Y.Z → Linux AppImage et .deb, .deb du Compagnon, Windows, macOS, release en brouillon), macos-build.yml, rpm.yml (paquet RPM comme Copr), image-fedora.yml (image de packaging/containers/fedora-tests/ testée puis publiée sur ghcr.io, le 1er et le 15 du mois), tests-fedora.yml (suite dans cette image, éteinte tant que la variable TESTS_FEDORA ne vaut pas « true »), docs.yml (site de documentation construit en mode strict, publié en artefact ; déploiement sur Pages préparé mais désactivé)
+├── zensical.toml                     # configuration du site de documentation (Zensical) : navigation, thème clair / sombre, inclusions (Snippets) ; site construit dans build/documentation/
+├── requirements-docs.txt             # versions épinglées de Zensical et de ses extensions (tools/build_docs.py, docs.yml)
+├── documentation/                    # pages du site de documentation, surtout des inclusions --8<-- de textes qui vivent ailleurs : README.md (sections entre marqueurs), docs/guide/guide-utilisateur.md (une page par chapitre), aide F1 (aide/), CHANGELOG et RELEASE_NOTES (nouveautes/), CONTRIBUTING, ARCHITECTURE, BUILD… (contribuer/, mêmes noms de fichiers pour garder leurs liens) ; stylesheets/site.css (retouches propres au site) ; images/, guide/images/, aide/images/ et presentation/ (ancienne page docs/index.html et ses images) sont copiées par build_docs.py (ignorées par git)
 ├── docs/                             # page de présentation (index.html), guide de démarrage (guide/ : guide-utilisateur.md, images/, pdf.yaml et pied-de-page.typ pour le PDF), captures (screenshots/, shot-*.png, result-*.jpg, gravure-test-*.jpg), bannière, architecture/ (signaux.svg / .png)
 ├── packaging/                        # compilation
 │   ├── windows/                      # build.bat, setup.iss (Inno Setup)
@@ -334,6 +338,7 @@ laser-studio-pro/
 │   ├── release.py                    # prépare une version : APP_VERSION, CHANGELOG (fragments de changelog.d/), spec RPM, AppStream, brouillons des notes
 │   ├── screenshots.py                # captures de l'interface → docs/screenshots/
 │   ├── guide_screenshots.py          # captures du guide de démarrage (parcours réel, graveur simulé) → docs/guide/images/
+│   ├── build_docs.py                 # site de documentation : Zensical dans build/docs-venv/, images copiées dans documentation/, construction stricte + liens et ancres des textes inclus vérifiés → build/documentation/ ; « serve » pour le voir en local ; « zip » : copie hors ligne (use_directory_urls = false) → build/laser-studio-pro-documentation.zip
 │   ├── library_photo.py              # photo d'un modèle paramétrique de la bibliothèque (rendu 3D monté + éclaté, lueur des LED) → <dossier du modèle>/<modèle>_photo.png ; demande numpy, Pillow, mapbox-earcut
 │   ├── move_texts.py                 # déplace des clés de i18n/texts/ vers le texts.py d'un plugin (migration des outils)
 │   └── menu_tools_puzzle.md          # mémo : ajouter un outil (plugin de laser_studio_plugins/tools/) ; règles complètes : skill .claude/skills/plugins/

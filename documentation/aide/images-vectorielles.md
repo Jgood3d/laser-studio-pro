@@ -1,0 +1,1 @@
+--8<-- "src/laser_studio/resources/doc/fr/images-vectorielles.md"

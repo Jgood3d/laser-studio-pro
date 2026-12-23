@@ -13,9 +13,16 @@ margin:
 
 # Laser Studio Pro — Guide de démarrage
 
+<!-- Les marqueurs « --8<-- » découpent ce guide en pages pour le site de documentation
+(documentation/guide/, voir ARCHITECTURE.md) ; ils n'apparaissent ni sur GitHub ni dans le PDF. -->
+
+<!-- --8<-- [start:intro] -->
+
 Vous n'avez jamais gravé ? Ce guide vous accompagne pas à pas : régler votre graveur une fois pour toutes, comprendre les calques et les matériaux, puis réaliser vos premières pièces à travers des exemples concrets.
 
 Chaque chapitre « Comment… » se suit de bout en bout, dans l'ordre. Gardez le logiciel ouvert à côté et faites les étapes en même temps.
+
+<!-- --8<-- [end:intro] -->
 
 **Au sommaire**
 
@@ -34,6 +41,8 @@ Chaque chapitre « Comment… » se suit de bout en bout, dans l'ordre. Gardez l
 ---
 
 ## 1. La sécurité avant tout
+
+<!-- --8<-- [start:securite] -->
 
 Un graveur laser est une **machine dangereuse**. Le faisceau brûle la matière : c'est ce qui grave, mais c'est aussi ce qui peut déclencher un feu ou blesser les yeux en une fraction de seconde. Ces règles ne sont pas des précautions de principe : chacune évite un accident réel.
 
@@ -57,9 +66,13 @@ Un graveur laser est une **machine dangereuse**. Le faisceau brûle la matière 
 
 > **Le logiciel vous le rappelle.** Au démarrage, puis avant chaque gravure, une fenêtre de sécurité demande confirmation. Prenez le temps de la lire : elle liste aussi ce qui pose problème dans le travail à envoyer.
 
+<!-- --8<-- [end:securite] -->
+
 ---
 
 ## 2. Premier démarrage
+
+<!-- --8<-- [start:demarrage] -->
 
 Au premier lancement, après l'avertissement de sécurité, la fenêtre **Premiers pas** s'ouvre. Elle propose les quatre étapes qui font que votre premier travail sera gravé au bon endroit :
 
@@ -72,9 +85,13 @@ Au premier lancement, après l'avertissement de sécurité, la fenêtre **Premie
 
 Chaque étape se coche (« ✓ Fait ») quand elle est réussie. Vous pouvez les faire maintenant ; le chapitre suivant les détaille. La fenêtre revient à chaque démarrage tant que **Afficher au démarrage** reste coché, et s'ouvre aussi par le menu **Aide › Premiers pas**.
 
+<!-- --8<-- [end:demarrage] -->
+
 ---
 
 ## 3. Régler son graveur, une fois pour toutes
+
+<!-- --8<-- [start:graveur] -->
 
 Ces réglages se font **une seule fois** par machine. Ensuite, vous n'y touchez plus.
 
@@ -143,9 +160,13 @@ Avant chaque gravure, **cadrez** : la tête fait le tour du travail avec le lase
 
 Si la pièce dépasse de la matière, décalez la matière (ou le travail) et recadrez. Le point lumineux n'apparaît pas ? Augmentez **Puissance du cadrage** dans la Configuration GRBL (1 ou 2 % suffisent sur certaines diodes).
 
+<!-- --8<-- [end:graveur] -->
+
 ---
 
 ## 4. Comprendre les calques et les matériaux
+
+<!-- --8<-- [start:calques] -->
 
 Deux notions travaillent ensemble, dans l'étape **Configurer** :
 
@@ -176,9 +197,13 @@ En haut de l'onglet, la liste **Profil matériau** propose des matières de dép
 
 Créez vos propres matériaux avec **Nouveau profil…** (« Bambou 4 mm », « Cuir de mon fournisseur »…) : donnez-lui un nom, la couleur de la matière et celle de la gravure, pour que l'aperçu de **Graver** lui ressemble. Vos réglages y sont enregistrés automatiquement, machine par machine.
 
+<!-- --8<-- [end:calques] -->
+
 ---
 
 ## 5. Comment trouver les bons réglages pour une matière
+
+<!-- --8<-- [start:reglages] -->
 
 **Exemple : vous voulez graver sur des planchettes de bouleau, et vous ne savez pas quelle puissance choisir.**
 
@@ -198,9 +223,13 @@ La méthode sûre, c'est la **matrice de test** : le logiciel grave une grille d
 
 > **Astuce** : la matrice peut aussi graver un morceau de votre propre image dans chaque carré. C'est le meilleur moyen de choisir les réglages d'une photo.
 
+<!-- --8<-- [end:reglages] -->
+
 ---
 
 ## 6. Comment graver une photo
+
+<!-- --8<-- [start:photo] -->
 
 **Exemple : « Je n'ai jamais gravé, je veux graver la photo de mon chien sur une planchette en bois de 10 × 10 cm. »**
 
@@ -273,9 +302,13 @@ Le bouton **Simuler** (▶, à droite de l'aperçu) rejoue le parcours du laser 
 
 Une fois la gravure finie, attendez quelques secondes que la fumée retombe avant d'ouvrir le capot ; nettoyez la surface avec un chiffon légèrement humide pour enlever la suie.
 
+<!-- --8<-- [end:photo] -->
+
 ---
 
 ## 7. Comment créer une médaille, de la bibliothèque à la gravure
+
+<!-- --8<-- [start:medaille] -->
 
 **Exemple : votre club organise la « Régate de printemps 2026 », il vous faut des médailles en contreplaqué de 3 mm, avec le nom de la compétition, gravées puis découpées.**
 
@@ -327,9 +360,13 @@ Ouvrez l'étape **Graver** (ou appuyez sur **F5**) : le travail se calcule tout 
 
 > **Une matière chère ?** Passez d'abord le contour sur le calque **Marquage** et gravez : le laser trace un trait léger au lieu de traverser. Vous vérifiez la position sans rien gâcher.
 
+<!-- --8<-- [end:medaille] -->
+
 ---
 
 ## 8. Comment faire un porte-clés avec un prénom
+
+<!-- --8<-- [start:porte-cles] -->
 
 **Exemple : un porte-clés en bois au prénom « Emma », pour un cadeau.**
 
@@ -345,9 +382,13 @@ Ouvrez l'étape **Graver** (ou appuyez sur **F5**) : le travail se calcule tout 
 
 > Le menu **Outils** propose d'autres générateurs sur le même principe : boîte à encoches à assembler, puzzle découpé à partir d'une photo, boule de Noël avec prénom.
 
+<!-- --8<-- [end:porte-cles] -->
+
 ---
 
 ## 9. Pendant la gravure (pause, arrêt, reprise)
+
+<!-- --8<-- [start:pendant] -->
 
 | Je veux… | Je fais… |
 |---|---|
@@ -357,9 +398,13 @@ Ouvrez l'étape **Graver** (ou appuyez sur **F5**) : le travail se calcule tout 
 
 **Reprendre après un arrêt.** Après un arrêt d'urgence, le graveur se met en **alarme** : par sécurité, il ne connaît plus sa position. Faites un **homing** (ou cliquez sur **Déverrouiller** si votre graveur n'a pas de fins de course), puis **F8** : la tête revient, laser éteint, au point exact de l'arrêt, et le travail continue sans double passage. Ne déplacez pas la pièce entre-temps.
 
+<!-- --8<-- [end:pendant] -->
+
 ---
 
 ## 10. Ça ne marche pas, que faire
+
+<!-- --8<-- [start:depannage] -->
 
 **Le port du graveur n'apparaît pas dans la liste.**
 Voir le § 3.2 : pilote USB sous Windows, groupe `dialout` sous Linux, câble USB de données.
@@ -388,9 +433,13 @@ Vous avez changé un réglage après avoir généré le G-Code : appuyez sur **F
 **Il me faut plus de détails.**
 L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y sont décrits.
 
+<!-- --8<-- [end:depannage] -->
+
 ---
 
 ## 11. Raccourcis clavier
+
+<!-- --8<-- [start:raccourcis] -->
 
 | Touche | Action |
 |---|---|
@@ -408,6 +457,8 @@ L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y
 | **F11** | Plein écran |
 
 Survolez un bouton : son infobulle donne aussi son raccourci.
+
+<!-- --8<-- [end:raccourcis] -->
 
 ---
 
