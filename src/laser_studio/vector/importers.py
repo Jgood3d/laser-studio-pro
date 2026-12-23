@@ -143,14 +143,15 @@ def svg_file_objects(path, layer_id, bed_h_mm):
     return [obj] if obj is not None else []
 
 
-def apriltags_to_objects(targets, layer_id):
+def apriltags_to_objects(targets, layer_id, negative=False):
     """AprilTags d'alignement caméra -> un objet de gravure (remplissage) par tag, aux positions exactes du
-    plateau (mm machine : les coordonnées des cibles sont absolues, donc aucun décalage)."""
+    plateau (mm machine : les coordonnées des cibles sont absolues, donc aucun décalage). `negative` : on grave le
+    contour du tag (cases blanches et anneau) au lieu de ses cases noires."""
     from laser_studio.camera.workspace_alignment import apriltag_engrave_polygons
 
     objects = []
     for target in targets:
-        obj = _compound_path_object(apriltag_engrave_polygons(target), f"apriltag:{target.tag_id}",
+        obj = _compound_path_object(apriltag_engrave_polygons(target, negative), f"apriltag:{target.tag_id}",
                                     layer_id, 0.0, 0.0)
         if obj is not None:
             objects.append(obj)
