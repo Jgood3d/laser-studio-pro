@@ -477,8 +477,10 @@ class FullLaserStudio(QMainWindow):
         actions.send_job_requested.connect(lambda: self.engraver.send_job())
         actions.frame_requested.connect(self.engraver.frame)
         actions.frame_contour_requested.connect(lambda: self.engraver.frame(contour=True))
-        actions.pause_requested.connect(self.engraver.pause)
-        actions.resume_requested.connect(self.engraver.resume)
+        # F7 / F8 comme le bouton Pause de l'en-tête : une gravure part dans son onglet de suivi, qui prend la
+        # liaison ; le panneau seul n'a plus rien à mettre en pause. F8 sans gravure en pause : reprise d'un job.
+        actions.pause_requested.connect(self.pause_all.pause)
+        actions.resume_requested.connect(lambda: self.pause_all.resume() or self.engraver.resume())
         actions.emergency_stop_requested.connect(self.engraver.emergency_stop)
         actions.emergency_stop_requested.connect(self.follows.emergency_stop_all)     # et toutes les gravures suivies
         # G-Code à régénérer : mention cliquable dans la barre d'état.

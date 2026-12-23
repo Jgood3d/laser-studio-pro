@@ -38,6 +38,19 @@ class PauseAllController(QObject):
             self._shown = action
             self.changed.emit(action)
 
+    def pause(self):
+        """F7 : pause de toutes les gravures en cours ; rien s'il n'y en a pas (jamais une sortie de pause)."""
+        if self.action() == ls.PAUSE:
+            self.click()
+
+    def resume(self):
+        """F8 : sortie de pause de toutes les gravures en pause. Renvoie False s'il n'y en a pas : F8 garde alors
+        son autre rôle (reprendre un job interrompu, dans le panneau de « Graver »)."""
+        if self.action() != ls.RESUME:
+            return False
+        self.click()
+        return True
+
     def click(self):
         """Clic : l'action recalculée maintenant (pas celle affichée), et seulement pause ou sortie de pause."""
         action = self.action()

@@ -370,6 +370,26 @@ class LaunchControllerTests(unittest.TestCase):
         follows.resume_all.assert_called_once_with()
         self.assertEqual(self.called(engraver), [])                        # panneau au repos : rien
 
+    def test_f7_and_f8_pause_and_resume_the_engravings_in_their_tabs(self):
+        """F7 / F8 : une gravure part dans son onglet de suivi, qui prend la liaison ; F7 et F8 agissent donc comme
+        le bouton de l'en-tête. F7 ne fait jamais sortir de pause ; F8 sans gravure en pause renvoie False (le
+        panneau garde alors la reprise d'un job interrompu)."""
+        from laser_studio.controllers.pause_all import PauseAllController
+        launch, _connection, engraver, _generate, _signals = self.make(ms.READY, homed=True)
+        follows = self.fake_follows("running")
+        pause = PauseAllController(launch, follows)
+        self.addCleanup(pause.deleteLater)
+        self.assertFalse(pause.resume())                                   # rien en pause : F8 laisse la main
+        pause.pause()
+        follows.pause_all.assert_called_once_with()
+        follows.follows[0].state = "paused"
+        pause.pause()                                                      # déjà en pause : F7 ne reprend pas
+        follows.resume_all.assert_not_called()
+        self.assertTrue(pause.resume())
+        follows.resume_all.assert_called_once_with()
+        follows.pause_all.assert_called_once_with()
+        self.assertEqual(self.called(engraver), [])                        # panneau au repos : rien
+
     def test_launch_without_framing_needs_the_frame_or_launch_step_shown(self):
         launch, connection, engraver, _generate, _signals = self.make(ms.STREAMING, homed=True)
         connection.state = ms.READY                                      # gravure finie, bouton encore à « Pause »
