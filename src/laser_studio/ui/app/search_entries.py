@@ -197,7 +197,7 @@ class SearchEntries:
                            (tab.laser_view_check, (tr("search.place.top_row"),))):
             yield Entry(clean(box.text()), path(step, *place),
                         lambda box=box: (self._show_editor(), box.click()), checked=box.isChecked(), source=box)
-        for action in (tab.camera_toggle, tab.camera_refresh):
+        for action in (tab.camera_toggle, tab.camera_refresh, tab.camera_settings):
             yield self._action(action, path(step, view), before=self._show_editor)
 
     def _view_centre(self):

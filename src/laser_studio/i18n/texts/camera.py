@@ -93,17 +93,35 @@ TEXTS = {
         "de": "Stärkenkorrektur nicht möglich ({error}). Das Bild wird ohne Korrektur platziert: Ausrichtung und Objektivkalibrierung ggf. wiederholen.",
         "es": "Corrección de grosor imposible ({error}). La imagen se coloca sin corrección: repita la alineación y la calibración óptica si es necesario.",
     },
-    "camera.thickness_title": {
-        "fr": "Fond caméra",
-        "en": "Camera background",
-        "de": "Kamera-Hintergrund",
-        "es": "Fondo de cámara",
+    "camera.settings_title": {
+        "fr": 'Réglages du fond caméra',
+        "en": 'Camera background settings',
+        "de": 'Einstellungen des Kamera-Hintergrunds',
+        "es": 'Ajustes del fondo de cámara',
     },
-    "camera.thickness_label": {
-        "fr": "Épaisseur de la matière (mm), mesurée depuis le plateau. 0 si la pièce est à plat sur le plateau. Les tags de l'alignement sont à {tag} mm du plateau.",
-        "en": "Material thickness (mm), measured from the bed. 0 if the piece lies flat on the bed. The alignment tags are {tag} mm above the bed.",
-        "de": "Materialstärke (mm), von der Fläche aus gemessen. 0, wenn das Werkstück flach aufliegt. Die Tags der Ausrichtung liegen {tag} mm über der Fläche.",
-        "es": "Grosor del material (mm), medido desde el área. 0 si la pieza está plana sobre el área. Las etiquetas de la alineación están a {tag} mm del área.",
+    "camera.refresh_thickness": {
+        "fr": 'Épaisseur de la matière (mm), depuis le plateau ; 0 si à plat. Tags à {tag} mm :',
+        "en": 'Material thickness (mm), from the bed; 0 if flat. Tags at {tag} mm:',
+        "de": 'Materialstärke (mm), ab Fläche; 0 bei flacher Lage. Tags bei {tag} mm:',
+        "es": 'Grosor del material (mm), desde el área; 0 si está plana. Etiquetas a {tag} mm:',
+    },
+    "camera.refresh_offset_x": {
+        "fr": 'Correction du décalage X (mm) : positif = image vers la droite :',
+        "en": 'Offset correction X (mm): positive = image to the right:',
+        "de": 'Versatzkorrektur X (mm): positiv = Bild nach rechts:',
+        "es": 'Corrección de desfase X (mm): positivo = imagen a la derecha:',
+    },
+    "camera.refresh_offset_y": {
+        "fr": 'Correction du décalage Y (mm) : positif = image vers le haut :',
+        "en": 'Offset correction Y (mm): positive = image upwards:',
+        "de": 'Versatzkorrektur Y (mm): positiv = Bild nach oben:',
+        "es": 'Corrección de desfase Y (mm): positivo = imagen hacia arriba:',
+    },
+    "camera.status.overlay_offset": {
+        "fr": 'Décalage corrigé : X {x} mm, Y {y} mm.',
+        "en": 'Offset corrected: X {x} mm, Y {y} mm.',
+        "de": 'Versatz korrigiert: X {x} mm, Y {y} mm.',
+        "es": 'Desfase corregido: X {x} mm, Y {y} mm.',
     },
     "camera.overlay_thickness": {
         "fr": "Épaisseur de la matière :",
