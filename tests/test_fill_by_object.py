@@ -92,6 +92,39 @@ class ObjectByObjectTests(unittest.TestCase):
         plain, by_object = generate([a, b], False, overscan=False), generate([a, b], True, overscan=False)
         self.assertAlmostEqual(engraved_length(by_object), engraved_length(plain), delta=1.0)
 
+    def ring(self):
+        """Anneau carré (80 mm, trou de 60 mm) : sa boîte englobante contient tout ce qu'il entoure."""
+        return [square(0, 0, 80), square(10, 10, 60)]
+
+    def test_an_object_in_the_hole_of_a_ring_is_not_merged_with_it(self):
+        inner, dot = [square(30, 30, 20)], [square(-20, 40, 5)]
+        batches = object_batches([self.ring(), inner, dot])
+        self.assertEqual(sorted(len(batch) for batch in batches), [1, 1, 1])
+
+    def test_an_object_that_really_overlaps_the_ring_is_merged_with_it(self):
+        crossing = [square(60, 30, 30)]                              # traverse la matière de l'anneau
+        inner = [square(30, 30, 10)]
+        batches = object_batches([self.ring(), crossing, inner])
+        self.assertEqual(sorted(len(batch) for batch in batches), [1, 2])
+
+    def test_an_object_wholly_inside_another_one_is_merged(self):
+        batches = object_batches([[square(0, 0, 80)], [square(30, 30, 10)]])      # plein dans plein
+        self.assertEqual([len(batch) for batch in batches], [2])
+
+    def test_ring_with_dots_and_letters_gives_one_batch_per_object(self):
+        """Comme un décor de médaille : anneau central, petits points sur un cercle, lettres : tous séparés."""
+        groups = [self.ring()]
+        for k in range(12):
+            groups.append([square(-40 + 12 * k, -30, 4)])                        # points hors de l'anneau
+        groups.append([square(20, 20, 8)])                                     # lettres dans le trou
+        groups.append([square(40, 20, 8)])
+        self.assertEqual(len(object_batches(groups)), len(groups))
+        by_object = generate([p for group in groups for p in group], True, overscan=False, groups=groups)
+        plain = generate([p for group in groups for p in group], False, overscan=False, groups=groups)
+        self.assertIn(f"objet par objet : {len(groups)} lots", by_object)
+        self.assertAlmostEqual(engraved_length(by_object), engraved_length(plain), delta=2.0)
+        self.assertLess(total_length(by_object), total_length(plain))
+
     def test_batches_follow_the_nearest_object(self):
         near, mid, far = square(10, 10), square(80, 10), square(300, 10)
         order = object_batches([[far], [near], [mid]])

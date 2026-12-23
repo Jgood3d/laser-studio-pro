@@ -10,6 +10,8 @@ encore être gravé ou découpé À L'INTÉRIEUR (détails, trous) doit donc l'�
 Pièce par pièce (split_into_pieces) : chaque pièce est gravée puis découpée avant la suivante ; une
 interruption ne perd que la pièce en cours, pas toute la plaque.
 """
+import numpy as np
+
 from laser_common.cancel import checkpoint
 from laser_studio.models.layer_modes import MODE_CUT as CUT_MODE
 from laser_studio.models.layer_modes import MODE_FILL
@@ -145,12 +147,62 @@ def split_into_pieces(layers_data):
 
 
 MAX_BATCH_ORDER = 3000      # au-delà, l'ordre se fait par rangées (le plus proche voisin devient trop long)
+_PAIR_CHUNK = 2_000_000     # nombre maximal de couples de côtés testés d'un coup (mémoire bornée)
+
+
+def _edge_array(group):
+    """Côtés (fermés) de tous les contours d'un groupe : tableau (N, 4) de x1, y1, x2, y2."""
+    edges = []
+    for poly in group:
+        pts = np.asarray(poly, dtype=np.float64)
+        if len(pts) >= 2:
+            edges.append(np.hstack([pts, np.roll(pts, -1, axis=0)]))
+    return np.vstack(edges) if edges else np.empty((0, 4))
+
+
+def _edges_cross(a, b):
+    """True si un côté de `a` coupe franchement un côté de `b` (contacts exacts non comptés)."""
+    if not len(a) or not len(b):
+        return False
+    step = max(1, _PAIR_CHUNK // len(b))
+    bx1, by1, bx2, by2 = (b[:, k] for k in range(4))
+    for start in range(0, len(a), step):
+        chunk = a[start:start + step]
+        ax1, ay1, ax2, ay2 = (chunk[:, k, None] for k in range(4))
+        d1 = (bx2 - bx1) * (ay1 - by1) - (by2 - by1) * (ax1 - bx1)      # côtés de a par rapport à la droite de b
+        d2 = (bx2 - bx1) * (ay2 - by1) - (by2 - by1) * (ax2 - bx1)
+        d3 = (ax2 - ax1) * (by1 - ay1) - (ay2 - ay1) * (bx1 - ax1)      # côtés de b par rapport à la droite de a
+        d4 = (ax2 - ax1) * (by2 - ay1) - (ay2 - ay1) * (bx2 - ax1)
+        if bool(np.any((d1 * d2 < 0) & (d3 * d4 < 0))):
+            return True
+    return False
+
+
+def _inside(edges, x, y):
+    """True si le point est dans la matière du groupe (règle pair-impair sur tous ses contours : un trou n'est
+    pas de la matière)."""
+    x1, y1, x2, y2 = (edges[:, k] for k in range(4))
+    straddle = (y1 > y) != (y2 > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        cross_x = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+    return int(np.count_nonzero(straddle & (cross_x > x))) % 2 == 1
+
+
+def groups_overlap(group_a, group_b):
+    """True si les deux groupes de contours se recouvrent vraiment : leurs contours se coupent, ou l'un est dans la
+    matière de l'autre. Un objet posé dans le trou d'un anneau ne le recouvre pas, même si la boîte englobante de
+    l'anneau le contient."""
+    a, b = _edge_array(group_a), _edge_array(group_b)
+    if not len(a) or not len(b):
+        return False
+    return (_edges_cross(a, b) or _inside(b, a[0, 0], a[0, 1]) or _inside(a, b[0, 0], b[0, 1]))
 
 
 def object_batches(groups):
     """Gravure objet par objet : `groups` (un groupe de contours par objet, voir gcode.vector) -> liste de lots, un
-    lot par objet ou par paquet d'objets qui se touchent (boîtes englobantes qui se chevauchent : ils sont balayés
-    ensemble, pour que leur recouvrement reste une union et non un vide). Les lots sont dans l'ordre de passage : on
+    lot par objet ou par paquet d'objets qui se recouvrent vraiment (voir `groups_overlap` : ils sont balayés
+    ensemble, pour que leur recouvrement reste une union et non une double gravure). Un objet dans le trou d'un
+    anneau reste un lot à part, même si la boîte de l'anneau l'englobe. Les lots sont dans l'ordre de passage : on
     part du plus bas à gauche, puis chaque fois du lot le plus proche du précédent."""
     boxes = []
     for group in groups:
@@ -173,7 +225,8 @@ def object_batches(groups):
         x0, y0, _x1, y1 = boxes[i][0]
         active = [j for j in active if boxes[j][0][2] >= x0]
         for j in active:
-            if boxes[j][0][1] <= y1 and y0 <= boxes[j][0][3]:
+            if boxes[j][0][1] <= y1 and y0 <= boxes[j][0][3] and find(i) != find(j) \
+                    and groups_overlap(boxes[i][1], boxes[j][1]):
                 parent[find(i)] = find(j)
         active.append(i)
     clusters = {}
