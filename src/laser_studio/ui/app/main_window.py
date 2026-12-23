@@ -607,6 +607,7 @@ class FullLaserStudio(QMainWindow):
         editor.tab.camera_background_toggled.connect(
             lambda enabled: self.window_controller.set_camera_background_enabled(enabled))
         editor.tab.camera_refresh_requested.connect(lambda: self.window_controller.refresh_camera_clicked())
+        editor.tab.camera_settings_requested.connect(lambda: self.window_controller.camera_settings_clicked())
         # Séparation : sa tonalité devient une image du canevas (SeparationImage).
         self.separation_image = SeparationImage(self.vector_editor, overscan_margin=self.job.overscan_margin,
                                                 parent=self)

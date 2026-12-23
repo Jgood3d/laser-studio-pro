@@ -10,14 +10,14 @@ propriétés de la sélection en dessous (alignement compris, pour plusieurs obj
 
 C'est une vue : chaque bouton émet `command(nom)` (noms dans COMMANDS),
 les outils de la souris `draw_tool_requested(outil)`, l'interrupteur « Fond
-caméra » `camera_background_toggled(actif)` et son bouton « Actualiser »
-`camera_refresh_requested()` ; la grille magnétique
+caméra » `camera_background_toggled(actif)`, son bouton « Actualiser »
+`camera_refresh_requested()` et ses « Réglages » `camera_settings_requested()` ; la grille magnétique
 règle le canevas directement. Le panneau des propriétés
 (VectorPropertiesPanel) remplit `properties_widgets` ; la liste des objets
 (`objects_panel`) émet ses propres signaux.
 """
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QAction, QActionGroup, QIcon
+from PyQt6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout,
                              QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
                              QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QWidgetAction)
@@ -162,6 +162,7 @@ ALIGN_MENU = ALIGN_REFERENCES + (None, ("distribute_gap_h", "ui.vector_distribut
 # le vide).
 ZOOM_ACTIONS = (("zoom_out", "ui.vector_zoom_out", "zoom-out"), ("zoom_in", "ui.vector_zoom_in", "zoom-in"),
                 ("zoom_fit", "ui.vector_zoom_fit", "zoom-fit-best"))
+CAMERA_REFRESH_KEY = "F4"
 # Toutes les commandes émises par l'onglet.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
     entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + ALIGN_MENU + NODE_ACTIONS + IMAGE_ACTIONS
@@ -206,6 +207,7 @@ class VectorEditorTab(QWidget):
     draw_tool_requested = pyqtSignal(object)
     camera_background_toggled = pyqtSignal(bool)
     camera_refresh_requested = pyqtSignal()
+    camera_settings_requested = pyqtSignal()
     vectorize_requested = pyqtSignal()        # « Vectoriser une image » : la fenêtre ouvre l'onglet Vectorisation
     material_chosen = pyqtSignal(str)         # profil matériau choisi par l'utilisateur (nom)
 
@@ -448,6 +450,8 @@ class VectorEditorTab(QWidget):
             tr(key), tr(key), name, icon)))
         self.zoom_toolbar.setObjectName("edit_bar")              # même allure que la barre d'édition
         self.zoom_toolbar.setIconSize(QSize(20, 20))
+        self.zoom_toolbar.addSeparator()
+        self.zoom_toolbar.addAction(self.camera_refresh)          # le fond caméra à jour d'un clic, à côté du zoom
         row.addWidget(self.zoom_toolbar)
         # Vue laser : ordre et sens de découpe, kerf, ponts et problèmes de géométrie, par-dessus le dessin.
         # Interrupteur toujours visible, séparé du bouton « Affichage » pour ne pas le toucher.
@@ -475,6 +479,7 @@ class VectorEditorTab(QWidget):
         view_menu = QMenu(self.view_button)
         view_menu.addAction(self.camera_toggle)
         view_menu.addAction(self.camera_refresh)
+        view_menu.addAction(self.camera_settings)
         view_menu.addSeparator()
         # Cibles de l'accroche du dessin, à cocher ; Ctrl maintenu les coupe toutes le temps d'un geste.
         snap_menu = view_menu.addMenu(tr("snap.menu"))
@@ -572,6 +577,15 @@ class VectorEditorTab(QWidget):
         self.camera_refresh = self._action(tr("ui.vector_camera_refresh"), tr("ui.vector_camera_refresh_tip"),
                                            icon_name="view-refresh")
         self.camera_refresh.triggered.connect(lambda _checked=False: self.camera_refresh_requested.emit())
+        # F4 : recapturer la caméra sans passer par le menu Affichage.
+        self.camera_refresh.setShortcut(QKeySequence(CAMERA_REFRESH_KEY))
+        self.camera_refresh.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self.camera_refresh.setToolTip(f"{tr('ui.vector_camera_refresh_tip')} ({CAMERA_REFRESH_KEY})")
+        self.addAction(self.camera_refresh)
+        # Épaisseur de l'objet et décalage X / Y du fond caméra : un réglage à part (l'actualisation ne demande rien).
+        self.camera_settings = self._action(tr("ui.vector_camera_settings"), tr("ui.vector_camera_settings_tip"),
+                                            icon_name="preferences-system")
+        self.camera_settings.triggered.connect(lambda _checked=False: self.camera_settings_requested.emit())
         self.draw_buttons = {}
         self.draw_modes = {}                # bouton à plusieurs modes : le mode qu'il reprend
         for tool, key, icon in DRAW_TOOLS:

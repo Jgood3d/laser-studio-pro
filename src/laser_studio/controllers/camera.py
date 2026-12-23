@@ -45,6 +45,7 @@ class CameraController(QObject):
 
     SETTINGS_KEY = "camera/active_device_id"
     THICKNESS_KEY = "camera/overlay_thickness_mm"
+    OFFSET_KEYS = ("camera/overlay_offset_x_mm", "camera/overlay_offset_y_mm")
 
     def __init__(
         self,
@@ -197,12 +198,28 @@ class CameraController(QObject):
     def set_overlay_thickness_mm(self, value: float) -> None:
         app_preferences().set(self.THICKNESS_KEY, max(0.0, float(value)))
 
-    def refresh_overlay(self, thickness_mm: float | None = None) -> bool:
+    @property
+    def overlay_offset_mm(self) -> tuple[float, float]:
+        """Correction du décalage (X, Y en mm) appliquée au fond caméra : le décalage qui reste après l'alignement
+        et la correction d'épaisseur ; (0, 0) tant qu'on n'en a pas réglé."""
+        prefs = app_preferences()
+        return tuple(float(prefs.get_float(key, 0.0)) for key in self.OFFSET_KEYS)
+
+    def set_overlay_offset_mm(self, x_mm: float, y_mm: float) -> None:
+        prefs = app_preferences()
+        for key, value in zip(self.OFFSET_KEYS, (x_mm, y_mm)):
+            prefs.set(key, float(value))
+
+    def refresh_overlay(self, thickness_mm: float | None = None,
+                        offset_mm: tuple[float, float] | None = None) -> bool:
         """Capture → undistort → warp sur le lit → signal overlay_ready.
 
         `thickness_mm` : épaisseur de la matière, mesurée depuis le plateau, mémorisée pour la fois suivante ;
         None reprend la dernière valeur. Le dessus de la pièce est redressé à sa hauteur (pas de parallaxe) ;
-        sans effet si elle égale la hauteur des tags. Renvoie True si l'image a été émise.
+        sans effet si elle égale la hauteur des tags.
+
+        `offset_mm` : correction du décalage (X, Y en mm) qui reste malgré cela, mémorisée aussi ; None reprend la
+        dernière. Renvoie True si l'image a été émise.
         """
         if self._profile is None or not self._profile.is_ready:
             self._warn(tr("camera.err.not_ready"))
@@ -214,6 +231,10 @@ class CameraController(QObject):
             thickness_mm = self.overlay_thickness_mm
         else:
             self.set_overlay_thickness_mm(thickness_mm)
+        if offset_mm is None:
+            offset_mm = self.overlay_offset_mm
+        else:
+            self.set_overlay_offset_mm(*offset_mm)
         und = undistort(frame, self._profile.lens)
         bed_w, bed_h = self._bed_size()
         K = self._profile.lens.new_camera_matrix((und.shape[1], und.shape[0]))
@@ -221,7 +242,7 @@ class CameraController(QObject):
         try:
             warped = warp_to_bed(
                 und, self._profile.alignment, bed_w, bed_h, px_per_mm=self._px_per_mm,
-                thickness_mm=thickness_mm, camera_matrix=K,
+                thickness_mm=thickness_mm, camera_matrix=K, offset_mm=offset_mm,
             )
             if abs(thickness_mm - self._profile.alignment.tag_height_mm) > 1e-9:
                 status = tr("camera.status.overlay_thickness").format(
@@ -231,7 +252,10 @@ class CameraController(QObject):
         except ValueError as e:
             # Pose de la caméra non calculable : on pose l'image sans correction, en le disant.
             self._warn(tr("camera.err.thickness").format(error=e))
-            warped = warp_to_bed(und, self._profile.alignment, bed_w, bed_h, px_per_mm=self._px_per_mm)
+            warped = warp_to_bed(und, self._profile.alignment, bed_w, bed_h, px_per_mm=self._px_per_mm,
+                                 offset_mm=offset_mm)
+        if any(abs(v) > 1e-9 for v in offset_mm):
+            status += " " + tr("camera.status.overlay_offset").format(x=f"{offset_mm[0]:g}", y=f"{offset_mm[1]:g}")
         self.overlay_ready.emit(warped, bed_w, bed_h)
         self.status_changed.emit(status)
         return True

@@ -322,3 +322,27 @@ class ThicknessCompensationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WarpOffsetTests(unittest.TestCase):
+    """warp_to_bed(offset_mm) déplace l'image sur le plateau : X vers la droite, Y vers le haut."""
+
+    def centre_of_square(self, offset):
+        alignment = WorkspaceAlignment(homography=np.eye(3), inverse=np.eye(3), image_size=(100, 100))
+        image = np.zeros((100, 100), np.uint8)
+        image[40:50, 30:40] = 255                           # carré à x 30..40, y_image 40..50
+        warped = warp_to_bed(image, alignment, 100, 100, px_per_mm=1.0, offset_mm=offset)
+        rows, cols = np.nonzero(warped)
+        return cols.mean(), rows.mean()
+
+    def test_offset_moves_the_image_right_and_up(self):
+        x0, y0 = self.centre_of_square((0.0, 0.0))
+        x1, y1 = self.centre_of_square((5.0, 3.0))
+        self.assertAlmostEqual(x1 - x0, 5.0, delta=0.6)
+        self.assertAlmostEqual(y0 - y1, 3.0, delta=0.6)          # la ligne d'image diminue quand on monte
+
+    def test_no_offset_changes_nothing(self):
+        alignment = WorkspaceAlignment(homography=np.eye(3), inverse=np.eye(3), image_size=(100, 100))
+        image = (np.arange(100 * 100) % 251).astype(np.uint8).reshape(100, 100)
+        self.assertTrue(np.array_equal(warp_to_bed(image, alignment, 100, 100, px_per_mm=1.0),
+                                       warp_to_bed(image, alignment, 100, 100, px_per_mm=1.0, offset_mm=(0.0, 0.0))))

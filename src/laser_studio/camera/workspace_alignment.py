@@ -516,6 +516,7 @@ def warp_to_bed(
     px_per_mm: float = 5.0,
     thickness_mm: float | None = None,
     camera_matrix: np.ndarray | None = None,
+    offset_mm: tuple[float, float] = (0.0, 0.0),
 ) -> np.ndarray:
     """Projette l'image caméra dans le repère machine (image orthographique).
 
@@ -524,6 +525,9 @@ def warp_to_bed(
     au lieu du plan des tags (`alignment.tag_height_mm`), ce qui supprime le décalage de parallaxe ; sans effet
     si les deux hauteurs sont égales. Sinon demande `camera_matrix` (celle de la caméra redressée) et lève
     ValueError si la pose de la caméra n'est pas calculable.
+
+    `offset_mm` : correction du décalage restant (X, Y en mm machine, Y vers le haut) : l'image est déplacée de ce
+    vecteur sur le plateau (X positif : vers la droite, Y positif : vers le haut). (0, 0) : aucune correction.
 
     Le résultat a une taille (bed_w * px_per_mm) × (bed_h * px_per_mm).
     Origine image = coin bas-gauche machine ; Y image vers le haut du plateau
@@ -541,8 +545,8 @@ def warp_to_bed(
     # [y_mm] = [ 0   -scale  bed_h  ] [row]
     # [ 1  ]   [ 0      0     1     ] [ 1 ]
     bed_from_out = np.array([
-        [scale, 0.0, 0.0],
-        [0.0, -scale, bed_h],
+        [scale, 0.0, -float(offset_mm[0])],
+        [0.0, -scale, bed_h - float(offset_mm[1])],
         [0.0, 0.0, 1.0],
     ], dtype=np.float64)
     # pixel_cam = inverse @ bed_from_out @ pixel_out

@@ -288,11 +288,23 @@ TEXTS = {
         "de": "Kamerabild aktualisieren",
         "es": "Actualizar la imagen de la cámara",
     },
+    "ui.vector_camera_settings": {
+        "fr": 'Réglages du fond caméra…',
+        "en": 'Camera background settings…',
+        "de": 'Einstellungen des Kamera-Hintergrunds…',
+        "es": 'Ajustes del fondo de cámara…',
+    },
+    "ui.vector_camera_settings_tip": {
+        "fr": "Épaisseur de l'objet et correction du décalage X / Y du fond caméra, pour l'affiner ; le fond est ensuite actualisé.",
+        "en": 'Object thickness and X / Y offset correction of the camera background, to fine-tune it; the background is then refreshed.',
+        "de": 'Dicke des Objekts und X-/Y-Versatzkorrektur des Kamera-Hintergrunds zur Feinabstimmung; danach wird der Hintergrund aktualisiert.',
+        "es": 'Grosor del objeto y corrección del desfase X / Y del fondo de cámara, para afinarlo; después se actualiza el fondo.',
+    },
     "ui.vector_camera_refresh_tip": {
-        "fr": "Recapture la caméra et met à jour le fond (après avoir posé ou déplacé la matière).",
-        "en": "Captures the camera again and updates the background (after placing or moving the material).",
-        "de": "Nimmt die Kamera erneut auf und aktualisiert den Hintergrund (nach dem Auflegen oder Verschieben des Materials).",
-        "es": "Vuelve a capturar la cámara y actualiza el fondo (tras colocar o mover el material).",
+        "fr": "Recapture la caméra et rafraîchit l'image du fond, avec les réglages d'épaisseur et de décalage (après avoir posé ou déplacé la matière).",
+        "en": 'Captures the camera again and refreshes the background image, with the thickness and offset settings (after placing or moving the material).',
+        "de": 'Nimmt die Kamera erneut auf und aktualisiert das Hintergrundbild mit den Einstellungen für Dicke und Versatz (nach dem Auflegen oder Verschieben des Materials).',
+        "es": 'Vuelve a capturar la cámara y actualiza la imagen del fondo, con los ajustes de grosor y desfase (tras colocar o mover el material).',
     },
 
     # --- Imbrication automatique ---

@@ -65,3 +65,87 @@ class EditorTargetsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(CameraController is None, "environnement : PyQt6 ou OpenCV absent")
+class OverlayOffsetTests(unittest.TestCase):
+    """Correction du décalage du fond caméra : appliquée au redressement et mémorisée."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        import numpy as np
+        memory_preferences(self)
+        self.np = np
+        self.controller = CameraController(QWidget(), bed_size=lambda: (100, 100), px_per_mm=1.0,
+                                           dialogs=mock.Mock())
+        self.profile = mock.Mock(is_ready=True)
+        self.profile.alignment.tag_height_mm = 0.0
+        self.profile.lens.new_camera_matrix.return_value = np.eye(3)
+        self.controller._profile = self.profile
+        self.controller.capture_frame = lambda: np.zeros((100, 100, 3), np.uint8)
+        self.shown = []
+        self.controller.overlay_ready.connect(lambda image, w, h: self.shown.append(image))
+
+    def refresh(self, **kwargs):
+        with mock.patch("laser_studio.controllers.camera.undistort", side_effect=lambda frame, _lens: frame), \
+                mock.patch("laser_studio.controllers.camera.warp_to_bed") as warp:
+            warp.return_value = self.np.zeros((100, 100, 3), self.np.uint8)
+            self.assertTrue(self.controller.refresh_overlay(**kwargs))
+        return warp.call_args.kwargs
+
+    def test_offset_is_passed_to_the_warp_and_remembered(self):
+        self.assertEqual(self.controller.overlay_offset_mm, (0.0, 0.0))
+        self.assertEqual(self.refresh(offset_mm=(2.5, -1.0))["offset_mm"], (2.5, -1.0))
+        self.assertEqual(self.controller.overlay_offset_mm, (2.5, -1.0))
+        self.assertEqual(self.refresh()["offset_mm"], (2.5, -1.0))               # sans argument : la dernière
+        self.assertEqual(self.refresh(offset_mm=(0.0, 0.0))["offset_mm"], (0.0, 0.0))
+
+    def test_status_tells_when_an_offset_is_corrected(self):
+        messages = []
+        self.controller.status_changed.connect(messages.append)
+        self.refresh(offset_mm=(2.0, 0.0))
+        self.assertIn("2", messages[-1])
+        self.refresh(offset_mm=(0.0, 0.0))
+        self.assertNotEqual(messages[-1], messages[-2])
+
+
+@unittest.skipIf(CameraController is None, "environnement : PyQt6 ou OpenCV absent")
+class RefreshDialogTests(unittest.TestCase):
+    """Actualiser le fond ne pose aucune question ; l'épaisseur et le décalage ont leur fenêtre de réglages."""
+
+    def window(self, answer=None):
+        from contextlib import nullcontext
+        camera = mock.Mock(overlay_thickness_mm=3.0, overlay_offset_mm=(1.0, -2.0))
+        camera.profile.is_ready = True
+        camera.profile.alignment.tag_height_mm = 3.0
+        camera.refresh_overlay.return_value = True
+        dialogs = mock.Mock()
+        dialogs.ask_values.return_value = answer
+        fake = mock.Mock(dialogs=dialogs, forms=mock.Mock(busy=lambda: nullcontext()))
+        fake.camera_controller.return_value = camera
+        return fake, camera, dialogs
+
+    def test_refresh_asks_nothing_and_uses_the_saved_settings(self):
+        from laser_studio.controllers.window import WindowController
+        fake, camera, dialogs = self.window()
+        self.assertTrue(WindowController.refresh_camera_background(fake))
+        dialogs.ask_values.assert_not_called()
+        dialogs.ask_number.assert_not_called()
+        camera.refresh_overlay.assert_called_once_with()
+
+    def test_settings_offer_the_saved_values_and_apply_the_answer(self):
+        from laser_studio.controllers.window import WindowController
+        fake, camera, dialogs = self.window([5.0, 0.5, 1.5])
+        self.assertTrue(WindowController.camera_background_settings(fake))
+        fields = dialogs.ask_values.call_args.args[1]
+        self.assertEqual([f[1] for f in fields], [3.0, 1.0, -2.0])                # valeurs mémorisées proposées
+        camera.refresh_overlay.assert_called_once_with(thickness_mm=5.0, offset_mm=(0.5, 1.5))
+
+    def test_cancelled_settings_do_nothing(self):
+        from laser_studio.controllers.window import WindowController
+        fake, camera, _dialogs = self.window(None)
+        self.assertFalse(WindowController.camera_background_settings(fake))
+        camera.refresh_overlay.assert_not_called()

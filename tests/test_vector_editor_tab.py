@@ -29,12 +29,22 @@ class CameraBackgroundButtonsTests(unittest.TestCase):
         self.toggled, self.refreshed = [], []
         self.tab.camera_background_toggled.connect(self.toggled.append)
         self.tab.camera_refresh_requested.connect(lambda: self.refreshed.append(True))
+        self.settings = []
+        self.tab.camera_settings_requested.connect(lambda: self.settings.append(True))
 
     def test_toggle_and_refresh_emit(self):
         self.tab.camera_toggle.trigger()
         self.assertEqual(self.toggled, [True])
         self.tab.camera_refresh.trigger()
         self.assertEqual(self.refreshed, [True])
+
+    def test_refresh_has_a_toolbar_button_and_the_f4_key(self):
+        self.assertIn(self.tab.camera_refresh, self.tab.zoom_toolbar.actions())
+        self.assertEqual(self.tab.camera_refresh.shortcut().toString(), "F4")
+        self.assertIn("F4", self.tab.camera_refresh.toolTip())
+        self.assertIn(self.tab.camera_refresh, self.tab.actions())
+        self.tab.camera_settings.trigger()
+        self.assertEqual(self.settings, [True])
 
     def test_show_camera_background_does_not_emit(self):
         self.tab.show_camera_background(True)
@@ -192,7 +202,7 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         # « Affichage », à droite ; la vue laser, un interrupteur à côté, seul réglage de la vue laser.
         self.assertNotIn(self.tab.camera_toggle, self.tab.create_toolbar.actions())
         view = self.tab.view_button.menu().actions()
-        for action in (self.tab.camera_toggle, self.tab.camera_refresh):
+        for action in (self.tab.camera_toggle, self.tab.camera_refresh, self.tab.camera_settings):
             self.assertIn(action, view)
         self.assertNotIn(tr("ui.vector_laser_view"), [a.text() for a in view])
         self.assertIs(self.tab.laser_view_check.parentWidget(), self.tab.view_button.parentWidget())
@@ -200,7 +210,8 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
     def test_zoom_buttons_stay_visible_and_zoom(self):
         got = []
         self.tab.command.connect(got.append)
-        actions = [a for a in self.tab.zoom_toolbar.actions() if not a.isSeparator()]
+        actions = [a for a in self.tab.zoom_toolbar.actions()
+                   if not a.isSeparator() and a is not self.tab.camera_refresh]
         self.canvas.scene().clearSelection()
         self.assertTrue(all(a.isVisible() for a in actions))
         for action in actions:
