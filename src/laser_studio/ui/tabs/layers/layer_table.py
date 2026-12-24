@@ -195,7 +195,7 @@ class LayerManagerWidget(QWidget):
         btn_focal = QToolButton()
         btn_focal.setCheckable(True)
         btn_focal.setChecked(layer.line_interval_linked)
-        btn_focal.setFixedSize(24, 22)
+        btn_focal.setFixedSize(30, 22)          # 🔗 / 🎯 et les marges du thème : 29 px, coupé à 24
         btn_focal.setEnabled(self.focal_getter is not None)
         self._style_link_button(btn_focal, layer.line_interval_linked)
         btn_focal.toggled.connect(lambda checked, i=lid: self._on_link_toggled(checked, i))

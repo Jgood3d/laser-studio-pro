@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.i18n import tr
 from laser_studio.ui.app.theme import theme_color
+from laser_studio.ui.widgets.screen_fit import fit_to_screen
 
 # Distance (pixels écran) à laquelle un clic attrape un coin ou un bord du cadre.
 GRAB_PX = 10
@@ -187,7 +188,6 @@ class CropDialog(QDialog):
         self.setWindowTitle(tr("img.crop_title"))
         self.setModal(False)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.resize(900, 680)
         self._mm_per_px = mm_per_px
         self.view = CropView(pil_to_qimage(image))
         if box is not None:
@@ -215,6 +215,7 @@ class CropDialog(QDialog):
         layout.addWidget(buttons)
         self.view.rect_changed.connect(self._show_size)
         self._show_size(self.view.rect)
+        fit_to_screen(self, 900, 680)          # boutons dans l'écran sur un portable à 150 %
 
     def _show_size(self, rect):
         w, h = int(round(rect.width())), int(round(rect.height()))

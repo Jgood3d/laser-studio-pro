@@ -15,6 +15,7 @@ from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_VERSION
 from laser_studio.i18n import tr
 from laser_studio.ui.about.banner_pixmap import AboutBannerPixmap
+from laser_studio.ui.widgets.screen_fit import fit_to_screen
 
 COFFEE_IMAGE = "buy_me_a_coffee.png"
 QR_SIZE = 110                    # côté du QR code (px)
@@ -96,6 +97,7 @@ class AboutDialog(QDialog):
         height = layout.totalHeightForWidth(self.width_px)
         self.setMinimumSize(self.width_px, height)
         self.resize(self.width_px, height)
+        fit_to_screen(self)                    # jamais plus grande que l'écran (portable à 150 %)
 
     # -- haut de la fenêtre
 

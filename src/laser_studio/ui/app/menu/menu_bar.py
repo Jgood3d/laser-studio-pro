@@ -27,3 +27,10 @@ class AppMenuBar(QMenuBar):
             self.help_menu,
         ):
             self.addMenu(menu)
+
+    def fold(self):
+        """Petit écran : la barre ne prend plus de hauteur, et ses menus passent au bouton ☰ de l'en-tête (renvoyés
+        ici). Elle reste affichée, à zéro pixel : les raccourcis de leurs actions (Ctrl+S, F5…) marchent comme
+        avant, et Alt + lettre aussi pour un titre à lettre soulignée (« &Fichier »)."""
+        self.setFixedHeight(0)
+        return self.actions()

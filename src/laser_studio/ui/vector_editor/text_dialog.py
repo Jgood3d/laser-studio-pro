@@ -16,6 +16,7 @@ from laser_studio.models.layers import LayersModel, layer_label
 from laser_studio.models.vector_objects import TextObject
 from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.spin_boxes import double_spin
+from laser_studio.ui.widgets.screen_fit import title_bar_height
 
 # Ancien nom du modèle des calques (models/layers.py).
 
@@ -385,7 +386,9 @@ class TextInsertDialog(QDialog):
             frame = parent.window().frameGeometry()
             screen = self.screen().availableGeometry()
             x = min(frame.right() - self.width() - 20, screen.right() - self.width())
-            y = min(max(frame.top() + 80, screen.top()), screen.bottom() - self.height())
+            # move() place le cadre : la barre de titre compte dans la hauteur, sinon les boutons sortent de l'écran.
+            bottom = screen.bottom() - self.height() - title_bar_height(self)
+            y = min(max(frame.top() + 80, screen.top()), bottom)
             self.move(max(x, screen.left()), y)
         except Exception:   # pas d'écran connu (hors écran, fenêtre fermée) : position par défaut de Qt
             pass

@@ -178,7 +178,8 @@ class JobStatsPanelTests(_TabTest):
         box = QGroupBox("Position")
         tab = self.make(Preview2DTab, box)
         self.assertEqual(tab.splitter.orientation(), Qt.Orientation.Horizontal)
-        self.assertIs(tab.splitter.widget(1).widget(), tab.side_panel)
+        self.assertIs(tab.splitter.widget(1), tab.side_drawer)                 # colonne repliable en tiroir
+        self.assertIs(tab.side_scroll.widget(), tab.side_panel)
         self.assertTrue(tab.splitter.widget(0).isAncestorOf(tab.plot_widget))
         layout = tab.side_panel.layout()
         # Options d'affichage, puis position du job, génération (« Optimiser le chemin » change le G-Code, pas

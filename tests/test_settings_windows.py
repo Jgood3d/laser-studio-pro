@@ -65,6 +65,22 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(self.texts(self.menu_bar),
                          [tr("menu.file"), tr("menu.job"), tr("menu.tools"), tr("menu.help")])
 
+    def test_menu_titles_have_one_alt_letter_each_without_duplicate(self):
+        """Alt + lettre : chaque titre de la barre de menus a un « & » devant une lettre, jamais la même lettre deux
+        fois dans une langue ; le menu ouvert par Alt + cette lettre est le bon."""
+        from laser_studio.i18n.texts.app import TEXTS
+        keys = ("menu.file", "menu.job", "menu.tools", "menu.help")
+        for language in ("fr", "en", "de", "es"):
+            with self.subTest(language=language):
+                letters = []
+                for key in keys:
+                    title = TEXTS[key][language]
+                    self.assertEqual(title.count("&"), 1, title)
+                    letter = title[title.index("&") + 1]
+                    self.assertTrue(letter.isalpha(), title)
+                    letters.append(letter.lower())
+                self.assertEqual(len(set(letters)), len(letters), letters)
+
     def test_bottom_panel_action_has_ctrl_j(self):
         # Plus de menu Affichage : Ctrl+J est une action de la fenêtre.
         from laser_studio.ui.app.menu import AppActions
@@ -646,6 +662,7 @@ class FakeQt:
 def load_window_module():
     importlib.import_module("laser_studio.core.preferences")    # le vrai module, avant les faux widgets
     fake_core = types.ModuleType("PyQt6.QtCore")
+    fake_core.QSize = fake_core.Qt = None              # importés par ui/widgets/screen_fit, sans écran ici
     fake_widgets = types.ModuleType("PyQt6.QtWidgets")
     fake_widgets.QDialog = FakeQt.QDialog
     fake_widgets.QScrollArea = FakeQt.QScrollArea

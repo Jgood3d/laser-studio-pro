@@ -423,6 +423,11 @@ class ObjectsPanel(QWidget):
                 first = None
         self.tree.selectionModel().select(selection, QItemSelectionModel.SelectionFlag.ClearAndSelect)
 
+    def tighten_icon_columns(self):
+        """Colonnes œil, cadenas, laser et poubelle à la largeur de leur icône (et non au minimum du style, plus
+        large) : sur un petit écran, la place va aux noms."""
+        self.tree.header().setMinimumSectionSize(self.tree.iconSize().width())
+
     def selected_entries(self):
         """[(groupe ou None, objet)] des lignes sélectionnées, du dessus vers le dessous."""
         entries = []

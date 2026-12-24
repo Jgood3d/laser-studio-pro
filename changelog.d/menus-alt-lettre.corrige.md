@@ -1,0 +1,2 @@
+**Alt + lettre ouvre les menus.** Les titres de la barre de menus n'avaient pas de lettre soulignée : Alt+F (Fichier), Alt+J (Job), Alt+O (Outils) et Alt+A (Aide) ouvrent maintenant leur menu, dans les quatre langues (en anglais Alt+F, J, T, H ; en allemand Alt+D, J, W, H ; en espagnol Alt+A, T, H, Y). Sur un petit écran, où les menus sont rangés derrière le bouton ☰, ces touches marchent aussi.
+Code : `i18n/texts/app.py`. Tests : `test_settings_windows.py`, `test_petits_ecrans.py`.

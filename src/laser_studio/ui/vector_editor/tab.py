@@ -19,8 +19,8 @@ règle le canevas directement. Le panneau des propriétés
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout,
-                             QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QSplitter, QStyle, QToolBar, QToolButton,
-                             QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QWidgetAction)
+                             QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QSplitter, QStyle, QToolBar,
+                             QToolButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QWidgetAction)
 
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
@@ -28,6 +28,7 @@ from laser_studio.ui.vector_editor.image.settings_panel import ImageSettingsPane
 from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
 from laser_studio.models.vector_objects import GroupObject, TextObject
 from laser_studio.models.materials import material_label
+from laser_studio.ui.app.theme import compact_density
 from laser_studio.ui.utils import import_button, palette_icon
 from laser_studio.ui.vector_editor.context_menu import add_select_entries, add_selection_entries
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint, _without_emoji
@@ -39,12 +40,17 @@ from laser_studio.ui.vector_editor.shortcuts import PLAIN_COMMANDS, key_command,
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.ui.widgets import FloatingToolBar
 from laser_studio.ui.widgets.font_combo import FontComboBox
+from laser_studio.ui.widgets.side_drawer import SideDrawer
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.vector import boolean_ops, snap_targets
 
 # Largeur de la colonne de droite (liste des objets et propriétés), en px.
 SIDE_WIDTH = 420
 SIDE_MIN_WIDTH = 330
+# Écran de moins de NARROW_SCREEN_WIDTH px de large (surface disponible) : colonne de droite à NARROW_SIDE_WIDTH, et
+# colonnes d'icônes de la liste des objets serrées pour rendre la place aux noms.
+NARROW_SCREEN_WIDTH = 1600
+NARROW_SIDE_WIDTH = 340
 # Écart entre la poignée du séparateur et la colonne de droite, en px.
 SIDE_LEFT_MARGIN = 6
 # Barre d'édition, en haut du canevas, noms écrits : (commande, clé du libellé, icône) ; None = séparateur. Elle suit
@@ -210,6 +216,10 @@ class VectorEditorTab(QWidget):
     camera_settings_requested = pyqtSignal()
     vectorize_requested = pyqtSignal()        # « Vectoriser une image » : la fenêtre ouvre l'onglet Vectorisation
     material_chosen = pyqtSignal(str)         # profil matériau choisi par l'utilisateur (nom)
+    # Indice de l'outil actif pour la barre d'état de la fenêtre principale, sur un petit écran, tant que l'onglet y
+    # est affiché ; "" : onglet caché, grand écran ou plein écran (l'indice est alors sous le canevas).
+    hint_shown = pyqtSignal(str)
+    _fitting = False                          # _fit_edit_bar en cours : ses propres changements ne le relancent pas
 
     def __init__(self, canvas, parent=None):
         super().__init__(parent)
@@ -254,7 +264,8 @@ class VectorEditorTab(QWidget):
         canvas_row.setContentsMargins(0, 0, 0, 0)
         canvas_row.setSpacing(0)
         canvas_row.addWidget(self.create_toolbar)
-        # Sous le canevas, l'indice de l'outil actif : que faire maintenant, et avec quelles touches.
+        # Sous le canevas, l'indice de l'outil actif : que faire maintenant, et avec quelles touches. Sur un petit
+        # écran, il passe dans la barre d'état, sur une ligne (hint_shown) : le canevas gagne sa hauteur.
         self.hint_label = QLabel()
         self.hint_label.setObjectName("canvas_hint")
         self.hint_label.setWordWrap(True)
@@ -281,12 +292,18 @@ class VectorEditorTab(QWidget):
         side_scroll.setWidgetResizable(True)
         side_scroll.setFrameShape(QFrame.Shape.NoFrame)
         side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.splitter.addWidget(side_scroll)
+        # Repliable en tiroir (Ctrl+B) : le canevas prend alors toute la largeur.
+        self.side_drawer = SideDrawer(side_scroll, "prepare")
+        self.splitter.addWidget(self.side_drawer)
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 0)
         self.splitter.setChildrenCollapsible(False)
         side_scroll.setMinimumWidth(SIDE_MIN_WIDTH)
-        self.splitter.setSizes([100000, SIDE_WIDTH])
+        screen = QApplication.primaryScreen()
+        narrow = screen is not None and screen.availableGeometry().width() < NARROW_SCREEN_WIDTH
+        self.splitter.setSizes([100000, NARROW_SIDE_WIDTH if narrow else SIDE_WIDTH])
+        if narrow:
+            self.objects_panel.tighten_icon_columns()
         layout.addWidget(self.splitter, 1)  # stretch: occupe l'espace restant
         # Barre flottante des nœuds, enfant du premier parent du canevas qui n'est pas un séparateur.
         self.nodes_toolbar = FloatingToolBar(self._actions(NODE_ACTIONS, lambda name, key, icon: self._action(
@@ -341,6 +358,8 @@ class VectorEditorTab(QWidget):
         return [*actions, self.show_original_action]
 
     def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Resize and watched is self.edit_toolbar:
+            self._fit_edit_bar()
         # hasFocus : pendant qu'un nom se tape, les touches qui remontent du champ ne touchent pas au dessin.
         if event.type() == QEvent.Type.KeyPress and watched is self.objects_panel.tree and watched.hasFocus() \
                 and list_forwards(event):
@@ -386,6 +405,29 @@ class VectorEditorTab(QWidget):
             action.setVisible(image)
         for button in self.top_buttons.values():
             button.setVisible(not self.canvas.document.objects)
+        self._fit_edit_bar()
+
+    def _fit_edit_bar(self):
+        """Noms écrits dans la barre d'édition tant qu'elle tient ; sinon icônes seules, le nom restant en infobulle :
+        sur un petit écran, aucun bouton ne part sous « » »."""
+        if self._fitting:
+            return
+        self._fitting = True
+        try:
+            self._name_edit_buttons(True)
+            if self.edit_toolbar.sizeHint().width() > self.edit_toolbar.width():
+                self._name_edit_buttons(False)
+        finally:
+            self._fitting = False
+
+    def _name_edit_buttons(self, named):
+        """Boutons de la barre d'édition avec leur nom écrit (`named`) ou en icône seule ; ICON_ONLY ne change pas."""
+        style = Qt.ToolButtonStyle.ToolButtonTextBesideIcon if named else Qt.ToolButtonStyle.ToolButtonIconOnly
+        icon_only = {self.edit_actions.get(name) or self.image_actions.get(name) for name in ICON_ONLY}
+        for action in self.edit_toolbar.actions():
+            button = self.edit_toolbar.widgetForAction(action)
+            if isinstance(button, QToolButton) and action not in icon_only:
+                button.setToolButtonStyle(style)
 
     def _fill_more_menu(self, menu):
         """Menu « Plus » : toutes les actions de la sélection (Tracé, Transformer, Verrouiller, Sélectionner…)."""
@@ -628,6 +670,7 @@ class VectorEditorTab(QWidget):
         self.edit_toolbar.setObjectName("edit_bar")
         self.edit_toolbar.setIconSize(QSize(20, 20))
         self.edit_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.edit_toolbar.installEventFilter(self)          # sa largeur change : noms écrits ou icônes seules
         for name in ICON_ONLY:
             action = self.edit_actions.get(name) or self.image_actions.get(name)
             self.edit_toolbar.widgetForAction(action).setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
@@ -826,8 +869,25 @@ class VectorEditorTab(QWidget):
             self.nodes_toolbar.place()
 
     def show_hint(self, text):
-        """Indice de l'outil actif, sous le canevas (VectorCanvasView.hint_changed)."""
+        """Indice de l'outil actif (VectorCanvasView.hint_changed) : dans la barre d'état, ou sous le canevas."""
         self.hint_label.setText(text)
+        self._publish_hint()
+
+    def _publish_hint(self):
+        """Petit écran (densité compacte) : dans la fenêtre principale, l'indice va dans sa barre d'état
+        (hint_shown), sur une ligne. Sinon, et en plein écran (fenêtre à part, sans barre d'état), il reste sous le
+        canevas."""
+        in_status_bar = isinstance(self.window(), QMainWindow) and compact_density()
+        self.hint_label.setVisible(not in_status_bar)
+        self.hint_shown.emit(self.hint_label.text() if in_status_bar and self.isVisible() else "")
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._publish_hint()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.hint_shown.emit("")
 
     def show_sketch_mode(self, on):
         """Enfonce le bouton Croquis si un croquis est ouvert, sans émettre de demande."""

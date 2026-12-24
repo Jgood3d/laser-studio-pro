@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from PyQt6.QtWidgets import (QAbstractSpinBox, QApplication, QLabel, QLineEdit, QProxyStyle, QSizePolicy,
-                             QStyleFactory)
+                             QStyle, QStyleFactory)
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette
 
 from laser_studio.core.paths import resource_candidates
@@ -336,6 +336,17 @@ def _chevron(direction, color):
                      f'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">'
                      f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="1.6" '
                      f'stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def _more_arrow(direction, color):
+    """Chemin d'une double flèche SVG « » » (`direction` : "right" ou "down") de couleur `color` : le bouton des
+    barres d'outils qui range les actions sans place (qt_toolbar_ext_button), dessiné dans la couleur du texte."""
+    points = ("2,3 6,8 2,13", "8,3 12,8 8,13") if direction == "right" else ("3,2 8,6 13,2", "3,8 8,12 13,8")
+    lines = "".join(f'<polyline points="{p}" fill="none" stroke="{color}" stroke-width="1.6" '
+                    f'stroke-linecap="round" stroke-linejoin="round"/>' for p in points)
+    return _temp_svg(f"more-{direction}-{color.lstrip('#')}",
+                     f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+                     f"{lines}</svg>")
 
 
 def contrast_ratio(color_a, color_b):
@@ -1121,6 +1132,20 @@ def _shell_stylesheet(c: dict) -> str:
         min-height: 34px;
         max-height: 34px;
     }}
+    QToolButton#header_menu {{
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        font-size: 18px;
+        padding: 2px 8px;
+    }}
+    QToolButton#header_menu:hover {{
+        background-color: {c["button_hover"]};
+    }}
+    QToolButton#header_menu::menu-indicator {{
+        image: none;
+        width: 0px;
+    }}
     QLineEdit#project_name {{
         background: transparent;
         border: 1px solid transparent;
@@ -1229,6 +1254,9 @@ def _shell_stylesheet(c: dict) -> str:
         width: 1px;
         margin: 6px 4px;
     }}
+    QLabel#status_hint {{
+        color: {c["muted"]};
+    }}
     QLabel#canvas_hint {{
         background-color: {sidebar};
         border-top: 1px solid {edge};
@@ -1245,6 +1273,52 @@ def _shell_stylesheet(c: dict) -> str:
         border: 2px solid #d32f2f;
     }}
     """
+
+
+# Épaisseur du bouton « » » des barres d'outils, en px.
+TOOLBAR_EXTENSION_EXTENT = 20
+def _toolbar_extension_stylesheet(c: dict) -> str:
+    """Bouton « » » des barres d'outils trop courtes : sans le padding de leurs boutons (thème, densité compacte),
+    pour que sa flèche se dessine, dans la couleur du texte (_ThemeStyle lui donne 20 px). Ajouté en dernier."""
+    return f"""
+    QToolBar QToolButton#qt_toolbar_ext_button, QToolBar QToolButton#qt_toolbar_ext_button[popupMode="2"] {{
+        padding: 0px;
+        margin: 0px;
+        qproperty-icon: url({_more_arrow("right", c["text"])});
+        qproperty-iconSize: 16px;
+    }}
+    QToolBar#tool_rail QToolButton#qt_toolbar_ext_button {{
+        qproperty-icon: url({_more_arrow("down", c["text"])});
+    }}
+    """
+
+
+# Surface disponible de l'écran (px de haut, barre des tâches ôtée) sous laquelle la densité compacte s'applique
+# d'elle-même : portable 15" réglé à 125 ou 150 % (816 ou 672 px), 1366 × 768 (728 px).
+COMPACT_SCREEN_HEIGHT = 900
+# Densité compacte : mêmes sélecteurs que les feuilles des thèmes, marges réduites, ajoutée après elles. Champs, cadres,
+# onglets, menus et barres d'outils (rail, barre d'édition, étapes de l'en-tête) ; les couleurs ne changent pas.
+_COMPACT_STYLESHEET = """
+    QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QAbstractSpinBox { padding: 2px 6px; min-height: 18px; }
+    QAbstractSpinBox { padding-right: 18px; }
+    QGroupBox { margin-top: 10px; padding: 10px 6px 4px 6px; }
+    QToolBar { padding: 2px; spacing: 4px; }
+    QTabBar::tab { padding: 5px 10px; }
+    QMenuBar::item { padding: 3px 8px; }
+    QToolBar#tool_rail { padding: 4px 4px; spacing: 2px; }
+    QToolBar#tool_rail QToolButton { padding: 4px; margin: 0px; }
+    QToolBar#edit_bar QToolButton { padding: 3px 5px; }
+    QToolButton#step_button { padding: 4px 12px; }
+"""
+
+
+def compact_density():
+    """Vrai si l'écran principal offre moins de COMPACT_SCREEN_HEIGHT px de haut : l'interface prend alors la densité
+    compacte, sans réglage."""
+    # shortcut: écran principal, lu à chaque application du thème ; une fenêtre passée sur un autre écran garde sa
+    # densité jusqu'au prochain démarrage (à revoir si on le demande : signal screenChanged de la fenêtre).
+    screen = QApplication.primaryScreen()
+    return screen is not None and screen.availableGeometry().height() < COMPACT_SCREEN_HEIGHT
 
 
 # Marge à gauche des chiffres d'un champ numérique, en px (celui des autres champs est à 8 px du bord).
@@ -1272,6 +1346,12 @@ class _ThemeStyle(QProxyStyle):
             edit.setTextMargins(SPIN_TEXT_MARGIN, 0, 0, 0)
         return super().polish(target)
 
+    def pixelMetric(self, metric, option=None, widget=None):
+        # Bouton « » » des barres d'outils : 12 px chez Fusion, trop peu pour être vu et cliqué.
+        if metric == QStyle.PixelMetric.PM_ToolBarExtensionExtent:
+            return TOOLBAR_EXTENSION_EXTENT
+        return super().pixelMetric(metric, option, widget)
+
     def generatedIconPixmap(self, mode, pixmap, option):
         if mode != QIcon.Mode.Disabled or pixmap.isNull():
             return super().generatedIconPixmap(mode, pixmap, option)
@@ -1298,6 +1378,9 @@ def apply_app_theme(app: QApplication, theme_name: str):
     if colors.get("modern"):
         style += _modern_stylesheet(colors)
     style += _shell_stylesheet(colors)
+    if compact_density():
+        style += _COMPACT_STYLESHEET
+    style += _toolbar_extension_stylesheet(colors)
     app.setStyleSheet(style)
     _apply_font(app, colors.get("modern"))
     # Icônes : pack Cortex (cyan) uniquement pour ce thème ; sinon Breeze.
