@@ -118,12 +118,14 @@ class RefreshDialogTests(unittest.TestCase):
 
     def window(self, answer=None):
         from contextlib import nullcontext
-        camera = mock.Mock(overlay_thickness_mm=3.0, overlay_offset_mm=(1.0, -2.0))
+        camera = mock.Mock(overlay_thickness_mm=3.0, overlay_offset_mm=(1.0, -2.0),
+                           overlay_offset_presets=lambda: {3: (1.0, -2.0)},
+                           overlay_summary=lambda: "3 mm · X +1 · Y -2", last_overlay_status="Image posée.")
         camera.profile.is_ready = True
         camera.profile.alignment.tag_height_mm = 3.0
         camera.refresh_overlay.return_value = True
         dialogs = mock.Mock()
-        dialogs.ask_values.return_value = answer
+        dialogs.ask_camera_background.return_value = answer
         fake = mock.Mock(dialogs=dialogs, forms=mock.Mock(busy=lambda: nullcontext()))
         fake.camera_controller.return_value = camera
         return fake, camera, dialogs
@@ -132,17 +134,35 @@ class RefreshDialogTests(unittest.TestCase):
         from laser_studio.controllers.window import WindowController
         fake, camera, dialogs = self.window()
         self.assertTrue(WindowController.refresh_camera_background(fake))
-        dialogs.ask_values.assert_not_called()
+        dialogs.ask_camera_background.assert_not_called()
         dialogs.ask_number.assert_not_called()
         camera.refresh_overlay.assert_called_once_with()
 
     def test_settings_offer_the_saved_values_and_apply_the_answer(self):
         from laser_studio.controllers.window import WindowController
-        fake, camera, dialogs = self.window([5.0, 0.5, 1.5])
+        fake, camera, dialogs = self.window([5.0, 0.5, 1.5, {5: (0.5, 1.5)}])
         self.assertTrue(WindowController.camera_background_settings(fake))
-        fields = dialogs.ask_values.call_args.args[1]
-        self.assertEqual([f[1] for f in fields], [3.0, 1.0, -2.0])                # valeurs mémorisées proposées
+        self.assertEqual(dialogs.ask_camera_background.call_args.args,
+                         (3.0, 3.0, (1.0, -2.0), {3: (1.0, -2.0)}))               # valeurs mémorisées proposées
+        camera.set_overlay_offset_presets.assert_called_once_with({5: (0.5, 1.5)})
         camera.refresh_overlay.assert_called_once_with(thickness_mm=5.0, offset_mm=(0.5, 1.5))
+
+    def test_the_applied_settings_are_shown_after_the_background_is_posed(self):
+        """Le menu Affichage montre l'épaisseur et la correction en cours, et la barre d'état le message de la pose."""
+        from laser_studio.controllers.window import WindowController
+        fake, camera, dialogs = self.window([5.0, 0.5, 1.5, {}])
+        fake._camera_background_posted = lambda cam, posted: WindowController._camera_background_posted(fake, cam,
+                                                                                                         posted)
+        WindowController.camera_background_settings(fake)
+        fake.vector.tab.set_camera_correction.assert_called_once_with("3 mm · X +1 · Y -2")
+        dialogs.notify.assert_called_once_with("Image posée.")
+        fake.reset_mock()
+        camera.refresh_overlay.return_value = False                       # image pas posée : rien à annoncer
+        fake.vector.tab.set_camera_correction.reset_mock()
+        dialogs.notify.reset_mock()
+        WindowController.refresh_camera_background(fake)
+        fake.vector.tab.set_camera_correction.assert_not_called()
+        dialogs.notify.assert_not_called()
 
     def test_cancelled_settings_do_nothing(self):
         from laser_studio.controllers.window import WindowController

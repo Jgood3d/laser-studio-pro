@@ -115,6 +115,12 @@ class UserDialogs:
         0 décimale donne un nombre entier. Renvoie la liste des valeurs, ou None si annulé."""
         return ValuesDialog(title, fields, self.parent).values()
 
+    def ask_camera_background(self, tag_height_mm, thickness_mm, offset_mm, presets):
+        """« Réglages du fond caméra » : épaisseur, décalage X / Y et tableau de préréglages par épaisseur
+        ({mm entier: (x, y)}). Renvoie (épaisseur, x, y, préréglages), ou None si annulé."""
+        from laser_studio.ui.dialogs.camera.background_settings import CameraBackgroundDialog
+        return CameraBackgroundDialog(tag_height_mm, thickness_mm, offset_mm, presets, self.parent).answer()
+
     def ask_material(self, title, label, material_color, burn_color):
         """Nouveau profil matériau : (nom, couleur de la matière, couleur de la gravure), couleurs en « #rrggbb »
         (au départ `material_color` et `burn_color`) ; None si annulé."""

@@ -25,7 +25,8 @@ from PyQt6.QtCore import QSettings
 ORGANIZATION = "LaserStudioPro"
 UI_CONFIG = "UIConfig"
 MACHINE_CONFIG = "MachineConfig"
-APP_CONFIG = None                  # réglages par défaut de l'application (QSettings())
+APP_CONFIG = "AppConfig"          # réglages par défaut de l'application ; un nom explicite, car QSettings() sans
+                                   # nom d'application ne mémorise rien (la caméra et les préréglages se perdaient)
 
 _TRUE = (True, "true", "True", "1", 1)
 
@@ -97,7 +98,7 @@ _memory = None
 def _preferences(application):
     if _memory is not None:
         return Preferences(_memory.setdefault(application, MemoryStore()))
-    store = QSettings() if application is None else QSettings(ORGANIZATION, application)
+    store = QSettings(ORGANIZATION, application)
     return Preferences(store)
 
 

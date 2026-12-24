@@ -16,10 +16,13 @@ from types import SimpleNamespace
 from PyQt6.QtCore import QObject
 
 from laser_studio.controllers.job_history import clear_history, export_history
+from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import get_current_language, set_language, tr
 from laser_studio.ui.app.theme import current_theme_name, normalize_theme_name, page_colors
 from stencil_studio.controllers.studio import StencilStudioController
+
+log = get_logger()
 
 # Pages réunies dans la fenêtre « Paramètres » (liste des catégories à gauche), dans cet ordre.
 SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "camera", "compagnon", "appearance", "power", "toolbar")
@@ -147,28 +150,38 @@ class WindowController(QObject):
             camera.refresh_overlay()                   # affiche le message « calibrez / alignez d'abord »
             return False
         with self.forms.busy():
-            return bool(camera.refresh_overlay())
+            return self._camera_background_posted(camera, camera.refresh_overlay())
+
+    def _camera_background_posted(self, camera, posted):
+        """Après un fond posé : réglages appliqués dans le menu Affichage, et le message de la pose (épaisseur,
+        décalage corrigé) dans la barre d'état, pour voir que la correction est bien prise en compte."""
+        if posted:
+            self.vector.tab.set_camera_correction(camera.overlay_summary())
+            self.dialogs.notify(camera.last_overlay_status)
+        return bool(posted)
 
     def camera_background_settings(self):
-        """« Réglages du fond caméra » : épaisseur de l'objet et correction du décalage X / Y, mémorisées ; puis
-        le fond est actualisé pour voir l'effet. Renvoie True si l'image est posée (False si annulé)."""
+        """« Réglages du fond caméra » : épaisseur de l'objet, correction du décalage X / Y et préréglages par
+        épaisseur, mémorisés ; puis le fond est actualisé pour voir l'effet. Renvoie True si l'image est posée
+        (False si annulé)."""
         camera = self.camera_controller()
         profile = camera.profile
         if profile is None or not profile.is_ready:
             camera.refresh_overlay()
             return False
-        offset_x, offset_y = camera.overlay_offset_mm
-        values = self.dialogs.ask_values(tr("camera.settings_title"), [
-            (tr("camera.refresh_thickness").format(tag=f"{profile.alignment.tag_height_mm:g}"),
-             camera.overlay_thickness_mm, 0.0, 200.0, 1),
-            (tr("camera.refresh_offset_x"), offset_x, -100.0, 100.0, 1),
-            (tr("camera.refresh_offset_y"), offset_y, -100.0, 100.0, 1),
-        ])
-        if values is None:
+        answer = self.dialogs.ask_camera_background(
+            profile.alignment.tag_height_mm, camera.overlay_thickness_mm, camera.overlay_offset_mm,
+            camera.overlay_offset_presets())
+        if answer is None:
             return False
-        thickness, offset_x, offset_y = values
+        thickness, offset_x, offset_y, presets = answer
+        camera.set_overlay_offset_presets(presets)
         with self.forms.busy():
-            return bool(camera.refresh_overlay(thickness_mm=thickness, offset_mm=(offset_x, offset_y)))
+            posted = camera.refresh_overlay(thickness_mm=thickness, offset_mm=(offset_x, offset_y))
+        log.info("Fond caméra : réglé à %g mm, X %+g Y %+g (image posée : %s) ; mémorisé : %s mm, %s, %s", thickness,
+                 offset_x, offset_y, bool(posted), camera.overlay_thickness_mm, camera.overlay_offset_mm,
+                 camera.overlay_offset_presets())
+        return self._camera_background_posted(camera, posted)
 
     def set_camera_background_enabled(self, enabled):
         """Interrupteur « Fond caméra » de l'éditeur vectoriel : capture et affiche, ou retire l'image."""

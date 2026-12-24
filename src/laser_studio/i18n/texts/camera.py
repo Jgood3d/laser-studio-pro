@@ -117,6 +117,62 @@ TEXTS = {
         "de": 'Versatzkorrektur Y (mm): positiv = Bild nach oben:',
         "es": 'Corrección de desfase Y (mm): positivo = imagen hacia arriba:',
     },
+    "camera.preset.label": {
+        "fr": "Préréglage :",
+        "en": "Preset:",
+        "de": "Voreinstellung:",
+        "es": "Preajuste:",
+    },
+    "camera.preset.hint": {
+        "fr": "La correction se mémorise pour chaque épaisseur entière de 1 à 20 mm : choisir une épaisseur, ici ou "
+              "dans la liste, charge sa correction ; modifier X ou Y la met à jour.",
+        "en": "The correction is remembered for each whole thickness from 1 to 20 mm: choosing a thickness, here or in "
+              "the list, loads its correction; changing X or Y updates it.",
+        "de": "Die Korrektur wird für jede ganze Stärke von 1 bis 20 mm gespeichert: Eine Stärke hier oder in der "
+              "Liste zu wählen lädt ihre Korrektur; X oder Y zu ändern aktualisiert sie.",
+        "es": "La corrección se guarda para cada grosor entero de 1 a 20 mm: elegir un grosor, aquí o en la lista, "
+              "carga su corrección; cambiar X o Y la actualiza.",
+    },
+    "camera.preset.estimate": {
+        "fr": "Estimer les autres épaisseurs",
+        "en": "Estimate the other thicknesses",
+        "de": "Andere Stärken schätzen",
+        "es": "Estimar los demás grosores",
+    },
+    "camera.preset.estimate_tip": {
+        "fr": "Remplit les épaisseurs encore à zéro en prolongeant la correction affichée, proportionnellement à "
+              "l'épaisseur. Approximation de départ, à corriger ensuite ; les épaisseurs déjà réglées ne bougent pas.",
+        "en": "Fills the thicknesses still at zero by extending the displayed correction in proportion to the "
+              "thickness. A starting approximation to refine; thicknesses already set are left alone.",
+        "de": "Füllt die noch auf null stehenden Stärken, indem die angezeigte Korrektur proportional zur Stärke "
+              "fortgeführt wird. Eine Näherung zum Start, danach nachbessern; bereits eingestellte Stärken bleiben.",
+        "es": "Rellena los grosores aún a cero prolongando la corrección mostrada, proporcionalmente al grosor. Una "
+              "aproximación de partida que hay que afinar; los grosores ya ajustados no cambian.",
+    },
+    "camera.preset.clear": {
+        "fr": "Remettre cette épaisseur à zéro",
+        "en": "Reset this thickness to zero",
+        "de": "Diese Stärke auf null setzen",
+        "es": "Poner este grosor a cero",
+    },
+    "camera.preset.clear_tip": {
+        "fr": "Efface le préréglage de l'épaisseur affichée (X et Y repassent à 0).",
+        "en": "Clears the preset of the displayed thickness (X and Y go back to 0).",
+        "de": "Löscht die Voreinstellung der angezeigten Stärke (X und Y gehen auf 0 zurück).",
+        "es": "Borra el preajuste del grosor mostrado (X e Y vuelven a 0).",
+    },
+    "camera.summary": {
+        "fr": "{t} mm · X {x} · Y {y}",
+        "en": "{t} mm · X {x} · Y {y}",
+        "de": "{t} mm · X {x} · Y {y}",
+        "es": "{t} mm · X {x} · Y {y}",
+    },
+    "camera.summary_none": {
+        "fr": "{t} mm · sans correction",
+        "en": "{t} mm · no correction",
+        "de": "{t} mm · ohne Korrektur",
+        "es": "{t} mm · sin corrección",
+    },
     "camera.status.overlay_offset": {
         "fr": 'Décalage corrigé : X {x} mm, Y {y} mm.',
         "en": 'Offset corrected: X {x} mm, Y {y} mm.',

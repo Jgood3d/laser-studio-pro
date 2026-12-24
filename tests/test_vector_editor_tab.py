@@ -46,6 +46,16 @@ class CameraBackgroundButtonsTests(unittest.TestCase):
         self.tab.camera_settings.trigger()
         self.assertEqual(self.settings, [True])
 
+    def test_applied_correction_is_shown_in_the_menu_and_the_tooltips(self):
+        self.tab.set_camera_correction("5 mm · X +2.25 · Y +1.7")
+        self.assertIn("X +2.25", self.tab.camera_settings.text())
+        self.assertIn(tr("ui.vector_camera_settings"), self.tab.camera_settings.text())
+        self.assertIn("X +2.25", self.tab.camera_refresh.toolTip())
+        self.assertIn("F4", self.tab.camera_refresh.toolTip())
+        self.assertIn("X +2.25", self.tab.camera_toggle.toolTip())
+        self.tab.set_camera_correction("5 mm · sans correction")            # remplace, ne s'empile pas
+        self.assertNotIn("X +2.25", self.tab.camera_settings.text())
+
     def test_show_camera_background_does_not_emit(self):
         self.tab.show_camera_background(True)
         self.assertTrue(self.tab.camera_toggle.isChecked())

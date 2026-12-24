@@ -36,6 +36,11 @@ class PreferencesTests(unittest.TestCase):
         prefs.remove("app_theme")
         self.assertIsNone(prefs.get("app_theme"))
 
+    def test_app_preferences_have_a_named_store(self):
+        """Sans nom d'application, QSettings() ne mémorise rien : les réglages caméra se perdaient sous Windows."""
+        self.assertTrue(preferences.APP_CONFIG)
+        self.assertEqual(preferences.app_preferences().store.applicationName(), preferences.APP_CONFIG)
+
     def test_in_memory_keeps_the_user_settings_untouched(self):
         with preferences.in_memory(ui={"language": "de"}) as stores:
             self.assertEqual(preferences.ui_preferences().get("language"), "de")

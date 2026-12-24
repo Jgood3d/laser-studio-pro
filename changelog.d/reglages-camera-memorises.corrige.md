@@ -1,0 +1,1 @@
+Les réglages du fond caméra (épaisseur, correction X/Y, préréglages par épaisseur) et la caméra choisie sont maintenant bien mémorisés : ils étaient écrits dans un magasin QSettings sans nom d'application, qui ne conserve rien (surtout sous Windows).
