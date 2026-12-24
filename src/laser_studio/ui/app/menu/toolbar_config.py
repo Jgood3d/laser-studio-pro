@@ -62,6 +62,7 @@ CATALOG = (
         ("stencil_studio", "menu.tools.stencil_studio"),
         ("separation", "sep.tab_title"),
         ("png2svg", "png2svg.tab_title"),
+        ("relief", "relief.tab_title"),
         ("vector_import", "menu.tools.import_vector"),
         *((tool.toolbar_id, tool.menu_title) for tool in tool_plugins() if tool.toolbar),
         ("camera_live", "menu.tools.camera_live"),
