@@ -91,6 +91,14 @@ Ensuite, tout se passe dans trois étapes, en haut de la fenêtre :
 - **Configurer** : vous choisissez le matériau et réglez les calques ;
 - **Graver** : vous vérifiez l'aperçu, cadrez et lancez la gravure.
 
+Les outils ouverts depuis le menu **Outils** (gravure en relief, vectorisation, séparation) ajoutent leur bouton à droite des étapes. Dès que deux sont ouverts, ils sont réunis sous un seul bouton **Outils (N)**, dont le menu ouvre chacun : l'en-tête et le bouton **ARRÊT D'URGENCE** restent entiers, même sur un petit écran.
+
+Quand une barre d'outils manque de place, les boutons qui ne tiennent plus sont rangés sous la double flèche **»** au bout de la barre : cliquez-la pour les retrouver.
+
+Sur un petit écran (moins de 900 pixels de haut, par exemple un portable 15" réglé à 125 ou 150 %), l'interface se resserre d'elle-même pour laisser plus de place au dessin : champs et cadres plus compacts, boutons de la barre d'édition en icônes seules quand leurs noms ne tiennent plus (le nom s'affiche au survol), et l'aide de l'outil actif sur une ligne dans la barre d'état, en bas de la fenêtre (entière au survol). Les menus **Fichier**, **Job**, **Outils** et **Aide** passent derrière le bouton **☰**, à gauche du badge **LSP** ; leurs raccourcis clavier (Ctrl+S, F5…) marchent comme avant. Sur un écran de moins de 1600 pixels de large, la colonne de droite de **Préparer** est un peu plus étroite.
+
+Dans **Préparer** et **Graver**, la colonne de droite se replie comme un tiroir : cliquez la petite flèche **»** en haut à droite de la colonne, ou appuyez sur **Ctrl+B**. Le dessin ou l'aperçu prend alors toute la largeur, il ne reste qu'une fine bande à droite ; sa flèche **«** (ou Ctrl+B) rouvre la colonne à sa largeur d'avant. Le logiciel s'en souvient au prochain démarrage.
+
 Vous ne trouvez pas une commande ? Appuyez sur **F3** et tapez quelques lettres de son nom.
 
 <!-- --8<-- [end:demarrage] -->
@@ -122,7 +130,7 @@ Votre graveur n'est pas dans la liste ? Pas de problème : dans **Paramètres du
 ### 3.2 Se connecter au graveur
 
 1. **Allumez le graveur** et branchez-le à l'ordinateur en **USB**.
-2. Dans **Premiers pas**, cliquez sur **Connecter**. L'étape **Graver** s'ouvre, avec le panneau **Graveur** en bas de la fenêtre ; vous pouvez aussi y choisir le port et cliquer sur **Connecter**. Ce panneau n'apparaît que sous **Graver** : **Ctrl+J** le déplie ou le replie.
+2. Dans **Premiers pas**, cliquez sur **Connecter**. L'étape **Graver** s'ouvre, avec le panneau **Graveur** en bas de la fenêtre ; vous pouvez aussi y choisir le port et cliquer sur **Connecter**. Ce panneau n'apparaît que sous **Graver** : **Ctrl+J** le déplie ou le replie. Sur un petit écran (fenêtre de moins de 850 pixels de haut, par exemple un portable réglé à 125 ou 150 %), il reste replié quand vous ouvrez **Graver** pour laisser la place à l'aperçu ; il se déplie de lui-même à la connexion, pendant une gravure, en cas d'alarme ou d'un clic sur la pastille d'état.
 3. Quand la connexion réussit, l'état du graveur s'affiche dans le panneau : **Prêt**. En haut de la fenêtre, une pastille indique **Connecté**, et le bouton rouge **ARRÊT D'URGENCE** apparaît à côté.
 
 ![Graveur connecté : l'étape Graver, avec le panneau du bas (connexion, déplacements manuels, état « Prêt »)](images/05-graveur-connecte.png)
@@ -495,6 +503,8 @@ L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y
 | **Ctrl+S / Ctrl+O** | Enregistrer / ouvrir un projet |
 | **Ctrl+Maj+S** | Enregistrer le projet sous… |
 | **Ctrl+J** | Afficher ou replier le panneau du bas (étape **Graver**) |
+| **Ctrl+B** | Replier ou déplier la colonne de droite (étapes **Préparer** et **Graver**) |
+| **Alt+F**, **Alt+J**, **Alt+O**, **Alt+A** | Ouvrir le menu Fichier, Job, Outils ou Aide (aussi derrière ☰ sur un petit écran) |
 | **F11** | Plein écran |
 
 **Sur le canevas de Préparer**

@@ -4,8 +4,11 @@ La fenêtre héberge une page de réglages déjà construite (ses widgets resten
 le code qui les lit continue de fonctionner) dans une zone défilante. Non modale : on peut garder la
 fenêtre ouverte et continuer à travailler. La fermer la masque seulement ; sa taille et sa position
 sont mémorisées entre deux sessions."""
+from PyQt6.QtCore import QSize
 from PyQt6.QtWidgets import QDialog, QScrollArea, QVBoxLayout
+
 from laser_studio.core.preferences import ui_preferences
+from laser_studio.ui.widgets.screen_fit import available_size, fit_to_screen
 
 
 class SettingsWindow(QDialog):
@@ -42,6 +45,15 @@ class SettingsWindow(QDialog):
             # de 560 px, police plus grande) : élargie, sinon la page est coupée.
             if needed and self.width() < needed:
                 self.resize(needed, self.height())
+        # Petit écran (portable à 125 ou 150 %) : la page (minimum des Paramètres : 1180 × 720) et la fenêtre
+        # restent dans l'écran, boutons compris ; les pages défilent.
+        try:
+            margins = self.layout().contentsMargins()
+            room = available_size(self) - QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
+            self.page.setMinimumSize(self.page.minimumSize().boundedTo(room))
+            fit_to_screen(self)
+        except (AttributeError, TypeError):     # pas d'écran connu : la taille calculée plus haut reste
+            pass
 
     def _content_width(self):
         """Largeur qui affiche toute la page sans ascenseur horizontal : sa

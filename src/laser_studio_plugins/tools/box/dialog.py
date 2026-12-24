@@ -216,7 +216,11 @@ class BoxGeneratorDialog(QDialog):
         form.addRow(tr("box.clearance"), self.spin_clearance)
         form.addRow(tr("box.gap"), self.spin_gap)
         box_presets_ui = QGroupBox(tr("box.group_presets"))
-        play = QHBoxLayout(box_presets_ui)
+        # Deux rangées : sur une seule, à 1366 px et moins, les boutons étaient coupés (« Charg… »).
+        rows = QVBoxLayout(box_presets_ui)
+        load_row, save_row = QHBoxLayout(), QHBoxLayout()
+        rows.addLayout(load_row)
+        rows.addLayout(save_row)
         self.combo_preset = QComboBox()
         self.edit_preset_name = QLineEdit()
         self.edit_preset_name.setPlaceholderText(tr("box.preset_name_placeholder"))
@@ -226,9 +230,11 @@ class BoxGeneratorDialog(QDialog):
         self.btn_preset_load.clicked.connect(self._load_preset)
         self.btn_preset_save.clicked.connect(self._save_preset)
         self.btn_preset_delete.clicked.connect(self._delete_preset)
-        for w in (self.combo_preset, self.btn_preset_load, self.edit_preset_name, self.btn_preset_save,
-                  self.btn_preset_delete):
-            play.addWidget(w, 1 if w is self.combo_preset else 0)
+        load_row.addWidget(self.combo_preset, 1)
+        load_row.addWidget(self.btn_preset_load)
+        load_row.addWidget(self.btn_preset_delete)
+        save_row.addWidget(self.edit_preset_name, 1)
+        save_row.addWidget(self.btn_preset_save)
         self._preset_file = None                       # None : fichier par défaut du dossier utilisateur
         self._fill_presets()
         main.addWidget(box_presets_ui)

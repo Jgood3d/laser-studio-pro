@@ -1,0 +1,2 @@
+**La colonne de droite de Préparer et de Graver se replie comme un tiroir.** Un clic sur la petite flèche « » » en haut à droite de la colonne, ou Ctrl+B, la replie en une fine bande : le dessin ou l'aperçu prend toute la largeur (à 1280 × 672, le canevas de Préparer passe de 821 à 1161 pixels de large). La flèche « « » de la bande, ou Ctrl+B, la rouvre à sa largeur d'avant, et le logiciel s'en souvient au prochain démarrage.
+Code : `ui/widgets/side_drawer.py`, `ui/vector_editor/tab.py`, `ui/tabs/preview_2d/tab.py`. Tests : `test_petits_ecrans.py`.

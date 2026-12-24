@@ -12,11 +12,13 @@ C'est une vue : `step_requested(onglet)` quand on clique une étape, `close_requ
 (onglets fermables : relief, vectorisation, séparation, suivi d'une gravure), `name_edited(nom)` quand le
 nom est validé (Entrée ou sortie du champ), puis `save_requested` si c'est par Entrée. Dès qu'il y a plus d'un
 onglet de gravure (ENGRAVING), ils sont regroupés derrière un seul bouton « Gravures (N) ▾ » dont le menu les
-liste (titre et avancement) ; la croix à côté ferme celui qui est affiché. MainTabs.bind_header
+liste (titre et avancement) ; de même pour les outils ouverts depuis le menu Outils, sous « Outils (N) ▾ » ; la
+croix à côté ferme celui qui est affiché. MainTabs.bind_header
 la tient d'accord avec les onglets. `set_emergency_stop(action)` ajoute à droite le bouton rouge de l'arrêt
 d'urgence (l'action F9), visible tant que l'action est active. À sa gauche, la pastille d'état du graveur :
 `set_engraver_badge((sorte, pourcentage, infobulle))` ou None pour la cacher (controllers/engraver_badge.py),
-`badge_clicked` au clic. Entre les deux, `set_pause_action(action)` montre « Pause » ou « Reprendre » pendant les
+`badge_clicked` au clic. Sur un petit écran, `set_app_menus(actions)` montre à gauche du badge un bouton ☰ qui
+ouvre les menus de la fenêtre. Entre les deux, `set_pause_action(action)` montre « Pause » ou « Reprendre » pendant les
 gravures (`pause_clicked` au clic, controllers/pause_all.py) : un clic suffit, quelle que soit la page.
 """
 import os
@@ -93,6 +95,18 @@ class AppHeader(QWidget):
         row.setContentsMargins(12, 8, 12, 8)
         row.setSpacing(10)
 
+        # Petit écran : les menus (Fichier, Job, Outils, Aide) derrière ce bouton, à gauche du badge, la barre de
+        # menus repliée (set_app_menus). Caché sinon.
+        self.menu_button = QToolButton()
+        self.menu_button.setObjectName("header_menu")
+        self.menu_button.setText("☰")
+        self.menu_button.setToolTip(tr("header.menu_tip"))
+        self.menu_button.setAccessibleName(tr("header.menu"))
+        self.menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.menu_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.menu_button.hide()
+        row.addWidget(self.menu_button)
+
         badge = QLabel("LSP")
         badge.setObjectName("app_badge")
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -145,7 +159,16 @@ class AppHeader(QWidget):
         self._group = QButtonGroup(self)
         self.buttons = {}                  # onglet -> bouton de l'étape
         self.engravings_button = None      # « Gravures (N) ▾ », s'il y a plus d'un onglet de gravure
+        self.tools_button = None           # « Outils (N) ▾ », s'il y a plus d'un outil ouvert (menu Outils)
         self._shown_name = ""
+
+    def set_app_menus(self, menus):
+        """Petit écran : bouton ☰ à gauche du badge, qui ouvre les menus `menus` (actions de la barre de menus,
+        AppMenuBar.fold)."""
+        menu = QMenu(self.menu_button)
+        menu.addActions(menus)
+        self.menu_button.setMenu(menu)
+        self.menu_button.show()
 
     def set_emergency_stop(self, action):
         """Bouton rouge de l'arrêt d'urgence, à droite : il déclenche `action` (F9, le même chemin que le clavier,
@@ -217,9 +240,10 @@ class AppHeader(QWidget):
     def set_steps(self, steps, current):
         """`steps` : (onglet, titre, fermable) des onglets affichés, dans l'ordre ; `current` : l'onglet affiché.
         Fermable : False (étape), True, ou ENGRAVING (onglet de gravure)."""
-        menu = self.engravings_button.menu() if self.engravings_button is not None else None
-        if menu is not None and menu.isVisible():
-            # Menu des gravures ouvert : seuls les avancements changent, sans le refermer sous la souris.
+        menu = next((group.menu() for group in (self.engravings_button, self.tools_button)
+                     if group is not None and group.menu().isVisible()), None)
+        if menu is not None:
+            # Menu d'un groupe ouvert : seuls les titres (avancements) changent, sans le refermer sous la souris.
             titles = {tab: title for tab, title, _closable in steps}
             for item in menu.actions():
                 if item.data() in titles:
@@ -234,9 +258,15 @@ class AppHeader(QWidget):
                 widget.deleteLater()
         self.buttons = {}
         self.engravings_button = None
-        engravings = [(tab, title) for tab, title, closable in steps if closable == ENGRAVING]
-        if len(engravings) > 1:
-            steps = [step for step in steps if step[2] != ENGRAVING]
+        self.tools_button = None
+        # Plus d'un outil ouvert (menu Outils) ou plus d'un onglet de gravure : un bouton à menu par sorte, pour que
+        # l'en-tête, et l'arrêt d'urgence avec lui, tienne dans la largeur d'un petit écran.
+        groups = [(key, items) for key, items in (
+            ("tools_button", [(tab, title) for tab, title, closable in steps if closable is True]),
+            ("engravings_button", [(tab, title) for tab, title, closable in steps if closable == ENGRAVING]))
+            if len(items) > 1]
+        grouped = {tab for _key, items in groups for tab, _title in items}
+        steps = [step for step in steps if step[0] not in grouped]
         for tab, title, closable in steps:
             button = QToolButton()
             button.setObjectName("step_button")
@@ -269,23 +299,29 @@ class AppHeader(QWidget):
             close.clicked.connect(lambda _checked=False, t=tab: self.close_requested.emit(t))
             cell_row.addWidget(close)
             self._steps_row.addWidget(cell)
-        if len(engravings) > 1:
-            self._add_engravings(engravings, current)
+        for key, items in groups:
+            self._add_group(key, items, current)
 
-    def _add_engravings(self, engravings, current):
-        """Plusieurs onglets de gravure : un seul bouton « Gravures (N) ▾ », dont le menu les liste (titre avec
-        l'avancement) et ouvre celui choisi ; coché quand l'un d'eux est affiché, avec la croix qui le ferme."""
+    def _add_group(self, key, items, current):
+        """Plusieurs onglets d'une sorte (`key` : "engravings_button" ou "tools_button", l'attribut qui garde le
+        bouton) : un seul bouton « Gravures (N) ▾ » ou « Outils (N) ▾ », dont le menu les liste (titre, avec
+        l'avancement d'une gravure) et ouvre celui choisi ; coché quand l'un d'eux est affiché, avec la croix qui
+        le ferme."""
         button = QToolButton()
         button.setObjectName("step_button")
         button.setProperty("closable", True)
-        button.setText(f"{tr('header.engravings').format(count=len(engravings))} ▾")
-        button.setToolTip(tr("header.engravings_tip"))
+        if key == "tools_button":
+            text, tip = tr("header.tools").format(count=len(items)), tr("header.tools_tip")
+        else:
+            text, tip = tr("header.engravings").format(count=len(items)), tr("header.engravings_tip")
+        button.setText(f"{text} ▾")
+        button.setToolTip(tip)
         button.setCheckable(True)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         button.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0px; }")    # le ▾ du texte suffit
         menu = QMenu(button)
-        for tab, title in engravings:
+        for tab, title in items:
             item = menu.addAction(title)
             item.setData(tab)
             item.setCheckable(True)
@@ -293,10 +329,10 @@ class AppHeader(QWidget):
             item.triggered.connect(lambda _checked=False, t=tab: self.step_requested.emit(t))
         button.setMenu(menu)
         self._group.addButton(button)
-        shown = next(((tab, title) for tab, title in engravings if tab is current), None)
+        shown = next(((tab, title) for tab, title in items if tab is current), None)
         button.setChecked(shown is not None)
-        self.engravings_button = button
-        for tab, _title in engravings:
+        setattr(self, key, button)
+        for tab, _title in items:
             self.buttons[tab] = button
         cell = QWidget()
         cell_row = QHBoxLayout(cell)

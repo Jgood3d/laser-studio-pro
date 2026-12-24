@@ -2,7 +2,9 @@
 
 TEXTS = {
     # --- Menu Fichier ---
-    "menu.file": {"fr": "Fichier", "en": "File", "de": "Datei", "es": "Archivo"},
+    # Titres de la barre de menus : « & » devant la lettre d'Alt + lettre (soulignée par Qt), jamais la même lettre
+    # deux fois dans une langue (tests/test_settings_windows.py). Ailleurs, retirer le « & » (search_entries.clean).
+    "menu.file": {"fr": "&Fichier", "en": "&File", "de": "&Datei", "es": "&Archivo"},
     "menu.file.save_project": {
         "fr": "Enregistrer le projet", "en": "Save Project",
         "de": "Projekt speichern", "es": "Guardar proyecto",
@@ -52,7 +54,7 @@ TEXTS = {
 
     # --- Menus Paramètres et Outils ---
     "menu.settings": {"fr": "Paramètres", "en": "Settings", "de": "Einstellungen", "es": "Ajustes"},
-    "menu.tools": {"fr": "Outils", "en": "Tools", "de": "Werkzeuge", "es": "Herramientas"},
+    "menu.tools": {"fr": "&Outils", "en": "&Tools", "de": "&Werkzeuge", "es": "&Herramientas"},
     # --- Import des exports de Stencil Studio (controllers/stencil_import.py) ---
     "stencil.imported": {
         "fr": "Stencil Studio : « {name} » importé.", "en": "Stencil Studio: “{name}” imported.",
@@ -310,7 +312,7 @@ TEXTS = {
     },
 
     # --- Menu Aide ---
-    "menu.job": {"fr": "Job", "en": "Job", "de": "Job", "es": "Trabajo"},
+    "menu.job": {"fr": "&Job", "en": "&Job", "de": "&Job", "es": "&Trabajo"},
     "menu.job.generate": {"fr": "Générer le G-Code", "en": "Generate G-Code", "de": "G-Code erzeugen",
                           "es": "Generar el G-Code"},
     "menu.job.frame": {"fr": "Cadrer", "en": "Frame", "de": "Umriss abfahren", "es": "Encuadrar"},
@@ -339,7 +341,7 @@ TEXTS = {
         "de": "Seit der Erzeugung haben sich Einstellungen geändert: klicken (oder F5), um den G-Code neu zu erzeugen.",
         "es": "Los ajustes han cambiado desde la generación: haga clic (o F5) para volver a generar el G-Code.",
     },
-    "menu.help": {"fr": "Aide", "en": "Help", "de": "Hilfe", "es": "Ayuda"},
+    "menu.help": {"fr": "&Aide", "en": "&Help", "de": "&Hilfe", "es": "A&yuda"},
     "menu.help.version": {"fr": "Version", "en": "Version", "de": "Version", "es": "Versión"},
     "menu.help.documentation": {"fr": "Documentation", "en": "Documentation",
                                  "de": "Dokumentation", "es": "Documentación"},
@@ -531,6 +533,31 @@ TEXTS = {
         "en": "Engravings in progress, each with its progress: choose one to open its tab",
         "de": "Laufende Gravuren mit ihrem Fortschritt: Wählen Sie eine, um ihren Reiter zu öffnen",
         "es": "Grabados en curso, cada uno con su avance: elija uno para abrir su pestaña",
+    },
+    "header.tools": {
+        "fr": "Outils ({count})", "en": "Tools ({count})", "de": "Werkzeuge ({count})",
+        "es": "Herramientas ({count})",
+    },
+    "header.tools_tip": {
+        "fr": "Les outils ouverts depuis le menu Outils : choisissez-en un pour ouvrir son onglet",
+        "en": "Tools opened from the Tools menu: choose one to open its tab",
+        "de": "Aus dem Menü Werkzeuge geöffnete Werkzeuge: Wählen Sie eines, um seinen Reiter zu öffnen",
+        "es": "Herramientas abiertas desde el menú Herramientas: elija una para abrir su pestaña",
+    },
+    "header.menu": {"fr": "Menus", "en": "Menus", "de": "Menüs", "es": "Menús"},
+    "header.menu_tip": {
+        "fr": "Menus Fichier, Job, Outils et Aide",
+        "en": "File, Job, Tools and Help menus",
+        "de": "Menüs Datei, Job, Werkzeuge und Hilfe",
+        "es": "Menús Archivo, Trabajo, Herramientas y Ayuda",
+    },
+    "drawer.fold_tip": {
+        "fr": "Replier la colonne de droite", "en": "Fold the right column",
+        "de": "Rechte Spalte einklappen", "es": "Plegar la columna derecha",
+    },
+    "drawer.unfold_tip": {
+        "fr": "Déplier la colonne de droite", "en": "Unfold the right column",
+        "de": "Rechte Spalte ausklappen", "es": "Desplegar la columna derecha",
     },
     "header.close_step": {
         "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",

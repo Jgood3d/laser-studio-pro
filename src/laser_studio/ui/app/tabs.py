@@ -17,6 +17,12 @@ from laser_studio.i18n import tr
 from laser_studio.ui.widgets import FullscreenWindow
 from laser_studio.ui.app.header import ENGRAVING
 
+# Hauteur de fenêtre (px) sous laquelle le panneau du bas n'est pas déplié d'office à la première visite de
+# « Graver » : sur un petit écran, il prendrait la moitié de l'aperçu. Il s'ouvre toujours pour une alarme, une
+# gravure lancée ou un clic sur la pastille du graveur (show_bottom_page).
+BOTTOM_PANEL_MIN_WINDOW_HEIGHT = 850
+
+
 class MainTabs(QObject):
     """Onglets du centre (`view`, QTabWidget) de la fenêtre `window`.
 
@@ -61,7 +67,8 @@ class MainTabs(QObject):
         if shown and not self._bottom_unfolded:
             # Déplié par défaut, mais seulement une fois affiché : sa hauteur se règle sur celle de la fenêtre.
             self._bottom_unfolded = True
-            self.bottom_panel.set_collapsed(False)
+            if self.window.height() >= BOTTOM_PANEL_MIN_WINDOW_HEIGHT:
+                self.bottom_panel.set_collapsed(False)
 
     def show_bottom_page(self, key):
         """Affiche l'onglet du panneau du bas, puis le panneau déplié sur sa page `key` : pastille du graveur,

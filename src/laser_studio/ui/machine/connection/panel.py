@@ -174,7 +174,8 @@ class ConnectionPanel(QGroupBox):
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         combo.setMinimumContentsLength(10)          # le port complet est dans l'infobulle
-        combo.setMinimumWidth(60)                   # fenêtre étroite : il cède avant les boutons
+        # Fenêtre étroite : il cède avant les boutons, mais garde de quoi lire un port (« COM12 », « ttyUSB0 »).
+        combo.setMinimumWidth(combo.fontMetrics().horizontalAdvance("ttyUSB0") + 40)
         combo.setToolTip(tr("usb.port"))
         combo.currentTextChanged.connect(
             lambda text: combo.setToolTip(text or tr("usb.port"))

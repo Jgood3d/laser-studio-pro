@@ -1,0 +1,2 @@
+**Boutons coupés sur un petit écran.** Dans la fenêtre de la Boîte, les boutons « Charger », « Enregistrer » et « Supprimer » des préréglages, coupés à 1366 pixels et moins, sont maintenant sur deux rangées. Le bouton 🔗 de la taille du spot (étape Configurer) n'est plus plus étroit que son icône, et la liste des ports du panneau Graveur garde assez de place pour lire le nom du port.
+Code : `laser_studio_plugins/tools/box/dialog.py`, `ui/tabs/layers/layer_table.py`, `ui/machine/connection/panel.py`.

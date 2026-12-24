@@ -49,6 +49,7 @@ from laser_studio.ui.app.bottom_panel import BottomPanel
 from laser_studio.ui.app.header import AppHeader
 from laser_studio.ui.app.search_entries import SearchEntries
 from laser_studio.ui.app.tabs import MainTabs
+from laser_studio.ui.app.theme import compact_density
 from laser_studio.controllers.window import WindowController
 from laser_studio.ui.app.window_forms import WindowForms
 from laser_studio.ui.app.window_state import WindowState
@@ -283,6 +284,8 @@ class FullLaserStudio(QMainWindow):
         self.insertToolBar(self.main_toolbar, header_bar)
         self.tabs.bind_header(self.header)
         self.header.set_emergency_stop(self.app_actions.emergency_stop)
+        if compact_density():                    # petit écran : les menus derrière ☰, la hauteur au canevas
+            self.header.set_app_menus(self.app_menu_bar.fold())
         # Panneau du bas (graveur, G-Code, file d'attente) : seulement dans « Graver ».
         self.tabs.keep_bottom_panel_on(self.tab_vector_2d)
         self.header.name_edited.connect(self.project.set_name)
@@ -608,6 +611,8 @@ class FullLaserStudio(QMainWindow):
         self.vector_generators, self.vector_layout = editor.generators, editor.layout
         # Fond caméra de l'éditeur : capture et image projetée sur le canevas (WindowController, caméra créée à
         # la première utilisation).
+        # Indice de l'outil de l'éditeur dans la barre d'état (une ligne), tant que l'éditeur est affiché.
+        editor.tab.hint_shown.connect(self.statusBar().set_hint)
         editor.tab.camera_background_toggled.connect(
             lambda enabled: self.window_controller.set_camera_background_enabled(enabled))
         editor.tab.camera_refresh_requested.connect(lambda: self.window_controller.refresh_camera_clicked())

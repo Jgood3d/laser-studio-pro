@@ -38,6 +38,29 @@ def status_text(text):
     return " — ".join(lines)
 
 
+class _HintLabel(QLabel):
+    """Une ligne, raccourcie par « … » à la largeur qu'on lui laisse ; le texte entier en infobulle."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("status_hint")
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.full_text = ""
+
+    def set_full_text(self, text):
+        self.full_text = text
+        self.setToolTip(text)
+        self._elide()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._elide()
+
+    def _elide(self):
+        self.setText(self.fontMetrics().elidedText(self.full_text, Qt.TextElideMode.ElideRight, self.width()))
+
+
 class StatusBar(QStatusBar):
     """Barre d'état : messages d'information et progression de la génération.
 
@@ -53,6 +76,7 @@ class StatusBar(QStatusBar):
         window.statusBar().set_duration("Temps Estimé: 12 min 30 s")    # None : rien
         window.statusBar().set_machine("Idle", 12.5, 30.0)                 # None : déconnecté
         window.statusBar().set_engravings(2)       # gravures en cours dans leurs onglets, ajoutées à l'état
+        window.statusBar().set_hint("Clic : choisir · …")   # indice de l'outil de l'éditeur ; "" : aucun
     """
 
     # Clic sur la pastille du graveur : la fenêtre ouvre l'onglet « Graveur » du panneau du bas.
@@ -66,6 +90,9 @@ class StatusBar(QStatusBar):
         self.progress_label = AutoHideLabel("")
         self.progress_bar = self._progress_bar()
         self.addWidget(self.message_label, 1)
+        self.hint_label = _HintLabel()
+        self.hint_label.hide()
+        self.addWidget(self.hint_label, 1)
         self.addWidget(self.progress_label)
         self.addWidget(self.progress_bar, 1)
         self.duration_label = QLabel()
@@ -98,6 +125,16 @@ class StatusBar(QStatusBar):
         self.message_label.setToolTip(tooltip or text)
         if text:
             self.message_timer.start(STATUS_BAR_MESSAGE_DURATION)
+        self._show_hint()
+
+    def set_hint(self, text):
+        """Indice de l'outil actif de l'éditeur vectoriel, sur une ligne (raccourci, entier en infobulle) ; "" :
+        aucun (autre onglet). Un message passe devant ; l'indice revient quand il s'efface."""
+        self.hint_label.set_full_text(text)
+        self._show_hint()
+
+    def _show_hint(self):
+        self.hint_label.setVisible(bool(self.hint_label.full_text) and not self.message_label.text())
 
     def show_log(self, text):
         """Message d'une action écrit pour un journal (plusieurs lignes, repères « >>> », « ; »,

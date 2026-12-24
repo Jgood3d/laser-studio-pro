@@ -22,6 +22,7 @@ from laser_studio.i18n import tr
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.tabs.preview_2d.job_stats_panel import JobStatsPanel
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
+from laser_studio.ui.widgets.side_drawer import SideDrawer
 
 # Écart entre la poignée du séparateur et les cadres de la colonne de droite.
 SIDE_PANEL_LEFT_MARGIN = 6
@@ -138,7 +139,9 @@ class Preview2DTab(QWidget):
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(plot_area)
         self.side_scroll = _SideScroll(self.side_panel)
-        self.splitter.addWidget(self.side_scroll)
+        # Graver (pas le suivi d'une gravure) : colonne repliable en tiroir (Ctrl+B), l'aperçu prend la largeur.
+        self.side_drawer = SideDrawer(self.side_scroll, "engrave") if job_position_box is not None else None
+        self.splitter.addWidget(self.side_drawer or self.side_scroll)
         # Colonne de droite aussi étroite que possible : Qt la ramène à sa
         # largeur minimale. Elle garde sa largeur quand la fenêtre change de
         # taille ; le séparateur reste réglable.
