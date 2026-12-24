@@ -1,7 +1,7 @@
 """Fenêtre « À propos et soutien » : présentation du logiciel (bannière, version, description, licence), puis trois
 cartes pour écrire au support, rejoindre la communauté WhatsApp et soutenir le projet sur ko-fi.
 
-    AboutDialog(window, on_documentation=lambda: forms.help()).exec()
+    AboutDialog(window, on_documentation=forms.help).exec()
 """
 
 from PyQt6.QtCore import QRect, Qt, QUrl

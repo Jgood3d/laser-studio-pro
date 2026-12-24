@@ -35,10 +35,9 @@ CONFIG = RACINE / "zensical.toml"
 CONFIG_HORS_LIGNE = RACINE / "zensical-hors-ligne.toml"  # temporaire, ignoré par git
 
 # Images du dépôt -> emplacement dans documentation/, là où les pages incluses les cherchent
-# (le guide écrit « images/… » relativement à lui-même, l'aide F1 aussi).
+# (le guide écrit « images/… » relativement à lui-même). Celles de l'aide vivent déjà dans documentation/aide/images/.
 IMAGES = {
     "docs/guide/images": "guide/images",
-    "src/laser_studio/resources/doc/fr/images": "aide/images",
     "docs/screenshots": "images/screenshots",
     "docs/laser_studio_pro_banner.png": "images/laser_studio_pro_banner.png",
     "src/laser_studio/resources/laser_studio_pro_512.png": "images/logo.png",
@@ -117,7 +116,7 @@ def liens_casses(site: Path) -> list[str]:
     """Liens, ancres et images internes du site construit qui ne mènent nulle part.
 
     Zensical vérifie les liens des pages de documentation/, mais pas ceux des textes qu'elles
-    incluent (README, guide, aide F1…) : on les vérifie donc dans le HTML produit.
+    incluent (README, guide…) : on les vérifie donc dans le HTML produit.
     """
     def ancres(page: Path) -> set[str]:
         return set(re.findall(r'id="([^"]+)"', page.read_text(encoding="utf-8")))

@@ -1,0 +1,2 @@
+**L'aide s'ouvre dans le navigateur, sur le site de la documentation.** La touche F1 et le menu Aide › Documentation ouvrent l'aide en ligne (https://jgood3d.github.io/laser-studio-pro/aide/), et le bouton « ? » (ou F1) de la fenêtre des générateurs ouvre la page de l'outil affiché. L'aide n'est plus embarquée dans l'application : elle est toujours à jour et se lit avec la recherche et les images du site.
+Code : `ui/help/`, `core/constants.py` (`DOC_URL`). Tests : `test_tool_plugins.py`, `test_generators_window.py`, `test_main_window.py`.

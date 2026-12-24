@@ -59,10 +59,9 @@ docs/guide/*.pdf
 !packaging/compagnon/laser-studio-compagnon.spec
 
 # Site de documentation (tools/build_docs.py) : le site construit et son environnement sont
-# dans build/ (déjà ignoré) ; images et page de présentation (docs/index.html) copiées du dépôt
+# dans build/ (déjà ignoré) ; images (sauf celles de l'aide, dans documentation/aide/images/) et page de présentation (docs/index.html) copiées du dépôt
 # dans documentation/ avant la construction ; configuration temporaire de « build_docs.py zip ».
 documentation/guide/images/
-documentation/aide/images/
 documentation/images/
 documentation/presentation/
 zensical-hors-ligne.toml

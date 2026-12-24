@@ -16,8 +16,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from PIL import Image
+    from PyQt6.QtCore import QUrl
+    from PyQt6.QtGui import QDesktopServices, QKeySequence
     from PyQt6.QtWidgets import QApplication, QMessageBox, QToolBar
     from laser_studio.core import preferences
+    from laser_studio.core.constants import DOC_URL, HELP_HOME
     from laser_studio.i18n import language, tr
     from laser_studio.ui.app import main_window
     from job_fakes import destroy_window
@@ -393,10 +396,11 @@ class MainWindowTests(unittest.TestCase):
         self.assertEqual(info.call_count, 1)                            # appliquée au prochain démarrage
         self.assertEqual(self.stores[preferences.UI_CONFIG].values["language"], "en")
         language.set_language("fr")
-        w.app_actions.documentation_requested.emit()
-        self.pump(0.1)
-        self.assertIsNotNone(w.window_controller.forms._help_dialog)
-        w.window_controller.forms._help_dialog.close()
+        # F1 / Aide › Documentation : l'accueil de l'aide sur le site, dans le navigateur (remplacé ici).
+        self.assertEqual(w.app_actions.documentation.shortcut(), QKeySequence(QKeySequence.StandardKey.HelpContents))
+        with mock.patch.object(QDesktopServices, "openUrl", return_value=True) as open_url:
+            w.app_actions.documentation.trigger()
+        self.assertEqual(open_url.call_args.args[0], QUrl(DOC_URL + HELP_HOME))
 
     # -- fermeture, projet
 

@@ -5,28 +5,28 @@ Qt directement (thème de l'application, curseur d'attente). Le contrôleur déc
 construit les fenêtres.
 
     forms = WindowForms(window)
-    forms.help("index.md")
+    forms.help("aide/")
     forms.job_history(history, on_export=..., on_clear=...)
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
+from laser_studio.core.constants import HELP_HOME
 from laser_studio.ui.about import AboutDialog
 from laser_studio.ui.app.theme import apply_app_theme
 from laser_studio.ui.dialogs.action_search import ActionSearchPanel
-from laser_studio.ui.help import HelpDialog
+from laser_studio.ui.help import open_documentation
 from laser_studio.ui.settings.categories import SettingsCategories
 from laser_studio.ui.settings.window import SettingsWindow
 from laser_studio.ui.utils import busy_cursor
 
 
 class WindowForms:
-    """Fenêtres de la fenêtre principale `parent`. Aide, historique et réglages ne s'ouvrent qu'une fois :
+    """Fenêtres de la fenêtre principale `parent`. Historique et réglages ne s'ouvrent qu'une fois :
     une nouvelle demande ramène la fenêtre au premier plan."""
 
     def __init__(self, parent):
         self.parent = parent
-        self._help_dialog = None
         self._history_dialog = None
         self._camera_live = None
         self._settings_windows = {}
@@ -43,11 +43,9 @@ class WindowForms:
         from laser_studio.ui.dialogs.diagnostic_log import DiagnosticLogDialog   # chargée à la première ouverture
         DiagnosticLogDialog(journal_text, self.parent).exec()
 
-    def help(self, page="index.md"):
-        """Documentation (une seule fenêtre, réutilisée), ouverte sur `page`."""
-        if self._help_dialog is None:
-            self._help_dialog = HelpDialog(self.parent)
-        self._help_dialog.show_page(page)
+    def help(self, page=HELP_HOME):
+        """Documentation en ligne, ouverte sur `page` (lien relatif au site) dans le navigateur."""
+        open_documentation(page, self.parent)
 
     # -- outils
 

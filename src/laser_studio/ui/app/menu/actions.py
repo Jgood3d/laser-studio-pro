@@ -380,7 +380,7 @@ class AppActions(QObject):
             window_icon, f"{tr('menu.help.version')} {APP_VERSION}"
         )
         self.version.setEnabled(False)
-        # Documentation : pages Markdown de doc/, touche F1.
+        # Documentation en ligne (site GitHub Pages, dans le navigateur), touche F1.
         self.documentation = self._action(
             standard_icon(
                 QIcon.ThemeIcon.HelpFaq,

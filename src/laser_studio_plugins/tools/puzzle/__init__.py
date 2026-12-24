@@ -28,4 +28,4 @@ def _choice(d):
 
 PLUGIN = ToolPlugin("puzzle", "ui.vector_puzzle_generator", "menu.tools.puzzle", "games-config-board",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build,
-                    order=20, texts=TEXTS, description="puzzle.description", help_page="outil-puzzle.md")
+                    order=20, texts=TEXTS, description="puzzle.description", help_page="aide/outil-puzzle/")

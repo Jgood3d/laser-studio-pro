@@ -6,6 +6,12 @@ Les modifier ici les change partout où elles sont utilisées.
 # Page de soutien (bouton de soutien et fenêtre « À propos et soutien »).
 KOFI_URL = "https://ko-fi.com/jb3dlaser"
 
+# Documentation en ligne (site Zensical de documentation/, publié sur GitHub Pages) et sa page
+# d'accueil de l'aide (F1, Aide › Documentation). Les pages s'écrivent relativement à DOC_URL :
+# documentation/aide/outil-boite.md est servie à DOC_URL + "aide/outil-boite/".
+DOC_URL = "https://jgood3d.github.io/laser-studio-pro/"
+HELP_HOME = "aide/"
+
 # Adresse du support (fenêtre « À propos et soutien »).
 SUPPORT_EMAIL = "laserstudiopro.support@proton.me"
 

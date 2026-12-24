@@ -20,4 +20,4 @@ def _choice(d):
 PLUGIN = ToolPlugin("box", "ui.vector_box_generator", "menu.tools.box", "draw-cuboid",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build,
                     order=10, texts=TEXTS, short_title="box.short_title", description="box.description",
-                    help_page="outil-boite.md")
+                    help_page="aide/outil-boite/")

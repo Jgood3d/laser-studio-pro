@@ -5,8 +5,9 @@
 # donnerait des pages sans images. « zip » relit ce fichier (site_dir, navigation.instant) :
 # voir config_hors_ligne() dans tools/build_docs.py avant de changer ces lignes.
 #
-# Les pages de documentation/ reprennent en grande partie des textes qui vivent ailleurs
-# (README.md, docs/guide/guide-utilisateur.md, aide F1, CHANGELOG…) par l'extension Snippets :
+# Les pages de l'aide (documentation/aide/, ouvertes par F1 et le bouton « ? » des outils) sont écrites ici.
+# Les autres reprennent en grande partie des textes qui vivent ailleurs
+# (README.md, docs/guide/guide-utilisateur.md, CHANGELOG…) par l'extension Snippets :
 # une ligne --8<-- "fichier" ou --8<-- "fichier:section" inclut le fichier, ou la partie
 # entre les marqueurs « --8<-- [start:section] » et « --8<-- [end:section] ».
 
@@ -49,7 +50,7 @@ nav = [
     { "Calques et matériaux" = "aide/calques-et-materiaux.md" },
     { "Modes de gravure" = "aide/modes-de-gravure.md" },
   ] },
-  # Une page par outil, la même que son aide F1 (bouton « ? » de la fenêtre des générateurs).
+  # Une page par outil, ouverte par le bouton « ? » et F1 de la fenêtre des générateurs (ToolPlugin.help_page).
   { "Outils et générateurs" = [
     "aide/outils.md",
     { "Bibliothèque" = "aide/outil-bibliotheque.md" },
@@ -126,7 +127,7 @@ toc.permalink = true
 # Ancres comme celles de GitHub (accents gardés) : les liens #… des fichiers inclus marchent aux deux endroits.
 toc.slugify.object = "pymdownx.slugs.slugify"
 toc.slugify.kwds.case = "lower"
-# Sous-listes indentées de 2 espaces (README, aide F1…), comme sur GitHub et dans l'aide de l'application ;
+# Sous-listes indentées de 2 espaces (README, aide…), comme sur GitHub ;
 # Python-Markdown en demande 4 sans cette extension.
 mdx_truly_sane_lists = {}
 pymdownx.details = {}

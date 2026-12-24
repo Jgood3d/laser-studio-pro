@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from PyQt6.QtCore import QObject
 
 from laser_studio.controllers.job_history import clear_history, export_history
+from laser_studio.core.constants import HELP_HOME
 from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import get_current_language, set_language, tr
@@ -89,8 +90,8 @@ class WindowController(QObject):
         self.actions.set_language(lang_code)
         self.dialogs.info(tr("menu.language.restart_title"), tr("menu.language.restart_body"))
 
-    def show_documentation(self, page="index.md"):
-        """Ouvre la fenêtre de documentation (une seule, réutilisée)."""
+    def show_documentation(self, page=HELP_HOME):
+        """Ouvre la documentation en ligne sur `page` (lien relatif au site), dans le navigateur."""
         self.forms.help(page)
 
     def show_main_tab(self, name):

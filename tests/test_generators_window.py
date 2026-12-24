@@ -3,13 +3,15 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 try:
     from PyQt6.QtCore import Qt
-    from PyQt6.QtGui import QIcon, QShortcut
+    from PyQt6.QtGui import QDesktopServices, QIcon, QShortcut
     from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QVBoxLayout
+    from laser_studio.core.constants import DOC_URL
     from laser_studio.i18n import tr
     from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry, PageState
 except ImportError:  # PyQt6 manquant
@@ -137,10 +139,10 @@ class GeneratorsShellTests(unittest.TestCase):
     def setUp(self):
         self.helped = []
         pages = [PageEntry("library", "Bibliothèque", QIcon(), fake_generator, "Modèles prêts", "Modèles",
-                           "outil-bibliotheque.md"),
+                           "aide/outil-bibliotheque/"),
                  PageEntry("box", "Boîte", QIcon(), fake_generator, "Boîte à encoches", "Créer"),
                  PageEntry("keychain", "Porte-clés", QIcon(), contract_page, "Prénom ou image", "Créer",
-                           "outil-porte-cles.md")]
+                           "aide/outil-porte-cles/")]
         self.window = GeneratorsDialog(None, pages, start="keychain", open_help=self.helped.append)
         self.addCleanup(self.window.deleteLater)
 
@@ -216,7 +218,30 @@ class GeneratorsShellTests(unittest.TestCase):
         self.window._show_help()
         self.show("library")
         self.window.help_button.click()
-        self.assertEqual(self.helped, ["outil-porte-cles.md", "outil-bibliotheque.md"])
+        self.assertEqual(self.helped, ["aide/outil-porte-cles/", "aide/outil-bibliotheque/"])
+
+    def test_help_opens_the_tool_page_of_the_site_in_the_browser(self):
+        """Sans `open_help`, le bouton d'aide et F1 ouvrent la page de l'outil sur le site (jamais de vrai navigateur
+        ici : QDesktopServices.openUrl est remplacé)."""
+        window = GeneratorsDialog(None, [PageEntry("keychain", "Porte-clés", QIcon(), contract_page, "", "",
+                                                   "aide/outil-porte-cles/")], start="keychain")
+        self.addCleanup(window.deleteLater)
+        with mock.patch.object(QDesktopServices, "openUrl", return_value=True) as open_url:
+            window.help_button.click()
+            f1 = [shortcut for shortcut in window.findChildren(QShortcut) if shortcut.key().toString() == "F1"]
+            f1[0].activated.emit()
+        self.assertEqual([call.args[0].toString() for call in open_url.call_args_list],
+                         [DOC_URL + "aide/outil-porte-cles/"] * 2)
+
+    def test_help_gives_the_address_when_the_browser_does_not_open(self):
+        from PyQt6.QtWidgets import QMessageBox
+        from laser_studio.ui.help import open_documentation
+        shown = []
+        with mock.patch.object(QDesktopServices, "openUrl", return_value=False), \
+                mock.patch.object(QMessageBox, "exec", lambda box: shown.append(box.text())):
+            self.assertFalse(open_documentation("aide/outil-boite/"))
+        self.assertEqual(len(shown), 1)
+        self.assertIn(DOC_URL + "aide/outil-boite/", shown[0])
 
     def test_page_state_only_signals_real_changes(self):
         state = PageState()

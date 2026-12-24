@@ -12,4 +12,4 @@ def _dialog(parent, layers, saved):
 
 PLUGIN = ToolPlugin("garland", "ui.vector_garland_generator", "menu.tools.garland", "insert-link",
                     dialog=_dialog, choice=font_choice, request=build.request, build=build.build,
-                    order=60, texts=TEXTS, description="garland.description", help_page="outil-guirlande.md")
+                    order=60, texts=TEXTS, description="garland.description", help_page="aide/outil-guirlande/")

@@ -84,14 +84,14 @@ def _choice(d):
 PLUGIN = ToolPlugin("mon_outil", "mon_outil.title", "mon_outil.menu", "draw-cuboid",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build,
                     order=70, texts=TEXTS, description="mon_outil.description",
-                    help_page="outil-mon-outil.md")
+                    help_page="aide/outil-mon-outil/")
 ```
 
 Les arguments de `_dialog` (après `parent`) sont ceux que renvoie `request`.
 `description` : la ligne grise sous le nom dans la fenêtre des générateurs ;
-`help_page` : sa page d'aide `src/laser_studio/resources/doc/fr/outil-mon-outil.md`
-(une par outil, ouverte par « ? » et F1 ; voir le skill `plugins` pour le
-site de la documentation). La fenêtre n'a pas de boutons à elle : elle crée
+`help_page` : lien relatif de sa page sur le site de la documentation,
+`documentation/aide/outil-mon-outil.md` (une par outil, ouverte dans le
+navigateur par « ? » et F1 ; voir le skill `plugins`). La fenêtre n'a pas de boutons à elle : elle crée
 `self.page_state = PageState(self)` (`plugin_ui`) et y écrit si l'import est
 possible, l'état ou l'erreur ; « Réinitialiser » appelle sa méthode
 `reset_settings()`. Son aperçu hérite de `ZoomablePreview` et se pose dans un
