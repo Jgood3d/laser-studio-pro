@@ -83,6 +83,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._image_rect = QRectF()
         self._ghost = None
         self._shape_cache = None   # (zoom de la vue, zone cliquable)
+        self._closed = None        # contours fermés du tracé (QPolygonF), pour encloses() ; None : à refaire
         self.inactive = False
         self.locked = False
         self.outside = False
@@ -148,6 +149,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         scale = QTransform().scale(s, s)
         self._parts = [(scale.map(path), self._layer_pen(layer), self._layer_brush(layer)) for layer, path in parts]
         self._shape_cache = None
+        self._closed = None
         self._load_images(s)
 
     def place(self):
@@ -260,6 +262,19 @@ class VectorGraphicsItem(QGraphicsPathItem):
             return False
         return any(stroke.contains(point) or (fill is not None and fill.contains(point))
                    for stroke, fill in self._hit_parts())
+
+    def encloses(self, scene_point):
+        """Vrai si `scene_point` est à l'intérieur d'un contour fermé de l'objet (trous compris), même sans
+        remplissage : sert à saisir l'objet par son intérieur pour le déplacer, quand rien d'autre n'est cliqué
+        (contains ne retient que le voisinage des traits)."""
+        if self.inactive or self.locked:
+            return False
+        if self._closed is None:
+            self._closed = [(poly.boundingRect(), poly) for poly in self.path().toSubpathPolygons()
+                            if len(poly) > 3 and poly.isClosed()]
+        point = self.mapFromScene(scene_point)
+        return any(box.contains(point) and poly.containsPoint(point, Qt.FillRule.WindingFill)
+                   for box, poly in self._closed)
 
     def shape(self):
         """Même zone que contains, pour le cadre de sélection et les collisions : traits et intérieurs juxtaposés

@@ -19,7 +19,7 @@ vue : fitInView() peut annuler silencieusement un retournement posé sur une QGr
 import math
 import time
 
-from PyQt6.QtCore import QEvent, QPointF, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QCursor, QKeySequence, QPainter, QPainterPath, QPen, QTransform
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsView
 
@@ -53,6 +53,7 @@ from laser_studio.vector.work_area import WorkArea
 
 # Après un clic droit qui annule un outil de dessin, le menu contextuel qui suit est ignoré (s).
 CONTEXT_MENU_BLOCK_S = 0.6
+ENCLOSING_MAX_SHARE = 0.5     # part du plateau au-delà de laquelle un contour ne se saisit pas par l'intérieur
 
 # Grille magnétique isométrique ou polaire : nœuds dessinés par-dessus le dessin, très discrets ; pas dessinée
 # quand ses nœuds seraient plus serrés que MIN_GRID_PX à l'écran.
@@ -355,6 +356,26 @@ class VectorCanvasView(QGraphicsView):
         transformation et les repères des outils sont traversés."""
         return next((it for it in QGraphicsView.items(self, view_pos) if isinstance(it, VectorGraphicsItem)), None)
 
+    def object_enclosing(self, view_pos):
+        """Objet dont un contour fermé entoure `view_pos` (le plus petit s'il y en a plusieurs), ou None : pour
+        saisir par l'intérieur un objet dont aucun trait n'est sous la souris. Les objets qui couvrent plus de
+        la moitié du plateau sont ignorés, pour qu'un grand contour (la planche) ne cache pas la sélection au
+        cadre."""
+        scene_pos = self.mapToScene(view_pos)
+        probe = QRectF(scene_pos.x() - 1, scene_pos.y() - 1, 2, 2)
+        plate = self.work_w_mm * self.work_h_mm * self.px_per_mm ** 2
+        best, best_area = None, None
+        for item in self.scene_obj.items(probe, Qt.ItemSelectionMode.IntersectsItemBoundingRect):
+            if not isinstance(item, VectorGraphicsItem):
+                continue
+            rect = item.sceneBoundingRect()
+            area = rect.width() * rect.height()
+            if area > ENCLOSING_MAX_SHARE * plate or (best_area is not None and area >= best_area):
+                continue
+            if item.encloses(scene_pos):
+                best, best_area = item, area
+        return best
+
     def objects_at(self, view_pos):
         """Éléments d'objets sous `view_pos`, du plus haut au plus bas (Alt + clic : celui du dessous)."""
         return [it for it in QGraphicsView.items(self, view_pos) if isinstance(it, VectorGraphicsItem)]
@@ -556,6 +577,9 @@ class VectorCanvasView(QGraphicsView):
         if not self._draw_tool and not event.buttons() and not self.frame.hover(event) \
                 and not (self.object_at(event.position().toPoint()) is None and self.guides.hover(event)):
             self.viewport().unsetCursor()
+            if not self.nodes.active and not self.sketch.active and self.object_at(event.position().toPoint()) \
+                    is None and self.object_enclosing(event.position().toPoint()) is not None:
+                self.viewport().setCursor(Qt.CursorShape.SizeAllCursor)     # saisie par l'intérieur
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
