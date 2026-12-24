@@ -417,6 +417,8 @@ Ouvrez l'étape **Graver** : le travail se calcule tout seul et s'affiche aux co
 
 Chaque gravure lancée a son propre onglet, à côté de **Graver** : l'aperçu, l'avancement, et les boutons **Pause**, **Arrêter** et **Arrêt d'urgence**. Pendant une gravure, un bouton **Pause** apparaît aussi en haut de la fenêtre, à gauche de l'arrêt d'urgence, quelle que soit la page affichée.
 
+Quand une gravure se termine sans erreur, son onglet affiche **La gravure s'est terminée avec succès**. Cliquez sur **OK** : l'onglet se ferme et la graveuse est libre pour la gravure suivante.
+
 | Je veux… | Je fais… |
 |---|---|
 | Mettre en pause (remettre la matière en place, vérifier) | Le bouton **Pause** en haut de la fenêtre : il met en pause toutes les gravures en cours et devient **Reprendre** ; un second clic les reprend. Ou **Pause** dans l'onglet de la gravure. |

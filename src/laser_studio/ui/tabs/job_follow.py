@@ -8,9 +8,10 @@ l'utilisateur ; la fenêtre les branche sur le JobFollow de l'onglet :
     tab.pause_requested.connect(follow.pause)
     tab.resume_in_panel_requested.connect(...)    # gravure USB arrêtée avant la fin : la reprendre depuis « Graver »
     follow.progress.connect(tab.set_progress)
+    tab.done_acknowledged.connect(...)            # « OK » de « La gravure s'est terminée avec succès »
 """
-from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 from laser_studio.ui.tabs.preview_2d import Preview2DTab
@@ -29,12 +30,14 @@ class JobFollowTab(QWidget):
     stop_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
     resume_in_panel_requested = pyqtSignal()
+    done_acknowledged = pyqtSignal()                     # « OK » de la boîte de fin de gravure
 
     def __init__(self, machine_label, gcode_text, layer_colors=None, parent=None, *, resumable=()):
         super().__init__(parent)
         # États d'où la gravure se reprend depuis « Graver » : USB, arrêtée avant la fin (le port y retourne) ;
         # Compagnon, interrompue seulement (il ne reprend pas une gravure annulée).
         self.resumable = resumable
+        self.done_box = None                                 # boîte de fin de gravure ouverte
         self.machine_label = machine_label
         self._gcode_text, self._layer_colors = gcode_text, layer_colors
         self.state = "starting"
@@ -108,6 +111,16 @@ class JobFollowTab(QWidget):
             self.preview.finish_burn(state == "finished")
         if state == "finished":
             self.progress_bar.setValue(100)
+
+    def show_done(self):
+        """« La gravure s'est terminée avec succès » : boîte non bloquante (aucune boucle d'attente pendant que le
+        graveur rend sa liaison) ; « OK » émet done_acknowledged."""
+        box = QMessageBox(QMessageBox.Icon.Information, tr("follow.done_title"), tr("follow.done_text"),
+                          QMessageBox.StandardButton.Ok, self)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        box.finished.connect(lambda _result: self.done_acknowledged.emit())
+        box.open()
+        self.done_box = box
 
     def set_progress(self, acked, total):
         """Lignes du G-Code gravées (acquittées par GRBL) sur `total`."""

@@ -324,6 +324,18 @@ TEXTS = {
         "de": 'Beendet',
         "es": 'Terminado',
     },
+    "follow.done_title": {
+        "fr": 'Gravure terminée',
+        "en": 'Engraving finished',
+        "de": 'Gravur beendet',
+        "es": 'Grabado terminado',
+    },
+    "follow.done_text": {
+        "fr": "La gravure s'est terminée avec succès.",
+        "en": 'The engraving finished successfully.',
+        "de": 'Die Gravur wurde erfolgreich beendet.',
+        "es": 'El grabado ha terminado correctamente.',
+    },
     "follow.state_cancelled": {
         "fr": 'Arrêtée',
         "en": 'Stopped',

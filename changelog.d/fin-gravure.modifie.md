@@ -1,0 +1,1 @@
+**Une gravure terminée le dit, et libère la graveuse d'un clic.** Quand une gravure se termine sans erreur, son onglet affiche « La gravure s'est terminée avec succès » ; « OK » ferme l'onglet, et la graveuse est aussitôt disponible pour une autre gravure.
