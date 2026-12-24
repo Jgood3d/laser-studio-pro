@@ -15,6 +15,7 @@ résultat est perdu sans erreur.
 """
 import threading
 
+from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 # Fils encore en vie : attendus avant que QApplication disparaisse. Pas de fil « daemon » : Python le tuerait à la
@@ -28,6 +29,34 @@ def _join_all():
         thread.join()
 
 
+class _Relay(QObject):
+    """Objet Qt jamais détruit par lequel un fil de calcul rend son résultat au fil de l'interface. Émettre depuis le
+    fil sur un objet de la fenêtre pendant que le fil de l'interface détruit cette fenêtre abîme la mémoire (plantage
+    au hasard, systématique chez Copr) : ici, le fil n'émet que sur ce relais, et c'est le fil de l'interface, celui
+    qui détruit, qui regarde si le destinataire existe encore."""
+
+    finished = pyqtSignal(object, int, object, object)   # destinataire (BackgroundPreview), ticket, résultat, erreur
+
+    def __init__(self):
+        super().__init__()
+        self.finished.connect(self._deliver)
+
+    def _deliver(self, owner, ticket, result, error):
+        if not sip.isdeleted(owner):
+            owner._on_finished(ticket, result, error)
+
+
+_relay = None
+
+
+def _relay_object():
+    """Le relais, créé au premier calcul (dans le fil de l'interface, dont il dépend)."""
+    global _relay
+    if _relay is None:
+        _relay = _Relay()
+    return _relay
+
+
 class BackgroundPreview(QObject):
     """`prepare()` est appelé dans le fil de l'interface, après le délai : il lit les réglages et renvoie la
     fonction sans argument à calculer dans le fil, ou None s'il n'y a rien à calculer (il a alors mis la fenêtre à
@@ -35,7 +64,6 @@ class BackgroundPreview(QObject):
     demandé, ou l'exception qu'il a levée (erreur à None sinon)."""
 
     busy_changed = pyqtSignal(bool)
-    _finished = pyqtSignal(int, object, object)
 
     def __init__(self, prepare, deliver, delay_ms=180, parent=None):
         super().__init__(parent)
@@ -48,7 +76,6 @@ class BackgroundPreview(QObject):
         self._ticket = 0
         self._running = False
         self._next = None                 # (ticket, calcul) demandé pendant le calcul en cours
-        self._finished.connect(self._on_finished)
 
     def schedule(self, *_args):
         """Un réglage a changé : calcul après le délai anti-rafale (relancé à chaque appel)."""
@@ -82,7 +109,7 @@ class BackgroundPreview(QObject):
         if not self._running:
             self._running = True
             self.busy_changed.emit(True)
-        thread = threading.Thread(target=self._work, args=(ticket, job), name="preview")
+        thread = threading.Thread(target=self._work, args=(_relay_object(), ticket, job), name="preview")
         _threads.add(thread)
         app = QCoreApplication.instance()
         if app is not None and not _join_connected:
@@ -90,16 +117,13 @@ class BackgroundPreview(QObject):
             _join_connected = True
         thread.start()
 
-    def _work(self, ticket, job):
+    def _work(self, relay, ticket, job):
         try:
             try:
                 result, error = job(), None
             except Exception as e:        # rendue au fil de l'interface, qui l'affiche ou la relance
                 result, error = None, e
-            try:
-                self._finished.emit(ticket, result, error)
-            except RuntimeError:          # fenêtre détruite pendant le calcul : résultat jeté
-                pass
+            relay.finished.emit(self, ticket, result, error)     # jamais sur self : voir _Relay
         finally:
             _threads.discard(threading.current_thread())
 

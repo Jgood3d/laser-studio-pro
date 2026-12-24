@@ -119,6 +119,24 @@ class BackgroundPreviewTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(self.delivered, [])
 
+    def test_the_thread_only_emits_on_the_relay(self):
+        """Le fil de calcul n'émet jamais sur l'objet de la fenêtre, que le fil de l'interface peut détruire au même
+        moment (plantage systématique chez Copr) : il passe par le relais, qui ne disparaît jamais."""
+        from laser_studio.ui.widgets import background_preview
+        relay = background_preview._relay_object()
+        seen = []
+        def spy(owner, *_rest):
+            seen.append(owner)
+        relay.finished.connect(spy)
+        self.addCleanup(relay.finished.disconnect, spy)
+        worker = self.make()
+        self.value = 3
+        worker.run_now()
+        self.assertTrue(wait(self.app, lambda: self.delivered))
+        self.assertEqual(self.delivered, [(30, None)])
+        self.assertIs(seen[0], worker)
+        self.assertFalse(hasattr(worker, "_finished"))
+
 
 if __name__ == "__main__":
     unittest.main()
