@@ -480,7 +480,7 @@ Vous avez changé le dessin ou un réglage depuis le dernier calcul. Ouvrez **Gr
 Appuyez sur **F3** et tapez quelques lettres de son nom : la liste dit où elle se trouve et donne son raccourci.
 
 **Il me faut plus de détails.**
-L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y sont décrits.
+L'aide complète s'ouvre dans votre navigateur avec la touche **F1** : chaque onglet et chaque outil y sont décrits.
 
 <!-- --8<-- [end:depannage] -->
 
@@ -492,7 +492,7 @@ L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y
 
 | Touche | Action |
 |---|---|
-| **F1** | Aide |
+| **F1** | Aide (dans le navigateur) |
 | **F3** (ou **Ctrl+Maj+P**) | Rechercher une action par son nom |
 | **F5** | Calculer le G-Code tout de suite (menu *Job › Générer le G-Code*) et ouvrir **Graver** |
 | **F6** | Cadrer (rectangle autour du travail) |

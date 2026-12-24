@@ -93,14 +93,14 @@ Et aussi :
   fenêtre des générateurs : « Boîte à encoches sur mesure », courte, sans
   point final), `short_title` (clé du nom court quand `title` est long :
   « Boîte » pour « Générateur de boîte » ; sinon `title`) et `help_page`
-  (sa page d'aide, ouverte par le bouton « ? » et F1 de la fenêtre).
+  (lien relatif de sa page sur le site de la documentation, `"aide/outil-<nom>/"`,
+  ouverte dans le navigateur par le bouton « ? » et F1 de la fenêtre).
   **Une page d'aide par outil**, même courte (« Page à compléter ») :
-  `src/laser_studio/resources/doc/fr/outil-<nom>.md`, qui commence par
-  `# Nom` puis `[‹ Retour aux outils](outils.md)` ; l'ajouter à la liste de
-  `outils.md`, créer `documentation/aide/outil-<nom>.md` (une ligne
-  `--8<-- "src/laser_studio/resources/doc/fr/outil-<nom>.md"`), l'ajouter à la
-  navigation « Outils et générateurs » de `zensical.toml`, et vérifier
-  `python tools/build_docs.py build`. `tests/test_tool_plugins.py` vérifie
+  `documentation/aide/outil-<nom>.md`, qui commence par `# Nom` puis
+  `[‹ Retour aux outils](outils.md)` ; l'ajouter à la liste de
+  `documentation/aide/outils.md` et à la navigation « Outils et générateurs »
+  de `zensical.toml`, et vérifier `python tools/build_docs.py build`. La page
+  est en ligne à la publication suivante. `tests/test_tool_plugins.py` vérifie
   la description et la page d'aide de chaque outil. Le groupe de la liste
   (« Modèles » / « Créer ») vient de `start` : rien à déclarer.
 - `choice(fenêtre)` renvoie au moins `settings`, gardés pour la prochaine
@@ -164,7 +164,7 @@ Un module Qt-free et léger de l'application dont un outil a besoin en entier s'
 4. Traductions dans `texts.py`, quatre langues, style du skill `contribuer`,
    dont `<clé>.description` (et `short_title` si le titre est long).
 5. Choisir une icône Breeze qui existe dans `resources/icons/breeze/`.
-6. Sa page d'aide `resources/doc/fr/outil-<nom>.md` et sa place dans le site
+6. Sa page d'aide `documentation/aide/outil-<nom>.md` et sa place dans le site
    de la documentation (voir « Nom, description, aide » plus haut) ; sa
    fenêtre suit le contrat de page (`PageState`, pas de boutons à elle).
 7. Lancer l'application : l'outil doit apparaître dans le menu Outils, la

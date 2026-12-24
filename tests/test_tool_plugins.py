@@ -102,11 +102,16 @@ class ToolRegistryTests(unittest.TestCase):
                 self.assertEqual(set(TRANSLATIONS[key]), set(SUPPORTED_LANGUAGES), key)
 
     def test_every_tool_has_its_help_page(self):
-        """Une page d'aide par outil (bouton d'aide et F1 de la fenêtre des générateurs), au moins en français."""
-        from laser_studio.core.paths import find_doc_page
+        """Une page du site par outil (bouton d'aide et F1 de la fenêtre des générateurs) : lien relatif
+        « aide/outil-boite/ », servi depuis documentation/aide/outil-boite.md."""
+        documentation = os.path.join(os.path.dirname(SRC), "documentation")
         for tool in tool_plugins():
-            self.assertTrue(tool.help_page, tool.key)
-            self.assertIsNotNone(find_doc_page("fr", tool.help_page), tool.help_page)
+            page = tool.help_page
+            self.assertTrue(page, tool.key)
+            self.assertNotIn(":", page, tool.key)                       # relatif à DOC_URL, pas d'adresse complète
+            self.assertFalse(page.startswith("/"), tool.key)
+            self.assertTrue(page.endswith("/"), tool.key)               # URL en dossiers (use_directory_urls)
+            self.assertTrue(os.path.isfile(os.path.join(documentation, page.rstrip("/") + ".md")), page)
 
     def test_lookup(self):
         self.assertEqual(tool_plugin("box").icon, "draw-cuboid")

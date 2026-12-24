@@ -34,7 +34,7 @@ fonctions modifiées, les signaux branchés, les tests touchés.
    entre parenthèses, majuscule au premier mot seulement).
 4. **Documentation** dans le même changement : un fragment dans `changelog.d/`
    (`<sujet>.ajoute|modifie|corrige.md`, pas d'écriture dans `CHANGELOG.md`),
-   aide F1 `src/laser_studio/resources/doc/fr/*.md`, `ARCHITECTURE.md` si un
+   page du site `documentation/aide/*.md`, `ARCHITECTURE.md` si un
    fichier ou un rôle change. La carte des signaux (`docs/architecture/signaux.*`)
    n'est régénérée qu'à la publication : un diff qui la contient est à signaler.
 5. **Tests** : la nouveauté ou le correctif a-t-il un test dans `tests/` ?

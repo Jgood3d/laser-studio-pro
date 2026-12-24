@@ -93,8 +93,9 @@ class ToolPlugin:
       la bibliothèque), pour que la fenêtre s'ouvre vite ; sans Qt graphique hors QImage / QPainterPath / QFont ;
     - `short_title` : clé du nom court dans la liste et l'en-tête de la fenêtre des générateurs (« Boîte »), ou None
       pour `title` ; `description` : clé de la ligne qui le décrit sous ce nom (« Boîte à encoches sur mesure ») ;
-    - `help_page` : sa page de l'aide intégrée (resources/doc/<langue>/), ouverte par le bouton d'aide et F1 de
-      la fenêtre des générateurs, ou None.
+    - `help_page` : lien relatif de sa page sur le site de la documentation (« aide/outil-boite/ » pour
+      documentation/aide/outil-boite.md), ouverte dans le navigateur par le bouton d'aide et F1 de la fenêtre des
+      générateurs, ou None.
     """
     key: str
     title: str

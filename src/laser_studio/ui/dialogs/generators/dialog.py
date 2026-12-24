@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QListWidget, 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import tr
 from laser_studio.ui.dialogs.generators.page_state import PageState
+from laser_studio.ui.help import open_documentation
 from laser_studio.ui.utils import palette_icon
 
 log = get_logger()
@@ -37,7 +38,8 @@ ICON_PX = 24
 @dataclass
 class PageEntry:
     """Un outil de la fenêtre : `make(parent)` construit sa page à son premier affichage ; `group` : titre de son
-    groupe dans la liste ("" : pas de groupe) ; `help_page` : sa page de l'aide intégrée, ou None."""
+    groupe dans la liste ("" : pas de groupe) ; `help_page` : sa page du site de documentation (lien relatif,
+    « aide/outil-boite/ »), ou None."""
     key: str
     title: str
     icon: QIcon
@@ -90,7 +92,7 @@ class GeneratorsDialog(QDialog):
     """`pages` : PageEntry (ou tuples (clé, titre, icône, make)) dans l'ordre de la liste ; chaque page n'est
     construite qu'à son premier affichage (la boîte et son aperçu 3D, les polices du porte-clés). Validée :
     `chosen` est la clé du générateur validé, `page(clé)` sa fenêtre, à lire comme avant. `open_help(page)` :
-    ouvre une page de l'aide intégrée (par défaut, une fenêtre d'aide posée sur celle-ci)."""
+    ouvre une page de la documentation en ligne (par défaut, dans le navigateur)."""
 
     def __init__(self, parent, pages, start, open_help=None):
         super().__init__(parent)
@@ -105,7 +107,6 @@ class GeneratorsDialog(QDialog):
         self._keys = [entry.key for entry in entries]
         self._pages = {}
         self._open_help = open_help
-        self._help_dialog = None
         self._rail = None
         self._current = None                           # clé de l'outil affiché
         self._build_list(entries)
@@ -342,13 +343,8 @@ class GeneratorsDialog(QDialog):
             return
         if self._open_help is not None:
             self._open_help(page)
-            return
-        # Importée ici : seulement si l'on demande l'aide. Posée sur cette fenêtre (modale) pour rester utilisable :
-        # celle de la fenêtre principale serait bloquée tant que les générateurs sont ouverts.
-        from laser_studio.ui.help import HelpDialog
-        if self._help_dialog is None:
-            self._help_dialog = HelpDialog(self)
-        self._help_dialog.show_page(page)
+        else:
+            open_documentation(page, self)
 
     def _set_fullscreen(self, on):
         if on:
