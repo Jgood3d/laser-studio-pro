@@ -231,7 +231,7 @@ class AutoTests(unittest.TestCase):
                 mock.patch.object(job_module, "pc_slowness", return_value=2.0):
             self.open_page()
             self.assertEqual((self.workers, self.auto.state, job.too_long_s), ([], au.LONG, 80.0))
-            self.assertTrue(job.generate())                               # « Calculer l'aperçu »
+            self.assertTrue(job.generate())                               # « Calculer le G-Code »
             self.assertEqual(self.auto.state, au.COMPUTING)
 
     def test_the_estimate_learns_from_the_real_durations(self):

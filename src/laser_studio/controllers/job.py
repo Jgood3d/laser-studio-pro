@@ -59,7 +59,7 @@ CUT_POWER_RANGE = (0, 100)
 CUT_PASSES_RANGE = (0, 99)
 
 
-# Au-delà de cette durée estimée (secondes), le calcul automatique attend un clic sur « Calculer l'aperçu ».
+# Au-delà de cette durée estimée (secondes), le calcul automatique attend un clic sur « Calculer le G-Code ».
 AUTO_LIMIT_S = 10.0
 
 

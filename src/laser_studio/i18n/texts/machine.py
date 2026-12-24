@@ -2211,10 +2211,10 @@ TEXTS = {
         "es": "El cabezal va a sus finales de carrera.",
     },
     "launch.compute": {
-        "fr": "Calculer l'aperçu",
-        "en": "Calculate the preview",
-        "de": "Vorschau berechnen",
-        "es": "Calcular la vista previa",
+        "fr": "Calculer le G-Code",
+        "en": "Calculate the G-code",
+        "de": "G-Code berechnen",
+        "es": "Calcular el G-code",
     },
     "launch.hint.compute": {
         "fr": "Calcule le G-Code du dessin et remplit l'aperçu. Rien n'est envoyé au graveur.",
@@ -2223,10 +2223,10 @@ TEXTS = {
         "es": "Calcula el G-code del dibujo y rellena la vista previa. No se envía nada al grabador.",
     },
     "launch.recompute": {
-        "fr": "Recalculer l'aperçu",
-        "en": "Recalculate the preview",
-        "de": "Vorschau neu berechnen",
-        "es": "Recalcular la vista previa",
+        "fr": "Recalculer le G-Code",
+        "en": "Recalculate the G-code",
+        "de": "G-Code neu berechnen",
+        "es": "Recalcular el G-code",
     },
     "launch.hint.recompute": {
         "fr": "Le dessin ou les réglages ont changé depuis le dernier calcul : recalculez le G-Code avant de l'envoyer.",
@@ -2269,10 +2269,10 @@ TEXTS = {
     },
     # Calcul automatique (models/auto_state.py)
     "launch.auto.computing": {
-        "fr": "Calcul de l'aperçu en cours…",
-        "en": "Calculating the preview…",
-        "de": "Vorschau wird berechnet…",
-        "es": "Calculando la vista previa…",
+        "fr": "Calcul du G-Code en cours…",
+        "en": "Calculating the G-code…",
+        "de": "G-Code wird berechnet…",
+        "es": "Calculando el G-code…",
     },
     "launch.auto.cancel": {
         "fr": "Annuler",
@@ -2293,10 +2293,10 @@ TEXTS = {
         "es": "Cálculo cancelado: volverá a empezar solo con el próximo cambio.",
     },
     "launch.auto.burning": {
-        "fr": "Gravure en cours : l'aperçu du dessin sera calculé à la fin.",
-        "en": "Engraving in progress: the preview of the drawing will be calculated when it ends.",
-        "de": "Gravur läuft: Die Vorschau der Zeichnung wird danach berechnet.",
-        "es": "Grabado en curso: la vista previa del dibujo se calculará al terminar.",
+        "fr": "Gravure en cours : le G-Code du dessin sera calculé à la fin.",
+        "en": "Engraving in progress: the G-code of the drawing will be calculated when it ends.",
+        "de": "Gravur läuft: Der G-Code der Zeichnung wird danach berechnet.",
+        "es": "Grabado en curso: el G-code del dibujo se calculará al terminar.",
     },
     "launch.auto.empty": {
         "fr": "Rien à graver : le dessin est vide.",

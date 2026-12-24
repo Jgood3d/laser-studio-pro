@@ -296,7 +296,7 @@ La photo est gravée avec les réglages de son calque (en mode *Gravure remplie*
 
 ### Étape 8 — Vérifier dans Graver
 
-Ouvrez l'étape **Graver** : le G-Code se calcule tout seul, sans bouton à cliquer, et se recalcule après chaque changement. Vous voyez ce que le laser va faire, aux couleurs du matériau choisi, la position sur le plateau, le nombre de lignes et le **temps estimé**. Une grande photo, longue à calculer, attend un clic sur **Calculer l'aperçu**, avec la durée du calcul.
+Ouvrez l'étape **Graver** : le G-Code se calcule tout seul, sans bouton à cliquer, et se recalcule après chaque changement. Vous voyez ce que le laser va faire, aux couleurs du matériau choisi, la position sur le plateau, le nombre de lignes et le **temps estimé**. Une grande photo, longue à calculer, attend un clic sur **Calculer le G-Code**, avec la durée du calcul.
 
 ![L'étape Graver : le travail sur le plateau, sa position et ses statistiques](images/15-photo-apercu-2d.png)
 
@@ -463,8 +463,8 @@ Montez la vitesse ou baissez la puissance. Une gravure large et floue vient souv
 **La découpe ne traverse pas.**
 Ajoutez une passe au calque **Découpe**, ou baissez sa vitesse. Vérifiez la mise au point : en découpe, elle compte encore plus.
 
-**Un message parle de « G-Code à régénérer », ou le bouton dit « Recalculer l'aperçu ».**
-Vous avez changé le dessin ou un réglage depuis le dernier calcul. Ouvrez **Graver** : le G-Code s'y recalcule tout seul (une grande photo attend un clic sur **Calculer l'aperçu**). Pas d'inquiétude : un G-Code qui ne correspond plus au dessin n'est jamais envoyé au graveur.
+**Un message parle de « G-Code à régénérer », ou le bouton dit « Recalculer le G-Code ».**
+Vous avez changé le dessin ou un réglage depuis le dernier calcul. Ouvrez **Graver** : le G-Code s'y recalcule tout seul (une grande photo attend un clic sur **Calculer le G-Code**). Pas d'inquiétude : un G-Code qui ne correspond plus au dessin n'est jamais envoyé au graveur.
 
 **Je ne trouve pas une commande.**
 Appuyez sur **F3** et tapez quelques lettres de son nom : la liste dit où elle se trouve et donne son raccourci.

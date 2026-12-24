@@ -14,7 +14,7 @@ et le problème qui a arrêté le calcul, avec un bouton vers l'endroit où le r
     box.set_problem(text, "grbl")                 # problème du calcul ; ("", "") l'efface
     box.set_auto("long", 24.0)                    # calcul automatique (models/auto_state.py), durée estimée
     box.cancel_requested.connect(...)             # « Annuler » (le calcul)
-    box.compute_requested.connect(...)            # « Calculer l'aperçu »
+    box.compute_requested.connect(...)            # « Calculer le G-Code »
     box.go_requested.connect(...)                 # bouton du problème : "prepare", "layers" ou "grbl"
 """
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
@@ -81,7 +81,7 @@ class LaunchBox(QGroupBox):
         self.auto_state = au.NONE
         self.auto_note = QLabel()
         self.auto_note.setWordWrap(True)
-        self.auto_button = QPushButton()                       # « Annuler » ou « Calculer l'aperçu »
+        self.auto_button = QPushButton()                       # « Annuler » ou « Calculer le G-Code »
         self.auto_button.clicked.connect(lambda: (
             self.cancel_requested if self.auto_state == au.COMPUTING else self.compute_requested).emit())
         self.problem = QLabel()
@@ -145,7 +145,7 @@ class LaunchBox(QGroupBox):
 
     def set_auto(self, state, seconds=0.0):
         """État du calcul automatique (models/auto_state.py) : une phrase, et « Annuler » pendant le calcul ou
-        « Calculer l'aperçu » quand il n'est pas parti. `seconds` : durée estimée d'un calcul trop long."""
+        « Calculer le G-Code » quand il n'est pas parti. `seconds` : durée estimée d'un calcul trop long."""
         self.auto_state = state
         if state:
             self.auto_note.setText("" if state == au.QUESTION else tr(f"launch.auto.{state}").format(
