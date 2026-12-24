@@ -1,6 +1,7 @@
 """Onglets de suivi des gravures en parallèle : un JobFollowTab par gravure lancée (controllers/job_follow.py),
 ajouté aux onglets du centre avec une croix. Fermer l'onglet passe par le contrôleur (confirmation si la gravure
-n'est pas finie) et libère la machine.
+n'est pas finie) et libère la machine. Une gravure finie sans erreur affiche « La gravure s'est terminée avec
+succès » ; « OK » ferme son onglet.
 
     connect_follow_tabs(follows, main_tabs, layer_colors=layers.colors_by_name, log=window.log_message,
                         resume_in_panel=window.resume_followed_job)     # (onglet, suivi) : reprise depuis Graver
@@ -48,6 +49,14 @@ def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_pane
         follow.position.connect(tab.set_head_position)
         follow.log.connect(log)
         follow.state_changed.connect(lambda state: beep_job_done() if state in ENDED else None)
+
+        def finished(state):
+            if state == "finished":                      # fin propre : on la montre, « OK » libère la graveuse
+                main_tabs.show(tab)
+                tab.show_done()
+
+        follow.state_changed.connect(finished)
+        tab.done_acknowledged.connect(lambda: main_tabs.close(tab))
         main_tabs.add_removable(tab, tab.title(), on_close=lambda: follows.close(follow))
 
     follows.opened.connect(open_tab)

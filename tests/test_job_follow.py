@@ -317,6 +317,42 @@ class FollowTabViewTests(unittest.TestCase):
         self.assertEqual(tab.preview.material_preset(), look)
         self.assertEqual(tab.preview.material_value.text(), "Acrylique 3mm")
 
+    def test_a_finished_engraving_says_so_and_ok_closes_its_tab(self):
+        """Fin sans erreur : l'onglet est montré avec « La gravure s'est terminée avec succès » ; « OK » le ferme
+        (la graveuse est libérée). Une gravure arrêtée n'affiche rien et garde son onglet."""
+        from PyQt6.QtCore import QObject, pyqtSignal
+        from PyQt6.QtWidgets import QMessageBox
+        from laser_studio.ui.app.follow_tabs import connect_follow_tabs
+
+        class Follows(QObject):
+            opened = pyqtSignal(object)
+
+        class Follow(QObject):
+            state_changed, progress, position, log, job_changed = (pyqtSignal(object), pyqtSignal(int, int),
+                                                                   pyqtSignal(float, float), pyqtSignal(str),
+                                                                   pyqtSignal())
+            pause = resume = cancel = emergency_stop = staticmethod(lambda: None)
+
+        follows, tabs = Follows(), mock.Mock()
+        connect_follow_tabs(follows, tabs, layer_colors=dict, log=print)
+        for state in ("cancelled", "finished"):
+            follow = Follow()
+            follow.label, follow.gcode_text, follow.local, follow.queue = "Phecda", LONG, True, []
+            follows.opened.emit(follow)
+            tab = tabs.add_removable.call_args[0][0]
+            self.addCleanup(tab.deleteLater)
+            with mock.patch("laser_studio.ui.app.follow_tabs.beep_job_done"):
+                follow.state_changed.emit(state)
+            if state == "cancelled":
+                self.assertIsNone(tab.done_box)
+                tabs.close.assert_not_called()
+                continue
+            tabs.show.assert_called_with(tab)
+            self.assertTrue(tab.done_box.isVisible())
+            tabs.close.assert_not_called()                                # rien ne se ferme avant « OK »
+            tab.done_box.button(QMessageBox.StandardButton.Ok).click()
+            tabs.close.assert_called_once_with(tab)
+
     def test_tab_shows_state_progress_and_buttons(self):
         tab = JobFollowTab("Compagnon Atelier / Phecda", LONG)
         self.addCleanup(tab.deleteLater)
