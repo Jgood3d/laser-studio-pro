@@ -1,0 +1,1 @@
+**Bibliothèque : ouverture et fiche plus rapides.** Les vignettes se calculent une à une hors de l'interface, sans bloquer la grille ni la recherche ; un modèle paramétrique n'est plus recalculé à chaque frappe pour les mêmes dimensions, et l'image choisie pour une zone n'est plus relue à chaque affichage.

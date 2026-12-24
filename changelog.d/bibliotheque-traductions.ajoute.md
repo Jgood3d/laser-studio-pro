@@ -1,0 +1,1 @@
+**Bibliothèque : options et notices traduites.** Les noms des options, des textes et des réglages des modèles (« Prénom », « Forme », « Motif »…) s'affichent en anglais, en allemand et en espagnol, comme les notices de montage des assemblages (chevalet, support bloc-note, lampe télé, banc coffre, boîte lumineuse).

@@ -382,7 +382,7 @@ class GeneratorsDialog(QDialog):
     # -- état gardé par EditorForms
 
     def page_settings(self):
-        """Réglages ({clé: settings()}) de chaque page déjà construite qui en a (pas la bibliothèque) : gardés
+        """Réglages ({clé: settings()}) de chaque page déjà construite qui en a : gardés
         quelle que soit la fermeture. Une page qui échoue est notée au journal et passée."""
         found = {}
         for key, page in self._pages.items():

@@ -5,13 +5,6 @@
     "de": "Beleuchteter 10x15 Bilderrahmen",
     "es": "Marco de fotos 10x15 iluminado"
   },
-  "author": "Communauté Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
     "fr": "Cadre boîte rétroéclairé pour photo ou lithophane 10 × 15 cm. Assemblage par tenons, trou pour câble LED, supports arrière optionnels. Épaisseur du bois et profondeur de la boîte réglables. Nom et date gravés (modifiables).",
     "en": "Backlit box frame for a 10 × 15 cm photo or lithophane. Finger-joint assembly, LED cable hole, optional rear stands. Adjustable wood thickness and box depth. Engraved name and date (editable).",
@@ -39,6 +32,18 @@
     "cadeau",
     "gift"
   ],
+  "authors": [
+    "Communauté Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "D'après un modèle de référence : source à préciser",
+    "en": "Based on a reference model: source to be specified",
+    "de": "Nach einem Referenzmodell: Quelle noch anzugeben",
+    "es": "Según un modelo de referencia: fuente por precisar"
+  },
+  "added": "2026-12-15",
+  "thumbnail": "photo",
   "parametric": {
     "builder": "cadre-photo-10x15-eclaire",
     "parameters": [
@@ -52,9 +57,25 @@
         },
         "default": 3,
         "min": 2.5,
-        "max": 5,
-        "step": 0.5,
-        "unit": "mm"
+        "max": 6.0,
+        "step": 0.1,
+        "unit": "mm",
+        "section": "material"
+      },
+      {
+        "key": "clearance",
+        "label": {
+          "fr": "Jeu des fentes",
+          "en": "Slot clearance",
+          "de": "Spiel der Schlitze",
+          "es": "Holgura de las ranuras"
+        },
+        "default": 0.1,
+        "min": 0.0,
+        "max": 0.4,
+        "step": 0.05,
+        "unit": "mm",
+        "section": "material"
       },
       {
         "key": "depth",
@@ -65,7 +86,7 @@
           "es": "Profundidad de la caja"
         },
         "default": 25.8,
-        "min": 17,
+        "min": 19.0,
         "max": 40,
         "step": 0.1,
         "unit": "mm"

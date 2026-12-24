@@ -221,3 +221,5 @@ Main contributors:
 - Antoine ([@alemorvan](https://github.com/alemorvan))
 
 Thanks to everyone who contributes to the project, tests the features and reports bugs.
+
+Reference software: Laser Studio Pro is inspired by [LaserGRBL](https://github.com/arkypita/LaserGRBL), by Arkypita, free laser engraving software for GRBL.

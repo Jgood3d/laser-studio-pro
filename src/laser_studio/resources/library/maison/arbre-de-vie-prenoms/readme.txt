@@ -5,7 +5,7 @@
 
 Technique    : Découpe + gravure laser
 Dimensions   : disque de 190 mm (plus la rangée de cartouches en mode « à coller »)
-Licence      : à renseigner (voir info.json)
+Licence      : CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/
 
 --------------------------------------------------------------------------------
   PRÉSENTATION

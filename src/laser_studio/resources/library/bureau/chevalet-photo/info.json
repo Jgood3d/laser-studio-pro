@@ -5,13 +5,6 @@
     "de": "Fotoständer",
     "es": "Caballete para fotos"
   },
-  "author": "Communauté Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
     "fr": "Chevalet de table pour cadre ou photo. Deux jambes à fente croisée et deux contreventes. Courbes d'origine DXF. Largeur de fente adaptée à l'épaisseur du bois (2,5 à 6 mm).",
     "en": "Table easel for a frame or photo. Two interlocking slotted legs and two braces. Original DXF curves. Slot width matches wood thickness (2.5 to 6 mm).",
@@ -29,6 +22,17 @@
     "fente",
     "paramétrique"
   ],
+  "authors": [
+    "Communauté Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "D'après des fichiers DXF d'origine : source à préciser",
+    "en": "Based on original DXF files: source to be specified",
+    "de": "Nach Original-DXF-Dateien: Quelle noch anzugeben",
+    "es": "Según archivos DXF originales: fuente por precisar"
+  },
+  "added": "2026-12-16",
   "parametric": {
     "builder": "chevalet-photo",
     "parameters": [
@@ -44,7 +48,23 @@
         "min": 2.5,
         "max": 6.0,
         "step": 0.1,
-        "unit": "mm"
+        "unit": "mm",
+        "section": "material"
+      },
+      {
+        "key": "clearance",
+        "label": {
+          "fr": "Jeu des fentes",
+          "en": "Slot clearance",
+          "de": "Spiel der Schlitze",
+          "es": "Holgura de las ranuras"
+        },
+        "default": 0.1,
+        "min": 0.0,
+        "max": 0.4,
+        "step": 0.05,
+        "unit": "mm",
+        "section": "material"
       }
     ]
   }

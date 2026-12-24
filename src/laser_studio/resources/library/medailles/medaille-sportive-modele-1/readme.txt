@@ -117,7 +117,7 @@ y passer un ruban ou un cordon.
   Les pictogrammes sportifs (kayak, surf, natation, course, vélo, ballon de
   basket, handball, volley-ball, gymnastique, arts martiaux) viennent de
   Material Symbols, de Google, sous licence Apache 2.0 (texte complet dans
-  LICENCE-material-symbols.txt). Ils ont été mis à l'échelle de la médaille.
+  LICENCE-material-symbols.txt, à la racine de la bibliothèque). Ils ont été mis à l'échelle de la médaille.
   https://github.com/google/material-design-icons
 
 

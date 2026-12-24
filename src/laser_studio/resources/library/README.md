@@ -8,18 +8,21 @@ On peut aussi en ajouter sans recompiler : un dossier `resources/library/` plac�
 
 ```
 library/
+    _labels.json                   facultatif : traduction des noms lus dans les SVG (options, textes)
+    LICENCE-material-symbols.txt   licence des pictogrammes Material Symbols (modèles « modèle 1 »)
     trophees/                      une catégorie par dossier
         _category.json             facultatif : nom de la catégorie dans chaque langue
         totem-sportif-modele-1/    un modèle par dossier
             totem-sportif-modele-1.svg         le modèle (le premier .svg du dossier)
             totem-sportif-modele-1_photo.jpg   facultatif : photo de la pièce réalisée
-            readme.txt                         facultatif : texte affiché dans la fiche
-            info.json                          facultatif : titre, auteur, licence, description
+            readme.txt                         facultatif : notice affichée dans la fiche (français)
+            readme.en.txt                      facultatif : notice dans une autre langue (en, de, es)
+            info.json                          titre, auteurs, licence, origine, description
 ```
 
 Sans `_category.json`, le nom de la catégorie vient du nom du dossier (`medailles` donne « Medailles »).
 
-L'**aperçu** (grille et fiche) est calculé à partir du SVG, tel qu'il sera importé : la matière (bois clair) à l'intérieur des découpes, les trous transparents, la gravure en brun foncé. Dans la fiche, il suit les options et les textes saisis. Il n'y a donc pas d'image d'aperçu à fournir. Une **photo** de la pièce réalisée (image dont le nom contient « photo », PNG, JPEG ou WebP) peut être ajoutée : elle s'affiche dans l'onglet « Photo » de la fiche.
+L'**aperçu** (grille et fiche) est calculé à partir du SVG, tel qu'il sera importé : la matière (bois clair) à l'intérieur des découpes, les trous transparents, la gravure en brun foncé. Dans la fiche, il suit les options et les textes saisis. Il n'y a donc pas d'image d'aperçu à fournir. Une **photo** de la pièce réalisée (image dont le nom contient « photo », PNG, JPEG ou WebP) peut être ajoutée : elle s'affiche dans l'onglet « Photo » de la fiche. Pour un assemblage, dont le plan de découpe dit peu de chose, `"thumbnail": "photo"` dans `info.json` la prend aussi comme vignette de la grille.
 
 ### `_category.json`
 
@@ -29,20 +32,32 @@ L'**aperçu** (grille et fiche) est calculé à partir du SVG, tel qu'il sera im
 
 ### `info.json`
 
-Tous les champs sont facultatifs. Chaque texte peut être une simple chaîne, ou une traduction par langue (`fr`, `en`, `de`, `es` ; à défaut, le français est affiché).
+Chaque texte peut être une simple chaîne, ou une traduction par langue (`fr`, `en`, `de`, `es` ; à défaut, le français est affiché).
 
 ```json
 {
   "title": {"fr": "Totem sportif - modèle 1", "en": "Sports totem - model 1"},
-  "author": "Nom de l'auteur",
-  "license": "CC BY-SA 4.0",
   "description": {"fr": "Totem en 3 pièces…", "en": "3-piece totem…"},
   "tags": ["aviron", "trophée"],
+  "authors": ["Laser Studio Pro"],
+  "license": "CC-BY-SA-4.0",
+  "source": {"fr": "Dessiné pour Laser Studio Pro", "en": "Drawn for Laser Studio Pro"},
+  "credits": [
+    {"what": {"fr": "Pictogrammes", "en": "Pictograms"}, "author": "Material Symbols (Google)",
+     "license": "Apache-2.0", "url": "https://fonts.google.com/icons"}
+  ],
+  "added": "2026-11-19",
+  "labels": {"Compétition de XXXX": {"fr": "Compétition", "en": "Competition"}},
+  "thumbnail": "photo",
   "svg": "fichier.svg"
 }
 ```
 
-`tags` sert à la recherche ; `svg` choisit le fichier quand le dossier en contient plusieurs.
+- `authors`, `license` et `source` sont **obligatoires** (`tests/test_library_metadata.py` le vérifie, et refuse aussi un chemin personnel (dossier de l’utilisateur) laissé dans un fichier par Inkscape). Sans auteur connu : `["Laser Studio Pro"]`. La licence est un identifiant SPDX parmi ceux que l'application connaît : `CC-BY-SA-4.0` (par défaut, celle de la bibliothèque), `CC-BY-4.0`, `CC0-1.0`, `GPL-3.0-or-later`, `Apache-2.0`, `OFL-1.1` ; la fiche affiche son nom, un lien et une phrase qui dit ce qu'elle permet. `source` dit d'où vient le dessin, tel qu'on le sait (« À préciser » plutôt qu'une origine inventée).
+- `credits` : ce que le modèle reprend d'autres auteurs (pictogrammes, police), avec leur licence.
+- `added` : date d'ajout, pour le tri « Récents d'abord ».
+- `labels` : traduction des noms propres à ce modèle lus dans son SVG ; les noms communs (« Prénom », « Forme », « Motif »…) sont traduits une fois pour toutes dans `_labels.json`, à la racine.
+- `tags` sert à la recherche ; `svg` choisit le fichier quand le dossier en contient plusieurs.
 
 ## Modèles paramétriques (dimensions réglables)
 
@@ -59,10 +74,11 @@ Un modèle ordinaire est un SVG fixe. Quand ses **dimensions** doivent se régle
 ```
 
 - `builder` nomme un générateur de Laser Studio Pro (`laser_studio_plugins/tools/library/builders.py`) : c'est du code du programme, un `info.json` ne peut que le désigner, jamais en apporter un. Un nom inconnu, ou des dimensions invalides, laissent un modèle ordinaire.
-- Chaque dimension a un `key`, un libellé (comme les autres textes : chaîne ou une traduction par langue), une valeur par défaut comprise entre `min` et `max`, un `step` et une `unit` (`mm` par défaut ; une chaîne vide n'affiche aucune unité, pour un choix numéroté comme le motif du support bloc-note).
+- Chaque dimension a un `key`, un libellé (comme les autres textes : chaîne ou une traduction par langue), une valeur par défaut comprise entre `min` et `max`, un `step` et une `unit` (`mm` par défaut ; une chaîne vide n'affiche aucune unité). `choices` en fait un choix : des nombres, ou `{"value": 2, "label": {"fr": "Losanges", …}}` pour des choix nommés (le motif du support bloc-note). `section` range le réglage dans la fiche : `material` (Matière), `dimensions` (par défaut), `decor` ou `names` (Prénoms). Une valeur reçue est arrondie au pas, ou au choix le plus proche.
+- **Assemblages** (fentes, tenons) : l'épaisseur du bois (`thickness`) va de 2,5 à 6 mm par pas de 0,1 mm pour tous les modèles, et le **jeu des fentes** (`clearance`, 0,1 mm par défaut, de 0 à 0,4 mm) s'ajoute à l'épaisseur dans chaque fente ; il est commun aux modèles assemblés (la fiche le retient d'un modèle à l'autre).
 - Le générateur rend un SVG qui suit la convention ci-dessus (calques `Cut` / `Engrave`, textes remplaçables) : aperçu, textes, options et import sont ceux des autres modèles. La fiche recalcule l'aperçu à chaque changement.
 - Le **SVG du dossier** est le dessin aux dimensions par défaut (vignette de la grille, import direct sans passer par la fiche). Il est produit par le générateur : le régénérer avec `python -m laser_studio_plugins.tools.library.builders` après toute modification de celui-ci (`tests/test_library_parametric.py` le vérifie).
-- Exemple : « Support bloc-note et stylo » (catégorie Maison).
+- Exemple : « Support bloc-note et stylo » (catégorie Bureau). Chaque générateur a son module dans `laser_studio_plugins/tools/library/` (`bloc_note.py`, `cadre_eclaire.py`, `lampe_tele.py`, `chevalet.py`, `boite_led.py`, `banc_coffre.py`, `horloge.py`, `arbre_de_vie.py`), `builders.py` les réunit.
 
 ## Préparer le SVG : la convention
 
@@ -131,4 +147,6 @@ Un élément nommé seul (un texte, un chemin) n'est pas une option : le mettre 
 - **Texte pivoté** (écrit dans la longueur d'une étiquette, par exemple) : il reste un texte modifiable, pivoté du même angle dans l'éditeur. Sa taille est mesurée sur le texte remis droit. L'étiquette cadeau en est l'exemple.
 - **Images bitmap** (`<image>`) : non importées.
 
-Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leur auteur et leur licence dans `info.json`.
+Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leurs auteurs, leur licence et leur origine dans `info.json`. La bibliothèque est sous **CC BY-SA 4.0** par défaut ; les exceptions (pictogrammes Material Symbols sous Apache-2.0, chiffres de l'horloge tirés de la police Rubik sous OFL-1.1) sont déclarées dans les crédits du modèle, dans `packaging/debian/debian/copyright` et dans le `License:` du spec Fedora.
+
+`tests/test_library_geometry.py` vérifie chaque modèle, option par option : découpes fermées, tracés de moins de 32 767 segments (au-delà, Qt tronque le dessin ; simplifier une vectorisation à 0,05 mm suffit), pas de poussière de découpe.

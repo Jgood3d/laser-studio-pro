@@ -5,13 +5,6 @@
     "de": "Standbilderrahmen - Vorname",
     "es": "Marco de fotos con pie - nombre"
   },
-  "author": "Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
     "fr": "Cadre ajouré (bordure d'étoiles) avec support arrière et deux équerres qui s'emboîtent dans des fentes, sans colle : le cadre tient incliné. Prénom et date gravés en bas. Photo de 10 × 15, 13 × 18 ou 15 × 20 cm (portrait ou paysage), bois de 3, 4 ou 5 mm.",
     "en": "Openwork frame (border of stars) with a back panel and two brackets that slot into the back, no glue: the frame stands tilted. Name and date engraved at the bottom. 10 × 15, 13 × 18 or 15 × 20 cm photo (portrait or landscape), 3, 4 or 5 mm wood.",
@@ -38,5 +31,16 @@
     "slot",
     "bracket",
     "sans colle"
-  ]
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "À préciser",
+    "en": "To be specified",
+    "de": "Noch anzugeben",
+    "es": "Por precisar"
+  },
+  "added": "2026-12-13"
 }

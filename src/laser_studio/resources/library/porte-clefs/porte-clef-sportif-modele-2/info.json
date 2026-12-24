@@ -5,13 +5,6 @@
     "de": "Sport-Schlüsselanhänger - Modell 2",
     "es": "Llavero deportivo - modelo 2"
   },
-  "author": "Pictogrammes : OpenMoji (HfG Schwäbisch Gmünd)",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant les auteurs et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando a los autores y compartiendo igual."
-  },
   "description": {
     "fr": "Le porte-clefs du modèle 1 avec des pictogrammes OpenMoji : natation, dribble, handball, water-polo, escrime, haltérophilie, football.",
     "en": "The model 1 keychain with OpenMoji pictograms: swimming, dribbling, handball, water polo, fencing, weightlifting, football.",
@@ -32,5 +25,29 @@
     "football",
     "openmoji",
     "club"
-  ]
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Für Laser Studio Pro gezeichnet",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "credits": [
+    {
+      "what": {
+        "fr": "Pictogrammes",
+        "en": "Pictograms",
+        "de": "Piktogramme",
+        "es": "Pictogramas"
+      },
+      "author": "OpenMoji (HfG Schwäbisch Gmünd)",
+      "license": "CC-BY-SA-4.0",
+      "url": "https://openmoji.org"
+    }
+  ],
+  "added": "2026-11-19"
 }

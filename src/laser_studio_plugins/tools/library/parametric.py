@@ -13,6 +13,7 @@ import tempfile
 from .builders import BUILDERS
 
 _TEMP_DIR = None
+_PATHS = {}            # (générateur, dimensions) -> SVG déjà écrit : le générateur n'est appelé qu'une fois
 
 
 def default_values(item):
@@ -21,15 +22,24 @@ def default_values(item):
 
 
 def resolve_values(item, values=None):
-    """Dimensions à utiliser : celles de `values` bornées au minimum et au maximum du modèle, la valeur par
-    défaut pour toute clé absente ou illisible. Les clés inconnues sont ignorées."""
+    """Dimensions à utiliser : celles de `values` bornées au minimum et au maximum du modèle et ramenées au pas du
+    réglage (ou au choix permis le plus proche), la valeur par défaut pour toute clé absente ou illisible. Les clés
+    inconnues sont ignorées."""
     resolved = {}
     for parameter in item.parameters:
         try:
             value = float((values or {}).get(parameter.key, parameter.default))
         except (TypeError, ValueError):
             value = parameter.default
-        resolved[parameter.key] = min(max(value, parameter.minimum), parameter.maximum)
+        value = min(max(value, parameter.minimum), parameter.maximum)
+        if parameter.choices:
+            value = min(parameter.choices, key=lambda choice: abs(choice - value))
+        else:
+            # Au pas du réglage, compté depuis le minimum : 3,25 prénoms ou « cartouches = 0,5 » n'arrivent jamais au
+            # générateur.
+            steps = round((value - parameter.minimum) / parameter.step)
+            value = min(round(parameter.minimum + steps * parameter.step, 6), parameter.maximum)
+        resolved[parameter.key] = value
     return resolved
 
 
@@ -54,11 +64,17 @@ def svg_path(item, values=None):
     build = BUILDERS.get(item.builder)
     if build is None or not item.parameters or is_default(item, values):
         return item.svg_path
-    content = build(resolve_values(item, values))
+    resolved = resolve_values(item, values)
+    key = (item.builder, item.svg_path, tuple(sorted(resolved.items())))
+    path = _PATHS.get(key)
+    if path is not None and os.path.isfile(path):
+        return path
+    content = build(resolved)
     name = hashlib.sha1(content.encode("utf-8")).hexdigest()[:12]
     stem = os.path.splitext(os.path.basename(item.svg_path))[0]
     path = os.path.join(_temp_dir(), f"{stem}-{name}.svg")
     if not os.path.isfile(path):
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
+    _PATHS[key] = path
     return path

@@ -5,18 +5,11 @@
     "de": "Retro-TV-Lampe",
     "es": "Lámpara TV retro"
   },
-  "author": "Communauté Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
-    "fr": "Lampe en forme de télévision rétro, en contreplaqué, assemblage tenons/mortaises. Écran pour lithophane ou image rétroéclairée, pieds inclinés, boutons décoratifs. Épaisseur de bois réglable de 3 à 5 mm (pas de 0,2 mm). Conçu d'origine pour 3,6 mm.",
-    "en": "Retro television-shaped lamp in plywood, finger-joint assembly. Screen for lithophane or backlit image, angled legs, decorative knobs. Adjustable wood thickness from 3 to 5 mm (0.2 mm steps). Originally designed for 3.6 mm.",
-    "de": "Lampe in Form eines Retro-Fernsehers aus Sperrholz, Zapfenverbindung. Bildschirm für Lithophane oder hinterleuchtetes Bild, schräge Beine, dekorative Knöpfe. Holzdicke einstellbar von 3 bis 5 mm (0,2-mm-Schritte). Ursprünglich für 3,6 mm.",
-    "es": "Lámpara con forma de televisor retro en contrachapado, montaje por espigas. Pantalla para litofanía o imagen retroiluminada, patas inclinadas, botones decorativos. Grosor de madera ajustable de 3 a 5 mm (pasos de 0,2 mm). Diseñado originalmente para 3,6 mm."
+    "fr": "Lampe en forme de télévision rétro, en contreplaqué, assemblage tenons/mortaises. Écran pour lithophane ou image rétroéclairée, pieds inclinés, boutons décoratifs. Épaisseur de bois réglable de 2,5 à 6 mm (pas de 0,1 mm). Conçu d'origine pour 3,6 mm.",
+    "en": "Retro television-shaped lamp in plywood, finger-joint assembly. Screen for lithophane or backlit image, angled legs, decorative knobs. Adjustable wood thickness from 2.5 to 6 mm (0.1 mm steps). Originally designed for 3.6 mm.",
+    "de": "Lampe in Form eines Retro-Fernsehers aus Sperrholz, Zapfenverbindung. Bildschirm für Lithophane oder hinterleuchtetes Bild, schräge Beine, dekorative Knöpfe. Holzdicke einstellbar von 2,5 bis 6 mm (0,1-mm-Schritte). Ursprünglich für 3,6 mm.",
+    "es": "Lámpara con forma de televisor retro en contrachapado, montaje por espigas. Pantalla para litofanía o imagen retroiluminada, patas inclinadas, botones decorativos. Grosor de madera ajustable de 2,5 a 6 mm (pasos de 0,1 mm). Diseñado originalmente para 3,6 mm."
   },
   "tags": [
     "lampe",
@@ -36,6 +29,18 @@
     "déco",
     "bois"
   ],
+  "authors": [
+    "Communauté Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "D'après des fichiers DXF d'origine : source à préciser",
+    "en": "Based on original DXF files: source to be specified",
+    "de": "Nach Original-DXF-Dateien: Quelle noch anzugeben",
+    "es": "Según archivos DXF originales: fuente por precisar"
+  },
+  "added": "2026-12-16",
+  "thumbnail": "photo",
   "parametric": {
     "builder": "lampe-tele-retro",
     "parameters": [
@@ -48,10 +53,26 @@
           "es": "Grosor de la madera"
         },
         "default": 3.6,
-        "min": 3.0,
-        "max": 5.0,
-        "step": 0.2,
-        "unit": "mm"
+        "min": 2.5,
+        "max": 6.0,
+        "step": 0.1,
+        "unit": "mm",
+        "section": "material"
+      },
+      {
+        "key": "clearance",
+        "label": {
+          "fr": "Jeu des fentes",
+          "en": "Slot clearance",
+          "de": "Spiel der Schlitze",
+          "es": "Holgura de las ranuras"
+        },
+        "default": 0.1,
+        "min": 0.0,
+        "max": 0.4,
+        "step": 0.05,
+        "unit": "mm",
+        "section": "material"
       }
     ]
   }

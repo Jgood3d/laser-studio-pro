@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_library import LIBRARY   # noqa: E402
 
-from laser_studio_plugins.tools.library import builders   # noqa: E402
+from laser_studio_plugins.tools.library import bloc_note, boite_led, builders, cadre_eclaire, lampe_tele   # noqa: E402
 from laser_studio_plugins.tools.library.catalog import load_catalog, _unit   # noqa: E402
 
 try:
@@ -39,7 +39,7 @@ LOCATION = {
     "support-bloc-note-stylo": "bureau",
     "cadre-photo-10x15-eclaire": "cadres",
     "lampe-tele-retro": "lampes",
-    "chevalet-photo": "supports",
+    "chevalet-photo": "bureau",
     "boite-lumineuse-led": "lampes",
     "arbre-de-vie-prenoms": "maison",
 }
@@ -97,7 +97,7 @@ class LampTests(unittest.TestCase):
         thickness = info.parameters[0]
         for value in _frange(thickness.minimum, thickness.maximum, thickness.step):
             with self.subTest(thickness=value):
-                svg = builders.lampe_tele_retro({"thickness": value})
+                svg = lampe_tele.lampe_tele_retro({"thickness": value})
                 paths = _paths(svg)
                 window = None
                 slots = []
@@ -115,8 +115,8 @@ class LampTests(unittest.TestCase):
                 right_slots = max(box[2] for box in slots if box[0] >= window[2])
                 self.assertGreater(x - 6.0, right_slots, "le texte touche les fentes")
                 self.assertLess(x + 6.0, max(outer_xs) - value, "le texte touche le bord")
-                top = window[1] + builders._LAMPE_NAME_ZONE[0] * (window[3] - window[1])
-                bottom = window[1] + builders._LAMPE_NAME_ZONE[1] * (window[3] - window[1])
+                top = window[1] + lampe_tele._LAMPE_NAME_ZONE[0] * (window[3] - window[1])
+                bottom = window[1] + lampe_tele._LAMPE_NAME_ZONE[1] * (window[3] - window[1])
                 self.assertTrue(top < y < bottom + 3.0)
                 self.assertFalse(window[0] <= x <= window[2], "le texte est dans la fenêtre de l'écran")
 
@@ -150,14 +150,14 @@ class LightBoxTests(unittest.TestCase):
     SIZES = ((3.0, 150.0, 50.0, 30.0), (5.0, 60.0, 30.0, 24.0), (3.6, 87.0, 41.0, 33.0), (4.0, 120.0, 45.0, 40.0))
 
     def _values(self, thickness, length, width, height):
-        return dict(builders.BOITE_LED_DEFAULTS, thickness=thickness, length=length, width=width, height=height)
+        return dict(boite_led.BOITE_LED_DEFAULTS, thickness=thickness, length=length, width=width, height=height)
 
     def test_the_six_pieces_fill_the_shell_without_overlap_or_gap(self):
         rng = random.Random(7)
         for size in self.SIZES:
             values = self._values(*size)
             t, length, width, height = size
-            pieces = builders.boite_led_pieces(values)
+            pieces = boite_led.boite_led_pieces(values)
             self.assertEqual(sorted(pieces),
                              ["Cote_droit", "Cote_gauche", "Dessous", "Dessus", "Face_arriere", "Face_avant"])
             for _ in range(6000):
@@ -174,9 +174,9 @@ class LightBoxTests(unittest.TestCase):
     def test_placement_agrees_with_the_inverse_mapping(self):
         rng = random.Random(11)
         values = self._values(*self.SIZES[0])
-        pieces = builders.boite_led_pieces(values)
+        pieces = boite_led.boite_led_pieces(values)
         for name, (_, w, h) in pieces.items():
-            place = builders.boite_led_placement(name, values)
+            place = boite_led.boite_led_placement(name, values)
             for _ in range(20):
                 u, v, f = rng.uniform(0, w), rng.uniform(0, h), rng.random()
                 back = _to_piece(name, values, place(u, v, f))
@@ -192,7 +192,7 @@ class LightBoxTests(unittest.TestCase):
                 for width in (ranges["width"].minimum, ranges["width"].maximum):
                     for height in (ranges["height"].minimum, ranges["height"].maximum):
                         values = self._values(t, length, width, height)
-                        pieces = builders.boite_led_pieces(values)
+                        pieces = boite_led.boite_led_pieces(values)
                         volume = 0.0
                         for name, (outline, w, h) in pieces.items():
                             xs, ys = [p[0] for p in outline], [p[1] for p in outline]
@@ -208,7 +208,7 @@ class LightBoxTests(unittest.TestCase):
                         self.assertAlmostEqual(volume, shell, places=6)
 
     def test_text_is_a_cut_text_in_the_top_plate_and_can_be_replaced(self):
-        svg = builders.boite_led_svg(builders.BOITE_LED_DEFAULTS)
+        svg = boite_led.boite_led_svg(boite_led.BOITE_LED_DEFAULTS)
         root = ET.fromstring(svg)
         label = "{http://www.inkscape.org/namespaces/inkscape}label"
         cut = next(g for g in root.iter(SVG + "g") if g.get(label) == "Cut")
@@ -225,46 +225,48 @@ class LightBoxTests(unittest.TestCase):
         self.assertTrue(min(xs) < x < max(xs) and min(ys) < y < max(ys))
 
     def test_cable_hole_follows_the_side_size(self):
-        base = builders.BOITE_LED_DEFAULTS
-        self.assertEqual(builders.boite_led_cable_diameter(base), 6.0)
-        self.assertEqual(builders.boite_led_cable_diameter(dict(base, cable=0.0)), 0.0)
+        base = boite_led.BOITE_LED_DEFAULTS
+        self.assertEqual(boite_led.boite_led_cable_diameter(base), 6.0)
+        self.assertEqual(boite_led.boite_led_cable_diameter(dict(base, cable=0.0)), 0.0)
         small = dict(base, width=30.0, height=24.0, thickness=5.0, cable=12.0)
         room = 24.0 - 10.0 - 8.0
-        self.assertEqual(builders.boite_led_cable_diameter(small), room)
-        self.assertIn("face_arriere_cable", builders.boite_led_svg(base))
-        self.assertNotIn("cote_droit_cable", builders.boite_led_svg(base))
-        self.assertNotIn("face_arriere_cable", builders.boite_led_svg(dict(base, cable=0.0)))
+        self.assertEqual(boite_led.boite_led_cable_diameter(small), room)
+        self.assertIn("face_arriere_cable", boite_led.boite_led_svg(base))
+        self.assertNotIn("cote_droit_cable", boite_led.boite_led_svg(base))
+        self.assertNotIn("face_arriere_cable", boite_led.boite_led_svg(dict(base, cable=0.0)))
 
 
 class FrameTests(unittest.TestCase):
     def test_no_invalid_piece_over_the_whole_range(self):
         info = next(i for c in load_catalog([LIBRARY]) for i in c.items if i.key.endswith("/cadre-photo-10x15-eclaire"))
-        thickness, depth = info.parameters
+        params = {p.key: p for p in info.parameters}
+        thickness, depth = params["thickness"], params["depth"]
         for t in _frange(thickness.minimum, thickness.maximum, thickness.step):
             for d in _frange(depth.minimum, depth.maximum, 1.0):
                 with self.subTest(thickness=t, depth=d):
-                    svg = builders.cadre_photo_10x15_eclaire({"thickness": t, "depth": d})
+                    svg = cadre_eclaire.cadre_photo_10x15_eclaire({"thickness": t, "depth": d})
                     side = _paths(svg).get("cote_1_outer")
                     self.assertIsNotNone(side)
                     self.assertTrue(side.rstrip().endswith("Z"))
 
     def test_depth_is_raised_to_keep_a_bridge_beside_the_mortises(self):
-        too_deep_for_wood = builders.cadre_photo_10x15_eclaire({"thickness": 5.0, "depth": 15.0})
-        minimal = builders.cadre_photo_10x15_eclaire({"thickness": 5.0, "depth": 17.0})
+        too_deep_for_wood = cadre_eclaire.cadre_photo_10x15_eclaire({"thickness": 5.0, "depth": 15.0})
+        minimal = cadre_eclaire.cadre_photo_10x15_eclaire({"thickness": 5.0, "depth": 17.0})
         self.assertEqual(too_deep_for_wood, minimal)
 
     def test_minimum_depth_of_the_card_is_safe_for_the_thickest_wood(self):
         info = next(i for c in load_catalog([LIBRARY]) for i in c.items if i.key.endswith("/cadre-photo-10x15-eclaire"))
-        thickness, depth = info.parameters
+        params = {p.key: p for p in info.parameters}
+        thickness, depth = params["thickness"], params["depth"]
         self.assertGreaterEqual(depth.minimum, 2 * thickness.maximum + 7.0)
 
 
 @unittest.skipIf(parse_path is None, "svg.path manquant")
 class NotepadMotifTests(unittest.TestCase):
     def _vertical_extents(self, kind, height):
-        values = dict(builders.NOTEPAD_DEFAULTS, motif=float(kind), bloc_h=float(height))
+        values = dict(bloc_note.NOTEPAD_DEFAULTS, motif=float(kind), bloc_h=float(height))
         extents = []
-        for pid, d in _paths(builders.notepad_holder_svg(values)).items():
+        for pid, d in _paths(bloc_note.notepad_holder_svg(values)).items():
             if not pid.startswith("motif"):
                 continue
             ys = [seg.point(i / 20.0).imag for seg in parse_path(d) for i in range(21)]
@@ -278,7 +280,7 @@ class NotepadMotifTests(unittest.TestCase):
                     extents = self._vertical_extents(kind, height)
                     self.assertGreaterEqual(len(extents), 1)
                     for (_, bottom), (top, _) in zip(extents, extents[1:]):
-                        self.assertGreaterEqual(top - bottom, builders.NOTEPAD_MOTIF_MIN_GAP_MM - 0.01)
+                        self.assertGreaterEqual(top - bottom, bloc_note.NOTEPAD_MOTIF_MIN_GAP_MM - 0.01)
 
     def test_default_height_keeps_the_usual_number_of_motifs(self):
         expected = {1: 5, 2: 4, 3: 3, 4: 6, 5: 4, 6: 3, 7: 4, 8: 3}

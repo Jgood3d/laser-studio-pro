@@ -82,7 +82,7 @@ l'anneau. Le motif se choisit dans cette fiche (liste « Motif ») :
   Les pictogrammes sportifs (kayak, surf, natation, course, vélo, ballon de
   basket, handball, volley-ball, gymnastique, arts martiaux) viennent de
   Material Symbols, de Google, sous licence Apache 2.0 (texte complet dans
-  LICENCE-material-symbols.txt). Ils ont été mis à l'échelle du porte-clefs.
+  LICENCE-material-symbols.txt, à la racine de la bibliothèque). Ils ont été mis à l'échelle du porte-clefs.
   https://github.com/google/material-design-icons
 
 

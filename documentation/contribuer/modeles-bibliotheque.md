@@ -1,0 +1,1 @@
+--8<-- "src/laser_studio/resources/library/README.md"
