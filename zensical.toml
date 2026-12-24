@@ -75,6 +75,7 @@ nav = [
     { "Paquet Fedora (RPM, Copr)" = "contribuer/paquet-fedora.md" },
     { "Paquet Debian" = "contribuer/paquet-debian.md" },
     { "macOS" = "contribuer/paquet-macos.md" },
+    { "Modèles de la bibliothèque" = "contribuer/modeles-bibliotheque.md" },
   ] },
 ]
 

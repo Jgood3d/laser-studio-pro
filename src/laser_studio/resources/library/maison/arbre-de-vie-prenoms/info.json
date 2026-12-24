@@ -5,8 +5,6 @@
     "de": "Lebensbaum mit Namen",
     "es": "Árbol de la vida con nombres"
   },
-  "author": "",
-  "license": "",
   "description": {
     "fr": "Arbre de vie de 190 mm (disque ajouré, deux oiseaux) avec 1 à 10 prénoms gravés dans des cartouches (ellipse ou cœur). Cartouches intégrés à l'arbre (ils font partie de la pièce, les ajours sont redessinés autour) ou cartouches à coller, découpés à part sous l'arbre. Chaque prénom se saisit avant l'import.",
     "en": "190 mm tree of life (openwork disc, two birds) with 1 to 10 names engraved in tags (ellipse or heart). Tags either built into the tree (part of the piece, openings redrawn around them) or loose tags cut apart below the tree, to glue on. Type each name before import.",
@@ -25,6 +23,17 @@
     "décoration",
     "mural"
   ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Ajours générés d'après un dessin : source à préciser",
+    "en": "Openings generated from a drawing: source to be specified",
+    "de": "Aussparungen nach einer Zeichnung erzeugt: Quelle noch anzugeben",
+    "es": "Calados generados a partir de un dibujo: fuente por precisar"
+  },
+  "added": "2026-12-21",
   "parametric": {
     "builder": "arbre-de-vie-prenoms",
     "parameters": [
@@ -40,35 +49,78 @@
         "min": 1.0,
         "max": 10.0,
         "step": 1.0,
-        "unit": ""
+        "unit": "",
+        "section": "names"
       },
       {
         "key": "mode",
         "label": {
-          "fr": "Cartouches : 0 = intégrés à l'arbre, 1 = à coller",
-          "en": "Tags: 0 = built into the tree, 1 = loose (to glue)",
-          "de": "Schilder: 0 = im Baum, 1 = lose (zum Aufkleben)",
-          "es": "Etiquetas: 0 = integradas, 1 = sueltas (para pegar)"
+          "fr": "Cartouches",
+          "en": "Tags",
+          "de": "Schilder",
+          "es": "Etiquetas"
         },
         "default": 0.0,
         "min": 0.0,
         "max": 1.0,
         "step": 1.0,
-        "unit": ""
+        "unit": "",
+        "section": "names",
+        "choices": [
+          {
+            "value": 0.0,
+            "label": {
+              "fr": "Dans l'arbre",
+              "en": "In the tree",
+              "de": "Im Baum",
+              "es": "En el árbol"
+            }
+          },
+          {
+            "value": 1.0,
+            "label": {
+              "fr": "À coller",
+              "en": "To glue",
+              "de": "Zum Aufkleben",
+              "es": "Para pegar"
+            }
+          }
+        ]
       },
       {
         "key": "shape",
         "label": {
-          "fr": "Forme : 0 = ellipse, 1 = cœur",
-          "en": "Shape: 0 = ellipse, 1 = heart",
-          "de": "Form: 0 = Ellipse, 1 = Herz",
-          "es": "Forma: 0 = elipse, 1 = corazón"
+          "fr": "Forme",
+          "en": "Shape",
+          "de": "Form",
+          "es": "Forma"
         },
         "default": 0.0,
         "min": 0.0,
         "max": 1.0,
         "step": 1.0,
-        "unit": ""
+        "unit": "",
+        "section": "names",
+        "choices": [
+          {
+            "value": 0.0,
+            "label": {
+              "fr": "Ellipse",
+              "en": "Ellipse",
+              "de": "Ellipse",
+              "es": "Elipse"
+            }
+          },
+          {
+            "value": 1.0,
+            "label": {
+              "fr": "Cœur",
+              "en": "Heart",
+              "de": "Herz",
+              "es": "Corazón"
+            }
+          }
+        ]
       }
     ]
   }

@@ -8,7 +8,7 @@ ce plugin (builders.py) : l'info.json d'un modèle ne peut que le nommer.
     catalog.py      catalogue des modèles, sans Qt
     builders.py     modèles paramétriques : le SVG calculé d'après des dimensions, sans Qt
     parametric.py   dimensions bornées et fichier SVG d'un modèle paramétrique, sans Qt
-    dialog.py       grille des modèles et fiche d'un modèle
+    dialog.py       grille des modèles et fiche d'un modèle, dans la même page
     thumbnails.py   vignettes et aperçus
     build.py        arguments de la page et import du modèle choisi
     texts.py        traductions
@@ -21,9 +21,9 @@ from . import build
 from .texts import TEXTS
 
 
-def _dialog(parent, categories, icon_size, on_icon_size):
+def _dialog(parent, categories, icon_size, on_icon_size, saved=None, bed=None):
     from .dialog import LibraryDialog   # à la première ouverture (vignettes)
-    dialog = LibraryDialog(parent, categories, icon_size)
+    dialog = LibraryDialog(parent, categories, icon_size, saved, bed)
     dialog.icon_size_changed.connect(on_icon_size)
     return dialog
 
@@ -31,7 +31,7 @@ def _dialog(parent, categories, icon_size, on_icon_size):
 def _choice(dialog):
     item, variants, texts = dialog.chosen()
     return SimpleNamespace(item=item, variants=variants, texts=texts, params=dialog.chosen_params(),
-                           images=dialog.chosen_images(), settings=None)
+                           images=dialog.chosen_images(), settings=dialog.settings())
 
 
 # Avant les outils (order=0) ; « library » : identifiant de son bouton déjà enregistré dans les barres d'outils.

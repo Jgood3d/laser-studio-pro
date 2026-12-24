@@ -239,6 +239,8 @@ Contributeurs principaux :
 
 Merci à toutes les personnes qui contribuent au projet, testent les fonctionnalités et signalent les bugs.
 
+Logiciel de référence : Laser Studio Pro s’inspire de [LaserGRBL](https://github.com/arkypita/LaserGRBL), d’Arkypita, logiciel libre de gravure laser pour GRBL.
+
 ## Captures de chaque onglet et page
 
 Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’exemple chargée et son G-Code généré).

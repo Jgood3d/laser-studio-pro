@@ -5,13 +5,6 @@
     "de": "Truhenbank",
     "es": "Banco baúl"
   },
-  "author": "Communauté Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
-  },
   "description": {
     "fr": "Petit banc coffre en contreplaqué (rangement sous l'assise). Deux côtés profilés, avant, dessous, dossier courbe et couvercle pivotant. Épaisseur de bois paramétrique : tenons et mortaises alignés et à ras. Trou de pivot du couvercle décalé pour éviter les collisions. Zone de gravure « Nom » sur le dossier.",
     "en": "Small plywood storage bench (storage under the seat). Profiled sides, front, bottom, curved backrest and hinged lid. Parametric wood thickness with aligned flush finger joints. Lid pivot hole offset to clear rear mortises. Engrave zone « Name » on the backrest.",
@@ -30,6 +23,18 @@
     "dossier",
     "couvercle"
   ],
+  "authors": [
+    "Communauté Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "D'après des fichiers DXF d'origine : source à préciser",
+    "en": "Based on original DXF files: source to be specified",
+    "de": "Nach Original-DXF-Dateien: Quelle noch anzugeben",
+    "es": "Según archivos DXF originales: fuente por precisar"
+  },
+  "added": "2026-12-19",
+  "thumbnail": "photo",
   "parametric": {
     "builder": "banc-coffre",
     "parameters": [
@@ -45,7 +50,23 @@
         "min": 2.5,
         "max": 6.0,
         "step": 0.1,
-        "unit": "mm"
+        "unit": "mm",
+        "section": "material"
+      },
+      {
+        "key": "clearance",
+        "label": {
+          "fr": "Jeu des fentes",
+          "en": "Slot clearance",
+          "de": "Spiel der Schlitze",
+          "es": "Holgura de las ranuras"
+        },
+        "default": 0.1,
+        "min": 0.0,
+        "max": 0.4,
+        "step": 0.05,
+        "unit": "mm",
+        "section": "material"
       }
     ]
   }

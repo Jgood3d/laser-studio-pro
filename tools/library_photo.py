@@ -5,7 +5,7 @@
     python tools/library_photo.py boite-lumineuse-led --out photo.png
     python tools/library_photo.py --list
 
-Le modèle est tel que la fiche le donne aux dimensions par défaut : contours du générateur (`builders.py`), texte
+Le modèle est tel que la fiche le donne aux dimensions par défaut : contours du générateur (`boite_led.py`), texte
 découpé importé comme le fait la bibliothèque (vraies lettres de la police). L'image est celle de l'onglet « Photo » de
 la fiche (le nom du fichier contient « photo »). À refaire quand le dessin du modèle change.
 
@@ -24,7 +24,7 @@ import numpy as np   # noqa: E402
 import mapbox_earcut   # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter, ImageFont   # noqa: E402
 
-from laser_studio_plugins.tools.library import builders   # noqa: E402
+from laser_studio_plugins.tools.library import boite_led   # noqa: E402
 
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 FONT_FILE = os.path.join(REPO, "src", "laser_studio", "resources", "fonts", "Rubik-Regular.ttf")
@@ -161,7 +161,7 @@ def text_contours(values):
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "boite.svg")
         with open(path, "w", encoding="utf-8") as handle:
-            handle.write(builders.boite_led_svg(values))
+            handle.write(boite_led.boite_led_svg(values))
         objects = import_library_svg(path, lambda role: role, 0.0)
     del app
 
@@ -186,9 +186,9 @@ def box_meshes(values, explode):
     """Maillages de la boîte, éclatée de `explode` mm (0 = montée). Dessus, dessous, faces, côtés, ruban LED."""
     t = values["thickness"]
     length, width = values["length"], values["width"]
-    pieces = builders.boite_led_pieces(values)
+    pieces = boite_led.boite_led_pieces(values)
     letters = text_contours(values)
-    diameter = builders.boite_led_cable_diameter(values)
+    diameter = boite_led.boite_led_cable_diameter(values)
     shift = {"Dessus": (0, 0, explode), "Dessous": (0, 0, -explode), "Face_avant": (0, -explode, 0),
              "Face_arriere": (0, 3.4 * explode, 0), "Cote_gauche": (-explode, 0, 0), "Cote_droit": (explode, 0, 0)}
     meshes = []
@@ -200,7 +200,7 @@ def box_meshes(values, explode):
             contours += letters
         if name == "Face_arriere" and diameter > 0:
             contours.append(circle(w / 2, h / 2, diameter / 2))
-        base = builders.boite_led_placement(name, values)
+        base = boite_led.boite_led_placement(name, values)
         dx, dy, dz = shift[name]
 
         def place(u, v, f, base=base, dx=dx, dy=dy, dz=dz):
@@ -382,7 +382,7 @@ def box_photo(values):
 
 
 MODELS = {
-    "boite-lumineuse-led": (box_photo, builders.BOITE_LED_DEFAULTS, os.path.join("lampes", "boite-lumineuse-led")),
+    "boite-lumineuse-led": (box_photo, boite_led.BOITE_LED_DEFAULTS, os.path.join("lampes", "boite-lumineuse-led")),
 }
 
 

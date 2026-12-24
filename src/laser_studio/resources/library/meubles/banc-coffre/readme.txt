@@ -4,7 +4,7 @@ Banc coffre
 Petit banc avec rangement sous l'assise, découpe laser.
 
 Épaisseur paramétrique : 2,5 à 6 mm
-  - Largeur des mortaises = épaisseur + 0,1 mm
+  - Largeur des mortaises = épaisseur + jeu des fentes (0,1 mm par défaut, réglable)
   - Profondeur des tenons = épaisseur
   - Tenons et mortaises centrés au même endroit (assemblage 3D), tenons des deux côtés
   - Avant et dossier : encoches ouvertes au ras du bord des côtés (assemblage à doigts)
@@ -12,7 +12,7 @@ Petit banc avec rangement sous l'assise, découpe laser.
 
 Pièces :
   - 2 côtés profilés (9 mortaises + trou de pivot couvercle)
-  - Dessous (tenons latéraux ; profondeur = 85 − 2 × (épaisseur + 0,1), entre l'avant et le dossier)
+  - Dessous (tenons latéraux ; profondeur = 85 − 2 × (épaisseur + jeu), entre l'avant et le dossier)
   - Avant (tenons latéraux)
   - Dossier, bord courbe en haut (tenons + gravure « Nom » dans la partie haute)
   - Couvercle / assise (pattes de pivot alignées sur le trou)

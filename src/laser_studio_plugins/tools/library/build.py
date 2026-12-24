@@ -14,8 +14,9 @@ ICON_SIZE_DEFAULT = 160
 
 
 def request(ctx, saved, roots=library_roots):
-    """(catégories, taille des vignettes, rappel qui la mémorise), ou None si la bibliothèque est vide (pas de
-    page). `roots()` : dossiers de la bibliothèque, remplaçable pour les tests."""
+    """(catégories, taille des vignettes, rappel qui la mémorise, réglages retenus, plateau (l, h) en mm ou None),
+    ou None si la bibliothèque est vide (pas de page). `roots()` : dossiers de la bibliothèque, remplaçable
+    pour les tests."""
     categories = load_catalog(roots(), get_current_language())
     if not categories:
         return None
@@ -23,7 +24,8 @@ def request(ctx, saved, roots=library_roots):
         icon_size = ui_preferences().get_int(ICON_SIZE_SETTING, ICON_SIZE_DEFAULT)
     except (TypeError, ValueError):
         icon_size = ICON_SIZE_DEFAULT
-    return categories, icon_size, lambda size: ui_preferences().set(ICON_SIZE_SETTING, size)
+    bed = (ctx.bed_w, ctx.bed_h) if ctx is not None else None
+    return categories, icon_size, lambda size: ui_preferences().set(ICON_SIZE_SETTING, size), saved, bed
 
 
 def preload(roots=library_roots):

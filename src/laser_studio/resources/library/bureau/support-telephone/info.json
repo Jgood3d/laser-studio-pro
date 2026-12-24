@@ -22,6 +22,15 @@
     "emboîtement",
     "prénom"
   ],
-  "author": "",
-  "license": ""
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "À préciser",
+    "en": "To be specified",
+    "de": "Noch anzugeben",
+    "es": "Por precisar"
+  },
+  "added": "2026-12-13"
 }

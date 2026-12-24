@@ -20,7 +20,7 @@ try:
     from laser_studio.vector.svg_tree_import import import_library_svg
     from laser_studio_plugins.tools.library import thumbnails
     from laser_studio_plugins.tools.library.catalog import library_roots, load_catalog
-    from laser_studio_plugins.tools.library.dialog import LibraryItemDialog
+    from laser_studio_plugins.tools.library.dialog import LibraryDetails
 except ImportError:  # PyQt6 ou PIL manquant
     import_library_svg = None
 
@@ -134,7 +134,7 @@ class LibraryImage(unittest.TestCase):
     def test_details_dialog_offers_the_image_and_returns_it(self):
         items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
         item = next(i for i in items if i.key.endswith("horloge-personnalisable"))
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         self.assertFalse(details.images_box.isHidden())
         self.assertEqual(details.images(), {})
         with mock.patch("laser_studio_plugins.tools.library.dialog.QFileDialog.getOpenFileName",
@@ -147,7 +147,7 @@ class LibraryImage(unittest.TestCase):
     def test_image_survives_a_change_of_the_hole_diameter(self):
         items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
         item = next(i for i in items if i.key.endswith("horloge-personnalisable"))
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         with mock.patch("laser_studio_plugins.tools.library.dialog.QFileDialog.getOpenFileName",
                         return_value=(self.picture, "")):
             details._choose_image("Image")
@@ -219,7 +219,7 @@ class LibraryImage(unittest.TestCase):
     def test_details_dialog_keeps_the_framing(self):
         items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
         item = next(i for i in items if i.key.endswith("horloge-personnalisable"))
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         with mock.patch("laser_studio_plugins.tools.library.dialog.QFileDialog.getOpenFileName",
                         return_value=(self.picture, "")):
             details._choose_image("Image")
@@ -235,31 +235,18 @@ class LibraryImage(unittest.TestCase):
             details._choose_image("Image")                                             # autre image : cadrage remis
         self.assertEqual(details.images()["Image"].zoom, 1.0)
 
-    def test_details_dialog_scrolls_and_goes_full_screen(self):
+    def test_details_settings_scroll(self):
         from PyQt6.QtWidgets import QScrollArea
         items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
         item = next(i for i in items if i.key.endswith("horloge-personnalisable"))
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
+        self.addCleanup(details.deleteLater)
         self.assertIsInstance(details._scroll, QScrollArea)                            # réglages défilants
-        room = QApplication.primaryScreen().availableGeometry()
-        self.assertLessEqual(details.height(), room.height())                          # jamais plus haute que l'écran
-        details.show()
-        self.assertFalse(details.isFullScreen())
-        before = details.fullscreen_button.text()
-        details.fullscreen_button.click()
-        self.assertTrue(details.isFullScreen())
-        self.assertNotEqual(details.fullscreen_button.text(), before)                  # « Quitter le plein écran »
-        from PyQt6.QtCore import Qt
-        from PyQt6.QtTest import QTest
-        QTest.keyClick(details, Qt.Key.Key_Escape)                                     # Échap : sort du plein écran
-        self.assertFalse(details.isFullScreen())
-        self.assertTrue(details.isVisible())                                           # sans fermer la fiche
-        details.close()
 
     def test_model_without_zone_has_no_images_group(self):
         items = [item for category in load_catalog(library_roots(), "fr") for item in category.items]
         item = next(i for i in items if i.key.endswith("support-telephone"))
-        self.assertTrue(LibraryItemDialog(None, item).images_box.isHidden())
+        self.assertTrue(LibraryDetails(None, item).images_box.isHidden())
 
 
 if __name__ == "__main__":

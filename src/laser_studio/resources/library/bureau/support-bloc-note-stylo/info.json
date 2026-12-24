@@ -20,13 +20,17 @@
     "motif",
     "cadeau"
   ],
-  "author": "Communauté Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0",
-    "en": "CC BY-SA 4.0",
-    "de": "CC BY-SA 4.0",
-    "es": "CC BY-SA 4.0"
+  "authors": [
+    "Communauté Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "D'après des fichiers DXF d'origine : source à préciser",
+    "en": "Based on original DXF files: source to be specified",
+    "de": "Nach Original-DXF-Dateien: Quelle noch anzugeben",
+    "es": "Según archivos DXF originales: fuente por precisar"
   },
+  "added": "2026-12-16",
   "parametric": {
     "builder": "support-bloc-note-stylo",
     "parameters": [
@@ -89,44 +93,130 @@
       {
         "key": "motif",
         "label": {
-          "fr": "Motif — 0 aucun, 1 points, 2 losanges, 3 feuilles, 4 tirets, 5 chevrons, 6 cœurs, 7 hexagones, 8 gouttes",
-          "en": "Motif — 0 none, 1 dots, 2 diamonds, 3 leaves, 4 dashes, 5 chevrons, 6 hearts, 7 hexagons, 8 drops",
-          "de": "Motiv — 0 keins, 1 Punkte, 2 Rauten, 3 Blätter, 4 Striche, 5 Chevrons, 6 Herzen, 7 Sechsecke, 8 Tropfen",
-          "es": "Motivo — 0 ninguno, 1 puntos, 2 rombos, 3 hojas, 4 guiones, 5 chevrones, 6 corazones, 7 hexágonos, 8 gotas"
+          "fr": "Motif",
+          "en": "Pattern",
+          "de": "Muster",
+          "es": "Motivo"
         },
         "default": 0,
         "min": 0,
         "max": 8,
         "step": 1,
-        "unit": ""
+        "unit": "",
+        "choices": [
+          {
+            "value": 0.0,
+            "label": {
+              "fr": "Aucun",
+              "en": "None",
+              "de": "Keines",
+              "es": "Ninguno"
+            }
+          },
+          {
+            "value": 1.0,
+            "label": {
+              "fr": "Points",
+              "en": "Dots",
+              "de": "Punkte",
+              "es": "Puntos"
+            }
+          },
+          {
+            "value": 2.0,
+            "label": {
+              "fr": "Losanges",
+              "en": "Diamonds",
+              "de": "Rauten",
+              "es": "Rombos"
+            }
+          },
+          {
+            "value": 3.0,
+            "label": {
+              "fr": "Feuilles",
+              "en": "Leaves",
+              "de": "Blätter",
+              "es": "Hojas"
+            }
+          },
+          {
+            "value": 4.0,
+            "label": {
+              "fr": "Tirets",
+              "en": "Dashes",
+              "de": "Striche",
+              "es": "Guiones"
+            }
+          },
+          {
+            "value": 5.0,
+            "label": {
+              "fr": "Chevrons",
+              "en": "Chevrons",
+              "de": "Winkel",
+              "es": "Galones"
+            }
+          },
+          {
+            "value": 6.0,
+            "label": {
+              "fr": "Cœurs",
+              "en": "Hearts",
+              "de": "Herzen",
+              "es": "Corazones"
+            }
+          },
+          {
+            "value": 7.0,
+            "label": {
+              "fr": "Hexagones",
+              "en": "Hexagons",
+              "de": "Sechsecke",
+              "es": "Hexágonos"
+            }
+          },
+          {
+            "value": 8.0,
+            "label": {
+              "fr": "Gouttes",
+              "en": "Drops",
+              "de": "Tropfen",
+              "es": "Gotas"
+            }
+          }
+        ],
+        "section": "decor"
       },
       {
         "key": "curve_side",
         "label": {
-          "fr": "Courbe des côtés (0 = droit)",
-          "en": "Side curve (0 = straight)",
-          "de": "Seitenkurve (0 = gerade)",
-          "es": "Curva de los lados (0 = recto)"
+          "fr": "Courbe des côtés",
+          "en": "Side curve",
+          "de": "Seitenwölbung",
+          "es": "Curva de los lados"
         },
         "default": 3.0,
         "min": 0,
         "max": 8,
         "step": 0.5,
-        "unit": "mm"
+        "unit": "mm",
+        "section": "decor"
       },
       {
         "key": "curve_tb",
         "label": {
-          "fr": "Courbe haut/bas (0 = droit)",
-          "en": "Top/bottom curve (0 = straight)",
-          "de": "Oben/unten-Kurve (0 = gerade)",
-          "es": "Curva arriba/abajo (0 = recto)"
+          "fr": "Courbe haut et bas",
+          "en": "Top and bottom curve",
+          "de": "Wölbung oben und unten",
+          "es": "Curva arriba y abajo"
         },
         "default": 0.0,
         "min": 0,
         "max": 8,
         "step": 0.5,
-        "unit": "mm"
+        "unit": "mm",
+        "section": "decor"
       }
     ]
   }

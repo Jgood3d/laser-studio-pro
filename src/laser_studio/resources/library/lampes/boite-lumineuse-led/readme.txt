@@ -5,7 +5,7 @@ Boîte en contreplaqué pour un ruban LED : le texte est découpé dans le dessu
 Six pièces assemblées par des doigts sur toutes les arêtes (sans colle obligatoire).
 
 Réglages de la fiche :
-  - Épaisseur du bois : 3 à 5 mm, par pas de 0,1 mm (3, 3,6, 4, 4,5 ou 5 mm, selon le contreplaqué).
+  - Épaisseur du bois : 2,5 à 6 mm, par pas de 0,1 mm (3, 3,6, 4, 4,5 ou 5 mm, selon le contreplaqué).
     Les doigts suivent l'épaisseur.
   - Longueur, largeur et hauteur : dimensions extérieures de la boîte.
   - Trou de câble : diamètre du trou percé au centre de la face arrière (0 = aucun). Il se réduit tout seul si la face

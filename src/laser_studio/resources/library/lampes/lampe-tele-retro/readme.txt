@@ -3,7 +3,7 @@ Lampe télé rétro
 
 Assemblage laser en contreplaqué, forme téléviseur vintage.
 
-Épaisseur réglable de 3 à 5 mm, par pas de 0,2 mm
+Épaisseur réglable de 2,5 à 6 mm, par pas de 0,1 mm
 (conçu d'origine pour 3,6 mm — les tenons et fentes s'adaptent).
 
 Pièces sur la planche :

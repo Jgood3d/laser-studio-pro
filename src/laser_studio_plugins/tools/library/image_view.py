@@ -5,6 +5,7 @@ on zoome avec la molette (autour du pointeur) ou le curseur, un double-clic rece
 exactement celle qui sera gravée : le calcul est celui de `library_image.crop_window`.
 """
 import math
+import os
 
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QTransform
@@ -15,6 +16,26 @@ from laser_studio.plugin_api import library_image, tr
 PREVIEW_MAX_PX = 700          # côté maximum de l'image gardée pour le cadrage (l'import relit le fichier)
 CANVAS_MAX = 340              # taille maximum de la zone montrée, en pixels
 SLIDER_STEPS = 100            # curseur de zoom : centièmes de puissance de 2 (le zoom 1 est au quart du curseur)
+
+
+_REDUCED = {}                  # (fichier, date) -> (taille réelle, QImage réduite) : une photo n'est lue qu'une fois
+
+
+def _reduced(path):
+    """(taille réelle en pixels, image en gris réduite à PREVIEW_MAX_PX) de `path`, gardée tant que l'application
+    tourne : recadrer ou rouvrir la fiche ne relit pas une photo de 4000 × 3000."""
+    try:
+        key = (path, os.path.getmtime(path))
+    except OSError:
+        key = (path, None)
+    if key not in _REDUCED:
+        picture = library_image.open_image(path)
+        small = picture.copy()
+        small.thumbnail((PREVIEW_MAX_PX, PREVIEW_MAX_PX))
+        image = QImage(small.tobytes(), small.width, small.height, small.width, QImage.Format.Format_Grayscale8)
+        _REDUCED.clear()          # une seule photo gardée : celle de la fiche ouverte
+        _REDUCED[key] = (picture.size, image.copy())
+    return _REDUCED[key]
 
 
 class _Canvas(QWidget):
@@ -41,12 +62,7 @@ class _Canvas(QWidget):
         self.update()
 
     def set_image(self, path):
-        picture = library_image.open_image(path)
-        self._size = picture.size
-        small = picture.copy()
-        small.thumbnail((PREVIEW_MAX_PX, PREVIEW_MAX_PX))
-        data = small.tobytes()
-        self._image = QImage(data, small.width, small.height, small.width, QImage.Format.Format_Grayscale8).copy()
+        self._size, self._image = _reduced(path)
         self.zoom, self.cx, self.cy = 1.0, 0.5, 0.5
         self.update()
 

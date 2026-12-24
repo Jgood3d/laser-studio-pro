@@ -6,6 +6,7 @@ import os
 import xml.etree.ElementTree as ET
 import sys
 import tempfile
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -27,7 +28,7 @@ try:
     from PyQt6.QtWidgets import QApplication, QDialog
     from laser_studio.models.layers import LayersModel
     from laser_studio_plugins.tools.library import build as library_build
-    from laser_studio_plugins.tools.library.dialog import LibraryDialog, LibraryItemDialog
+    from laser_studio_plugins.tools.library.dialog import LibraryDetails, LibraryDialog
     from laser_studio_plugins.tools.library.thumbnails import (
         BURN_COLOR, MATERIAL_COLOR, item_image, render_artwork,
     )
@@ -104,9 +105,10 @@ class CatalogTests(unittest.TestCase):
         self.model("signs", "porte-nom", {"a.svg": svg(""), "info.json": json.dumps(
             {"description": "Plaque de bureau", "tags": ["étiquette"]})})
         item = load_catalog([self.root])[0].items[0]
-        for text in ("PORTE", "bureau", "etiquette"):
+        for text in ("PORTE", "bureau", "etiquette", "plaque porte", "Signs"):
             self.assertTrue(item.matches(text), text)
         self.assertFalse(item.matches("médaille"))
+        self.assertFalse(item.matches("plaque médaille"))                 # chaque mot doit se trouver
 
     def test_several_roots_are_merged_first_one_wins(self):
         other = tempfile.TemporaryDirectory()
@@ -597,8 +599,10 @@ class LibraryDialogTests(unittest.TestCase):
         d = self.dialog()
         self.assertEqual(d.grid.count(), 2)
         self.assertTrue(all(d.grid.item(i).icon().isNull() for i in range(2)))
-        for _ in range(100):                                 # la boucle d'événements les calcule
+        deadline = time.monotonic() + 20                     # calculées dans un fil, reçues par la boucle
+        while time.monotonic() < deadline:
             self.app.processEvents()
+            time.sleep(0.01)
             if not any(d.grid.item(i).icon().isNull() for i in range(2)):
                 break
         self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))
@@ -635,29 +639,77 @@ class LibraryDialogTests(unittest.TestCase):
         self.assertEqual((item.key, variants, texts), ("medals/medaille", {"Niveau": "A"}, {}))
         self.assertEqual(d.result(), QDialog.DialogCode.Accepted)
 
-    def test_details_open_only_once(self):
-        """Un double-clic émet itemDoubleClicked puis itemActivated : une seule fiche, et rien
-        ne se rouvre après l'import (avant, une seconde fiche vierge s'ouvrait)."""
+    def test_details_open_in_the_page_once(self):
+        """Un double-clic émet itemDoubleClicked puis itemActivated : une seule fiche, dans la page, et rien
+        ne se rouvre après l'import."""
         d = self.dialog()
         d.grid.setCurrentRow(0)
-        opened = []
-
-        def fake_exec(details):
-            opened.append(details)
-            d.grid.itemActivated.emit(d.grid.currentItem())     # pendant que la fiche est ouverte
-            return QDialog.DialogCode.Accepted
-
-        with mock.patch.object(LibraryItemDialog, "exec", fake_exec):
-            d.grid.itemDoubleClicked.emit(d.grid.currentItem())
-            d.grid.itemActivated.emit(d.grid.currentItem())
-        self.assertEqual(len(opened), 1)
+        d.grid.itemDoubleClicked.emit(d.grid.currentItem())
+        d.grid.itemActivated.emit(d.grid.currentItem())
+        self.assertIsNotNone(d.details)
+        self.assertEqual((d.stack.count(), d.stack.currentWidget()), (2, d.details))
+        d.details.finish_preview()
+        self.assertTrue(d.page_state.ready)
+        d.accept()
         self.assertEqual(d.chosen()[0].key, "medals/medaille")
+        d.grid.itemActivated.emit(d.grid.currentItem())          # après l'import : plus de fiche
+        self.assertEqual(d.stack.count(), 2)
+
+    def test_back_to_the_grid_keeps_the_model_selected(self):
+        d = self.dialog()
+        d.grid.setCurrentRow(1)
+        d.show_details()
+        key = d.details.item.key
+        d.details.back_requested.emit()
+        self.assertIsNone(d.details)
+        self.assertEqual((d.stack.currentIndex(), d.current_item().key), (0, key))
+
+    def test_settings_are_restored(self):
+        d = self.dialog()
+        d.category_list.setCurrentRow(2)
+        d.search_edit.setText("plaque")
+        saved = d.settings()
+        self.assertEqual(saved["model"], "signs/plaque")
+        again = LibraryDialog(None, self.categories, icon_size=120, saved=saved)
+        self.addCleanup(again.deleteLater)
+        self.assertEqual((again.current_category(), again.search_edit.text(), again.current_item().key),
+                         ("signs", "plaque", "signs/plaque"))
+
+    def test_no_result_shows_the_empty_state(self):
+        d = self.dialog()
+        d.search_edit.setText("introuvable")
+        self.assertEqual((d.grid.count(), d.grid_stack.currentIndex()), (0, 1))
+        self.assertFalse(d.page_state.ready)
+        d.reset_settings()                                        # « Effacer la recherche »
+        self.assertEqual((d.grid.count(), d.grid_stack.currentIndex()), (2, 0))
+
+    def test_a_model_larger_than_the_bed_is_only_a_warning(self):
+        item = self.categories[1].items[0]                       # plaque de 5 × 5 mm
+        details = LibraryDetails(None, item, bed=(4.0, 4.0))
+        self.addCleanup(details.deleteLater)
+        details.finish_preview()
+        self.assertFalse(details.bed_warning.isHidden())
+        self.assertTrue(details.state()[0])                      # l'import reste permis
+        roomy = LibraryDetails(None, item, bed=(400.0, 400.0))
+        self.addCleanup(roomy.deleteLater)
+        roomy.finish_preview()
+        self.assertTrue(roomy.bed_warning.isHidden())
+
+    def test_the_license_has_its_own_tab_next_to_the_preview(self):
+        """La licence est un onglet de l'aperçu (comme Fichier SVG), pas une section sous les réglages."""
+        from laser_studio_plugins.tools.library.dialog import TAB_ABOUT, TAB_PREVIEW
+        details = LibraryDetails(None, self.categories[1].items[0])
+        self.addCleanup(details.deleteLater)
+        details.show_tab(TAB_ABOUT)
+        self.assertIs(details._stack.currentWidget(), details.about_box)
+        details.show_tab(TAB_PREVIEW)
+        self.assertIs(details._stack.currentWidget(), details.preview)
 
     def test_details_offer_the_texts(self):
         write(os.path.join(self.tmp.name, "signs", "nom", "n.svg"),
               svg(engrave('<text id="nom" x="10" y="20" style="font-size:8px">Prénom</text>')))
         item = next(i for c in load_catalog([self.tmp.name]) for i in c.items if i.key == "signs/nom")
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         self.addCleanup(details.deleteLater)
         self.assertEqual(details.texts(), {})                      # rien de modifié
         edit, font, size, field, _start_family, _start_size = details._text_edits["nom"]
@@ -673,13 +725,13 @@ class LibraryDialogTests(unittest.TestCase):
               svg(engrave('<text id="num" x="10" y="20" style="font-size:16.3363px;'
                           'font-family:\'Police Introuvable\'">1</text>')))
         item = next(i for c in load_catalog([self.tmp.name]) for i in c.items if i.key == "signs/num")
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         self.addCleanup(details.deleteLater)
         self.assertEqual(details.texts(), {})
 
     def test_details_offer_the_variants(self):
         item = self.categories[0].items[0]
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         self.addCleanup(details.deleteLater)
         self.assertEqual(details.variants(), {"Niveau": "A"})
         details._combos["Niveau"].setCurrentIndex(1)
@@ -716,9 +768,10 @@ class LibraryBuildTests(unittest.TestCase):
             self.assertIsNone(library_build.request(None, None, roots=lambda: [empty]))
 
     def test_request_gives_the_catalog_and_the_icon_size(self):
-        categories, icon_size, _remember = library_build.request(None, None, roots=lambda: [LIBRARY])
+        categories, icon_size, _remember, saved, bed = library_build.request(None, None, roots=lambda: [LIBRARY])
         self.assertEqual(len(categories), len(load_catalog([LIBRARY])))
         self.assertGreater(icon_size, 0)
+        self.assertEqual((saved, bed), (None, None))
 
 
 if __name__ == "__main__":
