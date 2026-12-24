@@ -85,6 +85,8 @@ class MoveTool:
         déplace alors toute la sélection sur un axe)."""
         canvas = self.canvas
         item_at = canvas.object_at(event.position().toPoint())
+        if item_at is None:
+            item_at = canvas.object_enclosing(event.position().toPoint())   # saisi par l'intérieur de son contour
         if not isinstance(item_at, VectorGraphicsItem):
             return False
         self.pending_toggle = None

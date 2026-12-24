@@ -515,6 +515,53 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(moved, [rect])
         self.assertEqual(len(self.canvas.document._undo_stack), 1)
 
+    @property
+    def outline(self):
+        """Un calque sans remplissage (marquage ou découpe) : seul le trait est cliquable."""
+        return next(layer.id for layer in self.layers.layers if layer.mode != "engrave_fill")
+
+    def test_an_outline_is_grabbed_and_moved_from_its_inside(self):
+        """Contour sans remplissage (marquage, découpe) : saisi en cliquant dedans, pas seulement sur le trait."""
+        item = self.canvas.add_object(ShapeObject("Rectangle", 40, 30, layer_id=self.outline, x_mm=50, y_mm=50))
+        x0, y0 = item.obj.x_mm, item.obj.y_mm
+        self.assertIsNone(self.canvas.object_at(self.at(70, 65)))               # rien de cliquable au centre
+        self.assertIs(self.canvas.object_enclosing(self.at(70, 65)), item)
+        self.move(70, 65)
+        self.assertEqual(self.vp.cursor().shape(), Qt.CursorShape.SizeAllCursor)
+        self.drag(70, 65, 80, 70)
+        self.assertAlmostEqual(item.obj.x_mm - x0, 10.0, delta=0.6)
+        self.assertAlmostEqual(abs(item.obj.y_mm - y0), 5.0, delta=0.6)
+        self.assertEqual(len(self.canvas.document._undo_stack), 1)
+
+    def test_the_smallest_outline_around_the_pointer_is_grabbed(self):
+        big = self.canvas.add_object(ShapeObject("Rectangle", 120, 90, layer_id=self.outline, x_mm=20, y_mm=20))
+        small = self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=self.outline, x_mm=60, y_mm=50))
+        self.assertIs(self.canvas.object_enclosing(self.at(70, 60)), small)
+        self.assertIs(self.canvas.object_enclosing(self.at(30, 30)), big)
+
+    def test_a_trait_still_wins_over_an_inside(self):
+        outer = self.canvas.add_object(ShapeObject("Rectangle", 100, 80, layer_id=self.outline, x_mm=20, y_mm=20))
+        inner = self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=self.outline, x_mm=60, y_mm=50))
+        self.assertIs(self.canvas.object_at(self.at(60, 60)), inner)            # sur le trait de l'objet intérieur
+        self.click(60, 60)
+        self.assertEqual([it.obj for it in self.canvas.items.selected()], [inner.obj])
+        self.assertIsNotNone(outer)
+
+    def test_a_contour_covering_most_of_the_plate_is_not_grabbed_inside(self):
+        """Un grand contour (la planche) laisse le cadre de sélection partir de son intérieur."""
+        self.canvas.add_object(ShapeObject("Rectangle", 280, 180, layer_id=self.outline, x_mm=10, y_mm=10))
+        self.assertIsNone(self.canvas.object_enclosing(self.at(150, 100)))
+
+    def test_an_open_path_is_not_grabbed_inside(self):
+        path = QPainterPath()
+        path.moveTo(0, 0)
+        path.lineTo(30, 0)
+        path.lineTo(30, 30)
+        item = self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.outline,
+                                                    x_mm=50, y_mm=50))
+        self.assertIsNone(self.canvas.object_enclosing(self.at(60, 70)))
+        self.assertIsNotNone(item)
+
     def test_middle_button_pans_the_view(self):
         bar = self.canvas.horizontalScrollBar()
         before = bar.value()
