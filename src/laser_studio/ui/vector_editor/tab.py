@@ -819,6 +819,15 @@ class VectorEditorTab(QWidget):
         self.camera_toggle.setChecked(shown)
         self.camera_toggle.blockSignals(blocked)
 
+    def set_camera_correction(self, summary):
+        """Réglages du fond caméra en cours (« 5 mm · X +2.25 · Y +1.7 ») dans le menu Affichage et les infobulles :
+        on voit ce qui est appliqué sans rouvrir la fenêtre."""
+        self.camera_settings.setText(f"{tr('ui.vector_camera_settings')}  ({summary})")
+        for action, key in ((self.camera_refresh, "ui.vector_camera_refresh_tip"),
+                            (self.camera_toggle, "ui.vector_camera_toggle_tip")):
+            tip = tr(key) + (f" ({CAMERA_REFRESH_KEY})" if action is self.camera_refresh else "")
+            action.setToolTip(f"{tip}\n{summary}")
+
     def show_nodes_toolbar(self, active):
         """Barre des nœuds visible pendant l'édition des nœuds (canvas.nodes_mode_changed)."""
         self.nodes_toolbar.setVisible(active)

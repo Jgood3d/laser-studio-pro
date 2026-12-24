@@ -5,6 +5,7 @@ appels, les messages utilisateur et les signaux vers l'interface.
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 
 import numpy as np
@@ -46,6 +47,7 @@ class CameraController(QObject):
     SETTINGS_KEY = "camera/active_device_id"
     THICKNESS_KEY = "camera/overlay_thickness_mm"
     OFFSET_KEYS = ("camera/overlay_offset_x_mm", "camera/overlay_offset_y_mm")
+    PRESETS_KEY = "camera/overlay_offset_presets"     # JSON : {"5": [x, y], …}, une correction par épaisseur entière
 
     def __init__(
         self,
@@ -80,6 +82,7 @@ class CameraController(QObject):
         self._remote_capture = remote_capture
         self._px_per_mm = px_per_mm
         self._editor = editor
+        self.last_overlay_status = ""             # message du dernier fond posé (épaisseur, décalage corrigé…)
         self._profile: CameraProfile | None = None
         self._load_active_profile()
 
@@ -210,6 +213,26 @@ class CameraController(QObject):
         for key, value in zip(self.OFFSET_KEYS, (x_mm, y_mm)):
             prefs.set(key, float(value))
 
+    def overlay_summary(self) -> str:
+        """Réglages du fond caméra en une ligne, pour les voir sans ouvrir la fenêtre : « 5 mm · X +2.25 · Y +1.7 »."""
+        thickness, (x, y) = self.overlay_thickness_mm, self.overlay_offset_mm
+        if abs(x) < 1e-9 and abs(y) < 1e-9:
+            return tr("camera.summary_none").format(t=f"{thickness:g}")
+        return tr("camera.summary").format(t=f"{thickness:g}", x=f"{x:+g}", y=f"{y:+g}")
+
+    def overlay_offset_presets(self) -> dict[int, tuple[float, float]]:
+        """Corrections du décalage mémorisées par épaisseur de pièce entière (mm) : {5: (2.25, 1.7), …}."""
+        raw = app_preferences().get(self.PRESETS_KEY)
+        try:
+            data = json.loads(raw) if raw else {}
+            return {int(mm): (float(xy[0]), float(xy[1])) for mm, xy in data.items()}
+        except (TypeError, ValueError, IndexError, AttributeError):
+            return {}
+
+    def set_overlay_offset_presets(self, presets: dict[int, tuple[float, float]]) -> None:
+        data = {str(int(mm)): [float(x), float(y)] for mm, (x, y) in presets.items()}
+        app_preferences().set(self.PRESETS_KEY, json.dumps(data, sort_keys=True))
+
     def refresh_overlay(self, thickness_mm: float | None = None,
                         offset_mm: tuple[float, float] | None = None) -> bool:
         """Capture → undistort → warp sur le lit → signal overlay_ready.
@@ -256,6 +279,7 @@ class CameraController(QObject):
                                  offset_mm=offset_mm)
         if any(abs(v) > 1e-9 for v in offset_mm):
             status += " " + tr("camera.status.overlay_offset").format(x=f"{offset_mm[0]:g}", y=f"{offset_mm[1]:g}")
+        self.last_overlay_status = status
         self.overlay_ready.emit(warped, bed_w, bed_h)
         self.status_changed.emit(status)
         return True
