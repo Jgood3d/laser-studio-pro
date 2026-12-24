@@ -1,0 +1,1 @@
+**« Gravure en relief » peut de nouveau être ajoutée à la barre d'outils.** L'action existait dans le menu Outils mais manquait au catalogue de Paramètres > Barre d'outils : elle n'y était pas proposée, et une barre qui la contenait la perdait au chargement. Elle est maintenant dans le groupe « Outils », après la vectorisation d'image.

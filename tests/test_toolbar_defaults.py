@@ -33,6 +33,12 @@ class ToolbarDefaultsTests(unittest.TestCase):
         changed = list(toolbar_config.OLD_DEFAULT_ACTIONS[:-1])           # ancienne barre sans le plein écran
         self.assertEqual(self.load(changed), changed)
 
+    def test_relief_can_be_put_in_the_bar(self):
+        """« Gravure en relief » doit être proposée dans Paramètres > Barre d'outils et gardée une fois ajoutée."""
+        self.assertIn("relief", toolbar_config.KNOWN_ACTION_IDS)
+        self.assertIsNotNone(toolbar_config.catalog_label("relief"))
+        self.assertEqual(self.load(["png2svg", "relief"]), ["png2svg", "relief"])
+
 
 if __name__ == "__main__":
     unittest.main()
