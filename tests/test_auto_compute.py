@@ -15,7 +15,6 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
 
 from laser_common.cancel import Cancelled, cancellable, checked, checkpoint          # noqa: E402
-from laser_studio.gcode import compute_time                                          # noqa: E402
 from laser_studio.gcode.raster_objects import RasterItem                             # noqa: E402
 from laser_studio.models import auto_state as au                                     # noqa: E402
 from laser_studio.models import launch_step as ls                                    # noqa: E402
@@ -43,20 +42,6 @@ class CancelTests(unittest.TestCase):
                 seen.append(item)
         self.assertEqual(seen, [1, 2, 0, 1])
         checkpoint()
-
-
-class ComputeTimeTests(unittest.TestCase):
-    def test_a_photo_is_long_and_a_plain_image_is_not(self):
-        params = mock.Mock(lines_mm=10.0, algo="Floyd-Steinberg")
-        alpha = np.full((300, 400), 255, np.uint8)
-        place = {"w_mm": 400.0, "h_mm": 300.0}
-        gray = RasterItem(np.full((300, 400), 128, np.uint8), alpha, **place)      # 12 Mpx de demi-teintes
-        black = RasterItem(np.zeros((300, 400), np.uint8), alpha, **place)
-        self.assertGreater(compute_time.compute_seconds({}, [gray], params), 60)
-        self.assertLess(compute_time.compute_seconds({}, [black], params), 1)
-
-    def test_this_pc_is_compared_to_the_one_of_the_measures(self):
-        self.assertGreater(compute_time.pc_slowness(), 0)
 
 
 if QApplication is not None:
@@ -225,25 +210,19 @@ class AutoTests(unittest.TestCase):
         self.open_page()                                                  # fin de la gravure
         self.assertEqual(len(self.workers), 1)
 
-    def test_too_long_waits_for_a_click(self):
+    def test_a_long_drawing_starts_by_itself_and_a_change_restarts_it(self):
+        """Une grande photo (12 Mpx de demi-teintes, longue à calculer) part quand même toute seule ; un réglage
+        changé pendant le calcul l'arrête et le relance après le délai."""
         job = self.make()
-        with mock.patch.object(job_module, "compute_seconds", return_value=40.0), \
-                mock.patch.object(job_module, "pc_slowness", return_value=2.0):
+        photo = RasterItem(np.full((300, 400), 128, np.uint8), np.full((300, 400), 255, np.uint8),
+                           w_mm=400.0, h_mm=300.0, affine=(1.0, 0.0, 0.0, -1.0, 50.0, 350.0))
+        with mock.patch.object(job_module, "extract_raster_items", return_value=[photo]):
             self.open_page()
-            self.assertEqual((self.workers, self.auto.state, job.too_long_s), ([], au.LONG, 80.0))
-            self.assertTrue(job.generate())                               # « Calculer le G-Code »
-            self.assertEqual(self.auto.state, au.COMPUTING)
-
-    def test_the_estimate_learns_from_the_real_durations(self):
-        job = self.make()
-        with mock.patch.object(job_module, "compute_seconds", return_value=2.0), \
-                mock.patch.object(job_module, "pc_slowness", return_value=1.0):
-            self.open_page()
-            job._started_at -= 30                                          # il dure, et l'utilisateur l'annule
-            self.auto.cancel()
+            self.assertEqual((len(self.workers), self.auto.state, job.problem), (1, au.COMPUTING, ("", "")))
             self.change(12)
+            self.assertEqual((self.workers[0].interrupted, len(self.workers)), (True, 1))     # attend le délai
             self.elapse()
-            self.assertEqual((len(self.workers), self.auto.state), (1, au.LONG))
+            self.assertEqual((len(self.workers), self.auto.state), (2, au.COMPUTING))
 
     def test_empty_drawing(self):
         self.make(drawn=False)
@@ -391,10 +370,10 @@ class LaunchBoxAutoTests(unittest.TestCase):
         from laser_studio.i18n import tr
         box = self.make()
         box.set_step(ls.CONNECT)
-        for state, note, button in ((au.COMPUTING, True, "launch.auto.cancel"), (au.LONG, True, "launch.compute"),
-                                    (au.CANCELLED, True, "launch.compute"), (au.QUESTION, False, "launch.compute"),
+        for state, note, button in ((au.COMPUTING, True, "launch.auto.cancel"), (au.CANCELLED, True, "launch.compute"),
+                                    (au.QUESTION, False, "launch.compute"),
                                     (au.BURNING, True, None), (au.EMPTY, True, None), (au.NONE, False, None)):
-            box.set_auto(state, 24.0)
+            box.set_auto(state)
             self.end_guards(box)
             with self.subTest(state=state):
                 self.assertEqual(box.auto_note.isHidden(), not note)
@@ -403,9 +382,8 @@ class LaunchBoxAutoTests(unittest.TestCase):
                 if button:
                     self.assertEqual(box.auto_button.text(), tr(button))
         box.set_step(ls.COMPUTE)                                          # le gros bouton le propose déjà
-        box.set_auto(au.LONG, 24.0)
+        box.set_auto(au.CANCELLED)
         self.assertTrue(box.auto_button.isHidden())
-        self.assertIn("24", box.auto_note.text())
 
     def test_a_short_calculation_does_not_make_the_block_blink(self):
         box = self.make()

@@ -12,7 +12,6 @@ résultats par signaux, que la fenêtre affiche.
     job.generate()
 """
 import dataclasses
-import time
 import traceback
 
 import numpy as np
@@ -23,7 +22,6 @@ from laser_studio.gcode.raster import image_overscan_margin, image_scan_angle
 from laser_studio.gcode.scan_frame import scan_margin
 from laser_studio.gcode.raster_objects import item_bounds, raster_extent, render_item, swept_row_lengths
 from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT
-from laser_studio.gcode.compute_time import compute_seconds, pc_slowness
 from laser_studio.gcode.params import JobParams
 from laser_studio.gcode.relief import CUT_SILHOUETTE, relief_cut_polygon
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode
@@ -59,8 +57,6 @@ CUT_POWER_RANGE = (0, 100)
 CUT_PASSES_RANGE = (0, 99)
 
 
-# Au-delà de cette durée estimée (secondes), le calcul automatique attend un clic sur « Calculer le G-Code ».
-AUTO_LIMIT_S = 10.0
 
 
 def _same_inputs(a, b):
@@ -172,13 +168,10 @@ class JobController(QObject):
         self._changed_meanwhile = False          # un réglage a changé pendant le calcul d'un relief
         # Calcul automatique (generate(auto=True)) : jamais de fenêtre, et la page affichée ne change pas.
         self.automatic = False
-        self.too_long_s = 0.0                    # durée estimée du calcul automatique refusé car trop long
         self.asking = False                      # le problème affiché est une question de ce calcul-là
         self._accepted = {}                      # réponses données aux questions du calcul, pour la session
         self._inputs = None                      # ce qui a servi au dernier G-Code du dessin (_same_inputs)
         self._starting = None                    # idem, pour le calcul en cours
-        self._slowness = None                    # lenteur du poste, corrigée par chaque calcul
-        self._expected_s = self._started_at = 0.0
         self._outdated = set()                   # G-Code remplacés alors qu'ils étaient périmés (is_stale)
         self.imported.connect(self.clear_problem)
         self.cleared.connect(self.clear_problem)
@@ -267,7 +260,6 @@ class JobController(QObject):
         self.automatic = False
         if not self.running:
             return False
-        self._learn(finished=False)
         worker = self.relief_worker if self.running == "relief" else self.worker
         self.running = ""
         self._new_ticket()
@@ -291,7 +283,7 @@ class JobController(QObject):
         # avant.
         self._ending = [old for old in self._ending if not old.isFinished()] + [worker]
         ticket = self._new_ticket()
-        self.running, self._changed_meanwhile, self._started_at = kind, False, time.monotonic()
+        self.running, self._changed_meanwhile = kind, False
         worker.finished.connect(lambda *result: self._finished(ticket, result))
         worker.progress.connect(lambda pct: self.progress.emit(pct) if ticket == self._ticket else None)
         worker.error.connect(lambda text: self._failed(ticket, text))
@@ -302,7 +294,6 @@ class JobController(QObject):
     def _finished(self, ticket, result):
         if ticket != self._ticket:
             return
-        self._learn(finished=True)
         kind, self.running = self.running, ""
         self.generated.emit(*result)                     # oublie le G-Code suivi…
         self._set_job_gcode(result[0])                   # … celui-ci est suivi, à jour
@@ -321,15 +312,6 @@ class JobController(QObject):
         log.error("Calcul automatique : %s", text)
         self.stopped.emit()
         self.report_problem(tr("gen.failed_body").format(error=text.split("\n", 1)[0]))
-
-    def _learn(self, finished):
-        """Corrige la lenteur du poste d'après un calcul du dessin : fini, sa durée réelle ; arrêté, au moins le temps
-        déjà passé."""
-        if self.running != "drawing" or self._expected_s < 0.5:          # trop court pour mesurer quelque chose
-            return
-        real = (time.monotonic() - self._started_at) / self._expected_s
-        if finished or real > self._slowness:
-            self._slowness = real
 
     # -- réglages de la gravure d'une image et de l'ancienne découpe SVG
 
@@ -485,10 +467,9 @@ class JobController(QObject):
 
         `auto` : calcul que l'utilisateur n'a pas demandé (controllers/auto_compute.py). Il n'ouvre aucune fenêtre :
         une question ou une erreur va dans le bloc Lancement (problem_changed), sauf une question à laquelle
-        l'utilisateur a déjà répondu pour la même situation. Trop long (AUTO_LIMIT_S), il ne démarre pas et
-        `too_long_s` donne sa durée estimée ; dessin inchangé depuis le dernier calcul, le G-Code redevient à jour
-        sans rien recalculer."""
-        self.too_long_s, self.asking = 0.0, False
+        l'utilisateur a déjà répondu pour la même situation. Il part quelle que soit sa durée ; dessin inchangé depuis
+        le dernier calcul, le G-Code redevient à jour sans rien recalculer."""
+        self.asking = False
         if self.running == "drawing":
             if self.automatic and not auto:              # ce calcul-là est déjà en cours : il devient demandé
                 self.automatic = False
@@ -702,12 +683,6 @@ class JobController(QObject):
         if self.automatic and self._stale and _same_inputs(self._inputs, self._starting):
             self._stale = False                          # changement annulé, ou sans effet sur la gravure
             self.gcode_stale_changed.emit(False)
-            return False
-        if self._slowness is None:
-            self._slowness = pc_slowness()
-        self._expected_s = compute_seconds(vector_layers_data, raster_items, params)
-        if self.automatic and self._expected_s * self._slowness > AUTO_LIMIT_S:
-            self.too_long_s = self._expected_s * self._slowness
             return False
         self.worker = AdvancedGCodeWorker(None, params, vector_layers_data,
                                           layer_colors=self.layers.colors_by_name(), raster_items=raster_items)

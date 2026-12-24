@@ -2280,12 +2280,6 @@ TEXTS = {
         "de": "Abbrechen",
         "es": "Cancelar",
     },
-    "launch.auto.long": {
-        "fr": "Dessin long à calculer (environ {duration}) : le calcul attend votre clic.",
-        "en": "This drawing takes long to calculate (about {duration}): the calculation waits for your click.",
-        "de": "Diese Zeichnung braucht lange zum Berechnen (etwa {duration}): Die Berechnung wartet auf Ihren Klick.",
-        "es": "Este dibujo tarda en calcularse (unos {duration}): el cálculo espera su clic.",
-    },
     "launch.auto.cancelled": {
         "fr": "Calcul annulé : il repartira tout seul au prochain changement.",
         "en": "Calculation cancelled: it will start again by itself at the next change.",

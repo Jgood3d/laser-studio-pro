@@ -189,7 +189,7 @@ le cadre **Affichage** de la colonne de droite.
 En tête de sa colonne de droite, le bloc **Lancement** a un seul bouton,
 dont le texte dit ce qu'il reste à faire : **Connecter**, **Origine**
 (seulement si la machine gère le homing et qu'il n'est pas fait),
-**Calculer l'aperçu** (le G-Code), **Cadrer**, puis
+**Calculer le G-Code**, **Cadrer**, puis
 **Lancer** ; pendant une gravure, **Pause** ou **Reprendre**, et
 **Déverrouiller** en cas d'alarme. Il fait exactement ce que font les
 boutons du panneau du bas, avec la même confirmation de sécurité avant de
@@ -212,8 +212,8 @@ remplir l'aperçu : il ne cadre, n'envoie et ne déplace jamais rien. Revenir
 sur **Graver** sans rien avoir changé ne recalcule rien, et un G-Code importé
 ou retouché à la main n'est jamais remplacé. Pendant le calcul, **Annuler**
 l'arrête aussitôt et garde le G-Code d'avant ; il ne repart alors qu'au
-prochain changement. Un dessin trop long à calculer (une grande photo, par
-exemple) attend un clic sur **Calculer l'aperçu**, avec sa durée estimée.
+prochain changement. Le calcul part quelle que soit sa durée, même pour une
+grande photo : la barre de progression le suit.
 Rien ne se calcule tout seul pendant une gravure. Un job interrompu qui
 attend sa reprise n'empêche pas le calcul : sa reprise garde le G-Code tel
 qu'il est parti. Une question du calcul (vitesse au-delà de la limite, tracés en

@@ -12,7 +12,7 @@ et le problème qui a arrêté le calcul, avec un bouton vers l'endroit où le r
     box.set_resume_second(True)                   # réglages changés depuis l'arrêt : reprise en second bouton
     box.resume_requested.connect(...)             # ce second bouton « Reprendre le job »
     box.set_problem(text, "grbl")                 # problème du calcul ; ("", "") l'efface
-    box.set_auto("long", 24.0)                    # calcul automatique (models/auto_state.py), durée estimée
+    box.set_auto("computing")                     # calcul automatique (models/auto_state.py)
     box.cancel_requested.connect(...)             # « Annuler » (le calcul)
     box.compute_requested.connect(...)            # « Calculer le G-Code »
     box.go_requested.connect(...)                 # bouton du problème : "prepare", "layers" ou "grbl"
@@ -21,7 +21,6 @@ from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout
 
 from laser_studio.i18n import tr
-from laser_studio.i18n.durations import duration_text
 from laser_studio.models import auto_state as au
 from laser_studio.models import launch_step as ls
 
@@ -143,13 +142,12 @@ class LaunchBox(QGroupBox):
         self.auto_button.setEnabled(True)
         self._show_auto()
 
-    def set_auto(self, state, seconds=0.0):
+    def set_auto(self, state):
         """État du calcul automatique (models/auto_state.py) : une phrase, et « Annuler » pendant le calcul ou
-        « Calculer le G-Code » quand il n'est pas parti. `seconds` : durée estimée d'un calcul trop long."""
+        « Calculer le G-Code » quand il n'est pas parti (annulé, question)."""
         self.auto_state = state
         if state:
-            self.auto_note.setText("" if state == au.QUESTION else tr(f"launch.auto.{state}").format(
-                duration=duration_text(seconds)))
+            self.auto_note.setText("" if state == au.QUESTION else tr(f"launch.auto.{state}"))
             self.auto_button.setText(tr("launch.auto.cancel" if state == au.COMPUTING else "launch.compute"))
             self.auto_button.setEnabled(False)
             self._auto_guard.start()
@@ -164,7 +162,7 @@ class LaunchBox(QGroupBox):
         said = {au.COMPUTING: ls.COMPUTING, au.EMPTY: ls.EMPTY}.get(state)
         self.auto_note.setVisible(state not in (au.NONE, au.QUESTION) and (said is None or said != self.step))
         self.auto_button.setVisible(state == au.COMPUTING or (
-            state in (au.LONG, au.CANCELLED, au.QUESTION) and self.step not in (ls.COMPUTE, ls.RECOMPUTE)))
+            state in (au.CANCELLED, au.QUESTION) and self.step not in (ls.COMPUTE, ls.RECOMPUTE)))
 
     def set_resume_pending(self, pending):
         """Un job interrompu sera proposé à la reprise après l'étape affichée : une note le dit, et « Passer

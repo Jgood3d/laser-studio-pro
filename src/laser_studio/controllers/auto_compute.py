@@ -5,11 +5,11 @@ Il part à l'ouverture de « Graver », puis un court instant après chaque chan
 calculer à chaque cran d'un réglage). Il ne part pas pendant une gravure (ce poste envoie ses lignes), pendant un autre
 calcul, sur un problème déjà affiché, ni après « Annuler » jusqu'au prochain changement. Un job interrompu qui attend sa
 reprise ne le bloque pas : la reprise garde le G-Code tel qu'il est parti (controllers/launch.py).
-Un dessin trop long à calculer attend un clic (JobController.generate(auto=True)). Un G-Code importé ou retouché à la
-main n'est jamais remplacé (JobController.needs_calculation).
+Il part quelle que soit sa durée, avec « Annuler » dans le bloc de lancement. Un G-Code importé ou retouché à la main
+n'est jamais remplacé (JobController.needs_calculation).
 
     auto = AutoComputeController(job, current_gcode=console.gcode, visible=tab.isVisible, burning=...)
-    auto.changed.connect(box.set_auto)                     # état et durée estimée, pour le bloc de lancement
+    auto.changed.connect(box.set_auto)                     # état, pour le bloc de lancement
     main_tabs.currentChanged.connect(auto.wake)
     box.cancel_requested.connect(auto.cancel)
 """
@@ -24,9 +24,9 @@ class AutoComputeController(QObject):
     """`job` : JobController ; `current_gcode()` : G-Code de la console ; `visible()` : « Graver » est affiché ;
     `burning()` : ce poste envoie une gravure.
 
-    Signal changed(état, durée estimée en secondes) : états de models/auto_state.py ; la durée ne sert qu'à LONG."""
+    Signal changed(état) : états de models/auto_state.py."""
 
-    changed = pyqtSignal(str, float)
+    changed = pyqtSignal(str)
 
     def __init__(self, job, *, current_gcode, visible, burning=lambda: False, parent=None):
         super().__init__(parent)
@@ -34,7 +34,7 @@ class AutoComputeController(QObject):
         self._current_gcode = current_gcode
         self._visible = visible
         self._burning = burning
-        self._refused = au.NONE            # pourquoi le calcul n'est pas parti : LONG, CANCELLED, QUESTION ou EMPTY
+        self._refused = au.NONE            # pourquoi le calcul n'est pas parti : CANCELLED, QUESTION ou EMPTY
         self.state = au.NONE
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -86,7 +86,7 @@ class AutoComputeController(QObject):
         state = self._compute_state()
         if state != self.state:
             self.state = state
-            self.changed.emit(state, self.job.too_long_s)
+            self.changed.emit(state)
 
     def _run(self):
         job = self.job
@@ -95,5 +95,5 @@ class AutoComputeController(QObject):
             if job.is_empty():
                 self._refused = au.EMPTY
             elif not job.generate(auto=True):
-                self._refused = au.LONG if job.too_long_s else au.QUESTION if job.asking else au.NONE
+                self._refused = au.QUESTION if job.asking else au.NONE
         self.refresh()
