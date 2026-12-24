@@ -20,10 +20,15 @@ def generator_error_text(prefix, error, generic_key=None):
         if generic_key is None:
             return tr(f"{prefix}.error") + f" ({error.code})"
         text = tr(generic_key)
-    info = error.info or {}
+    return format_numbers(text, **(error.info or {}))
+
+
+def format_numbers(text, **values):
+    """`text.format(**values)`, les nombres décimaux avec une virgule sauf en anglais ; le texte tel quel si la
+    traduction n'a pas les bons champs."""
     if get_current_language() != "en":
-        info = {k: _CommaNumber(v) if isinstance(v, float) else v for k, v in info.items()}
+        values = {k: _CommaNumber(v) if isinstance(v, float) else v for k, v in values.items()}
     try:
-        return text.format(**info)
+        return text.format(**values)
     except (KeyError, IndexError, ValueError):     # traduction sans les bons champs
         return text

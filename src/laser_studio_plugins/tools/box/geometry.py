@@ -9,7 +9,7 @@ Convention des repères (mm) — boîte posée sur le plan XY, vue de dessus :
     X vers la droite, Y vers l'arrière, Z vers le haut.
 Chaque panneau a un repère local (u, v) tel qu'on le voit DE L'EXTÉRIEUR de la
 boîte, haut du panneau vers le haut : un texte gravé en u -> droite, v -> haut
-se lit donc à l'endroit sur la face extérieure (voir panel_to_3d).
+se lit donc à l'endroit sur la face extérieure (voir model_3d.panel_mapping).
 
 Principe des encoches : chaque arête de la boîte est partagée par deux
 panneaux ; l'un porte les doigts (« mâle »), l'autre les fentes (« femelle »),
@@ -35,6 +35,8 @@ présents, elles s'emboîtent à mi-hauteur (assemblage « à moitié »).
 """
 import math
 from dataclasses import dataclass, field
+
+import numpy as np
 
 FACE_NAMES = ("bottom", "top", "front", "back", "left", "right")
 DEFAULT_PRIORITY = ("front", "back", "left", "right", "top", "bottom")
@@ -67,6 +69,7 @@ HINGE_SEGMENT = 20.0              # longueur visée d'une fente
 HINGE_BRIDGE = 4.0                # matière laissée entre deux fentes d'une rangée
 HINGE_MARGIN = 2.0                # matière laissée entre les fentes et le bord
 MAX_DIVIDERS = 20
+MAX_SIZE = 1000.0                 # plus grande dimension d'une boîte (mm) : au-delà, le calcul se compte en secondes
 MAX_HINGE = 100.0
 MAX_HINGES = 5                    # charnières à axe
 ARC_STEP_DEG = 10.0               # finesse des arcs des plaques de charnière
@@ -179,6 +182,8 @@ class BoxResult:
     motif: list = field(default_factory=list)    # contours gravés du papillon, coordonnées plateau
     index: list = field(default_factory=list)    # [(texte, x, y, hauteur)] numéros de pièce, coordonnées plateau
     magnets: tuple = ()               # (paires, diamètre) d'aimants à fournir
+    width: float = 0.0                # emprise totale de la disposition (layout_panels)
+    height: float = 0.0
 
     def face_panels(self):
         """{face: objet avec face_center()} : un panneau par face, y compris les faces portées par un
@@ -198,8 +203,6 @@ class _FaceView:
 
     def face_center(self):
         return self.panel.face_center(self.name)
-    width: float = 0.0                # emprise totale de la disposition
-    height: float = 0.0
 
 
 @dataclass
@@ -217,6 +220,27 @@ class BoxDecor:
     dx: float = 0.0
     dy: float = 0.0
 
+    def to_dict(self):
+        """Valeurs simples, pour les réglages gardés en JSON."""
+        return dict(vars(self))
+
+    @classmethod
+    def from_dict(cls, data):
+        """Décor relu des réglages : un BoxDecor, ou un dictionnaire dont les clés inconnues ou de mauvais type sont
+        ignorées ; None s'il est illisible ou sans face connue."""
+        if isinstance(data, cls):
+            return data
+        if not isinstance(data, dict) or data.get("face") not in FACE_NAMES:
+            return None
+        decor = cls(face=data["face"])
+        for key, default in vars(cls(face="front")).items():
+            value = data.get(key, default)
+            if isinstance(default, float) and isinstance(value, int) and not isinstance(value, bool):
+                value = float(value)
+            if key != "face" and type(value) is type(default):
+                setattr(decor, key, value)
+        return decor
+
 
 # ----------------------------------------------------------------------
 # Validation et nombre de doigts
@@ -229,10 +253,20 @@ def odd_finger_count(length, target):
     return max(n, 1)
 
 
+def inner_height_extra(p):
+    """Matière (mm) entre la hauteur extérieure et l'espace utile : le fond, et ce qui ferme le dessus. Boîte
+    ouverte : le fond seul ; couvercle posé : la plaque et son rebord ; coulissant : la plaque, posée au fond de sa
+    rainure, et le dessus des parois au-dessus d'elle."""
+    t = p.thickness
+    return {"none": t, "lip": 3 * t, "sliding": 3 * t + p.clearance}.get(lid_kind(p), 2 * t)
+
+
 def resolve_outer_dimensions(p):
+    """Cotes extérieures (X, Y, Z). En cotes intérieures, la hauteur saisie est l'espace vraiment utilisable sous
+    le couvercle (voir inner_height_extra)."""
     t = p.thickness
     if p.dimensions == "inner":
-        return p.width + 2 * t, p.depth + 2 * t, p.height + 2 * t
+        return p.width + 2 * t, p.depth + 2 * t, p.height + inner_height_extra(p)
     return p.width, p.depth, p.height
 
 
@@ -330,7 +364,7 @@ def _circle(cu, cv, radius, clockwise):
 
 def offset_polygon(poly, d):
     """Décale un contour anti-horaire de `d` mm vers l'extérieur (d < 0 : vers l'intérieur), angles vifs compris
-    (coin au point de rencontre des deux côtés décalés). Pour un contour orthogonal, identique à offset_orthogonal."""
+    (coin au point de rencontre des deux côtés décalés)."""
     n = len(poly)
     out = []
     for i in range(n):
@@ -671,7 +705,8 @@ def _label_spot(panel, size, text):
         return not any(a0 < q[0] < a1 and b0 < q[1] < b1 for loop in loops for q in loop)
 
     px, py = x0 + 0.25 * (x1 - x0), y0 + 0.3 * (y1 - y0)
-    step = 1.0
+    # Au millimètre sur un panneau ordinaire ; au plus ~100 pas par côté sur un grand (600 mm : +0,5 s sinon)
+    step = max(1.0, max(x1 - x0, y1 - y0) / 100.0)
     cands = []
     u = x0 + w / 2 + m
     while u <= x1 - w / 2 - m:
@@ -764,6 +799,8 @@ def validate(p):
     for label, value in (("X", W), ("Y", D), ("Z", H)):
         if value < minimum:
             raise BoxError("too_small", axis=label, value=value, minimum=minimum)
+        if value > MAX_SIZE + _EPS:
+            raise BoxError("too_large", axis=label, value=value, maximum=MAX_SIZE)
     if lid_kind(p) == "hinged" and (p.hinge_length < minimum - _EPS or p.hinge_length > MAX_HINGE):
         raise BoxError("hinge_length", value=p.hinge_length, minimum=minimum, maximum=MAX_HINGE)
     wall_h = min(wall_heights(p, H))
@@ -904,31 +941,22 @@ def rectilinear_loops(rects, removals=()):
     removals = [tuple(_snap(v) for v in r) for r in removals]
     xs = sorted({v for r in rects + removals for v in (r[0], r[2])})
     ys = sorted({v for r in rects + removals for v in (r[1], r[3])})
-    nx, ny = len(xs) - 1, len(ys) - 1
-
-    def inside(ix, iy):
-        if ix < 0 or iy < 0 or ix >= nx or iy >= ny:
-            return False
-        cx = (xs[ix] + xs[ix + 1]) / 2.0
-        cy = (ys[iy] + ys[iy + 1]) / 2.0
-        if not any(x0 < cx < x1 and y0 < cy < y1 for x0, y0, x1, y1 in rects):
-            return False
-        return not any(x0 < cx < x1 and y0 < cy < y1 for x0, y0, x1, y1 in removals)
-
+    # Grille des cellules remplies, peinte rectangle par rectangle (les bords sont dans xs / ys) : le coût suit
+    # la surface des rectangles, et non plus (cellules x rectangles) quand chaque cellule les testait tous.
+    col = {v: i for i, v in enumerate(xs)}
+    row = {v: i for i, v in enumerate(ys)}
+    filled = np.zeros((len(xs) + 1, len(ys) + 1), dtype=bool)        # une cellule vide tout autour
+    for value, group in ((True, rects), (False, removals)):
+        for x0, y0, x1, y1 in group:
+            filled[col[x0] + 1:col[x1] + 1, row[y0] + 1:row[y1] + 1] = value
+    inner = filled[1:-1, 1:-1]
     edges = {}
-    for ix in range(nx):
-        for iy in range(ny):
-            if not inside(ix, iy):
-                continue
-            x0, x1, y0, y1 = xs[ix], xs[ix + 1], ys[iy], ys[iy + 1]
-            if not inside(ix, iy - 1):
-                edges.setdefault((x0, y0), []).append((x1, y0))
-            if not inside(ix + 1, iy):
-                edges.setdefault((x1, y0), []).append((x1, y1))
-            if not inside(ix, iy + 1):
-                edges.setdefault((x1, y1), []).append((x0, y1))
-            if not inside(ix - 1, iy):
-                edges.setdefault((x0, y1), []).append((x0, y0))
+    # Arêtes de frontière, matière à gauche : bas (cellule vide dessous), droite, haut, gauche.
+    for empty, start, end in ((~filled[1:-1, :-2], (0, 0), (1, 0)), (~filled[2:, 1:-1], (1, 0), (1, 1)),
+                              (~filled[1:-1, 2:], (1, 1), (0, 1)), (~filled[:-2, 1:-1], (0, 1), (0, 0))):
+        for ix, iy in zip(*np.nonzero(inner & empty)):
+            a = (xs[ix + start[0]], ys[iy + start[1]])
+            edges.setdefault(a, []).append((xs[ix + end[0]], ys[iy + end[1]]))
     if not edges:
         raise BoxError("empty_panel")
     loops = []
@@ -952,29 +980,6 @@ def rectilinear_loops(rects, removals=()):
     return loops
 
 
-def rectilinear_outline(a, b, removals):
-    """Contour (anti-horaire) du rectangle [0,a]x[0,b] privé de rectangles `removals` (un seul contour)."""
-    loops = rectilinear_loops([(0.0, 0.0, a, b)], removals)
-    if len(loops) != 1:
-        raise BoxError("several_outlines")
-    return loops[0]
-
-
-def offset_orthogonal(poly, d):
-    """Décale un contour orthogonal anti-horaire de `d` mm vers l'extérieur (d < 0 : vers l'intérieur)."""
-    n = len(poly)
-    out = []
-    for i in range(n):
-        p0, p1, p2 = poly[i - 1], poly[i], poly[(i + 1) % n]
-        e1 = (p1[0] - p0[0], p1[1] - p0[1])
-        e2 = (p2[0] - p1[0], p2[1] - p1[1])
-        l1, l2 = math.hypot(*e1), math.hypot(*e2)
-        n1 = (e1[1] / l1, -e1[0] / l1)       # normale sortante d'un contour anti-horaire
-        n2 = (e2[1] / l2, -e2[0] / l2)
-        out.append((p1[0] + d * (n1[0] + n2[0]), p1[1] + d * (n1[1] + n2[1])))
-    return out
-
-
 def polygon_area(poly):
     s = 0.0
     for i in range(len(poly)):
@@ -996,9 +1001,9 @@ def _make_panel(name, a, b, kerf, rects=None, removals=()):
     outline = outers[0]
     holes = [loop for loop in loops if polygon_area(loop) < 0]
     half = kerf / 2.0
-    cut = offset_orthogonal(outline, half) if kerf > 0 else list(outline)
+    cut = offset_polygon(outline, half) if kerf > 0 else list(outline)
     # Matière à gauche : « vers l'extérieur de la matière » = vers le centre du trou, qui rétrécit.
-    cut_holes = [offset_orthogonal(h, half) if kerf > 0 else list(h) for h in holes]
+    cut_holes = [offset_polygon(h, half) if kerf > 0 else list(h) for h in holes]
     return Panel(name=name, width=a, height=b, outline=outline, cut=cut, holes=cut_holes)
 
 
@@ -1286,26 +1291,6 @@ def layout_panels(result, gap=3.0, max_width=0.0):
         total_w = max(total_w, x - gap)
     result.width = total_w
     result.height = y + row_h
-
-
-def panel_to_3d(name, u, v, outer, thickness, depth_fraction=0.5):
-    """Point 3D (x, y, z) correspondant au point (u, v) du panneau `name`, au milieu de son épaisseur."""
-    W, D, H = outer
-    t = thickness
-    w = t * depth_fraction
-    if name == "front":
-        return u, w, v
-    if name == "back":
-        return W - u, D - t + w, v
-    if name == "left":
-        return w, D - u, v
-    if name == "right":
-        return W - t + w, u, v
-    if name == "top":
-        return u, v, H - t + w
-    if name == "bottom":
-        return W - u, v, w
-    raise KeyError(name)
 
 
 def describe(result):

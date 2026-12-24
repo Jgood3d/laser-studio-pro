@@ -140,11 +140,11 @@ quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), 
 (objet image d'un fichier, fait comme l'import d'image de l'éditeur, en (0, 0), pas encore posé : le passer à
 `import_objects` avec les pièces, une seule étape d'annulation ; None si illisible), `sheet_default()`,
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
-`nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
+`select(éléments)` (sélectionne les éléments posés), `nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
 `sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
 `compound_path_object`, `group_piece_image`, `polygon_path`, `get_logger`, `MODE_CUT`, `MODE_FILL`,
-`generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
+`generator_error_text`, `format_numbers(texte, **valeurs)` (nombres à virgule sauf en anglais), `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
 `get_current_language`, `image_file_preview(chemin, bed_w, bed_h, max_px)` (QImage réduite d'un fichier
 image et sa taille en mm à l'import ; à appeler dans un fil à part, par exemple un `BackgroundPreview`),
 `image_file_filter()` (filtre des images que l'import de l'éditeur ouvre).
@@ -204,7 +204,7 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
   et `PreviewPane` (zone d'aperçu commune, voir plus bas), `zoom_shortcuts`
   (Ctrl++ / Ctrl+- d'un aperçu, comme dans « Graver ») et `ui/widgets/form_controls.py` :
   `Section` (section repliable ; l'outil garde l'état replié dans ses réglages),
-  `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox) et `with_slider`
+  `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox ; `columns=3` : en grille) et `with_slider`
   (curseur à côté d'un champ numérique).
 
 ### Contrat de page : pas de boutons dans la page
@@ -237,7 +237,7 @@ def reset_settings(self):        # « Réinitialiser » ; absente : bouton gris�
   `changed` que si une valeur change ;
 - valeurs par défaut de « Réinitialiser » : un dictionnaire `DEFAULTS` ou
   `DEFAULT_SETTINGS` du module, avec un test qui vérifie qu'il est égal aux
-  réglages d'une page neuve (`test_box_dialog_smoke`, `test_ornament_dialog`).
+  réglages d'une page neuve (`test_box_dialog`, `test_ornament_dialog`).
 
 Tous les outils suivent ce contrat (`tests/test_tool_plugins.py` vérifie
 `page_state` et l'absence de OK / Annuler). L'ancien chemin (OK caché par la
@@ -271,7 +271,7 @@ self.pane.busy_shown.connect(self._refresh_status)   # « Calcul… » seulement
 self.pane.size_label.setText("80,0 × 40,0 mm")       # ligne discrète sous l'aperçu
 ```
 
-Le puzzle et le porte-clés s'en servent ; la boule, le dessous de verre et la
+Le puzzle, le porte-clés et la boîte s'en servent ; la boule, le dessous de verre et la
 guirlande y passeront à leur refonte (avec `BackgroundPreview`). Fond d'un
 aperçu : `theme_color("canvas", "#1a1d24")`, jamais une couleur écrite en dur.
 

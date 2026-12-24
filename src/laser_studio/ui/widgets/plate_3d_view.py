@@ -34,10 +34,14 @@ def texture_from_pil(texture):
 
 
 class Plate3DView(QWidget):
-    """Rendu 3D ; `set_faces()` fournit la pièce (`plate_3d.keychain_faces`, `ornament_faces`…)."""
+    """Rendu 3D ; `set_faces()` fournit la pièce (`plate_3d.keychain_faces`, `ornament_faces`…). `order` (ordre de
+    dessin des faces) et `grain` (veinage d'une face) : ceux des plaques par défaut ; la boîte, assemblée de
+    plaques debout, donne les siens (`view_3d.visible_faces`)."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, order=None, grain=None):
         super().__init__(parent)
+        self._order = order or plate_3d.visible_faces
+        self._grain = grain or plate_3d.grain_lines
         self.faces = []
         self._message = ""
         self._material = view_3d.DEFAULT_MATERIAL
@@ -48,9 +52,11 @@ class Plate3DView(QWidget):
         self.setMinimumSize(320, 280)
 
     # ------------------------------------------------------------------
-    def set_faces(self, faces):
+    def set_faces(self, faces, extent=None):
+        """`extent` : (centre, rayon) à garder, pour que l'échelle ne bouge pas quand la pièce change de forme
+        (couvercle qui s'ouvre) ; sans : celui des faces."""
         self.faces, self._message = list(faces), ""
-        self._centre, self._radius = plate_3d.extent(self.faces)
+        self._centre, self._radius = extent or plate_3d.extent(self.faces)
         self.update()
 
     def set_texture(self, image, width_mm=0.0, height_mm=0.0, x0=0.0, y0=0.0):
@@ -131,7 +137,7 @@ class Plate3DView(QWidget):
         def screen(point):
             return QPointF(mid_x + (point[0] - cx) * scale, mid_y - (point[1] - cy) * scale)
 
-        for face, pts, holes, shade in plate_3d.visible_faces(self.faces, self._yaw, self._pitch):
+        for face, pts, holes, shade in self._order(self.faces, self._yaw, self._pitch):
             path = QPainterPath()
             for loop in [pts] + holes:
                 path.moveTo(screen(loop[0]))
@@ -139,7 +145,8 @@ class Plate3DView(QWidget):
                     path.lineTo(screen(q))
                 path.closeSubpath()
             path.setFillRule(Qt.FillRule.OddEvenFill)
-            engraved = face.kind == "engrave"
+            body = getattr(face, "kind", "body") == "body"      # les faces de la boîte n'ont pas de « kind »
+            engraved = not body
             fill = QColor(*(min(255, int(c * shade)) for c in (burnt if engraved else base)))
             if engraved:
                 painter.setPen(Qt.PenStyle.NoPen)
@@ -149,7 +156,7 @@ class Plate3DView(QWidget):
             painter.drawPath(path)
             if grain > 0.0:
                 self._draw_grain(painter, path, face, grain, fill, screen)
-            if self._texture is not None and face.kind == "body" and face.normal[2] > 0.5:
+            if self._texture is not None and body and face.normal[2] > 0.5:
                 self._draw_texture(painter, path, face.points[0][2], screen)
 
     def _draw_texture(self, painter, path, z, screen):
@@ -174,7 +181,7 @@ class Plate3DView(QWidget):
 
     def _draw_grain(self, painter, path, face, grain, fill, screen):
         """Veinage : fines lignes parallèles au fil du bois, limitées à la face."""
-        lines = plate_3d.grain_lines(face, grain)
+        lines = self._grain(face, grain)
         if not lines:
             return
         red, green, blue, _alpha = fill.getRgb()

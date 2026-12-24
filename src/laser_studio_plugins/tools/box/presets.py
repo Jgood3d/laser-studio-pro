@@ -11,6 +11,9 @@ _PROJECT_KEYS = ("cut_layer", "engrave_layer", "decors")
 
 # Préréglages fournis : clé -> réglages (le nom affiché vient des traductions `box.preset_<clé>`).
 BUILTIN = {
+    # la boîte d'une page neuve : le reste vient des réglages par défaut de la fenêtre
+    "simple": {"dimensions": "outer", "width": 100.0, "depth": 70.0, "height": 50.0, "thickness": 3.0,
+               "lid_type": "finger"},
     "jewelry": {"dimensions": "outer", "width": 120.0, "depth": 80.0, "height": 50.0, "thickness": 3.0,
                 "lid_type": "pinned", "hinge_style": "butterfly", "pin_through": True, "dividers_x": 1,
                 "dividers_y": 0, "magnets": True, "magnet_count": 2, "engrave_motif": True,

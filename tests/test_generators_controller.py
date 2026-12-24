@@ -107,7 +107,7 @@ class GeneratorsTests(unittest.TestCase):
         self.generators.open_generators("box")
         self.assertEqual(len(self.document.objects), 5)                 # boîte ouverte : 5 faces
         self.assertEqual(self.generators.settings["box"], {"w": 60})
-        self.assertEqual(self.dialogs.kinds(), ["info"])
+        self.assertEqual(self.dialogs.kinds(), ["notify"])               # message de fin sans fenêtre à fermer
 
     def test_box_error_is_translated(self):
         params = box_generator.BoxParams(width=60, depth=40, height=30, thickness=-1)

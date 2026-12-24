@@ -1,0 +1,2 @@
+**Boîte : les décors se modifient sur place et se placent à la souris.** Plus d'étape « Ajouter ce décor » : « + Texte » crée une ligne où l'on tape le texte, qui n'est donc plus perdu ; « + Image SVG… » ajoute un dessin. La face se choisit dans la liste ou d'un clic dans le plan de découpe, et le décor se glisse dans l'aperçu (les champs X / Y restent pour la précision). Un décor posé sur une face absente est signalé sous l'aperçu.
+Code : `tools/box/dialog.py`, `tools/box/preview.py`. Tests : `test_box_dialog.py`.

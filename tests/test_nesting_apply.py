@@ -190,7 +190,7 @@ class RigidGroupTests(unittest.TestCase):
         self.assertEqual((big.x_mm, big.y_mm), (7, 8))
 
 
-from test_box_dialog_smoke import fake_widgets_module  # noqa: E402
+from fake_qt_widgets import fake_widgets_module  # noqa: E402
 
 
 def load_dialog():
