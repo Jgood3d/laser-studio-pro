@@ -15,58 +15,12 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from laser_studio_plugins.tools.box import geometry as bg
+# (u, v, f) -> (x, y, z) d'un panneau : celle de l'aperçu 3D, pour vérifier la boîte telle qu'elle est montrée
+from laser_studio_plugins.tools.box.model_3d import panel_mapping as _mapping
 
 EPS = 1e-6
 
 
-# ----------------------------------------------------------------------
-# Passage d'un panneau (u, v, profondeur) à l'espace 3D
-# ----------------------------------------------------------------------
-def _mapping(name, p, result):
-    """Fonction (u, v, f) -> (x, y, z), f = fraction d'épaisseur 0..1 (de l'extérieur vers l'intérieur
-    pour les parois ; de bas en haut pour les plaques horizontales)."""
-    W, D, H = result.outer
-    t, cl = p.thickness, p.clearance
-    kind = bg.lid_kind(p)
-    half = cl / 2.0
-    if name == "front":
-        return lambda u, v, f: (u, f * t, v)
-    if name == "back":
-        return lambda u, v, f: (W - u, D - t + f * t, v)
-    if name == "left":
-        return lambda u, v, f: (f * t, D - u, v)
-    if name == "right":
-        return lambda u, v, f: (W - t + f * t, u, v)
-    if name == "bottom":
-        return lambda u, v, f: (W - u, v, f * t)
-    if name == "top":
-        if kind == "sliding":
-            _, front_h = bg.wall_heights(p, H)
-            return lambda u, v, f: (half + u, v, front_h + half + f * t)
-        return lambda u, v, f: (u, v, H - t + f * t)
-    if name == "lip":
-        return lambda u, v, f: (t + half + u, t + half + v, H - 2 * t + f * t)
-    if name.startswith("hinge"):                       # plaque de charnière à axe : plan YZ, hinge<i>_<j>
-        i, j = (int(x) - 1 for x in name[len("hinge"):].split("_"))
-        x0 = bg.pin_hinge_columns(p, W)[i][j][0]
-        return lambda u, v, f: (x0 + f * t, u, v)
-    # plaques d'aimant : plan XY, sous le couvercle (lid) / sur la façade (wall)
-    if name.startswith("magnet_"):
-        kind, number = name[len("magnet_"):].rstrip("0123456789"), int(name[len("magnet_"):].lstrip("lidwa"))
-        s_, xs = bg.magnet_layout(p, W)
-        x0 = xs[number - 1] - s_ / 2.0
-        if kind == "lid":
-            return lambda u, v, f: (x0 + u, t + half + v, H - 2 * t + f * t)
-        return lambda u, v, f: (x0 + u, t + v, H - 3 * t + f * t)
-    if name.startswith("divider_x"):
-        k = int(name[len("divider_x"):]) - 1
-        pos = bg.divider_positions(W, int(p.dividers_x), t)[k]
-        return lambda u, v, f: (pos + f * t, u, v)
-    if name.startswith("divider_y"):
-        k = int(name[len("divider_y"):]) - 1
-        pos = bg.divider_positions(D, int(p.dividers_y), t)[k]
-        return lambda u, v, f: (u, pos + f * t, v)
-    raise KeyError(name)
 
 
 def _inside(poly, x, y):
@@ -352,7 +306,27 @@ class LidTypeTests(unittest.TestCase):
     def test_inner_dimensions_with_lid_types(self):
         for kind in ("lip", "sliding"):
             result = bg.build_box(make(dimensions="inner", lid_type=kind))
-            self.assertEqual(result.outer, (106.0, 76.0, 56.0))
+            self.assertEqual(result.outer[:2], (106.0, 76.0))
+
+    def test_inner_height_is_the_usable_space_under_each_lid(self):
+        """Cotes intérieures : du dessus du fond au-dessous de la plus basse pièce qui ferme la boîte (plaque,
+        rebord, plaque coulissante posée au fond de sa rainure), mesuré sur la boîte montée de l'aperçu 3D."""
+        for kind in bg.LID_TYPES:
+            p = make(dimensions="inner", lid_type="finger" if kind == "none" else kind, lid=kind != "none",
+                     height=50.0, clearance=0.1)
+            result = bg.build_box(p)
+            W, D, H = result.outer
+            t = p.thickness
+            self.assertEqual((W, D), (106.0, 76.0))
+            lows = [H if kind == "none" else H - t]          # dessus des parois (ouverte) ou dessous du dessus fixe
+            for panel in result.panels:
+                if panel.name in ("top", "lip") or panel.name.startswith("magnet_lid"):
+                    fn = _mapping(panel.name, p, result)
+                    lows.append(min(fn(u, v, 0.0)[2] for u, v in panel.outline))
+            if kind == "sliding":
+                lows.append(bg.wall_heights(p, H)[1])        # la plaque peut descendre au fond de la rainure
+            usable = min(lows) - t
+            self.assertAlmostEqual(usable, 50.0, places=6, msg=kind)
 
 
 class HingedLidTests(unittest.TestCase):
@@ -817,9 +791,9 @@ class OutlineTests(unittest.TestCase):
         self.assertAlmostEqual(areas[0], -9.0)
         self.assertAlmostEqual(areas[1], 100.0)
 
-    def test_outline_wrapper_still_rejects_several_outlines(self):
+    def test_a_panel_cut_in_two_is_refused(self):
         with self.assertRaises(bg.BoxError) as ctx:
-            bg.rectilinear_outline(10, 10, [(3, 3, 6, 6)])
+            bg._make_panel("front", 10, 10, 0.0, removals=[(3, 0, 6, 10)])
         self.assertEqual(ctx.exception.code, "several_outlines")
 
     def test_touching_hole_is_pinched(self):
@@ -1115,3 +1089,28 @@ class VariableDividersAndFeetTests(unittest.TestCase):
             with self.assertRaises(bg.BoxError) as ctx:
                 bg.build_box(make(feet=True, **kw))
             self.assertEqual(ctx.exception.code, code)
+
+
+class LimitsAndDecorTests(unittest.TestCase):
+    def test_a_box_larger_than_the_limit_is_refused(self):
+        with self.assertRaises(bg.BoxError) as ctx:
+            bg.build_box(make(width=bg.MAX_SIZE + 1))
+        self.assertEqual((ctx.exception.code, ctx.exception.info["axis"]), ("too_large", "X"))
+        self.assertEqual(bg.build_box(make(width=bg.MAX_SIZE)).outer[0], bg.MAX_SIZE)
+
+    def test_many_dividers_are_computed_quickly(self):
+        """Cloisons 20 x 20 sur 300 mm : 4 s avant le calcul par grille, ~0,15 s après (borne large pour une
+        machine lente)."""
+        import time
+        start = time.perf_counter()
+        result = bg.build_box(make(width=300.0, depth=300.0, dividers_x=20, dividers_y=20, max_width=380.0))
+        self.assertLess(time.perf_counter() - start, 2.0)
+        self.assertEqual(len(result.panels), 46)
+
+    def test_decors_round_trip_as_plain_values(self):
+        decor = bg.BoxDecor(face="top", text="Léa", size_mm=12.0, bold=True, dx=3.0)
+        self.assertEqual(bg.BoxDecor.from_dict(decor.to_dict()), decor)
+        damaged = bg.BoxDecor.from_dict({"face": "front", "size_mm": 9, "bold": "oui", "text": 5, "zzz": 1})
+        self.assertEqual((damaged.size_mm, damaged.bold, damaged.text), (9.0, False, ""))
+        self.assertIsNone(bg.BoxDecor.from_dict({"face": "dessous"}))
+        self.assertIsNone(bg.BoxDecor.from_dict("front"))

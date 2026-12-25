@@ -252,6 +252,52 @@ def _faces_of_slice(panel, fn, v0, v1, after, after_vec):
 # ----------------------------------------------------------------------
 # Modèle complet
 # ----------------------------------------------------------------------
+_GRAIN_STEP = 2.2                       # écart des lignes du veinage (mm)
+_MIN_GRAIN_AREA = 60.0                  # mm² : sous cette taille (tranches), le veinage ne se verrait pas
+
+
+def extent(faces):
+    """(centre (x, y, z), rayon) d'une sphère qui contient toutes les faces : passée à la vue, l'échelle ne change
+    plus quand on tourne la vue, qu'on ouvre le couvercle ou qu'on éclate la boîte."""
+    pts = [q for face in faces for q in face.points]
+    if not pts:
+        return (0.0, 0.0, 0.0), 1.0
+    lo = [min(q[i] for q in pts) for i in range(3)]
+    hi = [max(q[i] for q in pts) for i in range(3)]
+    centre = tuple((a + b) / 2.0 for a, b in zip(lo, hi))
+    return centre, max(max(math.dist(centre, q) for q in pts), 1.0)
+
+
+def grain_lines(face, grain):
+    """Veinage d'une face de la boîte, pour Plate3DView : [(point 3D, point 3D, opacité 0..255)], lignes parallèles
+    au plus long côté de la face (le fil du bois suit la longueur de la planche), un peu irrégulières. Rien pour
+    une tranche ou un matériau uni."""
+    pts = face.points
+    if grain <= 0.0 or len(pts) < 3:
+        return []
+    a, b = max(zip(pts, pts[1:] + pts[:1]), key=lambda edge: math.dist(*edge))
+    along = _unit(tuple(q - p for p, q in zip(a, b)))
+    n = _unit(face.normal)
+    across = _unit((n[1] * along[2] - n[2] * along[1], n[2] * along[0] - n[0] * along[2],
+                    n[0] * along[1] - n[1] * along[0]))
+    us = [sum(q[i] * along[i] for i in range(3)) for q in pts]
+    ws = [sum(q[i] * across[i] for i in range(3)) for q in pts]
+    u0, u1, w0, w1 = min(us), max(us), min(ws), max(ws)
+    if (u1 - u0) * (w1 - w0) < _MIN_GRAIN_AREA:
+        return []
+    depth = sum(pts[0][i] * n[i] for i in range(3))                 # plan de la face
+
+    def point(u, w):
+        return tuple(along[i] * u + across[i] * w + n[i] * depth for i in range(3))
+
+    lines = []
+    for i in range(int((w1 - w0) / _GRAIN_STEP) + 1):
+        w = w0 + i * _GRAIN_STEP + 0.35 * math.sin(i * 1.7) + 0.2 * math.sin(i * 0.43)
+        alpha = int(18 + 30 * grain * (0.5 + 0.5 * math.sin(i * 2.3 + 1.0)))
+        lines.append((point(u0, w), point(u1, w), alpha))
+    return lines
+
+
 def explode_faces(faces, centre, amount):
     """Écarte chaque pièce de `amount` mm du centre de la boîte, selon l'axe dominant de sa position
     (les cloisons, qui restent au centre, ne bougent pas)."""

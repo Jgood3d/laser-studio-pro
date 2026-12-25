@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from laser_studio.core.debug_log import get_logger
 from laser_studio.i18n import get_current_language, tr
-from laser_studio.i18n.errors import generator_error_text
+from laser_studio.i18n.errors import format_numbers, generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
 
 # Modules de l'application prêtés aux plugins, importés à la première demande (Qt, numpy, OpenCV…) :
@@ -46,7 +46,8 @@ LENT_MODULES = {
 
 __all__ = [
     "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group",
-    "compound_path_object", "font_choice", "generator_error_text", "get_current_language", "get_logger",
+    "compound_path_object", "font_choice", "format_numbers", "generator_error_text", "get_current_language",
+    "get_logger",
     "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
     "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects",
     "text_object", "tr", "ui_preferences", "user_data_dir", *LENT_MODULES,
@@ -142,6 +143,7 @@ class ToolContext:
     - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
     - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
       `set_job_offset(x, y)` les change ;
+    - `select(éléments)` : sélectionne les éléments posés (prêts pour l'imbrication) ;
     - `nest(éléments)` : sélectionne les éléments posés et ouvre l'imbrication ;
     - `layer_for_role(rôle)` : identifiant du calque de ce rôle (« cut », « engrave », « mark »), sinon du calque
       SVG par défaut.
@@ -194,10 +196,13 @@ class ToolContext:
     def set_job_offset(self, x, y):
         self._set_job_offset(x, y)
 
-    def nest(self, items):
+    def select(self, items):
         self.editor.canvas.scene_obj.clearSelection()
         for item in items:
             item.setSelected(True)
+
+    def nest(self, items):
+        self.select(items)
         self.layout.open_nesting()
 
     def layer_for_role(self, role):

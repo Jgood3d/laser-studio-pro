@@ -13,8 +13,9 @@ def _dialog(parent, layers, bed_w, bed_h, saved):
 
 
 def _choice(d):
+    # « Importer » reprend la boîte de l'aperçu, déjà calculée, si elle est à jour
     return SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), engrave_layer=d.engrave_layer_id(),
-                           decors=d.decors(), settings=d.settings())
+                           decors=d.decors(), settings=d.settings(), result=d.preview_result())
 
 
 PLUGIN = ToolPlugin("box", "ui.vector_box_generator", "menu.tools.box", "draw-cuboid",

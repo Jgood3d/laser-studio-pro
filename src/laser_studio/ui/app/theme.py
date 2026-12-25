@@ -1272,6 +1272,10 @@ def _shell_stylesheet(c: dict) -> str:
     QComboBox[error="true"], QComboBox[error="true"]:focus, QComboBox[error="true"]:hover {{
         border: 2px solid #d32f2f;
     }}
+    /* Raison de l'erreur, écrite sous le champ en cause (boîte) : même rouge. */
+    QLabel[error="true"] {{
+        color: #d32f2f;
+    }}
     """
 
 

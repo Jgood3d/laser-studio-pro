@@ -1,8 +1,8 @@
 """Briques des fenêtres de réglages (générateurs) : section repliable, choix en boutons côte à côte, curseur lié
 à un champ numérique. Prêtées aux plugins par plugin_ui."""
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QHBoxLayout, QPushButton, QSlider, QSpinBox, QToolButton,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QGridLayout, QHBoxLayout, QPushButton, QSlider, QSpinBox,
+                             QToolButton, QVBoxLayout, QWidget)
 
 SPIN_WIDTH = 104             # champ à droite d'un curseur (px)
 
@@ -48,19 +48,26 @@ class Section(QWidget):
 
 class ChoiceButtons(QWidget):
     """Choix exclusif en boutons côte à côte (au lieu d'une liste déroulante), lu comme une QComboBox :
-    `addItem(texte, donnée, infobulle)`, `currentData()`, `findData()`, `setCurrentIndex()`, `currentIndexChanged`."""
+    `addItem(texte, donnée, infobulle)`, `currentData()`, `findData()`, `setCurrentIndex()`, `currentIndexChanged`.
+    `columns` : boutons en grille de cette largeur, qui occupent toute la ligne (couvercles de la boîte) ; 0 : une
+    seule rangée, à gauche."""
 
     currentIndexChanged = pyqtSignal(int)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, columns=0):
         super().__init__(parent)
         self._data = []
+        self._columns = columns
         self._group = QButtonGroup(self)
         self._group.idToggled.connect(lambda index, checked: checked and self.currentIndexChanged.emit(index))
-        self._row = QHBoxLayout(self)
+        if columns:
+            self._row = QGridLayout(self)
+            self._row.setSpacing(4)
+        else:
+            self._row = QHBoxLayout(self)
+            self._row.setSpacing(0)
+            self._row.addStretch(1)
         self._row.setContentsMargins(0, 0, 0, 0)
-        self._row.setSpacing(0)
-        self._row.addStretch(1)
 
     def addItem(self, text, data, tip=""):
         button = QPushButton()                  # QPushButton : le thème colore celui qui est coché
@@ -68,7 +75,10 @@ class ChoiceButtons(QWidget):
         button.setToolTip(tip)
         button.setCheckable(True)
         self._group.addButton(button, len(self._data))
-        self._row.insertWidget(len(self._data), button)
+        if self._columns:
+            self._row.addWidget(button, len(self._data) // self._columns, len(self._data) % self._columns)
+        else:
+            self._row.insertWidget(len(self._data), button)
         self._data.append(data)
         if len(self._data) == 1:
             button.setChecked(True)
@@ -90,6 +100,10 @@ class ChoiceButtons(QWidget):
         button = self._group.button(index)
         if button is not None:
             button.setChecked(True)
+
+    def button(self, index):
+        """Le bouton n° `index` (infobulle, nom accessible…), ou None."""
+        return self._group.button(index)
 
 
 def with_slider(spin, scale=10):

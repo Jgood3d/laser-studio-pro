@@ -1,0 +1,2 @@
+**Boîte : la vue 3D est celle des autres générateurs.** Elle reprend la vue des plaques (rotation, molette, matière, export PNG) ; le veinage suit maintenant chaque planche dans l'espace, et l'échelle ne bouge plus quand on ouvre le couvercle ou qu'on éclate la boîte.
+Code : `ui/widgets/plate_3d_view.py` (`Plate3DView(order=…, grain=…)`, `set_faces(…, extent)`), `tools/box/model_3d.py` (`extent`, `grain_lines`) ; `tools/box/preview_3d.py` et le code mort de `geometry.py` retirés. Tests : `test_box_dialog.py`, `test_box_generator.py`.
