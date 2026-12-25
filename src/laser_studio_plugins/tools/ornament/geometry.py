@@ -65,13 +65,19 @@ FILL_ZONES = ("Haut et bas", "Haut", "Bas")
 CROWNS = ("Aucune", "Bois de renne")
 SUPPORTS = ("Barre", "Bandeau", "Aucun")  # Bandeau : une barre sous le prénom ET une au niveau du haut des lettres
 
-# Précision des cercles : l'écart à un vrai cercle reste sous 0,01 mm jusqu'à 400 mm de diamètre.
+# Précision des cercles : l'écart à un vrai cercle reste sous 0,03 mm jusqu'à 400 mm de diamètre.
 CIRCLE_POINTS = 180
 # Largeur de matière minimale d'un flocon ou d'une suspente que le laser tient sans casser (mm).
 MIN_STEM_MM = 1.2
 # Suspente d'un motif (le fil qui le relie à l'anneau) : largeur automatique, plus large que la tige d'un flocon.
 STEM_AUTO_MIN_MM = 2.0
 STEM_AUTO_RATIO = 0.12
+# Paroi autour du trou de la ficelle : jamais sous 1,8 mm, et 3 % du diamètre sur une grande boule (plus lourde).
+HOLE_WALL_MIN_MM = 1.8
+HOLE_WALL_RATIO = 0.03
+# Lettres trop petites pour tenir (découpées) ou pour se lire (gravées) : hauteur des majuscules, en mm.
+SMALL_CUT_LETTERS_MM = 4.0
+SMALL_ENGRAVED_LETTERS_MM = 3.0
 
 
 class OrnamentError(ValueError):
@@ -110,6 +116,7 @@ class OrnamentParams:
         fill="Aucun",
         fill_zone="Haut et bas",
         fill_pitch=6.0,
+        bridge=True,
     ):
         self.diameter = float(diameter)
         self.ring_width = float(ring_width)
@@ -144,6 +151,8 @@ class OrnamentParams:
         self.fill = fill
         self.fill_zone = fill_zone
         self.fill_pitch = float(fill_pitch)
+        # Prénom découpé : relier par des ponts les morceaux détachés (point d'un i, accent, tréma, trait d'union).
+        self.bridge = bool(bridge)
 
 
 class Flake:
@@ -174,6 +183,11 @@ class TextPlacement:
     def baseline(self):
         return self.ty
 
+    @property
+    def cap_height(self):
+        """Hauteur des majuscules en mm : la « Taille du prénom » des autres outils à texte."""
+        return self.scale * TEXT_CAP_REF
+
 
 class OrnamentGeometry:
     def __init__(self, params, radius, inner_radius):
@@ -195,7 +209,6 @@ class OrnamentGeometry:
         # se place entre les deux.
         self.upper_edge: float | None = None
         self.lower_edge: float | None = None
-        self.floating_name = False  # le prénom ne touche rien : il tomberait à la découpe
         self.engrave_text = False   # le prénom est gravé (sur la bande) au lieu d'être découpé
         self.band: Polygon | None = None            # bande pleine du prénom gravé
         self.band_span: tuple[float, float] | None = None  # (bas, haut) de la bande
@@ -313,12 +326,18 @@ def is_simple(points: Sequence[Point]) -> bool:
 # Accroche
 # ---------------------------------------------------------------------------------------------------------
 
+def hole_wall(params):
+    """Paroi de matière autour du trou de la ficelle (mm) : max(1,8 mm, 3 % du diamètre), et au moins la moitié
+    de l'anneau, pour que la petite boucle ne paraisse pas plus fine que lui."""
+    return max(HOLE_WALL_MIN_MM, HOLE_WALL_RATIO * params.diameter, params.ring_width * 0.5)
+
+
 def _hanger_shapes(params, radius):
     """(formes pleines, centre du trou) de l'accroche, ou ([], None)."""
     if params.hanger == "Aucun":
         return [], None
     hole_r = params.hole_diameter / 2.0
-    ring_r = hole_r + max(1.8, params.ring_width * 0.5)  # rayon extérieur de la petite boucle
+    ring_r = hole_r + hole_wall(params)  # rayon extérieur de la petite boucle
     shapes: list[Polygon] = []
     if params.hanger in ("Bouchon", "Capuchon"):
         wide = params.hanger == "Capuchon"
@@ -339,8 +358,7 @@ def _cap_slots(params, radius) -> list[Polygon]:
     """Les trois fentes verticales du capuchon (nervures), ou [] si le capuchon est trop petit pour les tenir."""
     if params.hanger != "Capuchon":
         return []
-    hole_r = params.hole_diameter / 2.0
-    ring_r = hole_r + max(1.8, params.ring_width * 0.5)
+    ring_r = params.hole_diameter / 2.0 + hole_wall(params)
     cap_w = max(params.diameter * 0.24, 2 * ring_r + 2.0)
     cap_h = params.diameter * 0.08
     slot_w, margin = 1.2, 1.0
@@ -389,6 +407,12 @@ def _stem_embed(size):
     """Profondeur dont la suspente s'enfonce dans le motif : assez pour sortir de la pointe fine du motif et
     s'ancrer là où il est plus large (au lieu d'un col étroit sous la suspente)."""
     return min(max(1.5, 0.12 * size), 3.0)
+
+
+def _pointed(params):
+    """Motif pendu par une pointe effilée (étoiles, flocon « Étoile ») : à quelques millimètres de la pointe, la
+    branche fait moins de MIN_STEM_MM ; la suspente doit descendre jusqu'au corps du motif."""
+    return params.motif == "Étoiles" or (params.motif == "Flocons" and params.flake_style == "Étoile")
 
 
 def _stem_shapes(x0, y0, x1, y1, w, r_in=None, r_out=None):
@@ -475,7 +499,9 @@ def _hanging_flakes(params, geo, rng):
         cy = top - hang - a
         geo.flakes.append(Flake(x, cy, a, 90.0, _radial_polygon(params, i, x, cy, a, 90.0)))
         # La suspente s'enfonce dans le flocon (ancrage) et de 1 mm dans l'anneau, où elle s'évase.
-        geo.solids += _stem_shapes(x, cy + a - _stem_embed(size), x, top + 1.0, stem, r_in, geo.radius)
+        # Ancrage : dans le corps du motif (son centre) pour une pointe effilée, sinon juste sous la pointe.
+        anchor = cy if _pointed(params) else cy + a - _stem_embed(size)
+        geo.solids += _stem_shapes(x, anchor, x, top + 1.0, stem, r_in, geo.radius)
         _note_edge(geo, upper=cy - a)
 
 
@@ -891,10 +917,6 @@ def build_ornament(params, text_bounds=None) -> OrnamentGeometry:
                     top = t.center_y + t.height / 2.0
                     geo.top_bar = rect_polygon(-radius, top - 0.7 * thick, radius, top + 0.3 * thick)
                     geo.solids.append(geo.top_bar)
-            else:
-                # Sans barre, le prénom ne tient que s'il touche l'anneau des deux côtés.
-                chord = 2.0 * math.sqrt(max(geo.inner_radius ** 2 - t.center_y ** 2, 0.0))
-                geo.floating_name = t.width < chord - 0.5
     if geo.name_block is None:
         c = params.name_offset if params.name_offset is not None else _auto_name_offset(params, radius)
         geo.name_block = (c - 0.12 * params.diameter, c + 0.12 * params.diameter)

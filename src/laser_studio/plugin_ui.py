@@ -13,11 +13,12 @@ texte, état ou erreur dans le pied commun) ; avec une méthode reset_settings()
 Une page qui le suit n'a pas de boutons à elle (voir ui/dialogs/generators/page_state.py).
 Plate3DView (vue 3D seule : rotation, molette, matière, export PNG ; ordre de dessin et veinage au choix, pour la
 boîte) et Plate3DPanel (la vue avec matière, épaisseur et export).
+warning_color(fond) : ambre des avertissements, lisible sur ce fond (aperçu : ce qui tombera à la découpe).
 ZoomablePreview (aperçu qui se zoome : boutons, molette, glisser, double-clic) et PreviewPane(aperçu) (légende en
 pastilles, zoom, ligne des dimensions, « Calcul… » différé) : la zone d'aperçu commune.
 """
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
-from laser_studio.ui.app.theme import theme_color
+from laser_studio.ui.app.theme import theme_color, warning_color
 from laser_studio.ui.dialogs.generators.page_state import PageState
 from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
@@ -37,4 +38,4 @@ __all__ = ["ENGRAVE_MODE", "TEXT_FONT", "ChoiceButtons", "FontComboBox", "LayerP
            "ZoomableGraphicsView",
            "add_csv_button", "double_spin",
            "fit_scroll_width", "import_names", "int_spin", "layer_label", "palette_icon", "texture_from_pil",
-           "theme_color", "with_slider", "zoom_shortcuts"]
+           "theme_color", "warning_color", "with_slider", "zoom_shortcuts"]

@@ -52,7 +52,7 @@ __all__ = [
     "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
     "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects",
     "text_object", "tr", "ui_preferences", "user_data_dir", *LENT_MODULES,
-    "cap_height_ratio", "missing_glyphs", "text_path",
+    "cap_height_ratio", "missing_glyphs", "parse_names", "text_path",
 ]
 
 
@@ -421,6 +421,12 @@ def cap_height_ratio(family, bold=False, italic=False):
     """Hauteur du « H » de la police rapportée à sa taille (environ 0,7) : sert à convertir une ancienne hauteur."""
     from laser_studio.vector.text_outline import cap_height_ratio as ratio   # Qt : chargé au premier usage
     return ratio(family, bold, italic)
+
+
+def parse_names(text):
+    """Une ligne = un exemplaire (un prénom) : lignes vides ignorées, espaces de début et de fin retirés."""
+    from laser_studio.vector.serial_duplicate import parse_names as parse   # chargé au premier usage
+    return parse(text)
 
 
 def missing_glyphs(text, family, bold=False, italic=False):
