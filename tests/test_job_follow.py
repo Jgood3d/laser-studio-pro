@@ -176,11 +176,19 @@ class ParallelJobsTests(unittest.TestCase):
         follow = self.follows.launch(self.ports[0], short, short, queue=queue)
         follow.job_changed.connect(lambda: changed.append(follow.index))
         self.assertEqual(opened, [follow])
-        # Pas de hurry() ici : un job de la file fini en moins de 0,2 s n'est pas vu par le suivi (à étudier).
+        self.hurry()                    # jobs finis avant la réponse du Compagnon qui les lance
         self.assertTrue(wait(self.app, lambda: follow.state == jf.FINISHED, timeout=40))
         self.assertEqual((changed, len(self.follows.follows)), ([1, 2], 1))
         self.assertEqual(follow.acked, follow.total)
         self.assertEqual(self.follows.busy_ports(), {self.ports[0]})         # jusqu'à la fermeture de l'onglet
+
+    def test_a_job_ended_before_the_start_reply_is_shown_ended(self):
+        """Job très court, fini avant la réponse du Compagnon qui le lance (job.finished ignoré) ou entre deux
+        relevés du flux d'événements : le suivi le voit fini."""
+        self.hurry()
+        follow = self.follows.launch(self.ports[0], LONG[:LONG.index("G1 X0 Y10")] + "M5\n")
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.FINISHED, timeout=20))
+        self.assertEqual(follow.acked, follow.total)
 
     def start_on_the_compagnon(self, machine):
         """Gravure lancée sans ce Laser Studio (avant son ouverture, ou par un autre poste) ; son résumé."""

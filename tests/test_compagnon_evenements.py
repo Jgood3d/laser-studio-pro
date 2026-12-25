@@ -103,6 +103,18 @@ class EventBusTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: machine.job is None))
         finished = dict(self.sample(advance=1.1))["job.finished"]
         self.assertEqual((finished["id"], finished["status"]), (job.id, "finished"))
+        self.assertNotIn("job.finished", self.types(self.sample(advance=1.1)))    # une seule fois
+
+    def test_job_ended_between_two_samples_is_finished_once(self):
+        """Gravure commencée et finie entre deux relevés (jamais vue en cours) : son job.finished part quand même."""
+        self.registry.add("simulation", "Sim")
+        machine = self.registry.connect("simulation")
+        self.assertTrue(wait_for(lambda: machine.query_state() == "Idle"))
+        self.sample()
+        job = self.jobs.start("simulation", self.files.add(SHORT)["id"])
+        self.assertTrue(wait_for(lambda: machine.job is None))
+        finished = [data for event_type, data in self.sample() if event_type == "job.finished"]
+        self.assertEqual([(f["id"], f["status"]) for f in finished], [(job.id, "finished")])
 
     def test_ports_and_files(self):
         self.sample()
