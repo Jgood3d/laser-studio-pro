@@ -1,13 +1,17 @@
 """Guirlande de lettres ou prénom à poser : arguments de la fenêtre et fabrication des pièces."""
-from laser_studio.plugin_api import GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, raster_algo, tr
+from laser_studio.plugin_api import (
+    GENERATOR_OFFSET_MM, compound_path_object, format_numbers, generator_error_text, raster_algo, tr,
+)
 
 
 def request(ctx, saved):
-    return ctx.layers, saved
+    # Le plateau : la page dit si l'ensemble y tient.
+    return ctx.layers, saved, (ctx.bed_w, ctx.bed_h)
 
 
 def build(ctx, choice):
-    """Une pièce par lettre (ou mot), avec ses pieds ou son socle."""
+    """Une pièce par lettre (ou mot), avec ses pieds ou son socle. Les avertissements (déjà dits dans la page) suivent
+    la notification ; plus grand que la feuille, l'ensemble est sélectionné et l'imbrication proposée."""
     from . import generator as garland_generator   # à la première utilisation (polices, Qt)
 
     try:
@@ -26,19 +30,26 @@ def build(ctx, choice):
     objects = garland_to_objects(result, cut_layer_id=choice.cut_layer, engrave_layer_id=choice.engrave_layer,
                                  offset_x_mm=GENERATOR_OFFSET_MM, offset_y_mm=GENERATOR_OFFSET_MM,
                                  rasters=rasters, algo=raster_algo(choice))
-    if not objects or not ctx.import_objects(objects):
+    items = ctx.import_objects(objects) if objects else None
+    if not items:
         return
-    if raster:
-        ctx.dialogs.notify(tr("garland.raster_note"))
     done_key = "garland.done_garland" if choice.params.mode == "garland" else "garland.done_stand"
-    ctx.dialogs.notify(tr(done_key).format(n=len(result.pieces), w=result.width, h=result.height))
-    if result.warnings:
-        ctx.dialogs.warning(tr("garland.title"), "\n".join(garland_generator.warning_text(w) for w in result.warnings))
+    notes = [tr(done_key).format(n=len(result.pieces), w=result.width, h=result.height)]
+    if raster:
+        notes.append(tr("garland.raster_note"))
+    notes += [garland_generator.warning_text(w) for w in result.warnings]
+    sheet_w, sheet_h = ctx.sheet_default()
+    w, h = result.width, result.height
+    if not ((w <= sheet_w and h <= sheet_h) or (w <= sheet_h and h <= sheet_w)):
+        # Plus grand que la feuille : l'import reste fait ; les pièces sont sélectionnées, prêtes pour l'imbrication.
+        ctx.select(items)
+        notes.append(format_numbers(tr("garland.nest"), w=float(sheet_w), h=float(sheet_h)))
+    ctx.dialogs.notify(" ".join(notes))
 
 
 def rasters_by_piece(ctx, result, params):
     """Image de la guirlande en raster : compose une image au format de l'ensemble (hors des lettres : blanc)
-    puis la découpe par pièce : {indice de la pièce: image} (vector.garland_raster.piece_rasters). Chaque image
+    puis la découpe par pièce : {indice de la pièce: image} (raster.piece_rasters). Chaque image
     est liée à sa pièce (RasterObject), donc suit ses déplacements, rotations et imbrications. None : impossible."""
     from . import raster as garland_raster
 
@@ -47,8 +58,7 @@ def rasters_by_piece(ctx, result, params):
             composed = garland_raster.compose_raster(
                 result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,
                 params.decor_dy_pct, params.decor_margin_mm, params.decor_invert,
-                brightness=getattr(params, "decor_brightness", 0),
-                contrast=getattr(params, "decor_contrast", 0))
+                brightness=params.decor_brightness, contrast=params.decor_contrast)
             if composed is None:
                 return None
             image, w_mm, h_mm = composed

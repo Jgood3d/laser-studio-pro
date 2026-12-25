@@ -1,8 +1,8 @@
 """Briques des fenêtres de réglages (générateurs) : section repliable, choix en boutons côte à côte, curseur lié
-à un champ numérique. Prêtées aux plugins par plugin_ui."""
+à un champ numérique, alerte sous une rubrique. Prêtées aux plugins par plugin_ui."""
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QGridLayout, QHBoxLayout, QPushButton, QSlider, QSpinBox,
-                             QToolButton, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
+                             QSlider, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
 SPIN_WIDTH = 104             # champ à droite d'un curseur (px)
 
@@ -124,3 +124,33 @@ def with_slider(spin, scale=10):
     layout.addWidget(spin)
     spin.setFixedWidth(SPIN_WIDTH)              # curseurs de même longueur d'une ligne à l'autre
     return row
+
+
+class Alert(QFrame):
+    """Alerte sous une rubrique : ce qui ne va pas (ambre du thème) et, quand la correction est simple, le bouton qui
+    la fait. Ligne pleine largeur du formulaire `form`, cachée sans alerte."""
+
+    def __init__(self, form):
+        super().__init__()
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 4, 6, 4)
+        self.label = QLabel()
+        self.label.setWordWrap(True)
+        self.label.setProperty("warning", True)
+        self.button = QPushButton()
+        self._fix = None
+        self.button.clicked.connect(lambda: self._fix and self._fix())
+        layout.addWidget(self.label)
+        layout.addWidget(self.button, 0, Qt.AlignmentFlag.AlignRight)
+        self._form = form
+        form.addRow(self)
+        self.show_alert([])
+
+    def show_alert(self, lines, fix=None):
+        """`lines` : textes de l'alerte ([] : cachée) ; `fix` : (texte du bouton, fonction) ou None."""
+        self.label.setText("\n".join(lines))
+        self._fix = fix[1] if fix else None
+        self.button.setText(fix[0] if fix else "")
+        self.button.setVisible(fix is not None)
+        self._form.setRowVisible(self, bool(lines))
