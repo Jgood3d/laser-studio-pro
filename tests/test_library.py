@@ -564,7 +564,16 @@ class LibraryDialogTests(unittest.TestCase):
     def dialog(self):
         d = LibraryDialog(None, self.categories, icon_size=120)
         self.addCleanup(d.deleteLater)
+        self.addCleanup(self.settle, d)                   # exécuté avant deleteLater (dernier ajouté, premier exécuté)
         return d
+
+    def settle(self, d):
+        """Attend le fil des vignettes : il écrit dans le dossier de cache, que le nettoyage du test vide ensuite
+        (« Directory not empty » au hasard sur GitHub Actions quand le test finit pendant un calcul)."""
+        deadline = time.monotonic() + 20
+        while d.thumbnails_pending() and time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.005)
 
     def test_category_and_search_filters(self):
         d = self.dialog()

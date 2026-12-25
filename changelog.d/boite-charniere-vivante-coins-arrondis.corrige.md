@@ -1,0 +1,1 @@
+Générateur de boîte, couvercle à charnière vivante : le coin arrière haut des parois gauche et droite est maintenant arrondi comme l'extérieur de la zone qui plie, au lieu de dépasser en angle droit. Le plan de découpe et l'aperçu 3D le montrent.

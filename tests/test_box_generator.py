@@ -367,7 +367,36 @@ class HingedLidTests(unittest.TestCase):
         lid_len = bg.lid_length(p, D)
         shell = W * D * (H - t) - (W - 2 * t) * (D - 2 * t) * (H - 2 * t)
         missing_back = (W - 2 * t) * t * ((H - t) - wall_top)           # l'arrière s'arrête sous l'arc
-        self.assertAlmostEqual(vol, shell - missing_back + W * lid_len * t, places=3)
+        corner = self.corner_area(p, H)
+        self.assertGreater(corner, 0.0)
+        # Les cellules des tests approchent l'arc par des marches : le volume est juste à quelques mm³ près (l'aire
+        # exacte des coins est vérifiée plus bas).
+        self.assertAlmostEqual(vol, shell - missing_back + W * lid_len * t - 2 * t * corner, delta=30.0)
+
+    @staticmethod
+    def corner_area(p, H):
+        """Aire (mm²) retirée à chaque paroi latérale par l'arrondi du coin arrière haut, calculée par intégration."""
+        t, r = p.thickness, bg.hinge_radius(p)
+        floor = bg.wall_heights(p, H)[1]
+        big, centre = r + t / 2.0, t / 2.0 + r
+        end = centre - math.sqrt(2 * r * t)                              # où l'arc atteint le dessus des côtés
+        u = np.linspace(0.0, end, 200001)
+        arc_top = floor + np.sqrt(np.maximum(big * big - (centre - u) ** 2, 0.0))
+        return float(np.trapezoid(floor + (r - t / 2.0) - arc_top, u))
+
+    def test_the_rounded_corner_removes_the_exact_area(self):
+        from unittest import mock
+        for hinge in (12.0, 20.0, 30.0):
+            p = make(width=100, depth=70, height=50, lid_type="hinged", hinge_length=hinge)
+            H = bg.resolve_outer_dimensions(p)[2]
+            rounded = {x.name: bg.polygon_area(x.outline) for x in bg.build_box(p).panels}
+            with mock.patch.object(bg, "_rounded_hinge_corner", lambda outline, *args: outline):
+                square = {x.name: bg.polygon_area(x.outline) for x in bg.build_box(p).panels}
+            for name in ("left", "right"):
+                removed, exact = square[name] - rounded[name], self.corner_area(p, H)
+                self.assertGreaterEqual(removed, exact - 1e-6)           # cordes dans le cercle : un peu plus retiré
+                self.assertLess(removed - exact, 0.06 * exact)           # arcs de 10° : moins de 6 % d'écart
+            self.assertEqual(square["front"], rounded["front"])
 
     def test_back_panel_is_wall_hinge_and_lid_in_one_piece(self):
         p = make(lid_type="hinged", hinge_length=20.0)
@@ -428,6 +457,44 @@ class HingedLidTests(unittest.TestCase):
                 segs.sort()
                 for (_a0, a1), (b0, _b1) in zip(segs, segs[1:]):
                     self.assertLessEqual(a1, b0 + 1e-9)
+
+    def test_side_walls_follow_the_curve_of_the_living_hinge(self):
+        """Le coin arrière haut des parois gauche et droite est arrondi comme l'extérieur de la charnière : un
+        coin carré dépasserait de la courbe."""
+        for hinge in (12.0, 20.0, 30.0):
+            for priority in (bg.DEFAULT_PRIORITY, ("left", "right", "front", "back", "top", "bottom"),
+                             ("back", "front", "right", "left", "top", "bottom")):
+                for kerf in (0.0, 0.12):
+                    p = make(width=100, depth=70, height=50, lid_type="hinged", hinge_length=hinge, kerf=kerf,
+                             priority=priority)
+                    W, D, H = bg.resolve_outer_dimensions(p)
+                    t, r = p.thickness, bg.hinge_radius(p)
+                    wall_top, floor = bg.wall_heights(p, H)
+                    big, centre = r + t / 2.0, t / 2.0 + r
+                    for panel in bg.build_box(p).panels:
+                        if panel.name not in ("left", "right"):
+                            continue
+                        back_u = 0.0 if panel.name == "left" else D
+                        corner = [q for q in panel.outline if abs(q[0] - back_u) < 1.0 and q[1] > floor - 1e-6]
+                        self.assertNotIn((back_u, wall_top), [(round(u, 9), round(v, 9)) for u, v in corner])
+                        near = [q for q in panel.outline if abs(q[0] - back_u) < big and q[1] > floor + 1e-6]
+                        for u, v in near:
+                            dist = math.hypot(abs(u - back_u) - centre, v - floor)
+                            self.assertLessEqual(dist, big + 1e-6, (panel.name, u, v))   # jamais hors de la courbe
+                        self.assertGreater(bg.polygon_area(panel.outline), 0)           # toujours anti-horaire
+                        self.assertTrue(any(abs(q[1] - floor) < 1e-6 and abs(q[0] - back_u) < 1e-6
+                                            for q in panel.outline))                  # l'arc part de la paroi arrière
+                        self.assertTrue(any(abs(q[1] - wall_top) < 1e-6 and abs(abs(q[0] - back_u) - big) < big
+                                            for q in panel.outline))
+                        if kerf:
+                            self.assertGreater(bg.polygon_area(panel.cut), bg.polygon_area(panel.outline))
+
+    def test_other_lids_keep_square_side_corners(self):
+        for kind in ("finger", "lip", "sliding", "pinned"):
+            p = make(width=100, depth=70, height=50, lid_type=kind)
+            for panel in bg.build_box(p).panels:
+                if panel.name in ("left", "right") and kind != "pinned":
+                    self.assertTrue(all(len(panel.outline) < 80 for _ in [0]), kind)    # pas d'arc ajouté
 
     def test_decor_face_top_is_the_lid(self):
         result = bg.build_box(make(lid_type="hinged"))
