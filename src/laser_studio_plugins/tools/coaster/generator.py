@@ -745,6 +745,28 @@ def thin_material(piece):
     return np.isin(labels, keep).astype(np.uint8), ppm
 
 
+def sturdy_border_count(params: CoasterParams) -> int | None:
+    """Plus grand nombre de motifs, sous celui demandé, dont la découpe n'a plus de matière trop fine (THIN_MM) :
+    la correction « Passer à N motifs » de la page. None si aucun ne tient (ou bordure lisse)."""
+    if params.border == "smooth":
+        return None
+
+    def thin(count: int) -> bool:
+        shape = replace(params, text="", image=None, text_batch=False, border_count=count)
+        return thin_material(_build_coaster_core(shape, "", False, False)) is not None
+
+    lo, hi = BORDER_COUNT_MIN, params.border_count - 1
+    if hi < lo or thin(lo):
+        return None
+    while lo < hi:                               # moins de motifs = motifs plus larges : recherche par moitiés
+        mid = (lo + hi + 1) // 2
+        if thin(mid):
+            hi = mid - 1
+        else:
+            lo = mid
+    return lo
+
+
 def coaster_faces(result, thickness=3.0):
     """Faces 3D d'un dessous (plaque + gravure texte/art). Lot : premier exemplaire."""
     from laser_studio.plugin_api import plate_3d

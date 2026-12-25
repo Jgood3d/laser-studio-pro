@@ -7,10 +7,24 @@ bordure décorative, un trou de suspension, un texte et une image gravés.
 Plusieurs dessous se rangent en série sur la feuille. L'aperçu a un onglet
 **Plan**, un onglet **3D** et un onglet **Série**.
 
-Les réglages sont rangés en rubriques, celles de cette page. Une option sans
-effet est cachée : la rubrique **Image** n'apparaît que si l'on grave une
-image, la rubrique **Texte** que si l'on grave du texte, l'arrondi des coins
-que pour le carré.
+Les réglages sont rangés en rubriques, celles de cette page. Les choix
+(forme, bordure, trou, contenu, gravure de l'image) se font d'un clic sur des
+boutons ; les valeurs qu'on ajuste à l'œil (taille, profondeur et nombre de
+motifs, hauteur du texte, taille de l'image) ont un curseur à côté de leur
+champ. Une option sans effet est cachée : la rubrique **Image** n'apparaît que
+si l'on grave une image, la rubrique **Texte** que si l'on grave du texte,
+l'arrondi des coins que pour le carré. Les réglages rarement changés sont
+repliés sous **Plus de réglages**.
+
+L'aperçu **Plan** se zoome (boutons en haut à droite, molette, glisser ;
+double-clic pour cadrer). La ligne sous l'aperçu donne la taille du dessous,
+leur nombre pour une série, et ce qui ne va pas. Ce qui ne peut pas se
+graver (texte hors de la pièce ou sur le trou) y est **en rouge**, ce qui
+risque de casser à la découpe **en orange**.
+
+Quand quelque chose ne va pas, une alerte s'affiche sous la rubrique en
+cause, avec le bouton qui corrige quand la correction est simple :
+**Réduire le texte**, **Mettre le trou au bord**, **Passer à N motifs**.
 
 ## Forme et bordure
 
@@ -22,19 +36,22 @@ que pour le carré.
   profondeur choisie. Plus de motifs, plus serrés, laisseraient des
   languettes de bois trop fines qui cassent à la découpe. Les zones où il
   reste moins de 1,5 mm de matière sont montrées **en orange** dans l'aperçu
-  **Plan** : diminuez la profondeur ou le nombre de motifs pour les faire
-  disparaître.
+  **Plan** : l'alerte propose le nombre de motifs le plus grand qui les fait
+  disparaître (**Passer à N motifs**) ; vous pouvez aussi diminuer la
+  profondeur.
 
 ## Trou de suspension
 
-Le trou, de 2 mm jusqu'au tiers de la taille, se place au **centre** ou au
-**bord**. Au bord, il garde toujours 2 mm de bois au-dessus de lui, mesurés
+**Trou** : **Aucun**, **Bord** ou **Centre**. Le trou, de 2 mm jusqu'au tiers
+de la taille, se place au **centre** ou au **bord**. Au bord, il garde toujours 2 mm de bois au-dessus de lui, mesurés
 depuis le creux le plus profond de la bordure : la paroi ne s'arrache pas
 quand le dessous est suspendu.
 
 ## Texte
 
-- **Texte** : avec **Un dessous par ligne (lot)**, chaque ligne fait un
+- **Texte** : le champ montre 3 lignes ; **Importer un CSV…**, à côté, le
+  remplit avec une colonne d'un fichier. Avec **Un dessous par ligne (lot)**
+  (section **Série**), chaque ligne fait un
   dessous (une série de prénoms, par exemple) ; décochée, toutes les lignes
   vont sur la même pièce.
 - **Hauteur du texte** : c'est la hauteur des **majuscules** (la lettre
@@ -44,11 +61,14 @@ quand le dessous est suspendu.
 - **Réduire si le texte dépasse** (cochée par défaut) : un texte trop long
   pour la pièce rétrécit pour garder 1,5 mm de bois autour de lui. Si sa
   hauteur descend sous 4 mm, un avertissement le dit : raccourcissez le
-  texte ou agrandissez la pièce. Décochée, le texte garde sa hauteur et un
-  avertissement signale qu'il dépasse.
-- **Espacement**, **décalage** et **rotation** déplacent le texte sur la
-  pièce. Un texte qui touche le trou, ou qui en passe à moins de 1 mm (le
-  bord du trou brûlerait), est signalé en bas de la fenêtre.
+  texte ou agrandissez la pièce. Décochée, le texte garde sa hauteur : ce qui
+  dépasse est en rouge dans l'aperçu, et l'alerte propose **Réduire le
+  texte**.
+- **Plus de réglages** : **espacement**, **décalage** et **rotation**
+  déplacent le texte sur la pièce. Un texte qui touche le trou, ou qui en
+  passe à moins de 1 mm (le bord du trou brûlerait), est signalé sous la
+  rubrique ; avec le trou au centre, l'alerte propose **Mettre le trou au
+  bord**.
 - Les caractères que la police ne sait pas dessiner (un émoji, par exemple)
   sont signalés : ils ne seront pas gravés.
 
@@ -59,8 +79,8 @@ gardent la même taille de texte.
 ## Image
 
 Une image se grave en **vectoriel** (contours) ou en
-**raster** (points, comme une photo), avec sa **taille**, son **décalage**,
-sa luminosité et son contraste. **Contraindre dans la forme** réduit l'image
+**raster** (points, comme une photo), avec sa **taille** ; son **décalage**,
+sa luminosité et son contraste sont sous **Plus de réglages**. **Contraindre dans la forme** réduit l'image
 pour qu'elle reste entière dans la découpe. Une image vectorielle est
 toujours rognée à 1 mm du bord : la gravure ne touche pas la découpe.
 

@@ -6,15 +6,16 @@ import os
 import threading
 from collections import OrderedDict
 
-from PyQt6.QtCore import QRectF, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPalette, QPen
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPalette, QPen, QTransform
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
-    QGroupBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -22,6 +23,7 @@ from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSlider,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -29,8 +31,9 @@ from PyQt6.QtWidgets import (
 
 from laser_studio.plugin_api import generator_error_text, get_logger, tr
 from laser_studio.plugin_ui import (
-    TEXT_FONT, BackgroundPreview, FontComboBox, LayerPicker, PageState, Plate3DPanel, Section, add_csv_button,
-    double_spin, fit_scroll_width, int_spin, texture_from_pil, theme_color,
+    TEXT_FONT, BackgroundPreview, ChoiceButtons, FontComboBox, LayerPicker, PageState, Plate3DPanel, PreviewPane,
+    Section, ZoomablePreview, double_spin, fit_scroll_width, import_names, int_spin, texture_from_pil, theme_color,
+    warning_color, with_slider,
 )
 
 from . import generator as cg
@@ -41,13 +44,24 @@ from .generator import warning_text as coaster_warning_text
 log = get_logger()
 
 # Couleurs de matière de l'aperçu (bois et gravure, pas des couleurs d'interface) : la gravure foncée sur le bois se lit
-# à plus de 4,5:1 ; l'orange marque la matière trop fine (THIN_MM).
+# à plus de 4,5:1. Ce qui ne va pas prend les couleurs du thème : outside_color (hors de la pièce, impossible) et
+# warning_color (matière trop fine, THIN_MM).
 WOOD_EDGE = QColor("#a8875a")
 WOOD = QColor("#d4b896")
 ENGRAVE = QColor("#4a3426")
-THIN = QColor(230, 120, 0, 200)
 DEFAULT_SHEET = (400.0, 400.0)
-BUSY_DELAY_MS = 150            # « Calcul… » seulement si le calcul dure
+# Codes d'avertissement qui parlent du texte (alerte de la rubrique Texte) ; les autres vont sous l'image.
+TEXT_WARNINGS = ("text_overflow", "text_hole_overlap", "text_near_hole", "text_small", "missing_glyphs")
+
+
+def outside_color():
+    """Rouge des erreurs du thème (champ en erreur, arrêt d'urgence) : gravure hors de la pièce ou sur le trou."""
+    return theme_color("canvas_error", "#d32f2f")
+
+
+def thin_color():
+    """Ambre des avertissements, lisible sur le fond de l'aperçu."""
+    return QColor(warning_color(theme_color("canvas", "#1a1d24").name()))
 
 
 # Image raster composée d'une pièce, pour l'aperçu : la même pour toutes les pièces d'un lot qui partagent l'image
@@ -91,17 +105,35 @@ def composed_preview(res):
     return value
 
 
-def _thin_overlay(piece):
-    """QImage orange (transparent ailleurs) de la matière trop fine de la pièce, ou None."""
+def _thin_overlay(piece, color):
+    """QImage de la couleur `color` (transparente ailleurs) de la matière trop fine de la pièce, ou None."""
     found = cg.thin_material(piece)
     if found is None:
         return None
     mask, _ppm = found
     import numpy as np
     rgba = np.zeros(mask.shape + (4,), np.uint8)
-    rgba[mask > 0] = (THIN.red(), THIN.green(), THIN.blue(), THIN.alpha())
+    rgba[mask > 0] = (color.red(), color.green(), color.blue(), 230)
     h, w = mask.shape
     return QImage(rgba.tobytes(), w, h, 4 * w, QImage.Format.Format_RGBA8888).copy()
+
+
+def _mm_path(polys):
+    """QPainterPath des contours, en mm (Y vers le haut), règle pair-impair."""
+    return _poly_path(polys, lambda x, y: (x, y))
+
+
+def outside_path(piece):
+    """Gravure de la pièce hors de sa découpe ou sur son trou (zone rouge de l'aperçu), en mm ; None s'il n'y en a
+    pas. Calculée seulement quand un avertissement le dit (texte qui dépasse, qui touche le trou)."""
+    codes = {w.split(":", 1)[0] for w in piece.warnings}
+    if not piece.text_contours or not codes & {"text_overflow", "text_hole_overlap"}:
+        return None
+    text = _mm_path(piece.text_contours)
+    out = text.subtracted(_mm_path(piece.base_contours[:1]))
+    if len(piece.base_contours) > 1:
+        out = out.united(text.intersected(_mm_path(piece.base_contours[1:])))
+    return None if out.isEmpty() else out
 
 
 def _poly_path(polys, to_screen):
@@ -117,19 +149,22 @@ def _poly_path(polys, to_screen):
     return path
 
 
-class CoasterPreview(QWidget):
-    """Aperçu Plan : plaque, texte, art vectoriel, image (filigrane) et matière trop fine (orange)."""
+class CoasterPreview(ZoomablePreview):
+    """Aperçu Plan : plaque, texte, art vectoriel, image (filigrane), gravure hors de la pièce (rouge) et matière trop
+    fine (ambre). Se zoome (molette, glisser, double-clic) ; le cadre englobe aussi ce qui dépasse."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.result = None
         self.thin = None               # QImage de la matière trop fine de la première pièce
+        self.outside = []              # QPainterPath (mm) de la gravure hors de chaque pièce
         self._thumb = (None, None)     # (path, QImage)
         self.setMinimumSize(280, 280)
 
-    def set_result(self, result, thin=None):
+    def set_result(self, result, thin=None, outside=()):
         self.result = result
         self.thin = thin
+        self.outside = [path for path in outside if path is not None]
         self.update()
 
     def _thumbnail(self, path: str):
@@ -159,25 +194,28 @@ class CoasterPreview(QWidget):
             return
 
         pieces = self.result.pieces or [self.result]
-        w = max(self.result.width or 1.0, 1e-3)
-        h = max(self.result.height or 1.0, 1e-3)
+        frame = QRectF(0.0, 0.0, max(self.result.width or 1.0, 1e-3), max(self.result.height or 1.0, 1e-3))
+        for path in self.outside:
+            frame = frame.united(path.boundingRect())          # le texte qui dépasse reste visible
+        x0, y1 = frame.left(), frame.bottom()           # QRectF en mm : bottom() = Y le plus grand
         margin = 16
-        scale = min((self.width() - 2 * margin) / w, (self.height() - 2 * margin) / h)
-        ox = (self.width() - w * scale) / 2
-        oy = (self.height() - h * scale) / 2
+        scale = min((self.width() - 2 * margin) / frame.width(), (self.height() - 2 * margin) / frame.height())
+        scale *= self.zoom
+        ox = (self.width() - frame.width() * scale) / 2 + self.pan.x() - x0 * scale
+        oy = (self.height() - frame.height() * scale) / 2 + self.pan.y()
         frame_pen = QPen(self.palette().color(QPalette.ColorRole.Highlight), 1.2, Qt.PenStyle.DashLine)
 
         def to_screen(x, y):
-            return ox + x * scale, oy + (h - y) * scale
+            return ox + x * scale, oy + (y1 - y) * scale
 
         def draw_polys(polys, pen, brush=None):
             p.setPen(pen)
             p.setBrush(brush if brush is not None else Qt.BrushStyle.NoBrush)
             p.drawPath(_poly_path(polys, to_screen))      # pair-impair : l'intérieur des O reste vide
 
-        def box_rect(box):
-            bx, by, bw, bh = box
-            return QRectF(ox + bx * scale, oy + (h - by - bh) * scale, bw * scale, bh * scale)
+        def box_rect(bx, by, bw, bh):
+            left, top = to_screen(bx, by + bh)
+            return QRectF(left, top, bw * scale, bh * scale)
 
         def draw_image_on(res, clip_path):
             if not res.image_path:
@@ -191,17 +229,16 @@ class CoasterPreview(QWidget):
                     p.setClipPath(clip_path, Qt.ClipOperation.IntersectClip)
                     p.setOpacity(0.9)
                     p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-                    p.drawImage(QRectF(ox + mx * scale, oy + (h - my - h_mm) * scale, w_mm * scale, h_mm * scale),
-                                qimg)
+                    p.drawImage(box_rect(mx, my, w_mm, h_mm), qimg)
                     p.restore()
                     if res.image_box:
                         p.setBrush(Qt.BrushStyle.NoBrush)
                         p.setPen(frame_pen)
-                        p.drawRect(box_rect(res.image_box))
+                        p.drawRect(box_rect(*res.image_box))
                     return
             if not res.image_box:
                 return
-            target = box_rect(res.image_box)
+            target = box_rect(*res.image_box)
             thumb = self._thumbnail(res.image_path)
             if thumb is not None:
                 p.save()
@@ -225,8 +262,13 @@ class CoasterPreview(QWidget):
             draw_polys(res.text_contours, QPen(ENGRAVE, 0.9), ENGRAVE)
             if self.thin is not None and base:
                 mx, my = ci.piece_origin(res)
-                pw, ph = res.width, res.height
-                p.drawImage(QRectF(ox + mx * scale, oy + (h - my - ph) * scale, pw * scale, ph * scale), self.thin)
+                p.drawImage(box_rect(mx, my, res.width, res.height), self.thin)
+        if self.outside:
+            p.save()
+            p.setTransform(QTransform(scale, 0.0, 0.0, -scale, ox, oy + y1 * scale))     # mm -> écran
+            for path in self.outside:
+                p.fillPath(path, outside_color())
+            p.restore()
 
 
 class SeriesPreview(QWidget):
@@ -315,145 +357,151 @@ DEFAULT_SETTINGS = {
 }
 
 
+class _Alert(QFrame):
+    """Alerte sous une rubrique : ce qui ne va pas (ambre du thème) et, quand la correction est simple, le bouton qui
+    la fait. Ligne pleine largeur de `form`, cachée sans alerte."""
+
+    def __init__(self, form):
+        super().__init__()
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 4, 6, 4)
+        self.label = QLabel()
+        self.label.setWordWrap(True)
+        self.label.setProperty("warning", True)
+        self.button = QPushButton()
+        self._fix = None
+        self.button.clicked.connect(lambda: self._fix and self._fix())
+        layout.addWidget(self.label)
+        layout.addWidget(self.button, 0, Qt.AlignmentFlag.AlignRight)
+        self._form = form
+        form.addRow(self)
+        self.show_alert([])
+
+    def show_alert(self, lines, fix=None):
+        """`lines` : textes de l'alerte ([] : cachée) ; `fix` : (texte du bouton, fonction) ou None."""
+        self.label.setText("\n".join(lines))
+        self._fix = fix[1] if fix else None
+        self.button.setText(fix[0] if fix else "")
+        self.button.setVisible(fix is not None)
+        self._form.setRowVisible(self, bool(lines))
+
+
 class CoasterGeneratorDialog(QDialog):
     def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None, sheet=None):
         super().__init__(parent)
         # Pas de boutons à elle : « Importer » (« Poser 6 dessous »), « Réinitialiser » et l'erreur sont dans le pied
-        # de la fenêtre des générateurs, qui lit page_state.
+        # de la fenêtre des générateurs, qui lit page_state. Pas de taille à elle non plus : la fenêtre la donne.
         self.page_state = PageState(self)
         self._error_text = ""
         self.setWindowTitle(tr("coaster.title"))
-        self.resize(900, 600)
         self.layers = layers or []
         saved = {**DEFAULT_SETTINGS, **cg.migrate_settings(saved_settings, TEXT_FONT)}
         self._has_job_offset = job_offset is not None
         jx, jy = (job_offset if job_offset is not None else (0.0, 0.0))
         sheet_w, sheet_h = sheet or DEFAULT_SHEET
+        self._sliders = {}                     # champ -> (curseur, crans par unité) : bornes qui suivent la taille
 
         root = QHBoxLayout(self)
-        left_host = QWidget()
-        left = QVBoxLayout(left_host)
         column = QVBoxLayout()
         self._forms = []
-        group_shape, form = self._group(column, "coaster.group_shape")
+        self.group_shape, form = self._group(column, "coaster.group_shape")
 
         # Forme et taille. Champs aux bornes de la validation : leur maximum suit la taille (_update_bounds).
-        self.combo_shape = QComboBox()
-        for key in cg.SHAPES:
-            self.combo_shape.addItem(tr(f"coaster.shape.{key}"), key)
-        self._select(self.combo_shape, saved.get("shape", "circle"))
+        self.combo_shape = self._choices(cg.SHAPES, "coaster.shape.", saved.get("shape"))
         form.addRow(tr("coaster.shape"), self.combo_shape)
 
         self.spin_size = self._spin(cg.SIZE_MIN_MM, cg.SIZE_MAX_MM, saved.get("size_mm", 90.0), " mm")
-        form.addRow(tr("coaster.size"), self.spin_size)
+        form.addRow(tr("coaster.size"), self._slider(self.spin_size, 1))
 
         self.spin_corner = self._spin(0.0, cg.corner_max(cg.SIZE_MAX_MM), saved.get("corner_mm", 8.0), " mm")
         form.addRow(tr("coaster.corner"), self.spin_corner)
 
-        self.combo_border = QComboBox()
-        for key in cg.BORDERS:
-            self.combo_border.addItem(tr(f"coaster.border.{key}"), key)
-        self._select(self.combo_border, saved.get("border", "smooth"))
+        self.combo_border = self._choices(cg.BORDERS, "coaster.border.", saved.get("border"))
         form.addRow(tr("coaster.border"), self.combo_border)
 
         self.spin_border_depth = self._spin(0.5, cg.border_depth_max(cg.SIZE_MAX_MM),
                                             saved.get("border_depth_mm", 3.0), " mm")
-        form.addRow(tr("coaster.border_depth"), self.spin_border_depth)
+        form.addRow(tr("coaster.border_depth"), self._slider(self.spin_border_depth, 10))
 
         self.spin_border_count = int_spin(cg.BORDER_COUNT_MIN, cg.BORDER_COUNT_MAX, int(saved.get("border_count", 24)))
-        form.addRow(tr("coaster.border_count"), self.spin_border_count)
+        form.addRow(tr("coaster.border_count"), self._slider(self.spin_border_count, 1))
 
-        # Trou
-        group_hole, form = self._group(column, "coaster.group_hole")
-        self.chk_hole = QCheckBox(tr("coaster.hole"))
-        self.chk_hole.setChecked(bool(saved.get("hole", False)))
-        form.addRow("", self.chk_hole)
-
+        # Trou : aucun, au bord, au centre (réglages « hole » et « hole_position » gardés tels quels)
+        self._hole_position = saved.get("hole_position", "edge")
+        self.combo_hole = self._choices(("none",) + tuple(reversed(cg.HOLE_POSITIONS)), "coaster.hole_pos.",
+                                        self._hole_position if saved.get("hole") else "none")
+        form.addRow(tr("coaster.hole"), self.combo_hole)
         self.spin_hole_d = self._spin(cg.HOLE_D_MIN_MM, cg.hole_d_max(cg.SIZE_MAX_MM), saved.get("hole_d", 5.0), " mm")
         form.addRow(tr("coaster.hole_d"), self.spin_hole_d)
-
-        self.combo_hole_pos = QComboBox()
-        for key in cg.HOLE_POSITIONS:
-            self.combo_hole_pos.addItem(tr(f"coaster.hole_pos.{key}"), key)
-        self._select(self.combo_hole_pos, saved.get("hole_position", "edge"))
-        form.addRow(tr("coaster.hole_position"), self.combo_hole_pos)
+        self.alert_shape = _Alert(form)
 
         # Contenu
         group_content, form = self._group(column, "coaster.group_content")
-        self.combo_source = QComboBox()
-        self.combo_source.addItem(tr("coaster.source_text"), "text")
-        self.combo_source.addItem(tr("coaster.source_image"), "image")
-        self.combo_source.addItem(tr("coaster.source_both"), "both")
-        self._select(self.combo_source, saved.get("source", "text"))
+        self.combo_source = self._choices(("text", "image", "both"), "coaster.source_", saved.get("source"))
         form.addRow(tr("coaster.source"), self.combo_source)
 
         self.group_text, form = self._group(column, "coaster.group_text")
         self.edit_text = QPlainTextEdit(saved.get("text", ""))
         self.edit_text.setPlaceholderText(tr("coaster.text_placeholder_batch"))
         self.edit_text.setToolTip(tr("coaster.text_tip"))
-        self.edit_text.setFixedHeight(90)
-        form.addRow(tr("coaster.text"), self.edit_text)
-        add_csv_button(form, self.edit_text)
+        # 3 lignes visibles. Par la feuille de style : le min-height du thème remplacerait un setFixedHeight, et la
+        # colonne qui défile ramène chaque champ à sa hauteur minimale.
+        lines = round(3 * self.edit_text.fontMetrics().lineSpacing() + 2 * self.edit_text.document().documentMargin())
+        self.edit_text.setStyleSheet(f"QPlainTextEdit {{ min-height: {lines}px; max-height: {lines}px; }}")
+        self.btn_csv = QPushButton(tr("csv.button"))      # à côté du champ, comme la boule : une ligne de moins
+        self.btn_csv.setToolTip(tr("csv.button_tip"))
+        self.btn_csv.clicked.connect(self._import_csv)
+        text_row = self._row(self.edit_text, self.btn_csv, stretch=False)
+        text_row.layout().setAlignment(self.btn_csv, Qt.AlignmentFlag.AlignTop)
+        form.addRow(tr("coaster.text"), text_row)
 
         self.combo_font = FontComboBox()
         self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
-        form.addRow(tr("coaster.font"), self.combo_font)
-
-        style_row = QWidget()
-        style_l = QHBoxLayout(style_row)
-        style_l.setContentsMargins(0, 0, 0, 0)
         self.chk_bold = QCheckBox(tr("coaster.bold"))
         self.chk_bold.setChecked(saved.get("bold", True))
         self.chk_italic = QCheckBox(tr("coaster.italic"))
         self.chk_italic.setChecked(saved.get("italic", False))
-        style_l.addWidget(self.chk_bold)
-        style_l.addWidget(self.chk_italic)
-        style_l.addStretch()
-        form.addRow("", style_row)
+        form.addRow(tr("coaster.font"), self._row(self.combo_font, self.chk_bold, self.chk_italic, stretch=False))
 
         self.spin_text_h = self._spin(cg.TEXT_HEIGHT_MIN_MM, cg.text_height_max(cg.SIZE_MAX_MM),
                                       saved.get("text_height_mm", 8.5), " mm")
         self.spin_text_h.setToolTip(tr("coaster.text_height_tip"))
-        form.addRow(tr("coaster.text_height"), self.spin_text_h)
+        form.addRow(tr("coaster.text_height"), self._slider(self.spin_text_h, 10))
 
         self.chk_shrink = QCheckBox(tr("coaster.shrink_text"))
         self.chk_shrink.setChecked(bool(saved.get("shrink_text", True)))
         self.chk_shrink.setToolTip(tr("coaster.shrink_text_tip"))
         form.addRow("", self.chk_shrink)
 
+        # Espacement, décalages et rotation : rarement changés, repliés sauf s'ils ne sont pas à leur valeur par défaut
+        more_text = self._more(form, saved, ("letter_spacing", "text_offset_x_mm", "text_offset_y_mm",
+                                             "text_rotation_deg"))
         self.spin_spacing = self._spin(50.0, 200.0, saved.get("letter_spacing", 100.0), " %")
-        form.addRow(tr("coaster.letter_spacing"), self.spin_spacing)
-
+        more_text.addRow(tr("coaster.letter_spacing"), self.spin_spacing)
         self.spin_text_ox = self._spin(-80.0, 80.0, saved.get("text_offset_x_mm", 0.0), " mm")
-        form.addRow(tr("coaster.text_offset_x"), self.spin_text_ox)
+        more_text.addRow(tr("coaster.text_offset_x"), self.spin_text_ox)
         self.spin_text_oy = self._spin(-80.0, 80.0, saved.get("text_offset_y_mm", 0.0), " mm")
-        form.addRow(tr("coaster.text_offset_y"), self.spin_text_oy)
+        more_text.addRow(tr("coaster.text_offset_y"), self.spin_text_oy)
         self.spin_text_rot = self._spin(-180.0, 180.0, saved.get("text_rotation_deg", 0.0), " °")
-        form.addRow(tr("coaster.text_rotation"), self.spin_text_rot)
+        more_text.addRow(tr("coaster.text_rotation"), self.spin_text_rot)
+        self.alert_text = _Alert(form)
 
         # Image
         self.group_image, form = self._group(column, "coaster.group_image")
-        self.image_box = QWidget()
-        image_row = QHBoxLayout(self.image_box)
-        image_row.setContentsMargins(0, 0, 0, 0)
         self.edit_image = QLineEdit(saved.get("image_path", ""))
         self.edit_image.setPlaceholderText(tr("coaster.image_placeholder"))
         self.btn_image = QPushButton(tr("coaster.image_browse"))
         self.btn_image.clicked.connect(self._browse_image)
-        image_row.addWidget(self.edit_image, 1)
-        image_row.addWidget(self.btn_image)
+        self.image_box = self._row(self.edit_image, self.btn_image, stretch=False)
         form.addRow(tr("coaster.image_file"), self.image_box)
 
         self.spin_image_h = self._spin(ci.IMAGE_HEIGHT_MIN_MM, ci.IMAGE_HEIGHT_MAX_MM,
                                        saved.get("image_height_mm", 40.0), " mm")
         self.spin_image_h.setToolTip(tr("coaster.image_height_tip"))
-        form.addRow(tr("coaster.image_height"), self.spin_image_h)
+        form.addRow(tr("coaster.image_height"), self._slider(self.spin_image_h, 1))
 
-        self.combo_engrave = QComboBox()
-        self.combo_engrave.addItem(tr("coaster.engrave_vector"), "vector")
-        self.combo_engrave.addItem(tr("coaster.engrave_raster"), "raster")
-        self.combo_engrave.addItem(tr("coaster.engrave_none"), "none")
-        self._select(self.combo_engrave, saved.get("image_engrave", "raster"))
+        self.combo_engrave = self._choices(("vector", "raster", "none"), "coaster.engrave_", saved.get("image_engrave"))
         form.addRow(tr("coaster.image_engrave"), self.combo_engrave)
 
         self.combo_algo = QComboBox()
@@ -465,26 +513,28 @@ class CoasterGeneratorDialog(QDialog):
         self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
         form.addRow(tr("gen.raster_algo"), self.combo_algo)
 
-        self.spin_brightness = self._spin(-100, 100, saved.get("image_brightness", 0), "", decimals=0)
-        self.spin_brightness.setToolTip(tr("gen.brightness_tip"))
-        form.addRow(tr("gen.brightness"), self.spin_brightness)
-        self.spin_contrast = self._spin(-100, 100, saved.get("image_contrast", 0), "", decimals=0)
-        self.spin_contrast.setToolTip(tr("gen.contrast_tip"))
-        form.addRow(tr("gen.contrast"), self.spin_contrast)
-
-        self.spin_off_x = self._spin(-ci.OFFSET_MAX_MM, ci.OFFSET_MAX_MM, saved.get("image_offset_x_mm", 0.0), " mm")
-        self.spin_off_y = self._spin(-ci.OFFSET_MAX_MM, ci.OFFSET_MAX_MM, saved.get("image_offset_y_mm", 0.0), " mm")
-        form.addRow(tr("coaster.offset_x"), self.spin_off_x)
-        form.addRow(tr("coaster.offset_y"), self.spin_off_y)
-
         self.chk_fit_inside = QCheckBox(tr("coaster.image_fit_inside"))
         self.chk_fit_inside.setChecked(bool(saved.get("image_fit_inside", False)))
         self.chk_fit_inside.setToolTip(tr("coaster.image_fit_inside_tip"))
         form.addRow("", self.chk_fit_inside)
 
+        more_image = self._more(form, saved, ("image_brightness", "image_contrast", "image_offset_x_mm",
+                                              "image_offset_y_mm"))
+        self.spin_brightness = self._spin(-100, 100, saved.get("image_brightness", 0), "", decimals=0)
+        self.spin_brightness.setToolTip(tr("gen.brightness_tip"))
+        more_image.addRow(tr("gen.brightness"), self.spin_brightness)
+        self.spin_contrast = self._spin(-100, 100, saved.get("image_contrast", 0), "", decimals=0)
+        self.spin_contrast.setToolTip(tr("gen.contrast_tip"))
+        more_image.addRow(tr("gen.contrast"), self.spin_contrast)
+        self.spin_off_x = self._spin(-ci.OFFSET_MAX_MM, ci.OFFSET_MAX_MM, saved.get("image_offset_x_mm", 0.0), " mm")
+        self.spin_off_y = self._spin(-ci.OFFSET_MAX_MM, ci.OFFSET_MAX_MM, saved.get("image_offset_y_mm", 0.0), " mm")
+        more_image.addRow(tr("coaster.offset_x"), self.spin_off_x)
+        more_image.addRow(tr("coaster.offset_y"), self.spin_off_y)
+        self.alert_image = _Alert(form)
+
         # Série : un seul endroit pour le lot (une ligne = un dessous), les exemplaires, les modèles, la feuille
         self._sheet = []
-        self.series = Section(tr("coaster.series"))
+        self.series = Section(tr("coaster.series"), expanded=int(saved.get("copies", 1) or 1) > 1)
         series_form = self.series.form
         self.chk_text_batch = QCheckBox(tr("coaster.text_batch"))
         self.chk_text_batch.setChecked(bool(saved.get("text_batch", True)))
@@ -542,34 +592,25 @@ class CoasterGeneratorDialog(QDialog):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
         column.addStretch()
         form_host = QWidget()
         form_host.setLayout(column)
         scroll.setWidget(form_host)
         fit_scroll_width(scroll)
-        left.addWidget(scroll, 1)
 
-        # Aperçu Plan / 3D / Série
-        right = QVBoxLayout()
+        # Aperçu Plan (zone commune : légende, zoom, ligne d'état) / 3D / Série
         self.preview = CoasterPreview()
+        self.pane = PreviewPane(self.preview, self._legend(), tr("coaster.zoom_fit"), self)
         self.panel_3d = Plate3DPanel(saved)
         self.series_preview = SeriesPreview()
         self.tabs_preview = QTabWidget()
-        self.tabs_preview.addTab(self.preview, tr("plate3d.tab_plan"))
+        self.tabs_preview.addTab(self.pane, tr("plate3d.tab_plan"))
         self.tabs_preview.addTab(self.panel_3d, tr("plate3d.tab_3d"))
         self.tabs_preview.addTab(self.series_preview, tr("coaster.series.tab"))
-        right.addWidget(self.tabs_preview, 1)
-        self.lbl_warning = QLabel()
-        self.lbl_warning.setWordWrap(True)
-        self.lbl_warning.setProperty("warning", True)          # ambre du thème, lisible clair comme sombre
-        right.addWidget(self.lbl_warning)
-        hint = QLabel(tr("coaster.hint_3d"))
-        hint.setWordWrap(True)
-        hint.setObjectName("status_hint")                       # gris du thème
-        right.addWidget(hint)
 
-        root.addWidget(left_host, 1)
-        root.addLayout(right, 1)
+        root.addWidget(scroll, 1)
+        root.addWidget(self.tabs_preview, 1)
 
         self._dirty_3d = True
         self._last_result = None
@@ -578,11 +619,9 @@ class CoasterGeneratorDialog(QDialog):
 
         # Calcul de l'aperçu hors du fil de l'interface ; « Calcul… » s'il dure
         self._worker = BackgroundPreview(self._prepare_preview, self._show_preview, 150, self)
-        self._busy_timer = QTimer(self)
-        self._busy_timer.setSingleShot(True)
-        self._busy_timer.setInterval(BUSY_DELAY_MS)
-        self._busy_timer.timeout.connect(lambda: self.page_state.update(status=tr("coaster.computing"), level="busy"))
-        self._worker.busy_changed.connect(lambda busy: self._busy_timer.start() if busy else self._busy_timer.stop())
+        self.pane.follow(self._worker)
+        self.pane.busy_shown.connect(
+            lambda busy: busy and self.page_state.update(status=tr("coaster.computing"), level="busy"))
         self.tabs_preview.currentChanged.connect(self._show_3d_if_needed)
         self.panel_3d.thickness_changed.connect(self._rebuild_3d)
 
@@ -593,9 +632,8 @@ class CoasterGeneratorDialog(QDialog):
             (self.combo_border, "currentIndexChanged"),
             (self.spin_border_depth, "valueChanged"),
             (self.spin_border_count, "valueChanged"),
-            (self.chk_hole, "toggled"),
+            (self.combo_hole, "currentIndexChanged"),
             (self.spin_hole_d, "valueChanged"),
-            (self.combo_hole_pos, "currentIndexChanged"),
             (self.combo_source, "currentIndexChanged"),
             (self.edit_text, "textChanged"),
             (self.combo_font, "currentFontChanged"),
@@ -634,7 +672,7 @@ class CoasterGeneratorDialog(QDialog):
         self.combo_shape.currentIndexChanged.connect(self._update_visibility)
         self.combo_border.currentIndexChanged.connect(self._update_visibility)
         self.combo_engrave.currentIndexChanged.connect(self._update_visibility)
-        self.chk_hole.toggled.connect(self._update_visibility)
+        self.combo_hole.currentIndexChanged.connect(self._update_visibility)
         self._update_bounds()
         self._update_visibility()
         self._refresh_sheet()
@@ -643,6 +681,60 @@ class CoasterGeneratorDialog(QDialog):
     @staticmethod
     def _spin(lo, hi, value, suffix, decimals=1):
         return double_spin(lo, hi, value, decimals, suffix=suffix or "")
+
+    def _choices(self, keys, prefix, current):
+        """Choix en boutons côte à côte (textes `<prefix><clé>`), `current` coché s'il existe."""
+        buttons = ChoiceButtons()
+        for key in keys:
+            buttons.addItem(tr(f"{prefix}{key}"), key)
+        self._select(buttons, current)
+        return buttons
+
+    def _slider(self, spin, scale):
+        """Champ avec son curseur (with_slider) ; le curseur suit les bornes posées par _set_maximum."""
+        row = with_slider(spin, scale)
+        self._sliders[spin] = (row.findChild(QSlider), scale)
+        return row
+
+    def _set_maximum(self, spin, value):
+        spin.setMaximum(value)
+        if spin in self._sliders:
+            slider, scale = self._sliders[spin]
+            slider.setMaximum(round(spin.maximum() * scale))
+
+    @staticmethod
+    def _row(*widgets, stretch=True):
+        """Plusieurs champs sur une ligne du formulaire (le premier prend la place s'il n'y a pas de ressort)."""
+        box = QWidget()
+        row = QHBoxLayout(box)
+        row.setContentsMargins(0, 0, 0, 0)
+        for i, widget in enumerate(widgets):
+            row.addWidget(widget, 0 if stretch or i else 1)
+        if stretch:
+            row.addStretch(1)
+        return box
+
+    def _more(self, form, saved, keys):
+        """Sous-section repliable « Plus de réglages » au bas de `form` ; dépliée si un de ces réglages enregistrés
+        n'est pas à sa valeur par défaut (on ne cache pas un décalage en cours). Renvoie son formulaire."""
+        changed = any(saved.get(key, DEFAULT_SETTINGS[key]) != DEFAULT_SETTINGS[key] for key in keys)
+        section = Section(tr("coaster.more"), expanded=changed)
+        self._forms.append(section.form)
+        form.addRow(section)
+        return section.form
+
+    def _legend(self, outside=False, thin=False):
+        items = [(WOOD.name(), tr("coaster.legend.cut")), (ENGRAVE.name(), tr("coaster.legend.engrave"))]
+        if outside:
+            items.append((outside_color().name(), tr("coaster.legend.outside")))
+        if thin:
+            items.append((thin_color().name(), tr("coaster.legend.thin")))
+        return items
+
+    def _import_csv(self):
+        names = import_names(self)
+        if names:
+            self.edit_text.setPlainText("\n".join(names))
 
     @staticmethod
     def _select(combo, data):
@@ -666,10 +758,10 @@ class CoasterGeneratorDialog(QDialog):
             return math.floor(value * 10.0 + 1e-6) / 10.0
 
         self.spin_corner.setMaximum(floor1(cg.corner_max(size)))
-        self.spin_border_depth.setMaximum(floor1(cg.border_depth_max(size)))
+        self._set_maximum(self.spin_border_depth, floor1(cg.border_depth_max(size)))
         self.spin_hole_d.setMaximum(floor1(cg.hole_d_max(size)))
-        self.spin_text_h.setMaximum(cg.text_height_max(size))
-        self.spin_border_count.setMaximum(cg.max_border_count(
+        self._set_maximum(self.spin_text_h, cg.text_height_max(size))
+        self._set_maximum(self.spin_border_count, cg.max_border_count(
             self.combo_shape.currentData(), size, self.spin_corner.value(), self.combo_border.currentData(),
             self.spin_border_depth.value()))
 
@@ -694,13 +786,18 @@ class CoasterGeneratorDialog(QDialog):
     def _show_rows(self, widgets, visible):
         """Une option sans effet dans le choix en cours est cachée, avec son libellé."""
         for w in widgets:
+            # Le widget lui-même, ou la ligne qui le porte (champ avec son curseur)
+            while w is not None and not any(f.getWidgetPosition(w)[0] >= 0 for f in self._forms):
+                w = w.parentWidget()
+            if w is None:
+                continue
             form = next(f for f in self._forms if f.getWidgetPosition(w)[0] >= 0)
             form.setRowVisible(w, visible)
 
     def _update_visibility(self):
         self._show_rows((self.spin_corner,), self.combo_shape.currentData() == "rounded_square")
         self._show_rows((self.spin_border_depth, self.spin_border_count), self.combo_border.currentData() != "smooth")
-        self._show_rows((self.spin_hole_d, self.combo_hole_pos), self.chk_hole.isChecked())
+        self._show_rows((self.spin_hole_d,), self.combo_hole.currentData() != "none")
         src = self.combo_source.currentData()
         want_text = src in ("text", "both")
         want_image = src in ("image", "both")
@@ -813,6 +910,13 @@ class CoasterGeneratorDialog(QDialog):
     def font_options(self):
         return self.combo_font.currentFont().family(), self.chk_bold.isChecked(), self.chk_italic.isChecked()
 
+    def hole_position(self):
+        """Position du trou choisie ; sans trou, la dernière choisie (gardée dans les réglages)."""
+        position = self.combo_hole.currentData()
+        if position != "none":
+            self._hole_position = position
+        return self._hole_position
+
     def _source(self):
         return self.combo_source.currentData()
 
@@ -839,9 +943,9 @@ class CoasterGeneratorDialog(QDialog):
             border=self.combo_border.currentData(),
             border_depth_mm=self.spin_border_depth.value(),
             border_count=self.spin_border_count.value(),
-            hole=self.chk_hole.isChecked(),
+            hole=self.combo_hole.currentData() != "none",
             hole_d=self.spin_hole_d.value(),
-            hole_position=self.combo_hole_pos.currentData(),
+            hole_position=self.hole_position(),
             text=text,
             text_height_mm=self.spin_text_h.value(),
             letter_spacing=self.spin_spacing.value(),
@@ -862,9 +966,9 @@ class CoasterGeneratorDialog(QDialog):
             "border": self.combo_border.currentData(),
             "border_depth_mm": self.spin_border_depth.value(),
             "border_count": self.spin_border_count.value(),
-            "hole": self.chk_hole.isChecked(),
+            "hole": self.combo_hole.currentData() != "none",
             "hole_d": self.spin_hole_d.value(),
-            "hole_position": self.combo_hole_pos.currentData(),
+            "hole_position": self.hole_position(),
             "source": self.combo_source.currentData(),
             "text": self.edit_text.toPlainText(),
             "font": self.combo_font.currentFont().family(),
@@ -901,9 +1005,10 @@ class CoasterGeneratorDialog(QDialog):
         self._select(self.combo_border, d["border"])
         self.spin_border_depth.setValue(d["border_depth_mm"])
         self.spin_border_count.setValue(d["border_count"])
-        self.chk_hole.setChecked(d["hole"])
+
         self.spin_hole_d.setValue(d["hole_d"])
-        self._select(self.combo_hole_pos, d["hole_position"])
+        self._hole_position = d["hole_position"]
+        self._select(self.combo_hole, d["hole_position"] if d["hole"] else "none")
         self.spin_text_h.setValue(d["text_height_mm"])
         self.chk_shrink.setChecked(d["shrink_text"])
         self.spin_spacing.setValue(d["letter_spacing"])
@@ -935,6 +1040,7 @@ class CoasterGeneratorDialog(QDialog):
         models = list(self._sheet)
         copies, label = self.spin_copies.value(), self._entry_label(params.image)
         sheet, gap = self.sheet_size(), self.spin_gap.value()
+        thin_rgb = thin_color()
 
         def job():
             from .sheet import SheetEntry, SheetError, build_sheet
@@ -943,7 +1049,9 @@ class CoasterGeneratorDialog(QDialog):
             for piece in pieces:
                 if piece.engrave == "raster":
                     composed_preview(piece)                    # image composée ici, pas au dessin
-            thin = _thin_overlay(pieces[0]) if params.border != "smooth" else None
+            thin = _thin_overlay(pieces[0], thin_rgb) if params.border != "smooth" else None
+            sturdy = cg.sturdy_border_count(params) if thin is not None else None     # « Passer à N motifs »
+            outside = [outside_path(piece) for piece in pieces]
             entries = models or ([SheetEntry(label, result, copies)] if copies > 1 or result.pieces else [])
             plan, sheet_error = None, None
             if entries:
@@ -951,12 +1059,11 @@ class CoasterGeneratorDialog(QDialog):
                     plan = build_sheet(entries, *sheet, gap, compose=False)
                 except SheetError as e:
                     sheet_error = e
-            return result, thin, plan, sheet_error
+            return result, thin, sturdy, outside, params.shape, plan, sheet_error
 
         return job
 
     def _show_preview(self, value, error):
-        self._busy_timer.stop()
         if error is not None:
             if isinstance(error, cg.CoasterError):
                 msg = generator_error_text("coaster", error)
@@ -966,15 +1073,20 @@ class CoasterGeneratorDialog(QDialog):
             self.preview.set_result(None)
             self.series_preview.set_plan(None)
             self._last_result = self._last_plan = None
-            self.lbl_warning.clear()
+            self.pane.size_label.clear()
+            for alert in (self.alert_shape, self.alert_text, self.alert_image):
+                alert.show_alert([])
             self.panel_3d.set_message(msg)
             self._show_error(msg)
             return
-        result, thin, plan, sheet_error = value
-        self.preview.set_result(result, thin)
+        result, thin, sturdy, outside, shape, plan, sheet_error = value
+        self.preview.set_result(result, thin, outside)
         self.series_preview.set_plan(plan)
         self._last_result, self._last_plan = result, plan
-        self.lbl_warning.setText("\n".join(coaster_warning_text(w) for w in cg.collect_warnings(result)))
+        has_outside = any(path is not None for path in outside)
+        self._show_alerts(result, thin is not None, sturdy)
+        self.pane.set_legend(self._legend(has_outside, thin is not None))
+        self.pane.size_label.setText(self._line(result, shape, has_outside, thin is not None))
         if sheet_error is not None:
             from .build import sheet_error_text
             self._status = sheet_error_text(sheet_error)
@@ -983,6 +1095,42 @@ class CoasterGeneratorDialog(QDialog):
         self._show_error("")
         self._dirty_3d = True
         self._show_3d_if_needed()
+
+    def _show_alerts(self, result, thin, sturdy):
+        """Alertes sous la rubrique en cause, avec le bouton qui corrige quand c'est simple."""
+        warnings = cg.collect_warnings(result)
+        text_codes = [w for w in warnings if w.split(":", 1)[0] in TEXT_WARNINGS]
+        codes = {w.split(":", 1)[0] for w in text_codes}
+        fix = None
+        if "text_overflow" in codes and not self.chk_shrink.isChecked():
+            fix = (tr("coaster.fix.shrink"), lambda: self.chk_shrink.setChecked(True))
+        elif codes & {"text_hole_overlap", "text_near_hole"} and self.combo_hole.currentData() == "center":
+            fix = (tr("coaster.fix.hole_edge"), lambda: self._select(self.combo_hole, "edge"))
+        self.alert_text.show_alert([coaster_warning_text(w) for w in text_codes], fix)
+        self.alert_image.show_alert([coaster_warning_text(w) for w in warnings if w not in text_codes])
+        fix = (tr("coaster.fix.count").format(n=sturdy), lambda: self.spin_border_count.setValue(sturdy)) \
+            if sturdy else None
+        self.alert_shape.show_alert([tr("coaster.warn.thin")] if thin else [], fix)
+
+    @staticmethod
+    def _line(result, shape, outside, thin):
+        """Ligne d'état sous l'aperçu : taille d'un dessous, nombre, ce qui ne va pas."""
+        piece = (result.pieces or [result])[0]
+
+        def mm(value):
+            return cg._number(f"{value:.1f}".removesuffix(".0"))
+
+        if shape == "circle":
+            parts = [tr("coaster.line.diameter").format(d=mm(piece.width))]
+        else:
+            parts = [tr("coaster.line.size").format(w=mm(piece.width), h=mm(piece.height))]
+        if len(result.pieces) > 1:
+            parts.append(tr("coaster.line.count").format(n=len(result.pieces)))
+        if outside:
+            parts.append(tr("coaster.line.outside"))
+        if thin:
+            parts.append(tr("coaster.line.thin"))
+        return " · ".join(parts)
 
     def _show_error(self, message):
         """Erreur des réglages (ou "" : plus d'erreur) dans le pied de la fenêtre des générateurs ; sans erreur, la
