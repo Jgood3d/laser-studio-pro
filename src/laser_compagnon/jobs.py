@@ -25,6 +25,7 @@ nouvelle prise d'origine, sauf sur une machine dont les réglages lus disent qu'
 
 Chaque gravure a son journal (jobs/logs/<id>.log) : les messages de l'envoi, écrits par son thread.
 """
+import collections
 import datetime
 import json
 import logging
@@ -204,6 +205,9 @@ class JobManager:
         os.makedirs(self.logs_dir, mode=0o700, exist_ok=True)
         self._lock = threading.Lock()
         self._resume_lock = threading.Lock()      # resume_from : vérifier puis marquer, sans course entre clients
+        # Gravures finies, dans l'ordre : le flux d'événements publie leur job.finished (même finies entre deux
+        # relevés, sans jamais avoir été vues en cours).
+        self.ended = collections.deque(maxlen=100)
         files.in_use = self.file_in_use
         for name in JOB_LOGGERS:
             logger = logging.getLogger(name)
@@ -400,6 +404,7 @@ class JobManager:
         if position_lost:
             machine.set_status(homed=False)
         machine.job = None
+        self.ended.append(job.id)
         if job.connection_lost:
             machine.mark_lost()
         else:

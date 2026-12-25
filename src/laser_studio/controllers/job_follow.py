@@ -155,6 +155,8 @@ class JobFollow(_Follow):
         log.info("Suivi : gravure %s lancée sur %s", self.job_id, self.port)
         self.log.emit(tr("follow.started_log").format(machine=self.label))
         self._set_state(RUNNING)
+        # Un job très court a pu finir (job.finished reçu, ignoré : job_id encore inconnu) avant cette réponse.
+        self._read_record()
 
     def _on_refused(self, message):
         self.log.emit(message)
@@ -166,11 +168,18 @@ class JobFollow(_Follow):
         if self.job_id is None or not self.active or "job" not in machine:
             return
         if (machine["job"] or {}).get("id") != self.job_id:
-            def ended(jobs):
-                record = next((job for job in jobs if job.get("id") == self.job_id), None)
-                if record is not None and record.get("status") != "running":
-                    self._ended.emit(record)
-            self.remote.run(lambda: self.remote.client.jobs(self.remote.machine_id), on_success=ended, report=False)
+            self._read_record()
+
+    def _read_record(self):
+        """Relit la fiche d'historique de la gravure suivie (en arrière-plan) : finie, elle termine le suivi
+        comme un job.finished (reçu deux fois, le second est ignoré)."""
+        job_id = self.job_id
+
+        def ended(jobs):
+            record = next((job for job in jobs if job.get("id") == job_id), None)
+            if record is not None and record.get("status") != "running":
+                self._ended.emit(record)
+        self.remote.run(lambda: self.remote.client.jobs(self.remote.machine_id), on_success=ended, report=False)
 
     def _on_progress(self, job):
         if self.job_id is None or job.get("id") != self.job_id or not self.active:

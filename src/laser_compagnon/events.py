@@ -79,6 +79,7 @@ class EventBus:
         self._states = {mid: _state(m.to_dict()) for mid, m in machines.items()}
         self._positions = {mid: m.to_dict()["position"] for mid, m in machines.items()}
         self._jobs_seen = {mid: (m.job.id if m.job else None) for mid, m in machines.items()}
+        self.jobs.ended.clear()
         self._ports = {p["id"]: p for p in self.list_ports()}
         self._file_ids = {r["id"] for r in self.files.all()}
         self._warnings = set()
@@ -169,11 +170,11 @@ class EventBus:
                 self._positions[mid] = status["position"]
             job = machine.job
             previous = self._jobs_seen.get(mid)
-            if previous and (job is None or job.id != previous):
-                self._job_finished(previous)
             if job is not None and (progress_due or job.id != previous):
                 self.publish("job.progress", job.summary())
             self._jobs_seen[mid] = job.id if job else None
+        while self.jobs.ended:                     # chaque gravure finie, même entre deux relevés
+            self._job_finished(self.jobs.ended.popleft())
         if progress_due:
             self._last_progress = now
         if now - self._last_slow >= SLOW_INTERVAL:
