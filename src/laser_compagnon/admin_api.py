@@ -18,7 +18,7 @@ from flask import current_app, send_file
 
 from laser_compagnon import API_VERSION, __version__
 from laser_compagnon.auth import API_PREFIX, auth
-from laser_compagnon.events import cpu_temperature
+from laser_compagnon.events import cpu_temperature, cpu_throttled, power_state, supply_voltage
 from laser_compagnon.machines import MachineError
 from laser_compagnon.machines_api import MachineOut
 
@@ -94,6 +94,10 @@ class SystemOut(Schema):
     disk_free_mb = Integer(required=True)
     disk_total_mb = Integer(required=True)
     temperature_c = Float(allow_none=True)
+    power = Dict(allow_none=True,
+                 metadata={"description": "Raspberry Pi : undervoltage, throttled (en ce moment), "
+                                          "undervoltage_since_boot, raw (get_throttled), "
+                                          "voltage_v (Pi 5) ; null ailleurs"})
     load = List(Float(), allow_none=True, metadata={"description": "Charge moyenne sur 1, 5 et 15 minutes"})
     machines = Integer(required=True)
     connected = Integer(required=True)
@@ -169,7 +173,8 @@ def system():
     return {"version": __version__, "api_version": API_VERSION, "python": platform.python_version(),
             "uptime_s": round(time.monotonic() - current_app.config["STARTED"], 1),
             "disk_free_mb": usage.free // 2 ** 20, "disk_total_mb": usage.total // 2 ** 20,
-            "temperature_c": cpu_temperature(), "load": list(os.getloadavg()) if hasattr(os, "getloadavg") else None,
+            "temperature_c": cpu_temperature(), "power": power_state(cpu_throttled(), supply_voltage()),
+            "load": list(os.getloadavg()) if hasattr(os, "getloadavg") else None,
             "machines": len(machines), "connected": sum(m.connected for m in machines),
             "engraving": sum(m.job is not None for m in machines)}
 

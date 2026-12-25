@@ -125,6 +125,7 @@ class AdminTests(unittest.TestCase):
         system = self.client.get("/api/1/system", headers=self.auth["operator"]).get_json()
         self.assertEqual((system["machines"], system["connected"], system["engraving"]), (1, 1, 0))
         self.assertGreater(system["disk_total_mb"], 0)
+        self.assertIn("power", system)                    # null hors Raspberry Pi
         os.makedirs(os.path.join(self.tmp.name, "logs"), exist_ok=True)
         with open(os.path.join(self.tmp.name, "logs", "compagnon.log"), "w", encoding="utf-8") as f:
             f.write("journal du service\n")

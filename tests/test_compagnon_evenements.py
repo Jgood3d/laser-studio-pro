@@ -58,8 +58,9 @@ class EventBusTests(unittest.TestCase):
         self.addCleanup(self.registry.shutdown)
         self.addCleanup(self.jobs.shutdown)
         self.temperature = 40.0
+        self.throttled = 0
         self.bus = ev.EventBus(self.registry, self.files, self.jobs, self.tmp.name,
-                               temperature=lambda: self.temperature)
+                               temperature=lambda: self.temperature, throttled=lambda: self.throttled)
         self.inbox = queue.Queue()
         self.bus._subscribers.append(self.inbox)          # abonné sans thread : sample() appelé à la main
         self.clock = 1000.0
@@ -122,6 +123,67 @@ class EventBusTests(unittest.TestCase):
         warnings = self.sample(advance=31)
         self.assertEqual(warnings, [("system.warning", {"code": "cpu_hot", "temperature_c": 80.0})])
         self.assertEqual(self.sample(advance=31), [])           # toujours chaud : pas de répétition
+
+    def test_power_warning_once_while_undervoltage(self):
+        self.sample(advance=31)
+        self.throttled = 0x50005                     # valeur relevée sur le Raspberry de Julien
+        warnings = self.sample(advance=31)
+        self.assertEqual(warnings, [("system.warning", {"code": "power_low", "undervoltage": True,
+                                                        "throttled": True})])
+        self.assertEqual(self.sample(advance=31), [])
+        self.throttled = 0x50000                     # revenu à la normale : survenu seulement (pas d'alerte)
+        self.assertEqual(self.sample(advance=31), [])
+        self.throttled = 0x1
+        self.assertEqual(dict(self.sample(advance=31))["system.warning"]["throttled"], False)
+
+    def test_no_power_warning_outside_raspberry(self):
+        self.throttled = None
+        self.assertEqual(self.sample(advance=31), [])
+
+
+class PowerStateTests(unittest.TestCase):
+    def test_flags(self):
+        self.assertIsNone(ev.power_state(None))
+        self.assertEqual(ev.power_state(0x50005), {"undervoltage": True, "throttled": True,
+                                                   "undervoltage_since_boot": True, "raw": "0x50005",
+                                                   "voltage_v": None})
+        self.assertEqual(ev.power_state(0, 5.1)["voltage_v"], 5.1)
+        self.assertEqual(ev.power_state(0)["undervoltage"], False)
+
+    def test_reads_the_status_word(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "get_throttled")
+            with open(path, "w", encoding="ascii") as f:
+                f.write("0x50005\n")
+            self.assertEqual(ev.cpu_throttled(path), 0x50005)
+            self.assertIsNone(ev.cpu_throttled(os.path.join(tmp, "absent")))
+
+
+class ThrottledFallbackTests(unittest.TestCase):
+    def test_falls_back_to_vcgencmd(self):
+        done = mock.Mock(stdout="throttled=0x50005\n")
+        with mock.patch.object(ev, "THROTTLED_FILES", ("/absent/one", "/absent/two")), \
+                mock.patch("laser_compagnon.events.subprocess.run", return_value=done):
+            self.assertEqual(ev.cpu_throttled(), 0x50005)
+
+    def test_none_when_nothing_answers(self):
+        with mock.patch.object(ev, "THROTTLED_FILES", ("/absent/one",)), \
+                mock.patch("laser_compagnon.events.subprocess.run", side_effect=FileNotFoundError):
+            self.assertIsNone(ev.cpu_throttled())
+
+
+class SupplyVoltageTests(unittest.TestCase):
+    def run_with(self, **kwargs):
+        with mock.patch("laser_compagnon.events.subprocess.run", **kwargs):
+            return ev.supply_voltage()
+
+    def test_reads_the_pmic_voltage(self):
+        done = mock.Mock(stdout="EXT5V_V volt(24)=4.91650000V\n")
+        self.assertEqual(self.run_with(return_value=done), 4.92)
+
+    def test_none_without_the_command_or_the_measure(self):
+        self.assertIsNone(self.run_with(side_effect=FileNotFoundError))
+        self.assertIsNone(self.run_with(return_value=mock.Mock(stdout="error=1 error_msg=\"Command not registered\"")))
 
 
 class StreamTests(unittest.TestCase):
