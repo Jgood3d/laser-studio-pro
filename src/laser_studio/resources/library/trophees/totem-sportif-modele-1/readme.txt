@@ -52,14 +52,14 @@ au laser et collées entre elles. L'onglet « Aperçu » montre le résultat fin
   1. Dans cette fiche, choisir le motif et remplacer les textes « TITRE
      TOTEM » et « Challenge XXX ».
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». Le totem arrive sur
+  2. Cliquer sur « Importer ». Le totem arrive sur
      deux calques :
        - Gravure : le logo (rond noir, pictogramme en réserve), le trait et
          les textes (gravure remplie) ;
        - Découpe : les contours des trois pièces.
      Les textes restent modifiables dans l'éditeur vectoriel.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 3 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 30–50 %
@@ -70,9 +70,9 @@ au laser et collées entre elles. L'onglet « Aperçu » montre le résultat fin
      l'intérieur avant l'extérieur. Ainsi, les pièces ne bougent pas avant
      la fin de la gravure.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
   À l'issue de la découpe, vous obtenez les 3 pièces prêtes à assembler.
 

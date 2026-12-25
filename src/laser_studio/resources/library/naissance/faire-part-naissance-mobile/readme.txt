@@ -30,12 +30,12 @@ des prénoms différents (frères et sœurs, famille).
   1. Dans cette fiche, choisir la forme et saisir le prénom. L'onglet
      « Aperçu » montre la pièce telle qu'elle sera importée.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». Le modèle arrive sur
+  2. Cliquer sur « Importer ». Le modèle arrive sur
      deux calques :
        - Gravure : le prénom (et les yeux de l'ourson) ;
        - Découpe : le contour de la forme et son trou de suspension.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 3 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 30–50 %
@@ -45,9 +45,9 @@ des prénoms différents (frères et sœurs, famille).
      Configuration GRBL) : la gravure est faite avant la découpe, et les
      ouvertures avant le contour.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
 --------------------------------------------------------------------------------
   FINITION

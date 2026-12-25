@@ -51,7 +51,7 @@ y passer un ruban ou un cordon.
      L'onglet « Aperçu » montre la médaille telle qu'elle sera
      importée.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». La médaille arrive
+  2. Cliquer sur « Importer ». La médaille arrive
      sur deux calques :
        - Gravure : le fond noir, le motif, les rameaux et le numéro ;
        - Découpe : le contour de la médaille et le trou du ruban.
@@ -61,7 +61,7 @@ y passer un ruban ou un cordon.
      Pour le changer, revenir à cette fiche et importer à nouveau. Le
      numéro, lui, reste un texte modifiable dans l'éditeur vectoriel.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 3 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 30–50 %
@@ -72,9 +72,9 @@ y passer un ruban ou un cordon.
      trou du ruban avant le contour. Ainsi, la médaille ne bouge pas avant
      la fin.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
   Pour une série (1ère, 2ème, 3ème place) : importer la médaille plusieurs
   fois, une par variante, et les répartir sur la planche (« Imbrication

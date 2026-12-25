@@ -31,13 +31,13 @@ trou de droite.
   1. Dans cette fiche, choisir le motif et saisir le prénom. L'onglet
      « Aperçu » montre la plaque telle qu'elle sera importée.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». La plaque arrive sur
+  2. Cliquer sur « Importer ». La plaque arrive sur
      deux calques :
        - Gravure : le motif et le prénom (le prénom reste un texte
          modifiable dans l'éditeur vectoriel) ;
        - Découpe : le contour et les deux trous.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 3 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 30–50 %
@@ -47,9 +47,9 @@ trou de droite.
      Configuration GRBL) : la gravure est faite avant la découpe, et les
      trous avant le contour. Ainsi, la plaque ne bouge pas avant la fin.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
   Pour plusieurs enfants : importer la plaque, puis « Dupliquer en série »,
   changer chaque prénom, et « Imbrication auto » pour les répartir.
