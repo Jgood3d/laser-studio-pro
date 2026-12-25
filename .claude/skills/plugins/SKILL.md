@@ -147,10 +147,20 @@ quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), 
 `generator_error_text`, `format_numbers(texte, **valeurs)` (nombres à virgule sauf en anglais), `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
 `get_current_language`, `image_file_preview(chemin, bed_w, bed_h, max_px)` (QImage réduite d'un fichier
 image et sa taille en mm à l'import ; à appeler dans un fil à part, par exemple un `BackgroundPreview`),
-`image_file_filter()` (filtre des images que l'import de l'éditeur ouvre).
+`image_file_filter()` (filtre des images que l'import de l'éditeur ouvre),
+`text_path(texte, police, hauteur_des_majuscules, …)` (texte en QPainterPath : la hauteur
+demandée est celle du « H », règle commune aux outils à texte ; en cache),
+`cap_height_ratio(police, gras, italique)` (pour convertir une fois des réglages enregistrés
+avec l'ancienne taille de police, avec un `settings_version` dans les réglages),
+`missing_glyphs(texte, police)` (caractères que la police ne dessine pas, à signaler).
+
+Un avertissement non bloquant dans une page : `QLabel` avec
+`setProperty("warning", True)` (couleur du thème, contraste vérifié), jamais une
+couleur écrite en dur.
 
 Modules prêtés (`LENT_MODULES` de `plugin_api`, chargés à la première demande) :
 `from laser_studio.plugin_api import nesting`, à écrire dans la fonction qui s'en sert.
+Planche raster d'images (porte-clés, dessous de verre) : `sheet_raster`.
 Un module Qt-free et léger de l'application dont un outil a besoin en entier s'ajoute
 à cette liste plutôt que d'être enveloppé fonction par fonction.
 

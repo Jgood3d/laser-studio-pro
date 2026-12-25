@@ -1,0 +1,2 @@
+**Dessous de verre : des messages qui donnent la limite.** Chaque réglage refusé dit la plage à respecter, et les champs s'arrêtent aux mêmes bornes. De nouveaux avertissements signalent un texte qui passe à moins de 1 mm du trou et les caractères que la police ne dessine pas (un émoji, par exemple). Une notification donne, après la pose, le nombre de dessous et la taille de l'ensemble. L'avertissement prend la couleur du thème, lisible sur chacun.
+Code : `tools/coaster/texts.py`, `build.py`, `ui/app/theme.py`. Tests : `test_coaster_rules.py`.

@@ -1,0 +1,2 @@
+**Dessous de verre : une seule section « Série », avec l'aperçu de la planche.** Les lignes du texte, les modèles, les exemplaires, la feuille et l'écart sont réglés au même endroit, et un onglet « Série » montre la planche telle qu'elle sera posée. Le rangement garde le meilleur placement entre une grille et l'imbrication : 6 ronds de 90 mm au lieu de 5 sur une feuille de 300 × 200 mm. Les exemplaires qui ne tiennent pas sont annoncés avant la pose et posés sur une 2ᵉ feuille.
+Code : `tools/coaster/sheet.py`, `dialog.py`. Tests : `test_coaster_sheet.py`.

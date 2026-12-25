@@ -1102,6 +1102,7 @@ def _shell_stylesheet(c: dict) -> str:
     gauche de l'éditeur (`tool_rail`), pour tous les thèmes."""
     sidebar = c.get("sidebar", c["base"])
     edge = c.get("panel_border", c["border"])
+    warn = warning_color(c["window"])
     return f"""
     QToolBar#header_bar {{
         background-color: {sidebar};
@@ -1276,7 +1277,16 @@ def _shell_stylesheet(c: dict) -> str:
     QLabel[error="true"] {{
         color: #d32f2f;
     }}
+    /* Avertissement d'une page (texte réduit, gravure près du bord…) : ambre lisible sur le fond (au moins 4,5:1). */
+    QLabel[warning="true"] {{
+        color: {warn};
+    }}
     """
+
+
+def warning_color(window):
+    """Ambre des avertissements, contrasté d'au moins 4,5:1 avec le fond `window` (clair ou sombre)."""
+    return "#e5c07b" if QColor(window).lightness() < 128 else "#8a5300"
 
 
 # Épaisseur du bouton « » » des barres d'outils, en px.

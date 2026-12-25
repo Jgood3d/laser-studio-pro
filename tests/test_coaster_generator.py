@@ -111,7 +111,7 @@ class CoasterGeneratorTest(unittest.TestCase):
 
     def test_text_overflow_warning(self):
         r = build_coaster(CoasterParams(shape="circle", size_mm=50, text="Un prénom vraiment très long",
-                                        text_height_mm=20))
+                                        text_height_mm=20, shrink_text=False))
         self.assertTrue(any(w.startswith("text_overflow") for w in collect_warnings(r)))
 
     def test_text_over_center_hole_warning(self):
@@ -121,7 +121,7 @@ class CoasterGeneratorTest(unittest.TestCase):
 
     def test_batch_pieces_in_reading_order_with_warnings(self):
         r = build_coaster(CoasterParams(shape="circle", size_mm=50, text="A\nB\nC\nD\nUn prénom vraiment très long",
-                                        text_height_mm=20, text_batch=True))
+                                        text_height_mm=20, text_batch=True, shrink_text=False))
         self.assertEqual(len(r.pieces), 5)
         ys = [min(y for poly in p.base_contours for _, y in poly) for p in r.pieces]
         self.assertGreater(ys[0], ys[4])             # 1re pièce en haut, la 5e sur la ligne du dessous

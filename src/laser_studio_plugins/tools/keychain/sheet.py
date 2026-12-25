@@ -8,7 +8,7 @@ Tout ce qui est gravé suit sa pièce :
   - gravure vectorielle (prénom, image vectorisée) : les contours sont déplacés et tournés comme la découpe ;
   - gravure RASTER : la planche est gravée en UNE image du canevas, donc l'image de chaque exemplaire est recadrée,
     blanchie hors de la découpe, tournée comme sa pièce puis collée dans une image unique de la taille de la
-    planche (le blanc ne brûle pas). Découpes et image sortent du même calcul : elles ne peuvent pas se décaler.
+    planche (le blanc ne brûle pas), par `plugin_api.sheet_raster`, commun avec le dessous de verre.
 
 Le résultat (`SheetPlan.result`) est un `KeychainResult` « en lot » (`pieces`) que `keychain_to_objects` et
 `laser_studio_plugins.tools.keychain.build.place` savent déjà poser ; en plus, `image_path` / `image_box` /
@@ -16,16 +16,14 @@ Le résultat (`SheetPlan.result`) est un `KeychainResult` « en lot » (`pieces`
 """
 from __future__ import annotations
 
-import math
 import os
-import tempfile
 from dataclasses import dataclass, field
 
-import numpy as np
-from PIL import Image, ImageChops
+from PIL import Image
 
 from laser_studio.plugin_api import get_logger
 from laser_studio.plugin_api import nesting as ng
+from laser_studio.plugin_api import sheet_raster as sr
 
 log = get_logger()
 
@@ -33,9 +31,6 @@ Polygon = list[tuple[float, float]]
 
 MAX_COPIES = 200                  # garde-fou : exemplaires au total
 DEFAULT_GAP_MM = 2.0              # écart entre pièces
-MAX_PPM = 20.0                    # résolution maximale de l'image composite (pixels / mm)
-MIN_PPM = 4.0
-MAX_PIXELS = 36_000_000           # garde-fou mémoire pour l'image composite
 
 
 class SheetError(ValueError):
@@ -116,11 +111,6 @@ def _cut_polygons(res) -> list[Polygon]:
     return [p for p in polys if len(p) >= 3]
 
 
-def _is_raster(res) -> bool:
-    return (getattr(res, "engrave", "") == "raster" and bool(getattr(res, "image_box", None))
-            and bool(getattr(res, "image_path", "")))
-
-
 def _moved(polys, fn) -> list[Polygon]:
     return [[fn(pt) for pt in poly] for poly in (polys or [])]
 
@@ -139,73 +129,12 @@ def _clone(res, fn):
     )
 
 
-def _flatten_gray(path: str) -> Image.Image:
+def _flatten_gray(path: str):
     try:
-        img = Image.open(path)
-        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
-            img = img.convert("RGBA")
-            img = Image.alpha_composite(Image.new("RGBA", img.size, (255, 255, 255, 255)), img)
-        return img.convert("L")
-    except Exception as e:                                   # fichier absent, illisible
-        log.warning("Porte-clés, planche : image illisible : %s (%s)", path, e)
+        return sr.flatten_gray(path)
+    except sr.UnreadableImage as e:                          # fichier absent, illisible
+        log.warning("Porte-clés, planche : image illisible : %s (%s)", path, e.detail)
         raise SheetError("image_unreadable", name=os.path.basename(path)) from e
-
-
-def _piece_image(res, ppm_target: float) -> tuple[Image.Image, float, float]:
-    """Image raster d'UN porte-clés, prête à poser : recadrée sur la pièce entière (le blanc complète), blanchie
-    hors de la découpe, ramenée à `ppm_target` pixels / mm. Renvoie (image, kx, ky) = pixels / mm de cette image."""
-    from laser_studio.plugin_api import image_masks
-    piece_mask = image_masks.piece_mask
-
-    img = _flatten_gray(res.image_path)
-    bright = int(getattr(res, "brightness", 0) or 0)
-    contrast = int(getattr(res, "contrast", 0) or 0)
-    if bright or contrast:
-        from laser_studio.plugin_api import dithering
-        apply_tone = dithering.apply_tone
-        img = apply_tone(img, bright, contrast)
-    left, top, right, bottom = res.crop_px
-    if right - left < 1 or bottom - top < 1:
-        log.warning("Porte-clés, planche : zone d'image vide : %s", res.image_path)
-        raise SheetError("image_unreadable", name=os.path.basename(res.image_path))
-    sheet = Image.new("L", (right - left, bottom - top), 255)
-    sheet.paste(img, (-left, -top))
-    arr = np.array(sheet)
-    arr[piece_mask(res.base_contours, res.image_box, sheet.size) == 0] = 255
-    sheet = Image.fromarray(arr, "L")
-    bx, by, bw, bh = res.image_box
-    k = sheet.width / max(bw, 1e-9)
-    if ppm_target < k * 0.999:                               # on ne réduit qu'une fois, proprement (moyenne de zone)
-        size = (max(1, int(round(bw * ppm_target))), max(1, int(round(bh * ppm_target))))
-        sheet = sheet.resize(size, Image.Resampling.BOX)
-    return sheet, sheet.width / max(bw, 1e-9), sheet.height / max(bh, 1e-9)
-
-
-def _affine_out_to_src(placement_matrix, box, kx, ky, ppm, sheet_h_mm, u0, v0):
-    """Coefficients PIL (a, b, c, d, e, f) : pixel (u', v') de la sous-image de sortie -> pixel (col, row) de l'image
-    source. `placement_matrix` : 3x3 pièce (mm) -> planche (mm)."""
-    bx, by, bw, bh = box
-    out_to_mm = np.array([[1.0 / ppm, 0.0, u0 / ppm],
-                          [0.0, -1.0 / ppm, sheet_h_mm - v0 / ppm],
-                          [0.0, 0.0, 1.0]])
-    mm_to_piece = np.linalg.inv(placement_matrix)
-    piece_to_src = np.array([[kx, 0.0, -bx * kx],
-                             [0.0, -ky, (by + bh) * ky],
-                             [0.0, 0.0, 1.0]])
-    m = piece_to_src @ mm_to_piece @ out_to_mm
-    return (m[0, 0], m[0, 1], m[0, 2], m[1, 0], m[1, 1], m[1, 2])
-
-
-def _placement_matrix(pl: ng.Placement, shift: tuple[float, float]) -> np.ndarray:
-    a = math.radians(pl.angle)
-    c, s = math.cos(a), math.sin(a)
-    cx, cy = pl.pivot
-    rot = np.array([[c, -s], [s, c]])
-    b = np.array([cx, cy]) - rot @ np.array([cx, cy]) + np.array([pl.tx, pl.ty]) - np.array(shift)
-    mat = np.eye(3)
-    mat[:2, :2] = rot
-    mat[:2, 2] = b
-    return mat
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -248,9 +177,9 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
             x, y = pl.apply(pt)
             return (x - min_x, y - min_y)
         piece = _clone(res, fn)
-        if _is_raster(res):
+        if sr.is_raster(res):
             piece.text_contours = []                         # rien à vectoriser : la gravure est dans l'image
-            raster_jobs.append((res, pl, _placement_matrix(pl, shift)))
+            raster_jobs.append((res, pl, sr.placement_matrix(pl, shift)))
         out_pieces.append(piece)
 
     all_cut = [poly for piece in out_pieces for poly in _cut_polygons(piece)]
@@ -272,44 +201,23 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
     return plan
 
 
-def _compose_raster(jobs, width_mm, height_mm) -> tuple[Image.Image, float]:
-    ppm = 0.0
-    for res, _, _ in jobs:
-        bw = res.image_box[2]
-        ppm = max(ppm, (res.crop_px[2] - res.crop_px[0]) / max(bw, 1e-9))
-    ppm = max(MIN_PPM, min(MAX_PPM, ppm))
-    area = max(width_mm * height_mm, 1e-6)
-    ppm = max(MIN_PPM, min(ppm, math.sqrt(MAX_PIXELS / area)))
-    sheet_w_px = max(1, int(math.ceil(width_mm * ppm)))
-    sheet_h_px = max(1, int(math.ceil(height_mm * ppm)))
-    sheet = Image.new("L", (sheet_w_px, sheet_h_px), 255)
-    height_img_mm = sheet_h_px / ppm                         # hauteur réelle de l'image (arrondie au pixel)
-    for res, _pl, mat in jobs:
-        img, kx, ky = _piece_image(res, ppm)
-        # Boîte (en pixels de la planche) de la pièce posée : tous ses coins, +1 pixel de marge
-        bx, by, bw, bh = res.image_box
-        corners = np.array([[bx, by, 1.0], [bx + bw, by, 1.0], [bx, by + bh, 1.0], [bx + bw, by + bh, 1.0]]).T
-        placed = mat @ corners
-        u_vals = placed[0] * ppm
-        v_vals = (height_img_mm - placed[1]) * ppm
-        u0, u1 = max(0, int(math.floor(u_vals.min())) - 1), min(sheet_w_px, int(math.ceil(u_vals.max())) + 1)
-        v0, v1 = max(0, int(math.floor(v_vals.min())) - 1), min(sheet_h_px, int(math.ceil(v_vals.max())) + 1)
-        if u1 <= u0 or v1 <= v0:
-            continue
-        coeffs = _affine_out_to_src(mat, res.image_box, kx, ky, ppm, height_img_mm, u0, v0)
-        sub = img.transform((u1 - u0, v1 - v0), Image.Transform.AFFINE, coeffs,
-                            resample=Image.Resampling.BILINEAR, fillcolor=255)
-        region = sheet.crop((u0, v0, u1, v1))
-        sheet.paste(ImageChops.darker(region, sub), (u0, v0))
-    return sheet, ppm
+def _compose_raster(jobs, width_mm, height_mm):
+    """Image composite de la planche (plugin_api.sheet_raster) ; une image illisible devient une SheetError."""
+    try:
+        return sr.compose([(res, mat) for res, _pl, mat in jobs], width_mm, height_mm)
+    except sr.UnreadableImage as e:
+        log.warning("Porte-clés, planche : image illisible : %s (%s)", e.path, e.detail)
+        raise SheetError("image_unreadable", name=os.path.basename(e.path)) from e
 
 
 def save_image(plan: SheetPlan, folder: str | None = None) -> str:
     """Enregistre l'image composite (PNG) et renseigne `plan.result.image_path`. Renvoie le chemin."""
     if plan.image is None:
         return ""
-    folder = folder or tempfile.mkdtemp(prefix="lsp_planche_")
-    path = os.path.join(folder, "planche_porte_cles.png")
-    plan.image.save(path)
+    if folder is None:
+        path = sr.save_temp(plan.image, "planche_porte_cles.png")      # supprimée à la fermeture
+    else:
+        path = os.path.join(folder, "planche_porte_cles.png")
+        plan.image.save(path)
     plan.result.image_path = path
     return path

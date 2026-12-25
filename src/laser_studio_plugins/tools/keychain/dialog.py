@@ -240,6 +240,7 @@ class KeychainPreview(ZoomablePreview):
 # Valeurs par défaut des réglages (une seule source : le constructeur s'en sert pour les clés absentes d'un
 # projet ou des préférences, et « Réinitialiser » les remet).
 DEFAULT_SETTINGS = {
+    "settings_version": kg.SETTINGS_VERSION,
     "source": "text", "text": "Emma", "font": TEXT_FONT, "bold": True, "italic": False,
     "text_height_mm": 14.0, "letter_spacing": 100.0, "margin_mm": 3.0, "bridge_isolated": True,
     "glue_letters": False, "two_layers": False,
@@ -267,7 +268,7 @@ class KeychainGeneratorDialog(QDialog):
         self.setWindowTitle(tr("keychain.title"))
         self.resize(840, 560)
         self.layers = layers or []
-        saved = {**DEFAULT_SETTINGS, **(saved_settings or {})}
+        saved = {**DEFAULT_SETTINGS, **kg.migrate_settings(saved_settings, TEXT_FONT)}
 
         root = QHBoxLayout(self)
         left = QVBoxLayout()
@@ -426,6 +427,7 @@ class KeychainGeneratorDialog(QDialog):
         text_form.addRow(tr("vector.dlg.font"), self.font_box)
 
         self.spin_text_h = self._spin(4.0, 150.0, saved.get("text_height_mm", 14.0), " mm")
+        self.spin_text_h.setToolTip(tr("keychain.text_height_tip"))
         text_form.addRow(tr("keychain.text_height"), self._slider(self.spin_text_h))
 
         self.spin_spacing = self._spin(70.0, 200.0, saved.get("letter_spacing", 100.0), " %", decimals=0)
@@ -908,6 +910,7 @@ class KeychainGeneratorDialog(QDialog):
         family, bold, italic = self.font_options()
         names, images = self.lists["text"].rows(), self.lists["image"].rows()
         return {
+            "settings_version": kg.SETTINGS_VERSION,
             "names": names,
             "images": images,
             # Anciennes clés, toujours écrites : une version d'avant la liste retrouve ses prénoms et son image

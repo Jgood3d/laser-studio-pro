@@ -30,6 +30,9 @@ from .motifs import (
 Point = tuple[float, float]
 Polygon = list[Point]
 
+# Le contour du prénom (region.text_path) a des majuscules de TEXT_CAP_REF unités : « Taille du prénom » réglée à
+# la main est la hauteur des majuscules en mm, comme dans les autres outils à texte.
+TEXT_CAP_REF = 100.0
 HANGERS = ("Anneau", "Bouchon", "Capuchon", "Aucun")
 RADIAL_MOTIFS = ("Flocons", "Étoiles")                       # symétriques : une pointe vers l'anneau
 UPRIGHT_MOTIFS = tuple(UPRIGHT_BUILDERS)                    # ont un haut et un bas
@@ -690,7 +693,7 @@ def place_text(params, geo, bounds):
     else:
         offset = _auto_name_offset(params, radius)
     if params.name_size > 0:
-        scale = params.name_size / th
+        scale = params.name_size / TEXT_CAP_REF        # taille du prénom = hauteur des majuscules
     else:
         chord = 2.0 * math.sqrt(max(r_in * r_in - offset * offset, 0.0))
         max_h = 0.34 * params.diameter if band is None else min(band, 0.34 * params.diameter)
@@ -733,7 +736,7 @@ def _place_name_in_band(params, geo, bounds, span):
     lo, hi = span
     c, bh = (lo + hi) / 2.0, hi - lo
     pad = max(1.5, 0.12 * bh)
-    target = params.name_size if params.name_size > 0 else bh - 2.0 * pad
+    target = params.name_size * th / TEXT_CAP_REF if params.name_size > 0 else bh - 2.0 * pad
     # Largeur disponible : celle du disque intérieur au bord de la bande le plus éloigné du centre, moins une marge.
     far = max(abs(lo), abs(hi))
     avail = 2.0 * math.sqrt(max(geo.inner_radius ** 2 - far ** 2, 0.0)) - 2.0 * 2.0
