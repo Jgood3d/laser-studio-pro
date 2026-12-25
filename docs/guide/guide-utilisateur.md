@@ -453,7 +453,7 @@ Plusieurs gravures en même temps (plusieurs graveurs) ? Leurs onglets sont regr
 Voir le § 3.2 : pilote USB sous Windows, groupe `dialout` sous Linux, câble USB de données.
 
 **La gravure s'arrête juste après le début, avec un message d'erreur.**
-Regardez l'onglet **Console / G-Code** du panneau du bas (étape **Graver**) : la réponse du graveur y est écrite (`error:…` ou `ALARM:…`). Une alarme après un déplacement signale souvent un travail qui sort de la zone de travail : vérifiez la taille du plateau dans les Paramètres du graveur et la position du travail dans l'étape **Graver**.
+Regardez l'onglet **Console / G-Code** du panneau du bas (étape **Graver**) : la réponse du graveur y est écrite (`error:…` ou `ALARM:…`). Une alarme après un déplacement signale souvent un travail qui sort de la zone de travail : vérifiez la taille du plateau dans les Paramètres du graveur et la position du travail dans l'étape **Graver**. Le sens de chaque code est expliqué sur le site de documentation, page [Erreurs et alarmes GRBL](https://jgood3d.github.io/laser-studio-pro/materiel/erreurs-grbl/).
 
 **Le graveur est en « Alarme ».**
 Faites un homing, ou cliquez sur **Déverrouiller** (dans le bloc **Lancement** de **Graver**, ou dans le panneau Graveur). Une alarme signale parfois un vrai problème (fin de course touchée, choc) : regardez la machine avant de déverrouiller.

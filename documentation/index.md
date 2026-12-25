@@ -125,7 +125,8 @@ Creality, Elegoo, Longer, Ortur, Sculpfun et xTool : la machine se choisit au pr
 ses dimensions se règlent toutes seules.
 
 Les machines qui ne parlent pas GRBL (contrôleurs Ruida des lasers CO2, lasers galvo, xTool récents
-comme les S1 ou F1) ne sont pas prises en charge.
+comme les S1 ou F1) ne sont pas prises en charge. Tout est expliqué dans
+[Graveurs compatibles](materiel/graveurs-compatibles.md), avec les graveurs déjà essayés.
 
 ## Premiers pas
 
@@ -136,10 +137,10 @@ comme les S1 ou F1) ne sont pas prises en charge.
 4. Réalisez votre première pièce : [une photo](guide/graver-une-photo.md),
    [une médaille](guide/creer-une-medaille.md) ou [un porte-clés avec un prénom](guide/porte-cles-prenom.md).
 
-Un souci ? La page [Ça ne marche pas, que faire](guide/depannage.md) répond aux questions les plus
-courantes. Dans le logiciel, la touche **F1** ouvre cette documentation.
+Un souci ? Les [questions fréquentes](faq.md) et la page [Ça ne marche pas, que faire](guide/depannage.md)
+répondent aux questions les plus courantes. Dans le logiciel, la touche **F1** ouvre cette documentation.
 
-## Pourquoi Laser Studio Pro est-il gratuit, et le restera-t-il ?
+## Pourquoi Laser Studio Pro est-il gratuit, et le restera-t-il ? { #gratuit }
 
 --8<-- "README.md:gratuit"
 

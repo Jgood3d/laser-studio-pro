@@ -5,8 +5,6 @@ Laser Studio Pro sur macOS, séparément des chaînes de build Windows
 (`requirements-windows.txt`, `LaserStudioPro_Setup.iss`) et Linux
 (`requirements-linux.txt`) qui restent à la racine du dépôt, inchangées.
 
-Voir aussi le [rapport d'audit du portage macOS](https://github.com/Jgood3d/laser-studio-pro/blob/Dev/MACOS_AUDIT.md).
-
 ## Installation (lancer depuis les sources)
 
 Depuis la racine du dépôt :

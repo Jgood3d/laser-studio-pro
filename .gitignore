@@ -60,8 +60,18 @@ docs/guide/*.pdf
 
 # Site de documentation (tools/build_docs.py) : le site construit et son environnement sont
 # dans build/ (déjà ignoré) ; images (sauf celles de l'aide, dans documentation/aide/images/) copiées du dépôt
-# dans documentation/ avant la construction ; configuration temporaire de « build_docs.py zip ».
+# dans documentation/ avant la construction ; configurations temporaires de « build_docs.py zip » et des
+# traductions, et leurs copies de la feuille de style et des images.
 documentation/guide/images/
 documentation/images/
+documentation/en/images/
+documentation/en/stylesheets/
+documentation/de/images/
+documentation/de/stylesheets/
+documentation/es/images/
+documentation/es/stylesheets/
 zensical-hors-ligne.toml
+zensical-en.toml
+zensical-de.toml
+zensical-es.toml
 .cache/

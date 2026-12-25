@@ -13,6 +13,12 @@ Les pages de documentation/ reprennent des textes du dépôt par l'extension Sni
 (voir zensical.toml). Les images, elles, doivent se trouver dans documentation/ : le script y
 copie celles du dépôt (dossiers ignorés par git) avant de construire, dont les captures et photos
 de docs/ que montre la page d'accueil.
+
+Le site est en quatre langues : le français (documentation/, zensical.toml) et des traductions
+(documentation/en/, de/, es/), construites chacune comme un petit site à part, dans en/, de/ et es/
+du site français. Leur configuration est tirée de zensical.toml (config_langue()) ; elles ne
+contiennent que les pages traduites, et renvoient au site français pour le reste. « serve » et
+« zip » ne montrent que le français.
 """
 
 import argparse
@@ -43,6 +49,13 @@ IMAGES = {
 }
 # Captures et photos rangées à la racine de docs/ (pas ses sous-dossiers) -> images/ (page d'accueil).
 VITRINE = "images"
+
+# Traductions du site : dossier documentation/<langue>/, servi dans <langue>/ du site français.
+LANGUES = {
+    "en": "Documentation of Laser Studio Pro, free software to drive GRBL laser engravers",
+    "de": "Dokumentation von Laser Studio Pro, freie Software zur Steuerung von GRBL-Lasergravierern",
+    "es": "Documentación de Laser Studio Pro, software libre para controlar grabadores láser GRBL",
+}
 
 LISEZ_MOI = """Documentation de Laser Studio Pro, version hors ligne
 ====================================================
@@ -90,6 +103,52 @@ def copier_images() -> None:
     for fichier in (RACINE / "docs").iterdir():
         if fichier.suffix in (".png", ".jpg"):
             shutil.copy2(fichier, SOURCE / VITRINE / fichier.name)
+    for langue in LANGUES:
+        copier_ressources_langue(SOURCE / langue)
+
+
+def copier_ressources_langue(dossier: Path) -> None:
+    """Copie dans une traduction la feuille de style, le logo et les seules images que ses pages citent.
+
+    Chaque traduction est un site à part : ses pages ne voient que son dossier. Copier tout images/
+    (près de 20 Mo) dans chaque langue alourdirait le site pour rien.
+    """
+    for sous_dossier in ("images", "stylesheets"):
+        if (dossier / sous_dossier).is_dir():
+            shutil.rmtree(dossier / sous_dossier)
+    shutil.copytree(SOURCE / "stylesheets", dossier / "stylesheets")
+    citees = {"images/logo.png"}
+    for page in dossier.rglob("*.md"):
+        citees.update(re.findall(r"\]\((?:\.\./)*(images/[^)\s]+)\)", page.read_text(encoding="utf-8")))
+    for image in citees:
+        cible = dossier / image
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(SOURCE / image, cible)
+
+
+def config_langue(langue: str) -> str:
+    """zensical.toml adapté à une traduction : ses dossiers, sa langue, sans le menu du site français.
+
+    Le menu est alors celui que Zensical tire des pages présentes (titres et ordre des fichiers), et les
+    liens du sélecteur de langue remontent d'un dossier.
+    """
+    texte = CONFIG.read_text(encoding="utf-8")
+    remplacements = [
+        (r'(?m)^docs_dir = "documentation"$', f'docs_dir = "documentation/{langue}"'),
+        (r'(?m)^site_dir = "build/documentation"$', f'site_dir = "build/documentation/{langue}"'),
+        (r'(?m)^(site_url = "[^"]+/)"$', rf'\g<1>{langue}/"'),
+        (r'(?m)^site_description = .*$', f'site_description = "{LANGUES[langue]}"'),
+        (r'(?m)^language = "fr"$', f'language = "{langue}"'),
+        (r'(?ms)^exclude_docs = """.*?"""\n', ""),
+        (r'(?ms)^nav = \[\n.*?^\]\n', ""),
+        (r'(?m)^link = "(?!https?:)', 'link = "../'),   # sélecteur de langue, pas les liens externes
+    ]
+    for motif, remplacement in remplacements:
+        texte, nombre = re.subn(motif, remplacement, texte)
+        if not nombre:
+            raise RuntimeError(f"zensical.toml a changé ({motif}) : mettre à jour config_langue() "
+                               "dans tools/build_docs.py")
+    return texte
 
 
 def config_hors_ligne() -> str:
@@ -102,6 +161,8 @@ def config_hors_ligne() -> str:
     texte = re.sub(r'(?m)^site_dir = .*$',
                    f'site_dir = "{HORS_LIGNE.relative_to(RACINE).as_posix()}"\nuse_directory_urls = false', texte)
     texte = re.sub(r'(?m)^\s*"navigation\.instant",\n', "", texte)
+    # Les traductions ne sont pas dans la version hors ligne : pas de sélecteur de langue.
+    texte = re.sub(r'(?ms)^\[\[project\.extra\.alternate\]\]\n.*?\n\n', "", texte)
     if "use_directory_urls = false" not in texte or '"navigation.instant"' in texte:
         raise RuntimeError("zensical.toml a changé : mettre à jour config_hors_ligne() dans tools/build_docs.py")
     return texte
@@ -130,11 +191,21 @@ def liens_casses(site: Path) -> list[str]:
     return casses
 
 
-def construire(zensical: list[str], site: Path, config: Path) -> int:
-    """Construction stricte, puis vérification des liens des textes inclus."""
+def construire(zensical: list[str], site: Path, config: Path, langues: bool = False) -> int:
+    """Construction stricte (avec les traductions si `langues`), puis vérification des liens des textes inclus."""
     # --strict : un lien ou une ancre cassés dans documentation/ arrêtent la construction.
-    retour = subprocess.run([*zensical, "build", "--clean", "--strict", "--config-file", str(config)],
-                            cwd=RACINE).returncode
+    commande = [*zensical, "build", "--clean", "--strict", "--config-file"]
+    retour = subprocess.run([*commande, str(config)], cwd=RACINE).returncode
+    # Après le français, dont --clean viderait les dossiers des traductions.
+    for langue in LANGUES if langues else ():
+        if retour:
+            return retour
+        config_traduction = RACINE / f"zensical-{langue}.toml"  # temporaire, ignoré par git
+        config_traduction.write_text(config_langue(langue), encoding="utf-8")
+        try:
+            retour = subprocess.run([*commande, str(config_traduction)], cwd=RACINE).returncode
+        finally:
+            config_traduction.unlink()
     if retour:
         return retour
     casses = liens_casses(site)
@@ -164,7 +235,7 @@ def main() -> int:
         return subprocess.run([*zensical, "serve", "--dev-addr", args.adresse], cwd=RACINE).returncode
 
     if args.commande == "build":
-        retour = construire(zensical, SITE, CONFIG)
+        retour = construire(zensical, SITE, CONFIG, langues=True)
         if not retour:
             print(f"Site construit dans {SITE.relative_to(RACINE)}/ (ouvrir index.html).")
         return retour

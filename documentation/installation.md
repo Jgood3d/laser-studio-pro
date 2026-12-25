@@ -25,11 +25,18 @@ Après l'installation, lisez les [règles de sécurité](guide/securite.md) puis
 3. Laser Studio Pro apparaît dans le menu Démarrer. Un double-clic sur un projet `.lsp` l'ouvre
    directement.
 
-**Windows affiche « Windows a protégé votre ordinateur » ?** L'installateur n'est pas encore signé
-numériquement : Windows SmartScreen se méfie de tout programme non signé. Cliquez sur
-**Informations complémentaires**, vérifiez que le fichier vient bien de la page des versions
-publiées du projet, puis sur **Exécuter quand même**. Votre antivirus peut aussi demander une
-confirmation.
+**Windows affiche « Windows a protégé votre ordinateur » ?** C'est normal : l'installateur n'est pas
+signé numériquement (un certificat de signature coûte cher, et les programmes qui en offrent aux
+logiciels libres demandent un projet déjà très connu). Windows SmartScreen se méfie de tout programme
+non signé qu'il voit peu souvent. Pour continuer :
+
+1. cliquez sur **Informations complémentaires** ;
+2. vérifiez que l'éditeur est « Éditeur inconnu » et que le fichier vient bien de la
+   [page des versions publiées](https://github.com/Jgood3d/laser-studio-pro/releases/latest) du projet ;
+3. cliquez sur **Exécuter quand même**.
+
+Votre antivirus peut aussi demander une confirmation. Le même message peut revenir à chaque nouvelle
+version.
 
 **Le graveur n'apparaît pas dans la liste des ports ?** Il manque souvent le pilote USB de la carte
 du graveur (un pilote « CH340 » ou « CP210x », fourni par le constructeur). Le bouton
@@ -157,9 +164,32 @@ python main.py
 ```
 
 Sous Debian et Ubuntu, le module `venv` est un paquet à part : `sudo apt install python3-venv`.
-Sous RHEL, Rocky Linux et AlmaLinux 9, prenez le Python 3.12 de la distribution (`python3.12`), le
-Python 3.9 par défaut étant trop ancien. Les détails (dépendances facultatives, erreurs courantes)
-sont dans le [README du projet](https://github.com/Jgood3d/laser-studio-pro#installation).
+Pour mettre à jour : `git pull`, puis la même commande `pip install`.
+
+Quelques précisions :
+
+- `numba` est facultatif : il accélère le tramage des photos (environ cent fois). Sans lui,
+  l'application marche, mais le tramage est lent.
+- L'environnement doit être activé (`source .venv/bin/activate`) dans chaque nouveau terminal avant
+  de lancer `python main.py`.
+- L'erreur `ModuleNotFoundError: No module named 'PyQt6'` alors que PyQt6 est installé vient presque
+  toujours d'un environnement qui mélange deux versions de Python : supprimez `.venv` et recréez-le.
+- Sous Linux, n'oubliez pas les [droits sur le port USB](#port-usb-linux).
+
+**RHEL, Rocky Linux et AlmaLinux 9** n'ont pas PyQt6 dans leurs dépôts. En plus de l'[AppImage](#appimage),
+Laser Studio Pro s'y lance depuis les sources avec le Python 3.12 de la distribution (le Python 3.9 par
+défaut est trop ancien) ; une partie des bibliothèques demandées par Qt vient d'EPEL :
+
+```bash
+sudo dnf install epel-release
+sudo dnf install git python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
+    xcb-util-renderutil libxkbcommon-x11
+git clone https://github.com/Jgood3d/laser-studio-pro.git
+cd laser-studio-pro
+python3.12 -m venv ~/laser-studio-pro-venv
+~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
+~/laser-studio-pro-venv/bin/python main.py
+```
 
 ## Au premier lancement
 

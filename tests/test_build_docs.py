@@ -30,6 +30,19 @@ class LiensCassesTests(unittest.TestCase):
         texte = build_docs.config_hors_ligne()  # lève une erreur si zensical.toml ne s'y prête plus
         self.assertIn('site_dir = "build/documentation-hors-ligne"', texte)
         self.assertNotIn('site_dir = "build/documentation"\n', texte)
+        self.assertNotIn("[[project.extra.alternate]]", texte)   # pas de traductions hors ligne
+
+    def test_config_langue(self):
+        for langue in build_docs.LANGUES:
+            texte = build_docs.config_langue(langue)  # lève une erreur si zensical.toml ne s'y prête plus
+            self.assertIn(f'docs_dir = "documentation/{langue}"', texte)
+            self.assertIn(f'site_dir = "build/documentation/{langue}"', texte)
+            self.assertIn(f'language = "{langue}"', texte)
+            self.assertNotIn("nav = [", texte)
+            self.assertNotIn("exclude_docs =", texte)
+            self.assertIn('link = "../en/"', texte)                    # sélecteur de langue décalé
+            self.assertIn('link = "https://github.com/', texte)        # liens externes intacts
+            self.assertTrue((build_docs.SOURCE / langue / "index.md").is_file(), langue)
 
     def test_images_copiees_existent(self):
         for origine in build_docs.IMAGES:
