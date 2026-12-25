@@ -1,7 +1,5 @@
 # Comment graver une image
 
-[‹ Retour au sommaire](index.md)
-
 Une photo, un dessin ou un logo se gravent depuis l'onglet **Préparer**,
 l'éditeur : vous importez l'image dans le canevas, vous la réglez, et Laser
 Studio Pro la transforme en points gravés, ligne après ligne. Elle peut

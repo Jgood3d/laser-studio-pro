@@ -11,8 +11,8 @@ Zensical est installé dans son propre environnement virtuel (build/docs-venv/),
 
 Les pages de documentation/ reprennent des textes du dépôt par l'extension Snippets
 (voir zensical.toml). Les images, elles, doivent se trouver dans documentation/ : le script y
-copie celles du dépôt (dossiers ignorés par git) avant de construire, ainsi que l'ancienne page
-de présentation (docs/index.html et ses images), publiée telle quelle dans presentation/.
+copie celles du dépôt (dossiers ignorés par git) avant de construire, dont les captures et photos
+de docs/ que montre la page d'accueil.
 """
 
 import argparse
@@ -39,11 +39,10 @@ CONFIG_HORS_LIGNE = RACINE / "zensical-hors-ligne.toml"  # temporaire, ignoré p
 IMAGES = {
     "docs/guide/images": "guide/images",
     "docs/screenshots": "images/screenshots",
-    "docs/laser_studio_pro_banner.png": "images/laser_studio_pro_banner.png",
     "src/laser_studio/resources/laser_studio_pro_512.png": "images/logo.png",
 }
-# Page de présentation : docs/index.html et les images à côté d'elle (pas les sous-dossiers).
-PRESENTATION = "presentation"
+# Captures et photos rangées à la racine de docs/ (pas ses sous-dossiers) -> images/ (page d'accueil).
+VITRINE = "images"
 
 LISEZ_MOI = """Documentation de Laser Studio Pro, version hors ligne
 ====================================================
@@ -77,7 +76,7 @@ def preparer_venv() -> Path:
 
 
 def copier_images() -> None:
-    """Copie les images et la page de présentation dans documentation/ (en repartant de zéro)."""
+    """Copie les images du dépôt dans documentation/ (en repartant de zéro)."""
     for origine, destination in IMAGES.items():
         source = RACINE / origine
         cible = SOURCE / destination
@@ -88,13 +87,9 @@ def copier_images() -> None:
             shutil.copytree(source, cible)
         else:
             shutil.copy2(source, cible)
-    cible = SOURCE / PRESENTATION
-    if cible.is_dir():
-        shutil.rmtree(cible)
-    cible.mkdir()
     for fichier in (RACINE / "docs").iterdir():
-        if fichier.suffix in (".html", ".png", ".jpg"):
-            shutil.copy2(fichier, cible / fichier.name)
+        if fichier.suffix in (".png", ".jpg"):
+            shutil.copy2(fichier, SOURCE / VITRINE / fichier.name)
 
 
 def config_hors_ligne() -> str:
@@ -123,8 +118,6 @@ def liens_casses(site: Path) -> list[str]:
 
     casses = []
     for page in site.rglob("*.html"):
-        if page.relative_to(site).parts[0] == PRESENTATION:
-            continue  # ancienne page publiée telle quelle (docs/index.html), hors de la doc Zensical
         for cible in re.findall(r'(?:href|src)="([^"]+)"', page.read_text(encoding="utf-8")):
             if re.match(r"^([a-z]+:|/)", cible):
                 continue  # lien externe (https:, mailto:…) ou absolu (page 404, liée à site_url)

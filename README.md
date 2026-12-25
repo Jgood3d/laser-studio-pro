@@ -9,8 +9,6 @@
 <!-- Les marqueurs « --8<-- » reprennent ces passages dans le site de documentation
 (documentation/, voir ARCHITECTURE.md) ; ils n'apparaissent pas sur GitHub. -->
 
-<!-- --8<-- [start:presentation] -->
-
 Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse laser, avec les fonctionnalités suivantes :
 
 - gravure d’images,
@@ -28,7 +26,6 @@ Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse
 
 La gravure s'appuie sur la notion de calques, avec réglages mémorisés par machine et par calques, permettant de paramétrer finement les options et le nombre de passes de gravure ou de découpe. Vous pouvez, par exemple, paramétrer un calque de découpe normal et un calque de découpe renforcé (puissance du graveur supérieure et nombre de passes augmentées)
 
-<!-- --8<-- [end:presentation] -->
 
 L’historique détaillé des versions est dans [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -49,8 +46,6 @@ Laser Studio Pro est un logiciel libre : il peut être redistribué et modifié 
 Il est distribué dans l’espoir d’être utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de QUALITÉ MARCHANDE ou d’ADÉQUATION À UN USAGE PARTICULIER. Le texte complet de la licence se trouve dans le fichier [`LICENSE`](LICENSE).
 
 ## Installation
-
-<!-- --8<-- [start:installation] -->
 
 | Système | Versions | Installation |
 |---|---|---|
@@ -194,7 +189,6 @@ Au démarrage, un avertissement de sécurité demande une confirmation. Sa case 
 NOWARNING=1 python main.py
 ```
 
-<!-- --8<-- [end:installation] -->
 
 ## Captures d’écran
 

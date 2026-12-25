@@ -82,8 +82,7 @@ Pour sortir la version X.Y.Z :
    branch », `main` / `docs/`). Sinon le job `deploy` du workflow
    Documentation échoue. Après la fusion, vérifier que le workflow
    Documentation est vert sur `main` et ouvrir
-   https://jgood3d.github.io/laser-studio-pro/ (l'ancienne page de
-   présentation est dans `presentation/`).
+   https://jgood3d.github.io/laser-studio-pro/.
    Après la fusion, sur `main`,
    poser et pousser le tag : `git tag -a vX.Y.Z -m "Version X.Y.Z"` puis
    `git push origin vX.Y.Z` (le tag doit être égal à `APP_VERSION`) ;

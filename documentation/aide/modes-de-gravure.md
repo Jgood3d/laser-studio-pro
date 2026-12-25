@@ -1,7 +1,5 @@
 # Comprendre les différents modes de gravure
 
-[‹ Retour au sommaire](index.md)
-
 Deux réglages influencent beaucoup la qualité d'une gravure : la façon dont
 le laser **dose sa puissance** (fixe ou variable) et le **surbalayage**.
 

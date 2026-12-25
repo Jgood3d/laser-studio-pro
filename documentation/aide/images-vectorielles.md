@@ -1,7 +1,5 @@
 # Images vectorielles
 
-[‹ Retour au sommaire](index.md)
-
 ## Deux façons de décrire une image
 
 Une **image matricielle** (photo JPEG, PNG…) est une grille de petits

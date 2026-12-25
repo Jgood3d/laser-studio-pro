@@ -1,7 +1,5 @@
 # Les outils
 
-[‹ Retour au sommaire](index.md)
-
 Laser Studio Pro réunit des outils pour laisser libre cours à votre
 créativité : vous choisissez quelques réglages, l'outil dessine la pièce et
 l'envoie dans l'éditeur vectoriel, la découpe et la gravure déjà rangées
