@@ -231,6 +231,7 @@ class TwoAxesEndToEndTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: self.state() == "Hold"))
         self.jobs.resume("simulation")
         self.assertTrue(wait_for(lambda: self.state() == "Run"))
+        self.machine.usb.ser.speed = 5000                      # la fin de la gravure n'a rien à tester : vite
         record = self.end(job)
         self.assertEqual((record["status"], record["acked"]), ("finished", job.total))
 

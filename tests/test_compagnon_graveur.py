@@ -185,6 +185,9 @@ class RemoteEngraverTests(unittest.TestCase):
         reopened.follow_remote_job(job, text, offset, results.append)
         self.assertEqual(reopened.state, ms.STREAMING)
         self.assertTrue(acked and acked[0] > 3)                            # déjà gravé : tout de suite
+        for machine in self.server_app.extensions["compagnon_machines"].all():    # la fin n'a rien à tester : vite
+            if getattr(machine.usb, "ser", None) is not None:
+                machine.usb.ser.speed = 5000
         self.assertTrue(self.wait(lambda: results))
         self.assertEqual(results, [True])
         self.assertEqual(acked[-1], len(reopened.streamer.lines))

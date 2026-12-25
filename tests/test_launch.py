@@ -565,6 +565,10 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.dialogs = win.engraver.dialogs = win.job.dialogs = FakeDialogs(answer=True)
         self.addCleanup(win.connection.disconnect)
+        # Délai d'un bouton qui change de rôle (LAUNCH_GUARD_MS, testé à part) : raccourci, chaque press() l'attendait.
+        for guard in (win.launch_box._guard, win.launch_box._auto_guard):
+            self.addCleanup(guard.setInterval, guard.interval())
+            guard.setInterval(300)
 
     def wait(self, condition, seconds=30):
         end = time.monotonic() + seconds

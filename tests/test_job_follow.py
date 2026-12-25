@@ -103,7 +103,16 @@ class ParallelJobsTests(unittest.TestCase):
         for machine in ("sim1", "sim2"):                     # connectées, comme par le panneau Graveur
             self.client.connect_machine(machine)
 
+    def hurry(self):
+        """La fin des gravures n'a plus rien à tester : graveuses simulées du Compagnon à toute vitesse (elles
+        reprennent LASER_STUDIO_SIMULATION à la connexion suivante)."""
+        for machine in self.server_app.extensions["compagnon_machines"].all():
+            board = getattr(machine.usb, "ser", None)
+            if board is not None and hasattr(board, "speed"):
+                board.speed = 5000
+
     def tearDown(self):
+        self.hurry()                                       # gravure laissée en cours : on n'attend pas sa fin
         for machine in ("sim1", "sim2"):
             wait(self.app, lambda machine=machine: not self.client.machine(machine).get("job"))
             self.client.disconnect_machine(machine)
@@ -120,6 +129,7 @@ class ParallelJobsTests(unittest.TestCase):
         self.assertEqual(self.follows.busy_ports(), set(self.ports))
         self.assertTrue(wait(self.app, lambda: first.state == second.state == jf.RUNNING))
         self.assertTrue(self.follows.any_active())
+        self.hurry()
         self.assertTrue(wait(self.app, lambda: first.state == second.state == jf.FINISHED, timeout=30))
         self.assertFalse(self.follows.any_active())
         total = len(first.gcode_text.splitlines())
@@ -166,6 +176,7 @@ class ParallelJobsTests(unittest.TestCase):
         follow = self.follows.launch(self.ports[0], short, short, queue=queue)
         follow.job_changed.connect(lambda: changed.append(follow.index))
         self.assertEqual(opened, [follow])
+        # Pas de hurry() ici : un job de la file fini en moins de 0,2 s n'est pas vu par le suivi (à étudier).
         self.assertTrue(wait(self.app, lambda: follow.state == jf.FINISHED, timeout=40))
         self.assertEqual((changed, len(self.follows.follows)), ([1, 2], 1))
         self.assertEqual(follow.acked, follow.total)
@@ -196,6 +207,7 @@ class ParallelJobsTests(unittest.TestCase):
         self.assertEqual(self.follows.busy_ports(), set(self.ports))
         for follow in opened:
             self.assertEqual(follow.gcode_text, LONG)
+        self.hurry()
         self.assertTrue(wait(self.app, lambda: all(f.state == jf.FINISHED for f in opened), timeout=30))
         self.assertEqual({f.acked for f in opened}, {opened[0].total})
 
@@ -203,6 +215,7 @@ class ParallelJobsTests(unittest.TestCase):
         """Finie entre la lecture des machines et l'ouverture de l'onglet (pas de job.finished reçu) : l'état de
         la machine le dit, la fiche d'historique est relue."""
         job = self.start_on_the_compagnon("sim1")
+        self.hurry()
         self.assertTrue(wait(self.app, lambda: not self.client.machine("sim1").get("job"), timeout=30))
         self.follows.follow_running(self.ports[0], job, LONG)
         self.assertTrue(wait(self.app, lambda: self.follows.follows[0].state == jf.FINISHED))
