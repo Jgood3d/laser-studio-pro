@@ -1,5 +1,8 @@
 """Point d'entrée de Laser Studio Pro (voir __main__.py et le main.py de la
 racine du dépôt)."""
+import atexit
+import logging
+import os
 import sys
 if "--stencil-studio" in sys.argv:
     from stencil_studio.ui.window import main as _stencil_main
@@ -25,6 +28,22 @@ from laser_studio.ui.splashscreen import StartupSplash
 from laser_studio.ui.app.theme import apply_saved_theme, install_breeze_icon_theme
 from laser_studio.core.preferences import ui_preferences
 
+# Code de sortie de l'application, posé à la fermeture normale (voir _quit_before_pyqt_cleanup).
+_exit_code = None
+
+
+def _quit_before_pyqt_cleanup():
+    """Termine le processus avant le nettoyage de sortie de PyQt (cleanup_on_exit), qui plantait une fois sur
+    quatre environ (erreur de segmentation sur un objet Qt déjà détruit, PyQt 6.12). Enregistrée après l'import de
+    Qt, cette fonction passe après les nettoyages de l'application (fichiers temporaires…) et avant celui de PyQt.
+    Les préférences sont déjà écrites (sync à chaque réglage) et les écritures de fond attendues à la fermeture."""
+    if _exit_code is None:          # sortie anormale : Python se termine comme d'habitude
+        return
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(_exit_code)
+
 
 def main():
     # Chronomètre du démarrage : la fenêtre principale ne s'ouvre pas avant
@@ -38,6 +57,7 @@ def main():
     install_qt_message_filters()
     setup_debug_logging()
     app = QApplication(sys.argv)
+    atexit.register(_quit_before_pyqt_cleanup)
     # Sous Linux, la fenêtre est rattachée à son fichier .desktop (icône du dock sous Wayland).
     app.setDesktopFileName(APP_ID)
     # Projet passé par le système (double-clic sur un .lsp) : ouvert une fois la fenêtre prête.
@@ -135,4 +155,6 @@ def main():
     # de la fenêtre.
     window.deleteLater()
     app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    global _exit_code
+    _exit_code = exit_code
     sys.exit(exit_code)
