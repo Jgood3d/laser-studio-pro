@@ -74,6 +74,7 @@ else:
 class PowerInhibitControllerTests(unittest.TestCase):
     def setUp(self):
         FakeInhibitor.instances.clear()
+        self._previous_factory = power_module._factory      # celle de tools/run_tests.py, à remettre après
         power_module.set_inhibit_factory(
             lambda reason, keep_display=False: FakeInhibitor(reason, keep_display)
         )
@@ -82,7 +83,7 @@ class PowerInhibitControllerTests(unittest.TestCase):
         self._memory.__enter__()
 
     def tearDown(self):
-        power_module.set_inhibit_factory(None)
+        power_module.set_inhibit_factory(self._previous_factory)
         self._memory.__exit__(None, None, None)
 
     def make(self, mode="during_job", keep_display=False, connected=False):

@@ -20,12 +20,12 @@ except ImportError:  # PyQt6 manquant
 class QtMessageHandlerTests(unittest.TestCase):
     def emit(self, text):
         err = io.StringIO()
-        qInstallMessageHandler(qt_messages.qt_message_handler)
+        previous = qInstallMessageHandler(qt_messages.qt_message_handler)
         try:
             with contextlib.redirect_stderr(err):
                 qWarning(text)
         finally:
-            qInstallMessageHandler(None)
+            qInstallMessageHandler(previous)      # le filtre de tools/run_tests.py reste en place
         return err.getvalue()
 
     # sys.stderr est remplacé pour tout le processus pendant emit : un autre thread (laissé par un autre test)
@@ -33,6 +33,9 @@ class QtMessageHandlerTests(unittest.TestCase):
     def test_wayland_mouse_grab_warning_is_dropped(self):
         self.assertNotIn("grabbing the mouse", self.emit(
             "This plugin supports grabbing the mouse only for popup windows"))
+
+    def test_offscreen_size_hints_warning_is_dropped(self):
+        self.assertNotIn("propagateSizeHints", self.emit("This plugin does not support propagateSizeHints()"))
 
     def test_windows_legacy_bitmap_font_warnings_are_dropped(self):
         self.assertNotIn("Fixedsys", self.emit(

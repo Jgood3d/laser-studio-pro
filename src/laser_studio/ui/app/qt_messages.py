@@ -13,6 +13,9 @@ IGNORED_QT_MESSAGES = (
     # essaie aussi les vieilles polices bitmap du système (Fixedsys, Terminal, MS Sans Serif, 8514oem…) que
     # DirectWrite ne sait pas lire : une ligne par police, à chaque lancement. Aucune n'est utilisée par le programme.
     "DirectWrite: CreateFontFaceFromHDC() failed",
+    # Plateforme « offscreen » (tests, captures) : elle ne sait pas transmettre les tailles minimale et maximale
+    # d'une fenêtre et l'écrit à chaque fenêtre montrée.
+    "This plugin does not support propagateSizeHints()",
 )
 
 

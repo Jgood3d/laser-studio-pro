@@ -332,7 +332,7 @@ laser-studio-pro/
 ├── tools/
 │   ├── check_translations.py
 │   ├── check_ui_attributes.py
-│   ├── run_tests.py                  # suite de tests, polices embarquées chargées d'abord ; --strict (CI) : échoue sur un test ignoré hors « environnement : »
+│   ├── run_tests.py                  # suite de tests, polices embarquées chargées d'abord, messages de Qt filtrés, mise en veille jamais bloquée ; --strict (CI) : échoue sur un test ignoré hors « environnement : »
 │   ├── test_in_container.sh          # construit l'image Fedora des tests (podman, sinon docker) et y lance la suite sur le dépôt monté en lecture seule ; --shell, --no-build
 │   ├── project_files.py              # liste des fichiers Python de l'application (src/laser_studio)
 │   ├── signal_map.py                 # carte des signaux → docs/architecture/signaux.svg / .png (régénérée par release.py)

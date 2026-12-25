@@ -23,12 +23,29 @@ def load_fonts_first():
     sys.path.insert(0, os.path.join(ROOT, "src"))
     try:
         from PyQt6.QtWidgets import QApplication
+        from laser_studio.ui.app.qt_messages import install_qt_message_filters
         from laser_studio.ui.fonts import load_bundled_fonts
     except ImportError:          # sans PyQt6, les tests de Qt s'ignorent d'eux-mêmes
         return None
+    install_qt_message_filters()     # mêmes messages de Qt écartés que dans l'application
+    no_sleep_blocking()
     app = QApplication.instance() or QApplication([])
     load_bundled_fonts()
     return app
+
+
+def no_sleep_blocking():
+    """Les gravures simulées des tests ne bloquent pas la mise en veille du poste : sur la CI, sans session, logind
+    refuserait à chaque fois (« Failed to inhibit: Access denied »). Les tests de la mise en veille posent leur
+    propre fabrique."""
+    from laser_common.power import NullInhibitor
+    from laser_studio.core import power
+    power.set_inhibit_factory(lambda reason, keep_display=False: NullInhibitor())
+    try:
+        from laser_compagnon import jobs
+    except ImportError:          # dépendances du Compagnon absentes : ses tests s'ignorent
+        return
+    jobs.inhibit_sleep = lambda *args, **kwargs: NullInhibitor()
 
 
 def main(argv=None):
