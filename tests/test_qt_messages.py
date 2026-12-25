@@ -37,6 +37,9 @@ class QtMessageHandlerTests(unittest.TestCase):
     def test_offscreen_size_hints_warning_is_dropped(self):
         self.assertNotIn("propagateSizeHints", self.emit("This plugin does not support propagateSizeHints()"))
 
+    def test_bitmap_emoji_glyph_warning_is_dropped(self):
+        self.assertNotIn("load glyph", self.emit("load glyph failed err=24 face=0x5555cb40ed10, glyph=128"))
+
     def test_windows_legacy_bitmap_font_warnings_are_dropped(self):
         self.assertNotIn("Fixedsys", self.emit(
             'DirectWrite: CreateFontFaceFromHDC() failed (erreur) for QFontDef(Family="Fixedsys", pointsize=9)'))
