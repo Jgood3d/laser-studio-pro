@@ -967,6 +967,7 @@ class SimulatedWindowTests(unittest.TestCase):
             already = resumed.acked
             self.assertTrue(self.wait(lambda: resumed.acked > already))     # avancement en lignes du job entier
             self.assertEqual(tab.progress_bar.value(), int(100 * resumed.acked / resumed.total))
+            resumed.connection.usb.ser.speed = 5000                   # la fin de la reprise n'a rien à tester : vite
             self.assertTrue(self.wait(lambda: resumed.state == "finished", 60), "la reprise ne s'est pas terminée")
             self.assertEqual(tab.progress_bar.value(), 100)
             self.assertEqual(tab.preview.burn.done, len(tab.preview.burn.segments))   # tout est rouge
