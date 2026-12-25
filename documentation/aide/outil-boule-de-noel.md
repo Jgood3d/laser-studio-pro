@@ -6,7 +6,9 @@
 prénom et un motif : flocons, étoiles, sapins, Père Noël, bonhomme de
 neige, cadeaux, houx, cloche, bougie… L'aperçu montre les contours
 réellement découpés. Une barre relie le prénom à l'anneau pour qu'il ne
-tombe pas à la découpe.
+tombe pas à la découpe. La **taille du prénom** est la hauteur des
+majuscules (la lettre « H »), comme dans les autres outils à texte ; en automatique, le
+prénom remplit sa bande.
 
 *Page à compléter : les réglages de la boule seront décrits ici.*
 

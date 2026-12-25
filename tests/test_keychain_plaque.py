@@ -114,7 +114,8 @@ class NameKeychainPlateTest(unittest.TestCase):
             with self.subTest(margin=margin):
                 self.assertLess(abs(d.mean() - margin), 0.02)
                 self.assertLess(np.abs(d - margin).max(), 0.1)
-                self.assertAlmostEqual(res.height, 14.0 + 2 * margin, delta=0.1)
+                ys = [y for c in res.text_contours for _, y in c]
+                self.assertAlmostEqual(res.height, max(ys) - min(ys) + 2 * margin, delta=0.1)
 
     def test_ring_hole_is_the_only_inner_contour(self):
         # « Léo » à 40 mm laissait un contour en trop dans le « o », qui aurait été découpé
@@ -169,8 +170,9 @@ class NameKeychainPlateTest(unittest.TestCase):
 
     def test_huge_piece_lowers_the_resolution_instead_of_the_memory(self):
         # 2,3 m sur 16 cm : 150 millions de pixels à 20 px/mm ; la résolution baisse pour tenir dans MAX_PIXELS
-        res = self.build("Joyeux anniversaire Maman", text_height_mm=150.0)
-        self.assertAlmostEqual(res.height, 150.0 + 6.0, delta=0.5)
+        res = self.build("Joyeux anniversaire Maman", text_height_mm=150.0)      # majuscules de 150 mm
+        ys = [y for c in res.text_contours for _, y in c]
+        self.assertAlmostEqual(res.height, max(ys) - min(ys) + 6.0, delta=0.5)
         self.assertTrue(all(abs(area(c)) > 1.0 for c in res.base_contours))
 
 

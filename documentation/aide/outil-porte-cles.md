@@ -4,7 +4,8 @@
 
 **Outils › Générateur de porte-clés…** Un prénom découpé sur une base qui
 suit la forme des lettres, avec un anneau à gauche, à droite ou en haut.
-Réglez la hauteur du texte, l'espacement des lettres et la bordure. Case
+Réglez la hauteur du texte (celle des majuscules, la lettre « H »),
+l'espacement des lettres et la bordure. Case
 cochée, tout ce que la bordure ne relie pas (point du i, accent, lettre ou
 mot trop écarté pour une petite bordure ou de grands espaces) est rattaché
 à la pièce par un pont, au plus court : rien ne tombe à la découpe. Avec

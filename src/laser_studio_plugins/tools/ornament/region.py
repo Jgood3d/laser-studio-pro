@@ -13,12 +13,14 @@ d'un e, d'un o) restent des contours à part. Repère : Y vers le haut, en mm, c
 from collections import namedtuple
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QPainterPath, QTransform
+from PyQt6.QtGui import QPainterPath, QTransform
 
 from laser_studio.plugin_api import polygon_path
+from laser_studio.plugin_api import text_path as common_text_path
 
-# Taille de référence du texte (pixels) : grande, pour que les courbes des lettres soient précises.
-TEXT_REF_PX = 200
+from .geometry import TEXT_CAP_REF
+
+SETTINGS_VERSION = 2   # 2 : « Taille du prénom » = hauteur des majuscules (avant : hauteur du prénom entier)
 # Les courbes sont aplaties à 0,25 unité près ; on travaille en 1/FLATTEN_SCALE mm pour descendre sous 0,02 mm.
 FLATTEN_SCALE = 20.0
 
@@ -32,17 +34,34 @@ def union_path(polygons):
 
 
 def text_path(text, family, bold=False, italic=False):
-    """Contour du prénom, Y vers le haut, ligne de base à y = 0, lettres fusionnées. Chemin vide si pas de texte."""
-    path = QPainterPath()
+    """Contour du prénom, Y vers le haut, majuscules de TEXT_CAP_REF unités (règle commune des outils à texte),
+    lettres fusionnées. Chemin vide si pas de texte."""
     if not text.strip():
-        return path
-    font = QFont(family)
-    font.setPixelSize(TEXT_REF_PX)
-    font.setBold(bold)
-    font.setItalic(italic)
-    path.addText(0.0, 0.0, font, text)
-    path.setFillRule(Qt.FillRule.WindingFill)
-    return QTransform(1, 0, 0, -1, 0, 0).map(path.simplified())
+        return QPainterPath()
+    return common_text_path(text, family, TEXT_CAP_REF, bold, italic)
+
+
+def migrate_settings(saved, default_font):
+    """Réglages enregistrés d'une version précédente, convertis une seule fois (`settings_version`) : une « Taille du
+    prénom » réglée à la main était la hauteur du prénom entier (accents et jambages compris), c'est maintenant celle
+    des majuscules. Recalculée sur le premier prénom enregistré, qui garde ainsi la même taille. Taille
+    automatique (0) : rien à convertir."""
+    out = dict(saved or {})
+    if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
+        return out
+    name = next((line.strip() for line in str(out.get("name", "") or "").splitlines() if line.strip()), "")
+    try:
+        size = float(out.get("name_size") or 0.0)
+    except (TypeError, ValueError):
+        size = 0.0
+        out.pop("name_size", None)
+    if size > 0 and name:
+        height = text_path(name, out.get("font") or default_font, out.get("bold", True),
+                           out.get("italic", False)).boundingRect().height() / TEXT_CAP_REF
+        if height > 0:
+            out["name_size"] = round(min(max(size / height, 2.0), 300.0), 2)
+    out["settings_version"] = SETTINGS_VERSION
+    return out
 
 
 def text_bounds(path):

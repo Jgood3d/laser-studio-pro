@@ -16,6 +16,10 @@ IGNORED_QT_MESSAGES = (
     # Plateforme « offscreen » (tests, captures) : elle ne sait pas transmettre les tailles minimale et maximale
     # d'une fenêtre et l'écrit à chaque fenêtre montrée.
     "This plugin does not support propagateSizeHints()",
+    # Émoji d'une police en images à tailles fixes (Noto Color Emoji d'Ubuntu) : FreeType ne donne pas de contour
+    # à la taille demandée. Le caractère est alors signalé à l'utilisateur comme absent de la gravure
+    # (vector/text_outline.missing_glyphs).
+    "load glyph failed err=",
 )
 
 

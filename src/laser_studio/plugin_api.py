@@ -37,6 +37,7 @@ LENT_MODULES = {
     "plate_3d": "laser_studio.vector.plate_3d",                # aperçu 3D des plaques
     "plate_shapes": "laser_studio.vector.plate_shapes",        # cercle, étoile
     "plate_texture": "laser_studio.vector.plate_texture",      # image raster sur le dessus d'une plaque en 3D
+    "sheet_raster": "laser_studio.vector.sheet_raster",        # image raster d'une planche (une image, pièces tournées)
     "svg_import": "laser_studio.vector.svg_import",
     "svg_tree_import": "laser_studio.vector.svg_tree_import",  # lecture d'un SVG comme le bouton « Importer »
     "vector_objects": "laser_studio.models.vector_objects",    # objets de l'éditeur (GroupObject, RasterObject…)
@@ -51,6 +52,7 @@ __all__ = [
     "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
     "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects",
     "text_object", "tr", "ui_preferences", "user_data_dir", *LENT_MODULES,
+    "cap_height_ratio", "missing_glyphs", "text_path",
 ]
 
 
@@ -398,6 +400,25 @@ def polygon_path(points):
     """QPainterPath fermé du polygone, toujours dans le sens trigonométrique (remplissage « winding »)."""
     from laser_studio.vector.path_ops import polygon_path as path   # Qt : chargé au premier usage
     return path(points)
+
+
+def text_path(text, family, cap_height_mm, bold=False, italic=False, letter_spacing=100.0, line_spacing=1.15):
+    """Contour du texte en mm (QPainterPath, Y vers le haut, lignes centrées sur x = 0, ligne de base de la première
+    à y = 0) dont le « H » mesure `cap_height_mm` : la règle commune de la « Hauteur du texte ». Gardé en cache."""
+    from laser_studio.vector.text_outline import text_path as path   # Qt : chargé au premier usage
+    return path(text, family, cap_height_mm, bold, italic, letter_spacing, line_spacing)
+
+
+def cap_height_ratio(family, bold=False, italic=False):
+    """Hauteur du « H » de la police rapportée à sa taille (environ 0,7) : sert à convertir une ancienne hauteur."""
+    from laser_studio.vector.text_outline import cap_height_ratio as ratio   # Qt : chargé au premier usage
+    return ratio(family, bold, italic)
+
+
+def missing_glyphs(text, family, bold=False, italic=False):
+    """Caractères du texte que la police ne sait pas dessiner (émoji…) : ils manqueront à la gravure."""
+    from laser_studio.vector.text_outline import missing_glyphs as missing   # Qt : chargé au premier usage
+    return missing(text, family, bold, italic)
 
 
 def ui_preferences():

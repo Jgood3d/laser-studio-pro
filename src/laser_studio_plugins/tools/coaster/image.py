@@ -16,9 +16,11 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 
 from .generator import (
+    NEAR_CUT_MM,
     CoasterError,
     CoasterParams,
     CoasterResult,
+    _edge_distance,
     _hole_polygon,
     _layout_warnings,
     _outer_polygon,
@@ -36,6 +38,9 @@ ENGRAVE_MODES = ("vector", "raster", "none")
 IMAGE_MARGIN_MM = 1.5            # marge entre l'image « tout garder dedans » et le bord de la découpe
 VECTOR_REF_HEIGHT_MM = 100.0     # hauteur de référence de la vectorisation : le zoom ne la refait pas
 VECTOR_CACHE_MAX = 8
+IMAGE_HEIGHT_MIN_MM = 5.0        # bornes du champ et de la validation
+IMAGE_HEIGHT_MAX_MM = 140.0
+OFFSET_MAX_MM = 80.0
 
 _VECTOR_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
 
@@ -70,14 +75,14 @@ def _validate_image(p: ImageCoasterParams) -> None:
         raise CoasterError("no_image")
     if p.engrave not in ENGRAVE_MODES:
         raise CoasterError("image_engrave", value=p.engrave)
-    if not (5.0 <= p.height_mm <= 140.0):
-        raise CoasterError("image_height", value=p.height_mm)
-    if not (-80.0 <= p.offset_x_mm <= 80.0 and -80.0 <= p.offset_y_mm <= 80.0):
-        raise CoasterError("offset", value=max(abs(p.offset_x_mm), abs(p.offset_y_mm)))
+    if not (IMAGE_HEIGHT_MIN_MM <= p.height_mm <= IMAGE_HEIGHT_MAX_MM):
+        raise CoasterError("image_height", value=p.height_mm, min=IMAGE_HEIGHT_MIN_MM, max=IMAGE_HEIGHT_MAX_MM)
+    if not (-OFFSET_MAX_MM <= p.offset_x_mm <= OFFSET_MAX_MM and -OFFSET_MAX_MM <= p.offset_y_mm <= OFFSET_MAX_MM):
+        raise CoasterError("offset", value=max(abs(p.offset_x_mm), abs(p.offset_y_mm)), max=OFFSET_MAX_MM)
     if not (-100 <= int(p.brightness) <= 100):
-        raise CoasterError("brightness", value=p.brightness)
+        raise CoasterError("brightness", value=p.brightness, min=-100, max=100)
     if not (-100 <= int(p.contrast) <= 100):
-        raise CoasterError("contrast", value=p.contrast)
+        raise CoasterError("contrast", value=p.contrast, min=-100, max=100)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -188,25 +193,25 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
 
 
 def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: float):
-    """Rogne la gravure vectorielle par la découpe (contour extérieur moins le trou) : ce qui dépasse ne doit pas
-    être gravé hors de la pièce. Renvoie (tracés, avertissements)."""
+    """Rogne la gravure vectorielle à NEAR_CUT_MM à l'intérieur de la découpe (contour extérieur moins le trou) : rien
+    n'est gravé hors de la pièce, ni jusqu'au chant. Renvoie (tracés, avertissements)."""
     if not art:
         return art, []
     points = [p for poly in art for p in poly]
-    inside = bool(_points_in_polygon(points, outer).all())
+    inside = bool(_points_in_polygon(points, outer).all()) and \
+        bool((_edge_distance(points[:: max(1, len(points) // 3000)], outer) >= NEAR_CUT_MM).all())
     if inside and hole:
         hx = sum(x for x, _ in hole) / len(hole)
         hy = sum(y for _, y in hole) / len(hole)
         xs, ys = [p[0] for p in points], [p[1] for p in points]
         dx = max(min(xs) - hx, 0.0, hx - max(xs))
         dy = max(min(ys) - hy, 0.0, hy - max(ys))
-        inside = math.hypot(dx, dy) > hole_r      # la gravure n'approche pas du trou
+        inside = math.hypot(dx, dy) > hole_r + NEAR_CUT_MM      # la gravure n'approche pas du trou
     if inside:
         return art, []
     try:
         from laser_studio.plugin_api import boolean_ops
-        INTERSECTION, combine = boolean_ops.INTERSECTION, boolean_ops.combine
-        from PyQt6.QtGui import QPainterPath
+        from PyQt6.QtGui import QPainterPath, QPainterPathStroker
 
         def region(polys):
             path = QPainterPath()
@@ -214,7 +219,12 @@ def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: 
                 path.addPath(_poly_to_path(poly))
             return path
 
-        clipped = combine([region([outer] + ([hole] if hole else [])), region(art)], INTERSECTION)
+        cuts = [outer] + ([hole] if hole else [])
+        stroker = QPainterPathStroker()
+        stroker.setWidth(2.0 * (NEAR_CUT_MM + 0.05))      # 0,05 mm : le contour du trait est aplati en segments
+        band = stroker.createStroke(region(cuts)).simplified()       # NEAR_CUT_MM de part et d'autre des découpes
+        inner = boolean_ops.combine([region(cuts), band], boolean_ops.DIFFERENCE, curves=False)
+        clipped = boolean_ops.combine([inner, region(art)], boolean_ops.INTERSECTION)
         return _path_to_polygons_qt(clipped), []
     except Exception:  # découpage Qt impossible : dessin gardé entier, signalé à l'utilisateur
         return art, ["art_outside"]
@@ -301,19 +311,6 @@ def build_image_coaster(
     img = params.image
     if img is None:
         raise CoasterError("no_image")
-    if not isinstance(img, ImageCoasterParams):
-        # duck-typing from dialog
-        img = ImageCoasterParams(
-            image_path=getattr(img, "image_path", ""),
-            height_mm=float(getattr(img, "height_mm", 40.0) or 40.0),
-            engrave=getattr(img, "engrave", "raster"),
-            offset_x_mm=float(getattr(img, "offset_x_mm", 0.0)),
-            offset_y_mm=float(getattr(img, "offset_y_mm", 0.0)),
-            fit_inside=bool(getattr(img, "fit_inside", False)),
-            brightness=int(getattr(img, "brightness", 0) or 0),
-            contrast=int(getattr(img, "contrast", 0) or 0),
-            vectorize=getattr(img, "vectorize", None),
-        )
 
     outer = _outer_polygon(params)
     hole = _hole_polygon(params)
@@ -333,27 +330,13 @@ def build_image_coaster(
     if hole:
         base.append(shift(hole))
 
-    text_params = CoasterParams(
-        shape=params.shape,
-        size_mm=params.size_mm,
-        corner_mm=params.corner_mm,
-        border="smooth",
-        hole=params.hole,
-        hole_d=params.hole_d,
-        text=params.text,
-        text_height_mm=params.text_height_mm,
-        letter_spacing=params.letter_spacing,
-        text_offset_x_mm=params.text_offset_x_mm,
-        text_offset_y_mm=params.text_offset_y_mm,
-        text_rotation_deg=params.text_rotation_deg,
-    )
-    text_raw = _text_contours(text_params, family, bold, italic)
-    warnings = _layout_warnings(params, outer, hole, text_raw)
+    text_raw, text_height = _text_contours(params, family, bold, italic, outer)
+    warnings = _layout_warnings(params, outer, hole, text_raw, text_height, family, bold, italic)
 
     geo = _image_art(params, img, outer, hole)
     warnings.extend(w for w in geo.warnings if w not in warnings)
 
-    result = CoasterResult(
+    return CoasterResult(
         base_contours=base,
         text_contours=[shift(p) for p in text_raw],
         width=max_x - min_x,
@@ -364,10 +347,9 @@ def build_image_coaster(
         image_path=geo.image_path,
         engrave=geo.engrave,
         warnings=warnings,
+        brightness=int(img.brightness),
+        contrast=int(img.contrast),
     )
-    result.brightness = int(img.brightness)
-    result.contrast = int(img.contrast)
-    return result
 
 
 # ----------------------------------------------------------------------------------------------------------------

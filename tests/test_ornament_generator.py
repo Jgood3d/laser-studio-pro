@@ -134,7 +134,9 @@ class LayoutTests(unittest.TestCase):
 
     def test_name_follows_an_explicit_size_and_offset(self):
         g = og.build_ornament(params(name="Emma", name_size=20.0, name_offset=5.0), TEXT_BOUNDS)
-        self.assertAlmostEqual(g.text.height, 20.0, places=6)
+        # taille du prénom = hauteur des majuscules (TEXT_CAP_REF unités du contour) : le prénom entier est plus haut
+        th = TEXT_BOUNDS[3] - TEXT_BOUNDS[1]
+        self.assertAlmostEqual(g.text.height, 20.0 * th / og.TEXT_CAP_REF, places=6)
         self.assertAlmostEqual(g.text.center_y, 5.0, places=6)
 
     def test_default_offset_leaves_room_for_the_flakes(self):

@@ -24,7 +24,9 @@ import math
 
 import numpy as np
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QImage, QPainter, QPainterPath, QTransform
+from PyQt6.QtGui import QImage, QPainter, QPainterPath, QTransform
+
+from laser_studio.plugin_api import text_path
 
 from .image import PX_PER_MM, bridge_islands, contours_mm, fill_voids, grow, weld_ring
 
@@ -33,7 +35,7 @@ Polygon = list[Point]
 
 RING_POSITIONS = ("Gauche", "Droite", "Haut", "Aucun")
 
-TEXT_REF_PX = 200.0
+SETTINGS_VERSION = 2           # 2 : « Hauteur du texte » = hauteur des majuscules (avant : du prénom entier)
 FLATTEN_SCALE = 20.0
 # La plaque est calculée sur une image, comme le porte-clés image (0,05 mm par pixel). Au-delà de ce nombre de pixels
 # (pièce plus grande qu'un plateau, 40 000 mm²), la résolution baisse pour garder la mémoire raisonnable.
@@ -124,42 +126,26 @@ def _validate(params: KeychainParams) -> None:
             raise KeychainError("ring_hole", value=params.ring_hole_d)
 
 
-def _build_raw_text_path(
-    text: str,
-    family: str,
-    bold: bool,
-    italic: bool,
-    letter_spacing: float,
-) -> QPainterPath:
-    """Construit le tracé du texte en Y vers le haut, centré horizontalement autour de x=0."""
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    if not lines:
-        return QPainterPath()
-
-    font = QFont(family)
-    font.setPixelSize(int(TEXT_REF_PX))
-    font.setBold(bold)
-    font.setItalic(italic)
-    font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, letter_spacing)
-
-    full_path = QPainterPath()
-    full_path.setFillRule(Qt.FillRule.WindingFill)
-    line_step = TEXT_REF_PX * 1.15
-
-    for idx, line in enumerate(lines):
-        line_path = QPainterPath()
-        line_path.addText(0.0, 0.0, font, line)
-        # Repère Y vers le haut
-        line_path = QTransform(1, 0, 0, -1, 0, 0).map(line_path)
-        rect = line_path.boundingRect()
-        if rect.isEmpty():
-            continue
-        dx = -rect.center().x()
-        dy = -idx * line_step
-        line_path = QTransform.fromTranslate(dx, dy).map(line_path)
-        full_path.addPath(line_path)
-
-    return full_path.simplified()
+def migrate_settings(saved: dict | None, default_font: str) -> dict:
+    """Réglages enregistrés d'une version précédente, convertis une seule fois (`settings_version`) : la « Hauteur du
+    texte » était la hauteur du prénom entier (accents et jambages compris), c'est maintenant celle des majuscules.
+    Elle est recalculée sur le premier prénom enregistré, qui garde ainsi exactement la même taille."""
+    out = dict(saved or {})
+    if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
+        return out
+    names = [str(row[0]) for row in out.get("names") or [] if isinstance(row, (list, tuple)) and row]
+    names += str(out.get("text", "") or "").splitlines()
+    name = next((n.strip() for n in names if n.strip()), "")
+    if name and "text_height_mm" in out:
+        try:
+            block = text_path(name, out.get("font") or default_font, 1.0, out.get("bold", True),
+                              out.get("italic", False), float(out.get("letter_spacing", 100.0))).boundingRect()
+            if block.height() > 0:
+                out["text_height_mm"] = round(min(max(float(out["text_height_mm"]) / block.height(), 4.0), 150.0), 2)
+        except (TypeError, ValueError):
+            out.pop("text_height_mm")          # valeur illisible : celle par défaut
+    out["settings_version"] = SETTINGS_VERSION
+    return out
 
 
 def _path_to_polygons(path: QPainterPath, dx: float, dy: float) -> list[Polygon]:
@@ -223,9 +209,8 @@ def _build_keychain_core(
     """Cœur de génération pour UN prénom."""
     _validate(params)
 
-    raw_text = _build_raw_text_path(
-        params.text, family, bold, italic, params.letter_spacing
-    )
+    # Hauteur du texte = hauteur des majuscules (règle commune des outils à texte) : le tracé est déjà en mm
+    raw_text = text_path(params.text, family, params.text_height_mm, bold, italic, params.letter_spacing)
     if raw_text.isEmpty():
         raise KeychainError("empty_text")
 
@@ -233,22 +218,17 @@ def _build_keychain_core(
     if raw_rect.height() <= 0 or raw_rect.width() <= 0:
         raise KeychainError("empty_text")
 
-    scale = params.text_height_mm / raw_rect.height()
-    cx_raw = raw_rect.center().x()
-    cy_raw = raw_rect.center().y()
-    text_path = QTransform(
-        scale, 0.0, 0.0, scale, -cx_raw * scale, -cy_raw * scale
-    ).map(raw_text)
-    text_path.setFillRule(Qt.FillRule.WindingFill)
-    text_path = text_path.simplified()
+    placed = QTransform.fromTranslate(-raw_rect.center().x(), -raw_rect.center().y()).map(raw_text)
+    placed.setFillRule(Qt.FillRule.WindingFill)
+    placed = placed.simplified()
 
-    base, ppm, (ox, oy) = _plate_mask(text_path, params)
+    base, ppm, (ox, oy) = _plate_mask(placed, params)
     base_contours = [[(x + ox, y + oy) for x, y in poly] for poly in contours_mm(base, base.shape[0] / ppm, ppm)]
     xs = [x for c in base_contours for x, _ in c]
     ys = [y for c in base_contours for _, y in c]
     dx, dy = -min(xs), -min(ys)
     base_contours = _offset_polys(base_contours, dx, dy)     # contour extérieur d'abord (le plus grand)
-    text_contours = _path_to_polygons(text_path, dx, dy)
+    text_contours = _path_to_polygons(placed, dx, dy)
     plate_w, plate_h = max(xs) - min(xs), max(ys) - min(ys)
 
     outline_contours: list[Polygon] = []

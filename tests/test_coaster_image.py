@@ -192,7 +192,7 @@ class RasterPieceTests(ImageCoasterBase):
     def test_text_warning_in_image_coaster(self):
         path = self.png("sq6.png", lambda d: d.rectangle((50, 50, 150, 150), fill=(0, 0, 0)))
         r = self.coaster(path, engrave="none", size_mm=50.0, text="Un prénom vraiment très long",
-                         text_height_mm=20.0)
+                         text_height_mm=20.0, shrink_text=False)
         self.assertTrue(any(w.startswith("text_overflow") for w in collect_warnings(r)))
 
 

@@ -17,7 +17,7 @@ from . import batch as ornament_batch
 from . import geometry as og
 from . import presets as ornament_presets
 from .batch import parse_names
-from .region import build_ornament_parts
+from .region import SETTINGS_VERSION, build_ornament_parts, migrate_settings
 
 # Couleurs de l'aperçu : la découpe en rouge (comme le laser la suit), la gravure en bleu.
 CUT_COLOR = QColor("#ff4b4b")
@@ -177,7 +177,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
         self.layers = layers or []
-        saved = saved_settings or {}
+        saved = migrate_settings(saved_settings, TEXT_FONT)
 
         root = QHBoxLayout(self)
         left = QVBoxLayout()
@@ -281,6 +281,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.chk_auto_size = QCheckBox(tr("ornament.auto"))
         self.chk_auto_size.setChecked(not saved.get("name_size"))
         self.spin_size = self._spin(2, 300, saved.get("name_size") or 20.0, " mm")
+        self.spin_size.setToolTip(tr("ornament.name_size_tip"))
         size_row = QHBoxLayout()
         size_row.addWidget(self.chk_auto_size)
         size_row.addWidget(self.spin_size, 1)
@@ -510,6 +511,7 @@ class OrnamentGeneratorDialog(QDialog):
         p = self.params()
         family, bold, italic = self.font_options()
         return {
+            "settings_version": SETTINGS_VERSION,
             "name": "\n".join(self.names()), "font": family, "bold": bold, "italic": italic, "diameter": p.diameter,
             "ring_width": p.ring_width, "hanger": p.hanger, "hole_diameter": p.hole_diameter,
             "motif": p.motif, "flake_layout": p.flake_layout, "flake_style": p.flake_style,

@@ -1,0 +1,2 @@
+**La hauteur du texte est celle des majuscules, dans tous les outils à texte.** Le dessous de verre, la boule de Noël et le porte-clés suivent maintenant la règle de la guirlande : 12 mm demandés donnent un « H » de 12 mm gravé, quelle que soit la police. Les réglages déjà enregistrés sont convertis une seule fois : les pièces gardent la même taille de texte.
+Code : `vector/text_outline.py` (`plugin_api.text_path`), `tools/coaster`, `tools/ornament`, `tools/keychain`. Tests : `test_text_height_rule.py`.
