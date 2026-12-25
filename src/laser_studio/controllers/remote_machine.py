@@ -251,3 +251,5 @@ class RemoteMachine(QObject):
             self.job_progress.emit(data)
         elif event_type == "job.finished" and data.get("machine_id") == self.machine_id:
             self.job_finished.emit(data)
+        elif event_type == "system.warning" and data.get("code") == "power_low":
+            self.output.emit(tr("remote.power_low"))

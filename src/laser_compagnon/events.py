@@ -13,7 +13,7 @@ client écoute.
 | machine.added / machine.removed | machine validée ou oubliée | à chaque changement |
 | port.added / port.removed | graveuse branchée ou débranchée | toutes les 2 s au plus |
 | file.added / file.removed | fichier enregistré ou supprimé | toutes les 2 s au plus |
-| system.warning | disque presque plein, processeur trop chaud | en entrant dans l'alerte |
+| system.warning | disque presque plein, processeur trop chaud, alimentation trop faible | en entrant dans l'alerte |
 
 À sa connexion (et à chaque reconnexion), un client reçoit d'abord « snapshot » : l'état complet. Les événements
 manqués ne sont pas rejoués : l'état complet suffit à repartir.
@@ -21,7 +21,9 @@ manqués ne sont pas rejoués : l'état complet suffit à repartir.
 import json
 import logging
 import queue
+import re
 import shutil
+import subprocess
 import threading
 import time
 
@@ -36,6 +38,12 @@ QUEUE_SIZE = 1000                  # client trop lent : déconnecté, il se reco
 DISK_WARNING_RATIO = 0.10          # moins de 10 % d'espace libre
 TEMPERATURE_WARNING_C = 75.0
 THERMAL_FILE = "/sys/class/thermal/thermal_zone0/temp"
+# Raspberry Pi : mot d'état du micrologiciel (même valeur que « vcgencmd get_throttled »), exposé par le noyau.
+THROTTLED_FILES = ("/sys/devices/platform/soc/soc:firmware/get_throttled",
+                   "/sys/devices/platform/soc/soc:firmware/raspberrypi-hwmon/get_throttled")
+UNDERVOLTAGE_NOW = 0x1             # tension d'alimentation trop basse en ce moment
+THROTTLED_NOW = 0x4                # processeur bridé en ce moment
+UNDERVOLTAGE_SINCE_BOOT = 0x10000  # sous-tension survenue depuis le démarrage
 STATE_FIELDS = ("connected", "device", "state", "unresponsive", "error", "activity", "homed")
 
 
@@ -49,13 +57,14 @@ def format_event(event_id, event_type, data):
 
 
 class EventBus:
-    def __init__(self, registry, files, jobs, data_dir, list_ports=None, temperature=None):
+    def __init__(self, registry, files, jobs, data_dir, list_ports=None, temperature=None, throttled=None):
         self.registry = registry
         self.files = files
         self.jobs = jobs
         self.data_dir = data_dir
         self.list_ports = list_ports or registry.list_ports
         self.temperature = temperature or cpu_temperature
+        self.throttled = throttled or cpu_throttled
         # Réentrant : le ramasse-miettes peut fermer un flux abandonné (son « finally » appelle unsubscribe) dans
         # un fil qui tient déjà le verrou (subscribe, publish) ; un Lock simple s'y bloquerait pour de bon.
         self._lock = threading.RLock()
@@ -205,6 +214,10 @@ class EventBus:
         temperature = self.temperature()
         if temperature is not None and temperature >= TEMPERATURE_WARNING_C:
             warnings["cpu_hot"] = {"temperature_c": round(temperature, 1)}
+        flags = self.throttled()
+        if flags is not None and flags & (UNDERVOLTAGE_NOW | THROTTLED_NOW):
+            warnings["power_low"] = {"undervoltage": bool(flags & UNDERVOLTAGE_NOW),
+                                     "throttled": bool(flags & THROTTLED_NOW)}
         for code in warnings.keys() - self._warnings:
             self.publish("system.warning", {"code": code, **warnings[code]})
         self._warnings = set(warnings)
@@ -225,6 +238,48 @@ def cpu_temperature():
             return int(f.read().strip()) / 1000.0
     except (OSError, ValueError):
         return None
+
+
+def cpu_throttled(path=None):
+    """Mot d'état « get_throttled » d'un Raspberry Pi (bit 0 : sous-tension, bit 2 : bridé ; bits 16 et 18 : survenus
+    depuis le démarrage), ou None ailleurs. Lu dans /sys quand le noyau l'expose, sinon par « vcgencmd get_throttled »
+    (le Raspberry Pi 3 n'a pas toujours le fichier)."""
+    for candidate in ((path,) if path else THROTTLED_FILES):
+        try:
+            with open(candidate, encoding="ascii") as f:
+                return int(f.read().strip(), 0)
+        except (OSError, ValueError):
+            continue
+    if path:
+        return None
+    try:
+        done = subprocess.run(["vcgencmd", "get_throttled"], capture_output=True, text=True, timeout=2, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"throttled=(0x[0-9a-fA-F]+)", done.stdout or "")
+    return int(found.group(1), 16) if found else None
+
+
+def supply_voltage():
+    """Tension d'alimentation (V) lue par le micrologiciel du Raspberry Pi 5 (« vcgencmd pmic_read_adc EXT5V_V ») ;
+    None si la commande est absente, refusée ou ne répond pas (Raspberry Pi 4 et antérieurs : pas de mesure)."""
+    try:
+        done = subprocess.run(["vcgencmd", "pmic_read_adc", "EXT5V_V"], capture_output=True, text=True, timeout=2,
+                              check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"=\s*([0-9]+(?:\.[0-9]+)?)\s*V", done.stdout or "")
+    return round(float(found.group(1)), 2) if found else None
+
+
+def power_state(flags, voltage=None):
+    """Résumé du mot d'état pour l'API et la page : None hors Raspberry, sinon les indicateurs et, si le Raspberry la
+    mesure, la tension d'alimentation."""
+    if flags is None:
+        return None
+    return {"undervoltage": bool(flags & UNDERVOLTAGE_NOW), "throttled": bool(flags & THROTTLED_NOW),
+            "undervoltage_since_boot": bool(flags & UNDERVOLTAGE_SINCE_BOOT), "raw": f"0x{flags:x}",
+            "voltage_v": voltage}
 
 
 def stream(bus, subscriber, keepalive=15.0):

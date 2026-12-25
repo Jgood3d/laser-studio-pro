@@ -192,6 +192,16 @@ TEXTS = {
         "fr": "Connexion au Compagnon impossible : {message}", "en": "Cannot connect to the Compagnon: {message}",
         "de": "Verbindung zum Compagnon nicht möglich: {message}", "es": "No se puede conectar al Compagnon: {message}",
     },
+    "remote.power_low": {
+        "fr": "⚠ Le Raspberry du Compagnon manque d'alimentation (sous-tension ou bridage) : sa liaison avec le "
+              "graveur peut se couper en pleine gravure. Changez son chargeur (5 V, 3 A minimum) ou son câble.",
+        "en": "⚠ The Compagnon's Raspberry has a weak power supply (under-voltage or throttling): its link to the "
+              "engraver may drop in the middle of an engraving. Replace its charger (5 V, 3 A minimum) or cable.",
+        "de": "⚠ Der Raspberry des Compagnons ist unterversorgt (Unterspannung oder Drosselung): Die Verbindung zum "
+              "Gravierer kann mitten in der Gravur abreißen. Netzteil (5 V, mind. 3 A) oder Kabel ersetzen.",
+        "es": "⚠ La Raspberry del Compagnon tiene poca alimentación (subtensión o limitación): su enlace con el "
+              "grabador puede cortarse en plena grabación. Cambie el cargador (5 V, 3 A mínimo) o el cable.",
+    },
     "remote.refused": {
         "fr": "Le Compagnon a refusé : {message}", "en": "The Compagnon refused: {message}",
         "de": "Der Compagnon hat abgelehnt: {message}", "es": "El Compagnon ha rechazado: {message}",
