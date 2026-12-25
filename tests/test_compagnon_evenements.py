@@ -193,7 +193,9 @@ class StreamTests(unittest.TestCase):
         self.registry = MachineRegistry(self.tmp.name, list_ports=list)
         files = FileStore(self.tmp.name, 2 ** 20, 10 * 2 ** 20)
         self.bus = ev.EventBus(self.registry, files, JobManager(self.registry, files, JobHistory(self.tmp.name),
-                                                                self.tmp.name), self.tmp.name)
+                                                                self.tmp.name), self.tmp.name,
+                               # pas la vraie température : un poste chargé (suite en parallèle) dépasse 75 °C
+                               temperature=lambda: None, throttled=lambda: None)
         self.addCleanup(self.bus.close)                        # le thread d'échantillonnage s'arrête avec le test
 
     def test_snapshot_first_then_events_and_keepalive(self):
