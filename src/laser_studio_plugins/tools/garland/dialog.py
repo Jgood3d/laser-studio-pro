@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QImage, QPainter, QPainterPath, QPen, QPolygonF
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout,
@@ -318,8 +318,10 @@ class GarlandGeneratorDialog(QDialog):
         self.panel_3d.thickness_changed.connect(self._thickness_from_3d)
         self.spin_thickness.valueChanged.connect(self._thickness_to_3d)
         for widget in (self.combo_mode, self.combo_socle, self.combo_decor, self.combo_layout, self.combo_holes,
-                        self.combo_render):
+                        self.combo_render, self.combo_decor_mode):
             widget.currentIndexChanged.connect(self._update_visibility)
+        self.combo_font.currentFontChanged.connect(self._update_italic)
+        self._update_italic()
         self._update_visibility()
         self._refresh_preview()
 
@@ -357,6 +359,13 @@ class GarlandGeneratorDialog(QDialog):
 
     def _schedule(self, *_args):
         self._timer.start()
+
+    def _update_italic(self, *_args):
+        """« Italique » grisé quand la police n'a pas de style italique (Rubik embarqué, Dancing Script)."""
+        styles = QFontDatabase.styles(self.combo_font.currentFont().family())
+        has_italic = any("italic" in style.lower() or "oblique" in style.lower() for style in styles)
+        self.chk_italic.setEnabled(has_italic)
+        self.chk_italic.setToolTip("" if has_italic else tr("garland.italic_none"))
 
     def _update_visibility(self, *_args):
         stand = self.combo_mode.currentData() == "stand"
@@ -403,6 +412,9 @@ class GarlandGeneratorDialog(QDialog):
         self._show_row(dform, self.combo_algo,
                        fill and decor == "image" and bool(self.combo_render.currentData()))
         self._show_row(dform, self.spin_decor_gap, has_decor and self.combo_layout.currentData() == "pattern")
+        # Ajouré : une cloison de moins de MIN_WALL_MM entre deux dessins casserait à la découpe.
+        self.spin_decor_gap.setMinimum(gl.MIN_WALL_MM if self.combo_decor_mode.currentData() == "cut" else 0.5)
+        self.spin_letter_gap.setMinimum(0.0 if stand else 1.0)      # guirlande : des pièces séparées
         self._show_row(dform, self._svg_row, decor == "svg")
         self._show_row(dform, self._image_row, decor == "image")
         self._show_row(dform, self.chk_invert, decor == "image")
@@ -430,7 +442,8 @@ class GarlandGeneratorDialog(QDialog):
         return self.combo_engrave_layer.currentData()
 
     def font_options(self):
-        return self.combo_font.currentFont().family(), self.chk_bold.isChecked(), self.chk_italic.isChecked()
+        italic = self.chk_italic.isChecked() and self.chk_italic.isEnabled()
+        return self.combo_font.currentFont().family(), self.chk_bold.isChecked(), italic
 
     def params(self) -> gl.GarlandParams:
         return gl.GarlandParams(
@@ -460,7 +473,8 @@ class GarlandGeneratorDialog(QDialog):
     def settings(self):
         """Les réglages mémorisés pour la prochaine ouverture."""
         p = self.params()
-        family, bold, italic = self.font_options()
+        family, bold, _italic = self.font_options()
+        italic = self.chk_italic.isChecked()            # gardé même grisé : il revient avec une police qui l'a
         saved = {field: getattr(p, field) for field in DEFAULT_SETTINGS if hasattr(p, field)}
         saved.update({"font": family, "bold": bold, "italic": italic, "material": self.panel_3d.material(),
                       "raster_algo": self.combo_algo.currentData() or ""})

@@ -143,7 +143,9 @@ quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), 
 `select(éléments)` (sélectionne les éléments posés), `nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
 `sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
-`compound_path_object`, `group_piece_image`, `polygon_path`, `get_logger`, `MODE_CUT`, `MODE_FILL`,
+`compound_path_object`, `group_piece_image`, `polygon_path`, `bridge_islands(chemin, largeur)` (ponts
+communs : relie au reste de la pièce chaque morceau détaché par le trait le plus court ; sur la pièce entière,
+avant oreilles, trous et encoches), `get_logger`, `MODE_CUT`, `MODE_FILL`,
 `generator_error_text`, `format_numbers(texte, **valeurs)` (nombres à virgule sauf en anglais), `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
 `get_current_language`, `image_file_preview(chemin, bed_w, bed_h, max_px)` (QImage réduite d'un fichier
 image et sa taille en mm à l'import ; à appeler dans un fil à part, par exemple un `BackgroundPreview`),

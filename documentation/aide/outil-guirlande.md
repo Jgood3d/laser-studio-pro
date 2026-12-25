@@ -8,8 +8,13 @@
   « Noël »). Chaque lettre devient une pièce avec 1 ou 2 trous, au choix :
   une *oreille* au-dessus de la lettre, pour la suspendre à une ficelle, ou
   un *trou percé dans la lettre*, pour relier les lettres entre elles. La
-  ficelle apparaît en pointillé dans l'aperçu, sans être découpée. Si une
-  lettre est trop fine pour un trou, un avertissement le dit.
+  ficelle apparaît en pointillé dans l'aperçu, sans être découpée. Une
+  lettre étroite (i, l, j) n'a qu'une oreille, au centre ; quand une oreille
+  déborde de sa lettre, l'écart entre les lettres se compte depuis
+  l'oreille : deux pièces ne se touchent jamais. Un trou percé dans la
+  lettre garde toujours au moins 1,6 mm de matière autour : si la lettre est
+  trop fine (souvent sous 30 mm de haut), elle n'a pas de trou et un
+  avertissement propose l'*oreille*.
 - **Prénom à poser** : un mot d'une seule pièce (ou une pièce par lettre)
   sur une embase. Avec les *pieds en croix*, l'embase porte des encoches de
   la largeur du contreplaqué (épaisseur + jeu) et chaque pied, découpé dans
@@ -19,8 +24,23 @@
 **Dessin dans les lettres** : étoiles, points, cœurs, flocons, votre
 fichier SVG ou une image (tracée comme pour les porte-clés), un par lettre
 ou en semis, gravé ou découpé (ajouré). Un dessin qui ne tient pas
-entièrement dans une lettre est laissé de côté. Les points et accents
-(i, ë) sont reliés à leur lettre pour ne pas tomber.
+entièrement dans une lettre est laissé de côté. En semis ajouré, deux
+dessins restent à 1,6 mm l'un de l'autre au moins, pour que la cloison
+tienne à la découpe.
+
+**Relier les morceaux** : les points et accents (i, ë), et en prénom à
+poser le trait d'union, l'apostrophe ou les barres d'un « = », sont reliés
+au reste de la pièce par un pont, le plus court possible, pour ne pas
+tomber à la découpe. Entre deux lettres (« Jean-Baptiste »), le pont se
+voit : décochez la case pour le retirer, et collez le morceau à la main.
+
+**Police** : « Italique » est grisé quand la police n'a pas de style
+italique. Un caractère absent de la police (un émoji) est signalé, puis
+laissé de côté ; une police qui ne donne aucun contour est dite
+« illisible ». Une écriture fine à petite taille (Dancing Script à 20 mm)
+déclenche l'alerte « lettres fines » : des passages de moins de 1,2 mm
+risquent de casser ; agrandissez les lettres, cochez Gras ou épaississez le
+contour.
 
 Socle **Encoche sous chaque lettre** : pas de barre, chaque lettre est une pièce avec une encoche (deux pour une lettre à deux jambes) à son bas, où s'emboîte un pied en croix. Les pieds sont rangés sous le texte.
 
