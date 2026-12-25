@@ -196,6 +196,17 @@ class MotifTests(unittest.TestCase):
                 self.assertGreaterEqual(math.dist(a, b), 8.0 * 0.86)
 
 
+class SplitSuggestionTests(unittest.TestCase):
+    def test_longest_line_is_cut_near_its_middle(self):
+        self.assertEqual(gl.split_suggestion("Joyeux Noël"), (0, 6))
+        self.assertEqual(gl.split_suggestion("Léa\nBonne et heureuse année"), (1, 8))
+
+    def test_nothing_to_cut(self):
+        self.assertIsNone(gl.split_suggestion("Maximilien"))
+        self.assertIsNone(gl.split_suggestion(" Noël "))                 # blancs du bord : pas une coupure
+        self.assertIsNone(gl.split_suggestion("\n".join(["a b"] * gl.MAX_LINES)))
+
+
 if __name__ == "__main__":
     unittest.main()
 

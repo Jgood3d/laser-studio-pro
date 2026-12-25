@@ -1,7 +1,7 @@
 """Guirlande de lettres et prénom à poser : assemblage des pièces avec les opérations booléennes de Qt.
 
 Les réglages, la validation et la géométrie pure (positions des trous, des pieds, des motifs) sont dans
-`garland_layout` ; ici on fabrique le contour des lettres avec la police, puis on le soude ou on le découpe :
+`layout.py` ; ici on fabrique le contour des lettres avec la police, puis on le soude ou on le découpe :
 
     lettre  = glyphe (± contour épaissi, points et accents reliés)
     guirlande : lettre ∪ (oreille ∪ cou) de chaque trou − trou   (trous « ears »)
@@ -15,6 +15,8 @@ Repère : Y vers le haut, en mm, coin bas-gauche du résultat à (0, 0). Les op�
 from __future__ import annotations
 
 import dataclasses
+import functools
+import os
 from typing import NamedTuple
 
 from PyQt6.QtCore import QPointF, Qt
@@ -113,11 +115,13 @@ def _halo(path: QPainterPath, margin_mm: float) -> QPainterPath:
 
 
 class _Item:
-    """Une lettre (`body` : chemin en unités, ligne de base à y = 0) ou un espace (`body` None)."""
+    """Une lettre (`body` : chemin en unités, ligne de base à y = 0 ; `bridges` : les ponts ajoutés, aperçu) ou un
+    espace (`body` None)."""
 
-    def __init__(self, ch: str, body: QPainterPath | None):
+    def __init__(self, ch: str, body: QPainterPath | None, bridges: QPainterPath | None = None):
         self.ch = ch
         self.body = body
+        self.bridges = bridges
         self.box = _bbox(body) if body is not None else None
 
     @property
@@ -127,6 +131,12 @@ class _Item:
     def placed(self, x_left: float, y_base: float) -> QPainterPath:
         """Le chemin de la lettre, bord gauche de sa boîte en `x_left`, ligne de base en `y_base`."""
         return _moved(self.body, x_left - self.box[0], y_base)
+
+    def placed_bridges(self, x_left: float, y_base: float) -> list[gl.Polygon]:
+        """Contours des ponts de la lettre (mm), placée comme `placed`."""
+        if self.bridges is None:
+            return []
+        return _contours(_moved(self.bridges, x_left - self.box[0], y_base))
 
 
 def _font(family: str, bold: bool, italic: bool) -> QFont:
@@ -146,30 +156,55 @@ def _glyph(ch: str, font: QFont) -> QPainterPath:
     return path.simplified()
 
 
-def _bridge_width(params: GarlandParams) -> float:
-    """Largeur des ponts qui relient les morceaux détachés (mm) : plus large que la paroi minimale."""
-    return max(gl.MIN_WALL_MM * 1.2, 0.05 * params.text_height_mm)
+def _bridge_width(height: float) -> float:
+    """Largeur des ponts qui relient les morceaux détachés (mm), pour des lettres de `height` : plus large que la
+    paroi minimale."""
+    return max(gl.MIN_WALL_MM * 1.2, 0.05 * height)
 
 
-def _letter_items(line: str, font: QFont, scale: float, params: GarlandParams, missing: list[str]) -> list[_Item]:
-    """Les lettres d'une ligne (`scale` : unités par pixel de référence), dans l'ordre ; un espace par blanc.
-    Un caractère absent de la police (émoji…) est sauté et ajouté à `missing`."""
+def _letter_items(line: str, font_key: tuple, params: GarlandParams, missing: list[str]) -> list[_Item]:
+    """Les lettres d'une ligne, dans l'ordre ; un espace par blanc. Un caractère absent de la police (émoji…) est
+    sauté et ajouté à `missing`."""
     items = []
     for ch in line:
         if ch.isspace():
             items.append(_Item(ch, None))
             continue
-        body = _transformed(_glyph(ch, font), QTransform(scale, 0, 0, scale, 0, 0))
-        if body.isEmpty():
+        body, bridges, _thin = _letter_body(ch, *font_key, params.text_height_mm, params.outline_mm,
+                                            params.bridge_parts)
+        if body is None:
             if ch not in missing:
                 missing.append(ch)
             continue
-        if params.outline_mm > 0:
-            body = body.united(_halo(body, params.outline_mm)).simplified()
-        if params.bridge_parts:
-            body = bridge_islands(body, _bridge_width(params) * U)
-        items.append(_Item(ch, body))
+        items.append(_Item(ch, body, bridges))
     return items
+
+
+@functools.lru_cache(maxsize=16)
+def _cap_height(family: str, bold: bool, italic: bool) -> float:
+    """Hauteur du « H » de la police en pixels de référence (0 : police illisible)."""
+    return _glyph("H", _font(family, bold, italic)).boundingRect().height()
+
+
+@functools.lru_cache(maxsize=1024)
+def _letter_body(ch: str, family: str, bold: bool, italic: bool, height: float, outline: float, bridge: bool):
+    """(contour de la lettre en unités, ponts ajoutés ou None, lettre fine) ; (None, None, False) si la police ne la
+    dessine pas. En cache : la frappe et les curseurs ne refont que les lettres changées (Qt addText, contour
+    épaissi et ponts coûtent cher). Les chemins rendus ne sont jamais modifiés en place."""
+    cap = _cap_height(family, bold, italic)
+    scale = height / (cap or float(TEXT_REF_PX) * 0.7) * U          # unités Qt par pixel de référence
+    body = _transformed(_glyph(ch, _font(family, bold, italic)), QTransform(scale, 0, 0, scale, 0, 0))
+    if body.isEmpty():
+        return None, None, False
+    if outline > 0:
+        body = body.united(_halo(body, outline)).simplified()
+    bridges = None
+    if bridge:
+        bridged = bridge_islands(body, _bridge_width(height) * U)
+        if bridged is not body:
+            bridges = bridged.subtracted(body).simplified()
+            body = bridged
+    return body, bridges, _is_thin(body)
 
 
 def _is_thin(body: QPainterPath) -> bool:
@@ -279,6 +314,24 @@ def _image_unit_path(file_path: str, invert: bool) -> _Motif:
     return _Motif(unit, w * k, h * k, (w / 2.0 - raw.center().x()) * k, (h / 2.0 - raw.center().y()) * k)
 
 
+_MOTIFS: dict = {}            # (fonction, fichier, date, options) -> _Motif : le fichier n'est relu que s'il change
+
+
+def _cached_motif(read, file_path: str, *options) -> _Motif:
+    """Le dessin d'un fichier (`read` : _svg_unit_path ou _image_unit_path), gardé tant que le fichier ne change pas :
+    tracer une image ou lire un SVG prend 150 à 190 ms, à ne pas refaire à chaque recalcul de l'aperçu."""
+    try:
+        stamp = os.path.getmtime(file_path)
+    except OSError:
+        return read(file_path, *options)          # fichier absent : l'erreur traduite vient de `read`
+    key = (read.__name__, file_path, stamp, options)
+    if key not in _MOTIFS:
+        if len(_MOTIFS) >= 8:
+            _MOTIFS.clear()
+        _MOTIFS[key] = read(file_path, *options)
+    return _MOTIFS[key]
+
+
 def _normalised_unit(path: QPainterPath, file_path: str) -> QPainterPath:
     """Chemin centré sur (0, 0), mis à l'échelle pour que la moitié de sa diagonale vaille 1."""
     path.setFillRule(Qt.FillRule.OddEvenFill)
@@ -356,8 +409,9 @@ def _decor(body: QPainterPath, params: GarlandParams, svg: _Motif | None, avoid=
 # -- pièces ----------------------------------------------------------------------------------------------------
 
 
-def _piece(kind: str, label: str, shape: QPainterPath, engrave) -> GarlandPiece:
-    return GarlandPiece(kind=kind, label=label, cut=_contours(shape.simplified()), engrave=engrave)
+def _piece(kind: str, label: str, shape: QPainterPath, engrave, bridges=()) -> GarlandPiece:
+    return GarlandPiece(kind=kind, label=label, cut=_contours(shape.simplified()), engrave=engrave,
+                        bridges=list(bridges))
 
 
 def _ear_shape(body: QPainterPath, box, line_top: float, params: GarlandParams):
@@ -414,14 +468,15 @@ def _garland(lines: list[list[_Item]], params: GarlandParams, svg):
         if not placed:
             continue
         line_w = cursor - params.letter_gap_mm
-        bodies = [(item, item.placed(-line_w / 2.0 + x, y_base)) for item, x in placed]
-        line_top = max(_bbox(body)[3] for _item, body in bodies)
-        boxes = [_bbox(body) for _item, body in bodies]
+        bodies = [(item, item.placed(-line_w / 2.0 + x, y_base), item.placed_bridges(-line_w / 2.0 + x, y_base))
+                  for item, x in placed]
+        line_top = max(_bbox(body)[3] for _item, body, _b in bodies)
+        boxes = [_bbox(body) for _item, body, _b in bodies]
         line_box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), line_top)
         ear_xs = []
         ear_y = 0.0
         spots: list[gl.Point] = []
-        for item, body in bodies:
+        for item, body, bridges in bodies:
             box = _bbox(body)
             shape = body
             holes = avoid = None
@@ -442,7 +497,7 @@ def _garland(lines: list[list[_Item]], params: GarlandParams, svg):
                 shape = shape.subtracted(holes).simplified()
             if cut_motifs is not None:
                 shape = shape.subtracted(cut_motifs)
-            pieces.append(_piece("letter", item.ch, shape, engrave))
+            pieces.append(_piece("letter", item.ch, shape, engrave, bridges))
         if ear_xs:
             strings.append(((min(ear_xs) - ear_r, ear_y), (max(ear_xs) + ear_r, ear_y)))
         elif spots:
@@ -533,6 +588,14 @@ def _letter_tenons(shape: QPainterPath, x0: float, x1: float, y0: float, params:
     return shape.simplified(), [(x, length) for x in spots]
 
 
+def _bridged(shape: QPainterPath, params: GarlandParams, bridges: list) -> QPainterPath:
+    """La pièce avec ses morceaux détachés reliés (bridge_islands) ; les ponts ajoutés vont dans `bridges` (aperçu)."""
+    out = bridge_islands(shape, _bridge_width(params.text_height_mm) * U)
+    if out is not shape:
+        bridges += _contours(out.subtracted(shape).simplified())
+    return out
+
+
 def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
     """Prénom à poser : une pièce par mot (ou par lettre) avec son embase, puis les pieds ou les socles plats."""
     height = params.text_height_mm
@@ -563,6 +626,7 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
         for letters, x0, x1 in units:
             x0, x1 = x0 + shift, x1 + shift
             bodies = [item.placed(x + shift, y_base) for item, x in letters]
+            bridges = [c for item, x in letters for c in item.placed_bridges(x + shift, y_base)]
             engrave: list[gl.Polygon] = []
             cut_motifs = []
             bottom = y_base - plinth_h
@@ -588,7 +652,7 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
             shape = shape.simplified()
             if params.bridge_parts and not flat:
                 # Sur la pièce entière, avant les encoches : un trait d'union ou une apostrophe tient à l'embase.
-                shape = bridge_islands(shape, _bridge_width(params) * U)
+                shape = _bridged(shape, params, bridges)
             if socle == "notch":
                 shape = _notch_letter(shape, x0, x1, y_base + PLINTH_CLIP_MM, params, per_piece, feet)
             elif socle == "cross":
@@ -610,11 +674,11 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
             if params.bridge_parts and flat:
                 # Sans embase, un signe posé haut (trait d'union seul) n'a que le talon de son encoche ou de son
                 # tenon pour le tenir : on le relie après.
-                shape = bridge_islands(shape, _bridge_width(params) * U)
+                shape = _bridged(shape, params, bridges)
             for motifs in cut_motifs:
                 shape = shape.subtracted(motifs)
             label = "".join(item.ch for item, _x in letters)
-            pieces.append(_piece("word" if params.joined else "letter", label, shape.simplified(), engrave))
+            pieces.append(_piece("word" if params.joined else "letter", label, shape.simplified(), engrave, bridges))
         if socle == "base" and tenons:
             plates.append((units[0][1] + shift - params.plate_margin_mm, units[-1][2] + shift + params.plate_margin_mm,
                            tenons))
@@ -660,8 +724,8 @@ def _normalise(pieces: list[GarlandPiece], strings, warnings=()) -> GarlandResul
     if box is None:
         raise GarlandError("empty_text")
     dx, dy = -box[0], -box[1]
-    moved = [GarlandPiece(p.kind, p.label, gl.shift_polygons(p.cut, dx, dy), gl.shift_polygons(p.engrave, dx, dy))
-             for p in pieces]
+    moved = [GarlandPiece(p.kind, p.label, gl.shift_polygons(p.cut, dx, dy), gl.shift_polygons(p.engrave, dx, dy),
+                          gl.shift_polygons(p.bridges, dx, dy)) for p in pieces]
     lines = [((a[0] + dx, a[1] + dy), (b[0] + dx, b[1] + dy)) for a, b in strings]
     return GarlandResult(pieces=moved, width=box[2] - box[0], height=box[3] - box[1], strings=lines,
                          warnings=list(warnings))
@@ -671,28 +735,28 @@ def build_garland(params: GarlandParams, family: str = "Sans Serif", bold: bool 
                   italic: bool = False) -> GarlandResult:
     """Guirlande ou prénom à poser, avec les réglages `params` et la police donnée. Lève GarlandError."""
     gl.validate(params)
-    font = _font(family, bold, italic)
-    cap = _glyph("H", font).boundingRect().height()
-    scale = params.text_height_mm / (cap or float(TEXT_REF_PX) * 0.7) * U     # unités Qt par pixel de référence
+    font_key = (family, bool(bold), bool(italic))
     missing: list[str] = []
-    lines = [_letter_items(line, font, scale, params, missing) for line in params.lines()]
+    lines = [_letter_items(line, font_key, params, missing) for line in params.lines()]
     letters = [item for items in lines for item in items if item.body is not None]
     if not letters:
         # Rien à dessiner alors que le texte n'est pas vide : la police ne donne aucun contour (Rubik italique
         # de Fedora), ou aucun des caractères n'y existe (émoji seul).
-        raise GarlandError("font_unreadable" if not cap else "missing_only", chars=" ".join(missing))
+        raise GarlandError("font_unreadable" if not _cap_height(*font_key) else "missing_only",
+                           chars=" ".join(missing))
     thin = []
     for item in letters:
-        if item.ch not in thin and _is_thin(item.body):
+        if item.ch not in thin and _letter_body(item.ch, *font_key, params.text_height_mm, params.outline_mm,
+                                                params.bridge_parts)[2]:
             thin.append(item.ch)
     svg = None
     if params.decor_raster:
-        # L'image est gravée en raster (voir garland_raster) : les pièces n'ont que leur découpe.
+        # L'image est gravée en raster (voir raster.py) : les pièces n'ont que leur découpe.
         params = dataclasses.replace(params, decor="none")
     if params.decor == "svg":
-        svg = _svg_unit_path(params.decor_svg)
+        svg = _cached_motif(_svg_unit_path, params.decor_svg)
     elif params.decor == "image":
-        svg = _image_unit_path(params.decor_image, params.decor_invert)
+        svg = _cached_motif(_image_unit_path, params.decor_image, params.decor_invert)
     if params.mode == "garland":
         pieces, strings, warnings = _garland(lines, params, svg)
     else:

@@ -6,14 +6,15 @@ Deux modes partagent les mêmes lettres :
               plusieurs lignes de texte) ;
     stand     un prénom (ou un mot) qui se pose sur un meuble : une embase sous les lettres, une encoche dans
               cette embase et un pied en contreplaqué qui s'y emboîte (pieds en croix), ou un socle plat à fente
-              dans lequel s'enfonce un tenon.
+              dans lequel s'enfonce un tenon, ou une encoche sous chaque lettre (sans embase) pour des pieds en
+              croix.
 
 Dans les deux modes, un dessin (étoiles, cœurs, flocons, points, ou un SVG) peut décorer l'intérieur des lettres,
 gravé ou découpé (ajouré).
 
 Ce module ne fait que du calcul sur des polygones (listes de points en mm, Y vers le haut) : les réglages, la
 validation, la position des trous, des pieds et des motifs. Les opérations qui demandent Qt (contour des lettres,
-soudures, découpes) sont dans `garland_generator`.
+soudures, découpes) sont dans `generator.py`.
 """
 from __future__ import annotations
 
@@ -71,7 +72,7 @@ class GarlandParams:
     hole_wall_mm: float = 2.5                  # matière autour du trou
 
     # Prénom à poser
-    socle: str = "cross"                       # none | cross | base
+    socle: str = "cross"                       # none | cross | base | notch
     joined: bool = True                        # un mot = une pièce (embase commune) ; sinon une lettre = une pièce
     plinth_bar: bool = True                    # socle plat : barre sous chaque lettre ; sinon tenon dans la lettre
     thickness_mm: float = 3.0                  # épaisseur du contreplaqué
@@ -219,6 +220,21 @@ def _validate_stand(p: GarlandParams) -> None:
             raise GarlandError("plate_margin", value=p.plate_margin_mm)
 
 
+def split_suggestion(text: str) -> tuple[int, int] | None:
+    """Où couper le texte pour un ensemble moins large : (indice de la ligne, position de l'espace) qui coupe la ligne
+    la plus longue en deux moitiés aussi proches que possible. None : aucune ligne à plusieurs mots, ou déjà
+    MAX_LINES lignes."""
+    lines = text.splitlines()
+    if sum(1 for line in lines if line.strip()) >= MAX_LINES:
+        return None
+    best = None
+    for index, line in enumerate(lines):
+        spaces = [k for k, c in enumerate(line) if c == " " and line[:k].strip() and line[k:].strip()]
+        if spaces and (best is None or len(line.strip()) > len(lines[best[0]].strip())):
+            best = (index, min(spaces, key=lambda k: abs(k - len(line) / 2.0)))
+    return best
+
+
 # -- résultat --------------------------------------------------------------------------------------------------
 
 
@@ -226,11 +242,13 @@ def _validate_stand(p: GarlandParams) -> None:
 class GarlandPiece:
     """Une pièce à découper. `kind` : « letter » (lettre de guirlande), « word » (mot d'une pièce), « foot »
     (pied en croix), « plate » (socle plat). `cut` : contours fermés, l'extérieur et ses trous ; `engrave` :
-    contours du dessin à graver."""
+    contours du dessin à graver ; `bridges` : les ponts ajoutés pour relier les morceaux détachés (déjà dans `cut`,
+    montrés en vert par l'aperçu)."""
     kind: str
     label: str
     cut: list[Polygon]
     engrave: list[Polygon] = field(default_factory=list)
+    bridges: list[Polygon] = field(default_factory=list)
 
 
 @dataclass
@@ -522,30 +540,43 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
     """Centres de trous (au plus `count`) à percer dans la matière d'une lettre, près de sa hauteur `y_target` : le
     plus près possible de leurs abscisses visées, avec `wall` de matière tout autour (jusqu'à MIN_WALL_MM si la
     lettre est fine, jamais moins). Une lettre sans place pour un trou n'en reçoit pas ; si deux trous se
-    touchent, il n'en reste qu'un. Renvoie une liste de (x, y)."""
+    touchent, il n'en reste qu'un. Renvoie une liste de (x, y).
+
+    La profondeur de chaque point vient d'une carte de distance (OpenCV) de la lettre rastérisée : quelques ms au
+    lieu de 360 ms ; le point retenu est vérifié au calcul exact (depth_at)."""
+    import cv2
     import numpy as np
 
     box = bounds_of(contours)
     if box is None or count <= 0:
         return []
     x0, y0, x1, y1 = box
+    ppmm = min(10.0, 1000.0 / max(x1 - x0, y1 - y0, 1.0))
+    mask = np.zeros((int((y1 - y0) * ppmm) + 3, int((x1 - x0) * ppmm) + 3), np.uint8)
+    for contour in contours:                 # pair-impair, comme la découpe : chaque contour inverse la matière
+        layer = np.zeros_like(mask)
+        cv2.fillPoly(layer, [np.round((np.asarray(contour) - (x0, y0)) * ppmm).astype(np.int32) + 1], 1)
+        mask ^= layer
+    # Distance au bord, moins un pixel de sûreté (le bord rastérisé est à un demi-pixel près).
+    depth = (cv2.distanceTransform(mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE).ravel() - 1.0) / ppmm
+    rows, cols = np.indices(mask.shape)
+    px, py = x0 + (cols.ravel() - 1) / ppmm, y0 + (rows.ravel() - 1) / ppmm
     segs = _segments(contours)
-    step = max(0.5, max(x1 - x0, y1 - y0) / 90.0)
-    gx, gy = np.meshgrid(np.arange(x0, x1 + step, step), np.arange(y0, y1 + step, step))
-    px, py = gx.ravel(), gy.ravel()
-    depth = depth_at(segs, px, py)
     spots: list[Point] = []
     for target in inside_hole_targets(x0, x1, count):
         chosen = None
         for margin in (max(wall, MIN_WALL_MM), MIN_WALL_MM):
-            ok = depth >= hole_r + margin
-            if not ok.any():
-                continue
-            cost = (px - target) ** 2 + 4.0 * (py - y_target) ** 2
-            cost = np.where(ok, cost, np.inf)
-            k = int(cost.argmin())
-            chosen = (float(px[k]), float(py[k]))
-            break
+            need = hole_r + margin
+            cost = np.where(depth >= need, (px - target) ** 2 + 4.0 * (py - y_target) ** 2, np.inf)
+            best = np.argpartition(cost, min(20, cost.size - 1))[:20]
+            for k in best[np.argsort(cost[best])]:     # le plus proche visé qui tient au calcul exact
+                if not np.isfinite(cost[k]):
+                    break
+                if depth_at(segs, px[k:k + 1], py[k:k + 1])[0] >= need:
+                    chosen = (float(px[k]), float(py[k]))
+                    break
+            if chosen is not None:
+                break
         if chosen is None:
             continue
         if all(math.dist(chosen, other) >= 2.0 * (hole_r + MIN_WALL_MM) for other in spots):

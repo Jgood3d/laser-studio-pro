@@ -5,9 +5,9 @@ from . import build
 from .texts import TEXTS
 
 
-def _dialog(parent, layers, saved):
+def _dialog(parent, layers, saved, bed=None):
     from .dialog import GarlandGeneratorDialog   # Qt : à la première ouverture
-    return GarlandGeneratorDialog(parent=parent, layers=layers, saved_settings=saved)
+    return GarlandGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, bed=bed)
 
 
 PLUGIN = ToolPlugin("garland", "ui.vector_garland_generator", "menu.tools.garland", "insert-link",

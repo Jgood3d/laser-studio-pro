@@ -153,6 +153,9 @@ class GarlandFabricationTests(unittest.TestCase):
         self.assertIn("🎄", generator_error_text("garland", caught.exception))
 
     def test_unreadable_font_says_so(self):
+        for cached in (gg._letter_body, gg._cap_height):         # lettres en cache : la police illisible est simulée
+            cached.cache_clear()
+            self.addCleanup(cached.cache_clear)
         with mock.patch.object(gg, "_glyph", return_value=QPainterPath()), \
                 self.assertRaises(gl.GarlandError) as caught:
             self.build(text="Noël")
