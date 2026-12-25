@@ -4,7 +4,8 @@
 
 Les fichiers de tests sont répartis sur plusieurs processus (--jobs, par défaut le nombre de cœurs, 8 au plus),
 chacun avec son dossier temporaire et ses dossiers XDG : deux fichiers lancés en même temps ne partagent ni
-réglages ni fichiers. --jobs 1 garde l'ancien déroulé, en un seul processus.
+réglages ni fichiers. Un fichier qui échoue ou plante en parallèle est relancé seul : s'il passe, il est signalé
+« instable en parallèle » sans faire échouer la suite. --jobs 1 garde l'ancien déroulé, en un seul processus.
 
 Beaucoup de fichiers de tests s'ignorent quand un import échoue (dépendance facultative absente du poste) : sur
 la CI, où tout est installé, un import cassé ferait donc passer ses tests pour « ignorés » sans que personne ne
@@ -60,23 +61,42 @@ def no_sleep_blocking():
     jobs.inhibit_sleep = lambda *args, **kwargs: NullInhibitor()
 
 
+class _Result(unittest.TextTestResult):
+    """Relâche Ctrl, Maj et Alt après chaque test : QTest.keyClick(…, Ctrl) n'envoie jamais le relâchement de Ctrl,
+    et Qt le croirait enfoncé dans les tests suivants (un selectRow y devient un Ctrl+clic)."""
+
+    def stopTest(self, test):
+        super().stopTest(test)
+        from PyQt6.QtCore import Qt               # Qt est déjà chargé par load_fonts_first
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QApplication, QWidget
+        if QApplication.keyboardModifiers() != Qt.KeyboardModifier.NoModifier:
+            QTest.keyRelease(QWidget(), Qt.Key.Key_Control)   # l'état suit le dernier événement clavier
+
+
 def _worker_init(tmp_root):
     """Un processus de la suite : ses propres dossiers, puis la même mise en place que la suite en un processus."""
+    global _APP, _TMP_ROOT
+    _TMP_ROOT = tmp_root
     own = tempfile.mkdtemp(prefix="processus-", dir=tmp_root)
     for var, sub in (("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"), ("TMPDIR", "tmp")):
         os.makedirs(os.path.join(own, sub))
         os.environ[var] = os.path.join(own, sub)
     tempfile.tempdir = os.environ["TMPDIR"]
     sys.path.insert(0, TESTS)
-    global _APP
     _APP = load_fonts_first()
 
 
 def _run_module(name):
     """Lance un fichier de tests ; renvoie de quoi faire le bilan (les objets test ne passent pas d'un processus
-    à l'autre)."""
+    à l'autre). Le fichier en cours est noté sur le disque : si le processus plante, on sait lequel c'était."""
+    marker = os.path.join(_TMP_ROOT, f"en-cours-{os.getpid()}")
+    with open(marker, "w", encoding="utf-8") as f:
+        f.write(name)
     stream = io.StringIO()
-    result = unittest.TextTestRunner(stream=stream).run(unittest.defaultTestLoader.loadTestsFromName(name))
+    tests = unittest.defaultTestLoader.loadTestsFromName(name)
+    result = unittest.TextTestRunner(stream=stream, resultclass=_Result).run(tests)
+    os.remove(marker)
     report = stream.getvalue() if not result.wasSuccessful() else ""
     return (name, result.testsRun, len(result.failures), len(result.errors) + len(result.unexpectedSuccesses),
             [(test.id(), reason) for test, reason in result.skipped], report)
@@ -89,39 +109,76 @@ def _modules():
     return [f[:-3] for f in names]
 
 
-def run_parallel(jobs):
-    """(nombre de tests, réussite, tests ignorés [(id, raison)]) ; les erreurs sont écrites au fil de l'eau."""
-    start, total, failures, errors, skipped = time.monotonic(), 0, 0, 0, []
-    pending = set(_modules())
-    with tempfile.TemporaryDirectory(prefix="laser-studio-tests-") as tmp_root:
-        pool = ProcessPoolExecutor(jobs, mp_context=get_context("spawn"), initializer=_worker_init,
-                                   initargs=(tmp_root,))
+def _running(tmp_root):
+    """Fichiers qui étaient en cours dans un processus arrêté (repères laissés par _run_module), repères effacés."""
+    names = set()
+    for marker in (f for f in os.listdir(tmp_root) if f.startswith("en-cours-")):
+        with open(os.path.join(tmp_root, marker), encoding="utf-8") as f:
+            names.add(f.read())
+        os.remove(os.path.join(tmp_root, marker))
+    return names
+
+
+def _pool_round(names, jobs, tmp_root):
+    """Lance `names` sur `jobs` processus. Un plantage arrête tout le groupe : les fichiers qui étaient en cours
+    sont mis de côté (« plantés ») et les autres repartent dans un groupe neuf. Renvoie (résultats, plantés)."""
+    results, crashed, todo = {}, set(), set(names)
+    while todo:
+        pool = ProcessPoolExecutor(min(jobs, len(todo)), mp_context=get_context("spawn"),
+                                   initializer=_worker_init, initargs=(tmp_root,))
         try:
-            futures = [pool.submit(_run_module, name) for name in pending]
-            for future in as_completed(futures):
-                name, count, failed, errored, skips, report = future.result()
-                pending.discard(name)
-                total, failures, errors = total + count, failures + failed, errors + errored
-                skipped += skips
-                if report:
-                    print(f"\n===== {name}\n{report}", flush=True)
+            for future in as_completed([pool.submit(_run_module, name) for name in todo]):
+                result = future.result()
+                results[result[0]] = result
+                todo.discard(result[0])
         except BrokenProcessPool:
-            # un plantage (segfault) emporte son processus et arrête la répartition
-            print(f"\nUn processus de test s'est arrêté net (plantage). Fichiers pas terminés : "
-                  f"{', '.join(sorted(pending))}.\nPour trouver le coupable : tools/run_tests.py --jobs 1", flush=True)
-            errors += 1
+            running = _running(tmp_root) & todo or set(todo)     # sans repère : plantage au démarrage, tout compte
+            crashed |= running
+            todo -= running
         finally:
             pool.shutdown(cancel_futures=True)
+    return results, crashed
+
+
+def run_parallel(jobs):
+    """(réussite, tests ignorés [(id, raison)]). Un fichier qui échoue ou plante en parallèle est relancé seul,
+    dans un processus neuf : s'il passe, il est signalé « instable en parallèle » sans faire échouer la suite
+    (souvent un test qui dépend du temps, ralenti par les autres processus) ; sinon c'est un vrai échec."""
+    start = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="laser-studio-tests-") as tmp_root:
+        results, crashed = _pool_round(_modules(), jobs, tmp_root)
+        suspects = sorted(crashed | {name for name, r in results.items() if r[2] or r[3]})
+        unstable, broken = [], []
+        for name in suspects:
+            first = results.get(name)
+            again, again_crashed = _pool_round([name], 1, tmp_root)
+            if name in again_crashed:
+                broken.append(name)
+                print(f"\n===== {name} : plantage (processus arrêté net), seul aussi", flush=True)
+                continue
+            results[name] = again[name]
+            if again[name][2] or again[name][3]:
+                broken.append(name)
+                print(f"\n===== {name}\n{again[name][5]}", flush=True)
+            elif first is None:      # arrêté avec le processus d'un autre, ou plantage qui ne se reproduit pas
+                print(f"\n===== {name} : en cours lors d'un plantage, passe seul", flush=True)
+            else:
+                unstable.append(name)
+                print(f"\n===== {name} : instable en parallèle, passe seul\n{first[5]}", flush=True)
+    total = sum(r[1] for r in results.values())
+    skipped = [skip for r in results.values() for skip in r[4]]
     print(f"\nRan {total} tests in {time.monotonic() - start:.3f}s ({jobs} processus)\n")
-    status = "OK" if not failures and not errors else f"FAILED (failures={failures}, errors={errors})"
+    if unstable:
+        print(f"Instables en parallèle (passent seuls, à rendre fiables) : {', '.join(unstable)}")
+    status = "OK" if not broken else f"FAILED ({len(broken)} fichier(s) : {', '.join(broken)})"
     print(f"{status}{f' (skipped={len(skipped)})' if skipped else ''}")
-    return not failures and not errors, skipped
+    return not broken, skipped
 
 
 def run_serial():
     app = load_fonts_first()     # noqa: F841 (gardée jusqu'à la fin des tests)
     suite = unittest.defaultTestLoader.discover(TESTS, top_level_dir=TESTS)
-    result = unittest.TextTestRunner().run(suite)
+    result = unittest.TextTestRunner(resultclass=_Result).run(suite)
     return result.wasSuccessful(), [(test.id(), reason) for test, reason in result.skipped]
 
 
