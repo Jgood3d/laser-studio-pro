@@ -29,12 +29,12 @@ Le format se choisit dans cette fiche (choix « Format de la photo ») : 10 × 1
   1. Dans cette fiche, choisir le format de la photo, puis saisir le prénom et la date.
      L'onglet « Aperçu » montre les pièces telles qu'elles seront importées.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». Le modèle arrive sur
+  2. Cliquer sur « Importer ». Le modèle arrive sur
      deux calques :
        - Gravure : le prénom et la date, sur la couche décorative (le prénom et la date restent des textes modifiables) ;
        - Découpe : les contours, les fenêtres et les ajours.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 3 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 30–50 %
@@ -45,9 +45,9 @@ Le format se choisit dans cette fiche (choix « Format de la photo ») : 10 × 1
      pièces en deux fois. Vérifier que « Ordre de découpe sûr » est coché
      (Paramètres → Configuration GRBL).
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
 --------------------------------------------------------------------------------
   ASSEMBLAGE

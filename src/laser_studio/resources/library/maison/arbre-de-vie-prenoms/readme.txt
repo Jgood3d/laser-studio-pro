@@ -15,7 +15,7 @@ Arbre de vie ajouré (cercle extérieur, deux oiseaux, feuilles et racines), où
 grave de 1 à 10 prénoms dans des cartouches. Trois réglages dans la fiche :
 
   - Nombre de prénoms : 1 à 10.
-  - Cartouches : 0 = intégrés à l'arbre, 1 = à coller.
+  - Cartouches : « Dans l'arbre » (intégrés à la pièce) ou « À coller ».
       0  Le cartouche fait partie de la pièce : l'ajour qu'il recouvre est redessiné
          autour de lui et le prénom se grave dessus. Les emplacements sont fixes et
          se remplissent dans l'ordre (le prénom 1 en haut, puis les autres répartis
@@ -23,7 +23,7 @@ grave de 1 à 10 prénoms dans des cartouches. Trois réglages dans la fiche :
       1  L'arbre reste intact. Les cartouches (autant que de prénoms) sont découpés à
          part, sous l'arbre, avec leur prénom gravé : à coller où l'on veut sur
          l'arbre, sans emplacement précis.
-  - Forme : 0 = ellipse (38 x 15 mm), 1 = cœur (30 x 27 mm).
+  - Forme : « Ellipse » (38 x 15 mm) ou « Cœur » (30 x 27 mm).
 
 Chaque prénom (« Prénom 1 », « Prénom 2 »…) se saisit dans la fiche avant l'import,
 avec sa police (Dancing Script par défaut) et sa taille (7,5 mm pour l'ellipse, 6 mm
@@ -34,7 +34,7 @@ pour le cœur). Un prénom trop long pour son cartouche se réduit en changeant 
 --------------------------------------------------------------------------------
 
   1. Dans la fiche, choisir le nombre de prénoms, le mode et la forme, saisir les
-     prénoms, puis « Importer dans l'éditeur vectoriel ».
+     prénoms, puis « Importer ».
   2. L'arbre arrive sur deux calques : Découpe (cercle extérieur, ajours, cartouches
      à coller) et Gravure (les prénoms).
   3. Choisir le profil matériau de la planche (contreplaqué de 3 mm, à tester sur une
