@@ -431,6 +431,39 @@ def _ear_outline(outline, side, wall_top, axis_u, axis_v, ear):
     raise BoxError("ear_corner")
 
 
+def _rounded_hinge_corner(outline, side, wall_top, floor, radius, t):
+    """Contour d'une paroi gauche ou droite dont le coin arrière haut est arrondi comme l'extérieur de la charnière
+    vivante : un arc de rayon `radius + t / 2` (la zone qui plie) centré en (t / 2 + radius, `floor`) à partir de
+    l'arrière, où `floor` est la hauteur de la paroi arrière. Sans lui, le coin carré dépasse de la courbe. L'arc
+    va de (arrière, floor) jusqu'au dessus de la paroi, `wall_top`. `side` : « left » (arrière en u = 0) ou « right »
+    (arrière en u = largeur de la paroi). Contour inchangé si le coin n'existe pas ou si la courbe n'atteint pas
+    le dessus."""
+    big = radius + t / 2.0
+    rise = wall_top - floor                                    # = radius - t / 2 : hauteur de l'arc sous le dessus
+    if rise <= _EPS or rise >= big - _EPS:
+        return outline
+    centre = t / 2.0 + radius
+    end = centre - math.sqrt(big * big - rise * rise)          # où l'arc atteint le dessus de la paroi
+    a_end = math.atan2(rise, end - centre)                     # angle de ce point, vu du centre (entre 90 et 180°)
+    steps = max(6, int(math.ceil(math.degrees(math.pi - a_end) / ARC_STEP_DEG)))
+    arc = [(centre + big * math.cos(a_end + (math.pi - a_end) * i / steps),
+            floor + big * math.sin(a_end + (math.pi - a_end) * i / steps)) for i in range(steps + 1)]
+    arc[0], arc[-1] = (end, wall_top), (0.0, floor)            # extrémités exactes : pas de dérive du cosinus
+    corner = max(q[0] for q in outline) if side == "right" else min(q[0] for q in outline)
+    if side == "right":
+        arc = [(corner - u, v) for u, v in arc]
+        pieces = list(reversed(arc))                           # sens anti-horaire : du bord arrière vers le dessus
+    else:
+        arc = [(corner + u, v) for u, v in arc]
+        pieces = arc
+    for i, q in enumerate(outline):
+        if abs(q[0] - corner) < 1e-6 and abs(q[1] - wall_top) < 1e-6:
+            merged = outline[:i] + pieces + outline[i + 1:]
+            return [q for j, q in enumerate(merged)
+                    if j == 0 or math.hypot(q[0] - merged[j - 1][0], q[1] - merged[j - 1][1]) > 1e-9]
+    return outline
+
+
 def _insert_arc(poly, cu, cv, radius, edge):
     """Insère dans le contour anti-horaire `poly` un arc de cercle (centre cu, cv) qui entame un bord droit :
     « bottom » : bord bas, l'arc monte dans la matière ; « top » : bord haut, l'arc descend."""
@@ -1169,6 +1202,9 @@ def build_box(p):
             panels.append(_hinged_back(p, a, b, D, removals))
         else:
             panel = _make_panel(name, a, b, p.kerf, removals=removals)
+            if kind == "hinged" and name in ("left", "right"):
+                panel.outline = _rounded_hinge_corner(panel.outline, name, wall_h, short_h, hinge_radius(p), t)
+                panel.cut = offset_polygon(panel.outline, p.kerf / 2.0) if p.kerf > 0 else list(panel.outline)
             if through and name in ("left", "right"):
                 axis_u = D - t / 2.0 if name == "right" else t / 2.0
                 panel.outline = _ear_outline(panel.outline, name, wall_h, axis_u, H - t / 2.0, pin.ear)
