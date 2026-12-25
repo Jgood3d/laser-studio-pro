@@ -159,8 +159,16 @@ class InsideHoleTests(unittest.TestCase):
         self.assertFalse(10.0 < x < 20.0 and y > 10.0)                       # pas dans le vide entre les montants
 
     def test_narrow_letter_keeps_one_hole_and_a_thin_one_none(self):
-        self.assertEqual(len(gl.hole_spots([gl.rect_poly(0, 0, 6, 40)], 2, 2.0, 2.5, 36.0)), 1)
+        self.assertEqual(len(gl.hole_spots([gl.rect_poly(0, 0, 8, 40)], 2, 2.0, 2.5, 36.0)), 1)
         self.assertEqual(gl.hole_spots([gl.rect_poly(0, 0, 3, 40)], 1, 2.0, 2.5, 36.0), [])
+
+    def test_inside_hole_never_has_less_than_min_wall(self):
+        # 6 mm de large, trou de 4 mm : 1 mm de paroi au mieux, sous MIN_WALL_MM : pas de trou (avant : 1 mm accepté).
+        self.assertEqual(gl.hole_spots([gl.rect_poly(0, 0, 6, 40)], 1, 2.0, 2.5, 36.0), [])
+        letter = [gl.rect_poly(0, 0, 8, 40)]
+        (x, y), = gl.hole_spots(letter, 1, 2.0, 1.5, 36.0)         # paroi demandée 1,5 : relevée à 1,6
+        depth = gl.depth_at(gl._segments(letter), np.array([x]), np.array([y]))[0]
+        self.assertGreaterEqual(depth, 2.0 + gl.MIN_WALL_MM - 1e-6)
 
     def test_hole_sits_near_the_requested_height(self):
         (x, y), = gl.hole_spots([gl.rect_poly(0, 0, 30, 60)], 1, 2.0, 2.5, 50.0)

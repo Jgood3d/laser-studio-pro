@@ -62,7 +62,7 @@ class GarlandParams:
     letter_gap_mm: float = 4.0                 # écart entre deux lettres (pièces distinctes)
     line_gap_mm: float = 6.0                   # écart entre deux lignes
     outline_mm: float = 0.0                    # contour épaissi autour des lettres (0 : lettres telles quelles)
-    bridge_parts: bool = True                  # relie points et accents (ï, ë, i, j) à leur lettre
+    bridge_parts: bool = True                  # relie les morceaux détachés (points, accents, tiret)
 
     # Guirlande
     holes: int = 2                             # trous d'accroche par lettre : 0, 1 ou 2
@@ -454,10 +454,6 @@ def attach_point(outers: Sequence[Polygon], x: float, x0: float, x1: float, step
     return None
 
 
-def nearest_vertex(poly: Sequence[Point], pt: Point) -> Point:
-    return min(poly, key=lambda q: (q[0] - pt[0]) ** 2 + (q[1] - pt[1]) ** 2)
-
-
 def _segments(contours: Sequence[Polygon]):
     import numpy as np
 
@@ -525,8 +521,8 @@ def inside_hole_targets(x0: float, x1: float, count: int) -> list[float]:
 def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: float, y_target: float):
     """Centres de trous (au plus `count`) à percer dans la matière d'une lettre, près de sa hauteur `y_target` : le
     plus près possible de leurs abscisses visées, avec `wall` de matière tout autour (jusqu'à MIN_WALL_MM si la
-    lettre est fine). Une lettre sans place pour un trou n'en reçoit pas ; si deux trous se touchent, il n'en reste
-    qu'un. Renvoie une liste de (x, y)."""
+    lettre est fine, jamais moins). Une lettre sans place pour un trou n'en reçoit pas ; si deux trous se
+    touchent, il n'en reste qu'un. Renvoie une liste de (x, y)."""
     import numpy as np
 
     box = bounds_of(contours)
@@ -541,7 +537,7 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
     spots: list[Point] = []
     for target in inside_hole_targets(x0, x1, count):
         chosen = None
-        for margin in (wall, MIN_WALL_MM, 1.0):
+        for margin in (max(wall, MIN_WALL_MM), MIN_WALL_MM):
             ok = depth >= hole_r + margin
             if not ok.any():
                 continue

@@ -46,7 +46,7 @@ LENT_MODULES = {
 }
 
 __all__ = [
-    "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "center_group",
+    "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "bridge_islands", "center_group",
     "compound_path_object", "font_choice", "format_numbers", "generator_error_text", "get_current_language",
     "get_logger",
     "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
@@ -394,6 +394,14 @@ def group_piece_image(objects, start, raster, only_plate=False):
     gravure et son image bougent ensemble. `only_plate` : seule la première plaque prend l'image."""
     from laser_studio.vector.importers import group_piece_image as group   # Qt : chargé à la première pièce
     group(objects, start, raster, only_plate)
+
+
+def bridge_islands(path, width):
+    """Relie au reste de la pièce (QPainterPath) chaque morceau détaché (point d'un i, accent, trait d'union…) par
+    le trait le plus court, de largeur `width` dans l'unité du chemin : rien ne tombe à la découpe. À appeler sur la
+    pièce entière, avant les oreilles, trous et encoches."""
+    from laser_studio.vector.path_ops import bridge_islands as bridge   # Qt : chargé au premier usage
+    return bridge(path, width)
 
 
 def polygon_path(points):

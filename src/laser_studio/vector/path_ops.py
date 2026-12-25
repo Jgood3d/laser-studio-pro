@@ -288,3 +288,61 @@ def polygon_path(points):
     path.closeSubpath()
     path.setFillRule(Qt.FillRule.WindingFill)
     return path
+
+
+def _segment_gap(points, ring):
+    """(distance, point de `points`, point de `ring`) : le plus court trait d'un des `points` au contour fermé
+    `ring` (tableaux numpy N×2)."""
+    a, b = ring, np.roll(ring, -1, axis=0)
+    ab = b - a
+    length2 = np.maximum((ab * ab).sum(axis=1), 1e-12)
+    best = (np.inf, None, None)
+    for start in range(0, len(points), 256):            # par paquets : jamais plus de 256 × N valeurs à la fois
+        p = points[start:start + 256, None, :]
+        t = np.clip(((p - a) * ab).sum(axis=2) / length2, 0.0, 1.0)
+        foot = a + t[..., None] * ab
+        d2 = ((p - foot) ** 2).sum(axis=2)
+        i, j = np.unravel_index(int(d2.argmin()), d2.shape)
+        if d2[i, j] < best[0]:
+            best = (float(d2[i, j]), points[start + i], foot[i, j])
+    return best
+
+
+def bridge_islands(path, width):
+    """Relie au reste de la pièce chaque morceau détaché de `path` (point d'un i, accent, trait d'union, apostrophe,
+    barre d'un « = ») : sans cela il tomberait à la découpe. Chaque contour extérieur autre que le plus grand est
+    relié au plus grand (à son bord ou à celui de ses trous) par le trait le plus court, de largeur `width`, bouts
+    ronds, dans l'unité du chemin. À appeler sur la pièce entière, avant d'y ajouter oreilles, trous ou encoches."""
+    rings = [np.array([(p.x(), p.y()) for p in poly]) for poly in path.toSubpathPolygons(QTransform())]
+    rings = [r for r in rings if len(r) >= 3]
+    polys = [QPolygonF([QPointF(x, y) for x, y in r]) for r in rings]
+
+    def inside(i, j):                                   # le contour i est-il dans le contour j ?
+        return polys[j].containsPoint(QPointF(*rings[i][0]), Qt.FillRule.OddEvenFill)
+
+    depth = [sum(inside(i, j) for j in range(len(rings)) if j != i) for i in range(len(rings))]
+    outers = [i for i in range(len(rings)) if depth[i] % 2 == 0]
+    if len(outers) < 2:
+        return path
+    main = max(outers, key=lambda i: abs(float((rings[i][:, 0] * np.roll(rings[i][:, 1], -1)
+                                                - np.roll(rings[i][:, 0], -1) * rings[i][:, 1]).sum())))
+    targets = [main] + [i for i in range(len(rings)) if depth[i] == depth[main] + 1 and inside(i, main)]
+    bridges = QPainterPath()
+    bridges.setFillRule(Qt.FillRule.WindingFill)
+    stroker = QPainterPathStroker()
+    stroker.setWidth(width)
+    stroker.setCapStyle(Qt.PenCapStyle.RoundCap)
+    for part in outers:
+        if part == main:
+            continue
+        gaps = []
+        for t in targets:                               # dans les deux sens : un sommet de chaque côté
+            d2, src, dst = _segment_gap(rings[part], rings[t])
+            gaps.append((d2, src, dst))
+            d2, dst, src = _segment_gap(rings[t], rings[part])
+            gaps.append((d2, src, dst))
+        _d2, src, dst = min(gaps, key=lambda g: g[0])
+        line = QPainterPath(QPointF(*src))
+        line.lineTo(QPointF(*dst))
+        bridges.addPath(stroker.createStroke(line))
+    return path.united(bridges).simplified()
