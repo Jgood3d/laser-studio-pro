@@ -75,7 +75,7 @@ class PolygonTests(unittest.TestCase):
         self.assertGreater(area(foot), 0)
 
     def test_rounded_rect_box(self):
-        self.assertEqual(gl.bounds_of([gl.rounded_rect_poly(0, 0, 30, 10, 3)]), (0, 0, 30, 10))
+        self.assertEqual(gl.bounds_of([gl.rounded_rect(0, 0, 30, 10, 3)]), (0, 0, 30, 10))
 
 
 class PositionTests(unittest.TestCase):

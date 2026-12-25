@@ -1,18 +1,18 @@
 """Page « Boule de Noël » : modèles en bandeau, réglages en cadres titrés (seuls ceux qui servent sont montrés),
 liste des prénoms d'une série avec l'état de chacun, aperçu Plan / 3D calculé hors du fil de l'interface."""
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QHeaderView,
-    QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QTableWidget,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFrame, QHBoxLayout, QHeaderView,
+    QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import format_numbers, generator_error_text, get_logger, plate_3d, tr
 from laser_studio.plugin_ui import (
-    TEXT_FONT, BackgroundPreview, ChoiceButtons, FontComboBox, LayerPicker, PageState, Plate3DPanel, PreviewPane,
-    ZoomablePreview, double_spin, fit_scroll_width, import_names, int_spin, theme_color, warning_color,
-    with_slider,
+    TEXT_FONT, BackgroundPreview, ChoiceButtons, FontRow, LayerPicker, PageState, PlanAnd3DTabs, Plate3DPanel,
+    PreviewPane, Section, ZoomablePreview, double_spin, fit_scroll_width, import_names, int_spin, theme_color,
+    warning_color, with_slider,
 )
 
 from . import batch as ornament_batch
@@ -165,13 +165,15 @@ class OrnamentGeneratorDialog(QDialog):
     def __init__(self, parent=None, layers=None, saved_settings=None, sheet=(300.0, 200.0)):
         super().__init__(parent)
         self.setWindowTitle(tr("ornament.title"))
-        self.resize(1000, 620)
         self.layers = layers or []
         saved = {**DEFAULTS, **migrate_settings(saved_settings, TEXT_FONT)}
         # Pas de boutons à elle : « Importer », « Réinitialiser » et l'erreur sont dans le pied de la fenêtre des
         # générateurs, qui lit page_state.
         self.page_state = PageState(self, reset_tip=tr("ornament.reset_tip"))
         self._forms = []
+        # Rubriques repliables ; l'état choisi est gardé dans les réglages (clé « sections »), comme la guirlande.
+        self._opened = saved.get("sections") if isinstance(saved.get("sections"), dict) else {}
+        self._sections = {}
         column = QVBoxLayout()
 
         # -- Modèles : un bandeau de vignettes au prénom saisi ; un clic recopie les réglages du modèle --------------
@@ -231,19 +233,8 @@ class OrnamentGeneratorDialog(QDialog):
         self.table_names.itemSelectionChanged.connect(self._on_name_selected)
         form.addRow(self.table_names)
 
-        font_row = QWidget()
-        font_layout = QHBoxLayout(font_row)
-        font_layout.setContentsMargins(0, 0, 0, 0)
-        self.combo_font = FontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font") or TEXT_FONT))
-        self.chk_bold = QCheckBox(tr("ornament.bold"))
-        self.chk_bold.setChecked(bool(saved.get("bold", True)))
-        self.chk_italic = QCheckBox(tr("ornament.italic"))
-        self.chk_italic.setChecked(bool(saved.get("italic", False)))
-        font_layout.addWidget(self.combo_font, 1)
-        font_layout.addWidget(self.chk_bold)
-        font_layout.addWidget(self.chk_italic)
-        form.addRow(tr("ornament.font"), font_row)
+        self.font_row = FontRow(saved)
+        form.addRow(tr("ornament.font"), self.font_row)
 
         self.combo_name_mode = self._choices(og.NAME_MODES, "ornament.name_mode", saved.get("name_mode"))
         self.combo_name_mode.setToolTip(tr("ornament.name_mode_tip"))
@@ -350,7 +341,12 @@ class OrnamentGeneratorDialog(QDialog):
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setWidget(host)
+        # Largeur mesurée rubriques dépliées : en déplier une plus tard ne la coupe pas à droite.
+        for section in self._sections.values():
+            section.body.setVisible(True)
         fit_scroll_width(self._scroll)
+        for section in self._sections.values():
+            section.body.setVisible(section.is_expanded())
 
         # -- Aperçu : le plan (ce que le laser suit, zoomable) et la plaque en 3D ------------------------------------
         self.preview = OrnamentPreview()
@@ -359,9 +355,7 @@ class OrnamentGeneratorDialog(QDialog):
                                                (BRIDGE_COLOR.name(), tr("ornament.legend.bridge"))],
                                 tr("ornament.zoom_fit"), self)
         self.panel_3d = Plate3DPanel(saved)
-        self.tabs_preview = QTabWidget()
-        self.tabs_preview.addTab(self.pane, tr("plate3d.tab_plan"))
-        self.tabs_preview.addTab(self.panel_3d, tr("plate3d.tab_3d"))
+        self.tabs_preview = PlanAnd3DTabs(self.pane, self.panel_3d, self._rebuild_3d)
 
         root = QHBoxLayout(self)
         root.addWidget(self._scroll, 4)
@@ -371,20 +365,17 @@ class OrnamentGeneratorDialog(QDialog):
         self._error = ""
         self._series = {}                # prénom -> (OrnamentParts ou None, OrnamentError ou None)
         self._preview_name = None        # prénom de la série montré dans l'aperçu ; None : le premier
-        self._dirty_3d = True
         # Trois calculs hors du fil de l'interface : l'aperçu, la liste de la série, les vignettes des modèles.
         self._worker = BackgroundPreview(self._prepare_preview, self._show_preview, 150, self)
         self._series_worker = BackgroundPreview(self._prepare_series, self._show_series, 250, self)
         self._thumbs_worker = BackgroundPreview(self._prepare_thumbs, self._show_thumbs, 400, self)
         self.pane.follow(self._worker)
         self.pane.busy_shown.connect(self._refresh_status)
-        self.tabs_preview.currentChanged.connect(self._show_3d_if_needed)
         self.panel_3d.thickness_changed.connect(self._rebuild_3d)
         self.combo_motif.currentIndexChanged.connect(self._on_motif_changed)
         self.spin_d.valueChanged.connect(self._update_bounds)
         for widget, signal in (
-            (self.edit_name, "textChanged"), (self.combo_font, "currentFontChanged"),
-            (self.chk_bold, "toggled"), (self.chk_italic, "toggled"), (self.spin_d, "valueChanged"),
+            (self.edit_name, "textChanged"), (self.font_row, "changed"), (self.spin_d, "valueChanged"),
             (self.spin_ring, "valueChanged"), (self.combo_hanger, "currentIndexChanged"),
             (self.spin_hole, "valueChanged"), (self.combo_motif, "currentIndexChanged"),
             (self.combo_layout, "currentIndexChanged"), (self.combo_style, "currentIndexChanged"),
@@ -399,8 +390,7 @@ class OrnamentGeneratorDialog(QDialog):
             (self.spin_sheet_h, "valueChanged"),
         ):
             getattr(widget, signal).connect(self._schedule)
-        for widget, signal in ((self.edit_name, "textChanged"), (self.combo_font, "currentFontChanged"),
-                               (self.chk_bold, "toggled"), (self.chk_italic, "toggled"),
+        for widget, signal in ((self.edit_name, "textChanged"), (self.font_row, "changed"),
                                (self.spin_d, "valueChanged"), (self.spin_ring, "valueChanged")):
             getattr(widget, signal).connect(self._thumbs_worker.schedule)
         self._update_bounds()
@@ -441,12 +431,13 @@ class OrnamentGeneratorDialog(QDialog):
         return buttons
 
     def _group(self, column, key):
-        """Cadre titré (comme le dessous de verre et la guirlande) et son formulaire, ajoutés à la colonne."""
-        group = QGroupBox(tr(key))
-        form = QFormLayout(group)
-        self._forms.append(form)
-        column.addWidget(group)
-        return group, form
+        """Rubrique repliable (comme les autres outils) et son formulaire, ajoutés à la colonne des réglages."""
+        name = key.rsplit(".", 1)[-1].removeprefix("group_")
+        section = Section(tr(key), expanded=bool(self._opened.get(name, True)))
+        self._sections[name] = section
+        self._forms.append(section.form)
+        column.addWidget(section)
+        return section, section.form
 
     def _show_rows(self, widgets, visible):
         """Une option sans effet dans le choix en cours est cachée, avec son libellé."""
@@ -639,7 +630,7 @@ class OrnamentGeneratorDialog(QDialog):
         return self.combo_name_mode.currentData() == "Gravé"
 
     def font_options(self):
-        return self.combo_font.currentFont().family(), self.chk_bold.isChecked(), self.chk_italic.isChecked()
+        return self.font_row.value()
 
     def sheet(self):
         """Dimensions du matériau (largeur, hauteur) en mm."""
@@ -671,10 +662,10 @@ class OrnamentGeneratorDialog(QDialog):
 
     def settings(self):
         p = self.params()
-        family, bold, italic = self.font_options()
         return {
             "settings_version": SETTINGS_VERSION,
-            "name": "\n".join(self.names()), "font": family, "bold": bold, "italic": italic, "diameter": p.diameter,
+            "sections": {key: section.is_expanded() for key, section in self._sections.items()},
+            "name": "\n".join(self.names()), **self.font_row.settings(), "diameter": p.diameter,
             "ring_width": p.ring_width, "hanger": p.hanger, "hole_diameter": p.hole_diameter,
             "motif": p.motif, "flake_layout": p.flake_layout, "flake_style": p.flake_style,
             "flake_count": p.flake_count, "flake_size": p.flake_size, "name_offset": p.name_offset,
@@ -731,8 +722,7 @@ class OrnamentGeneratorDialog(QDialog):
             self.pane.set_legend(legend)
         self._update_visibility()
         self._refresh_status()
-        self._dirty_3d = True
-        self._show_3d_if_needed()
+        self.tabs_preview.invalidate()
 
     def _prepare_series(self):
         """Série : chaque prénom calculé dans le fil (repris du cache s'il l'a déjà été), pour son état dans la liste
@@ -823,13 +813,8 @@ class OrnamentGeneratorDialog(QDialog):
                                status=summary(self._parts) if self._parts else "")
 
     # -- aperçu 3D ------------------------------------------------------------------------------------------
-    def _show_3d_if_needed(self, *_args):
-        if self._dirty_3d and self.tabs_preview.currentWidget() is self.panel_3d:
-            self._rebuild_3d()
-
     def _rebuild_3d(self):
         """Construit la plaque 3D de la boule de l'aperçu (onglet 3D ouvert, ou épaisseur changée)."""
-        self._dirty_3d = False
         if self._parts is not None and self._parts.cut:
             note = tr("plate3d.batch_first").format(name=self._shown_name()) if len(self.names()) > 1 else ""
             self.panel_3d.set_faces(plate_3d.ornament_faces(self._parts, self.panel_3d.thickness()), note)

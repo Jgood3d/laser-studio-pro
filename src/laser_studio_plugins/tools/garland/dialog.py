@@ -7,16 +7,16 @@ import dataclasses
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import (
-    QColor, QFont, QFontDatabase, QImage, QPainter, QPainterPath, QPalette, QPen, QPolygonF, QTransform,
+    QColor, QImage, QPainter, QPainterPath, QPalette, QPen, QPolygonF, QTransform,
 )
 from PyQt6.QtWidgets import (
     QAbstractSpinBox, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-    QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
+    QPlainTextEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import format_numbers, generator_error_text, get_logger, plate_3d, tr
 from laser_studio.plugin_ui import (
-    TEXT_FONT, Alert, BackgroundPreview, ChoiceButtons, FontComboBox, LayerPicker, PageState, Plate3DPanel,
+    TEXT_FONT, Alert, BackgroundPreview, ChoiceButtons, FontRow, LayerPicker, PageState, PlanAnd3DTabs, Plate3DPanel,
     PreviewPane, Section, ZoomablePreview, double_spin, fit_scroll_width, int_spin, theme_color, with_slider,
 )
 
@@ -212,10 +212,8 @@ class GarlandGeneratorDialog(QDialog):
         lines = round(3 * self.edit_text.fontMetrics().lineSpacing() + 2 * self.edit_text.document().documentMargin())
         self.edit_text.setStyleSheet(f"QPlainTextEdit {{ min-height: {lines}px; max-height: {lines}px; }}")
         form.addRow(tr("garland.text"), self.edit_text)
-        self.combo_font = FontComboBox()
-        self.chk_bold = QCheckBox(tr("garland.bold"))
-        self.chk_italic = QCheckBox(tr("garland.italic"))
-        form.addRow(tr("garland.font"), self._row(self.combo_font, self.chk_bold, self.chk_italic))
+        self.font_row = FontRow(saved)
+        form.addRow(tr("garland.font"), self.font_row)
         self.spin_height = double_spin(10.0, 300.0, 50.0, 1)
         form.addRow(tr("garland.text_height"), with_slider(self.spin_height, 1))
         self.alert_text = Alert(form)
@@ -352,9 +350,7 @@ class GarlandGeneratorDialog(QDialog):
         self.preview = GarlandPreview()
         self.pane = PreviewPane(self.preview, [], tr("garland.zoom_fit"), self)
         self.panel_3d = Plate3DPanel(saved)
-        self.tabs_preview = QTabWidget()
-        self.tabs_preview.addTab(self.pane, tr("plate3d.tab_plan"))
-        self.tabs_preview.addTab(self.panel_3d, tr("plate3d.tab_3d"))
+        self.tabs_preview = PlanAnd3DTabs(self.pane, self.panel_3d, self._rebuild_3d)
         root = QHBoxLayout(self)
         root.addWidget(scroll, 4)
         root.addWidget(self.tabs_preview, 5)
@@ -374,28 +370,24 @@ class GarlandGeneratorDialog(QDialog):
             "decor_image": self.edit_image, "decor_invert": self.chk_invert, "decor_brightness": self.spin_brightness,
             "decor_contrast": self.spin_contrast, "decor_zoom_pct": self.spin_zoom, "decor_scope": self.combo_scope,
             "decor_dx_pct": self.spin_dx, "decor_dy_pct": self.spin_dy, "decor_raster": self.combo_render,
-            "bold": self.chk_bold, "italic": self.chk_italic, "raster_algo": self.combo_algo,
+            "raster_algo": self.combo_algo,
         }
         self._apply(saved)
 
         self._built = None                  # (paramètres, GarlandResult) de l'aperçu ; None : erreur ou pas encore
         self._error = ""
-        self._dirty_3d = True
         self._worker = BackgroundPreview(self._prepare_preview, self._show_preview, 150, self)
         self.pane.follow(self._worker)
         self.pane.busy_shown.connect(self._refresh_status)
         for widget in list(self._fields.values()) + [self.combo_hook, self.combo_holes]:
             self._signal(widget).connect(self._schedule)
-        self.combo_font.currentFontChanged.connect(self._schedule)
-        self.combo_font.currentFontChanged.connect(self._update_italic)
+        self.font_row.changed.connect(self._schedule)
         for widget in (self.combo_cut_layer, self.combo_engrave_layer):
             widget.currentIndexChanged.connect(self._update_summaries)
         for section in self._sections.values():
             section.toggled.connect(self._update_summaries)
-        self.tabs_preview.currentChanged.connect(self._show_3d_if_needed)
         self.panel_3d.thickness_changed.connect(self._thickness_from_3d)
         self.spin_thickness.valueChanged.connect(self._thickness_to_3d)
-        self._update_italic()
         self._update_visibility()
         self._update_summaries()
         self._worker.run_now()                 # la page s'ouvre sans attendre le calcul
@@ -495,7 +487,7 @@ class GarlandGeneratorDialog(QDialog):
             if key in settings:
                 self._set(widget, settings[key])
         if "font" in settings:
-            self.combo_font.setCurrentFont(QFont(settings["font"] or TEXT_FONT))
+            self.font_row.set_settings(settings)
         holes = settings.get("holes", 2)
         if settings.get("hole_style") in gl.HOLE_STYLES:
             self._hole_style = settings["hole_style"]
@@ -521,13 +513,6 @@ class GarlandGeneratorDialog(QDialog):
     def preview_busy(self):
         """Vrai tant qu'un calcul de l'aperçu attend ou tourne (tests)."""
         return self._worker.busy()
-
-    def _update_italic(self, *_args):
-        """« Italique » grisé quand la police n'a pas de style italique (Rubik embarqué, Dancing Script)."""
-        styles = QFontDatabase.styles(self.combo_font.currentFont().family())
-        has_italic = any("italic" in style.lower() or "oblique" in style.lower() for style in styles)
-        self.chk_italic.setEnabled(has_italic)
-        self.chk_italic.setToolTip("" if has_italic else tr("garland.italic_none"))
 
     def _update_visibility(self, *_args):
         """Seuls les réglages qui changent quelque chose dans le choix en cours sont montrés."""
@@ -608,8 +593,7 @@ class GarlandGeneratorDialog(QDialog):
         return self.combo_engrave_layer.currentData()
 
     def font_options(self):
-        italic = self.chk_italic.isChecked() and self.chk_italic.isEnabled()
-        return self.combo_font.currentFont().family(), self.chk_bold.isChecked(), italic
+        return self.font_row.value()
 
     def hole_style(self):
         """Trou choisi ; sans trou, le dernier choisi (gardé dans les réglages)."""
@@ -630,9 +614,7 @@ class GarlandGeneratorDialog(QDialog):
         """Les réglages mémorisés pour la prochaine ouverture."""
         p = self.params()
         saved = {field: getattr(p, field) for field in DEFAULT_SETTINGS if hasattr(p, field)}
-        saved.update({"font": self.combo_font.currentFont().family(), "bold": self.chk_bold.isChecked(),
-                      # gardé même grisé : il revient avec une police qui l'a
-                      "italic": self.chk_italic.isChecked(),
+        saved.update({**self.font_row.settings(),          # « italic » gardé grisé : revient avec une police qui l'a
                       "material": self.panel_3d.material(), "raster_algo": self.combo_algo.currentData() or "",
                       "sections": {key: section.is_expanded() for key, section in self._sections.items()}})
         return saved
@@ -693,8 +675,7 @@ class GarlandGeneratorDialog(QDialog):
             self._show_alerts(result, fits)
             self._set_legend(result, shapes)
         self._refresh_status()
-        self._dirty_3d = True
-        self._show_3d_if_needed()
+        self.tabs_preview.invalidate()
 
     def _show_alerts(self, result, fits):
         """Alerte de la rubrique Texte (taille, caractères absents, lettres fines) et de la rubrique Accroche (lettres
@@ -763,12 +744,7 @@ class GarlandGeneratorDialog(QDialog):
         spin.setValue(value)
         spin.blockSignals(False)
 
-    def _show_3d_if_needed(self, *_args):
-        if self._dirty_3d and self.tabs_preview.currentWidget() is self.panel_3d:
-            self._rebuild_3d()
-
     def _rebuild_3d(self):
-        self._dirty_3d = False
         if self._built is None:
             self.panel_3d.set_message(self._error or tr("plate3d.empty"))
             return

@@ -24,8 +24,9 @@ from collections.abc import Sequence
 
 from laser_studio.plugin_api import plate_shapes
 
-# Communs avec les boules de Noël (vector/plate_shapes.py).
+# Communs avec les autres outils de plaques (vector/plate_shapes.py).
 circle_poly, star_polygon = plate_shapes.circle, plate_shapes.star_polygon
+point_in_polygon, rounded_rect = plate_shapes.point_in_polygon, plate_shapes.rounded_rect
 
 Point = tuple[float, float]
 Polygon = list[Point]
@@ -283,14 +284,6 @@ def arc_points(cx: float, cy: float, r: float, a0: float, a1: float, n: int = 6)
              cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
 
-def rounded_rect_poly(x0: float, y0: float, x1: float, y1: float, r: float, n: int = 6) -> Polygon:
-    r = max(0.0, min(r, (x1 - x0) / 2.0, (y1 - y0) / 2.0))
-    if r <= 0:
-        return rect_poly(x0, y0, x1, y1)
-    return (arc_points(x1 - r, y0 + r, r, -90, 0, n) + arc_points(x1 - r, y1 - r, r, 0, 90, n)
-            + arc_points(x0 + r, y1 - r, r, 90, 180, n) + arc_points(x0 + r, y0 + r, r, 180, 270, n))
-
-
 def foot_polygon(width: float, height: float, slot_w: float, depth: float, corner_r: float = 2.0) -> Polygon:
     """Pied en croix : un rectangle aux coins arrondis dont le bord haut porte une fente centrée (largeur
     `slot_w`, profondeur `depth`). Coin bas-gauche en (0, 0), sens trigonométrique."""
@@ -406,19 +399,6 @@ def tenon_length(unit_w: float, count: int) -> float:
 
 
 # -- contours : extérieurs, trous, sommet ----------------------------------------------------------------------
-
-
-def point_in_polygon(x: float, y: float, poly: Sequence[Point]) -> bool:
-    inside = False
-    n = len(poly)
-    j = n - 1
-    for i in range(n):
-        xi, yi = poly[i]
-        xj, yj = poly[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            inside = not inside
-        j = i
-    return inside
 
 
 def _bbox_area(poly: Sequence[Point]) -> float:

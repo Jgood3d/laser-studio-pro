@@ -713,7 +713,7 @@ def _add_supports(pieces: list[GarlandPiece], feet, plates, params: GarlandParam
         slots = [gl.rect_poly(x - (length + params.clearance_mm) / 2.0, cursor_y + (depth - params.slot_w_mm) / 2.0,
                               x + (length + params.clearance_mm) / 2.0, cursor_y + (depth + params.slot_w_mm) / 2.0)
                  for x, length in tenons]
-        outline = gl.rounded_rect_poly(x0, cursor_y, x1, cursor_y + depth, 3.0)
+        outline = gl.rounded_rect(x0, cursor_y, x1 - x0, depth, 3.0, 6)[:-1]     # contour ouvert, comme les autres
         pieces.append(GarlandPiece("plate", "socle", [outline] + slots))
         cursor_y -= gap_x
 
