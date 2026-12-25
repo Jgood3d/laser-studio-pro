@@ -18,6 +18,19 @@ from laser_studio.models.layers import (
 )
 
 
+class _LayerTable(QTableWidget):
+    """Le survol d'une case ne choisit pas son calque. Quand la souris est suivie (le style du thème le fait pour le
+    survol), Qt passe chaque déplacement à edit() : il donnait le focus au champ de la case survolée (liste du mode,
+    puissance…), et ce focus choisissait le calque."""
+
+    def edit(self, index, trigger=None, event=None):
+        if trigger is None:                                          # edit(index) : ouverture demandée par le code
+            return super().edit(index)
+        if event is not None and event.type() == QEvent.Type.MouseMove:
+            return False
+        return super().edit(index, trigger, event)
+
+
 class LayerManagerWidget(QWidget):
     """Liste des calques : Couleur | Nom | Mode | Puissance | Vitesse | Passes | Actif. À droite, le volet
     `details` montre les autres réglages du calque choisi (une page par calque), en mots, et seulement ceux
@@ -81,7 +94,7 @@ class LayerManagerWidget(QWidget):
             action.triggered.connect(lambda _checked=False, s=slot: s())
             self.layer_actions.append(action)
 
-        self.table = QTableWidget(0, len(self.COLUMNS))
+        self.table = _LayerTable(0, len(self.COLUMNS))
         self.table.setHorizontalHeaderLabels(self.COLUMNS)
         # Chaque cellule contient un composant (setCellWidget) : sans réglage, les colonnes
         # gardent la largeur par défaut de Qt (100 px), plus étroite que leur contenu (en-têtes
