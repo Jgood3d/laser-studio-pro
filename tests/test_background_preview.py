@@ -107,13 +107,15 @@ class BackgroundPreviewTest(unittest.TestCase):
         old_hook = threading.excepthook
         threading.excepthook = errors.append
         try:
+            others = {t for t in threading.enumerate() if t.name == "preview"}   # calculs des autres fichiers
             parent = QObject()
             worker = self.make(parent=parent)
             self.value = 2
             worker.run_now()
             sip.delete(parent)                        # la fenêtre se ferme et disparaît pendant le calcul
             del worker, parent
-            self.assertTrue(wait(self.app, lambda: not any(t.name == "preview" for t in threading.enumerate())))
+            self.assertTrue(wait(self.app, lambda: not any(t.name == "preview" and t not in others
+                                                           for t in threading.enumerate())))
         finally:
             threading.excepthook = old_hook
         self.assertEqual(errors, [])
@@ -134,7 +136,7 @@ class BackgroundPreviewTest(unittest.TestCase):
         worker.run_now()
         self.assertTrue(wait(self.app, lambda: self.delivered))
         self.assertEqual(self.delivered, [(30, None)])
-        self.assertIs(seen[0], worker)
+        self.assertIn(worker, seen)                   # le relais est commun : un autre calcul a pu passer avant
         self.assertFalse(hasattr(worker, "_finished"))
 
 
