@@ -194,6 +194,7 @@ from fake_qt_widgets import fake_widgets_module  # noqa: E402
 
 
 def load_dialog():
+    importlib.import_module("laser_studio.ui.widgets")    # son __init__ veut le vrai Qt (QSplitter…) : chargé avant
     with mock.patch.dict(sys.modules, {"PyQt6.QtWidgets": fake_widgets_module()}):
         # patch.dict remet sys.modules en l'état à la sortie : le module
         # « factice » (et son paquet) ne reste pas en cache.

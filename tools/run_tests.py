@@ -61,6 +61,19 @@ def no_sleep_blocking():
     jobs.inhibit_sleep = lambda *args, **kwargs: NullInhibitor()
 
 
+class _Result(unittest.TextTestResult):
+    """Relâche Ctrl, Maj et Alt après chaque test : QTest.keyClick(…, Ctrl) n'envoie jamais le relâchement de Ctrl,
+    et Qt le croirait enfoncé dans les tests suivants (un selectRow y devient un Ctrl+clic)."""
+
+    def stopTest(self, test):
+        super().stopTest(test)
+        from PyQt6.QtCore import Qt               # Qt est déjà chargé par load_fonts_first
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QApplication, QWidget
+        if QApplication.keyboardModifiers() != Qt.KeyboardModifier.NoModifier:
+            QTest.keyRelease(QWidget(), Qt.Key.Key_Control)   # l'état suit le dernier événement clavier
+
+
 def _worker_init(tmp_root):
     """Un processus de la suite : ses propres dossiers, puis la même mise en place que la suite en un processus."""
     global _APP, _TMP_ROOT
@@ -81,7 +94,8 @@ def _run_module(name):
     with open(marker, "w", encoding="utf-8") as f:
         f.write(name)
     stream = io.StringIO()
-    result = unittest.TextTestRunner(stream=stream).run(unittest.defaultTestLoader.loadTestsFromName(name))
+    tests = unittest.defaultTestLoader.loadTestsFromName(name)
+    result = unittest.TextTestRunner(stream=stream, resultclass=_Result).run(tests)
     os.remove(marker)
     report = stream.getvalue() if not result.wasSuccessful() else ""
     return (name, result.testsRun, len(result.failures), len(result.errors) + len(result.unexpectedSuccesses),
@@ -164,7 +178,7 @@ def run_parallel(jobs):
 def run_serial():
     app = load_fonts_first()     # noqa: F841 (gardée jusqu'à la fin des tests)
     suite = unittest.defaultTestLoader.discover(TESTS, top_level_dir=TESTS)
-    result = unittest.TextTestRunner().run(suite)
+    result = unittest.TextTestRunner(resultclass=_Result).run(suite)
     return result.wasSuccessful(), [(test.id(), reason) for test, reason in result.skipped]
 
 
