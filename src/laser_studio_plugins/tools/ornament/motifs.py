@@ -295,6 +295,22 @@ def holly_shape(h, style="Trio") -> MotifShape:
     return shape.transformed(0.0, 0.0, -low)
 
 
+def _min_gap(inner: Sequence[Point], outer: Sequence[Point], above=-math.inf) -> float:
+    """Plus petite distance des sommets de `inner` aux côtés de `outer` situés au-dessus de `above` : la paroi qui
+    les sépare (plus bas, une autre forme pleine double la paroi)."""
+    best = math.inf
+    for i, (ax, ay) in enumerate(outer):
+        bx, by = outer[(i + 1) % len(outer)]
+        if min(ay, by) <= above:
+            continue
+        dx, dy = bx - ax, by - ay
+        length = dx * dx + dy * dy or 1e-12
+        for px, py in inner:
+            t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length))
+            best = min(best, math.hypot(px - ax - t * dx, py - ay - t * dy))
+    return best
+
+
 def candle_shape(h) -> MotifShape:
     """Bougie de hauteur `h`, pied en (0, 0) : soucoupe, corps, flamme en goutte soudée au corps ; la flamme est
     évidée quand elle est assez grande."""
@@ -311,8 +327,15 @@ def candle_shape(h) -> MotifShape:
         a = math.radians(35.0 - 250.0 * i / 23)
         flame.append((flame_r * 1.15 * math.cos(a), cy + flame_r * math.sin(a)))
     cuts: list[Polygon] = []
-    if (flame_r * 1.15 - 0.45 * flame_r) * 2 >= MIN_DETAIL_MM and flame_r * 0.9 >= MIN_DETAIL_MM:
-        cuts.append(ellipse(0.0, cy + 0.12 * flame_r, 0.42 * flame_r, 0.55 * flame_r, 24))
+    # Évidement de la flamme : il laisse au moins MIN_DETAIL_MM de paroi tout autour (le col de la flamme), sinon il
+    # est rétréci, et omis s'il devient plus étroit que le laser ne sait le découper.
+    rx = 0.42 * flame_r
+    while 2 * rx >= MIN_DETAIL_MM:
+        hollow = ellipse(0.0, cy + 0.12 * flame_r, rx, rx * 0.55 / 0.42, 24)
+        if _min_gap(hollow, flame, above=0.68 * s) >= MIN_DETAIL_MM:     # sous 0,68 h : le corps
+            cuts.append(hollow)
+            break
+        rx *= 0.9
     return MotifShape([dish, body, flame], cuts)
 
 

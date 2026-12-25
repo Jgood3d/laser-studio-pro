@@ -1,20 +1,22 @@
 """Boules de Noël en série : logique pure (sans Qt), testable seule.
 
-Une ligne de la liste = une boule. Chaque boule est calculée séparément (`build_ornament_parts`), puis les
-boules sont rangées en grille (4 par rangée au maximum) avec un petit écart. Les décalages sont calculés d'après
-la boîte englobante réelle des contours de découpe, donc quelle que soit l'origine des coordonnées de la boule.
+Une ligne de la liste = une boule. Chaque boule est calculée séparément (`region.cached_parts`), puis les boules
+sont rangées en grille sur des feuilles de la taille du matériau : autant de colonnes et de rangées qu'une feuille
+en tient, puis la feuille suivante, posée à droite de la précédente. Les décalages sont calculés d'après la boîte
+englobante réelle de chaque boule, donc quelle que soit l'origine de ses coordonnées. C'est le seul endroit qui
+calcule la grille : la page (ligne d'état) et la pose (build.py) l'appellent toutes les deux.
 """
+from laser_studio.plugin_api import parse_names as parse_lines
 
 MAX_BALLS = 100
-GAP_MM = 5.0
-MAX_COLS = 4
+GAP_MM = 5.0             # écart entre deux boules
 SHEET_MARGIN_MM = 10.0   # marge entre le bord du matériau et les boules (les boules démarrent à 10 mm)
+SHEET_GAP_MM = 20.0      # écart entre deux feuilles posées côte à côte sur le canevas
 
 
 def parse_names(text):
-    """Une ligne = une boule. Lignes vides ignorées, espaces de début / fin retirés, 100 boules au maximum."""
-    names = [line.strip() for line in str(text or "").splitlines() if line.strip()]
-    return names[:MAX_BALLS]
+    """Une ligne = une boule (règle commune des listes de prénoms), 100 boules au maximum."""
+    return parse_lines(text)[:MAX_BALLS]
 
 
 def contours_bounds(contours):
@@ -27,37 +29,47 @@ def contours_bounds(contours):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def columns_for_width(n, cell_w, max_width, gap=GAP_MM, default=MAX_COLS):
-    """Nombre de colonnes qui tiennent dans `max_width` (au moins 1, au plus `n`). Sans largeur connue : `default`."""
-    if not max_width or max_width <= 0 or cell_w <= 0:
-        return max(1, min(default, n))
-    fit = int((max_width + gap) // (cell_w + gap))
-    return max(1, min(fit, n))
+def _fit(room, cell, gap):
+    """Cases de `cell` qui tiennent dans `room` avec `gap` entre elles : au moins 1."""
+    if cell <= 0:
+        return 1
+    return max(1, int((room + gap + 1e-9) // (cell + gap)))
 
 
-def grid_offsets(boxes, gap=GAP_MM, max_cols=MAX_COLS):
-    """Décalage (dx, dy) à appliquer à chaque boule pour la ranger en grille, coin bas-gauche de la grille en
-    (0, 0), lecture de gauche à droite, rangées vers le haut. `boxes` : boîtes englobantes (xmin, ymin, xmax, ymax).
-    Renvoie (décalages, (largeur, hauteur) de l'ensemble)."""
-    n = len(boxes)
-    if n == 0:
-        return [], (0.0, 0.0)
-    cols = max(1, min(int(max_cols), n))
-    rows = (n + cols - 1) // cols
-    col_w = [0.0] * cols
-    row_h = [0.0] * rows
-    for i, b in enumerate(boxes):
-        r, c = divmod(i, cols)
-        col_w[c] = max(col_w[c], b[2] - b[0])
-        row_h[r] = max(row_h[r], b[3] - b[1])
-    xs = [0.0]
-    for c in range(cols - 1):
-        xs.append(xs[-1] + col_w[c] + gap)
-    ys = [0.0]
-    for r in range(rows - 1):
-        ys.append(ys[-1] + row_h[r] + gap)
+def sheet_grid(n, cell_w, cell_h, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MARGIN_MM):
+    """(colonnes, rangées, feuilles) pour `n` boules de `cell_w` × `cell_h` mm sur des feuilles de `sheet_w` ×
+    `sheet_h` mm : une feuille en tient colonnes × rangées. Une boule plus grande que la feuille en prend une à elle
+    seule (elle dépasse : `fits` le dit)."""
+    if n <= 0:
+        return 0, 0, 0
+    cols = min(_fit(sheet_w - 2 * margin, cell_w, gap), n)
+    rows = min(_fit(sheet_h - 2 * margin, cell_h, gap), (n + cols - 1) // cols)
+    per_sheet = cols * rows
+    return cols, rows, (n + per_sheet - 1) // per_sheet
+
+
+def fits(cell_w, cell_h, sheet_w, sheet_h, margin=SHEET_MARGIN_MM):
+    """Vrai si une boule tient sur la feuille, marges comprises."""
+    return cell_w + 2 * margin <= sheet_w + 1e-9 and cell_h + 2 * margin <= sheet_h + 1e-9
+
+
+def layout(boxes, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MARGIN_MM, sheet_gap=SHEET_GAP_MM):
+    """Rangement des boules : (décalages (dx, dy) à appliquer à chaque boule, nombre de feuilles).
+
+    `boxes` : boîtes englobantes (xmin, ymin, xmax, ymax). Toutes les cases ont la taille de la plus grande boule ;
+    lecture de gauche à droite, rangées vers le haut, coin bas-gauche de la première feuille en (0, 0) (sans la
+    marge, que le générateur ajoute en posant les boules à 10 mm). La feuille k commence à k × (largeur + écart)."""
+    if not boxes:
+        return [], 0
+    cell_w = max(b[2] - b[0] for b in boxes)
+    cell_h = max(b[3] - b[1] for b in boxes)
+    cols, rows, sheets = sheet_grid(len(boxes), cell_w, cell_h, sheet_w, sheet_h, gap, margin)
+    per_sheet = cols * rows
     offsets = []
     for i, b in enumerate(boxes):
-        r, c = divmod(i, cols)
-        offsets.append((xs[c] - b[0], ys[r] - b[1]))
-    return offsets, (xs[-1] + col_w[-1], ys[-1] + row_h[-1])
+        sheet, rest = divmod(i, per_sheet)
+        r, c = divmod(rest, cols)
+        x = sheet * (sheet_w + sheet_gap) + c * (cell_w + gap)
+        y = r * (cell_h + gap)
+        offsets.append((x - b[0], y - b[1]))
+    return offsets, sheets

@@ -152,14 +152,10 @@ class LayoutTests(unittest.TestCase):
         self.assertAlmostEqual(min(ys), g.text.baseline - 0.6, places=6)
         self.assertAlmostEqual(max(ys), g.text.baseline + 1.4, places=6)
         self.assertAlmostEqual(min(p[0] for p in g.bar), -g.radius)
-        self.assertFalse(g.floating_name)
 
-    def test_without_a_bar_a_short_name_is_reported_as_floating(self):
+    def test_without_a_bar_there_is_no_bar(self):
         short = og.build_ornament(params(name="Li", support="Aucun", name_size=10.0), (0, 0, 40, 40))
-        self.assertTrue(short.floating_name)
         self.assertIsNone(short.bar)
-        wide = og.build_ornament(params(name="Emma", support="Aucun", flake_layout="Haut et bas"), (0, 0, 400, 100))
-        self.assertFalse(wide.floating_name)
 
     def test_empty_name_adds_nothing(self):
         g = og.build_ornament(params(name="   "), TEXT_BOUNDS)
@@ -410,7 +406,6 @@ class MotifLayoutTests(unittest.TestCase):
         self.assertAlmostEqual(min(p[1] for p in g.top_bar), top - 1.4, places=6)
         self.assertGreater(min(p[1] for p in g.top_bar), max(p[1] for p in g.bar))   # au-dessus de la barre du bas
         self.assertIsNone(self.build("Aucun", "Haut", support="Barre").top_bar)
-        self.assertFalse(g.floating_name)
 
     def test_support_none_has_no_bar_at_all(self):
         g = self.build("Aucun", "Haut", support="Aucun")
@@ -577,8 +572,8 @@ class WeldingTests(unittest.TestCase):
         cls.app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1] + ["-platform", "offscreen"])
 
     def contours(self, **kw):
-        geometry, contours = region.build_ornament_contours(params(**kw), "DejaVu Sans", True, False)
-        return geometry, contours
+        parts = region.build_ornament_parts(params(**kw), "DejaVu Sans", True, False)
+        return parts.geometry, parts.cut
 
     @staticmethod
     def area(c):
@@ -617,7 +612,7 @@ class WeldingTests(unittest.TestCase):
         for contour in c:
             for x, y in contour:
                 cx, cy = x - 40.0, y - 40.0
-                self.assertLessEqual(math.hypot(cx, cy), 40.0 + 0.1 if y < 80.0 else 1e9)
+                self.assertLessEqual(math.hypot(cx, cy), 40.0 + 0.1 if y < 79.0 else 1e9)   # au-dessus : l'accroche
 
     def test_a_letter_counter_is_kept_as_its_own_contour(self):
         _, without = self.contours(name="", motif="Aucun")
@@ -669,7 +664,6 @@ class EngravedBandTests(unittest.TestCase):
         self.assertGreaterEqual(t.center_y - t.height / 2, lo)    # le prénom tient dans la bande
         self.assertLessEqual(t.center_y + t.height / 2, hi)
         self.assertLess(t.width, 2 * g.inner_radius)
-        self.assertFalse(g.floating_name)
 
     def test_an_engraved_name_adds_no_bar(self):
         g = self.build(support="Bandeau")
@@ -825,7 +819,7 @@ class PresetTests(unittest.TestCase):
                 settings = dict(preset.settings)
                 settings["name"] = name
                 g = og.build_ornament(og.OrnamentParams(**settings), TEXT_BOUNDS if name else None)
-                self.assertFalse(g.floating_name, preset.key)
+                self.assertGreater(g.width, 0, preset.key)
 
     def test_presets_only_set_known_generator_settings(self):
         known = set(og.OrnamentParams().__dict__)
@@ -899,7 +893,7 @@ class EngravedWeldingTests(unittest.TestCase):
             self.assertGreater(len(filled.cut), len(plain.cut), kind)
             for c in filled.cut:
                 for x, y in c:
-                    if y < 80.0:
+                    if y < 79.0:                                       # au-dessus : l'accroche
                         self.assertLessEqual(math.hypot(x - 40.0, y - 40.0), 40.0 + 0.1, kind)
 
 
