@@ -765,6 +765,13 @@ Même principe que l'aperçu 3D de la boîte (rendu QPainter sans OpenGL, glisse
 
 Ordre de dessin : l'algorithme du peintre pur (tri des faces par profondeur) mélange une plaque basse et large : un dessus recouvre à tort les lettres collées dessus, ou à l'inverse les parois d'un trou passent devant. `visible_faces` dessine donc couche par couche (la plus basse d'abord, vue de dessus ; l'inverse vue de dessous), dans une couche les parois de l'arrière vers l'avant, puis le dessus, et la gravure en dernier. L'épaisseur (3 mm par défaut) ne sert qu'à l'aperçu : elle ne change ni les contours ni le G-Code.
 
+## 8.4 Dessous de verre (`laser_studio_plugins/tools/coaster/`)
+
+| Fichier | Rôle |
+|---------|------|
+| **coaster/dialog.py** | `CoasterGeneratorDialog` (page refaite d'après la maquette A de l'étude) : rubriques en cadres titrés (`_group`), choix en `ChoiceButtons` (forme, bordure, trou aucun / bord / centre, contenu, gravure de l'image ; textes `<préfixe><clé>` des clés existantes), curseurs `with_slider` (taille, profondeur, motifs, hauteur du texte, taille de l'image) dont le maximum suit celui du champ (`_set_maximum`, bornes de `_update_bounds`), police + Gras + Italique sur une ligne, texte sur 3 lignes (hauteur posée par la feuille de style du champ : le `min-height` du thème remplacerait un `setFixedHeight`), sous-sections repliées « Plus de réglages » (`_more` : dépliées si un réglage enregistré n'est pas à sa valeur par défaut). Le trou est un seul choix ; les réglages gardent `hole` et `hole_position` (la dernière position reste quand on choisit « Aucun »). Alertes `_Alert` sous la rubrique en cause (forme, texte, image), avec le bouton qui corrige quand c'est simple : « Réduire le texte » (coche « Réduire si le texte dépasse »), « Mettre le trou au bord », « Passer à N motifs » (`generator.sturdy_border_count`). Aperçu Plan : `CoasterPreview` (`ZoomablePreview`) dans un `PreviewPane` (légende, zoom, ligne d'état : taille, nombre de dessous, ce qui ne va pas) ; zones rouges (`outside_path` : gravure hors de la découpe ou sur le trou, rouge des erreurs du thème) et ambre (`thin_material`, `warning_color` de `plugin_ui`), calculées dans le fil de l'aperçu (`BackgroundPreview`). Pas de `resize` : la fenêtre des générateurs donne la taille. Tests : `tests/test_coaster_rules.py` (`PageTest`) |
+| **coaster/generator.py** | Réglages, validation, forme, bordures, texte ; `sturdy_border_count(params)` : plus grand nombre de motifs, sous celui demandé, sans matière de moins de `THIN_MM` (recherche par moitiés sur la découpe seule), ou None |
+
 ## 9. Commandes utiles
 
 ```bash

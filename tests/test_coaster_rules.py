@@ -2,6 +2,7 @@
 d'avertissement du thème."""
 import os
 import sys
+import time
 import unittest
 from types import SimpleNamespace
 
@@ -9,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 
 from PyQt6.QtWidgets import QApplication
 
-from laser_studio.plugin_api import generator_error_text
+from laser_studio.plugin_api import generator_error_text, tr
 from laser_studio.ui.app.theme import THEMES, contrast_ratio, warning_color
 from laser_studio_plugins.tools.coaster import build as cb
 from laser_studio_plugins.tools.coaster import generator as cg
@@ -176,11 +177,117 @@ class DialogTest(unittest.TestCase):
             dlg.combo_source.setCurrentIndex(dlg.combo_source.findData("image"))
             self.assertFalse(dlg.group_image.isHidden())
             self.assertTrue(dlg.group_text.isHidden())
-            dlg.chk_hole.setChecked(False)
-            self.assertFalse(dlg._forms[1].isRowVisible(dlg.spin_hole_d))
+            dlg.combo_hole.setCurrentIndex(dlg.combo_hole.findData("none"))
+            self.assertFalse(dlg._forms[0].isRowVisible(dlg.spin_hole_d))
             self.assertFalse(dlg.series.form.isRowVisible(dlg.chk_text_batch))
         finally:
             dlg.close()
+
+def _wait(dlg):
+    """Attend la fin du calcul de l'aperçu (fil à part)."""
+    end = time.monotonic() + 15
+    while dlg.preview_busy() and time.monotonic() < end:
+        _app.processEvents()
+        time.sleep(0.01)
+    _app.processEvents()
+
+
+def _alert_shown(alert):
+    return alert._form.isRowVisible(alert)
+
+
+class PageTest(unittest.TestCase):
+    """Page refaite (maquette A) : boutons de choix, curseurs, aperçu zoomable, alertes avec leur correction."""
+
+    def _page(self, saved=None):
+        from laser_studio_plugins.tools.coaster.dialog import CoasterGeneratorDialog
+        dlg = CoasterGeneratorDialog(saved_settings=dict(saved or {}, settings_version=cg.SETTINGS_VERSION))
+        self.addCleanup(dlg.close)
+        _wait(dlg)
+        return dlg
+
+    def test_new_page_has_the_default_settings(self):
+        from laser_studio_plugins.tools.coaster.dialog import DEFAULT_SETTINGS
+        dlg = self._page()
+        saved = dlg.settings()
+        self.assertEqual({k: saved[k] for k in DEFAULT_SETTINGS}, DEFAULT_SETTINGS)
+
+    def test_choices_are_buttons_and_rows_follow_them(self):
+        from laser_studio.plugin_ui import ChoiceButtons, PreviewPane
+        dlg = self._page({"text": "Café"})
+        for buttons in (dlg.combo_shape, dlg.combo_border, dlg.combo_hole, dlg.combo_source, dlg.combo_engrave):
+            self.assertIsInstance(buttons, ChoiceButtons)
+        self.assertIsInstance(dlg.pane, PreviewPane)
+        shape_form = dlg._forms[0]
+        self.assertFalse(shape_form.isRowVisible(dlg.spin_corner))
+        dlg.combo_shape.setCurrentIndex(dlg.combo_shape.findData("rounded_square"))
+        self.assertTrue(shape_form.isRowVisible(dlg.spin_corner))
+        depth_row = dlg.spin_border_depth.parentWidget()
+        self.assertFalse(shape_form.isRowVisible(depth_row))
+        dlg.combo_border.setCurrentIndex(dlg.combo_border.findData("lace"))
+        self.assertTrue(shape_form.isRowVisible(depth_row))
+        dlg.combo_source.setCurrentIndex(dlg.combo_source.findData("image"))
+        self.assertTrue(dlg.group_text.isHidden())
+        dlg.combo_engrave.setCurrentIndex(dlg.combo_engrave.findData("vector"))
+        image_form = dlg._forms[[f.parentWidget() for f in dlg._forms].index(dlg.group_image)]
+        self.assertFalse(image_form.isRowVisible(dlg.combo_algo))
+        # le champ du texte montre 3 lignes
+        self.assertGreaterEqual(dlg.edit_text.height(), 3 * dlg.edit_text.fontMetrics().lineSpacing())
+
+    def test_count_slider_stops_where_the_border_holds(self):
+        from PyQt6.QtWidgets import QSlider
+        dlg = self._page({"border": "lace", "size_mm": 50.0})
+        dlg.spin_border_depth.setValue(8.0)
+        slider = dlg.spin_border_count.parentWidget().findChild(QSlider)
+        self.assertEqual(slider.maximum(), dlg.spin_border_count.maximum())
+        self.assertLess(slider.maximum(), cg.BORDER_COUNT_MAX)
+
+    def test_text_off_the_piece_is_red_and_the_alert_shrinks_it(self):
+        dlg = self._page({"text": "Jean-Christophe", "size_mm": 50.0, "text_height_mm": 12.0,
+                          "shrink_text": False})
+        self.assertTrue(dlg.preview.outside, dlg._last_result and dlg._last_result.warnings)   # zone rouge
+        self.assertTrue(_alert_shown(dlg.alert_text))
+        self.assertFalse(dlg.alert_text.button.isHidden())
+        self.assertIn(tr("coaster.line.outside"), dlg.pane.size_label.text())
+        dlg.alert_text.button.click()
+        self.assertTrue(dlg.chk_shrink.isChecked())
+        _wait(dlg)
+        self.assertFalse(dlg.preview.outside)
+        self.assertNotIn("text_overflow", _codes(dlg._last_result))
+
+    def test_text_on_a_centre_hole_proposes_the_edge(self):
+        dlg = self._page({"text": "Bienvenue", "hole": True, "hole_position": "center", "hole_d": 10.0})
+        self.assertTrue(_alert_shown(dlg.alert_text))
+        dlg.alert_text.button.click()
+        self.assertEqual(dlg.combo_hole.currentData(), "edge")
+        self.assertEqual(dlg.settings()["hole_position"], "edge")
+
+    def test_fragile_border_proposes_fewer_patterns(self):
+        top = cg.max_border_count("rounded_square", 50.0, 8.0, "wave", 5.0)
+        dlg = self._page({"shape": "rounded_square", "size_mm": 50.0, "border": "wave", "border_depth_mm": 5.0,
+                          "border_count": top})
+        self.assertTrue(_alert_shown(dlg.alert_shape))
+        self.assertIsNotNone(dlg.preview.thin)
+        dlg.alert_shape.button.click()
+        self.assertLess(dlg.spin_border_count.value(), top)
+        _wait(dlg)
+        self.assertFalse(_alert_shown(dlg.alert_shape))
+
+    def test_saved_settings_load_into_the_buttons(self):
+        old = {"shape": "rounded_square", "border": "gear", "hole": True, "hole_position": "center",
+               "source": "text", "image_engrave": "vector", "text": "Léa\nHugo", "text_offset_x_mm": 3.0}
+        dlg = self._page(old)
+        self.assertEqual(dlg.combo_shape.currentData(), "rounded_square")
+        self.assertEqual(dlg.combo_border.currentData(), "gear")
+        self.assertEqual(dlg.combo_hole.currentData(), "center")
+        self.assertEqual(dlg.combo_engrave.currentData(), "vector")
+        self.assertTrue(dlg.spin_text_ox.isVisibleTo(dlg.group_text))   # décalage en cours : « Plus » déplié
+        dlg.combo_hole.setCurrentIndex(dlg.combo_hole.findData("none"))
+        saved = dlg.settings()
+        self.assertFalse(saved["hole"])
+        self.assertEqual(saved["hole_position"], "center")              # gardée pour la prochaine fois
+        self.assertIn("2", dlg.pane.size_label.text())                  # « 2 dessous »
+
 
 class WarningColorTest(unittest.TestCase):
     def test_contrast_on_every_theme(self):
