@@ -1,7 +1,5 @@
 # Comprendre les calques et les matériaux
 
-[‹ Retour au sommaire](index.md)
-
 Dans Laser Studio Pro, deux notions travaillent ensemble :
 
 - les **calques** (*layers*) disent **quoi faire** :

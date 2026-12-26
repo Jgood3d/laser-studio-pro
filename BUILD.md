@@ -82,8 +82,7 @@ Pour sortir la version X.Y.Z :
    branch », `main` / `docs/`). Sinon le job `deploy` du workflow
    Documentation échoue. Après la fusion, vérifier que le workflow
    Documentation est vert sur `main` et ouvrir
-   https://jgood3d.github.io/laser-studio-pro/ (l'ancienne page de
-   présentation est dans `presentation/`).
+   https://jgood3d.github.io/laser-studio-pro/.
    Après la fusion, sur `main`,
    poser et pousser le tag : `git tag -a vX.Y.Z -m "Version X.Y.Z"` puis
    `git push origin vX.Y.Z` (le tag doit être égal à `APP_VERSION`) ;
@@ -97,7 +96,11 @@ CHANGELOG que donneront les fragments en attente.
 
 Sans signature, Windows SmartScreen avertit à l'installation et au premier
 lancement. La [SignPath Foundation](https://signpath.org/) signe
-gratuitement les projets libres. La politique de signature du projet est
+gratuitement les projets libres. **Première candidature refusée en
+décembre 2026** (projet pas encore assez connu) : les fichiers Windows ne
+sont pas signés, et la page Installation du site explique comment passer
+l'avertissement. Les étapes ci-dessous restent valables pour une prochaine
+candidature. La politique de signature du projet est
 dans [`CODE_SIGNING.md`](CODE_SIGNING.md) ; l'exe porte déjà le nom de
 produit « Laser Studio Pro » et la version (`windows_version_info` dans
 `packaging/pyinstaller/LaserStudioPro.spec`, vérifiés par le workflow

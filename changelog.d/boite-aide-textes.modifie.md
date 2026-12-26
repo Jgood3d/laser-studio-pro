@@ -1,2 +1,2 @@
 **Boîte : aide complétée et textes repris.** La page d'aide montre les six couvercles en image et explique les cotes intérieures, la mesure du kerf sur un peigne d'essai, les préréglages, les décors et l'imbrication. Les chiffres de la page suivent la langue (« 100,0 × 70,0 mm » en français), les libellés ont tous leurs deux-points, et « Envergure du papillon » devient « Taille du motif », quel que soit le motif.
-Code : `resources/doc/fr/outil-boite.md`, `tools/box/texts.py`. Tests : `test_box_dialog.py`.
+Code : `documentation/aide/outil-boite.md`, `tools/box/texts.py`. Tests : `test_box_dialog.py`.
