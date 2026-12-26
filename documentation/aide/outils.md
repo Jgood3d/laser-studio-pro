@@ -195,49 +195,8 @@ l'historique** l'efface.
 
 ### Les macros
 
-Une macro envoie quelques lignes de G-code d'un clic : décaler la tête de
-20 mm, revenir à l'origine machine, allumer un pointeur à faible
-puissance… Ses boutons apparaissent sous les actions de job (cadrage, origine,
-répéter), à côté du jog.
-
-**Fichier › Paramètres…**, page *Macros*, ou le bouton à droite des actions de job,
-ouvre l'éditeur (**Enregistrer** applique la liste, **Annuler les modifications**
-revient à la liste enregistrée) :
-
-- **Ajouter**, **Dupliquer**, **Supprimer**, **Monter**, **Descendre** :
-  la liste des macros, dans l'ordre des boutons ;
-- **Nom** (le texte du bouton) et **Infobulle** ;
-- **Demander confirmation avant l'envoi** ;
-- **Profils machine** : les machines où la macro apparaît. Aucune case
-  cochée : toutes les machines ;
-- **G-code** : une commande par ligne. Les commentaires après « ; » sont
-  retirés.
-
-Une macro part seulement si le graveur est connecté, et jamais pendant
-l'envoi d'un job. Si elle **allume le laser** (M3 ou M4 avec une puissance
-S supérieure à 0), elle est marquée d'un ⚠ et une confirmation est toujours
-demandée, avec **Non** par défaut.
-
-Les macros sont enregistrées dans le fichier `macros.yaml`, dans le dossier
-des données de Laser Studio Pro. **Exporter…** et **Importer…** permettent
-de les partager. Le fichier se lit et se modifie aussi à la main :
-
-```yaml
-macros:
-  - name: Décaler +20 X +10 Y
-    tooltip: Déplace la tête, laser éteint
-    gcode: |
-      G91
-      G0 X20 Y10
-      G90
-  - name: Pointeur 1 %
-    machines: [Atomstack A5]
-    gcode: |
-      M3 S10
-```
-
-> **Attention** : en G91 (déplacements relatifs), pensez à revenir en G90
-> à la fin de la macro, sinon le job suivant partirait de travers.
+Une macro envoie quelques lignes de G-code d'un clic, depuis le cadre **Jobs** du panneau du
+graveur : voir [Les macros](macros.md).
 
 ## Laser Studio Compagnon
 
@@ -288,78 +247,8 @@ si elle avait été lancée d'ici (pause, arrêt, fin de gravure).
 
 ### Plusieurs graveuses en parallèle
 
-Sur une graveuse d'un Compagnon, **Envoyer au laser** ouvre un onglet de
-suivi pour cette gravure, au nom de la graveuse : aperçu 2D de son G-code
-avec la tête et les traits déjà gravés, progression, et ses boutons
-**Pause** / **Reprendre**, **Arrêter** et **Arrêt d'urgence**. Le panneau
-**Graveur** se libère aussitôt : préparez le job suivant, choisissez une
-autre graveuse (du même Compagnon ou d'un autre) et lancez-le ; chaque
-gravure a son onglet.
-
-Une graveuse dont l'onglet est ouvert est grisée dans la liste des ports :
-fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
-d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
-continue sur le Compagnon. L'**Arrêt d'urgence** de l'en-tête (F9)
-arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
-sienne. De même, **Pause** / **Reprendre** de l'en-tête vaut pour toutes,
-celui d'un onglet pour la sienne seulement. Une graveuse occupée par son
-onglet ne peut pas être reconnectée au panneau.
-
-**Lancer la file** (onglet *File d'attente* du panneau du bas) envoie toute
-la file dans **un seul** onglet de gravure, sur la graveuse du panneau (USB
-ou Compagnon) : il montre le job en cours et sa place dans la file
-(« Job 2/5 »), son état et sa progression. Chaque job qui se termine bien
-lance le suivant ; le premier qui échoue (arrêt, alarme, coupure) arrête
-la file, et l'onglet montre où. La graveuse reste occupée, grisée dans la
-liste des ports, jusqu'à la fin de la file. Finie, la file se vide ;
-arrêtée, elle reste dans l'onglet *File d'attente*.
-
-Une gravure USB arrêtée avant la fin (arrêt, alarme, coupure) se reprend
-depuis son onglet : **Reprendre depuis Graver** ferme l'onglet, rend le
-graveur au panneau du bas avec son point d'arrêt, et ouvre **Graver**, où le
-bloc *Lancement* mène à **Déverrouiller**, **Origine**, puis **Reprendre le
-job** (F8). La reprise part alors dans un nouvel onglet de gravure : son
-aperçu montre le job entier avec les lignes déjà gravées, et l'historique
-des gravures note « reprise ligne N ». Une reprise ne se lance qu'une fois.
-Le panneau du bas doit être libre (déconnectez d'abord un autre
-graveur), et après une coupure il faut attendre que le port soit rouvert.
-
-Une gravure d'un Compagnon **interrompue** (arrêt d'urgence, coupure, erreur
-du graveur) se reprend de la même façon : **Reprendre depuis Graver** ferme
-l'onglet, connecte le panneau du bas à cette machine et ouvre **Graver**.
-Une gravure annulée ne se reprend pas. Plus généralement, connecter le
-panneau à une machine d'un Compagnon dont la dernière gravure a été
-interrompue la propose à la reprise : même bloc *Lancement*, même
-confirmation, même F8. C'est le Compagnon qui reprend la gravure, et il
-refuse :
-
-- une reprise sans nouvelle prise d'origine si la position a été perdue :
-  faites **Origine**, puis reprenez. Seule une machine dont les réglages
-  lus disent qu'elle n'a pas de prise d'origine ($22=0) reprend sans elle,
-  avec l'avertissement habituel ; dans le doute (réglages illisibles),
-  l'origine est exigée ;
-- une seconde reprise de la même gravure, même si deux postes cliquent en
-  même temps.
-
-Seule la dernière gravure de la machine est proposée : si une autre a suivi,
-la pièce a sans doute changé ; les plus anciennes restent dans l'historique
-de l'onglet **Compagnon**. Un Compagnon trop ancien pour faire ces
-vérifications est signalé : Laser Studio exige alors lui-même l'origine, et
-vous invite à mettre le paquet du Compagnon à jour.
-
-Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
-(lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
-onglet, avec leur G-code téléchargé depuis le Compagnon et ce qui est déjà
-gravé. De même, connecter le panneau **Graveur** à une graveuse qui grave
-ouvre l'onglet de sa gravure et libère le panneau.
-
-Un graveur USB a lui aussi son onglet de suivi : le panneau **Graveur** lui
-passe la liaison série déjà ouverte (sans la rouvrir, l'origine est gardée)
-et se libère pour un autre graveur. Ce poste envoie lui-même les lignes :
-l'onglet ne se ferme pas tant que la gravure n'est pas finie ou arrêtée, et
-quitter Laser Studio l'arrête. En fermant l'onglet, le graveur revient dans
-le panneau, toujours connecté ; après un arrêt, **Reprendre** du panneau
-repart de là où la gravure s'est arrêtée.
+Chaque gravure a son onglet de suivi, et le panneau **Graveur** se libère aussitôt pour lancer la
+suivante sur une autre graveuse : voir [Plusieurs graveuses en parallèle](graveuses-en-parallele.md).
 
 ### L'onglet Compagnon
 
