@@ -60,8 +60,8 @@ jamais retouchée reçoit le préréglage proposé par le **matériau** du proje
   noir) : le laser **éclaircit** ce qu'il brûle. L'image est inversée
   automatiquement pour que le résultat ressemble à la photo.
 
-Le choix du préréglage coche ou décoche pour vous la case **Inverser
-Couleurs (Négatif)**, que vous pouvez aussi régler à la main.
+Le choix du préréglage coche ou décoche pour vous la case **Inverser les
+couleurs (négatif)**, que vous pouvez aussi régler à la main.
 
 ## Le calque de gravure
 

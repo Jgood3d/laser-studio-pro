@@ -39,6 +39,7 @@ extra_css = ["stylesheets/site.css"]
 nav = [
   { "Accueil" = "index.md" },
   { "Installation" = "installation.md" },
+  { "Mettre à jour, désinstaller" = "mettre-a-jour.md" },
   { "Visite de l'interface" = "interface.md" },
   # Titres courts dans le menu ; chaque page garde le titre complet de son texte.
   # Les numéros suivent ceux du guide (son texte renvoie à « § 3.2 », « § 3.5 »…).
@@ -67,6 +68,9 @@ nav = [
     { "L'étape Configurer" = "reference/configurer.md" },
     { "L'étape Graver" = "reference/graver.md" },
     { "Les paramètres" = "reference/parametres.md" },
+    { "Gravure en relief" = "reference/gravure-en-relief.md" },
+    { "Vectorisation d'image" = "reference/vectorisation.md" },
+    { "Séparation couleur / verre" = "reference/separation-couleur-verre.md" },
     { "Graver une image" = "aide/graver-une-image.md" },
     { "Graver ou découper en vectoriel" = "aide/graver-decouper-vectoriel.md" },
     { "Images vectorielles" = "aide/images-vectorielles.md" },
@@ -92,6 +96,7 @@ nav = [
   { "Besoin d'aide ?" = [
     { "Questions fréquentes" = "faq.md" },
     { "Obtenir de l'aide" = "obtenir-de-l-aide.md" },
+    { "Glossaire" = "glossaire.md" },
   ] },
   { "Nouveautés" = [
     "nouveautes/index.md",

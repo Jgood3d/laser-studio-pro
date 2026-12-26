@@ -89,6 +89,7 @@ barre, **Personnaliser la barre d'outils…**, ouvre aussi cette page.
 
 **Outils › Matrice de test** a sa propre fenêtre : elle grave une grille de carrés, chacun avec une
 puissance et une vitesse différentes (ou un nombre de passes), pour trouver les réglages d'une matière.
-Voir [Trouver les réglages pour une matière](../guide/trouver-les-reglages.md).
+Voir [Trouver les réglages pour une matière](../guide/trouver-les-reglages.md). Son mode **Relief**
+sert à la [gravure en relief](gravure-en-relief.md#trouver-la-vitesse-la-puissance-et-la-profondeur-par-passe).
 
 ![La fenêtre Matrice de test](../images/screenshots/14-page-matrice-de-test.png)

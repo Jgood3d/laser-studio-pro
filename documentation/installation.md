@@ -15,7 +15,8 @@ celui de votre système dans la liste **Assets**, en bas de la version.
 | [Depuis les sources](#sources) | Python 3.10 à 3.14 | le dépôt git et pip |
 
 Après l'installation, lisez les [règles de sécurité](guide/securite.md) puis suivez le
-[premier démarrage](guide/premier-demarrage.md).
+[premier démarrage](guide/premier-demarrage.md). Voir aussi
+[Mettre à jour, désinstaller](mettre-a-jour.md).
 
 ## Windows { #windows }
 

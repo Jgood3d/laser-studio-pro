@@ -62,7 +62,7 @@ vectorielle](graver-decouper-vectoriel.md).
 - **La bibliothèque de modèles**, prêts à graver.
 - **L'onglet Vectorisation d'image**, qui transforme une image matricielle
   (un logo, un dessin au trait) en chemins vectoriels, en noir et blanc ou
-  en couleur.
+  en couleur. Voir [La vectorisation d'image](../reference/vectorisation.md).
 
 > **Astuce** : la vectorisation donne de bons résultats sur des dessins
 > nets et contrastés. Pour une photo, importez-la telle quelle dans
