@@ -139,9 +139,12 @@ class ImportTests(unittest.TestCase):
 
 class IndependenceTests(unittest.TestCase):
     def test_stencil_studio_does_not_import_laser_studio(self):
-        """Stencil Studio se lance seul : il reçoit thème, langue et messages de LSP, sans l'importer."""
+        """Stencil Studio se lance seul : il reçoit thème, langue et messages de LSP, sans l'importer. Seule sa page
+        Qt (ui/qt/) prend les briques des outils, par le contrat des plugins (plugin_api, plugin_ui)."""
         root = os.path.join(REPO, "src", "stencil_studio")
+        qt_page = os.path.join(root, "ui", "qt")
         for folder, _dirs, files in os.walk(root):
+            allowed = ("laser_studio.plugin_api", "laser_studio.plugin_ui") if folder.startswith(qt_page) else ()
             for name in (n for n in files if n.endswith(".py")):
                 path = os.path.join(folder, name)
                 with open(path, encoding="utf-8") as f:
@@ -154,6 +157,8 @@ class IndependenceTests(unittest.TestCase):
                     else:
                         continue
                     for module in modules:
+                        if module in allowed:
+                            continue
                         self.assertFalse(module.startswith("laser_studio"), f"{path} : import {module}")
 
 

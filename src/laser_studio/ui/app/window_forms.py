@@ -9,16 +9,17 @@ construit les fenêtres.
     forms.job_history(history, on_export=..., on_clear=...)
 """
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QDialog
 
 from laser_studio.core.constants import HELP_HOME
+from laser_studio.i18n import tr
 from laser_studio.ui.about import AboutDialog
 from laser_studio.ui.app.theme import apply_app_theme
 from laser_studio.ui.dialogs.action_search import ActionSearchPanel
 from laser_studio.ui.help import open_documentation
 from laser_studio.ui.settings.categories import SettingsCategories
 from laser_studio.ui.settings.window import SettingsWindow
-from laser_studio.ui.utils import busy_cursor
+from laser_studio.ui.utils import busy_cursor, palette_icon
 
 
 class WindowForms:
@@ -99,6 +100,23 @@ class WindowForms:
         window.closed.connect(lambda: _disconnect(links))
         window.show()
         feed.start()
+
+    def stencil_qt(self, saved, geometry):
+        """Stencil Studio en widgets Qt (essai) : sa page seule dans la fenêtre des générateurs (en-tête, pied commun),
+        sans la liste des outils. Rend (chemin du SVG à importer ou None, réglages de la page, géométrie)."""
+        # Importés ici : la page charge OpenCV et le calcul du Studio, que le démarrage de LSP n'attend pas.
+        from stencil_studio.ui.qt import StencilPage
+        from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry
+        icon = palette_icon("applications-graphics", QApplication.palette())
+        entry = PageEntry("stencil_qt", tr("menu.tools.stencil_studio"), icon,
+                          lambda parent: StencilPage(parent, saved=saved),
+                          description=tr("stencil.qt_description"))
+        dialog = GeneratorsDialog(self.parent, [entry], "stencil_qt")
+        dialog.list.hide()                       # un seul outil : pas de liste à gauche
+        dialog.restore_geometry(geometry)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        page = dialog.page("stencil_qt")
+        return (page.export_path if accepted else None), page.settings(), dialog.geometry_state()
 
     def settings_window(self, kind, title, page):
         """Fenêtre de réglages `kind` (créée à la première demande avec `title` et `page`, puis
