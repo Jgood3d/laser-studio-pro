@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from laser_studio.i18n import tr
 
-# Style des valeurs : chasse fixe, pour que les chiffres restent alignés.
+# Style of the values: fixed width font, so that the digits stay aligned.
 VALUE_STYLE = "font-family: monospace; font-size: 13px;"
 NO_VALUE = "—"
 AXES = ("ui.dro_x", "ui.dro_y", "ui.dro_z")

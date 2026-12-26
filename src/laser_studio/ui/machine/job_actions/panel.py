@@ -35,9 +35,9 @@ class JobActionsPanel(QGroupBox):
     macro_requested = pyqtSignal(int)
     manage_macros_requested = pyqtSignal()
 
-    # Boutons de macros par ligne, et leur largeur maximale (px).
+    # Macro buttons per row, and their maximum width (px).
     MACRO_COLUMNS = 2
-    # Boutons d'action par rangée : deux rangées étroites plutôt qu'une large qui tronquerait le cadre Connexion.
+    # Action buttons per row: two narrow rows rather than a wide one that would truncate the Connection frame.
     ACTION_COLUMNS = 4
     MACRO_BUTTON_MAX_WIDTH = 140
 
@@ -62,7 +62,7 @@ class JobActionsPanel(QGroupBox):
         self.buttons["macros"] = manage
         grid.addWidget(manage, position // self.ACTION_COLUMNS, position % self.ACTION_COLUMNS)
         rows = position // self.ACTION_COLUMNS + 1
-        # Macros de l'utilisateur sous les actions, puis place libre.
+        # User macros under the actions, then free room.
         self.macro_area = QWidget()
         self._macro_grid = QGridLayout(self.macro_area)
         self._macro_grid.setContentsMargins(0, 0, 0, 0)
@@ -70,10 +70,10 @@ class JobActionsPanel(QGroupBox):
         self.macro_buttons = []
         grid.addWidget(self.macro_area, rows, 0, 1, self.ACTION_COLUMNS)
         grid.setRowStretch(rows + 1, 1)
-        # Rien à répéter tant qu'aucun job n'a été envoyé.
+        # Nothing to repeat until a job has been sent.
         self.set_repeat_enabled(False)
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_allowed(self, can):
         """`can(action)` (MachineConnection.can): framing and zeros (ms.JOG), macros (ms.MACRO), "Repeat"
@@ -88,8 +88,8 @@ class JobActionsPanel(QGroupBox):
                 button.setEnabled(can(ms.JOG))
         self.macro_area.setEnabled(can(ms.MACRO))
         self._can_send = can(ms.SEND_JOB)
-        # « Reprendre » reste cliquable en alarme (cas normal après un arrêt d'urgence) : le clic explique qu'il faut
-        # d'abord un homing ou un déverrouillage, au lieu d'un bouton grisé sans raison visible.
+        # "Reprendre" (resume) stays clickable in alarm (normal case after an emergency stop): the click explains
+        # that a homing or an unlock is needed first, instead of a greyed out button with no visible reason.
         self._can_resume = self._can_send or can(ms.UNLOCK)
         self._update_repeat()
 
@@ -129,7 +129,7 @@ class JobActionsPanel(QGroupBox):
         for position, (index, name, tooltip, laser) in enumerate(entries):
             label = ("⚠ " if laser else "") + name
             button = QPushButton()
-            # Nom long : coupé (« … ») pour ne pas élargir le panneau ; le nom entier est dans l'infobulle.
+            # Long name: cut ("…") so as not to widen the panel; the whole name is in the tooltip.
             button.setMaximumWidth(self.MACRO_BUTTON_MAX_WIDTH)
             button.setText(button.fontMetrics().elidedText(label, Qt.TextElideMode.ElideRight,
                                                            self.MACRO_BUTTON_MAX_WIDTH - 16))
@@ -160,7 +160,7 @@ class JobActionsPanel(QGroupBox):
                 "ui.go_zero",
                 self.go_to_work_zero_requested,
             ),
-            # 2e rangée (ACTION_COLUMNS = 4) : la 1re garde les cadrages et l'origine.
+            # 2nd row (ACTION_COLUMNS = 4): the 1st keeps the framings and the origin.
             ("point_center", self._point_center_icon(), "ui.point_center", self.point_center_requested),
             (
                 "repeat",
@@ -184,7 +184,7 @@ class JobActionsPanel(QGroupBox):
             ),
         )
 
-    # -- icônes
+    # -- icons
 
     def _frame_icon(self):
         """Framing: dotted rectangle with its four corners marked."""

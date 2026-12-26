@@ -64,9 +64,9 @@ class StartupSplash(QSplashScreen):
         Returns:
             The result of the Qt handler.
         """
-        # Quand il est affiché, QSplashScreen attend jusqu'à 1 s qu'il soit
-        # à l'écran. Sous Wayland, cette attente échoue toujours et bloque
-        # pour rien : on la saute, show_and_wait() fait la sienne.
+        # When shown, QSplashScreen waits up to 1 s for it to be
+        # on screen. On Wayland, this wait always fails and blocks
+        # for nothing: we skip it, show_and_wait() does its own.
         if event.type() == QEvent.Type.Show:
             return QWidget.event(self, event)
         return super().event(event)

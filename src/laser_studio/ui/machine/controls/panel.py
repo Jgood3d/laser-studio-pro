@@ -24,8 +24,8 @@ from laser_studio.ui.machine.controls.realtime_commands import RealtimeCommands
 from laser_studio.ui.machine.status import AxisPositionRow
 from laser_studio.ui.utils import painted_icon, themed_icon, tool_button
 
-# Flèches : (ligne, colonne, dx, dy, angle de la flèche en degrés), avec
-# 0 degré vers le haut. Le homing occupe le centre (ligne 1, colonne 1).
+# Arrows: (row, column, dx, dy, angle of the arrow in degrees), with
+# 0 degree pointing up. Homing takes the centre (row 1, column 1).
 ARROWS = (
     (0, 0, -1, 1, -45),
     (0, 1, 0, 1, 0),
@@ -52,21 +52,21 @@ class JogControlPanel(QGroupBox):
     set_max_speed() and set_position() (X, Y, Z shown under the controls).
     """
 
-    # Déplacement relatif demandé : dx et dy en mm, vitesse en mm/min.
+    # Relative move requested: dx and dy in mm, speed in mm/min.
     jog_requested = pyqtSignal(float, float, int)
     home_requested = pyqtSignal()
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
     reset_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
-    # Envoi du G-code généré au graveur.
+    # Sending the generated G-code to the engraver.
     send_job_requested = pyqtSignal()
 
     def __init__(self, max_speed, parent=None):
         super().__init__(tr("ui.jog_box"), parent)
         self.step_slider = self._step_slider()
         self.speed_slider = self._speed_slider(max_speed)
-        # Position de la machine (X, Y, Z) sous les commandes.
+        # Position of the machine (X, Y, Z) under the controls.
         self.position_row = AxisPositionRow()
         commands = QHBoxLayout()
         commands.addLayout(self._arrows())
@@ -85,7 +85,7 @@ class JogControlPanel(QGroupBox):
         layout.addLayout(commands)
         layout.addWidget(self.position_row)
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_allowed(self, can):
         """`can(action)` (MachineConnection.can): arrows (ms.JOG), homing (ms.HOME), real time commands and sending.
@@ -119,7 +119,7 @@ class JogControlPanel(QGroupBox):
         """
         self._limit_speed(self.speed_slider, max_speed)
 
-    # -- valeurs choisies
+    # -- chosen values
 
     def step_mm(self):
         """Chosen move step, in mm.
@@ -227,14 +227,14 @@ class JogControlPanel(QGroupBox):
             tr("ui.jog_speed_range").format(min=JOG_SPEED_MIN, max=top)
         )
 
-    # -- signaux
+    # -- signals
 
     def _request_jog(self, dx, dy):
         """Emit jog_requested: direction (dx, dy) multiplied by the step."""
         step = self.step_mm()
         self.jog_requested.emit(dx * step, dy * step, self.speed())
 
-    # -- icônes et libellés
+    # -- icons and labels
 
     @staticmethod
     def _step_text(index):

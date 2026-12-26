@@ -39,16 +39,16 @@ class MachinePanel(QWidget):
         self.jog_panel = JogControlPanel(max_speed)
         self.job_actions_panel = JobActionsPanel()
         self.progress_bar = self._progress_bar()
-        self.progress_bar.setVisible(False)          # affichée pendant un envoi seulement (JobDisplay)
+        self.progress_bar.setVisible(False)          # shown during a send only (JobDisplay)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self._machine_row())
         layout.addWidget(self.progress_bar)
-        # Place libre en bas, pas dans les cadres
+        # Free room at the bottom, not in the frames
         layout.addStretch()
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_machine_state(self, connected, can):
         """Buttons enabled according to the engraver state: `can(action)` (MachineConnection.can, table of
@@ -91,11 +91,11 @@ class MachinePanel(QWidget):
         Returns:
             The QHBoxLayout of the four frames.
         """
-        # Pas la connexion : toujours plus large que son titre, et sa largeur minimale suit le texte du bouton.
+        # Not the connection: always wider than its title, and its minimum width follows the button text.
         for box in (self.sent_gcode_log, self.jog_panel, self.job_actions_panel):
             self._fit_box_width(box)
-        # Sans facteur d'étirement : fenêtre étroite, la connexion garde d'abord sa taille naturelle (port lisible,
-        # bouton entier) et le G-Code envoyé se contente du reste.
+        # Without a stretch factor: narrow window, the connection first keeps its natural size (readable port,
+        # whole button) and the sent G-Code makes do with the rest.
         expanding, preferred = QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         self.sent_gcode_log.setSizePolicy(expanding, preferred)
         self.sent_gcode_log.text_edit.setSizePolicy(QSizePolicy.Policy.Ignored, expanding)
@@ -120,7 +120,7 @@ class MachinePanel(QWidget):
             The QProgressBar, at 0.
         """
         bar = QProgressBar()
-        # %p : pourcentage, remplacé par Qt.
+        # %p: percentage, replaced by Qt.
         bar.setFormat(tr("ui.burn_progress").format(pct="%p"))
         bar.setValue(0)
         return bar

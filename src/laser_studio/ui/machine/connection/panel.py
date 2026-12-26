@@ -68,7 +68,7 @@ class ConnectionPanel(QGroupBox):
     help_requested = pyqtSignal()
     connect_requested = pyqtSignal()
     unlock_requested = pyqtSignal()
-    command_submitted = pyqtSignal(str)  # commande GRBL tapée à la main
+    command_submitted = pyqtSignal(str)  # GRBL command typed by hand
 
     def __init__(self, ports_model, parent=None):
         super().__init__(tr("ui.connection_box"), parent)
@@ -88,7 +88,7 @@ class ConnectionPanel(QGroupBox):
         ports_row.addWidget(self.refresh_button)
         self.help_button = self._help_button()
         ports_row.addWidget(self.help_button)
-        # « Connecter » sur la ligne du port : une ligne de moins dans le panneau du bas ; jamais rogné.
+        # "Connecter" (connect) on the port row: one row less in the bottom panel; never clipped.
         self.connect_button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         ports_row.addWidget(self.connect_button)
         layout = QVBoxLayout(self)
@@ -98,7 +98,7 @@ class ConnectionPanel(QGroupBox):
         layout.addStretch()
         self.set_connected(False)
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_connected(self, connected):
         """"Disconnect" / green dot if connected, "Connect GRBL" / red dot otherwise. The console is only enabled
@@ -135,7 +135,7 @@ class ConnectionPanel(QGroupBox):
         """
         super().changeEvent(event)
         if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and hasattr(self, "connect_button"):
-            self._fit_connect_button()              # autre thème, autre police
+            self._fit_connect_button()              # other theme, other font
 
     def set_ports(self, labels, index=0):
         """Replace the list of ports and select the label `index`.
@@ -211,8 +211,8 @@ class ConnectionPanel(QGroupBox):
         combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
-        combo.setMinimumContentsLength(10)          # le port complet est dans l'infobulle
-        # Fenêtre étroite : il cède avant les boutons, mais garde de quoi lire un port (« COM12 », « ttyUSB0 »).
+        combo.setMinimumContentsLength(10)          # the full port is in the tooltip
+        # Narrow window: it gives way before the buttons, but keeps room to read a port ("COM12", "ttyUSB0").
         combo.setMinimumWidth(combo.fontMetrics().horizontalAdvance("ttyUSB0") + 40)
         combo.setToolTip(tr("usb.port"))
         combo.currentTextChanged.connect(
@@ -231,7 +231,7 @@ class ConnectionPanel(QGroupBox):
         combo.setCurrentText(str(DEFAULT_BAUDRATE))
         combo.setMinimumContentsLength(7)
         combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        # Largeur fixe : un champ modifiable s'étire, et la liste des ports, plus utile, en serait rognée.
+        # Fixed width: an editable field stretches, and the port list, more useful, would be clipped.
         combo.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         combo.setToolTip(tr("usb.baudrate_tip"))
         return combo
