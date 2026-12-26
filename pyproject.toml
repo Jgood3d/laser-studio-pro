@@ -56,8 +56,9 @@ target-version = "py312"
 # PEP 8 (E, W), erreurs (F), écritures modernes (UP), pièges courants (B), simplifications (SIM, C4, PIE, RET,
 # FURB) et concaténations de chaînes implicites (ISC).
 select = ["E", "W", "F", "UP", "B", "SIM", "C4", "PIE", "RET", "FURB", "ISC",
-          # Docstring présente sur ce que publie la référence du code (voir per-file-ignores).
-          "D100", "D101", "D102", "D103", "D104"]
+          # Docstring présente sur ce que publie la référence du code (voir per-file-ignores) ; dans une rubrique
+          # Args:, tous les paramètres sont décrits (D417).
+          "D100", "D101", "D102", "D103", "D104", "D417"]
 ignore = [
     "B023",    # fonction définie dans une boucle : ici toujours appelée dans la même itération (tri, recherche)
     "B905",    # zip(strict=) : beaucoup de zip(a, a[1:]) volontairement de longueurs différentes
@@ -67,9 +68,12 @@ ignore = [
     "SIM117",  # with imbriqués : plus lisibles quand les contextes n'ont rien à voir
 ]
 
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.ruff.lint.per-file-ignores]
-# Docstrings exigées (D1xx) dans les paquets de src/, sauf stencil_studio (en cours de réécriture).
-"!src/{laser_common,laser_compagnon,laser_studio,laser_studio_plugins}/**" = ["D1"]
+# Docstrings exigées et contrôlées (D1xx, D417) dans src/ seulement.
+"!src/**" = ["D1", "D417"]
 # Textes traduits : une entrée par langue sur une ligne, même longue.
 "src/laser_studio/i18n/texts/*" = ["E501"]
 "src/laser_studio_plugins/tools/*/texts.py" = ["E501"]

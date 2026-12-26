@@ -127,6 +127,8 @@ lis la partie concernée avant de créer un fichier.
   renomme pas en passant : seulement dans un changement dédié, et jamais s'il
   est enregistré dans un projet, un réglage ou un fichier de l'utilisateur, ou
   s'il fait partie de l'API des plugins.
+  ruff contrôle les docstrings de tout `src/`, `stencil_studio` compris :
+  présence (D100 à D104) et paramètres d'une rubrique `Args:` (D417).
 - Lignes de 120 caractères au plus (la règle du projet, plus souple que les 79
   de PEP 8), indentation de 4 espaces, deux lignes vides entre les fonctions
   de premier niveau.
