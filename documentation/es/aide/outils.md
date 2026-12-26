@@ -18,7 +18,8 @@ La biblioteca de modelos y los generadores tienen cada uno su página:
 - [Llavero](outil-porte-cles.md): nombre o imagen, en serie;
 - [Posavasos](outil-dessous-de-verre.md): redondo o cuadrado, texto o imagen;
 - [Guirnalda / Nombre](outil-guirlande.md): letras para colgar o para apoyar;
-- [Stencil Studio](outil-stencil.md): una foto o un dibujo se convierte en una placa para recortar.
+- [Stencil Studio](outil-stencil.md): una foto o un dibujo se convierte en una placa para recortar;
+- [Código QR](outil-code-qr.md): enlace, texto o Wi-Fi para grabar.
 
 ### La ventana de los generadores
 

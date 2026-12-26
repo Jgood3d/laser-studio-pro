@@ -36,6 +36,7 @@ LENT_MODULES = {
     "plate_3d": "laser_studio.vector.plate_3d",                # 3D preview of plates
     "plate_shapes": "laser_studio.vector.plate_shapes",        # circle, star
     "plate_texture": "laser_studio.vector.plate_texture",      # raster image on the top of a plate in 3D
+    "qr_code": "stencil_studio.core.qr",                       # QR code encoder shared with Stencil Studio
     "sheet_raster": "laser_studio.vector.sheet_raster",        # raster image of a sheet (one image, rotated parts)
     "svg_import": "laser_studio.vector.svg_import",
     "svg_tree_import": "laser_studio.vector.svg_tree_import",  # reading an SVG like the "Importer" (import) button

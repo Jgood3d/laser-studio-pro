@@ -130,6 +130,7 @@ TITRES_MENU = {
     "Dessous de verre": ("Coaster", "Untersetzer", "Posavasos"),
     "Guirlande / Prénom": ("Garland / Name", "Girlande / Name", "Guirnalda / Nombre"),
     "Stencil Studio": ("Stencil Studio", "Stencil Studio", "Stencil Studio"),
+    "Code QR": ("QR code", "QR-Code", "Código QR"),
     "Série et liste CSV": ("Series and CSV list", "Serie und CSV-Liste", "Serie y lista CSV"),
     "Gabarit de placement": ("Placement jig", "Platzierungsschablone", "Plantilla de colocación"),
     "Texte sur un contour": ("Text along an outline", "Text entlang einer Kontur", "Texto sobre un contorno"),

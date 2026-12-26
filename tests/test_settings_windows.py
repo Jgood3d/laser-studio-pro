@@ -176,7 +176,7 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(self.texts(self.menu_bar.tools_menu.generators_menu),
                          [tr("menu.tools.library"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
                           tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster"),
-                          tr("menu.tools.garland"), tr("menu.tools.stencil")])
+                          tr("menu.tools.garland"), tr("menu.tools.stencil"), tr("menu.tools.qrcode")])
         # Engraving history: File menu; macros: Settings window.
         self.assertIn(self.actions.history, self.menu_bar.file_menu.actions())
 

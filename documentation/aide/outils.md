@@ -22,7 +22,8 @@ La bibliothèque de modèles et les générateurs ont chacun leur page :
   image ;
 - [Guirlande / Prénom](outil-guirlande.md) : lettres à suspendre ou à poser ;
 - [Stencil Studio](outil-stencil.md) : une photo ou un dessin devient une
-  plaque à découper.
+  plaque à découper ;
+- [Code QR](outil-code-qr.md) : lien, texte ou Wi-Fi à graver.
 
 ### La fenêtre des générateurs
 

@@ -89,7 +89,8 @@ class ToolRegistryTests(unittest.TestCase):
         folders = {name for name in os.listdir(folder) if os.path.isfile(os.path.join(folder, name, "__init__.py"))}
         self.assertEqual({tool.key for tool in tool_plugins()}, folders)
         self.assertEqual([tool.key for tool in tool_plugins()],
-                         ["library", "box", "puzzle", "ornament", "keychain", "coaster", "garland", "stencil"])
+                         ["library", "box", "puzzle", "ornament", "keychain", "coaster", "garland", "stencil",
+                          "qrcode"])
 
     def test_keys_are_unique(self):
         keys = [tool.key for tool in tool_plugins()]
@@ -143,7 +144,8 @@ class ToolRegistryTests(unittest.TestCase):
         requests = {"library": tool_plugin("library").request(None, None),
                     "box": (layers, 400.0, 300.0, None), "puzzle": (layers, 400.0, 300.0, None, None),
                     "ornament": (layers, None, (300.0, 200.0)), "keychain": (layers, None, (0.0, 0.0)),
-                    "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None), "stencil": (None,)}
+                    "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None), "stencil": (None,),
+                    "qrcode": (layers, None)}
         for tool in tool_plugins():
             with self.subTest(tool.key):
                 dialog = tool.dialog(None, *requests[tool.key])
