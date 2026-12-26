@@ -64,6 +64,8 @@ Windows, macOS and Linux.
 
     Relief engraving, color / glass separation for light boxes, Stencil Studio for stencils,
     and the Compagnon to engrave remotely from a Raspberry Pi.
+    See also [Relief engraving](reference/gravure-en-relief.md) and
+    [Color / glass separation](reference/separation-couleur-verre.md).
 
 </div>
 

@@ -219,7 +219,10 @@ Einstellungen ändern. Sicherheitsfragen (Geschwindigkeit über dem Grenzwert de
 Countdown vor dem Senden) bleiben Fenster.
 
 Weitere Reiter öffnen sich über das Menü *Werkzeuge* und schließen sich mit ihrem Kreuz:
-*Bildvektorisierung* (ein Bild wird zu einer Vektorzeichnung), *Farbtrennung / Glas* und *Reliefgravur*.
+*Bildvektorisierung* (ein Bild wird zu einer Vektorzeichnung), *Farbtrennung / Glas* und *Reliefgravur*. Siehe auch
+[Die Bildvektorisierung](../reference/vectorisation.md),
+[Die Farbtrennung / Glas](../reference/separation-couleur-verre.md) und
+[Die Reliefgravur](../reference/gravure-en-relief.md).
 
 **Der untere Bereich**, wie der von VS Code, erscheint nur im Schritt **Gravieren**: **Graviergerät**
 (Verbindung, Bewegungen des Kopfes, Start und Verfolgung des Auftrags), **Konsole / G-Code** und

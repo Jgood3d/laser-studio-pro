@@ -90,7 +90,8 @@ siga el contorno de la forma, un círculo por ejemplo.
 
 La pestaña **Vectorización de imagen** convierte una imagen (logotipo, dibujo de líneas) en dibujo
 vectorial, en blanco y negro o en color, y después la envía al editor. Véase
-[Las imágenes vectoriales](images-vectorielles.md).
+[Las imágenes vectoriales](images-vectorielles.md) y
+[La vectorización de imagen](../reference/vectorisation.md).
 
 ### Comparar los algoritmos de tramado
 
@@ -104,7 +105,8 @@ La pestaña **Separación de color / vidrio** prepara una imagen en color sobre 
 graba en el vidrio, el color se imprime en una película transparente pegada detrás. La parte que se graba
 llega al lienzo de *Preparar* como imagen, con los ajustes del vidrio (fondo negro, negativo, espejo), que
 se pueden cambiar como los de cualquier imagen. Una simulación muestra el resultado retroiluminado, y una
-cuadrícula de prueba ayuda a ajustar la ganancia de punto.
+cuadrícula de prueba ayuda a ajustar la ganancia de punto. Véase también
+[La separación de color / vidrio](../reference/separation-couleur-verre.md).
 
 ## Ajustar la máquina
 

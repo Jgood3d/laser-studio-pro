@@ -14,6 +14,8 @@ system in the **Assets** list, at the bottom of the release.
 | [Other Linux](#appimage) | Ubuntu 22.04 and 24.04, Debian 12, RHEL / Rocky / Alma 9… (x86_64) | `LaserStudioPro-<version>-x86_64.AppImage` |
 | [From source](#sources) | Python 3.10 to 3.14 | the git repository and pip |
 
+See also [Update, uninstall](mettre-a-jour.md).
+
 !!! warning "Safety first"
 
     A laser engraver is a dangerous machine: never leave it unattended while it works, wear

@@ -51,7 +51,7 @@ indem man ihn auf zwei Ebenen dupliziert. Wie das geht, erklärt
   [Die Werkzeuge](outils.md)).
 - **Die Vorlagenbibliothek**, gravierfertig.
 - **Der Reiter Bildvektorisierung**, der ein Rasterbild (ein Logo, eine Strichzeichnung) in Vektorpfade
-  verwandelt, in Schwarz-Weiß oder in Farbe.
+  verwandelt, in Schwarz-Weiß oder in Farbe. Siehe [Die Bildvektorisierung](../reference/vectorisation.md).
 
 > **Tipp**: Die Vektorisierung liefert gute Ergebnisse bei scharfen, kontrastreichen Zeichnungen. Ein Foto
 > importieren Sie so, wie es ist, in den Editor: Es graviert die Abstufungen durch Rasterung.

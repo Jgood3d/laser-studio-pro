@@ -49,7 +49,7 @@ layers. How to do it is explained in
   [The tools](outils.md)).
 - **The design library**, ready to engrave.
 - **The Image Vectorization tab**, which turns a raster image (a logo, a line drawing) into vector paths,
-  in black and white or in color.
+  in black and white or in color. See [Image vectorization](../reference/vectorisation.md).
 
 > **Tip**: vectorization gives good results on sharp, high-contrast drawings. For a photo, import it as
 > it is into the editor: it engraves the shades through dithering.

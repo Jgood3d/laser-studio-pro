@@ -64,6 +64,8 @@ zum fertigen Werkstück: alles in einem einzigen Programm, unter Windows, macOS 
 
     Reliefgravur, Farb- / Glastrennung für Leuchtkästen, Stencil Studio für Schablonen und der
     Compagnon, um aus der Ferne über einen Raspberry Pi zu gravieren.
+    Siehe auch [Die Reliefgravur](reference/gravure-en-relief.md) und
+    [Die Farbtrennung / Glas](reference/separation-couleur-verre.md).
 
 </div>
 

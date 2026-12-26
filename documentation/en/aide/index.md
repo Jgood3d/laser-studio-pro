@@ -208,7 +208,10 @@ drawing or the settings change. Safety questions (speed above the machine's limi
 countdown before sending) remain windows.
 
 Other tabs open from the *Tools* menu and close with their cross: *Image Vectorization* (an image becomes
-a vector drawing), *Color / glass separation* and *Relief engraving*.
+a vector drawing), *Color / glass separation* and *Relief engraving*. See also
+[Image vectorization](../reference/vectorisation.md),
+[Color / glass separation](../reference/separation-couleur-verre.md) and
+[Relief engraving](../reference/gravure-en-relief.md).
 
 **The bottom panel**, like the one in VS Code, only appears under the **Engrave** step: **Engraver**
 (connection, head moves, starting and following the job), **Console / G-Code** and **Job Queue**. When

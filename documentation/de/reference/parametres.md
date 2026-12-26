@@ -92,6 +92,7 @@ Rechtsklick auf die Leiste, **Werkzeugleiste anpassen…**, öffnet ebenfalls di
 
 **Werkzeuge › Testmatrix** hat ein eigenes Fenster: Es graviert ein Raster aus Quadraten, jedes mit einer
 anderen Leistung und Geschwindigkeit (oder einer Anzahl Durchgänge), um die Einstellungen für ein Material
-zu finden. Siehe [Die Einstellungen für ein Material finden](../guide/trouver-les-reglages.md).
+zu finden. Siehe [Die Einstellungen für ein Material finden](../guide/trouver-les-reglages.md). Ihr Modus **Relief**
+dient der [Reliefgravur](gravure-en-relief.md#geschwindigkeit-leistung-und-tiefe-pro-durchgang-finden).
 
 ![Das Fenster Testmatrix](../images/screenshots/14-page-matrice-de-test.png)

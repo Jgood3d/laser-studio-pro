@@ -14,6 +14,8 @@ Nehmen Sie die Datei für Ihr System aus der Liste **Assets**, unten bei der Ver
 | [Andere Linux](#appimage) | Ubuntu 22.04 und 24.04, Debian 12, RHEL / Rocky / Alma 9… (x86_64) | `LaserStudioPro-<version>-x86_64.AppImage` |
 | [Aus dem Quellcode](#sources) | Python 3.10 bis 3.14 | das Git-Repository und pip |
 
+Siehe auch [Aktualisieren, deinstallieren](mettre-a-jour.md).
+
 !!! warning "Sicherheit zuerst"
 
     Ein Lasergravierer ist eine gefährliche Maschine: Lassen Sie ihn während der Arbeit nie

@@ -209,7 +209,10 @@ dibujo o los ajustes. Las preguntas de seguridad (velocidad por encima del lími
 confirmación y cuenta atrás antes del envío) siguen siendo ventanas.
 
 Otras pestañas se abren desde el menú *Herramientas* y se cierran con su cruz: *Vectorización de imagen*
-(una imagen se convierte en dibujo vectorial), *Separación de color / vidrio* y *Grabado en relieve*.
+(una imagen se convierte en dibujo vectorial), *Separación de color / vidrio* y *Grabado en relieve*. Véase también
+[La vectorización de imagen](../reference/vectorisation.md),
+[La separación de color / vidrio](../reference/separation-couleur-verre.md) y
+[El grabado en relieve](../reference/gravure-en-relief.md).
 
 **El panel inferior**, como el de VS Code, solo aparece en el paso **Grabar**: **Grabadora** (conexión,
 movimientos del cabezal, lanzamiento y seguimiento del trabajo), **Consola / G-Code** y **Cola de

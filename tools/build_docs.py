@@ -62,6 +62,8 @@ LANGUES = {
 TITRES_MENU = {
     "Accueil": ("Home", "Startseite", "Inicio"),
     "Installation": ("Installation", "Installation", "Instalación"),
+    "Mettre à jour, désinstaller": ("Update, uninstall", "Aktualisieren, deinstallieren",
+                                    "Actualizar, desinstalar"),
     "Visite de l'interface": ("Interface tour", "Rundgang durch die Oberfläche", "Recorrido por la interfaz"),
     "Guide de démarrage": ("Getting started", "Einstieg", "Guía de inicio"),
     "1. Sécurité": ("1. Safety", "1. Sicherheit", "1. Seguridad"),
@@ -85,6 +87,9 @@ TITRES_MENU = {
     "L'étape Configurer": ("The Configure step", "Der Schritt Konfigurieren", "La etapa Configurar"),
     "L'étape Graver": ("The Engrave step", "Der Schritt Gravieren", "La etapa Grabar"),
     "Les paramètres": ("Settings", "Einstellungen", "Ajustes"),
+    "Gravure en relief": ("Relief engraving", "Reliefgravur", "Grabado en relieve"),
+    "Vectorisation d'image": ("Image vectorization", "Bildvektorisierung", "Vectorización de imagen"),
+    "Séparation couleur / verre": ("Color / glass separation", "Farbtrennung / Glas", "Separación de color / vidrio"),
     "Graver une image": ("Engrave an image", "Ein Bild gravieren", "Grabar una imagen"),
     "Graver ou découper en vectoriel": ("Vector engraving and cutting", "Vektorgravur und -schnitt",
                                         "Grabar o cortar en vectorial"),
@@ -106,6 +111,7 @@ TITRES_MENU = {
     "Besoin d'aide ?": ("Need help?", "Hilfe nötig?", "¿Necesita ayuda?"),
     "Questions fréquentes": ("Frequently asked questions", "Häufige Fragen", "Preguntas frecuentes"),
     "Obtenir de l'aide": ("Getting help", "Hilfe erhalten", "Obtener ayuda"),
+    "Glossaire": ("Glossary", "Glossar", "Glosario"),
     "Nouveautés": ("What's new", "Neuigkeiten", "Novedades"),
     "Journal des modifications": ("Changelog", "Änderungsprotokoll", "Registro de cambios"),
     # Pages laissées en français : chaque traduction n'a qu'une courte page qui renvoie au site français.

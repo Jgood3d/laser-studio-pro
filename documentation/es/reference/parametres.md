@@ -85,6 +85,7 @@ en la barra, **Personalizar la barra de herramientas…**, abre también esta p�
 
 **Herramientas › Matriz de prueba** tiene su propia ventana: graba una cuadrícula de cuadrados, cada uno con
 una potencia y una velocidad distintas (o un número de pasadas), para encontrar los ajustes de un material.
-Véase [Encontrar los ajustes de un material](../guide/trouver-les-reglages.md).
+Véase [Encontrar los ajustes de un material](../guide/trouver-les-reglages.md). Su modo **Relieve**
+sirve para el [grabado en relieve](gravure-en-relief.md#encontrar-la-velocidad-la-potencia-y-la-profundidad-por-pasada).
 
 ![La ventana Matriz de prueba (interfaz en francés)](../images/screenshots/14-page-matrice-de-test.png)

@@ -85,6 +85,7 @@ toolbar…**, also opens this page.
 
 **Tools › Test matrix** has its own window: it engraves a grid of squares, each with a different power
 and speed (or a number of passes), to find the settings for a material. See
-[Find the settings for a material](../guide/trouver-les-reglages.md).
+[Find the settings for a material](../guide/trouver-les-reglages.md). Its **Relief** mode is used for
+[relief engraving](gravure-en-relief.md#finding-the-speed-power-and-depth-per-pass).
 
 ![The Test matrix window](../images/screenshots/14-page-matrice-de-test.png)

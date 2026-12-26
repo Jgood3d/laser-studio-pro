@@ -84,7 +84,8 @@ outline of the shape, a circle for example.
 ### Image vectorization
 
 The **Image Vectorization** tab turns an image (logo, line drawing) into a vector drawing, in black and
-white or in color, then sends it to the editor. See [Vector images](images-vectorielles.md).
+white or in color, then sends it to the editor. See [Vector images](images-vectorielles.md) and
+[Image vectorization](../reference/vectorisation.md).
 
 ### Comparing dithering algorithms
 
@@ -97,7 +98,7 @@ The **Color / glass separation** tab prepares a color image on glass: the dark p
 glass, the color is printed on a transparent film stuck on the back. The part to engrave arrives on the
 *Prepare* canvas as an image, with the glass settings (black background, negative, mirror), which can be
 changed like those of any image. A simulation shows the backlit result, and a test grid helps to set the
-dot gain.
+dot gain. See also [Color / glass separation](../reference/separation-couleur-verre.md).
 
 ## Setting up the machine
 

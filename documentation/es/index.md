@@ -64,6 +64,8 @@ Windows, macOS y Linux.
 
     Grabado en relieve, separación color / vidrio para cajas de luz, Stencil Studio para plantillas y
     el Compagnon para grabar a distancia desde una Raspberry Pi.
+    Véase también [El grabado en relieve](reference/gravure-en-relief.md) y
+    [La separación de color / vidrio](reference/separation-couleur-verre.md).
 
 </div>
 

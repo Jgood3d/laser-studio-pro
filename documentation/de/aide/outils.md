@@ -90,7 +90,8 @@ dem Umriss der Form folgen, zum Beispiel einem Kreis.
 ### Bildvektorisierung
 
 Der Reiter **Bildvektorisierung** verwandelt ein Bild (Logo, Strichzeichnung) in eine Vektorzeichnung, in
-Schwarz-Weiß oder in Farbe, und schickt sie dann an den Editor. Siehe [Vektorbilder](images-vectorielles.md).
+Schwarz-Weiß oder in Farbe, und schickt sie dann an den Editor. Siehe [Vektorbilder](images-vectorielles.md) und
+[Die Bildvektorisierung](../reference/vectorisation.md).
 
 ### Rasteralgorithmen vergleichen
 
@@ -104,7 +105,8 @@ Der Reiter **Farbtrennung / Glas** bereitet ein Farbbild auf Glas vor: Der dunkl
 graviert, die Farbe auf eine transparente Folie gedruckt, die auf die Rückseite geklebt wird. Der zu
 gravierende Teil kommt als Bild auf die Arbeitsfläche von *Vorbereiten*, mit den Glaseinstellungen (schwarzer
 Hintergrund, Negativ, Spiegelung), die sich wie die jedes Bildes ändern lassen. Eine Simulation zeigt das
-hinterleuchtete Ergebnis, und ein Testraster hilft, den Punktzuwachs einzustellen.
+hinterleuchtete Ergebnis, und ein Testraster hilft, den Punktzuwachs einzustellen. Siehe auch
+[Die Farbtrennung / Glas](../reference/separation-couleur-verre.md).
 
 ## Die Maschine einrichten
 

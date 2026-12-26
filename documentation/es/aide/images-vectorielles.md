@@ -51,7 +51,8 @@ en dos capas. Cómo hacerlo se explica en
   [Las herramientas](outils.md)).
 - **La biblioteca de modelos**, lista para grabar.
 - **La pestaña Vectorización de imagen**, que convierte una imagen de mapa de bits (un logotipo, un dibujo
-  de líneas) en trazados vectoriales, en blanco y negro o en color.
+  de líneas) en trazados vectoriales, en blanco y negro o en color. Véase
+  [La vectorización de imagen](../reference/vectorisation.md).
 
 > **Consejo**: la vectorización da buenos resultados con dibujos nítidos y contrastados. Una foto
 > impórtela tal cual en el editor: graba los matices mediante el tramado.

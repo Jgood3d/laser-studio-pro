@@ -46,6 +46,7 @@ that, as long as you download it from the project's
 
 Material profiles can be exported and imported as `.json` (**Configure** step), and macros as `.yaml`
 (**Settings › Macros**): handy for changing computers or sharing your settings.
+See also [Update, uninstall](mettre-a-jour.md#donnees), which also explains how to start from scratch.
 
 ## The engraver
 
@@ -127,3 +128,5 @@ on GitHub.
 By spreading the word, sharing your engravings in the community, reporting problems… or by buying the
 developers a coffee on the [ko-fi](https://ko-fi.com/jb3dlaser) page (the cup button, at the top right of
 the window, or **Help › About and support…**).
+
+A word you don't know? See the [Glossary](glossaire.md).

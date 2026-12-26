@@ -14,6 +14,8 @@ de su sistema en la lista **Assets**, al final de la versión.
 | [Otros Linux](#appimage) | Ubuntu 22.04 y 24.04, Debian 12, RHEL / Rocky / Alma 9… (x86_64) | `LaserStudioPro-<version>-x86_64.AppImage` |
 | [Desde el código fuente](#sources) | Python 3.10 a 3.14 | el repositorio git y pip |
 
+Véase también [Actualizar, desinstalar](mettre-a-jour.md).
+
 !!! warning "La seguridad ante todo"
 
     Un grabador láser es una máquina peligrosa: nunca lo deje sin vigilancia mientras trabaja, lleve

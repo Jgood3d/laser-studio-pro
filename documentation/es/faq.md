@@ -45,6 +45,7 @@ del proyecto. La página [Instalación](installation.md) explica cómo saltarse 
 
 Los perfiles de material se exportan e importan en `.json` (paso **Configurar**), las macros en `.yaml`
 (**Ajustes › Macros**): práctico para cambiar de ordenador o compartir sus ajustes.
+Véase también [Actualizar, desinstalar](mettre-a-jour.md#donnees), que explica además cómo empezar de cero.
 
 ## El grabador
 
@@ -127,3 +128,5 @@ incidencias del proyecto en GitHub.
 Dándolo a conocer, compartiendo sus grabados en la comunidad, informando de problemas… o invitando a un café
 a los desarrolladores en la página [ko-fi](https://ko-fi.com/jb3dlaser) (el botón con la taza, arriba a la
 derecha de la ventana, o **Ayuda › Acerca de y apoyo…**).
+
+¿No conoce una palabra? Véase el [Glosario](glossaire.md).

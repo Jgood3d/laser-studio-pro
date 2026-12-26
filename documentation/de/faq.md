@@ -46,6 +46,8 @@ des Projekts herunterladen. Die Seite [Installation](installation.md) erklärt, 
 
 Materialprofile lassen sich als `.json` exportieren und importieren (Schritt **Konfigurieren**), Makros als
 `.yaml` (**Einstellungen › Makros**): praktisch, um den Computer zu wechseln oder Einstellungen zu teilen.
+Siehe auch [Aktualisieren, deinstallieren](mettre-a-jour.md#donnees); dort steht auch, wie Sie bei null
+anfangen.
 
 ## Der Gravierer
 
@@ -128,3 +130,5 @@ Ticket-Seite des Projekts auf GitHub.
 Indem Sie es bekannt machen, Ihre Gravuren in der Community teilen, Probleme melden… oder den Entwicklern über
 die Seite [ko-fi](https://ko-fi.com/jb3dlaser) einen Kaffee spendieren (die Schaltfläche mit der Tasse oben
 rechts im Fenster oder **Hilfe › Über und Unterstützung…**).
+
+Ein Begriff ist Ihnen unklar? Siehe das [Glossar](glossaire.md).
