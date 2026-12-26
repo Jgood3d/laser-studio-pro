@@ -1,14 +1,14 @@
-"""Contrôleur : empêche la mise en veille selon le mode choisi dans les préférences.
+"""Controller: prevent sleep according to the mode chosen in the preferences.
 
-Modes (`ui_preferences` clé `power/inhibit_mode`) :
-- ``during_job`` (défaut) : de stream_starting jusqu'à stream_ended (file comprise) ;
-- ``while_connected`` : tant que le graveur est connecté ;
-- ``never`` : aucun blocage.
+Modes (`ui_preferences` key `power/inhibit_mode`):
+- ``during_job`` (default): from stream_starting to stream_ended (queue included);
+- ``while_connected``: as long as the engraver is connected;
+- ``never``: no inhibition.
 
-Case ``power/keep_display`` (défaut False) : garder aussi l'écran allumé.
+Box ``power/keep_display`` (default False): also keep the screen on.
 
     controller = PowerInhibitController(engraver, connection, log=window.log_message)
-    # plus tard, à la fermeture :
+    # later, on closing:
     controller.shutdown()
 """
 from __future__ import annotations
@@ -27,11 +27,12 @@ DISPLAY_KEY = "power/keep_display"
 
 
 class PowerInhibitController(QObject):
-    """Écoute les signaux du graveur et de la connexion, gère un seul inhibiteur."""
+    """Listen to the signals of the engraver and of the connection, manage a single inhibitor."""
 
     def __init__(self, engraver, connection, log=None, other_jobs=lambda: False, parent=None):
-        """`other_jobs()` : vrai si une gravure USB suivie dans un onglet n'est pas finie
-        (JobFollowController.local_active) ; appeler refresh() quand cela change."""
+        """`other_jobs()`: true if a USB engraving followed in a tab is not finished
+        (JobFollowController.local_active); call refresh() when this changes.
+        """
         super().__init__(parent)
         self._other_jobs = other_jobs
         self._engraver = engraver
@@ -49,21 +50,25 @@ class PowerInhibitController(QObject):
         self._sync()
 
     def mode(self) -> str:
+        """Chosen sleep prevention mode (during_job if the stored value is unknown)."""
         value = ui_preferences().get(MODE_KEY, MODE_DURING_JOB)
         if value not in (MODE_DURING_JOB, MODE_WHILE_CONNECTED, MODE_NEVER):
             return MODE_DURING_JOB
         return value
 
     def keep_display(self) -> bool:
+        """True if the screen must also be kept on."""
         return ui_preferences().get_bool(DISPLAY_KEY, False)
 
     def set_mode(self, mode: str) -> None:
+        """Save the sleep prevention mode and apply it."""
         if mode not in (MODE_DURING_JOB, MODE_WHILE_CONNECTED, MODE_NEVER):
             mode = MODE_DURING_JOB
         ui_preferences().set(MODE_KEY, mode)
         self._sync()
 
     def set_keep_display(self, keep: bool) -> None:
+        """Save whether the screen must be kept on and apply it."""
         ui_preferences().set(DISPLAY_KEY, bool(keep))
         self._sync()
 
@@ -89,7 +94,7 @@ class PowerInhibitController(QObject):
         return self._streaming or self._other_jobs()
 
     def refresh(self) -> None:
-        """Une gravure suivie dans un onglet a commencé ou s'est terminée."""
+        """An engraving followed in a tab has started or ended."""
         self._sync()
 
     def _sync(self) -> None:
@@ -127,7 +132,7 @@ class PowerInhibitController(QObject):
         self._inhibitor = None
 
     def shutdown(self) -> None:
-        """À appeler à la fermeture de l'application : lève toujours le blocage."""
+        """To call when the application closes: always lifts the inhibition."""
         self._streaming = False
         self._connected = False
         self._release()

@@ -1,5 +1,5 @@
-"""Mise en page dans l'éditeur vectoriel : imbrication automatique des pièces sur une feuille et duplication
-en série de la sélection. Garde les derniers réglages de chaque fenêtre et la taille de feuille choisie.
+"""Layout in the vector editor: automatic nesting of the parts on a sheet and serial duplication of the selection.
+Keeps the last settings of each window and the chosen sheet size.
 
     layout = LayoutController(editor, forms, busy=busy_cursor)
     canvas.serial_duplicate_requested.connect(layout.open_serial_duplicate)
@@ -17,9 +17,10 @@ from laser_studio.vector.serial_apply import object_bounds, plan_serial_duplicat
 
 
 class LayoutController:
-    """`editor` : VectorEditorController (canevas, calques, machine, messages, sélection) ; `forms` :
-    EditorForms ; `busy()` : gestionnaire de contexte pendant un calcul long (curseur d'attente) ; `grbl` :
-    GrblConfig, dont la duplication en série règle le travail pièce par pièce (None : pas proposé)."""
+    """`editor`: VectorEditorController (canvas, layers, machine, messages, selection); `forms`: EditorForms;
+    `busy()`: context manager during a long computation (wait cursor); `grbl`: GrblConfig, whose part by part
+    work serial duplication sets (None: not offered).
+    """
 
     def __init__(self, editor, forms, busy=nullcontext, grbl=None):
         self.editor = editor
@@ -36,17 +37,17 @@ class LayoutController:
         self.circular_settings = None
 
     def commands(self):
-        """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
+        """Commands of the tab (VectorEditorTab.command) handled by this controller."""
         return {"nesting": self.open_nesting, "serial": self.open_serial_duplicate,
                 "circular": self.open_circular_array}
 
     def _cut_test(self):
-        """`est_decoupe(objet)` : vrai pour un objet d'un calque de découpe (seuls ses contours font des creux)."""
+        """`est_decoupe(object)`: true for an object of a cutting layer (only its outlines make hollows)."""
         cut_ids = {layer.id for layer in self.layers.layers if layer.mode == MODE_CUT}
         return lambda obj: obj.layer_id in cut_ids
 
     def _kerf_gap(self):
-        """Écart (mm) des pièces jointives : le kerf du calque de découpe actif qui le compense, sinon 0."""
+        """Gap (mm) of adjoining parts: the kerf of the active cutting layer which compensates it, otherwise 0."""
         kerfs = [layer.kerf_width for layer in self.layers.layers
                  if layer.enabled and layer.mode == MODE_CUT and layer.kerf]
         return max(kerfs, default=0.0)
@@ -54,8 +55,9 @@ class LayoutController:
     # -- réseau circulaire
 
     def open_circular_array(self):
-        """« Réseau circulaire… » : copie la sélection sur un cercle (vector/circular_array.py). Une seule étape
-        d'annulation ; les copies sont sélectionnées avec l'original. Renvoie les copies."""
+        """"Réseau circulaire…" (circular array): copy the selection on a circle (vector/circular_array.py). A
+        single undo step; the copies are selected with the original. Return the copies.
+        """
         objects = self.editor.selected_objects()
         if not objects:
             self.dialogs.info(tr("vector.selection_title"), tr("vector.no_selection"))
@@ -81,20 +83,22 @@ class LayoutController:
     # -- taille de feuille
 
     def sheet_default(self):
-        """Taille de feuille proposée : la dernière saisie (boules ou imbrication), sinon le plateau de la machine."""
+        """Sheet size offered: the last entered (baubles or nesting), otherwise the bed of the machine."""
         prev = self.nesting_settings or {}
         return prev.get("sheet_w", self.machine.bed_w), prev.get("sheet_h", self.machine.bed_h)
 
     def remember_sheet(self, width, height):
-        """Garde la taille de feuille choisie pour les prochaines fenêtres (boules de Noël, imbrication).
-        Elle ne dépend pas du matériau choisi : c'est l'utilisateur qui la fixe à chaque fois."""
+        """Keep the chosen sheet size for the next windows (Christmas baubles, nesting). It does not depend on the
+        chosen material: the user sets it each time.
+        """
         self.nesting_settings = {**(self.nesting_settings or {}), "sheet_w": width, "sheet_h": height}
 
     # -- imbrication
 
     def open_nesting(self):
-        """Placement automatique : range les pièces sélectionnées (ou toutes) sur la feuille pour
-        gaspiller le moins de matière possible. Un trou ou un détail gravé reste avec sa pièce."""
+        """Automatic placement: arrange the selected parts (or all) on the sheet so as to waste as little material
+        as possible. A hole or an engraved detail stays with its part.
+        """
         canvas = self.canvas
         enabled_ids = {layer.id for layer in self.layers.layers if layer.enabled}
         candidates = [o for o in canvas.objects if o.layer_id in enabled_ids]
@@ -142,8 +146,9 @@ class LayoutController:
     # -- duplication en série
 
     def open_serial_duplicate(self):
-        """Duplication en série : fabrique N exemplaires de la sélection (découpe + gravure + texte), avec un
-        texte (prénom) par exemplaire si on le souhaite, rangés en grille ou par imbrication automatique."""
+        """Serial duplication: make N copies of the selection (cut + engraving + text), with one text (first name)
+        per copy if wished, arranged in a grid or by automatic nesting.
+        """
         canvas = self.canvas
         objects = self.editor.selected_objects()
         if not objects:
@@ -184,8 +189,9 @@ class LayoutController:
         self.dialogs.info(tr("serial.title"), message)
 
     def _run_serial_duplicate(self, objects, params):
-        """Place les exemplaires (vector/serial_apply.py) et les ajoute au canevas, en une action annulable ;
-        tout est annulé si le calcul échoue (l'exception est relancée)."""
+        """Place the copies (vector/serial_apply.py) and add them to the canvas, as one undoable action; everything
+        is cancelled if the computation fails (the exception is raised again).
+        """
         canvas = self.canvas
         canvas.push_undo_snapshot()
         try:
@@ -205,21 +211,23 @@ class LayoutController:
         return result
 
     def _existing_polygons(self, template):
-        """Contours des objets déjà sur le canevas (calques actifs) hors du motif dupliqué : obstacles pour
-        l'imbrication (par exemple un lot dupliqué juste avant)."""
+        """Outlines of the objects already on the canvas (active layers) outside the duplicated pattern: obstacles
+        for the nesting (for instance a batch duplicated just before).
+        """
         enabled = {layer.id for layer in self.layers.layers if layer.enabled}
         skip = {id(o) for o in template}
         return [poly for obj in self.canvas.objects if id(obj) not in skip and obj.layer_id in enabled
                 for poly in object_polygons(obj)]
 
     def _show_positions(self, objects):
-        """Placement écrit directement dans les objets : le document prévient les vues."""
+        """Placement written straight into the objects: the document notifies the views."""
         self.canvas.document.notify_changed(objects)
 
 
 def _texts(objects, path=()):
-    """(texte, place) de chaque texte de `objects`, y compris dans les groupes (un modèle de la bibliothèque
-    arrive en groupes « Cut » et « Engrave ») : place = indice, ou chemin d'indices dans les groupes."""
+    """(text, place) of each text of `objects`, including inside groups (a library model arrives as "Cut" and
+    "Engrave" groups): place = index, or path of indices in the groups.
+    """
     for i, obj in enumerate(objects):
         here = path + (i,)
         if isinstance(obj, TextObject):

@@ -1,10 +1,10 @@
-"""Texte qui suit le contour d'un autre objet, et texte de médaille (un en haut, un en bas d'un contour fermé),
-côté éditeur : sélection, étape d'annulation, recalage quand le guide bouge. Le calcul est dans
+"""Text following the outline of another object, and medal text (one at the top, one at the bottom of a closed
+outline), editor side: selection, undo step, realignment when the guide moves. The computation is in
 vector/text_follow.py.
 
     text_follow = TextFollowActions(editor)      # editor.text_follow
-    text_follow.follow_selection()               # texte + objet sélectionnés (Maj + clic)
-    text_follow.resync_linked(moved_objects)     # signal objects_moved du canevas
+    text_follow.follow_selection()               # selected text + object (Shift + click)
+    text_follow.resync_linked(moved_objects)     # objects_moved signal of the canvas
 """
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import TextObject
@@ -12,15 +12,16 @@ from laser_studio.vector import text_follow
 
 
 class TextFollowActions:
-    """`editor` : VectorEditorController (sélection, document, canevas, boîtes de saisie, signaux)."""
+    """`editor`: VectorEditorController (selection, document, canvas, input boxes, signals)."""
 
     def __init__(self, editor):
         self.editor = editor
 
     def follow_selection(self):
-        """Commande « Texte sur contour » : fait suivre au texte sélectionné le contour de l'autre objet
-        sélectionné, puis ouvre ses réglages (position, côté, distance) ; un texte qui suivait déjà un contour
-        est seulement recalé."""
+        """"Texte sur contour" (text on outline) command: make the selected text follow the outline of the other
+        selected object, then open its settings (position, side, distance); a text which already followed an
+        outline is only realigned.
+        """
         editor = self.editor
         pair = text_follow.text_follow_pair(editor.selected_objects())
         resync = bool(pair and getattr(pair[0], "follow_points", None))
@@ -35,10 +36,10 @@ class TextFollowActions:
             editor.edit_dialog(editor.canvas.item_for(text), text)
 
     def follow(self):
-        """Fait suivre au texte sélectionné le contour de l'autre objet sélectionné. Le contour est COPIÉ dans
-        le texte : le guide n'est pas modifié (on peut le garder pour la découpe ou le supprimer). Si le texte
-        suivait déjà un contour, ses réglages sont conservés. Renvoie le texte, ou None si la sélection ne
-        convient pas."""
+        """Make the selected text follow the outline of the other selected object. The outline is COPIED into the
+        text: the guide is not modified (it can be kept for cutting or deleted). If the text already followed an
+        outline, its settings are kept. Return the text, or None if the selection does not fit.
+        """
         editor = self.editor
         pair = text_follow.text_follow_pair(editor.selected_objects())
         if pair is None:
@@ -54,8 +55,9 @@ class TextFollowActions:
         return text
 
     def resync(self, text, push_undo=True):
-        """Recopie le contour du guide dans le texte (le guide a bougé ou changé de taille), en gardant la
-        position, le côté et la distance. False si le guide n'existe plus."""
+        """Copy the outline of the guide into the text again (the guide moved or changed size), keeping position,
+        side and distance. False if the guide no longer exists.
+        """
         editor = self.editor
         guide = text_follow.linked_guide(text, editor.document.objects)
         points = text_follow.follow_path(guide) if guide is not None else None
@@ -68,21 +70,22 @@ class TextFollowActions:
         return True
 
     def resync_selected(self):
-        """Recherche d'action : recale les textes choisis qui suivent le contour d'un objet."""
+        """Action search: realign the chosen texts which follow the outline of an object."""
         for obj in self.editor.selected_objects():
             if isinstance(obj, TextObject):
                 self.resync(obj)
 
     def resync_linked(self, guides):
-        """Recale, sans nouvelle étape d'annulation, les textes liés aux objets `guides` (déplacés ou modifiés à
-        la souris). Renvoie le nombre de textes recalés."""
+        """Realign, without new undo step, the texts linked to the objects `guides` (moved or modified with the
+        mouse). Return the number of realigned texts.
+        """
         ids = {obj.id for obj in guides if not isinstance(obj, TextObject)}
         texts = [obj for obj in self.editor.document.objects
                  if isinstance(obj, TextObject) and getattr(obj, "follow_guide_id", None) in ids]
         return sum(1 for text in texts if self.resync(text, push_undo=False))
 
     def medal(self):
-        """Texte de médaille : un texte en haut et un en bas, à l'intérieur du contour fermé sélectionné."""
+        """Medal text: one text at the top and one at the bottom, inside the selected closed outline."""
         editor = self.editor
         guide = text_follow.medal_guide(editor.selected_objects())
         if guide is None:

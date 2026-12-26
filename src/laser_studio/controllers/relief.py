@@ -1,9 +1,9 @@
-"""Gravure en relief : image source, carte des couches et génération du G-Code. Sans widget : l'onglet
-(ui/tabs/relief/tab.py) émet des signaux, le contrôleur agit et prévient par les siens.
+"""Relief engraving: source image, map of the layers and generation of the G-Code. Without widget: the tab
+(ui/tabs/relief/tab.py) emits signals, the controller acts and notifies with its own.
 
-Principe : l'image en niveaux de gris devient une carte de profondeur découpée en couches (image/relief.py) ; la
-génération (JobController.generate_relief) grave une passe par couche. L'aperçu de l'onglet est calculé ici, sur
-une grille réduite (PREVIEW_MAX_PX) pour rester fluide ; le G-Code est calculé à la vraie résolution de gravure.
+Principle: the grayscale image becomes a depth map cut into layers (image/relief.py); the generation
+(JobController.generate_relief) engraves one pass per layer. The preview of the tab is computed here, on a
+reduced grid (PREVIEW_MAX_PX) to stay fluid; the G-Code is computed at the real engraving resolution.
 
     relief = ReliefController(settings, job, machine, dialogs, keep_ratio=tab.keep_ratio_check.isChecked,
                               tab_title=tr("relief.tab_title"))
@@ -29,20 +29,18 @@ PREVIEW_DELAY_MS = 150
 
 
 class ReliefController(QObject):
-    """Image source (`source`, PIL en niveaux de gris) et carte des couches de la gravure en relief.
+    """Source image (`source`, grayscale PIL) and map of the layers of the relief engraving.
 
-    `settings` : ReliefSettings ; tout changement de réglage relance l'aperçu. `job` : JobController, qui
-    génère le G-Code (generate_relief) et prévient d'un clic sur une case de la matrice de test en relief
-    (relief_cell_applied). `machine` : MachineConfig (taille du plateau). `dialogs` : UserDialogs. `keep_ratio()` :
-    les proportions de l'image sont conservées quand on change une dimension. `tab_title` : nom de l'onglet,
-    cité dans les messages.
+    `settings`: ReliefSettings; any setting change restarts the preview. `job`: JobController, which generates
+    the G-Code (generate_relief) and reports a click on a cell of the relief test matrix (relief_cell_applied).
+    `machine`: MachineConfig (bed size). `dialogs`: UserDialogs. `keep_ratio()`: the proportions of the image are
+    kept when one dimension is changed. `tab_title`: name of the tab, quoted in the messages.
 
-    Signaux :
-    - source_changed(image ou None) : image chargée, pivotée ou retirée ;
-    - preview_ready(image de relief, couches utilisées, passes, secondes) : aperçu à afficher (clair = surface,
-      sombre = profond) et ce qu'il faudra graver, avec une estimation du temps de gravure (-1 si elle est
-      impossible) ;
-    - status(texte, infobulle) : message pour la barre d'état.
+    Signals:
+    - source_changed(image or None): image loaded, rotated or removed;
+    - preview_ready(relief image, layers used, passes, seconds): preview to show (light = surface, dark = deep)
+      and what will have to be engraved, with an estimate of the engraving time (-1 if impossible);
+    - status(text, tooltip): message for the status bar.
     """
 
     source_changed = pyqtSignal(object)
@@ -71,20 +69,21 @@ class ReliefController(QObject):
     # -- état
 
     def has_image(self):
+        """True if a source image is loaded."""
         return self.source is not None
 
     # -- image source
 
     def open_image(self):
-        """Demande une image et la charge (load_path)."""
+        """Ask for an image and load it (load_path)."""
         path = self.dialogs.open_file(tr("image.open_title"), tr("image.file_filter"))
         if path:
             self.load_path(path)
 
     def load_path(self, path):
-        """Charge `path` à sa taille d'origine (d'après sa résolution enregistrée, 96 DPI à défaut), réduite si
-        besoin pour tenir sur le plateau. Message d'erreur si le fichier est illisible. Renvoie True si l'image
-        est chargée."""
+        """Load `path` at its original size (according to its stored resolution, 96 DPI by default), reduced if
+        needed to fit on the bed. Error message if the file is unreadable. Return True if the image is loaded.
+        """
         try:
             image, file_dpi = open_grayscale_image(path)
         except Exception as e:
@@ -103,22 +102,24 @@ class ReliefController(QObject):
         return True
 
     def rotate_image(self, angle):
-        """Pivote l'image de `angle` degrés (positif = antihoraire, comme PIL) ; largeur et hauteur du relief
-        s'échangent, l'échelle reste la même."""
+        """Rotate the image by `angle` degrees (positive = counterclockwise, as PIL); width and height of the relief
+        are swapped, the scale stays the same.
+        """
         if self.source is None:
             return
         size = (self.settings.height_mm, self.settings.width_mm)
         self._set_source(self.source.rotate(angle, expand=True), size)
 
     def clear(self):
-        """Retire l'image (la confirmation est demandée par l'appelant)."""
+        """Remove the image (the confirmation is asked by the caller)."""
         if self.source is not None:
             self._set_source(None)
             self.status.emit(tr("image.deleted"), "")
 
     def _set_source(self, image, size_mm=None):
-        """Nouvelle image (ou None), puis sa taille si `size_mm` est donnée : l'image est déjà en place quand
-        les champs de taille changent."""
+        """New image (or None), then its size if `size_mm` is given: the image is already in place when the size
+        fields change.
+        """
         self.source = image
         if size_mm is not None:
             self._apply_size(*size_mm)
@@ -133,8 +134,9 @@ class ReliefController(QObject):
             self._applying_size = False
 
     def dimension_changed(self, axis, value):
-        """Largeur (`axis` "w") ou hauteur ("h") saisie : l'autre dimension suit les proportions de l'image si
-        elles sont conservées."""
+        """Width (`axis` "w") or height ("h") entered: the other dimension follows the proportions of the image if
+        they are kept.
+        """
         if self._applying_size or not self._keep_ratio() or self.source is None:
             return
         aspect = self.source.height / self.source.width
@@ -149,13 +151,14 @@ class ReliefController(QObject):
         self.schedule_preview()
 
     def schedule_preview(self, *_args):
-        """Recalcule l'aperçu peu après le dernier changement."""
+        """Compute the preview again shortly after the last change."""
         self._timer.start(PREVIEW_DELAY_MS)
 
     def level_map(self, max_px=None):
-        """Carte des couches de l'image aux réglages actuels (image.relief.to_levels), à la résolution de
-        gravure, ou réduite pour tenir dans `max_px` de côté (aperçu). Lève ValueError si la taille ou la
-        résolution est invalide ou la grille trop grande."""
+        """Map of the layers of the image with the current settings (image.relief.to_levels), at the engraving
+        resolution, or reduced to fit within `max_px` per side (preview). Raises ValueError if the size or the
+        resolution is invalid or the grid too large.
+        """
         s = self.settings
         lines_mm = s.lines_mm
         if max_px is not None:
@@ -179,14 +182,15 @@ class ReliefController(QObject):
         return levels
 
     def _subject_mask(self):
-        """Sujet de l'image (image.relief.subject_mask), calculé une fois par image."""
+        """Subject of the image (image.relief.subject_mask), computed once per image."""
         if self._subject is None or self._subject[0] is not self.source:
             self._subject = (self.source, engine.subject_mask(self.source))
         return self._subject[1]
 
     def refresh_preview(self):
-        """Calcule l'aperçu du relief et le publie (preview_ready) ; sans image, ou en cas de taille invalide,
-        rien n'est publié."""
+        """Compute the preview of the relief and publish it (preview_ready); without image, or with an invalid size,
+        nothing is published.
+        """
         if self.source is None:
             return
         try:
@@ -198,7 +202,9 @@ class ReliefController(QObject):
                                 used * self.settings.passes_per_level, self._estimated_seconds(level_map))
 
     def _estimated_seconds(self, level_map):
-        """Temps de gravure estimé (gcode.relief.relief_estimate) aux réglages actuels, -1 s'il n'est pas calculable."""
+        """Estimated engraving time (gcode.relief.relief_estimate) with the current settings, -1 if it cannot be
+        computed.
+        """
         try:
             params = self.job.relief_params(self.settings)
             return relief_estimate(level_map, params, self.settings.passes_per_level)[1]
@@ -208,9 +214,10 @@ class ReliefController(QObject):
     # -- G-Code
 
     def generate(self):
-        """Calcule le relief à la vraie résolution et lance la génération de son G-Code (JobController). Message
-        s'il n'y a pas d'image, si le calcul est impossible ou s'il n'y a rien à graver. Renvoie True si la
-        génération a démarré ; l'aperçu 2D s'affiche alors à la fin (JobDisplay.show_generated)."""
+        """Compute the relief at the real resolution and launch the generation of its G-Code (JobController).
+        Message if there is no image, if the computation is impossible or if there is nothing to engrave. Return
+        True if the generation started; the 2D preview then shows at the end (JobDisplay.show_generated).
+        """
         if self.source is None:
             self.dialogs.warning(tr("relief.no_image_title"), tr("relief.no_image_body"))
             return False
@@ -237,6 +244,6 @@ class ReliefController(QObject):
     # -- matrice de test en relief
 
     def apply_cell(self, speed, power):
-        """Vitesse (mm/min) et puissance (%) d'une case de la matrice de test en relief cliquée dans l'aperçu 2D."""
+        """Speed (mm/min) and power (%) of a cell of the relief test matrix clicked in the 2D preview."""
         self.settings.update(speed=speed, power=power)
         self.status.emit(tr("relief.cell_applied").format(speed=speed, power=power), "")

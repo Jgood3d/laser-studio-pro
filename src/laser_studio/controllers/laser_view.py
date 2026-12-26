@@ -1,12 +1,12 @@
-"""Vue laser de l'éditeur : calcule ce que la machine fera du dessin et le donne au canevas
-(ui/vector_editor/laser_view.py), recalculé peu après chaque changement tant que la vue est affichée.
+"""Laser view of the vector editor: compute what the machine will do with the drawing and give it to the canvas
+(ui/vector_editor/laser_view.py), computed again shortly after each change while the view is shown.
 
-- ordre et sens de découpe, kerf compensé et ponts de maintien : les mêmes calculs que le G-Code
-  (gcode/vector.contour_preview, sur vector/layer_data.extract_vector_layer_data) ;
-- problèmes de géométrie par objet (vector/geometry_check.py) : hors plateau, tracé ouvert sur un remplissage,
-  doublon, contours de découpe croisés.
+- cutting order and direction, compensated kerf and holding tabs: the same computations as the G-Code
+  (gcode/vector.contour_preview, on vector/layer_data.extract_vector_layer_data);
+- geometry problems per object (vector/geometry_check.py): off the bed, open path on a fill, duplicate, crossed
+  cutting outlines.
 
-    laser = LaserViewController(editor, grbl)      # editor : VectorEditorController ; grbl : GrblConfig ou None
+    laser = LaserViewController(editor, grbl)      # editor: VectorEditorController; grbl: GrblConfig or None
     laser.set_enabled(True)
 """
 from PyQt6.QtCore import QObject, QTimer
@@ -20,6 +20,8 @@ REFRESH_DELAY_MS = 200       # après une rafale de changements (glisser, frappe
 
 
 class LaserViewController(QObject):
+    """Computation and display of the laser view of the vector editor."""
+
     def __init__(self, editor, grbl, parent=None):
         super().__init__(parent)
         self.editor = editor
@@ -33,10 +35,11 @@ class LaserViewController(QObject):
 
     @property
     def view(self):
+        """Laser view of the canvas of the editor."""
         return self.editor.canvas.laser_view
 
     def set_enabled(self, on):
-        """Case « Vue laser » de l'onglet."""
+        """"Vue laser" (laser view) box of the tab."""
         self.enabled = bool(on)
         if self.enabled:
             self.refresh()
@@ -45,7 +48,7 @@ class LaserViewController(QObject):
             self.view.clear()
 
     def schedule(self, *_args):
-        """Le dessin, un calque ou le plateau a changé : recalcul bientôt (si la vue est affichée)."""
+        """The drawing, a layer or the bed changed: computation again soon (if the view is shown)."""
         if self.enabled:
             self._timer.start()
 
@@ -65,7 +68,7 @@ class LaserViewController(QObject):
         return entries
 
     def refresh(self):
-        """Recalcule et redessine la vue laser ; dit combien de problèmes elle montre."""
+        """Compute and redraw the laser view; say how many problems it shows."""
         if not self.enabled:
             return
         editor = self.editor

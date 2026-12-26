@@ -1,6 +1,6 @@
-"""Sélection et empilement de l'éditeur vectoriel : choisir les objets semblables (même calque, même type, même
-taille), inverser la sélection, choisir les tracés ouverts (à vérifier avant une découpe), passer d'un objet au
-suivant, et changer l'ordre d'empilement (tout dessus, tout dessous, d'un cran).
+"""Selection and stacking of the vector editor: choose similar objects (same layer, same type, same size), invert
+the selection, choose open paths (to check before cutting), go from one object to the next, and change the
+stacking order (to the top, to the bottom, by one step).
 
     selection = SelectionActions(editor)        # editor.selection
     selection.select_similar("layer")
@@ -24,7 +24,7 @@ def _size(obj):
 
 
 def similar(obj, models, criterion):
-    """Vrai si `obj` ressemble à l'un des `models` selon `criterion` (SIMILAR)."""
+    """True if `obj` resembles one of the `models` according to `criterion` (SIMILAR)."""
     if criterion == "layer":
         return obj.layer_id in {model.layer_id for model in models}
     if criterion == "kind":
@@ -36,7 +36,7 @@ def similar(obj, models, criterion):
 
 
 def is_open(obj):
-    """Vrai si l'objet a au moins un contour ouvert (un trait, un contour mal fermé d'un DXF)."""
+    """True if the object has at least one open outline (a stroke, a badly closed outline of a DXF)."""
     try:
         return any(not sub.closed for sub in path_ops.world_subpaths(obj))
     except Exception:   # objet sans tracé (image) : pas un contour
@@ -44,13 +44,13 @@ def is_open(obj):
 
 
 class SelectionActions:
-    """`editor` : VectorEditorController (sélection, document, canevas)."""
+    """`editor`: VectorEditorController (selection, document, canvas)."""
 
     def __init__(self, editor):
         self.editor = editor
 
     def _choosable(self):
-        """Objets qu'un clic pourrait choisir : affichés, actifs, non verrouillés, dans l'ordre du document."""
+        """Objects a click could choose: shown, active, not locked, in document order."""
         return [item.obj for item in self.editor.canvas.items.all() if not item.inactive and not item.locked]
 
     def _select(self, objects):
@@ -58,25 +58,25 @@ class SelectionActions:
         return objects
 
     def select_similar(self, criterion):
-        """Ajoute à la sélection les objets semblables à ceux choisis. Renvoie la nouvelle sélection."""
+        """Add to the selection the objects similar to the chosen ones. Return the new selection."""
         models = self.editor.selected_objects()
         if not models:
             return []
         return self._select([obj for obj in self._choosable() if obj in models or similar(obj, models, criterion)])
 
     def select_invert(self):
-        """Choisit les objets qui ne l'étaient pas (Ctrl+I)."""
+        """Choose the objects which were not (Ctrl+I)."""
         chosen = {id(obj) for obj in self.editor.selected_objects()}
         return self._select([obj for obj in self._choosable() if id(obj) not in chosen])
 
     def select_open(self):
-        """Choisit les objets à contour ouvert ; dit combien il y en a."""
+        """Choose the objects with an open outline; say how many there are."""
         found = self._select([obj for obj in self._choosable() if is_open(obj)])
         self.editor.status.emit(tr("vector.open_paths_found").format(count=len(found)))
         return found
 
     def cycle(self, step):
-        """Tab / Maj+Tab : l'objet suivant (ou précédent) dans l'ordre du document, seul choisi."""
+        """Tab / Shift+Tab: the next (or previous) object in document order, chosen alone."""
         objects = self._choosable()
         if not objects:
             return None
@@ -87,8 +87,9 @@ class SelectionActions:
         return target
 
     def restack(self, step, to_end=False):
-        """Monte (`step` > 0) ou descend la sélection d'un cran, ou tout dessus / tout dessous avec `to_end`.
-        Une étape d'annulation, aucune si rien ne bouge."""
+        """Move the selection up (`step` > 0) or down by one step, or all the way to the top / bottom with `to_end`.
+        One undo step, none if nothing moves.
+        """
         objects = self.editor.selected_objects()
         document = self.editor.document
         if not objects:

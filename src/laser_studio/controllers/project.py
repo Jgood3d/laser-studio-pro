@@ -1,5 +1,6 @@
-"""Projet complet (.lsp, du JSON ; les anciens .json s'ouvrent toujours) : enregistrement, ouverture,
-projets récents et sauvegarde automatique périodique."""
+"""Complete project (.lsp, JSON; old .json files still open): saving, opening, recent projects and periodic
+automatic save.
+"""
 
 import base64
 import hashlib
@@ -30,11 +31,10 @@ UNSAVED_WORK_KEYS = ("vector_objects", "vector_guides", "vector_parameters", "re
 
 
 class ProjectController:
-    """Fichier du projet : format, boîtes Enregistrer / Ouvrir, projets
-    récents, sauvegarde automatique et sa récupération.
+    """Project file: format, Save / Open boxes, recent projects, automatic save and its recovery.
 
-    Il ne connaît pas les champs de la fenêtre : un projet est un
-    dictionnaire, que la fenêtre fournit et réapplique.
+    It does not know the fields of the window: a project is a dictionary, which the window provides and applies
+    again.
 
         project = ProjectController(
             self, capture=state.capture_project, restore=state.restore_project,
@@ -42,15 +42,14 @@ class ProjectController:
         )
         actions.save_project_requested.connect(project.save)
 
-    `capture(deferred=False)` : (état du projet en dictionnaire, image source PIL ou
-    None) ; `deferred` : les longs calculs sont laissés au thread d'écriture (sauvegarde automatique).
-    `restore(data, image)` : réapplique un projet ouvert (image PIL ou None).
-    `show_recent_projects(paths)` : met à jour le menu Fichier.
-    `log_to_console(text)` : message pour l'utilisateur (barre d'état).
-    `dialogs` : UserDialogs (par défaut, celles de `parent`). `show_name(nom, chemin)` : nom du projet (vide :
-    sans titre) et fichier où il est enregistré ("" : pas encore), à afficher en tête de la fenêtre.
-    `clear()` : vide la fenêtre pour « Nouveau ». `finish_edits()` : valide une saisie en cours (texte tapé sur le
-    canevas, champ) avant de regarder si le projet est modifié.
+    `capture(deferred=False)`: (project state as a dictionary, PIL source image or None); `deferred`: long
+    computations are left to the writing thread (automatic save). `restore(data, image)`: applies an opened
+    project again (PIL image or None). `show_recent_projects(paths)`: updates the File menu.
+    `log_to_console(text)`: message for the user (status bar). `dialogs`: UserDialogs (by default, those of
+    `parent`). `show_name(name, path)`: name of the project (empty: untitled) and file where it is saved ("": not
+    yet), to show at the top of the window. `clear()`: empties the window for "Nouveau" (new). `finish_edits()`:
+    validates an input in progress (text typed on the canvas, field) before looking whether the project is
+    modified.
     """
 
     def __init__(
@@ -76,12 +75,12 @@ class ProjectController:
         self._saved = None
 
     def set_name(self, name):
-        """Nom du projet, saisi en tête de la fenêtre."""
+        """Name of the project, entered at the top of the window."""
         self.name = name.strip()
         self._show_name(self.name, self.path)
 
     def _set_file(self, path, name=""):
-        """Projet enregistré dans, ou ouvert depuis, `path` ; sans `name`, le nom du fichier."""
+        """Project saved to, or opened from, `path`; without `name`, the file name."""
         self.path = path
         self.name = name or (os.path.splitext(os.path.basename(path))[0] if path else "")
         self._show_name(self.name, self.path)
@@ -89,9 +88,9 @@ class ProjectController:
     # -- format
 
     def data(self, encode_image=True):
-        """Projet en dictionnaire, prêt pour le JSON. encode_image=False
-        laisse « raw_image_b64 » à None : l'encodage PNG + base64, de loin
-        le plus lent, est alors fait par l'appelant (voir autosave)."""
+        """Project as a dictionary, ready for JSON. encode_image=False leaves "raw_image_b64" at None: the PNG +
+        base64 encoding, by far the slowest, is then done by the caller (see autosave).
+        """
         data, image = self._capture()
         data["project_name"] = self.name
         data["raw_image_b64"] = None
@@ -101,15 +100,17 @@ class ProjectController:
 
     @staticmethod
     def encode_image(image):
+        """PNG of `image`, as base64 text."""
         buffer = BytesIO()
         image.save(buffer, format="PNG")
         return base64.b64encode(buffer.getvalue()).decode("utf-8")
 
     @staticmethod
     def decode_image(text):
-        """Image en niveaux de gris, depuis son PNG en base64. Sa taille est lue dans l'en-tête avant tout
-        décodage : un projet reçu d'un tiers ne peut pas saturer la mémoire avec une image géante (PIL ne
-        refuse qu'au-delà du double de Image.MAX_IMAGE_PIXELS)."""
+        """Grayscale image, from its PNG in base64. Its size is read in the header before any decoding: a project
+        received from a third party cannot saturate memory with a giant image (PIL only refuses beyond twice
+        Image.MAX_IMAGE_PIXELS).
+        """
         image = Image.open(BytesIO(base64.b64decode(text)))
         if image.width * image.height > MAX_PROJECT_IMAGE_PIXELS:
             raise ValueError(tr("project.image_too_large").format(width=image.width, height=image.height))
@@ -119,11 +120,11 @@ class ProjectController:
 
     @staticmethod
     def _fingerprint(data):
-        """Une empreinte par partie du projet, pour comparer sans garder une copie des images."""
+        """One fingerprint per part of the project, to compare without keeping a copy of the images."""
         return {key: hashlib.sha1(json.dumps(value, sort_keys=True).encode()).digest() for key, value in data.items()}
 
     def mark_saved(self, data=None):
-        """Le contenu actuel (ou `data`, ce qui vient d'être écrit) est la référence : projet non modifié."""
+        """The current content (or `data`, what has just been written) is the reference: project not modified."""
         try:
             self._saved = self._fingerprint(self.data() if data is None else data)
         except Exception:
@@ -131,7 +132,7 @@ class ProjectController:
             self._saved = None
 
     def is_modified(self):
-        """Ce qui serait enregistré diffère de ce qui l'a été en dernier. Dans le doute, vrai."""
+        """What would be saved differs from what was last saved. When in doubt, true."""
         try:
             current = self._fingerprint(self.data())
         except Exception:
@@ -142,8 +143,9 @@ class ProjectController:
         return any(current.get(key) != self._saved.get(key) for key in UNSAVED_WORK_KEYS)
 
     def confirm_leave(self):
-        """Avant de remplacer ou de fermer le projet : s'il est modifié, propose de l'enregistrer. False : on ne
-        touche à rien (Annuler, ou enregistrement annulé ou en échec)."""
+        """Before replacing or closing the project: if it is modified, offer to save it. False: touch nothing
+        (Cancel, or save cancelled or failed).
+        """
         self._finish_edits()
         if not self.is_modified():
             return True
@@ -151,7 +153,7 @@ class ProjectController:
         return self.save() if answer else answer is not None
 
     def new(self):
-        """« Nouveau » : projet vide ; la machine, les calques et les matériaux restent. False si refusé."""
+        """"Nouveau" (new): empty project; the machine, layers and materials remain. False if refused."""
         if not self.confirm_leave():
             return False
         self._clear()
@@ -162,9 +164,10 @@ class ProjectController:
     # -- enregistrer, ouvrir
 
     def save(self):
-        """Ctrl+S : enregistre le projet sans question, dans le dossier de son fichier, sous le nom saisi en tête
-        de la fenêtre (changer ce nom est la façon de renommer). Un ancien projet .json est écrit en .lsp à côté,
-        l'original reste intact. Jamais enregistré : la boîte de save_as. True s'il l'a été."""
+        """Ctrl+S: save the project without question, in the folder of its file, under the name entered at the top
+        of the window (changing this name is the way to rename). An old .json project is written as .lsp beside
+        it, the original stays intact. Never saved: the box of save_as. True if it was saved.
+        """
         if not self.path:
             return self.save_as()
         name = self.name or os.path.splitext(os.path.basename(self.path))[0]
@@ -176,8 +179,9 @@ class ProjectController:
         return self._write(path)
 
     def save_as(self):
-        """« Enregistrer sous », ou Entrée dans le nom du projet : la boîte d'enregistrement, ce nom proposé. True
-        s'il l'a été (False : annulé ou erreur, le nom et le fichier du projet n'ont pas changé)."""
+        """"Enregistrer sous" (save as), or Enter in the project name: the save box, with this name offered. True if
+        it was saved (False: cancelled or error, the name and file of the project did not change).
+        """
         if self.path:     # le nom saisi, dans le dossier du projet (un ancien .json : en .lsp, à côté)
             default = os.path.join(os.path.dirname(self.path), (self.name or os.path.splitext(
                 os.path.basename(self.path))[0]) + PROJECT_EXTENSION)
@@ -209,21 +213,22 @@ class ProjectController:
             return False
 
     def open(self):
-        """Ouvre un projet choisi dans une boîte de dialogue."""
+        """Open a project chosen in a dialog box."""
         path = self._dialogs.open_file(tr("project.open_title"), tr("project.file_filter"))
         if path:
             self.open_path(path)
 
     def open_path(self, path):
-        """Ouvre le projet `path` (menu « Projets récents », fichier déposé ou reçu du système...), après la
-        question si le projet en cours est modifié. Renvoie True s'il est ouvert."""
+        """Open the project `path` ("Recent projects" menu, file dropped or received from the system...), after the
+        question if the current project is modified. Return True if it is opened.
+        """
         if not self.confirm_leave() or not self._load(path):
             return False
         self._add_to_recent_projects(path)
         return True
 
     def _load(self, path):
-        """Remplace le projet en cours par celui de `path`. Illisible : un message, et rien n'a changé."""
+        """Replace the current project with that of `path`. Unreadable: a message, and nothing changed."""
         try:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
@@ -253,7 +258,7 @@ class ProjectController:
         self.refresh_recent_projects()
 
     def refresh_recent_projects(self):
-        """Projets récents encore présents sur le disque, dans le menu."""
+        """Recent projects still present on disk, in the menu."""
         self._show_recent_projects(
             [path for path in self._recent_projects() if os.path.exists(path)]
         )
@@ -261,9 +266,9 @@ class ProjectController:
     # -- sauvegarde automatique
 
     def autosave(self):
-        """Sauvegarde silencieuse de l'état courant, appelée
-        périodiquement. Ne doit jamais interrompre l'utilisateur : une
-        erreur ici est simplement ignorée."""
+        """Silent save of the current state, called periodically. Must never interrupt the user: an error here is
+        simply ignored.
+        """
         try:
             path = os.path.join(get_autosave_dir(), AUTOSAVE_FILENAME)
             writer = get_background_writer()
@@ -292,8 +297,7 @@ class ProjectController:
             log.exception("Sauvegarde automatique du projet impossible")
 
     def discard_autosave(self):
-        """Oublie la sauvegarde automatique (projet enregistré, ou fermeture
-        voulue sans enregistrer)."""
+        """Forget the automatic save (project saved, or deliberate closing without saving)."""
         try:
             path = os.path.join(get_autosave_dir(), AUTOSAVE_FILENAME)
             # Annule aussi une écriture en cours, pour qu'elle ne recrée pas
@@ -303,9 +307,9 @@ class ProjectController:
             log.warning("Sauvegarde automatique non oubliée", exc_info=True)
 
     def offer_autosave_recovery(self):
-        """Au démarrage : propose de récupérer la dernière sauvegarde
-        automatique, si l'application a été fermée anormalement (plantage,
-        coupure de courant) avant un enregistrement."""
+        """At startup: offer to recover the last automatic save, if the application closed abnormally (crash, power
+        cut) before a save.
+        """
         path = os.path.join(get_autosave_dir(), AUTOSAVE_FILENAME)
         if not os.path.exists(path):
             return

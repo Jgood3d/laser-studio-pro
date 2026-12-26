@@ -1,7 +1,8 @@
-"""Recherche d'une action par son nom (F3, Ctrl+Maj+P) : ouvre la liste, puis lance l'entrée choisie.
+"""Search for an action by its name (F3, Ctrl+Shift+P): opens the list, then launches the chosen entry.
 
-    search = ActionSearchController(SearchEntries(window).all, forms.action_search, status=window.show_status_message)
-    actions.search_requested.connect(search.toggle)
+search = ActionSearchController(SearchEntries(window).all, forms.action_search,
+status=window.show_status_message)
+actions.search_requested.connect(search.toggle)
 """
 from PyQt6.QtCore import QObject
 
@@ -9,8 +10,9 @@ from laser_studio.i18n import tr
 
 
 class ActionSearchController(QObject):
-    """`collect()` : les entrées (models/action_search.Entry), relevées à chaque ouverture ; `open_panel(entrées)` :
-    ouvre la fenêtre (ui/dialogs/action_search.py) ; `status(texte)` : barre d'état."""
+    """`collect()`: the entries (models/action_search.Entry), gathered at each opening; `open_panel(entries)`: opens
+    the window (ui/dialogs/action_search.py); `status(text)`: status bar.
+    """
 
     def __init__(self, collect, open_panel, status, parent=None):
         super().__init__(parent)
@@ -20,7 +22,7 @@ class ActionSearchController(QObject):
         self.panel = None
 
     def toggle(self):
-        """Ouvre la recherche ; la ferme si elle est déjà ouverte."""
+        """Open the search; close it if it is already open."""
         if self.panel is not None:
             self.panel.reject()
             return
@@ -32,8 +34,9 @@ class ActionSearchController(QObject):
         self.panel = None
 
     def run(self, entry):
-        """Lance `entry`, si elle est encore possible : l'état a pu changer depuis l'affichage de la liste (graveur
-        débranché, gravure finie…). Faux, avec la raison dans la barre d'état, sinon."""
+        """Launch `entry`, if it is still possible: the state may have changed since the list was displayed
+        (engraver unplugged, engraving finished…). False, with the reason in the status bar, otherwise.
+        """
         reason = entry.why()
         if reason:
             self._status(tr("search.refused").format(name=entry.label, reason=reason))

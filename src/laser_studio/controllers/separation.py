@@ -1,14 +1,14 @@
-"""Séparation couleur / verre : image source, tonalité envoyée au canevas, aperçus (original, gravure,
-impression, simulation) et export. Sans fenêtre : la vue s'abonne aux signaux et affiche ; les questions passent
-par `dialogs` (UserDialogs).
+"""Colour / glass separation: source image, tone sent to the canvas, previews (original, engraving, print,
+simulation) and export. Without window: the view subscribes to the signals and displays; questions go through
+`dialogs` (UserDialogs).
 
-Principe : l'image couleur est chargée ici ; sa tonalité (canal V, cadrée sur la plaque, engraissement du point
-compensé) devient une image du canevas (signal tone_ready, controllers/separation_image.py), dont les réglages
-(luminosité, contraste, gamma, tramage, résolution) donnent le calque noir (0 = gravé). Le calque couleur est
-calculé ici à la MÊME taille physique ; le DPI de gravure est celui de l'image (lignes/mm × 25,4).
+Principle: the colour image is loaded here; its tone (V channel, framed on the plate, dot gain compensated)
+becomes a canvas image (tone_ready signal, controllers/separation_image.py), whose settings (brightness,
+contrast, gamma, dithering, resolution) give the black layer (0 = engraved). The colour layer is computed here at
+the SAME physical size; the engraving DPI is that of the image (lines/mm × 25.4).
 
-Chargement, tonalité, aperçus et export se calculent chacun dans un fil à part (BackgroundPreview) : l'interface
-ne fige pas. Les calculs ne lisent qu'un instantané pris dans le fil de l'interface (_snapshot).
+Loading, tone, previews and export are each computed in a separate thread (BackgroundPreview): the interface does
+not freeze. The computations only read a snapshot taken in the interface thread (_snapshot).
 
     separation = SeparationController(settings, image, engrave_lmm=image.lines_mm, dialogs=window.dialogs,
                                       engraved_task=image.engraved_task, current_preview=tab.current_preview,
@@ -51,8 +51,9 @@ SAVE_DELAY_MS = 500
 
 
 def open_color_image(path):
-    """Image couleur (RGB), orientée d'après l'EXIF ; la transparence est
-    aplatie sur du blanc. Lève une exception si le fichier est illisible."""
+    """Colour image (RGB), oriented according to EXIF; transparency is flattened on white. Raises an exception if
+    the file is unreadable.
+    """
     im = ImageOps.exif_transpose(Image.open(path))
     if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
         im = im.convert("RGBA")
@@ -68,35 +69,34 @@ def _reduced(image):
 
 
 def export_paths(folder, path):
-    """Fichiers écrits par l'export de l'image `path` dans `folder` : (gravure PNG, couleur PNG, couleur PDF)."""
+    """Files written by the export of the image `path` into `folder`: (engraving PNG, colour PNG, colour PDF)."""
     base = os.path.join(folder, os.path.splitext(os.path.basename(path))[0])
     return f"{base}_gravure.png", f"{base}_couleur.png", f"{base}_couleur.pdf"
 
 
 class SeparationController(QObject):
-    """État et logique de l'onglet Séparation.
+    """State and logic of the Separation tab.
 
-    `settings` : SeparationSettings (plaque, cadrage, engraissement, couleur, simulation).
-    `engraving` : l'image du canevas qui reçoit la tonalité (SeparationImage) : ses miroirs (`mirror_h`,
-    `mirror_v`) et son algorithme (`algorithm`) sont lus.
-    `engrave_lmm()` : résolution de gravure de cette image.
-    `dialogs` : UserDialogs (choix du fichier et du dossier, questions, messages).
+    `settings`: SeparationSettings (plate, framing, dot gain, colour, simulation). `engraving`: the canvas image
+    which receives the tone (SeparationImage): its mirrors (`mirror_h`, `mirror_v`) and its algorithm
+    (`algorithm`) are read. `engrave_lmm()`: engraving resolution of this image. `dialogs`: UserDialogs (choice
+    of file and folder, questions, messages).
 
-    État de l'interface, lu à chaque usage :
-    - engraved_task() : fonction qui rend le calque noir de l'image du canevas (tableau numpy, 0 = gravé), à
-      appeler dans un fil, ou None sans image (SeparationImage.engraved_task) ;
-    - image_busy() : vrai pendant un traitement (le calque noir n'est pas encore à jour) ;
-    - current_preview() : aperçu affiché (voir PREVIEWS) ;
-    - is_visible() : l'onglet est affiché (sinon les aperçus attendent) ;
-    - current_gcode() : G-Code affiché dans « Graver » (remplacé par la grille de test après une question).
+    State of the interface, read at each use:
+    - engraved_task(): function which returns the black layer of the canvas image (numpy array, 0 = engraved), to
+      be called in a thread, or None without image (SeparationImage.engraved_task);
+    - image_busy(): true during a processing (the black layer is not up to date yet);
+    - current_preview(): displayed preview (see PREVIEWS);
+    - is_visible(): the tab is shown (otherwise the previews wait);
+    - current_gcode(): G-Code shown in "Graver" (replaced by the test grid after a question).
 
-    Signaux :
-    - tone_ready(image L, largeur_mm, hauteur_mm, PNG base64) : tonalité à graver, déjà encodée (encode_image) ;
-    - source_changed(proportions ou None, nom du fichier, (largeur, hauteur) en px ou None) : image chargée,
-      pivotée ou retirée ;
-    - preview_ready(index, image PIL) : aperçu à afficher ;
-    - engrave_dpi_changed(dpi) : résolution de gravure de l'image ;
-    - busy_changed(bool) : un calcul tourne (chargement, tonalité, aperçu ou export).
+    Signals:
+    - tone_ready(L image, width_mm, height_mm, base64 PNG): tone to engrave, already encoded (encode_image);
+    - source_changed(proportions or None, file name, (width, height) in px or None): image loaded, rotated or
+      removed;
+    - preview_ready(index, PIL image): preview to show;
+    - engrave_dpi_changed(dpi): engraving resolution of the image;
+    - busy_changed(bool): a computation is running (loading, tone, preview or export).
     """
 
     tone_ready = pyqtSignal(object, float, float, object)
@@ -144,10 +144,11 @@ class SeparationController(QObject):
         settings.changed.connect(self._settings_changed)
 
     def workers(self):
+        """The background workers of the controller (load, tone, preview, export)."""
         return (self._load_worker, self._tone_worker, self._preview_worker, self._export_worker)
 
     def busy(self):
-        """Vrai tant qu'un calcul attend ou tourne (chargement, tonalité, aperçu, export)."""
+        """True while a computation is waiting or running (loading, tone, preview, export)."""
         return any(worker.busy() for worker in self.workers())
 
     def _worker_busy(self, worker, busy):
@@ -159,8 +160,9 @@ class SeparationController(QObject):
     # -- réglages
 
     def keep_settings(self, preferences):
-        """Relit les réglages gardés dans `preferences` (ui_preferences), puis les y enregistre peu après chaque
-        changement. Illisibles : valeurs par défaut."""
+        """Read again the settings kept in `preferences` (ui_preferences), then save them there shortly after each
+        change. Unreadable: default values.
+        """
         self._preferences = preferences
         raw = preferences.get(SETTINGS_KEY)
         if isinstance(raw, str) and raw:
@@ -174,12 +176,13 @@ class SeparationController(QObject):
             app.aboutToQuit.connect(self.save_settings)     # un changement des dernières 500 ms n'est pas perdu
 
     def save_settings(self):
+        """Save the settings into the preferences right away."""
         self._save_timer.stop()
         if self._preferences is not None:
             self._preferences.set(SETTINGS_KEY, json.dumps(self.settings.to_dict()))
 
     def reset_settings(self):
-        """« Réinitialiser » : tous les réglages reviennent à leurs valeurs par défaut (l'image reste)."""
+        """"Réinitialiser" (reset): all settings go back to their default values (the image remains)."""
         self.settings.update(**SeparationSettings.defaults())
         self._fit_plate()
 
@@ -198,7 +201,7 @@ class SeparationController(QObject):
             self._save_timer.start()
 
     def _link(self, changes):
-        """Réglages liés : préréglage du support (ou « Personnalisé »), hauteur ↔ largeur de la plaque."""
+        """Linked settings: preset of the support (or "Custom"), height ↔ width of the plate."""
         preset = self.settings.preset_changes(changes)
         if preset:
             self.settings.update(**preset)
@@ -211,7 +214,7 @@ class SeparationController(QObject):
         return None if self.source is None else self.source.width / self.source.height
 
     def _fit_plate(self, driver="w"):
-        """Proportions de l'image gardées : la hauteur suit la largeur (driver « w »), ou l'inverse (« h »)."""
+        """Proportions of the image kept: the height follows the width (driver "w"), or the reverse ("h")."""
         ratio = self._ratio()
         if ratio is None or not self.settings.keep_ratio:
             return
@@ -221,7 +224,7 @@ class SeparationController(QObject):
             self.settings.update(plate_w=round(self.settings.plate_h * ratio, 2))
 
     def fit_a4(self):
-        """Plaque ramenée à la plus grande taille de mêmes proportions qui tient sur une feuille A4."""
+        """Plate brought back to the largest size of same proportions which fits on an A4 sheet."""
         w, h = engine.ramener_a4(self.settings.plate_w, self.settings.plate_h)
         self._linking = True             # les deux côtés d'un coup : pas de recalcul par les proportions
         try:
@@ -232,6 +235,7 @@ class SeparationController(QObject):
     # -- image source
 
     def has_image(self):
+        """True if a source image is loaded."""
         return self.source is not None
 
     def _set_source(self, image, small=None):
@@ -244,16 +248,16 @@ class SeparationController(QObject):
         self.source_changed.emit(self._ratio(), os.path.basename(self.path), self.source.size)
 
     def load(self, path):
-        """Charge l'image couleur `path`, tout de suite. Lève une exception si le fichier est illisible (rien
-        n'est alors changé). La tonalité est envoyée par l'appelant (push_tone)."""
+        """Load the colour image `path`, right away. Raises an exception if the file is unreadable (nothing is then
+        changed). The tone is sent by the caller (push_tone).
+        """
         image = open_color_image(path)
         self._set_source(image)
         self.path = path
         self._emit_source()
 
     def rotate(self, angle):
-        """Pivote l'image de `angle` degrés (positif = antihoraire, comme PIL).
-        Faux s'il n'y a pas d'image."""
+        """Rotate the image by `angle` degrees (positive = counterclockwise, as PIL). False if there is no image."""
         if self.source is None:
             return False
         self._set_source(self.source.rotate(angle, expand=True))
@@ -261,14 +265,15 @@ class SeparationController(QObject):
         return True
 
     def open_image(self):
-        """Demande une image couleur et la charge (load_path)."""
+        """Ask for a colour image and load it (load_path)."""
         path = self.dialogs.open_file(tr("image.open_title"), tr("image.file_filter"))
         if path:
             self.load_path(path)
 
     def load_path(self, path):
-        """Charge `path` dans un fil à part ; une fois lue, la plaque prend ses proportions et la tonalité part
-        au canevas (message si le fichier est illisible)."""
+        """Load `path` in a separate thread; once read, the plate takes its proportions and the tone is sent to the
+        canvas (message if the file is unreadable).
+        """
         self._load_request = path
         self._load_worker.run_now()
 
@@ -294,15 +299,15 @@ class SeparationController(QObject):
         self.push_tone()
 
     def rotate_image(self, angle):
-        """Pivote l'image de `angle` degrés (positif = antihoraire, comme PIL), échange la largeur et la
-        hauteur de la plaque et renvoie la tonalité."""
+        """Rotate the image by `angle` degrees (positive = counterclockwise, as PIL), swap the width and height of
+        the plate and send the tone again.
+        """
         if self.rotate(angle):
             self.settings.update(plate_w=self.settings.plate_h, plate_h=self.settings.plate_w)
             self.push_tone()
 
     def clear(self):
-        """Retire l'image source. L'image déjà envoyée au canevas
-        y reste (elle s'y supprime)."""
+        """Remove the source image. The image already sent to the canvas stays there (it is deleted there)."""
         for worker in self.workers():
             worker.cancel()
         self.source = None
@@ -317,13 +322,14 @@ class SeparationController(QObject):
     # -- tonalité envoyée au canevas
 
     def schedule_push(self, *_args):
-        """Plaque, cadrage ou engraissement changé : tonalité renvoyée peu après."""
+        """Plate, framing or dot gain changed: tone sent again shortly after."""
         if self.source is not None:
             self._tone_worker.schedule()
 
     def push_tone(self):
-        """Tonalité (canal V, cadrée sur la plaque, engraissement compensé) calculée tout de suite dans un fil,
-        puis envoyée : signal tone_ready."""
+        """Tone (V channel, framed on the plate, gain compensated) computed right away in a thread, then sent:
+        tone_ready signal.
+        """
         self._tone_worker.run_now()
 
     def _prepare_tone(self):
@@ -345,55 +351,58 @@ class SeparationController(QObject):
             self.tone_ready.emit(*result)
 
     def engrave_dpi(self):
+        """Engraving resolution of the canvas image, in DPI."""
         return round(lmm_to_dpi(self._engrave_lmm()))
 
     def resolution_changed(self):
-        """La résolution de gravure de l'image du canevas a changé : elle est
-        réaffichée, et la tonalité renvoyée si une image est chargée (sa
-        densité de pixels en dépend)."""
+        """The engraving resolution of the canvas image changed: it is displayed again, and the tone sent again if
+        an image is loaded (its pixel density depends on it).
+        """
         self.engrave_dpi_changed.emit(self.engrave_dpi())
         self.schedule_push()
 
     # -- aperçus
 
     def engraved_changed(self):
-        """L'image du canevas a changé (réglages, tramage) : résolution réaffichée, aperçus recalculés."""
+        """The canvas image changed (settings, dithering): resolution displayed again, previews recomputed."""
         self.engrave_dpi_changed.emit(self.engrave_dpi())
         if self.has_image():
             self.refresh_previews()
 
     def schedule_previews(self, *_args):
-        """Réglage de couleur ou de simulation changé : aperçus recalculés peu après."""
+        """Colour or simulation setting changed: previews recomputed shortly after."""
         self.refresh_previews()
 
     def refresh_previews(self, *_args):
-        """Invalide les aperçus ; seul l'aperçu affiché est recalculé (peu après), les autres le seront quand on
-        les affichera."""
+        """Invalidate the previews; only the shown preview is recomputed (shortly after), the others will be when
+        they are shown.
+        """
         if self.source_small is None:
             return
         self.invalidate_previews()
         self._preview_worker.schedule()
 
     def render_current(self, *_args):
-        """Recalcule tout de suite l'aperçu affiché s'il est à refaire (preview_ready). Onglet masqué : attend
-        qu'il soit affiché (refresh_if_dirty)."""
+        """Recompute the shown preview right away if it needs it (preview_ready). Hidden tab: waits until it is
+        shown (refresh_if_dirty).
+        """
         self._preview_worker.run_now()
 
     def refresh_if_dirty(self):
-        """L'onglet vient d'être affiché : aperçu recalculé s'il a été invalidé
-        pendant qu'il était masqué."""
+        """The tab has just been shown: preview recomputed if it was invalidated while hidden."""
         if self._dirty:
             self.render_current()
 
     def invalidate_previews(self):
-        """Le calque noir a changé : tous les aperçus sont à recalculer."""
+        """The black layer changed: all previews are to be recomputed."""
         self._stale = set(PREVIEWS)
 
     def needs_render(self, index):
+        """True if the preview `index` is to be recomputed."""
         return index in self._stale
 
     def _snapshot(self):
-        """Ce que lisent les calculs dans leur fil : réglages, cadrage, miroirs de l'image du canevas, images."""
+        """What the computations read in their thread: settings, framing, mirrors of the canvas image, images."""
         return SimpleNamespace(**self.settings.to_dict(), frame=self.settings.frame_args(),
                                mirror_h=self.engraving.mirror_h, mirror_v=self.engraving.mirror_v,
                                algorithm=self.engraving.algorithm, source=self.source,
@@ -427,9 +436,10 @@ class SeparationController(QObject):
         self.preview_ready.emit(index, image)
 
     def render_preview(self, index, engraved, state=None):
-        """Image de l'aperçu `index` (voir PREVIEWS) d'après le calque noir `engraved` (0 = gravé) et l'instantané
-        `state` (_snapshot, pris maintenant s'il manque), ou None s'il n'y a rien à montrer. Sans Qt : appelée
-        dans le fil des aperçus."""
+        """Image of the preview `index` (see PREVIEWS) from the black layer `engraved` (0 = engraved) and the
+        snapshot `state` (_snapshot, taken now if missing), or None if there is nothing to show. Without Qt:
+        called in the preview thread.
+        """
         state = state or self._snapshot()
         if state.source_small is None:
             return None
@@ -452,8 +462,7 @@ class SeparationController(QObject):
 
     @staticmethod
     def _simulation(engraved, color, pw, ph, state):
-        """Rétroéclairage : fraction de verre dégagé (0 = gravé = la lumière
-        passe), dans le sens de lecture."""
+        """Backlighting: fraction of cleared glass (0 = engraved = light passes), in reading direction."""
         grav = Image.fromarray(engraved).resize((pw, ph), Image.BOX)
         lum = (255.0 - np.asarray(grav, dtype=np.float32)) / 255.0
         if state.mirror_h:
@@ -471,8 +480,7 @@ class SeparationController(QObject):
 
     @staticmethod
     def _original_with_crop(state):
-        """Image source entière ; hors de la zone gravée, elle est assombrie
-        et la zone est cernée d'un cadre rouge."""
+        """Whole source image; outside the engraved area, it is darkened and the area is surrounded by a red frame."""
         prev = state.source_small.copy()
         prev.thumbnail((PREVIEW_MAX, PREVIEW_MAX))
         framing, zoom, ox, oy = state.frame
@@ -488,9 +496,9 @@ class SeparationController(QObject):
         return dark
 
     def _color_data(self, pw, ph, state):
-        """Calque couleur de l'aperçu, mis en cache : il ne dépend ni du
-        tramage ni des réglages de l'image du canevas, seulement de
-        l'image, du cadrage, de la saturation et de la clarté."""
+        """Colour layer of the preview, cached: it depends neither on the dithering nor on the settings of the
+        canvas image, only on the image, framing, saturation and lightness.
+        """
         key = (state.version, pw, ph, state.frame, state.saturation, state.lightness)
         cache = self._color_cache
         if cache is None or cache["key"] != key:
@@ -503,8 +511,9 @@ class SeparationController(QObject):
     # -- grille de test de l'engraissement
 
     def request_gain_test(self, start):
-        """Grille de test de l'engraissement : `start()` la génère dans « Graver ». Un G-Code y est déjà
-        affiché : on demande d'abord s'il faut le remplacer. Renvoie ce que rend `start`, ou False."""
+        """Dot gain test grid: `start()` generates it in "Graver". A G-Code is already shown there: ask first
+        whether it must be replaced. Return what `start` returns, or False.
+        """
         if self._current_gcode().strip() and not self.dialogs.confirm(tr("sep.gain_test_title"),
                                                                        tr("sep.gain_test_replace")):
             return False
@@ -513,9 +522,10 @@ class SeparationController(QObject):
     # -- export
 
     def export_files(self):
-        """Demande un dossier, puis (après accord si des fichiers d'un export précédent y sont) y exporte les
-        calques dans un fil à part, avec un message à la fin. Rien n'est fait tant que le calque noir n'est pas
-        prêt."""
+        """Ask for a folder, then (after agreement if files of a previous export are there) export the layers into
+        it in a separate thread, with a message at the end. Nothing is done as long as the black layer is not
+        ready.
+        """
         if self._export_worker.busy():
             return
         task = self._engraved_task()
@@ -553,10 +563,10 @@ class SeparationController(QObject):
         self.dialogs.info(tr("sep.export_complete"), msg)
 
     def export(self, folder, engraved, state=None):
-        """Écrit dans `folder` le calque noir (tel que reçu par le laser), le
-        calque couleur (PNG à la résolution d'impression) et son PDF à
-        l'échelle 1:1. Renvoie (fichiers écrits, PDF écrit ?). Lève une
-        exception en cas d'erreur d'écriture. Sans Qt : appelée dans le fil de l'export."""
+        """Write into `folder` the black layer (as received by the laser), the colour layer (PNG at print
+        resolution) and its PDF at 1:1 scale. Return (files written, PDF written?). Raises an exception on a
+        write error. Without Qt: called in the export thread.
+        """
         state = state or self._snapshot()
         f_engrave, f_color, f_pdf = export_paths(folder, state.path)
         w_mm, h_mm = state.plate_w, state.plate_h

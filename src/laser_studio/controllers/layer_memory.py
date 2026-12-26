@@ -1,6 +1,6 @@
-"""Mémoire des calques par machine : réglages (vitesse, puissance,
-passes...) enregistrés dans chaque profil machine et réappliqués au modèle
-des calques (models/layers.py)."""
+"""Memory of the layers per machine: settings (speed, power, passes...) saved in each machine profile and applied
+again to the layers model (models/layers.py).
+"""
 
 from laser_studio.models.layers import validated_settings
 
@@ -35,24 +35,21 @@ LAYER_SETTING_CASTS = (
 
 
 def settings_from(source, defaults=None):
-    """Réglages de LAYER_SETTING_CASTS présents dans `source`, convertis dans
-    leur type (voir models.layers.validated_settings)."""
+    """Settings of LAYER_SETTING_CASTS present in `source`, converted to their type (see
+    models.layers.validated_settings).
+    """
     keys = {key for key, _cast in LAYER_SETTING_CASTS}
     return validated_settings({k: v for k, v in source.items() if k in keys}, defaults)
 
 
 def apply_saved_layers(layer_manager, saved_layers, full=False):
-    """Applique les calques mémorisés dans un profil machine. Renvoie True
-    s'il y en avait (False : rien n'a changé).
+    """Apply the layers remembered in a machine profile. Return True if there were any (False: nothing changed).
 
-    full=True (démarrage) : remplace entièrement la liste des calques
-    (LayersModel.load_list, qui remplace les valeurs corrompues).
-    full=False (changement de machine en cours de session) : ne reprend que
-    les réglages, appliqués aux calques existants, retrouvés par
-    identifiant puis, à défaut, par position. Les calques ne sont ni
-    ajoutés, ni supprimés, ni renommés : sinon des objets du canevas
-    perdraient leur calque et ne seraient plus gravés. Un profil sans
-    calques mémorisés (ancien profil) ne change rien.
+    full=True (startup): replaces the list of layers entirely (LayersModel.load_list, which replaces corrupted
+    values). full=False (machine change during the session): only takes the settings back, applied to the
+    existing layers, found by identifier then, failing that, by position. Layers are neither added, removed nor
+    renamed: otherwise canvas objects would lose their layer and would no longer be engraved. A profile without
+    remembered layers (old profile) changes nothing.
     """
     if not saved_layers or not isinstance(saved_layers, list):
         return False

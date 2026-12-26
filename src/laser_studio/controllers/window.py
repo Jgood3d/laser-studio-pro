@@ -1,14 +1,14 @@
-"""Contrôleur de la fenêtre : les actions qui touchent plusieurs parties de la fenêtre à la fois.
+"""Controller of the window: the actions which touch several parts of the window at once.
 
     controller = WindowController(window, forms=WindowForms(window), dialogs=dialogs, actions=app_actions, ...)
 
-Thème, langue, aide, historique des gravures, Stencil Studio, caméra (fond de l'éditeur vectoriel),
-fenêtres de réglages, matrice de test, résolution du job qui suit la focale.
+Theme, language, help, engraving history, Stencil Studio, camera (background of the vector editor), settings
+windows, test matrix, job resolution following the focal.
 
-Il reçoit à sa création ce dont il se sert (modèles, contrôleurs, pages) : la fenêtre le crée une fois
-construites toutes ses parties, et branche elle-même le menu et la barre d'outils sur ces parties
-(FullLaserStudio._connect_app_actions). `parent` (la fenêtre) ne sert que de parent Qt aux fenêtres
-qu'il fait ouvrir. Il ne construit aucune fenêtre : `forms` (ui/app/window_forms.py) les ouvre pour lui.
+It receives at creation what it uses (models, controllers, pages): the window creates it once all its parts are
+built, and connects the menu and toolbar to these parts itself (FullLaserStudio._connect_app_actions). `parent`
+(the window) only serves as Qt parent of the windows it has opened. It builds no window: `forms`
+(ui/app/window_forms.py) opens them for it.
 """
 
 from types import SimpleNamespace
@@ -30,13 +30,12 @@ SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "camera", "compagnon"
 
 
 class WindowController(QObject):
-    """`forms` : WindowForms ; `dialogs` : UserDialogs ; `actions` : AppActions (thème, langue cochés) ;
-    `tabs` : MainTabs ; `machine` : MachineConfig ; `job` : JobController ;
-    `job_history` : JobHistory ; `vector` : éditeur vectoriel (`controller`, `canvas`, `tab`) ;
-    `pages` : pages et onglets (`machine_params`, `test_matrix`, `matrix_image`, `layers`,
-    `preview`) ; `settings_pages` : {kind: (page, clé du titre)} des fenêtres de réglages ;
-    `main_tabs` : {nom: onglet} que le menu Outils peut demander ; `compagnon` : CompagnonController (caméras des
-    Compagnons)."""
+    """`forms`: WindowForms; `dialogs`: UserDialogs; `actions`: AppActions (ticked theme, language); `tabs`:
+    MainTabs; `machine`: MachineConfig; `job`: JobController; `job_history`: JobHistory; `vector`: vector editor
+    (`controller`, `canvas`, `tab`); `pages`: pages and tabs (`machine_params`, `test_matrix`, `matrix_image`,
+    `layers`, `preview`); `settings_pages`: {kind: (page, title key)} of the settings windows; `main_tabs`:
+    {name: tab} which the Tools menu may ask for; `compagnon`: CompagnonController (cameras of the Compagnons).
+    """
 
     def __init__(self, parent=None, *, forms, dialogs, actions=None, tabs=None, machine=None, job=None,
                  job_history=None, vector=None, pages=None, settings_pages=None, main_tabs=None,
@@ -61,8 +60,9 @@ class WindowController(QObject):
         self.stencil_studio = None
 
     def stencil(self):
-        """Contrôleur de Stencil Studio, créé à la première demande. Ses exports SVG / DXF arrivent
-        dans l'éditeur vectoriel, rangés dans les calques (VectorImporter.import_stencil_export)."""
+        """Controller of Stencil Studio, created at the first request. Its SVG / DXF exports arrive in the vector
+        editor, stored into the layers (VectorImporter.import_stencil_export).
+        """
         if self.stencil_studio is None:
             self.stencil_studio = StencilStudioController(
                 self.window, theme=lambda: page_colors(current_theme_name()), language=get_current_language(),
@@ -71,9 +71,9 @@ class WindowController(QObject):
         return self.stencil_studio
 
     def change_theme(self, theme_name):
-        """Bascule de thème à la volée et mémorise le code.
+        """Switch theme on the fly and remember the code.
 
-        Codes possibles : dark, light, dusk, warm.
+        Possible codes: dark, light, dusk, warm.
         """
         theme_name = normalize_theme_name(theme_name)
         ui_preferences().set("app_theme", theme_name)
@@ -85,29 +85,30 @@ class WindowController(QObject):
             self.stencil_studio.set_theme(page_colors(theme_name))
 
     def select_language(self, lang_code):
-        """Langue choisie dans le menu : appliquée au prochain démarrage."""
+        """Language chosen in the menu: applied at the next startup."""
         set_language(lang_code)
         self.actions.set_language(lang_code)
         self.dialogs.info(tr("menu.language.restart_title"), tr("menu.language.restart_body"))
 
     def show_documentation(self, page=HELP_HOME):
-        """Ouvre la documentation en ligne sur `page` (lien relatif au site), dans le navigateur."""
+        """Open the online documentation on `page` (link relative to the site), in the browser."""
         self.forms.help(page)
 
     def show_main_tab(self, name):
-        """Affiche l'onglet central inscrit sous `name` (envoyé par le menu Outils) ; nom inconnu : rien."""
+        """Show the central tab registered under `name` (sent by the Tools menu); unknown name: nothing."""
         tab = self._main_tabs.get(name)
         if tab is not None:
             self.tabs.show(tab)
 
     def run_in_vector_editor(self, command):
-        """Affiche l'onglet « Graver une image vectorielle », puis lance
-        `command` (import SVG / DXF, générateur de boîte, puzzle, boule de Noël)."""
+        """Show the "Graver une image vectorielle" (engrave a vector image) tab, then launch `command` (SVG / DXF
+        import, box, puzzle, Christmas bauble generator).
+        """
         self.tabs.show(self.vector.tab)
         command()
 
     def camera_controller(self):
-        """Le contrôleur Caméra (créé une fois), branché sur le fond de l'éditeur vectoriel."""
+        """The Camera controller (created once), connected to the background of the vector editor."""
         # Importé ici : OpenCV n'est chargé qu'à la première utilisation.
         from laser_studio.controllers.camera import CameraController
 
@@ -128,13 +129,13 @@ class WindowController(QObject):
         return self.camera
 
     def show_job_history(self):
-        """Fenêtre « Historique des gravures » (non modale, une seule à la fois)."""
+        """"Historique des gravures" (engraving history) window (not modal, only one at a time)."""
         history, dialogs = self.job_history, self.dialogs
         self.forms.job_history(history, on_export=lambda: export_history(history, dialogs),
                                on_clear=lambda: clear_history(history, dialogs))
 
     def open_camera_live(self):
-        """Vue caméra en direct de la caméra active (fenêtre non modale)."""
+        """Live camera view of the active camera (not modal window)."""
         from laser_studio.controllers.camera_live import CameraLiveFeed     # OpenCV : chargé à la demande
 
         if self._camera_live is None:
@@ -142,9 +143,10 @@ class WindowController(QObject):
         self.forms.camera_live(self._camera_live)
 
     def refresh_camera_background(self):
-        """Capture la caméra et met l'image en fond de l'éditeur vectoriel, avec l'épaisseur et la correction de
-        décalage réglées (voir camera_background_settings) : aucune question. Renvoie True si l'image est posée
-        (False si la caméra n'est pas prête)."""
+        """Capture the camera and put the image as background of the vector editor, with the thickness and offset
+        correction set (see camera_background_settings): no question. Return True if the image is laid (False if
+        the camera is not ready).
+        """
         camera = self.camera_controller()
         profile = camera.profile
         if profile is None or not profile.is_ready:
@@ -154,17 +156,19 @@ class WindowController(QObject):
             return self._camera_background_posted(camera, camera.refresh_overlay())
 
     def _camera_background_posted(self, camera, posted):
-        """Après un fond posé : réglages appliqués dans le menu Affichage, et le message de la pose (épaisseur,
-        décalage corrigé) dans la barre d'état, pour voir que la correction est bien prise en compte."""
+        """After a background is laid: settings applied in the View menu, and the message of the laying (thickness,
+        corrected offset) in the status bar, to see that the correction is taken into account.
+        """
         if posted:
             self.vector.tab.set_camera_correction(camera.overlay_summary())
             self.dialogs.notify(camera.last_overlay_status)
         return bool(posted)
 
     def camera_background_settings(self):
-        """« Réglages du fond caméra » : épaisseur de l'objet, correction du décalage X / Y et préréglages par
-        épaisseur, mémorisés ; puis le fond est actualisé pour voir l'effet. Renvoie True si l'image est posée
-        (False si annulé)."""
+        """"Réglages du fond caméra" (camera background settings): thickness of the object, correction of the X / Y
+        offset and presets per thickness, remembered; then the background is refreshed to see the effect. Return
+        True if the image is laid (False if cancelled).
+        """
         camera = self.camera_controller()
         profile = camera.profile
         if profile is None or not profile.is_ready:
@@ -185,7 +189,7 @@ class WindowController(QObject):
         return self._camera_background_posted(camera, posted)
 
     def set_camera_background_enabled(self, enabled):
-        """Interrupteur « Fond caméra » de l'éditeur vectoriel : capture et affiche, ou retire l'image."""
+        """"Fond caméra" (camera background) switch of the vector editor: capture and show, or remove the image."""
         if enabled:
             if not self.refresh_camera_background():
                 # Pas de caméra prête : l'interrupteur revient sur « éteint ».
@@ -194,19 +198,20 @@ class WindowController(QObject):
             self.camera.clear_overlay()
 
     def refresh_camera_clicked(self):
-        """Bouton « Actualiser l'image » : recapture, et allume l'interrupteur si l'image est posée."""
+        """"Actualiser l'image" (refresh the image) button: capture again, and switch on if the image is laid."""
         if self.refresh_camera_background():
             self.vector.tab.show_camera_background(True)
 
     def camera_settings_clicked(self):
-        """« Réglages du fond caméra… » : épaisseur et décalage, puis le fond est actualisé et affiché."""
+        """"Réglages du fond caméra…": thickness and offset, then the background is refreshed and shown."""
         if self.camera_background_settings():
             self.vector.tab.show_camera_background(True)
 
     def show_settings_window(self, kind):
-        """Ouvre (ou ramène au premier plan) une fenêtre de réglages : « Paramètres » sur la page « Paramètres
-        du graveur » (kind="machine_params") ou « Configuration GRBL » (kind="grbl"), ou la « Matrice de test »
-        (kind="test_matrix"), un outil dans sa propre fenêtre. Créée à la première demande, puis réutilisée."""
+        """Open (or bring to the front) a settings window: "Settings" on the "Engraver settings" page
+        (kind="machine_params") or "GRBL Configuration" (kind="grbl"), or the "Test Matrix" (kind="test_matrix"),
+        a tool in its own window. Created at the first request, then reused.
+        """
         if kind not in self.settings_pages:
             return                     # page pas (encore) construite
         if kind in SETTINGS_CATEGORIES:
@@ -220,9 +225,9 @@ class WindowController(QObject):
     # -- matrice de test
 
     def generate_test_matrix_and_show(self):
-        """Génère la matrice de test, puis ferme sa fenêtre et affiche
-        l'aperçu 2D, où le G-Code apparaît. En cas d'erreur, la fenêtre
-        reste ouverte pour corriger les réglages."""
+        """Generate the test matrix, then close its window and show the 2D preview, where the G-Code appears. On
+        error, the window stays open to correct the settings.
+        """
         # Lignes/mm toujours identiques à celles du job.
         self.sync_matrix_lines_mm()
         page = self.pages.test_matrix
@@ -237,21 +242,21 @@ class WindowController(QObject):
             self.window.activateWindow()
 
     def sync_matrix_lines_mm(self):
-        """Lignes/mm par défaut des images reportées dans la matrice de test
-        gravure : le test est fait avec la même densité de lignes que la
-        gravure réelle."""
+        """Default lines/mm of the images carried over into the engraving test matrix: the test is made with the
+        same line density as the real engraving.
+        """
         self.pages.test_matrix.set_lines_mm(self.placement.lines_mm)
 
     # -- focale du laser
 
     def machine_focal_changed(self, focal):
-        """La focale est une caractéristique physique du laser : tout changement dans les Paramètres Machine
-        recale la résolution par défaut des images et la qualité du pas de remplissage des calques."""
+        """The focal is a physical characteristic of the laser: any change in the Machine Settings readjusts the
+        default resolution of images and the quality of the fill step of the layers.
+        """
         self.placement.follow_focal(focal)
         self.pages.layers.refresh_focal_quality()
 
     def goto_focal_settings(self):
-        """Ouvre les Paramètres Machine sur le champ de focale (bouton de la
-        résolution d'une image)."""
+        """Open the Machine Settings on the focal field (button of the resolution of an image)."""
         self.show_settings_window("machine_params")
         self.pages.machine_params.focal_spin.setFocus()
