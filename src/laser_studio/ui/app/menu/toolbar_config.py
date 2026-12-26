@@ -9,22 +9,22 @@ from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
 
-# Clé QSettings (UIConfig).
+# QSettings key (UIConfig).
 PREF_KEY = "toolbar/actions"
 
-# Identifiant réservé pour un séparateur dans la barre.
+# Identifier reserved for a separator in the bar.
 SEPARATOR = "separator"
 
-# Barre par défaut, réduite : elle tient dans la rangée de l'en-tête. Le plein écran s'ajoute de lui-même à droite
-# (AppToolBar.rebuild) ; tout le reste est dans les menus et la recherche (F3).
+# Default bar, reduced: it fits in the header row. Full screen adds itself on the right
+# (AppToolBar.rebuild); everything else is in the menus and the search (F3).
 DEFAULT_ACTIONS = (
     "open_project",
     "estimate",
     "camera_live",
 )
 
-# Ancienne barre par défaut (jusqu'à la 3.0.6) : enregistrée telle quelle, elle n'a pas été choisie par
-# l'utilisateur et laisse place à la barre réduite ; toute autre liste enregistrée est gardée.
+# Old default bar (up to 3.0.6): saved as is, it was not chosen by
+# the user and gives way to the reduced bar; any other saved list is kept.
 OLD_DEFAULT_ACTIONS = (
     "quit",
     SEPARATOR,
@@ -44,9 +44,9 @@ OLD_DEFAULT_ACTIONS = (
     "fullscreen",
 )
 
-# Actions proposées à l'utilisateur, groupées par menu (ordre d'affichage).
-# Chaque entrée : (id, clé de traduction du libellé).
-# L'icône est lue sur la QAction correspondante au moment de l'affichage.
+# Actions offered to the user, grouped by menu (display order).
+# Each entry: (id, translation key of the label).
+# The icon is read from the matching QAction at display time.
 CATALOG = (
     ("file", "menu.file", (
         ("quit", "menu.file.quit"),
@@ -79,7 +79,7 @@ CATALOG = (
     )),
 )
 
-# Ensemble de tous les identifiants d'actions valides (hors séparateur).
+# Set of all valid action identifiers (excluding the separator).
 KNOWN_ACTION_IDS = frozenset(
     action_id
     for _group, _title, actions in CATALOG

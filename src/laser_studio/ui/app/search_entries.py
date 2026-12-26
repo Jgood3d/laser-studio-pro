@@ -73,7 +73,7 @@ class SearchEntries:
 
     def __init__(self, window):
         self.window = window
-        self._state = None                # état de l'éditeur, lu une seule fois pendant le relevé
+        self._state = None                # state of the editor, read once during the survey
 
     def all(self):
         """All entries, with the reason for those which are impossible right now.
@@ -87,7 +87,7 @@ class SearchEntries:
             for entry in entries:
                 entry.reason = entry.why()
         finally:
-            self._state = None            # au moment de lancer, l'état est relu
+            self._state = None            # at launch time, the state is read again
         return entries
 
     def _editor_state(self):
@@ -97,7 +97,7 @@ class SearchEntries:
         return [*self._steps(), *self._menus(), *self._app_actions(), *self._editor(), *self._configure(),
                 *self._machine(), *self._preview(), *self._settings()]
 
-    # -- aides
+    # -- helpers
 
     @staticmethod
     def _action(action, place, name=None, before=None, disabled="unavailable"):
@@ -129,7 +129,7 @@ class SearchEntries:
     def _show_graver(self):
         self.window.tabs.show(self.window.tab_vector_2d)
 
-    # -- fenêtre
+    # -- window
 
     def _steps(self):
         """The steps of the header (and the open tabs), then the pages of the bottom panel."""
@@ -139,7 +139,7 @@ class SearchEntries:
                 tab = view.widget(index)
                 yield Entry(view.tabText(index), tr("search.place.steps"), lambda tab=tab: tabs.show(tab), source=tab)
         for index, key in enumerate(panel.keys):
-            if key != "queue":                                       # déjà l'action « File d'attente »
+            if key != "queue":                                       # already the "File d'attente" (queue) action
                 yield Entry(panel.bar.tabText(index), path(tr("ui.tab_2d_preview"), tr("menu.view.bottom_panel")),
                             lambda key=key: tabs.show_bottom_page(key))
 
@@ -154,11 +154,11 @@ class SearchEntries:
                 yield from self._menu(action.menu(), [*places, action.menu().title()])
             elif action.isSeparator() or action in (actions.version, actions.search) \
                     or action.text() == tr("project.no_recent"):
-                continue                                             # rien à lancer
+                continue                                             # nothing to run
             elif action in self._graver_targets():
                 yield self._show_machine(clean(action.text()), path(*places), self._graver_targets()[action], action)
             else:
-                # Dans un sous-menu, l'entrée seule (« .gcode ») ne dit pas ce qu'elle fait.
+                # In a submenu, the entry alone (".gcode") does not say what it does.
                 disabled = "unavailable"
                 if action in actions.gcode_export_actions.values():
                     disabled = "no_gcode"
@@ -183,7 +183,7 @@ class SearchEntries:
             elif action in actions.image_actions:
                 yield self._action(action, tr("search.place.image_tabs"), disabled="no_tab_image")
             else:
-                # Absente de la barre : la page où on peut l'y remettre.
+                # Not in the bar: the page where it can be put back.
                 yield self._action(action, tr("settings.toolbar") if action in toolbar
                                    else path(tr("menu.settings"), tr("settings.toolbar")))
 
@@ -193,7 +193,7 @@ class SearchEntries:
             if action.menu() is not None:
                 yield from self._menu_actions(action.menu())
 
-    # -- « Préparer »
+    # -- "Préparer" (prepare)
 
     def _editor(self):
         tab, canvas = self.window.tab_vector_editor, self.window.vector_canvas
@@ -241,15 +241,15 @@ class SearchEntries:
         canvas = self.window.vector_canvas
         return canvas.scene_to_mm(canvas.mapToScene(canvas.viewport().rect().center()))
 
-    # -- « Configurer »
+    # -- "Configurer" (configure)
 
     def _configure(self):
         tab = self.window.layers_tab
         for action in tab.findChildren(QAction):
-            if action.text() and not action.isCheckable():            # cochable : « afficher la barre » de Qt
+            if action.text() and not action.isCheckable():            # checkable: Qt's "show the bar"
                 yield self._action(action, tr("tab.layers"), before=lambda: self.window.tabs.show(tab))
 
-    # -- « Graver »
+    # -- "Graver" (engrave)
 
     def _graver_targets(self):
         """Commands of the Job menu which move the engraver or switch the laser on -> the button to show."""
@@ -269,12 +269,12 @@ class SearchEntries:
             else:
                 self.window.tabs.show_bottom_page("machine")
             highlight(button)
-            # L'onglet quitté a pu laisser le clavier à un bouton de « Graver » : Espace l'actionnerait.
+            # The tab left may have left the keyboard on a "Graver" button: Space would press it.
             if self.window.focusWidget() is not None:
                 self.window.focusWidget().clearFocus()
 
         shortcut = _shortcut(action) if action else ""
-        # Le bloc de lancement dit lui-même ce qui manque : toujours possible de le montrer.
+        # The launch block says itself what is missing: showing it is always possible.
         return Entry(name, place, run, shortcut, (lambda: "") if launch else lambda: self._machine_reason(button),
                      shows=True, source=action or button)
 
@@ -291,17 +291,17 @@ class SearchEntries:
         panel = self.window.machine_panel
         connection, jog, jobs = panel.connection_panel, panel.jog_panel, panel.job_actions_panel
         pause, resume, _reset, stop = jog.realtime_commands.realtime_buttons
-        # Déjà au menu Job, ou sans objet ici (flèches : le cadre entier ; « Envoyer » : une commande à taper).
+        # Already in the Job menu, or pointless here (arrows: the whole frame; "Envoyer": a command to type).
         known = {pause, resume, stop, jog.send_button, jobs.buttons["frame"], jobs.buttons["frame_contour"],
                  *jog.jog_buttons, *connection.console.findChildren(QAbstractButton)}
-        # Ne déplacent rien et n'allument rien : lancés directement.
+        # Move nothing and light nothing: run directly.
         direct = {connection.connect_button, connection.refresh_button, connection.help_button,
                   jobs.buttons["macros"]}
         for button in panel.findChildren(QAbstractButton):
             if button in known:
                 continue
             place = path(tr("ui.tab_2d_preview"), tr("panel.machine"))
-            # Le texte du bouton d'une macro est raccourci : son infobulle commence par le nom entier.
+            # The text of a macro button is shortened: its tooltip starts with the whole name.
             name = button.toolTip().split("\n")[0] if button in jobs.macro_buttons else button_name(button)
             if button in direct:
                 yield Entry(name, place, lambda button=button: (self.window.tabs.show_bottom_page("machine"),
@@ -320,7 +320,7 @@ class SearchEntries:
                 yield self._action(action, tr("ui.tab_2d_preview"), name, before=self._show_graver)
         yield from self._fields(tab.side_panel, tr("ui.tab_2d_preview"), self._show_graver)
 
-    # -- réglages
+    # -- settings
 
     def _settings(self):
         controller = self.window.window_controller
@@ -330,7 +330,7 @@ class SearchEntries:
             if kind in SETTINGS_CATEGORIES:
                 yield Entry(tr(title), tr("menu.settings"), show, kind=SETTING, source=kind)
                 yield from self._fields(page, path(tr("menu.settings"), tr(title)), show)
-            else:                                                     # matrice de test : sa fenêtre est au menu Outils
+            else:                                                     # test matrix: its window is in "Outils"
                 yield from self._fields(page, path(tr("menu.tools"), tr(title)), show)
 
     @staticmethod

@@ -17,9 +17,9 @@ from laser_studio.i18n import tr
 from laser_studio.ui.widgets import FullscreenWindow
 from laser_studio.ui.app.header import ENGRAVING
 
-# Hauteur de fenêtre (px) sous laquelle le panneau du bas n'est pas déplié d'office à la première visite de
-# « Graver » : sur un petit écran, il prendrait la moitié de l'aperçu. Il s'ouvre toujours pour une alarme, une
-# gravure lancée ou un clic sur la pastille du graveur (show_bottom_page).
+# Window height (px) below which the bottom panel is not unfolded automatically on the first visit of
+# "Graver": on a small screen, it would take half of the preview. It still opens for an alarm, a
+# started engraving or a click on the engraver badge (show_bottom_page).
 BOTTOM_PANEL_MIN_WINDOW_HEIGHT = 850
 
 
@@ -45,13 +45,13 @@ class MainTabs(QObject):
         self._recenter_vector_editor = recenter_vector_editor
         self.png2svg = png2svg
         self._closable = ()
-        self._removable = {}               # onglet -> on_close() : vrai si l'onglet peut être retiré
-        self._header = None                # AppHeader : les étapes en boutons, à la place de la barre d'onglets
-        self._bottom_tab = None            # seul onglet sous lequel le panneau du bas apparaît (None : tous)
-        self._bottom_unfolded = False      # déplié la première fois que « Graver » s'affiche
+        self._removable = {}               # tab -> on_close(): true if the tab can be removed
+        self._header = None                # AppHeader: the steps as buttons, instead of the tab bar
+        self._bottom_tab = None            # only tab under which the bottom panel appears (None: all)
+        self._bottom_unfolded = False      # unfolded the first time "Graver" is shown
         view.tabCloseRequested.connect(self._close_tab)
 
-    # -- panneau du bas, sous un seul onglet
+    # -- bottom panel, under a single tab
 
     def keep_bottom_panel_on(self, tab):
         """The bottom panel (engraver, G-Code, queue) only appears under the tab `tab` ("Graver").
@@ -67,7 +67,7 @@ class MainTabs(QObject):
         shown = self.view.currentWidget() is self._bottom_tab
         self.bottom_panel.setVisible(shown)
         if shown and not self._bottom_unfolded:
-            # Déplié par défaut, mais seulement une fois affiché : sa hauteur se règle sur celle de la fenêtre.
+            # Unfolded by default, but only once shown: its height adapts to that of the window.
             self._bottom_unfolded = True
             if self.window.height() >= BOTTOM_PANEL_MIN_WINDOW_HEIGHT:
                 self.bottom_panel.set_collapsed(False)
@@ -94,7 +94,7 @@ class MainTabs(QObject):
             shown = True
         self.bottom_panel.set_collapsed(not shown)
 
-    # -- étapes en boutons (en-tête de la fenêtre)
+    # -- steps as buttons (window header)
 
     def bind_header(self, header):
         """Replace the tab bar with the buttons of `header` (AppHeader): one per shown tab, with a cross for
@@ -115,14 +115,14 @@ class MainTabs(QObject):
         if self._header is None:
             return
         view = self.view
-        # Fermable : True (outil), ENGRAVING (onglet de gravure, ajouté par add_removable), False (étape).
+        # Closable: True (tool), ENGRAVING (engraving tab, added by add_removable), False (step).
         steps = [(view.widget(i), view.tabText(i),
                   ENGRAVING if view.widget(i) in self._removable else view.widget(i) in self._closable)
                  for i in range(view.count()) if view.isTabVisible(i)]
-        steps.sort(key=lambda step: bool(step[2]))    # les étapes d'abord, puis les onglets ouverts en cours de route
+        steps.sort(key=lambda step: bool(step[2]))    # the steps first, then the tabs opened along the way
         self._header.set_steps(steps, view.currentWidget())
 
-    # -- onglets fermables (ouverts depuis le menu Outils)
+    # -- closable tabs (opened from the "Outils" menu)
 
     def set_closable(self, tabs):
         """Closing cross (as in VS Code) on the tabs `tabs` only; closing a tab hides it, the Tools menu reopens it
@@ -154,7 +154,7 @@ class MainTabs(QObject):
             widget.deleteLater()
         self._refresh_header()
 
-    # -- onglets ajoutés en cours de route (suivi d'une gravure)
+    # -- tabs added along the way (engraving follow-up)
 
     def close(self, tab):
         """Close `tab` as its cross does (on_close of add_removable decides); True if it is removed.
@@ -197,7 +197,7 @@ class MainTabs(QObject):
             self.view.setTabText(index, title)
             self._refresh_header()
 
-    # -- afficher un onglet
+    # -- show a tab
 
     def show(self, tab):
         """Show the tab `tab`, made visible if it was hidden. If it is open in full screen (taken out of the tabs),
@@ -215,7 +215,7 @@ class MainTabs(QObject):
             tab.window().raise_()
             tab.window().activateWindow()
 
-    # -- plein écran
+    # -- full screen
 
     def toggle_current_fullscreen(self):
         """Full screen of the displayed tab ("Full screen" button of the toolbar, F11).
@@ -274,12 +274,12 @@ class MainTabs(QObject):
         tab = self.vector_editor
         idx = self.view.indexOf(tab)
         if idx == -1:
-            return  # déjà sorti (fenêtre plein écran probablement déjà ouverte)
+            return  # already out (full screen window probably already open)
 
         dialog = QDialog(self.window)
-        # Fenêtre indépendante à part entière (pas une simple boîte de
-        # dialogue) : ça lui donne les boutons minimiser/agrandir/fermer
-        # standards de Windows et un vrai comportement plein écran.
+        # A fully independent window (not a mere dialog
+        # box): it gives it the standard minimise/maximise/close
+        # buttons of Windows and a true full screen behaviour.
         dialog.setWindowFlags(Qt.WindowType.Window)
         dialog.setWindowTitle(tr("vector.fullscreen_title"))
 
@@ -287,7 +287,7 @@ class MainTabs(QObject):
         dlg_layout.setContentsMargins(4, 4, 4, 4)
 
         btn_close_fullscreen = QPushButton(tr("vector.close_fullscreen"))
-        btn_close_fullscreen.setProperty("role", "primary")       # couleurs du thème (theme.py)
+        btn_close_fullscreen.setProperty("role", "primary")       # theme colours (theme.py)
         btn_close_fullscreen.clicked.connect(dialog.close)
         dlg_layout.addWidget(btn_close_fullscreen)
 
@@ -306,10 +306,10 @@ class MainTabs(QObject):
         dialog.finished.connect(restore)
         dialog.show()
         dialog.setWindowState(Qt.WindowState.WindowMaximized)
-        # Recentre la vue sur le contenu une fois la fenêtre maximisée.
+        # Recentres the view on the content once the window is maximised.
         self._recenter_vector_editor()
 
-    # -- panneau du bas et séparateurs
+    # -- bottom panel and splitters
 
     def save_splitter_sizes(self, *_args):
         """Remember the position of the splitters.
@@ -324,7 +324,7 @@ class MainTabs(QObject):
             sizes = self.splitter.sizes()
         if sizes and all(v > 0 for v in sizes):
             prefs.set("center_v_splitter_sizes", sizes)
-        # Aperçu 2D / colonne de droite (position du job, statistiques) : un côté peut être replié.
+        # 2D preview / right column (job position, statistics): one side can be collapsed.
         sizes = self.preview_splitter.sizes()
         if sum(sizes) > 0:
             prefs.set("preview_2d_side_sizes", sizes)
@@ -332,7 +332,7 @@ class MainTabs(QObject):
     def load_splitter_sizes(self):
         """Restore the position of the splitters."""
         prefs = ui_preferences()
-        # Tailles de l'ancienne colonne de gauche, supprimée : plus utilisées.
+        # Sizes of the old left column, removed: no longer used.
         prefs.remove("main_splitter_sizes")
         prefs.remove("left_v_splitter_sizes")
         center_v_sizes = prefs.get("center_v_splitter_sizes")
@@ -345,7 +345,7 @@ class MainTabs(QObject):
                         self.splitter.setSizes(loaded_sizes)
             except (TypeError, ValueError):
                 pass
-        # Moitié / moitié d'une version précédente : remplacé par la colonne étroite par défaut.
+        # Half / half of a previous version: replaced by the narrow column by default.
         prefs.remove("preview_2d_splitter_sizes")
         preview_sizes = prefs.get("preview_2d_side_sizes")
         if preview_sizes:

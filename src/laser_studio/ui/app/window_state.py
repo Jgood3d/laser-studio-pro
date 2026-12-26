@@ -32,11 +32,11 @@ class WindowState(QObject):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        # > 0 : les changements de calques ne sont pas recopiés dans le matériau choisi (profil
-        # machine, projet ou matériau en cours d'application, voir store_layers_in_material).
+        # > 0: layer changes are not copied into the chosen material (machine
+        # profile, project or material being applied, see store_layers_in_material).
         self._material_autosave_pause = 0
 
-    # -- Matériau choisi : réglages en cours, recopie automatique des calques
+    # -- Chosen material: current settings, automatic copy of the layers
 
     def job_settings(self):
         """Current settings, in the format of a material (see MaterialsController): those of each layer, and the old
@@ -94,7 +94,7 @@ class WindowState(QObject):
             return
         w.materials.store_current_settings()
 
-    # -- Réglages machine : démarrage et fermeture
+    # -- Machine settings: startup and closing
 
     def save_machine_settings(self):
         """Remember the machine settings (profiles, dimensions, image resolution) to find them again at the next
@@ -115,8 +115,8 @@ class WindowState(QObject):
         w = self.window
         prefs = machine_preferences()
         w.machine.load_preferences(prefs.get)
-        # Comme à chaque validation de profil : les calques suivent la focale
-        # dès le démarrage.
+        # As on each profile validation: the layers follow the focal
+        # length from startup.
         w.layers_tab.link_all_to_focal()
 
         w.machines.load(
@@ -126,13 +126,13 @@ class WindowState(QObject):
              "h": w.machine.bed_h},
         )
 
-        # Résolution par défaut des images (matrice de test, relief, image sans résolution propre) : celle de la
-        # focale du laser.
+        # Default resolution of images (test matrix, relief, image without its own resolution): that of the
+        # focal of the laser.
         w.placement.follow_focal(w.machine.focal)
-        # À partir d'ici seulement, un changement de calque est mémorisé.
+        # Only from here on is a layer change stored.
         w.machines.persist_ready = True
 
-    # -- Profils machine : champs de la fenêtre (voir ProfileFields)
+    # -- Machine profiles: fields of the window (see ProfileFields)
 
     def capture_machine_profile(self):
         """Fields of a machine profile: Engraver settings and GRBL Configuration pages, job position, materials (a
@@ -159,13 +159,13 @@ class WindowState(QObject):
         with self.material_autosave_paused():
             for model in self._profile_models():
                 model.apply_profile(profile)
-            # Matériaux propres à cette machine (repli sur la base par défaut pour un profil
-            # enregistré avant cette liaison), et matériau choisi à sa dernière utilisation
-            # (sélectionné sans être appliqué).
+            # Materials specific to this machine (fallback on the default base for a profile
+            # saved before this link), and material chosen on its last use
+            # (selected without being applied).
             w.materials.model.set_materials(
                 dict(profile.get("materials_db", DEFAULT_MATERIALS_DB)),
                 current=profile.get("material"))
-            # Calques : ceux mémorisés dans le profil, déjà appliqués ; le matériau ne les écrase pas.
+            # Layers: those stored in the profile, already applied; the material does not overwrite them.
             material = w.materials.model.current_material()
             if material is not None:
                 self.apply_job_settings(material, layers=False)
@@ -204,7 +204,7 @@ class WindowState(QObject):
         with self.material_autosave_paused():
             if not apply_saved_layers(w.layer_manager, saved_layers, full):
                 return
-            # Les calques liés à la focale suivent la focale de CETTE machine.
+            # Layers linked to the focal length follow that of THIS machine.
             w.layers_tab.link_all_to_focal()
 
     def after_machine_profile_selected(self):
@@ -216,7 +216,7 @@ class WindowState(QObject):
         with self.material_autosave_paused():
             w.layers_tab.refresh_focal_quality()
 
-    # -- Projet : état de la fenêtre
+    # -- Project: state of the window
 
     def capture_project(self, deferred=False):
         """State of the project (for ProjectController): placement, machine, engraving and cutting, materials,
@@ -230,12 +230,12 @@ class WindowState(QObject):
             The pair (project dictionary, None), the second being the former separate image.
         """
         w = self.window
-        # Chaque modèle donne sa partie (to_project).
+        # Each model gives its part (to_project).
         data = {key: value for model in self._project_models() for key, value in model.to_project().items()}
         data.update({
             "materials_db": copy.deepcopy(w.materials.materials) if deferred else w.materials.materials,
             "material": w.materials.model.current or "",
-            "raw_image_b64": None,  # rempli par ProjectController
+            "raw_image_b64": None,  # filled by ProjectController
             "layers": w.layer_manager.to_list(),
             "vector_objects": w.vector_document.serialize(deferred),
             "vector_guides": [list(guide) for guide in w.vector_document.guides],
@@ -308,7 +308,7 @@ class WindowState(QObject):
         self._restore_settings(data)
         legacy = None
         if image is not None:
-            # Ancien projet : l'image de l'onglet « Graver une image », retiré, devient une image du canevas.
+            # Old project: the image of the "Graver une image" (engrave an image) tab, removed, becomes a canvas image.
             gray = np.asarray(image.convert("L"), dtype=np.uint8)
             legacy = legacy_image_object(
                 gray, w.job.image_frame_vector(), project_values(data), w.placement.lines_mm,
@@ -320,13 +320,13 @@ class WindowState(QObject):
     def _restore_settings(self, data):
         """Everything a project contains, except the objects of the drawing."""
         w = self.window
-        # Chaque modèle relit sa partie (load_project) ; une clé absente (ancien projet) prend sa valeur
-        # par défaut. Les calques sont rechargés plus bas : ils font foi sur la gravure d'image.
+        # Each model reads its part back (load_project); an absent key (old project) takes its default
+        # value. Layers are reloaded further down: they prevail on the image engraving.
         for model in self._project_models():
             model.load_project(data)
 
-        # Matériau du projet choisi (sans être appliqué : les calques du projet font foi) ; un ancien projet sans
-        # matériau garde le choix en cours s'il a ce profil.
+        # Material of the chosen project (without being applied: the project layers prevail); an old project without
+        # material keeps the current choice if it has this profile.
         if "materials_db" in data:
             w.materials.model.set_materials(data["materials_db"], current=data.get("material"))
 
