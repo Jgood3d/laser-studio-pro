@@ -60,6 +60,8 @@ Requires:       font(dancingscript)
 Provides:       bundled(font(dancingscript))
 %endif
 Requires:       hicolor-icon-theme
+# Qt's own strings (Yes / No / Cancel buttons of dialogs) in the interface language.
+Recommends:     qt6-qttranslations
 # AI subject detection in Stencil Studio is optional. Suggests rather than
 # Recommends: onnxruntime requires sympy, which recommends LaTeX and matplotlib
 # (more than 200 packages, about 1 GB installed).

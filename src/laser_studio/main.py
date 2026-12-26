@@ -60,6 +60,9 @@ def main():
     atexit.register(_quit_before_pyqt_cleanup)
     # Sous Linux, la fenêtre est rattachée à son fichier .desktop (icône du dock sous Wayland).
     app.setDesktopFileName(APP_ID)
+    # Boutons standard de Qt (Oui / Non des confirmations…) dans la langue de l'interface.
+    from laser_studio.i18n.language import install_qt_translator
+    install_qt_translator(app)
     # Projet passé par le système (double-clic sur un .lsp) : ouvert une fois la fenêtre prête.
     from laser_studio.ui.app.file_open import ProjectFileOpener
     project_opener = ProjectFileOpener(app)
