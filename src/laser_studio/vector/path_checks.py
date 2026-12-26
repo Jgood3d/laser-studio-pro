@@ -24,7 +24,15 @@ def _dist(a, b):
 
 
 def is_closed(poly, tol=CLOSE_TOL_MM):
-    """True if the path comes back to its starting point (within `tol` mm)."""
+    """True if the path comes back to its starting point (within `tol` mm).
+
+    Args:
+        poly: (x, y) points.
+        tol: distance in mm.
+
+    Returns:
+        True if closed.
+    """
     return len(poly) >= 3 and _dist(poly[0], poly[-1]) <= tol
 
 
@@ -70,6 +78,13 @@ def _same_shape(ring_a, ring_b, tol):
 def find_duplicates(polygons, tol=DUPLICATE_TOL_MM):
     """[(kept, duplicate), …]: indices in `polygons`. The first path of each series is kept, the following ones are
     its duplicates (never a duplicate of a duplicate: all point to the first).
+
+    Args:
+        polygons: lists of points.
+        tol: distance in mm.
+
+    Returns:
+        [(kept, duplicate), …].
     """
     n = len(polygons)
     if n < 2 or n > MAX_POLYGONS:
@@ -94,7 +109,15 @@ def find_duplicates(polygons, tol=DUPLICATE_TOL_MM):
 
 
 def unique_polygons(polygons, tol=DUPLICATE_TOL_MM):
-    """The paths without their duplicates (the first of each series remains, order is preserved)."""
+    """The paths without their duplicates (the first of each series remains, order is preserved).
+
+    Args:
+        polygons: lists of points.
+        tol: distance in mm.
+
+    Returns:
+        The paths without duplicates.
+    """
     drop = {duplicate for _kept, duplicate in find_duplicates(polygons, tol)}
     return [p for i, p in enumerate(polygons) if i not in drop]
 
@@ -102,6 +125,14 @@ def unique_polygons(polygons, tol=DUPLICATE_TOL_MM):
 def find_nearly_closed(polygons, max_gap=MAX_GAP_MM, close_tol=CLOSE_TOL_MM):
     """[(index, gap in mm), …] of the open paths of at least 3 points whose two ends are more than `close_tol` and
     at most `max_gap` mm apart.
+
+    Args:
+        polygons: lists of points.
+        max_gap: largest gap in mm.
+        close_tol: gap of a closed path.
+
+    Returns:
+        [(index, gap), …].
     """
     found = []
     for i, poly in enumerate(polygons):
@@ -117,6 +148,14 @@ def path_issues(layers_data, tol=DUPLICATE_TOL_MM, max_gap=MAX_GAP_MM):
     """Check each layer of `layers_data` (`{id: {"layer": {...}, "polygons": [...]}}`): `[{"id", "name",
     "duplicates": number of duplicate paths, "nearly_closed": number of almost closed paths}]` for the
     problematic layers only.
+
+    Args:
+        layers_data: {id: {"layer", "polygons"}}.
+        tol: duplicate tolerance.
+        max_gap: largest gap.
+
+    Returns:
+        One dictionary per problematic layer.
     """
     issues = []
     for layer_id, data in layers_data.items():
@@ -133,6 +172,13 @@ def remove_duplicates(layers_data, tol=DUPLICATE_TOL_MM):
     """Remove the duplicate paths from `layers_data`, in place, and return their number. The object groups
     (`polygon_groups`, one per object for the even-odd fill rule) also lose their duplicates: a group that
     becomes empty is removed.
+
+    Args:
+        layers_data: {id: data}, modified in place.
+        tol: duplicate tolerance.
+
+    Returns:
+        Number of removed paths.
     """
     removed = 0
     for data in layers_data.values():

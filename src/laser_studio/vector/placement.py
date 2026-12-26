@@ -21,6 +21,20 @@ def placement_offset(new_bounds, existing_bounds, mode, margin_x=0.0, margin_y=0
     `existing_bounds`, at `gap` mm, bottom aligned on that of the present objects. ABOVE: above
     `existing_bounds`, at `gap` mm, left aligned on that of the present objects. Without present objects
     (`existing_bounds` None), RIGHT and ABOVE behave like ADD.
+
+    Args:
+        new_bounds: (x0, y0, x1, y1) of the import.
+        existing_bounds: that of the present objects, or None.
+        mode: one of `MODES`.
+        margin_x: left margin.
+        margin_y: bottom margin.
+        gap: space in mm.
+
+    Returns:
+        (dx, dy).
+
+    Raises:
+        ValueError: unknown mode.
     """
     if mode not in MODES:
         raise ValueError(f"placement inconnu : {mode}")
@@ -37,6 +51,16 @@ def placement_offset(new_bounds, existing_bounds, mode, margin_x=0.0, margin_y=0
 def overscan_margin(enabled, mode_percent, distance_mm, percent, width_mm):
     """Left margin (mm) leaving room for overscan: 0 if it is disabled, otherwise the fixed distance, or the
     percentage of `width_mm` (width of the drawing) in percentage mode.
+
+    Args:
+        enabled: overscan active.
+        mode_percent: percentage mode.
+        distance_mm: fixed distance.
+        percent: percentage of the width.
+        width_mm: width of the drawing.
+
+    Returns:
+        The margin in mm.
     """
     if not enabled:
         return 0.0

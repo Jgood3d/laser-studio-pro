@@ -17,6 +17,12 @@ def _optimize_polygon_order(polygons):
 
     Capped in practice by the caller (see extract_vector_layer_data): greedy O(n²) algorithm, called in the Qt
     main thread (distances are computed all at once).
+
+    Args:
+        polygons: lists of points.
+
+    Returns:
+        The reordered list.
     """
     if len(polygons) < 2:
         return polygons
@@ -54,6 +60,14 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
     optimize_path (default True): reorders the paths of each layer by nearest neighbour to reduce G0 moves (see
     _optimize_polygon_order) — no effect on layers in 'Gravure Remplie' (filled engraving) mode (scanline sweep
     over the whole area, the order of the paths changes nothing to the real travel there).
+
+    Args:
+        objects: drawing objects.
+        layer_manager: the `LayersModel`.
+        optimize_path: reorder to shorten idle moves.
+
+    Returns:
+        {layer id: {"layer", "polygons", "polygon_groups", "tab_points"}}.
     """
     layers_data = {}
     for layer in layer_manager.layers:
@@ -96,6 +110,13 @@ def extract_raster_items(objects, layer_manager=None):
     gcode.raster_objects.RasterItem, with their place on the bed (arrays and numbers, no Qt object any more). To
     call in the main thread. An image on the "Ignoré" (ignored) layer is not engraved; hidden with an eye, it is,
     like a path.
+
+    Args:
+        objects: drawing objects.
+        layer_manager: the `LayersModel`, or None.
+
+    Returns:
+        The `RasterItem` list.
     """
     from laser_studio.gcode.raster_objects import RasterItem
     from laser_studio.image.dithering import THRESHOLD

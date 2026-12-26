@@ -50,7 +50,14 @@ class Placement:
     ty: float
 
     def apply(self, point):
-        """New position of a point (x, y) of the part."""
+        """New position of a point (x, y) of the part.
+
+        Args:
+            point: (x, y).
+
+        Returns:
+            The new (x, y).
+        """
         return rotate_point(point, self.angle, self.pivot[0], self.pivot[1], self.tx, self.ty)
 
 
@@ -71,7 +78,19 @@ class NestResult:
 
 
 def rotate_point(p, angle_deg, cx, cy, tx=0.0, ty=0.0):
-    """Point `p` rotated around (cx, cy), then shifted by (tx, ty)."""
+    """Point `p` rotated around (cx, cy), then shifted by (tx, ty).
+
+    Args:
+        p: (x, y).
+        angle_deg: angle, counterclockwise.
+        cx: X of the centre.
+        cy: Y of the centre.
+        tx: X shift.
+        ty: Y shift.
+
+    Returns:
+        (x, y).
+    """
     a = math.radians(angle_deg)
     c, s = math.cos(a), math.sin(a)
     dx, dy = p[0] - cx, p[1] - cy
@@ -79,7 +98,14 @@ def rotate_point(p, angle_deg, cx, cy, tx=0.0, ty=0.0):
 
 
 def bounds_of(polygons):
-    """(x min, y min, x max, y max) of the polygons."""
+    """(x min, y min, x max, y max) of the polygons.
+
+    Args:
+        polygons: lists of points, not empty.
+
+    Returns:
+        (x min, y min, x max, y max).
+    """
     xs = [p[0] for poly in polygons for p in poly]
     ys = [p[1] for poly in polygons for p in poly]
     return min(xs), min(ys), max(xs), max(ys)
@@ -92,6 +118,12 @@ def group_by_containment(shapes):
     the rectangle of A contains that of B and if all the sample points of B are inside A (even-odd rule: a point
     in a HOLE of A is not in A). Return a list of index groups; the first index of each group is the outer shape,
     the others are sorted.
+
+    Args:
+        shapes: one list of polygons per shape.
+
+    Returns:
+        Lists of shape indices.
     """
     n = len(shapes)
     boxes, areas, samples = [], [], []
@@ -175,6 +207,11 @@ class _Piece:
     def _find_voids(self, cut_flags, min_void, solid):
         """Voids: cutting contours of depth 1 (among cutting contours) wide enough, and their islands (depth 2: the
         dot of a "®", the inside of an A in an O).
+
+        Args:
+            cut_flags: cutting flag of each polygon, or None.
+            min_void: minimum width of a void in mm.
+            solid: function telling if a polygon is a closed contour.
         """
         cut = [p for i, p in enumerate(self.polygons)
                if (cut_flags is None or (i < len(cut_flags) and cut_flags[i])) and solid(p)]
@@ -206,12 +243,24 @@ class _Piece:
         return best
 
     def contact(self):
-        """Contours that block a neighbour: part, voids, islands and strokes."""
+        """Contours that block a neighbour: part, voids, islands and strokes.
+
+        Returns:
+            The contours.
+        """
         return self.solids + self.holes + self.islands + self.strokes
 
     def mask(self, angle, cell, r):
         """(boolean mask dilated by r cells, bottom left corner of the body after rotation in mm, undilated body,
         void or None). The void is the mask of the cells strictly inside the voids of the part.
+
+        Args:
+            angle: rotation in degrees.
+            cell: cell size in mm.
+            r: dilation in cells.
+
+        Returns:
+            (mask, (x0, y0), undilated mask, void mask or None).
         """
         cx, cy = self.pivot
 
@@ -256,6 +305,18 @@ class _Piece:
 def _obstacle_mask(obstacles, base_x, base_y, cell, r, W, H):
     """Mask (H x W) of the contours already on the sheet, dilated by r cells like that of a part. All contours are
     filled (a hole in an obstacle therefore remains forbidden); open strokes are drawn.
+
+    Args:
+        obstacles: contours on the sheet.
+        base_x: X of the sheet.
+        base_y: Y of the sheet.
+        cell: cell size in mm.
+        r: dilation in cells.
+        W: width in cells.
+        H: height in cells.
+
+    Returns:
+        The boolean mask.
     """
     img = Image.new("1", (W, H), 0)
     draw = ImageDraw.Draw(img)
@@ -283,6 +344,29 @@ def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["q
     polygon k of part i is a cutting contour (only those make voids); None: all. min_void: minimum width of a
     void, in mm. touch: after the arrangement, pushes parts against one another (to `touch_gap` mm) so that they
     share edges; parts stored in a void and those containing some do not move.
+
+    Args:
+        pieces: polygons of each part, in mm.
+        sheet_w: sheet width.
+        sheet_h: sheet height.
+        spacing: space between parts.
+        margin: margin of the sheet.
+        angles: rotations tried.
+        cell: grid cell in mm.
+        origin: bottom left corner of the sheet.
+        progress: called with (done, total), False stops.
+        obstacles: contours already on the sheet.
+        fill_voids: put parts in voids.
+        cut_flags: cutting flags of each part.
+        min_void: minimum width of a void.
+        touch: push parts together.
+        touch_gap: gap left by `touch`.
+
+    Returns:
+        A `NestResult`.
+
+    Raises:
+        ValueError: non positive cell.
     """
     cell = float(cell)
     if cell <= 0:
@@ -403,6 +487,16 @@ def _segments(polys):
 def _first_hit(vertices, segs, dx, dy, limit):
     """Smallest distance t >= 0 (at most `limit`) at which a ray leaving one of the `vertices` in the (dx, dy)
     direction, unit vector, meets one of the sides `segs`.
+
+    Args:
+        vertices: array of points.
+        segs: array of sides.
+        dx: X of the direction.
+        dy: Y of the direction.
+        limit: largest distance.
+
+    Returns:
+        The distance.
     """
     if len(vertices) == 0 or len(segs) == 0:
         return limit
@@ -433,6 +527,16 @@ def _slide_distance(moving, fixed, dx, dy, limit):
 
     The part is stopped `_SLACK` before contact (see _compact): a part that then runs along a neighbour no longer
     touches it exactly, and its corners no longer fall right on the ends of neighbouring sides.
+
+    Args:
+        moving: contours that move.
+        fixed: obstacle contours.
+        dx: X of the direction.
+        dy: Y of the direction.
+        limit: largest distance.
+
+    Returns:
+        The distance in mm.
     """
     if not moving or not fixed:
         return limit
@@ -452,6 +556,13 @@ def _box(polys):
 def _compact(result, preps, gap, corner, obstacles):
     """Push the parts to the left then downwards up to `gap` mm from their neighbours (two passes). Modifies the
     Placements (tx, ty) and the footprint of the result.
+
+    Args:
+        result: `NestResult`, modified in place.
+        preps: prepared parts.
+        gap: distance between parts.
+        corner: sheet corner.
+        obstacles: contours already on the sheet.
     """
     placements = {pl.index: pl for pl in result.placements}
     shapes = {i: [[placements[i].apply(p) for p in poly] for poly in preps[i].contact()] for i in placements}
@@ -507,6 +618,14 @@ def _compact(result, preps, gap, corner, obstacles):
 def _hosts_and_guests(shapes, preps, placements):
     """Indices of the parts that must not move: those stored in the void of another (guests) and those receiving one
     (hosts). A guest follows its host, so both stay in place.
+
+    Args:
+        shapes: placed contours by part.
+        preps: prepared parts.
+        placements: placements by part.
+
+    Returns:
+        Set of part indices.
     """
     frozen = set()
     solids = {i: [[placements[i].apply(p) for p in poly] for poly in preps[i].solids] for i in placements}

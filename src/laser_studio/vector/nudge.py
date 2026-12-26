@@ -6,7 +6,15 @@ NUDGE_UNDO_WINDOW_S = 0.8    # pressions plus rapprochées que cela : un seul «
 
 
 def nudge_step(shift=False, alt=False):
-    """Arrow move step (mm): normal, large with Shift, fine with Alt."""
+    """Arrow move step (mm): normal, large with Shift, fine with Alt.
+
+    Args:
+        shift: Shift pressed.
+        alt: Alt pressed.
+
+    Returns:
+        The step in mm.
+    """
     if alt:
         return NUDGE_FINE_MM
     return NUDGE_COARSE_MM if shift else NUDGE_STEP_MM

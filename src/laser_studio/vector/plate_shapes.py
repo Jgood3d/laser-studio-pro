@@ -11,13 +11,33 @@ _STAR_INNER = {4: 0.32, 5: 0.42, 8: 0.50}
 
 
 def circle(cx, cy, r, n=48) -> Polygon:
-    """Circle as a polygon of `n` points."""
+    """Circle as a polygon of `n` points.
+
+    Args:
+        cx: X of the centre.
+        cy: its Y.
+        r: radius.
+        n: number of points.
+
+    Returns:
+        The polygon.
+    """
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def star_polygon(cx, cy, radius, points=5, rotation=90.0) -> Polygon:
     """Star with `points` arms, ONE simple contour. `rotation`: angle of the first tip in degrees (90 = upwards).
     `radius`: from the centre to the tip.
+
+    Args:
+        cx: X of the centre.
+        cy: its Y.
+        radius: radius of the tips.
+        points: number of arms.
+        rotation: angle of the first tip.
+
+    Returns:
+        The polygon.
     """
     inner = radius * _STAR_INNER.get(points, 0.45)
     out: Polygon = []
@@ -29,7 +49,16 @@ def star_polygon(cx, cy, radius, points=5, rotation=90.0) -> Polygon:
 
 
 def point_in_polygon(x, y, poly) -> bool:
-    """Ray casting (even-odd rule); open or closed polygon alike."""
+    """Ray casting (even-odd rule); open or closed polygon alike.
+
+    Args:
+        x: X.
+        y: Y.
+        poly: vertices.
+
+    Returns:
+        True inside.
+    """
     inside = False
     n = len(poly)
     for i in range(n):
@@ -43,6 +72,17 @@ def point_in_polygon(x, y, poly) -> bool:
 def rounded_rect(x, y, w, h, radius=0.0, segments=8) -> Polygon:
     """Rectangle (bottom left corner x, y) with rounded corners, closed counterclockwise polygon. The radius is
     bounded to half the smallest side; zero: a plain rectangle.
+
+    Args:
+        x: left.
+        y: bottom.
+        w: width.
+        h: height.
+        radius: corner radius.
+        segments: sides per corner.
+
+    Returns:
+        The closed polygon.
     """
     r = max(0.0, min(float(radius), w / 2.0, h / 2.0))
     if r <= 1e-9:

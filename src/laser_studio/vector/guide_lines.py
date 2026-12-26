@@ -8,6 +8,12 @@ import math
 def normalized(entry):
     """Readable guide taken from a project or an input, or None. A guide inclined at 0° or 90° becomes horizontal or
     vertical again.
+
+    Args:
+        entry: sequence such as ("h", y), ("v", x) or ("a", x, y, angle).
+
+    Returns:
+        The guide tuple, or None.
     """
     try:
         kind = str(entry[0])
@@ -21,7 +27,16 @@ def normalized(entry):
 
 
 def from_angle(x, y, angle_deg):
-    """Guide through (x, y) mm at `angle_deg` (0: horizontal, 90: vertical, counterclockwise)."""
+    """Guide through (x, y) mm at `angle_deg` (0: horizontal, 90: vertical, counterclockwise).
+
+    Args:
+        x: X of a point of the guide in mm.
+        y: its Y.
+        angle_deg: angle in degrees.
+
+    Returns:
+        ("h", y), ("v", x) or ("a", x, y, angle).
+    """
     angle = angle_deg % 180.0
     if abs(angle) < 1e-9:
         return "h", y
@@ -33,6 +48,12 @@ def from_angle(x, y, angle_deg):
 def as_angle(guide):
     """(x, y, angle°) of a guide, for the input window (a horizontal or vertical guide passes through 0 on the other
     axis).
+
+    Args:
+        guide: guide tuple.
+
+    Returns:
+        (x, y, angle).
     """
     if guide[0] == "h":
         return 0.0, guide[1], 0.0
@@ -51,7 +72,15 @@ def _point_direction(guide):
 
 
 def project(guide, pos):
-    """(point of the guide closest to `pos` (mm), distance in mm)."""
+    """(point of the guide closest to `pos` (mm), distance in mm).
+
+    Args:
+        guide: guide tuple.
+        pos: (x, y) in mm.
+
+    Returns:
+        ((x, y), distance).
+    """
     (px, py), (dx, dy) = _point_direction(guide)
     t = (pos[0] - px) * dx + (pos[1] - py) * dy
     foot = (px + t * dx, py + t * dy)
@@ -59,7 +88,15 @@ def project(guide, pos):
 
 
 def moved_to(guide, pos):
-    """The guide moved parallel to itself to go through `pos` (mm)."""
+    """The guide moved parallel to itself to go through `pos` (mm).
+
+    Args:
+        guide: guide tuple.
+        pos: (x, y) in mm.
+
+    Returns:
+        The new guide.
+    """
     if guide[0] == "h":
         return "h", pos[1]
     if guide[0] == "v":
@@ -68,7 +105,18 @@ def moved_to(guide, pos):
 
 
 def segment_in(guide, left, bottom, right, top):
-    """Ends ((x1, y1), (x2, y2)) mm of the guide within the given rectangle (mm, Y upwards), or None."""
+    """Ends ((x1, y1), (x2, y2)) mm of the guide within the given rectangle (mm, Y upwards), or None.
+
+    Args:
+        guide: guide tuple.
+        left: left of the rectangle.
+        bottom: its bottom.
+        right: its right.
+        top: its top.
+
+    Returns:
+        ((x1, y1), (x2, y2)), long enough to cross the rectangle.
+    """
     _point, (dx, dy) = _point_direction(guide)
     span = math.hypot(right - left, top - bottom) * 2
     # Centré sur le pied du centre du rectangle : le segment couvre tout le rectangle.
