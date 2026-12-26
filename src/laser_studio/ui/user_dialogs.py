@@ -62,7 +62,7 @@ class UserDialogs:
         """
         if seconds <= 0:
             return True
-        from laser_studio.ui.dialogs.countdown import CountdownDialog   # chargé au premier compte à rebours
+        from laser_studio.ui.dialogs.countdown import CountdownDialog   # loaded on the first countdown
         return CountdownDialog(seconds, self.parent).exec() == QDialog.DialogCode.Accepted
 
     def warning(self, title, text):

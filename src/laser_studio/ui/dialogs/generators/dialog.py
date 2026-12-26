@@ -30,9 +30,9 @@ log = get_logger()
 
 LIST_WIDTH = 244
 RAIL_WIDTH = 64
-# Fenêtre plus étroite que ça (px) : la liste ne montre que les icônes, la page gagne la place des textes.
+# Window narrower than this (px): the list only shows the icons, the page gets the room of the texts.
 RAIL_BELOW = 1400
-# Place laissée à droite des boutons pour la poignée de redimensionnement du coin (px).
+# Room left to the right of the buttons for the corner resize grip (px).
 GRIP_SPACE = 18
 ICON_PX = 24
 
@@ -54,7 +54,7 @@ class PageEntry:
 
 def _muted(text, smaller=False):
     label = QLabel(text)
-    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)       # gris du thème, clair ou sombre
+    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)       # theme grey, light or dark
     if smaller:
         font = label.font()
         font.setPointSizeF(font.pointSizeF() * 0.9)
@@ -88,7 +88,7 @@ class _ToolRow(QWidget):
 
     def set_rail(self, rail):
         self.texts.setVisible(not rail)
-        self.setToolTip(self._tip if rail else "")        # en rail, nom et description en infobulle
+        self.setToolTip(self._tip if rail else "")        # as a rail, name and description in a tooltip
 
 
 class GeneratorsDialog(QDialog):
@@ -101,8 +101,8 @@ class GeneratorsDialog(QDialog):
     def __init__(self, parent, pages, start, open_help=None):
         super().__init__(parent)
         self.setWindowTitle(tr("ui.vector_generators"))
-        # Fenêtre redimensionnable à la souris, avec bouton agrandir, et plein écran (bouton ou F11) : les réglages
-        # et l'aperçu sont plus lisibles.
+        # Window resizable with the mouse, with a maximize button, and full screen (button or F11): the settings
+        # and the preview are more readable.
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setSizeGripEnabled(True)
         self.chosen = None
@@ -112,11 +112,11 @@ class GeneratorsDialog(QDialog):
         self._pages = {}
         self._open_help = open_help
         self._rail = None
-        self._current = None                           # clé de l'outil affiché
+        self._current = None                           # key of the displayed tool
         self._build_list(entries)
         self.stack = QStackedWidget()
         for _entry in entries:
-            self.stack.addWidget(QLabel())             # remplacée par la fenêtre au premier affichage
+            self.stack.addWidget(QLabel())             # replaced by the window on first display
 
         right = QVBoxLayout()
         right.setContentsMargins(10, 6, 6, 0)
@@ -134,7 +134,7 @@ class GeneratorsDialog(QDialog):
 
         QShortcut(QKeySequence(Qt.Key.Key_F11), self, activated=self.fullscreen_button.toggle)
         QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=self._show_help)
-        # Outil suivant / précédent, comme les onglets d'un navigateur ; prioritaire sur une page qui a des onglets.
+        # Next / previous tool, like browser tabs; takes priority on a page that has tabs.
         QShortcut(QKeySequence("Ctrl+PgDown"), self, activated=lambda: self._step(1))
         QShortcut(QKeySequence("Ctrl+PgUp"), self, activated=lambda: self._step(-1))
         self.list.currentRowChanged.connect(self._show_row)
@@ -145,13 +145,13 @@ class GeneratorsDialog(QDialog):
 
     def _build_list(self, entries):
         self.list = QListWidget()
-        self.list.setProperty("role", "sidebar")          # liste des générateurs : panneau latéral
-        # Pas de cadre de focus autour de l'outil choisi : sa surbrillance et un trait de la couleur d'accent suffisent.
+        self.list.setProperty("role", "sidebar")          # list of generators: side panel
+        # No focus frame around the chosen tool: its highlight and a stroke of the accent colour are enough.
         self.list.setStyleSheet("QListWidget { outline: 0; } QListWidget::item { padding: 0px; }"
                                 " QListWidget::item:selected { border-left: 3px solid palette(highlight); }")
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._rows = {}                                    # clé -> ligne de la liste
-        self._row_keys = {}                                # ligne -> clé (les titres de groupe n'en ont pas)
+        self._rows = {}                                    # key -> row of the list
+        self._row_keys = {}                                # row -> key (group titles have none)
         self._tool_rows = []
         self._group_items = []
         group = None
@@ -159,7 +159,7 @@ class GeneratorsDialog(QDialog):
             if entry.group and entry.group != group:
                 group = entry.group
                 item = QListWidgetItem(group.upper(), self.list)
-                item.setFlags(Qt.ItemFlag.NoItemFlags)     # ni choisi ni atteint au clavier
+                item.setFlags(Qt.ItemFlag.NoItemFlags)     # neither selected nor reached with the keyboard
                 font = QFont(self.list.font())
                 font.setPointSizeF(font.pointSizeF() * 0.8)
                 font.setWeight(QFont.Weight.Bold)
@@ -189,8 +189,8 @@ class GeneratorsDialog(QDialog):
         header.addSpacing(6)
         self.header_description = _muted("")
         header.addWidget(self.header_description, 1)
-        # Un « ? » écrit : le pack Breeze embarqué n'a qu'un « i » (help-contextual, help-about), qui dit
-        # « information » plutôt que « aide ».
+        # A written "?": the bundled Breeze pack only has an "i" (help-contextual, help-about), which says
+        # "information" rather than "help".
         self.help_button = QToolButton()
         self.help_button.setText("?")
         font = self.help_button.font()
@@ -218,8 +218,8 @@ class GeneratorsDialog(QDialog):
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
         footer.addWidget(self.status_label, 1)
-        # « Annuler » puis « Importer », dans cet ordre sur tous les systèmes (un QDialogButtonBox suivrait l'ordre du
-        # bureau) : le bouton principal reste au bout, comme dans les maquettes.
+        # "Annuler" (cancel) then "Importer" (import), in this order on all systems (a QDialogButtonBox would follow the
+        # desktop's order): the main button stays at the end, as in the mock-ups.
         self.cancel_button = QPushButton(tr("common.cancel"))
         self.cancel_button.clicked.connect(self.reject)
         self.import_button = QPushButton(tr("library.import"))
@@ -228,7 +228,7 @@ class GeneratorsDialog(QDialog):
         self.import_button.clicked.connect(self._import)
         footer.addWidget(self.cancel_button)
         footer.addWidget(self.import_button)
-        footer.addSpacing(GRIP_SPACE)                  # les boutons ne touchent pas la poignée du coin
+        footer.addSpacing(GRIP_SPACE)                  # the buttons do not touch the corner grip
         return footer
 
     # -- pages
@@ -244,7 +244,7 @@ class GeneratorsDialog(QDialog):
         """
         if key not in self._pages:
             dialog = self._entries[key].make(self)
-            dialog.setWindowFlags(Qt.WindowType.Widget)      # posée dans la fenêtre, plus une fenêtre à part
+            dialog.setWindowFlags(Qt.WindowType.Widget)      # placed in the window, no longer a separate window
             dialog.accepted.connect(lambda k=key: self._accept(k))
             dialog.rejected.connect(self.reject)
             if self._state(dialog) is None:
@@ -255,8 +255,8 @@ class GeneratorsDialog(QDialog):
             self.stack.insertWidget(index, dialog)
             self.stack.removeWidget(placeholder)
             placeholder.deleteLater()
-            # Tab : la liste, puis les réglages de la page, puis les boutons (créés avant la page, ils passeraient
-            # sinon devant ses réglages).
+            # Tab: the list, then the page settings, then the buttons (created before the page, they would otherwise
+            # come before its settings).
             self._buttons_after(dialog)
             self._pages[key] = dialog
         return self._pages[key]
@@ -278,7 +278,7 @@ class GeneratorsDialog(QDialog):
 
     def _show_row(self, row):
         key = self._row_keys.get(row)
-        if key is None:                                # titre de groupe (souris) : l'outil affiché reste choisi
+        if key is None:                                # group title (mouse): the displayed tool stays selected
             if self._current is not None:
                 self.list.blockSignals(True)
                 self.list.setCurrentRow(self._rows[self._current])
@@ -308,7 +308,7 @@ class GeneratorsDialog(QDialog):
         index = (self._keys.index(self.current_key()) + step) % len(self._keys)
         self.list.setCurrentRow(self._rows[self._keys[index]])
 
-    # -- pied commun
+    # -- common footer
 
     def _refresh_footer(self):
         """"Import", "Reset" and the middle state, according to the displayed page."""
@@ -326,7 +326,7 @@ class GeneratorsDialog(QDialog):
     def _show_status(self, text, level):
         if level == "error" and text:
             dark = self.palette().color(QPalette.ColorRole.Window).lightness() < 128
-            # Rouge lisible sur le fond : plus clair sur un thème sombre.
+            # Red readable on the background: lighter on a dark theme.
             self.status_label.setStyleSheet(f"color: {'#ef6b6b' if dark else '#c62828'};")
             self.status_label.setText("\u26a0  " + text)
         else:
@@ -349,7 +349,7 @@ class GeneratorsDialog(QDialog):
         self.chosen = key
         self.accept()
 
-    # -- en-tête
+    # -- header
 
     def _show_help(self):
         """Help button or F1: the help page of the displayed tool."""
@@ -367,7 +367,7 @@ class GeneratorsDialog(QDialog):
         else:
             self.showNormal()
 
-    # -- liste étroite (rail)
+    # -- narrow list (rail)
 
     def resizeEvent(self, event):
         """Reduce the list to icons when the window is narrow.
@@ -385,7 +385,7 @@ class GeneratorsDialog(QDialog):
         self._rail = rail
         self.list.setFixedWidth(RAIL_WIDTH if rail else LIST_WIDTH)
         for item in self._group_items:
-            # En rail, un titre de groupe devient un simple espace entre les groupes.
+            # As a rail, a group title becomes a mere space between the groups.
             item.setText("" if rail else item.data(Qt.ItemDataRole.UserRole))
             item.setSizeHint(QSize(RAIL_WIDTH - 8, 10) if rail else QSize(LIST_WIDTH - 8, 30))
         for item, row in self._tool_rows:
@@ -400,7 +400,7 @@ class GeneratorsDialog(QDialog):
         """
         return bool(self._rail)
 
-    # -- état gardé par EditorForms
+    # -- state kept by EditorForms
 
     def page_settings(self):
         """Settings ({key: settings()}) of each already built page which has some: kept whatever the closing. A page
@@ -416,7 +416,7 @@ class GeneratorsDialog(QDialog):
                 continue
             try:
                 found[key] = settings()
-            except Exception:  # un outil cassé ne doit pas faire perdre les réglages des autres
+            except Exception:  # a broken tool must not make the others lose their settings
                 log.exception("Réglages de l'outil %s illisibles à la fermeture", key)
         return found
 
@@ -442,7 +442,7 @@ class GeneratorsDialog(QDialog):
             self._fit_to_screen()
             return False
         if self.windowState() & Qt.WindowState.WindowFullScreen:
-            self.fullscreen_button.blockSignals(True)       # déjà en plein écran : le bouton suit, sans rebasculer
+            self.fullscreen_button.blockSignals(True)       # already full screen: button follows, no new toggle
             self.fullscreen_button.setChecked(True)
             self.fullscreen_button.blockSignals(False)
         return True
@@ -451,5 +451,5 @@ class GeneratorsDialog(QDialog):
         try:
             area = self.screen().availableGeometry()
             self.resize(int(area.width() * 0.9), int(area.height() * 0.85))
-        except AttributeError:          # sans écran (tests)
+        except AttributeError:          # without a screen (tests)
             self.resize(1300, 800)

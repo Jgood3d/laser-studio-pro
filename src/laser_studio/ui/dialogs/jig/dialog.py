@@ -119,7 +119,7 @@ class JigDialog(QDialog):
             self.combo_position.addItem(tr("jig.pos_beside"), "beside")
             self.combo_position.addItem(tr("jig.pos_around"), "around")
         self.combo_position.addItem(tr("jig.pos_manual"), "manual")
-        # Libellés longs : la liste ne doit pas imposer sa largeur à la fenêtre (voir tests/test_widget_widths.py).
+        # Long labels: the list must not impose its width on the window (see tests/test_widget_widths.py).
         self.combo_position.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.combo_position.setMinimumContentsLength(16)
         self.combo_position.setCurrentIndex(max(0, self.combo_position.findData(init.get("position", "beside"))))
@@ -193,7 +193,7 @@ class JigDialog(QDialog):
         self.label_info.setText(text)
         self.label_info.setStyleSheet("color: #c0392b;" if (warn or too_big) else "")
 
-    # -- résultats ----------------------------------------------------------------------------------------------
+    # -- results ----------------------------------------------------------------------------------------------
     def jig_params(self):
         """Parameters of the jig entered in the window.
 
@@ -255,6 +255,6 @@ class JigDialog(QDialog):
             "position": self.combo_position.currentData(), "x": self.spin_x.value(), "y": self.spin_y.value(),
             "layer": self.combo_layer.currentData(),
         }
-        if not self._has_selection:                      # sans sélection, les dimensions saisies sont mémorisées
+        if not self._has_selection:                      # without a selection, the entered dimensions are stored
             s["obj_w"], s["obj_h"] = self.spin_obj_w.value(), self.spin_obj_h.value()
         return s

@@ -84,7 +84,7 @@ class CameraLiveWindow(QDialog):
         super().resizeEvent(event)
         self._fit()
 
-    def done(self, result):            # fermeture (bouton, Échap) : la caméra doit s'arrêter
+    def done(self, result):            # closing (button, Esc): the camera must stop
         """Close the window, emitting closed so that the camera stops.
 
         Args:

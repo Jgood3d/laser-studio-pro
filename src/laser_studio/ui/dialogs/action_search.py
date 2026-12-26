@@ -17,7 +17,7 @@ from laser_studio.i18n import tr
 from laser_studio.models.action_search import ACTION, SETTING, search
 
 WIDTH, HEIGHT = 760, 440
-TOP = 90                          # sous l'en-tête de la fenêtre
+TOP = 90                          # under the window header
 ROW_HEIGHT = 30
 _ENTER = (Qt.Key.Key_Return, Qt.Key.Key_Enter)
 _MOVES = {Qt.Key.Key_Down: 1, Qt.Key.Key_Up: -1, Qt.Key.Key_PageDown: 10, Qt.Key.Key_PageUp: -10}
@@ -35,8 +35,8 @@ class ActionSearchPanel(QDialog):
         self.setObjectName("action_search")
         self.setStyleSheet("#action_search { border: 1px solid palette(mid); }")
         self._entries = entries
-        self._rows = []                                   # (ligne, entrée), sans les titres
-        self._previous = QApplication.focusWidget()       # rendu à la fermeture
+        self._rows = []                                   # (row, entry), without the titles
+        self._previous = QApplication.focusWidget()       # given back on close
         self._enter_pressed = False
         self.edit = QLineEdit()
         self.edit.setPlaceholderText(tr("search.placeholder"))
@@ -50,7 +50,7 @@ class ActionSearchPanel(QDialog):
         self.list.setRootIsDecorated(False)
         self.list.setIndentation(0)
         self.list.setUniformRowHeights(True)
-        self.list.setFocusPolicy(Qt.FocusPolicy.NoFocus)     # le clavier reste au champ
+        self.list.setFocusPolicy(Qt.FocusPolicy.NoFocus)     # the keyboard stays in the field
         self.list.setFrameShape(QTreeWidget.Shape.NoFrame)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list.setAccessibleName(tr("search.results"))
@@ -89,7 +89,7 @@ class ActionSearchPanel(QDialog):
         self.move(area.x() + (area.width() - size.width()) // 2, area.y() + TOP)
         self.list.header().resizeSection(0, size.width() * 45 // 100)
 
-    # -- liste
+    # -- list
 
     def _fill(self, *_args):
         found = search(self._entries, self.edit.text(), tr("search.synonyms"))
@@ -159,7 +159,7 @@ class ActionSearchPanel(QDialog):
             position = items.index(self.list.currentItem()) + step
             self.list.setCurrentItem(items[max(0, min(len(items) - 1, position))])
 
-    # -- clavier, fermeture
+    # -- keyboard, closing
 
     def eventFilter(self, watched, event):
         """Move the highlighted row with the arrow keys typed in the field.
@@ -178,7 +178,7 @@ class ActionSearchPanel(QDialog):
             if event.key() in _ENTER:
                 self._enter_pressed = self._enter_pressed or not event.isAutoRepeat()
                 return True
-        # Au relâchement d'Entrée : gardée enfoncée, sa répétition validerait la question que l'action pose.
+        # On release of Enter: held down, its repeat would validate the question the action asks.
         if watched is self.edit and event.type() == QEvent.Type.KeyRelease and event.key() in _ENTER:
             if self._enter_pressed and not event.isAutoRepeat():
                 self._enter_pressed = False
@@ -196,14 +196,14 @@ class ActionSearchPanel(QDialog):
             The result of the Qt handler.
         """
         if event.type() == QEvent.Type.WindowDeactivate and self.isVisible():
-            self._previous = None                         # clic ailleurs : le focus reste là où il est allé
+            self._previous = None                         # click elsewhere: the focus stays where it went
             self.reject()
         return super().event(event)
 
     def _choose(self):
         entry = self.current()
         if entry is None or entry.reason:
-            return                                        # titre, ou action impossible : la raison est affichée
+            return                                        # title, or impossible action: the reason is shown
         self.accept()
         self.chosen.emit(entry)
 

@@ -35,7 +35,7 @@ from laser_studio.controllers.camera import CameraController
 from laser_studio.i18n import tr
 from laser_studio.ui.dialogs.camera import preparation
 
-# Coins intérieurs du damier (standard OpenCV 9×6)
+# Inner corners of the checkerboard (OpenCV standard 9×6)
 PATTERN_SIZE = (9, 6)
 MIN_VIEWS = 8
 TARGET_VIEWS = 12
@@ -194,7 +194,7 @@ class LensCalibrationWizard(QDialog):
             QMessageBox.warning(self, tr("camera.lens_wizard.title"), tr("camera.err.no_device"))
             return False
         try:
-            self._cap = self._ctrl.open_capture()          # webcam locale ou caméra d'un Compagnon
+            self._cap = self._ctrl.open_capture()          # local webcam or a Compagnon's camera
             if not self._cap.open():
                 raise RuntimeError("open failed")
         except Exception as e:
@@ -218,7 +218,7 @@ class LensCalibrationWizard(QDialog):
         ok, frame = self._cap.read()
         if not ok or frame is None:
             return
-        # Dessine les coins si le damier est visible (retour visuel).
+        # Draws the corners if the checkerboard is visible (visual feedback).
         display = frame.copy()
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         found, corners = cv2.findChessboardCorners(
@@ -301,7 +301,7 @@ class LensCalibrationWizard(QDialog):
         self._stack.setCurrentIndex(2)
         if self._next_btn:
             self._next_btn.setText(tr("camera.wizard.close"))
-        # Remplacer Cancel par rien d'utile : on laisse Close via Next
+        # Replacing Cancel with nothing useful: we leave Close via Next
         cancel = self._buttons.button(QDialogButtonBox.StandardButton.Cancel)
         if cancel:
             cancel.setEnabled(False)

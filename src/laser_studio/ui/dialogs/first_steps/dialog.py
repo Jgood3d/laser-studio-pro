@@ -46,7 +46,7 @@ class FirstStepsDialog(QDialog):
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.close)
         layout.addWidget(close)
-        self.setMinimumWidth(720)                    # explications sur deux lignes, boutons entiers
+        self.setMinimumWidth(720)                    # explanations on two lines, whole buttons
 
     def showEvent(self, event):
         """Height adjusted to the explanations on several lines, once the theme is applied (without it, the window

@@ -12,7 +12,7 @@ from laser_studio.core.constants import JOG_BUTTON_SIZE
 from laser_studio.core.paths import find_resource
 from laser_studio.ui.app.theme import has_mono_drawing, mono_icons_active, monochrome_svg
 
-# Couleur du texte dans les icônes Breeze (classe ColorScheme-Text).
+# Colour of the text in Breeze icons (ColorScheme-Text class).
 BREEZE_TEXT_COLOR = "#232629"
 BREEZE_DIR = os.path.join("icons", "breeze", "22x22")
 BREEZE_CONTEXTS = ("actions", "categories", "apps", "devices", "preferences")
@@ -44,7 +44,7 @@ class _ThemedIconEngine(QIconEngine):
         return pixmap
 
     def scaledPixmap(self, size, mode, state, scale):
-        # Écran haute densité : dessinée en pixels réels, nette.
+        # High density screen: drawn in real pixels, sharp.
         pixmap = self.pixmap(QSize(round(size.width() * scale), round(size.height() * scale)), mode, state)
         pixmap.setDevicePixelRatio(scale)
         return pixmap
@@ -110,7 +110,7 @@ def import_button(text, icon):
     button = QPushButton(text)
     button.setIcon(icon)
     button.setIconSize(QSize(28, 28))
-    button.setProperty("role", "primary")          # couleurs du thème (theme.py)
+    button.setProperty("role", "primary")          # theme colours (theme.py)
     button.setMinimumHeight(52)
     return button
 
@@ -136,8 +136,8 @@ def tool_button(icon, tooltip, color=None):
     button.setFixedSize(JOG_BUTTON_SIZE, JOG_BUTTON_SIZE)
     button.setAutoRaise(color is None)
     if color:
-        # Désactivé (graveur non connecté) : le fond des boutons désactivés du thème, discret, au lieu de sa
-        # couleur qui le ferait paraître actif (un gris fixe clair attirait l'œil plus que les boutons utiles).
+        # Disabled (engraver not connected): the discreet background of the theme's disabled buttons, instead of its
+        # colour which would make it look active (a fixed light grey drew the eye more than the useful buttons).
         button.setStyleSheet(
             f"QToolButton {{ background-color: {color}; "
             "border-radius: 4px; }"
@@ -172,11 +172,11 @@ def palette_icon(name, palette, fallback=None):
     if path is not None:
         with open(path, encoding="utf-8") as f:
             svg = f.read()
-    renderers = {}                          # (couleur, une seule couleur ?) -> QSvgRenderer, lu une fois
+    renderers = {}                          # (colour, single colour?) -> QSvgRenderer, read once
 
     def render(painter, rect, color):
-        mono = mono_icons_active()          # lu à l'affichage : suit le thème changé à chaud
-        if not svg and not mono:            # dessin propre aux thèmes d'une seule couleur, plus de mise
+        mono = mono_icons_active()          # read at display time: follows a theme changed on the fly
+        if not svg and not mono:            # drawing specific to single-colour themes, no longer relevant
             if fallback is not None:
                 fallback.paint(painter, rect.toRect())
             return
@@ -246,14 +246,14 @@ def highlight(widget, focus=False):
     frame.setStyleSheet("#search_highlight { border: 3px solid palette(highlight); border-radius: 6px;"
                         " background: transparent; }")
 
-    def place():                                        # la mise en page peut finir après l'affichage de l'onglet
+    def place():                                        # the layout may finish after the tab is shown
         frame.setGeometry(widget.geometry().adjusted(-4, -4, 4, 4))
         frame.raise_()
         frame.show()
 
     place()
     for delay, slot in ((50, place), (2000, frame.deleteLater)):
-        timer = QTimer(frame)                           # disparaît avec le cadre, donc avec la fenêtre
+        timer = QTimer(frame)                           # goes away with the frame, hence with the window
         timer.setSingleShot(True)
         timer.timeout.connect(slot)
         timer.start(delay)
@@ -282,7 +282,7 @@ def zoom_shortcuts(widget, zoom_in, zoom_out):
         zoom_in: function called by Ctrl++.
         zoom_out: function called by Ctrl+-.
     """
-    from PyQt6.QtGui import QKeySequence, QShortcut     # importé ici : seuls quelques onglets s'en servent
+    from PyQt6.QtGui import QKeySequence, QShortcut     # imported here: only a few tabs use it
 
     for keys, slot in ((QKeySequence.StandardKey.ZoomIn, zoom_in), (QKeySequence("Ctrl+="), zoom_in),
                        (QKeySequence.StandardKey.ZoomOut, zoom_out)):
