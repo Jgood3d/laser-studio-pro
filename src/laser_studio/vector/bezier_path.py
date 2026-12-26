@@ -39,6 +39,7 @@ def path_to_subpaths(path, kinds=True):
 
 
 def subpaths_to_path(subpaths):
+    """QPainterPath des sous-tracés."""
     path = QPainterPath()
     for sub in subpaths:
         if len(sub.nodes) < 2:

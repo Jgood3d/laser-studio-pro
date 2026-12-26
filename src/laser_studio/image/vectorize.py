@@ -39,6 +39,7 @@ _UNITS_PER_MM = {"mm": 1.0, "cm": 0.1, "in": 1.0 / 25.4, "px": None}  # px gér�
 
 @dataclass
 class ConversionSettings:
+    """Réglages d'une vectorisation d'image."""
     mode: Mode = "bw"
     render_mode: RenderMode = "fill"
     centerline: bool = False      # mode "bw" uniquement : squelette 1px au lieu du contour
@@ -60,6 +61,7 @@ class ConversionSettings:
 
 @dataclass
 class ConversionResult:
+    """Résultat d'une vectorisation : le SVG et ses mesures."""
     svg_text: str
     path_count: int
     image_width_px: int

@@ -37,6 +37,7 @@ def _cumulative(points):
 
 
 def path_length(points):
+    """Longueur d'une ligne brisée, 0 avec moins de deux points."""
     return _cumulative(points)[-1] if len(points) > 1 else 0.0
 
 
@@ -186,6 +187,7 @@ def relative_points(points, origin):
 
 
 def scaled_points(points, factor_x, factor_y):
+    """Points mis à l'échelle en X et en Y depuis l'origine."""
     return [(x * factor_x, y * factor_y) for x, y in points]
 
 

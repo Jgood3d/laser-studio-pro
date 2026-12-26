@@ -15,6 +15,7 @@ from laser_studio.gcode.common import OVERSCAN_FIXED, overscan_distance
 
 @dataclass(frozen=True)
 class JobParams:
+    """Tout ce qu'il faut pour générer le G-Code d'un job : placement, image, options et surbalayage."""
     # Taille et position du job sur le plateau (mm).
     width_mm: float
     height_mm: float

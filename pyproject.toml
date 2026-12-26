@@ -55,7 +55,9 @@ target-version = "py312"
 [tool.ruff.lint]
 # PEP 8 (E, W), erreurs (F), écritures modernes (UP), pièges courants (B), simplifications (SIM, C4, PIE, RET,
 # FURB) et concaténations de chaînes implicites (ISC).
-select = ["E", "W", "F", "UP", "B", "SIM", "C4", "PIE", "RET", "FURB", "ISC"]
+select = ["E", "W", "F", "UP", "B", "SIM", "C4", "PIE", "RET", "FURB", "ISC",
+          # Docstring présente sur ce que publie la référence du code (voir per-file-ignores).
+          "D100", "D101", "D102", "D103", "D104"]
 ignore = [
     "B023",    # fonction définie dans une boucle : ici toujours appelée dans la même itération (tri, recherche)
     "B905",    # zip(strict=) : beaucoup de zip(a, a[1:]) volontairement de longueurs différentes
@@ -66,6 +68,9 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# Docstrings exigées (D1xx) dans ces seuls paquets ; models/ et controllers/, publiés aussi dans la référence du code,
+# les rejoindront quand leurs docstrings seront écrites.
+"!src/{laser_common/**,laser_studio/plugin_api.py,laser_studio/plugin_ui.py,laser_studio/gcode/**,laser_studio/image/**,laser_studio/vector/**}" = ["D1"]
 # Textes traduits : une entrée par langue sur une ligne, même longue.
 "src/laser_studio/i18n/texts/*" = ["E501"]
 "src/laser_studio_plugins/tools/*/texts.py" = ["E501"]

@@ -100,6 +100,7 @@ def simuler_vers_image(lumiere, lin, intensite=1.0):
 
 
 def array_vers_image(a):
+    """Image PIL en niveaux de gris d'un tableau de valeurs de 0 à 1."""
     return Image.fromarray((np.clip(a, 0.0, 1.0) * 255 + 0.5).astype(np.uint8))
 
 

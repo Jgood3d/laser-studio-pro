@@ -23,7 +23,7 @@ class NullInhibitor:
     """Aucun moyen disponible : ne fait rien."""
 
     def release(self):
-        pass
+        """Rien à libérer."""
 
 
 class WindowsInhibitor:

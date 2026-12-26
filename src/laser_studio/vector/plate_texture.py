@@ -20,6 +20,7 @@ def _flatten_gray(path: str) -> Image.Image:
 
 
 def limit_size(image: Image.Image) -> Image.Image:
+    """Image réduite si son grand côté dépasse MAX_SIDE_PX."""
     longest = max(image.size)
     if longest <= MAX_SIDE_PX:
         return image

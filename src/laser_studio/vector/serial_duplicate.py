@@ -100,6 +100,7 @@ def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, 
 
 
 def copy_bounds(copy, bounds):
+    """Rectangle englobant d'un exemplaire ; `bounds` donne celui d'un objet."""
     return union_bounds([bounds(o) for o in copy])
 
 

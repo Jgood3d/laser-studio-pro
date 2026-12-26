@@ -100,12 +100,14 @@ def parse_parameters(text):
 
 
 def format_parameters(params):
+    """Les paramètres en texte, un « nom = expression » par ligne."""
     return "\n".join(f"{name} = {expr}" for name, expr in params.items())
 
 
 # -- construction
 
 def empty():
+    """Un croquis vide."""
     return {"points": [], "lines": [], "circles": [], "constraints": []}
 
 
@@ -272,6 +274,7 @@ def dimension_values(sketch, params):
 
 @dataclass
 class SolveResult:
+    """Résultat d'une résolution des contraintes."""
     ok: bool
     sketch: dict
     residual: float = 0.0
@@ -332,11 +335,13 @@ def solve(sketch, params, pinned=None, iterations=60):
 
 @dataclass
 class Analysis:
+    """Ce qui reste libre dans un croquis, et ce qui est déjà fixé."""
     dof: int = 0                                  # degrés de liberté restants (0 : entièrement contraint)
     fixed_points: set = field(default_factory=set)
     fixed_circles: set = field(default_factory=set)
 
     def line_fixed(self, sketch, k):
+        """Les deux extrémités du segment `k` sont fixées."""
         return all(i in self.fixed_points for i in sketch["lines"][k])
 
 
@@ -375,6 +380,7 @@ def analyse(sketch, params):
 
 
 def copy_sketch(sketch):
+    """Copie indépendante d'un croquis."""
     return {"points": [list(p) for p in sketch["points"]], "lines": [list(line) for line in sketch["lines"]],
             "circles": [list(c) for c in sketch["circles"]],
             "constraints": [{"type": c["type"], "refs": [list(r) for r in c["refs"]],

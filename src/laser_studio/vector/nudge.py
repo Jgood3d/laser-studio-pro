@@ -6,6 +6,7 @@ NUDGE_UNDO_WINDOW_S = 0.8    # pressions plus rapprochées que cela : un seul «
 
 
 def nudge_step(shift=False, alt=False):
+    """Pas de déplacement aux flèches (mm) : normal, grand avec Maj, fin avec Alt."""
     if alt:
         return NUDGE_FINE_MM
     return NUDGE_COARSE_MM if shift else NUDGE_STEP_MM
