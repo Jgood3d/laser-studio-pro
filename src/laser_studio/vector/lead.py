@@ -23,12 +23,12 @@ from laser_studio.vector.kerf import signed_area
 from laser_studio.vector.order import nesting_depths
 from laser_studio.vector.contour import closed_points, is_closed, restart_mid_longest_edge
 
-# Rayons d'essai, en fractions du rayon demandé, et plus petit rayon posé (mm) : en dessous, l'arc n'a plus
-# d'intérêt et le contour est coupé sans arc.
+# Trial radii, as fractions of the requested radius, and smallest radius placed (mm): below it, the arc is no
+# longer useful and the contour is cut without arc.
 RADIUS_FRACTIONS = (1.0, 0.5, 0.25)
 MIN_RADIUS_MM = 0.2
 
-# Points d'un quart de cercle (sans compter le point de départ du contour).
+# Points of a quarter circle (not counting the start point of the contour).
 ARC_STEPS = 6
 
 _EPS = 1e-9
@@ -127,7 +127,7 @@ def _try_lead(pts, depth, radius, edges):
     if length < _EPS:
         return None
     tangent = (dx / length, dy / length)
-    # Normale gauche du sens de parcours ; la chute est à droite d'un contour antihoraire extérieur.
+    # Left normal of the travel direction; the offcut is to the right of an outer counterclockwise contour.
     left = (-tangent[1], tangent[0])
     waste_side = -orient if depth % 2 == 0 else orient
     waste_dir = (waste_side * left[0], waste_side * left[1])

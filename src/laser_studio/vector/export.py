@@ -36,19 +36,19 @@ from dataclasses import dataclass, field
 SVG_NS = "http://www.w3.org/2000/svg"
 INKSCAPE_NS = "http://www.inkscape.org/namespaces/inkscape"
 
-# Écart maximal (mm) entre une courbe de Bézier et les segments qui la remplacent dans un DXF.
+# Maximum gap (mm) between a Bézier curve and the segments that replace it in a DXF.
 FLATNESS_MM = 0.01
-# Deux points plus proches que cela (mm) sont le même : un sous-tracé qui finit là où il commence est fermé.
+# Two points closer than this (mm) are the same: a subpath ending where it starts is closed.
 CLOSE_EPS_MM = 1e-4
-# Épaisseur du trait des calques non remplis (mm) dans le SVG.
+# Line width of unfilled layers (mm) in the SVG.
 HAIRLINE_MM = 0.1
-# Nombre maximal de segments par courbe aplanie.
+# Maximum number of segments per flattened curve.
 MAX_CURVE_STEPS = 200
-# Un calque DXF R12 a 31 caractères au plus.
+# A DXF R12 layer name has at most 31 characters.
 DXF_NAME_MAX = 31
 
-# Le DXF R12 n'a pas de couleur vraie, seulement les index AutoCAD (ACI) : 1 à 6 sont les six teintes de base,
-# 7 le noir, 8 et 9 des gris. Une couleur est « franche » (une teinte) au-delà de ces seuils (HSV, 0 à 1).
+# DXF R12 has no true color, only AutoCAD indices (ACI): 1 to 6 are the six basic hues,
+# 7 black, 8 and 9 grays. A color is "saturated" (a hue) beyond these thresholds (HSV, 0 to 1).
 CHROMA_SATURATION = 0.35
 CHROMA_VALUE = 0.35
 
@@ -79,7 +79,7 @@ class ExportGroup:
     items: list = field(default_factory=list)
 
 
-# -- géométrie
+# -- geometry
 
 def _is_closed(subpath):
     """True if the subpath ends where it starts (and has enough to form a surface)."""
@@ -234,7 +234,7 @@ def svg_text(items, width_mm, height_mm, title=""):
     Returns:
         The SVG document.
     """
-    # Espaces de noms écrits tels quels (xmlns, inkscape:…) : ET.register_namespace changerait tout le module ET.
+    # Namespaces written as is (xmlns, inkscape:…): ET.register_namespace would change the whole ET module.
     root = ET.Element("svg", {
         "xmlns": SVG_NS, "xmlns:inkscape": INKSCAPE_NS, "version": "1.1",
         "width": f"{_num(width_mm)}mm", "height": f"{_num(height_mm)}mm",
@@ -290,7 +290,7 @@ def aci_color(color):
     r, g, b = (int(_hex_color(color)[i:i + 2], 16) / 255 for i in (1, 3, 5))
     hue, saturation, value = colorsys.rgb_to_hsv(r, g, b)
     if saturation >= CHROMA_SATURATION and value >= CHROMA_VALUE:
-        # Teintes des ACI 1 à 6 : rouge 0°, jaune 60°, vert 120°, cyan 180°, bleu 240°, magenta 300°.
+        # Hues of ACI 1 to 6: red 0°, yellow 60°, green 120°, cyan 180°, blue 240°, magenta 300°.
         return round(hue * 6) % 6 + 1
     if value < 0.35:
         return 7
@@ -315,14 +315,14 @@ def dxf_text(layers, width_mm, height_mm):
     """
     names = dxf_layer_names(layers)
     out = []
-    # En-tête : version, unités (4 = mm), emprise du plateau.
+    # Header: version, units (4 = mm), bed extents.
     out += [_pair(0, "SECTION"), _pair(2, "HEADER"),
             _pair(9, "$ACADVER"), _pair(1, "AC1009"),
             _pair(9, "$INSUNITS"), _pair(70, 4),
             _pair(9, "$EXTMIN"), _pair(10, 0.0), _pair(20, 0.0), _pair(30, 0.0),
             _pair(9, "$EXTMAX"), _pair(10, _num(width_mm)), _pair(20, _num(height_mm)), _pair(30, 0.0),
             _pair(0, "ENDSEC")]
-    # Tables : type de ligne continu, puis les calques.
+    # Tables: continuous line type, then the layers.
     out += [_pair(0, "SECTION"), _pair(2, "TABLES"),
             _pair(0, "TABLE"), _pair(2, "LTYPE"), _pair(70, 1),
             _pair(0, "LTYPE"), _pair(2, "CONTINUOUS"), _pair(70, 0), _pair(3, "Solid line"),
@@ -333,7 +333,7 @@ def dxf_text(layers, width_mm, height_mm):
         out += [_pair(0, "LAYER"), _pair(2, name), _pair(70, 0), _pair(62, aci_color(layer.color)),
                 _pair(6, "CONTINUOUS")]
     out += [_pair(0, "ENDTAB"), _pair(0, "ENDSEC")]
-    # Entités : un POLYLINE (fermé ou non) par sous-tracé.
+    # Entities: one POLYLINE (closed or not) per subpath.
     out += [_pair(0, "SECTION"), _pair(2, "ENTITIES")]
     for name, layer in zip(names, layers):
         for shape in layer.shapes:

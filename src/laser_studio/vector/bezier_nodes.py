@@ -23,8 +23,8 @@ class Node:
     """A node: its point and its two handles."""
     x: float
     y: float
-    handle_in: tuple | None = None       # poignée vers le nœud précédent
-    handle_out: tuple | None = None      # poignée vers le nœud suivant
+    handle_in: tuple | None = None       # handle towards the previous node
+    handle_out: tuple | None = None      # handle towards the next node
     kind: str = "cusp"
 
 
@@ -115,7 +115,7 @@ def nearest_t(segment, x, y, samples=32):
             return (px - x) ** 2 + (py - y) ** 2
         t = min((i / samples for i in range(samples + 1)), key=dist2)
         step = 1.0 / samples
-        for _ in range(20):                 # recherche locale autour du meilleur échantillon
+        for _ in range(20):                 # local search around the best sample
             step /= 2.0
             t = min((max(0.0, t - step), t, min(1.0, t + step)), key=dist2)
     px, py = point_at(segment, t)
@@ -166,12 +166,12 @@ def sub_curve(segment, t0, t1):
         p0, c1, c2, p3 = sub_curve(segment, t1, t0)
         return p3, c2, c1, p0
     p0, c1, c2, p3 = segment
-    if t1 < 1.0 - _EPS:                     # garde [0, t1]
+    if t1 < 1.0 - _EPS:                     # keeps [0, t1]
         q0, q1, q2 = _lerp(p0, c1, t1), _lerp(c1, c2, t1), _lerp(c2, p3, t1)
         r0, r1 = _lerp(q0, q1, t1), _lerp(q1, q2, t1)
         p0, c1, c2, p3 = p0, q0, r0, _lerp(r0, r1, t1)
         t0 = t0 / t1 if t1 > _EPS else 0.0
-    if t0 > _EPS:                           # puis [t0, 1] de ce morceau
+    if t0 > _EPS:                           # then [t0, 1] of this piece
         q0, q1, q2 = _lerp(p0, c1, t0), _lerp(c1, c2, t0), _lerp(c2, p3, t0)
         r0, r1 = _lerp(q0, q1, t0), _lerp(q1, q2, t0)
         p0, c1, c2 = _lerp(r0, r1, t0), r1, q2
@@ -200,7 +200,7 @@ def _curves_through(points, curves, tolerance):
     found = [{} for _ in points]
     points, curves = np.asarray(points, dtype=float).reshape(-1, 2), np.asarray(curves, dtype=float)
     low, high = curves.min(axis=1) - tolerance, curves.max(axis=1) + tolerance
-    for first in range(0, len(points), 500):               # par paquets, pour la mémoire
+    for first in range(0, len(points), 500):               # in batches, for memory
         block = points[first:first + 500]
         i, k = np.nonzero((block[:, :1] >= low[:, 0]) & (block[:, :1] <= high[:, 0]))
         inside = (block[i, 1] >= low[k, 1]) & (block[i, 1] <= high[k, 1])
@@ -214,7 +214,7 @@ def _curves_through(points, curves, tolerance):
 
             step = 1.0 / 32
             t = closest(np.tile(np.arange(33) * step, (len(rows), 1)))
-            for _ in range(20):                            # recherche locale autour du meilleur échantillon
+            for _ in range(20):                            # local search around the best sample
                 step /= 2.0
                 t = closest(np.stack([np.maximum(0.0, t - step), t, np.minimum(1.0, t + step)], axis=1))
             distance2 = ((_curve_points(near, t[:, None]) - targets) ** 2).sum(axis=(1, 2))
@@ -258,7 +258,7 @@ def restore_curves(subpaths, curves, tolerance=0.02):
                 continue
             k = common[0]
             direction = hits[j][k] > hits[i][k]
-            end = i + 1                                   # la portion s'étend tant que t avance dans le même sens
+            end = i + 1                                   # the portion extends while t advances in the same direction
             while end < last:
                 b = (end + 1) % n
                 t_a, t_b = hits[end % n].get(k), hits[b].get(k)
@@ -270,7 +270,7 @@ def restore_curves(subpaths, curves, tolerance=0.02):
             target = nodes[end % n]
             kept.append(Node(target.x, target.y, handle_in=c2))
             i = end
-        if sub.closed and len(kept) > 1:                  # le dernier nœud ajouté est le premier, refait le tour
+        if sub.closed and len(kept) > 1:                  # the last added node is the first one, went around again
             kept[0].handle_in = kept.pop().handle_in
         sub.nodes = kept
     return subpaths
@@ -377,9 +377,9 @@ def slide_node(sub, i, side, t):
     else:
         new.kind = "smooth"
         delete_node(sub, gone)
-        sub.closed = closed                       # delete_node ouvre un contour de deux nœuds
+        sub.closed = closed                       # delete_node opens a two-node contour
     if side == "prev" and i == 0:
-        sub.nodes.insert(0, sub.nodes.pop())      # posé sur le dernier segment : il reste le départ
+        sub.nodes.insert(0, sub.nodes.pop())      # placed on the last segment: it remains the start
 
 
 def delete_segments(sub, indices):
@@ -399,7 +399,7 @@ def delete_segments(sub, indices):
     if not removed:
         return [sub]
     order = list(range(n))
-    if sub.closed:          # on part juste après un segment retiré : le contour se lit alors comme un tracé ouvert
+    if sub.closed:          # we start right after a removed segment: the contour then reads like an open path
         first = min(removed)
         order = [(first + 1 + k) % n for k in range(n)]
     pieces, current = [], []
@@ -472,7 +472,7 @@ def fit_cubic(points, t1, t2, iterations=10):
         if abs(det) < _EPS:
             break
         a1, a2 = (x1 * c22 - x2 * c12) / det, (c11 * x2 - c12 * x1) / det
-        if a1 <= _EPS or a2 <= _EPS:                     # ajustement dégénéré : on garde la meilleure
+        if a1 <= _EPS or a2 <= _EPS:                     # degenerate fit: we keep the best one
             break
         candidate = handles(a1, a2)
         fits = [nearest_t((p0, *candidate, p3), px, py) for px, py in points]
@@ -483,7 +483,7 @@ def fit_cubic(points, t1, t2, iterations=10):
     return best
 
 
-# -- types de nœud et poignées ------------------------------------------------------------------------------
+# -- node types and handles --------------------------------------------------------------------------------
 
 def _tangents(sub, i):
     """Directions (towards the previous node, towards the next one) at node i: its handle, otherwise the neighbour
@@ -610,7 +610,7 @@ def move_handle(sub, i, side, x, y):
     """
     node = sub.nodes[i]
     if node.kind == "auto":
-        node.kind = "smooth"                 # tirée à la main, comme dans Inkscape
+        node.kind = "smooth"                 # pulled by hand, as in Inkscape
     setattr(node, f"handle_{side}", (x, y))
     other = "out" if side == "in" else "in"
     if node.kind == "cusp" or getattr(node, f"handle_{other}") is None:
@@ -694,7 +694,7 @@ def set_segment(sub, i, curve):
         b.handle_in = (b.x - (b.x - a.x) / 3.0, b.y - (b.y - a.y) / 3.0)
 
 
-# -- sauvegarde (projet JSON) ----------------------------------------------------------------------------
+# -- saving (JSON project) -------------------------------------------------------------------------------
 
 def to_data(subpaths):
     """`[{"closed": bool, "nodes": [[x, y, in, out], …]}, …]`, in and out being `[x, y]` or None.
@@ -727,7 +727,7 @@ def from_data(data):
             for sub in data]
 
 
-# -- arcs tangents (outil Trait, touche A) -------------------------------------------------------------------
+# -- tangent arcs (Line tool, A key) -------------------------------------------------------------------------
 
 def tangent_arc(p0, direction, p1):
     """Circular arc leaving `p0` tangent to `direction` and arriving at `p1`: [(c1, c2, end)] as cubic Bézier curves
@@ -745,7 +745,7 @@ def tangent_arc(p0, direction, p1):
     tx, ty = _unit(direction)
     cx, cy = p1[0] - p0[0], p1[1] - p0[1]
     chord = math.hypot(cx, cy)
-    phi = math.atan2(tx * cy - ty * cx, tx * cx + ty * cy)       # angle de la tangente à la corde
+    phi = math.atan2(tx * cy - ty * cx, tx * cx + ty * cy)       # angle from the tangent to the chord
     if chord < _EPS or abs(math.sin(phi)) < 1e-6 or abs(phi) > math.pi - 1e-3:
         return [], (cx, cy)
     radius = chord / (2 * abs(math.sin(phi)))

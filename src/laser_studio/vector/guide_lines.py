@@ -119,6 +119,6 @@ def segment_in(guide, left, bottom, right, top):
     """
     _point, (dx, dy) = _point_direction(guide)
     span = math.hypot(right - left, top - bottom) * 2
-    # Centré sur le pied du centre du rectangle : le segment couvre tout le rectangle.
+    # Centered on the foot of the rectangle center: the segment covers the whole rectangle.
     (cx, cy), _d = project(guide, ((left + right) / 2, (bottom + top) / 2))
     return (cx - dx * span, cy - dy * span), (cx + dx * span, cy + dy * span)

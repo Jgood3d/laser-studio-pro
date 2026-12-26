@@ -118,7 +118,7 @@ def dxf_to_objects(drawing, layer_id, offset_x_mm=10.0, offset_y_mm=10.0, ungrou
     if ungroup or len(objects) <= 1:
         return objects
 
-    # Regroupe par calque DXF (source_tag = "dxf:<nom>").
+    # Groups by DXF layer (source_tag = "dxf:<name>").
     by_layer = {}
     for obj in objects:
         by_layer.setdefault(obj.source_tag, []).append(obj)
@@ -249,7 +249,7 @@ def apriltag_template_to_objects(targets, layer_id, bed_w_mm=None, label_mm=4.0)
         if frame is not None:
             objects.append(frame)
         text = str(target.tag_id)
-        text_w = label_mm * 0.7 * len(text)            # largeur approchée du numéro
+        text_w = label_mm * 0.7 * len(text)            # approximate width of the number
         on_left = bed_w_mm is not None and target.cx_mm > bed_w_mm / 2.0
         label_x = x0 - 1.5 - text_w if on_left else x1 + 1.5
         objects.append(TextObject(text=text, font_family="Arial", size_mm=label_mm, layer_id=layer_id,

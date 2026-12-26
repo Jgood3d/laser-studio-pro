@@ -82,7 +82,7 @@ def distribute_offsets(objects, axis, gap=None):
             moves.append((obj, cursor - b.left()))
             cursor += b.width() + gap
     else:
-        boxes.sort(key=lambda pair: pair[1].top())  # bas -> haut, en mm
+        boxes.sort(key=lambda pair: pair[1].top())  # bottom -> top, in mm
         span = boxes[-1][1].bottom() - boxes[0][1].top()
         total_size = sum(b.height() for _, b in boxes)
         if gap is None:
@@ -130,7 +130,7 @@ def shape_world_anchor(obj, anchor_id):
     if anchor_id == "origin":
         return QPointF(float(obj.x_mm), float(obj.y_mm))
     corners = shape_world_corners(obj)
-    # Machine : Y haut → « bas » = plus petite ordonnée
+    # Machine: Y up → "bottom" = smallest ordinate
     if anchor_id == "bl":
         return min(corners, key=lambda p: (p.y(), p.x()))
     if anchor_id == "br":

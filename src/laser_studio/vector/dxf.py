@@ -14,7 +14,7 @@ absent). Curves are cut into segments with a maximum sagitta of `tolerance` mm.
 import math
 from dataclasses import dataclass, field
 
-# Facteur vers le millimètre selon $INSUNITS (0 = sans unité : on suppose des mm).
+# Factor to millimeters according to $INSUNITS (0 = unitless: mm assumed).
 INSUNITS_TO_MM = {
     0: 1.0, 1: 25.4, 2: 304.8, 3: 1609344.0, 4: 1.0, 5: 10.0, 6: 1000.0, 7: 1000000.0,
     8: 0.0000254, 9: 0.0254, 10: 914.4, 11: 1e-7, 12: 1e-6, 13: 0.001, 14: 100.0,
@@ -36,10 +36,10 @@ class DxfError(ValueError):
 @dataclass
 class DxfPath:
     """A path read from a DXF: its points in mm, closed or not, and its layer."""
-    points: list            # [(x, y), ...] en mm
+    points: list            # [(x, y), ...] in mm
     closed: bool
     layer: str = "0"
-    kind: str = ""          # type d'entité d'origine (LINE, ARC...)
+    kind: str = ""          # type of the source entity (LINE, ARC...)
 
 
 @dataclass
@@ -49,7 +49,7 @@ class DxfDrawing:
     units_code: int = 0
     scale_to_mm: float = 1.0
     skipped: dict = field(default_factory=dict)      # {"TEXT": 3, ...}
-    layers: list = field(default_factory=list)       # noms de calques DXF rencontrés, dans l'ordre
+    layers: list = field(default_factory=list)       # DXF layer names encountered, in order
 
     def bounds(self):
         """(x min, y min, x max, y max) of the paths, or None without points.
@@ -65,7 +65,7 @@ class DxfDrawing:
 
 
 # ----------------------------------------------------------------------
-# Lecture des balises
+# Reading of the tags
 # ----------------------------------------------------------------------
 def decode_dxf(data):
     """Decode the binary content of a text DXF file (UTF-8, otherwise Windows-1252).
@@ -255,7 +255,7 @@ def group_polylines(records):
 
 
 # ----------------------------------------------------------------------
-# Géométrie
+# Geometry
 # ----------------------------------------------------------------------
 IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)      # x' = a x + c y + tx ; y' = b x + d y + ty
 
@@ -335,7 +335,7 @@ def bulge_arc(p0, p1, bulge, tol):
     if c < 1e-12 or abs(bulge) < 1e-12:
         return [p1]
     ux, uy = (p1[0] - p0[0]) / c, (p1[1] - p0[1]) / c
-    nr = (uy, -ux)                                     # normale à droite de p0 -> p1
+    nr = (uy, -ux)                                     # right normal of p0 -> p1
     mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
     off = (c / 2) * (bulge * bulge - 1) / (2 * bulge)
     center = (mid[0] + nr[0] * off, mid[1] + nr[1] * off)
@@ -452,7 +452,7 @@ def catmull_rom(points, closed, per_segment=12):
 
 
 # ----------------------------------------------------------------------
-# Entités -> tracés (dans le repère du dessin, avant mise à l'échelle)
+# Entities -> paths (in the drawing frame, before scaling)
 # ----------------------------------------------------------------------
 def _layer(tags):
     for code, value in tags:
@@ -526,7 +526,7 @@ def entity_paths(kind, tags, vertices, tol):
             return []
         sweep = (t1 - t0) % (2 * math.pi) or 2 * math.pi
         n = max(8, _segments_for(major, sweep, tol))
-        nx, ny = -my * ratio, mx * ratio                 # demi petit axe : grand axe tourné de 90°, x ratio
+        nx, ny = -my * ratio, mx * ratio                 # semi-minor axis: major axis rotated by 90°, x ratio
         pts = [(cx + mx * math.cos(t0 + sweep * k / n) + nx * math.sin(t0 + sweep * k / n),
                 cy + my * math.cos(t0 + sweep * k / n) + ny * math.sin(t0 + sweep * k / n)) for k in range(n + 1)]
         full = abs(sweep - 2 * math.pi) < 1e-9
@@ -546,13 +546,13 @@ def entity_paths(kind, tags, vertices, tol):
 
     if kind == "POLYLINE":
         flags = _int(next((v for c, v in tags if c == 70), 0))
-        if flags & (16 | 64):                            # maillage 3D / polyface : pas un tracé 2D
+        if flags & (16 | 64):                            # 3D mesh / polyface: not a 2D path
             return None
         verts = []
         for rec in vertices or []:
             vt = rec[1:]
             vflags = _int(next((v for c, v in vt if c == 70), 0))
-            if vflags & (16 | 128):                      # points de contrôle de spline / index de polyface
+            if vflags & (16 | 128):                      # spline control points / polyface indices
                 continue
             verts.append((flip((_first(vt, 10), _first(vt, 20))), -_first(vt, 42) if mirror else _first(vt, 42)))
         return [_polyline_path(verts, bool(flags & 1), tol)]
@@ -585,12 +585,12 @@ def _spline_path(tags, tol):
     knots = _values(tags, 40)
     weights = _values(tags, 41)
     ctrl = []
-    for code, value in tags:                  # points de contrôle : codes 10 / 20
+    for code, value in tags:                  # control points: codes 10 / 20
         if code == 10:
             ctrl.append([_float(value), 0.0])
         elif code == 20 and ctrl:
             ctrl[-1][1] = _float(value)
-    # points d'ajustage : codes 11 / 21
+    # fit points: codes 11 / 21
     fx = [_float(v) for c, v in tags if c == 11]
     fy = [_float(v) for c, v in tags if c == 21]
     fit = list(zip(fx, fy))
@@ -611,7 +611,7 @@ def _spline_path(tags, tol):
 
 
 # ----------------------------------------------------------------------
-# Dessin complet
+# Whole drawing
 # ----------------------------------------------------------------------
 class _Reader:
     def __init__(self, blocks, tol_units):
@@ -721,7 +721,7 @@ def join_paths(paths, tol=0.01):
             kinds = {p.kind}
             for grow_tail in (True, False):
                 if not grow_tail:
-                    chain.reverse()                  # on prolonge maintenant l'autre extrémité
+                    chain.reverse()                  # now we extend the other end
                 while True:
                     hit = find(chain[-1])
                     if hit is None:
@@ -733,7 +733,7 @@ def join_paths(paths, tol=0.01):
                         nxt.reverse()
                     chain += nxt[1:]
                     kinds.add(items[j].kind)
-            chain.reverse()                          # retour au sens d'origine du premier tracé
+            chain.reverse()                          # back to the original direction of the first path
             closed = len(chain) > 2 and math.hypot(chain[0][0] - chain[-1][0], chain[0][1] - chain[-1][1]) <= tol
             if closed:
                 chain.pop()

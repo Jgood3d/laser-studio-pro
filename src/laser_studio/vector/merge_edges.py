@@ -15,12 +15,12 @@ offset by kerf/2, edges that coincide, and this is what gets merged.
 """
 import math
 
-MERGE_TOL_MM = 0.05          # écart maximal entre deux arêtes pour les dire communes
-MIN_OVERLAP_MM = 0.2         # recouvrement minimal pour compter (réduit pour un segment très court)
-MIN_KEEP_MM = 0.02           # un reste plus court, au bord d'un tronçon retiré, est retiré aussi
-CLOSE_TOL_MM = 0.01          # un tracé qui revient à son départ à moins de cela est fermé
-MAX_SEGMENTS = 300000        # au-delà, rien n'est fusionné (le calcul serait trop long)
-_CELL_MM = 2.0               # côté des cases de la grille de recherche des voisins
+MERGE_TOL_MM = 0.05          # maximum gap between two edges to call them shared
+MIN_OVERLAP_MM = 0.2         # minimum overlap to count (reduced for a very short segment)
+MIN_KEEP_MM = 0.02           # a shorter remainder, at the edge of a removed section, is removed too
+CLOSE_TOL_MM = 0.01          # a path returning to its start within less than this is closed
+MAX_SEGMENTS = 300000        # beyond that, nothing is merged (the computation would be too long)
+_CELL_MM = 2.0               # cell side of the neighbor search grid
 _EPS = 1e-9
 
 
@@ -47,7 +47,7 @@ class _Seg:
         self.length = math.hypot(dx, dy)
         self.ux = dx / self.length if self.length > 0 else 0.0
         self.uy = dy / self.length if self.length > 0 else 0.0
-        self.drops = []                  # intervalles [t0, t1] (fraction du segment) à ne pas couper
+        self.drops = []                  # intervals [t0, t1] (fraction of the segment) not to cut
 
 
 def _overlap(a, b, tol):
@@ -62,18 +62,18 @@ def _overlap(a, b, tol):
     Returns:
         ((t0, t1) on `a`, (t0, t1) on `b`), or None.
     """
-    # Le plus court des deux est comparé à la droite du plus long.
+    # The shorter of the two is compared to the line of the longer.
     if a.length >= b.length:
         long_, short, swapped = a, b, False
     else:
         long_, short, swapped = b, a, True
     ux, uy = long_.ux, long_.uy
-    # Distances des deux extrémités du plus court à la droite du plus long.
+    # Distances of both ends of the shorter to the line of the longer.
     d0 = abs((short.ax - long_.ax) * uy - (short.ay - long_.ay) * ux)
     d1 = abs((short.bx - long_.ax) * uy - (short.by - long_.ay) * ux)
     if d0 > tol or d1 > tol:
         return None
-    # Abscisses (en mm depuis le départ du plus long) des extrémités du plus court.
+    # Abscissas (in mm from the start of the longer) of the ends of the shorter.
     t_a = (short.ax - long_.ax) * ux + (short.ay - long_.ay) * uy
     t_b = (short.bx - long_.ax) * ux + (short.by - long_.ay) * uy
     lo, hi = max(0.0, min(t_a, t_b)), min(long_.length, max(t_a, t_b))
@@ -84,7 +84,7 @@ def _overlap(a, b, tol):
     span = t_b - t_a
     s0, s1 = (lo - t_a) / span, (hi - t_a) / span
     on_short = (max(0.0, min(s0, s1)), min(1.0, max(s0, s1)))
-    # `a` est le plus long quand rien n'a été échangé : son intervalle est alors celui sur `long_`.
+    # `a` is the longer one when nothing was swapped: its interval is then the one on `long_`.
     return (on_short, on_long) if swapped else (on_long, on_short)
 
 
@@ -165,7 +165,7 @@ def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
         if found is None:
             continue
         (a_lo, a_hi), (b_lo, b_hi) = found
-        # Le contour d'indice le plus bas garde son tracé ; l'autre le perd.
+        # The contour with the lowest index keeps its path; the other loses it.
         if a.owner < b.owner:
             b.drops.append([b_lo, b_hi])
         else:
@@ -180,7 +180,7 @@ def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
         if not any(s.drops for s in by_owner[owner]):
             result.append(original)
             continue
-        # Éléments du contour, dans l'ordre : (départ, arrivée, gardé ?).
+        # Elements of the contour, in order: (start, end, kept?).
         items = []
         for s in by_owner[owner]:
             if not s.drops:
@@ -200,12 +200,12 @@ def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
                 p0 = (s.ax, s.ay) if t0 <= 0.0 else (s.ax + (s.bx - s.ax) * t0, s.ay + (s.by - s.ay) * t0)
                 p1 = (s.bx, s.by) if t1 >= 1.0 else (s.ax + (s.bx - s.ax) * t1, s.ay + (s.by - s.ay) * t1)
                 if keep and (t1 - t0) * s.length < MIN_KEEP_MM:
-                    keep = False                        # une miette entre deux tronçons retirés
+                    keep = False                        # a crumb between two removed sections
                 items.append((p0, p1, keep))
         kept_len = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b, keep in items if keep)
         total_len = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b, keep in items)
         removed_mm += total_len - kept_len
-        # Tronçons retirés d'un seul tenant (un contour entièrement retiré compte pour un).
+        # Sections removed in one piece (a fully removed contour counts as one).
         flags = [keep for _, _, keep in items]
         removed_runs += max(_count_runs(flags, closed), 1)
         if closed:

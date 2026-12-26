@@ -18,7 +18,7 @@ from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
 from laser_studio.vector.path_checks import find_duplicates, is_closed
 
 BED_TOL_MM = 0.05
-MAX_CROSSING_OBJECTS = 400     # au-delà, pas de recherche des croisements (trop longue)
+MAX_CROSSING_OBJECTS = 400     # beyond that, no search for crossings (too long)
 ISSUE_CODES = ("outside", "open_fill", "too_fine", "duplicate", "crossing")
 
 
@@ -105,7 +105,7 @@ def object_issues(entries, bed_w, bed_h, spot=0.0):
             found.add((i, "open_fill"))
         if spot > 0 and _too_fine(entry, spot):
             found.add((i, "too_fine"))
-    # Doublons : un objet dont tous les contours se retrouvent, à l'identique, dans un objet précédent.
+    # Duplicates: an object all of whose contours are found, identically, in a previous object.
     flat, owner = [], []
     for i, entry in enumerate(entries):
         for poly in entry["polylines"]:

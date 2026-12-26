@@ -10,7 +10,7 @@ import io
 import re
 import unicodedata
 
-MAX_NAMES = 500                    # comme serial_duplicate.MAX_COPIES
+MAX_NAMES = 500                    # like serial_duplicate.MAX_COPIES
 _DELIMITERS = ";,\t|"
 HEADER_WORDS = {
     "prenom", "prenoms", "nom", "noms", "name", "names", "firstname", "first name", "given name", "vorname",
