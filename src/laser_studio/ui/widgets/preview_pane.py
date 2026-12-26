@@ -12,10 +12,12 @@
 En haut : légende en pastilles, widgets de l'outil (`add_tool`), zoom −, +, cadrer (et Ctrl++ / Ctrl+-) ; au
 milieu : l'aperçu ; en bas : une ligne discrète (dimensions), qui garde sa place vide.
 """
-from PyQt6.QtCore import QPointF, QTimer, pyqtSignal
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
+from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
 
 ZOOM_STEP = 1.25             # un cran de zoom (boutons, molette, Ctrl++ / Ctrl+-)
@@ -86,6 +88,40 @@ class ZoomablePreview(QWidget):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.view_changed.emit()
+
+
+class ImagePreview(ZoomablePreview):
+    """Aperçu d'une image (QImage) cadrée sur le fond du canevas ; sans image, `placeholder` au centre. Une image
+    de même taille que la précédente garde le zoom (réglage qui change), une autre taille recadre."""
+
+    def __init__(self, placeholder="", parent=None):
+        super().__init__(parent)
+        self.image = None
+        self.placeholder = placeholder
+        self.setMinimumSize(200, 160)
+
+    def set_image(self, image):
+        image = image if image is not None and not image.isNull() else None
+        if image is None or self.image is None or image.size() != self.image.size():
+            self.zoom, self.pan = 1.0, QPointF()
+        self.image = image
+        self._view_changed()
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
+        if self.image is None:
+            painter.setPen(self.palette().placeholderText().color())
+            painter.drawText(self.rect().adjusted(12, 12, -12, -12),
+                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.placeholder)
+            return
+        pad = 12
+        w, h = self.image.width(), self.image.height()
+        scale = min((self.width() - 2 * pad) / w, (self.height() - 2 * pad) / h) * self.zoom
+        center = QPointF(self.width() / 2, self.height() / 2) + self.pan
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.drawImage(QRectF(center.x() - w * scale / 2, center.y() - h * scale / 2, w * scale, h * scale),
+                          self.image)
 
 
 class PreviewPane(QWidget):

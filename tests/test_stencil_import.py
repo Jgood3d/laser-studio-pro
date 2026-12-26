@@ -129,6 +129,57 @@ class ImportTests(unittest.TestCase):
         self.assertIn("LAYER_1", names)
         self.assertIn("LAYER_2", names)
 
+    def test_each_plate_of_a_layered_relief_gets_its_layer_and_colour(self):
+        plates = [(f"LAYER_{n}", [square(20 * n, 0)]) for n in range(1, 5)]
+        path = self.export(core.svg_string([], 100.0, 20.0, layers=plates), "relief.svg")
+        self.editor.importer.import_stencil_export(path)
+        layers = {layer.name: layer for layer in self.layers.layers if layer.name.startswith("LAYER_")}
+        self.assertEqual(sorted(layers), ["LAYER_1", "LAYER_2", "LAYER_3", "LAYER_4"])
+        self.assertEqual(len({layer.color for layer in layers.values()}), 4)       # une couleur par calque
+        used = {child.layer_id for group in self.document.objects for child in group.children}
+        self.assertEqual(used, {layer.id for layer in layers.values()})
+
+    def test_plate_layers_take_the_colour_picked_and_are_not_remembered(self):
+        plates = [("LAYER_1", [square(0, 0)]), ("LAYER_2", [square(20, 0)])]
+        svg = core.svg_string([], 50.0, 20.0, layers=plates, colors=[(120, 80, 40), (240, 220, 200)])
+        self.assertEqual(si.svg_layer_colors(self.export(svg, "lecture.svg")), {1: "#785028", 2: "#f0dcc8"})
+        self.editor.importer.import_stencil_export(self.export(svg, "relief.svg"))
+        plates = {layer.name: layer for layer in self.layers.layers if layer.name.startswith("LAYER_")}
+        self.assertEqual({name: layer.color for name, layer in plates.items()},
+                         {"LAYER_1": "#785028", "LAYER_2": "#f0dcc8"})              # couleurs de la pipette
+        self.assertTrue(all(layer.ephemeral for layer in plates.values()))
+        # La plaque claire (beige) n'est pas prise pour du blanc qui creuse : ses objets sont là.
+        used = {child.layer_id for group in self.document.objects for child in getattr(group, "children", [group])}
+        self.assertEqual(used, {layer.id for layer in plates.values()})
+        # Gardés dans le projet (to_list), jamais dans le profil machine (persistent_list) ni dans un matériau.
+        self.assertTrue({"LAYER_1", "LAYER_2"} <= {d["name"] for d in self.layers.to_list()})
+        self.assertFalse({"LAYER_1", "LAYER_2"} & {d["name"] for d in self.layers.persistent_list()})
+        from laser_studio.controllers.materials import capture_material_layers
+        self.assertFalse({"LAYER_1", "LAYER_2"} & {d["name"] for d in capture_material_layers(self.layers)})
+        # Un projet rouvert les retrouve, toujours éphémères.
+        reopened = LayersModel()
+        reopened.load_list(self.layers.to_list())
+        self.assertTrue(all(layer.ephemeral for layer in reopened.layers if layer.name.startswith("LAYER_")))
+
+    def test_light_box_beside_the_plate_in_one_file(self):
+        """Version Qt : plaque, pièces du caisson et test de souplesse dans un seul SVG, côte à côte ; les
+        étiquettes des pièces ne sont pas importées (elles seraient découpées)."""
+        plate = core.svg_string([square(0, 0, 40)], 40.0, 40.0)
+        box = ('<svg xmlns="http://www.w3.org/2000/svg" width="30.000mm" height="30.000mm" viewBox="0 0 30.000 '
+               '30.000"><g id="front_1" fill="none" stroke="#ff0000" stroke-width="0.1"><path d="M0,0 L30,0 L30,30 '
+               'L0,30 Z"/></g><text x="2" y="2" font-size="3" fill="#0000ff">front</text></svg>')
+        path = self.export(core.export.side_by_side_svg([plate, box]), "caisson.svg")
+        self.editor.importer.import_stencil_export(path)
+
+        def leaves(objects):
+            for obj in objects:
+                yield from leaves(obj.children) if getattr(obj, "children", None) is not None else [obj]
+        objects = list(leaves(self.document.objects))
+        self.assertEqual(len(objects), 2)                                           # pas de texte
+        self.assertEqual({self.layers.get(obj.layer_id).mode for obj in objects}, {MODE_CUT})
+        boxes = sorted((obj.world_path().boundingRect() for obj in objects), key=lambda r: r.left())
+        self.assertAlmostEqual(boxes[1].left() - boxes[0].right(), 10.0, delta=0.2)   # 10 mm entre les deux
+
     def test_unreadable_export_falls_back_to_the_standard_import(self):
         path = self.export("pas un dxf", "casse.dxf")
         self.editor.importer.import_stencil_export(path)

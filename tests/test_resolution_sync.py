@@ -105,13 +105,12 @@ class SeparationFollowsTheResolutionTests(unittest.TestCase):
 
     def make(self, image_loaded):
         self.lmm = 10.0
-        c = SeparationController(SeparationSettings(), ImageSettings(), frame_args=lambda: (0, 1.0, 0.5, 0.5),
-                                 engrave_lmm=lambda: self.lmm, dialogs=FakeDialogs())
+        c = SeparationController(SeparationSettings(), ImageSettings(), engrave_lmm=lambda: self.lmm,
+                                 dialogs=FakeDialogs())
         c.source = object() if image_loaded else None
         self.pushes = 0
-        # Tonalité renvoyée : compte les démarrages du minuteur d'envoi.
-        c._push_timer = type("T", (), {"start": lambda _t: setattr(self, "pushes", self.pushes + 1),
-                                       "stop": lambda _t: None})()
+        # Tonalité renvoyée : compte les demandes de calcul (délai anti-rafale).
+        c._tone_worker.schedule = lambda: setattr(self, "pushes", self.pushes + 1)
         self.dpi = record(c.engrave_dpi_changed)
         return c
 

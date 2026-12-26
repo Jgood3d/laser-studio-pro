@@ -21,7 +21,7 @@ Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse
 - et de nombreux outils qui font de LaserStudio un vrai studio de création :
   - générateur de boîte à encoches, de portes clefs, de boules de noël
   - galerie d'exemples à importer,
-  - séparation couleur / verre (calque noir à graver, calque couleur à imprimer, simulation du rétro-éclairage),
+  - séparation couleur / verre (calque noir à graver, calque couleur à imprimer, simulation du rétroéclairage),
 - support multilingue (Français, English, Deutsch, Español).
 
 La gravure s'appuie sur la notion de calques, avec réglages mémorisés par machine et par calques, permettant de paramétrer finement les options et le nombre de passes de gravure ou de découpe. Vous pouvez, par exemple, paramétrer un calque de découpe normal et un calque de découpe renforcé (puissance du graveur supérieure et nombre de passes augmentées)

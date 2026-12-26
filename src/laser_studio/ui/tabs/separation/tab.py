@@ -1,458 +1,370 @@
-"""Onglet « Séparation Couleur / Verre » : réglages et aperçus. La logique est
-dans controllers.separation.SeparationController ; l'onglet émet des signaux
-quand l'utilisateur agit et affiche ce que le contrôleur lui envoie."""
+"""Onglet « Séparation couleur / verre » : réglages et aperçus, avec les briques des outils (Section, with_slider,
+ChoiceButtons, Alert, PreviewPane). La logique est dans controllers.separation.SeparationController et les
+réglages dans models.separation.SeparationSettings ; l'onglet émet des signaux quand l'utilisateur agit et
+affiche ce que le contrôleur lui envoie."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QImage
+from PyQt6.QtGui import QFont, QImage
 from PyQt6.QtWidgets import (
     QCheckBox,
-    QComboBox,
-    QFormLayout,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QScrollArea,
-    QSlider,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from laser_studio.i18n import tr
+from laser_studio.i18n.errors import format_numbers
+from laser_studio.models.separation import FRAMING_CROP, FRAMING_STRETCH, SUPPORT_CUSTOM, SUPPORT_FILM, SUPPORT_TRACING
 from laser_studio.ui.binding import bind
-from laser_studio.ui.utils import import_button, picture_icon
-from laser_studio.ui.widgets import ZoomableGraphicsView
+from laser_studio.ui.widgets.form_controls import Alert, ChoiceButtons, Section, with_slider
+from laser_studio.ui.widgets.preview_pane import MUTED, ImagePreview, PreviewPane
+from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
-HINT_STYLE = "color: #888888;"
-# Préréglages du calque couleur par support (index de la liste) :
-# (saturation %, clarté %, diffusion en 1/100 mm), à calibrer à l'œil.
-SUPPORT_PRESETS = {0: (140, 100, 15), 1: (170, 90, 60)}
-# Aperçus, dans l'ordre des onglets.
+# Aperçus, dans l'ordre des boutons (index de controllers.separation.PREVIEWS).
 PREVIEW_KEYS = (
     "sep.tab_original",
     "sep.tab_engraving",
     "sep.tab_print",
     "sep.tab_simulation",
 )
+PREVIEW_SIMULATION = 3
+# Rubriques repliables : clé gardée dans les réglages (collapsed), titre.
+SECTIONS = (
+    ("plate", "sep.plate_title"),
+    ("crop", "sep.crop_title"),
+    ("black", "sep.black_layer_title"),
+    ("color", "sep.color_layer_title"),
+    ("backlight", "sep.backlight_title"),
+)
+COLUMN_SCREEN_RATIO = 0.35       # colonne de réglages : au plus cette part de l'écran (478 px à 1366 px)
+
+
+def _muted(key):
+    label = QLabel(tr(key))
+    label.setWordWrap(True)
+    label.setStyleSheet(MUTED)
+    return label
 
 
 class SeparationTab(QWidget):
-    """Réglages de la séparation à gauche (plaque, recadrage, calque noir,
-    calque couleur, simulation), aperçus à droite. Accepte le
-    glisser-déposer d'une image.
+    """Réglages à gauche (image, plaque, recadrage, calque noir, calque couleur, simulation, dans des rubriques
+    repliables), aperçus à droite (PreviewPane, un bouton par aperçu), pied « Réinitialiser · état · Exporter ».
+    Accepte le glisser-déposer d'une image.
 
-    Elle ne calcule rien : ses réglages émettent des signaux, auxquels la
-    fenêtre s'abonne :
+    Elle ne calcule rien : ses champs sont liés aux réglages (bind_settings) et ses boutons émettent des
+    signaux, auxquels le contrôleur est abonné (builder.py)."""
 
-        tab = SeparationTab()
-        tab.tone_changed.connect(...)       # calque noir à recalculer
-        tab.preview_changed.connect(...)    # aperçus à redessiner
-
-    La vue gère elle-même les proportions de la plaque (d'après celles de
-    l'image, set_image_ratio), le recadrage actif ou non et les préréglages
-    des supports. Les champs restent lisibles (plate_width_spin,
-    saturation_slider...), et frame_args() donne le cadrage appliqué.
-    """
+    # Page de l'aide en ligne (F1 sur l'onglet).
+    HELP_PAGE = "aide/outil-separation/"
 
     load_requested = pyqtSignal()
     # Chemin d'une image déposée sur l'onglet.
     image_dropped = pyqtSignal(str)
-    # Plaque, recadrage ou gain changés : la tonalité est à renvoyer.
-    tone_changed = pyqtSignal()
-    # Réglage d'un aperçu changé : les aperçus sont à redessiner.
-    preview_changed = pyqtSignal()
     gain_test_requested = pyqtSignal()
     export_requested = pyqtSignal()
-    # Onglet d'aperçu affiché (index de PREVIEW_KEYS).
+    reset_requested = pyqtSignal()
+    # « Ramener au format A4 » de l'alerte du PDF.
+    fit_a4_requested = pyqtSignal()
+    # Aperçu affiché (index de PREVIEW_KEYS).
     preview_tab_changed = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._image_ratio = None  # largeur / hauteur de l'image chargée
-        self._block = False  # évite les boucles entre largeur et hauteur
-        self._preview_sizes = {}  # taille de l'image de chaque aperçu (cadrage gardé si inchangée)
+        self.settings = None
+        self._previews = {}          # dernière image (QImage) de chaque aperçu
+        self._has_image = False
+        self._busy = False
+        self._engrave_dpi = 0
         self.setAcceptDrops(True)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(4, 4, 4, 4)
 
         body = QHBoxLayout()
         outer.addLayout(body, 1)
-
         panel = QWidget()
-        layout = QVBoxLayout(panel)
-        load_button = import_button(tr("img.load"), picture_icon(self.palette()))     # comme Relief et Vectorisation
-        load_button.clicked.connect(self.load_requested)
-        layout.addWidget(load_button)
-        self.file_label = QLabel(tr("sep.no_image_loaded"))
-        self.file_label.setWordWrap(True)
-        layout.addWidget(self.file_label)
-        layout.addWidget(self._plate_box())
-        layout.addWidget(self._crop_box())
-        self._update_crop_enabled()
-        layout.addWidget(self._black_layer_box())
-        layout.addWidget(self._color_layer_box())
-        layout.addWidget(self._backlight_box())
-        export_button = QPushButton(tr("sep.export_btn"))
-        export_button.clicked.connect(self.export_requested)
-        layout.addWidget(export_button)
-        layout.addWidget(self._hint("sep.tip"))
-        layout.addStretch(1)
+        column = QVBoxLayout(panel)
+        column.setContentsMargins(0, 0, 4, 0)
+        column.addLayout(self._image_row())
+        self.sections = {}
+        for key, title in SECTIONS:
+            section = Section(tr(title))
+            self.sections[key] = section
+            column.addWidget(section)
+        self._plate_section(self.sections["plate"].form)
+        self._crop_section(self.sections["crop"].form)
+        self._black_section(self.sections["black"].form)
+        self._color_section(self.sections["color"].form)
+        self._backlight_section(self.sections["backlight"].form)
+        column.addWidget(_muted("sep.tip"))
+        column.addStretch(1)
 
-        scroll = QScrollArea()
-        scroll.setWidget(panel)
-        scroll.setWidgetResizable(True)
-        scroll.setFixedWidth(360)
-        body.addWidget(scroll)
-        body.addWidget(self._previews(), 1)
+        self.scroll = QScrollArea()
+        self.scroll.setWidget(panel)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        fit_scroll_width(self.scroll, COLUMN_SCREEN_RATIO)
+        body.addWidget(self.scroll)
+        body.addWidget(self._preview_pane(), 1)
+        outer.addLayout(self._footer())
 
     # -- construction
 
-    @staticmethod
-    def _hint(key, wrap=True):
-        label = QLabel(tr(key))
-        label.setWordWrap(wrap)
-        label.setStyleSheet(HINT_STYLE)
-        return label
+    def _image_row(self):
+        """Ligne « Image » : nom et taille du fichier, « Choisir… »."""
+        row = QHBoxLayout()
+        names = QVBoxLayout()
+        names.setSpacing(0)
+        self.file_label = QLabel(tr("sep.no_image_loaded"))
+        self.file_label.setWordWrap(True)
+        font = QFont(self.file_label.font())
+        font.setBold(True)
+        self.file_label.setFont(font)
+        self.size_info = QLabel()
+        self.size_info.setStyleSheet(MUTED)
+        names.addWidget(self.file_label)
+        names.addWidget(self.size_info)
+        row.addLayout(names, 1)
+        self.load_button = QPushButton(tr("sep.choose_image"))
+        self.load_button.setToolTip(tr("sep.choose_image_tip"))
+        self.load_button.clicked.connect(self.load_requested)
+        row.addWidget(self.load_button, 0, Qt.AlignmentFlag.AlignTop)
+        return row
 
-    def _plate_box(self):
-        """Plaque de verre : taille, résolution d'impression, cadrage."""
-        box = QGroupBox(tr("sep.plate_title"))
-        form = QFormLayout(box)
-        self.plate_width_spin = double_spin(5, 2000, 150)
-        self.plate_height_spin = double_spin(5, 2000, 100)
-        self.print_dpi_spin = int_spin(72, 1200, 300)
-        self.framing_combo = QComboBox()
-        self.framing_combo.addItems([tr("sep.crop_fit"), tr("sep.stretch")])
+    def _plate_section(self, form):
+        """Plaque de verre : proportions, taille, cadrage, et l'alerte du PDF hors A4."""
         self.keep_ratio_check = QCheckBox(tr("sep.keep_ratio"))
-        self.keep_ratio_check.setChecked(True)
-        self.plate_width_spin.valueChanged.connect(
-            lambda _v: self._on_plate_changed("w")
-        )
-        self.plate_height_spin.valueChanged.connect(
-            lambda _v: self._on_plate_changed("h")
-        )
-        self.keep_ratio_check.toggled.connect(self._on_keep_ratio)
-        self.framing_combo.currentIndexChanged.connect(
-            self._on_framing_changed
-        )
+        self.plate_width_spin = double_spin(5, 2000, 150, decimals=2)
+        self.plate_height_spin = double_spin(5, 2000, 100, decimals=2)
+        self.framing_choice = ChoiceButtons()
+        self.framing_choice.addItem(tr("sep.crop_fit"), FRAMING_CROP, tr("sep.crop_fit_tip"))
+        self.framing_choice.addItem(tr("sep.stretch"), FRAMING_STRETCH, tr("sep.stretch_tip"))
         form.addRow(self.keep_ratio_check)
         form.addRow(tr("sep.width"), self.plate_width_spin)
         form.addRow(tr("sep.height"), self.plate_height_spin)
-        form.addRow(tr("sep.print_dpi"), self.print_dpi_spin)
-        form.addRow(tr("sep.framing"), self.framing_combo)
-        self.engrave_dpi_label = QLabel()
-        self.engrave_dpi_label.setWordWrap(True)
-        form.addRow(self.engrave_dpi_label)
-        form.addRow(self._hint("sep.sync_note"))
-        return box
+        form.addRow(tr("sep.framing"), self.framing_choice)
+        self.a4_alert = Alert(form)
+        form.addRow(_muted("sep.sync_note"))
 
-    def _crop_box(self):
-        """Recadrage, quand la plaque a des proportions libres."""
-        self.crop_box = QGroupBox(tr("sep.crop_title"))
-        form = QFormLayout(self.crop_box)
-        form.addRow(self._hint("sep.crop_hint"))
-        percent = lambda v: f"{v} %"  # noqa: E731
-        self.crop_zoom_slider = self._slider(
-            form,
-            "sep.crop_zoom",
-            100,
-            400,
-            100,
-            percent,
-            self._on_crop_changed,
-        )
-        self.crop_x_slider = self._slider(
-            form, "sep.crop_x", 0, 100, 50, percent, self._on_crop_changed
-        )
-        self.crop_y_slider = self._slider(
-            form, "sep.crop_y", 0, 100, 50, percent, self._on_crop_changed
-        )
-        reset_button = QPushButton(tr("sep.crop_reset"))
-        reset_button.clicked.connect(self.reset_crop)
-        form.addRow(reset_button)
-        return self.crop_box
+    def _crop_section(self, form):
+        """Recadrage, quand la plaque a des proportions libres et le cadrage « Recadrer »."""
+        form.addRow(_muted("sep.crop_hint"))
+        self.crop_zoom_spin = int_spin(100, 400, 100)
+        self.crop_x_spin = int_spin(0, 100, 50)
+        self.crop_y_spin = int_spin(0, 100, 50)
+        self.crop_rows = []
+        for key, spin in (("sep.crop_zoom", self.crop_zoom_spin), ("sep.crop_x", self.crop_x_spin),
+                          ("sep.crop_y", self.crop_y_spin)):
+            row = with_slider(spin, 1)
+            self.crop_rows.append(row)
+            form.addRow(tr(key), row)
+        self.crop_reset_button = QPushButton(tr("sep.crop_reset"))
+        self.crop_reset_button.clicked.connect(self.reset_crop)
+        self.crop_rows.append(self.crop_reset_button)
+        form.addRow(self.crop_reset_button)
 
-    def _black_layer_box(self):
-        """Calque noir : gain de point, et son test."""
-        box = QGroupBox(tr("sep.black_layer_title"))
-        form = QFormLayout(box)
-        form.addRow(self._hint("sep.black_info"))
-        self.gain_slider = self._slider(
-            form,
-            "sep.gain",
-            0,
-            20,
-            0,
-            str,
-            self.tone_changed.emit,
-            "sep.gain_tip",
-        )
+    def _black_section(self, form):
+        """Calque noir : engraissement du point et sa grille de test ; réglages de l'image dans « Préparer »."""
+        self.gain_spin = int_spin(0, 20, 0)
+        self.gain_spin.setToolTip(tr("sep.gain_tip"))
+        form.addRow(tr("sep.gain"), with_slider(self.gain_spin, 1))
         gain_test_button = QPushButton(tr("sep.gain_test_btn"))
         gain_test_button.setToolTip(tr("sep.gain_test_tip"))
         gain_test_button.clicked.connect(self.gain_test_requested)
         form.addRow(gain_test_button)
-        return box
+        form.addRow(_muted("sep.black_info"))
+        self.engrave_dpi_label = QLabel()
+        self.engrave_dpi_label.setWordWrap(True)
+        self.engrave_dpi_label.setStyleSheet(MUTED)
+        form.addRow(self.engrave_dpi_label)
 
-    def _color_layer_box(self):
-        """Calque couleur : support (préréglages), saturation, clarté,
-        miroir à l'impression."""
-        box = QGroupBox(tr("sep.color_layer_title"))
-        form = QFormLayout(box)
-        self.support_combo = QComboBox()
-        self.support_combo.addItems(
-            [
-                tr("sep.transparent_film"),
-                tr("sep.tracing_paper"),
-                tr("sep.custom"),
-            ]
-        )
-        self.support_combo.activated.connect(self._apply_support)
-        form.addRow(tr("sep.support_medium"), self.support_combo)
-        ratio = lambda v: f"{v / 100:.2f}"  # noqa: E731
-        self.saturation_slider = self._slider(
-            form,
-            "sep.saturation",
-            50,
-            300,
-            140,
-            ratio,
-            self.preview_changed.emit,
-        )
-        self.lightness_slider = self._slider(
-            form,
-            "sep.lightness",
-            40,
-            100,
-            100,
-            ratio,
-            self.preview_changed.emit,
-        )
+    def _color_section(self, form):
+        """Calque couleur : support (préréglages), saturation, clarté, résolution d'impression, miroir."""
+        self.support_choice = ChoiceButtons(columns=3)
+        for key, data in (("sep.transparent_film", SUPPORT_FILM), ("sep.tracing_paper", SUPPORT_TRACING),
+                          ("sep.custom", SUPPORT_CUSTOM)):
+            self.support_choice.addItem(tr(key), data)
+        form.addRow(QLabel(tr("sep.support_medium")))
+        form.addRow(self.support_choice)
+        self.saturation_spin = int_spin(50, 300, 140)
+        self.lightness_spin = int_spin(40, 100, 100)
+        form.addRow(tr("sep.saturation"), with_slider(self.saturation_spin, 1))
+        form.addRow(tr("sep.lightness"), with_slider(self.lightness_spin, 1))
+        self.print_dpi_spin = int_spin(72, 1200, 300)
+        form.addRow(tr("sep.print_dpi"), self.print_dpi_spin)
         self.mirror_print_check = QCheckBox(tr("sep.mirror_print"))
         self.mirror_print_check.setToolTip(tr("sep.mirror_print_tip"))
-        self.mirror_print_check.toggled.connect(
-            lambda _checked: self.preview_changed.emit()
-        )
         form.addRow(self.mirror_print_check)
-        return box
 
-    def _backlight_box(self):
-        """Simulation du rétro-éclairage : diffusion et intensité."""
-        box = QGroupBox(tr("sep.backlight_title"))
-        form = QFormLayout(box)
-        ratio = lambda v: f"{v / 100:.2f}"  # noqa: E731
-        self.diffusion_slider = self._slider(
-            form,
-            "sep.light_diffusion",
-            0,
-            100,
-            15,
-            ratio,
-            self.preview_changed.emit,
-        )
-        self.intensity_slider = self._slider(
-            form,
-            "sep.backlight_intensity",
-            50,
-            300,
-            100,
-            ratio,
-            self.preview_changed.emit,
-        )
-        return box
+    def _backlight_section(self, form):
+        """Simulation du rétroéclairage : diffusion et intensité (aperçu seulement)."""
+        self.diffusion_spin = double_spin(0, 1, 0.15, decimals=2, step=0.01)
+        self.intensity_spin = int_spin(50, 300, 100)
+        form.addRow(tr("sep.light_diffusion"), with_slider(self.diffusion_spin, 100))
+        form.addRow(tr("sep.backlight_intensity"), with_slider(self.intensity_spin, 1))
 
-    def _previews(self):
-        """Aperçus : original, gravure, impression, simulation."""
-        self.preview_tabs = QTabWidget()
-        self.preview_views = []
-        for key in PREVIEW_KEYS:
-            view = ZoomableGraphicsView()
-            self.preview_views.append(view)
-            self.preview_tabs.addTab(view, tr(key))
-        self.preview_tabs.setCurrentIndex(3)
-        self.preview_tabs.currentChanged.connect(self.preview_tab_changed)
-        return self.preview_tabs
+    def _preview_pane(self):
+        """Aperçus : original, gravure, impression, simulation, choisis par des boutons en tête de la zone."""
+        self.preview = ImagePreview(tr("sep.preview_empty"))
+        self.pane = PreviewPane(self.preview, fit_tip=tr("sep.zoom_fit"), shortcuts=self)
+        self.preview_choice = ChoiceButtons()
+        for index, key in enumerate(PREVIEW_KEYS):
+            self.preview_choice.addItem(tr(key), index)
+        self.preview_choice.setCurrentIndex(PREVIEW_SIMULATION)
+        self.preview_choice.currentIndexChanged.connect(self._preview_chosen)
+        self.pane.add_tool(self.preview_choice)
+        return self.pane
 
-    @staticmethod
-    def _slider(
-        form, label_key, low, high, value, fmt, on_change, tip_key=None
-    ):
-        """Curseur et sa valeur à droite, ajoutés au formulaire."""
-        slider = QSlider(Qt.Orientation.Horizontal)
-        slider.setRange(low, high)
-        slider.setValue(value)
-        label = QLabel(fmt(value))
-        label.setMinimumWidth(42)
-        slider.valueChanged.connect(
-            lambda v: (label.setText(fmt(v)), on_change())
-        )
+    def _footer(self):
+        """Pied : « Réinitialiser » à gauche, l'état au milieu, « Exporter » à droite, toujours visibles."""
         row = QHBoxLayout()
-        row.addWidget(slider, 1)
-        row.addWidget(label)
-        form.addRow(tr(label_key), row)
-        if tip_key:
-            slider.setToolTip(tr(tip_key))
-        return slider
+        self.reset_button = QPushButton(tr("generators.reset"))
+        self.reset_button.setToolTip(tr("sep.reset_tip"))
+        self.reset_button.clicked.connect(self.reset_requested)
+        self.status_label = QLabel()
+        self.status_label.setStyleSheet(MUTED)
+        self.export_button = QPushButton(tr("sep.export_btn"))
+        self.export_button.setToolTip(tr("sep.export_tip"))
+        self.export_button.setProperty("role", "primary")
+        self.export_button.clicked.connect(self.export_requested)
+        row.addWidget(self.reset_button)
+        row.addWidget(self.status_label, 1)
+        row.addWidget(self.export_button)
+        self._refresh_state()
+        return row
 
     # -- modèle et contrôleur
 
     def bind_settings(self, settings):
         """Lie les champs de l'onglet aux réglages `settings` (SeparationSettings)."""
+        self.settings = settings
         for widget, field in (
+            (self.keep_ratio_check, "keep_ratio"),
             (self.plate_width_spin, "plate_w"),
             (self.plate_height_spin, "plate_h"),
+            (self.framing_choice, "framing"),
+            (self.crop_zoom_spin, "crop_zoom"),
+            (self.crop_x_spin, "crop_x"),
+            (self.crop_y_spin, "crop_y"),
+            (self.gain_spin, "gain"),
+            (self.support_choice, "support"),
+            (self.saturation_spin, "saturation"),
+            (self.lightness_spin, "lightness"),
             (self.print_dpi_spin, "print_dpi"),
-            (self.gain_slider, "gain"),
-            (self.saturation_slider, "saturation"),
-            (self.lightness_slider, "lightness"),
             (self.mirror_print_check, "mirror_print"),
-            (self.diffusion_slider, "diffusion"),
-            (self.intensity_slider, "intensity"),
+            (self.intensity_spin, "intensity"),
         ):
             bind(widget, settings, field)
+        bind(self.diffusion_spin, settings, "diffusion", to_widget=lambda v: v / 100.0,
+             from_widget=lambda v: round(v * 100))
+        collapsed = settings.collapsed_sections()
+        for key, section in self.sections.items():
+            section.set_expanded(key not in collapsed)
+            section.toggled.connect(self._save_sections)
+        settings.changed.connect(self._settings_changed)
+        self._settings_changed(settings.to_dict())
 
-    def set_source(self, ratio, file_name):
-        """Image chargée, pivotée (proportions, nom du fichier) ou retirée
-        (None) : SeparationController.source_changed."""
-        self.set_image_ratio(ratio)
+    def _save_sections(self, *_args):
+        self.settings.update(collapsed=",".join(key for key, s in self.sections.items() if not s.is_expanded()))
+
+    def _settings_changed(self, changes):
+        settings = self.settings
+        if "collapsed" in changes:
+            collapsed = settings.collapsed_sections()
+            for key, section in self.sections.items():
+                section.set_expanded(key not in collapsed)
+        self.framing_choice.setEnabled(not settings.keep_ratio)
+        for widget in self.crop_rows:
+            widget.setEnabled(settings.crop_active())
+        if settings.fits_a4():
+            self.a4_alert.show_alert([])
+        else:
+            self.a4_alert.show_alert(
+                [format_numbers(tr("sep.a4_alert"), w=settings.plate_w, h=settings.plate_h)],
+                (tr("sep.a4_fix"), self.fit_a4_requested.emit))
+        self._refresh_size()
+
+    def current_preview(self):
+        """Aperçu affiché (index de PREVIEW_KEYS)."""
+        return self.preview_choice.currentIndex()
+
+    def set_source(self, ratio, file_name, size=None):
+        """Image chargée, pivotée (proportions, nom du fichier, taille en px) ou retirée (None) :
+        SeparationController.source_changed."""
+        self._has_image = ratio is not None
         if ratio is None:
             self.file_label.setText(tr("sep.no_image_loaded"))
+            self.size_info.setText("")
             self.clear_previews()
-        elif file_name:
-            self.file_label.setText(file_name)
+        else:
+            if file_name:
+                self.file_label.setText(file_name)
+            if size:
+                self.size_info.setText(tr("sep.image_size").format(w=size[0], h=size[1]))
+        self._refresh_state()
 
     def show_preview(self, index, image):
-        """Affiche l'image PIL `image` dans l'aperçu `index`. Le zoom est
-        gardé tant que la taille de l'image ne change pas."""
-        view = self.preview_views[index]
-        if self._preview_sizes.get(index) != image.size:
-            view.clear_image()
-            self._preview_sizes[index] = image.size
+        """Garde l'image PIL `image` de l'aperçu `index`, et l'affiche si c'est l'aperçu choisi."""
         w, h = image.size
         # QImage lit `data` sans le copier : il doit vivre jusqu'au copy().
         if image.mode == "L":
             data = image.tobytes()
-            qimg = QImage(data, w, h, w, QImage.Format.Format_Grayscale8)
+            qimg = QImage(data, w, h, w, QImage.Format.Format_Grayscale8).copy()
         else:
             data = image.convert("RGB").tobytes()
-            qimg = QImage(data, w, h, 3 * w, QImage.Format.Format_RGB888)
-        view.set_image(qimg.copy())
+            qimg = QImage(data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
+        self._previews[index] = qimg
+        if index == self.current_preview():
+            self.preview.set_image(qimg)
 
     def clear_previews(self):
-        for view in self.preview_views:
-            view.clear_image()
-        self._preview_sizes = {}
+        self._previews = {}
+        self.preview.set_image(None)
 
-    # -- état reçu de la fenêtre
-
-    def set_image_ratio(self, ratio):
-        """Proportions (largeur / hauteur) de l'image chargée, ou None."""
-        self._image_ratio = ratio
-
-    def fit_plate_to_image(self):
-        """Hauteur de la plaque d'après sa largeur et les proportions de
-        l'image, si elles sont conservées."""
-        if self.keep_ratio_check.isChecked():
-            self._apply_ratio("w")
-
-    def swap_plate_size(self):
-        """Échange largeur et hauteur de la plaque (image pivotée)."""
-        self._block = True
-        try:
-            width = self.plate_width_spin.value()
-            self.plate_width_spin.setValue(self.plate_height_spin.value())
-            self.plate_height_spin.setValue(width)
-        finally:
-            self._block = False
+    def _preview_chosen(self, index):
+        # L'image déjà calculée s'affiche tout de suite ; le contrôleur la refait si elle n'est plus à jour.
+        self.preview.set_image(self._previews.get(index))
+        self.preview_tab_changed.emit(index)
 
     def set_engrave_dpi(self, dpi):
-        """Résolution de gravure, celle du job (d'après la focale du profil machine)."""
+        """Résolution de gravure, celle de l'image du canevas (d'après la focale du profil machine)."""
+        self._engrave_dpi = dpi
         self.engrave_dpi_label.setText(tr("sep.engrave_dpi").format(dpi=dpi))
+        self._refresh_size()
+
+    def set_busy(self, busy):
+        """Un calcul tourne (SeparationController.busy_changed) : « Calcul… » dans le pied."""
+        self._busy = busy
+        self._refresh_state()
 
     def reset_crop(self):
-        for slider, value in (
-            (self.crop_zoom_slider, 100),
-            (self.crop_x_slider, 50),
-            (self.crop_y_slider, 50),
-        ):
-            slider.setValue(value)
+        if self.settings is not None:
+            self.settings.update(crop_zoom=100, crop_x=50, crop_y=50)
 
-    # -- valeurs lues par la fenêtre
+    def _refresh_state(self):
+        if not self._has_image:
+            text = tr("sep.status_empty")
+        else:
+            text = tr("sep.status_busy") if self._busy else tr("sep.status_ready")
+        self.status_label.setText(text)
+        self.export_button.setEnabled(self._has_image)
 
-    def frame_args(self):
-        """(cadrage, zoom, ox, oy) réellement appliqués. Proportions de
-        l'image conservées, ou mode « étirer » : zoom et décalage
-        ignorés."""
-        framing = self.framing_combo.currentIndex()
-        keep = self.keep_ratio_check.isChecked()
-        if keep or framing != 0:
-            return (framing if not keep else 0, 1.0, 0.5, 0.5)
-        return (
-            0,
-            self.crop_zoom_slider.value() / 100.0,
-            self.crop_x_slider.value() / 100.0,
-            self.crop_y_slider.value() / 100.0,
-        )
-
-    # -- réactions internes
-
-    def _apply_ratio(self, driver="w"):
-        """Recalcule la hauteur (driver « w ») ou la largeur (« h ») pour
-        respecter les proportions de l'image."""
-        if self._image_ratio is None:
+    def _refresh_size(self):
+        """Ligne sous l'aperçu : taille de la plaque, du fichier de gravure et du fichier d'impression."""
+        s = self.settings
+        if s is None:
             return
-        self._block = True
-        try:
-            if driver == "w":
-                self.plate_height_spin.setValue(
-                    self.plate_width_spin.value() / self._image_ratio
-                )
-            else:
-                self.plate_width_spin.setValue(
-                    self.plate_height_spin.value() * self._image_ratio
-                )
-        finally:
-            self._block = False
-
-    def _on_plate_changed(self, which):
-        if self._block:
-            return
-        if self.keep_ratio_check.isChecked():
-            self._apply_ratio(which)
-        self.tone_changed.emit()
-        self.preview_changed.emit()
-
-    def _on_keep_ratio(self, checked):
-        if checked:
-            self._apply_ratio("w")
-        self._update_crop_enabled()
-        self.tone_changed.emit()
-        self.preview_changed.emit()
-
-    def _on_framing_changed(self, *_args):
-        self._update_crop_enabled()
-        self.tone_changed.emit()
-        self.preview_changed.emit()
-
-    def _update_crop_enabled(self):
-        free = not self.keep_ratio_check.isChecked()
-        self.framing_combo.setEnabled(free)
-        self.crop_box.setEnabled(
-            free and self.framing_combo.currentIndex() == 0
-        )
-
-    def _on_crop_changed(self):
-        self.tone_changed.emit()
-        self.preview_changed.emit()
-
-    def _apply_support(self, index):
-        if index in SUPPORT_PRESETS:
-            saturation, lightness, diffusion = SUPPORT_PRESETS[index]
-            self.saturation_slider.setValue(saturation)
-            self.lightness_slider.setValue(lightness)
-            self.diffusion_slider.setValue(diffusion)
+        engrave = (round(s.plate_w / 25.4 * self._engrave_dpi), round(s.plate_h / 25.4 * self._engrave_dpi))
+        printed = (round(s.plate_w / 25.4 * s.print_dpi), round(s.plate_h / 25.4 * s.print_dpi))
+        self.pane.size_label.setText(format_numbers(
+            tr("sep.size_line"), w=float(s.plate_w), h=float(s.plate_h), ew=engrave[0], eh=engrave[1],
+            dpi=self._engrave_dpi, pw=printed[0], ph=printed[1]))
 
     # -- glisser-déposer
 

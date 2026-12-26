@@ -12,9 +12,9 @@ from . import build
 from .texts import TEXTS
 
 
-def _dialog(parent, saved):
+def _dialog(parent, saved, picture=None):
     from stencil_studio.ui.qt import StencilPage   # OpenCV et calcul du Studio : à la première ouverture
-    return StencilPage(parent, saved=saved)
+    return StencilPage(parent, saved=saved, canvas_picture=picture)
 
 
 def _choice(page):

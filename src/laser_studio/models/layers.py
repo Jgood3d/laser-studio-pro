@@ -194,7 +194,8 @@ class LaserLayer:
                  tab_width=DEFAULT_TAB_WIDTH_MM, kerf=False, kerf_width=DEFAULT_KERF_WIDTH_MM,
                  lead=False, lead_radius=DEFAULT_LEAD_RADIUS_MM,
                  perf_dash=DEFAULT_PERF_DASH_MM, perf_gap=DEFAULT_PERF_GAP_MM,
-                 ramp=False, ramp_power=DEFAULT_RAMP_POWER_PCT, air=False, scan_angle=0.0, by_object=False):
+                 ramp=False, ramp_power=DEFAULT_RAMP_POWER_PCT, air=False, scan_angle=0.0, by_object=False,
+                 ephemeral=False):
         self.id = layer_id or uuid.uuid4().hex[:8]
         self.role = role
         self.name = name
@@ -240,6 +241,9 @@ class LaserLayer:
         # Gravure remplie objet par objet : chaque objet (ou paquet d'objets qui se chevauchent) est balayé seul au
         # lieu d'un balayage de tout le calque ; évite de parcourir le plateau entre des objets éloignés.
         self.by_object = bool(by_object)
+        # Calque éphémère (plaques d'un relief en couches importé de Stencil Studio) : gardé dans le projet et
+        # l'historique, jamais mémorisé dans le profil machine ni dans un matériau : il disparaît au démarrage suivant.
+        self.ephemeral = bool(ephemeral)
         # Sens de balayage de la gravure remplie : angle (degrés, sens trigonométrique depuis l'axe X, ramené dans
         # [0, 180[) des lignes. 0 = horizontales (historique), 90 = verticales, 45 = diagonale montante, ou tout
         # angle libre. Sans effet hors gravure remplie (voir models.layer_modes.SCAN_ANGLE_PRESETS).
@@ -374,6 +378,10 @@ class LayersModel(QObject):
 
     def to_list(self):
         return [layer.to_dict() for layer in self.layers]
+
+    def persistent_list(self):
+        """Comme to_list, sans les calques éphémères : ce que mémorise le profil machine."""
+        return [layer.to_dict() for layer in self.layers if not getattr(layer, "ephemeral", False)]
 
     def colors_by_name(self):
         """Couleur de chaque calque, par nom (le premier calque d'un nom donné) : couleurs de l'aperçu 2D."""

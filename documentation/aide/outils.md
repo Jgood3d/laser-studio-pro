@@ -123,8 +123,8 @@ verre : la partie sombre est gravée sur le verre, la couleur est imprimée
 sur un film transparent collé au dos. La partie à graver arrive sur le
 canevas de *Préparer* comme une image, avec les réglages du verre (fond
 noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
-rétro-éclairé, et une grille de test aide à régler le gain de point. Voir aussi
-[La séparation couleur / verre](../reference/separation-couleur-verre.md).
+rétroéclairé, et une grille de test aide à régler l'engraissement du point. Voir
+[Séparation couleur / verre](outil-separation.md).
 
 ## Régler la machine
 

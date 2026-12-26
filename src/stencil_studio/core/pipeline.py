@@ -24,6 +24,10 @@ from .quality import thicken
 
 def layers_result(rgb, p, subject=None, valid=None):
     t0 = time.time()
+    # Trous de repérage : la bordure s'élargit d'elle-même pour les porter (diamètre + 2 mm), comme pour le texte
+    # de l'anneau ; sinon le relief en couches s'ouvrait sur une erreur (bordure de 4 mm, trous de 3 mm).
+    if p.ml_pins and p.shape != "none" and effective_ring(p) < p.ml_pin_mm + 2.0:
+        p = replace(p, ring_mm=p.ml_pin_mm + 2.0)
     h, w = rgb.shape[:2]
     colors, corder = None, None
     color_meta = {}

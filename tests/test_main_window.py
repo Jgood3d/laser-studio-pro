@@ -337,8 +337,10 @@ class MainWindowTests(unittest.TestCase):
         w.tabs.show(w.tab_separation)
         self.pump()
         self.assertTrue(w.separation_floating_toolbar.isHidden())      # sans image : rien à pivoter
-        w.separation.load_path(self.image_path)
-        self.pump(0.3)
+        w.separation.load_path(self.image_path)                         # lue dans un fil, puis la tonalité
+        end = time.monotonic() + 30
+        while (w.separation.busy() or w.separation_image.current() is None) and time.monotonic() < end:
+            self.pump()
         self.assertTrue(actions.image_rotate_left.isEnabled())
         self.assertFalse(w.separation_floating_toolbar.isHidden())
         with mock.patch.object(QMessageBox, "question", return_value=self.answer("No")):
@@ -401,6 +403,12 @@ class MainWindowTests(unittest.TestCase):
         with mock.patch.object(QDesktopServices, "openUrl", return_value=True) as open_url:
             w.app_actions.documentation.trigger()
         self.assertEqual(open_url.call_args.args[0], QUrl(DOC_URL + HELP_HOME))
+        # Sur l'onglet Séparation : sa page d'aide.
+        w.tabs.show(w.tab_separation)
+        with mock.patch.object(QDesktopServices, "openUrl", return_value=True) as open_url:
+            w.app_actions.documentation.trigger()
+        self.assertEqual(open_url.call_args.args[0], QUrl(DOC_URL + "aide/outil-separation/"))
+        w.tabs.show(w.tab_vector_editor)
 
     # -- fermeture, projet
 

@@ -1,0 +1,2 @@
+**Stencil Studio (nouvelle version) : relief en couches complet.** La pipette choisit les couleurs des plaques en cliquant sur la photo, une plaque se change d'un clic sur sa couleur et les flèches changent leur ordre. À l'import, chaque plaque arrive sur son propre calque, de sa couleur. L'onglet Rendu montre aussi les plaques empilées, et la couleur de la lumière se choisit à côté du rétroéclairage.
+Code : `stencil_studio/ui/qt/layer_colors.py`, `stencil_studio/ui/qt/page.py`. Tests : `test_stencil_qt_page.py`, `test_stencil_import.py`.

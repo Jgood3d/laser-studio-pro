@@ -15,6 +15,7 @@ fait par VectorImporter.import_stencil_export.
 """
 import os
 import re
+import tempfile
 import unicodedata
 
 from laser_studio.i18n import tr
@@ -24,6 +25,9 @@ from laser_studio.models.layers import DEFAULT_LAYER_COLORS, LaserLayer
 _LAYER_N_RE = re.compile(r"^layer[_\s-]*(\d+)$", re.IGNORECASE)
 _MODE_OF_KIND = {"cut": MODE_CUT, "mark": MODE_MARK, "engrave": MODE_FILL}
 _LABEL_OF_KIND = {"cut": "layers.mode.cut", "mark": "layers.mode.mark", "engrave": "layers.mode.fill"}
+# Groupe d'une plaque dans l'export SVG de Stencil : <g id="LAYER_n" … stroke="#rrggbb" …>.
+_LAYER_COLOR = re.compile(r'<g\s[^>]*?id="LAYER_(\d+)"[^>]*?\sstroke="(#[0-9a-fA-F]{6})"')
+_LAYER_STROKE = re.compile(r'(<g\s[^>]*?id="LAYER_\d+"[^>]*?\sstroke=")#[0-9a-fA-F]{6}')
 # Réglages d'une plaque créée sans calque Découpe à imiter : valeurs « découpe » de LayersModel.
 DEFAULT_CUT_SETTINGS = (90.0, 250, 1)
 # Pas de remplissage d'une plaque sans focale connue ni calque lié à la focale.
@@ -72,13 +76,14 @@ def layer_key_from_source_tag(tag):
     return tag.strip()
 
 
-def ensure_multi_layer(layers_model, index, focal=None):
+def ensure_multi_layer(layers_model, index, focal=None, color=None):
     """Calque LSP de la plaque `index` d'un multicouche (LAYER_n), créé s'il manque.
 
     Puissance, vitesse et passes : celles du premier calque Découpe (valeurs
     typiques de découpe sinon). Pas de remplissage : la focale de la machine,
     lien à la focale activé (comme « + Calque ») ; à défaut celui d'un calque
-    déjà lié à la focale, sinon 0,10 mm."""
+    déjà lié à la focale, sinon 0,10 mm. Couleur : `color` (celle de la plaque dans Stencil), sinon une
+    couleur de la palette. Le calque créé est éphémère (jamais mémorisé dans le profil machine)."""
     name = f"LAYER_{index}"
     for layer in layers_model.layers:
         if _norm(layer.name) == _norm(name):
@@ -91,13 +96,13 @@ def ensure_multi_layer(layers_model, index, focal=None):
         source = next((layer for layer in layers_model.layers
                        if layer.line_interval_linked and layer.line_interval > 0), None)
         line_interval, linked = (source.line_interval, True) if source else (DEFAULT_LINE_INTERVAL, False)
-    layer = LaserLayer(name=name, color=DEFAULT_LAYER_COLORS[(index - 1) % len(DEFAULT_LAYER_COLORS)],
+    layer = LaserLayer(name=name, color=color or DEFAULT_LAYER_COLORS[(index - 1) % len(DEFAULT_LAYER_COLORS)],
                        mode=MODE_CUT, power=power, speed=speed, passes=passes,
-                       line_interval=line_interval, line_interval_linked=linked)
+                       line_interval=line_interval, line_interval_linked=linked, ephemeral=True)
     return layers_model.append_layer(layer)
 
 
-def route_tree(objects, layers_model, default_id, focal=None):
+def route_tree(objects, layers_model, default_id, focal=None, colors=None):
     """Comme route_objects, pour l'arbre d'un SVG importé (vector/svg_tree_import.py) : chaque tracé est
     rangé d'après le nom de son plus proche groupe (CUT, FRAME, ENGRAVE, LAYER_n), puis chaque groupe
     reprend le calque de ses objets. Les objets cachés dans le fichier (calque « Ignoré ») y restent."""
@@ -118,14 +123,15 @@ def route_tree(objects, layers_model, default_id, focal=None):
 
     for obj in objects:
         collect(obj, "")
-    stats = route_objects(leaves, layers_model, default_id, focal)
+    stats = route_objects(leaves, layers_model, default_id, focal, colors)
     for group in reversed(groups):          # les sous-groupes d'abord, puis ceux qui les contiennent
         group.child_ignored_changed()
     return stats
 
 
-def route_objects(objects, layers_model, default_id, focal=None):
-    """Affecte obj.layer_id selon obj.source_tag. Renvoie les statistiques :
+def route_objects(objects, layers_model, default_id, focal=None, colors=None):
+    """Affecte obj.layer_id selon obj.source_tag (`colors` : {n: couleur} des plaques LAYER_n, voir
+    svg_layer_colors). Renvoie les statistiques :
     {"counts": {cut, mark, engrave, multi}, "missing_modes": [...], "multi_created": [noms]}."""
     counts = {"cut": 0, "mark": 0, "engrave": 0, "multi": 0}
     missing = set()
@@ -137,7 +143,7 @@ def route_objects(objects, layers_model, default_id, focal=None):
             key = ("multi", detail)
             if key not in cache:
                 before = {layer.id for layer in layers_model.layers}
-                cache[key] = ensure_multi_layer(layers_model, detail or 1, focal)
+                cache[key] = ensure_multi_layer(layers_model, detail or 1, focal, (colors or {}).get(detail or 1))
                 if cache[key].id not in before:
                     multi_created.append(cache[key].name)
             obj.layer_id = cache[key].id
@@ -150,6 +156,35 @@ def route_objects(objects, layers_model, default_id, focal=None):
         obj.layer_id = cache[kind].id if cache[kind] is not None else default_id
         counts[kind] += 1
     return {"counts": counts, "missing_modes": sorted(missing), "multi_created": multi_created}
+
+
+def svg_layer_colors(path):
+    """Couleur de chaque plaque d'un export SVG de Stencil Studio : {n: "#rrggbb"} lu sur les groupes
+    <g id="LAYER_n" stroke="…">. Vide si le fichier est illisible ou n'en a pas."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    except (OSError, UnicodeDecodeError):
+        return {}
+    return {int(n): color.lower() for n, color in _LAYER_COLOR.findall(text)}
+
+
+def neutral_plate_strokes(path):
+    """Copie temporaire de l'export SVG `path` où les plaques LAYER_n ont un trait noir, ou None s'il n'en a
+    pas. Leur couleur (pipette de Stencil) sert au calque (svg_layer_colors) ; lue telle quelle, une plaque
+    claire (beige, blanc, jaune) serait prise pour du blanc qui creuse la gravure et disparaîtrait."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+    neutral, count = _LAYER_STROKE.subn(r"\g<1>#000000", text)
+    if not count:
+        return None
+    handle, copy = tempfile.mkstemp(prefix="stencil_plates_", suffix=".svg")
+    with os.fdopen(handle, "w", encoding="utf-8") as out:
+        out.write(neutral)
+    return copy
 
 
 def import_summary(path, stats):
