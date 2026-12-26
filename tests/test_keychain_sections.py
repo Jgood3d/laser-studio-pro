@@ -98,11 +98,14 @@ class KeychainSectionsTest(unittest.TestCase):
         dialog.reset_settings()                                # « Réinitialiser » : retour au mode classique
         self.assertEqual(dialog.combo_mode.currentData(), "classic")
 
-    def test_bold_and_italic_buttons(self):
-        dialog = self.open(font="Rubik", bold=True, italic=False)
-        self.assertEqual(dialog.font_options(), ("Rubik", True, False))
-        dialog.chk_italic.click()
-        self.assertEqual(dialog.font_options(), ("Rubik", True, True))
+    def test_bold_and_italic(self):
+        dialog = self.open(font="DejaVu Sans", bold=True, italic=False)
+        if dialog.font_row.combo.currentFont().family() != "DejaVu Sans":
+            self.skipTest("environnement : DejaVu Sans absente")
+        self.assertEqual(dialog.font_options(), ("DejaVu Sans", True, False))
+        dialog.font_row.italic.click()
+        self.assertEqual(dialog.font_options(), ("DejaVu Sans", True, True))
+        self.assertEqual(dialog.settings()["italic"], True)
 
     def test_no_text_speaks_of_ok(self):
         # Les outils s'ouvrent dans la fenêtre des générateurs, dont le bouton s'appelle « Importer » : pas « OK »

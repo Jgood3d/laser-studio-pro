@@ -1,7 +1,5 @@
 # Comment graver ou découper avec une image vectorielle
 
-[‹ Retour au sommaire](index.md)
-
 L'onglet **Préparer** est l'éditeur vectoriel. C'est
 là que l'on prépare tout travail qui mélange **gravure, marquage et
 découpe** : une pièce découpée avec un décor gravé, un texte marqué sur

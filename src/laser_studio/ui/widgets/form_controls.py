@@ -1,8 +1,14 @@
 """Briques des fenêtres de réglages (générateurs) : section repliable, choix en boutons côte à côte, curseur lié
-à un champ numérique, alerte sous une rubrique. Prêtées aux plugins par plugin_ui."""
+à un champ numérique, alerte sous une rubrique, ligne police + Gras + Italique, onglets Plan / 3D. Prêtées aux
+plugins par plugin_ui."""
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (QButtonGroup, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
-                             QSlider, QSpinBox, QToolButton, QVBoxLayout, QWidget)
+from PyQt6.QtGui import QFont, QFontDatabase
+from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel,
+                             QPushButton, QSlider, QSpinBox, QTabWidget, QToolButton, QVBoxLayout, QWidget)
+
+from laser_studio.i18n import tr
+from laser_studio.ui.fonts import TEXT_FONT
+from laser_studio.ui.widgets.font_combo import FontComboBox
 
 SPIN_WIDTH = 104             # champ à droite d'un curseur (px)
 
@@ -154,3 +160,86 @@ class Alert(QFrame):
         self.button.setText(fix[0] if fix else "")
         self.button.setVisible(fix is not None)
         self._form.setRowVisible(self, bool(lines))
+
+
+def has_italic(family):
+    """Vrai si la police a un style italique (ou oblique) : sinon Qt pencherait les lettres à la main."""
+    return any("italic" in style.lower() or "oblique" in style.lower() for style in QFontDatabase.styles(family))
+
+
+class FontRow(QWidget):
+    """Police + « Gras » + « Italique » sur une ligne de formulaire. Réglages gardés sous les clés « font », « bold »
+    et « italic » (`settings()`, `set_settings()`). « Italique » est grisé quand la police n'a pas d'italique : il
+    reste coché dans les réglages, mais `value()` ne le donne plus. `changed` : l'un des trois a changé."""
+
+    changed = pyqtSignal()
+
+    def __init__(self, saved=None, parent=None):
+        super().__init__(parent)
+        self.combo = FontComboBox()
+        self.bold = QCheckBox(tr("vector.dlg.bold"))
+        self.italic = QCheckBox(tr("vector.dlg.italic"))
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.combo, 1)
+        row.addWidget(self.bold)
+        row.addWidget(self.italic)
+        self.set_settings(saved or {})
+        self.combo.currentFontChanged.connect(self._update_italic)
+        self.combo.currentFontChanged.connect(self.changed)
+        self.bold.toggled.connect(self.changed)
+        self.italic.toggled.connect(self.changed)
+
+    def value(self):
+        """(famille, gras, italique) pour dessiner le texte."""
+        return (self.combo.currentFont().family(), self.bold.isChecked(),
+                self.italic.isChecked() and self.italic.isEnabled())
+
+    def settings(self):
+        return {"font": self.combo.currentFont().family(), "bold": self.bold.isChecked(),
+                "italic": self.italic.isChecked()}
+
+    def set_settings(self, saved):
+        """Recopie les réglages (clés absentes : police du projet, gras, pas d'italique), sans émettre `changed` à
+        chaque champ : un seul `changed` à la fin."""
+        for widget in (self.combo, self.bold, self.italic):
+            widget.blockSignals(True)
+        self.combo.setCurrentFont(QFont(saved.get("font") or TEXT_FONT))
+        self.bold.setChecked(bool(saved.get("bold", True)))
+        self.italic.setChecked(bool(saved.get("italic", False)))
+        for widget in (self.combo, self.bold, self.italic):
+            widget.blockSignals(False)
+        self._update_italic()
+        self.changed.emit()
+
+    def _update_italic(self, *_args):
+        available = has_italic(self.combo.currentFont().family())
+        self.italic.setEnabled(available)
+        self.italic.setToolTip("" if available else tr("vector.dlg.italic_none"))
+
+
+class PlanAnd3DTabs(QTabWidget):
+    """Onglets « Plan » et « 3D » d'un aperçu. La vue 3D n'est construite (`build_3d()`) que quand son onglet est
+    affiché : après `invalidate()` (le plan a changé), elle est refaite tout de suite si on la regarde, sinon à
+    l'ouverture de l'onglet. D'autres onglets peuvent suivre (`addTab`)."""
+
+    def __init__(self, plan, view_3d, build_3d, parent=None):
+        super().__init__(parent)
+        self.plan, self.view_3d = plan, view_3d
+        self._build_3d = build_3d
+        self._dirty = True
+        self.addTab(plan, tr("plate3d.tab_plan"))
+        self.addTab(view_3d, tr("plate3d.tab_3d"))
+        self.currentChanged.connect(self._build_if_needed)
+
+    def showing_3d(self):
+        return self.currentWidget() is self.view_3d
+
+    def invalidate(self):
+        self._dirty = True
+        self._build_if_needed()
+
+    def _build_if_needed(self, *_args):
+        if self._dirty and self.showing_3d():
+            self._dirty = False
+            self._build_3d()

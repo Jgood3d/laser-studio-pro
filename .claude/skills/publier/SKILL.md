@@ -39,6 +39,7 @@ version précédente dans chaque fichier, pour garder le ton et la longueur :
 | Fichier | Quoi |
 |---|---|
 | `RELEASE_NOTES_X.Y.Z.md` | une phrase qui présente la version ; les titres des rubriques (Nouveautés, Modifications, Corrections), resserrés et suivis d'une courte explication. C'est le texte de la release GitHub. |
+| `documentation/nouveautes/index.md` | ajouter `RELEASE_NOTES_X.Y.Z.md` en tête de la liste des notes incluses (page « Nouveautés » du site ; oubliée pour la 3.0.7) |
 | `packaging/linux/*.metainfo.xml`, première `<release>` | un seul paragraphe `<p>` en anglais, comme les versions précédentes |
 
 Écris pour l'utilisateur : ce qu'il voit et ce qu'il peut faire, sans noms de

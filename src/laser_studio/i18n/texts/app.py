@@ -44,7 +44,7 @@ TEXTS = {
         "de": "Warteschlange",
         "es": "Cola de trabajos",
     },
-    "panel.machine": {"fr": "Graveur", "en": "Engraver", "de": "Graviergerät", "es": "Grabadora"},
+    "panel.machine": {"fr": "Graveur", "en": "Engraver", "de": "Lasergravierer", "es": "Grabadora"},
     "panel.toggle_tip": {
         "fr": "Replier / déplier le panneau (Ctrl+J)",
         "en": "Collapse / expand the panel (Ctrl+J)",
@@ -89,6 +89,16 @@ TEXTS = {
     },
     "menu.tools.stencil_studio": {"fr": "Stencil Studio", "en": "Stencil Studio",
                                   "de": "Stencil Studio", "es": "Stencil Studio"},
+    "menu.tools.stencil_studio_qt": {"fr": "Stencil Studio (nouvelle version, essai)",
+                                     "en": "Stencil Studio (new version, preview)",
+                                     "de": "Stencil Studio (neue Version, Vorschau)",
+                                     "es": "Stencil Studio (nueva versión, prueba)"},
+    "stencil.qt_description": {
+        "fr": "Une photo ou un dessin devient une plaque à découper",
+        "en": "A photo or a drawing becomes a plate to cut",
+        "de": "Ein Foto oder eine Zeichnung wird zur Schneideplatte",
+        "es": "Una foto o un dibujo se convierte en una placa para cortar",
+    },
     "menu.tools.import_vector": {
         "fr": "Importer SVG / DXF / image…",
         "en": "Import SVG / DXF / image…",
@@ -231,7 +241,7 @@ TEXTS = {
     "settings.power.while_connected": {
         "fr": "Tant que le graveur est connecté",
         "en": "While the engraver is connected",
-        "de": "Solange der Gravierer verbunden ist",
+        "de": "Solange der Lasergravierer verbunden ist",
         "es": "Mientras el grabador esté conectado",
     },
     "settings.power.never": {
@@ -330,7 +340,7 @@ TEXTS = {
     "menu.job.emergency_stop_tip": {
         "fr": "Arrête tout de suite le graveur (F9) : le laser s'éteint et le travail est abandonné.",
         "en": "Stops the engraver immediately (F9): the laser turns off and the job is abandoned.",
-        "de": "Hält den Gravierer sofort an (F9): Der Laser schaltet ab und der Auftrag wird abgebrochen.",
+        "de": "Hält den Lasergravierer sofort an (F9): Der Laser schaltet ab und der Auftrag wird abgebrochen.",
         "es": "Detiene el grabador de inmediato (F9): el láser se apaga y el trabajo se abandona.",
     },
     "status.gcode_stale": {"fr": "G-Code à régénérer", "en": "G-Code out of date", "de": "G-Code veraltet",
@@ -357,7 +367,7 @@ TEXTS = {
     # --- Onglets du panneau de réglages ---
     "tab.machine_params": {
         "fr": "Paramètres du graveur", "en": "Engraver Settings",
-        "de": "Gravierer-Einstellungen", "es": "Ajustes del grabador",
+        "de": "Lasergravierer-Einstellungen", "es": "Ajustes del grabador",
     },
     "tab.test_matrix": {
         "fr": "Matrice de test", "en": "Test matrix",
@@ -1132,19 +1142,19 @@ TEXTS = {
         "es": "mida primero una longitud",
     },
     "search.why.disconnected": {
-        "fr": "graveur non connecté", "en": "engraver not connected", "de": "Gravierer nicht verbunden",
+        "fr": "graveur non connecté", "en": "engraver not connected", "de": "Lasergravierer nicht verbunden",
         "es": "grabador no conectado",
     },
     "search.why.alarm": {
-        "fr": "graveur en alarme", "en": "engraver in alarm", "de": "Gravierer im Alarmzustand",
+        "fr": "graveur en alarme", "en": "engraver in alarm", "de": "Lasergravierer im Alarmzustand",
         "es": "grabador en alarma",
     },
     "search.why.unresponsive": {
-        "fr": "le graveur ne répond pas", "en": "the engraver does not respond", "de": "der Gravierer antwortet nicht",
+        "fr": "le graveur ne répond pas", "en": "the engraver does not respond", "de": "der Lasergravierer reagiert nicht",
         "es": "el grabador no responde",
     },
     "search.why.busy": {
-        "fr": "graveur occupé", "en": "engraver busy", "de": "Gravierer beschäftigt", "es": "grabador ocupado",
+        "fr": "graveur occupé", "en": "engraver busy", "de": "Lasergravierer beschäftigt", "es": "grabador ocupado",
     },
     "menu.help.first_steps": {
         "fr": "Premiers pas…",
@@ -1172,7 +1182,7 @@ TEXTS = {
               "the engraver. If something goes wrong, click “Copy” and paste the text into your message to "
               "support. It contains neither your drawings nor your files.",
         "de": "Dieses Protokoll beschreibt Ihre Installation, den Programmstart und die Verbindungsversuche "
-              "zum Graviergerät. Klicken Sie bei einem Problem auf „Kopieren“ und fügen Sie den Text in Ihre "
+              "zum Lasergravierer. Klicken Sie bei einem Problem auf „Kopieren“ und fügen Sie den Text in Ihre "
               "Nachricht an den Support ein. Es enthält weder Ihre Zeichnungen noch Ihre Dateien.",
         "es": "Este registro describe su instalación, el arranque del programa y los intentos de conexión con "
               "el grabador. Si hay un problema, haga clic en «Copiar» y pegue el texto en su mensaje al "
@@ -1223,7 +1233,7 @@ TEXTS = {
     "first_steps.machine_help": {
         "fr": "Le catalogue remplit la taille du plateau, la puissance et la vitesse de votre graveur.",
         "en": "The catalog fills in the bed size, power and speed of your engraver.",
-        "de": "Der Katalog übernimmt Arbeitsfläche, Leistung und Geschwindigkeit Ihres Gravierers.",
+        "de": "Der Katalog übernimmt Arbeitsfläche, Leistung und Geschwindigkeit Ihres Lasergravierers.",
         "es": "El catálogo rellena el tamaño de la mesa, la potencia y la velocidad de su grabador.",
     },
     "first_steps.machine_button": {
@@ -1241,7 +1251,7 @@ TEXTS = {
     "first_steps.connect_help": {
         "fr": "Branchez le graveur en USB et allumez-le : Laser Studio Pro choisit le port.",
         "en": "Plug the engraver in over USB and switch it on: Laser Studio Pro picks the port.",
-        "de": "Gravierer per USB anschließen und einschalten: Laser Studio Pro wählt den Port.",
+        "de": "Lasergravierer per USB anschließen und einschalten: Laser Studio Pro wählt den Port.",
         "es": "Conecte el grabador por USB y enciéndalo: Laser Studio Pro elige el puerto.",
     },
     "first_steps.connect_button": {

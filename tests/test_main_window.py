@@ -485,6 +485,31 @@ class MainWindowTests(unittest.TestCase):
         self.assertFalse(os.path.exists(svg))                           # fichier temporaire supprimé
         self.assertIn("export.svg", w.statusBar().message_label.text())
 
+    def test_stencil_studio_qt_import_lands_in_the_vector_editor(self):
+        """La version Qt (menu à part) : ses contours arrivent comme ceux de la page web, ses réglages sont gardés,
+        et la page web n'est pas ouverte."""
+        from unittest import mock
+        w = self.win
+        w.vector_document.load(None)                       # canevas vide : pas de question « ajouter / remplacer »
+        self.addCleanup(w.vector_document.load, None)
+        svg = os.path.join(tempfile.mkdtemp(prefix="stencil_qt_"), "photo_cut.svg")
+        with open(svg, "w", encoding="utf-8") as f:
+            f.write('<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="0 0 20 20">'
+                    '<g id="CUT"><path d="M1 1 L10 1 L10 10 Z"/></g></svg>')
+        count = len(w.vector_document.objects)
+        web = w.window_controller.stencil_studio
+        web_dialog = web.dialog if web is not None else None
+        kept = {"values": {"size_mm": 150}}
+        with mock.patch.object(w.window_controller.forms, "stencil_qt",
+                               side_effect=[(svg, kept, b""), (None, kept, b"")]) as form:
+            w.window_controller.open_stencil_qt()
+            self.pump()
+            self.assertGreater(len(w.vector_document.objects), count)
+            w.window_controller.open_stencil_qt()
+        self.assertEqual(form.call_args.args[0], {"values": {"size_mm": 150}})   # réglages rendus à la page
+        web = w.window_controller.stencil_studio
+        self.assertIs(web.dialog if web is not None else None, web_dialog)   # la page web n'a pas été ouverte
+
 
 if __name__ == "__main__":
     unittest.main()

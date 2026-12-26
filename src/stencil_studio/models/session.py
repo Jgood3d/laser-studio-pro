@@ -18,13 +18,18 @@ from .. import core
 
 # Taille maxi (px) de l'image affichée et des repères peints.
 DISPLAY_MAX = 1600
+# Copie de travail (px, grand côté) d'une grande photo, faite une fois à l'ouverture : recadrer une photo de
+# 6 000 px coûtait 0,45 s à chaque aperçu. Un cadre serré, où la copie manquerait de pixels, lit l'original.
+WORK_MAX = 2400
 
 
 class StudioSession:
     def __init__(self):
         self.img = None              # photo d'origine (PIL, RGB)
         self.name = "image"          # nom du fichier, pour les exports
-        self.disp_jpeg = b""         # version réduite envoyée à la page
+        self.work = None             # copie réduite (PIL) d'une grande photo, sinon None
+        self._disp = None            # version réduite (PIL), recodée en JPEG pour la page à la demande
+        self._disp_jpeg = None
         self.disp_size = (1, 1)
         self.disp_rgb = None         # version réduite (numpy) : détourage, visage
         self.hints = None            # repères peints (codes, à la taille affichée)
@@ -38,16 +43,36 @@ class StudioSession:
         """Nouvelle photo (octets du fichier) : version d'affichage, repères effacés."""
         img = core.to_rgb(Image.open(io.BytesIO(data)))
         img.load()
-        disp = img.copy()
+        work = None
+        if max(img.size) > WORK_MAX:
+            work = img.copy()
+            work.thumbnail((WORK_MAX, WORK_MAX), Image.LANCZOS)
+        disp = (work or img).copy()
         disp.thumbnail((DISPLAY_MAX, DISPLAY_MAX), Image.LANCZOS)
-        buf = io.BytesIO()
-        disp.save(buf, "JPEG", quality=90)
-        self.img, self.name = img, name
-        self.disp_jpeg, self.disp_size = buf.getvalue(), disp.size
+        self.img, self.name, self.work = img, name, work
+        self._disp, self._disp_jpeg, self.disp_size = disp, None, disp.size
         self.disp_rgb = np.array(disp)
         self.hints = np.zeros((disp.height, disp.width), np.uint8)
         self.hints_ver += 1
         self.img_id += 1
+
+    @property
+    def disp_jpeg(self):
+        """Version réduite en JPEG, pour la page web seulement (la fenêtre Qt n'en a pas besoin)."""
+        if self._disp_jpeg is None and self._disp is not None:
+            buf = io.BytesIO()
+            self._disp.save(buf, "JPEG", quality=90)
+            self._disp_jpeg = buf.getvalue()
+        return self._disp_jpeg or b""
+
+    def crop(self, box, work, rot=0.0):
+        """Contenu du cadre `box` (pixels de la photo d'origine), grand côté `work` px (core.crop_resize), lu dans
+        la copie de travail quand elle a assez de pixels pour ce cadre."""
+        if self.work is not None:
+            k = self.work.width / self.img.width
+            if max(box[2] - box[0], box[3] - box[1]) * k >= work:
+                return core.crop_resize(self.work, tuple(int(round(v * k)) for v in box), work, rot)
+        return core.crop_resize(self.img, box, work, rot)
 
     def set_hints(self, png_bytes):
         """Repères peints dans la page (PNG à la taille d'affichage)."""

@@ -11,7 +11,7 @@ try:
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtGui import QFocusEvent
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication, QWidget
     from laser_studio.models.layers import LAYER_MODES, LayersModel, LaserLayer
     from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
 except ImportError:  # PyQt6 manquant
@@ -300,6 +300,8 @@ class LayerDetailsPanelTests(unittest.TestCase):
         widget.resize(1400, 500)
         widget.show()
         self.addCleanup(widget.hide)
+        for part in [widget.table, *widget.table.findChildren(QWidget)]:
+            part.setMouseTracking(True)          # comme sous le thème de l'application : survol suivi
         widget.table.setCurrentCell(0, 1)
         for key in ("name", "power", "mode"):
             field = widget._editors[model.layers[2].id][key]
