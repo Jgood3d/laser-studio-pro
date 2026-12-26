@@ -18,7 +18,8 @@ Die Vorlagenbibliothek und die Generatoren haben jeweils ihre eigene Seite:
 - [Schlüsselanhänger](outil-porte-cles.md): Name oder Bild, in Serie;
 - [Untersetzer](outil-dessous-de-verre.md): rund oder eckig, Text oder Bild;
 - [Girlande / Name](outil-guirlande.md): Buchstaben zum Aufhängen oder Aufstellen;
-- [Stencil Studio](outil-stencil.md): ein Foto oder eine Zeichnung wird zu einer Platte zum Ausschneiden.
+- [Stencil Studio](outil-stencil.md): ein Foto oder eine Zeichnung wird zu einer Platte zum Ausschneiden;
+- [QR-Code](outil-code-qr.md): Link, Text oder WLAN zum Gravieren.
 
 ### Das Fenster der Generatoren
 

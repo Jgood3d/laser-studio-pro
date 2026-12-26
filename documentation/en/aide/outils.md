@@ -17,7 +17,8 @@ The design library and the generators each have their own page:
 - [Keychain](outil-porte-cles.md): name or image, in series;
 - [Coaster](outil-dessous-de-verre.md): round or square, text or image;
 - [Garland / Name](outil-guirlande.md): letters to hang or stand;
-- [Stencil Studio](outil-stencil.md): a photo or a drawing becomes a plate to cut out.
+- [Stencil Studio](outil-stencil.md): a photo or a drawing becomes a plate to cut out;
+- [QR code](outil-code-qr.md): link, text or Wi-Fi to engrave.
 
 ### The generators window
 

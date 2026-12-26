@@ -92,6 +92,7 @@ nav = [
     { "Dessous de verre" = "aide/outil-dessous-de-verre.md" },
     { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
     { "Stencil Studio" = "aide/outil-stencil.md" },
+    { "Code QR" = "aide/outil-code-qr.md" },
     { "Séparation couleur / verre" = "aide/outil-separation.md" },
     { "Série et liste CSV" = "aide/serie-et-csv.md" },
     { "Gabarit de placement" = "aide/gabarit.md" },
