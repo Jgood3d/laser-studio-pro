@@ -35,9 +35,9 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(j.plate_w, 10 + 2 * 46 + 41)
         self.assertAlmostEqual(j.plate_h, 10 + 24 + 21)
         boxes = [box(p) for p in j.pockets]
-        for b in boxes:                                              # tout reste dans la plaque
+        for b in boxes:                                              # everything stays in the plate
             self.assertTrue(b[0] >= 0 and b[2] <= j.plate_w and b[1] >= 0 and b[3] <= j.plate_h)
-        for a in range(6):                                           # aucune poche ne chevauche une autre
+        for a in range(6):                                           # no pocket overlaps another
             for b in range(a + 1, 6):
                 A, B = boxes[a], boxes[b]
                 self.assertFalse(A[0] < B[2] and B[0] < A[2] and A[1] < B[3] and B[1] < A[3])
@@ -129,7 +129,7 @@ class SerialAlignmentTests(unittest.TestCase):
                 got = (copy[0].x_mm, copy[0].y_mm)
                 self.assertAlmostEqual(got[0], want[0])
                 self.assertAlmostEqual(got[1], want[1])
-                px0, py0, px1, py1 = box(j.pockets[k])             # et l'objet est bien dans sa poche
+                px0, py0, px1, py1 = box(j.pockets[k])             # and the object is indeed in its pocket
                 self.assertTrue(ox + px0 <= got[0] and got[0] + 40 <= ox + px1)
                 self.assertTrue(oy + py0 <= got[1] and got[1] + 20 <= oy + py1)
 

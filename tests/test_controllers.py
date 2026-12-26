@@ -26,7 +26,7 @@ try:
     from laser_studio.controllers.png2svg import Png2SvgController
     from laser_studio.controllers.project import ProjectController
     from laser_studio.models.layers import LayersModel
-except ImportError:  # PyQt6, Pillow... manquants
+except ImportError:  # PyQt6, Pillow... missing
     JobQueueController = None
 
 SVG = (
@@ -69,7 +69,7 @@ class Png2SvgControllerTests(_QtTest):
         controller, added = self.make()
         controller.send_to_vector_editor(SVG)
         self.assertGreaterEqual(len(added), 1)
-        self.assertEqual(self.messages, ["information"])  # succès
+        self.assertEqual(self.messages, ["information"])  # success
 
     def layer_ids(self, svg_body):
         """Calque de gravure, calque de découpe et calques des objets d'un SVG envoyé à l'éditeur."""
@@ -116,12 +116,12 @@ class Png2SvgControllerTests(_QtTest):
             dialogs = FakeDialogs(path=target)
             controller = Png2SvgController(None, LayersModel(), bed_height=lambda: 300.0,
                                            add_to_vector_editor=lambda objects: None, dialogs=dialogs)
-            self.assertEqual(controller.export_svg(SVG), target + ".svg")       # extension ajoutée
+            self.assertEqual(controller.export_svg(SVG), target + ".svg")       # extension added
             with open(target + ".svg", encoding="utf-8") as f:
                 self.assertEqual(f.read(), SVG)
             self.assertIsNone(Png2SvgController(None, LayersModel(), bed_height=lambda: 300.0,
                                                 add_to_vector_editor=lambda o: None,
-                                                dialogs=FakeDialogs(path="")).export_svg(SVG))   # annulé
+                                                dialogs=FakeDialogs(path="")).export_svg(SVG))   # cancelled
 
     def test_without_layer_nothing_happens(self):
         layers = LayersModel()
@@ -192,13 +192,13 @@ class MatrixImageControllerTests(_QtTest):
         width = MatrixImageController._real_width_mm
         image = Image.new("L", (300, 10))
         self.assertAlmostEqual(width(image, (300, 300)), 25.4)
-        self.assertIsNone(width(image, (5, 5)))  # résolution invraisemblable
+        self.assertIsNone(width(image, (5, 5)))  # implausible resolution
         self.assertIsNone(width(image, None))
 
     def test_tile_is_an_engraving_of_the_image(self):
         controller, page = self.make((Image.new("L", (200, 200), 128), 100.0))
         tile = controller.build_tile(10.0)
-        self.assertEqual(tile["arr"].shape, (100, 100))  # 10 mm à 10 l/mm
+        self.assertEqual(tile["arr"].shape, (100, 100))  # 10 mm at 10 l/mm
         self.assertFalse(tile["grayscale"])
 
 
@@ -231,7 +231,7 @@ class FakeQueueTab:
     def set_run_enabled(self, enabled):
         self.run_enabled = enabled
 
-    # Fait aussi office de suivi du G-Code envoyé (SentGcodeLog).
+    # Also serves as the record of the G-Code sent (SentGcodeLog).
     def clear_lines(self):
         self.sent = []
 
@@ -272,7 +272,7 @@ class FakeEngraver:
     def start_stream(self, gcode, on_finished):
         self.calls.append(("start", gcode))
         on_finished(gcode not in self.failing)
-        return True                                   # envoi accepté (None : graveur occupé)
+        return True                                   # send accepted (None: engraver busy)
 
 
 @unittest.skipIf(JobQueueController is None, "PyQt6 non importable ici")
@@ -351,7 +351,7 @@ class JobQueueControllerTests(_QtTest):
         self.assertEqual(starts, ["G1 X1", "G1 X2"])
         self.assertEqual(fake.calls[0], ("pause",))
         self.assertEqual(fake.calls[-2:], [("resume",), ("jobs_finished",)])
-        self.assertEqual((queue.jobs, tab.names), ([], []))  # file vidée
+        self.assertEqual((queue.jobs, tab.names), ([], []))  # queue emptied
         self.assertTrue(tab.run_enabled)
         self.assertEqual(self.messages, ["information"])
 
@@ -361,7 +361,7 @@ class JobQueueControllerTests(_QtTest):
         self.assertEqual(
             [c[1] for c in fake.calls if c[0] == "start"], ["G1 X1"]
         )
-        self.assertEqual(len(queue.jobs), 2)  # file gardée
+        self.assertEqual(len(queue.jobs), 2)  # queue kept
         self.assertEqual(self.messages, ["warning"])
 
     def test_the_whole_queue_goes_to_one_engraving_tab(self):
@@ -380,7 +380,7 @@ class JobQueueControllerTests(_QtTest):
                 queue._engraver.run_in_tab = lambda jobs: handed.append(jobs) or follow
                 queue.run()
                 self.assertEqual([[job["gcode"] for job in jobs] for jobs in handed], [["G1 X1", "G1 X2"]])
-                self.assertEqual(fake.calls, [])                     # ni envoi, ni pause du suivi d'état
+                self.assertEqual(fake.calls, [])                     # neither send nor pause of the status polling
                 self.assertFalse(tab.run_enabled)
                 follow.state_changed.emit("running")
                 self.assertEqual((self.messages, tab.run_enabled), ([], False))
@@ -403,8 +403,8 @@ class ProjectControllerTests(_QtTest):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
-        # Projets récents dans un fichier temporaire, jamais dans les
-        # réglages de l'utilisateur.
+        # Recent projects in a temporary file, never in the
+        # user's settings.
         memory_preferences(self)
         self.state = {"bright": 12, "raw_image_b64": None}
         self.image = Image.new("L", (8, 4), 200)
@@ -419,7 +419,7 @@ class ProjectControllerTests(_QtTest):
         self.project.mark_saved()
 
     def save_to(self, path):
-        # Le contrôleur passe par UserDialogs, qui ouvre la boîte Qt : on l'intercepte.
+        # The controller goes through UserDialogs, which opens the Qt dialog: we intercept it.
         with mock.patch.object(
             QFileDialog,
             "getSaveFileName",
@@ -435,11 +435,11 @@ class ProjectControllerTests(_QtTest):
         self.assertEqual(data["bright"], 12)
         image = ProjectController.decode_image(data["raw_image_b64"])
         self.assertEqual((image.size, image.getpixel((0, 0))), ((8, 4), 200))
-        self.assertEqual(self.recent[-1], [path])  # projets récents
+        self.assertEqual(self.recent[-1], [path])  # recent projects
         self.assertEqual(self.messages, ["information"])
 
     def test_a_giant_image_in_a_project_is_refused_before_decoding(self):
-        # Projet reçu d'un tiers : 10 000 x 9 000 pixels tiennent dans quelques Ko de PNG, mais pas en mémoire.
+        # Project received from a third party: 10,000 x 9,000 pixels fit in a few KB of PNG, but not in memory.
         import base64
         import io
         from PIL import Image
@@ -468,23 +468,23 @@ class ProjectControllerTests(_QtTest):
         self.assertEqual(shown[-1], ("Porte-clés atelier", ""))
         path = os.path.join(self.dir, "atelier.lsp")
         with mock.patch.object(QFileDialog, "getSaveFileName", return_value=(path, "")) as dialog:
-            self.project.save()                                         # jamais enregistré : la boîte
-        self.assertEqual(dialog.call_args.args[2], "Porte-clés atelier.lsp")           # nom proposé
+            self.project.save()                                         # never saved: the dialog
+        self.assertEqual(dialog.call_args.args[2], "Porte-clés atelier.lsp")           # suggested name
         from laser_studio.i18n import tr
-        self.assertEqual(dialog.call_args.args[3], tr("project.save_filter"))      # quelle que soit la langue
+        self.assertEqual(dialog.call_args.args[3], tr("project.save_filter"))      # whatever the language
         self.assertEqual(shown[-1], ("Porte-clés atelier", path))
         self.project.set_name("")
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
-            self.project.open_path(path)                                               # nom effacé : modifié
+            self.project.open_path(path)                                               # name cleared: modified
         self.assertEqual(self.restored[-1][0]["project_name"], "Porte-clés atelier")
-        self.assertEqual(shown[-1], ("Porte-clés atelier", path))                      # nom enregistré
+        self.assertEqual(shown[-1], ("Porte-clés atelier", path))                      # saved name
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-        del data["project_name"]                                                        # ancien projet
+        del data["project_name"]                                                        # old project
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f)
         self.project.open_path(path)
-        self.assertEqual(shown[-1], ("atelier", path))                                  # nom du fichier
+        self.assertEqual(shown[-1], ("atelier", path))                                  # file name
 
     def test_a_name_typed_without_extension_gets_lsp(self):
         self.assertTrue(self.save_to(os.path.join(self.dir, "sans-extension")))
@@ -492,7 +492,7 @@ class ProjectControllerTests(_QtTest):
         self.assertEqual(self.project.path, os.path.join(self.dir, "sans-extension.lsp"))
         from PyQt6.QtWidgets import QMessageBox
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as asked:
-            self.assertFalse(self.save_to(os.path.join(self.dir, "sans-extension")))   # existe : on demande
+            self.assertFalse(self.save_to(os.path.join(self.dir, "sans-extension")))   # exists: we ask
         asked.assert_called_once()
 
     def test_an_old_json_project_opens_and_is_saved_as_lsp_next_to_it(self):
@@ -503,7 +503,7 @@ class ProjectControllerTests(_QtTest):
             self.assertTrue(self.project.save())
         dialog.assert_not_called()
         self.assertTrue(os.path.exists(os.path.join(self.dir, "ancien.lsp")))
-        self.assertTrue(os.path.exists(old))                                 # l'original reste intact
+        self.assertTrue(os.path.exists(old))                                 # the original stays intact
 
     def test_ctrl_s_saves_in_place_under_the_name_of_the_header(self):
         from PyQt6.QtWidgets import QMessageBox
@@ -511,16 +511,16 @@ class ProjectControllerTests(_QtTest):
         self.save_to(path)
         self.state["bright"] = 40
         with mock.patch.object(QFileDialog, "getSaveFileName") as dialog:
-            self.assertTrue(self.project.save())                             # sans question, au même endroit
+            self.assertTrue(self.project.save())                             # no question, at the same place
             dialog.assert_not_called()
             with open(path, encoding="utf-8") as f:
                 self.assertEqual(json.load(f)["bright"], 40)
-            self.project.set_name("boule rouge")                             # renommer : le nom en tête
+            self.project.set_name("boule rouge")                             # rename: the name in front
             self.assertTrue(self.project.save())
             renamed = os.path.join(self.dir, "boule rouge.lsp")
             self.assertEqual(self.project.path, renamed)
-            self.assertTrue(os.path.exists(path))                            # l'ancien fichier reste
-            self.project.set_name("boule")                                   # nom d'un autre projet : on demande
+            self.assertTrue(os.path.exists(path))                            # the old file stays
+            self.project.set_name("boule")                                   # name of another project: we ask
             with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as asked:
                 self.assertFalse(self.project.save())
             asked.assert_called_once()
@@ -542,14 +542,14 @@ class ProjectControllerTests(_QtTest):
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
             self.project.offer_autosave_recovery()
         self.assertTrue(os.path.exists(autosave))
-        with open(autosave, "w", encoding="utf-8") as f:                 # sauvegarde lisible
+        with open(autosave, "w", encoding="utf-8") as f:                 # readable backup
             json.dump(self.project.data(), f)
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
             self.project.offer_autosave_recovery()
         self.assertTrue(os.path.exists(autosave))
         self.assertTrue(self.project.is_modified())
         self.assertNotIn([autosave], self.recent)
-        # Récupéré mais pas enregistré : ni fichier, ni le nom de la sauvegarde automatique.
+        # Recovered but not saved: neither a file nor the autosave name.
         self.assertEqual((self.project.name, self.project.path), ("", ""))
         self.assertEqual(self.restored[-1][0]["bright"], 12)
         self.save_to(os.path.join(self.dir, "recupere.lsp"))
@@ -565,13 +565,13 @@ class ProjectControllerTests(_QtTest):
         path = os.path.join(self.dir, project_module.AUTOSAVE_FILENAME)
         with open(path, encoding="utf-8") as f:
             self.assertEqual(f.read(), json.dumps(self.project.data()))
-        # Une sauvegarde qui échoue laisse la précédente intacte.
+        # A failing backup leaves the previous one intact.
         self.state["nœuds"] = object()
         self.project.autosave()
         self.assertTrue(writer.wait_idle(10))
         self.assertIsInstance(writer.pop_error(path), TypeError)
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
-            self.assertTrue(self.project.open_path(path))          # projet modifié : la question peut être posée
+            self.assertTrue(self.project.open_path(path))          # modified project: the question can be asked
         self.assertEqual(len(self.restored[-1][0]["nœuds"]), 3000)
 
     def test_data_without_image(self):
@@ -609,15 +609,15 @@ class MaterialsControllerTests(_QtTest):
         controller, combo = self.make()
         combo.setCurrentIndex(combo.findData("Bois"))
         controller.apply_selected()
-        # Matériau complété avec les trois calques de base (gravure, découpe, marquage).
+        # Material completed with the three base layers (engraving, cutting, marking).
         (applied,) = self.applied
         self.assertEqual(applied["sp_e"], 8)
         self.assertEqual(sorted(d["role"] for d in applied["layers"]), ["cut", "engrave", "mark"])
-        # Plus de bouton « Enregistrer » : la fenêtre recopie les réglages en cours dans le
-        # matériau choisi à chaque changement de calque.
+        # No more "Save" button: the window copies the current settings into the
+        # chosen material at each layer change.
         self.assertTrue(controller.store_current_settings())
         self.assertEqual(controller.materials["Bois"]["sp_e"], self.current["sp_e"])
-        self.assertFalse(controller.store_current_settings())     # rien de nouveau
+        self.assertFalse(controller.store_current_settings())     # nothing new
 
     def test_new_and_deleted_materials(self):
         controller, combo = self.make()
@@ -626,9 +626,9 @@ class MaterialsControllerTests(_QtTest):
             controller.new_material()
         self.assertEqual(combo.currentText(), "Verre")
         self.assertIn("Verre", controller.materials)
-        # Choix par le nom interne : le texte affiché est traduit (« Custom » en anglais, comme dans le RPM).
+        # Choice by internal name: the displayed text is translated ("Custom" in English, as in the RPM).
         combo.setCurrentIndex(combo.findData("Personnalisé"))
-        controller.delete_selected()  # interdit
+        controller.delete_selected()  # forbidden
         self.assertIn("Personnalisé", controller.materials)
         with mock.patch.object(
             QMessageBox,
@@ -646,12 +646,12 @@ class MaterialsControllerTests(_QtTest):
         controller._dialogs = dialogs = FakeDialogs(answer=False, text="  Cuir  ")
         controller.new_material()
         self.assertEqual(combo.currentText(), "Cuir")
-        controller.delete_selected()                     # suppression refusée
+        controller.delete_selected()                     # deletion refused
         self.assertIn("Cuir", controller.materials)
         combo.setCurrentIndex(combo.findData("Personnalisé"))
-        controller.delete_selected()                     # le profil par défaut ne se supprime pas
+        controller.delete_selected()                     # the default profile cannot be deleted
         self.assertEqual(dialogs.kinds(), ["ask_material", "confirm_yes_no", "warning"])
-        dialogs.text = None                              # saisie annulée
+        dialogs.text = None                              # input cancelled
         controller.new_material()
         self.assertNotIn("", controller.materials)
 
@@ -666,7 +666,7 @@ class MaterialsControllerTests(_QtTest):
                          {key: PREVIEW_MATERIALS["slate"][key] for key in ("material_rgb", "burn_rgb")})
         self.assertEqual(image_preset("Cuir 2mm", {}), "leather")
         self.assertEqual(image_preset("Inconnu", {}), "")
-        # Profil de l'utilisateur à matière sombre et brûlure claire : photo en négatif, comme l'acrylique noir.
+        # User profile with a dark material and a light burn: photo in negative, like black acrylic.
         self.assertEqual(image_preset("Mon acrylique", {"material_color": "#101010", "burn_color": "#f0f0f0"}),
                          "acrylic_black")
         self.assertEqual(image_preset("Mon bois", {"material_color": "#c8a070", "burn_color": "#503723"}), "")
@@ -677,12 +677,12 @@ class MaterialsControllerTests(_QtTest):
         controller.new_material()
         self.assertEqual(dialogs.kinds(), ["ask_material"])
         cork = controller.materials["Liège 5mm"]
-        self.assertEqual((cork["material_color"], cork["burn_color"]), ("#e1e1e1", "#191919"))   # fond clair
+        self.assertEqual((cork["material_color"], cork["burn_color"]), ("#e1e1e1", "#191919"))   # light background
         self.assertEqual(controller.current_image_preset(), "")
         cork_look = {"material_color": "#c8a070", "burn_color": "#503723"}
         controller.model.store("Liège 5mm", {**cork, **cork_look})
         self.assertEqual(controller.current_look(), {"material_rgb": (200, 160, 112), "burn_rgb": (80, 55, 35)})
-        self.current["sp_e"] = 77                        # un calque change : les couleurs restent
+        self.current["sp_e"] = 77                        # a layer changes: the colours stay
         self.assertTrue(controller.store_current_settings())
         self.assertEqual(controller.materials["Liège 5mm"]["burn_color"], "#503723")
         with tempfile.TemporaryDirectory() as folder:
@@ -704,14 +704,14 @@ class MaterialsControllerTests(_QtTest):
                                                                              "burn_color": "#503723"}})
         controller.choose("Acrylique 3mm")
         controller._dialogs = dialogs = FakeDialogs()
-        dialogs.colors = ("#ffffff", "#202020")                       # acrylique blanc
+        dialogs.colors = ("#ffffff", "#202020")                       # white acrylic
         controller.edit_colors()
         acrylic = controller.materials["Acrylique 3mm"]
         self.assertEqual((acrylic["material_color"], acrylic["burn_color"], acrylic["sp_e"]), ("#ffffff", "#202020", 3))
         self.assertEqual(controller.current_look(), {"material_rgb": (255, 255, 255), "burn_rgb": (32, 32, 32)})
-        self.assertEqual(controller.current_image_preset(), "acrylic_black")    # les couleurs : l'aperçu seulement
-        self.assertEqual(dialogs.calls[-1][2], ("#19191c", "#f5f5f5"))            # Rétablir : l'acrylique noir
-        dialogs.colors = None                                         # annulé : rien ne change
+        self.assertEqual(controller.current_image_preset(), "acrylic_black")    # the colours: the preview only
+        self.assertEqual(dialogs.calls[-1][2], ("#19191c", "#f5f5f5"))            # Reset: the black acrylic
+        dialogs.colors = None                                         # cancelled: nothing changes
         controller.edit_colors()
         self.assertEqual(controller.materials["Acrylique 3mm"]["material_color"], "#ffffff")
         dialogs.colors = "reset"
@@ -721,8 +721,8 @@ class MaterialsControllerTests(_QtTest):
         controller.choose("Mon bois")
         controller.edit_colors()
         self.assertFalse(set(LOOK_KEYS) & set(controller.materials["Mon bois"]))
-        self.assertEqual(controller.current_look()["material_rgb"], (225, 225, 225))   # fond clair
-        self.assertEqual(image_preset("Mon bois", {"material_color": "#19191c"}), "")   # profil à soi : neutre
+        self.assertEqual(controller.current_look()["material_rgb"], (225, 225, 225))   # light background
+        self.assertEqual(image_preset("Mon bois", {"material_color": "#19191c"}), "")   # own profile: neutral
 
     def test_replacing_the_list(self):
         controller, combo = self.make()

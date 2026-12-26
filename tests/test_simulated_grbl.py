@@ -52,14 +52,14 @@ class SimulatedGrblTests(unittest.TestCase):
         self.assertEqual(out[-1], "ok")
         send(ser, "$22=0")
         send(ser, "$H")
-        self.assertEqual(lines(ser), ["ok", "error:5"])     # homing désactivé
+        self.assertEqual(lines(ser), ["ok", "error:5"])     # homing disabled
         ser.write(b"?")
         self.assertTrue(lines(ser)[0].startswith("<Idle|MPos:0.000,0.000,0.000"))
 
     def test_motion_takes_time_and_reaches_target(self):
         ser = self.make(speed=20.0)
         send(ser, "G21 G90")
-        send(ser, "G1 X10 Y0 F600 ; 1 s de mouvement")    # 10 mm à 10 mm/s, /20 = 0,05 s
+        send(ser, "G1 X10 Y0 F600 ; 1 s de mouvement")    # 10 mm at 10 mm/s, /20 = 0.05 s
         self.assertEqual(lines(ser), ["ok", "ok"])
         self.assertTrue(wait_state(ser, "Run").startswith("<Run"))
         report = wait_state(ser, "Idle")
@@ -91,27 +91,27 @@ class SimulatedGrblTests(unittest.TestCase):
 
     def test_feed_hold_resume_and_reset_in_motion(self):
         ser = self.make(speed=1.0)
-        send(ser, "G1 X100 F600")                          # 10 s de mouvement
+        send(ser, "G1 X100 F600")                          # 10 s of movement
         lines(ser)
         ser.write(b"!")
         time.sleep(0.15)
         self.assertTrue(wait_state(ser, "Hold:0").startswith("<Hold:0"))
         ser.write(b"~")
         wait_state(ser, "Run")
-        ser.write(b"\x18")                                 # reset en mouvement
+        ser.write(b"\x18")                                 # reset while moving
         out = lines(ser)
         self.assertEqual(out[:2], ["ALARM:3", sim.WELCOME])
         send(ser, "G0 X0")
-        self.assertEqual(lines(ser), ["error:9"])          # verrouillé
+        self.assertEqual(lines(ser), ["error:9"])          # locked
         send(ser, "$X")
         self.assertEqual(lines(ser)[-1], "ok")
 
     def test_homing_acknowledges_at_the_end(self):
-        ser = self.make(speed=40.0)                        # 2 s de homing -> 0,05 s
+        ser = self.make(speed=40.0)                        # 2 s of homing -> 0.05 s
         send(ser, "G0 X5")
         lines(ser)
         send(ser, "$H")
-        self.assertEqual(lines(ser), [])                   # pas de « ok » avant la fin du cycle
+        self.assertEqual(lines(ser), [])                   # no "ok" before the end of the cycle
         time.sleep(0.2)
         self.assertEqual(lines(ser), ["ok"])
         ser.write(b"?")
@@ -120,7 +120,7 @@ class SimulatedGrblTests(unittest.TestCase):
     def test_planner_full_delays_ok(self):
         ser = self.make(speed=1.0)
         for i in range(20):
-            send(ser, f"G1 X{i + 1} F60")                  # 1 s par mouvement
+            send(ser, f"G1 X{i + 1} F60")                  # 1 s per move
         self.assertEqual(lines(ser).count("ok"), sim.PLANNER_SIZE)
 
 
@@ -148,10 +148,10 @@ class StreamerWithSimulationTests(unittest.TestCase):
         streamer.run()
         self.assertEqual(results, [True])
         self.assertEqual(usb.last_state, "Idle")
-        # Suivi de l'envoi (onglet File d'attente) : toutes les lignes, dans l'ordre, par paquets.
+        # Send tracking (Queue tab): all the lines, in order, in batches.
         self.assertEqual([line for batch in batches for line in batch], streamer.lines)
         self.assertLess(len(batches), len(streamer.lines))
-        # Lignes acceptées par GRBL (suivi de la gravure sur l'aperçu 2D) : croissant, jusqu'au total.
+        # Lines accepted by GRBL (engraving follow-up on the 2D preview): increasing, up to the total.
         self.assertEqual(acked, sorted(acked))
         self.assertEqual(acked[-1], len(streamer.lines))
 

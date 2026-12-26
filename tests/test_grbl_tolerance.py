@@ -27,10 +27,10 @@ try:
     from laser_studio.ui.machine.status.position import NO_VALUE, AxisPositionRow
     from laser_studio.ui.statusbar.status_bar import StatusBar
     from laser_studio.ui.tabs.preview_2d.tab import Preview2DTab
-except ImportError:  # PyQt6, pyqtgraph... manquants
+except ImportError:  # PyQt6, pyqtgraph... missing
     QApplication = None
 
-# Premier état envoyé par une Longer Ray5 : pas d'axe Z.
+# First status sent by a Longer Ray5: no Z axis.
 TWO_AXES = "<Idle|MPos:0.000,0.000|FS:0,0|WCO:-3.000,0.000|Heap:89916>"
 NO_POSITION = "<Idle|FS:0,0>"
 JOB = "G21\nG90\nM4 S300\n" + "".join(f"G1 X{100 * (i % 2)} Y{i} F600\n" for i in range(40)) + "M5\n"
@@ -88,12 +88,12 @@ class StatusLineTests(unittest.TestCase):
 
     def test_other_shapes(self):
         for line, expected in {
-            "<Run|MPos:1.000,2.000,3.000,4.000,5.000|FS:0,0>": ("Run", 1.0, 2.0, 3.0),     # axes suivants ignorés
-            "<Hold:0|Bf:15,128|FS:0,0|X:1,2|MPos:1.000,2.000>": ("Hold", 1.0, 2.0, 0.0),    # ordre, champ inconnu
+            "<Run|MPos:1.000,2.000,3.000,4.000,5.000|FS:0,0>": ("Run", 1.0, 2.0, 3.0),     # following axes ignored
+            "<Hold:0|Bf:15,128|FS:0,0|X:1,2|MPos:1.000,2.000>": ("Hold", 1.0, 2.0, 0.0),    # order, unknown field
             "<Door:1|MPos:1.000,2.000,0.000>": ("Door", 1.0, 2.0, 0.0),
             "<Bizarre|MPos:1.000,2.000>": ("Bizarre", 1.0, 2.0, 0.0),
             "< Idle | MPos: 1.000, 2.000 | FS: 0, 0 >": ("Idle", 1.0, 2.0, 0.0),
-            # Grbl 0.9 : champs séparés par des virgules, les deux positions à la fois.
+            # Grbl 0.9: fields separated by commas, both positions at once.
             "<Idle,MPos:5.000,0.500,7.000,WPos:1.000,-5.500,0.000>": ("Idle", 1.0, -5.5, 0.0),
         }.items():
             with self.subTest(line=line):
@@ -220,7 +220,7 @@ class TwoAxesEndToEndTests(unittest.TestCase):
         self.assertRegex(self.machine.usb.ser.readline().decode(), r"^<Idle\|MPos:0\.000,0\.000\|")
         with mock.patch.object(self.machine, "_on_status", wraps=self.machine._on_status) as polled:
             self.machine._poller.on_status = polled
-            self.assertTrue(wait_for(lambda: polled.call_count >= 6))            # deux fois la limite des silences
+            self.assertTrue(wait_for(lambda: polled.call_count >= 6))            # twice the silence limit
         status = self.machine.to_dict()
         self.assertEqual((status["state"], status["unresponsive"]), ("Idle", False))
         job = self.start()
@@ -229,7 +229,7 @@ class TwoAxesEndToEndTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: self.state() == "Hold"))
         self.jobs.resume("simulation")
         self.assertTrue(wait_for(lambda: self.state() == "Run"))
-        self.machine.usb.ser.speed = 5000                      # la fin de la gravure n'a rien à tester : vite
+        self.machine.usb.ser.speed = 5000                      # the end of the engraving has nothing to test: quickly
         record = self.end(job)
         self.assertEqual((record["status"], record["acked"]), ("finished", job.total))
 
@@ -278,7 +278,7 @@ class TwoAxesEndToEndTests(unittest.TestCase):
         self.assertEqual(self.machine.read_missing_settings()["$22"], "1")
 
     def test_homing_allowed_when_the_setting_is_not_exactly_one(self):
-        self.machine.grbl_settings["$22"] = "3"                       # options du homing en bits (grblHAL)
+        self.machine.grbl_settings["$22"] = "3"                       # homing options as bits (grblHAL)
         self.control.home("simulation")
         self.assertTrue(wait_for(lambda: self.machine.to_dict()["homed"]))
 
@@ -299,7 +299,7 @@ class UnknownPositionDisplayTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = support.qapp()
         from job_fakes import start_memory_preferences
-        start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
+        start_memory_preferences(cls)           # nothing written to the user's settings
 
     def test_signal_and_views_accept_an_unknown_position(self):
         poll, received = StatusPollThread(controller(NO_POSITION)), []

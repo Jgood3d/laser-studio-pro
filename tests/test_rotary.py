@@ -12,7 +12,7 @@ from laser_studio.gcode.rotary import (  # noqa: E402
 try:
     from laser_studio.controllers.engraver import EngraverController
     HAS_ENGRAVER = True
-except ImportError:                       # PyQt6 ou pyserial non importables
+except ImportError:                       # PyQt6 or pyserial cannot be imported
     HAS_ENGRAVER = False
 
 try:
@@ -20,7 +20,7 @@ try:
     from laser_studio.models.grbl import ROTARY_AXES, ROTARY_DRIVES, GrblConfig
     from laser_studio.models.layer_modes import MODE_CUT
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 
 CHUCK_Y = RotaryConfig(enabled=True, axis="Y", drive="chuck", object_mm=80.0, mm_per_turn=360.0)
@@ -46,8 +46,8 @@ class ConfigTests(unittest.TestCase):
         chuck = RotaryConfig(enabled=True, drive="chuck", object_mm=100.0, roller_mm=20.0, mm_per_turn=360.0)
         rollers = RotaryConfig(enabled=True, drive="roller", object_mm=100.0, roller_mm=20.0, mm_per_turn=360.0)
         self.assertAlmostEqual(chuck.factor, 360.0 / (math.pi * 100.0))
-        self.assertAlmostEqual(rollers.factor, 360.0 / (math.pi * 20.0))      # le diamètre de l'objet n'intervient pas
-        self.assertAlmostEqual(rollers.circumference_mm, math.pi * 100.0)     # mais c'est lui qui limite le motif
+        self.assertAlmostEqual(rollers.factor, 360.0 / (math.pi * 20.0))      # the object's diameter plays no part
+        self.assertAlmostEqual(rollers.circumference_mm, math.pi * 100.0)     # but it is what limits the pattern
 
     def test_axis_a_is_in_degrees_per_mm(self):
         self.assertAlmostEqual(ROLLER_A.factor, 360.0 / (math.pi * 20.0))
@@ -57,7 +57,7 @@ class ConfigTests(unittest.TestCase):
         self.assertFalse(RotaryConfig().active)
         self.assertFalse(RotaryConfig(enabled=True, object_mm=0.0).active)
         self.assertFalse(RotaryConfig(enabled=True, mm_per_turn=0.0).active)
-        self.assertTrue(RotaryConfig(enabled=True, axis="A", mm_per_turn=0.0).active)   # sans effet en degrés
+        self.assertTrue(RotaryConfig(enabled=True, axis="A", mm_per_turn=0.0).active)   # no effect in degrees
 
     def test_choices_match_the_settings_model(self):
         self.assertEqual(AXES, ("Y", "A"))
@@ -90,12 +90,12 @@ class ConversionTests(unittest.TestCase):
         self.assertTrue(first.startswith("; Axe rotatif : axe Y, mandrin, objet Ø 80 mm"))
 
     def test_streamed_text_keeps_the_lines_of_the_flat_gcode(self):
-        # La reprise d'un job interrompu se repère par numéro de ligne dans le G-Code à plat.
+        # The resume of an interrupted job is located by line number in the flat G-Code.
         text = "G90\nM4 S0\nG0 X0 Y0\nG1 X10 Y10 S500 F1000\nX20 Y30\nM5\n"
         sent = machine_gcode(text, CHUCK_Y, header=False)
         self.assertEqual(len(sent.splitlines()), len(text.splitlines()))
         self.assertFalse(sent.startswith("; Axe rotatif"))
-        self.assertTrue(machine_gcode(text, CHUCK_Y).startswith("; Axe rotatif"))   # le fichier enregistré l'a
+        self.assertTrue(machine_gcode(text, CHUCK_Y).startswith("; Axe rotatif"))   # the saved file has it
 
     def test_factor_one_changes_nothing(self):
         same = RotaryConfig(enabled=True, axis="Y", object_mm=100.0, mm_per_turn=math.pi * 100.0)
@@ -132,7 +132,7 @@ class FeedTests(unittest.TestCase):
     def test_a_move_along_x_keeps_its_feed(self):
         out = lines(machine_gcode("G90\nG1 X10 Y0 F1000\nX20 Y0\n", CHUCK_Y))
         self.assertEqual(words(out[1])["F"], 1000.0)
-        self.assertNotIn("F", words(out[2]))                      # F est modal : inutile de le répéter
+        self.assertNotIn("F", words(out[2]))                      # F is modal: no need to repeat it
 
     def test_a_move_along_y_runs_faster_by_the_factor(self):
         out = lines(machine_gcode("G90\nG1 X0 Y0 F1000\nX0 Y10\n", CHUCK_Y))
@@ -145,7 +145,7 @@ class FeedTests(unittest.TestCase):
 
     def test_the_feed_is_restored_after_a_y_move(self):
         out = lines(machine_gcode("G90\nG1 X0 Y0 F1000\nX0 Y10\nX10 Y10\n", CHUCK_Y))
-        self.assertAlmostEqual(words(out[3])["F"], 1000.0, delta=0.1)   # retour à la vitesse d'origine
+        self.assertAlmostEqual(words(out[3])["F"], 1000.0, delta=0.1)   # back to the original speed
 
     def test_rapid_moves_get_no_feed(self):
         out = lines(machine_gcode("G90\nG0 X10 Y10\n", CHUCK_Y))
@@ -164,7 +164,7 @@ class HeadPositionTests(unittest.TestCase):
     def test_no_conversion_without_rotary_or_on_a_dedicated_axis(self):
         self.assertEqual(surface_y(12.0, None), 12.0)
         self.assertEqual(surface_y(12.0, RotaryConfig()), 12.0)
-        self.assertEqual(surface_y(12.0, ROLLER_A), 12.0)         # A n'est pas rapporté dans Y
+        self.assertEqual(surface_y(12.0, ROLLER_A), 12.0)         # A is not reported in Y
 
 
 @unittest.skipUnless(HAS_ENGRAVER, "contrôleur du graveur non importable ici")
@@ -190,7 +190,7 @@ class ResumeHeadTests(unittest.TestCase):
         self.assertAlmostEqual(y, 20.0)
 
     def test_on_a_dedicated_axis_the_position_is_unknown(self):
-        self.assertIsNone(self.head(ROLLER_A, 12.0, 0.0))        # Y n'y bouge pas : jamais une fausse position
+        self.assertIsNone(self.head(ROLLER_A, 12.0, 0.0))        # Y does not move there: never a false position
 
 
 @unittest.skipUnless(HAS_MODEL, "génération du G-Code non importable ici")
@@ -241,7 +241,7 @@ class SettingsTests(unittest.TestCase):
         other = GrblConfig()
         other.apply_profile(saved)
         self.assertEqual((other.rotary_axis, other.rotary_drive, other.rotary_object_mm), ("A", "roller", 75.0))
-        self.assertFalse(other.rotary_enabled)                    # jamais repris d'un profil
+        self.assertFalse(other.rotary_enabled)                    # never taken back from a profile
 
     def test_config_from_settings(self):
         grbl = GrblConfig()

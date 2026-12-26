@@ -8,7 +8,7 @@ import support  # noqa: F401
 try:
     from laser_studio.controllers.machine_connection import MachineConnection
     from laser_studio.models import machine_state as ms
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     MachineConnection = None
 
 
@@ -110,7 +110,7 @@ class _PortUSB:
 class ConnectionTests(unittest.TestCase):
     def make(self, **kwargs):
         c = MachineConnection(usb=_PortUSB(**kwargs))
-        # Pas de vrai thread de sondage dans ces tests.
+        # No real polling thread in these tests.
         c.start_status_poll = lambda: None
         self.changes = []
         c.connection_changed.connect(self.changes.append)
@@ -140,7 +140,7 @@ class ConnectionTests(unittest.TestCase):
     def test_home_and_jog_commands(self):
         c = self.make()
         sent = []
-        c.run_commands = lambda cmd, activity=None: sent.append(cmd) or False   # rien d'envoyé : pas de homing
+        c.run_commands = lambda cmd, activity=None: sent.append(cmd) or False   # nothing sent: no homing
         c.homed = True
         self.assertFalse(c.home())
         c.jog(1.0, -0.5, 3000)

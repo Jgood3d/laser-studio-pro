@@ -15,7 +15,7 @@ try:
     from laser_studio.controllers.job_history import (
         DONE, ERROR, STOPPED, JobHistoryRecorder, clear_history, export_history)
     from laser_studio.models.job_history import JobHistory
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     JobHistory = None
 
 GCODE = "G21\nG90\nM4 S0\nF1000\nG0 X10 Y0\nG1 X20 S500\nG1 X30 S0\nG91\nG0 Y5\nG90\nM5\n$H\n; fin"
@@ -27,7 +27,7 @@ class StatisticsTests(unittest.TestCase):
         self.assertEqual((stats["g0"], stats["g1"], stats["burn_mm"], stats["travel_mm"]), (2, 2, 10.0, 25.0))
         self.assertEqual((stats["max_feed"], stats["max_power"], stats["bounds"]),
                          (1000.0, 500.0, [10.0, 0.0, 30.0, 5.0]))
-        self.assertEqual(stats["lines"], 11)                         # sans $H ni commentaire
+        self.assertEqual(stats["lines"], 11)                         # without $H or comment
 
     def test_laser_off_after_m5(self):
         stats = gcode_statistics("M3 S800\nG1 X10\nM5\nG1 X20\n")
@@ -76,7 +76,7 @@ class HistoryTests(unittest.TestCase):
         from laser_common.grbl.simulator import SimulatedGrblSerial
         usb = SimpleNamespace(ser=SimulatedGrblSerial(speed=20.0), is_connected=lambda: True)
         self.assertEqual(MachineConnection(usb).simulation_speed(), 20.0)
-        usb.ser = SimpleNamespace(is_open=True)                          # vrai port série
+        usb.ser = SimpleNamespace(is_open=True)                          # real serial port
         self.assertIsNone(MachineConnection(usb).simulation_speed())
         usb.is_connected = lambda: False
         self.assertIsNone(MachineConnection(usb).simulation_speed())
@@ -86,8 +86,8 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(self.run_job(False, gcode="G1 X1")["result"], ERROR)
         self.streamer.stopped_on_error, self.streamer.stopped_by_user = False, True
         entry = self.run_job(False, gcode="G1 X2")
-        self.assertEqual((entry["result"], entry["estimated_s"]), (STOPPED, None))   # G-Code jamais généré ici
-        self.assertIsNone(self.recorder.job_ended(True))                             # pas d'envoi en cours
+        self.assertEqual((entry["result"], entry["estimated_s"]), (STOPPED, None))   # G-Code never generated here
+        self.assertIsNone(self.recorder.job_ended(True))                             # no send in progress
 
     def test_export_and_clear_go_through_the_controller(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -96,8 +96,8 @@ class HistoryTests(unittest.TestCase):
         out = os.path.join(self.dir.name, "export.csv")
         self.assertEqual(export_history(self.history, FakeDialogs(path=out)), out)
         self.assertTrue(os.path.exists(out))
-        self.assertIsNone(export_history(self.history, FakeDialogs(path="")))          # annulé
-        self.assertFalse(clear_history(self.history, FakeDialogs(answer=False)))        # Non : rien d'effacé
+        self.assertIsNone(export_history(self.history, FakeDialogs(path="")))          # cancelled
+        self.assertFalse(clear_history(self.history, FakeDialogs(answer=False)))        # No: nothing erased
         self.assertEqual(len(self.history.entries()), 1)
         self.assertTrue(clear_history(self.history, FakeDialogs(answer=True)))
         self.assertEqual(self.history.entries(), [])
@@ -125,13 +125,13 @@ class HistoryTests(unittest.TestCase):
         dialog = JobHistoryDialog(self.history)
         self.addCleanup(dialog.close)
         self.assertEqual(dialog.table.rowCount(), 2)
-        self.assertEqual(dialog.table.item(1, 4).text(), "-20 %")      # 80 s estimées pour 100 s réelles
+        self.assertEqual(dialog.table.item(1, 4).text(), "-20 %")      # 80 s estimated for 100 s real
         self.assertEqual(gap_text({"result": "done", "duration_s": 100, "estimated_s": None}), "")
-        self.assertEqual(gap_text({"result": "stopped", "duration_s": 10, "estimated_s": 80}), "")   # pas allée au bout
+        self.assertEqual(gap_text({"result": "stopped", "duration_s": 10, "estimated_s": 80}), "")  # not finished
         self.run_job(True, 5.0)
-        self.assertEqual(dialog.table.rowCount(), 3)                    # suit le modèle
+        self.assertEqual(dialog.table.rowCount(), 3)                    # follows the model
         from laser_studio.i18n import tr
-        self.history.append({"result": DONE, "resumed_from_line": 120})  # reprise : notée avec sa ligne
+        self.history.append({"result": DONE, "resumed_from_line": 120})  # resume: recorded with its line
         self.assertEqual(dialog.table.item(0, 1).text(),
                          tr("history.result.done") + " " + tr("history.resumed").format(line=120))
 
@@ -148,12 +148,12 @@ class DurationFactorTests(unittest.TestCase):
     def test_median_ratio_of_finished_jobs_of_this_machine(self):
         from laser_studio.controllers.job_history import duration_factor
         entries = [self.entry(120, 100), self.entry(150, 100), self.entry(130, 100),
-                   self.entry(999, 100, result="stopped"),                  # arrêtée : ne compte pas
-                   self.entry(999, 100, profile="Atomstack"),               # autre machine
+                   self.entry(999, 100, result="stopped"),                  # stopped: does not count
+                   self.entry(999, 100, profile="Atomstack"),               # other machine
                    self.entry(999, 100, simulation=50),                     # simulation
-                   self.entry(20, 10)]                                      # trop court
+                   self.entry(20, 10)]                                      # too short
         self.assertEqual(duration_factor(entries, "Phecda"), (1.3, 3))
-        self.assertIsNone(duration_factor(entries[:2], "Phecda"))            # pas encore assez de gravures
+        self.assertIsNone(duration_factor(entries[:2], "Phecda"))            # not enough engravings yet
 
 if __name__ == "__main__":
     unittest.main()

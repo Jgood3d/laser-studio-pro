@@ -24,18 +24,18 @@ _home = tempfile.mkdtemp(prefix="laser-studio-tests-")
 atexit.register(shutil.rmtree, _home, ignore_errors=True)
 os.environ["XDG_CONFIG_HOME"] = os.environ["XDG_DATA_HOME"] = _home
 os.environ.pop("LASER_STUDIO_CONFIG_DIR", None)
-if sys.platform in ("win32", "darwin"):          # XDG n'y est pas lu (base de registre, plist)
+if sys.platform in ("win32", "darwin"):          # XDG is not read there (registry, plist)
     os.environ["LASER_STUDIO_CONFIG_DIR"] = _home
 
 try:
     from laser_studio.i18n import language
-except ImportError:          # PyQt6 absent : les tests de Qt s'ignorent d'eux-mêmes
+except ImportError:          # PyQt6 absent: the Qt tests skip themselves
     pass
 else:
-    language._current_lang = "fr"       # les tests lisent les textes français, quelle que soit la langue du poste
+    language._current_lang = "fr"       # the tests read the French texts, whatever the machine's language
 
-# Parcours complets des tests les plus lents (toutes les surfaces, tous les modèles et leurs options…) : la CI les
-# lance chaque semaine ; la suite ordinaire n'en prend qu'un échantillon.
+# Full runs of the slowest tests (all the surfaces, all the models and their options…): CI runs them
+# every week; the ordinary suite only takes a sample.
 EXHAUSTIVE = os.environ.get("LSP_TESTS_EXHAUSTIFS") == "1"
 
 _app = None

@@ -13,15 +13,15 @@ class BurnSegmentsTests(unittest.TestCase):
 
     def test_moves_without_power_or_laser_are_not_burned(self):
         gcode = (
-            "M4 S0\nG1 X10 Y0\n"  # puissance nulle
-            "M5\nS500\nG1 X20 Y0\n"  # laser éteint
-            "M3\nG0 X30 Y0\n"  # déplacement rapide
+            "M4 S0\nG1 X10 Y0\n"  # zero power
+            "M5\nS500\nG1 X20 Y0\n"  # laser off
+            "M3\nG0 X30 Y0\n"  # rapid move
         )
         self.assertEqual(burn_segments(gcode), [])
 
     def test_power_on_the_g1_line_and_modal_motion(self):
-        # Le premier G1 va en diagonale (0, 0) -> (5, 2) : pas rendu ; le
-        # « X9 » suivant reste un G1 (modal), horizontal, à la puissance 300.
+        # The first G1 goes diagonally (0, 0) -> (5, 2): not rendered; the
+        # following "X9" remains a G1 (modal), horizontal, at power 300.
         gcode = "M3\nG1 X5 Y2 S300\nX9\n"
         self.assertEqual(burn_segments(gcode), [(2.0, 5.0, 9.0, 300.0)])
 

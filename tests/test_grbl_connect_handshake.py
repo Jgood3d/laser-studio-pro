@@ -130,12 +130,12 @@ class BaudrateChoiceTest(unittest.TestCase):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PyQt6.QtGui import QStandardItemModel
         from PyQt6.QtWidgets import QApplication
-        self.app = QApplication.instance() or QApplication([])   # gardée : sinon détruite aussitôt
+        self.app = QApplication.instance() or QApplication([])   # kept: otherwise destroyed immediately
         from laser_studio.ui.machine.connection.panel import ConnectionPanel
         panel = ConnectionPanel(QStandardItemModel())
         self.assertEqual(panel.selected_baudrate(), 115200)
         self.assertIn("250000", [panel.baud_combo.itemText(i) for i in range(panel.baud_combo.count())])
-        panel.set_baudrate(74880)                       # valeur hors liste, tapée par l'utilisateur
+        panel.set_baudrate(74880)                       # value outside the list, typed by the user
         self.assertEqual(panel.selected_baudrate(), 74880)
         panel.baud_combo.setEditText("")
         self.assertEqual(panel.selected_baudrate(), 115200)

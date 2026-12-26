@@ -28,13 +28,13 @@ try:
     from laser_studio.controllers.auto_compute import AutoComputeController
     from laser_studio.models.vector_objects import ShapeObject
     from test_engraver_controller import make_engraver
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
 class CancelTests(unittest.TestCase):
     def test_checkpoint_only_stops_the_calculation_that_asked_for_it(self):
-        checkpoint()                                                      # hors d'un calcul : sans effet
+        checkpoint()                                                      # outside a computation: no effect
         seen = []
         with self.assertRaises(Cancelled), cancellable(lambda: len(seen) >= 4):
             seen.extend(checked(iter([1, 2]), every=2))
@@ -117,16 +117,16 @@ class AutoTests(unittest.TestCase):
         self.make()
         self.visible = False
         self.open_page()
-        self.assertEqual(self.workers, [])                                # page pas affichée
+        self.assertEqual(self.workers, [])                                # page not shown
         self.visible = True
         self.open_page()
         self.assertEqual((len(self.workers), self.auto.state), (1, au.COMPUTING))
         self.workers[0].done()
         self.assertEqual((self.console, self.auto.state), ("G1 X1 S100", au.NONE))
         self.open_page()
-        self.assertEqual(len(self.workers), 1)                            # rien n'a changé : pas de calcul
+        self.assertEqual(len(self.workers), 1)                            # nothing changed: no computation
         self.change(12)
-        self.assertEqual(len(self.workers), 1)                            # attend la fin du réglage
+        self.assertEqual(len(self.workers), 1)                            # waits for the end of the setting
         self.elapse()
         self.assertEqual(len(self.workers), 2)
         self.assertEqual(self.dialogs.calls, [])
@@ -145,9 +145,9 @@ class AutoTests(unittest.TestCase):
     def test_a_change_during_the_calculation_never_gives_an_up_to_date_gcode(self):
         job = self.make()
         self.open_page()
-        self.change(12)                                                   # même pendant le tout premier calcul
+        self.change(12)                                                   # even during the very first computation
         self.assertTrue(self.workers[0].interrupted)
-        self.workers[0].blockSignals(False)                               # résultat déjà parti du thread
+        self.workers[0].blockSignals(False)                               # result already sent from the thread
         self.workers[0].done("G1 X9 S100")
         self.assertEqual((self.console, job.running), ("", ""))
         self.elapse()
@@ -163,7 +163,7 @@ class AutoTests(unittest.TestCase):
         self.auto.cancel()
         self.assertTrue(self.workers[1].interrupted)
         self.assertEqual((self.console, self.auto.state), ("G1 X1 S100", au.CANCELLED))
-        self.assertTrue(job.is_stale(self.console))                        # et il ne peut pas partir
+        self.assertTrue(job.is_stale(self.console))                        # and it cannot be sent
         self.open_page()
         self.assertEqual(len(self.workers), 2)
         self.change(13)
@@ -182,7 +182,7 @@ class AutoTests(unittest.TestCase):
         self.workers[0].done()
         self.change(13)
         self.elapse()
-        self.console = "G1 X1 S55"                                         # retouché pendant le calcul
+        self.console = "G1 X1 S55"                                         # edited during the computation
         self.auto.console_edited()
         self.assertEqual((job.running, self.workers[1].interrupted), ("", True))
         self.open_page()
@@ -207,7 +207,7 @@ class AutoTests(unittest.TestCase):
         self.open_page()
         self.assertEqual((self.workers, self.auto.state), ([], au.BURNING))
         self.burning = False
-        self.open_page()                                                  # fin de la gravure
+        self.open_page()                                                  # end of the engraving
         self.assertEqual(len(self.workers), 1)
 
     def test_a_long_drawing_starts_by_itself_and_a_change_restarts_it(self):
@@ -220,7 +220,7 @@ class AutoTests(unittest.TestCase):
             self.open_page()
             self.assertEqual((len(self.workers), self.auto.state, job.problem), (1, au.COMPUTING, ("", "")))
             self.change(12)
-            self.assertEqual((self.workers[0].interrupted, len(self.workers)), (True, 1))     # attend le délai
+            self.assertEqual((self.workers[0].interrupted, len(self.workers)), (True, 1))     # waits for the delay
             self.elapse()
             self.assertEqual((len(self.workers), self.auto.state), (2, au.COMPUTING))
 
@@ -241,11 +241,11 @@ class AutoTests(unittest.TestCase):
         self.open_page()
         self.assertEqual((self.workers, self.auto.state, self.dialogs.calls), ([], au.QUESTION, []))
         self.assertIn(job.layers.layers[0].name, job.problem[0])
-        self.assertTrue(job.generate())                                   # demandé : la question est posée
+        self.assertTrue(job.generate())                                   # asked: the question is put
         self.assertEqual(self.dialogs.kinds(), ["ask_yes_no"])
         self.workers[0].done()
         self.change(12)
-        self.elapse()                                                     # même vitesse : déjà accepté
+        self.elapse()                                                     # same speed: already accepted
         self.assertEqual((len(self.workers), self.dialogs.kinds()), (2, ["ask_yes_no"]))
 
     def test_duplicates_wait_in_the_block(self):
@@ -289,14 +289,14 @@ class AutoTests(unittest.TestCase):
         square.layer_id = job.layers.layers[0].id
         job.holder["objects"].append(square)
         with mock.patch("laser_studio.gcode.vector._scanline_fill_union",
-                        side_effect=lambda _groups, _y: time.sleep(0.002) or []):           # 19 s sans annulation
+                        side_effect=lambda _groups, _y: time.sleep(0.002) or []):           # 19 s without cancellation
             self.assertTrue(job.generate())
             worker = job.worker
             time.sleep(0.05)
             job.cancel()
             self.assertTrue(worker.wait(5000))
         job.shutdown()
-        self.app.processEvents()                                          # avancement déjà émis : livré, sans suite
+        self.app.processEvents()                                     # progress already emitted: delivered, no follow-up
 
 
 @unittest.skipIf(QApplication is None, "PyQt6 non importable ici")
@@ -320,7 +320,7 @@ class NothingLeavesTests(unittest.TestCase):
 
     def test_everything_is_refused_during_a_calculation(self):
         for path, args in (("send_job", ()), ("confirm_safe_gcode", ("G1 X1",)), ("resume_job", ()),
-                           ("allowed", (ms.SEND_JOB,))):                  # allowed : la file d'attente
+                           ("allowed", (ms.SEND_JOB,))):                  # allowed: the queue
             with self.subTest(path=path):
                 engraver, connection, dialogs, _events = make_engraver(computing=lambda: True)
                 engraver.resume_point = ("G1 X1 S1\nG1 X2 S1\nG1 X3 S1\n", 1, None)
@@ -334,7 +334,7 @@ class NothingLeavesTests(unittest.TestCase):
 
     def test_repeat_refuses_a_gcode_replaced_since_and_keeps_the_console(self):
         job, _dialogs = make_drawn_job()
-        job._set_job_gcode("G1 X1 S100")                                  # envoyé, puis le dessin change
+        job._set_job_gcode("G1 X1 S100")                                  # sent, then the drawing changes
         job.mark_stale()
         job._set_job_gcode("G1 X2 S100")
         self.assertTrue(job.is_stale("G1 X1 S100"))
@@ -345,7 +345,7 @@ class NothingLeavesTests(unittest.TestCase):
         self.refused(connection, dialogs)
         self.assertEqual(events, [])
         job.mark_stale()
-        job._set_job_gcode("G1 X1 S100")                                  # changement annulé : de nouveau bon
+        job._set_job_gcode("G1 X1 S100")                                  # change undone: good again
         self.assertFalse(job.is_stale("G1 X1 S100"))
 
 
@@ -381,7 +381,7 @@ class LaunchBoxAutoTests(unittest.TestCase):
                 self.assertEqual(box.auto_button.isHidden(), button is None)
                 if button:
                     self.assertEqual(box.auto_button.text(), tr(button))
-        box.set_step(ls.COMPUTE)                                          # le gros bouton le propose déjà
+        box.set_step(ls.COMPUTE)                                          # the big button already offers it
         box.set_auto(au.CANCELLED)
         self.assertTrue(box.auto_button.isHidden())
 
@@ -407,7 +407,7 @@ class LaunchBoxAutoTests(unittest.TestCase):
         self.end_guards(box)
         box.auto_button.click()
         box.set_auto(au.CANCELLED)
-        box.auto_button.click()                                           # double clic sur « Annuler »
+        box.auto_button.click()                                           # double click on "Cancel"
         self.assertEqual(clicks, ["cancel"])
         box.set_step(ls.PAUSE)
         box.button.click()
@@ -457,11 +457,11 @@ class WindowTests(unittest.TestCase):
                                                 layer_id=win.layer_manager.layers[0].id))
             win.tabs.show(win.tab_vector_2d)
             self.wait(lambda: "G1" in win.tab_console_gcode.gcode())
-            win.tabs.show(win.tab_vector_editor)                           # revenu à l'éditeur avant la fin
+            win.tabs.show(win.tab_vector_editor)                           # back to the editor before the end
             win.placement.update(offset_x=5)
             win.job.generate(auto=True)
             self.wait(lambda: not win.job.running)
-            self.assertIs(win.main_tabs_view.currentWidget(), win.tab_vector_editor)      # on n'est pas déplacé
+            self.assertIs(win.main_tabs_view.currentWidget(), win.tab_vector_editor)      # we are not moved
             for sent in (stream, commands, command, jog):
                 sent.assert_not_called()
         self.assertEqual(dialogs.calls, [])

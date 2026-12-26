@@ -11,7 +11,7 @@ MACHINES_DIR = os.path.join(REPO, "src", "laser_studio", "resources", "machines"
 try:
     import yaml
     from laser_studio.models.machine_catalog import MachineModel, load_machine_catalog, parse_machine_file
-except ImportError:  # PyYAML manquant
+except ImportError:  # PyYAML missing
     load_machine_catalog = None
 
 try:
@@ -44,7 +44,7 @@ class MachineCatalogTests(unittest.TestCase):
         self.assertEqual([m.title for m in models], ["Exemple L1 10W", "Exemple L2"])
         first = models[0]
         self.assertEqual(first.focal, 0.08)
-        self.assertEqual(first.max_speed, 15000.0)       # l'axe le plus lent
+        self.assertEqual(first.max_speed, 15000.0)       # the slowest axis
         self.assertEqual(first.profile_values(), {"w": 400.0, "h": 380.0, "focal": 0.08, "max_speed": 15000.0})
         self.assertEqual(first.power_w, 10)
         self.assertEqual(first.sources, ["https://exemple.test/manuel.pdf"])
@@ -137,7 +137,7 @@ class CatalogProfileTests(unittest.TestCase):
         self.assertEqual(profile["name"], "Exemple L1 10W")
         self.assertEqual((profile["w"], profile["h"], profile["focal"], profile["max_speed"]),
                          (400.0, 380.0, 0.08, 15000.0))
-        self.assertEqual(profile["accel"], 800.0)            # non publié : la valeur affichée reste
+        self.assertEqual(profile["accel"], 800.0)            # not published: the displayed value stays
         self.assertEqual(combo.currentText(), "Exemple L1 10W")
         self.assertEqual(fields.applied[-1]["w"], 400.0)
         self.assertEqual(fields.selected, 1)
@@ -154,7 +154,7 @@ class CatalogProfileTests(unittest.TestCase):
         models = parse_machine_file(BRAND) + [MachineModel("Autre", "X", work_area_mm=(100.0, 100.0))]
         dialog = MachineCatalogDialog(models)
         try:
-            self.assertEqual(dialog.chosen().title, "Exemple L1 10W")      # premier modèle donné
+            self.assertEqual(dialog.chosen().title, "Exemple L1 10W")      # first model given
             self.assertEqual(dialog.tree.topLevelItemCount(), 2)
             dialog.search.setText("l2")
             self.assertEqual(dialog.chosen().title, "Exemple L2")

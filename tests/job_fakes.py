@@ -17,8 +17,8 @@ class FakeDialogs:
     def __init__(self, answer=True, path="", text=None):
         self.answer, self.path, self.text = answer, path, text
         self.calls = []
-        # Compte à rebours avant la gravure : durées demandées, à part de `calls` (qui garde les questions) ;
-        # countdown_answer à False : l'utilisateur l'annule.
+        # Countdown before the engraving: durations requested, apart from `calls` (which keeps the questions);
+        # countdown_answer False: the user cancels it.
         self.countdowns, self.countdown_answer = [], True
 
     def _record(self, kind, title, text):
@@ -196,12 +196,12 @@ def start_memory_preferences(cls):
     context = preferences.in_memory()
     stores = context.__enter__()
     cls.addClassCleanup(context.__exit__, None, None, None)
-    # Sauvegarde automatique dans un dossier vide : celle d'un Laser Studio ouvert sur ce poste ferait apparaître
-    # la question de récupération à l'affichage de la fenêtre, qui attendrait une réponse sans fin.
+    # Autosave into an empty folder: that of a Laser Studio open on this machine would bring up the
+    # recovery question when the window is shown, which would wait for an answer forever.
     autosave = mock.patch("laser_studio.controllers.project.get_autosave_dir", return_value=tempfile.mkdtemp())
     autosave.start()
     cls.addClassCleanup(autosave.stop)
-    cls.addClassCleanup(destroy_window, cls)          # avant le retour des vraies préférences (ordre inverse)
+    cls.addClassCleanup(destroy_window, cls)          # before the real preferences come back (reverse order)
     return stores
 
 

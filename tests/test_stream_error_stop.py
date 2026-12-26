@@ -6,7 +6,7 @@ import support  # noqa: F401
 
 try:
     from laser_studio.controllers.workers import GCodeStreamerThread
-except ImportError:  # PyQt6, numpy... manquants
+except ImportError:  # PyQt6, numpy... missing
     GCodeStreamerThread = None
 
 
@@ -70,7 +70,7 @@ class StreamErrorStopTests(unittest.TestCase):
         logs, results = [], []
         streamer.log_signal.connect(logs.append)
         streamer.finished_signal.connect(results.append)
-        streamer.run()                      # synchrone : pas de thread pour le test
+        streamer.run()                      # synchronous: no thread for the test
         return streamer, logs, results
 
     def test_error_sends_feed_hold_then_reset(self):
@@ -78,19 +78,19 @@ class StreamErrorStopTests(unittest.TestCase):
         streamer, logs, results = self.run_stream(ser)
         self.assertEqual(ser.realtime(), [b"!", b"\x18"])
         self.assertTrue(streamer.stopped_on_error)
-        self.assertFalse(streamer.position_lost)     # Hold:0 reçu : arrêt complet avant le reset
+        self.assertFalse(streamer.position_lost)     # Hold:0 received: full stop before the reset
         self.assertEqual(results, [False])
         self.assertTrue(any("error:1" in line for line in logs))
 
     def test_reset_without_confirmed_stop_marks_position_lost(self):
-        ser = FakeGrbl(errors={"G999": "error:1"}, hold_state="Hold:1")   # jamais à l'arrêt complet
+        ser = FakeGrbl(errors={"G999": "error:1"}, hold_state="Hold:1")   # never fully stopped
         streamer, _logs, results = self.run_stream(ser)
         self.assertEqual(ser.realtime(), [b"!", b"\x18"])
         self.assertTrue(streamer.position_lost)
         self.assertEqual(results, [False])
 
     def test_alarm_also_resets_and_marks_position_lost(self):
-        ser = FakeGrbl(errors={"G1X10F1000": "ALARM:2"}, hold_state="Alarm")   # tel qu'envoyé, sans espaces
+        ser = FakeGrbl(errors={"G1X10F1000": "ALARM:2"}, hold_state="Alarm")   # as sent, without spaces
         streamer, _logs, results = self.run_stream(ser)
         self.assertEqual(ser.realtime()[-1], b"\x18")
         self.assertTrue(streamer.position_lost)

@@ -24,7 +24,7 @@ except ImportError:
     HAS_QT = False
     QObject = object
     pyqtSignal = None
-    # Constantes locales pour que le corps de la classe de tests se charge.
+    # Local constants so that the body of the test class loads.
     MODE_DURING_JOB = "during_job"
     MODE_NEVER = "never"
     MODE_WHILE_CONNECTED = "while_connected"
@@ -71,7 +71,7 @@ else:
 class PowerInhibitControllerTests(unittest.TestCase):
     def setUp(self):
         FakeInhibitor.instances.clear()
-        self._previous_factory = power_module._factory      # celle de tools/run_tests.py, à remettre après
+        self._previous_factory = power_module._factory      # that of tools/run_tests.py, to be restored afterwards
         power_module.set_inhibit_factory(
             lambda reason, keep_display=False: FakeInhibitor(reason, keep_display)
         )
@@ -125,10 +125,10 @@ class PowerInhibitControllerTests(unittest.TestCase):
         self.assertTrue(FakeInhibitor.instances[0].released)
         self.assertIsNone(controller._inhibitor)
 
-        # Un stream pendant la connexion ne change rien de plus (déjà actif).
+        # A stream during the connection changes nothing more (already active).
         connection.connection_changed.emit(True)
         engraver.stream_starting.emit("G1")
-        self.assertEqual(len(FakeInhibitor.instances), 2)  # un nouveau après release
+        self.assertEqual(len(FakeInhibitor.instances), 2)  # a new one after release
 
     def test_never_never_acquires(self):
         controller, engraver, connection = self.make(MODE_NEVER)
@@ -202,13 +202,13 @@ class LinuxSystemdTests(unittest.TestCase):
                 self.assertLogs("laser_common.power", "WARNING") as logs:
             start = time.monotonic()
             handle = power.LinuxSystemdInhibitor("essai", "Laser Studio Compagnon", lid=True)
-            self.assertLess(time.monotonic() - start, 0.5)                # l'appelant n'attend pas
+            self.assertLess(time.monotonic() - start, 0.5)                # the caller does not wait
             deadline = time.monotonic() + 3
             while handle.refused is None and time.monotonic() < deadline:
                 time.sleep(0.02)
         self.assertEqual(handle.refused, "Access denied")
         self.assertIn("Access denied", logs.output[0])
-        handle.release()                                                    # processus déjà fini : sans erreur
+        handle.release()                                                    # process already finished: no error
 
 
 if __name__ == "__main__":

@@ -22,18 +22,18 @@ import support  # noqa: F401
 try:
     from laser_studio.controllers import workers
     from laser_studio.gcode.params import JobParams
-except ImportError as exc:  # dépendance manquante (PyQt6, svg.path...)
+except ImportError as exc:  # missing dependency (PyQt6, svg.path...)
     workers = None
     _IMPORT_ERROR = exc
 
 S_MAX = 1000
-SUB = 10  # sous-pixels par pixel pour mesurer les frontières
+SUB = 10  # sub-pixels per pixel to measure the boundaries
 
 
 def generate_gcode(arr, overscan=0.0, algo="Seuil Simple (Binaire)"):
     h, w = arr.shape
-    # Décalage opposé à la marge de l'image (le surbalayage, voir gcode.raster.image_origin) : image à
-    # l'origine du plateau, comme le suppose power_map.
+    # Shift opposite to the image margin (the overscan, see gcode.raster.image_origin): image at
+    # the plate origin, as power_map assumes.
     margin = overscan
     params = JobParams(
         width_mm=float(w), height_mm=float(h), origin_pos="bottom_left",
@@ -45,7 +45,7 @@ def generate_gcode(arr, overscan=0.0, algo="Seuil Simple (Binaire)"):
     out = {}
     worker.finished.connect(lambda gcode, *_: out.update(gcode=gcode))
     worker.error.connect(lambda msg: out.update(error=msg))
-    worker.run()  # appel direct : pas besoin de démarrer le thread
+    worker.run()  # direct call: no need to start the thread
     if "error" in out:
         raise AssertionError(f"Génération en erreur : {out['error']}")
     return out["gcode"]
@@ -63,7 +63,7 @@ def power_map(gcode, w, h):
         if not line:
             continue
         if line[0] in "XY" and motion:
-            line = f"{motion} {line}"             # mouvement modal, comme GRBL
+            line = f"{motion} {line}"             # modal motion, like GRBL
         move = re.match(r"(G0|G1)\b(.*)", line)
         if move:
             kind, rest = move.groups()
@@ -112,7 +112,7 @@ class BinaryBurnMapTests(unittest.TestCase):
             )
 
     def test_big_blocks_and_fine_pattern(self):
-        # Le cas du bug : un bloc à graver, un motif fin, un bloc à NE PAS graver.
+        # The bug case: a block to engrave, a fine pattern, a block NOT to engrave.
         arr = np.full((6, 30), 255, np.uint8)
         arr[:, :10] = 0
         arr[:, 10:20] = np.where(np.arange(10) % 2 == 0, 0, 255)
@@ -129,8 +129,8 @@ class BinaryBurnMapTests(unittest.TestCase):
         self.assert_burn_matches((rng.integers(0, 2, (8, 40)) * 255).astype(np.uint8))
 
     def test_single_vertical_edge_is_aligned_between_rows(self):
-        # Une arête verticale doit tomber au même endroit sur les lignes
-        # aller (gauche->droite) et retour (droite->gauche).
+        # A vertical edge must land at the same spot on the forward lines
+        # (left->right) and return lines (right->left).
         arr = np.full((6, 20), 255, np.uint8)
         arr[:, 7:] = 0
         self.assert_burn_matches(arr)
@@ -151,7 +151,7 @@ class BinaryBurnMapTests(unittest.TestCase):
 @unittest.skipIf(workers is None, "controllers/workers.py non importable ici (PyQt6/svg.path manquants ?)")
 class GrayscalePowerTests(unittest.TestCase):
     def test_power_follows_pixel_darkness(self):
-        # Niveaux de gris : puissance proportionnelle à (255 - valeur) / 255.
+        # Greyscale: power proportional to (255 - value) / 255.
         row = np.concatenate([np.full(8, 0), np.linspace(0, 255, 16), np.full(8, 255)])
         arr = np.tile(row.astype(np.uint8), (4, 1))
         h, w = arr.shape
