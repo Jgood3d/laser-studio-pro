@@ -1,18 +1,18 @@
-"""Durée d'un G-Code sur une machine GRBL, calculée comme GRBL planifie ses déplacements (sans Qt).
+"""Duration of a G-Code on a GRBL machine, computed the way GRBL plans its moves (without Qt).
 
-Ce qui compte, et que la somme « distance ÷ vitesse » ignorait :
-- les déplacements rapides G0, à la vitesse maximale de la machine ;
-- l'accélération : chaque déplacement suit un trapèze (accélère, palier, freine) ;
-- la vitesse de passage d'un segment au suivant, d'après l'angle entre les deux (« déviation de
-  jonction » de GRBL, $11) : un demi-tour en bout de ligne s'arrête complètement, une ligne droite
-  découpée en morceaux (changements de puissance d'une image) ne ralentit pas ;
-- le tampon de GRBL, qui ne prévoit que quelques déplacements à l'avance : sur une image très fine,
-  la machine doit toujours pouvoir freiner avant la fin de ce qu'elle voit, et n'atteint pas sa vitesse ;
-- les vitesses et accélérations propres à X et à Y ($110, $111, $120, $121) ;
-- les pauses G4.
+What matters, and that the "distance ÷ speed" sum ignored:
+- G0 rapid moves, at the maximum speed of the machine;
+- acceleration: each move follows a trapezoid (accelerate, cruise, brake);
+- the speed at which one segment passes into the next, based on the angle between the two (GRBL's "junction
+  deviation", $11): a U-turn at the end of a line stops completely, a straight line cut into pieces (power changes
+  of an image) does not slow down;
+- GRBL's buffer, which only plans a few moves ahead: on a very fine image, the machine must always be able to brake
+  before the end of what it sees, and does not reach its speed;
+- the speeds and accelerations specific to X and Y ($110, $111, $120, $121);
+- G4 pauses.
 
-    limits = MachineLimits.from_grbl_settings(parse_grbl_settings(texte_de_$$), max_speed, accel)
-    secondes = estimate_seconds(gcode_text, limits)
+    limits = MachineLimits.from_grbl_settings(parse_grbl_settings(text_of_$$), max_speed, accel)
+    seconds = estimate_seconds(gcode_text, limits)
 """
 import math
 import re
@@ -29,8 +29,9 @@ _MIN_LENGTH_MM = 1e-6
 
 @dataclass
 class MachineLimits:
-    """Vitesses maximales (mm/min) et accélérations (mm/s²) par axe, déviation de jonction (mm) et nombre
-    de déplacements que GRBL prévoit à l'avance (taille utile de son tampon de planification)."""
+    """Maximum speeds (mm/min) and accelerations (mm/s²) per axis, junction deviation (mm) and number of moves GRBL
+    plans ahead (usable size of its planner buffer).
+    """
     max_rate_x: float = 6000.0
     max_rate_y: float = 6000.0
     accel_x: float = 500.0
@@ -40,8 +41,9 @@ class MachineLimits:
 
     @classmethod
     def from_grbl_settings(cls, settings, max_speed=None, accel=None):
-        """Réglages lus avec « $$ » ({"$110": "6000", ...}) ; à défaut, `max_speed` (mm/min) et `accel`
-        (mm/s²) de « Paramètres du graveur » ; à défaut, les valeurs par défaut."""
+        """Settings read with "$$" (`{"$110": "6000", ...}`); failing that, `max_speed` (mm/min) and `accel` (mm/s²)
+        from "Paramètres du graveur" (engraver settings); failing that, the default values.
+        """
         def value(key, fallback):
             try:
                 number = float((settings or {}).get(key, ""))
@@ -57,14 +59,14 @@ class MachineLimits:
                    junction_deviation=value("$11", base.junction_deviation))
 
     def to_dict(self):
-        """Les limites sous forme de dictionnaire {champ: valeur}."""
+        """The limits as a {field: value} dictionary."""
         return dict(self.__dict__)
 
 
 def _segments(gcode_text, limits):
-    """Déplacements du G-Code, en tableaux NumPy : (longueurs mm, vitesses de croisière mm/s, accélérations mm/s²,
-    composantes X et Y du vecteur unitaire, total des pauses G4 en s). Les déplacements plus courts que
-    _MIN_LENGTH_MM sont écartés."""
+    """Moves of the G-Code, as NumPy arrays: (lengths mm, cruise speeds mm/s, accelerations mm/s², X and Y components
+    of the unit vector, total of the G4 pauses in s). Moves shorter than _MIN_LENGTH_MM are discarded.
+    """
     x = y = 0.0
     absolute = True
     motion = 0
@@ -143,10 +145,11 @@ def _segments(gcode_text, limits):
 
 
 def estimate_seconds(gcode_text, limits=None):
-    """Durée estimée (secondes) du G-Code `gcode_text` sur une machine de limites `limits`.
+    """Estimated duration (seconds) of the G-Code `gcode_text` on a machine with limits `limits`.
 
-    Les passes de GRBL sont calculées d'un bloc avec NumPy : avec des vitesses au carré, « au plus la vitesse
-    de la jonction suivante plus ce que le freinage permet » devient un minimum cumulé."""
+    GRBL's passes are computed all at once with NumPy: with squared speeds, "at most the speed of the next junction
+    plus what braking allows" becomes a cumulative minimum.
+    """
     limits = limits or MachineLimits()
     length, speed, accel, ux, uy, dwell_total = _segments(gcode_text, limits)
     n = len(length)
@@ -192,8 +195,9 @@ def estimate_seconds(gcode_text, limits=None):
 
 
 def straight_lines_seconds(lengths_mm, feed_mm_min, accel_mm_s2):
-    """Temps total de lignes droites parcourues chacune départ et arrivée arrêtés (lignes d'une image,
-    demi-tour à chaque bout), à `feed_mm_min` : estimation rapide sans G-Code (bouton « Estimer »)."""
+    """Total time of straight lines each travelled starting and ending at a standstill (lines of an image, U-turn at
+    each end), at `feed_mm_min`: quick estimate without G-Code ("Estimer" (estimate) button).
+    """
     lengths = np.asarray(lengths_mm, dtype=float)
     lengths = lengths[lengths > 0]
     if lengths.size == 0:

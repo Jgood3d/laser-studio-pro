@@ -1,4 +1,6 @@
-"""Textes de l'interface : autres générateurs et mise en page : porte-clés, puzzle, gabarit, série, imbrication, bibliothèque. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: other generators and layout: keychain, puzzle, jig, series, nesting, library. Key -> {language:
+text}; see i18n/translations.py.
+"""
 
 TEXTS = {
     "library.import": {

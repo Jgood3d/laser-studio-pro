@@ -1,6 +1,7 @@
-"""G-Code d'un job complet : en-tête, gravure de l'image (phase 1), calques
-vectoriels (phase 3), fin de job. La phase 2 (découpe d'un SVG entier, ancien mode) n'existe plus : elle
-traçait au laser un trait entre les contours d'un même chemin ; les calques de découpe la remplacent."""
+"""G-Code of a complete job: header, image engraving (phase 1), vector layers (phase 3), end of job. Phase 2 (cutting
+of a whole SVG, old mode) no longer exists: it drew a laser stroke between the contours of a same path; the cutting
+layers replace it.
+"""
 import numpy as np
 
 from laser_studio.gcode.common import GcodeResult, job_duration, start_lines
@@ -11,16 +12,16 @@ from laser_studio.vector.order import split_into_pieces
 
 
 def build_job_gcode(processed_array, params, vector_layers_data=None, progress=None, raster_items=None):
-    """G-Code du job.
+    """G-Code of the job.
 
-    processed_array : image tramée à graver (tableau numpy), ou None.
-    vector_layers_data : calques vectoriels (voir
-    vector.layer_data.extract_vector_layer_data), ou None.
-    raster_items : images liées à leurs pièces (gcode.raster_objects.RasterItem), gravées après l'image, ou None.
-    params : réglages du job (gcode.params.JobParams, voir JobController.build_params).
-    progress : fonction appelée avec l'avancement (0 à 100), facultative.
+    processed_array: dithered image to engrave (numpy array), or None. vector_layers_data: vector layers (see
+    vector.layer_data.extract_vector_layer_data), or None. raster_items: images bound to their parts
+    (gcode.raster_objects.RasterItem), engraved after the image, or None. params: job settings
+    (gcode.params.JobParams, see JobController.build_params). progress: function called with the progress (0 to
+    100), optional.
 
-    Renvoie un GcodeResult."""
+    Return a GcodeResult.
+    """
     def report(pct):
         if progress is not None:
             progress(pct)

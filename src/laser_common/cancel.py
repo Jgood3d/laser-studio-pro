@@ -1,12 +1,12 @@
-"""Arrêt propre d'un long calcul lancé dans un thread (sans Qt).
+"""Clean stop of a long computation running in a thread (without Qt).
 
-Le thread donne la question « faut-il s'arrêter ? » ; les boucles longues passent de temps en temps par
-checkpoint(), qui lève Cancelled si la réponse est oui. Hors d'un bloc cancellable, checkpoint() ne fait rien :
-les mêmes fonctions s'appellent sans précaution depuis l'interface, le Compagnon ou les tests.
+The thread provides the question "should we stop?"; long loops call checkpoint() now and then, which raises
+Cancelled if the answer is yes. Outside a cancellable block, checkpoint() does nothing: the same functions can be
+called without any precaution from the interface, the Compagnon or the tests.
 
     with cancellable(thread.isInterruptionRequested):
-        build_job_gcode(...)                      # lève Cancelled si l'arrêt est demandé
-    for line in checked(lines): ...               # checkpoint() toutes les quelques milliers de lignes
+        build_job_gcode(...)                      # raises Cancelled if a stop is requested
+    for line in checked(lines): ...               # checkpoint() every few thousand lines
 """
 import threading
 from contextlib import contextmanager
@@ -16,12 +16,12 @@ _local = threading.local()
 
 
 class Cancelled(Exception):
-    """L'arrêt du calcul a été demandé."""
+    """A stop of the computation was requested."""
 
 
 @contextmanager
 def cancellable(wanted):
-    """Dans ce bloc et ce thread, checkpoint() lève Cancelled dès que `wanted()` est vrai."""
+    """Within this block and this thread, checkpoint() raises Cancelled as soon as `wanted()` is true."""
     _local.wanted = wanted
     try:
         yield
@@ -30,14 +30,14 @@ def cancellable(wanted):
 
 
 def checkpoint():
-    """Lève Cancelled si l'arrêt est demandé dans ce thread ; sans effet hors d'un bloc cancellable."""
+    """Raise Cancelled if a stop is requested in this thread; no effect outside a cancellable block."""
     wanted = getattr(_local, "wanted", None)
     if wanted is not None and wanted():
         raise Cancelled
 
 
 def checked(items, every=4096):
-    """Les éléments de `items`, avec un checkpoint() tous les `every`."""
+    """The items of `items`, with a checkpoint() every `every` items."""
     items = iter(items)
     while chunk := list(islice(items, every)):
         checkpoint()

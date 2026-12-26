@@ -1,24 +1,22 @@
-"""Aides Qt pour les fenêtres des plugins : avec plugin_api.py, les seuls modules de laser_studio qu'un plugin
-importe (tests/test_tool_plugins.py le vérifie). Une aide de l'application dont un plugin a besoin est ajoutée
-ici plutôt qu'importée directement : la liste dit ce que l'application s'engage à garder.
+"""Qt helpers for the plugin windows: with plugin_api.py, the only modules of laser_studio a plugin imports
+(tests/test_tool_plugins.py checks it). An application helper a plugin needs is added here rather than imported
+directly: the list says what the application commits to keeping.
 
-import_names(fenêtre) : demande un CSV et la colonne, renvoie la liste de prénoms (ou None) ; add_csv_button en fait
-un bouton sous un champ « un prénom par ligne ».
-Section (formulaire repliable, signal toggled), ChoiceButtons (choix exclusif en boutons, lu comme une QComboBox) et
-with_slider(champ) (curseur à côté d'un champ numérique), Alert(formulaire) (alerte ambre sous une rubrique, avec
-le bouton qui corrige) et FontRow(réglages) (police + Gras + Italique, clés « font », « bold », « italic ») : les
-briques d'une colonne de réglages.
-PlanAnd3DTabs(plan, vue 3D, construire) : onglets Plan / 3D, la 3D construite seulement quand on la regarde.
-LayerPicker(calques, rôle, calque gardé) : liste du calque de destination (« cut » / « engrave »), qui retient le
-dernier calque choisi à la main, commun à tous les outils.
-PageState(page, reset_tip) : contrat facultatif d'une page avec la fenêtre des générateurs (« Importer » actif, son
-texte, état ou erreur dans le pied commun) ; avec une méthode reset_settings(), « Réinitialiser » du pied commun.
-Une page qui le suit n'a pas de boutons à elle (voir ui/dialogs/generators/page_state.py).
-Plate3DView (vue 3D seule : rotation, molette, matière, export PNG ; ordre de dessin et veinage au choix, pour la
-boîte) et Plate3DPanel (la vue avec matière, épaisseur et export).
-warning_color(fond) : ambre des avertissements, lisible sur ce fond (aperçu : ce qui tombera à la découpe).
-ZoomablePreview (aperçu qui se zoome : boutons, molette, glisser, double-clic) et PreviewPane(aperçu) (légende en
-pastilles, zoom, ligne des dimensions, « Calcul… » différé) : la zone d'aperçu commune.
+import_names(window): asks for a CSV and the column, returns the list of first names (or None); add_csv_button
+makes it a button under a "one first name per line" field. Section (collapsible form, toggled signal),
+ChoiceButtons (exclusive choice as buttons, read like a QComboBox) and with_slider(field) (slider next to a numeric
+field), Alert(form) (amber alert under a section, with the button that fixes it) and FontRow(settings) (font + Bold
++ Italic, "font", "bold", "italic" keys): the bricks of a settings column. PlanAnd3DTabs(plan, 3D view, build):
+Plan / 3D tabs, the 3D built only when looked at. LayerPicker(layers, role, kept layer): list of the destination
+layer ("cut" / "engrave"), which remembers the last layer chosen by hand, common to all tools. PageState(page,
+reset_tip): optional contract of a page with the generators window ("Importer" (import) enabled, its text, state or
+error in the common footer); with a reset_settings() method, "Réinitialiser" (reset) of the common footer. A page
+following it has no buttons of its own (see ui/dialogs/generators/page_state.py). Plate3DView (3D view alone:
+rotation, wheel, material, PNG export; drawing order and grain optional, for the box) and Plate3DPanel (the view
+with material, thickness and export). warning_color(background): amber of the warnings, readable on this background
+(preview: what will fall off when cutting). ZoomablePreview (zoomable preview: buttons, wheel, drag, double click)
+and PreviewPane(preview) (legend in chips, zoom, dimensions line, deferred "Calcul…" (computing…)): the common
+preview area.
 """
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.ui.app.theme import theme_color, warning_color

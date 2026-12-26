@@ -1,5 +1,4 @@
-"""Point d'entrée de Laser Studio Pro (voir __main__.py et le main.py de la
-racine du dépôt)."""
+"""Entry point of Laser Studio Pro (see __main__.py and the main.py at the repository root)."""
 import atexit
 import logging
 import os
@@ -39,10 +38,11 @@ _exit_code = None
 
 
 def _quit_before_pyqt_cleanup():
-    """Termine le processus avant le nettoyage de sortie de PyQt (cleanup_on_exit), qui plantait une fois sur
-    quatre environ (erreur de segmentation sur un objet Qt déjà détruit, PyQt 6.12). Enregistrée après l'import de
-    Qt, cette fonction passe après les nettoyages de l'application (fichiers temporaires…) et avant celui de PyQt.
-    Les préférences sont déjà écrites (sync à chaque réglage) et les écritures de fond attendues à la fermeture."""
+    """Terminate the process before PyQt's exit cleanup (cleanup_on_exit), which crashed about one time in four
+    (segmentation fault on an already destroyed Qt object, PyQt 6.12). Registered after importing Qt, this function
+    runs after the cleanups of the application (temporary files…) and before that of PyQt. The preferences are
+    already written (sync on each setting) and background writes are awaited on closing.
+    """
     if _exit_code is None:          # sortie anormale : Python se termine comme d'habitude
         return
     logging.shutdown()
@@ -52,6 +52,7 @@ def _quit_before_pyqt_cleanup():
 
 
 def main():
+    """Start the application: splash screen, main window, then the Qt event loop."""
     # Chronomètre du démarrage : la fenêtre principale ne s'ouvre pas avant
     # SPLASH_SCREEN_DURATION secondes, pour laisser le splash visible.
     startup_timer = QElapsedTimer()

@@ -1,2 +1,1 @@
-"""Socle de l'application, sans interface : version, chemins, écriture
-des fichiers, constantes, journal de débogage."""
+"""Base of the application, without interface: version, paths, file writing, constants, debug log."""

@@ -1,5 +1,6 @@
-"""Image de calibrage de l'engraissement du point pour le verre peint (onglet Séparation),
-sans Qt : JobController.generate_gain_test la grave."""
+"""Calibration image of dot gain for painted glass (Separation tab), without Qt: JobController.generate_gain_test
+engraves it.
+"""
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -12,16 +13,14 @@ GAIN_TEST_TONES = tuple(i / 10.0 for i in range(11))   # 0 % (verre intact) ... 
 
 def build_gain_test_array(lines_per_mm, mirror=False, patch_mm=8.0, gap_mm=1.5, label_mm=7.0,
                           gains=GAIN_TEST_GAINS, tones=GAIN_TEST_TONES):
-    """Image de calibrage de l'engraissement du point pour le verre peint.
+    """Calibration image of dot gain for painted glass.
 
-    Grille : une LIGNE par valeur de gain (celles du curseur de l'onglet
-    Séparation), une COLONNE par ton, de 0 % (peinture intacte) à 100 % (verre
-    entièrement dégagé). Chaque case est tramée (Floyd-Steinberg) avec la
-    couverture compensée compenser_gain_point(ton, gain) ; les valeurs du
-    gain sont gravées à gauche de chaque ligne.
-    Renvoie (tableau uint8 : 0 = brûlé, 255 = intact ; largeur_mm ; hauteur_mm).
-    mirror=True retourne tout à l'horizontale, pour une gravure vue à travers
-    le verre (le texte se lit alors à l'endroit de l'autre côté)."""
+    Grid: one ROW per gain value (those of the slider of the Separation tab), one COLUMN per tone, from 0 % (paint
+    intact) to 100 % (glass fully cleared). Each cell is dithered (Floyd-Steinberg) with the compensated coverage
+    compenser_gain_point(tone, gain); the gain values are engraved to the left of each row. Return (uint8 array: 0
+    = burnt, 255 = intact; width_mm; height_mm). mirror=True flips everything horizontally, for an engraving seen
+    through the glass (the text then reads the right way on the other side).
+    """
     lpm = float(lines_per_mm)
 
     def px(mm):

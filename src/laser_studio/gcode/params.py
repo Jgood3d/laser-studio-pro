@@ -1,12 +1,12 @@
-"""Paramètres d'un job : un objet figé à champs nommés plutôt qu'un dictionnaire à clés texte. Un nom mal
-écrit ou disparu (l'ancienne « découpe SVG ») lève une erreur au lieu d'être ignoré en silence, et chaque
-réglage a un seul défaut, ici. Sans Qt.
+"""Parameters of a job: a frozen object with named fields rather than a dictionary with text keys. A misspelled or
+removed name (the old "SVG cutting") raises an error instead of being silently ignored, and each setting has a
+single default, here. Without Qt.
 
     params = JobParams(width_mm=100, height_mm=80, origin_pos=ORIGIN_BOTTOM_LEFT, offset_x=0, offset_y=0,
                        speed_engrave=3000, power_engrave=40, laser_cmd="M4", s_max=1000)
     smaller = dataclasses.replace(params, width_mm=50)
 
-Construits par JobController.build_params ; lus par gcode.job, gcode.raster et le cadrage du graveur.
+Built by JobController.build_params; read by gcode.job, gcode.raster and the framing of the engraver.
 """
 from dataclasses import dataclass
 from laser_studio.core.constants import ORIGIN_CENTER
@@ -15,7 +15,7 @@ from laser_studio.gcode.common import OVERSCAN_FIXED, overscan_distance
 
 @dataclass(frozen=True)
 class JobParams:
-    """Tout ce qu'il faut pour générer le G-Code d'un job : placement, image, options et surbalayage."""
+    """Everything needed to generate the G-Code of a job: placement, image, options and overscan."""
     # Taille et position du job sur le plateau (mm).
     width_mm: float
     height_mm: float
@@ -56,21 +56,22 @@ class JobParams:
 
     @property
     def image_cmd(self):
-        """Commande laser de la gravure d'image."""
+        """Laser command of the image engraving."""
         return self.image_laser_cmd or self.laser_cmd
 
     @property
     def image_overscan_enabled(self):
-        """Surbalayage de la gravure d'image : celui de son calque, sinon le réglage global."""
+        """Overscan of the image engraving: that of its layer, otherwise the global setting."""
         return self.enable_overscan if self.image_overscan is None else self.image_overscan
 
     def overscan_for(self, width_mm):
-        """Distance de surbalayage (mm) pour une largeur gravée `width_mm`, qu'il soit activé ou non."""
+        """Overscan distance (mm) for an engraved width `width_mm`, whether enabled or not."""
         return overscan_distance(self.overscan_mode, self.overscan_pct, self.overscan_dist, width_mm)
 
     def vector_origin(self):
-        """Origine des calques vectoriels sur le plateau (coin bas-gauche du job, sans marge de surbalayage) :
-        le décalage, ou le décalage moins la demi-taille en origine « Centre »."""
+        """Origin of the vector layers on the bed (bottom left corner of the job, without overscan margin): the
+        offset, or the offset minus half the size with a "Centre" (center) origin.
+        """
         if self.origin_pos == ORIGIN_CENTER:
             return self.offset_x - self.width_mm / 2.0, self.offset_y - self.height_mm / 2.0
         return self.offset_x, self.offset_y

@@ -1,10 +1,9 @@
-"""G-Code des calques vectoriels (textes, formes, SVG/DXF importés) : gravure
-remplie par balayage de lignes, découpe et marquage des contours (phase 3
-d'un job).
+"""G-Code of the vector layers (texts, shapes, imported SVG/DXF): filled engraving by line scanning, cutting and
+marking of the contours (phase 3 of a job).
 
-Les données d'entrée sont déjà purement numériques (polygones en mm, réglages
-des calques en dictionnaires) : voir vector.layer_data.extract_vector_layer_data,
-qui les prépare dans le thread de l'interface."""
+The input data is already purely numeric (polygons in mm, layer settings as dictionaries): see
+vector.layer_data.extract_vector_layer_data, which prepares them in the interface thread.
+"""
 import math
 
 from laser_common.cancel import checked, checkpoint
@@ -30,10 +29,10 @@ CLOSE_GAP_MM = 0.01
 
 
 def _scanline_fill_union(groups, y):
-    """Segments remplis à la hauteur y : règle pair-impair à l'intérieur de chaque objet (trous), puis UNION
-    des objets. Avant, tous les contours du calque étaient mélangés dans une seule règle pair-impair : deux
-    objets qui se chevauchent (traits qui se croisent, lettres rapprochées) s'annulaient là où ils se
-    recouvrent et laissaient un vide non gravé."""
+    """Filled segments at height y: even-odd rule inside each object (holes), then UNION of the objects. Before, all
+    the contours of the layer were mixed in a single even-odd rule: two overlapping objects (crossing strokes,
+    close letters) cancelled each other where they overlap and left a gap not engraved.
+    """
     segments = []
     for group in groups:
         segments.extend(_scanline_fill_segments(group, y))
@@ -50,9 +49,9 @@ def _scanline_fill_union(groups, y):
 
 
 def _scanline_fill_segments(polygons, y):
-    """Algorithme de balayage (pair-impair) : renvoie les segments [x_debut, x_fin]
-    remplis par la ligne horizontale y, toutes contours confondus (gère les trous,
-    ex. l'intérieur des lettres 'o', 'a', 'e'...)."""
+    """Scanline algorithm (even-odd): return the segments [x_start, x_end] filled by the horizontal line y, all
+    contours together (handles holes, e.g. the inside of the letters 'o', 'a', 'e'...).
+    """
     xs = []
     for poly in polygons:
         n = len(poly)
@@ -69,12 +68,13 @@ def _scanline_fill_segments(polygons, y):
 
 
 def _overscan_runs(segments, overscan):
-    """Regroupe les segments d'une ligne (déjà dans le sens du balayage) qui seront gravés d'une seule passe.
+    """Group the segments of a line (already in the scanning direction) that will be engraved in a single pass.
 
-    Deux segments voisins vont dans le même groupe quand l'écart qui les sépare ne dépasse pas deux fois le
-    surbalayage : avec un surbalayage par segment, la sortie de l'un dépasserait l'entrée du suivant et la
-    tête ferait demi-tour. Au-delà, chaque groupe garde son surbalayage et la tête saute en G0 vers le
-    suivant, toujours vers l'avant. Sans surbalayage, chaque segment est seul dans son groupe."""
+    Two neighbouring segments go into the same group when the gap between them does not exceed twice the overscan:
+    with one overscan per segment, the exit of one would go past the entry of the next and the head would turn
+    back. Beyond that, each group keeps its overscan and the head jumps in G0 to the next one, always forwards.
+    Without overscan, each segment is alone in its group.
+    """
     runs = []
     for seg in segments:
         if runs and overscan > 0:
@@ -91,8 +91,9 @@ DEFAULT_MANUAL_TAB_MM = 0.5      # largeur d'un pont posé à la souris si le ca
 
 
 def _layer_tabs(layer):
-    """(nombre de ponts par contour, largeur en mm) du calque ; (0, 0.0) si le calque n'en a pas
-    (ponts désactivés, ancien projet, valeurs inutilisables)."""
+    """(number of tabs per contour, width in mm) of the layer; (0, 0.0) if the layer has none (tabs disabled, old
+    project, unusable values).
+    """
     if not layer.get("tabs", False):
         return 0, 0.0
     try:
@@ -104,7 +105,7 @@ def _layer_tabs(layer):
 
 
 def _layer_tab_width(layer):
-    """Largeur (mm) des ponts posés à la souris : celle du calque, même si ses ponts répartis sont coupés."""
+    """Width (mm) of the tabs placed with the mouse: that of the layer, even if its spread tabs are switched off."""
     try:
         width = float(layer.get("tab_width") or 0.0)
     except (TypeError, ValueError):
@@ -113,9 +114,10 @@ def _layer_tab_width(layer):
 
 
 def _pass_power(layer, pass_num, n_passes):
-    """Puissance (%) de la passe `pass_num` (0, 1, …) sur `n_passes` : celle du calque, ou, si la rampe est
-    activée, une montée (ou une descente) linéaire de la puissance du calque (première passe) à la puissance
-    finale `ramp_power` (dernière passe). Sans effet à une seule passe."""
+    """Power (%) of pass `pass_num` (0, 1, …) out of `n_passes`: that of the layer, or, if the ramp is enabled, a
+    linear rise (or fall) from the layer power (first pass) to the final power `ramp_power` (last pass). No effect
+    with a single pass.
+    """
     power = float(layer["power"])
     if n_passes < 2 or not layer.get("ramp", False):
         return power
@@ -127,8 +129,9 @@ def _pass_power(layer, pass_num, n_passes):
 
 
 def _layer_perf(layer):
-    """(trait, vide) en mm de la perforation d'un calque ; valeurs par défaut si le calque ne les a pas
-    (ancien projet, valeur inutilisable)."""
+    """(stroke, gap) in mm of the perforation of a layer; default values if the layer has none (old project, unusable
+    value).
+    """
     try:
         dash, gap = float(layer.get("perf_dash") or 2.0), float(layer.get("perf_gap") or 1.0)
     except (TypeError, ValueError):
@@ -137,8 +140,9 @@ def _layer_perf(layer):
 
 
 def _layer_kerf(layer):
-    """Largeur de la saignée (mm) à compenser pour ce calque ; 0.0 si la compensation est désactivée
-    (case décochée, ancien projet, valeur inutilisable)."""
+    """Width of the kerf (mm) to compensate for this layer; 0.0 if compensation is disabled (box unchecked, old
+    project, unusable value).
+    """
     if not layer.get("kerf", False):
         return 0.0
     try:
@@ -148,8 +152,9 @@ def _layer_kerf(layer):
 
 
 def _layer_lead(layer):
-    """Rayon (mm) des arcs d'entrée et de sortie de ce calque ; 0.0 s'ils sont désactivés (case décochée,
-    ancien projet, valeur inutilisable)."""
+    """Radius (mm) of the lead in and lead out arcs of this layer; 0.0 if they are disabled (box unchecked, old
+    project, unusable value).
+    """
     if not layer.get("lead", False):
         return 0.0
     try:
@@ -159,14 +164,14 @@ def _layer_lead(layer):
 
 
 def _tabbed_polygons(polygons, count, width, manual=()):
-    """Tracés de découpe avec leurs ponts de maintien : (nouvelle liste de tracés, nombre de ponts posés,
-    liste parallèle : True pour un tronçon issu d'un contour à ponts).
+    """Cutting paths with their holding tabs: (new list of paths, number of tabs placed, parallel list: True for a
+    section coming from a contour with tabs).
 
-    Seuls les contours extérieurs fermés reçoivent des ponts : les trous (contour contenu dans un nombre
-    impair d'autres contours) tombent avec leur chute, et un pont n'y retiendrait que la chute. Un contour
-    trop court pour porter un pont est coupé en entier (voir vector.tabs.effective_count). Les tronçons à
-    couper d'un même contour restent côte à côte, dans l'ordre d'origine des tracés : l'ordre de découpe
-    (intérieur avant extérieur, plus proche voisin) n'est pas modifié."""
+    Only closed outer contours receive tabs: holes (contour contained in an odd number of other contours) fall with
+    their scrap, and a tab there would only hold the scrap. A contour too short to carry a tab is cut entirely (see
+    vector.tabs.effective_count). The sections to cut of a same contour stay side by side, in the original order of
+    the paths: the cutting order (inside before outside, nearest neighbour) is not changed.
+    """
     depths = nesting_depths(polygons)
     result, placed, is_run = [], 0, []
     for poly, depth in zip(polygons, depths):
@@ -191,8 +196,9 @@ def _tabbed_polygons(polygons, count, width, manual=()):
 
 
 def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
-    """Contours d'un calque prêts à suivre : kerf compensé et arêtes communes réunies (découpe), puis ordre de
-    coupe sûr. Renvoie (contours, note du kerf ou None, note des arêtes ou None)."""
+    """Contours of a layer ready to follow: kerf compensated and common edges merged (cutting), then safe cutting
+    order. Return (contours, kerf note or None, edges note or None).
+    """
     # Compensation du kerf (calque de découpe seulement) : avant l'ordre de coupe et les ponts, qui
     # travaillent sur les contours décalés.
     kerf_note = None
@@ -213,9 +219,10 @@ def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
 
 
 def _cut_polygons(layer, polygons, manual=()):
-    """Tronçons coupés d'un calque de contours, ponts de maintien retirés (découpe) : (tronçons, nombre de ponts,
-    liste parallèle True pour un tronçon issu d'un contour à ponts, largeur des ponts). `manual` : ponts posés à
-    la souris (x, y), valables même si les ponts répartis du calque sont coupés."""
+    """Cut sections of a contour layer, holding tabs removed (cutting): (sections, number of tabs, parallel list True
+    for a section coming from a contour with tabs, width of the tabs). `manual`: tabs placed with the mouse (x, y),
+    valid even if the spread tabs of the layer are switched off.
+    """
     tab_count, tab_width = _layer_tabs(layer)
     if manual and tab_width <= 0:
         tab_width = _layer_tab_width(layer)
@@ -226,9 +233,10 @@ def _cut_polygons(layer, polygons, manual=()):
 
 
 def contour_preview(layers_data, safe_cut_order=False, merge_edges=False):
-    """Ce que le laser suit sur les calques de contours (découpe, marquage, perforation), comme le G-Code :
-    [(calque, [tronçon, …])] dans l'ordre d'exécution, kerf compensé et ponts retirés (première passe, sans
-    arcs d'entrée ni perforation). Sert à la vue laser de l'éditeur."""
+    """What the laser follows on the contour layers (cutting, marking, perforation), like the G-Code: [(layer,
+    [section, …])] in execution order, kerf compensated and tabs removed (first pass, without lead arcs or
+    perforation). Used by the laser view of the editor.
+    """
     items = list(layers_data.items())
     if safe_cut_order:
         items = order_layers_for_cutting(items)
@@ -246,28 +254,25 @@ def contour_preview(layers_data, safe_cut_order=False, merge_edges=False):
 def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                                laser_cmd, s_max, overscan_dist=0.0, safe_cut_order=False, scan_offset=0.0,
                               merge_edges=False):
-    """Construit le G-Code (Phase "Calques Vectoriels") pour tous les calques actifs,
-    à partir des données géométriques déjà extraites (voir extract_vector_layer_data).
-    Les coordonnées des objets vectoriels sont déjà exprimées dans le repère
-    machine (origine bas-gauche, Y croissant vers le haut) via
-    VectorObject.world_transform : aucune inversion supplémentaire n'est
-    nécessaire ici (contrairement à la gravure image / découpe SVG importée,
-    qui restent en haut-gauche/Y descendant).
+    """Build the G-Code ("Vector layers" phase) for all active layers, from the already extracted geometric data (see
+    extract_vector_layer_data). The coordinates of the vector objects are already expressed in machine coordinates
+    (origin bottom left, Y increasing upwards) through VectorObject.world_transform: no further inversion is needed
+    here (unlike image engraving / imported SVG cutting, which remain top left / Y downwards).
 
-    overscan_dist (mm) : distance de surbalayage appliquée aux lignes de
-    remplissage (mode ENGRAVE_MODE, gravure remplie), comme pour la gravure image —
-    le laser reste éteint pendant le dépassement de part et d'autre.
+    overscan_dist (mm): overscan distance applied to the fill lines (ENGRAVE_MODE mode, filled engraving), as for
+    image engraving — the laser stays off during the overshoot on both sides.
 
-    safe_cut_order : graver avant de découper (les calques de découpe passent après les autres) et, dans
-    un calque de découpe, couper les contours intérieurs avant ceux qui les contiennent (voir
-    vector_order) : une pièce ne bouge plus avant que ses détails soient faits.
+    safe_cut_order: engrave before cutting (the cutting layers come after the others) and, within a cutting layer,
+    cut the inner contours before those containing them (see vector_order): a part does not move before its details
+    are done.
 
-    scan_offset : décalage (mm) des lignes de remplissage parcourues en sens retour, pour compenser le jeu
-    mécanique et le délai d'allumage du laser (même réglage que pour les images ; sinon les contours des
-    remplissages sont en escalier et les petits traits se cassent).
+    scan_offset: shift (mm) of the fill lines swept in the return direction, to compensate the mechanical play and
+    the laser switch on delay (same setting as for images; otherwise the contours of the fills are stair stepped
+    and thin strokes break).
 
-    merge_edges : dans un calque de découpe, une arête commune à deux contours n'est coupée qu'une fois (voir
-    vector/merge_edges.py), après la compensation du kerf."""
+    merge_edges: in a cutting layer, an edge common to two contours is cut only once (see vector/merge_edges.py),
+    after kerf compensation.
+    """
     gcode = []
     moves = LaserMoves(gcode)
     total_time_seconds = 0.0

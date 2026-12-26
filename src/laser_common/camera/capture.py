@@ -1,4 +1,4 @@
-"""Ouverture et capture d'images depuis une webcam (OpenCV, sans Qt)."""
+"""Opening a webcam and capturing images from it (OpenCV, without Qt)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,7 +9,7 @@ import numpy as np
 
 @dataclass
 class CameraDevice:
-    """Périphérique vidéo détecté."""
+    """Detected video device."""
     index: int
     name: str
     width: int = 0
@@ -17,11 +17,10 @@ class CameraDevice:
 
 
 def list_cameras(max_index: int = 8) -> list[CameraDevice]:
-    """Liste les webcams accessibles (indices 0 … max_index-1).
+    """List the accessible webcams (indices 0 … max_index-1).
 
-    Sous Linux le nom reste générique (« Camera 0 ») faute d'API stable
-    sans dépendances supplémentaires ; sous Windows OpenCV renvoie parfois
-    un libellé plus parlant via les backends MSMF / DSHOW.
+    On Linux the name stays generic ("Camera 0") for lack of a stable API without extra dependencies; on Windows
+    OpenCV sometimes returns a more telling label through the MSMF / DSHOW backends.
     """
     devices: list[CameraDevice] = []
     for i in range(max_index):
@@ -42,9 +41,9 @@ def list_cameras(max_index: int = 8) -> list[CameraDevice]:
 
 
 class CameraCapture:
-    """Session de capture sur une webcam.
+    """Capture session on a webcam.
 
-    Usage :
+    Usage:
         with CameraCapture(0) as cam:
             ok, frame = cam.read()
     """
@@ -55,8 +54,9 @@ class CameraCapture:
         self._cap: cv2.VideoCapture | None = None
 
     def open(self) -> bool:
-        """Ouvre la caméra (sans effet si elle l'est déjà) et demande la résolution voulue, que la webcam peut ne
-        pas suivre. Faux si elle ne s'ouvre pas."""
+        """Open the camera (no effect if it already is) and ask for the requested resolution, which the webcam may not
+        follow. False if it does not open.
+        """
         if self._cap is not None and self._cap.isOpened():
             return True
         self._cap = cv2.VideoCapture(self.index, cv2.CAP_ANY)
@@ -74,7 +74,7 @@ class CameraCapture:
         return True
 
     def close(self) -> None:
-        """Libère la caméra ; sans effet si elle est déjà fermée."""
+        """Release the camera; no effect if it is already closed."""
         if self._cap is not None:
             self._cap.release()
             self._cap = None
@@ -89,11 +89,11 @@ class CameraCapture:
 
     @property
     def is_open(self) -> bool:
-        """Vrai si la caméra est ouverte."""
+        """True if the camera is open."""
         return self._cap is not None and self._cap.isOpened()
 
     def size(self) -> tuple[int, int]:
-        """(largeur, hauteur) en pixels réellement obtenus ; (0, 0) si la caméra est fermée."""
+        """(width, height) in pixels actually obtained; (0, 0) if the camera is closed."""
         if not self.is_open:
             return (0, 0)
         w = int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
@@ -101,7 +101,7 @@ class CameraCapture:
         return (w, h)
 
     def read(self) -> tuple[bool, np.ndarray | None]:
-        """Lit une frame BGR. Renvoie (False, None) en cas d'échec."""
+        """Read a BGR frame. Return (False, None) on failure."""
         if not self.is_open:
             return False, None
         ok, frame = self._cap.read()
@@ -110,7 +110,7 @@ class CameraCapture:
         return True, frame
 
     def grab_average(self, n: int = 3) -> np.ndarray | None:
-        """Moyenne de n frames pour réduire le bruit (utile en calibration)."""
+        """Average of n frames to reduce noise (useful for calibration)."""
         frames = []
         for _ in range(max(1, n)):
             ok, frame = self.read()
@@ -123,7 +123,7 @@ class CameraCapture:
 
 
 def open_camera(index: int = 0, width: int = 0, height: int = 0) -> CameraCapture:
-    """Raccourci : ouvre et renvoie une CameraCapture déjà ouverte."""
+    """Shortcut: open and return an already opened CameraCapture."""
     cam = CameraCapture(index, width, height)
     if not cam.open():
         raise RuntimeError(f"Impossible d'ouvrir la caméra {index}")

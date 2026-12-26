@@ -1,4 +1,4 @@
-"""Langue de l'interface (mémorisée entre deux sessions) et traduction."""
+"""Interface language (remembered between sessions) and translation."""
 
 from PyQt6.QtCore import QLibraryInfo, QLocale, QTranslator
 
@@ -10,9 +10,9 @@ FALLBACK_LANGUAGE = "en"
 
 
 def system_language(ui_languages=None):
-    """Première langue préférée du système que l'interface sait afficher,
-    sinon l'anglais. QLocale lit LANGUAGE/LANG sous Linux et les préférences
-    de langue sous Windows et macOS."""
+    """First preferred language of the system that the interface can display, otherwise English. QLocale reads
+    LANGUAGE/LANG on Linux and the language preferences on Windows and macOS.
+    """
     if ui_languages is None:
         ui_languages = QLocale.system().uiLanguages()
     for name in ui_languages:
@@ -23,7 +23,7 @@ def system_language(ui_languages=None):
 
 
 def get_current_language():
-    """Langue actuellement sélectionnée (mémorisée entre sessions)."""
+    """Currently selected language (remembered between sessions)."""
     global _current_lang
     if _current_lang is None:
         stored = ui_preferences().get("language")
@@ -33,7 +33,7 @@ def get_current_language():
 
 
 def set_language(lang_code):
-    """Change la langue mémorisée. Prend effet au prochain lancement."""
+    """Change the remembered language. Takes effect at the next launch."""
     global _current_lang
     if lang_code not in SUPPORTED_LANGUAGES:
         return
@@ -42,9 +42,10 @@ def set_language(lang_code):
 
 
 def install_qt_translator(app):
-    """Traduit les textes propres à Qt (boutons standard Oui / Non / Annuler des boîtes de dialogue, menus
-    contextuels des champs) dans la langue de l'interface : qtbase_<langue>.qm, livré avec Qt (PyQt6, paquet
-    qt6-qttranslations sous Fedora). Sans ce fichier, Qt garde l'anglais. Renvoie le traducteur installé ou None."""
+    """Translate the texts belonging to Qt (standard Yes / No / Cancel buttons of dialog boxes, context menus of
+    fields) into the interface language: qtbase_<language>.qm, shipped with Qt (PyQt6, qt6-qttranslations package
+    on Fedora). Without this file, Qt keeps English. Return the installed translator or None.
+    """
     lang = get_current_language()
     if lang == "en":
         return None
@@ -57,8 +58,7 @@ def install_qt_translator(app):
 
 
 def tr(key):
-    """Renvoie le texte traduit pour la clé donnée, dans la langue
-    actuellement sélectionnée."""
+    """Return the translated text for the given key, in the currently selected language."""
     entry = TRANSLATIONS.get(key)
     if not entry:
         return key

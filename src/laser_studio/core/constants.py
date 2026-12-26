@@ -1,6 +1,6 @@
-"""Valeurs fixes de l'application : liens et adresses utilisés par l'interface.
+"""Fixed values of the application: links and addresses used by the interface.
 
-Les modifier ici les change partout où elles sont utilisées.
+Changing them here changes them everywhere they are used.
 """
 
 # Page de soutien (bouton de soutien et fenêtre « À propos et soutien »).

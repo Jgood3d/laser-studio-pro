@@ -1,4 +1,6 @@
-"""Textes de l'interface : graver une image, séparation des couleurs, vectorisation PNG → SVG, visualisation 2D. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: engraving an image, color separation, PNG → SVG vectorization, 2D view. Key -> {language: text};
+see i18n/translations.py.
+"""
 
 TEXTS = {
 

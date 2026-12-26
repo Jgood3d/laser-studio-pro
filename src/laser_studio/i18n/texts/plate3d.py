@@ -1,5 +1,6 @@
-"""Textes de l'interface : aperçu 3D des pièces plates (porte-clés, boules de Noël). Clé -> {langue: texte} ; voir
-i18n/translations.py. La matière, l'export PNG et l'aide à la souris sont ceux de la boîte (clés « box.* »)."""
+"""Interface texts: 3D preview of flat parts (keychain, Christmas ornaments). Key -> {language: text}; see
+i18n/translations.py. The material, the PNG export and the mouse help are those of the box ("box.*" keys).
+"""
 
 TEXTS = {
     "plate3d.thickness": {

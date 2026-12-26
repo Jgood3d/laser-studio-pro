@@ -1,4 +1,6 @@
-"""Textes de l'interface : macros de l'utilisateur (panneau des actions de job, éditeur, messages). Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: user macros (job actions panel, editor, messages). Key -> {language: text}; see
+i18n/translations.py.
+"""
 
 TEXTS = {
     "menu.tools.macros": {

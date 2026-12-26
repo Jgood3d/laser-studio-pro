@@ -1,4 +1,4 @@
-"""Textes de l'interface : calques et matériaux. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: layers and materials. Key -> {language: text}; see i18n/translations.py."""
 
 TEXTS = {
 

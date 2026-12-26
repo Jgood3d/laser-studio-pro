@@ -1,5 +1,6 @@
-"""Textes de l'interface : Laser Studio Compagnon (appairage, Compagnons connus). Clé -> {langue: texte} ; voir
-i18n/translations.py."""
+"""Interface texts: Laser Studio Compagnon (pairing, known Compagnons). Key -> {language: text}; see
+i18n/translations.py.
+"""
 
 TEXTS = {
     "compagnon.title": {

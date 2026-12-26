@@ -1,9 +1,8 @@
-"""Alignement workspace : homographie pixels caméra → mm machine via AprilTags.
+"""Workspace alignment: camera pixels → machine mm homography through AprilTags.
 
-La caméra est fixe au plafond / cadre. On grave un motif de N AprilTags aux
-positions connues (mm), on les détecte dans l'image (après correction de
-distorsion), et on calcule l'homographie 3×3 qui transforme un point pixel
-en coordonnées machine (origine bas-gauche, Y vers le haut).
+The camera is fixed to the ceiling / frame. A pattern of N AprilTags is engraved at known positions (mm), they are
+detected in the image (after distortion correction), and the 3×3 homography turning a pixel point into machine
+coordinates is computed (origin bottom left, Y upwards).
 """
 from __future__ import annotations
 
@@ -20,7 +19,7 @@ APRILTAG_DICT = cv2.aruco.DICT_APRILTAG_36h11
 
 @dataclass
 class AlignmentTarget:
-    """Un marqueur à graver / détecter."""
+    """A marker to engrave / detect."""
     tag_id: int
     # Centre du tag dans le repère machine (mm), origine bas-gauche, Y↑
     cx_mm: float
@@ -30,7 +29,7 @@ class AlignmentTarget:
 
 @dataclass
 class WorkspaceAlignment:
-    """Résultat de l'alignement : homographie pixel → mm."""
+    """Result of the alignment: pixel → mm homography."""
     # H : [x_mm, y_mm, 1]^T ~ H @ [u, v, 1]^T  (u = col, v = row image)
     homography: np.ndarray           # 3×3
     inverse: np.ndarray              # 3×3  (mm → pixel)
@@ -42,6 +41,7 @@ class WorkspaceAlignment:
     tag_height_mm: float = 0.0
 
     def to_dict(self) -> dict:
+        """The alignment as a JSON serializable dictionary."""
         return {
             "homography": self.homography.tolist(),
             "inverse": self.inverse.tolist(),
@@ -53,6 +53,7 @@ class WorkspaceAlignment:
 
     @classmethod
     def from_dict(cls, data: dict) -> WorkspaceAlignment:
+        """Alignment read back from a to_dict() dictionary."""
         H = np.array(data["homography"], dtype=np.float64)
         inv = np.array(data.get("inverse") or np.linalg.inv(H), dtype=np.float64)
         return cls(
@@ -72,12 +73,12 @@ def generate_apriltag_targets(
     tag_size_mm: float = 40.0,
     grid: tuple[int, int] = (2, 2),
 ) -> list[AlignmentTarget]:
-    """Place une grille d'AprilTags sur le plateau (par défaut 2×2 : les 4 coins).
+    """Lay a grid of AprilTags on the bed (2×2 by default: the 4 corners).
 
-    `margin_mm` : distance entre le bord du plateau et le bord du tag (c'est aussi le cadre que le gabarit
-    trace, de la taille du tag). Un retrait de 20 mm évite les bords du plateau (rails, butées, coins de l'image où
-    l'objectif déforme le plus). Les identifiants vont de 0 à
-    (cols*rows - 1), ligne par ligne en partant du bas-gauche (repère machine Y↑).
+    `margin_mm`: distance between the edge of the bed and the edge of the tag (it is also the frame the template
+    draws, the size of the tag). A 20 mm inset avoids the edges of the bed (rails, stops, corners of the image
+    where the lens distorts most). Identifiers go from 0 to (cols*rows - 1), row by row starting from the bottom
+    left (machine coordinates, Y↑).
     """
     cols, rows = grid
     if cols < 2 or rows < 2:
@@ -104,21 +105,22 @@ def generate_apriltag_targets(
 
 
 def _tag_image(tag_id: int, size_px: int = 200, border_bits: int = 1) -> np.ndarray:
-    """Image binaire (0/255) d'un AprilTag 36h11."""
+    """Binary image (0/255) of a 36h11 AprilTag."""
     dictionary = cv2.aruco.getPredefinedDictionary(APRILTAG_DICT)
     # generateImageMarker existe depuis OpenCV 4.7
     return cv2.aruco.generateImageMarker(dictionary, tag_id, size_px, borderBits=border_bits)
 
 
 def apriltag_black_cells(tag_id: int, border_bits: int = 1) -> np.ndarray:
-    """Grille des cases d'un AprilTag 36h11 (8×8 avec sa bordure) : True = case noire."""
+    """Grid of the cells of a 36h11 AprilTag (8×8 with its border): True = black cell."""
     img = _tag_image(tag_id, size_px=6 + 2 * border_bits, border_bits=border_bits)
     return img == 0
 
 
 def _cell_rectangles(mask: np.ndarray) -> list[list[int]]:
-    """Cases cochées d'une grille -> rectangles [col_début, col_fin, ligne_début, ligne_fin] (fin exclue) : une ligne
-    de cases voisines, puis fusion verticale des lignes identiques."""
+    """Checked cells of a grid -> rectangles [col_start, col_end, row_start, row_end] (end excluded): a row of
+    neighbouring cells, then vertical merging of identical rows.
+    """
     n_rows, n_cols = mask.shape
     rects = []
     open_runs = {}  # (col_debut, col_fin) -> rectangle encore extensible vers le bas
@@ -146,17 +148,17 @@ def _cell_rectangles(mask: np.ndarray) -> list[list[int]]:
 
 
 def apriltag_engrave_polygons(target: AlignmentTarget, negative: bool = False) -> list[list[tuple[float, float]]]:
-    """Le vrai motif d'un AprilTag, à graver : rectangles (mm, Y vers le haut), centré sur la cible. Les cases voisines
-    sont regroupées en rectangles (une ligne de cases, puis fusion verticale des lignes identiques).
+    """The real pattern of an AprilTag, to engrave: rectangles (mm, Y upwards), centred on the target. Neighbouring
+    cells are grouped into rectangles (a row of cells, then vertical merging of identical rows).
 
-    Par défaut (`negative` faux), le tag : on grave les cases NOIRES ; les cases blanches ne sont pas gravées, c'est
-    la matière claire qui les fait. Le tag fait `target.size_mm` de côté, bordure noire comprise ; il lui faut une
-    zone claire tout autour.
+    By default (`negative` false), the tag: the BLACK cells are engraved; the white cells are not, the light
+    material makes them. The tag is `target.size_mm` wide, black border included; it needs a light area all around.
 
-    `negative` : le contour, pour une matière qui noircit au laser (bois) ou une matière sombre : on grave les cases
-    BLANCHES et un anneau d'une case autour du tag ; les cases noires et la bordure restent en matière. Le tag est
-    alors en négatif (le détecteur le reconnaît) ; son carré et ses coins sont les mêmes. Il lui faut une zone claire
-    autour de l'anneau (voir `tag_engrave_footprint_mm`)."""
+    `negative`: the outline, for a material that the laser darkens (wood) or a dark material: the WHITE cells and a
+    one cell ring around the tag are engraved; the black cells and the border remain bare material. The tag is then
+    a negative (the detector recognizes it); its square and corners are the same. It needs a light area around the
+    ring (see `tag_engrave_footprint_mm`).
+    """
     cells = apriltag_black_cells(target.tag_id)
     n_rows, n_cols = cells.shape
     cell = target.size_mm / n_cols
@@ -179,18 +181,19 @@ def apriltag_engrave_polygons(target: AlignmentTarget, negative: bool = False) -
 
 
 def tag_engrave_footprint_mm(size_mm: float, negative: bool = False) -> float:
-    """Côté du carré occupé par un tag gravé : le tag, et son anneau en plus en mode `negative`."""
+    """Side of the square taken by an engraved tag: the tag, plus its ring in `negative` mode."""
     return size_mm * (1.25 if negative else 1.0)
 
 
 def tag_quiet_mm(size_mm: float) -> float:
-    """Zone claire à garder autour du tag (au moins une case) : la matière du plateau, ou le blanc du papier."""
+    """Light area to keep around the tag (at least one cell): the material of the bed, or the white of the paper."""
     return max(6.0, size_mm * 0.15)
 
 
 def tag_cut_side_mm(size_mm: float) -> float:
-    """Côté du carré découpé et du cadre du gabarit : celui du tag (40 mm pour un tag de 40 mm), sans marge.
-    Le tag imprimé se découpe le long de son bord noir et se pose dans le cadre de même taille."""
+    """Side of the cut out square and of the template frame: that of the tag (40 mm for a 40 mm tag), without margin.
+    The printed tag is cut along its black edge and placed in the frame of the same size.
+    """
     return float(size_mm)
 
 
@@ -210,7 +213,7 @@ def _detector(inverted: bool) -> cv2.aruco.ArucoDetector:
 
 
 def _detect_pass(gray: np.ndarray, scale: float, expected) -> dict[int, np.ndarray]:
-    """Une passe de détection (tag normal puis tag inversé), coins ramenés à l'échelle de l'image d'origine."""
+    """One detection pass (normal tag then inverted tag), corners brought back to the scale of the original image."""
     found: dict[int, np.ndarray] = {}
     for inverted in (False, True):
         corners, ids, _rejected = _detector(inverted).detectMarkers(gray)
@@ -228,13 +231,12 @@ def detect_apriltag_corners(
     image: np.ndarray,
     expected_ids: Sequence[int] | None = None,
 ) -> dict[int, np.ndarray]:
-    """Détecte les AprilTags et renvoie {tag_id: coins (4×2, pixels)}.
+    """Detect the AprilTags and return {tag_id: corners (4×2, pixels)}.
 
-    Ordre des coins : haut-gauche, haut-droit, bas-droit, bas-gauche du TAG (pas de l'image).
+    Corner order: top left, top right, bottom right, bottom left of the TAG (not of the image).
 
-    Les tags gravés sur une matière sombre (peinte en noir) apparaissent en négatif : ils sont
-    cherchés aussi. Si des tags manquent, on retente avec le contraste renforcé puis l'image
-    agrandie ×2 (petits tags).
+    Tags engraved on a dark material (painted black) appear as negatives: they are searched for too. If tags are
+    missing, a new attempt is made with enhanced contrast then with the image enlarged ×2 (small tags).
     """
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
     expected = None if expected_ids is None else {int(i) for i in expected_ids}
@@ -253,7 +255,7 @@ def detect_apriltag_corners(
 
 
 def tag_cell_px(corners: np.ndarray) -> float:
-    """Taille d'une case du tag dans l'image, en pixels (≥ 6 recommandé, 4 = limite)."""
+    """Size of a tag cell in the image, in pixels (≥ 6 recommended, 4 = limit)."""
     sides = [np.linalg.norm(corners[i] - corners[(i + 1) % 4]) for i in range(4)]
     return float(np.mean(sides)) / TAG_CELLS
 
@@ -262,13 +264,13 @@ def detect_apriltags(
     image: np.ndarray,
     expected_ids: Sequence[int] | None = None,
 ) -> dict[int, tuple[float, float]]:
-    """Centres des AprilTags détectés : {tag_id: (u, v)} en pixels (origine haut-gauche)."""
+    """Centres of the detected AprilTags: {tag_id: (u, v)} in pixels (origin top left)."""
     return {tid: (float(q[:, 0].mean()), float(q[:, 1].mean()))
             for tid, q in detect_apriltag_corners(image, expected_ids).items()}
 
 
 def _target_corners_mm(t: AlignmentTarget) -> np.ndarray:
-    """Coins du tag en mm machine (Y↑), dans l'ordre haut-gauche, haut-droit, bas-droit, bas-gauche."""
+    """Corners of the tag in machine mm (Y↑), in the order top left, top right, bottom right, bottom left."""
     h = t.size_mm / 2.0
     return np.array([[t.cx_mm - h, t.cy_mm + h], [t.cx_mm + h, t.cy_mm + h],
                      [t.cx_mm + h, t.cy_mm - h], [t.cx_mm - h, t.cy_mm - h]], dtype=np.float64)
@@ -283,12 +285,11 @@ def merge_detections(
     observations: Sequence[dict[int, np.ndarray]],
     max_dev_px: float = 3.0,
 ) -> dict[int, np.ndarray]:
-    """Fusionne plusieurs captures : {tag_id: coins (4×2)} pour chaque tag vu au moins une fois.
+    """Merge several captures: {tag_id: corners (4×2)} for each tag seen at least once.
 
-    Le portique cache des tags différents selon sa position : un tag manquant dans une capture est repris
-    d'une autre. Un tag vu plusieurs fois est moyenné (médiane à partir de 3 vues) pour réduire le bruit ;
-    si ses vues divergent de plus de `max_dev_px` (tag à demi caché par le portique), on garde la vue où il
-    paraît le plus grand.
+    The gantry hides different tags depending on its position: a tag missing from one capture is taken from
+    another. A tag seen several times is averaged (median from 3 views) to reduce noise; if its views differ by
+    more than `max_dev_px` (tag half hidden by the gantry), the view where it looks largest is kept.
     """
     views: dict[int, list[np.ndarray]] = {}
     for obs in observations:
@@ -315,10 +316,10 @@ def compute_alignment(
     min_tags: int = 3,
     tag_height_mm: float = 0.0,
 ) -> WorkspaceAlignment:
-    """Homographie pixel → mm à partir des 4 COINS de chaque tag détecté.
+    """Pixel → mm homography from the 4 CORNERS of each detected tag.
 
-    L'orientation d'un tag collé n'a pas d'importance : on la retrouve pour chaque tag à partir d'une
-    première estimation faite avec les centres. Lève ValueError s'il y a moins de `min_tags` tags.
+    The orientation of a stuck tag does not matter: it is found again for each tag from a first estimate made with
+    the centres. Raise ValueError if there are fewer than `min_tags` tags.
     """
     by_id = {t.tag_id: t for t in targets}
     ids = sorted(tid for tid in detections if tid in by_id)
@@ -388,9 +389,9 @@ def compute_homography(
     image_size: tuple[int, int],
     min_tags: int = 4,
 ) -> WorkspaceAlignment:
-    """Calcule l'homographie pixel → mm à partir des détections.
+    """Compute the pixel → mm homography from the detections.
 
-    Lève ValueError s'il y a moins de `min_tags` correspondances.
+    Raise ValueError if there are fewer than `min_tags` correspondences.
     """
     src = []  # pixels (u, v)
     dst = []  # mm (x, y)
@@ -445,7 +446,7 @@ def compute_homography(
 def pixel_to_mm(
     u: float, v: float, alignment: WorkspaceAlignment
 ) -> tuple[float, float]:
-    """Transforme un point image (u, v) en coordonnées machine (x_mm, y_mm)."""
+    """Turn an image point (u, v) into machine coordinates (x_mm, y_mm)."""
     p = alignment.homography @ np.array([u, v, 1.0], dtype=np.float64)
     return float(p[0] / p[2]), float(p[1] / p[2])
 
@@ -453,7 +454,7 @@ def pixel_to_mm(
 def mm_to_pixel(
     x_mm: float, y_mm: float, alignment: WorkspaceAlignment
 ) -> tuple[float, float]:
-    """Transforme un point machine (x_mm, y_mm) en pixel (u, v)."""
+    """Turn a machine point (x_mm, y_mm) into a pixel (u, v)."""
     p = alignment.inverse @ np.array([x_mm, y_mm, 1.0], dtype=np.float64)
     return float(p[0] / p[2]), float(p[1] / p[2])
 
@@ -461,13 +462,13 @@ def mm_to_pixel(
 def camera_pose_from_alignment(
     alignment: WorkspaceAlignment, camera_matrix: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Position de la caméra par rapport au plateau, déduite de l'alignement.
+    """Position of the camera relative to the bed, deduced from the alignment.
 
-    `camera_matrix` : matrice de la caméra REDRESSÉE (`LensCalibration.new_camera_matrix`). Les tags sont dans le
-    plan situé à `alignment.tag_height_mm` au-dessus du plateau (0 s'ils sont imprimés à plat dessus). Renvoie
-    (R, t, C) : R et t passent du repère machine (mm, Z vers le haut, Z = 0 au niveau du plateau) au repère
-    caméra, C est le centre optique en mm. Lève ValueError si le résultat n'est pas plausible (matrice caméra
-    fausse, alignement douteux).
+    `camera_matrix`: matrix of the RECTIFIED camera (`LensCalibration.new_camera_matrix`). The tags are in the
+    plane located `alignment.tag_height_mm` above the bed (0 if they are printed flat on it). Return (R, t, C): R
+    and t go from the machine coordinates (mm, Z upwards, Z = 0 at bed level) to the camera coordinates, C is the
+    optical centre in mm. Raise ValueError if the result is not plausible (wrong camera matrix, doubtful
+    alignment).
     """
     A = np.linalg.inv(np.asarray(camera_matrix, dtype=np.float64)) @ alignment.inverse
     n1, n2 = np.linalg.norm(A[:, 0]), np.linalg.norm(A[:, 1])
@@ -490,15 +491,16 @@ def camera_pose_from_alignment(
 
 
 def camera_height_mm(alignment: WorkspaceAlignment, camera_matrix: np.ndarray) -> float:
-    """Hauteur estimée de la caméra au-dessus du plateau, en mm."""
+    """Estimated height of the camera above the bed, in mm."""
     return float(camera_pose_from_alignment(alignment, camera_matrix)[2][2])
 
 
 def plane_inverse_at_height(
     alignment: WorkspaceAlignment, camera_matrix: np.ndarray, height_mm: float
 ) -> np.ndarray:
-    """Homographie mm → pixels pour le plan horizontal situé `height_mm` au-dessus du PLATEAU (dessus d'une
-    pièce épaisse). Pour la hauteur des tags, c'est `alignment.inverse`."""
+    """mm → pixels homography for the horizontal plane located `height_mm` above the BED (top of a thick part). For
+    the height of the tags, it is `alignment.inverse`.
+    """
     if abs(height_mm - alignment.tag_height_mm) < 1e-9:
         return alignment.inverse
     R, t, C = camera_pose_from_alignment(alignment, camera_matrix)
@@ -518,20 +520,19 @@ def warp_to_bed(
     camera_matrix: np.ndarray | None = None,
     offset_mm: tuple[float, float] = (0.0, 0.0),
 ) -> np.ndarray:
-    """Projette l'image caméra dans le repère machine (image orthographique).
+    """Project the camera image into the machine coordinates (orthographic image).
 
-    `thickness_mm` : épaisseur de la matière, mesurée depuis le plateau ; None = on reste dans le plan des tags,
-    sans correction. Sinon on redresse le plan du DESSUS de la pièce
-    au lieu du plan des tags (`alignment.tag_height_mm`), ce qui supprime le décalage de parallaxe ; sans effet
-    si les deux hauteurs sont égales. Sinon demande `camera_matrix` (celle de la caméra redressée) et lève
-    ValueError si la pose de la caméra n'est pas calculable.
+    `thickness_mm`: thickness of the material, measured from the bed; None = stay in the plane of the tags, without
+    correction. Otherwise the plane of the TOP of the part is rectified instead of the plane of the tags
+    (`alignment.tag_height_mm`), which removes the parallax shift; no effect if both heights are equal. Otherwise
+    requires `camera_matrix` (that of the rectified camera) and raises ValueError if the camera pose cannot be
+    computed.
 
-    `offset_mm` : correction du décalage restant (X, Y en mm machine, Y vers le haut) : l'image est déplacée de ce
-    vecteur sur le plateau (X positif : vers la droite, Y positif : vers le haut). (0, 0) : aucune correction.
+    `offset_mm`: correction of the remaining shift (X, Y in machine mm, Y upwards): the image is moved by this
+    vector on the bed (positive X: to the right, positive Y: upwards). (0, 0): no correction.
 
-    Le résultat a une taille (bed_w * px_per_mm) × (bed_h * px_per_mm).
-    Origine image = coin bas-gauche machine ; Y image vers le haut du plateau
-    est géré en retournant verticalement pour l'affichage Qt (origine haut-gauche).
+    The result has a size of (bed_w * px_per_mm) × (bed_h * px_per_mm). Image origin = bottom left machine corner;
+    image Y towards the top of the bed is handled by flipping vertically for Qt display (origin top left).
     """
     out_w = max(1, int(round(bed_w * px_per_mm)))
     out_h = max(1, int(round(bed_h * px_per_mm)))

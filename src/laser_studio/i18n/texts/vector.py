@@ -1,4 +1,6 @@
-"""Textes de l'interface : éditeur vectoriel (outils, propriétés, texte, formes, médaille, placement des imports). Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: vector editor (tools, properties, text, shapes, medal, placement of imports). Key -> {language:
+text}; see i18n/translations.py.
+"""
 
 TEXTS = {
     # --- Boîtes de dialogue de l'éditeur vectoriel / erreurs de sauvegarde ---

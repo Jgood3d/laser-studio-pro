@@ -1,5 +1,4 @@
-"""Numéro de version de l'application : source unique, lue aussi par le
-build macOS et le test de cohérence du README."""
+"""Version number of the application: single source, also read by the macOS build and the README consistency test."""
 
 APP_VERSION = "3.0.7"
 

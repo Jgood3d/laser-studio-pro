@@ -1,5 +1,6 @@
-"""Motif de calibrage du décalage aller/retour (réglage « Décalage lignes
-retour » de la Configuration GRBL)."""
+"""Calibration pattern for the back and forth shift ("Décalage lignes retour" (return lines shift) setting of the GRBL
+configuration).
+"""
 import math
 
 from laser_studio.core.constants import ORIGIN_CENTER
@@ -8,8 +9,9 @@ from laser_studio.vector.font import VectorFont
 
 
 def _text_segments(text, x, y, height_mm):
-    """Traits (x1, y1, x2, y2) en mm d'un texte en police vectorielle 5x7
-    (chiffres et lettres de VectorFont), le coin bas-gauche en (x, y)."""
+    """Strokes (x1, y1, x2, y2) in mm of a text in 5x7 vector font (digits and letters of VectorFont), bottom left
+    corner at (x, y).
+    """
     scale = height_mm / 7.0
     advance = (5 + 2) * scale
     segments = []
@@ -24,22 +26,18 @@ BIDIR_TEST_DEFAULT_OFFSETS = tuple(round(-0.40 + 0.05 * i, 2) for i in range(17)
 
 
 def bidir_test_gcode(params):
-    """Motif de calibrage du décalage aller/retour.
+    """Calibration pattern for the back and forth shift.
 
-    Une rangée de colonnes numérotées ; chaque colonne est une barre pleine
-    gravée en lignes alternées aller (gauche -> droite) / retour (droite ->
-    gauche), exactement comme une gravure d'image. Les lignes ALLER sont
-    gravées sans décalage, les lignes RETOUR avec le décalage propre à la
-    colonne (-0,40 ... +0,40 mm par pas de 0,05). Sur la colonne dont le
-    décalage compense celui de la machine, le bord vertical de la barre est
-    parfaitement droit ; sur les autres il est en dents de scie.
+    A row of numbered columns; each column is a solid bar engraved in lines alternating forth (left -> right) /
+    back (right -> left), exactly like an image engraving. The FORTH lines are engraved without shift, the BACK
+    lines with the shift specific to the column (-0.40 ... +0.40 mm in steps of 0.05). On the column whose shift
+    compensates that of the machine, the vertical edge of the bar is perfectly straight; on the others it is
+    sawtoothed.
 
-    params : origin_pos, offset_x, offset_y, speed_engrave, power_engrave,
-    s_max, laser_cmd, homing, start_gcode, end_gcode, overscan_dist (mm, déjà
-    calculée), line_pitch_mm (= 1 / lignes par mm), et en option offsets,
-    rows (lignes par colonne, paire), bar_w, gap, label_h.
-    Renvoie (gcode, nb_lignes, puissance_moyenne_%, durée) comme le font les
-    workers de génération.
+    params: origin_pos, offset_x, offset_y, speed_engrave, power_engrave, s_max, laser_cmd, homing, start_gcode,
+    end_gcode, overscan_dist (mm, already computed), line_pitch_mm (= 1 / lines per mm), and optionally offsets,
+    rows (lines per column, even), bar_w, gap, label_h. Return (gcode, line_count, average_power_%, duration) like
+    the generation workers do.
     """
     offsets = [float(o) for o in params.get("offsets", BIDIR_TEST_DEFAULT_OFFSETS)]
     rows = int(params.get("rows", 16))

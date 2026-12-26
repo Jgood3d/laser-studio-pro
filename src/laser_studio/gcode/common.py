@@ -1,6 +1,6 @@
-"""Éléments communs aux générateurs de G-Code : le résultat d'une génération, la puissance (valeur S),
-la distance de surbalayage et la durée estimée (en secondes, marge comprise ; sa mise en forme traduite
-est dans i18n/durations.py)."""
+"""Elements common to the G-Code generators: the result of a generation, the power (S value), the overscan distance
+and the estimated duration (in seconds, margin included; its translated formatting is in i18n/durations.py).
+"""
 from typing import NamedTuple
 
 from laser_common.gcode.timing import MachineLimits, estimate_seconds
@@ -12,12 +12,12 @@ OVERSCAN_FIXED = "Distance Fixe (mm)"
 
 
 class GcodeResult(NamedTuple):
-    """Résultat d'une génération : le G-Code, son nombre de lignes, la
-    puissance moyenne (%) des tracés gravés et la durée estimée en secondes,
-    marge des accélérations comprise (with_time_margin).
+    """Result of a generation: the G-Code, its number of lines, the average power (%) of the engraved paths and the
+    estimated duration in seconds, acceleration margin included (with_time_margin).
 
-    C'est un tuple : il se décompose comme les signaux `finished` des workers
-    (gcode, nb_lignes, puissance_moyenne, durée)."""
+    It is a tuple: it unpacks like the `finished` signals of the workers (gcode, line_count, average_power,
+    duration).
+    """
     gcode: str
     line_count: int
     avg_power: float
@@ -25,23 +25,23 @@ class GcodeResult(NamedTuple):
 
 
 def power_value(percent, s_max):
-    """Valeur S de GRBL pour une puissance de `percent` % (S-Max = `s_max`), arrondie au plus proche.
-    Seul calcul de la puissance du G-Code : une case de la matrice de test et un calque réglé au même
-    pourcentage donnent ainsi le même S."""
+    """GRBL S value for a power of `percent` % (S-Max = `s_max`), rounded to the nearest. The only computation of
+    G-Code power: a cell of the test matrix and a layer set to the same percentage thus give the same S.
+    """
     return max(0, int(round(float(percent) / 100.0 * float(s_max))))
 
 
 def overscan_distance(mode, pct, dist, width_mm):
-    """Distance de surbalayage (mm) : `pct` % de `width_mm` (largeur gravée) en mode OVERSCAN_PERCENT,
-    sinon la distance fixe `dist`. Ne vérifie pas si le surbalayage est activé : c'est à l'appelant."""
+    """Overscan distance (mm): `pct` % of `width_mm` (engraved width) in OVERSCAN_PERCENT mode, otherwise the fixed
+    distance `dist`. Does not check whether overscan is enabled: that is up to the caller.
+    """
     if mode == OVERSCAN_PERCENT:
         return width_mm * (pct / 100.0)
     return dist
 
 
 def scan_offset_mm(value):
-    """Décalage des lignes retour (mm, voir bidir_test_gcode) lu dans un réglage ; 0 si absent ou
-    illisible."""
+    """Shift of the return lines (mm, see bidir_test_gcode) read from a setting; 0 if absent or unreadable."""
     try:
         return float(value or 0.0)
     except (TypeError, ValueError):
@@ -55,21 +55,22 @@ TIME_MARGIN = 1.15
 
 
 def with_time_margin(seconds):
-    """Durée calculée d'après le G-Code (secondes), plus la marge des accélérations (TIME_MARGIN)."""
+    """Duration computed from the G-Code (seconds), plus the acceleration margin (TIME_MARGIN)."""
     return max(0.0, float(seconds)) * TIME_MARGIN
 
 
 def job_duration(gcode_text, limits, simple_seconds):
-    """Durée affichée d'un G-Code généré : estimate_seconds avec les limites de la machine `limits`
-    (dictionnaire de MachineLimits) ; sans elles, l'ancienne somme « distance ÷ vitesse » `simple_seconds`
-    plus la marge des accélérations (with_time_margin)."""
+    """Displayed duration of a generated G-Code: estimate_seconds with the limits of the machine `limits`
+    (MachineLimits dictionary); without them, the old "distance ÷ speed" sum `simple_seconds` plus the acceleration
+    margin (with_time_margin).
+    """
     if not limits:
         return with_time_margin(simple_seconds)
     return estimate_seconds(gcode_text, MachineLimits(**limits))
 
 
 def duration_parts(seconds):
-    """(heures, minutes, secondes) entières d'une durée, arrondie à la seconde."""
+    """Whole (hours, minutes, seconds) of a duration, rounded to the second."""
     total = max(0, int(round(float(seconds))))
     hours, rest = divmod(total, 3600)
     minutes, secs = divmod(rest, 60)
@@ -77,24 +78,25 @@ def duration_parts(seconds):
 
 
 def num(value):
-    """Nombre du G-Code, au millième, sans zéros inutiles : 12.5, 3, -0.25 (moins d'octets à envoyer)."""
+    """G-Code number, to the thousandth, without useless zeros: 12.5, 3, -0.25 (fewer bytes to send)."""
     text = f"{float(value):.3f}".rstrip("0").rstrip(".")
     return "0" if text in ("", "-0") else text
 
 
 class LaserMoves:
-    """Écrit les déplacements laser dans `lines`, selon les règles de GRBL en mode laser ($32=1) :
+    """Write the laser moves into `lines`, following the rules of GRBL in laser mode ($32=1):
 
-    - la puissance S voyage sur la ligne du mouvement. Une ligne qui change S sans bouger (« S0 », « M4 S500 »)
-      oblige GRBL à vider son tampon : la tête s'arrête à chaque allumage, d'où une gravure saccadée ;
-    - la commande laser (M3, M4) n'est écrite que quand elle change, et M5 qu'à la fin : GRBL vide aussi son
-      tampon à chaque changement M3 / M4 / M5 ;
-    - G0 coupe le laser de lui-même ; il porte quand même S0 si le laser était allumé (sans effet sur le
-      mouvement), pour qu'un graveur hors mode laser ne brûle pas pendant le trajet ;
-    - les mots inchangés (G1, F, X, Y, S) ne sont pas répétés : moins d'octets sur la liaison série, que le
-      graveur lit plus vite qu'il ne grave.
+    - the S power travels on the motion line. A line that changes S without moving ("S0", "M4 S500") forces GRBL to
+      empty its buffer: the head stops at every switch on, hence a jerky engraving;
+    - the laser command (M3, M4) is only written when it changes, and M5 only at the end: GRBL also empties its
+      buffer at every M3 / M4 / M5 change;
+    - G0 turns the laser off by itself; it still carries S0 if the laser was on (no effect on the move), so that an
+      engraver outside laser mode does not burn during the travel;
+    - unchanged words (G1, F, X, Y, S) are not repeated: fewer bytes on the serial link, which the engraver reads
+      faster than it engraves.
 
-    Le premier mouvement écrit tous ses mots. Après des lignes écrites par quelqu'un d'autre, forget()."""
+    The first move writes all its words. After lines written by someone else, forget().
+    """
 
     def __init__(self, lines):
         self.lines = lines
@@ -102,29 +104,29 @@ class LaserMoves:
         self.forget()
 
     def forget(self):
-        """État de GRBL inconnu (lignes ajoutées sans passer par ici) : tout sera réécrit."""
+        """GRBL state unknown (lines added without going through here): everything will be written again."""
         self.motion = self.feed = self.power = self.x = self.y = None
         self._x_text = self._y_text = None    # dernier X / Y écrits, déjà mis en forme (num)
 
     def extend(self, lines):
-        """Ajoute des lignes écrites ailleurs (étiquette de la matrice…), qui se terminent laser éteint."""
+        """Add lines written elsewhere (matrix label…), which end with the laser off."""
         self.lines.extend(lines)
         self.cmd = None
         self.forget()
 
     def laser(self, cmd):
-        """Mode laser `cmd` (« M3 » ou « M4 »), puissance nulle, s'il n'est pas déjà actif."""
+        """Laser mode `cmd` ("M3" or "M4"), zero power, unless it is already active."""
         if cmd != self.cmd:
             self.lines.append(f"{cmd} S0")
             self.cmd, self.power = cmd, 0
 
     def off(self):
-        """Laser éteint (M5), en fin de job (ou de partie de job)."""
+        """Laser off (M5), at the end of the job (or part of the job)."""
         self.lines.append("M5")
         self.cmd, self.power = None, 0
 
     def travel(self, x=None, y=None, comment=""):
-        """Déplacement rapide (G0), laser éteint."""
+        """Rapid move (G0), laser off."""
         words = self._axes(x, y)
         if not words:
             return
@@ -135,8 +137,7 @@ class LaserMoves:
         self.lines.append(" ".join(["G0"] + words) + (f" ; {comment}" if comment else ""))
 
     def move(self, x=None, y=None, power=0, feed=None, comment=""):
-        """Déplacement gravé (G1) à la puissance S `power` (0 : laser éteint, la tête continue) et à la
-        vitesse `feed` (mm/min)."""
+        """Engraved move (G1) at S power `power` (0: laser off, the head keeps going) and at speed `feed` (mm/min)."""
         words = self._axes(x, y)
         if not words:
             return
@@ -152,8 +153,9 @@ class LaserMoves:
         self.lines.append(" ".join(words) + (f" ; {comment}" if comment else ""))
 
     def moves_x(self, xs, powers, feed):
-        """move(x, power=p, feed=feed) pour chaque x de `xs` et p de `powers` (Y inchangé) : même texte, en une
-        boucle serrée, car une photo en compte des millions."""
+        """move(x, power=p, feed=feed) for each x of `xs` and p of `powers` (Y unchanged): same text, in a tight loop,
+        because a photo has millions of them.
+        """
         lines = self.lines
         for x, power in zip(xs, powers):
             text = f"{float(x):.3f}".rstrip("0").rstrip(".")       # num(x), sans l'appel
@@ -191,8 +193,7 @@ class LaserMoves:
 
 
 def start_lines(homing, start_gcode):
-    """Lignes de début de job : homing ($H) et G-Code de début, s'ils sont
-    demandés."""
+    """Job start lines: homing ($H) and start G-Code, if requested."""
     lines = []
     if homing:
         lines.append("$H ; Homing initial")

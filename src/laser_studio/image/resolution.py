@@ -1,8 +1,8 @@
-"""Résolution de gravure d'une image : lignes/mm, DPI, focale du laser, et
-qualité de l'écart entre les lignes par rapport à la taille du spot. Sans Qt.
+"""Engraving resolution of an image: lines/mm, DPI, laser focal, and quality of the line spacing relative to the spot
+size. Without Qt.
 
-    lmm = dpi_to_lmm(254)                  # 10 lignes/mm
-    quality = resolution_quality(0.1, 15)  # écart de 0,067 mm pour un spot de 0,1 mm : trop fin
+    lmm = dpi_to_lmm(254)                  # 10 lines/mm
+    quality = resolution_quality(0.1, 15)  # spacing of 0.067 mm for a 0.1 mm spot: too fine
 """
 
 MM_PER_INCH = 25.4
@@ -10,25 +10,26 @@ DEFAULT_FOCAL_MM = 0.1
 
 
 def dpi_to_lmm(dpi):
-    """1 pouce = 25,4 mm : lignes/mm = DPI / 25,4."""
+    """1 inch = 25.4 mm: lines/mm = DPI / 25.4."""
     return dpi / MM_PER_INCH
 
 
 def lmm_to_dpi(lmm):
-    """Lignes par millimètre converties en points par pouce."""
+    """Lines per millimetre converted to dots per inch."""
     return lmm * MM_PER_INCH
 
 
 def focal_to_lmm(focal_mm):
-    """Lignes/mm calées sur la taille du spot (une ligne par largeur de
-    spot) ; un spot nul ou négatif compte pour DEFAULT_FOCAL_MM."""
+    """Lines/mm matched to the spot size (one line per spot width); a zero or negative spot counts as
+    DEFAULT_FOCAL_MM.
+    """
     if focal_mm <= 0:
         focal_mm = DEFAULT_FOCAL_MM
     return 1.0 / focal_mm
 
 
 def clamp(value, minimum, maximum):
-    """`value` ramenée entre `minimum` et `maximum`."""
+    """`value` brought back between `minimum` and `maximum`."""
     return max(minimum, min(maximum, value))
 
 
@@ -37,10 +38,9 @@ WARN_BELOW_RATIO = 0.9
 
 
 def resolution_quality(focal_mm, lmm):
-    """Classement de l'écart entre lignes, en multiples de la focale (seuils
-    calés sur un tableau de référence à 5 zones) :
-    (écart en mm, rapport écart / focale, clé du texte, couleur), ou None si
-    la focale ou les lignes/mm ne sont pas positives."""
+    """Rating of the line spacing, in multiples of the focal (thresholds matched to a 5 zone reference table):
+    (spacing in mm, spacing / focal ratio, text key, color), or None if the focal or the lines/mm are not positive.
+    """
     if focal_mm <= 0 or lmm <= 0:
         return None
     spacing = 1.0 / lmm

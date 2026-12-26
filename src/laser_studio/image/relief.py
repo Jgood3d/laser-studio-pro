@@ -1,21 +1,20 @@
-"""Gravure en relief : de l'image à la carte des couches — sans Qt.
+"""Relief engraving: from the image to the layer map — without Qt.
 
-Un laser diode GRBL n'a pas d'axe Z motorisé : il ne règle pas la profondeur d'un point, il retire à chaque
-passage à peu près la même épaisseur de matière (qui dépend de la vitesse, de la puissance et de la matière).
-Le relief se fabrique donc comme une impression 3D à l'envers, par couches : l'image en niveaux de gris devient
-une carte de profondeur découpée en `levels` couches ; la passe numéro k grave tous les points dont la
-profondeur atteint au moins k couches. Un point de profondeur L est ainsi gravé L fois.
+A GRBL diode laser has no motorized Z axis: it does not set the depth of a point, it removes at each pass about the
+same thickness of material (which depends on speed, power and material). The relief is therefore made like 3D
+printing in reverse, by layers: the grayscale image becomes a depth map cut into `levels` layers; pass number k
+engraves all the points whose depth reaches at least k layers. A point of depth L is thus engraved L times.
 
-Ce module contient la partie « pure » (testable sans interface) :
+This module holds the "pure" part (testable without interface):
 
-* `resample` : image mise à la taille de gravure (une valeur par ligne et par colonne de gravure) ;
-* `to_levels` : image en niveaux de gris -> carte des couches (0 = surface intacte) ;
-* `parse_depths`, `to_levels_measured` : carte des couches d'après les profondeurs mesurées sur la matrice ;
-* `subject_mask`, `fit_mask`, `silhouette_outline` : le sujet d'une image sur un fond lisse (ignorer le fond ; découpe
-  autour du relief) ;
-* `auto_points`, `stretch_levels` : point noir et point blanc (étirer le contraste de l'image) ;
-* `pass_mask` : tableau d'une passe, au format de gcode.raster.raster_image_gcode (0 = gravé, 255 = intact) ;
-* `staircase_levels` : escalier de test (matrice de test en relief).
+* `resample`: image scaled to the engraving size (one value per engraving line and column);
+* `to_levels`: grayscale image -> layer map (0 = intact surface);
+* `parse_depths`, `to_levels_measured`: layer map from the depths measured on the matrix;
+* `subject_mask`, `fit_mask`, `silhouette_outline`: the subject of an image on a smooth background (ignore the
+  background; cut around the relief);
+* `auto_points`, `stretch_levels`: black point and white point (stretch the contrast of the image);
+* `pass_mask`: array of one pass, in the format of gcode.raster.raster_image_gcode (0 = engraved, 255 = intact);
+* `staircase_levels`: test staircase (relief test matrix).
 """
 import math
 import re
@@ -33,9 +32,9 @@ MAX_PIXELS = 16_000_000
 
 
 def grid_size(w_mm, h_mm, lines_mm):
-    """(colonnes, lignes) de la grille de gravure d'une image de w_mm x h_mm à `lines_mm` lignes/mm : au moins
-    1 x 1. Lève ValueError si une dimension ou la résolution est nulle ou négative, ou si la grille dépasse
-    MAX_PIXELS."""
+    """(columns, lines) of the engraving grid of a w_mm x h_mm image at `lines_mm` lines/mm: at least 1 x 1. Raise
+    ValueError if a dimension or the resolution is zero or negative, or if the grid exceeds MAX_PIXELS.
+    """
     if w_mm <= 0 or h_mm <= 0 or lines_mm <= 0:
         raise ValueError("dimensions ou résolution invalides")
     cols, rows = max(1, int(round(w_mm * lines_mm))), max(1, int(round(h_mm * lines_mm)))
@@ -45,8 +44,9 @@ def grid_size(w_mm, h_mm, lines_mm):
 
 
 def resample(image, w_mm, h_mm, lines_mm):
-    """`image` (PIL, niveaux de gris) mise à la grille de gravure (grid_size) : une valeur par point gravé. La
-    réduction se fait avec un filtre de Lanczos, qui garde les détails sans créer de marches."""
+    """`image` (PIL, grayscale) scaled to the engraving grid (grid_size): one value per engraved point. Reduction is
+    done with a Lanczos filter, which keeps details without creating steps.
+    """
     cols, rows = grid_size(w_mm, h_mm, lines_mm)
     gray = image.convert("L")
     if gray.size == (cols, rows):
@@ -55,12 +55,13 @@ def resample(image, w_mm, h_mm, lines_mm):
 
 
 def to_levels(gray, levels, *, invert=False, gamma=1.0, smoothing_px=0.0):
-    """Carte des couches d'une image en niveaux de gris : tableau uint8 de 0 à `levels`.
+    """Layer map of a grayscale image: uint8 array from 0 to `levels`.
 
-    Par défaut le noir est le plus profond (comme pour une image gravée, où le laser brûle le noir) et le
-    blanc reste à la surface ; `invert` renverse (le blanc est le plus profond : carte de hauteur d'un creux,
-    d'un moule). `gamma` : courbe de profondeur (profondeur ** gamma) ; `smoothing_px` : flou gaussien (en
-    pixels de la grille de gravure) qui adoucit les marches entre couches."""
+    By default black is the deepest (as for an engraved image, where the laser burns black) and white stays at the
+    surface; `invert` reverses (white is the deepest: height map of a hollow, of a mould). `gamma`: depth curve
+    (depth ** gamma); `smoothing_px`: Gaussian blur (in pixels of the engraving grid) that softens the steps
+    between layers.
+    """
     levels = int(min(max(levels, LEVELS_RANGE[0]), LEVELS_RANGE[1]))
     image = gray if isinstance(gray, Image.Image) else Image.fromarray(np.asarray(gray, dtype=np.uint8), "L")
     image = image.convert("L")
@@ -73,10 +74,11 @@ def to_levels(gray, levels, *, invert=False, gamma=1.0, smoothing_px=0.0):
 
 
 def parse_depths(text):
-    """Profondeurs mesurées (mm) sur la matrice de test en relief : la bande de 1 passe, de 2 passes, etc. `text` :
-    nombres séparés par des espaces, des points-virgules ou des retours à la ligne (la virgule est une virgule
-    décimale : « 0,05 0,11 0,16 »). Renvoie la liste croissante, ou None si le texte est vide, illisible, décroissant,
-    de moins de LEVELS_RANGE[0] valeurs ou de plus de LEVELS_RANGE[1]."""
+    """Depths measured (mm) on the relief test matrix: the band of 1 pass, of 2 passes, etc. `text`: numbers separated
+    by spaces, semicolons or newlines (the comma is a decimal comma: "0,05 0,11 0,16"). Return the increasing list,
+    or None if the text is empty, unreadable, decreasing, has fewer than LEVELS_RANGE[0] values or more than
+    LEVELS_RANGE[1].
+    """
     parts = [part for part in re.split(r"[;\s]+", str(text or "").strip()) if part]
     try:
         depths = [float(part.replace(",", ".")) for part in parts]
@@ -89,9 +91,10 @@ def parse_depths(text):
 
 
 def to_levels_measured(gray, depths, *, invert=False, smoothing_px=0.0):
-    """Comme to_levels, mais la profondeur voulue (de 0 à la dernière mesure, noir = le plus profond) est
-    convertie en nombre de passes d'après les profondeurs réellement mesurées (parse_depths) : un relief linéaire
-    en millimètres, quelle que soit la façon dont le laser enlève la matière. Tableau uint8 de 0 à len(depths)."""
+    """Like to_levels, but the wanted depth (from 0 to the last measure, black = the deepest) is converted into a
+    number of passes from the depths really measured (parse_depths): a relief linear in millimetres, however the
+    laser removes material. uint8 array from 0 to len(depths).
+    """
     image = gray if isinstance(gray, Image.Image) else Image.fromarray(np.asarray(gray, dtype=np.uint8), "L")
     image = image.convert("L")
     if smoothing_px > 0:
@@ -110,11 +113,12 @@ SUBJECT_TEXTURE = 3.0
 
 
 def subject_mask(gray, tolerance=12):
-    """Masque (bool, True = le sujet) d'une image en niveaux de gris sur un fond lisse : le sujet est ce qui a du
-    détail (écart type local au-dessus de SUBJECT_TEXTURE) ou des bords, ce qui marche aussi quand le fond n'est pas
-    uni (noir dans les coins, dégradé gris ailleurs, comme sur une carte de profondeur). Le plus grand objet est
-    retenu, ses trous sont remplis. Un sujet sans bord net, plus de 98 % de l'image, ou une image sans détail se
-    départagent par l'écart (> `tolerance`) à la valeur médiane du pourtour. Même taille que `gray`."""
+    """Mask (bool, True = the subject) of a grayscale image on a smooth background: the subject is what has detail
+    (local standard deviation above SUBJECT_TEXTURE) or edges, which also works when the background is not uniform
+    (black in the corners, gray gradient elsewhere, as on a depth map). The largest object is retained, its holes
+    are filled. A subject without sharp edge, more than 98 % of the image, or an image without detail are decided
+    by the difference (> `tolerance`) with the median value of the border. Same size as `gray`.
+    """
     arr = np.asarray(gray.convert("L") if isinstance(gray, Image.Image) else gray, dtype=np.uint8)
     height, width = arr.shape
     scale = min(1.0, SUBJECT_MAX_SIDE / max(height, width))
@@ -140,7 +144,7 @@ def subject_mask(gray, tolerance=12):
 
 
 def _largest_filled(mask):
-    """Plus grand objet de `mask` (uint8, 0 ou 1), trous remplis ; tableau de zéros s'il n'y a rien."""
+    """Largest object of `mask` (uint8, 0 or 1), holes filled; array of zeros if there is nothing."""
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     filled = np.zeros_like(mask)
     if contours:
@@ -149,8 +153,9 @@ def _largest_filled(mask):
 
 
 def fit_mask(mask, size, margin_px=0):
-    """`mask` (bool) mis à la `size` (largeur, hauteur) de la carte de gravure, puis agrandi (ou réduit si négatif) de
-    `margin_px` points : le sujet et sa marge, True là où le relief doit être gravé."""
+    """`mask` (bool) brought to the `size` (width, height) of the engraving map, then enlarged (or reduced if
+    negative) by `margin_px` points: the subject and its margin, True where the relief must be engraved.
+    """
     width, height = size
     fitted = cv2.resize(mask.astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST)
     radius = int(round(abs(margin_px)))
@@ -161,8 +166,9 @@ def fit_mask(mask, size, margin_px=0):
 
 
 def auto_points(gray, mask=None, low=1.0, high=99.0):
-    """(point noir, point blanc) automatiques : les valeurs sous lesquelles se trouvent `low` % et `high` % des points
-    (de ceux de `mask` s'il est donné, sinon de toute l'image). Un écart d'au moins 8 niveaux est garanti."""
+    """Automatic (black point, white point): the values below which lie `low` % and `high` % of the points (of those
+    of `mask` if given, otherwise of the whole image). A difference of at least 8 levels is guaranteed.
+    """
     arr = np.asarray(gray.convert("L") if isinstance(gray, Image.Image) else gray, dtype=np.uint8)
     values = arr[mask] if mask is not None and mask.any() else arr.ravel()
     black = int(np.floor(np.percentile(values, low)))
@@ -173,8 +179,9 @@ def auto_points(gray, mask=None, low=1.0, high=99.0):
 
 
 def stretch_levels(gray, black, white):
-    """Image en niveaux de gris dont les valeurs ≤ `black` deviennent 0 (le plus profond), celles ≥ `white` 255 (la
-    surface), le reste étant étalé entre les deux. Image PIL « L »."""
+    """Grayscale image whose values ≤ `black` become 0 (the deepest), those ≥ `white` 255 (the surface), the rest
+    being spread between the two. PIL "L" image.
+    """
     image = gray.convert("L")
     if black <= 0 and white >= 255:
         return image
@@ -184,9 +191,10 @@ def stretch_levels(gray, black, white):
 
 
 def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, max_side_px=1600):
-    """Contour fermé (points en mm, origine bas-gauche du relief, Y vers le haut) du sujet de `gray` étiré sur
-    `width_mm` x `height_mm`, agrandi de `margin_mm`. Le plus grand objet est retenu ; le contour est simplifié
-    (écart de 0,05 mm au plus). None si l'image est unie (rien à entourer)."""
+    """Closed contour (points in mm, origin bottom left of the relief, Y upwards) of the subject of `gray` stretched
+    over `width_mm` x `height_mm`, enlarged by `margin_mm`. The largest object is retained; the contour is
+    simplified (deviation of 0.05 mm at most). None if the image is uniform (nothing to surround).
+    """
     image = gray.convert("L")
     scale = min(1.0, max_side_px / max(image.size))
     if scale < 1.0:
@@ -213,21 +221,24 @@ def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, m
 
 
 def max_level(level_map):
-    """Couche la plus profonde de `level_map` (0 : rien à graver). C'est le nombre de passes distinctes : les
-    couches plus profondes que cela n'ont aucun point."""
+    """Deepest layer of `level_map` (0: nothing to engrave). This is the number of distinct passes: layers deeper than
+    that have no point.
+    """
     return int(level_map.max()) if level_map.size else 0
 
 
 def pass_mask(level_map, number):
-    """Tableau de la passe `number` (1 = la plus large) au format de la gravure d'image : 0 pour les points
-    gravés (profondeur >= number), 255 pour les points laissés intacts."""
+    """Array of pass `number` (1 = the widest) in the image engraving format: 0 for engraved points (depth >= number),
+    255 for points left intact.
+    """
     return np.where(level_map >= number, 0, 255).astype(np.uint8)
 
 
 def staircase_levels(cols, rows, steps):
-    """Escalier de test : `rows` x `cols` points, découpés en `steps` bandes verticales de même largeur dont la
-    couche vaut 1, 2, ... steps de gauche à droite. Gravé passe après passe (pass_mask), la bande k est gravée k
-    fois : on lit sur la matière la profondeur obtenue après 1, 2, ... steps passages."""
+    """Test staircase: `rows` x `cols` points, cut into `steps` vertical bands of the same width whose layer is 1, 2,
+    ... steps from left to right. Engraved pass after pass (pass_mask), band k is engraved k times: the depth
+    obtained after 1, 2, ... steps passes can be read on the material.
+    """
     steps = max(1, int(steps))
     cols, rows = max(1, int(cols)), max(1, int(rows))
     band = np.minimum(steps, (np.arange(cols) * steps) // cols + 1).astype(np.uint8)
@@ -235,8 +246,9 @@ def staircase_levels(cols, rows, steps):
 
 
 def depth_preview(level_map, levels):
-    """Image en niveaux de gris (PIL) de la carte des couches, pour l'aperçu : clair = surface, sombre =
-    profond, avec toute la plage de gris utilisée pour que chaque couche se distingue."""
+    """Grayscale image (PIL) of the layer map, for the preview: light = surface, dark = deep, with the whole gray
+    range used so that each layer stands out.
+    """
     levels = max(1, int(levels))
     shade = 255 - np.rint(level_map.astype(np.float64) * 255.0 / levels)
     return Image.fromarray(shade.astype(np.uint8), "L")

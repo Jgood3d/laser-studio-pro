@@ -1,13 +1,13 @@
-"""Envoi d'un G-Code à GRBL, partie sans Qt ni port série : quelles lignes envoyer, combien GRBL peut en
-recevoir d'un coup, et ce que veut dire chacune de ses réponses.
+"""Sending a G-Code to GRBL, the part without Qt or serial port: which lines to send, how many GRBL can receive at
+once, and what each of its replies means.
 
-GRBL reçoit les lignes dans un tampon de 127 octets et répond « ok » pour chaque ligne acceptée (ou
-« error:N »). Le protocole « character counting » consiste à envoyer des lignes tant que leur total
-(octets envoyés et pas encore acquittés) tient dans ce tampon, puis à attendre les « ok ».
-controllers/workers.GCodeStreamerThread fait les lectures et écritures sur le port, au rythme voulu ;
-ce module lui dit quoi envoyer et comment lire les réponses. Testable sans machine.
+GRBL receives the lines in a 127 byte buffer and replies "ok" for each accepted line (or "error:N"). The "character
+counting" protocol consists in sending lines as long as their total (bytes sent and not yet acknowledged) fits in
+that buffer, then waiting for the "ok". controllers/workers.GCodeStreamerThread does the reads and writes on the
+port, at the required pace; this module tells it what to send and how to read the replies. Testable without a
+machine.
 
-    stream = CharacterCountingStream(gcode_lines(texte))
+    stream = CharacterCountingStream(gcode_lines(text))
     while (data := stream.next_to_send()) is not None:
         port.write(data)
         stream.mark_sent()
@@ -34,30 +34,33 @@ OTHER = "other"      # message d'information (« [MSG:…] », bannière…)
 
 
 def gcode_lines(gcode_text):
-    """Lignes de la console à envoyer à GRBL. La console mélange le G-Code et les messages de
-    l'application (« Connecté à … », « >>> Mode laser GRBL … ») : GRBL refuserait ceux-ci (error:1)
-    et l'envoi s'arrêterait, ils sont donc écartés comme les commentaires « ; »."""
+    """Console lines to send to GRBL. The console mixes the G-Code and the application messages ("Connecté à …"
+    (connected to), ">>> Mode laser GRBL …" (GRBL laser mode)): GRBL would refuse those (error:1) and sending would
+    stop, so they are discarded like ";" comments.
+    """
     lines = (line.strip() for line in gcode_text.split('\n'))
     return [line for line in lines if is_sent_line(line)]
 
 
 def is_sent_line(line):
-    """La ligne (déjà sans espaces autour) part-elle au graveur ? L'aperçu 2D numérote ses traits avec la même
-    règle, pour que le suivi de la gravure tombe sur les lignes que GRBL a acquittées."""
+    """Is the line (already stripped) sent to the engraver? The 2D preview numbers its strokes with the same rule, so
+    that engraving tracking lands on the lines GRBL has acknowledged.
+    """
     return bool(line) and not line.startswith(';') and _GRBL_LINE_RE.match(line) is not None
 
 
 def wire_bytes(line):
-    """Octets réellement envoyés pour `line` : « G1 X12.5 S300 ; OVERSCAN_END » part en « G1X12.5S300 ».
-    GRBL retire lui-même espaces et commentaires ; sur une image, la liaison série est souvent plus lente
-    que la gravure, chaque octet compte. Une ligne avec un commentaire entre parenthèses part telle quelle."""
+    """Bytes actually sent for `line`: "G1 X12.5 S300 ; OVERSCAN_END" goes out as "G1X12.5S300". GRBL removes spaces
+    and comments itself; on an image, the serial link is often slower than the engraving, every byte counts. A line
+    with a comment in parentheses goes out as is.
+    """
     if "(" not in line:
         line = line.split(";", 1)[0].replace(" ", "").replace("\t", "")
     return (line + "\n").encode("utf-8")
 
 
 def classify(response):
-    """Nature d'une réponse de GRBL (texte déjà décodé et nettoyé) : EMPTY, OK, ERROR, STATUS ou OTHER."""
+    """Nature of a GRBL reply (text already decoded and cleaned): EMPTY, OK, ERROR, STATUS or OTHER."""
     if not response:
         return EMPTY
     if response == 'ok':
@@ -70,8 +73,9 @@ def classify(response):
 
 
 class CharacterCountingStream:
-    """Suivi de l'envoi de `lines` : la prochaine ligne à envoyer si elle tient dans le tampon de GRBL, les
-    lignes envoyées en attente de leur « ok », le nombre de « ok » reçus."""
+    """Tracking of the sending of `lines`: the next line to send if it fits in GRBL's buffer, the sent lines waiting
+    for their "ok", the number of "ok" received.
+    """
 
     def __init__(self, lines, buffer_size=RX_BUFFER_SIZE):
         self.lines = list(lines)
@@ -83,32 +87,33 @@ class CharacterCountingStream:
 
     @property
     def total(self):
-        """Nombre de lignes à envoyer."""
+        """Number of lines to send."""
         return len(self.lines)
 
     @property
     def all_sent(self):
-        """Vrai si toutes les lignes sont parties (des « ok » peuvent encore manquer)."""
+        """True if all lines have gone out (some "ok" may still be missing)."""
         return self.next_index >= len(self.lines)
 
     @property
     def pending(self):
-        """Nombre de lignes envoyées en attente d'un « ok »."""
+        """Number of sent lines waiting for an "ok"."""
         return len(self._pending)
 
     @property
     def occupancy(self):
-        """Octets envoyés et pas encore acquittés (place prise dans le tampon de GRBL)."""
+        """Bytes sent and not yet acknowledged (room taken in GRBL's buffer)."""
         return self._occupancy
 
     @property
     def first_pending(self):
-        """Plus ancienne ligne en attente d'un « ok » (celle que vise la prochaine réponse), ou None."""
+        """Oldest line waiting for an "ok" (the one the next reply is about), or None."""
         return self._pending[0][0] if self._pending else None
 
     def next_to_send(self):
-        """Octets de la prochaine ligne (avec son saut de ligne) si elle tient dans le tampon, sinon None.
-        Le tampon est toujours accepté vide : une ligne trop longue part seule."""
+        """Bytes of the next line (with its newline) if it fits in the buffer, otherwise None. An empty buffer always
+        accepts: a line that is too long goes alone.
+        """
         if self.all_sent:
             return None
         data = wire_bytes(self.lines[self.next_index])
@@ -117,7 +122,7 @@ class CharacterCountingStream:
         return data
 
     def mark_sent(self):
-        """La ligne rendue par next_to_send vient d'être écrite sur le port."""
+        """The line returned by next_to_send has just been written to the port."""
         line = self.lines[self.next_index]
         size = len(wire_bytes(line))
         self._pending.append((line, size))
@@ -126,8 +131,9 @@ class CharacterCountingStream:
         return line
 
     def acknowledge(self):
-        """Un « ok » reçu : libère la plus ancienne ligne en attente. Renvoie False s'il n'y en avait aucune
-        (« ok » inattendu, par exemple la réponse à une commande envoyée avant le job)."""
+        """An "ok" was received: frees the oldest pending line. Return False if there was none (unexpected "ok", for
+        instance the reply to a command sent before the job).
+        """
         if not self._pending:
             return False
         _line, size = self._pending.popleft()
@@ -148,7 +154,7 @@ ON_SEGMENT_MM = 0.05
 
 
 class _GcodeState:
-    """État du G-Code au fil des lignes : unités, mode absolu, déplacement, laser, vitesse, puissance, position."""
+    """State of the G-Code along the lines: units, absolute mode, motion, laser, speed, power, position."""
 
     def __init__(self):
         self.units, self.absolute, self.motion, self.laser = "G21", True, 0, "M5"
@@ -161,7 +167,7 @@ class _GcodeState:
         return state
 
     def apply(self, line):
-        """Avance l'état d'une ligne envoyée ; True si elle déplace la tête en X ou Y."""
+        """Advance the state by one sent line; True if it moves the head in X or Y."""
         if line.startswith("$"):
             return False
         words = [(letter.upper(), float(value)) for letter, value in _WORD_RE.findall(re.sub(r"\(.*?\)", "", line))]
@@ -196,21 +202,22 @@ def _on_segment(point, a, b, tolerance=ON_SEGMENT_MM):
 
 
 def resume_gcode(gcode_text, acked, planner_blocks=PLANNER_BLOCKS, head=None):
-    """Reprise d'un job arrêté (alarme, arrêt, coupure) après `acked` lignes acquittées : (texte à envoyer,
-    numéro de la ligne de reprise à partir de 1, nombre de lignes du job), ou None s'il ne reste rien.
+    """Resume of a stopped job (alarm, stop, disconnection) after `acked` acknowledged lines: (text to send, number of
+    the resume line starting at 1, number of lines of the job), or None if nothing is left.
 
-    `head` : position (x, y) de la tête à l'arrêt, telle que GRBL l'a rapportée. Parmi les lignes que GRBL
-    pouvait avoir en mémoire, la reprise part de celle dont le trait passe par ce point (la première, s'il y
-    en a plusieurs) et la tête y revient : seul le reste du trait est gravé. Sans position (None ou NaN),
-    ou si elle n'est sur aucun de ces traits (décalage d'origine G92, mode relatif), la reprise repart
-    `planner_blocks` lignes avant la dernière acquittée : quelques traits sont regravés plutôt qu'un trou laissé.
+    `head`: (x, y) position of the head when stopped, as reported by GRBL. Among the lines GRBL could have in
+    memory, the resume starts from the one whose stroke goes through this point (the first one, if there are
+    several) and the head goes back there: only the rest of the stroke is engraved. Without a position (None or
+    NaN), or if it is on none of these strokes (G92 origin offset, relative mode), the resume restarts
+    `planner_blocks` lines before the last acknowledged one: a few strokes are engraved again rather than leaving a
+    gap.
 
-    Le texte commence par l'état du G-Code au point de reprise : unités, mode absolu ou relatif, laser éteint
-    pendant le retour en G0, puis commande laser, puissance, mode de déplacement et vitesse ; suivent les
-    lignes restantes.
+    The text starts with the G-Code state at the resume point: units, absolute or relative mode, laser off during
+    the G0 return, then laser command, power, motion mode and speed; the remaining lines follow.
 
-    shortcut: G92 (décalage d'origine) et arcs G2 / G3 modaux (sans mot G sur la ligne reprise) ne sont pas
-    restitués ; le G-Code généré ici n'en contient pas, à traiter si un fichier importé en a besoin."""
+    shortcut: G92 (origin offset) and modal G2 / G3 arcs (without a G word on the resumed line) are not restored;
+    the G-Code generated here contains none, to be handled if an imported file needs it.
+    """
     lines = gcode_lines(gcode_text)
     start = max(0, acked - planner_blocks)
     if start >= len(lines):

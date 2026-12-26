@@ -1,15 +1,12 @@
-"""Textes de l'interface, dans chaque langue (dictionnaire TRANSLATIONS).
+"""Interface texts, in each language (TRANSLATIONS dictionary).
 
-Les textes sont rangés par zone dans i18n/texts/ (un dictionnaire TEXTS par
-module : app, vector, plate3d, generators, camera, image, machine,
-macros, materials, relief). Pour ajouter un texte : une clé dans le module de sa zone, et sa
-traduction dans chaque langue de SUPPORTED_LANGUAGES (le français au minimum).
-Une clé définie dans deux modules arrête le chargement (ImportError).
+The texts are sorted by area in i18n/texts/ (one TEXTS dictionary per module: app, vector, plate3d, generators,
+camera, image, machine, macros, materials, relief). To add a text: a key in the module of its area, and its
+translation in each language of SUPPORTED_LANGUAGES (French at least). A key defined in two modules stops the
+loading (ImportError).
 
-Note sur la qualité des traductions : le français et l'anglais sont
-soigneusement relus. L'allemand et l'espagnol sont une première passe
-raisonnable mais n'ont pas été relus par une personne native — une
-relecture est bienvenue avant de les considérer définitifs.
+Note on translation quality: French and English are carefully proofread. German and Spanish are a reasonable first
+pass but have not been proofread by a native speaker — a review is welcome before considering them final.
 """
 from laser_studio.i18n.texts import app
 from laser_studio.i18n.texts import camera
@@ -47,8 +44,9 @@ TRANSLATIONS = _merge(TEXT_MODULES)
 
 
 def add_texts(texts, source):
-    """Ajoute les traductions d'un plugin (`source` : son nom, pour le message), toutes ou aucune : une clé
-    déjà définie lève ValueError et rien n'est ajouté. tr() les trouve dès leur ajout."""
+    """Add the translations of a plugin (`source`: its name, for the message), all or nothing: an already defined key
+    raises ValueError and nothing is added. tr() finds them as soon as they are added.
+    """
     taken = sorted(set(texts) & set(TRANSLATIONS))
     if taken:
         raise ValueError(f"clés de traduction déjà définies : {', '.join(taken)} ({source})")
