@@ -4,9 +4,9 @@ again to the layers model (models/layers.py).
 
 from laser_studio.models.layers import validated_settings
 
-# Réglages repris d'un profil machine quand on CHANGE de machine en cours de
-# session (le nom, la couleur et l'identité des calques ne bougent pas : les
-# objets du canevas y sont rattachés par identifiant), avec leur type.
+# Settings taken from a machine profile when the machine is CHANGED during
+# a session (the name, color and identity of layers do not move: the
+# canvas objects are attached to them by identifier), with their type.
 LAYER_SETTING_CASTS = (
     ("mode", str),
     ("power", float),

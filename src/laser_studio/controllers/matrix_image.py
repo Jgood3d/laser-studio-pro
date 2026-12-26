@@ -5,8 +5,8 @@ from PIL import Image
 from laser_studio.i18n import tr
 from laser_studio.image import matrix as matrix_image
 
-# Résolutions d'image plausibles, en DPI : en dehors, la taille réelle de
-# l'image n'est pas déduite de sa résolution.
+# Plausible image resolutions, in DPI: outside them, the real size of
+# the image is not deduced from its resolution.
 PLAUSIBLE_DPI = (20.0, 2400.0)
 
 
@@ -25,8 +25,8 @@ class MatrixImageController:
 
     def __init__(self, page, loaded_image, image_settings, dialogs=None):
         self._page = page
-        # Boîtes de dialogue (UserDialogs) : centrées sur la page de la matrice
-        # par défaut, ou un objet qui répond à la place de l'utilisateur.
+        # Dialogs (UserDialogs): centered on the matrix page
+        # by default, or an object that answers in place of the user.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(page)
@@ -112,7 +112,7 @@ class MatrixImageController:
         Returns:
             The tile with `arr`, `w_mm`, `h_mm` and `grayscale`, or None.
         """
-        # Import tardif : controllers/workers dépend de Qt et de numba.
+        # Late import: controllers/workers depends on Qt and numba.
         from laser_studio.controllers.workers import ImageProcessingWorker
 
         page = self._page
@@ -137,21 +137,21 @@ class MatrixImageController:
             "h_mm": h_mm,
             "lmm": lines_mm,
             **self._image_settings(),
-            # Ni miroir ni effet BD : la case de la matrice montre l'image elle-même.
+            # No mirror nor cartoon effect: the matrix cell shows the image itself.
             "mirror_h": False,
             "mirror_v": False,
             "cartoon_r": 0,
         }
-        # Négatif propre à la matrice (case dans le cadre « Test à partir
-        # d'une image »), prioritaire sur celui de l'image du canevas.
-        # hasattr : fakes de tests / anciennes pages sans la méthode gardent
-        # le négatif des réglages image.
+        # Negative specific to the matrix (checkbox in the "Test à partir
+        # d'une image" (test from an image) frame), takes priority over that of the canvas image.
+        # hasattr: test fakes / old pages without the method keep
+        # the negative of the image settings.
         if hasattr(page, "image_test_invert"):
             params["invert"] = page.image_test_invert()
         result = {}
         worker = ImageProcessingWorker(src.crop(box), params)
         worker.finished.connect(lambda arr, _img: result.update(arr=arr))
-        # Appel direct (et non start()) : synchrone, résultat prêt au retour.
+        # Direct call (and not start()): synchronous, result ready on return.
         worker.run()
         if "arr" not in result:
             self._dialogs.warning(tr("ui.mat_image_group"), tr("ui.mat_tile_too_small"))

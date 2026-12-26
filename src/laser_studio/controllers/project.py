@@ -19,14 +19,14 @@ from laser_studio.core.debug_log import get_logger
 log = get_logger()
 
 AUTOSAVE_FILENAME = "laser_studio_pro_autosave.json"
-# Extension des projets Laser Studio Pro ; le contenu reste du JSON, et un ancien projet .json s'ouvre toujours.
+# Extension of Laser Studio Pro projects; the content stays JSON, and an old .json project still opens.
 PROJECT_EXTENSION = ".lsp"
-# Projets récents gardés dans le menu Fichier.
-# Image d'un projet : 89 Mpx (Image.MAX_IMAGE_PIXELS de PIL), soit 400 x 400 mm à 23 lignes/mm.
+# Recent projects kept in the File menu.
+# Image of a project: 89 Mpx (PIL's Image.MAX_IMAGE_PIXELS), that is 400 x 400 mm at 23 lines/mm.
 MAX_PROJECT_IMAGE_PIXELS = 89_478_485
 MAX_RECENT_PROJECTS = 10
-# Projet sans fichier : seul ce qui n'est gardé nulle part ailleurs compte comme du travail à enregistrer (la machine,
-# ses calques et ses matériaux sont mémorisés avec son profil).
+# Project without file: only what is kept nowhere else counts as work to save (the machine,
+# its layers and materials are memorized with its profile).
 UNSAVED_WORK_KEYS = ("vector_objects", "vector_guides", "vector_parameters", "relief", "raw_image_b64")
 
 
@@ -56,8 +56,8 @@ class ProjectController:
         self, parent, capture, restore, show_recent_projects, log_to_console, dialogs=None,
         show_name=lambda name, path: None, clear=lambda: None, finish_edits=lambda: None,
     ):
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)
@@ -69,9 +69,9 @@ class ProjectController:
         self._show_name = show_name
         self._clear = clear
         self._finish_edits = finish_edits
-        self.name = ""             # nom du projet, enregistré avec lui ; proposé comme nom de fichier
-        self.path = ""             # fichier où il a été enregistré ou d'où il a été ouvert
-        # Empreinte du dernier contenu enregistré, ouvert ou neuf ; None : inconnue, donc modifié (récupération).
+        self.name = ""             # project name, saved with it; offered as file name
+        self.path = ""             # file where it was saved or opened from
+        # Fingerprint of the last content saved, opened or new; None: unknown, hence modified (recovery).
         self._saved = None
 
     def set_name(self, name):
@@ -142,7 +142,7 @@ class ProjectController:
             raise ValueError(tr("project.image_too_large").format(width=image.width, height=image.height))
         return image.convert("L")
 
-    # -- modifié ou non
+    # -- modified or not
 
     @staticmethod
     def _fingerprint(data):
@@ -202,7 +202,7 @@ class ProjectController:
         self.mark_saved()
         return True
 
-    # -- enregistrer, ouvrir
+    # -- save, open
 
     def save(self):
         """Ctrl+S: save the project without question, in the folder of its file, under the name entered at the top
@@ -219,7 +219,7 @@ class ProjectController:
         if os.path.normcase(os.path.abspath(path)) != os.path.normcase(os.path.abspath(self.path)) \
                 and os.path.exists(path) and not self._dialogs.confirm_default_no(
                     tr("project.save_title"), tr("project.overwrite").format(name=os.path.basename(path))):
-            return False                       # nouveau nom déjà pris par un autre projet : pas sans accord
+            return False                       # new name already taken by another project: not without consent
         return self._write(path)
 
     def save_as(self):
@@ -229,7 +229,7 @@ class ProjectController:
         Returns:
             True if saved.
         """
-        if self.path:     # le nom saisi, dans le dossier du projet (un ancien .json : en .lsp, à côté)
+        if self.path:     # the typed name, in the project folder (an old .json: as .lsp, beside)
             default = os.path.join(os.path.dirname(self.path), (self.name or os.path.splitext(
                 os.path.basename(self.path))[0]) + PROJECT_EXTENSION)
         else:
@@ -237,9 +237,9 @@ class ProjectController:
         path = self._dialogs.save_file(tr("project.save_title"), default, tr("project.save_filter"))
         if not path:
             return False
-        if not os.path.splitext(path)[1]:     # nom tapé sans extension : certaines boîtes ne l'ajoutent pas
+        if not os.path.splitext(path)[1]:     # name typed without extension: some dialogs do not add it
             path += PROJECT_EXTENSION
-            # La boîte n'a pas pu demander pour ce nom-là : un projet du même nom ne s'écrase pas sans accord.
+            # The dialog could not ask for this name: a project of the same name is not overwritten without consent.
             if os.path.exists(path) and not self._dialogs.confirm_default_no(
                     tr("project.save_title"), tr("project.overwrite").format(name=os.path.basename(path))):
                 return False
@@ -250,7 +250,7 @@ class ProjectController:
             data = self.data()
             atomic_write_json(path, data, indent=4)
             self._set_file(path, self.name)
-            self.mark_saved({**data, "project_name": self.name})      # sans nom : celui du fichier, à l'instant
+            self.mark_saved({**data, "project_name": self.name})      # without name: that of the file, just now
             self._add_to_recent_projects(path)
             self.discard_autosave()
             self._dialogs.notify(tr("project.save_success"))
@@ -296,7 +296,7 @@ class ProjectController:
             return False
         return True
 
-    # -- projets récents
+    # -- recent projects
 
     @staticmethod
     def _recent_projects():
@@ -316,7 +316,7 @@ class ProjectController:
             [path for path in self._recent_projects() if os.path.exists(path)]
         )
 
-    # -- sauvegarde automatique
+    # -- autosave
 
     def autosave(self):
         """Silent save of the current state, called periodically. Must never interrupt the user: an error here is
@@ -325,16 +325,16 @@ class ProjectController:
         try:
             path = os.path.join(get_autosave_dir(), AUTOSAVE_FILENAME)
             writer = get_background_writer()
-            # Une erreur de la sauvegarde précédente (disque plein...) est
-            # signalée UNE fois dans la console, au lieu d'être ignorée.
+            # An error of the previous save (disk full...) is
+            # reported ONCE in the console, instead of being ignored.
             error = writer.pop_error(path)
             if error is not None:
                 self._log_to_console(
                     tr("project.autosave_failed").format(error=error)
                 )
-            # Ici, seulement la collecte de l'état (rapide) et une copie de
-            # l'image (quelques ms) ; les nœuds des tracés, l'encodage PNG /
-            # base64, le JSON et l'écriture se font dans le thread d'écriture.
+            # Here, only the collection of the state (fast) and a copy of
+            # the image (a few ms); path nodes, PNG / base64
+            # encoding, JSON and writing happen in the writer thread.
             data, image = self._capture(deferred=True)
             data["project_name"] = self.name
             data["raw_image_b64"] = None
@@ -353,8 +353,8 @@ class ProjectController:
         """Forget the automatic save (project saved, or deliberate closing without saving)."""
         try:
             path = os.path.join(get_autosave_dir(), AUTOSAVE_FILENAME)
-            # Annule aussi une écriture en cours, pour qu'elle ne recrée pas
-            # le fichier juste après un enregistrement.
+            # Also cancels a write in progress, so that it does not recreate
+            # the file right after a save.
             get_background_writer().discard(path)
         except Exception:
             log.warning("Sauvegarde automatique non oubliée", exc_info=True)
@@ -371,9 +371,9 @@ class ProjectController:
             self.discard_autosave()
             return
         if not self.confirm_leave() or not self._load(path):
-            return                     # récupération ratée : la sauvegarde reste pour un nouvel essai
-        # Récupéré, mais pas encore enregistré : modifié, sans fichier ni le nom de la sauvegarde automatique, qui
-        # reste jusqu'à l'enregistrement ou la fermeture (un second plantage perdrait tout).
+            return                     # failed recovery: the save remains for another try
+        # Recovered, but not saved yet: modified, without file nor the autosave name, which
+        # stays until saving or closing (a second crash would lose everything).
         autosave_name = os.path.splitext(AUTOSAVE_FILENAME)[0]
         self._set_file("", "" if self.name == autosave_name else self.name)
         self._saved = None

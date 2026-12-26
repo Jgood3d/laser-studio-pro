@@ -55,10 +55,10 @@ class LaunchController(QObject):
         self._is_empty = is_empty
         self.framed = False
         self.computing = False
-        # « Passer l'origine » : vaut jusqu'à la déconnexion, une alarme ou une perte de position ; jamais enregistré.
+        # "Passer l'origine" (skip homing): holds until disconnection, an alarm or a loss of position; never saved.
         self.homing_skipped = False
-        # « Abandonner la reprise » : le bloc ne propose plus le job interrompu (F8 le peut encore), jusqu'à la
-        # prochaine interruption. Le point de reprise lui-même n'est pas oublié : rien ne permet de l'oublier.
+        # "Abandonner la reprise" (drop the resume): the job is no longer offered in the block (F8 still can), until the
+        # next interruption. The resume point itself is not forgotten: nothing allows forgetting it.
         self.resume_declined = False
         self._step = None
         self._pending = False
@@ -73,7 +73,7 @@ class LaunchController(QObject):
             signal.connect(self.forget_homing_skip)
         engraver.resume_available.connect(self._resume_available)
         job.gcode_stale_changed.connect(lambda stale: self.forget_framing() if stale else self.refresh())
-        # L'état GRBL (pause, homing fait) arrive avec chaque réponse au sondage.
+        # The GRBL state (pause, homing done) arrives with each poll reply.
         for signal in (connection.state_changed, connection.status_updated):
             signal.connect(self.refresh)
         self.refresh()
@@ -88,8 +88,8 @@ class LaunchController(QObject):
         gcode = self._current_gcode()
         return ls.launch_step(
             connection.state,
-            # Reprise : l'origine ne se passe pas, la fin du job serait gravée décalée ; et dans le doute ($$ pas
-            # encore lu : None), elle est exigée.
+            # Resume: homing is not skipped, the end of the job would be engraved shifted; and when in doubt ($$ not
+            # read yet: None), it is required.
             homing_needed=self._homing_needed(),
             has_gcode=bool(gcode.strip()),
             stale=self.job.is_stale(gcode),
@@ -132,8 +132,8 @@ class LaunchController(QObject):
 
     def _resume_available(self, available):
         if available:
-            self.resume_declined = False                  # nouvelle interruption : de nouveau proposée
-            self.homing_skipped = False                   # origine passée avant l'incident : redemandée
+            self.resume_declined = False                  # new interruption: offered again
+            self.homing_skipped = False                   # homing skipped before the incident: asked again
         self.refresh()
 
     def refresh(self, *_args):
@@ -143,7 +143,7 @@ class LaunchController(QObject):
             _args: arguments of the signal, ignored.
         """
         if self.homing_skipped and self.connection.state == ms.ALARM:
-            self.homing_skipped = False                   # alarme : l'origine est de nouveau demandée
+            self.homing_skipped = False                   # alarm: homing is asked again
         step = self._compute_step()
         if step != self._step:
             self._step = step
@@ -237,7 +237,7 @@ class LaunchController(QObject):
         elif step == ls.PAUSE:
             engraver.pause()
         elif step in (ls.RESUME, ls.RESUME_JOB):
-            engraver.resume()                             # F8 : reprise après pause, ou du job interrompu
+            engraver.resume()                             # F8: resume after pause, or of the interrupted job
         elif step == ls.UNLOCK:
             engraver.unlock()
         self.refresh()

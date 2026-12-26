@@ -9,17 +9,17 @@ from laser_studio.gcode.preview import DEFAULT_PREVIEW_MATERIAL, PREVIEW_MATERIA
 from laser_studio.models.materials import MaterialsModel, material_label
 from laser_studio.i18n import tr
 
-# Réglages d'un calque qui dépendent du matériau (et non de la structure du
-# job : le mode, le nom et l'activation des calques ne changent pas avec la
-# matière).
+# Layer settings that depend on the material (and not on the job
+# structure: mode, name and activation of layers do not change with the
+# material).
 MATERIAL_LAYER_KEYS = ("power", "speed", "passes", "line_interval", "line_interval_linked")
 
-# Base de matériaux utilisée (1) au tout premier lancement de l'application,
-# avant tout profil machine, et (2) comme repli pour un ancien profil machine
-# enregistré avant l'ajout de la liaison materials_db <-> profil (voir
-# WindowState.apply_machine_profile). Une nouvelle machine créée après cet ajout
-# démarre avec une COPIE de cette base, qu'elle peut ensuite personnaliser
-# sans affecter les autres profils (voir WindowState.capture_machine_profile).
+# Material base used (1) at the very first launch of the application,
+# before any machine profile, and (2) as a fallback for an old machine profile
+# saved before the materials_db <-> profile link was added (see
+# WindowState.apply_machine_profile). A new machine created after that addition
+# starts with a COPY of this base, which it can then customize
+# without affecting the other profiles (see WindowState.capture_machine_profile).
 DEFAULT_MATERIALS_DB = {
     "Personnalisé": {
         "sp_e": 2000,
@@ -65,12 +65,12 @@ DEFAULT_MATERIALS_DB = {
     },
 }
 
-# Matériau qu'on ne peut pas supprimer.
+# Material that cannot be deleted.
 DEFAULT_MATERIAL = "Personnalisé"
 
-# Aspect des profils fournis : leur matière d'aperçu (gcode/preview.PREVIEW_MATERIALS), qui est aussi le préréglage
-# proposé aux images jamais retouchées (models/image_materials.BUILTIN). Par le nom : les bases déjà copiées dans
-# les profils machine n'ont pas de clé d'aspect. Acrylique : le noir, le seul qu'un laser à diode grave.
+# Look of the supplied profiles: their preview material (gcode/preview.PREVIEW_MATERIALS), which is also the preset
+# offered to never retouched images (models/image_materials.BUILTIN). By name: the bases already copied into
+# machine profiles have no look key. Acrylic: black, the only one a diode laser engraves.
 PROFILE_PREVIEW = {
     "Personnalisé": "light",
     "Contreplaqué 3mm": "wood",
@@ -79,8 +79,8 @@ PROFILE_PREVIEW = {
     "Ardoise / Carrelage": "slate",
     "Cuir 2mm": "leather",
 }
-# Couleurs d'aperçu choisies pour un profil (« #rrggbb », à sa création ou par « Couleurs… », profils fournis compris) :
-# la matière, et ce qu'elle devient une fois brûlée.
+# Preview colors chosen for a profile ("#rrggbb", at its creation or through "Couleurs…" (colors), supplied included):
+# the material, and what it becomes once burnt.
 LOOK_KEYS = ("material_color", "burn_color")
 
 
@@ -155,7 +155,7 @@ def _base_entry(role, power=None, speed=None, passes=None):
     return {"role": role,
             "power": float(d_power if power is None else power),
             "speed": int(d_speed if speed is None else speed),
-            "passes": max(1, p),  # 0 passe = aucune géométrie générée
+            "passes": max(1, p),  # 0 passes = no geometry generated
             "line_interval": d_interval}
 
 
@@ -177,7 +177,7 @@ def _material_has_meaningful_cut(material):
     """
     if not material:
         return False
-    # Clés plates prioritaires (même si "layers" est déjà présent).
+    # Flat keys take priority (even if "layers" is already present).
     if "pass_c" in material or "sp_c" in material or "pw_c" in material:
         return int(material.get("pass_c", 0) or 0) > 0
     if "layers" in material:
@@ -215,15 +215,15 @@ def complete_material(material):
         if role == "engrave" and "sp_e" in material and "pw_e" in material:
             entry = _base_entry(role, material["pw_e"], material["sp_e"])
         elif role == "cut":
-            # pass_c == 0 (Ardoise, etc.) ou absence de clés cut → défauts
-            # sensés plutôt que des zéros inutilisables.
+            # pass_c == 0 (Slate, etc.) or missing cut keys → sensible
+            # defaults rather than unusable zeros.
             if _material_has_meaningful_cut(material):
                 passes = max(1, int(material.get("pass_c", 0) or 0))
                 entry = _base_entry(
                     role, material.get("pw_c"), material.get("sp_c"), passes
                 )
             else:
-                # Pas de découpe configurée : réglage de découpe par défaut (BASE_LAYER_DEFAULTS).
+                # No cutting configured: default cutting setting (BASE_LAYER_DEFAULTS).
                 entry = _base_entry(role)
         else:
             entry = _base_entry(role)
@@ -255,8 +255,8 @@ def apply_material_to_layers(layer_manager, material):
     by_role = {d["role"]: d for d in entries if d.get("role")}
     by_id = {d.get("id"): d for d in entries if d.get("id")}
 
-    # Clés plates prioritaires pour les calques de base (évite d'appliquer
-    # par erreur les défauts mark 75/2000 à l'engrave).
+    # Flat keys take priority for the base layers (avoids applying
+    # by mistake the mark defaults 75/2000 to engrave).
     if "pw_e" in material and "sp_e" in material:
         by_role["engrave"] = {
             **(by_role.get("engrave") or {"role": "engrave"}),
@@ -277,8 +277,8 @@ def apply_material_to_layers(layer_manager, material):
         d = by_role.get(role) if role else by_id.get(layer.id)
         if d is None:
             continue
-        # Matériau sans découpe utile (Ardoise : 0 passe) : le calque de découpe garde ses réglages,
-        # au lieu d'être remis aux valeurs par défaut que complete_material a ajoutées à ce matériau.
+        # Material without useful cutting (Slate: 0 passes): the cutting layer keeps its settings,
+        # instead of being reset to the default values complete_material added to this material.
         if role == "cut" and not has_cut:
             continue
         layer_manager.update(layer.id, **settings_from({k: d[k] for k in MATERIAL_LAYER_KEYS if k in d}))
@@ -310,8 +310,8 @@ class MaterialsController:
     def __init__(
         self, parent, combo, materials, current_settings, apply_settings, dialogs=None
     ):
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)
@@ -359,7 +359,7 @@ class MaterialsController:
         """
         return image_preset(self.model.current, self.model.current_material())
 
-    # -- modèle -> liste déroulante
+    # -- model -> drop-down list
 
     def _fill_combo(self, block_signals=True):
         if block_signals:
@@ -391,7 +391,7 @@ class MaterialsController:
             self._combo.setCurrentIndex(self._combo.findData(name))
             self._combo.blockSignals(False)
 
-    # -- actions de la page
+    # -- page actions
 
     def apply_selected(self, *_args):
         """Apply the settings of the material chosen in the list.
