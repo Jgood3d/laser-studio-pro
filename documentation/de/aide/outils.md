@@ -58,14 +58,8 @@ ihr Menü **Mehr**) oder die Suche **F3**.
 
 ### In Serie duplizieren
 
-Vervielfältigt die Auswahl in mehreren Exemplaren, in einem Raster angeordnet oder automatisch
-verschachtelt. Jedes Exemplar kann seinen eigenen Text erhalten: Geben Sie eine Liste von Namen ein, einen
-pro Zeile, und Sie erhalten einen Schlüsselanhänger pro Name. Ohne Liste wird ein Text, der `{n}` enthält,
-nummeriert: „Nr. {n}“ ergibt „Nr. 1“, „Nr. 2“… (`{n:03}`: 001, 002…).
-
-Das Kästchen **Teil für Teil gravieren und schneiden** lässt jedes Exemplar gravieren und dann schneiden,
-bevor es zum nächsten geht (siehe *Die Schneidreihenfolge* in
-[Wie Sie mit einem Vektorbild gravieren oder schneiden](graver-decouper-vectoriel.md)).
+Vervielfältigt die Auswahl in mehreren Exemplaren, im Raster oder automatisch angeordnet, jedes mit
+eigenem Text (Namensliste, CSV-Datei, Nummer): siehe [Eine Serie gravieren](serie-et-csv.md).
 
 ### Auto-Anordnung
 
@@ -76,15 +70,14 @@ den Abstand zwischen den Teilen und die erlaubten Drehungen ein.
 
 ### Platzierungsschablone
 
-Schneidet eine Platte mit einer Aussparung pro Objekt, in seiner Form und Größe, mit etwas Spiel. Legen Sie
-Ihre Schlüsselanhänger, Stifte oder Flaschenöffner hinein: Sie werden immer an derselben Stelle graviert.
-Die Aussparungen sind wie die Exemplare von *In Serie duplizieren* angeordnet, damit jede Gravur genau auf
-ihre Aussparung trifft.
+Schneidet eine Platte mit einer Tasche pro Objekt, um fertige Objekte immer an derselben Stelle zu
+gravieren: siehe [Platzierungsschablone](gabarit.md).
 
 ### Text entlang eines Objekts
 
-Wählen Sie einen Text und eine Form, dann lässt **Mehr › Text entlang der Kurve biegen** (oder F3) den Text
-dem Umriss der Form folgen, zum Beispiel einem Kreis.
+Wählen Sie einen Text und eine Form, dann **Pfade und Text › Text entlang der Kurve biegen** (oder F3):
+Der Text folgt dem Umriss der Form. Text auf einem Kreis und Medaillentext: siehe
+[Text entlang einer Kontur](texte-sur-un-contour.md).
 
 ## Bilder vorbereiten
 
@@ -121,40 +114,8 @@ Einstellungen.
 
 ### Kamera
 
-**Datei › Einstellungen › Kamera**: Eine Kamera über der Arbeitsfläche zeigt die Platte im Vektoreditor, um
-die Zeichnung genau auf dem Werkstück zu platzieren. Zwei Assistenten führen durch die Einstellungen:
-Kalibrierung des Objektivs (mit einem gedruckten Schachbrett), dann Ausrichtung auf die Arbeitsfläche (mit
-gravierten Markern).
-
-Die Kamera kann auch an einem **Laser Studio Compagnon** angeschlossen sein: Seine Kameras erscheinen in der
-Liste („Compagnon Werkstatt / Webcam“) und werden wie eine Webcam des Computers verwendet, Assistenten
-inbegriffen. Jedes Bild ist ein Foto, das der Compagnon im Moment der Anfrage aufnimmt.
-
-**Werkzeuge › Live-Kameraansicht…** öffnet das Bild der unter **Datei › Einstellungen › Kamera** gewählten
-Kamera in einem eigenen Fenster: Sie können es während der Gravur geöffnet lassen, auf einen zweiten
-Bildschirm legen und vergrößern. **Verzerrung korrigieren** wendet die Kalibrierung des Objektivs an
-(ausgegraut, solange das Objektiv nicht kalibriert ist). Unten die Bildgröße und die Anzahl der Bilder pro
-Sekunde (nur wenige mit einer Compagnon-Kamera). Die Kamera ist nur eingeschaltet, solange das Fenster offen
-ist.
-
-Die **Ausrichtung** nutzt 4 Marker (AprilTags von 40 mm) in den Ecken der Arbeitsfläche, auf ein Blatt
-gedruckt oder graviert. Ihre Ausrichtung spielt keine Rolle. Das Portal kann manche verdecken: Machen Sie 2
-oder 3 Aufnahmen und verschieben Sie es dazwischen, und der Assistent behält alle Marker, die er gesehen hat.
-Er nennt die Größe einer Zelle in Pixeln (6 px oder mehr für eine zuverlässige Erkennung). Geben Sie auch
-die **Höhe der Marker** an: 0, wenn sie auf ein flach auf der Arbeitsfläche liegendes Blatt gedruckt sind,
-die Materialstärke, wenn sie darauf graviert sind. Gedruckte Marker bleiben an ihrem Platz: Sie wiederholen
-die Ausrichtung nicht für jedes Werkstück.
-
-**Kamera-Hintergrund**: im Vektoreditor das Menü **Ansicht** oben rechts über der Arbeitsfläche:
-„Kamera-Hintergrund“ zeigt das Kamerabild unter dem Raster, und „Kamerabild aktualisieren“ nimmt es neu auf
-(nach dem Hinlegen oder Verschieben des Materials). Jedes Mal fragt das Programm nach der **Materialstärke**,
-von der Arbeitsfläche aus gemessen: Die Oberseite eines dicken Werkstücks wird höher als die Marker gesehen
-und erscheint zu den Bildrändern hin verschoben, und diese Korrektur bringt sie an ihren echten Platz zurück.
-Geben Sie 0 ein, wenn das Werkstück flach auf der Arbeitsfläche liegt.
-
-Diese beiden Höhen lassen sich auch unter **Datei › Einstellungen › Kamera** einstellen: „Höhe der Tags“
-(mit dem Ausrichtungsassistenten geteilt) und „Materialstärke“ (gespeichert und beim Aktualisieren des
-Kamerabilds verwendet).
+Eine Webcam über der Arbeitsfläche zeigt die Platte unter der Zeichnung des Vektoreditors, um die Arbeit
+genau auf dem Werkstück zu platzieren: siehe [Die Kamera](camera.md).
 
 ### Gravurverlauf
 
@@ -169,44 +130,8 @@ Geschwindigkeit und Leistung, Gesamtgröße und Maschineneinstellungen. Der Verl
 
 ### Makros
 
-Ein Makro sendet mit einem Klick ein paar Zeilen G-Code: den Kopf um 20 mm verschieben, zum Ursprung der
-Maschine zurückkehren, einen Pointer mit geringer Leistung einschalten… Seine Schaltflächen erscheinen unter
-den Job-Aktionen (Umriss, Ursprung, Wiederholen), neben den manuellen Bewegungen.
-
-**Datei › Einstellungen…**, Seite *Makros*, oder die Schaltfläche rechts neben den Job-Aktionen öffnet den
-Editor (**Speichern** übernimmt die Liste, **Änderungen verwerfen** kehrt zur gespeicherten Liste zurück):
-
-- **Hinzufügen**, **Duplizieren**, **Löschen**, **Nach oben**, **Nach unten**: die Liste der Makros, in der
-  Reihenfolge der Schaltflächen;
-- **Name** (der Text der Schaltfläche) und **Tooltip**;
-- **Vor dem Senden bestätigen lassen**;
-- **Maschinenprofile**: die Maschinen, bei denen das Makro erscheint. Kein Kästchen angehakt: alle
-  Maschinen;
-- **G-Code**: ein Befehl pro Zeile. Kommentare nach „;“ werden entfernt.
-
-Ein Makro wird nur gesendet, wenn der Lasergravierer verbunden ist, und nie, während ein Auftrag gesendet wird.
-Wenn es **den Laser einschaltet** (M3 oder M4 mit einer Leistung S über 0), ist es mit einem ⚠ markiert und
-es wird immer eine Bestätigung verlangt, mit **Nein** als Standard.
-
-Makros werden in der Datei `macros.yaml` im Datenordner von Laser Studio Pro gespeichert. **Exportieren…**
-und **Importieren…** erlauben, sie zu teilen. Die Datei lässt sich auch von Hand lesen und bearbeiten:
-
-```yaml
-macros:
-  - name: Verschieben +20 X +10 Y
-    tooltip: Verschiebt den Kopf, Laser aus
-    gcode: |
-      G91
-      G0 X20 Y10
-      G90
-  - name: Pointer 1 %
-    machines: [Atomstack A5]
-    gcode: |
-      M3 S10
-```
-
-> **Achtung**: Denken Sie in G91 (relative Bewegungen) daran, am Ende des Makros zu G90 zurückzukehren,
-> sonst würde der nächste Auftrag an der falschen Stelle beginnen.
+Ein Makro sendet mit einem Klick einige Zeilen G-Code, aus dem Rahmen **Aufträge** des
+Bereichs **Lasergravierer**: siehe [Makros](macros.md).
 
 ## Laser Studio Compagnon { #laser-studio-compagnon }
 
@@ -249,65 +174,8 @@ weiter, als wäre sie von hier gestartet worden (Pause, Stopp, Ende der Gravur).
 
 ### Mehrere Lasergravierer parallel
 
-Bei einem Compagnon-Lasergravierer öffnet **An den Laser senden** einen Verfolgungsreiter für diese Gravur, nach
-dem Lasergravierer benannt: 2D-Vorschau seines G-Codes mit dem Kopf und den schon gravierten Linien, Fortschritt
-und seine Schaltflächen **Pause** / **Fortsetzen**, **Stoppen** und **Not-Halt**. Der Bereich
-**Lasergravierer** wird sofort frei: Bereiten Sie den nächsten Auftrag vor, wählen Sie einen anderen Lasergravierer
-(desselben oder eines anderen Compagnon) und starten Sie ihn; jede Gravur hat ihren Reiter.
-
-Ein Lasergravierer, dessen Reiter offen ist, ist in der Portliste ausgegraut: Schließen Sie seinen Reiter (das
-Kreuz), um ihn wieder zu wählen. Das Schließen des Reiters einer unbeendeten Gravur verlangt eine Bestätigung
-und stoppt sie nicht: Sie läuft auf dem Compagnon weiter. Der **Not-Halt** der Kopfzeile (F9) stoppt alle
-laufenden Gravuren; der eines Reiters nur seine eigene. Ebenso gilt **Pause** / **Fortsetzen** der Kopfzeile
-für alle, die eines Reiters nur für seine eigene. Ein mit seinem Reiter beschäftigter Lasergravierer lässt sich
-nicht wieder mit dem Bereich verbinden.
-
-**Warteschlange starten (nacheinander)** (Reiter *Warteschlange* des unteren Bereichs) schickt die ganze
-Warteschlange in **einen einzigen** Gravurreiter, auf den Lasergravierer des Bereichs (USB oder Compagnon): Er
-zeigt den aktuellen Auftrag und seinen Platz in der Warteschlange („Job 2/5“), seinen Zustand und seinen
-Fortschritt. Jeder gut beendete Auftrag startet den nächsten; der erste, der scheitert (Stopp, Alarm,
-Stromausfall), stoppt die Warteschlange, und der Reiter zeigt, wo. Der Lasergravierer bleibt bis zum Ende der
-Warteschlange beschäftigt und in der Portliste ausgegraut. Ist sie beendet, leert sich die Warteschlange; bei
-einem Stopp bleibt sie im Reiter *Warteschlange*.
-
-Eine vor dem Ende gestoppte USB-Gravur (Stopp, Alarm, Stromausfall) wird aus ihrem Reiter fortgesetzt:
-**Von Gravieren aus fortsetzen** schließt den Reiter, gibt den Lasergravierer mit seinem Haltepunkt an den unteren
-Bereich zurück und öffnet **Gravieren**, wo der Block *Start* zu **Entsperren**, **Referenzfahrt** und dann
-**Auftrag fortsetzen** (F8) führt. Das Fortsetzen startet dann in einem neuen Gravurreiter: Seine Vorschau
-zeigt den ganzen Auftrag mit den schon gravierten Linien, und der Gravurverlauf vermerkt „fortgesetzt ab
-Zeile N“. Ein Fortsetzen lässt sich nur einmal starten. Der untere Bereich muss frei sein (trennen Sie
-zuerst einen anderen Lasergravierer), und nach einem Stromausfall müssen Sie warten, bis der Port wieder geöffnet
-ist.
-
-Eine **unterbrochene** Compagnon-Gravur (Not-Halt, Stromausfall, Fehler des Lasergravierers) wird genauso
-fortgesetzt: **Von Gravieren aus fortsetzen** schließt den Reiter, verbindet den unteren Bereich mit dieser
-Maschine und öffnet **Gravieren**. Eine abgebrochene Gravur lässt sich nicht fortsetzen. Allgemeiner bietet
-die Verbindung des Bereichs mit einer Compagnon-Maschine, deren letzte Gravur unterbrochen wurde, an, sie
-fortzusetzen: derselbe Block *Start*, dieselbe Bestätigung, dasselbe F8. Der Compagnon setzt die Gravur fort,
-und er verweigert:
-
-- ein Fortsetzen ohne neue Referenzfahrt, wenn die Position verloren war: Führen Sie **Referenzfahrt** aus und
-  setzen Sie dann fort. Nur eine Maschine, deren Einstellungen sagen, dass sie keine Referenzfahrt hat
-  ($22=0), setzt ohne sie fort, mit der üblichen Warnung; im Zweifel (unlesbare Einstellungen) ist die
-  Referenzfahrt Pflicht;
-- ein zweites Fortsetzen derselben Gravur, selbst wenn zwei Computer gleichzeitig klicken.
-
-Nur die letzte Gravur der Maschine wird angeboten: Ist eine weitere gefolgt, hat sich das Werkstück
-wahrscheinlich geändert; ältere bleiben im Verlauf des Reiters **Compagnon**. Ein Compagnon, der zu alt für
-diese Prüfungen ist, wird gekennzeichnet: Laser Studio verlangt dann selbst die Referenzfahrt und fordert Sie
-auf, das Compagnon-Paket zu aktualisieren.
-
-Gravuren, die beim Start von Laser Studio schon auf den Compagnons laufen (vor dem Schließen oder von einem
-anderen Computer gestartet), öffnen jeweils wieder ihren Reiter, mit ihrem vom Compagnon heruntergeladenen
-G-Code und dem schon Gravierten. Ebenso öffnet die Verbindung des Bereichs **Lasergravierer** mit einem
-gravierenden Lasergravierer den Reiter seiner Gravur und gibt den Bereich frei.
-
-Auch ein USB-Lasergravierer hat seinen Verfolgungsreiter: Der Bereich **Lasergravierer** übergibt ihm die schon
-offene serielle Verbindung (ohne sie neu zu öffnen, so bleibt die Referenzfahrt erhalten) und wird für einen
-anderen Lasergravierer frei. Dieser Computer sendet die Zeilen selbst: Der Reiter schließt sich nicht, bis die
-Gravur beendet oder gestoppt ist, und das Beenden von Laser Studio stoppt sie. Wenn Sie den Reiter schließen,
-kommt der Lasergravierer verbunden zum Bereich zurück; nach einem Stopp setzt **Fortsetzen** des Bereichs dort
-fort, wo die Gravur angehalten hat.
+Jede Gravur hat ihren eigenen Tab, und der Bereich **Lasergravierer** wird sofort frei, um die nächste auf
+einem anderen Gravierer zu starten: siehe [Mehrere Lasergravierer parallel](graveuses-en-parallele.md).
 
 ### Der Reiter Compagnon
 

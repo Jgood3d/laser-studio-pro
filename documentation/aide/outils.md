@@ -69,15 +69,8 @@ en haut du canevas (et son menu **Plus**), ou recherche **F3**.
 
 ### Dupliquer en série
 
-Reproduit la sélection en plusieurs exemplaires, rangés en grille ou
-imbriqués automatiquement. Chaque exemplaire peut recevoir son propre
-texte : saisissez une liste de prénoms, un par ligne, et vous obtenez un
-porte-clés par prénom. Sans liste, un texte qui contient `{n}` est
-numéroté : « N° {n} » donne « N° 1 », « N° 2 »… (`{n:03}` : 001, 002…).
-
-La case **Graver et découper pièce par pièce** fait graver puis découper
-chaque exemplaire avant de passer au suivant (voir *L'ordre de découpe*
-dans « Graver et découper en vectoriel »).
+Reproduit la sélection en plusieurs exemplaires, rangés en grille ou imbriqués automatiquement, chacun
+avec son propre texte (liste de prénoms, fichier CSV, numéro) : voir [Graver une série](serie-et-csv.md).
 
 ### Imbrication automatique
 
@@ -89,17 +82,14 @@ autorisées.
 
 ### Gabarit de placement
 
-Découpe une plaque percée d'une poche par objet, à sa forme et à sa
-taille, avec un peu de jeu. Posez-y vos porte-clés, stylos ou
-décapsuleurs : ils seront toujours gravés au même endroit. Les poches sont
-rangées comme les exemplaires de *Dupliquer en série*, pour que chaque
-gravure tombe pile sur sa poche.
+Découpe une plaque percée d'une poche par objet, pour graver des objets déjà fabriqués toujours au même
+endroit : voir [Gabarit de placement](gabarit.md).
 
 ### Texte le long d'un objet
 
-Choisissez un texte et une forme, puis **Plus › Courber le texte sur le tracé**
-(ou F3)
-fait suivre au texte le contour de la forme, par exemple un cercle.
+Choisissez un texte et une forme, puis **Tracés et textes › Courber le texte sur le tracé** (ou F3) : le
+texte suit le contour de la forme. Texte sur un cercle et texte de médaille : voir
+[Texte sur un contour](texte-sur-un-contour.md).
 
 ## Préparer les images
 
@@ -138,46 +128,8 @@ l'image sélectionnée sur le canevas (ou la seule du canevas), avec ses réglag
 
 ### Caméra
 
-**Fichier › Paramètres › Caméra** : une caméra au-dessus du plateau affiche la plaque
-dans l'éditeur vectoriel, pour placer le dessin exactement sur la pièce.
-Deux assistants guident les réglages : la calibration de l'objectif (avec
-un damier imprimé), puis l'alignement sur le plateau (avec des repères
-gravés).
-
-La caméra peut aussi être branchée à un **Laser Studio Compagnon** : ses
-caméras apparaissent dans la liste (« Compagnon Atelier / Webcam ») et
-s'utilisent comme une webcam du poste, assistants compris. Chaque image est
-une photo prise par le Compagnon au moment de la demande.
-
-**Job › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
-**Fichier › Paramètres › Caméra**, dans une fenêtre à part : on peut la garder ouverte
-pendant la gravure, la poser sur un second écran et l'agrandir. **Corriger
-la déformation** applique la calibration de l'objectif (grisé tant qu'il
-n'est pas calibré). En bas, la taille de l'image et le nombre d'images par
-seconde (quelques-unes seulement avec une caméra du Compagnon). La caméra
-n'est allumée que tant que la fenêtre est ouverte.
-
-**L'alignement** utilise 4 repères (des AprilTags de 40 mm) aux coins du
-plateau, imprimés sur une feuille ou gravés. Leur orientation n'a pas
-d'importance. Le portique peut en cacher une partie : faites 2 à 3
-captures en le déplaçant entre deux, l'assistant garde tous les repères
-vus. Il indique la taille d'une case en pixels (6 px ou plus pour une
-détection fiable). Indiquez aussi la **hauteur des repères** : 0 s'ils sont
-imprimés sur une feuille à plat sur le plateau, l'épaisseur de la matière
-s'ils sont gravés dessus. Les repères imprimés restent en place : on ne
-refait pas l'alignement à chaque pièce.
-
-**Fond caméra** : dans l'éditeur vectoriel, le menu **Affichage**, en haut
-à droite du canevas : « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
-caméra » la recapture (après avoir posé ou déplacé la matière). Le
-logiciel demande à chaque fois l'**épaisseur de la matière**, mesurée
-depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les
-repères et paraît décalé vers les bords de l'image, et cette correction
-le remet à sa vraie place. Mettez 0 si la pièce est à plat sur le plateau.
-
-Ces deux hauteurs se règlent aussi dans **Fichier › Paramètres › Caméra** : « Hauteur des
-tags » (groupe Préparation, partagée avec l'assistant d'alignement) et
-« Épaisseur de la matière » (mémorisée, utilisée par « Actualiser l'overlay »).
+Une webcam au-dessus du plateau affiche la plaque sous le dessin de l'éditeur vectoriel, pour placer le
+travail exactement sur la pièce : voir [La caméra](camera.md).
 
 ### Historique des gravures
 
@@ -195,49 +147,8 @@ l'historique** l'efface.
 
 ### Les macros
 
-Une macro envoie quelques lignes de G-code d'un clic : décaler la tête de
-20 mm, revenir à l'origine machine, allumer un pointeur à faible
-puissance… Ses boutons apparaissent sous les actions de job (cadrage, origine,
-répéter), à côté du jog.
-
-**Fichier › Paramètres…**, page *Macros*, ou le bouton à droite des actions de job,
-ouvre l'éditeur (**Enregistrer** applique la liste, **Annuler les modifications**
-revient à la liste enregistrée) :
-
-- **Ajouter**, **Dupliquer**, **Supprimer**, **Monter**, **Descendre** :
-  la liste des macros, dans l'ordre des boutons ;
-- **Nom** (le texte du bouton) et **Infobulle** ;
-- **Demander confirmation avant l'envoi** ;
-- **Profils machine** : les machines où la macro apparaît. Aucune case
-  cochée : toutes les machines ;
-- **G-code** : une commande par ligne. Les commentaires après « ; » sont
-  retirés.
-
-Une macro part seulement si le graveur est connecté, et jamais pendant
-l'envoi d'un job. Si elle **allume le laser** (M3 ou M4 avec une puissance
-S supérieure à 0), elle est marquée d'un ⚠ et une confirmation est toujours
-demandée, avec **Non** par défaut.
-
-Les macros sont enregistrées dans le fichier `macros.yaml`, dans le dossier
-des données de Laser Studio Pro. **Exporter…** et **Importer…** permettent
-de les partager. Le fichier se lit et se modifie aussi à la main :
-
-```yaml
-macros:
-  - name: Décaler +20 X +10 Y
-    tooltip: Déplace la tête, laser éteint
-    gcode: |
-      G91
-      G0 X20 Y10
-      G90
-  - name: Pointeur 1 %
-    machines: [Atomstack A5]
-    gcode: |
-      M3 S10
-```
-
-> **Attention** : en G91 (déplacements relatifs), pensez à revenir en G90
-> à la fin de la macro, sinon le job suivant partirait de travers.
+Une macro envoie quelques lignes de G-code d'un clic, depuis le cadre **Jobs** du panneau du
+graveur : voir [Les macros](macros.md).
 
 ## Laser Studio Compagnon
 
@@ -288,78 +199,8 @@ si elle avait été lancée d'ici (pause, arrêt, fin de gravure).
 
 ### Plusieurs graveuses en parallèle
 
-Sur une graveuse d'un Compagnon, **Envoyer au laser** ouvre un onglet de
-suivi pour cette gravure, au nom de la graveuse : aperçu 2D de son G-code
-avec la tête et les traits déjà gravés, progression, et ses boutons
-**Pause** / **Reprendre**, **Arrêter** et **Arrêt d'urgence**. Le panneau
-**Graveur** se libère aussitôt : préparez le job suivant, choisissez une
-autre graveuse (du même Compagnon ou d'un autre) et lancez-le ; chaque
-gravure a son onglet.
-
-Une graveuse dont l'onglet est ouvert est grisée dans la liste des ports :
-fermez son onglet (la croix) pour la choisir à nouveau. Fermer l'onglet
-d'une gravure pas finie demande confirmation et ne l'arrête pas : elle
-continue sur le Compagnon. L'**Arrêt d'urgence** de l'en-tête (F9)
-arrête toutes les gravures en cours ; celui d'un onglet n'arrête que la
-sienne. De même, **Pause** / **Reprendre** de l'en-tête vaut pour toutes,
-celui d'un onglet pour la sienne seulement. Une graveuse occupée par son
-onglet ne peut pas être reconnectée au panneau.
-
-**Lancer la file** (onglet *File d'attente* du panneau du bas) envoie toute
-la file dans **un seul** onglet de gravure, sur la graveuse du panneau (USB
-ou Compagnon) : il montre le job en cours et sa place dans la file
-(« Job 2/5 »), son état et sa progression. Chaque job qui se termine bien
-lance le suivant ; le premier qui échoue (arrêt, alarme, coupure) arrête
-la file, et l'onglet montre où. La graveuse reste occupée, grisée dans la
-liste des ports, jusqu'à la fin de la file. Finie, la file se vide ;
-arrêtée, elle reste dans l'onglet *File d'attente*.
-
-Une gravure USB arrêtée avant la fin (arrêt, alarme, coupure) se reprend
-depuis son onglet : **Reprendre depuis Graver** ferme l'onglet, rend le
-graveur au panneau du bas avec son point d'arrêt, et ouvre **Graver**, où le
-bloc *Lancement* mène à **Déverrouiller**, **Origine**, puis **Reprendre le
-job** (F8). La reprise part alors dans un nouvel onglet de gravure : son
-aperçu montre le job entier avec les lignes déjà gravées, et l'historique
-des gravures note « reprise ligne N ». Une reprise ne se lance qu'une fois.
-Le panneau du bas doit être libre (déconnectez d'abord un autre
-graveur), et après une coupure il faut attendre que le port soit rouvert.
-
-Une gravure d'un Compagnon **interrompue** (arrêt d'urgence, coupure, erreur
-du graveur) se reprend de la même façon : **Reprendre depuis Graver** ferme
-l'onglet, connecte le panneau du bas à cette machine et ouvre **Graver**.
-Une gravure annulée ne se reprend pas. Plus généralement, connecter le
-panneau à une machine d'un Compagnon dont la dernière gravure a été
-interrompue la propose à la reprise : même bloc *Lancement*, même
-confirmation, même F8. C'est le Compagnon qui reprend la gravure, et il
-refuse :
-
-- une reprise sans nouvelle prise d'origine si la position a été perdue :
-  faites **Origine**, puis reprenez. Seule une machine dont les réglages
-  lus disent qu'elle n'a pas de prise d'origine ($22=0) reprend sans elle,
-  avec l'avertissement habituel ; dans le doute (réglages illisibles),
-  l'origine est exigée ;
-- une seconde reprise de la même gravure, même si deux postes cliquent en
-  même temps.
-
-Seule la dernière gravure de la machine est proposée : si une autre a suivi,
-la pièce a sans doute changé ; les plus anciennes restent dans l'historique
-de l'onglet **Compagnon**. Un Compagnon trop ancien pour faire ces
-vérifications est signalé : Laser Studio exige alors lui-même l'origine, et
-vous invite à mettre le paquet du Compagnon à jour.
-
-Les gravures déjà en cours sur les Compagnons au démarrage de Laser Studio
-(lancées avant de le fermer, ou depuis un autre poste) rouvrent chacune leur
-onglet, avec leur G-code téléchargé depuis le Compagnon et ce qui est déjà
-gravé. De même, connecter le panneau **Graveur** à une graveuse qui grave
-ouvre l'onglet de sa gravure et libère le panneau.
-
-Un graveur USB a lui aussi son onglet de suivi : le panneau **Graveur** lui
-passe la liaison série déjà ouverte (sans la rouvrir, l'origine est gardée)
-et se libère pour un autre graveur. Ce poste envoie lui-même les lignes :
-l'onglet ne se ferme pas tant que la gravure n'est pas finie ou arrêtée, et
-quitter Laser Studio l'arrête. En fermant l'onglet, le graveur revient dans
-le panneau, toujours connecté ; après un arrêt, **Reprendre** du panneau
-repart de là où la gravure s'est arrêtée.
+Chaque gravure a son onglet de suivi, et le panneau **Graveur** se libère aussitôt pour lancer la
+suivante sur une autre graveuse : voir [Plusieurs graveuses en parallèle](graveuses-en-parallele.md).
 
 ### L'onglet Compagnon
 

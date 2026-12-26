@@ -76,6 +76,10 @@ nav = [
     { "Images vectorielles" = "aide/images-vectorielles.md" },
     { "Calques et matériaux" = "aide/calques-et-materiaux.md" },
     { "Modes de gravure" = "aide/modes-de-gravure.md" },
+    { "Caméra" = "aide/camera.md" },
+    { "Macros" = "aide/macros.md" },
+    { "Graveuses en parallèle" = "aide/graveuses-en-parallele.md" },
+    { "Journal de diagnostic" = "aide/journal-de-diagnostic.md" },
   ] },
   # Une page par outil, ouverte par le bouton « ? » et F1 de la fenêtre des générateurs (ToolPlugin.help_page).
   { "Outils et générateurs" = [
@@ -89,6 +93,9 @@ nav = [
     { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
     { "Stencil Studio" = "aide/outil-stencil.md" },
     { "Séparation couleur / verre" = "aide/outil-separation.md" },
+    { "Série et liste CSV" = "aide/serie-et-csv.md" },
+    { "Gabarit de placement" = "aide/gabarit.md" },
+    { "Texte sur un contour" = "aide/texte-sur-un-contour.md" },
   ] },
   { "Nouveautés" = [
     "nouveautes/index.md",

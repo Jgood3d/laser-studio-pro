@@ -27,6 +27,8 @@ graveur.
 2. Cliquez sur **Copier**.
 3. Collez le texte dans votre message.
 
+Ce qu'il contient et le journal détaillé : voir [Le journal de diagnostic](aide/journal-de-diagnostic.md).
+
 Il ne contient ni vos dessins ni vos fichiers. Depuis la version 3.0.6, les données personnelles que
 certains graveurs envoient à la connexion (mot de passe et nom du Wi-Fi, adresses IP et MAC) et votre
 nom d'utilisateur dans les chemins de fichiers y sont remplacés par des étoiles.

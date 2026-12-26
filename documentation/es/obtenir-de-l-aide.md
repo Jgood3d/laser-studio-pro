@@ -25,6 +25,8 @@ instalación (sistema, versiones), el arranque del programa y los intentos de co
 2. Haga clic en **Copiar**.
 3. Pegue el texto en su mensaje.
 
+Lo que contiene y el registro detallado: véase [El registro de diagnóstico](aide/journal-de-diagnostic.md).
+
 No contiene ni sus dibujos ni sus archivos. Desde la versión 3.0.6, los datos personales que algunos
 grabadores envían al conectar (contraseña y nombre de la red Wi-Fi, direcciones IP y MAC) y su nombre de
 usuario en las rutas de archivos se sustituyen por asteriscos.
