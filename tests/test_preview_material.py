@@ -1,10 +1,8 @@
 """Aperçu 2D : matière à l'intérieur des découpes (contours reconstitués à partir du G-code)."""
 import math
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode.preview import cut_contours
 

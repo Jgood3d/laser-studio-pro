@@ -1,11 +1,8 @@
 """Surbalayage et commande laser (M4 dynamique / M3 constante) propres à chaque calque."""
-import os
 import re
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, layer_laser_cmd, layer_overscan_enabled

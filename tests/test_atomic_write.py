@@ -1,12 +1,11 @@
 """Tests de l'écriture atomique (autosave, file d'attente, sauvegarde de projet)."""
 import json
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 from laser_common import files
 from laser_common.files import atomic_write_json, atomic_write_text, background_json, json_pieces
 

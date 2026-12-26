@@ -1,12 +1,11 @@
 """Avertissement de sécurité du démarrage : quand l'afficher, case
 « Ne plus afficher », rappel tous les 30 démarrages, variable NOWARNING."""
 import os
-import sys
 import unittest
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.core.preferences import MemoryStore, Preferences  # noqa: E402
 from laser_studio.controllers.startup_safety import (  # noqa: E402
@@ -62,7 +61,7 @@ class StartupSafetyPolicyTests(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication, QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
     from laser_studio.ui.dialogs.startup_safety import dialog as dialog_module
     from laser_studio.i18n import tr
 except ImportError:  # PyQt6 manquant
@@ -73,7 +72,7 @@ except ImportError:  # PyQt6 manquant
 class StartupSafetyDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def run_dialog(self, answer, tick=None, hide_checked=False):
         seen = {}

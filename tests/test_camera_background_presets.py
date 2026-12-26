@@ -1,15 +1,11 @@
 """Réglages du fond caméra : préréglages de correction par épaisseur de pièce (1 à 20 mm), mémorisés et modifiables."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from job_fakes import memory_preferences
     from laser_studio.controllers.camera import CameraController
     from laser_studio.ui.dialogs.camera.background_settings import PRESET_MM, CameraBackgroundDialog
@@ -21,7 +17,7 @@ except ImportError:  # PyQt6 ou OpenCV absent
 class PresetStorageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)
@@ -51,7 +47,7 @@ class PresetStorageTests(unittest.TestCase):
 class PresetDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def dialog(self, thickness=5.0, offset=(0.0, 0.0), presets=None):
         return CameraBackgroundDialog(3.0, thickness, offset, presets or {})

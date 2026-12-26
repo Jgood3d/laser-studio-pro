@@ -5,13 +5,12 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 sys.path.insert(0, REPO)
 
 try:
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtGui import QKeyEvent
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.i18n import TRANSLATIONS
     from laser_studio.models.layers import LayersModel
     from laser_studio.ui.vector_editor import navigation as canvas_mod
@@ -26,7 +25,7 @@ CTRL = None if VectorCanvasView is None else Qt.KeyboardModifier.ControlModifier
 class ZoomTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.canvas = VectorCanvasView(LayersModel())

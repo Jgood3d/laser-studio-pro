@@ -1,11 +1,9 @@
 """Moteur du puzzle : graine gardée avec les réglages (mêmes réglages = même puzzle), arêtes posées en un seul
 tracé (découpe et export inchangés), Bézier précalculé et import sans les pièces fermées, à géométrie identique."""
-import os
-import sys
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 
 try:
@@ -52,7 +50,7 @@ class EngineTests(unittest.TestCase):
 class QtTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.models.layer_modes import MODE_CUT
         from laser_studio.models.layers import LaserLayer
         cls.layers = [LaserLayer("Découpe", mode=MODE_CUT)]

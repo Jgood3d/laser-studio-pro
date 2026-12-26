@@ -4,7 +4,6 @@ archive des journaux, et refus de la mise à jour pendant une gravure (preinst d
 import io
 import os
 import subprocess
-import sys
 import tempfile
 import time
 import unittest
@@ -12,7 +11,7 @@ import zipfile
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "src"))
+import support  # noqa: F401
 
 try:
     from laser_compagnon.app import create_app, shutdown

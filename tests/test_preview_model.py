@@ -1,12 +1,10 @@
 """Modèle de l'aperçu 2D (gcode/preview.py), sans Qt : lecture du G-Code, choix
 image ou traits, fond de matière, image reconstituée, suivi de la gravure."""
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode.preview import (
     KIND_LABEL, KIND_LAYER, KIND_MATRIX, KIND_RASTER, KIND_RELIEF, KIND_SVG_CUT, KIND_UNKNOWN, BurnTracker,

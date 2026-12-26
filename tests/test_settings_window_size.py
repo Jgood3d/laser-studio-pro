@@ -1,17 +1,12 @@
 """Fenêtre de réglages (SettingsWindow) : assez large pour toute la page."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from job_fakes import memory_preferences
-    from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QWidget
+    from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
     from laser_studio.ui.settings.window import SettingsWindow
 except ImportError:  # PyQt6 manquant
     SettingsWindow = None
@@ -30,7 +25,7 @@ def wide_page(width):
 class SettingsWindowSizeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)                 # rien d'écrit dans les vrais réglages
@@ -66,7 +61,7 @@ class SettingsCategoriesTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)
@@ -91,7 +86,7 @@ class AppearancePageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_choosing_a_theme_triggers_its_action_and_the_list_follows_the_checked_one(self):
         from PyQt6.QtGui import QAction

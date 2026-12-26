@@ -1,14 +1,12 @@
 """Compte à rebours avant la gravure : sons fabriqués, fenêtre (fin, annulation, un « tic » par seconde) et
 lancement de la file d'attente."""
 import io
-import os
 import pathlib
-import sys
 import unittest
 import wave
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.core import sounds
 
@@ -65,7 +63,7 @@ def fast(dialog):
 class CountdownDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_ticks_every_second_then_starts(self):
         played = []

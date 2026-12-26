@@ -1,14 +1,13 @@
 """Dessous de verre d'après une image (plugin coaster, image.py) : vectorisation, zone utile, raster d'une pièce."""
 import math
 import os
-import sys
 import tempfile
 import unittest
 
 from PIL import Image, ImageDraw
 from PyQt6.QtWidgets import QApplication
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.coaster import image as ci
 from laser_studio_plugins.tools.coaster import sheet as cs

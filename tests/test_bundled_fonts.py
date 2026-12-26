@@ -3,11 +3,10 @@ par le système (paquet Fedora, qui retire les copies embarquées au profit des 
 import glob
 import os
 import re
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 FONTS = os.path.join(REPO, "src", "laser_studio", "resources", "fonts")
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 # Polices courantes que les modèles peuvent citer sans les embarquer : Arial est présente sous Windows et
@@ -16,7 +15,6 @@ STANDARD_FONTS = {"Arial"}
 
 try:
     from PyQt6.QtGui import QFont, QFontDatabase, QFontInfo
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import SCRIPT_FONT, TEXT_FONT, bundled_font_files, load_bundled_fonts
 except ImportError:  # PyQt6 manquant
     load_bundled_fonts = None
@@ -36,7 +34,7 @@ def library_font_families():
 class BundledFontsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.bundled = load_bundled_fonts()
 
     def assert_available(self, family, bold=False):

@@ -1,15 +1,10 @@
 """Onglet « Vectorisation d'image » (Png2SvgTab) : relais des signaux."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.tabs.png2svg import Png2SvgTab
 except ImportError:  # PyQt6, potrace... manquants
     Png2SvgTab = None
@@ -25,7 +20,7 @@ def record(signal):
 class Png2SvgTabTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         tab = Png2SvgTab()

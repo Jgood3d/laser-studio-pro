@@ -3,7 +3,6 @@ et gardés, calculs dans un fil, questions avant de remplacer ou d'écraser. Les
 gravée sont lus sur un ImageSettings (comme ceux de SeparationImage)."""
 import json
 import os
-import sys
 import tempfile
 import threading
 import time
@@ -11,12 +10,10 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PIL import Image
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.separation import (
         PREVIEW_ENGRAVE, PREVIEW_ORIGINAL, PREVIEW_PRINT, PREVIEW_SIMULATION, SETTINGS_KEY, SeparationController,
     )
@@ -41,7 +38,7 @@ def wait(app, controller, timeout=20.0):
 class SeparationControllerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -161,7 +158,7 @@ class SeparationSettingsKeptTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.stores = memory_preferences(self)
@@ -206,7 +203,7 @@ class SeparationActionsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

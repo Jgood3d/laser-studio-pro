@@ -1,15 +1,12 @@
 """Messages d'information dans la barre d'état (show_status_message, log_message), jamais dans la console du G-Code."""
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from PIL import Image
     from laser_studio.ui.app import main_window
 except ImportError:  # PyQt6, pyqtgraph... manquants
@@ -24,7 +21,7 @@ class StatusMessagesTests(unittest.TestCase):
         # Préférences et données de l'application dans un dossier temporaire.
         cls.env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": cls.tmp.name, "XDG_DATA_HOME": cls.tmp.name})
         cls.env.start()
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
         cls.win = main_window.FullLaserStudio()

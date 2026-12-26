@@ -3,11 +3,10 @@ ne garde un chemin personnel. Bloquant : un modèle ajouté sans ces renseigneme
 import json
 import os
 import re
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.library.catalog import LICENSES   # noqa: E402
 

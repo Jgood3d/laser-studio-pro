@@ -1,16 +1,12 @@
 """Liste des ports : ports « n/a » masqués, USB en tête, dernier port resélectionné."""
-import os
-import sys
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QStandardItemModel
-    from PyQt6.QtWidgets import QApplication
     from laser_common.grbl import ports
     from job_fakes import memory_preferences
     from laser_studio.controllers.engraver import EngraverController
@@ -39,7 +35,7 @@ SYSTEM_PORTS = [
 class SerialPortsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         # Préférences en mémoire : rien n'est écrit dans la vraie configuration.

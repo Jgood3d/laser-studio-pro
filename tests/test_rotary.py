@@ -1,12 +1,9 @@
 """Axe rotatif : conversion du G-Code à plat vers la machine, position de la tête et réglages GRBL."""
 import math
-import os
 import re
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode.rotary import (  # noqa: E402
     AXES, DRIVES, RotaryConfig, RotaryError, machine_gcode, machine_lines, surface_y,

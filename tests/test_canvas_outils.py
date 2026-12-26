@@ -1,19 +1,15 @@
 """Outils du canevas de « Préparer » : contour décalé d'un texte (Décaler le contour, Ctrl+) et Ctrl+(), Convertir en
 tracé, Cadrer, et sortie des nœuds quand un autre objet est choisi."""
-import os
-import sys
 import unittest
 
 import numpy as np
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QEvent, QPointF, Qt
     from PyQt6.QtGui import QKeyEvent
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication
 
     from laser_studio.controllers.path_actions import OUTLINE_STEP_MM
     from laser_studio.controllers.vector_editor import VectorEditorController
@@ -43,7 +39,7 @@ def _area(poly):
 class CanvasToolsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
 
     def setUp(self):

@@ -1,15 +1,12 @@
 """Fenêtre du puzzle : l'aperçu montre le vrai puzzle (calculé et dessiné hors du fil de l'interface), les erreurs
 s'affichent dans la fenêtre, l'état dit le nombre et la taille des pièces, le zoom refait l'image, et « Importer »
 reprend le puzzle de l'aperçu."""
-import os
-import sys
 import threading
 import time
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6 import sip
@@ -35,7 +32,7 @@ except ImportError:  # pragma: no cover - sans Qt
 class PuzzlePreviewTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         plugin_loader.tool_plugins()                                  # traductions du puzzle
 
     def setUp(self):

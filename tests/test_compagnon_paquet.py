@@ -5,12 +5,11 @@ import contextlib
 import io
 import os
 import ssl
-import sys
 import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "src"))
+import support  # noqa: F401
 PACKAGING = os.path.join(ROOT, "packaging", "compagnon")
 
 try:

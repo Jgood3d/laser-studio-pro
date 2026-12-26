@@ -1,16 +1,12 @@
 """Tags et gabarit de pose ajoutés à l'éditeur vectoriel par le contrôleur Caméra (et non plus par les fenêtres,
 qui cherchaient la fenêtre principale pour toucher à son canevas)."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from job_fakes import memory_preferences
     from laser_studio.camera.workspace_alignment import generate_apriltag_targets
     from laser_studio.controllers.camera import CameraController
@@ -22,7 +18,7 @@ except ImportError:  # PyQt6 ou OpenCV absent
 class EditorTargetsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)
@@ -73,7 +69,7 @@ class OverlayOffsetTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         import numpy as np

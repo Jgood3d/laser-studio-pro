@@ -4,12 +4,11 @@ forgées (en-tête exigé avec le cookie), déconnexion qui révoque la session,
 import contextlib
 import io
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_compagnon.web_password import LOCK_SECONDS, MAX_FAILURES, WebPassword
 

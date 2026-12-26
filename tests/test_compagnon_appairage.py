@@ -1,19 +1,15 @@
 """Appairage de Laser Studio Compagnon dans Laser Studio (lot 4b) : adresse saisie, contrôleur (recherche,
 empreinte, appairage, oubli, erreurs traduites), page des Paramètres (le code n'est saisissable qu'après
 l'empreinte) et branchement des deux. Travail « en arrière-plan » exécuté sur place : résultats déterministes."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.compagnon import known
 from laser_studio.compagnon.client import CompagnonError
 from laser_studio.core.preferences import MemoryStore, Preferences
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.compagnon import CompagnonController, parse_address
     from laser_studio.i18n import tr
     from laser_studio.ui.settings.compagnon_page import CompagnonPage
@@ -66,7 +62,7 @@ class Dialogs:
 class AppairageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.prefs = Preferences(MemoryStore())

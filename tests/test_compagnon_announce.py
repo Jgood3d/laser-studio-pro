@@ -1,11 +1,9 @@
 """Laser Studio Compagnon, découverte (lot 2d) : annonce mDNS « _laserstudio._tcp » avec seulement des
 informations publiques, renommage en cas de doublon, retrait à l'arrêt. Faux Zeroconf : rien n'est émis."""
 import ipaddress
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     import zeroconf  # noqa: F401

@@ -3,13 +3,12 @@ son annulation, origine de travail, cadrage, reset et déverrouillage, refus pen
 d'urgence qui n'attend pas la fin d'une prise d'origine."""
 import io
 import os
-import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl.simulator import SIMULATED_PORT
 from laser_compagnon.control import MachineControl

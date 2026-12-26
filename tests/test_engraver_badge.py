@@ -1,14 +1,10 @@
 """Pastille d'état du graveur (models/engraver_badge.py, controllers/engraver_badge.py, AppHeader) : sorte d'après
 les états connus, priorités entre le graveur du panneau et les gravures suivies, coupure et graveur muet avec le
 graveur simulé, largeur stable."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio.models import engraver_badge as eb        # noqa: E402
 from laser_studio.models import machine_state as ms         # noqa: E402
@@ -61,7 +57,7 @@ class EngraverBadgeControllerTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         class Follows(QObject):
@@ -111,7 +107,7 @@ class EngraverBadgeControllerTests(unittest.TestCase):
 class HeaderBadgeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_text_for_every_kind_and_a_stable_width(self):
         from laser_studio.ui.app.header import AppHeader, badge_text

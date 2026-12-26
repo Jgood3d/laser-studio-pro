@@ -1,12 +1,10 @@
 """Règles du dessous de verre : texte réduit, trou au bord, nombre de motifs, messages, pose (build.py), couleur
 d'avertissement du thème."""
-import os
-import sys
 import time
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from PyQt6.QtWidgets import QApplication
 

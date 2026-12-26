@@ -1,11 +1,9 @@
 """Onglet de l'éditeur vectoriel (ui/vector_editor/tab.py) : l'interrupteur « Fond caméra » et son bouton
 « Actualiser » émettent leurs demandes ; show_camera_background coche sans en émettre."""
 import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -21,7 +19,7 @@ except ImportError:  # PyQt6 manquant
 class CameraBackgroundButtonsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.tab = VectorEditorTab(VectorCanvasView(LayersModel()))
@@ -66,7 +64,7 @@ class CameraBackgroundButtonsTests(unittest.TestCase):
 class EmptyCanvasAndToolbarTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.canvas = VectorCanvasView(LayersModel())

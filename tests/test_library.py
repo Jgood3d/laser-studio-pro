@@ -4,7 +4,6 @@ dans les calques (build.py)."""
 import json
 import os
 import xml.etree.ElementTree as ET
-import sys
 import tempfile
 import time
 import unittest
@@ -12,7 +11,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 TOTEM = os.path.join(LIBRARY, "trophees", "totem-sportif-modele-1", "totem-sportif-modele-1.svg")
 TOTEM2 = os.path.join(LIBRARY, "trophees", "totem-sportif-modele-2", "totem-sportif-modele-2.svg")
@@ -25,7 +24,7 @@ KEYCHAIN2 = os.path.join(LIBRARY, "porte-clefs", "porte-clef-sportif-modele-2", 
 from laser_studio_plugins.tools.library.catalog import load_catalog, pretty_name  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication, QDialog
+    from PyQt6.QtWidgets import QDialog
     from laser_studio.models.layers import LayersModel
     from laser_studio_plugins.tools.library import build as library_build
     from laser_studio_plugins.tools.library.dialog import LibraryDetails, LibraryDialog
@@ -164,7 +163,7 @@ def subpaths(objects, role):
 class SvgImportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -513,7 +512,7 @@ class PreviewTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_material_holes_and_engraving(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -542,7 +541,7 @@ class PreviewTests(unittest.TestCase):
 class LibraryDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -752,7 +751,7 @@ class LibraryBuildTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def context(self, added):
         layers = LayersModel()

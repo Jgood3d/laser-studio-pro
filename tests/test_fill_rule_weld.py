@@ -1,14 +1,11 @@
 """Trou à la gravure quand les parties d'un MÊME objet se recouvrent (lot 0) : lettres serrées, étoile tracée
 à la plume qui se recoupe, morceaux joints. Le remplissage suit la règle pair-impair dans chaque objet ; le texte
 est soudé d'office, un tracé l'est par « Souder les parties qui se recouvrent »."""
-import os
-import sys
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 
 from PyQt6.QtCore import QPointF  # noqa: E402
 from PyQt6.QtGui import QPainterPath, QPolygonF  # noqa: E402

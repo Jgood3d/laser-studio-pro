@@ -1,13 +1,11 @@
 """Accessibilité des thèmes : textes assez contrastés (WCAG AA) et focus clavier toujours visible."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
-    from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QLineEdit, QPushButton, QRadioButton, QSlider,
+    from PyQt6.QtWidgets import (QCheckBox, QComboBox, QLineEdit, QPushButton, QRadioButton, QSlider,
                                  QTabBar, QToolButton, QVBoxLayout, QWidget)
     from laser_studio.ui.app.theme import THEMES, apply_app_theme, contrast_ratio, focus_color
 except ImportError:  # PyQt6 manquant
@@ -40,7 +38,7 @@ class ContrastTests(unittest.TestCase):
 class KeyboardFocusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.saved_style = cls.app.styleSheet()
 
     @classmethod
@@ -89,7 +87,7 @@ class DisabledButtonTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.saved_style, cls.saved_palette = cls.app.styleSheet(), cls.app.palette()
 
     @classmethod

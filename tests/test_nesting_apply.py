@@ -10,10 +10,8 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from ui_source import ui_source  # noqa: E402
-sys.path.insert(0, HERE)
 
 from laser_studio.vector import nesting as ng
 from laser_studio.vector import order as vo

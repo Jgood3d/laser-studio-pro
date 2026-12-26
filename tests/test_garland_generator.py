@@ -1,11 +1,9 @@
 """Guirlande de lettres et prénom à poser (plugin garland, generator.py) : contours calculés avec la police et
 les opérations booléennes de Qt."""
 import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -272,7 +270,7 @@ if __name__ == "__main__":
 class FillDecorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     """L'image recouvre la lettre, agrandie : elle est coupée au bord de la lettre (jamais de gravure dehors)."""
 
@@ -300,7 +298,7 @@ class FillDecorTests(unittest.TestCase):
 class NotchSocleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def build(self, **changes):
         return gg.build_garland(gl.GarlandParams(mode="stand", socle="notch", joined=False, **changes))
@@ -340,7 +338,7 @@ class NotchSocleTests(unittest.TestCase):
 class BaseWithoutBarTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def build(self, **changes):
         return gg.build_garland(gl.GarlandParams(mode="stand", socle="base", joined=False, text_height_mm=50,

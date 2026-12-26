@@ -1,14 +1,10 @@
 """Étirement horizontal d'un texte droit (largeur changée sans garder le ratio) : la hauteur des lettres ne bouge
 pas, l'espacement reste en mm réels ; un texte sur un cercle ne s'étire pas ; un ancien projet se relit."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.vector_objects import TextObject, VectorObject
     from laser_studio.vector.group_transform import scale_group
 except ImportError:  # PyQt6 absent
@@ -24,7 +20,7 @@ def size(obj):
 class TextStretchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_stretch_widens_only(self):
         width, height = size(TextObject("ABC", "DejaVu Sans", 10.0))

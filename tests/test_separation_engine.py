@@ -1,11 +1,10 @@
 """Moteur de la séparation couleur / verre (image/separation.py), seul, sans Qt : engraissement du point, calque
 couleur, cadrage, tonalité de la plaque, calque d'impression et PDF A4 (portrait, paysage, trop grand)."""
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     import numpy as np

@@ -3,15 +3,12 @@
 Sans fenêtre : connexion et boîtes de dialogue simulées. Et un parcours
 complet avec le graveur GRBL simulé (grbl/simulator.py)."""
 import os
-import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_common.grbl import commands  # noqa: E402
 
@@ -109,7 +106,7 @@ def make_engraver(connected=True, homed=True, dialogs=None, gcode="G0 X1\n", sta
 class SendJobTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_countdown_before_the_laser_starts(self):
         # Après la confirmation, le compte à rebours (lunettes de protection) ; annulé : rien ne part.
@@ -340,7 +337,7 @@ class SendJobTests(unittest.TestCase):
 class ControlTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_commands_need_a_connection(self):
         engraver, connection, dialogs, _ = make_engraver(connected=False)
@@ -507,7 +504,7 @@ class ControlTests(unittest.TestCase):
 class GrblSettingsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_read_settings(self):
         engraver, connection, dialogs, _ = make_engraver()
@@ -566,7 +563,7 @@ class SimulatedEngraverTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.tmp = tempfile.TemporaryDirectory()
         cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50",
                                                "XDG_CONFIG_HOME": cls.tmp.name})
@@ -665,7 +662,7 @@ class SimulatedWindowTests(unittest.TestCase):
                                                "XDG_DATA_HOME": cls.tmp.name})
         cls.env.start()
         from laser_studio.ui.app import main_window
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
         cls.win = main_window.FullLaserStudio()

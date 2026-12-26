@@ -161,7 +161,7 @@ Nommage : un signal de demande `x_requested` appelle la fonction `x()` (`save_pr
 Le menu et la barre d’outils de la fenêtre passent par `AppActions` (`ui/app/menu/actions.py`), qui émet un signal par action : `save_project_requested`, `settings_window_requested(page)`, `theme_selected(code)`, `generate_requested`, `send_job_requested`, `frame_requested`, `frame_contour_requested`, `pause_requested`, `resume_requested` (menu Job), `gcode_export_requested(extension)`, `gcode_console_toggled(bool)`, `puzzle_generator_requested`…
 
 ### Qualité
-- `tests/` — tests automatiques (G-Code, fin de job, calibrage, séparation couleur/verre, sauvegardes, reset/référencement, calques par machine, traductions)
+- `tests/` — tests automatiques (G-Code, fin de job, calibrage, séparation couleur/verre, sauvegardes, reset/référencement, calques par machine, traductions) ; un nouveau fichier commence par `import support  # noqa: F401` (tests/support.py : chemins, affichage hors écran, français, réglages isolés ; `support.qapp()` pour la QApplication)
 - `tools/check_translations.py` — rapport sur les traductions (clés inutilisées, textes en dur, valeurs identiques ; bloquant si un texte tutoie)
 - `tools/run_tests.py` — lance la suite de tests, répartie sur plusieurs processus (`--jobs 1` : un seul), polices embarquées chargées d'abord (comme l'application) ; avec `--strict` (CI), échoue si un test est ignoré pour une autre raison que l’environnement (import cassé qui passerait inaperçu)
 - `tools/test_in_container.sh` — la même suite dans l’image Fedora de `packaging/containers/fedora-tests/` (podman ou docker), sur le dépôt monté en lecture seule

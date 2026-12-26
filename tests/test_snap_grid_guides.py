@@ -1,11 +1,9 @@
 """Accroche (lot 5) : grille isométrique et polaire, espacements égaux, guides inclinés (vector/snap_targets.py,
 vector/guide_lines.py), sans Qt."""
 import math
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import guide_lines  # noqa: E402
 from laser_studio.vector.snap_targets import equal_gap, grid_point  # noqa: E402

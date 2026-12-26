@@ -1,13 +1,12 @@
 """Export du dessin vectoriel : l'adaptateur Qt (controllers/vector_export.py), avec de faux objets et de fausses
 boîtes de dialogue. Ignoré sans PyQt6 ; la mise en forme des fichiers est testée sans Qt dans test_vector_export.py."""
 import os
-import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QPainterPath
@@ -158,8 +157,7 @@ class SvgRoundTripTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_export_then_import_gives_back_the_drawing_tree(self):
         from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, TextObject

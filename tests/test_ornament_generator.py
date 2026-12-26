@@ -1,14 +1,12 @@
 """Boule de Noël : formes, disposition du prénom et des flocons (sans Qt) ; soudure des contours (avec Qt)."""
 import math
-import os
 import sys
 import unittest
 
 import numpy as np
 from scipy import ndimage
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 from laser_studio_plugins.tools.ornament import geometry as og  # noqa: E402
 from laser_studio_plugins.tools.ornament import motifs as om  # noqa: E402
 

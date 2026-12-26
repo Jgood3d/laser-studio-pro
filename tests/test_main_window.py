@@ -4,15 +4,13 @@ focale, thème et langue, fermeture, projet, export de Stencil Studio.
 
 Les préférences sont en mémoire pendant toute la classe : rien n'est écrit chez l'utilisateur."""
 import os
-import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PIL import Image
@@ -35,7 +33,7 @@ YES = "Yes"
 class MainWindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls._memory = preferences.in_memory()
         cls.stores = cls._memory.__enter__()
         cls._language = language._current_lang

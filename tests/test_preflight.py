@@ -1,9 +1,7 @@
 """Contrôles avant lancement (gcode/preflight.py, sans Qt)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode import preflight as pf
 

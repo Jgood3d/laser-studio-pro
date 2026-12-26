@@ -1,14 +1,13 @@
 """Laser Studio Compagnon, machines (lot 2c) : identifiant stable des ports, validation, réglages,
 connexion au graveur simulé avec sondage d'état dans un thread, port perdu, et API."""
 import os
-import sys
 import tempfile
 import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl.simulator import SIMULATED_PORT
 from laser_compagnon.machines import MachineError, MachineRegistry, port_id

@@ -1,15 +1,10 @@
 """Barre d'état (StatusBar) : messages d'information et progression."""
-import os
-import sys
 import time
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.statusbar import StatusBar
 except ImportError:  # PyQt6 manquant
     StatusBar = None
@@ -19,7 +14,7 @@ except ImportError:  # PyQt6 manquant
 class StatusBarTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         status_bar = StatusBar()

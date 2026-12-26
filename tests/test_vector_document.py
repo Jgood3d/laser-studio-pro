@@ -1,16 +1,12 @@
 """Document de l'éditeur vectoriel (models/vector_document.py) et opérations de
 géométrie (vector/path_ops.py), sans canevas ; puis le canevas comme vue du
 document (éléments graphiques créés et retirés d'après ses signaux)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QPainterPath
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.vector_document import MAX_UNDO, VectorDocument, clone_object
     from laser_studio.models.vector_objects import ShapeObject, SvgPathObject, TextObject
     from laser_studio.vector import path_ops
@@ -33,7 +29,7 @@ def two_squares(layer="L2"):
 class DocumentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         doc = VectorDocument()
@@ -126,7 +122,7 @@ class DocumentTests(unittest.TestCase):
 class PathOpsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_ungroup(self):
         children = path_ops.ungroup_object(two_squares())
@@ -157,7 +153,7 @@ class CanvasViewTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def items(self, canvas):
         from laser_studio.ui.vector_editor.item import VectorGraphicsItem

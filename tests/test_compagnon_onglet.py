@@ -1,12 +1,9 @@
 """Onglet « Compagnon » de Laser Studio (lot 4d) : contrôleur (lecture, gravure et reprise après confirmation,
 suppression, erreurs traduites, miniatures) et vue (tableaux, boutons, réponse pour un autre Compagnon ignorée).
 Faux client et travail « en arrière-plan » exécuté sur place : résultats déterministes."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.compagnon import known
 from laser_studio.compagnon.client import CompagnonError
@@ -15,7 +12,6 @@ from laser_studio.core.preferences import MemoryStore, Preferences
 try:
     from PyQt6.QtCore import QBuffer, QByteArray, QIODevice
     from PyQt6.QtGui import QColor, QPixmap
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.compagnon import CompagnonController
     from laser_studio.controllers.compagnon_files import CompagnonFilesController
     from laser_studio.i18n import tr
@@ -87,7 +83,7 @@ class Dialogs:
 class CompagnonTabTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         FakeClient.calls = []

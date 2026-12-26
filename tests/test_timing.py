@@ -1,12 +1,10 @@
 """Durée d'un G-Code calculée comme GRBL planifie ses déplacements (gcode/timing.py) : accélération,
 jonctions, tampon de planification, G0, pauses, limites par axe, réglages $$."""
 import math
-import os
 import random
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode.common import TIME_MARGIN, job_duration
 from laser_common.gcode.timing import (

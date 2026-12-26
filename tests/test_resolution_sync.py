@@ -2,15 +2,12 @@
 champs de « Graver une image » (ResolutionBox), et l'onglet Séparation affiche
 toujours la même."""
 import os
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.separation import SeparationController
     from laser_studio.models.image_settings import ImageSettings
     from laser_studio.models.separation import SeparationSettings
@@ -32,7 +29,7 @@ def record(signal):
 class ResolutionBoxTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, focal=0.13, mode=RESOLUTION_LMM):
         box = ResolutionBox()
@@ -101,7 +98,7 @@ class ResolutionBoxTests(unittest.TestCase):
 class SeparationFollowsTheResolutionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, image_loaded):
         self.lmm = 10.0

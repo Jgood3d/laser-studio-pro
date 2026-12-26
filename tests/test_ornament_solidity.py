@@ -2,18 +2,15 @@
 étoiles, col des flammes, alertes de lettres trop petites, rangement de la série sur la feuille, une boule = un
 groupe sur le canevas."""
 import math
-import os
-import sys
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 from laser_studio_plugins.tools.ornament import batch  # noqa: E402
 from laser_studio_plugins.tools.ornament import geometry as og  # noqa: E402
 from laser_studio_plugins.tools.ornament import motifs as om  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio_plugins.tools.ornament import build as ob
     from laser_studio_plugins.tools.ornament import region
     HAS_QT = True
@@ -117,7 +114,7 @@ class SeriesLayoutTests(unittest.TestCase):
 class NothingFallsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def parts(self, **kw):
         return region.build_ornament_parts(og.OrnamentParams(**kw), FONT, True, False)
@@ -178,7 +175,7 @@ class _Busy:
 class BuildTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.plugin_loader import tool_plugins
         tool_plugins()                                           # textes des outils
 

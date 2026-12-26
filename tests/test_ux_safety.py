@@ -1,13 +1,10 @@
 """Sécurité et erreurs silencieuses dans l'interface : arrêt d'urgence toujours accessible pendant un travail,
 G-Code périmé signalé et confirmé avant l'envoi, molette sans effet sur un champ qui n'a pas le focus."""
-import os
-import sys
 import unittest
 from unittest import mock
 
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QPoint, QPointF, Qt
@@ -27,7 +24,7 @@ except ImportError:  # PyQt6 manquant
 class EmergencyStopTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_header_button_shows_while_an_engraver_can_be_stopped(self):
         """Bouton rouge de l'en-tête : visible tant que F9 est actif (graveur connecté ou gravure suivie), avec un
@@ -85,7 +82,7 @@ class EmergencyStopTests(unittest.TestCase):
 class StaleGcodeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def generated_job(self, gcode="G1 X1 S100"):
         """JobController qui vient de générer `gcode` (thread de génération simulé)."""
@@ -128,7 +125,7 @@ class StaleGcodeTests(unittest.TestCase):
 class WheelGuardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.guard = install_wheel_guard(cls.app)
 
     @classmethod

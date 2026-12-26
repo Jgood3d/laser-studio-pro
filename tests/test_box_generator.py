@@ -6,13 +6,11 @@ jeu nul, le volume total de matière est exactement celui de la boîte assemblé
 les assemblages)."""
 import itertools
 import math
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.box import geometry as bg
 # (u, v, f) -> (x, y, z) d'un panneau : celle de l'aperçu 3D, pour vérifier la boîte telle qu'elle est montrée

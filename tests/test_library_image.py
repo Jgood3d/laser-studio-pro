@@ -1,19 +1,16 @@
 """Image à graver d'un modèle de la bibliothèque : zone `data-image`, fiche, import et aperçu."""
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 CLOCK = os.path.join(REPO, "src", "laser_studio", "resources", "library", "maison",
                      "horloge-personnalisable", "horloge-personnalisable.svg")
 
 try:
     from PIL import Image, ImageDraw
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import load_bundled_fonts
     from laser_studio.vector.library_image import ImageChoice, crop_window
     from laser_studio.vector.svg_import import SvgImportError, find_image_slots, svg_preview
@@ -42,7 +39,7 @@ def leaves(objects):
 class LibraryImage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
 
     def setUp(self):

@@ -3,15 +3,11 @@ la vraie fenêtre (ui/app/search_entries.py), clavier et fermeture (ui/dialogs/a
 
 Les actions, outils et boutons existants doivent tous y être : un test échoue quand il en manque un. Rien de ce qui
 déplace le graveur ou allume le laser ne doit partir d'ici."""
-import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio.models.action_search import Entry, search, words
 
@@ -19,7 +15,7 @@ try:
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtGui import QAction, QKeyEvent
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QAbstractButton, QApplication
+    from PyQt6.QtWidgets import QAbstractButton
     from laser_studio.controllers.action_search import ActionSearchController
     from laser_studio.core import preferences
     from laser_studio.i18n import language, tr
@@ -71,7 +67,7 @@ class SearchTests(unittest.TestCase):
 class WindowSearchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls._memory = preferences.in_memory()
         cls.stores = cls._memory.__enter__()
         cls._language = language._current_lang

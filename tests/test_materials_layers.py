@@ -6,7 +6,7 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -180,7 +180,7 @@ class MaterialCompletionTests(unittest.TestCase):
 class LayersTabMaterialsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         from laser_studio.ui.tabs.layers import LayersTab
@@ -224,7 +224,7 @@ class LayersTabMaterialsTests(unittest.TestCase):
 class PortHelpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_help_button_and_dialog(self):
         from laser_studio.ui.machine.connection import ConnectionPanel, port_help_dialog

@@ -1,13 +1,9 @@
 """Panneau de pilotage (JogControlPanel) : signaux émis, état reçu, et EngraverController.jog()."""
 import os
-import sys
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from ui_source import ui_source  # noqa: E402
 
 try:
@@ -55,7 +51,7 @@ class JogControlPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, max_speed=6000):
         panel = JogControlPanel(max_speed)
@@ -155,7 +151,7 @@ class CommandsLockTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Application commune : créée dans un test, elle serait détruite à sa fin avec ses widgets.
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, connected):
         display = JobDisplay(None, None, None, _Box(), mock.Mock(), None, layers=None, test_matrix=lambda: None,
@@ -273,7 +269,7 @@ class WindowWiringTests(unittest.TestCase):
         tmp = tempfile.mkdtemp()                       # préférences isolées : rien chez l'utilisateur
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp, "XDG_DATA_HOME": tmp}):
             from laser_studio.ui.app import main_window
-            cls.app = QApplication.instance() or QApplication([])
+            cls.app = support.qapp()
             from job_fakes import start_memory_preferences
             start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
             cls.win = main_window.FullLaserStudio()

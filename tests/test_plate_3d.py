@@ -1,13 +1,11 @@
 """Aperçu 3D des pièces plates (porte-clés, boules de Noël) : imbrication des contours, extrusion, ordre de dessin,
 gravure, veinage. Sans Qt : ce sont des contours quelconques (mm, Y vers le haut)."""
 import math
-import os
-import sys
 import time
 import types
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import plate_3d, view_3d
 

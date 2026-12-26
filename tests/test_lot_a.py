@@ -1,6 +1,5 @@
 """Lot A : homing automatique par défaut, taille d'origine des images, flèches du clavier."""
 import os
-import sys
 import tempfile
 import time
 import unittest
@@ -10,8 +9,7 @@ from PIL import Image
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from ui_source import project_state_source, ui_source  # noqa: E402
 
 from laser_studio.image import size as isz

@@ -4,19 +4,16 @@ que l'onglet est ouvert ; fermeture d'un onglet pendant la gravure (confirmation
 suivi et onglets retirables du centre."""
 import logging
 import os
-import sys
 import tempfile
 import threading
 import time
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QTabWidget, QWidget
+    from PyQt6.QtWidgets import QTabWidget, QWidget
     from werkzeug.serving import make_server
     from job_fakes import FakeDialogs
     from laser_compagnon import tls
@@ -56,7 +53,7 @@ def wait(app, condition, timeout=20.0):
 class ParallelJobsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         logging.getLogger("werkzeug").setLevel(logging.CRITICAL)
         cls.tmp = tempfile.TemporaryDirectory()
         cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50"})
@@ -235,7 +232,7 @@ class UsbFollowTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "500"})
@@ -311,7 +308,7 @@ class UsbFollowTests(unittest.TestCase):
 class FollowTabViewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_follow_tab_shows_the_material_colors(self):
         """L'aperçu de l'onglet de suivi prend les couleurs du matériau au lancement (acrylique noir : fond sombre,

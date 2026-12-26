@@ -1,11 +1,9 @@
 """Nettoyage d'un tracé (vector/path_cleanup.py), sans Qt : simplifier, lisser, inverser, point de départ,
 fermer les trous."""
 import math
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import path_cleanup  # noqa: E402
 from laser_studio.vector.bezier_nodes import Node, Subpath  # noqa: E402

@@ -1,12 +1,10 @@
 """Air assist par calque : M8 au début d'un calque qui le demande, M9 dès qu'un calque ne le demande plus et en
 fin de calques ; idem pour la gravure de l'image (calque de gravure)."""
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode import JobParams, build_job_gcode
 from laser_studio.gcode.vector import build_vector_layers_gcode

@@ -1,14 +1,12 @@
 """Modèles des réglages machine (MachineConfig), de la configuration GRBL
 (GrblConfig) et des matériaux (MaterialsModel), et liaison des champs de
 l'interface à un modèle (ui/binding.py)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QTextEdit
+    from PyQt6.QtWidgets import QCheckBox, QComboBox, QDoubleSpinBox, QTextEdit
     from laser_studio.controllers.materials import complete_material
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.models.machine import MachineConfig
@@ -76,7 +74,7 @@ class SettingsModelTests(unittest.TestCase):
 class BindingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_spin_box_follows_the_model_and_feeds_it(self):
         machine = MachineConfig()

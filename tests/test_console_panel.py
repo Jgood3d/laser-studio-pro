@@ -1,15 +1,13 @@
 """Console directe (DirectConsolePanel) : signal émis, historique, verrouillage."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication, QPushButton
+    from PyQt6.QtWidgets import QPushButton
     from laser_studio.controllers.engraver import EngraverController
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.machine.console import DirectConsolePanel
@@ -21,7 +19,7 @@ except ImportError:  # PyQt6, pyserial... manquants
 class DirectConsolePanelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         panel = DirectConsolePanel()

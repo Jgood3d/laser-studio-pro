@@ -4,14 +4,12 @@
 - un tracé garde moins de 32 767 segments (au-delà, Qt tronque le dessin : onglet « Fichier SVG » vide) ;
 - pas de poussière de découpe (contour de moins de 0,3 mm, reste d'une vectorisation)."""
 import os
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.vector.svg_import import find_variant_groups
     from laser_studio.vector.svg_tree_import import import_library_svg
     from laser_studio_plugins.tools.library.catalog import load_catalog
@@ -48,7 +46,7 @@ def _option_sets(svg_path):
 class LibraryGeometryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_cuts_are_closed_small_enough_for_qt_and_without_dust(self):
         items = [item for category in load_catalog([LIBRARY]) for item in category.items]

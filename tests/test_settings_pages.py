@@ -1,14 +1,10 @@
 """Pages de réglages (MachineParamsPage, TestMatrixPage, GrblConfigPage) : signaux et état."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QPushButton, QScrollArea
+    from PyQt6.QtWidgets import QPushButton, QScrollArea
     from laser_studio.i18n import tr
     from laser_studio.ui.settings.grbl_config import GrblConfigPage
     from laser_studio.ui.settings.machine_params import MachineParamsPage
@@ -35,7 +31,7 @@ class _Recorder:
 class MachineParamsPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         page = MachineParamsPage()
@@ -84,7 +80,7 @@ class MachineParamsPageTests(unittest.TestCase):
 class TestMatrixPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         page = TestMatrixPage(lines_mm=10.0)
@@ -147,7 +143,7 @@ class TestMatrixPageTests(unittest.TestCase):
 class TilePickerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         picker = TilePicker()
@@ -174,7 +170,7 @@ class TilePickerTests(unittest.TestCase):
 class GrblConfigPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         page = GrblConfigPage()

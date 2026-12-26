@@ -1,13 +1,9 @@
 """Gravure d'une image : vitesse et puissance LUES dans le calque de gravure
 (plus de copie séparée qui pourrait diverger du calque).
 Découpe de l'ancien mode SVG : vitesse, puissance et passes (JobController)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from job_fakes import make_job

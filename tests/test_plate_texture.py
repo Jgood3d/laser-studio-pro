@@ -1,12 +1,10 @@
 """Images raster de l'aperçu 3D (vector/plate_texture.py), sans Qt."""
 import os
-import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from PIL import Image  # noqa: E402
 

@@ -4,14 +4,12 @@ position inconnue le reste (NaN, jamais 0)."""
 import json
 import math
 import os
-import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_common.grbl.commands import homing_support, parse_grbl_settings, read_grbl_settings
 from laser_common.grbl.connection import LaserUSBController
@@ -299,7 +297,7 @@ class HoldTests(unittest.TestCase):
 class UnknownPositionDisplayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
 

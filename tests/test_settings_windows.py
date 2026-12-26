@@ -9,8 +9,7 @@ from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from ui_source import ui_files, ui_source  # noqa: E402
 from job_fakes import memory_preferences  # noqa: E402
 
@@ -26,12 +25,11 @@ class AppMenusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
             from laser_studio.ui.app.menu import AppActions, AppMenuBar, AppToolBar
             from laser_studio.i18n import tr
         except ImportError:
             raise unittest.SkipTest("PyQt6 non importable ici") from None
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.tr = staticmethod(tr)
         cls.actions = AppActions()
         cls.menu_bar = AppMenuBar(cls.actions)

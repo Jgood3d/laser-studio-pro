@@ -8,12 +8,12 @@ import sys
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6 import sip
     from PyQt6.QtGui import QIcon
-    from PyQt6.QtWidgets import QApplication, QSlider
+    from PyQt6.QtWidgets import QSlider
 
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
     from laser_studio.models.layers import LaserLayer
@@ -29,7 +29,7 @@ except ImportError:  # pragma: no cover - sans Qt
 class KeychainSectionsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.ui.fonts import load_bundled_fonts
         load_bundled_fonts()  # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
         from laser_studio import plugin_loader

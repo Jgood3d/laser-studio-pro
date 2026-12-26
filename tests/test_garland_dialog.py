@@ -9,7 +9,7 @@ import unittest
 from contextlib import nullcontext
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -18,7 +18,7 @@ except ImportError:  # PyQt6 manquant
 
 
 def _qt_setup(cls):
-    cls.app = QApplication.instance() or QApplication([])
+    cls.app = support.qapp()
     from laser_studio.ui.fonts import load_bundled_fonts
     load_bundled_fonts()
     from laser_studio.plugin_loader import tool_plugins

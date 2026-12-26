@@ -1,11 +1,8 @@
 """Issues #119 (une seule mise en forme des durées, une seule marge) et #118 (commande laser de la
 découpe SVG autour de l'image)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from laser_studio.i18n import get_current_language, set_language

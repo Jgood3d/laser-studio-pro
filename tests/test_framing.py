@@ -1,9 +1,7 @@
 """Parcours du cadrage (gcode/framing.py, sans Qt) : rectangle et tour au plus près de ce qui sera gravé."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.gcode.framing import box_path, burn_extent, contour_paths
 

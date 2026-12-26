@@ -1,14 +1,12 @@
 """Remplissage vectoriel : objets qui se chevauchent (union, plus de vides aux croisements), trous conservés,
 décalage aller/retour des lignes retour."""
 import os
-import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, HERE)
+import support  # noqa: F401
 
 try:
     from laser_studio.gcode.vector import build_vector_layers_gcode, _scanline_fill_union

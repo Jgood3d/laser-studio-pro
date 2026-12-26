@@ -7,20 +7,16 @@ import io
 import json
 import math
 import os
-import sys
 import tempfile
 import unittest
 from collections import Counter
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     import numpy as np
     from PyQt6.QtCore import QPointF, Qt
     from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QTransform
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.i18n import tr
     from laser_studio.models.layers import LayersModel
@@ -121,7 +117,7 @@ class CascadeTests(unittest.TestCase):
 class TreeImportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         handle, self.path = tempfile.mkstemp(suffix=".svg")
@@ -222,7 +218,7 @@ SPEC = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org
 class SpecTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         handle, path = tempfile.mkstemp(suffix=".svg")
@@ -305,7 +301,7 @@ class FidelityTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def load(self, body, size=100, skipped=None):
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 {size} {size}">'
@@ -418,7 +414,7 @@ class FidelityTests(unittest.TestCase):
 class PaintRegionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_order_of_painting(self):
         big, small, dot = QPainterPath(), QPainterPath(), QPainterPath()
@@ -436,7 +432,7 @@ class PaintRegionTests(unittest.TestCase):
 class ImportButtonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_import_file_keeps_the_structure(self):
         handle, path = tempfile.mkstemp(suffix=".svg")
@@ -495,7 +491,7 @@ MORE = """<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" v
 class SpecTwoTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         handle, path = tempfile.mkstemp(suffix=".svg")
@@ -546,7 +542,7 @@ class SpecTwoTests(unittest.TestCase):
 class GeometryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_lengths(self):
         from laser_studio.vector.svg_geometry import dash_pattern, transform_origin, user_length
@@ -587,7 +583,7 @@ class BoxDecorTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_transforms_hidden_parts_and_defs(self):
         from types import SimpleNamespace

@@ -1,19 +1,16 @@
 """Guirlande, lots 0 et 1 de la refonte : rien ne tombe (ponts sur la pièce entière), rien ne se touche (oreilles
 voisines), parois des trous dans la lettre, semis ajouré, et messages justes (police illisible, émoji, lettres
 fines). Les cas sont ceux de l'étude du 24 décembre 2026."""
-import os
-import sys
 import unittest
 from unittest import mock
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QPointF, Qt
     from PyQt6.QtGui import QPainterPath, QPolygonF
-    from PyQt6.QtWidgets import QApplication
 
     from laser_studio import plugin_loader
     from laser_studio.i18n import tr
@@ -52,7 +49,7 @@ def piece_path(piece):
 class GarlandFabricationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
         plugin_loader.tool_plugins()                                  # textes des outils
         if gg._glyph("E", gg._font(TEXT_FONT, True, False)).isEmpty():

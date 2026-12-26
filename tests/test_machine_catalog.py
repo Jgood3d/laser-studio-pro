@@ -1,12 +1,11 @@
 """Catalogue des machines : fichiers livrés (resources/machines), lecture (models/machine_catalog.py),
 profil créé d'après un modèle (controllers/machine_profiles.py) et fenêtre (ui/dialogs/machine_catalog)."""
 import os
-import sys
 import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 MACHINES_DIR = os.path.join(REPO, "src", "laser_studio", "resources", "machines")
 
 try:
@@ -16,7 +15,7 @@ except ImportError:  # PyYAML manquant
     load_machine_catalog = None
 
 try:
-    from PyQt6.QtWidgets import QApplication, QComboBox
+    from PyQt6.QtWidgets import QComboBox
     from laser_studio.controllers.machine_profiles import MachineProfilesController, ProfileFields
     from laser_studio.ui.dialogs.machine_catalog import MachineCatalogDialog
 except ImportError:
@@ -116,7 +115,7 @@ class _Fields:
 class CatalogProfileTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def _controller(self):
         fields = _Fields()

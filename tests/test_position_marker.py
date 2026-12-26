@@ -1,13 +1,9 @@
 """Point rouge de position de la tête sur l'aperçu 2D G-Code (Preview2DTab.position_marker)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.app import main_window
 except ImportError:  # PyQt6, pyqtgraph... manquants
     main_window = None
@@ -17,7 +13,7 @@ except ImportError:  # PyQt6, pyqtgraph... manquants
 class PositionMarkerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
         cls.win = main_window.FullLaserStudio()

@@ -1,12 +1,11 @@
 """Stencil Studio sans serveur ni fenêtre : API de calcul (controllers/api.py)
 sur une session (models/session.py), et réglages mémorisés (models/presets.py)."""
 import os
-import sys
 import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from stencil_studio.controllers.api import StudioApi, parse_sbox

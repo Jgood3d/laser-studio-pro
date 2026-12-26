@@ -1,17 +1,14 @@
 """État du graveur (models/machine_state.py) : ce qui est permis dans chaque état, et MachineConnection qui le
 tient à jour (activité notée au départ d'un thread, effacée à sa fin avant les fonctions de l'appelant)."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.models import machine_state as ms
 
 try:
     from PyQt6.QtCore import QObject, pyqtSignal
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers import machine_connection as mc
 except ImportError:  # PyQt6, pyserial... manquants
     mc = None
@@ -80,7 +77,7 @@ if mc is not None:
 class ConnectionStateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_the_next_queue_job_can_start_as_soon_as_the_previous_one_ends(self):
         """La file lance le job suivant depuis la fin du précédent : le graveur doit déjà être libre à ce

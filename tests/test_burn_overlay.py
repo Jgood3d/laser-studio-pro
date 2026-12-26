@@ -1,11 +1,9 @@
 """Gravure en temps réel sur l'aperçu 2D : les traits gravés passent en rouge (Preview2DTab.update_burn)."""
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 # Préférences et données de l'application isolées : le test ne touche pas à celles de l'utilisateur.
 _TMP = tempfile.mkdtemp()
@@ -13,7 +11,6 @@ os.environ.setdefault("XDG_CONFIG_HOME", _TMP)
 os.environ.setdefault("XDG_DATA_HOME", _TMP)
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.app import main_window
 except ImportError:  # PyQt6, pyqtgraph... manquants
     main_window = None
@@ -34,7 +31,7 @@ GCODE = "\n".join([
 class BurnOverlayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
         cls.win = main_window.FullLaserStudio()

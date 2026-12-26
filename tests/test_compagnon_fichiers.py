@@ -3,11 +3,10 @@ le Compagnon, empreinte vérifiée, quotas, miniature, fichier en cours de gravu
 import hashlib
 import io
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_compagnon.config import ConfigError, load_config
 from laser_compagnon.files import FileError, FileStore

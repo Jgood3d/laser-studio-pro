@@ -1,18 +1,13 @@
 """Formes toutes prêtes (vector/shape_helpers.py, controllers/shape_actions.py), arc tangent du Trait
 (vector/bezier_nodes.py) et spirale (ui/vector_editor/tools/drawing.py)."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio.vector import bezier_nodes, shape_helpers  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -56,7 +51,7 @@ class PureShapeTests(unittest.TestCase):
 class ShapeActionsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()

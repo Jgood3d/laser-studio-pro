@@ -1,13 +1,10 @@
 """Gravure remplie objet par objet : même gravé qu'un balayage de tout le calque, mais la tête ne traverse plus le
 plateau entre des objets éloignés ; les objets qui se chevauchent restent balayés ensemble."""
 import math
-import os
 import re
-import sys
 import unittest
 
-SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
-sys.path.insert(0, SRC)
+import support  # noqa: F401
 
 from laser_studio.gcode.vector import build_vector_layers_gcode  # noqa: E402
 from laser_studio.models.layer_modes import MODE_FILL  # noqa: E402

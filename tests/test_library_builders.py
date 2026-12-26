@@ -3,11 +3,10 @@ bien placés, réglages sans pièce invalide ni motifs superposés. Bibliothèqu
 import os
 import random
 import re
-import sys
 import unittest
 import xml.etree.ElementTree as ET
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from test_library import LIBRARY   # noqa: E402
 
 from laser_studio_plugins.tools.library import bloc_note, boite_led, builders, cadre_eclaire, lampe_tele   # noqa: E402

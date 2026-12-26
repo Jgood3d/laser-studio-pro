@@ -3,12 +3,10 @@ jamais dans le dialogue avec le graveur.
 Valeurs inventées."""
 import io
 import logging
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl.connection import LaserUSBController
 from laser_common.grbl.journal import MASK, hide_private_data

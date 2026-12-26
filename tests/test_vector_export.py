@@ -1,11 +1,9 @@
 """Export du dessin vectoriel en SVG / DXF (vector/export.py), sans Qt, relu par l'importeur DXF de LSP."""
 import math
-import os
-import sys
 import unittest
 import xml.etree.ElementTree as ET
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import dxf
 from laser_studio.vector import export as ex

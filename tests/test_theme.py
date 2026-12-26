@@ -1,11 +1,9 @@
 """Thèmes (ui/app/theme.py) : les quatre thèmes gardés, anciens noms ramenés au plus proche, icônes d'une seule
 couleur des thèmes modernes."""
-import os
 import re
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.i18n import TRANSLATIONS

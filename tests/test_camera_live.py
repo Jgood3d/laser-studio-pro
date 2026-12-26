@@ -1,19 +1,15 @@
 """Vue caméra en direct : images lues en arrière-plan et affichées, correction de l'objectif, erreurs, et caméra
 fermée à la fermeture de la fenêtre. Caméra factice : aucune webcam du poste n'est ouverte."""
-import os
-import sys
 import time
 import unittest
 from types import SimpleNamespace
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from laser_studio.controllers.camera_live import CameraLiveFeed
     from laser_studio.ui.app.window_forms import WindowForms
 except ImportError:
@@ -46,7 +42,7 @@ def fake_camera(capture, lens=None):
 class CameraLiveTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def wait(self, predicate, timeout=5.0):
         deadline = time.monotonic() + timeout

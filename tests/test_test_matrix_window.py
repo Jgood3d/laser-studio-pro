@@ -1,13 +1,10 @@
 """Matrice de test : après « Générer », la fenêtre se ferme et l'aperçu 2D s'affiche."""
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication, QMessageBox, QPushButton
@@ -25,7 +22,7 @@ class TestMatrixWindowTests(unittest.TestCase):
             from laser_studio.ui.app import main_window
             from laser_studio.controllers import job
             cls.gen = job
-            cls.app = QApplication.instance() or QApplication([])
+            cls.app = support.qapp()
             from job_fakes import start_memory_preferences
             start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
             cls.win = main_window.FullLaserStudio()

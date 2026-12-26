@@ -1,12 +1,11 @@
 """Laser Studio Compagnon, socle (lot 2a) : configuration, identifiant stable, /api/1/discover, /health,
 Swagger et format des erreurs."""
 import os
-import sys
 import tempfile
 import unittest
 import uuid
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_compagnon.config import ConfigError, compagnon_id, load_config
 

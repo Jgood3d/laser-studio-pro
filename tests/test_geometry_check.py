@@ -1,11 +1,8 @@
 """Contrôle de la géométrie objet par objet (vector/geometry_check.py) et tracé suivi par le laser pour la vue
 laser (gcode/vector.contour_preview)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode.vector import contour_preview  # noqa: E402
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL  # noqa: E402

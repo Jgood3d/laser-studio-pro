@@ -1,18 +1,13 @@
 """Placement d'un dessin importé dans l'éditeur vectoriel : marge de surbalayage à gauche
 (vector/placement.py) et choix de l'utilisateur quand l'éditeur n'est pas vide
 (VectorEditorController.import_objects)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio.vector import placement  # noqa: E402  (sans Qt)
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -55,7 +50,7 @@ class PlacementTests(unittest.TestCase):
 class ImportObjectsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()
@@ -133,7 +128,7 @@ class ChoiceDialogTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         from laser_studio.ui.user_dialogs import ChoiceDialog

@@ -2,7 +2,6 @@
 thread, export et import du G-Code, motif aller/retour, matrice de test et clic
 sur une de ses cases. Sans fenêtre : boîtes de dialogue simulées (job_fakes)."""
 import os
-import sys
 import tempfile
 import time
 import unittest
@@ -10,9 +9,7 @@ from unittest import mock
 
 from PIL import Image
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     # QApplication : la fenêtre est créée dans le même processus
@@ -371,7 +368,7 @@ class WindowTests(unittest.TestCase):
         cls.env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": cls.tmp.name, "XDG_DATA_HOME": cls.tmp.name})
         cls.env.start()
         from laser_studio.ui.app import main_window
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from job_fakes import start_memory_preferences
         start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
         cls.win = main_window.FullLaserStudio()

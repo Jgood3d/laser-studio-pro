@@ -3,17 +3,16 @@ curseurs avec champ, boutons de choix, alerte, zone d'aperçu, pied), signaux, e
 l'engraissement du point."""
 
 import os
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PIL import Image
     from PyQt6.QtCore import QMimeData, QPointF, Qt, QUrl
     from PyQt6.QtGui import QDropEvent
-    from PyQt6.QtWidgets import QApplication, QScrollArea, QSlider, QTabWidget
+    from PyQt6.QtWidgets import QScrollArea, QSlider, QTabWidget
     from laser_studio.i18n.texts.image import TEXTS
     from laser_studio.models.separation import FRAMING_STRETCH, SeparationSettings
     from laser_studio.ui.tabs.separation import SeparationTab
@@ -31,7 +30,7 @@ def record(signal):
 class SeparationTabTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         tab = SeparationTab()

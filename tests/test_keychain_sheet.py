@@ -1,7 +1,6 @@
 """Planche de porte-clés (plugin keychain, sheet.py) : imbrication de plusieurs modèles, image raster composite."""
 import copy
 import os
-import sys
 import tempfile
 import unittest
 
@@ -9,7 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.keychain import image as ki
 from laser_studio_plugins.tools.keychain import sheet as ks

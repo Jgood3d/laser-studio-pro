@@ -11,7 +11,7 @@ from unittest import mock
 import numpy as np
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 sys.path.insert(0, os.path.join(REPO, "tests"))
 
 from laser_common.cancel import Cancelled, cancellable, checked, checkpoint          # noqa: E402
@@ -79,7 +79,7 @@ class AutoTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, drawn=True):
         FakeWorker.made = []
@@ -305,7 +305,7 @@ class NothingLeavesTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def refused(self, connection, dialogs):
         self.assertEqual(dialogs.kinds(), ["warning"])
@@ -353,7 +353,7 @@ class NothingLeavesTests(unittest.TestCase):
 class LaunchBoxAutoTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         from laser_studio.ui.tabs.preview_2d.launch_box import LaunchBox
@@ -423,7 +423,7 @@ class WindowTests(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp()
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": cls.tmp, "XDG_DATA_HOME": cls.tmp}):
             from laser_studio.ui.app import main_window
-            cls.app = QApplication.instance() or QApplication([])
+            cls.app = support.qapp()
             start_memory_preferences(cls)
             cls.win = main_window.FullLaserStudio()
 

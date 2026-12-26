@@ -3,14 +3,12 @@
 fichier disparu à la réouverture, aides image_file_preview / image_file_filter / ToolContext.image_object de
 plugin_api."""
 import os
-import sys
 import tempfile
 import time
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PIL import Image
@@ -50,7 +48,7 @@ def write_photo(folder, name="photo.png", size=(200, 100)):
 class PuzzleChosenImageTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         plugin_loader.tool_plugins()                                  # traductions du puzzle
 
     def setUp(self):
@@ -173,7 +171,7 @@ class PuzzleChosenImageTest(unittest.TestCase):
 class PuzzleImportWithImageTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         plugin_loader.tool_plugins()
 
     def setUp(self):
@@ -235,7 +233,7 @@ class ImageFileHelpersTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_preview_has_the_size_of_the_imported_image(self):
         with tempfile.TemporaryDirectory() as folder:

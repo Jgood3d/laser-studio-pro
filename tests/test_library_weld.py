@@ -1,18 +1,15 @@
 """Prénom soudé d'un modèle de la bibliothèque (vector/library_weld.py) : un texte bleu reste de la matière dans
 les ouvertures qu'il recouvre. Boule « prénom découpé » du dossier noel."""
 import os
-import sys
 import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 BALL = os.path.join(REPO, "src", "laser_studio", "resources", "library", "noel", "boule-de-noel-prenom-decoupe",
                     "boule-de-noel-prenom-decoupe.svg")
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import load_bundled_fonts
     from laser_studio.vector.order import nesting_depths, polygon_area
     from laser_studio.vector.svg_import import find_texts
@@ -49,7 +46,7 @@ def material_area(objects):
 class WeldTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
 
     def model(self, text_y, text="HI"):

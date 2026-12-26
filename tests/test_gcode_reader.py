@@ -1,10 +1,8 @@
 """Lecture de G-Code des tests (gcode_reader.burn_segments)."""
 
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from gcode_reader import burn_segments
 
 

@@ -1,11 +1,9 @@
 """« Hauteur du texte » = hauteur des majuscules dans les quatre outils à texte (dessous de verre, boule de Noël,
 guirlande, porte-clés), et conversion unique des réglages enregistrés avant cette règle : la pièce garde la même
 taille de texte, et une 2e lecture ne convertit pas de nouveau."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from PyQt6.QtWidgets import QApplication
 

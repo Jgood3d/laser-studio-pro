@@ -1,10 +1,7 @@
 """Remplissage par région (vector/region_fill.py) et découpe par un trait (boolean_ops.cut_with_lines)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 
 from laser_studio.vector.region_fill import RegionMap  # noqa: E402
 
@@ -41,8 +38,7 @@ class RegionFillTests(unittest.TestCase):
 class CutWithLinesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_a_line_across_a_plate_cuts_it_in_two_and_keeps_its_hole(self):
         from PyQt6.QtCore import QPointF

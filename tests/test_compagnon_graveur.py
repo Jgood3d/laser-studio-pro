@@ -4,18 +4,15 @@ flux d'événements, JOG, prise d'origine, gravure complète, arrêt d'urgence p
 réglages, commandes non prises en charge, port inconnu."""
 import logging
 import os
-import sys
 import tempfile
 import threading
 import time
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from werkzeug.serving import make_server
     from laser_compagnon import tls
     from laser_compagnon.app import create_app, shutdown
@@ -51,7 +48,7 @@ except ImportError:  # PyQt6 manquant : les tests sont ignorés
 class RemoteEngraverTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         # Ni ligne par requête, ni « Error on request » quand un client coupe exprès son flux d'événements
         # (RemoteMachine.close) : connexion réinitialisée attendue, pas une erreur du Compagnon.
         logging.getLogger("werkzeug").setLevel(logging.CRITICAL)

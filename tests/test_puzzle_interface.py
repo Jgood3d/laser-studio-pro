@@ -10,8 +10,7 @@ import time
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 
@@ -66,7 +65,7 @@ class PuzzleGridAndIrregularityTest(unittest.TestCase):
 class PuzzleInterfaceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         plugin_loader.tool_plugins()                                  # traductions du puzzle
 
     def setUp(self):
@@ -276,7 +275,7 @@ class ImagePictureTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def context(self, *objects):
         editor = SimpleNamespace(selected_objects=list, document=SimpleNamespace(objects=list(objects)),

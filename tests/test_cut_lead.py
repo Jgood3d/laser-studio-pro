@@ -1,13 +1,9 @@
 """Arcs d'entrée et de sortie des calques de découpe : géométrie, G-Code, aperçu et réglages du calque."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 from laser_studio.vector.lead import add_leads, lead_path, _edges  # noqa: E402
 from laser_studio.vector.contour import closed_points, restart_at  # noqa: E402

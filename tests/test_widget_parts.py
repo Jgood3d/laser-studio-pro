@@ -1,17 +1,13 @@
 """Morceaux d'interface sortis des pages et panneaux : GrblSettingsBox,
 ImageTestGroup, SentGcodeLog, RealtimeCommands."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
     from PIL import Image
-    from PyQt6.QtWidgets import QApplication, QPushButton, QToolButton
+    from PyQt6.QtWidgets import QPushButton, QToolButton
     from laser_studio.i18n import tr
     from laser_studio.ui.machine.controls.realtime_commands import RealtimeCommands
     from laser_studio.ui.machine.job_position import JobPositionBox
@@ -32,7 +28,7 @@ def record(signal):
 class WidgetPartsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, cls):
         widget = cls()

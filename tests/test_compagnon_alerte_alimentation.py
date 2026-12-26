@@ -1,12 +1,9 @@
 """Alerte d'alimentation du Raspberry : l'événement system.warning « power_low » du Compagnon arrive dans la console de
 Laser Studio Pro, les autres alertes système et celles d'une autre machine ne la polluent pas."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from PyQt6.QtCore import QCoreApplication
 
