@@ -556,6 +556,9 @@ class FullLaserStudio(QMainWindow):
     def _build_machine_panel(self):
         """Machine panel (build_machine_panel), in a scrolling area: the "Engraver" tab of the bottom panel, under
         the tabs in `center_v_splitter`. Return the scroll area.
+
+        Returns:
+            The scroll area that holds the machine panel.
         """
         self.machine_panel = build_machine_panel(
             self.engraver, self.connection, self.machine.max_speed,
@@ -695,14 +698,22 @@ class FullLaserStudio(QMainWindow):
     # -- Événements de la fenêtre
 
     def showEvent(self, event):
-        """Offer to recover the automatic save once the window is shown."""
+        """Offer to recover the automatic save once the window is shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if getattr(self, "_autosave_recovery_pending", False):
             self._autosave_recovery_pending = False
             QTimer.singleShot(0, self.project.offer_autosave_recovery)
 
     def closeEvent(self, event):
-        """Save the settings, ask about an unsaved project, then stop the threads and close."""
+        """Save the settings, ask about an unsaved project, then stop the threads and close.
+
+        Args:
+            event: Qt close event, ignored if the user keeps the unsaved project open.
+        """
         self.state.save_machine_settings()
         self.tabs.save_splitter_sizes()
         if not self.project.confirm_leave():       # annulé, ou enregistrement annulé ou en échec : on reste ouvert
@@ -730,12 +741,20 @@ class FullLaserStudio(QMainWindow):
             log.warning("Fermeture : écritures en arrière-plan non attendues", exc_info=True)
 
     def dragEnterEvent(self, event: QDragEnterEvent):
-        """Accept dragged files."""
+        """Accept dragged files.
+
+        Args:
+            event: drag event, accepted if it carries URLs.
+        """
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent):
-        """Open the dropped project, or import the dropped files."""
+        """Open the dropped project, or import the dropped files.
+
+        Args:
+            event: drop event: opens a project file, or imports the first drawing or image.
+        """
         for url in event.mimeData().urls():
             file_path = url.toLocalFile()
             if file_path.lower().endswith(PROJECT_EXTENSION):     # projet : ouvert comme par Fichier › Ouvrir
@@ -753,6 +772,10 @@ class FullLaserStudio(QMainWindow):
         opens, where the Launch block leads to Unlock, Homing, then "Reprendre le job" (resume the job, F8).
         Refused, with the reason, if the panel holds another engraver or if the USB port is not reopened: the
         cross would then close the link and the job would be lost.
+
+        Args:
+            tab: follow tab of the stopped engraving.
+            follow: followed engraving (USB or Compagnon).
         """
         if self.connection.is_connected():
             self.dialogs.warning(tr("follow.resume_title"), tr("follow.resume_panel_busy"))
@@ -779,7 +802,11 @@ class FullLaserStudio(QMainWindow):
         self.tabs.show(tab)
 
     def show_problem_target(self, target):
-        """Button of a problem of the Launch block: the page where to solve it."""
+        """Button of a problem of the Launch block: the page where to solve it.
+
+        Args:
+            target: "grbl" (settings window), "prepare" or "layers" (tab).
+        """
         if target == "grbl":
             self.window_controller.show_settings_window("grbl")
         else:
@@ -795,12 +822,20 @@ class FullLaserStudio(QMainWindow):
     # -- Messages : barre d'état et journal
 
     def show_status_message(self, text, tooltip=None):
-        """Shortcut to StatusBar.show_info, used by the controllers and Stencil Studio."""
+        """Shortcut to StatusBar.show_info, used by the controllers and Stencil Studio.
+
+        Args:
+            text: message shown in the status bar.
+            tooltip: tooltip of the message, or None.
+        """
         self.statusBar().show_info(text, tooltip)
 
     def log_message(self, text):
         """Message of an action (connection, GRBL, queue, project…): status bar, and debug log for the history.
         Never in the console: it only contains the generated G-Code, read back by export and queue.
+
+        Args:
+            text: message, shown in the status bar and written in the debug log.
         """
         log.info("Message : %s", str(text).strip())
         self.statusBar().show_log(text)

@@ -18,7 +18,14 @@ PROJECT_SUFFIXES = (PROJECT_EXTENSION, ".json")
 
 
 def is_project_file(path):
-    """True if `path` is an existing project file."""
+    """True if `path` is an existing project file.
+
+    Args:
+        path: path of a file, checked on its suffix and existence.
+
+    Returns:
+        True for an existing file with a project suffix.
+    """
     return path.lower().endswith(PROJECT_SUFFIXES) and os.path.isfile(path)
 
 
@@ -32,14 +39,26 @@ class ProjectFileOpener(QObject):
         app.installEventFilter(self)
 
     def eventFilter(self, obj, event):
-        """Catch the QFileOpenEvent of macOS."""
+        """Catch the QFileOpenEvent of macOS.
+
+        Args:
+            obj: object that receives the event.
+            event: Qt event, only `FileOpen` is handled.
+
+        Returns:
+            True if the event was a file opening.
+        """
         if event.type() == QEvent.Type.FileOpen:
             self.request(event.file())
             return True
         return False
 
     def request(self, path):
-        """Open the project `path`, or keep it pending if the window is not ready."""
+        """Open the project `path`, or keep it pending if the window is not ready.
+
+        Args:
+            path: file to open, ignored if it is not a project file.
+        """
         if not is_project_file(path):
             return
         if self._open is None:
@@ -48,7 +67,11 @@ class ProjectFileOpener(QObject):
             self._open(path)
 
     def attach(self, open_path):
-        """The window is ready: open the pending projects, then those to come."""
+        """The window is ready: open the pending projects, then those to come.
+
+        Args:
+            open_path: function that opens a project path, called for the pending ones too.
+        """
         self._open = open_path
         pending, self.pending = self.pending, []
         for path in pending:

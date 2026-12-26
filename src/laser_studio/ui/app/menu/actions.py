@@ -17,6 +17,13 @@ from laser_studio.ui.utils import palette_icon
 def standard_icon(theme_icon, fallback=QStyle.StandardPixmap.SP_FileIcon):
     """Icon of the system theme (freedesktop under Linux), otherwise standard icon of the Qt style, present on all
     platforms.
+
+    Args:
+        theme_icon: name of an icon of the system theme.
+        fallback: QStyle standard pixmap used if the theme lacks it.
+
+    Returns:
+        The icon.
     """
     icon = QIcon.fromTheme(theme_icon)
     if icon.isNull():
@@ -27,6 +34,13 @@ def standard_icon(theme_icon, fallback=QStyle.StandardPixmap.SP_FileIcon):
 def bundled_icon(name, fallback):
     """Icon `name` of the bundled Breeze pack, in the text colour of the theme (see ui.utils.palette_icon),
     otherwise the standard icon `fallback`.
+
+    Args:
+        name: icon of the bundled Breeze pack.
+        fallback: QStyle standard pixmap used if it is missing.
+
+    Returns:
+        The icon, in the text colour of the theme.
     """
     return palette_icon(
         name, QApplication.palette(), QApplication.style().standardIcon(fallback)
@@ -118,27 +132,46 @@ class AppActions(QObject):
     def set_machine_state(self, can_realtime):
         """Emergency stop (F9, and its header button which follows the action): enabled if an engraver can receive a
         real time command or a followed engraving is running (`can_realtime`).
+
+        Args:
+            can_realtime: True if an engraver can receive real time commands or a followed engraving runs.
         """
         self.emergency_stop.setEnabled(can_realtime)
 
     def set_gcode_export_enabled(self, enabled):
-        """Saving of the G-Code: enabled once the G-Code is generated."""
+        """Saving of the G-Code: enabled once the G-Code is generated.
+
+        Args:
+            enabled: True once there is a G-Code to save.
+        """
         for action in self.gcode_export_actions.values():
             action.setEnabled(enabled)
         self.gcode_export_enabled_changed.emit(enabled)
 
     def set_language(self, code):
-        """Check the language `code` in the menu."""
+        """Check the language `code` in the menu.
+
+        Args:
+            code: language code, such as "fr" or "en".
+        """
         for lang, action in self.language_actions.items():
             action.setChecked(lang == code)
 
     def set_theme(self, code):
-        """Check the theme `code` in the menu."""
+        """Check the theme `code` in the menu.
+
+        Args:
+            code: theme code of THEMES.
+        """
         for theme, action in self.theme_actions.items():
             action.setChecked(theme == code)
 
     def set_image_actions_enabled(self, enabled):
-        """Delete and rotate: enabled if the tab shows an image."""
+        """Delete and rotate: enabled if the tab shows an image.
+
+        Args:
+            enabled: True if the displayed tab has an image.
+        """
         for action in self.image_actions:
             action.setEnabled(enabled)
 

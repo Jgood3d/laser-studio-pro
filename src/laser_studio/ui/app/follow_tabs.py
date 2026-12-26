@@ -18,6 +18,15 @@ RESUMABLE_COMPAGNON = ("interrupted",)
 def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None, material=None):
     """Open a tab for each engraving that `follows` (JobFollowController) announces, and bind it to it. `material`:
     () -> (name, colours) of the material at launch, for the preview of the tab (like "Graver").
+
+    Args:
+        follows: JobFollowController that announces the engravings.
+        main_tabs: MainTabs that receives one tab per engraving.
+        layer_colors: function returning the colours of the layers for the preview.
+        log: function that shows a message.
+        resume_in_panel: function (tab, follow) that resumes a stopped engraving from the Engrave tab,
+            None to offer no such button.
+        material: function returning the (name, colours) of the material at launch, or None.
     """
 
     def open_tab(follow):

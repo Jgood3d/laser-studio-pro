@@ -41,22 +41,38 @@ class ImageToolbarActions(QObject):
         self._targets = {}
 
     def add(self, tab, **target):
-        """Tab `tab` whose actions transform the image (see ImageTarget)."""
+        """Tab `tab` whose actions transform the image (see ImageTarget).
+
+        Args:
+            tab: tab widget that shows an image.
+            target: keyword arguments of ImageTarget.
+        """
         self._targets[tab] = ImageTarget(**target)
 
     def current(self):
-        """ImageTarget of the displayed tab, or None for a tab without image."""
+        """ImageTarget of the displayed tab, or None for a tab without image.
+
+        Returns:
+            The ImageTarget of the displayed tab, or None.
+        """
         return self._targets.get(self._current_tab())
 
     def update_state(self, *_args):
         """Actions enabled only if the displayed tab has a loaded image. Called on tab change, on loading and on
         deleting an image.
+
+        Args:
+            _args: ignored arguments of the connected signals.
         """
         target = self.current()
         self.actions.set_image_actions_enabled(bool(target and target.has_image()))
 
     def rotate(self, clockwise):
-        """Rotate the image of the displayed tab by a quarter turn."""
+        """Rotate the image of the displayed tab by a quarter turn.
+
+        Args:
+            clockwise: True to rotate a quarter turn clockwise, False for the other way.
+        """
         target = self.current()
         if target is not None:
             target.rotate(clockwise)

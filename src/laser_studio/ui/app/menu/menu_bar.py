@@ -32,6 +32,9 @@ class AppMenuBar(QMenuBar):
         """Small screen: the bar takes no more height, and its menus go to the ☰ button of the header (returned
         here). It stays shown, at zero pixel: the shortcuts of their actions (Ctrl+S, F5…) work as before, and
         Alt + letter too for a title with an underlined letter ("&Fichier").
+
+        Returns:
+            The actions of the menus, to put in the ☰ button of the header.
         """
         self.setFixedHeight(0)
         return self.actions()
