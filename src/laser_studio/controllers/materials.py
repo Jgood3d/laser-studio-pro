@@ -122,7 +122,7 @@ def capture_material_layers(layer_manager):
     return [
         {"role": getattr(layer, "role", None), "id": layer.id, "name": layer.name,
          **{key: getattr(layer, key) for key in MATERIAL_LAYER_KEYS}}
-        for layer in layer_manager.layers
+        for layer in layer_manager.layers if not getattr(layer, "ephemeral", False)
     ]
 
 

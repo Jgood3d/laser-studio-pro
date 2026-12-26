@@ -1,10 +1,12 @@
 """Stencil Studio en widgets Qt (ui/qt/page.py) : contrat de page des générateurs, parcours principal (image, style
 choisi d'office, aperçu en arrière-plan, alertes de solidité, import), rubriques selon le rendu, réglages gardés,
-cadre et sujet sur la photo, annuler, place dans la fenêtre des générateurs. La page web reste à côté
-(test_stencil_import, test_main_window)."""
+cadre et sujet sur la photo, annuler, place dans la fenêtre des générateurs ; relief en couches (sans erreur, plaques
+sur leurs calques, pipette), ponts manuels et guides, caisson lumineux, mes réglages, image du canevas. La page web
+reste à côté (test_stencil_import, test_main_window)."""
 import os
 import shutil
 import sys
+import tempfile
 import time
 import unittest
 
@@ -14,7 +16,7 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 try:
     import cv2  # noqa: F401
     from PyQt6.QtCore import QPoint, QPointF, Qt
-    from PyQt6.QtGui import QMouseEvent, QWheelEvent
+    from PyQt6.QtGui import QColor, QImage, QKeyEvent, QMouseEvent, QWheelEvent
     from PyQt6.QtWidgets import QApplication, QDialogButtonBox
 
     from stencil_studio.ui.qt import DEFAULT_SETTINGS, StencilPage
@@ -30,8 +32,11 @@ class StencilPageTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def page(self, saved=None):
-        page = StencilPage(saved=saved, language="fr")
+    def page(self, saved=None, canvas_picture=None):
+        folder = tempfile.mkdtemp(prefix="stencil-presets-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        page = StencilPage(saved=saved, language="fr", canvas_picture=canvas_picture,
+                           presets_path=os.path.join(folder, "presets.json"))
         page.resize(1100, 620)
         page.show()
         self.addCleanup(page.deleteLater)
@@ -43,6 +48,24 @@ class StencilPageTests(unittest.TestCase):
             self.app.processEvents()
             time.sleep(0.02)
         self.assertIsNotNone(page.stencil_view.image)
+
+    def settle(self, page):
+        """Aperçu demandé (délai anti-rafale) puis livré."""
+        for _ in range(20):
+            self.app.processEvents()
+            time.sleep(0.02)
+        end = time.time() + 120
+        while time.time() < end and page.worker.busy():
+            self.app.processEvents()
+            time.sleep(0.02)
+        self.app.processEvents()
+
+    @staticmethod
+    def mouse(view, steps):
+        """Glisser sur `view` : [(gestionnaire, point en px)] avec le bouton gauche."""
+        for handler, point in steps:
+            handler(QMouseEvent(QMouseEvent.Type.MouseMove, point, point, Qt.MouseButton.LeftButton,
+                                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
 
     def test_page_contract(self):
         page = self.page()
@@ -174,12 +197,176 @@ class StencilPageTests(unittest.TestCase):
         from laser_studio.plugin_loader import tool_plugin
         request = tool_plugin("stencil").request
         with preferences.in_memory():
-            self.assertEqual(request(None, None), (None,))
+            self.assertEqual(request(None, None), (None, None))
             preferences.ui_preferences().set("stencil_qt/settings", '{"values": {"size_mm": 150}}')
-            self.assertEqual(request(None, None), ({"values": {"size_mm": 150}},))
-            self.assertEqual(request(None, {"image": ""}), ({"image": ""},))      # les siens d'abord
+            self.assertEqual(request(None, None), ({"values": {"size_mm": 150}}, None))
+            self.assertEqual(request(None, {"image": ""}), ({"image": ""}, None))      # les siens d'abord
             preferences.ui_preferences().set("stencil_qt/settings", "{pas du json")
-            self.assertEqual(request(None, None), (None,))
+            self.assertEqual(request(None, None), (None, None))
+
+    def test_layered_relief_opens_without_error_and_each_plate_has_its_layer(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("layers"))
+        self.settle(page)
+        self.assertNotIn("ml_pin_skip", page.last_stats)              # bordure élargie pour les trous de repérage
+        self.assertGreater(page.last_stats["ml_pins"], 0)
+        self.assertTrue(page.column.alerts["render"].isHidden())
+        self.assertEqual(page.page_state.level, "")
+        self.assertTrue(page.column.sections["box"].isHidden())       # pas de caisson sur un empilement
+        page.accept()
+        self.addCleanup(shutil.rmtree, os.path.dirname(page.export_path), True)
+        with open(page.export_path, encoding="utf-8") as f:
+            svg = f.read()
+        for n in range(1, 5):
+            self.assertIn(f'<g id="LAYER_{n}"', svg)                  # un groupe, donc un calque, par plaque
+        page.tabs.setCurrentIndex(2)
+        page.render_views.setCurrentIndex(page.render_views.findData("assembled"))   # plaques empilées
+        self.settle(page)
+        self.assertIsNotNone(page.render_view.image)
+        self.assertTrue(page.render_views.button(page.render_views.findData("box")).isHidden())
+
+    def test_colour_picker_of_the_layered_relief(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("layers"))
+        page.column.widgets["ml_sep"].setCurrentIndex(page.column.widgets["ml_sep"].findData("color"))
+        self.settle(page)
+        self.assertTrue(page.column.sections["details"].form.isRowVisible(page.colors_panel))
+        page.colors_panel.request_picker(True, None)
+        self.assertEqual(page.tabs.currentIndex(), 0)                  # la photo, pour y cliquer
+        view = page.source_view
+        scale, ox, oy = view._view()
+        for fx, fy in ((0.5, 0.3), (0.9, 0.9)):          # gris moyen, puis presque noir
+            point = QPointF(ox + fx * view.iw * scale, oy + fy * view.ih * scale)
+            self.mouse(view, [(view.mousePressEvent, point)])
+        picks = page.state["ml_picks"].split(",")
+        self.assertEqual(len(picks), 2)
+        self.assertTrue(all(len(c) == 7 and c.startswith("#") for c in picks))
+        self.assertEqual(page._request(640, "result")["params"]["ml_picks"], page.state["ml_picks"])
+        page.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier))
+        self.assertFalse(view.picking)                                 # Échap arrête la pipette
+        self.assertTrue(page.isVisible())                              # sans fermer la page
+
+    def test_manual_bridge_added_moved_removed_and_undone(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        self.wait_preview(page)
+        view = page.stencil_view
+        page.overlay_buttons["bridge"].click()
+        self.assertEqual(view.mode, "bridge")
+        r = view.image_rect()
+
+        def at(fx, fy):
+            return QPointF(r.x() + fx * r.width(), r.y() + fy * r.height())
+        page._commit_history()
+        self.mouse(view, [(view.mousePressEvent, at(0.4, 0.5)), (view.mouseMoveEvent, at(0.45, 0.5)),
+                          (view.mouseReleaseEvent, at(0.45, 0.5))])
+        self.assertEqual(view.bridges, [[0.4, 0.5, 0.45, 0.5]])
+        self.assertEqual(page._request(640, "result")["mbr"], view.bridges)
+        self.assertFalse(page.overlay_buttons["clear_bridges"].isHidden())
+        page._commit_history()
+        self.mouse(view, [(view.mousePressEvent, at(0.42, 0.5)), (view.mouseMoveEvent, at(0.42, 0.6)),
+                          (view.mouseReleaseEvent, at(0.42, 0.6))])
+        self.assertEqual(view.bridges, [[0.4, 0.6, 0.45, 0.6]])        # glissé : déplacé
+        page._commit_history()
+        page.undo()
+        self.assertEqual(view.bridges, [[0.4, 0.5, 0.45, 0.5]])
+        page.undo()
+        self.assertEqual(view.bridges, [])                             # « Annuler » retire le pont
+        page.redo()
+        self.assertEqual(len(view.bridges), 1)
+        self.mouse(view, [(view.mousePressEvent, at(0.42, 0.5)), (view.mouseReleaseEvent, at(0.42, 0.5))])
+        self.assertEqual(view.bridges, [])                             # clic dessus : retiré
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("halftone"))
+        self.assertIsNone(view.mode)                                   # pas de pont dans une trame
+        self.assertTrue(page.overlay_buttons["bridge"].isHidden())
+
+    def test_low_poly_guides(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("lowpoly"))
+        self.wait_preview(page)
+        view = page.stencil_view
+        self.assertFalse(page.overlay_buttons["guide"].isHidden())
+        page.overlay_buttons["guide"].click()
+        r = view.image_rect()
+        point = QPointF(r.x() + 0.5 * r.width(), r.y() + 0.4 * r.height())
+        self.mouse(view, [(view.mousePressEvent, point), (view.mouseReleaseEvent, point)])
+        self.assertEqual(view.guides["pts"], [[0.5, 0.4]])
+        self.assertEqual(page._request(640, "result")["lpg"]["pts"], [[0.5, 0.4]])
+        self.settle(page)
+        self.assertEqual(page.page_state.level, "")
+
+    def test_saved_settings_under_a_name(self):
+        page = self.page()
+        page.column.widgets["size_mm"].setValue(150)
+        self.assertTrue(page.save_preset("Grand"))
+        self.assertEqual(page.preset_combo.currentData(), "Grand")
+        page.column.widgets["size_mm"].setValue(80)
+        page.apply_preset("Grand")
+        self.assertEqual((page.state["size_mm"], page.column.value("size_mm")), (150, 150))
+        again = StencilPage(language="fr", presets_path=page.presets.path)     # relus à l'ouverture suivante
+        self.addCleanup(again.deleteLater)
+        self.assertEqual(again.preset_combo.findData("Grand"), 0)
+        self.assertTrue(page.delete_preset("Grand"))
+        self.assertEqual(page.presets.load(), {})
+        self.assertEqual(page.preset_combo.count(), 0)
+
+    def test_image_of_the_canvas(self):
+        self.assertFalse(self.page().canvas_button.isEnabled())       # pas d'image sur le canevas
+        picture = QImage(300, 200, QImage.Format.Format_ARGB32_Premultiplied)
+        picture.fill(QColor(90, 90, 90))
+        page = self.page(canvas_picture=lambda max_px: picture)
+        self.assertTrue(page.canvas_button.isEnabled())
+        page.canvas_button.click()
+        self.assertTrue(page.service.session.has_image())
+        self.assertEqual(page.service.session.img.size, (300, 200))
+        self.assertEqual(page.image_path, "")                          # rien à rouvrir la fois suivante
+        empty = self.page(canvas_picture=lambda max_px: None)
+        empty.canvas_button.click()
+        self.assertFalse(empty.service.session.has_image())
+
+    def test_light_box_parts_flexibility_test_and_diffuser(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        self.wait_preview(page)
+        page.box_check.setChecked(True)
+        page.flex_check.setChecked(True)
+        self.assertNotEqual(page.page_state.import_text, "")
+        folder = tempfile.mkdtemp(prefix="stencil-box-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        pdf = os.path.join(folder, "diffuseur.pdf")
+        self.assertTrue(page.write_diffuser_pdf(pdf))
+        with open(pdf, "rb") as f:
+            self.assertEqual(f.read(4), b"%PDF")
+        page.tabs.setCurrentIndex(2)
+        page.render_views.setCurrentIndex(page.render_views.findData("box"))
+        self.settle(page)
+        self.assertIsNotNone(page.render_view.image)
+        self.assertIn("box", page.last_stats)
+        page.accept()
+        self.addCleanup(shutil.rmtree, os.path.dirname(page.export_path), True)
+        with open(page.export_path, encoding="utf-8") as f:
+            svg = f.read()
+        self.assertIn('<g id="CUT"', svg)
+        self.assertIn('<g id="front_', svg)                            # pièces du caisson
+        self.assertIn('<g id="test_1"', svg)                           # test de souplesse
+        self.assertNotIn("<text", svg)                                 # étiquettes : elles seraient découpées
+        self.assertTrue(page.settings()["box_import"])
+
+    def test_hanging_loop_and_text_on_the_ring(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        self.wait_preview(page)
+        page.column.widgets["hang"].setCurrentIndex(page.column.widgets["hang"].findData("top"))
+        page.column.widgets["text_top"].setText("BONJOUR")
+        page.column.widgets["text_top"].editingFinished.emit()
+        self.settle(page)
+        self.assertEqual(page.state["text_top"], "BONJOUR")
+        self.assertTrue(page.last_stats.get("hang"))
+        self.assertFalse(page.last_stats.get("text_ignored"))
+        self.assertGreater(page.last_stats["h_mm"], page.last_stats["w_mm"])     # l'accroche dépasse en haut
 
     def test_qr_code_needs_no_photo(self):
         page = self.page()
