@@ -6,12 +6,14 @@ Paths are QPainterPaths (QtGui, without widget). "World" coordinates: origin bot
 coordinates of a SvgPathObject: anchored on the bottom left corner of its bounding box, Y downwards (like
 vector/svg_tree_import.py).
 """
+import copy
+
 import numpy as np
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPainterPathStroker, QPolygonF, QTransform
 
 from laser_studio.models.vector_objects import (
-    PLACEMENT_FIELDS, GroupObject, RasterObject, ShapeObject, SvgPathObject, TextObject)
+    PLACEMENT_FIELDS, GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject, TextObject)
 from laser_studio.vector import bezier_path, fill_rule, path_edit
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
@@ -394,6 +396,46 @@ def as_path(obj):
     path = SvgPathObject(outline, source_tag=obj.kind)
     path.__dict__.update({name: value for name, value in obj.__dict__.items() if name in PLACEMENT_FIELDS})
     return path
+
+
+# Objects rebuilt from parameters: "Convertir en tracé" (convert to path) freezes them into editable nodes.
+CONVERTIBLE_TO_PATH = (TextObject, ShapeObject, SketchObject)
+
+
+def can_convert_to_path(obj):
+    """True if "Convertir en tracé" (convert to path) changes `obj`: a text, a shape or a sketch with an outline, or
+    a group holding one (subgroups included). Paths and images are left as they are.
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        True if the object can be converted.
+    """
+    if isinstance(obj, GroupObject):
+        return any(can_convert_to_path(child) for child in obj.children)
+    return isinstance(obj, CONVERTIBLE_TO_PATH) and not obj.local_path().isEmpty()
+
+
+def converted_to_path(obj):
+    """`obj` converted to a path at the same place (as_path); a group stays a group (same operation, same layers)
+    whose texts, shapes and sketches become paths, subgroups included: "Aplatir" (flatten) is what merges a
+    combined group into a single path.
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        The new object, or None if there is nothing to convert.
+    """
+    if not can_convert_to_path(obj):
+        return None
+    if not isinstance(obj, GroupObject):
+        return as_path(obj)
+    group = copy.copy(obj)
+    group.children = [converted_to_path(child) or child for child in obj.children]
+    group.invalidate()
+    return group
 
 
 def polygon_path(points):

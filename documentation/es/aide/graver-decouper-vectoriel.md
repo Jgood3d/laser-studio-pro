@@ -208,6 +208,7 @@ herramienta y qué teclas son útiles en ese momento.
 | **Ctrl+V**, **Ctrl+Mayús+V** | pegar al lado, pegar en el sitio |
 | **Ctrl+D** | duplicar |
 | **Ctrl+G**, **Ctrl+Mayús+G** | agrupar, desagrupar |
+| **Ctrl+Mayús+C** | convertir en trazado |
 | **Supr** | eliminar |
 | **Ctrl+Z**, **Ctrl+Y** | deshacer, rehacer |
 | **Ctrl+0** | ver toda la mesa (en un teclado AZERTY, con o sin **Mayús**) |
@@ -384,10 +385,14 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
   Trazado**): la primera pulsación crea el contorno bajo el objeto, las siguientes agrandan o reducen ese
   mismo contorno, esté elegido el objeto o su contorno. De vuelta a 0 mm, el contorno desaparece. Las
   pulsaciones seguidas se deshacen con un solo **Ctrl+Z**.
-- **Convertir en trazado** (barra de edición, cuando se elige un texto; también en **Más › Trazado** para
-  una forma): el texto se convierte en un trazado normal con nodos editables, en el mismo sitio, con el
-  mismo tamaño, rotación y capa; los agujeros de las letras siguen siendo agujeros. Ya no se puede volver a
-  escribir.
+- **Convertir en trazado** (**Ctrl+Mayús+C**, botón de la barra de edición, también en **Más › Trazado** y
+  en la búsqueda de acciones **F3**): el texto, la forma (rectángulo, elipse, polígono, estrella, espiral…)
+  o el croquis se convierte en un trazado normal con nodos editables, en el mismo sitio, con el mismo
+  tamaño, rotación, espejos y capa; los agujeros de las letras siguen siendo agujeros. Ya no se puede volver
+  a escribir ni ajustar por sus cotas. En un grupo, se convierten sus objetos, subgrupos incluidos: el grupo
+  sigue siendo un grupo, con su operación (para hacer de él un solo trazado, use **Aplanar en trazado**).
+  Varios objetos se convierten a la vez, en un solo paso de deshacer; los trazados y las imágenes de la
+  selección se quedan como están.
 - **Biblioteca** (menú *Herramientas*) y **Generadores** (al principio de la barra de edición, arriba del
   lienzo: caja, puzzle, bola de Navidad, llavero, posavasos, guirnalda): véase
   [Las herramientas](outils.md).

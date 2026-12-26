@@ -28,9 +28,10 @@ STANDARD_COMMANDS = (
 CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate", Qt.Key.Key_I: "select_invert",
                     Qt.Key.Key_L: "simplify", Qt.Key.Key_X: "cut", Qt.Key.Key_0: "zoom_plate",
                     Qt.Key.Key_Agrave: "zoom_plate"}
-# Ctrl+Shift: paste in place; Ctrl+Shift+M: Inkscape; Ctrl+Shift+0: the top row 0 on AZERTY.
+# Ctrl+Shift: paste in place; Ctrl+Shift+M and Ctrl+Shift+C (convert to path): Inkscape; Ctrl+Shift+0: the top
+# row 0 on AZERTY.
 CONTROL_SHIFT_COMMANDS = {Qt.Key.Key_V: "paste_in_place", Qt.Key.Key_M: "transform", Qt.Key.Key_G: "ungroup",
-                          Qt.Key.Key_0: "zoom_plate"}
+                          Qt.Key.Key_C: "to_path", Qt.Key.Key_0: "zoom_plate"}
 # Ctrl+Alt + arrow: align on an edge; Ctrl+Alt+C: centre (Alt + arrow alone stays the small step).
 CONTROL_ALT_COMMANDS = {Qt.Key.Key_Left: "align_left", Qt.Key.Key_Right: "align_right", Qt.Key.Key_Up: "align_top",
                         Qt.Key.Key_Down: "align_bottom", Qt.Key.Key_C: "align_center"}
