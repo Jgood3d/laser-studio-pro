@@ -348,6 +348,33 @@ class StencilPageTests(unittest.TestCase):
         self.assertEqual(page.presets.load(), {})
         self.assertEqual(page.preset_combo.count(), 0)
 
+    def test_settings_file_in_the_format_of_the_web_page(self):
+        import json
+        page = self.page()
+        page.open_path(IMAGE)
+        page.column.widgets["size_mm"].setValue(150)
+        page.source_view.set_frame({"cx": 0.4, "cy": 0.6, "w": 0.5})
+        folder = tempfile.mkdtemp(prefix="stencil-settings-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "girl1_settings.json")
+        self.assertTrue(page.write_settings(path))
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual((data["format"], data["S"]["size_mm"]), ("laser-stencil-studio", 150))
+        other = self.page()
+        other.open_path(IMAGE)
+        self.assertTrue(other.apply_settings(data))
+        self.assertEqual((other.state["size_mm"], other.column.value("size_mm")), (150, 150))
+        self.assertEqual(round(other.source_view.frame()["cx"], 2), 0.4)            # le cadre aussi
+        # Fichier de la page web : clés inconnues et valeurs d'un mauvais type ignorées, pas de cadre.
+        self.assertTrue(other.apply_settings({"format": "laser-stencil-studio",
+                                              "S": {"output": "halftone", "dot_gamma": 1.8, "inconnu": 3,
+                                                    "ring_mm": "large"}}))
+        self.assertEqual((other.state["output"], other.column.value("dot_gamma")), ("halftone", 1.8))
+        self.assertNotIn("inconnu", other.state)
+        self.assertEqual(other.state["ring_mm"], DEFAULT_SETTINGS["ring_mm"])
+        self.assertFalse(other.apply_settings({"S": "pas un dictionnaire"}))
+
     def test_image_of_the_canvas(self):
         self.assertFalse(self.page().canvas_button.isEnabled())       # pas d'image sur le canevas
         picture = QImage(300, 200, QImage.Format.Format_ARGB32_Premultiplied)

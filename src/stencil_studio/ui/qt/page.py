@@ -36,7 +36,7 @@ from laser_studio.plugin_ui import (Alert, BackgroundPreview, ChoiceButtons, Pag
 
 from ... import core, lightbox
 from ... import spec as spec_module
-from ...controllers.service import StudioService
+from ...controllers.service import StudioService, parse_sbox
 from ...core.colors import guess_style
 from ...core.export import side_by_side_svg
 from ...core.quality import REMOVED_RGB, THIN_RGB
@@ -238,12 +238,15 @@ class StencilPage(QDialog):
         self.preset_combo.activated.connect(lambda i: self.apply_preset(self.preset_combo.itemData(i)))
         more = QToolButton()
         more.setText("\u22ef")
-        more.setToolTip(self.tr_("Save these settings under a name, or delete saved settings"))
+        more.setToolTip(self.tr_("Save these settings under a name, delete them, or keep them in a file"))
         more.setAccessibleName(more.toolTip())
         more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = QMenu(more)
         menu.addAction(self.tr_("Save as..."), self._ask_save_preset)
         self.delete_preset_action = menu.addAction(self.tr_("Delete"), self._ask_delete_preset)
+        menu.addSeparator()
+        menu.addAction(self.tr_("Save settings"), self.save_settings)
+        menu.addAction(self.tr_("Load settings"), self.load_settings)
         menu.aboutToShow.connect(lambda: self.delete_preset_action.setEnabled(bool(self.preset_combo.currentData())))
         more.setMenu(menu)
         row = QWidget()
@@ -1078,6 +1081,10 @@ class StencilPage(QDialog):
         if not isinstance(values, dict):
             return
         self._restore_values({k: v for k, v in values.items() if k not in self.spec.preset_skip})
+        self._show_state()
+
+    def _show_state(self):
+        """Settings changed all at once (saved settings, settings file): column, frame and preview follow."""
         for key, value in self.state.items():
             self.column.set_value(key, value)
         self.source_view.refresh_frame()
@@ -1095,6 +1102,62 @@ class StencilPage(QDialog):
             self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return False
         self._fill_presets()
+        return True
+
+    # -- fichier de réglages (au format de la page web : « Enregistrer les réglages », « Charger les réglages »)
+
+    def save_settings(self):
+        """Asks where to save the settings file, then writes it (see write_settings)."""
+        name = os.path.splitext(self.service.session.name or "stencil")[0] + "_settings.json"
+        path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Save settings"),
+                                                    os.path.join(os.path.dirname(self.image_path), name),
+                                                    "JSON (*.json)")
+        if path:
+            self.write_settings(path)
+
+    def write_settings(self, path):
+        """Writes the settings, the frame and the subject box to `path`, in the format of the web page (read back by
+        both versions); returns True if written."""
+        data = {"format": "laser-stencil-studio", "S": self.state, "F": self.source_view.frame(),
+                "B": self.source_view.subject_box, "lang": get_current_language()}
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except OSError as error:        # dossier en lecture seule, disque plein : message dans le pied
+            self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
+            return False
+        self.page_state.update(status=self.tr_("Saved: {name}", name=os.path.basename(path)), level="")
+        return True
+
+    def load_settings(self):
+        path, _filter = QFileDialog.getOpenFileName(self, self.tr_("Load settings"), os.path.dirname(self.image_path),
+                                                    "JSON (*.json)")
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as f:
+                self.apply_settings(json.load(f))
+        except (OSError, ValueError) as error:          # fichier illisible : message, rien n'est changé
+            self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
+
+    def apply_settings(self, data):
+        """Settings of a file saved by the web page or by this page (applySettings): known keys with values of the
+        right type; the frame and the subject box only when an image is open. Returns True if applied."""
+        if not isinstance(data, dict) or not isinstance(data.get("S"), dict):
+            return False
+        self._restore_values(data["S"])
+        if self.service.session.has_image():
+            frame = data.get("F")
+            if isinstance(frame, dict):
+                try:
+                    self.source_view.set_frame({"cx": float(frame.get("cx") or 0.5),
+                                                "cy": float(frame.get("cy") or 0.5), "w": float(frame.get("w") or 1)})
+                except (TypeError, ValueError):     # cadre illisible : celui de l'image reste
+                    pass
+            box = data.get("B")
+            if "B" in data and (box is None or parse_sbox(box)):
+                self.source_view.subject_box = box
+        self._show_state()
         return True
 
     def _ask_save_preset(self):

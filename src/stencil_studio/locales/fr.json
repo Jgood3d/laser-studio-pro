@@ -627,5 +627,6 @@
  "Uses the image placed on the canvas of the editor.": "Reprend l'image posée sur le canevas de l'éditeur.",
  "click to change it with the picker": "cliquez pour la changer à la pipette",
  "{n} colours picked; number of plates: {p}": "{n} couleurs choisies ; nombre de plaques : {p}",
- "Saves the box or the flexibility test alone, in SVG or DXF.": "Enregistre le caisson ou le test de flexibilité seuls, en SVG ou en DXF."
+ "Saves the box or the flexibility test alone, in SVG or DXF.": "Enregistre le caisson ou le test de flexibilité seuls, en SVG ou en DXF.",
+ "Save these settings under a name, delete them, or keep them in a file": "Enregistrer ces réglages sous un nom, les supprimer, ou les garder dans un fichier"
 }
