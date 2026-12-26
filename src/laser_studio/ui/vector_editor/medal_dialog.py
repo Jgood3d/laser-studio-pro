@@ -7,7 +7,7 @@ from laser_studio.models.layers import LayersModel, layer_label
 from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.spin_boxes import double_spin
 
-# Ancien nom du modèle des calques (models/layers.py).
+# Old name of the layers model (models/layers.py).
 
 
 class MedalTextDialog(QDialog):

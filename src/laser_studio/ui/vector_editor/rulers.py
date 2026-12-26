@@ -7,7 +7,7 @@ from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
 
 THICKNESS = 18
-# Pas des graduations principales possibles (mm) : le plus petit qui laisse au moins MAJOR_MIN_PX entre deux.
+# Possible main graduation steps (mm): the smallest that leaves at least MAJOR_MIN_PX between two.
 MAJOR_STEPS = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
 MAJOR_MIN_PX = 60
 CURSOR_COLOR = "#ff5050"
@@ -55,7 +55,7 @@ class Ruler(QWidget):
     def _to_px(self, value_mm):
         """Position (ruler pixels) of `value_mm`."""
         canvas = self.canvas
-        origin = self.mapFromGlobal(canvas.viewport().mapToGlobal(QPoint(0, 0)))   # coin du canevas sur la règle
+        origin = self.mapFromGlobal(canvas.viewport().mapToGlobal(QPoint(0, 0)))   # canvas corner on the ruler
         point = canvas.viewportTransform().map(canvas.mm_to_scene(value_mm, value_mm))
         return point.x() + origin.x() if self.horizontal else point.y() + origin.y()
 
@@ -77,7 +77,7 @@ class Ruler(QWidget):
             return
         major = major_step(px_per_mm)
         minor = major / (4 if str(major)[0] == "2" else 5)
-        # Valeurs (mm) visibles aux deux bouts de la règle.
+        # Values (mm) visible at both ends of the ruler.
         ends = sorted(((0 - a) / (b - a), (length - a) / (b - a)))
         value = int(ends[0] // minor) * minor
         font = painter.font()
@@ -108,7 +108,7 @@ class Ruler(QWidget):
             else:
                 painter.drawLine(0, pos, THICKNESS, pos)
 
-    # -- tirer un guide
+    # -- pull a guide
 
     def _guide_value(self, global_pos):
         """(guide in mm under `global_pos`, above the canvas?)."""

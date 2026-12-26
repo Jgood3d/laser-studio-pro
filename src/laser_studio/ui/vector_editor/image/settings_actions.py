@@ -7,7 +7,7 @@ from laser_studio.ui.vector_editor.image.cartoon_dialog import CartoonFilterDial
 from laser_studio.ui.vector_editor.image.charcoal_dialog import CharcoalFilterDialog
 from laser_studio.ui.vector_editor.image.settings_panel import FILTER_CARTOON, FILTER_CHARCOAL
 
-# Filtre de la liste -> sa fenêtre de réglages. Un seul filtre à la fois : la fenêtre met l'autre à 0.
+# Filter of the list -> its settings window. One filter at a time: the window sets the other to 0.
 FILTER_DIALOGS = {FILTER_CARTOON: CartoonFilterDialog, FILTER_CHARCOAL: CharcoalFilterDialog}
 
 
@@ -23,8 +23,8 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
         dialogs: UserDialogs used to ask the user.
         parent: parent widget of the dialogs.
     """
-    # Matière choisie par l'utilisateur (pas par programme) : pose ses réglages de correction de l'image
-    # (fond, négatif, tons, netteté, algorithme).
+    # Material chosen by the user (not by the program): applies its image correction settings
+    # (background, negative, tones, sharpness, algorithm).
     settings.set_user_materials(library.user_names())
 
     def choose_material(_index):
@@ -66,18 +66,18 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
     settings.material_combo.activated.connect(choose_material)
     settings.material_save_requested.connect(save_material)
     settings.material_delete_requested.connect(delete_material)
-    # « Appliquer un filtre » : Effet BD et Fusain ouvrent leur fenêtre (aperçu en direct, Annuler remet l'image) ;
-    # « Aucun » retire l'effet. Fenêtre NON modale : un bureau comme GNOME accroche une fenêtre modale à
-    # la fenêtre principale (la déplacer entraînait et redimensionnait la fenêtre principale).
-    open_dialog = []                                    # [(nom du filtre, fenêtre)] : au plus une
+    # "Appliquer un filtre" (apply a filter): Comic effect and Charcoal open their window (live preview, Cancel restores
+    # the image); "Aucun" (none) removes the effect. NON modal window: a desktop like GNOME attaches a modal window to
+    # the main window (moving it dragged and resized the main window).
+    open_dialog = []                                    # [(filter name, window)]: at most one
 
     def choose_filter(name):
-        if open_dialog and open_dialog[0][0] == name:    # déjà ouverte : ramenée devant
+        if open_dialog and open_dialog[0][0] == name:    # already open: brought to the front
             open_dialog[0][1].raise_()
             open_dialog[0][1].activateWindow()
             return
         if open_dialog:
-            open_dialog[0][1].accept()                   # fermée sans remettre l'ancien réglage
+            open_dialog[0][1].accept()                   # closed without restoring the old setting
         if name in FILTER_DIALOGS:
             dialog = FILTER_DIALOGS[name](image_settings, parent)
             dialog.finished.connect(lambda _result: open_dialog.clear())

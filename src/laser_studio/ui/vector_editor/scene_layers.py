@@ -13,8 +13,8 @@ from PyQt6.QtWidgets import QGraphicsPixmapItem, QGraphicsRectItem
 
 from laser_studio.ui.app.theme import theme_color
 
-# Empilement des fonds (les objets sont à 0 et au-dessus, voir DocumentItems) : plateau, caméra, grille
-# secondaire, grille principale, chiffres.
+# Stacking of backgrounds (objects are at 0 and above, see DocumentItems): bed, camera, secondary
+# grid, main grid, figures.
 Z_WORK_AREA = -100
 Z_CAMERA = -97
 Z_GRID_MINOR = -95
@@ -26,7 +26,7 @@ ORIGIN_COLOR = "#ff8844"
 
 def _cosmetic_pen(color):
     pen = QPen(color, 0)
-    pen.setCosmetic(True)                  # même épaisseur à l'écran quel que soit le zoom
+    pen.setCosmetic(True)                  # same thickness on screen whatever the zoom
     return pen
 
 
@@ -124,7 +124,7 @@ class CameraLayer:
             bed_h_mm: bed height in mm.
             area: WorkArea giving the scene coordinates.
         """
-        import cv2   # ici : OpenCV n'est chargé qu'au premier fond caméra
+        import cv2   # here: OpenCV is only loaded on the first camera background
         import numpy as np
         self.clear()
         if image_bgr is None or getattr(image_bgr, "size", 0) == 0:
@@ -137,7 +137,7 @@ class CameraLayer:
         item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         s = area.px_per_mm
         item.setTransform(QTransform.fromScale(bed_w_mm * s / w, bed_h_mm * s / h))
-        item.setPos(QPointF(*area.to_scene(0.0, bed_h_mm)))   # coin haut-gauche du plateau
+        item.setPos(QPointF(*area.to_scene(0.0, bed_h_mm)))   # top left corner of the bed
         item.setZValue(Z_CAMERA)
         item.setOpacity(self.opacity)
         item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
@@ -150,7 +150,7 @@ class CameraLayer:
         if item is not None:
             try:
                 self.scene.removeItem(item)
-            except RuntimeError:                       # déjà détruite avec la scène
+            except RuntimeError:                       # already destroyed with the scene
                 pass
 
     def set_opacity(self, value):

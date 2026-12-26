@@ -12,12 +12,12 @@ from PyQt6.QtWidgets import QGraphicsView
 
 from laser_studio.vector.work_area import fit_scale
 
-# Facteur de zoom d'un cran de molette, et d'un clic sur les loupes (ou Ctrl++ / Ctrl+-).
+# Zoom factor of one wheel step, and of a click on the magnifiers (or Ctrl++ / Ctrl+-).
 WHEEL_ZOOM_STEP = 1.15
 BUTTON_ZOOM_STEP = 1.25
-# Attente après le dernier redimensionnement avant de cadrer (ms) : la taille du viewport est enfin juste.
+# Wait after the last resize before framing (ms): the viewport size is finally right.
 RECENTER_DELAY_MS = 120
-# Marge (px de scène) gardée autour du plateau et du contenu dans la zone de défilement.
+# Margin (scene px) kept around the bed and the content in the scroll area.
 SCENE_MARGIN = 50
 
 
@@ -53,7 +53,7 @@ class ViewNavigator:
         anchor = view.transformationAnchor()
         view.setTransformationAnchor(QGraphicsView.ViewportAnchor.NoAnchor)
         view.scale(factor, factor)
-        # Ramène sous la souris le point qui y était (sans ancre, translate fait défiler la vue).
+        # Brings back under the mouse the point that was there (without anchor, translate scrolls the view).
         shift = view.mapToScene(point) - before
         view.translate(shift.x(), shift.y())
         view.setTransformationAnchor(anchor)
@@ -75,7 +75,7 @@ class ViewNavigator:
         view.centerOn(center)
         view.setTransformationAnchor(anchor)
 
-    # -- cadrage
+    # -- framing
 
     def request_recenter(self, items=None):
         """Frame `items` (otherwise the selection, otherwise all objects) once resizing is over: each resize
@@ -113,7 +113,7 @@ class ViewNavigator:
             try:
                 if item.scene() is scene:
                     rect = rect.united(item.sceneBoundingRect())
-            except RuntimeError:                        # objet supprimé entre-temps
+            except RuntimeError:                        # object deleted in the meantime
                 pass
         plate = self._plate()
         self._frame(plate if rect.isNull() else rect, margin_px, max_scale)
@@ -143,10 +143,10 @@ class ViewNavigator:
         viewport = view.viewport().size()
         target = fit_scale(rect.width(), rect.height(), viewport.width(), viewport.height(), margin_px, max_scale)
         if target is None:
-            return                                     # vue pas encore affichée à sa taille définitive
-        # Une QGraphicsView ne défile pas au-delà de sa sceneRect : elle est agrandie pour que la cible soit
-        # vraiment centrée (un objet près de l'origine resterait sinon décentré), recalculée depuis le plateau
-        # pour ne pas grossir indéfiniment.
+            return                                     # view not yet shown at its final size
+        # A QGraphicsView does not scroll beyond its sceneRect: it is enlarged so that the target is
+        # really centred (an object near the origin would otherwise stay off centre), recomputed from the bed
+        # so as not to grow indefinitely.
         half_w, half_h = viewport.width() / 2.0 / target, viewport.height() / 2.0 / target
         center = rect.center()
         needed = QRectF(center.x() - half_w, center.y() - half_h, 2 * half_w, 2 * half_h)

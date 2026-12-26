@@ -11,22 +11,22 @@ from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 from laser_studio.models.vector_objects import VectorObject
 from laser_studio.ui.app.theme import theme_color
 
-OUTSIDE_OPACITY = 0.25                      # objet extérieur au groupe ouvert
-HEAVY_PATH_ELEMENTS = 300                   # au-delà, redessiner un tracé coûte plus que reposer son image
-# Au-delà, le trait d'un tracé est dessiné en lignes brisées à l'échelle de l'écran : Qt dessine un tracé de 100 000
-# nœuds en 1 s avec drawPath, en 0,07 s ainsi, pour la même image à l'anticrénelage près.
+OUTSIDE_OPACITY = 0.25                      # object outside the open group
+HEAVY_PATH_ELEMENTS = 300                   # beyond that, redrawing a path costs more than putting its image back
+# Beyond that, the stroke of a path is drawn as polylines at screen scale: Qt draws a path of 100,000
+# nodes in 1 s with drawPath, in 0.07 s this way, for the same image up to antialiasing.
 POLYLINE_PATH_ELEMENTS = 2000
-HOVER_COLOR = QColor(61, 139, 253, 170)     # objet sous la souris, outil de sélection actif
+HOVER_COLOR = QColor(61, 139, 253, 170)     # object under the mouse, selection tool active
 
-if TYPE_CHECKING:  # annotation seulement : canvas importe ce module
+if TYPE_CHECKING:  # annotation only: canvas imports this module
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView  # noqa: F401
 
 log = get_logger()
 
-# Intérieur d'une gravure remplie : gris moyen translucide, lisible sur les thèmes clair et sombre, qui laisse voir
-# ce qu'il recouvre.
+# Inside of a filled engraving: translucent mid grey, readable on light and dark themes, which lets you see
+# what it covers.
 ENGRAVE_FILL = QColor(128, 128, 128, 80)
-# Un contour (découpe, marquage…) répond au clic à cette distance de son trait, en pixels d'écran.
+# An outline (cut, marking…) responds to clicks at this distance from its stroke, in screen pixels.
 HIT_TOLERANCE_PX = 6.0
 
 
@@ -98,11 +98,11 @@ class VectorGraphicsItem(QGraphicsPathItem):
             QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges
         )
         self._parts = []
-        self._images = []          # [(QImage, QTransform image -> repère local en px)] : images liées à la pièce
+        self._images = []          # [(QImage, QTransform image -> local frame in px)]: images linked to the part
         self._image_rect = QRectF()
         self._ghost = None
-        self._shape_cache = None   # (zoom de la vue, zone cliquable)
-        self._closed = None        # contours fermés du tracé (QPolygonF), pour encloses() ; None : à refaire
+        self._shape_cache = None   # (view zoom, clickable area)
+        self._closed = None        # closed outlines of the path (QPolygonF), for encloses(); None: to redo
         self.inactive = False
         self.locked = False
         self.outside = False
@@ -110,7 +110,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self.setAcceptHoverEvents(True)
         self.refresh()
 
-    # Survol : l'objet qu'un clic choisirait s'éclaire, avec l'outil de sélection seulement.
+    # Hover: the object a click would choose lights up, with the selection tool only.
     def hoverEnterEvent(self, event):
         """Highlight the item under the mouse.
 
@@ -156,15 +156,15 @@ class VectorGraphicsItem(QGraphicsPathItem):
         """Recompute the displayed shape (mm -> px, screen coordinates) from the VectorObject."""
         s = self.canvas.px_per_mm
 
-        # Tracé affiché : un groupe n'y met pas ses objets masqués d'un œil.
+        # Displayed path: a group does not include its objects hidden with an eye.
         shown = getattr(self.obj, "display_local_path", self.obj.local_path)()
         local_path_px = QTransform().scale(s, s).map(shown)
         self.prepareGeometryChange()
         self.setPath(local_path_px)
 
         self.place()
-        # Masqué (œil) ou sur le calque « Ignoré » : plus dessiné, et la souris le traverse (shape vide) ; il
-        # reste sélectionnable depuis la liste des objets, pour changer son calque (contour gris en pointillés).
+        # Hidden (eye) or on the "Ignoré" (ignored) layer: no longer drawn, and the mouse goes through it (empty shape);
+        # it stays selectable from the object list, to change its layer (dashed grey outline).
         self.inactive = self.obj.is_hidden() or self.obj.is_ignored()
         self.locked = self.obj.is_locked() or self.outside
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not (self.inactive or self.locked))
@@ -176,13 +176,13 @@ class VectorGraphicsItem(QGraphicsPathItem):
         pen = self._layer_pen(self.obj.layer_id)
         brush = self._layer_brush(self.obj.layer_id)
         if self.obj.is_construction():
-            # Ligne de construction : pointillés, sans remplissage ; elle n'est pas gravée.
+            # Construction line: dashed, without fill; it is not engraved.
             pen = QPen(pen)
             pen.setStyle(Qt.PenStyle.DashDotLine)
             brush = QBrush(Qt.BrushStyle.NoBrush)
         self.setPen(pen)
         self.setBrush(brush)
-        # Simple groupe : chaque objet dans la couleur de son calque (paint).
+        # Simple group: each object in the colour of its layer (paint).
         parts = getattr(self.obj, "local_parts", list)()
         scale = QTransform().scale(s, s)
         self._parts = [(scale.map(path), self._layer_pen(layer), self._layer_brush(layer)) for layer, path in parts]
@@ -199,19 +199,19 @@ class VectorGraphicsItem(QGraphicsPathItem):
         sx = -1.0 if self.obj.mirror_h else 1.0
         sy = 1.0 if self.obj.mirror_v else -1.0
 
-        # Construit, dans une seule matrice, la transformation monde (position,
-        # rotation, miroir) PUIS le passage bas-gauche/Y-haut -> écran Qt
-        # Y-descendant. Avec QTransform, des appels .translate()/.rotate()/
-        # .scale() enchaînés s'appliquent à un point dans l'ordre INVERSE des
-        # appels : ci-dessous, un point est donc d'abord mis à l'échelle
-        # (miroir), puis pivoté, puis positionné (repère monde), puis
-        # seulement là le flip écran + décalage de hauteur sont appliqués.
+        # Builds, in a single matrix, the world transformation (position,
+        # rotation, mirror) THEN the bottom-left/Y-up -> Qt screen
+        # Y-down conversion. With QTransform, chained .translate()/.rotate()/
+        # .scale() calls apply to a point in the REVERSE order of the
+        # calls: below, a point is therefore first scaled
+        # (mirror), then rotated, then positioned (world frame), and
+        # only then the screen flip + height offset are applied.
         t = QTransform()
-        t.translate(0, work_h_px)         # 5) décale pour repère écran Qt
-        t.scale(1, -1)                    # 4) inverse Y : monde Y-haut -> écran Y-bas
-        t.translate(self.obj.x_mm * s, self.obj.y_mm * s)  # 3) position (repère monde)
+        t.translate(0, work_h_px)         # 5) shift for the Qt screen frame
+        t.scale(1, -1)                    # 4) flip Y: world Y-up -> screen Y-down
+        t.translate(self.obj.x_mm * s, self.obj.y_mm * s)  # 3) position (world frame)
         t.rotate(self.obj.rotation_deg)   # 2) rotation
-        t.scale(sx, sy)                   # 1) miroir éventuel
+        t.scale(sx, sy)                   # 1) possible mirror
         self.setTransform(t)
         self.setPos(0, 0)
 
@@ -229,7 +229,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         mode = QGraphicsItem.CacheMode.DeviceCoordinateCache if keep else QGraphicsItem.CacheMode.NoCache
         if mode != self.cacheMode():
             self.setCacheMode(mode)
-            self.update()                  # l'image est posée au pixel près : à la fin, la place exacte
+            self.update()                  # the image is laid to the nearest pixel: at the end, the exact place
 
     def _load_images(self, s):
         """Preview of the linked images (RasterObject) of the object: what burns, in the engraving colour."""
@@ -237,9 +237,9 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._image_rect = QRectF()
         for raster, local in getattr(self.obj, "raster_parts", list)():
             try:
-                original = getattr(self.canvas, "original_images", False)    # « Afficher l'originale »
-                # L'originale garde les réglages de la photo (tons, netteté, filtre) pour qu'on les voie agir ; elle
-                # perd le négatif, le tramage et la matière : ce qui sépare la photo de ce qui sera gravé.
+                original = getattr(self.canvas, "original_images", False)    # "Afficher l'originale" (show original)
+                # The original keeps the photo settings (tones, sharpness, filter) so that we see them act; it
+                # loses negative, dithering and material: what separates the photo from what will be engraved.
                 shown = {k: v for k, v in raster.settings.items() if k not in ("invert", "as_is")}
                 material = _preview_material({} if original else raster.settings)
                 key = (raster.image_b64, raster.algo, repr(sorted(raster.settings.items())), original, material)
@@ -250,7 +250,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
                     bgra = preview_bgra(gray, alpha, settings=settings, algo=algo,
                                         px_per_mm=gray.shape[1] / max(raster.width_mm, 1e-6),
                                         material=_preview_colors(material))
-                    data = bgra.tobytes()          # gardé vivant jusqu'à la copie de l'image
+                    data = bgra.tobytes()          # kept alive until the image is copied
                     image = QImage(data, bgra.shape[1], bgra.shape[0], bgra.shape[1] * 4,
                                    QImage.Format.Format_ARGB32).copy()
                     cached = (key, image)
@@ -360,8 +360,8 @@ class VectorGraphicsItem(QGraphicsPathItem):
         Returns:
             The QRectF in the coordinates of the item.
         """
-        # Le tracé et son trait, comme avant : QGraphicsPathItem le tirerait de shape(), élargie de la marge de
-        # clic, et l'objet paraîtrait plus grand (cadre de sélection, place sur le plateau).
+        # The path and its stroke, as before: QGraphicsPathItem would draw it from shape(), widened by the click
+        # margin, and the object would look bigger (selection frame, place on the bed).
         half_pen = self.pen().widthF() / 2
         rect = self.path().controlPointRect().adjusted(-half_pen, -half_pen, half_pen, half_pen)
         rect = rect.united(self._image_rect)
@@ -393,7 +393,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
             if self.path().elementCount() <= POLYLINE_PATH_ELEMENTS:
                 super().paint(painter, option, widget)
                 return
-            # Comme QGraphicsPathItem.paint, le trait plus vite.
+            # Like QGraphicsPathItem.paint, the stroke faster.
             _draw_path(painter, self.path(), self.pen(), self.brush())
             if option.state & QStyle.StateFlag.State_Selected:
                 _highlight_selected(painter, self.boundingRect(), self.pen().widthF(), option.palette.windowText())
@@ -401,7 +401,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         for path, pen, brush in self._parts:
             _draw_path(painter, path, pen, brush)
         if self.isSelected():
-            # Cadre de sélection, comme QGraphicsPathItem.
+            # Selection frame, like QGraphicsPathItem.
             selection = QPen(theme_color("canvas_selection", "#ffffff"), 1, Qt.PenStyle.DashLine)
             selection.setCosmetic(True)
             painter.setPen(selection)
