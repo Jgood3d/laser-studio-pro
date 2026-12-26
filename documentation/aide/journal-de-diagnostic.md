@@ -44,6 +44,29 @@ fichiers y sont remplacés par des étoiles.
 Le journal reste en mémoire : il repart de zéro à chaque lancement de
 Laser Studio Pro. Copiez-le donc **avant** de quitter le logiciel.
 
+## Après une erreur ou un plantage
+
+Si une erreur inattendue survient, Laser Studio Pro continue de
+fonctionner et affiche une fenêtre **Erreur inattendue**, sans bloquer
+votre travail : enregistrez votre projet par précaution, puis cliquez sur
+**Copier le rapport** et collez-le dans votre message au support. Le
+bouton **Journal de diagnostic…** ouvre le journal complet. Si plusieurs
+erreurs se suivent, une seule fenêtre s'affiche.
+
+Si Laser Studio Pro s'est fermé brutalement, une fenêtre le signale au
+lancement suivant, avec le même bouton **Copier le rapport**.
+
+Même sans le journal détaillé, deux fichiers restent dans le **dossier
+des données** (ligne « Données » du journal), d'un lancement à l'autre :
+
+- `errors.log` : les avertissements et les erreurs, sans données
+  personnelles ; il ne dépasse pas 1 Mo et les trois précédents sont gardés
+  (`errors.log.1` à `errors.log.3`) ;
+- `crash_trace.previous.log` : ce qui a été enregistré lors du dernier
+  plantage (`crash_trace.log` pour la séance en cours).
+
+Si le support vous les demande, joignez-les à votre message.
+
 ## Le journal détaillé
 
 Pour un problème difficile, le support peut vous demander le journal
