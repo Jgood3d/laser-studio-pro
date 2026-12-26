@@ -22,8 +22,8 @@ class EngraverBadgeController(QObject):
         self.connection = connection
         self.follows = follows
         self._machine_name = machine_name
-        self._percent = None              # avancement de la gravure du panneau (stream_progress)
-        self._shown = None                # (sorte, pourcentage, infobulle) émis en dernier
+        self._percent = None              # progress of the panel's engraving (stream_progress)
+        self._shown = None                # (kind, percentage, tooltip) last emitted
         self._follow = None
         for signal in (connection.state_changed, connection.status_updated, connection.connection_changed,
                        follows.changed):

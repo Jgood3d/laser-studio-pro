@@ -21,15 +21,15 @@ from laser_studio.i18n import tr
 
 log = get_logger()
 
-# Relecture des Compagnons appairés (rediscover) : un Compagnon allumé après Laser Studio apparaît dans la liste
-# des ports au plus tard après ce délai.
+# Re-reading of the paired Compagnons (rediscover): a Compagnon switched on after Laser Studio appears in the port
+# list at the latest after this delay.
 WATCH_INTERVAL_MS = 30_000
 
 ERROR_KEYS = {"network": "compagnon.err.network", "pairing_refused": "compagnon.err.pairing_refused",
               "certificate_mismatch": "compagnon.err.certificate_mismatch", "job_running": "compagnon.err.job_running",
               "power_refused": "compagnon.err.power_refused", "power_unsupported": "compagnon.err.power_unsupported",
               "homing_required": "remote.homing_required", "already_resumed": "remote.already_resumed"}
-# Action de POST /system/power -> (question de confirmation, message une fois acceptée).
+# Action of POST /system/power -> (confirmation question, message once accepted).
 POWER_TEXTS = {"poweroff": ("compagnon.poweroff_question", "compagnon.poweroff_sent"),
                "reboot": ("compagnon.reboot_question", "compagnon.reboot_sent")}
 
@@ -47,7 +47,7 @@ def parse_address(text):
     if not text or " " in text:
         return None
     host, port = text, DEFAULT_PORT
-    if text.startswith("["):                                  # IPv6 entre crochets
+    if text.startswith("["):                                  # IPv6 between brackets
         end = text.find("]")
         if end < 0:
             return None
@@ -75,7 +75,7 @@ def error_text(error):
         The message.
     """
     key = ERROR_KEYS.get(getattr(error, "code", None))
-    if key is None and getattr(error, "status", None) == 403:      # rôle insuffisant (token d'opérateur)
+    if key is None and getattr(error, "status", None) == 403:      # insufficient role (operator token)
         key = "compagnon.err.admin_only"
     return tr(key or "compagnon.err.other").format(message=error)
 
@@ -107,9 +107,9 @@ class CompagnonController(QObject):
         self._fetch = fetch
         self._client_factory = client_factory
         self._run = run
-        self._machines = {}                 # id du Compagnon -> machines (dernière lecture réussie)
-        self._cameras = {}                  # id du Compagnon -> caméras (idem)
-        self._rediscovering = False         # une relecture (rediscover) est en cours
+        self._machines = {}                 # Compagnon id -> machines (last successful read)
+        self._cameras = {}                  # Compagnon id -> cameras (same)
+        self._rediscovering = False         # a re-read (rediscover) is in progress
         self._watch_timer = None
 
     def known(self):
@@ -144,7 +144,7 @@ class CompagnonController(QObject):
             except CompagnonError as e:
                 log.warning("Compagnon : %s (%s)", e, e.code)
                 self.failed.emit(error_text(e))
-            except Exception as e:                            # jamais une erreur muette dans un thread
+            except Exception as e:                            # never a silent error in a thread
                 log.exception("Compagnon : erreur inattendue")
                 self.failed.emit(tr("compagnon.err.other").format(message=e))
         self._run(task)
@@ -239,7 +239,7 @@ class CompagnonController(QObject):
             self.power_sent.emit(tr(sent).format(name=compagnon["name"]))
         self._guarded(work)
 
-    # --- machines des Compagnons (liste des ports du graveur)
+    # --- Compagnon machines (engraver port list)
 
     def client(self, compagnon):
         """API client of a paired Compagnon.
@@ -294,7 +294,7 @@ class CompagnonController(QObject):
                     self._read_machines([c for c in self.known() if c["id"] in ids])
                 if (self._machines, self._cameras) != before:
                     self.machines_changed.emit()
-            except Exception:                                 # jamais une erreur muette dans un thread
+            except Exception:                                 # never a silent error in a thread
                 log.exception("Compagnon : relecture impossible")
             finally:
                 self._rediscovering = False
@@ -357,7 +357,7 @@ class CompagnonController(QObject):
         label = tr("remote.port_label").format(compagnon=compagnon["name"], machine=names.get(parsed[1], parsed[1]))
         return RemoteMachine(self.client(compagnon), parsed[1], label, parent=self)
 
-    # --- caméras des Compagnons (fenêtre Caméra)
+    # --- Compagnon cameras (Camera window)
 
     def remote_cameras(self):
         """Cameras of the Compagnons, like the local webcams (CameraDevice): their identifier is that of the remote

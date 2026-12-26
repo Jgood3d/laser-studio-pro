@@ -36,7 +36,7 @@ class AutoComputeController(QObject):
         self._current_gcode = current_gcode
         self._visible = visible
         self._burning = burning
-        self._refused = au.NONE            # pourquoi le calcul n'est pas parti : CANCELLED, QUESTION ou EMPTY
+        self._refused = au.NONE            # why the computation did not start: CANCELLED, QUESTION or EMPTY
         self.state = au.NONE
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -85,7 +85,7 @@ class AutoComputeController(QObject):
         if self._burning():
             return au.BURNING
         if self._refused == au.QUESTION and not self.job.problem[0]:
-            return au.CANCELLED            # posée par un calcul demandé, l'utilisateur a renoncé
+            return au.CANCELLED            # asked by a requested computation, the user gave up
         return self._refused
 
     def refresh(self, *_args):

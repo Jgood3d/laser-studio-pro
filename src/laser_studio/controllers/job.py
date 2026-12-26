@@ -46,10 +46,10 @@ from laser_studio.core.debug_log import get_logger
 
 log = get_logger()
 
-# Bornes de la vitesse (mm/min) et de la puissance (%) de gravure d'une image.
+# Bounds of the engraving speed (mm/min) and power (%) of an image.
 ENGRAVE_SPEED_RANGE = (10, 20000)
 ENGRAVE_POWER_RANGE = (0, 100)
-# Bornes de la découpe de l'ancien mode SVG.
+# Bounds of the cutting of the old SVG mode.
 CUT_SPEED_RANGE = (10, 5000)
 CUT_POWER_RANGE = (0, 100)
 CUT_PASSES_RANGE = (0, 99)
@@ -115,7 +115,7 @@ class JobController(QObject):
 
     started = pyqtSignal()
     progress = pyqtSignal(int)
-    # G-Code en `object` et pas en `str` : Qt recopierait les dizaines de Mo d'une photo pour chaque abonné.
+    # G-Code as `object` and not `str`: Qt would copy the tens of MB of a photo for each subscriber.
     generated = pyqtSignal(object, int, float, float)
     failed = pyqtSignal(str)
     stopped = pyqtSignal()
@@ -126,12 +126,12 @@ class JobController(QObject):
     log = pyqtSignal(str)
     status = pyqtSignal(str)
     gcode_stale_changed = pyqtSignal(bool)
-    # Problème qui empêche de calculer (texte traduit, et où le régler : "prepare", "layers", "grbl" ou "") :
-    # affiché dans le bloc Lancement au lieu d'une fenêtre ; ("", "") quand il n'y en a plus.
+    # Problem that prevents computing (translated text, and where to fix it: "prepare", "layers", "grbl" or ""):
+    # displayed in the Launch block instead of a window; ("", "") when there is none anymore.
     problem_changed = pyqtSignal(str, str)
     relief_cell_applied = pyqtSignal(int, int)
 
-    # Réglages GRBL sans effet sur le G-Code généré : leur changement ne le rend pas périmé.
+    # GRBL settings with no effect on the generated G-Code: changing them does not make it stale.
     GCODE_NEUTRAL_GRBL = {"frame_power_pct", "grbl_settings", "countdown_s"}
 
     def __init__(self, layers, grbl, machine, placement, document, dialogs, *, parent=None):
@@ -142,41 +142,41 @@ class JobController(QObject):
         self.placement = placement
         self.document = document
         self.dialogs = dialogs
-        # Réglages de découpe de l'ancien mode SVG (supprimé) : encore lus et écrits dans les projets et les
-        # profils matériaux (sp_c / pw_c / pass_c), et par un clic sur une matrice de découpe.
+        # Cutting settings of the old SVG mode (removed): still read and written in projects and
+        # material profiles (sp_c / pw_c / pass_c), and by a click on a cutting matrix.
         self.cut_speed = 300
         self.cut_power = 90
         self.cut_passes = 2
-        # Dernière matrice de test générée : un clic sur une de ses cases dans
-        # l'aperçu 2D en applique les réglages (voir apply_matrix_cell).
+        # Last test matrix generated: a click on one of its cells in
+        # the 2D preview applies its settings (see apply_matrix_cell).
         self.last_test_matrix_params = None
         self.worker = None
         self.matrix_worker = None
         self.gain_test_worker = None
         self.relief_worker = None
-        # G-Code du dernier job généré, et s'il ne correspond plus aux réglages (is_stale). Une matrice, un motif
-        # de test ou un fichier importé ne dépendent pas des réglages suivis : jamais marqués.
+        # G-Code of the last generated job, and whether it no longer matches the settings (is_stale). A matrix, a test
+        # pattern or an imported file do not depend on the tracked settings: never marked.
         self._job_gcode = None
         self._stale = False
-        # Points à signaler avant l'envoi du dernier job généré (launch_notes) : calculés à la génération
-        # (_pending_notes), repris par le job quand il est prêt (_set_job_gcode).
+        # Points to report before sending the last generated job (launch_notes): computed at generation
+        # (_pending_notes), taken over by the job when it is ready (_set_job_gcode).
         self._pending_notes = []
         self._launch_notes = []
         self.problem = ("", "")
-        # Calcul en cours (dessin ou relief) : `_ticket` change à chaque départ et à chaque arrêt ; un résultat qui
-        # arrive avec un vieux ticket est jeté. Les threads sont gardés jusqu'à leur fin (_ending).
-        self.running = ""                        # "", "drawing" ou "relief"
+        # Computation in progress (drawing or relief): `_ticket` changes at each start and each stop; a result that
+        # arrives with an old ticket is dropped. The threads are kept until their end (_ending).
+        self.running = ""                        # "", "drawing" or "relief"
         self._ticket = 0
-        self._reading = False                     # un G-Code importé se lit dans un thread
+        self._reading = False                     # an imported G-Code is read in a thread
         self._ending = []
-        self._changed_meanwhile = False          # un réglage a changé pendant le calcul d'un relief
-        # Calcul automatique (generate(auto=True)) : jamais de fenêtre, et la page affichée ne change pas.
+        self._changed_meanwhile = False          # a setting changed during the computation of a relief
+        # Automatic computation (generate(auto=True)): never a window, and the displayed page does not change.
         self.automatic = False
-        self.asking = False                      # le problème affiché est une question de ce calcul-là
-        self._accepted = {}                      # réponses données aux questions du calcul, pour la session
-        self._inputs = None                      # ce qui a servi au dernier G-Code du dessin (_same_inputs)
-        self._starting = None                    # idem, pour le calcul en cours
-        self._outdated = set()                   # G-Code remplacés alors qu'ils étaient périmés (is_stale)
+        self.asking = False                      # the displayed problem is a question of that computation
+        self._accepted = {}                      # answers given to the computation's questions, for the session
+        self._inputs = None                      # what was used for the last drawing G-Code (_same_inputs)
+        self._starting = None                    # same, for the computation in progress
+        self._outdated = set()                   # G-Codes replaced while they were stale (is_stale)
         self.imported.connect(self.clear_problem)
         self.cleared.connect(self.clear_problem)
         self.generated.connect(lambda *_result: self._set_job_gcode(None))
@@ -185,13 +185,13 @@ class JobController(QObject):
             signal.connect(self.mark_stale)
         for signal in (document.object_added, document.object_removed, document.objects_changed,
                        document.objects_reset, document.order_changed):
-            # Entrer dans des nœuds et en sortir sans rien modifier ne change pas la gravure.
+            # Entering nodes and leaving them without modifying anything does not change the engraving.
             signal.connect(lambda *_args: None if document.unchanged else self.mark_stale())
-        # Vitesse maximale : question avant le calcul, et durée estimée.
+        # Maximum speed: question before the computation, and estimated duration.
         machine.changed.connect(lambda changes: self.mark_stale() if "max_speed" in changes else None)
         grbl.changed.connect(lambda changes: self.mark_stale() if set(changes) - self.GCODE_NEUTRAL_GRBL else None)
 
-    # -- G-Code périmé
+    # -- stale G-Code
 
     def mark_stale(self, *_args):
         """A job setting has changed: the generated G-Code (if any) is to be generated again, and the displayed
@@ -254,11 +254,11 @@ class JobController(QObject):
         computed.
         """
         self.cancel()
-        self._new_ticket()                        # un fichier importé pas encore montré ne l'est plus
+        self._new_ticket()                        # an imported file not yet shown no longer is
         for worker in (self.matrix_worker, self.gain_test_worker, self.relief_worker):
             if worker is not None:
                 worker.blockSignals(True)
-        # Ceux déjà émis par le thread attendent leur tour : livrés maintenant, ils sont effacés avec le reste.
+        # Those already emitted by the thread wait their turn: delivered now, they are erased with the rest.
         QCoreApplication.sendPostedEvents(None, QEvent.Type.MetaCall.value)
         self.last_test_matrix_params = None
         self._set_job_gcode(None)
@@ -273,7 +273,7 @@ class JobController(QObject):
         """
         return all(o.is_ignored() for o in self.document.closed_objects())
 
-    # -- calcul en cours
+    # -- computation in progress
 
     @property
     def computing(self):
@@ -318,15 +318,15 @@ class JobController(QObject):
             worker: generation thread.
             kind: "drawing" or "relief".
         """
-        # Le thread précédent (arrêté, ou fini à l'instant) est gardé jusqu'à sa vraie fin : Qt plante si on le détruit
-        # avant.
+        # The previous thread (stopped, or just finished) is kept until its real end: Qt crashes if it is destroyed
+        # before.
         self._ending = [old for old in self._ending if not old.isFinished()] + [worker]
         ticket = self._new_ticket()
         self.running, self._changed_meanwhile = kind, False
         worker.finished.connect(lambda *result: self._finished(ticket, result))
         worker.progress.connect(lambda pct: self.progress.emit(pct) if ticket == self._ticket else None)
         worker.error.connect(lambda text: self._failed(ticket, text))
-        # La fenêtre affiche l'aperçu dès le lancement (il se remplit à la fin).
+        # The window displays the preview from the launch (it fills at the end).
         self.started.emit()
         worker.start()
 
@@ -334,8 +334,8 @@ class JobController(QObject):
         if ticket != self._ticket:
             return
         kind, self.running = self.running, ""
-        self.generated.emit(*result)                     # oublie le G-Code suivi…
-        self._set_job_gcode(result[0])                   # … celui-ci est suivi, à jour
+        self.generated.emit(*result)                     # forgets the tracked G-Code…
+        self._set_job_gcode(result[0])                   # … this one is tracked, up to date
         if kind == "drawing":
             self._inputs = self._starting
         if self._changed_meanwhile:
@@ -352,12 +352,12 @@ class JobController(QObject):
         self.stopped.emit()
         self.report_problem(tr("gen.failed_body").format(error=text.split("\n", 1)[0]))
 
-    # -- réglages de la gravure d'une image et de l'ancienne découpe SVG
+    # -- engraving settings of an image and of the old SVG cutting
 
-    # La gravure d'une image (tramage, séparation couleur) utilise la vitesse
-    # et la puissance du calque de gravure (LayersModel.engrave_layer). Elles
-    # sont LUES dans le calque à chaque usage : il n'en existe pas de copie
-    # qui pourrait diverger du calque affiché.
+    # The engraving of an image (dithering, color separation) uses the speed
+    # and power of the engraving layer (LayersModel.engrave_layer). They
+    # are READ in the layer at each use: there is no copy
+    # that could diverge from the displayed layer.
 
     @property
     def engrave_speed(self):
@@ -443,7 +443,7 @@ class JobController(QObject):
         if layer is None or layer.mode != MODE_FILL:
             self.status.emit(tr("vector.no_engrave_layer"))
 
-    # -- paramètres
+    # -- parameters
 
     def overscan_margin(self, width_mm):
         """Margin on the left (mm) left for overscan in front of an imported vector drawing of width `width_mm` (see
@@ -498,7 +498,7 @@ class JobController(QObject):
             'overscan_mode': self.overscan_mode_value(),
             'overscan_dist': self.grbl.overscan_dist_mm,
             'overscan_pct': self.grbl.overscan_pct,
-            # Décalage des lignes retour (mm), propre à la machine.
+            # Return line offset (mm), specific to the machine.
             'scan_offset_mm': self.grbl.scan_offset_mm,
         }
 
@@ -514,26 +514,26 @@ class JobController(QObject):
             power_engrave=self.engrave_power,
             laser_cmd=self.grbl.laser_cmd,
             s_max=self.grbl.smax,
-            # Gravure d'image : commande et surbalayage de son calque de gravure.
+            # Image engraving: command and overscan of its engraving layer.
             image_laser_cmd=self.image_laser_cmd,
             image_overscan=self.image_overscan_enabled,
             image_air=bool(getattr(self.layers.engrave_layer(), "air", False)),
             image_scan_angle=layer_scan_angle(self.layers.engrave_layer()) if self.layers.engrave_layer() else 0.0,
-            algo=remembered_algorithm(),           # image sans tramage propre (ancien projet)
+            algo=remembered_algorithm(),           # image without its own dithering (old project)
             homing=self.grbl.homing_enabled,
             start_gcode=self.grbl.start_gcode,
             end_gcode=self.grbl.end_gcode,
-            # Graver avant de découper ; intérieurs avant extérieurs (voir vector/order.py).
+            # Engrave before cutting; inner parts before outer ones (see vector/order.py).
             safe_cut_order=self.grbl.safe_cut_order,
             piece_by_piece=self.grbl.piece_by_piece,
             merge_edges=self.grbl.merge_edges,
-            # Durée estimée comme GRBL planifie ses déplacements (gcode.timing).
+            # Duration estimated as GRBL plans its moves (gcode.timing).
             machine_limits=self.machine_limits(),
             lines_mm=self.placement.lines_mm,
             **self._overscan_values(),
         )
 
-    # -- génération du job
+    # -- job generation
 
     def generate(self, auto=False):
         """Check the job (size, speeds, overscan, confirmations), then launch the generation in a thread. Return
@@ -552,7 +552,7 @@ class JobController(QObject):
         """
         self.asking = False
         if self.running == "drawing":
-            if self.automatic and not auto:              # ce calcul-là est déjà en cours : il devient demandé
+            if self.automatic and not auto:              # that computation is already in progress: it becomes requested
                 self.automatic = False
                 self.started.emit()
             return True
@@ -610,10 +610,10 @@ class JobController(QObject):
 
     def _bed_notes(self, gcode_text):
         if RotaryConfig.from_settings(self.grbl).active:
-            return []                      # axe rotatif : Y fait le tour de l'objet, pas de limite de plateau
+            return []                      # rotary axis: Y goes around the object, no bed limit
         try:
             extent = preflight.segments_extent(parse_preview_cached(gcode_text).burn_segments)
-        except Exception:                  # un contrôle de plus ne doit jamais empêcher d'envoyer le job
+        except Exception:                  # one extra check must never prevent sending the job
             log.warning("Contrôle du plateau : G-Code illisible", exc_info=True)
             return []
         over = preflight.outside_bed(extent, self.machine.bed_w, self.machine.bed_h)
@@ -704,7 +704,7 @@ class JobController(QObject):
         bed_w, bed_h = self.machine.bed_w, self.machine.bed_h
         rotary = RotaryConfig.from_settings(self.grbl)
         if rotary.active:
-            # Axe rotatif : Y fait le tour de l'objet, la course de la machine n'est pas la limite.
+            # Rotary axis: Y goes around the object, the machine travel is not the limit.
             if job_w > bed_w or job_h > rotary.circumference_mm:
                 self.dialogs.warning(tr("rotary.too_tall_title"), tr("rotary.too_tall_body").format(
                     job_w=job_w, job_h=job_h, bed_w=bed_w, circumference=rotary.circumference_mm))
@@ -744,21 +744,21 @@ class JobController(QObject):
                 return False
             self._accepted[question] = True
 
-        # Les objets du calque « Ignoré » ne sont ni gravés ni découpés : pas comptés.
+        # Objects of the "Ignoré" (ignored) layer are neither engraved nor cut: not counted.
         objects = [o for o in self.document.closed_objects() if not o.is_ignored()]
         params = self.build_params()
 
-        # Extraction géométrique des calques vectoriels (texte/formes) : se fait
-        # ici dans le thread principal (Qt requis), le résultat est du texte/nombres
-        # purs, sans risque pour le thread qui va s'en servir.
+        # Geometric extraction of the vector layers (text/shapes): done
+        # here in the main thread (Qt required), the result is pure
+        # text/numbers, with no risk for the thread that will use it.
         vector_layers_data = extract_vector_layer_data(objects, self.layers, optimize_path=self.placement.optimize_path)
         if not self._check_vector_paths(vector_layers_data):
             return False
         self._pending_notes = self._generation_notes(objects, vector_layers_data)
-        # Images du canevas : chacune gravée à sa place, avec ses réglages.
+        # Canvas images: each engraved at its place, with its settings.
         raster_items = extract_raster_items(objects)
         if not raster_items and not any(data["polygons"] for data in vector_layers_data.values()):
-            # Un G-Code vide passait à « Graver » sans rien dire : on dit pourquoi, et on reste ici.
+            # An empty G-Code went to "Graver" (engrave) without saying anything: we say why, and stay here.
             disabled = self._disabled_layer_names(objects)
             if disabled:
                 self.report_problem(tr("gen.nothing_disabled").format(names=", ".join(disabled)), "layers")
@@ -784,7 +784,7 @@ class JobController(QObject):
                 if layer["mode"] != MODE_FILL or not data["polygons"] or not layer_overscan_enabled(layer, True):
                     continue
                 min_x = min(p[0] for poly in data["polygons"] for p in poly)
-                # Balayage incliné du calque : dépassement en X de distance x |cos angle|.
+                # Tilted scan of the layer: overshoot in X of distance x |cos angle|.
                 vec_overscan_check = scan_margin(params.overscan_for(params.width_mm), layer_scan_angle(layer))[0]
                 if base_x + min_x - vec_overscan_check < 0:
                     self.report_problem(tr("gen.overscan_vec_title") + "\n" + tr("gen.overscan_vec_body").format(
@@ -794,7 +794,7 @@ class JobController(QObject):
 
         self._starting = (params, vector_layers_data, raster_items)
         if self.automatic and self._stale and _same_inputs(self._inputs, self._starting):
-            self._stale = False                          # changement annulé, ou sans effet sur la gravure
+            self._stale = False                          # change undone, or with no effect on the engraving
             self.gcode_stale_changed.emit(False)
             return False
         self.worker = AdvancedGCodeWorker(None, params, vector_layers_data,
@@ -802,7 +802,7 @@ class JobController(QObject):
         self._start(self.worker, "drawing")
         return True
 
-    # -- gravure en relief
+    # -- relief engraving
 
     def relief_params(self, settings):
         """Parameters of the G-Code of a relief (gcode.params.JobParams): the placement of the job, the laser
@@ -855,7 +855,7 @@ class JobController(QObject):
             return False
         params = self.relief_params(settings)
         if params.image_overscan_enabled:
-            # Même contrôle que pour une image : la marge de surbalayage ne doit pas sortir du plateau à gauche.
+            # Same check as for an image: the overscan margin must not leave the bed on the left.
             overscan = image_overscan_margin(params)[0]
             start = image_origin(params)[0] - overscan
             if start < 0:
@@ -913,7 +913,7 @@ class JobController(QObject):
         return {"layer": layer.to_dict(), "shape": settings.cut_shape, "margin": settings.cut_margin_mm,
                 "outline": silhouette}
 
-    # -- estimation rapide
+    # -- quick estimate
 
     def estimate(self):
         """QUICK estimate of the engraving/cutting time, without generating the complete G-Code: useful to adjust
@@ -923,9 +923,9 @@ class JobController(QObject):
         total_seconds = 0.0
         details = []
 
-        # Images du canevas : comme à la génération, chaque image tramée à sa résolution, chaque ligne balayée de
-        # son premier à son dernier pixel gravé (lignes vides sautées), plus le surbalayage de chaque côté ; chaque
-        # ligne part et s'arrête (demi-tour) : accélération et freinage comptés.
+        # Canvas images: as at generation, each image dithered at its resolution, each line scanned from
+        # its first to its last engraved pixel (empty lines skipped), plus the overscan on each side; each
+        # line starts and stops (U-turn): acceleration and braking counted.
         linked = extract_raster_items([o for o in self.document.closed_objects() if not o.is_ignored()])
         if linked:
             params = self.build_params()
@@ -939,8 +939,8 @@ class JobController(QObject):
             total_seconds += t
             details.append(tr("gen.raster_count").format(n=len(linked)) + " : " + estimate_duration_text(t))
 
-        # Ce qui sera gravé, calque par calque : chaque objet d'un simple groupe sur son calque, rien pour un
-        # objet du calque « Ignoré ».
+        # What will be engraved, layer by layer: each object of a plain group on its layer, nothing for an
+        # object of the "Ignoré" (ignored) layer.
         parts = [part for o in self.document.closed_objects() for part in o.engraving_parts()]
         for layer in self.layers.layers:
             if not layer.enabled:
@@ -967,7 +967,7 @@ class JobController(QObject):
                 details="\n".join(details), total=estimate_duration_text(total_seconds)),
         )
 
-    # -- export et import
+    # -- export and import
 
     def export_gcode(self, extension, gcode_text):
         """Save `gcode_text` to a file chosen by the user (extension ".gcode", ".nc"…). Return the path, or "" if
@@ -983,7 +983,7 @@ class JobController(QObject):
         if not gcode_text.strip():
             self.dialogs.warning(tr("gcode.empty_title"), tr("gcode.empty_export"))
             return ""
-        # Axe rotatif : le fichier enregistré est celui de la machine (Y converti).
+        # Rotary axis: the saved file is that of the machine (Y converted).
         try:
             gcode_text = machine_gcode(gcode_text, RotaryConfig.from_settings(self.grbl))
         except RotaryError as error:
@@ -1022,8 +1022,8 @@ class JobController(QObject):
             self.dialogs.error(tr("gcode.export_error_title"), tr("gcode.import_error").format(error=e))
             return
         self.cancel()
-        # L'aperçu est lu dans un thread, puis le fichier est montré (imported). Un calcul lancé, un autre import ou
-        # « Nouveau » d'ici là change le ticket : ce fichier n'est alors plus montré.
+        # The preview is read in a thread, then the file is shown (imported). A started computation, another import or
+        # "Nouveau" (new) in the meantime changes the ticket: this file is then no longer shown.
         ticket = self._new_ticket()
         worker = PreviewWorker(gcode_text, self.layers.colors_by_name())
         self._ending = [old for old in self._ending if not old.isFinished()] + [worker]
@@ -1051,7 +1051,7 @@ class JobController(QObject):
             self.reading.emit(False)
         return self._ticket
 
-    # -- motifs de test
+    # -- test patterns
 
     def generate_bidir_test(self):
         """Generate the calibration pattern of the back and forth offset (see gcode.calibration.bidir_test_gcode)
@@ -1079,7 +1079,7 @@ class JobController(QObject):
         }
         self.cancel()
         result = bidir_test_gcode(params)
-        # La matrice de test mémorisée ne correspond plus au G-Code affiché.
+        # The memorized test matrix no longer matches the displayed G-Code.
         self.last_test_matrix_params = None
         self.generated.emit(*result)
         self.dialogs.info(tr("gen.bidir_test_title"), tr("gen.bidir_test_body"))
@@ -1151,10 +1151,10 @@ class JobController(QObject):
             mode, engraving, image_test = MATRIX_RELIEF, False, False
         else:
             mode = MATRIX_ENGRAVE if engraving else MATRIX_CUT
-        # Mode indépendant de la langue : le générateur et apply_matrix_cell comparent un code.
+        # Language-independent mode: the generator and apply_matrix_cell compare a code.
         params.update({'mode': mode, 's_max': self.grbl.smax, 'machine_limits': self.machine_limits()})
         params.update(self._overscan_values())
-        # Test à partir d'une image : chaque case grave la zone choisie au lieu d'un carré plein.
+        # Test from an image: each cell engraves the chosen area instead of a solid square.
         if engraving and image_test:
             tile = build_tile(params['lines_mm'])
             if tile is None:
@@ -1196,5 +1196,5 @@ class JobController(QObject):
             else:
                 self.set_cut_settings(speed, round(params.get('single_power', self.cut_power)), value)
                 self.log.emit(f">>> Case matrice appliquée : {speed} mm/min, {value} passe(s) (découpe)")
-        except Exception:  # un clic hors matrice ou une erreur de calcul ne doit jamais planter l'appli
+        except Exception:  # a click outside the matrix or a computation error must never crash the app
             log.warning("Clic sur la matrice de test : case non appliquée", exc_info=True)

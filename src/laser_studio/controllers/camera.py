@@ -39,15 +39,15 @@ class CameraController(QObject):
     """
 
     overlay_ready = pyqtSignal(object, float, float)  # np.ndarray, bed_w, bed_h
-    overlay_cleared = pyqtSignal()                    # retirer l'image de la caméra de l'éditeur vectoriel
-    overlay_opacity_changed = pyqtSignal(float)       # 0,05 … 1
+    overlay_cleared = pyqtSignal()                    # remove the camera image from the vector editor
+    overlay_opacity_changed = pyqtSignal(float)       # 0.05 … 1
     status_changed = pyqtSignal(str)
     profile_changed = pyqtSignal()
 
     SETTINGS_KEY = "camera/active_device_id"
     THICKNESS_KEY = "camera/overlay_thickness_mm"
     OFFSET_KEYS = ("camera/overlay_offset_x_mm", "camera/overlay_offset_y_mm")
-    PRESETS_KEY = "camera/overlay_offset_presets"     # JSON : {"5": [x, y], …}, une correction par épaisseur entière
+    PRESETS_KEY = "camera/overlay_offset_presets"     # JSON: {"5": [x, y], …}, one correction per whole thickness
 
     def __init__(
         self,
@@ -79,8 +79,8 @@ class CameraController(QObject):
         """
         super().__init__(parent)
         self._parent = parent
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)
@@ -90,7 +90,7 @@ class CameraController(QObject):
         self._remote_capture = remote_capture
         self._px_per_mm = px_per_mm
         self._editor = editor
-        self.last_overlay_status = ""             # message du dernier fond posé (épaisseur, décalage corrigé…)
+        self.last_overlay_status = ""             # message of the last background placed (thickness, corrected offset…)
         self._profile: CameraProfile | None = None
         self._load_active_profile()
 
@@ -108,7 +108,7 @@ class CameraController(QObject):
         Returns:
             True if done.
         """
-        # Importé ici : le module des importeurs vectoriels n'est utile qu'à ce moment.
+        # Imported here: the vector importers module is only useful at this moment.
         from laser_studio.vector.importers import apriltag_template_to_objects, apriltags_to_objects
 
         title = tr("camera.template.title" if template else "camera.align_wizard.title")
@@ -138,7 +138,7 @@ class CameraController(QObject):
         return True
 
     # ------------------------------------------------------------------
-    # Profil actif
+    # Active profile
     # ------------------------------------------------------------------
 
     @property
@@ -201,7 +201,7 @@ class CameraController(QObject):
         return CameraCapture(index, self._profile.preferred_width, self._profile.preferred_height)
 
     # ------------------------------------------------------------------
-    # Capture ponctuelle
+    # One-off capture
     # ------------------------------------------------------------------
 
     def capture_frame(self) -> np.ndarray | None:
@@ -347,7 +347,7 @@ class CameraController(QObject):
                     h=f"{camera_height_mm(self._profile.alignment, K):.0f}",
                 )
         except ValueError as e:
-            # Pose de la caméra non calculable : on pose l'image sans correction, en le disant.
+            # Camera pose not computable: the image is placed without correction, saying so.
             self._warn(tr("camera.err.thickness").format(error=e))
             warped = warp_to_bed(und, self._profile.alignment, bed_w, bed_h, px_per_mm=self._px_per_mm,
                                  offset_mm=offset_mm)
@@ -402,7 +402,7 @@ class CameraController(QObject):
         )
 
     # ------------------------------------------------------------------
-    # Helpers UI
+    # UI helpers
     # ------------------------------------------------------------------
 
     def _warn(self, message: str) -> None:

@@ -20,15 +20,15 @@ import time
 from laser_common.gcode.stats import gcode_statistics
 from laser_studio.i18n import tr
 
-# Issue d'une gravure (champ « result »).
-DONE = "done"            # tout envoyé, machine revenue à l'arrêt
-STOPPED = "stopped"      # arrêtée par l'utilisateur (Reset, arrêt d'urgence)
-ERROR = "error"          # GRBL a refusé une ligne : machine arrêtée
-INTERRUPTED = "interrupted"   # autre fin non propre (liaison perdue…)
+# Outcome of an engraving ("result" field).
+DONE = "done"            # all sent, machine back to rest
+STOPPED = "stopped"      # stopped by the user (Reset, emergency stop)
+ERROR = "error"          # GRBL refused a line: machine stopped
+INTERRUPTED = "interrupted"   # other unclean end (link lost…)
 
-# Estimation recalée sur l'historique (duration_factor) : au moins FACTOR_MIN_JOBS gravures terminées du profil
-# machine, les FACTOR_RECENT_JOBS dernières ; un job plus court que FACTOR_MIN_SECONDS mesure surtout le
-# démarrage de la machine.
+# Estimate recalibrated on the history (duration_factor): at least FACTOR_MIN_JOBS finished engravings of the machine
+# profile, the last FACTOR_RECENT_JOBS; a job shorter than FACTOR_MIN_SECONDS mostly measures the
+# machine startup.
 FACTOR_MIN_JOBS = 3
 FACTOR_RECENT_JOBS = 20
 FACTOR_MIN_SECONDS = 30.0
@@ -74,7 +74,7 @@ class JobHistoryRecorder:
         self.connection = connection
         self._context = context
         self._clock = clock
-        # Empreinte du G-Code généré -> durée estimée (s) ; partagé par les enregistreurs des onglets de suivi.
+        # Fingerprint of the generated G-Code -> estimated duration (s); shared by the recorders of the follow tabs.
         self._estimates = {} if estimates is None else estimates
         self._current = None
 
@@ -119,7 +119,7 @@ class JobHistoryRecorder:
         if speed:
             entry["simulation"] = speed
         stats = {}
-        # Statistiques calculées à côté : environ une seconde pour un gros G-Code d'image.
+        # Statistics computed aside: about a second for a large image G-Code.
         worker = threading.Thread(target=lambda: stats.update(gcode_statistics(gcode_text)), daemon=True)
         worker.start()
         self._current = (started, entry, stats, worker)

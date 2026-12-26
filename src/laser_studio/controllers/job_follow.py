@@ -29,14 +29,14 @@ from laser_studio.i18n import tr
 
 log = get_logger()
 
-# État d'une gravure suivie.
-STARTING = "starting"          # envoi du fichier, lancement demandé
+# State of a followed engraving.
+STARTING = "starting"          # file upload, launch requested
 RUNNING = "running"
 PAUSED = "paused"
 FINISHED = "finished"
-CANCELLED = "cancelled"        # arrêtée par l'utilisateur
-INTERRUPTED = "interrupted"    # arrêt d'urgence, port perdu, erreur
-REFUSED = "refused"            # le Compagnon n'a pas lancé la gravure
+CANCELLED = "cancelled"        # stopped by the user
+INTERRUPTED = "interrupted"    # emergency stop, port lost, error
+REFUSED = "refused"            # the Compagnon did not launch the engraving
 ACTIVE_STATES = (STARTING, RUNNING, PAUSED)
 
 
@@ -57,7 +57,7 @@ class _Follow(QObject):
     progress = pyqtSignal(int, int)
     position = pyqtSignal(float, float)
     log = pyqtSignal(str)
-    local = False                      # vrai : Laser Studio envoie lui-même les lignes (graveur USB)
+    local = False                      # true: Laser Studio sends the lines itself (USB engraver)
 
     def __init__(self, port, gcode_text, parent=None, queue=None):
         super().__init__(parent)
@@ -99,15 +99,15 @@ class _Follow(QObject):
 class JobFollow(_Follow):
     """An engraving launched on a machine of a Compagnon (`port`: "compagnon:<id>/<machine>")."""
 
-    _started = pyqtSignal(dict)        # réponses du Compagnon, reçues dans un thread d'arrière-plan
+    _started = pyqtSignal(dict)        # Compagnon replies, received in a background thread
     _refused = pyqtSignal(str)
-    _ended = pyqtSignal(dict)          # fiche d'historique relue (thread d'arrière-plan)
+    _ended = pyqtSignal(dict)          # history record re-read (background thread)
 
     def __init__(self, remote, port, gcode_text, parent=None, queue=None):
         super().__init__(port, gcode_text, parent, queue)
         self.remote = remote
         self.job_id = None
-        self._offset = 0               # gravure reprise : lignes du G-Code affiché avant la 1re gravée
+        self._offset = 0               # resumed engraving: lines of the displayed G-Code before the 1st engraved
         self._started.connect(self._on_started)
         self._refused.connect(self._on_refused)
         self._ended.connect(self._on_finished)
@@ -146,7 +146,7 @@ class JobFollow(_Follow):
         log.info("Suivi : gravure %s déjà en cours sur %s", self.job_id, self.port)
         self.remote.open(connect=False)
         self.log.emit(tr("remote.following").format(name=job.get("name", ""), port=self.label))
-        self._on_progress(job)                         # lignes déjà gravées : tout de suite dans l'aperçu
+        self._on_progress(job)                         # lines already engraved: right away in the preview
 
     def pause(self):
         """Ask the Compagnon to pause the engraving."""
@@ -168,14 +168,14 @@ class JobFollow(_Follow):
         """Stop following the engraving (it goes on on the Compagnon if not finished)."""
         self.remote.close(disconnect=False)
 
-    # -- événements du Compagnon
+    # -- Compagnon events
 
     def _on_started(self, job):
         self.job_id = job.get("id")
         log.info("Suivi : gravure %s lancée sur %s", self.job_id, self.port)
         self.log.emit(tr("follow.started_log").format(machine=self.label))
         self._set_state(RUNNING)
-        # Un job très court a pu finir (job.finished reçu, ignoré : job_id encore inconnu) avant cette réponse.
+        # A very short job may have finished (job.finished received, ignored: job_id still unknown) before this reply.
         self._read_record()
 
     def _on_refused(self, message):
@@ -261,7 +261,7 @@ class LocalJobFollow(_Follow):
             self._recorder.job_started(self.gcode_text, resumed_from_line=self._start_line)
         self._set_state(RUNNING)
         if self._offset > 0:
-            self._on_acked(0)                          # lignes déjà gravées : tout de suite dans l'aperçu
+            self._on_acked(0)                          # lines already engraved: right away in the preview
         if self.connection.start_stream(self.gcode_text, self._on_finished, stream_text=stream_text) is None:
             self._set_state(REFUSED)
 
@@ -288,7 +288,7 @@ class LocalJobFollow(_Follow):
         self.connection.disconnect()
 
     def _on_acked(self, acked):
-        self.acked = max(acked + self._offset, 0)     # le prologue de reprise compte avant la 1re ligne reprise
+        self.acked = max(acked + self._offset, 0)     # the resume prologue counts before the 1st resumed line
         self.progress.emit(self.acked, self.total)
 
     def _on_finished(self, clean):
@@ -313,7 +313,7 @@ class JobFollowController(QObject):
 
     opened = pyqtSignal(object)
     changed = pyqtSignal()
-    _found = pyqtSignal(object, str, dict, object)   # G-Code d'une gravure en cours téléchargé (ou None)
+    _found = pyqtSignal(object, str, dict, object)   # G-Code of a running engraving downloaded (or None)
 
     def __init__(self, remote_factory, dialogs, upload_info=lambda _text: {}, recorder_factory=None, parent=None):
         """`remote_factory(port)` -> RemoteMachine (CompagnonController.remote_for); `upload_info(gcode)` ->
@@ -332,11 +332,11 @@ class JobFollowController(QObject):
         self.dialogs = dialogs
         self._upload_info = upload_info
         self._recorder_factory = recorder_factory
-        # `give_back(connexion, gcode, lignes acquittées, fin propre)` (EngraverController.take_back, posé par la
-        # fenêtre) : onglet USB fermé, la liaison série revient au panneau s'il est libre ; vrai si c'est fait.
+        # `give_back(connection, gcode, acknowledged lines, clean end)` (EngraverController.take_back, set by the
+        # window): USB tab closed, the serial link returns to the panel if it is free; true if done.
         self.give_back = None
         self.follows = []
-        self._pending = set()                        # gravures en cours dont le G-Code se télécharge
+        self._pending = set()                        # running engravings whose G-Code is downloading
         self._found.connect(self._on_found)
 
     def launch(self, port, gcode_text, stream_text=None, queue=None):
@@ -490,7 +490,7 @@ class JobFollowController(QObject):
         if follow.active and not self.dialogs.confirm(
                 tr("follow.close_title"), tr("follow.close_running").format(machine=follow.label)):
             return False
-        self.follows.remove(follow)                    # plus occupée : le panneau peut la reprendre
+        self.follows.remove(follow)                    # no longer busy: the panel can take it back
         if not (follow.local and self.give_back is not None and self.give_back(
                 follow.connection, follow.gcode_text, follow.acked, follow.state == FINISHED)):
             follow.close()
