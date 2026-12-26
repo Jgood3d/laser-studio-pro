@@ -257,6 +257,8 @@ class HeavyDrawingTests(unittest.TestCase):
         big = self.document.add(SvgPathObject(wavy_path(1200), x_mm=20, y_mm=150))
         item = self.canvas.item_for(big)
         self.assertGreater(item.path().elementCount(), item_module.POLYLINE_PATH_ELEMENTS)
+        for off in (self.canvas.setHorizontalScrollBarPolicy, self.canvas.setVerticalScrollBarPolicy):
+            off(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)          # une barre qui apparaît changerait la taille des images
         self.canvas.scale(8, 8)                                  # des courbes de quelques pixels, pas d'un seul
         self.canvas.centerOn(item.mapToScene(item.path().pointAtPercent(0.5)))
         big.hidden = True
