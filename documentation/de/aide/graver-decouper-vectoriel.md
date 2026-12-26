@@ -222,6 +222,7 @@ und welche Tasten gerade nützlich sind.
 | **Strg+V**, **Strg+Umschalt+V** | daneben einfügen, an Ort und Stelle einfügen |
 | **Strg+D** | duplizieren |
 | **Strg+G**, **Strg+Umschalt+G** | gruppieren, Gruppierung aufheben |
+| **Strg+Umschalt+C** | in Pfad umwandeln |
 | **Entf** | löschen |
 | **Strg+Z**, **Strg+Y** | rückgängig, wiederholen |
 | **Strg+0** | die ganze Arbeitsfläche sehen (auf einer AZERTY-Tastatur mit oder ohne **Umschalt**) |
@@ -404,10 +405,14 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
   **Mehr › Pfad**): Der erste Druck erzeugt die Kontur unter dem Objekt, die nächsten vergrößern oder
   verkleinern dieselbe Kontur, ob das Objekt oder seine Kontur gewählt ist. Zurück bei 0 mm verschwindet die
   Kontur. Schnell aufeinanderfolgende Drücke werden mit einem einzigen **Strg+Z** rückgängig gemacht.
-- **In Pfad umwandeln** (Bearbeitungsleiste, wenn Text gewählt ist; bei einer Form auch unter **Mehr ›
-  Pfad**): Der Text wird zu einem gewöhnlichen Pfad mit bearbeitbaren Knoten, an derselben Stelle, mit
-  derselben Größe, Drehung und Ebene; die Löcher der Buchstaben bleiben Löcher. Er lässt sich nicht mehr neu
-  tippen.
+- **In Pfad umwandeln** (**Strg+Umschalt+C**, Schaltfläche der Bearbeitungsleiste, auch unter **Mehr ›
+  Pfad** und in der Aktionssuche **F3**): Der Text, die Form (Rechteck, Ellipse, Vieleck, Stern, Spirale…)
+  oder die Skizze wird zu einem gewöhnlichen Pfad mit bearbeitbaren Knoten, an derselben Stelle, mit
+  derselben Größe, Drehung, Spiegelung und Ebene; die Löcher der Buchstaben bleiben Löcher. Er lässt sich
+  nicht mehr neu tippen oder über seine Maße einstellen. Bei einer Gruppe werden ihre Objekte umgewandelt,
+  Untergruppen eingeschlossen: Die Gruppe bleibt eine Gruppe, mit ihrer Operation (um daraus einen einzigen
+  Pfad zu machen, verwenden Sie **Zu Pfad abflachen**). Mehrere Objekte werden auf einmal umgewandelt, in
+  einem einzigen Rückgängig-Schritt; Pfade und Bilder der Auswahl bleiben unverändert.
 - **Bibliothek** (Menü *Werkzeuge*) und **Generatoren** (am Anfang der Bearbeitungsleiste oben über der
   Arbeitsfläche: Box, Puzzle, Weihnachtskugel, Schlüsselanhänger, Untersetzer, Girlande): siehe
   [Die Werkzeuge](outils.md).

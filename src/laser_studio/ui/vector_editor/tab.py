@@ -24,7 +24,7 @@ from laser_studio.i18n import tr
 from laser_studio.plugin_loader import tool_plugins
 from laser_studio.ui.vector_editor.image.settings_panel import ImageSettingsPanel
 from laser_studio.ui.vector_editor.image.icons import crop_icon, original_icon
-from laser_studio.models.vector_objects import GroupObject, TextObject
+from laser_studio.models.vector_objects import GroupObject
 from laser_studio.models.materials import material_label
 from laser_studio.ui.app.theme import compact_density
 from laser_studio.ui.utils import import_button, palette_icon
@@ -40,7 +40,7 @@ from laser_studio.ui.widgets import FloatingToolBar
 from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.side_drawer import SideDrawer
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
-from laser_studio.vector import boolean_ops, snap_targets
+from laser_studio.vector import boolean_ops, path_ops, snap_targets
 
 # Width of the right column (object list and properties), in px.
 SIDE_WIDTH = 420
@@ -78,7 +78,7 @@ EDIT_ACTIONS = (
     ("nodes", "vector.edit_nodes", "format-node-curve"),
     ("text_follow", "vector.text_follow", "text-follow-path"),
     ("medal", "vector.medal", "games-highscores"),
-    ("to_path", "vector.to_path", "object-to-path"),          # a chosen text only (update_edit_bar)
+    ("to_path", "vector.to_path", "object-to-path"),          # a convertible object chosen (update_edit_bar)
     ("delete", "ui.vector_delete", "edit-delete"),
 )
 # Buttons of the boolean operations and of "Diviser" (divide) (drawn icons): active from two chosen objects.
@@ -436,7 +436,7 @@ class VectorEditorTab(QWidget):
         n, image = len(objects), getattr(self, "_image_shown", False)
         shapes = n > 0 and not image
         shown = {"edit": shapes, "rotate": shapes, "duplicate": n > 0, "delete": shapes,
-                 "to_path": any(isinstance(obj, TextObject) for obj in objects)}
+                 "to_path": any(path_ops.can_convert_to_path(obj) for obj in objects)}
         for name, visible in shown.items():
             self.edit_actions[name].setVisible(visible)
         self.group_actions["arrange"].setVisible(not image)
@@ -650,6 +650,7 @@ class VectorEditorTab(QWidget):
         edit_actions[EDIT_ACTIONS.index(("edit", "ui.vector_edit_selection", "document-edit"))].setText(
             tr("vector.edit_short"))
         self.edit_actions = {entry[0]: action for entry, action in zip(EDIT_ACTIONS, edit_actions) if entry}
+        self.edit_actions["to_path"].setToolTip(with_shortcut(tr("vector.to_path_tip"), "to_path"))
         for name in COMBINE_COMMANDS:
             self.edit_actions[name].setIcon(operation_icon(self.palette(), name))
             self.edit_actions[name].setToolTip(with_shortcut(tr(f"objects.op.{name}_tip") + tr("vector.fuse_tip")
