@@ -100,9 +100,10 @@ Entre deux lignes `---`, une clé par ligne (`clé: valeur`) :
 | `musique` | fichier audio mixé sous la vidéo (chemin relatif au scénario), facultatif |
 | `reglages` | réglages de départ à la place de `videos/reglages-neutres.ini` (chemin relatif au scénario) |
 | `style` | `cadre` (par défaut) : capture réduite sur fond sombre, texte de l'étape dessous ; `plein` : capture plein écran, texte dans un bandeau |
-| `voix` | voix de Piper pour la voix off : un nom (`fr_FR-mls-medium`, cherché dans `~/.local/share/piper-voices/`) ou le chemin d'un `.onnx` ; par défaut `LSP_PIPER_VOIX`, sinon `fr_FR-mls-medium` |
+| `voix` | voix de Piper pour la voix off : un nom (`fr_FR-siwis-medium`, cherché dans `~/.local/share/piper-voices/`) ou le chemin d'un `.onnx` ; par défaut `LSP_PIPER_VOIX`, sinon `fr_FR-siwis-medium` |
 | `locuteur` | numéro du locuteur, pour une voix à plusieurs locuteurs (`fr_FR-mls-medium` en a 125) ; par défaut `LSP_PIPER_LOCUTEUR`, sinon 0 |
 | `debit` | débit de la voix off, de 0,5 à 2 : `1.2` parle 20 % plus vite, `0.9` plus lentement ; par défaut `LSP_PIPER_DEBIT`, sinon 1 |
+| `pause-phrases` | silence entre deux phrases d'une même ligne de voix, en secondes (0 à 2) : `0.3` laisse respirer l'écoute ; 0 par défaut |
 
 ### Étapes et textes
 
@@ -209,7 +210,7 @@ voix: Le logiciel vous propose alors plusieurs façons de commencer.
 ```
 
 Au montage, chaque texte devient un fichier WAV (gardé dans `build/videos/voix/`, refait seulement si le texte,
-la voix ou le locuteur changent), placé 0,4 s après le début de son étape ou de sa carte. Si la voix dure plus
+la voix ou un réglage changent), placé 0,4 s après le début de son étape ou de sa carte. Si la voix dure plus
 longtemps que l'étape, la dernière image de l'étape reste figée le temps qu'il faut (une carte est allongée) :
 une phrase n'est jamais coupée ni recouverte par la suivante. La musique éventuelle baisse pendant que la voix
 parle. Les sous-titres `.srt` reprennent le texte dit, et la description YouTube se termine par le crédit de la
@@ -217,7 +218,8 @@ voix. Sans ligne `voix:`, rien ne change (piste silencieuse ou musique seule).
 
 Conseils d'écriture : des phrases courtes, au vouvoiement, qui disent ce qui se passe à l'écran sans répéter le
 texte affiché mot pour mot ; pas de sigle à épeler sans besoin. « G-Code », « GRBL », « SVG » sont lus lettre à
-lettre correctement.
+lettre correctement, « mm » et « % » sont lus en entier. Les marques d'italique ou de code (`*`, `` ` ``)
+sont retirées du texte dit (sinon Piper lirait « astérisque ») ; les sous-titres gardent le texte tel quel.
 
 ### Installer Piper
 
@@ -237,13 +239,15 @@ Puis la voix (le modèle `.onnx` et sa configuration `.onnx.json`), depuis
 
 ```bash
 mkdir -p ~/.local/share/piper-voices && cd ~/.local/share/piper-voices
-curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx
-curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json
 ```
 
-`fr_FR-mls-medium` (voix par défaut) a 125 locuteurs, numérotés de 0 à 124 (clé `locuteur`). Elle vient du jeu de
-données Multilingual LibriSpeech (MLS, openslr 94), sous licence CC BY 4.0 : l'attribution est obligatoire, d'où
-la ligne de crédit ajoutée d'office à la description YouTube. Pour une autre voix, voyez sa fiche
+`fr_FR-siwis-medium` (voix par défaut, féminine) vient du jeu de données SIWIS (une seule locutrice enregistrée
+en studio), sous licence CC BY 4.0 : l'attribution est obligatoire, d'où la ligne de crédit ajoutée d'office à la
+description YouTube. `fr_FR-mls-medium` (125 locuteurs, clé `locuteur`, Multilingual LibriSpeech, CC BY 4.0) est
+déconseillée : enregistrée à partir de livres audio, elle bredouille sur les phrases courtes (« Bienvenue dans
+Laser Studio Pro. », « Commençons par le premier lancement. »), quel que soit le locuteur. Pour une autre voix, voyez sa fiche
 (`MODEL_CARD`) sur piper-voices.
 
 ### Réglages
@@ -251,9 +255,10 @@ la ligne de crédit ajoutée d'office à la description YouTube. Pour une autre 
 | Réglage | Rôle | Par défaut |
 |---|---|---|
 | `LSP_PIPER` | exécutable de Piper | `~/.local/share/piper-venv/bin/piper` |
-| `voix:` (en-tête), sinon `LSP_PIPER_VOIX` | voix : nom dans `~/.local/share/piper-voices/` ou chemin d'un `.onnx` | `fr_FR-mls-medium` |
+| `voix:` (en-tête), sinon `LSP_PIPER_VOIX` | voix : nom dans `~/.local/share/piper-voices/` ou chemin d'un `.onnx` | `fr_FR-siwis-medium` |
 | `locuteur:` (en-tête), sinon `LSP_PIPER_LOCUTEUR` | numéro du locuteur | `0` |
 | `debit:` (en-tête), sinon `LSP_PIPER_DEBIT` | débit de parole, de 0,5 à 2 (option `--length-scale` de Piper) | `1` |
+| `pause-phrases:` (en-tête) | silence entre deux phrases, en secondes (option `--sentence-silence` de Piper) | `0` |
 
 Si un scénario a des voix et que Piper ou la voix manquent, `tourner.py` s'arrête **avant** de filmer, avec ce
 qui manque et un renvoi à cette section (`montage.py` aussi, pour un remontage).

@@ -265,7 +265,7 @@ class VoixTests(unittest.TestCase):
     def test_model_and_executable_settings(self):
         ancien = {k: os.environ.pop(k, None) for k in ("LSP_PIPER", "LSP_PIPER_VOIX", "LSP_PIPER_LOCUTEUR")}
         try:
-            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-mls-medium.onnx"))
+            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-siwis-medium.onnx"))
             self.assertEqual(voix.locuteur(), 0)
             os.environ["LSP_PIPER_LOCUTEUR"] = "12"
             self.assertEqual((voix.locuteur(), voix.locuteur("3")), (12, 3))         # the header takes precedence
@@ -316,6 +316,11 @@ class VoixTests(unittest.TestCase):
             ligne = voix.credit(modele, 7)
         self.assertIn("fr_FR-mls-medium, locuteur 7", ligne)
         self.assertIn("CC BY 4.0", ligne)
+        with tempfile.TemporaryDirectory() as dossier:
+            modele = os.path.join(dossier, "fr_FR-siwis-medium.onnx")
+            with open(modele + ".json", "w", encoding="utf-8") as f:
+                f.write('{"dataset": "siwis", "num_speakers": 1}')
+            self.assertIn("SIWIS", voix.credit(modele))
         self.assertAlmostEqual(voix.prolongement(10, 2), 0)
         self.assertAlmostEqual(voix.prolongement(2, 2), voix.DEBUT_S + voix.FIN_S)
 
@@ -343,6 +348,28 @@ class VoixTests(unittest.TestCase):
         self.assertIn("--length-scale", commandes[0])
         self.assertEqual(commandes[0][commandes[0].index("--length-scale") + 1], "0.800")   # 25% faster
 
+    def test_sentence_pause_and_spoken_text(self):
+        self.assertEqual(lecteur.lire("---\ntitre: Essai\npause-phrases: 0,3\n---\n## Étape\n").meta["pause-phrases"],
+                         "0,3")
+        for faux in ("3", "longue"):
+            with self.assertRaises(lecteur.ErreurScenario):
+                lecteur.lire(f"---\ntitre: Essai\npause-phrases: {faux}\n---\n## Étape\n")
+        self.assertEqual((voix.pause_phrases(), voix.pause_phrases("0,3")), (0, 0.3))
+        with self.assertRaises(voix.VoixIndisponible):
+            voix.pause_phrases("-1")
+        self.assertEqual(voix.a_dire("Bienvenue dans *Laser Studio Pro* et `G-code`."),
+                         "Bienvenue dans Laser Studio Pro et G-code.")
+        import tempfile
+        appels = []
+        with tempfile.TemporaryDirectory() as cache:
+            synthese = voix.Synthese("/voix/fr.onnx", piper="/bin/piper", cache=cache, pause=0.3,
+                                     lancer=lambda commande, input, **_kw: appels.append((commande, input)))
+            with self.assertRaises(OSError):                                        # no WAV: fake Piper
+                synthese("Le *canevas*.")
+        commande, texte = appels[0]
+        self.assertEqual(commande[commande.index("--sentence-silence") + 1], "0.3")
+        self.assertEqual(texte, b"Le canevas.")
+
     @unittest.skipIf(montage is None, "PyQt6 non importable ici")
     def test_remount_rereads_the_texts_of_the_scenario(self):
         import tempfile
@@ -368,6 +395,9 @@ class VoixTests(unittest.TestCase):
                 f.write("## 2. Ajoutée\n- pause 1 s\n")
             with self.assertRaises(ValueError):                                     # one more step: reshoot
                 montage.rafraichir(tl, chemin)
+        # The voice model named in the header is not a text to say.
+        self.assertEqual(montage.voix_du_film([{"t": 0, "cle": "titre", "voix": "fr_FR-siwis-medium"}], {}),
+                         ({}, None))
 
     def test_zoom_view_stays_on_screen(self):
         z, cx, cy = montage.vue_zoom({"x": 1800, "y": 20, "w": 100, "h": 30})

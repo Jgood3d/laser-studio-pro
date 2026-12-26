@@ -717,7 +717,7 @@ def charger_polices():
 def voix_du_film(tl, titre):
     """Synthèse des voix off de la timeline : ({texte: (wav, durée)}, ligne de crédit), ({}, None) sans voix.
     Quitte avec un message clair si Piper ou la voix manquent."""
-    textes = sorted({e["voix"] for e in tl if e.get("voix")})
+    textes = sorted({e["voix"] for e in tl if e.get("voix") and e["cle"] != "titre"})   # titre: voice model
     if not textes:
         return {}, None
     modele = voix.modele(titre.get("voix"))
@@ -725,9 +725,10 @@ def voix_du_film(tl, titre):
         voix.verifier(modele)
         numero = voix.locuteur(titre.get("locuteur"))
         debit = voix.debit(titre.get("debit"))
+        pause = voix.pause_phrases(titre.get("pause_phrases"))
     except voix.VoixIndisponible as erreur:
         sys.exit(str(erreur))
-    synthese = voix.Synthese(modele, numero, debit=debit)
+    synthese = voix.Synthese(modele, numero, debit=debit, pause=pause)
     print(f"Voix off : {len(textes)} textes ({os.path.basename(modele)}, locuteur {numero}, débit {debit:g})")
     return {t: synthese(t) for t in textes}, voix.credit(modele, numero)
 

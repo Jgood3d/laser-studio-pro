@@ -3,15 +3,16 @@
 Piper s'installe à part, hors de l'environnement du projet (voir la section « Voix off » de videos/README.md).
 Jamais la commande « piper » du PATH : sous Fedora, c'est un autre logiciel (réglage des souris, libratbag).
 
-    synthese = Synthese(modele("fr_FR-mls-medium"), 0)
+    synthese = Synthese(modele("fr_FR-siwis-medium"))
     chemin, duree = synthese("Bonjour.")       # WAV dans build/videos/voix/, refait seulement si le texte change
 
 Réglages : LSP_PIPER (exécutable), LSP_PIPER_VOIX, LSP_PIPER_LOCUTEUR et LSP_PIPER_DEBIT (voix, numéro du
-locuteur et débit quand l'en-tête du scénario n'en donne pas).
+locuteur et débit quand l'en-tête du scénario n'en donne pas) ; « pause-phrases: » dans l'en-tête.
 """
 import hashlib
 import json
 import os
+import re
 import subprocess
 import wave
 
@@ -20,9 +21,12 @@ DEPOT = os.path.dirname(os.path.dirname(ICI))
 CACHE = os.path.join(DEPOT, "build", "videos", "voix")
 PIPER = os.path.expanduser("~/.local/share/piper-venv/bin/piper")
 VOIX_DOSSIER = os.path.expanduser("~/.local/share/piper-voices")
-VOIX_DEFAUT = "fr_FR-mls-medium"         # 125 speakers (MLS, CC BY 4.0)
+# siwis: one studio speaker. mls (125 audiobook speakers) babbles on short sentences, whatever the speaker.
+VOIX_DEFAUT = "fr_FR-siwis-medium"
 # Credit of the datasets ("dataset" key of the .onnx.json) whose licence requires attribution.
-CREDITS = {"mls": "Multilingual LibriSpeech (MLS, openslr.org/94), licence CC BY 4.0"}
+CREDITS = {"mls": "Multilingual LibriSpeech (MLS, openslr.org/94), licence CC BY 4.0",
+           "siwis": "SIWIS French Speech Synthesis Database (datashare.is.ed.ac.uk/handle/10283/2353), "
+                    "licence CC BY 4.0"}
 DEBUT_S, FIN_S = 0.4, 0.6          # silence before the voice (after the fade-in), then before the next shot
 
 
@@ -36,7 +40,7 @@ def executable():
 
 def modele(nom=None):
     """Chemin du modèle .onnx : `nom` (en-tête « voix: »), sinon LSP_PIPER_VOIX, sinon VOIX_DEFAUT. Un nom seul
-    (« fr_FR-mls-medium ») est cherché dans ~/.local/share/piper-voices/."""
+    (« fr_FR-siwis-medium ») est cherché dans ~/.local/share/piper-voices/."""
     nom = os.path.expanduser(nom or os.environ.get("LSP_PIPER_VOIX") or VOIX_DEFAUT)
     if not nom.endswith(".onnx"):
         nom += ".onnx"
@@ -62,6 +66,22 @@ def debit(valeur=None):
     if not 0.5 <= nombre <= 2:
         raise VoixIndisponible(f"débit de parole illisible ou hors de 0,5 à 2 : « {valeur} »")
     return nombre
+
+
+def pause_phrases(valeur=None):
+    """Silence between two sentences of a voice line, in seconds (header « pause-phrases: »), 0 by default."""
+    try:
+        nombre = float(str(valeur or 0).replace(",", "."))
+    except ValueError:
+        nombre = -1
+    if not 0 <= nombre <= 2:
+        raise VoixIndisponible(f"pause entre les phrases illisible ou hors de 0 à 2 s : « {valeur} »")
+    return nombre
+
+
+def a_dire(texte):
+    """Text actually sent to Piper: Markdown emphasis marks removed (espeak reads « * » as « astérisque »)."""
+    return re.sub(r"[*`]", "", texte)
 
 
 def credit(chemin_modele, numero=0):
@@ -107,20 +127,26 @@ class Synthese:
     """texte → (chemin du WAV, durée). Cache par empreinte du texte et de la voix : rien n'est refait sans
     changement. `lancer` remplace subprocess.run dans les tests (faux synthétiseur)."""
 
-    def __init__(self, chemin_modele, numero=0, piper=None, cache=CACHE, lancer=subprocess.run, debit=1.0):
+    def __init__(self, chemin_modele, numero=0, piper=None, cache=CACHE, lancer=subprocess.run, debit=1.0,
+                 pause=0.0):
         self.modele, self.numero, self.piper, self.debit = chemin_modele, numero, piper or executable(), debit
-        self.cache, self.lancer = cache, lancer
+        self.cache, self.lancer, self.pause = cache, lancer, pause
 
     def __call__(self, texte):
+        texte = a_dire(texte)
         cle = f"{os.path.basename(self.modele)}\n{self.numero}\n{texte}"
         if self.debit != 1:
             cle += f"\n{self.debit}"                   # no rate: same hashes as before, cache kept
+        if self.pause:
+            cle += f"\npause {self.pause}"
         empreinte = hashlib.sha256(cle.encode()).hexdigest()[:16]
         chemin = os.path.join(self.cache, f"{empreinte}.wav")
         if not os.path.isfile(chemin):
             os.makedirs(self.cache, exist_ok=True)
             provisoire = chemin + ".tmp.wav"
             vitesse = ["--length-scale", f"{1 / self.debit:.3f}"] if self.debit != 1 else []
+            if self.pause:
+                vitesse += ["--sentence-silence", f"{self.pause:g}"]
             self.lancer(["nice", "-n", "19", self.piper, "--model", self.modele, "--speaker", str(self.numero),
                          *vitesse, "--output_file", provisoire],
                         input=texte.encode(), check=True, stdout=subprocess.DEVNULL)

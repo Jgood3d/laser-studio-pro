@@ -22,7 +22,7 @@ import touches as noms_touches
 # Header keys: name → default value (None: optional; ...: mandatory).
 EN_TETE = {"titre": ..., "sous-titre": "", "langue": "fr", "simulation": 20.0, "theme": None, "musique": None,
            "reglages": None, "style": "cadre", "voix": None,
-           "locuteur": None, "debit": None}
+           "locuteur": None, "debit": None, "pause-phrases": None}
 STYLES = ("cadre", "plein")       # reduced capture, text underneath (cadre); full-screen capture and banner (plein)
 LANGUES = ("fr", "en", "de", "es")
 
@@ -181,6 +181,13 @@ def _en_tete(lignes, fichier):
             except ValueError:
                 raise ErreurScenario(ligne, f"débit de parole illisible ou hors de 0,5 à 2 : « {valeur} »",
                                      fichier) from None
+        if cle == "pause-phrases":
+            try:
+                if not 0 <= _nombre(valeur) <= 2:
+                    raise ValueError
+            except ValueError:
+                raise ErreurScenario(ligne, f"pause entre les phrases illisible ou hors de 0 à 2 s : « {valeur} »",
+                                     fichier) from None
         if cle == "style" and valeur not in STYLES:
             raise ErreurScenario(ligne, f"style inconnu : « {valeur} » ({', '.join(STYLES)})", fichier)
         if cle == "langue" and valeur not in LANGUES:
@@ -266,7 +273,7 @@ def marque_titre(meta):
     """Marque « titre » de la timeline : ce que le montage doit savoir de l'en-tête."""
     return {"texte": meta["titre"], "sous_titre": meta["sous-titre"], "langue": meta["langue"],
             "theme": meta["theme"], "style": meta["style"], "voix": meta["voix"],
-            "locuteur": meta["locuteur"], "debit": meta["debit"]}
+            "locuteur": meta["locuteur"], "debit": meta["debit"], "pause_phrases": meta["pause-phrases"]}
 
 
 def filme(scenario):
