@@ -16,10 +16,10 @@ import numpy as np
 class LensCalibration:
     """Result of an optical calibration."""
     camera_matrix: np.ndarray          # 3×3
-    dist_coeffs: np.ndarray            # 1×N ou N×1
-    image_size: tuple[int, int]        # (width, height) des images de calib
-    reprojection_error: float = 0.0    # erreur RMS moyenne (px)
-    # Cartes de remap précalculées (remplies au premier undistort)
+    dist_coeffs: np.ndarray            # 1×N or N×1
+    image_size: tuple[int, int]        # (width, height) of the calib images
+    reprojection_error: float = 0.0    # mean RMS error (px)
+    # Precomputed remap maps (filled at the first undistort)
     _map1: np.ndarray | None = field(default=None, repr=False)
     _map2: np.ndarray | None = field(default=None, repr=False)
 

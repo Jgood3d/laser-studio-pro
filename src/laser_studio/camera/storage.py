@@ -31,16 +31,16 @@ def _safe_id(device_id: str) -> str:
 @dataclass
 class CameraProfile:
     """Everything remembered for a given camera."""
-    device_id: str                     # ex. "0" ou "Camera 0 (MSMF)"
+    device_id: str                     # e.g. "0" or "Camera 0 (MSMF)"
     display_name: str = ""
-    # Calibration optique (None = pas encore faite)
+    # Optical calibration (None = not done yet)
     lens: LensCalibration | None = None
-    # Alignement workspace (None = pas encore fait)
+    # Workspace alignment (None = not done yet)
     alignment: WorkspaceAlignment | None = None
-    # Résolution préférée à l'ouverture (0 = défaut driver)
+    # Preferred resolution at opening (0 = driver default)
     preferred_width: int = 0
     preferred_height: int = 0
-    # Métadonnées libres
+    # Free metadata
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict:

@@ -22,7 +22,7 @@ from laser_studio.camera.workspace_alignment import (
 )
 
 PAGE_MARGIN_MM = 10.0
-TAG_LABEL_MM = 12.0         # hauteur du texte sous chaque tag
+TAG_LABEL_MM = 12.0         # height of the text under each tag
 MAX_SQUARE_MM = 30.0
 
 
@@ -106,8 +106,8 @@ def apriltag_pages(
         return []
     size = targets[0].size_mm
     quiet = tag_quiet_mm(size)
-    side = tag_cut_side_mm(size)                  # carré à découper : le tag, bord noir compris
-    cell_w = side + 2 * quiet                     # le papier blanc autour sert à tenir et à couper
+    side = tag_cut_side_mm(size)                  # square to cut out: the tag, black border included
+    cell_w = side + 2 * quiet                     # the white paper around is for holding and cutting
     cell_h = side + 2 * quiet + TAG_LABEL_MM
     footer_h = 8.0
     n_cols = int((page_w_mm - 2 * PAGE_MARGIN_MM) // cell_w)
@@ -149,7 +149,7 @@ def _add_tag(page, target, cx, cy, side, text):
     for polygon in apriltag_engrave_polygons(local):
         xs = [p[0] for p in polygon]
         ys = [p[1] for p in polygon]
-        # Repère du motif : Y vers le haut, centré ; la page a Y vers le bas.
+        # Pattern frame: Y upwards, centered; the page has Y downwards.
         page.items.append(("rect", cx + min(xs), cy - max(ys), max(xs) - min(xs), max(ys) - min(ys)))
     page.items.append(("frame", cx - side / 2.0, cy - side / 2.0, side, side))
     page.items.append(("text", cx - side / 2.0 - 4.0, cy + side / 2.0 + 2.0, side + 8.0, text, 8))

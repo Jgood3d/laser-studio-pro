@@ -30,7 +30,7 @@ Mode = Literal["bw", "color"]
 RenderMode = Literal["fill", "outline"]
 Unit = Literal["mm", "cm", "in", "px"]
 
-_UNITS_PER_MM = {"mm": 1.0, "cm": 0.1, "in": 1.0 / 25.4, "px": None}  # px géré à part
+_UNITS_PER_MM = {"mm": 1.0, "cm": 0.1, "in": 1.0 / 25.4, "px": None}  # px handled separately
 
 
 @dataclass
@@ -38,21 +38,21 @@ class ConversionSettings:
     """Settings of an image vectorization."""
     mode: Mode = "bw"
     render_mode: RenderMode = "fill"
-    centerline: bool = False      # mode "bw" uniquement : squelette 1px au lieu du contour
-    fill_threshold_px: float = 8.0  # au-delà de cette épaisseur (px), une zone est remplie
-                                     # pleine plutôt que réduite à une ligne centrale
-    threshold: int = 128          # 0-255, ignoré si auto_threshold=True
-    auto_threshold: bool = True   # seuil automatique (Otsu)
+    centerline: bool = False      # "bw" mode only: 1px skeleton instead of the outline
+    fill_threshold_px: float = 8.0  # beyond this thickness (px), an area is filled
+                                     # solid rather than reduced to a center line
+    threshold: int = 128          # 0-255, ignored if auto_threshold=True
+    auto_threshold: bool = True   # automatic threshold (Otsu)
     invert: bool = False
-    blur: int = 0                 # rayon de flou de lissage (0 = aucun)
-    simplify: float = 1.0         # 0 = très fidèle / détaillé, 5 = très simplifié
-    min_area: float = 6.0         # aire minimale (px^2) pour garder un contour
-    n_colors: int = 6             # nombre de couleurs en mode "color"
-    stroke_width_mm: float = 0.1  # épaisseur de trait en mode "outline"
+    blur: int = 0                 # smoothing blur radius (0 = none)
+    simplify: float = 1.0         # 0 = very faithful / detailed, 5 = very simplified
+    min_area: float = 6.0         # minimum area (px^2) to keep a contour
+    n_colors: int = 6             # number of colors in "color" mode
+    stroke_width_mm: float = 0.1  # line width in "outline" mode
     output_width_mm: float | None = None
     output_height_mm: float | None = None
     keep_aspect_ratio: bool = True
-    dpi: int = 96                 # utilisé seulement si aucune dimension n'est fournie
+    dpi: int = 96                 # used only if no dimension is given
 
 
 @dataclass
@@ -85,7 +85,7 @@ def _compute_output_size(w_px: int, h_px: int, s: ConversionSettings) -> tuple[f
         return s.output_width_mm, s.output_height_mm
 
     if s.output_width_mm and s.output_height_mm:
-        # les deux fournis + aspect ratio verrouillé -> on respecte la largeur
+        # both given + aspect ratio locked -> the width is respected
         return s.output_width_mm, s.output_width_mm * h_px / w_px
 
     if s.output_width_mm:
@@ -94,7 +94,7 @@ def _compute_output_size(w_px: int, h_px: int, s: ConversionSettings) -> tuple[f
     if s.output_height_mm:
         return s.output_height_mm * w_px / h_px, s.output_height_mm
 
-    # aucune dimension fournie -> calcul depuis le DPI
+    # no dimension given -> computed from the DPI
     mm_per_px = 25.4 / s.dpi
     return w_px * mm_per_px, h_px * mm_per_px
 
@@ -129,8 +129,8 @@ def _skeletonize(mask: np.ndarray) -> np.ndarray:
     """
     skel = np.pad(cv2.ximgproc.thinning(mask) > 0, 1)
     for dy, dx in ((-1, 1), (-1, -1), (1, 1), (1, -1)):
-        # Pixel en coin d'un L (voisins vertical et horizontal présents, se touchant déjà en diagonale),
-        # sans rien du côté opposé : le retirer ne coupe pas le trait.
+        # Pixel in the corner of an L (vertical and horizontal neighbors present, already touching diagonally),
+        # with nothing on the opposite side: removing it does not cut the line.
         corner = np.roll(skel, -dy, 0) & np.roll(skel, -dx, 1)
         back_y, back_x = np.roll(skel, dy, 0), np.roll(skel, dx, 1)
         back = back_y | back_x | np.roll(back_y, dx, 1)
@@ -178,7 +178,7 @@ def _skeleton_to_polylines(skel: np.ndarray, min_len: int) -> list[list[tuple[in
     seen_edges: set[frozenset] = set()
     used_pixels: set = set()
 
-    # 1) chemins partant d'une extrémité (degré 1) ou d'une jonction (degré >= 3)
+    # 1) paths starting from an end (degree 1) or a junction (degree >= 3)
     for p in sorted(pixels):
         if degree[p] == 2:
             continue
@@ -191,7 +191,7 @@ def _skeleton_to_polylines(skel: np.ndarray, min_len: int) -> list[list[tuple[in
             polylines.append(path)
             used_pixels.update(path)
 
-    # 2) boucles fermées isolées (ex. un rond) : que des pixels de degré 2
+    # 2) isolated closed loops (e.g. a circle): only degree 2 pixels
     remaining = pixels - used_pixels
     while remaining:
         start = next(iter(remaining))
@@ -261,10 +261,10 @@ def _contour_to_path_d(contour: np.ndarray, scale_x: float = 1.0, scale_y: float
 def _build_svg(out_w_mm: float, out_h_mm: float,
                 path_defs: list[str], s: ConversionSettings) -> str:
     body = "\n  ".join(path_defs)
-    # viewBox exprimé directement en mm (et non en pixels source) : les
-    # coordonnées des chemins sont déjà mises à l'échelle en mm, donc un
-    # importeur qui lirait le viewBox sans tenir compte du suffixe "mm"
-    # de width/height obtient quand même la bonne taille physique.
+    # viewBox expressed directly in mm (not in source pixels): the
+    # path coordinates are already scaled in mm, so an
+    # importer that reads the viewBox without considering the "mm" suffix
+    # of width/height still gets the right physical size.
     return (
         f'<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<svg xmlns="http://www.w3.org/2000/svg" '
@@ -307,14 +307,14 @@ def convert_image_to_svg(source, settings: ConversionSettings | None = None) -> 
         gray = cv2.cvtColor(rgba[:, :, :3], cv2.COLOR_RGB2GRAY)
 
         if s.centerline:
-            # Sépare les zones "épaisses" (aplats pleins : oreilles, nez...)
-            # des zones "fines" (traits dessinés : cils, contours...) par
-            # ouverture morphologique. Les aplats sont remplis normalement
-            # (un remplissage n'est jamais "doublé"). Seuls les traits fins
-            # sont réduits à une ligne centrale de 1px avant vectorisation
-            # -> un seul passage, pas de doublage des bords.
+            # Separates the "thick" areas (solid fills: ears, nose...)
+            # from the "thin" areas (drawn lines: eyelashes, outlines...) by
+            # morphological opening. The solid areas are filled normally
+            # (a fill is never "doubled"). Only thin lines
+            # are reduced to a 1px center line before vectorization
+            # -> a single pass, no doubling of the edges.
             binary = _binary_mask(gray, s)
-            k = max(3, int(round(s.fill_threshold_px)) | 1)  # taille impaire >= 3
+            k = max(3, int(round(s.fill_threshold_px)) | 1)  # odd size >= 3
             kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
             thick_mask = cv2.morphologyEx(binary, cv2.MORPH_OPEN, kernel)
             thick_dilated = cv2.dilate(thick_mask, kernel, iterations=1)

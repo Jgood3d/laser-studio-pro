@@ -10,7 +10,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-# Feuille A4 en portrait puis en paysage (mm) : le PDF d'impression tient sur l'une ou l'autre.
+# A4 sheet in portrait then landscape (mm): the print PDF fits on one or the other.
 FEUILLES_A4 = ((210, 297), (297, 210))
 
 
