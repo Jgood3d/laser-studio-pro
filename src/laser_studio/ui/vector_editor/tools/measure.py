@@ -34,7 +34,11 @@ class MeasureTool(CanvasTool):
     # -- contrat des outils (tools/base.py)
 
     def in_progress(self):
-        """True if a first point has been set."""
+        """True if a first point has been set.
+
+        Returns:
+            True if a first point has been set.
+        """
         return self.p1 is not None
 
     def cancel(self):
@@ -42,11 +46,19 @@ class MeasureTool(CanvasTool):
         self.clear_temp()
 
     def hint(self):
-        """Hint of the measure tool."""
+        """Hint of the measure tool.
+
+        Returns:
+            The translated hint of the current step.
+        """
         return f"{tr('hint.measure_2')} {tr('hint.fields')}" if self.p1 is not None else tr("hint.measure_1")
 
     def commit(self):
-        """Enter: typed length or angle, the measure ends at the point they give."""
+        """Enter: typed length or angle, the measure ends at the point they give.
+
+        Returns:
+            True if the measure was ended at the typed length or angle, False otherwise.
+        """
         if self.p1 is None or not self.fields.typed() or self.cursor is None:
             return False
         self.end(polar_target(self.canvas, self.p1, self.cursor, self.fields)[0])
@@ -60,7 +72,14 @@ class MeasureTool(CanvasTool):
             self.cancel()
 
     def key(self, event):
-        """Typed length and angle; True if the key is taken."""
+        """Typed length and angle; True if the key is taken.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is taken.
+        """
         if self.p1 is None:
             return False
         if event.key() == Qt.Key.Key_Tab:
@@ -100,7 +119,11 @@ class MeasureTool(CanvasTool):
     # -- événements
 
     def press(self, event):
-        """Left click: first point, or end of the measure."""
+        """Left click: first point, or end of the measure.
+
+        Args:
+            event: Qt mouse event.
+        """
         canvas = self.canvas
         pt, snapped = self.snap.snap(canvas.mapToScene(event.position().toPoint()))
         if snapped:
@@ -116,7 +139,14 @@ class MeasureTool(CanvasTool):
         event.accept()
 
     def move(self, event):
-        """Temporary line and distance to the cursor. Return True if the event is handled."""
+        """Temporary line and distance to the cursor. Return True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.canvas.draw_tool != "measure" or self.p1 is None:
             return False
         self._follow(self.snap.follow(self.canvas.mapToScene(event.position().toPoint())))
@@ -139,6 +169,12 @@ class MeasureTool(CanvasTool):
     def release(self, event):
         """A pulled line (press, drag, release) ends on release. A plain click ends nothing: the second click gives
         the other end. Return True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
         """
         if (event.button() != Qt.MouseButton.LeftButton or self.canvas.draw_tool != "measure"
                 or self.p1 is None or self.press_px is None):
@@ -154,7 +190,15 @@ class MeasureTool(CanvasTool):
     # -- annotations
 
     def label_text(self, p1_scene, p2_scene):
-        """Text of a measure: distance, then ΔX / ΔY."""
+        """Text of a measure: distance, then ΔX / ΔY.
+
+        Args:
+            p1_scene: start of the measure, scene point.
+            p2_scene: end of the measure.
+
+        Returns:
+            The distance in mm, followed by ΔX and ΔY when not zero.
+        """
         x1, y1 = self.canvas.scene_to_mm(p1_scene)
         x2, y2 = self.canvas.scene_to_mm(p2_scene)
         dx, dy = x2 - x1, y2 - y1
@@ -164,7 +208,13 @@ class MeasureTool(CanvasTool):
         return label
 
     def place_text(self, text_item, p1_scene, p2_scene):
-        """Constant size on screen; centred above the middle of the line, or to the right if it is almost vertical."""
+        """Constant size on screen; centred above the middle of the line, or to the right if it is almost vertical.
+
+        Args:
+            text_item: text item to place.
+            p1_scene: start of the line, scene point.
+            p2_scene: end of the line.
+        """
         view_scale = max(abs(self.canvas.transform().m11()), 0.01)
         text_item.setScale(1.0 / view_scale)
         rect = text_item.boundingRect()
@@ -177,7 +227,12 @@ class MeasureTool(CanvasTool):
             text_item.setPos(mx - w / 2, my - h - gap)
 
     def update_text(self, p1_scene, p2_scene):
-        """Update (creating it if needed) the measure text which goes with the current line."""
+        """Update (creating it if needed) the measure text which goes with the current line.
+
+        Args:
+            p1_scene: start of the line, scene point.
+            p2_scene: end of the line.
+        """
         if self.text is None:
             self.text = QGraphicsSimpleTextItem()
             self.text.setBrush(QBrush(QColor("#ffcc66")))
@@ -187,7 +242,11 @@ class MeasureTool(CanvasTool):
         self.place_text(self.text, p1_scene, p2_scene)
 
     def end(self, p2_scene):
-        """End the measure: the annotation stays shown, the temporary line and text disappear."""
+        """End the measure: the annotation stays shown, the temporary line and text disappear.
+
+        Args:
+            p2_scene: end of the measure, scene point.
+        """
         p1_scene = self.p1
         self.clear_temp()
         self.snap.hide()
@@ -195,7 +254,12 @@ class MeasureTool(CanvasTool):
             self.finalize(p1_scene, p2_scene)
 
     def finalize(self, p1_scene, p2_scene):
-        """Add a measure annotation (distance + ΔX / ΔY) on the canvas."""
+        """Add a measure annotation (distance + ΔX / ΔY) on the canvas.
+
+        Args:
+            p1_scene: start of the measure, scene point.
+            p2_scene: end of the measure.
+        """
         scene = self.canvas.scene_obj
         path = QPainterPath()
         path.moveTo(p1_scene)

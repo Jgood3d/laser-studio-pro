@@ -64,18 +64,31 @@ class EndpointSnap:
         self._lines = []
 
     def invalidate(self, *_args):
-        """The document changed: targets to be recomputed at the next snap."""
+        """The document changed: targets to be recomputed at the next snap.
+
+        Args:
+            _args: arguments of the connected signal, not used.
+        """
         self._targets = None
 
     def targets(self):
-        """Snap targets of the document (cached)."""
+        """Snap targets of the document (cached).
+
+        Returns:
+            The SnapTargets of the active objects.
+        """
         if self._targets is None:
             items = [item for item in self.canvas.items.all() if not item.inactive]
             self._targets = SnapTargets.build([item.obj for item in items])
         return self._targets
 
     def set_kind(self, kind, on):
-        """Enable or disable a kind of snap target."""
+        """Enable or disable a kind of snap target.
+
+        Args:
+            kind: kind of snap target.
+            on: True enables it.
+        """
         (self.kinds.add if on else self.kinds.discard)(kind)
 
     def snap(self, scene_pos, targets=None):
@@ -83,6 +96,13 @@ class EndpointSnap:
         vertical or horizontal of a target or on a guide, otherwise (magnetic grid active) at the closest grid
         node, without mark (False). `targets`: SnapTargets instead of those of the document (node drag: without
         the moving nodes).
+
+        Args:
+            scene_pos: scene point to snap.
+            targets: SnapTargets to use instead of those of the document.
+
+        Returns:
+            The pair (scene position, True if snapped).
         """
         self.kind, self.refs = None, []
         if not self.enabled or self.suspended:
@@ -145,7 +165,11 @@ class EndpointSnap:
             self._lines.append(line)
 
     def show(self, scene_pos):
-        """Symbol of the last snap at `scene_pos`, its name beside, and the alignment lines."""
+        """Symbol of the last snap at `scene_pos`, its name beside, and the alignment lines.
+
+        Args:
+            scene_pos: scene point of the snap.
+        """
         if self._marker is None:
             self._make()
         kind = self.kind or END
@@ -170,7 +194,11 @@ class EndpointSnap:
                 line.setVisible(False)
 
     def show_lines(self, lines):
-        """Alignment lines and equal gaps of a move: [((x1, y1), (x2, y2))] in mm."""
+        """Alignment lines and equal gaps of a move: [((x1, y1), (x2, y2))] in mm.
+
+        Args:
+            lines: list of ((x1, y1), (x2, y2)) in mm.
+        """
         if self._marker is None:
             self._make()
         canvas = self.canvas
@@ -187,7 +215,11 @@ class EndpointSnap:
             line.setVisible(i < len(lines))
 
     def radius_mm(self):
-        """Snap radius in mm, at the current zoom."""
+        """Snap radius in mm, at the current zoom.
+
+        Returns:
+            The snap radius in mm at the current zoom.
+        """
         canvas = self.canvas
         return self.radius_px / max(abs(canvas.transform().m11()) * canvas.px_per_mm, 1e-6)
 
@@ -198,11 +230,26 @@ class EndpointSnap:
                 item.setVisible(False)
 
     def follow(self, scene_pos):
-        """Snapped position of scene_pos, mark shown if snapped, hidden otherwise (hover, drag)."""
+        """Snapped position of scene_pos, mark shown if snapped, hidden otherwise (hover, drag).
+
+        Args:
+            scene_pos: scene point.
+
+        Returns:
+            The snapped scene position.
+        """
         return self.follow_with(scene_pos, None)
 
     def follow_with(self, scene_pos, targets):
-        """follow, with the targets `targets` (see snap)."""
+        """follow, with the targets `targets` (see snap).
+
+        Args:
+            scene_pos: scene point.
+            targets: SnapTargets to use, None for those of the document.
+
+        Returns:
+            The snapped scene position.
+        """
         pos, snapped = self.snap(scene_pos, targets)
         if snapped:
             self.show(pos)

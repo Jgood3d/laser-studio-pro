@@ -62,7 +62,11 @@ class NodeGesture:
         self._distances = None      # {nœud non choisi: distance (mm) au nœud choisi le plus proche}
 
     def hint(self):
-        """Hint of the gesture, with its current value."""
+        """Hint of the gesture, with its current value.
+
+        Returns:
+            The translated hint with the current value of the gesture.
+        """
         degrees = -math.degrees(self.turn) if self.fields.value(0) is None else self.fields.value(0)
         text = tr(f"hint.nodes_{self.kind}").format(
             count=self.segments, percent=round(self.factor * 100), degrees=f"{degrees:.1f}")
@@ -72,13 +76,21 @@ class NodeGesture:
         return f"[{shown}] {text}" if shown else text
 
     def spreads(self):
-        """Do the neighbouring nodes follow? (proportional editing)"""
+        """Do the neighbouring nodes follow? (proportional editing)
+
+        Returns:
+            True if the neighbouring nodes follow (proportional editing).
+        """
         return self.editor.proportional and self.kind in PROPORTIONAL_KINDS
 
     # -- réglages
 
     def key(self, event):
-        """Key during the gesture: axis, typed value, G G, O. The others do nothing."""
+        """Key during the gesture: axis, typed value, G G, O. The others do nothing.
+
+        Args:
+            event: Qt key event.
+        """
         key, plain = event.key(), not event.modifiers() & ~(Qt.KeyboardModifier.KeypadModifier
                                                             | Qt.KeyboardModifier.ShiftModifier)
         if not plain or event.isAutoRepeat() and key != Qt.Key.Key_Backspace:
@@ -96,7 +108,11 @@ class NodeGesture:
             self.update()
 
     def toggle_axis(self, axis):
-        """Lock the move or scale on `axis`, or free it."""
+        """Lock the move or scale on `axis`, or free it.
+
+        Args:
+            axis: "x" or "y" ; ignored by other gestures than move and scale.
+        """
         if self.kind in ("move", "scale"):
             self.axis = None if self.axis == axis else axis
             self.update()
@@ -119,7 +135,14 @@ class NodeGesture:
             self.update()
 
     def wheel(self, delta):
-        """Wheel: lines per corner of the bevel, or radius of proportional editing. True if handled."""
+        """Wheel: lines per corner of the bevel, or radius of proportional editing. True if handled.
+
+        Args:
+            delta: vertical angle delta of the wheel.
+
+        Returns:
+            True if handled.
+        """
         if not delta:
             return False
         if self.kind == "bevel":
@@ -133,7 +156,12 @@ class NodeGesture:
         return True
 
     def move(self, scene_pos, shift=False):
-        """Set the gesture from the mouse position."""
+        """Set the gesture from the mouse position.
+
+        Args:
+            scene_pos: mouse position in the scene.
+            shift: True if Shift is held.
+        """
         if self.origin is None:
             self.origin = self.mouse = scene_pos
         if self.kind == "rotate":
@@ -162,6 +190,9 @@ class NodeGesture:
     def weights(self):
         """{node: share of the move it follows}: 1 for the chosen nodes; with proportional editing, the others
         follow less and less up to the radius (smooth curve, as in Blender).
+
+        Returns:
+            A dictionary {(subpath, node): share of the move followed, from 0 to 1}.
         """
         result = dict.fromkeys(self.selected, 1.0)
         if not self.spreads():
@@ -198,7 +229,11 @@ class NodeGesture:
                 node.handle_out = before.handle_out and moved(before.handle_out, part)
 
     def pivot(self):
-        """Middle of the nodes chosen at the start (scene)."""
+        """Middle of the nodes chosen at the start (scene).
+
+        Returns:
+            The middle of the chosen nodes at the start, in the scene.
+        """
         points = [self._scene_point(*key) for key in self.selected]
         return QPointF(sum(p.x() for p in points) / len(points), sum(p.y() for p in points) / len(points))
 

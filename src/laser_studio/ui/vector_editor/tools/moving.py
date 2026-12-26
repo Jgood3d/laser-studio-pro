@@ -38,7 +38,14 @@ class MoveTool:
     # -- panoramique (bouton du milieu)
 
     def press_pan(self, event):
-        """Start panning with the middle button; True if the event is handled."""
+        """Start panning with the middle button; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if event.button() != Qt.MouseButton.MiddleButton:
             return False
         self.pan_last_pos = event.position().toPoint()
@@ -47,7 +54,11 @@ class MoveTool:
         return True
 
     def space_pan(self, held):
-        """Space held: the view follows the mouse, without button and without dropping the gesture in progress."""
+        """Space held: the view follows the mouse, without button and without dropping the gesture in progress.
+
+        Args:
+            held: True while Space is held.
+        """
         self.space_held = held
         self.pan_last_pos = None
         if held:
@@ -56,7 +67,14 @@ class MoveTool:
             self.canvas.setCursor(Qt.CursorShape.CrossCursor if self.canvas.draw_tool else Qt.CursorShape.ArrowCursor)
 
     def move_pan(self, event):
-        """Pan the view; True if the event is handled."""
+        """Pan the view; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.space_held:
             if self.pan_last_pos is None:
                 self.pan_last_pos = event.position().toPoint()
@@ -72,7 +90,14 @@ class MoveTool:
         return True
 
     def release_pan(self, event):
-        """End the panning of the middle button; True if the event is handled."""
+        """End the panning of the middle button; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if event.button() != Qt.MouseButton.MiddleButton:
             return False
         self.pan_last_pos = None
@@ -87,6 +112,12 @@ class MoveTool:
         the event is handled (otherwise: Qt rubber band). Shift or Ctrl + click adds the object to the selection;
         on an already chosen object, it is removed on release, if it was not moved (Shift + drag then moves the
         whole selection along one axis).
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled, False to let Qt draw a rubber band.
         """
         canvas = self.canvas
         item_at = canvas.object_at(event.position().toPoint())
@@ -127,6 +158,12 @@ class MoveTool:
     def move_drag(self, event):
         """Grouped move of the selected objects, from their starting place: Shift along one axis, Alt leaves a copy
         at the starting place, Ctrl without the magnetic grid. Return True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
         """
         if not (self.drag_items and event.buttons() & Qt.MouseButton.LeftButton
                 and self.drag_last_scene_pos is not None):
@@ -168,6 +205,14 @@ class MoveTool:
     def _align(self, dx_mm, dy_mm, event):
         """Alignment lines: the moved selection is fitted on the edges and centres of the other objects (not with
         Ctrl, nor if "Alignment" is unticked in the snapping menu). Return the fitted move.
+
+        Args:
+            dx_mm: move along X in mm.
+            dy_mm: move along Y in mm.
+            event: Qt mouse event, for the keys held.
+
+        Returns:
+            The fitted move (dx, dy) in mm.
         """
         snap = self.canvas.snap
         if modifiers.ctrl(event) or snap_targets.ALIGN not in snap.kinds or not self.other_boxes:
@@ -220,6 +265,12 @@ class MoveTool:
     def release_drag(self, event):
         """End of the move: each moved object is announced (canvas.object_moved). A Shift/Ctrl + click without move
         on an already chosen object removes it from the selection.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
         """
         if event.button() != Qt.MouseButton.LeftButton or not self.drag_items:
             return False

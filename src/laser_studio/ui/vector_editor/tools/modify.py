@@ -86,13 +86,21 @@ class ModifyTool(CanvasTool):
     # -- contrat des outils (tools/base.py)
 
     def set_mode(self, mode):
-        """Change the modification mode (None if unknown), abandoning the current gesture."""
+        """Change the modification mode (None if unknown), abandoning the current gesture.
+
+        Args:
+            mode: modification mode of `MODIFY_TOOLS` ; any other value means no mode.
+        """
         self.cancel()
         self.mode = mode if mode in MODIFY_TOOLS else None
         self.fields.reset([FIELDS[self.mode]] if self.mode in FIELDS else [])
 
     def tool_cursor(self):
-        """Cursor specific to the active mode (scissors), or None: the usual cross of the tools."""
+        """Cursor specific to the active mode (scissors), or None: the usual cross of the tools.
+
+        Returns:
+            The cursor of the mode, or None for the usual cross.
+        """
         if self.mode != "scissors":
             return None
         if self._cursor is None:
@@ -100,7 +108,11 @@ class ModifyTool(CanvasTool):
         return self._cursor
 
     def in_progress(self):
-        """True if an offset, a tab drag or a typed value is in progress."""
+        """True if an offset, a tab drag or a typed value is in progress.
+
+        Returns:
+            True if an offset, a tab drag or a typed value is in progress.
+        """
         return self.offset_target is not None or self.fields.typed() or self.tab_drag is not None
 
     def cancel(self):
@@ -113,7 +125,11 @@ class ModifyTool(CanvasTool):
         self.label.hide()
 
     def commit(self):
-        """Validate the offset, or keep the typed radius or distance."""
+        """Validate the offset, or keep the typed radius or distance.
+
+        Returns:
+            True if the offset was applied or the typed value kept, False otherwise.
+        """
         if self.mode == "offset" and self.offset_target is not None:
             return self._apply_offset()
         if self.fields.typed():                 # rayon ou distance tapés : gardés pour les clics suivants
@@ -132,14 +148,25 @@ class ModifyTool(CanvasTool):
         self._update(self.cursor)
 
     def key(self, event):
-        """Typed radius or distance; True if the key is taken."""
+        """Typed radius or distance; True if the key is taken.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is taken.
+        """
         if self.mode not in FIELDS or not (event.text() and self.fields.type(event.text())):
             return False
         self._update(self.cursor)
         return True
 
     def hint(self):
-        """Hint of the active mode."""
+        """Hint of the active mode.
+
+        Returns:
+            The translated hint of the active mode, "" without mode.
+        """
         if self.mode is None:
             return ""
         if self.mode == "offset":
@@ -151,14 +178,22 @@ class ModifyTool(CanvasTool):
         return text
 
     def invalidate(self, *_args):
-        """The document changed: outlines to be read again at the next hover."""
+        """The document changed: outlines to be read again at the next hover.
+
+        Args:
+            _args: arguments of the connected signal, not used.
+        """
         self._entries = None
         self._regions = None
 
     # -- contours du dessin
 
     def entries(self):
-        """The modifiable outlines of the document (cached)."""
+        """The modifiable outlines of the document (cached).
+
+        Returns:
+            A list of (object, subpaths, polylines) in mm of the modifiable objects.
+        """
         if self._entries is None:
             self._entries = []
             for item in self.canvas.items.all():
@@ -199,7 +234,15 @@ class ModifyTool(CanvasTool):
     # -- ce que le clic changerait
 
     def plan(self, pos, all_corners=False):
-        """(object, new subpaths, preview [subpaths]) of the click at `pos` (mm), or None."""
+        """(object, new subpaths, preview [subpaths]) of the click at `pos` (mm), or None.
+
+        Args:
+            pos: clicked point (x, y) in mm.
+            all_corners: True applies to all the corners (Shift).
+
+        Returns:
+            The tuple (object, new subpaths, preview subpaths), or None if the click does nothing.
+        """
         hit = self._nearest(pos)
         if hit is None:
             return None
@@ -247,6 +290,16 @@ class ModifyTool(CanvasTool):
     def _plan_segment_removal(self, obj, subs, k, sub, u):
         """Scissors + Shift: remove the segment (line or curve) under u, up to the closest node or crossing on each
         side, like "Trim" in Fusion 360. Same result as plan().
+
+        Args:
+            obj: object under the click.
+            subs: its subpaths in mm.
+            k: index of the clicked subpath.
+            sub: that subpath.
+            u: position along it, in segments.
+
+        Returns:
+            Same tuple as `plan()`, or None.
         """
         end = sub.segment_count()
         if end < 1:
@@ -313,7 +366,14 @@ class ModifyTool(CanvasTool):
         self.canvas.document.notify_changed([obj])
 
     def release(self, event):
-        """End of a tab drag: a plain click on a tab removes it. True if the event is taken."""
+        """End of a tab drag: a plain click on a tab removes it. True if the event is taken.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is taken.
+        """
         if self.tab_drag is None or event.button() != Qt.MouseButton.LeftButton:
             return False
         obj, index, moved = self.tab_drag
@@ -340,7 +400,14 @@ class ModifyTool(CanvasTool):
         self._show_path(path)
 
     def move(self, event):
-        """Drag the tab being held, or preview what a click would do."""
+        """Drag the tab being held, or preview what a click would do.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.canvas.draw_tool not in MODIFY_TOOLS:
             return False
         pos = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
@@ -351,7 +418,11 @@ class ModifyTool(CanvasTool):
         return True
 
     def press(self, event):
-        """Apply the active mode at the clicked point."""
+        """Apply the active mode at the clicked point.
+
+        Args:
+            event: Qt mouse event.
+        """
         pos = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         event.accept()
@@ -417,6 +488,13 @@ class ModifyTool(CanvasTool):
     def _released(self, obj, cut):
         """Scissors on a group: (objects of the group given back to their place, the one carrying the outline `cut`,
         its subpaths), to retouch this object only. A combined group (union…) or another object stays whole.
+
+        Args:
+            obj: object cut by the scissors.
+            cut: subpath being cut.
+
+        Returns:
+            The tuple (objects released from the group, object carrying `cut`, its subpaths in mm).
         """
         others = []
         while isinstance(obj, GroupObject) and not obj.is_boolean():
@@ -440,6 +518,13 @@ class ModifyTool(CanvasTool):
         Delete: the one between the previous cut (`previous_cut`) and this one, otherwise the shortest.
         `removal`: a segment has just been removed (Shift), the object disappears if nothing remains and nothing
         is selected.
+
+        Args:
+            obj: object cut by the scissors.
+            subs: its subpaths after the cut.
+            parts: pieces just produced by the cut.
+            previous_cut: point or piece of the previous cut, or None.
+            removal: True if a segment was removed.
         """
         canvas = self.canvas
         before = next(s for o, s, _l in self.entries() if o is obj)

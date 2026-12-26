@@ -69,7 +69,14 @@ class FollowHandle:
         self.handle.setPos(self._scene_pos(item))
 
     def hit(self, view_pos):
-        """True if `view_pos` is on the handle."""
+        """True if `view_pos` is on the handle.
+
+        Args:
+            view_pos: QPoint in view coordinates.
+
+        Returns:
+            True if the point is on the handle.
+        """
         if self.handle is None:
             return False
         center = self.canvas.mapFromScene(self.handle.pos())
@@ -78,7 +85,14 @@ class FollowHandle:
     # -- événements
 
     def press(self, event):
-        """Left click on the handle: start of the drag. Return True if the event is handled."""
+        """Left click on the handle: start of the drag. Return True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if not self.hit(event.position().toPoint()):
             return False
         self.dragging = True
@@ -87,7 +101,14 @@ class FollowHandle:
         return True
 
     def move(self, event):
-        """Drag the text while the button is held; True if the event is handled."""
+        """Drag the text while the button is held; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if not (self.dragging and event.buttons() & Qt.MouseButton.LeftButton):
             return False
         self.drag(event.position().toPoint())
@@ -95,7 +116,14 @@ class FollowHandle:
         return True
 
     def release(self, event):
-        """End the drag; True if the event is handled."""
+        """End the drag; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if not (self.dragging and event.button() == Qt.MouseButton.LeftButton):
             return False
         self.dragging = False
@@ -104,7 +132,11 @@ class FollowHandle:
         return True
 
     def drag(self, view_pos):
-        """The text follows the mouse along its outline (closest point)."""
+        """The text follows the mouse along its outline (closest point).
+
+        Args:
+            view_pos: QPoint of the mouse in view coordinates.
+        """
         item = self.item
         if item is None:
             return

@@ -21,14 +21,22 @@ class CanvasTool:
         self.canvas = canvas
 
     def in_progress(self):
-        """True if a gesture is started (Esc cancels it instead of leaving the tool)."""
+        """True if a gesture is started (Esc cancels it instead of leaving the tool).
+
+        Returns:
+            True if a gesture is started (Esc then cancels it instead of leaving the tool).
+        """
         return False
 
     def cancel(self):
         """Abandon the gesture in progress."""
 
     def commit(self):
-        """Validate the gesture in progress; False if there is nothing to validate."""
+        """Validate the gesture in progress; False if there is nothing to validate.
+
+        Returns:
+            True if the gesture was validated, False if there is nothing to validate.
+        """
         return False
 
     def undo_step(self):
@@ -38,9 +46,20 @@ class CanvasTool:
         self.cancel()
 
     def key(self, event):
-        """Key typed during the gesture (dimensions: digits, Tab); True if it is taken."""
+        """Key typed during the gesture (dimensions: digits, Tab); True if it is taken.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the tool took the key.
+        """
         return False
 
     def hint(self):
-        """Hint of the tool, according to the step of the gesture ("": none)."""
+        """Hint of the tool, according to the step of the gesture ("": none).
+
+        Returns:
+            The translated hint for the current step, "" for none.
+        """
         return ""

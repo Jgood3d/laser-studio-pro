@@ -23,11 +23,19 @@ class TextTypingTool(CanvasTool):
         self.editor = None             # QGraphicsTextItem de la saisie en cours
 
     def in_progress(self):
-        """True while text is being typed."""
+        """True while text is being typed.
+
+        Returns:
+            True while text is being typed.
+        """
         return self.editor is not None
 
     def hint(self):
-        """Hint of the Text tool."""
+        """Hint of the Text tool.
+
+        Returns:
+            The translated hint of the Text tool.
+        """
         return tr("hint.text_2") if self.editor is not None else tr("hint.text_1")
 
     def cancel(self):
@@ -35,7 +43,11 @@ class TextTypingTool(CanvasTool):
         self.commit()
 
     def commit(self):
-        """Finish the input and emit the typed text, if any."""
+        """Finish the input and emit the typed text, if any.
+
+        Returns:
+            False if no input was open, True otherwise.
+        """
         if self.editor is None:
             return False
         editor, self.editor = self.editor, None
@@ -54,6 +66,12 @@ class TextTypingTool(CanvasTool):
     def handle_key(self, event):
         """Key while typing: Enter finishes (Shift+Enter: new line), Esc finishes; the rest goes to the input area.
         True if the key is taken here.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is taken here.
         """
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) \
                 and not event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
@@ -67,6 +85,12 @@ class TextTypingTool(CanvasTool):
     def press(self, event):
         """Click: in the input area, the cursor goes there (Qt); elsewhere, the input ends, or starts here. True if
         the click is taken.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the click is taken.
         """
         canvas = self.canvas
         scene_pos = canvas.mapToScene(event.position().toPoint())

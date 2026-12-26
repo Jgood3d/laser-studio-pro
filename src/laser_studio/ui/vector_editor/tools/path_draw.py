@@ -50,7 +50,11 @@ class PathDrawTool(CanvasTool):
         return self.canvas.draw_tool == "bezier"
 
     def in_progress(self):
-        """True if a point has been set."""
+        """True if a point has been set.
+
+        Returns:
+            True if a point has been set.
+        """
         return bool(self.points)
 
     def cancel(self):
@@ -78,6 +82,9 @@ class PathDrawTool(CanvasTool):
     def press(self, event):
         """Left click (or double click): one more point; on the first point (at least 3 points set), the shape is
         closed and finished.
+
+        Args:
+            event: Qt mouse event.
         """
         if self._near_first(event):
             self.finish(closed=True)
@@ -113,7 +120,14 @@ class PathDrawTool(CanvasTool):
         self.label.show(cursor, f"{self.fields.display(live)}\nX {x:.1f}   Y {y:.1f}")
 
     def move(self, event):
-        """Preview of the path up to the cursor; True if the event is handled."""
+        """Preview of the path up to the cursor; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if not self.points:
             return False
         if self._near_first(event):
@@ -131,6 +145,9 @@ class PathDrawTool(CanvasTool):
     def commit(self):
         """Enter: with a typed length or angle, the next point is set; otherwise (and on right click), the path is
         finished.
+
+        Returns:
+            False without any point, True otherwise.
         """
         if not self.points:
             return False
@@ -141,7 +158,14 @@ class PathDrawTool(CanvasTool):
         return True
 
     def key(self, event):
-        """Typed length and angle of the next segment; Tab goes from one to the other."""
+        """Typed length and angle of the next segment; Tab goes from one to the other.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is taken.
+        """
         if not self.points:
             return False
         if event.key() == Qt.Key.Key_A and not self.smooth and not event.modifiers():
@@ -175,7 +199,11 @@ class PathDrawTool(CanvasTool):
             self.cancel()
 
     def hint(self):
-        """Hint of the Curve or Line tool."""
+        """Hint of the Curve or Line tool.
+
+        Returns:
+            The translated hint of the Curve or Line tool.
+        """
         if not self.points:
             return tr("hint.path_1")
         arc = "" if self.smooth else " " + tr("hint.path_arc_on" if self.arc_mode else "hint.path_arc_off")
@@ -184,6 +212,13 @@ class PathDrawTool(CanvasTool):
     def _subpath(self, points, closing=False):
         """Subpath through `points` (x, y): smoothed curve, or lines and tangent arcs (Line); the point following
         the cursor, beyond the set points, takes the current mode.
+
+        Args:
+            points: list of (x, y) points.
+            closing: True closes the subpath.
+
+        Returns:
+            The `bezier_nodes.Subpath`.
         """
         if self.smooth:
             sub = bezier_nodes.drawn_subpath(points, True)
@@ -199,6 +234,9 @@ class PathDrawTool(CanvasTool):
     def finish(self, closed=False):
         """Path finished (closed if `closed`): added to the document (one undo step) and selected; the tool stays
         active.
+
+        Args:
+            closed: True closes the path.
         """
         canvas = self.canvas
         points = [canvas.scene_to_mm(p) for p in self.points]
@@ -233,6 +271,10 @@ class PathDrawTool(CanvasTool):
     def _show(self, points, closing=False):
         """Preview of the path through `points` (closed if `closing`), with the set points and the handles of a
         curve.
+
+        Args:
+            points: scene points of the preview.
+            closing: True shows it closed.
         """
         scene = self.canvas.scene_obj
         if self.preview_item is None:

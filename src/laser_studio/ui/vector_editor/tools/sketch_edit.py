@@ -68,6 +68,9 @@ class SketchOverlay(QGraphicsItem):
         """Frame recomputed (lines or zoom changed). Qt requires prepareGeometryChange before any change of the
         frame: without it, the index of the scene keeps the old one and crashes on drawing once the item is
         destroyed.
+
+        Args:
+            rect: QRectF of the lines of the sketch in the scene.
         """
         self.prepareGeometryChange()
         views = self.scene().views() if self.scene() is not None else []
@@ -77,11 +80,21 @@ class SketchOverlay(QGraphicsItem):
         self.update()
 
     def boundingRect(self):
-        """Frame computed by update_shape."""
+        """Frame computed by update_shape.
+
+        Returns:
+            The frame as a QRectF.
+        """
         return self._rect
 
     def paint(self, painter, option, widget=None):
-        """Draw the lines, points, constraint signs and dimensions of the sketch."""
+        """Draw the lines, points, constraint signs and dimensions of the sketch.
+
+        Args:
+            painter: Qt painter.
+            option: Qt style option.
+            widget: widget being painted, or None.
+        """
         editor = self.editor
         obj = editor.obj
         if obj is None:
@@ -150,7 +163,14 @@ class SketchEditor:
         return self.canvas.document.object_by_id(self.obj_id) if self.active else None
 
     def enter(self, obj):
-        """Start editing the sketch `obj`; False if it is not a sketch."""
+        """Start editing the sketch `obj`; False if it is not a sketch.
+
+        Args:
+            obj: sketch object to edit.
+
+        Returns:
+            False if it is not a sketch.
+        """
         if not isinstance(obj, SketchObject):
             return False
         canvas = self.canvas
@@ -167,7 +187,14 @@ class SketchEditor:
         return True
 
     def accepts(self, tool):
-        """True if the tool `tool` draws inside the open sketch (None: mouse choice)."""
+        """True if the tool `tool` draws inside the open sketch (None: mouse choice).
+
+        Args:
+            tool: name of a tool, None for the mouse.
+
+        Returns:
+            True if the tool works inside the open sketch.
+        """
         return tool in (None, "select") or tool in SKETCH_TOOLS
 
     def exit(self):
@@ -227,13 +254,28 @@ class SketchEditor:
     # -- repères
 
     def scene_point(self, i, sketch=None):
-        """Scene position of the point `i` of the sketch."""
+        """Scene position of the point `i` of the sketch.
+
+        Args:
+            i: index of the point.
+            sketch: sketch data to read, None for that of the edited object.
+
+        Returns:
+            The scene position of the point.
+        """
         obj = self.obj
         x, y = (sketch or obj.sketch)["points"][i]
         return self.canvas.mm_to_scene(*obj.sketch_to_world(x, y))
 
     def scene_length(self, mm):
-        """Length in scene units of `mm` millimetres."""
+        """Length in scene units of `mm` millimetres.
+
+        Args:
+            mm: length in mm.
+
+        Returns:
+            The length in scene units.
+        """
         return mm * self.canvas.px_per_mm
 
     def _sketch_at(self, view_pos):
@@ -243,6 +285,12 @@ class SketchEditor:
     def labels(self, to_device):
         """[(text, screen position, colour)] of the constraint signs and dimensions; keeps the area of each
         dimension for the double click (`_dimension_boxes`).
+
+        Args:
+            to_device: transform from the scene to the screen.
+
+        Returns:
+            A list of (text, screen position, colour).
         """
         obj = self.obj
         sketch = obj.sketch
@@ -254,7 +302,16 @@ class SketchEditor:
             return to_device.map(self.scene_point(i))
 
         def beside(a, b, rank):
-            """Position beside the middle of [a b], shifted by one notch per sign already set on this line."""
+            """Position beside the middle of [a b], shifted by one notch per sign already set on this line.
+
+            Args:
+                a: one end of the line, screen point.
+                b: other end.
+                rank: number of signs already set on this line.
+
+            Returns:
+                The screen position of the sign.
+            """
             mid = (a + b) / 2
             dx, dy = b.x() - a.x(), b.y() - a.y()
             length = math.hypot(dx, dy) or 1.0
@@ -299,7 +356,14 @@ class SketchEditor:
     # -- souris
 
     def hit(self, view_pos):
-        """Reference under `view_pos` (view): a point first, then a line, then a circle; None otherwise."""
+        """Reference under `view_pos` (view): a point first, then a line, then a circle; None otherwise.
+
+        Args:
+            view_pos: QPoint in view coordinates.
+
+        Returns:
+            The reference ("p", "l" or "c", index) under the point, or None.
+        """
         obj = self.obj
         sketch = obj.sketch
         to_view = self.canvas.mapFromScene
@@ -323,7 +387,11 @@ class SketchEditor:
         return None
 
     def press(self, event):
-        """Choose the clicked element (Shift: add) and start its drag."""
+        """Choose the clicked element (Shift: add) and start its drag.
+
+        Args:
+            event: Qt mouse event.
+        """
         ref = self.hit(event.position().toPoint())
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         if ref is None:
@@ -349,7 +417,14 @@ class SketchEditor:
         self.canvas.push_undo_snapshot()
 
     def move(self, event):
-        """Move the dragged element, the constraints held."""
+        """Move the dragged element, the constraints held.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if an element is being dragged.
+        """
         if self._drag is None or not (event.buttons() & Qt.MouseButton.LeftButton):
             return False
         start_sketch, start_points, origin = self._drag
@@ -366,7 +441,11 @@ class SketchEditor:
         return True
 
     def release(self, event):
-        """End the drag."""
+        """End the drag.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._drag is None:
             return
         self._drag = None
@@ -378,7 +457,14 @@ class SketchEditor:
             self.canvas.document.drop_last_snapshot()        # un simple clic : rien à annuler
 
     def double_click(self, event):
-        """Double click on a dimension: modify it. True if the event is taken (always, while editing)."""
+        """Double click on a dimension: modify it. True if the event is taken (always, while editing).
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is taken.
+        """
         if not self.active or self.canvas.draw_tool:
             return False
         pos = QPointF(event.position().toPoint())
@@ -389,7 +475,14 @@ class SketchEditor:
         return True
 
     def key(self, event):
-        """Constraint keys (KEYS): True if the key is taken."""
+        """Constraint keys (KEYS): True if the key is taken.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is taken.
+        """
         modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
         if modifiers & ~Qt.KeyboardModifier.ShiftModifier:
             return False
@@ -402,6 +495,12 @@ class SketchEditor:
     def absorb(self, obj):
         """Shape `obj` (not in the document yet) drawn during editing: its straight lines and circles join the
         sketch (one undo step). False if it has curves: nothing is added, a message says so.
+
+        Args:
+            obj: drawn shape, not yet in the document.
+
+        Returns:
+            False if it has curves and was refused.
         """
         target = self.obj
         circle = isinstance(obj, ShapeObject) and obj.shape_type == "Ellipse" \
@@ -427,7 +526,11 @@ class SketchEditor:
         return True
 
     def chosen_refs(self):
-        """The choice, in a stable order: points, lines, circles."""
+        """The choice, in a stable order: points, lines, circles.
+
+        Returns:
+            The chosen references, points first, then lines, then circles.
+        """
         return sorted(self.chosen, key=lambda ref: ("plc".index(ref[0]), ref[1]))
 
 
