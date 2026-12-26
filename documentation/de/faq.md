@@ -49,29 +49,29 @@ Materialprofile lassen sich als `.json` exportieren und importieren (Schritt **K
 Siehe auch [Aktualisieren, deinstallieren](mettre-a-jour.md#donnees); dort steht auch, wie Sie bei null
 anfangen.
 
-## Der Gravierer
+## Der Lasergravierer
 
-### Ist mein Gravierer kompatibel?
+### Ist mein Lasergravierer kompatibel?
 
 Wenn er mit **GRBL** läuft und per **USB** angeschlossen wird, sehr wahrscheinlich: Das gilt für die meisten
-Diodengravierer. Siehe [Kompatible Gravierer](materiel/graveurs-compatibles.md), wo auch steht, wie Sie das
+Diodengravierer. Siehe [Kompatible Lasergravierer](materiel/graveurs-compatibles.md), wo auch steht, wie Sie das
 prüfen und was nicht unterstützt wird (CO2-Laser mit Ruida, Galvo, Faser).
 
-### Kann man sich per WLAN mit dem Gravierer verbinden?
+### Kann man sich per WLAN mit dem Lasergravierer verbinden?
 
-Nicht direkt: Laser Studio Pro spricht über das USB-Kabel mit dem Gravierer. Um aus der Ferne zu gravieren,
-installieren Sie den [Compagnon](compagnon.md) auf einem Raspberry Pi (oder PC) am Gravierer: Laser Studio Pro
+Nicht direkt: Laser Studio Pro spricht über das USB-Kabel mit dem Lasergravierer. Um aus der Ferne zu gravieren,
+installieren Sie den [Compagnon](compagnon.md) auf einem Raspberry Pi (oder PC) am Lasergravierer: Laser Studio Pro
 schickt ihm die Aufträge über das Netzwerk.
 
-### Der Gravierer zeigt „Alarm“ oder eine Meldung `error:…`
+### Der Lasergravierer zeigt „Alarm“ oder eine Meldung `error:…`
 
 Siehe [GRBL-Fehler und -Alarme](materiel/erreurs-grbl.md): Jeder Code wird dort erklärt, mit dem, was zu tun
 ist.
 
-### Mein Gravierer hat keine Endschalter (keine Referenzfahrt)
+### Mein Lasergravierer hat keine Endschalter (keine Referenzfahrt)
 
 Kein Problem. Laser Studio Pro erkennt das bei der Verbindung und sendet nie mehr den Befehl für die
-Referenzfahrt. Schieben Sie den Kopf von Hand in die vordere linke Ecke, bevor Sie den Gravierer einschalten:
+Referenzfahrt. Schieben Sie den Kopf von Hand in die vordere linke Ecke, bevor Sie den Lasergravierer einschalten:
 Das wird der Ursprung. Siehe [Ursprung und Umriss](comprendre/origine-et-cadrage.md).
 
 ## Die Dateien
@@ -96,7 +96,7 @@ LaserGRBL ist freie Software, nur für Windows, auf das Senden von Bildern und G
 ist kostenpflichtige, sehr umfassende Software, die auch CO2- und Galvo-Laser steuert. Laser Studio Pro ist
 frei und kostenlos, läuft unter Windows, macOS und Linux und vereint in einem einzigen Programm die
 Vorbereitung von Fotos, einen Vektoreditor, Werkzeuge, die Gegenstände herstellen (Boxen, Puzzles,
-Schlüsselanhänger…), und die Steuerung des Gravierers. Es steuert nur GRBL-Gravierer.
+Schlüsselanhänger…), und die Steuerung des Lasergravierers. Es steuert nur GRBL-Lasergravierer.
 
 ## Das Gravieren
 

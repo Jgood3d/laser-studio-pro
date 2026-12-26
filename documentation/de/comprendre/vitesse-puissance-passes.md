@@ -18,14 +18,14 @@ und langsame Geschwindigkeit erhitzen tiefer und bräunen die Umgebung der Linie
 ## Die drei Einstellungen
 
 **Leistung (%)**: die Stärke des Lasers in Prozent seiner maximalen Leistung. 100 % entsprechen dem Wert
-`$30` Ihres Gravierers (oft 1000), eingestellt unter **Datei › Einstellungen… › GRBL-Konfiguration** im
+`$30` Ihres Lasergravierers (oft 1000), eingestellt unter **Datei › Einstellungen… › GRBL-Konfiguration** im
 Feld **Maximaler S-Wert ($30)**: Prüfen Sie, dass er dem der Maschine entspricht, sonst stimmen die
 Prozentwerte nicht. Im G-Code wird die Leistung `S` geschrieben (zum Beispiel `S350` für 35 % bei
 `$30=1000`).
 
 **Geschwindigkeit (mm/min)**: die Geschwindigkeit des Kopfes, während er graviert oder schneidet. Im G-Code
 wird sie `F` geschrieben. Liegt sie über der maximalen Geschwindigkeit der Maschine
-(**Gravierer-Einstellungen**), warnt Laser Studio Pro Sie vor dem Senden.
+(**Lasergravierer-Einstellungen**), warnt Laser Studio Pro Sie vor dem Senden.
 
 **Durchgänge**: wie oft der Laser über die Ebene fährt. Nützlich, um dickes Material zu schneiden: Zwei
 oder drei mittlere Durchgänge sind oft besser als ein einziger sehr langsamer, der die Kanten verbrennt und
@@ -34,7 +34,7 @@ Feuer fangen kann. Beim Schneiden (und für Markierungs- oder Perforationspfade)
 
 ## Anhaltswerte
 
-Es gibt keinen universellen Wert: Zwei Gravierer mit derselben angegebenen Leistung gravieren nicht gleich,
+Es gibt keinen universellen Wert: Zwei Lasergravierer mit derselben angegebenen Leistung gravieren nicht gleich,
 und zwei Bretter aus demselben Holz auch nicht. Die **eingebauten Materialien** (Sperrholz 3 mm, MDF 4 mm,
 Acryl 3 mm, Schiefer, Leder 2 mm…) geben **Ausgangspunkte**. So finden Sie Ihre eigenen:
 

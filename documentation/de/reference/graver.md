@@ -1,9 +1,9 @@
 # Der Schritt Gravieren
 
 **Gravieren** zeigt, was der Laser tun wird, platziert den Auftrag auf der Arbeitsfläche und steuert den
-Gravierer. Der G-Code wird dort von selbst berechnet, ohne Schaltfläche.
+Lasergravierer. Der G-Code wird dort von selbst berechnet, ohne Schaltfläche.
 
-![Der Schritt Gravieren: die Vorschau des Laserwegs, die rechte Spalte und unten der Bereich Graviergerät](../images/screenshots/06-onglet-graver.png)
+![Der Schritt Gravieren: die Vorschau des Laserwegs, die rechte Spalte und unten der Bereich Lasergravierer](../images/screenshots/06-onglet-graver.png)
 
 ## Die Vorschau
 
@@ -22,7 +22,7 @@ den Weg des Lasers in etwa fünfzehn Sekunden ab, in der Reihenfolge der Gravur.
 **Entsperren** bei einem Alarm; **Auftrag fortsetzen** nach einem Stopp. Wenn nichts gesendet werden kann,
 sagt ein Satz warum, mit einer Schaltfläche zu der Seite, auf der Sie es beheben können. Zwei kleine
 Schaltflächen sind manchmal nützlich: **Ohne Umriss starten** (ein schon platziertes Werkstück noch einmal
-gravieren) und **Referenzfahrt überspringen** (Gravierer ohne Referenzfahrt, siehe
+gravieren) und **Referenzfahrt überspringen** (Lasergravierer ohne Referenzfahrt, siehe
 [Ursprung und Umriss](../comprendre/origine-et-cadrage.md)).
 
 **Anzeige.** Das Material der Vorschau und Schalter: **Vorschau spiegeln**, **Negative Vorschau**,
@@ -47,10 +47,10 @@ Breite erhält.
 Er erscheint nur unter **Gravieren**. **Strg+J** oder ein Klick auf einen seiner Reiter klappt ihn auf oder
 zu; er klappt sich von selbst auf, wenn eine Gravur startet, und bei einem Alarm.
 
-**Graviergerät**
+**Lasergravierer**
 
 - **Gesendeter G-Code**: Die Zeilen erscheinen dort, während sie gesendet werden.
-- **Verbindung**: der Port, die Geschwindigkeit der Verbindung (115.200 Baud für die meisten Gravierer),
+- **Verbindung**: der Port, die Geschwindigkeit der Verbindung (115.200 Baud für die meisten Lasergravierer),
   die Schaltfläche zum Aktualisieren der Portliste, **Port nicht gefunden?** (ⓘ) und **Verbinden**. Das
   Feld darunter sendet einen von Hand getippten GRBL-Befehl (`$$`, `$H`, `$X`…).
 - **Befehle und manuelle Bewegungen**: Die Pfeile bewegen den Kopf um den gewählten **Schritt (mm)**, mit
@@ -60,7 +60,7 @@ zu; er klappt sich von selbst auf, wenn eine Gravur startet, und bei einem Alarm
   fahren, den letzten Job wiederholen, einen unterbrochenen Auftrag fortsetzen, dann eine Schaltfläche pro
   **Makro** (und die, die ihre Einstellungen öffnet). Der Tooltip jeder Schaltfläche nennt ihren Namen.
 
-**Konsole / G-Code**: alle Antworten des Gravierers, auch Fehlermeldungen (`error:N`, `ALARM:N`: siehe
+**Konsole / G-Code**: alle Antworten des Lasergravierers, auch Fehlermeldungen (`error:N`, `ALARM:N`: siehe
 [GRBL-Fehler und -Alarme](../materiel/erreurs-grbl.md)).
 
 **Warteschlange**: mehrere Aufträge, die nacheinander graviert werden.
@@ -73,7 +73,7 @@ zu; er klappt sich von selbst auf, wenn eine Gravur startet, und bei einem Alarm
 2. **Umriss abfahren** (F6): Der Kopf fährt bei kaum eingeschaltetem Laser um den Auftrag. Zurechtrücken,
    erneut abfahren.
 3. Brille, Absaugung, dann **Starten** (oder **Strg+Enter**). Ein einziges Fenster fasst die Sicherheit
-   und alles, was nicht stimmen könnte, zusammen (Überschreiten der Arbeitsfläche, Gravierer ohne
+   und alles, was nicht stimmen könnte, zusammen (Überschreiten der Arbeitsfläche, Lasergravierer ohne
    Referenzfahrt…); bestätigen Sie.
 4. Ein **Countdown** von 5 Sekunden, mit einem Piepton pro Sekunde, gibt Ihnen Zeit, die Brille
    aufzusetzen; **Abbrechen** (oder Esc) stoppt alles. Seine Dauer wird in der **GRBL-Konfiguration**
@@ -82,8 +82,8 @@ zu; er klappt sich von selbst auf, wenn eine Gravur startet, und bei einem Alarm
    Schaltflächen **Pause**, **Stoppen** und **Not-Halt**. **Gravieren** bleibt frei, um das Nächste
    vorzubereiten.
 
-Ein G-Code, der nicht mehr zur Zeichnung passt, wird **nie** an den Gravierer gesendet. Die rote
-Schaltfläche **Not-Halt** (oder **F9**), oben im Fenster, sobald ein Gravierer verbunden ist, stoppt alle
+Ein G-Code, der nicht mehr zur Zeichnung passt, wird **nie** an den Lasergravierer gesendet. Die rote
+Schaltfläche **Not-Halt** (oder **F9**), oben im Fenster, sobald ein Lasergravierer verbunden ist, stoppt alle
 Gravuren. Wie es weitergeht, steht unter [Während der Gravur](../guide/pendant-la-gravure.md).
 
 ## Weiterführend

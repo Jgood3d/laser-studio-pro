@@ -6,7 +6,7 @@ vier Schritte an, die dafür sorgen, dass Ihr erster Auftrag an der richtigen St
 ![Das Fenster Erste Schritte: vier Schritte, jeder mit seiner Schaltfläche und seinem Status](images/01-premiers-pas.png)
 
 1. **Maschine wählen**: Das Programm kennt dann die Größe Ihrer Arbeitsfläche und Ihren Laser.
-2. **Verbinden** mit dem Gravierer.
+2. **Verbinden** mit dem Lasergravierer.
 3. **Referenzfahrt**: Der Kopf lernt seine genaue Position.
 4. **Umriss abfahren ausprobieren**: Der Kopf fährt bei fast ausgeschaltetem Laser um den Auftrag
    herum, um zu prüfen, wo er landen wird.

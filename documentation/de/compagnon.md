@@ -69,7 +69,7 @@ Paket aktuell ist.
 Ende ab oder brechen Sie die Gravur ab und starten Sie dann `apt upgrade` erneut; um das zu übergehen:
 `sudo LASER_COMPAGNON_FORCE=1 apt upgrade`.
 
-Simulierter Gravierer, um ohne Maschine zu testen: `sudo systemctl edit laser-studio-compagnon`, `[Service]`
+Simulierter Lasergravierer, um ohne Maschine zu testen: `sudo systemctl edit laser-studio-compagnon`, `[Service]`
 und dann `Environment=LASER_STUDIO_SIMULATION=1` hinzufügen und den Dienst neu starten.
 
 `apt remove` behält die Daten; `apt purge` löscht die Daten und das Zertifikat (die Clients müssen nach einer
@@ -141,5 +141,5 @@ mock -r rocky+epel-10-x86_64 --chain --localrepo=dist/el10 \
 
 ## Den Compagnon aus Laser Studio Pro verwenden
 
-Kopplung, Gravieren aus der Ferne und Gravieren auf mehreren Gravierern parallel sind unter
+Kopplung, Gravieren aus der Ferne und Gravieren auf mehreren Lasergravierern parallel sind unter
 [Die Werkzeuge](aide/outils.md#laser-studio-compagnon) beschrieben.

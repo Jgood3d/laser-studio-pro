@@ -98,16 +98,16 @@ mit anderen Benutzern zu teilen. **Profile importieren (.json)...** fügt sie hi
 demselben Namen wird aktualisiert.
 
 Die Materialien gehören zu jedem **Maschinenprofil** (Menü *Datei › Einstellungen ›
-Gravierer-Einstellungen*): Zwei Gravierer unterschiedlicher Leistung behalten jeweils ihre eigenen
+Lasergravierer-Einstellungen*): Zwei Lasergravierer unterschiedlicher Leistung behalten jeweils ihre eigenen
 Einstellungen.
 
-Um das Profil eines handelsüblichen Gravierers zu erstellen (Elegoo Phecda, Ortur Laser Master 3,
+Um das Profil eines handelsüblichen Lasergravierers zu erstellen (Elegoo Phecda, Ortur Laser Master 3,
 Sculpfun, Creality Falcon, Longer Ray5, xTool D1 Pro…), klicken Sie auf **Aus dem Katalog…**: Wählen Sie
 Marke und Modell, dann **Profil erstellen**. Arbeitsfläche, Spotgröße und maximale Geschwindigkeit, die der
 Hersteller veröffentlicht, werden übernommen, mit Links zu seinen Unterlagen. Die Beschleunigung wird nicht
 veröffentlicht: Einmal verbunden, liest **Von Maschine lesen** (*Datei › Einstellungen ›
 GRBL-Konfiguration*) die echten Einstellungen der Maschine, die die geschätzte Gravurdauer nutzt. Der
-Katalog sendet nichts an den Gravierer.
+Katalog sendet nichts an den Lasergravierer.
 
 ## Die richtigen Einstellungen finden
 

@@ -20,20 +20,20 @@ Alles ist im Fenster **Hilfe › Über und Unterstützung…** zusammengefasst:
 ## Das Diagnoseprotokoll beilegen
 
 Bei einem Problem mit der Verbindung oder der Gravur hilft das **Diagnoseprotokoll** sehr: Es zeigt Ihre
-Installation (System, Versionen), den Start des Programms und die Verbindungsversuche zum Gravierer.
+Installation (System, Versionen), den Start des Programms und die Verbindungsversuche zum Lasergravierer.
 
 1. Öffnen Sie **Hilfe › Diagnoseprotokoll…**.
 2. Klicken Sie auf **Kopieren**.
 3. Fügen Sie den Text in Ihre Nachricht ein.
 
 Es enthält weder Ihre Zeichnungen noch Ihre Dateien. Seit Version 3.0.6 werden die persönlichen Daten, die
-manche Gravierer bei der Verbindung senden (WLAN-Passwort und -Name, IP- und MAC-Adressen), und Ihr
+manche Lasergravierer bei der Verbindung senden (WLAN-Passwort und -Name, IP- und MAC-Adressen), und Ihr
 Benutzername in Dateipfaden durch Sternchen ersetzt.
 
 Nennen Sie in Ihrer Nachricht außerdem:
 
 - die Version von Laser Studio Pro (**Hilfe › Version**) und Ihr System;
-- Marke und Modell Ihres Gravierers;
+- Marke und Modell Ihres Lasergravierers;
 - was Sie gemacht haben, was passiert ist und was Sie erwartet haben;
 - wenn möglich ein Bildschirmfoto.
 

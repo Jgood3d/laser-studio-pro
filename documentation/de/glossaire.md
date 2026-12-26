@@ -9,25 +9,25 @@ der Seite, die ausführlicher davon handelt.
 für sauberere Schnitte und verschmutzt die Linse weniger. Er wird Ebene für Ebene eingeschaltet (Befehl `M8`).
 Siehe [Ebenen und Materialien verstehen](aide/calques-et-materiaux.md).
 
-**Alarm**: Sicherheitszustand des Gravierers (Meldung `ALARM:` gefolgt von einer Nummer): Er verweigert jede
+**Alarm**: Sicherheitszustand des Lasergravierers (Meldung `ALARM:` gefolgt von einer Nummer): Er verweigert jede
 Bewegung, bis er entsperrt wurde. Siehe [GRBL-Fehler und -Alarme](materiel/erreurs-grbl.md).
 
 **Arbeitsfläche**: Die Fläche, die der Kopf abfahren kann, in Millimetern. Ihre Größe wird in den
-**Gravierer-Einstellungen** festgelegt. Siehe [Die Einstellungen](reference/parametres.md).
+**Lasergravierer-Einstellungen** festgelegt. Siehe [Die Einstellungen](reference/parametres.md).
 
 **Automatische Anordnung (Nesting)**: Die Teile werden automatisch so eng wie möglich auf der Platte
 platziert, um möglichst wenig Material zu verlieren. Siehe [Die Werkzeuge](aide/outils.md#auto-anordnung).
 
 ## C
 
-**Compagnon**: Kleines Programm, das auf einem Raspberry Pi (oder einem PC) am Gravierer installiert wird und
+**Compagnon**: Kleines Programm, das auf einem Raspberry Pi (oder einem PC) am Lasergravierer installiert wird und
 das Gravieren aus der Ferne von Laser Studio Pro aus ermöglicht. Siehe [Compagnon](compagnon.md).
 
 ## D
 
-**Diodenlaser**: Die Laserart der verbreitetsten Gravierer für Privatanwender: ein kleines Modul, das auf dem
+**Diodenlaser**: Die Laserart der verbreitetsten Lasergravierer für Privatanwender: ein kleines Modul, das auf dem
 Kopf sitzt. Laser Studio Pro ist für sie gemacht. Siehe [Kompatible
-Gravierer](materiel/graveurs-compatibles.md).
+Lasergravierer](materiel/graveurs-compatibles.md).
 
 **DPI**: *dots per inch*, Punkte pro Zoll (ein Zoll = 25,4 mm). Eine andere Art, die Auflösung eines Bildes
 anzugeben: 254 DPI ergeben 10 Linien pro mm. Siehe [Wie Sie ein Bild
@@ -50,11 +50,11 @@ einer Ebene. Siehe [Ebenen und Materialien verstehen](aide/calques-et-materiaux.
 Viertelkreis, damit die Einstichstelle nicht auf der Kante des Teils landet. Siehe [Die Schnittfuge
 (Kerf)](comprendre/kerf.md).
 
-**Endschalter**: Kleiner Kontakt am Ende einer Achse. Er meldet dem Gravierer, dass der Kopf den Rand erreicht
+**Endschalter**: Kleiner Kontakt am Ende einer Achse. Er meldet dem Lasergravierer, dass der Kopf den Rand erreicht
 hat; er ist für die Referenzfahrt nötig. Siehe [Ursprung, Referenzfahrt und
 Umriss](comprendre/origine-et-cadrage.md).
 
-**Entsperren**: Befehl (`$X`), der den Gravierer aus einem Alarm holt. Erst nach Prüfung der Maschine
+**Entsperren**: Befehl (`$X`), der den Lasergravierer aus einem Alarm holt. Erst nach Prüfung der Maschine
 ausführen. Siehe [GRBL-Fehler und -Alarme](materiel/erreurs-grbl.md).
 
 ## F
@@ -68,9 +68,9 @@ stärksten ist. Siehe [Fokus und Spotgröße](comprendre/focale.md).
 
 ## G
 
-**G-Code**: Die Sprache, die der Gravierer versteht: Textzeilen wie „fahre nach X 10 Y 20“ oder „schalte den
+**G-Code**: Die Sprache, die der Lasergravierer versteht: Textzeilen wie „fahre nach X 10 Y 20“ oder „schalte den
 Laser mit 50 % ein“. Laser Studio Pro berechnet ihn aus Ihrer Zeichnung und sendet ihn dann Zeile für Zeile.
-Siehe [Kompatible Gravierer](materiel/graveurs-compatibles.md).
+Siehe [Kompatible Lasergravierer](materiel/graveurs-compatibles.md).
 
 **Gefüllte Gravur**: Ebenenmodus, bei dem der Laser das Innere der Formen Zeile für Zeile abfährt, wie ein
 Drucker. So werden auch Bilder graviert. Siehe [Der Schritt Konfigurieren](reference/configurer.md).
@@ -83,8 +83,8 @@ Durchgänge](comprendre/vitesse-puissance-passes.md).
 verstehen](aide/modes-de-gravure.md).
 
 **GRBL**: Das kleine Programm, das auf der Elektronikplatine der meisten Diodengravierer läuft. Es empfängt
-den G-Code und bewegt Motoren und Laser. Laser Studio Pro spricht mit GRBL-Gravierern. Siehe [Kompatible
-Gravierer](materiel/graveurs-compatibles.md).
+den G-Code und bewegt Motoren und Laser. Laser Studio Pro spricht mit GRBL-Lasergravierern. Siehe [Kompatible
+Lasergravierer](materiel/graveurs-compatibles.md).
 
 ## H
 
@@ -94,7 +94,7 @@ Auftrags an der Platte hängen bleibt. Danach trennt man es mit einem Cutter ab.
 
 ## J
 
-**Joggen**: Den Kopf von Hand bewegen, mit den Pfeilen des Bereichs **Graviergerät**, zum Beispiel um ihn über
+**Joggen**: Den Kopf von Hand bewegen, mit den Pfeilen des Bereichs **Lasergravierer**, zum Beispiel um ihn über
 dem Werkstück zu platzieren. Siehe [Der Schritt Gravieren](reference/graver.md).
 
 ## L
@@ -112,7 +112,7 @@ gravieren](aide/graver-une-image.md#die-auflösung).
 (dynamisch) senkt die Leistung, wenn der Kopf langsamer wird, was zu stark verbrannte Ecken vermeidet. Siehe
 [Die Graviermodi verstehen](aide/modes-de-gravure.md).
 
-**Makro**: Einige Zeilen G-Code, die mit einem Klick an den Gravierer gesendet werden (Air Assist einschalten,
+**Makro**: Einige Zeilen G-Code, die mit einem Klick an den Lasergravierer gesendet werden (Air Assist einschalten,
 zu einem Punkt fahren…). Siehe [Die Einstellungen](reference/parametres.md#makros).
 
 **Markierung**: Ebenenmodus, bei dem der Laser dem Umriss der Objekte folgt, ohne das Material zu
@@ -154,7 +154,7 @@ Abstufungen durch die Dichte der Punkte nach, wie ein Foto in einer Zeitung. Sie
 gravieren](aide/graver-une-image.md#die-rasterung).
 
 **Referenzfahrt (Homing)**: Der Kopf fährt seine Endschalter an, um seine genaue Position auf der
-Arbeitsfläche zu lernen. Ein Gravierer ohne Endschalter kann das nicht, was das Gravieren aber nicht
+Arbeitsfläche zu lernen. Ein Lasergravierer ohne Endschalter kann das nicht, was das Gravieren aber nicht
 verhindert. Siehe [Ursprung, Referenzfahrt und Umriss](comprendre/origine-et-cadrage.md).
 
 **Reliefgravur**: Das Material je nach Bild mehr oder weniger tief gravieren, in aufeinanderfolgenden
@@ -191,11 +191,11 @@ richtigen Einstellungen für ein Material finden](guide/trouver-les-reglages.md)
 Gravieren zu prüfen, ob er richtig auf dem Werkstück liegt. Siehe [Ursprung, Referenzfahrt und
 Umriss](comprendre/origine-et-cadrage.md).
 
-**Ursprung**: Der Ausgangspunkt des Auftrags, von dem aus der Gravierer die Zeichnung platziert: eine Ecke des
+**Ursprung**: Der Ausgangspunkt des Auftrags, von dem aus der Lasergravierer die Zeichnung platziert: eine Ecke des
 Werkstücks, seine Mitte oder die aktuelle Position des Kopfes. Siehe [Ursprung, Referenzfahrt und
 Umriss](comprendre/origine-et-cadrage.md).
 
-**USB-Anschluss (serieller Port)**: Die Buchse, über die der Computer mit dem Gravierer spricht. Unter Windows
+**USB-Anschluss (serieller Port)**: Die Buchse, über die der Computer mit dem Lasergravierer spricht. Unter Windows
 braucht sie manchmal einen Treiber („CH340“ oder „CP210x“), unter Linux Berechtigungen. Siehe
 [Installation](installation.md).
 

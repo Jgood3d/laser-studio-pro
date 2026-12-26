@@ -7,7 +7,7 @@ Abstand unter dem Kopf, dem **Fokusabstand**. In dieser Höhe muss die Oberfläc
 hoch oder zu tief, und der Punkt wird breiter: Die Gravur wird unscharf und blass, und der Schnitt geht
 nicht mehr durch.
 
-Jeder Gravierer hat seine eigene Art, diese Höhe einzustellen: ein mitgelieferter Abstandshalter, den man
+Jeder Lasergravierer hat seine eigene Art, diese Höhe einzustellen: ein mitgelieferter Abstandshalter, den man
 unter den Kopf legt, ein Drehknopf, ein im Handbuch angegebener Abstand. Folgen Sie der Methode des
 Herstellers, und **wiederholen Sie es jedes Mal, wenn sich die Materialstärke ändert**. Eine unscharfe oder
 zu breite Gravur kommt fast immer von einer vergessenen Fokussierung.
@@ -24,7 +24,7 @@ Auch richtig fokussiert hat der Lichtpunkt noch eine kleine Breite: die **Spotgr
 zwischen 0,06 und 0,15 mm. Manche Hersteller veröffentlichen sie, und der
 [Maschinenkatalog](../materiel/graveurs-compatibles.md) enthält sie, wenn sie bekannt ist.
 
-Sie wird unter **Datei › Einstellungen… › Gravierer-Einstellungen** im Feld **Spotgröße (Fokus)**
+Sie wird unter **Datei › Einstellungen… › Lasergravierer-Einstellungen** im Feld **Spotgröße (Fokus)**
 eingestellt. Laser Studio Pro nutzt sie, um:
 
 - die richtige Anzahl **Linien pro Millimeter** zum Gravieren eines Bildes vorzuschlagen: Linien, die enger

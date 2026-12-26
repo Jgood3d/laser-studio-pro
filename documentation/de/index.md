@@ -9,7 +9,7 @@ hide:
 
 **Das freie und kostenlose Kreativstudio für Ihren GRBL-Lasergravierer.**
 Bereiten Sie ein Foto vor, zeichnen oder importieren Sie Ihre Formen, erstellen Sie mit wenigen
-Einstellungen eine Box, ein Puzzle oder einen Schlüsselanhänger, und steuern Sie Ihren Gravierer bis
+Einstellungen eine Box, ein Puzzle oder einen Schlüsselanhänger, und steuern Sie Ihren Lasergravierer bis
 zum fertigen Werkstück: alles in einem einzigen Programm, unter Windows, macOS und Linux.
 
 [Laser Studio Pro herunterladen](#herunterladen){ .md-button .md-button--primary }
@@ -109,7 +109,7 @@ Jedes System hat beim ersten Start seine Eigenheiten (Warnung von Windows, nicht
 Anwendung unter macOS, Rechte am USB-Anschluss unter Linux): Die Seite
 [Installation](installation.md) erklärt sie Schritt für Schritt.
 
-## Ist Ihr Gravierer kompatibel?
+## Ist Ihr Lasergravierer kompatibel?
 
 Laser Studio Pro steuert Lasergravierer und -schneider mit **GRBL-Firmware**, die über **USB**
 angeschlossen sind: Das gilt für die meisten Diodengravierer im Handel, also jene, die mit LaserGRBL

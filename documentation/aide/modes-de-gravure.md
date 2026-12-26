@@ -51,7 +51,7 @@ travail.
 ### Les niveaux de gris
 
 Le tramage imite les nuances avec des points tout ou rien. L'algorithme
-**Niveaux de Gris** (réglages d'une image du canevas) fait autrement : chaque
+**Niveaux de gris** (réglages d'une image du canevas) fait autrement : chaque
 point est gravé avec une **puissance proportionnelle à son gris**. Le
 rendu est plus doux, mais dépend beaucoup de la matière : faites un essai.
 Le mode M4 est recommandé.

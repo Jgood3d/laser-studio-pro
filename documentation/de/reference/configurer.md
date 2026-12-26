@@ -29,7 +29,7 @@ Eine Zeile pro Ebene, ausgeführt **von oben nach unten**:
 | **Name** | „Gravur“, „Schneiden“, „Markierung“ oder der Name, den Sie ihr geben |
 | **Modus** | **Gefüllte Gravur** (zeilenweises Abtasten), **Schneiden**, **Markierung (Kontur)** oder **Perforieren** (Striche und Lücken, zum Falzen oder Abreißen) |
 | **Leistung (%)**, **Geschwindigkeit (mm/min)**, **Durchgänge** | die Stärke des Lasers, siehe [Geschwindigkeit, Leistung und Durchgänge](../comprendre/vitesse-puissance-passes.md) |
-| **Aktiv** | eine deaktivierte Ebene wird nicht an den Gravierer gesendet |
+| **Aktiv** | eine deaktivierte Ebene wird nicht an den Lasergravierer gesendet |
 
 Die Schaltflächen rechts neben der Liste fügen eine Ebene hinzu, löschen die gewählte (die drei
 Basisebenen lassen sich nicht löschen, sie werden deaktiviert) und verschieben sie nach oben oder unten.

@@ -118,8 +118,8 @@ points gravés, comme dans un journal imprimé.
 | Atkinson | Contraste marqué, clairs et sombres francs |
 | Sierra, Sierra Lite, Burkes | Variantes proches de Floyd-Steinberg ; Sierra Lite est le plus rapide |
 | Bayer 2x2, 4x4, 8x8 | Trame régulière en motif, effet graphique ou rétro |
-| Seuil Simple (Binaire) | Noir ou blanc, sans nuance : idéal pour un logo ou un texte |
-| Niveaux de Gris | Pas de points : la puissance du laser varie selon le gris (voir [les modes de gravure](modes-de-gravure.md)) |
+| Seuil simple (binaire) | Noir ou blanc, sans nuance : idéal pour un logo ou un texte |
+| Niveaux de gris | Pas de points : la puissance du laser varie selon le gris (voir [les modes de gravure](modes-de-gravure.md)) |
 
 Vous hésitez ? Le bouton **Comparer les algorithmes** (barre en haut
 du canevas) affiche une vignette de

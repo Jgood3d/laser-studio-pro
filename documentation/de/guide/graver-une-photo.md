@@ -62,8 +62,7 @@ die Dichte der Punkte nach, wie ein Foto in der Zeitung.
 
 - **Floyd-Steinberg**: die richtige Wahl für ein erstes Foto.
 - **Jarvis, Judice & Ninke** oder **Stucki**: ein feineres Korn, sehr gut für Porträts.
-- **Seuil Simple (Binaire)** (einfacher Schwellwert): schwarz oder weiß, ohne Graustufen, für ein Logo
-  oder Text.
+- **Einfacher Schwellenwert (binär)**: schwarz oder weiß, ohne Graustufen, für ein Logo oder Text.
 
 Die Namen der Rasterverfahren erscheinen im Programm in jeder Sprache so wie hier. Das Rasterverfahren
 wählen Sie in der Liste **Algorithmus** in den Einstellungen des Fotos. Unsicher? Die Schaltfläche

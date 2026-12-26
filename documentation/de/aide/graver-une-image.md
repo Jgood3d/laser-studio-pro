@@ -105,11 +105,8 @@ indem sie die Dichte der gravierten Punkte verändert, wie in einer gedruckten Z
 | Atkinson | Starker Kontrast, klare Lichter und Schatten |
 | Sierra, Sierra Lite, Burkes | Varianten nahe an Floyd-Steinberg; Sierra Lite ist am schnellsten |
 | Bayer 2x2, 4x4, 8x8 | Regelmäßiges Muster, grafischer oder Retro-Effekt |
-| Seuil Simple (Binaire) | Schwarz oder weiß, ohne Graustufen: ideal für ein Logo oder Text |
-| Niveaux de Gris | Keine Punkte: Die Laserleistung ändert sich mit dem Grau (siehe [die Graviermodi](modes-de-gravure.md)) |
-
-Die Namen der Algorithmen stehen hier so, wie sie im Programm erscheinen, wo manche ihren französischen
-Namen behalten.
+| Einfacher Schwellenwert (binär) | Schwarz oder weiß, ohne Graustufen: ideal für ein Logo oder Text |
+| Graustufen | Keine Punkte: Die Laserleistung ändert sich mit dem Grau (siehe [die Graviermodi](modes-de-gravure.md)) |
 
 Unsicher? Die Schaltfläche **Rasteralgorithmus** (Leiste oben über der Arbeitsfläche) zeigt eine Miniatur
 Ihres Bildes für jeden Algorithmus, mit Ihren aktuellen Einstellungen. Klicken Sie auf den, der Ihnen

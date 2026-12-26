@@ -58,7 +58,7 @@ the density of the dots, like a photo in a newspaper.
 
 - **Floyd-Steinberg**: the right choice for a first photo.
 - **Jarvis, Judice & Ninke** or **Stucki**: a finer grain, very good for portraits.
-- **Seuil Simple (Binaire)** (simple threshold): black or white, no shades, for a logo or text.
+- **Simple threshold (binary)**: black or white, no shades, for a logo or text.
 
 The dithering is chosen in the **Algorithm** list, in the photo's settings. Not sure? The **Dithering
 Algorithm** button, in the bar above the canvas when the photo is selected, shows your photo with each

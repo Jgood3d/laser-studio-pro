@@ -44,7 +44,7 @@ SmartScreen misstraut jedem nicht signierten Programm, das es selten sieht. Um f
 Auch Ihr Virenschutz kann eine Bestätigung verlangen. Dieselbe Meldung kann bei jeder neuen Version
 wiederkommen.
 
-**Der Gravierer erscheint nicht in der Liste der Anschlüsse?** Oft fehlt der USB-Treiber der
+**Der Lasergravierer erscheint nicht in der Liste der Anschlüsse?** Oft fehlt der USB-Treiber der
 Steuerplatine (ein Treiber „CH340“ oder „CP210x“, vom Hersteller geliefert). Die Schaltfläche
 **Port nicht gefunden?** neben der Liste der Anschlüsse erklärt, was zu installieren ist.
 
@@ -145,7 +145,7 @@ Option `--appimage-extract-and-run` das AppImage, ohne es einzuhängen.
 ## Rechte am USB-Anschluss (Linux) { #port-usb-linux }
 
 Unter Linux muss Ihr Benutzer zur Gruppe `dialout` gehören, um über den USB-Anschluss mit dem
-Gravierer zu sprechen:
+Lasergravierer zu sprechen:
 
 ```bash
 sudo usermod -aG dialout $USER
@@ -205,7 +205,7 @@ Beim Start fragt eine Sicherheitswarnung nach einer Bestätigung: Ein Lasergravi
 unbeaufsichtigt arbeiten. Ihr Kästchen „Nicht bei jedem Start anzeigen“ beschränkt sie auf eine
 Erinnerung alle 30 Starts. Die Oberfläche folgt der Sprache Ihres Systems (sonst Englisch); sie lässt
 sich unter **Datei › Einstellungen… › Sprache und Design** ändern (Deutsch, Englisch, Französisch
-oder Spanisch). Das Fenster **Erste Schritte** führt Sie dann: Gravierer im Katalog wählen,
+oder Spanisch). Das Fenster **Erste Schritte** führt Sie dann: Lasergravierer im Katalog wählen,
 verbinden, Referenzfahrt ausführen und eine Rahmenfahrt ausprobieren.
 
 Die ausführliche Anleitung zum ersten Start finden Sie unter [Erster Start](guide/premier-demarrage.md).
@@ -213,5 +213,5 @@ Die ausführliche Anleitung zum ersten Start finden Sie unter [Erster Start](gui
 ## Der Compagnon (Raspberry Pi)
 
 Der Compagnon, mit dem Sie aus der Ferne über einen Raspberry Pi (oder einen PC) gravieren, der am
-Gravierer angeschlossen ist, wird separat installiert: siehe die
+Lasergravierer angeschlossen ist, wird separat installiert: siehe die
 [Seite des Compagnon](compagnon.md).

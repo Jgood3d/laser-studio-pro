@@ -99,10 +99,8 @@ varying the density of the engraved dots, like in a printed newspaper.
 | Atkinson | Strong contrast, crisp lights and darks |
 | Sierra, Sierra Lite, Burkes | Variants close to Floyd-Steinberg; Sierra Lite is the fastest |
 | Bayer 2x2, 4x4, 8x8 | Regular patterned screen, graphic or retro effect |
-| Seuil Simple (Binaire) | Black or white, no shades: ideal for a logo or text |
-| Niveaux de Gris | No dots: the laser power varies with the gray (see [the engraving modes](modes-de-gravure.md)) |
-
-The algorithm names are shown as they appear in the software, where some keep their French name.
+| Simple threshold (binary) | Black or white, no shades: ideal for a logo or text |
+| Grayscale | No dots: the laser power varies with the gray (see [the engraving modes](modes-de-gravure.md)) |
 
 Not sure? The **Dithering Algorithm** button (bar at the top of the canvas) shows a thumbnail of your
 image for each algorithm, with your current settings. Click the one you like.

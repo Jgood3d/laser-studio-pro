@@ -71,7 +71,7 @@ immer 1 mm vor dem Rand beschnitten: Die Gravur berührt den Schnitt nicht.
 
 ## Serie { #série }
 
-Der Abschnitt **Serie** ordnet mehrere Untersetzer auf der Platte des Gravierers an:
+Der Abschnitt **Serie** ordnet mehrere Untersetzer auf der Platte des Lasergravierers an:
 
 - die Zeilen des Textes (als Los) und die mit **Zur Platte hinzufügen** hinzugefügten **Entwürfe** (Text,
   Bild oder beides);

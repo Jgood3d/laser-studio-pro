@@ -37,7 +37,7 @@ sortiert:
 Rechts folgt die Vorschau Ihrer Wahl; sie wird berechnet, ohne das Fenster zu blockieren. Darunter: die
 Größe dessen, was importiert wird, und die Anzahl der Teile. Die Reiter zeigen außerdem das **Foto** des
 fertigen Stücks, die **SVG-Datei** und die **Lizenz**: Autoren, Lizenz (was sie Ihnen erlaubt), Herkunft,
-Danksagungen und Montageanleitung. Ist die Vorlage größer als die Arbeitsfläche Ihres Gravierers, sagt es
+Danksagungen und Montageanleitung. Ist die Vorlage größer als die Arbeitsfläche Ihres Lasergravierers, sagt es
 eine Warnung (oder sagt, dass sie gedreht passt): Der Import bleibt möglich.
 
 **Importieren** legt die Vorlage mit den Einstellungen der Vorlagenseite in den Editor; aus dem Raster wird

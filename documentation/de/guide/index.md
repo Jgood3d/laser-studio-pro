@@ -1,6 +1,6 @@
 # Einstiegsleitfaden
 
-Sie haben noch nie graviert? Dieser Leitfaden führt Sie Schritt für Schritt: Gravierer ein für alle Mal
+Sie haben noch nie graviert? Dieser Leitfaden führt Sie Schritt für Schritt: Lasergravierer ein für alle Mal
 einrichten, Ebenen und Materialien verstehen, dann Ihre ersten Werkstücke anhand konkreter Beispiele
 herstellen.
 
@@ -11,7 +11,7 @@ Sie das Programm daneben geöffnet und führen Sie die Schritte beim Lesen aus.
 
 1. [Sicherheit zuerst](securite.md)
 2. [Erster Start](premier-demarrage.md)
-3. [Den Gravierer ein für alle Mal einrichten](regler-le-graveur.md)
+3. [Den Lasergravierer ein für alle Mal einrichten](regler-le-graveur.md)
 4. [Ebenen und Materialien verstehen](calques-et-materiaux.md)
 5. [Wie Sie die richtigen Einstellungen für ein Material finden](trouver-les-reglages.md)
 6. [Wie Sie ein Foto gravieren](graver-une-photo.md)

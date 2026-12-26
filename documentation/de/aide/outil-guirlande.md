@@ -23,7 +23,7 @@ haken Sie Fett an oder verdicken Sie die Kontur.
 ## Größe und Arbeitsfläche { #taille-et-plateau }
 
 Unter der Vorschau nennt eine Zeile die Größe des Ganzen, die Anzahl der Teile und ob das Ganze **auf die
-Arbeitsfläche** Ihres Gravierers **passt**. Ist es größer, erscheint die Arbeitsfläche gestrichelt in der
+Arbeitsfläche** Ihres Lasergravierers **passt**. Ist es größer, erscheint die Arbeitsfläche gestrichelt in der
 Vorschau, und ein Hinweis unter dem Text sagt es: Eine Schaltfläche **Nach „Frohe“ umbrechen** bricht die
 Zeile in der Mitte der längsten Zeile um. Der Import bleibt erlaubt: Ragt er über die Materialplatte hinaus
 (die der Anordnung, sonst die Arbeitsfläche), sind die abgelegten Teile ausgewählt, und die Benachrichtigung

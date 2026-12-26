@@ -60,7 +60,7 @@ densidad de los puntos, como una foto en un periódico.
 
 - **Floyd-Steinberg**: la elección correcta para una primera foto.
 - **Jarvis, Judice & Ninke** o **Stucki**: un grano más fino, muy bueno para los retratos.
-- **Seuil Simple (Binaire)** (umbral simple): blanco o negro, sin matices, para un logotipo o un texto.
+- **Umbral simple (binario)**: blanco o negro, sin matices, para un logotipo o un texto.
 
 Los nombres de los tramados aparecen tal cual en el programa. El tramado se elige en la lista
 **Algoritmo**, en los ajustes de la foto. ¿Duda? El botón **Algoritmo de tramado**, en la barra encima del

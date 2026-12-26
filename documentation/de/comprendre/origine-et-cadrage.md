@@ -1,6 +1,6 @@
 # Ursprung, Referenzfahrt und Umriss
 
-Damit eine Zeichnung **an der richtigen Stelle** auf dem Material graviert wird, muss der Gravierer
+Damit eine Zeichnung **an der richtigen Stelle** auf dem Material graviert wird, muss der Lasergravierer
 wissen, wo sein Kopf ist, und Sie müssen wissen, wo er gravieren wird. Drei Begriffe beantworten das.
 
 ## Die Referenzfahrt: Der Kopf lernt seine Position
@@ -10,16 +10,16 @@ der Arbeitsfläche. Dort angekommen, kennt er seine genaue Position: Das ist der
 Ein Werkstück, das in die Ecke der Arbeitsfläche gelegt wird, wird dann jedes Mal in der Ecke der
 Arbeitsfläche graviert.
 
-- Führen Sie die Referenzfahrt **bei jedem Einschalten** des Gravierers aus, sowie nach einem Alarm oder
+- Führen Sie die Referenzfahrt **bei jedem Einschalten** des Lasergravierers aus, sowie nach einem Alarm oder
   einem Not-Halt: Die Position ist dann nicht mehr zuverlässig.
 - Sie wird über die Schaltfläche **Referenzfahrt** im Block **Start** (Schritt **Gravieren**), über das
-  Haus-Symbol im Bereich **Graviergerät** oder im Fenster **Erste Schritte** gestartet. Das Kästchen
+  Haus-Symbol im Bereich **Lasergravierer** oder im Fenster **Erste Schritte** gestartet. Das Kästchen
   **$H einbeziehen (Referenzfahrt am Start)** der **GRBL-Konfiguration** führt außerdem zu Beginn jedes
   Auftrags eine aus.
 
-**Keine Endschalter?** Manche Gravierer haben keine. Laser Studio Pro erkennt das bei der Verbindung
+**Keine Endschalter?** Manche Lasergravierer haben keine. Laser Studio Pro erkennt das bei der Verbindung
 (GRBL-Einstellung `$22`) und sendet dann nie den Befehl für die Referenzfahrt. Der Ursprung ist die
-Position des Kopfes **beim Einschalten des Gravierers**: Schieben Sie den Kopf von Hand in die vordere
+Position des Kopfes **beim Einschalten des Lasergravierers**: Schieben Sie den Kopf von Hand in die vordere
 linke Ecke, bevor Sie ihn einschalten.
 
 ## Der Ursprung des Auftrags: wo die Zeichnung liegt
@@ -34,14 +34,14 @@ graviert wird:
 Die Vorschau zeigt den Auftrag an seinem echten Platz auf der Arbeitsfläche. Laser Studio Pro warnt Sie
 vor dem Senden, wenn der Auftrag über den Rand der Arbeitsfläche hinausragt.
 
-**Ursprung hier setzen.** Im Rahmen **Aufträge** des Bereichs **Graviergerät** macht diese Schaltfläche
+**Ursprung hier setzen.** Im Rahmen **Aufträge** des Bereichs **Lasergravierer** macht diese Schaltfläche
 die aktuelle Position des Kopfes zum Punkt 0, 0 des Auftrags (Befehl `G92 X0 Y0`). Praktisch ohne
 Endschalter oder um auf einem schon platzierten Gegenstand zu gravieren: Bringen Sie den Kopf mit den
 Pfeilen für manuelle Bewegungen über die gewünschte Ecke und klicken Sie dann. Mit dem Ankerpunkt **Mitte**
 bringen Sie den Kopf über die Mitte des Werkstücks.
 
 **Referenzfahrt überspringen.** Im Schritt **Referenzfahrt** des Blocks **Start** sendet diese kleine
-Schaltfläche nichts an den Gravierer und geht zum nächsten Schritt über: Der Nullpunkt des Auftrags ist
+Schaltfläche nichts an den Lasergravierer und geht zum nächsten Schritt über: Der Nullpunkt des Auftrags ist
 dann die Position des Kopfes beim Einschalten oder die mit **Ursprung hier setzen** festgelegte. Diese
 Wahl gilt bis zur Trennung, bis zu einem Alarm oder einem Positionsverlust.
 
@@ -68,5 +68,5 @@ Abfahren des Umrisses.
 
 ## Siehe auch
 
-- [Den Gravierer ein für alle Mal einrichten](../guide/regler-le-graveur.md)
+- [Den Lasergravierer ein für alle Mal einrichten](../guide/regler-le-graveur.md)
 - [Während der Gravur](../guide/pendant-la-gravure.md): Fortsetzen nach einem Stopp.

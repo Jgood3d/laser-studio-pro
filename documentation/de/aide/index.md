@@ -44,24 +44,24 @@ scannen, oder sein Link zum Anklicken am Computer) und die ko-fi-Seite zusammen.
 1. **Importieren Sie ein Bild** im Reiter *Vorbereiten*.
 2. **Passen Sie** Größe, Kontrast und Rasterverfahren **an**.
 3. **Erzeugen Sie den G-Code** und prüfen Sie ihn dann im Reiter *Gravieren*.
-4. **Verbinden Sie den Gravierer** und starten Sie den Auftrag.
+4. **Verbinden Sie den Lasergravierer** und starten Sie den Auftrag.
 
-Wenn das USB-Kabel abgezogen wird, wechselt das Abzeichen zu „Graviergerät getrennt“: Stecken Sie es
-wieder ein, verbinden Sie neu und führen Sie erneut eine Referenzfahrt aus. Wird der Gravierer
-ausgeschaltet, während das Kabel eingesteckt bleibt, zeigt er „Antwortet nicht“ und die Befehle sind
-ausgegraut; alles kommt zurück, sobald der Gravierer wieder eingeschaltet ist, aber die Referenzfahrt muss
+Wenn das USB-Kabel abgezogen wird, wechselt das Abzeichen zu „Lasergravierer getrennt“: Stecken Sie es
+wieder ein, verbinden Sie neu und führen Sie erneut eine Referenzfahrt aus. Wird der Lasergravierer
+ausgeschaltet, während das Kabel eingesteckt bleibt, zeigt er „Reagiert nicht“ und die Befehle sind
+ausgegraut; alles kommt zurück, sobald der Lasergravierer wieder eingeschaltet ist, aber die Referenzfahrt muss
 wiederholt werden, da die Position nicht mehr zuverlässig ist.
 
 Wählen Sie neben dem Port die **Geschwindigkeit** der Verbindung in Baud: 115.200 passt für die meisten
-Gravierer, andere verlangen 250.000 oder einen älteren Wert (9.600 bis 57.600). Wählen Sie ihn in der Liste
+Lasergravierer, andere verlangen 250.000 oder einen älteren Wert (9.600 bis 57.600). Wählen Sie ihn in der Liste
 oder tippen Sie einen anderen; der zuletzt funktionierende wird gespeichert.
 
-Bei der Verbindung wartet das Programm bis zu 10 Sekunden auf eine Antwort des Gravierers, ohne ihn neu zu
+Bei der Verbindung wartet das Programm bis zu 10 Sekunden auf eine Antwort des Lasergravierers, ohne ihn neu zu
 starten. Antwortet er nicht, prüfen Sie den Port, die Geschwindigkeit und dass kein anderes Programm
 (LightBurn, LaserGRBL…) diesen Port nutzt.
 
 Wenn etwas schiefgeht, zeigt **Hilfe › Diagnoseprotokoll…** Ihre Installation, den Start des Programms und
-die Verbindungsversuche zum Gravierer: Klicken Sie auf **Kopieren** und fügen Sie den Text in Ihre
+die Verbindungsversuche zum Lasergravierer: Klicken Sie auf **Kopieren** und fügen Sie den Text in Ihre
 Nachricht an den Support ein. Er enthält weder Ihre Zeichnungen noch Ihre Dateien.
 
 Die folgenden Abschnitte erklären die Begriffe, die das Programm verwendet.
@@ -100,7 +100,7 @@ Sie auf eine Zeile, um sie auszuwählen):
 | Leistung (%)      | Stärke des Lasers. Je höher, desto tiefer die Spur |
 | Geschwindigkeit (mm/min) | Geschwindigkeit des Kopfes. Je langsamer, desto mehr erhitzt der Laser das Material |
 | Durchgänge        | Wie oft der Auftrag wiederholt wird, nützlich zum Schneiden von dickem Material |
-| Aktiv             | Eine nicht angehakte Ebene wird nicht an den Gravierer gesendet |
+| Aktiv             | Eine nicht angehakte Ebene wird nicht an den Lasergravierer gesendet |
 | Linienabstand     | Bereich, gefüllte Gravur: Abstand zwischen zwei Gravurlinien (siehe unten) |
 | Overscan          | Bereich, gefüllte Gravur: Der Kopf fährt etwas über die Zeichnung hinaus, um mit konstanter Geschwindigkeit zu gravieren |
 | Laserbefehl       | Bereich: *M3 konstant*, *M4 dynamisch* oder *Auto* (siehe unten) |
@@ -164,8 +164,8 @@ oder **Fortsetzen**, und **Entsperren** bei einem Alarm. Sie macht genau dasselb
 des unteren Bereichs, mit derselben Sicherheitsbestätigung vor dem Start. Im Schritt **Umriss fahren**
 dient die kleine Schaltfläche **Ohne Umriss starten** dazu, ein schon platziertes Werkstück noch einmal zu
 gravieren. Im Schritt **Referenzfahrt** sendet die kleine Schaltfläche **Referenzfahrt überspringen**
-nichts an den Gravierer und geht zum nächsten Schritt: Ohne Referenzfahrt ist der Nullpunkt des Auftrags
-die Position des Kopfes beim Einschalten des Gravierers oder die mit **Ursprung hier setzen** festgelegte
+nichts an den Lasergravierer und geht zum nächsten Schritt: Ohne Referenzfahrt ist der Nullpunkt des Auftrags
+die Position des Kopfes beim Einschalten des Lasergravierers oder die mit **Ursprung hier setzen** festgelegte
 (Rahmen *Aufträge*). Diese Wahl gilt bis zur Trennung, bis zu einem Alarm oder einem Positionsverlust;
 danach wird die Referenzfahrt wieder verlangt. Die Umrissfahrt wird wieder verlangt, sobald sich die
 Position des Auftrags oder der G-Code ändern. Wenn sie ihre Rolle wechselt (außer bei **Pause**), bleibt
@@ -186,7 +186,7 @@ Berechnung (Geschwindigkeit über dem Grenzwert, doppelte Pfade) erscheint im Bl
 das Programm schließen. Eine leere Zeichnung zeigt **Nichts zu gravieren**.
 
 Ein veralteter G-Code (Zeichnung oder Einstellungen haben sich seit seiner Berechnung geändert) oder ein
-gerade berechneter wird nie an den Gravierer gesendet, weder über die Schaltfläche noch über das Menü, die
+gerade berechneter wird nie an den Lasergravierer gesendet, weder über die Schaltfläche noch über das Menü, die
 Warteschlange, **Letzten Job wiederholen** oder den Compagnon. Nur das Fortsetzen eines unterbrochenen
 Auftrags (**F8**, **Auftrag fortsetzen**) sendet den G-Code erneut so, wie er gesendet wurde: Ein neu
 berechneter G-Code hätte den Haltepunkt nicht mehr in derselben Zeile.
@@ -208,7 +208,7 @@ zurück (**Umriss fahren**, **Starten**): eine neue Gravur von vorn, mit Ihren n
 am Haltepunkt mit den vorherigen Einstellungen fort. Die neue Gravur zu starten verwirft das Fortsetzen der
 alten.
 
-Wenn nichts gesendet werden kann, sagt der Block warum: Gravierer nicht verbunden, im Alarm oder beschäftigt,
+Wenn nichts gesendet werden kann, sagt der Block warum: Lasergravierer nicht verbunden, im Alarm oder beschäftigt,
 oder G-Code **neu zu berechnen**, weil sich Zeichnung oder Einstellungen seit der Berechnung geändert
 haben. Wenn die Berechnung stoppt (nichts zu gravieren, Objekte auf einer deaktivierten Ebene, Overscan, der
 über die Arbeitsfläche hinausginge), steht der Grund rot im Block (die Seite **Gravieren** öffnet sich, wenn
@@ -224,12 +224,12 @@ Weitere Reiter öffnen sich über das Menü *Werkzeuge* und schließen sich mit 
 [Die Farbtrennung / Glas](../reference/separation-couleur-verre.md) und
 [Die Reliefgravur](../reference/gravure-en-relief.md).
 
-**Der untere Bereich**, wie der von VS Code, erscheint nur im Schritt **Gravieren**: **Graviergerät**
+**Der untere Bereich**, wie der von VS Code, erscheint nur im Schritt **Gravieren**: **Lasergravierer**
 (Verbindung, Bewegungen des Kopfes, Start und Verfolgung des Auftrags), **Konsole / G-Code** und
 **Warteschlange**. Eingeklappt zeigt er nur seine Reiter; ein Klick auf einen davon, **Strg+J** oder ein
-Klick auf das Abzeichen des Gravierers unten rechts (dort steht sein Zustand: „Bereit“, „Läuft“, „Alarm“…;
+Klick auf das Abzeichen des Lasergravierers unten rechts (dort steht sein Zustand: „Bereit“, „Läuft“, „Alarm“…;
 bei Gravuren, die in eigenen Reitern gestartet wurden, „1 Gravur läuft“ oder die Anzahl der laufenden
-Gravuren, zusätzlich zum Zustand des Gravierers des Bereichs, wenn dieser einen anderen hält) klappt ihn
+Gravuren, zusätzlich zum Zustand des Lasergravierers des Bereichs, wenn dieser einen anderen hält) klappt ihn
 auf und wechselt bei Bedarf zum Schritt **Gravieren**. Er ist beim ersten Wechsel zu **Gravieren**
 aufgeklappt und klappt sich von selbst auf, wenn eine Gravur startet, und bei einem Alarm.
 
@@ -259,15 +259,15 @@ Fahren Sie mit der Maus über eine Schaltfläche: Ihr Tooltip nennt auch ihr Tas
 Sie finden eine Aktion nicht? Drücken Sie **F3** oder **Strg+Umschalt+P** (oder *Hilfe › Aktion suchen…*)
 und tippen Sie ein paar Buchstaben ihres Namens, ohne auf Akzente zu achten. Die Liste sagt, wo jede Aktion
 ist, und nennt ihr Tastenkürzel; wählen Sie mit den Pfeiltasten, **Enter** führt sie aus, **Esc** schließt.
-Eine ausgegraute Aktion ist gerade nicht möglich: Der Grund steht daneben. Was den Gravierer bewegt oder
+Eine ausgegraute Aktion ist gerade nicht möglich: Der Grund steht daneben. Was den Lasergravierer bewegt oder
 den Laser einschaltet, wird hier nie gestartet: Enter zeigt Ihnen die Schaltfläche, und Sie klicken darauf.
 
 Das Menü **Job** fasst die Tastenkürzel zusammen: **F5** erzeugen, **F6** und **Umschalt+F6** Umriss
 abfahren, **Strg+Enter** an den Laser senden, **F7** Pause, **F8** fortsetzen (nach einer Pause oder einem
 Stopp), **F9** Not-Halt.
 
-Sobald ein Gravierer verbunden ist (USB oder Compagnon), erscheint die rote Schaltfläche **Not-Halt** oben
-rechts im Fenster, auf allen drei Seiten. Ein Klick macht genau dasselbe wie **F9**: Der Gravierer stoppt
+Sobald ein Lasergravierer verbunden ist (USB oder Compagnon), erscheint die rote Schaltfläche **Not-Halt** oben
+rechts im Fenster, auf allen drei Seiten. Ein Klick macht genau dasselbe wie **F9**: Der Lasergravierer stoppt
 sofort, ebenso die Gravuren in den Verfolgungsreitern. Sie behält immer ihre Größe, egal wie breit das
 Fenster ist.
 
@@ -284,11 +284,11 @@ macht sie nichts (keine Umrissfahrt, kein Start, kein Fortsetzen eines unterbroc
 Sache des Blocks *Start* und von **F8**). Eine Gravur, die auf einem Compagnon noch nicht begonnen hat,
 lässt sich noch nicht pausieren.
 
-Links davon nennt ein Abzeichen den Zustand des Gravierers in einem Wort: **Verbunden**, **Graviert** (mit
-dem Prozentsatz), **Pausiert**, **Alarm**, **Antwortet nicht**, **Neuverbindung…**, **Referenzfahrt** oder
+Links davon nennt ein Abzeichen den Zustand des Lasergravierers in einem Wort: **Verbunden**, **Graviert** (mit
+dem Prozentsatz), **Pausiert**, **Alarm**, **Reagiert nicht**, **Neuverbindung…**, **Referenzfahrt** oder
 **Beschäftigt**. Es zeigt auch eine in einem Verfolgungsreiter gestartete Gravur (USB oder Compagnon); bei
 mehreren die erste, und sein Tooltip zählt die anderen. Der Tooltip nennt Maschine und Port; ein Klick
-öffnet **Gravieren** oder den Reiter der verfolgten Gravur. Es verschwindet, wenn kein Gravierer verbunden
+öffnet **Gravieren** oder den Reiter der verfolgten Gravur. Es verschwindet, wenn kein Lasergravierer verbunden
 ist.
 
 Nach der Bestätigung gibt Ihnen ein **Countdown** von 5 Sekunden Zeit, die Schutzbrille aufzusetzen, mit
@@ -296,7 +296,7 @@ einem leisen Piepton pro Sekunde: **Abbrechen** (oder Esc) stoppt alles. Seine D
 *GRBL-Konfiguration* eingestellt (0 zum Ausschalten, zum Beispiel bei einer geschlossenen Maschine).
 
 Während einer Gravur, einer Referenzfahrt oder einer Umrissfahrt bleibt eine rote Schaltfläche **Not-Halt**
-in der Werkzeugleiste, auch bei eingeklapptem Bereich Graviergerät.
+in der Werkzeugleiste, auch bei eingeklapptem Bereich Lasergravierer.
 
 Wenn Sie nach dem Erzeugen des G-Codes eine Einstellung ändern, zeigt die Statusleiste **⚠ G-Code
 veraltet** (klicken, um neu zu erzeugen), und der alte G-Code wird nicht mehr gesendet, bis er neu berechnet
@@ -309,15 +309,15 @@ Mit der Tastatur springt **Tab** von einem Feld oder einer Schaltfläche zur nä
 Fokus ist umrandet (bei einem Reiter unterstrichen), und die **Leertaste** aktiviert es.
 
 Stoppt ein Auftrag vor dem Ende (Alarm, Stopp, Stromausfall), startet die grüne Schaltfläche zum
-Fortsetzen (**F8**) oder **Auftrag fortsetzen** (Rahmen Aufträge des Bereichs Graviergerät) ihn dort neu, wo
+Fortsetzen (**F8**) oder **Auftrag fortsetzen** (Rahmen Aufträge des Bereichs Lasergravierer) ihn dort neu, wo
 er angehalten hat, in einem neuen Gravurreiter: Der Kopf kehrt bei ausgeschaltetem Laser genau an den
 Haltepunkt zurück und macht dann weiter. Nach einem Stromausfall konnte dieser Punkt nicht zurückgelesen
 werden: Die letzten Zeilen vor dem Stopp werden dann noch einmal graviert. Nach einem Alarm (Not-Halt
-inbegriffen) führen Sie zuerst eine Referenzfahrt aus oder entsperren den Gravierer (`$X`): Das Fortsetzen
+inbegriffen) führen Sie zuerst eine Referenzfahrt aus oder entsperren den Lasergravierer (`$X`): Das Fortsetzen
 erinnert Sie daran, solange es nicht geschehen ist.
 
 Vor dem Senden fasst ein einziges Fenster den Sicherheitshinweis, die zu prüfenden Punkte (riskante Zeilen,
-Gravierer ohne Referenzfahrt, Überschreiten der Arbeitsfläche) und die Frage zusammen. Erfolge (Projekt
+Lasergravierer ohne Referenzfahrt, Überschreiten der Arbeitsfläche) und die Frage zusammen. Erfolge (Projekt
 gespeichert, G-Code exportiert, Datei importiert…) erscheinen einfach in der Statusleiste.
 
 Projekte werden mit der Endung **.lsp** gespeichert (Datei › Projekt speichern). **Strg + S** (oder die
@@ -342,7 +342,7 @@ Projekt, dem Öffnen eines anderen oder dem Schließen zu speichern: **Ja** spei
 stellt keine Frage. Das Öffnen eines Projekts löscht die Rückgängig-Schritte und den G-Code des vorherigen;
 ein unlesbares Projekt lässt Ihres unverändert.
 
-Ein G-Code aus einem anderen Programm, der die Konfiguration des Gravierers ändern (`$130=…`, `$RST=*`) oder
+Ein G-Code aus einem anderen Programm, der die Konfiguration des Lasergravierers ändern (`$130=…`, `$RST=*`) oder
 die maximale Leistung überschreiten würde, wird erst nach Ihrer Bestätigung gesendet, mit Anzeige der
 betroffenen Zeilen.
 

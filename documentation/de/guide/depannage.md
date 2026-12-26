@@ -1,22 +1,22 @@
 # 10. Es funktioniert nicht – was tun?
 
-**Der Port des Gravierers erscheint nicht in der Liste.**
+**Der Port des Lasergravierers erscheint nicht in der Liste.**
 Siehe § 3.2: USB-Treiber unter Windows, Gruppe `dialout` unter Linux, USB-Kabel mit Datenübertragung.
 
 **Die Gravur stoppt gleich nach dem Start, mit einer Fehlermeldung.**
 Sehen Sie im Reiter **Konsole / G-Code** des unteren Bereichs nach (Schritt **Gravieren**): Dort steht die
-Antwort des Gravierers (`error:…` oder `ALARM:…`). Ein Alarm nach einer Bewegung bedeutet oft, dass der
+Antwort des Lasergravierers (`error:…` oder `ALARM:…`). Ein Alarm nach einer Bewegung bedeutet oft, dass der
 Auftrag die Arbeitsfläche verlässt: Prüfen Sie die Größe der Arbeitsfläche in den
-Gravierer-Einstellungen und die Position des Auftrags im Schritt **Gravieren**. Die Bedeutung jedes Codes
+Lasergravierer-Einstellungen und die Position des Auftrags im Schritt **Gravieren**. Die Bedeutung jedes Codes
 erklärt die Seite [GRBL-Fehler und -Alarme](../materiel/erreurs-grbl.md).
 
-**Der Gravierer ist im „Alarm“.**
+**Der Lasergravierer ist im „Alarm“.**
 Führen Sie eine Referenzfahrt aus oder klicken Sie auf **Entsperren** (im Block **Start** von
-**Gravieren** oder im Bereich Graviergerät). Ein Alarm weist manchmal auf ein echtes Problem hin
+**Gravieren** oder im Bereich Lasergravierer). Ein Alarm weist manchmal auf ein echtes Problem hin
 (Endschalter berührt, ein Stoß): Sehen Sie sich die Maschine an, bevor Sie entsperren.
 
 **Die Schaltfläche im Block Start bietet kein Starten an.**
-Sie sagt, was fehlt: Gravierer verbinden, Referenzfahrt ausführen, Umriss abfahren, Berechnung läuft… Wenn
+Sie sagt, was fehlt: Lasergravierer verbinden, Referenzfahrt ausführen, Umriss abfahren, Berechnung läuft… Wenn
 die Berechnung stoppt (nichts zu gravieren, Objekte auf einer deaktivierten Ebene), steht der Grund rot im
 Block, mit einer Schaltfläche zu der Seite, auf der Sie ihn beheben können.
 
@@ -39,7 +39,7 @@ den Fokus: Beim Schneiden zählt er noch mehr.
 **Eine Meldung spricht von „G-Code veraltet“, oder die Schaltfläche zeigt „G-Code neu berechnen“.**
 Sie haben seit der letzten Berechnung die Zeichnung oder eine Einstellung geändert. Öffnen Sie
 **Gravieren**: Der G-Code wird dort von selbst neu berechnet. Keine Sorge: Ein G-Code, der nicht mehr zur
-Zeichnung passt, wird nie an den Gravierer gesendet.
+Zeichnung passt, wird nie an den Lasergravierer gesendet.
 
 **Ich finde einen Befehl nicht.**
 Drücken Sie **F3** und tippen Sie ein paar Buchstaben seines Namens: Die Liste sagt, wo er ist, und nennt

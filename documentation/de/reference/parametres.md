@@ -5,14 +5,14 @@ Liste der Kategorien, rechts die gewählte Seite. Das Fenster hindert Sie nicht 
 neben sich geöffnet lassen. Es öffnet sich auch mit **F3**: Tippen Sie den Namen einer Seite („Makros“,
 „Kamera“…).
 
-## Gravierer-Einstellungen
+## Lasergravierer-Einstellungen
 
-![Die Seite Gravierer-Einstellungen: Maschinenprofile, Maße, Laser, Grenzen](../images/screenshots/10-page-parametres-du-graveur.png)
+![Die Seite Lasergravierer-Einstellungen: Maschinenprofile, Maße, Laser, Grenzen](../images/screenshots/10-page-parametres-du-graveur.png)
 
-- **Maschinenprofile**: ein Profil pro Gravierer, mit **+ Neue Maschine**, **Aus dem Katalog…** (die
-  [bekannten Gravierer](../materiel/graveurs-compatibles.md)), **Aktualisieren** und **Löschen**. Ein Profil
+- **Maschinenprofile**: ein Profil pro Lasergravierer, mit **+ Neue Maschine**, **Aus dem Katalog…** (die
+  [bekannten Lasergravierer](../materiel/graveurs-compatibles.md)), **Aktualisieren** und **Löschen**. Ein Profil
   zu wählen lädt seine Maße.
-- **Abmessungen des Gravierers**: **Bettbreite (X)** und **Betttiefe (Y)**, die echte Arbeitsfläche. Sie
+- **Abmessungen des Lasergravierers**: **Bettbreite (X)** und **Betttiefe (Y)**, die echte Arbeitsfläche. Sie
   zeichnen die Arbeitsfläche in **Vorbereiten** und **Gravieren**.
 - **Lasereigenschaften**: **Spotgröße (Fokus)**, dient zum Vorschlagen des Linienabstands (siehe
   [Fokus und Spotgröße](../comprendre/focale.md)).
@@ -26,7 +26,7 @@ neben sich geöffnet lassen. Es öffnet sich auch mit **F3**: Tippen Sie den Nam
 
 - **Laserbefehl**: **M4 dynamisch** (empfohlen für eine Diode) oder **M3 konstant**, der Standardwert für
   Ebenen auf **Auto** (siehe [Graviermodi](../aide/modes-de-gravure.md)).
-- **Maximaler S-Wert ($30)**: muss der Einstellung `$30` des Gravierers entsprechen (oft 1000), sonst
+- **Maximaler S-Wert ($30)**: muss der Einstellung `$30` des Lasergravierers entsprechen (oft 1000), sonst
   stimmen die Leistungsprozente nicht.
 - **Leistung beim Umriss** (standardmäßig 0,5 %) und **Countdown vor dem Gravieren** (5 s; 0 schaltet ihn
   aus).
@@ -40,7 +40,7 @@ neben sich geöffnet lassen. Es öffnet sich auch mit **F3**: Tippen Sie den Nam
   sie ersetzt, dem Antrieb (Futter oder Rollen), den Durchmessern und dem Weg für eine Umdrehung.
 - **Start-G-Code** und **End-G-Code**: am Anfang und Ende jedes Auftrags hinzugefügt.
 - **Vollständige GRBL-Einstellungen ($$)**: **Von Maschine lesen** holt alle Einstellungen `$0` bis `$132`
-  des Gravierers; **An Maschine senden** schreibt sie (mit Vorsicht); **Exportieren…** und **Importieren…**
+  des Lasergravierers; **An Maschine senden** schreibt sie (mit Vorsicht); **Exportieren…** und **Importieren…**
   sichern sie; **Mit aktivem Maschinenprofil verknüpfen** hängt sie an das gewählte Profil.
 
 ## Makros
@@ -48,7 +48,7 @@ neben sich geöffnet lassen. Es öffnet sich auch mit **F3**: Tippen Sie den Nam
 ![Die Seite Makros](../images/screenshots/12-page-macros.png)
 
 Ein **Makro** sendet mit einem Klick ein paar Zeilen G-Code, aus dem Rahmen **Aufträge** des Bereichs
-Graviergerät (Gravierer verbunden, nie während einer Gravur). Für jedes: ein **Name**, ein **Tooltip**,
+Lasergravierer (nur bei verbundenem Lasergravierer, nie während einer Gravur). Für jedes: ein **Name**, ein **Tooltip**,
 **Vor dem Senden bestätigen lassen**, die **Maschinenprofile**, bei denen es erscheint (kein Kästchen
 angehakt: alle Maschinen) und der **G-Code**. **Speichern** bestätigt die Liste; **Importieren…** und
 **Exportieren…** teilen sie (Datei `macros.yaml`).
@@ -77,7 +77,7 @@ den er anzeigt.
 ## Energie
 
 **Ruhezustand verhindern** des Computers, damit die USB-Verbindung während einer langen Gravur nicht
-abbricht: **Während einer Gravur** (Standard, Warteschlange inbegriffen), **Solange der Gravierer verbunden
+abbricht: **Während einer Gravur** (Standard, Warteschlange inbegriffen), **Solange der Lasergravierer verbunden
 ist** oder **Nie**. **Bildschirm ebenfalls eingeschaltet lassen** verhindert außerdem, dass sich der
 Bildschirm ausschaltet.
 

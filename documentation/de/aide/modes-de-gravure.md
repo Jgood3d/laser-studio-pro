@@ -21,7 +21,7 @@ durchtrennen, Ecken inbegriffen.
 
 ### M4: variable (dynamische) Leistung
 
-Im Modus **M4** **passt der Gravierer die Leistung an die tatsächliche Geschwindigkeit an**: Wird der Kopf
+Im Modus **M4** **passt der Lasergravierer die Leistung an die tatsächliche Geschwindigkeit an**: Wird der Kopf
 halb so schnell, sinkt die Leistung um die Hälfte. Die Energiemenge, die das Material erhält, bleibt
 überall gleich.
 
@@ -44,8 +44,8 @@ Sie können zum Beispiel im selben Auftrag in M4 gravieren und in M3 schneiden.
 
 ### Graustufen
 
-Die Rasterung ahmt Graustufen mit Alles-oder-nichts-Punkten nach. Der Algorithmus **Niveaux de Gris**
-(Graustufen, in den Einstellungen eines Bildes der Arbeitsfläche) arbeitet anders: Jeder Punkt wird mit
+Die Rasterung ahmt Graustufen mit Alles-oder-nichts-Punkten nach. Der Algorithmus **Graustufen**
+(in den Einstellungen eines Bildes der Arbeitsfläche) arbeitet anders: Jeder Punkt wird mit
 einer **Leistung proportional zu seinem Grau** graviert. Das Ergebnis ist weicher, hängt aber stark vom
 Material ab: Machen Sie einen Test. Der Modus M4 wird empfohlen.
 

@@ -23,7 +23,7 @@ Das Band oben bleibt in jedem Schritt gleich.
   Ein Rechtsklick darauf passt sie an.
 - **Rechts**: **Vollbild** (F11) und die Tasse, die die Unterstützungsseite des Projekts öffnet.
 
-Sobald ein Gravierer verbunden ist, zeigt die Kopfzeile außerdem ein **Statusabzeichen** (Verbunden,
+Sobald ein Lasergravierer verbunden ist, zeigt die Kopfzeile außerdem ein **Statusabzeichen** (Verbunden,
 Graviert, Alarm…) und die rote Schaltfläche **Not-Halt** (**F9**), immer sichtbar. Während einer Gravur
 erscheint daneben eine Schaltfläche **Pause**; jede gestartete Gravur hat ihren eigenen Reiter neben den
 Schritten.
@@ -45,7 +45,7 @@ Das ist der Editor, oben zu sehen.
   ausgewählt ist, seine Eigenschaften: Größe, Position, Bildeinstellungen… **Strg+B** klappt diese Spalte
   ein.
 - **Unten** die Statusleiste: die Hilfe des aktiven Werkzeugs, die **geschätzte Zeit** und der Zustand
-  des Gravierers.
+  des Lasergravierers.
 
 Siehe [Mit einem Vektorbild gravieren oder schneiden](aide/graver-decouper-vectoriel.md) und
 [Ein Bild gravieren](aide/graver-une-image.md).
@@ -58,13 +58,13 @@ Oben das **Materialprofil**, die Liste der **Ebenen** (Gravur, Schneiden, Markie
 Leistung, Geschwindigkeit und Durchgängen, und rechts die übrigen Einstellungen der ausgewählten Ebene.
 Siehe [Der Schritt Konfigurieren](reference/configurer.md).
 
-## Gravieren: die Vorschau und der Gravierer
+## Gravieren: die Vorschau und der Lasergravierer
 
 ![Der Schritt Gravieren](images/screenshots/06-onglet-graver.png)
 
 In der Mitte die **Vorschau** des Laserwegs. Rechts der Block **Start** (eine einzige Schaltfläche, die
 sagt, was als Nächstes kommt: Verbinden, Referenzfahrt, Umriss fahren, Starten), die Anzeige, die
-Position des Auftrags auf der Arbeitsfläche und die geschätzte Zeit. Unten der **Bereich Graviergerät**:
+Position des Auftrags auf der Arbeitsfläche und die geschätzte Zeit. Unten der **Bereich Lasergravierer**:
 Verbindung, manuelle Bewegungen, Job-Aktionen, Konsole, Warteschlange. Siehe
 [Der Schritt Gravieren](reference/graver.md).
 
@@ -91,5 +91,5 @@ Tastenkürzel. Die wichtigsten Kürzel stehen unter [Tastenkürzel](guide/raccou
 
 Auf einem Bildschirm mit weniger als 900 Pixeln Höhe (zum Beispiel ein 15-Zoll-Laptop mit 125 oder 150 %
 Skalierung) rückt die Oberfläche von selbst zusammen: Menüs hinter **☰**, kompaktere Felder, nur Symbole in
-der Bearbeitungsleiste, Bereich Graviergerät eingeklappt, solange er nicht gebraucht wird. **Strg+B**
+der Bearbeitungsleiste, Bereich Lasergravierer eingeklappt, solange er nicht gebraucht wird. **Strg+B**
 (rechte Spalte) und **Strg+J** (unterer Bereich) geben der Zeichnung noch mehr Platz.

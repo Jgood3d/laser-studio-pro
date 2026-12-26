@@ -101,11 +101,8 @@ densidad de los puntos grabados, como en un periódico impreso.
 | Atkinson | Contraste fuerte, claros y oscuros nítidos |
 | Sierra, Sierra Lite, Burkes | Variantes cercanas a Floyd-Steinberg; Sierra Lite es la más rápida |
 | Bayer 2x2, 4x4, 8x8 | Trama regular con patrón, efecto gráfico o retro |
-| Seuil Simple (Binaire) | Blanco o negro, sin matices: ideal para un logotipo o un texto |
-| Niveaux de Gris | Sin puntos: la potencia del láser varía según el gris (véase [los modos de grabado](modes-de-gravure.md)) |
-
-Los nombres de los algoritmos se muestran tal como aparecen en el programa, donde algunos conservan su
-nombre francés.
+| Umbral simple (binario) | Blanco o negro, sin matices: ideal para un logotipo o un texto |
+| Escala de grises | Sin puntos: la potencia del láser varía según el gris (véase [los modos de grabado](modes-de-gravure.md)) |
 
 ¿Duda? El botón **Algoritmo de tramado** (barra de arriba del lienzo) muestra una miniatura de su imagen para
 cada algoritmo, con sus ajustes actuales. Haga clic en el que le guste.

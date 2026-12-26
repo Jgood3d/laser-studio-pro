@@ -157,7 +157,7 @@ Kamerabilds verwendet).
 
 ### Gravurverlauf
 
-**Datei › Gravurverlauf…** listet jeden an den Gravierer gesendeten Auftrag auf, vom neuesten zum ältesten:
+**Datei › Gravurverlauf…** listet jeden an den Lasergravierer gesendeten Auftrag auf, vom neuesten zum ältesten:
 Datum, Ergebnis (beendet, gestoppt, GRBL-Fehler), **echte Dauer**, **geschätzte Dauer** und die **Differenz**
 zwischen beiden, gravierte Strecke, Anzahl der Zeilen und Maschine. Unten im Fenster steht die gesamte
 Gravierzeit.
@@ -183,7 +183,7 @@ Editor (**Speichern** übernimmt die Liste, **Änderungen verwerfen** kehrt zur 
   Maschinen;
 - **G-Code**: ein Befehl pro Zeile. Kommentare nach „;“ werden entfernt.
 
-Ein Makro wird nur gesendet, wenn der Gravierer verbunden ist, und nie, während ein Auftrag gesendet wird.
+Ein Makro wird nur gesendet, wenn der Lasergravierer verbunden ist, und nie, während ein Auftrag gesendet wird.
 Wenn es **den Laser einschaltet** (M3 oder M4 mit einer Leistung S über 0), ist es mit einem ⚠ markiert und
 es wird immer eine Bestätigung verlangt, mit **Nein** als Standard.
 
@@ -209,7 +209,7 @@ macros:
 
 ## Laser Studio Compagnon { #laser-studio-compagnon }
 
-Der Compagnon ist ein kleiner Computer (zum Beispiel ein Raspberry Pi), der per USB mit dem Gravierer
+Der Compagnon ist ein kleiner Computer (zum Beispiel ein Raspberry Pi), der per USB mit dem Lasergravierer
 verbunden ist: Er empfängt Gravuren über das Netzwerk und führt sie selbst aus, auch wenn dieser Computer
 ausgeschaltet ist. Er wird separat installiert (Paket `laser-studio-compagnon`).
 
@@ -232,53 +232,53 @@ verweigert. Ändert er seine Adresse im Netzwerk, wird er ohne neue Kopplung wie
 
 ### Mit dem Compagnon gravieren
 
-Nach der Kopplung erscheint jeder am Compagnon angeschlossene Gravierer in der Portliste des Bereichs
-**Graviergerät**, als „Compagnon Werkstatt / Phecda“. Ein nach Laser Studio eingeschalteter Compagnon oder
-ein gerade daran angeschlossener Gravierer erscheint dort innerhalb von 30 Sekunden, oder sofort mit der
+Nach der Kopplung erscheint jeder am Compagnon angeschlossene Lasergravierer in der Portliste des Bereichs
+**Lasergravierer**, als „Compagnon Werkstatt / Phecda“. Ein nach Laser Studio eingeschalteter Compagnon oder
+ein gerade daran angeschlossener Lasergravierer erscheint dort innerhalb von 30 Sekunden, oder sofort mit der
 Schaltfläche zum Aktualisieren neben der Liste. **Verbinden** verbindet sich mit ihm wie mit einem
-USB-Gravierer: Live-Position, Bewegungen, Referenzfahrt, Entsperren, Arbeitsursprung, Umriss, Pause,
+USB-Lasergravierer: Live-Position, Bewegungen, Referenzfahrt, Entsperren, Arbeitsursprung, Umriss, Pause,
 Fortsetzen und Not-Halt funktionieren wie gewohnt.
 
 **An den Laser senden** schickt den G-Code an den Compagnon (mit der Miniatur der 2D-Vorschau und der
 geschätzten Dauer), der ihn selbst graviert: Der Fortschritt erscheint in Laser Studio, aber Sie können das
 Programm schließen oder diesen Computer ausschalten, und die Gravur geht weiter. Wenn Sie sich während einer
-Gravur wieder mit dem Gravierer verbinden (von diesem oder einem anderen Computer), findet Laser Studio die
+Gravur wieder mit dem Lasergravierer verbinden (von diesem oder einem anderen Computer), findet Laser Studio die
 Gravur wieder: Ihr G-Code erscheint in der 2D-Vorschau, mit dem bereits Gravierten, und der Fortschritt läuft
 weiter, als wäre sie von hier gestartet worden (Pause, Stopp, Ende der Gravur).
 
-### Mehrere Gravierer parallel
+### Mehrere Lasergravierer parallel
 
-Bei einem Compagnon-Gravierer öffnet **An den Laser senden** einen Verfolgungsreiter für diese Gravur, nach
-dem Gravierer benannt: 2D-Vorschau seines G-Codes mit dem Kopf und den schon gravierten Linien, Fortschritt
+Bei einem Compagnon-Lasergravierer öffnet **An den Laser senden** einen Verfolgungsreiter für diese Gravur, nach
+dem Lasergravierer benannt: 2D-Vorschau seines G-Codes mit dem Kopf und den schon gravierten Linien, Fortschritt
 und seine Schaltflächen **Pause** / **Fortsetzen**, **Stoppen** und **Not-Halt**. Der Bereich
-**Graviergerät** wird sofort frei: Bereiten Sie den nächsten Auftrag vor, wählen Sie einen anderen Gravierer
+**Lasergravierer** wird sofort frei: Bereiten Sie den nächsten Auftrag vor, wählen Sie einen anderen Lasergravierer
 (desselben oder eines anderen Compagnon) und starten Sie ihn; jede Gravur hat ihren Reiter.
 
-Ein Gravierer, dessen Reiter offen ist, ist in der Portliste ausgegraut: Schließen Sie seinen Reiter (das
+Ein Lasergravierer, dessen Reiter offen ist, ist in der Portliste ausgegraut: Schließen Sie seinen Reiter (das
 Kreuz), um ihn wieder zu wählen. Das Schließen des Reiters einer unbeendeten Gravur verlangt eine Bestätigung
 und stoppt sie nicht: Sie läuft auf dem Compagnon weiter. Der **Not-Halt** der Kopfzeile (F9) stoppt alle
 laufenden Gravuren; der eines Reiters nur seine eigene. Ebenso gilt **Pause** / **Fortsetzen** der Kopfzeile
-für alle, die eines Reiters nur für seine eigene. Ein mit seinem Reiter beschäftigter Gravierer lässt sich
+für alle, die eines Reiters nur für seine eigene. Ein mit seinem Reiter beschäftigter Lasergravierer lässt sich
 nicht wieder mit dem Bereich verbinden.
 
 **Warteschlange starten (nacheinander)** (Reiter *Warteschlange* des unteren Bereichs) schickt die ganze
-Warteschlange in **einen einzigen** Gravurreiter, auf den Gravierer des Bereichs (USB oder Compagnon): Er
+Warteschlange in **einen einzigen** Gravurreiter, auf den Lasergravierer des Bereichs (USB oder Compagnon): Er
 zeigt den aktuellen Auftrag und seinen Platz in der Warteschlange („Job 2/5“), seinen Zustand und seinen
 Fortschritt. Jeder gut beendete Auftrag startet den nächsten; der erste, der scheitert (Stopp, Alarm,
-Stromausfall), stoppt die Warteschlange, und der Reiter zeigt, wo. Der Gravierer bleibt bis zum Ende der
+Stromausfall), stoppt die Warteschlange, und der Reiter zeigt, wo. Der Lasergravierer bleibt bis zum Ende der
 Warteschlange beschäftigt und in der Portliste ausgegraut. Ist sie beendet, leert sich die Warteschlange; bei
 einem Stopp bleibt sie im Reiter *Warteschlange*.
 
 Eine vor dem Ende gestoppte USB-Gravur (Stopp, Alarm, Stromausfall) wird aus ihrem Reiter fortgesetzt:
-**Von Gravieren aus fortsetzen** schließt den Reiter, gibt den Gravierer mit seinem Haltepunkt an den unteren
+**Von Gravieren aus fortsetzen** schließt den Reiter, gibt den Lasergravierer mit seinem Haltepunkt an den unteren
 Bereich zurück und öffnet **Gravieren**, wo der Block *Start* zu **Entsperren**, **Referenzfahrt** und dann
 **Auftrag fortsetzen** (F8) führt. Das Fortsetzen startet dann in einem neuen Gravurreiter: Seine Vorschau
 zeigt den ganzen Auftrag mit den schon gravierten Linien, und der Gravurverlauf vermerkt „fortgesetzt ab
 Zeile N“. Ein Fortsetzen lässt sich nur einmal starten. Der untere Bereich muss frei sein (trennen Sie
-zuerst einen anderen Gravierer), und nach einem Stromausfall müssen Sie warten, bis der Port wieder geöffnet
+zuerst einen anderen Lasergravierer), und nach einem Stromausfall müssen Sie warten, bis der Port wieder geöffnet
 ist.
 
-Eine **unterbrochene** Compagnon-Gravur (Not-Halt, Stromausfall, Fehler des Gravierers) wird genauso
+Eine **unterbrochene** Compagnon-Gravur (Not-Halt, Stromausfall, Fehler des Lasergravierers) wird genauso
 fortgesetzt: **Von Gravieren aus fortsetzen** schließt den Reiter, verbindet den unteren Bereich mit dieser
 Maschine und öffnet **Gravieren**. Eine abgebrochene Gravur lässt sich nicht fortsetzen. Allgemeiner bietet
 die Verbindung des Bereichs mit einer Compagnon-Maschine, deren letzte Gravur unterbrochen wurde, an, sie
@@ -298,14 +298,14 @@ auf, das Compagnon-Paket zu aktualisieren.
 
 Gravuren, die beim Start von Laser Studio schon auf den Compagnons laufen (vor dem Schließen oder von einem
 anderen Computer gestartet), öffnen jeweils wieder ihren Reiter, mit ihrem vom Compagnon heruntergeladenen
-G-Code und dem schon Gravierten. Ebenso öffnet die Verbindung des Bereichs **Graviergerät** mit einem
-gravierenden Gravierer den Reiter seiner Gravur und gibt den Bereich frei.
+G-Code und dem schon Gravierten. Ebenso öffnet die Verbindung des Bereichs **Lasergravierer** mit einem
+gravierenden Lasergravierer den Reiter seiner Gravur und gibt den Bereich frei.
 
-Auch ein USB-Gravierer hat seinen Verfolgungsreiter: Der Bereich **Graviergerät** übergibt ihm die schon
+Auch ein USB-Lasergravierer hat seinen Verfolgungsreiter: Der Bereich **Lasergravierer** übergibt ihm die schon
 offene serielle Verbindung (ohne sie neu zu öffnen, so bleibt die Referenzfahrt erhalten) und wird für einen
-anderen Gravierer frei. Dieser Computer sendet die Zeilen selbst: Der Reiter schließt sich nicht, bis die
+anderen Lasergravierer frei. Dieser Computer sendet die Zeilen selbst: Der Reiter schließt sich nicht, bis die
 Gravur beendet oder gestoppt ist, und das Beenden von Laser Studio stoppt sie. Wenn Sie den Reiter schließen,
-kommt der Gravierer verbunden zum Bereich zurück; nach einem Stopp setzt **Fortsetzen** des Bereichs dort
+kommt der Lasergravierer verbunden zum Bereich zurück; nach einem Stopp setzt **Fortsetzen** des Bereichs dort
 fort, wo die Gravur angehalten hat.
 
 ### Der Reiter Compagnon
@@ -330,17 +330,17 @@ Der Reiter **Compagnon** des unteren Bereichs zeigt, was auf einem Compagnon lie
 
 ### Konsole, GRBL-Einstellungen und Makros
 
-Die **Konsole** des Bereichs **Graviergerät** und die **Makros** laufen ebenfalls über den Compagnon: Jede
-Zeile wird an den Gravierer gesendet, und seine Antwort erscheint in der Konsole. `$H` startet die
+Die **Konsole** des Bereichs **Lasergravierer** und die **Makros** laufen ebenfalls über den Compagnon: Jede
+Zeile wird an den Lasergravierer gesendet, und seine Antwort erscheint in der Konsole. `$H` startet die
 Referenzfahrt wie die Schaltfläche. Das Lesen der Einstellungen (`$$`) zeigt die GRBL-Einstellungen des
-Gravierers, und eine Zeile wie `$110=3000` ändert sie (sie werden sofort neu gelesen).
+Lasergravierers, und eine Zeile wie `$110=3000` ändert sie (sie werden sofort neu gelesen).
 
 Konsole, Makros und das Schreiben von Einstellungen verlangen einen als **Administrator** gekoppelten
 Computer (Code von `sudo laser-compagnon pair --admin`); sonst sagt es die Konsole. Bewegungen, Umriss
 (Rechteck oder eng um die Teile), Referenzfahrt und Gravuren bleiben allen gekoppelten Computern erlaubt.
 Während einer Gravur wird die Konsole verweigert: Gestoppt wird über **Pause** oder **Not-Halt**.
 
-Ist der Gravierer bei der Verbindung **pausiert** (Zustand „Hold“), sagt es die Konsole: Klicken Sie auf
+Ist der Lasergravierer bei der Verbindung **pausiert** (Zustand „Hold“), sagt es die Konsole: Klicken Sie auf
 **Fortsetzen** (grüne Schaltfläche, F8). Seine Einstellungen werden danach gelesen (im Pausenzustand
 verweigert GRBL ihre Herausgabe).
 

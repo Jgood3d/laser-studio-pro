@@ -1,11 +1,11 @@
-# 3. Den Gravierer ein für alle Mal einrichten
+# 3. Den Lasergravierer ein für alle Mal einrichten
 
 Diese Einstellungen nehmen Sie **nur einmal** pro Maschine vor. Danach rühren Sie sie nicht mehr an.
 
 ## 3.1 Die Maschine im Katalog wählen
 
 Klicken Sie in **Erste Schritte** auf **Katalog öffnen** (oder **Datei › Einstellungen… ›
-Gravierer-Einstellungen › Aus dem Katalog…**).
+Lasergravierer-Einstellungen › Aus dem Katalog…**).
 
 ![Der Maschinenkatalog: Marke, Modell und was der Hersteller veröffentlicht](images/02-catalogue-des-machines.png)
 
@@ -13,41 +13,41 @@ Gravierer-Einstellungen › Aus dem Katalog…**).
 2. Prüfen Sie die rechts angezeigte Arbeitsfläche.
 3. Klicken Sie auf **Profil erstellen**.
 
-Ihr Gravierer steht nicht in der Liste? Kein Problem: Klicken Sie in **Gravierer-Einstellungen** auf
+Ihr Lasergravierer steht nicht in der Liste? Kein Problem: Klicken Sie in **Lasergravierer-Einstellungen** auf
 **+ Neue Maschine** und geben Sie selbst die **Breite** und **Tiefe** der Arbeitsfläche (laut
 Herstellerunterlagen) sowie die **Spotgröße** ein.
 
-![Gravierer-Einstellungen: Profil, Maße der Arbeitsfläche, Spotgröße](images/03-parametres-du-graveur.png)
+![Lasergravierer-Einstellungen: Profil, Maße der Arbeitsfläche, Spotgröße](images/03-parametres-du-graveur.png)
 
 > **Die Spotgröße** ist der Durchmesser des Lichtpunkts des Lasers, wenn er richtig fokussiert ist
 > (bei einer Diode oft 0,08 bis 0,1 mm). Laser Studio Pro nutzt sie, um beim Gravieren die passende
 > Anzahl Linien pro Millimeter vorzuschlagen.
 
-## 3.2 Mit dem Gravierer verbinden
+## 3.2 Mit dem Lasergravierer verbinden
 
-1. **Schalten Sie den Gravierer ein** und schließen Sie ihn per **USB** an den Computer an.
+1. **Schalten Sie den Lasergravierer ein** und schließen Sie ihn per **USB** an den Computer an.
 2. Klicken Sie in **Erste Schritte** auf **Verbinden**. Der Schritt **Gravieren** öffnet sich, mit dem
-   Bereich **Graviergerät** unten im Fenster; dort können Sie auch den Port wählen und auf **Verbinden**
+   Bereich **Lasergravierer** unten im Fenster; dort können Sie auch den Port wählen und auf **Verbinden**
    klicken. Dieser Bereich erscheint nur unter **Gravieren**: **Strg+J** klappt ihn auf oder zu. Auf
    einem kleinen Bildschirm (Fenster weniger als 850 Pixel hoch, zum Beispiel ein Laptop mit 125 oder
    150 % Skalierung) bleibt er beim Öffnen von **Gravieren** zugeklappt, damit die Vorschau Platz hat;
    er klappt sich von selbst auf bei der Verbindung, während einer Gravur, bei einem Alarm oder wenn Sie
    auf das Statusabzeichen klicken.
-3. Wenn die Verbindung gelingt, erscheint der Zustand des Gravierers im Bereich: **Bereit**. Oben im
+3. Wenn die Verbindung gelingt, erscheint der Zustand des Lasergravierers im Bereich: **Bereit**. Oben im
    Fenster zeigt ein Abzeichen **Verbunden**, und daneben erscheint die rote Schaltfläche **Not-Halt**.
 
-![Gravierer verbunden: der Schritt Gravieren mit dem unteren Bereich (Verbindung, manuelle Bewegungen, Zustand „Bereit“)](images/05-graveur-connecte.png)
+![Lasergravierer verbunden: der Schritt Gravieren mit dem unteren Bereich (Verbindung, manuelle Bewegungen, Zustand „Bereit“)](images/05-graveur-connecte.png)
 
 **Der Port erscheint nicht?**
 
-- Unter **Windows** fehlt vielleicht der USB-Treiber für die Platine des Gravierers (oft ein Treiber
+- Unter **Windows** fehlt vielleicht der USB-Treiber für die Platine des Lasergravierers (oft ein Treiber
   „CH340“ oder „CP210x“, vom Hersteller geliefert). Die Schaltfläche **Port nicht gefunden?** (neben der
   Portliste) erklärt, was zu installieren ist.
 - Unter **Linux** muss Ihr Benutzer zur Gruppe `dialout` gehören: `sudo usermod -aG dialout $USER`,
   dann ab- und wieder anmelden.
 - Probieren Sie ein anderes USB-Kabel: Manche Kabel laden nur und übertragen keine Daten.
 
-Bei der Verbindung liest Laser Studio Pro die Konfiguration des Gravierers und warnt Sie, wenn eine
+Bei der Verbindung liest Laser Studio Pro die Konfiguration des Lasergravierers und warnt Sie, wenn eine
 wichtige Einstellung ein Problem ist (Lasermodus deaktiviert, keine Referenzfahrt…).
 
 ## 3.3 Referenzfahrt (oder ohne auskommen)
@@ -56,22 +56,22 @@ Die **Referenzfahrt** (Homing) schickt den Kopf gegen seine Anschläge (die „E
 seine genaue Position kennt. Das garantiert, dass ein Werkstück, das in die Ecke der Arbeitsfläche
 gelegt wird, auch in der Ecke der Arbeitsfläche graviert wird.
 
-- Ihr Gravierer hat Endschalter: Klicken Sie auf **Referenzfahrt** (in Erste Schritte, auf das
-  Haus-Symbol im Bereich Graviergerät oder auf **Referenzfahrt** im Block **Start** des Schritts
+- Ihr Lasergravierer hat Endschalter: Klicken Sie auf **Referenzfahrt** (in Erste Schritte, auf das
+  Haus-Symbol im Bereich Lasergravierer oder auf **Referenzfahrt** im Block **Start** des Schritts
   **Gravieren**). Der Kopf fährt zu seinem Ursprung und hält an. Machen Sie das **bei jedem
   Einschalten**.
-- Ihr Gravierer **hat keine Endschalter**: Das Programm erkennt das bei der Verbindung und sagt es
+- Ihr Lasergravierer **hat keine Endschalter**: Das Programm erkennt das bei der Verbindung und sagt es
   Ihnen. Es sendet dann nie den Befehl für die Referenzfahrt. Schieben Sie den Kopf einfach von Hand in
-  die vordere linke Ecke, bevor Sie den Gravierer einschalten: Das wird der Ursprung.
+  die vordere linke Ecke, bevor Sie den Lasergravierer einschalten: Das wird der Ursprung.
 
 ## 3.4 Die GRBL-Konfiguration
 
-Ihr Gravierer läuft mit **GRBL**, einem kleinen Programm, das die Bewegungsbefehle empfängt. Seine
+Ihr Lasergravierer läuft mit **GRBL**, einem kleinen Programm, das die Bewegungsbefehle empfängt. Seine
 Einstellungen finden Sie unter **Datei › Einstellungen… › GRBL-Konfiguration**.
 
 ![GRBL-Konfiguration: Laserbefehl, maximale Leistung, Overscan, Start- und End-G-Code](images/04-configuration-grbl.png)
 
-Klicken Sie zu Beginn bei verbundenem Gravierer auf **Von Maschine lesen** (Rahmen **Vollständige
+Klicken Sie zu Beginn bei verbundenem Lasergravierer auf **Von Maschine lesen** (Rahmen **Vollständige
 GRBL-Einstellungen ($$)**): Das Programm holt die echten Einstellungen der Maschine. Prüfen Sie dann,
 dass **Maximaler S-Wert ($30)** der gelesenen Einstellung `$30` entspricht (oft 1000): Er dient zur
 Berechnung der Leistung in Prozent.
@@ -86,7 +86,7 @@ Lassen Sie die übrigen Einstellungen auf ihren Standardwerten, solange alles fu
 ## 3.5 Fokussieren
 
 Der Laser muss in der **richtigen Höhe** über dem Material stehen: Das ergibt einen feinen Punkt und eine
-scharfe Gravur. Jeder Gravierer hat seine eigene Methode (mitgelieferter Abstandshalter, Drehknopf, im
+scharfe Gravur. Jeder Lasergravierer hat seine eigene Methode (mitgelieferter Abstandshalter, Drehknopf, im
 Handbuch angegebener Abstand): Folgen Sie der des Herstellers, und **wiederholen Sie es jedes Mal, wenn
 sich die Materialstärke ändert**. Eine unscharfe oder breite Gravur kommt fast immer von einer
 vergessenen Fokussierung.

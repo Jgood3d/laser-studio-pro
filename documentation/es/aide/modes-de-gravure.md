@@ -44,8 +44,8 @@ Puede, por ejemplo, grabar en M4 y cortar en M3 en el mismo trabajo.
 
 ### Escala de grises
 
-El tramado imita los matices con puntos de todo o nada. El algoritmo **Niveaux de Gris** (escala de grises,
-en los ajustes de una imagen del lienzo; su nombre aparece tal cual en el programa) funciona de otra manera:
+El tramado imita los matices con puntos de todo o nada. El algoritmo **Escala de grises** (en los ajustes
+de una imagen del lienzo) funciona de otra manera:
 cada punto se graba con una **potencia proporcional a su gris**. El resultado es más suave, pero depende
 mucho del material: haga una prueba. Se recomienda el modo M4.
 

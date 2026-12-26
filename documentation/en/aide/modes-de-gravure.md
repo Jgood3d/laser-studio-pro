@@ -42,8 +42,8 @@ You can for example engrave in M4 and cut in M3 in the same job.
 
 ### Grayscale
 
-Dithering imitates shades with all-or-nothing dots. The **Niveaux de Gris** (grayscale) algorithm (in
-the settings of a canvas image) works differently: each dot is engraved with a **power proportional to
+Dithering imitates shades with all-or-nothing dots. The **Grayscale** algorithm (in the
+settings of a canvas image) works differently: each dot is engraved with a **power proportional to
 its gray**. The result is softer, but depends a lot on the material: make a test. M4 mode is
 recommended.
 

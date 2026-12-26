@@ -16,7 +16,7 @@ verletzen. Diese Regeln sind keine Formalität: Jede verhindert einen echten Unf
 - **Halten Sie einen Feuerlöscher bereit** (CO₂ oder Pulver) und lassen Sie nichts Brennbares in der
   Nähe der Maschine.
 - **Kennen Sie den Not-Halt**: die Taste **F9** oder die rote Schaltfläche **Not-Halt** oben im
-  Fenster, sobald ein Gravierer verbunden ist. Der Laser geht sofort aus, und alle laufenden Gravuren
+  Fenster, sobald ein Lasergravierer verbunden ist. Der Laser geht sofort aus, und alle laufenden Gravuren
   werden gestoppt.
 
 **Materialien, die Sie nie gravieren dürfen**

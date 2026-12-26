@@ -5,7 +5,7 @@ die Schaltflächen **Pause**, **Stoppen** und **Not-Halt**. Während einer Gravu
 im Fenster, links vom Not-Halt, eine Schaltfläche **Pause**, egal welche Seite angezeigt wird.
 
 Wenn eine Gravur ohne Fehler endet, zeigt ihr Reiter **Die Gravur wurde erfolgreich beendet.** Klicken
-Sie auf **OK**: Der Reiter schließt sich, und der Gravierer ist frei für die nächste Gravur.
+Sie auf **OK**: Der Reiter schließt sich, und der Lasergravierer ist frei für die nächste Gravur.
 
 | Ich möchte… | Ich mache… |
 |---|---|
@@ -13,10 +13,10 @@ Sie auf **OK**: Der Reiter schließt sich, und der Gravierer ist frei für die n
 | Sofort stoppen (Flamme, Fehler, falsche Position) | **F9** oder die rote Schaltfläche **Not-Halt** oben im Fenster: Sie stoppt alle Gravuren |
 | Einen unterbrochenen Auftrag fortsetzen (Not-Halt, Stromausfall, Fehler) | Im Reiter der Gravur **Von Gravieren aus fortsetzen**, dann dem Block **Start** bis **Auftrag fortsetzen** folgen (oder **F8**) |
 
-**Fortsetzen nach einem Stopp.** Nach einem Not-Halt geht der Gravierer in den **Alarm**: Aus
+**Fortsetzen nach einem Stopp.** Nach einem Not-Halt geht der Lasergravierer in den **Alarm**: Aus
 Sicherheitsgründen kennt er seine Position nicht mehr. Klicken Sie im Reiter der gestoppten Gravur auf
 **Von Gravieren aus fortsetzen**: Der Reiter schließt sich und der Schritt **Gravieren** öffnet sich. Der
-Block **Start** führt Sie der Reihe nach: **Entsperren**, **Referenzfahrt** (wenn Ihr Gravierer
+Block **Start** führt Sie der Reihe nach: **Entsperren**, **Referenzfahrt** (wenn Ihr Lasergravierer
 Endschalter hat), dann **Auftrag fortsetzen**. Der Kopf kehrt bei ausgeschaltetem Laser genau an die
 Stelle zurück, an der er angehalten hat, und der Auftrag geht weiter, ohne etwas doppelt zu gravieren.
 Verschieben Sie das Werkstück in der Zwischenzeit nicht.
@@ -28,5 +28,5 @@ Ebene…)? Die große Schaltfläche startet dann eine **neue Gravur** von vorn, 
 **Auftrag fortsetzen** wird direkt darunter weiter angeboten: Es setzt am Haltepunkt fort, mit den
 vorherigen Einstellungen.
 
-Mehrere Gravuren gleichzeitig (mehrere Gravierer)? Ihre Reiter sind hinter einer einzigen Schaltfläche
+Mehrere Gravuren gleichzeitig (mehrere Lasergravierer)? Ihre Reiter sind hinter einer einzigen Schaltfläche
 **Gravuren (N)** zusammengefasst: Ihr Menü zeigt den Fortschritt jeder Gravur und öffnet ihren Reiter.
