@@ -30,19 +30,46 @@ to click from the computer) and the ko-fi page.
 
 ## Contents
 
-- [How to engrave an image](graver-une-image.md)
-- [How to engrave or cut with a vector image](graver-decouper-vectoriel.md)
+**Getting started**
+
+- [Interface tour](../interface.md): what you see on the screen
+- [Getting started](../guide/index.md): safety, first start, setting up the engraver, first projects step
+  by step
+- [Glossary](../glossaire.md): the words of the laser and of the software
+
+**Preparing a job**
+
+- [How to engrave an image](graver-une-image.md): photo, drawing
+- [How to engrave or cut with a vector image](graver-decouper-vectoriel.md): the vector editor and all
+  its commands
 - [Vector images](images-vectorielles.md): what is a vector?
+- [The tools](outils.md): library, generators, series, nesting…
+
+**Setting up and engraving**
+
 - [Understanding layers and materials](calques-et-materiaux.md)
-- [Understanding the engraving modes](modes-de-gravure.md): constant or variable power, overscan
-- [The tools](outils.md): library, generators, nesting…
+- [Understanding the different engraving modes](modes-de-gravure.md): constant or variable power, overscan
+- [The Configure step](../reference/configurer.md), [The Engrave step](../reference/graver.md) and
+  [Settings](../reference/parametres.md)
+- [The camera](camera.md), [Macros](macros.md) and [Engravers in parallel](graveuses-en-parallele.md)
+
+**When something goes wrong**
+
+- [Diagnostic log](journal-de-diagnostic.md), [GRBL errors and alarms](../materiel/erreurs-grbl.md) and
+  [Frequently asked questions](../faq.md)
 
 ## First steps
 
-1. **Import an image** in the *Prepare* tab.
-2. **Adjust** the size, the contrast and the dithering mode.
-3. **Generate the G-code**, then check it in the *Engrave* tab.
-4. **Connect the engraver** and start the job.
+1. **Connect the engraver**: plug in the USB cable, switch the engraver on, then click **Connect** in
+   the *Engrave* step; then do the **Home** (homing, the return of the head to its starting point) if
+   your machine has limit switches.
+2. **Put your work on the bed**, in the *Prepare* step: import a photo, an SVG or DXF drawing, start from
+   a design, or draw directly.
+3. **Tell the laser what to do**: each element is on a layer (engraving, marking, cutting), whose speed
+   and power the *Configure* step sets according to your material.
+4. **Check the preview** in the *Engrave* step: the G-code (the instructions sent to the engraver) is
+   computed automatically.
+5. **Frame** (**F6**) to see where the laser will go, then **start** the job, and stay close by.
 
 If the USB cable is unplugged, the badge changes to "Engraver disconnected": plug it back in, reconnect
 and home again. If the engraver is switched off while the cable stays plugged in, it shows "Not

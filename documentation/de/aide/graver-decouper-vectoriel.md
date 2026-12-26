@@ -6,6 +6,45 @@ Text, mehrere Gegenstände auf derselben Platte…
 
 Wenn der Begriff Vektor für Sie neu ist, beginnen Sie mit der Seite [Vektorbilder](images-vectorielles.md).
 
+## Wo anfangen
+
+Neu hier? Hier ist der kürzeste Weg von der Idee zum Werkstück:
+
+1. **Bringen Sie eine Zeichnung auf die Arbeitsfläche**: Importieren Sie eine
+   Datei (siehe [Eine Zeichnung importieren](#eine-zeichnung-importieren)),
+   beginnen Sie mit einer Vorlage der [Bibliothek](outil-bibliotheque.md) oder
+   einem [Generator](outils.md), oder zeichnen Sie mit den Werkzeugen der
+   linken Leiste (siehe [Hinzufügen und zeichnen](#hinzufügen-und-zeichnen)).
+2. **Sagen Sie dem Laser, was er mit jedem Element tun soll**, indem Sie ihm
+   eine Ebene geben: Gravur, Markierung oder Schnitt (siehe
+   [Eine Ebene zuweisen](#eine-ebene-zuweisen)).
+3. **Prüfen Sie** mit der [Laseransicht](#laseransicht): Die
+   Schneidreihenfolge und die Probleme (Objekt außerhalb der Arbeitsfläche,
+   offener Pfad…) erscheinen auf der Zeichnung.
+4. Gehen Sie zum Schritt **Konfigurieren**, um Geschwindigkeit und Leistung
+   jeder Ebene einzustellen (siehe
+   [Ebenen und Materialien](calques-et-materiaux.md)), dann zum Schritt
+   **Gravieren**.
+
+Einige Wörter kommen auf dieser Seite oft vor (die anderen stehen im
+[Glossar](../glossaire.md)):
+
+- **Objekt**: alles, was auf der Arbeitsfläche liegt (Form, Text, importierter
+  Pfad, Bild, Gruppe);
+- **Form**: ein Rechteck, ein Kreis, ein Polygon…, das seine Einstellungen
+  (Größe, Anzahl der Seiten, Eckenradius) behält, solange Sie seine Knoten
+  nicht anfassen;
+- **Pfad**: ein Umriss aus **Knoten** (den Punkten), die durch gerade oder
+  gebogene **Segmente** verbunden sind. Die Kurven sind **Bézierkurven**:
+  Jeder Knoten hat zwei **Griffe**, die die Krümmung einstellen;
+- **geschlossener Umriss**: ein Pfad, dessen Ende seinen Anfang erreicht. Nur
+  ein geschlossener Umriss kann gefüllt graviert werden.
+
+Sie kennen schon ein Vektorzeichenprogramm? Die Tastenkürzel sind denen von
+Inkscape ähnlich, die der Knoten folgen Blender. Alle Befehle, mit ihrem Ort
+und ihrem Tastenkürzel, stehen in der [Befehlsreferenz](#befehlsreferenz) am
+Ende der Seite.
+
 ## Das Prinzip: eine Ebene pro Element
 
 Jedes Element der Zeichnung liegt auf einer **Ebene**, und die Ebene entscheidet, was der Laser macht:
@@ -126,6 +165,8 @@ einer Gruppe auf allen ihren Objekten).
 Die Ebene einer Gruppe zu ändern (Liste **Ebene** der Eigenschaften oder Rechtsklick › **Ebene zuweisen**),
 ändert sie für alle Objekte der Gruppe.
 
+## Gruppieren und kombinieren (boolesche Operationen)
+
 Die Schaltflächen unter der Liste:
 
 - **Nach oben** / **Nach unten**: ändert den Platz des Objekts im Stapel.
@@ -188,6 +229,8 @@ Objekte bearbeitbar bleiben.
 
 ## Die Werkzeuge des Editors
 
+### Rechtsklick, Bearbeitungsleiste und Suche
+
 **Der Rechtsklick auf eine Auswahl bleibt kurz**: Ausschneiden, Kopieren, Einfügen, Duplizieren, **Ebene**,
 **Reihenfolge**, eine Zeile, die zur Auswahl passt (**Knoten bearbeiten** bei einer Form, **Gruppieren** bei
 mehreren Objekten, **Gruppierung aufheben** bei einer Gruppe, **Bild zuschneiden** bei einem Bild, **Skizze
@@ -197,7 +240,9 @@ Sperren, Auswählen…) stehen in der Bearbeitungsleiste oben über der Arbeitsf
 bietet der Rechtsklick an, eine Form oder eine Hilfslinie hinzuzufügen, auszuwählen, die Zoomstufen und
 **Alles löschen**.
 
-**Dieselben Tasten für jedes Werkzeug.** Unter der Arbeitsfläche sagt eine Zeile, was das Werkzeug erwartet
+### Dieselben Tasten für jedes Werkzeug
+
+Unter der Arbeitsfläche sagt eine Zeile, was das Werkzeug erwartet
 und welche Tasten gerade nützlich sind.
 
 - **Esc** bricht das Begonnene ab (das Werkzeug bleibt gewählt); ein zweites Esc kehrt zur Auswahl zurück;
@@ -214,7 +259,9 @@ und welche Tasten gerade nützlich sind.
   Ellipse, **L** Linienzug, **B** Kurve, **M** Messen, **K** Ändern, **S** Schere, **T** Text. Der Tooltip
   jeder Schaltfläche erinnert daran.
 
-**Ausschneiden, kopieren, gruppieren mit der Tastatur.** Für die gewählten Objekte:
+### Ausschneiden, kopieren, gruppieren mit der Tastatur
+
+Für die gewählten Objekte:
 
 | Taste | Wirkung |
 | --- | --- |
@@ -230,6 +277,8 @@ Diese Tasten funktionieren auch, wenn Sie gerade in die Objektliste geklickt hab
 **Strg+X** die gewählten Knoten auf; es schneidet nur ganze Objekte aus. In der Liste entfernt **Entf** bei
 einem Objekt einer Gruppe nur dieses Objekt; auf der Arbeitsfläche löscht es die Gruppe.
 
+### Umschalt, Alt und Strg während einer Geste
+
 **Umschalt, Alt und Strg** bedeuten überall dasselbe und werden während der Geste gelesen: Drücken oder
 Loslassen ändert die Vorschau.
 
@@ -244,7 +293,9 @@ Loslassen ändert die Vorschau.
 | Pfeiltasten | 10 mm | 0,1 mm | — |
 | Mausrad | waagerechtes Scrollen | — | — |
 
-**Fangen.** Beim Zeichnen oder Messen rastet der Cursor an den Punkten der Objekte ein, jeder mit seinem
+### Fangen
+
+Beim Zeichnen oder Messen rastet der Cursor an den Punkten der Objekte ein, jeder mit seinem
 Symbol und Namen daneben: Ende oder Ecke (Quadrat), Mitte einer Seite oder eines Bogens (Dreieck), Mittelpunkt
 (Kreis), Quadrant eines Kreises oder einer Ellipse (Raute), Schnittpunkt zweier Umrisse (Kreuz). Sonst richtet
 er sich an der Senkrechten oder Waagerechten eines dieser Punkte aus (rosa gepunktete Linie), dann an einer
@@ -259,7 +310,9 @@ angezogen wird) und die Form des **magnetischen Rasters**: quadratisch, **isomet
 perspektivisch zu zeichnen) oder **polar** (Kreise und Strahlen alle 15° um die Mitte der Arbeitsfläche). Die
 Knoten des isometrischen und des polaren Rasters erscheinen schwach, wenn das magnetische Raster angehakt ist.
 
-**Lineale und Hilfslinien.** Lineale in mm umrahmen die Arbeitsfläche, mit der Cursorposition rot markiert.
+### Lineale und Hilfslinien
+
+Lineale in mm umrahmen die Arbeitsfläche, mit der Cursorposition rot markiert.
 Ziehen vom oberen Lineal setzt eine waagerechte Hilfslinie, vom linken eine senkrechte; eine Hilfslinie wird
 mit der Maus verschoben und verschwindet, wenn sie außerhalb der Arbeitsfläche losgelassen wird. Ein
 **Doppelklick** auf eine Hilfslinie erlaubt, ihre Position und ihren Winkel einzutippen; Rechtsklick >
@@ -268,7 +321,9 @@ mit der Maus verschoben und verschwindet, wenn sie außerhalb der Arbeitsfläche
 gespeichert und nie graviert. Unter Linux verschiebt Alt + Ziehen manchmal das ganze Fenster: Die
 Arbeitsumgebung (KDE, GNOME) behält diese Geste für sich; sie lässt sich in ihren Einstellungen ändern.
 
-**Transformationsrahmen.** Die Auswahl ist von einem blauen Rahmen mit acht quadratischen Griffen und einem
+### Transformationsrahmen
+
+Die Auswahl ist von einem blauen Rahmen mit acht quadratischen Griffen und einem
 Kreis darüber umgeben:
 
 - eine **Ecke** ändert Breite und Höhe zusammen (**Umschalt**: unter Beibehaltung der Proportionen), eine
@@ -287,7 +342,9 @@ Kreis darüber umgeben:
 Drehung und Scherung per Zahlenwert. Mit **Kopien** erhält jede Kopie die Transformation der vorherigen:
 eine Reihe immer kleinerer Teile, eine Spirale gedrehter Kopien.
 
-**Nach einer Messung skalieren.** Ein im falschen Maßstab importierter Plan: Messen Sie ein bekanntes Maß mit
+### Nach einer Messung skalieren
+
+Ein im falschen Maßstab importierter Plan: Messen Sie ein bekanntes Maß mit
 dem Werkzeug **Messen**, wählen Sie die Zeichnung aus, dann **Mehr › Transformieren** › *Nach Messung
 skalieren…* und tippen Sie die echte Länge ein.
 
@@ -295,7 +352,9 @@ Mit der Tastatur: **Umschalt+H** Spiegelung links-rechts, **Umschalt+V** Spiegel
 Mitte der Auswahl), **Umschalt+R** Vierteldrehung, **[** und **]** drehen um 15° (auch in **Mehr ›
 Transformieren**).
 
-**Vorschau und eingetippte Maße.** Beim Zeichnen erscheint die endgültige Form gestrichelt, in der Farbe der
+### Vorschau und eingetippte Maße
+
+Beim Zeichnen erscheint die endgültige Form gestrichelt, in der Farbe der
 Ebene gefüllt, und wird **rot**, wenn sie über die Arbeitsfläche hinausragt. Neben dem Cursor folgen ihre
 Maße der Maus. Tippen Sie einfach eine Zahl, um das Maß in Klammern festzulegen: Die Maus bestimmt dann nur
 noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab** zurück zum vorherigen,
@@ -310,7 +369,7 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
 - Einheiten werden nach der Zahl getippt (standardmäßig **mm**, **cm**, **m**, **in**, **°**), ein Komma gilt
   als Dezimaltrennzeichen, und Rechnungen sind erlaubt: „2,5cm“, „1in+3“, „120/4“.
 
-**Hinzufügen und zeichnen**
+## Hinzufügen und zeichnen
 
 - **+ Text** (oder **T**): Klicken Sie auf die Arbeitsfläche, wo Sie schreiben möchten, und tippen Sie
   direkt; **Enter**, **Esc** oder ein Klick an eine andere Stelle beendet (**Umschalt + Enter**: neue Zeile).
@@ -320,9 +379,6 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
   `{date}` (12/12/2026), `{heure}` (Uhrzeit), `{annee}` (Jahr) und `{n}`, die Nummer des Exemplars bei **In
   Serie duplizieren** (`{n:03}` schreibt sie dreistellig: 001, 002…). „Los {n} — {date}“ aktualisiert sich
   von selbst.
-- **Schablonenstege** (**Mehr › Pfad**, bei Text oder einer Form): Bei einer Schablone würde das Innere
-  geschlossener Buchstaben (O, A, B, D…) beim Schneiden herausfallen; ein Materialsteg in der gewählten
-  Breite verbindet es mit dem Rest. Der Text wird zu einem Pfad.
 - Die Werkzeugleiste links neben der Arbeitsfläche beginnt mit den Werkzeugen, die auf die Zeichnung wirken:
   **Auswahl**, **Knoten** und **Skizze**; nach einer Trennlinie kommen die, die hinzufügen: **Text**, dann die
   Formen.
@@ -365,8 +421,6 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
   bis M8, im Durchgangsdurchmesser). Bei einer Auswahl bietet **Mehr › Pfad** außerdem **Konzentrische
   Kreise…** (um einen Kreis: Anzahl und Abstand, negativ nach innen) und **Kerben hinzufügen…** bei einem
   Rechteck (ineinandergreifende Zinnen: Breite der Zinnen, Tiefe gleich der Materialstärke).
-- **Form schließen** (**Mehr**, bei einer offenen Linie oder Kurve): verbindet den letzten Punkt mit dem
-  ersten, mit einer Geraden bei einem Linienzug, mit einer Kurve bei einer Kurve.
 - **Messen**: einen Abstand auf der Arbeitsfläche messen.
 - **Ändern** (**K**, unter Messen) bearbeitet Pfade mit einem Klick, wie das Menü Ändern von Fusion. Beim
   Überfahren erscheint rot, was sich ändern wird; das Werkzeug bleibt aktiv, und jeder Klick lässt sich mit
@@ -386,28 +440,10 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
   - **Bereich füllen**: Ein Klick in eine Fläche, die von mehreren sich kreuzenden Linien umschlossen ist
     (auch getrennte Objekte), erzeugt die Form dieser Fläche auf der Ebene der gezeichneten Formen.
   Eine bearbeitete Form wird zu einem Pfad.
-- **Einen ganzen Pfad bearbeiten** (**Mehr › Pfad**):
-  - **Vereinfachen** (**Strg + L**, wiederholbar): weniger Knoten, auf ein Zehntel Millimeter genau; nützlich
-    nach einer Vektorisierung oder einem Import;
-  - **Glätten**: Ein eckiger Pfad wird zu einer weichen Kurve durch dieselben Knoten;
-  - **Richtung umkehren**: Der Laser folgt dem Umriss in der anderen Richtung;
-  - **Lücken schließen…**: verbindet Enden, die sich fast berühren (ein Linie für Linie importiertes DXF wird
-    zu einem geschlossenen Umriss, der gefüllt graviert werden kann);
-  - **Kontur der Linie…**: Eine Linie wird zur Fläche ihrer Breite, zum Gravieren oder Schneiden.
-- **Startpunkt** (Leiste der Knoten): Der gewählte Knoten wird zu dem Punkt, an dem der Laser in den Umriss
-  eintritt.
-- **Kontur versetzen…** fragt auch nach einer Anzahl Kopien: 3 Kopien mit 2 mm ergeben Umrisse bei 2, 4 und
-  6 mm. Die Ecken des vergrößerten Umrisses sind abgerundet, egal welche Form (auch ein Rechteck), sich
-  berührende Formen ergeben einen einzigen Umriss und Löcher werden kleiner. Bei Text umgibt der vergrößerte
-  Umriss alle Buchstaben, mit gefüllten Löchern, wie der Sockel eines Schlüsselanhängers.
-- **Strg + )** vergrößert die Kontur des gewählten Objekts um 1 mm, **Strg + (** verkleinert sie (auch unter
-  **Mehr › Pfad**): Der erste Druck erzeugt die Kontur unter dem Objekt, die nächsten vergrößern oder
-  verkleinern dieselbe Kontur, ob das Objekt oder seine Kontur gewählt ist. Zurück bei 0 mm verschwindet die
-  Kontur. Schnell aufeinanderfolgende Drücke werden mit einem einzigen **Strg+Z** rückgängig gemacht.
-- **In Pfad umwandeln** (Bearbeitungsleiste, wenn Text gewählt ist; bei einer Form auch unter **Mehr ›
-  Pfad**): Der Text wird zu einem gewöhnlichen Pfad mit bearbeitbaren Knoten, an derselben Stelle, mit
-  derselben Größe, Drehung und Ebene; die Löcher der Buchstaben bleiben Löcher. Er lässt sich nicht mehr neu
-  tippen.
+- **Schere** (**S**): Ein Klick teilt einen Pfad am angeklickten Punkt, ohne
+  dass ein Schnittpunkt nötig ist. Das Stück zwischen zwei Schnitten ist
+  ausgewählt: **Entf** entfernt es. **Umschalt + Klick** entfernt das Segment
+  bis zum nächsten Knoten oder Schnittpunkt. **Esc** kehrt zur Auswahl zurück.
 - **Bibliothek** (Menü *Werkzeuge*) und **Generatoren** (am Anfang der Bearbeitungsleiste oben über der
   Arbeitsfläche: Box, Puzzle, Weihnachtskugel, Schlüsselanhänger, Untersetzer, Girlande): siehe
   [Die Werkzeuge](outils.md).
@@ -427,7 +463,58 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
   Sie können eine Datei auch an eine beliebige Stelle des Fensters ziehen. Um ein Foto zu vektorisieren,
   verwenden Sie **Bild vektorisieren** oben oder importieren Sie das Bild.
 
-**Bearbeiten**
+## Einen Pfad bearbeiten
+
+Diese Befehle ändern einen ganzen Pfad, ohne über seine Knoten zu gehen. Sie
+stehen im Menü **Mehr › Pfad** der Bearbeitungsleiste, das nur die zur
+Auswahl passenden zeigt, und in der Suche **F3**.
+
+- **Vereinfachen** (**Strg + L**, wiederholbar): weniger Knoten, auf ein
+  Zehntel Millimeter genau; nützlich nach einer Vektorisierung oder einem
+  Import.
+- **Glätten**: Ein eckiger Pfad wird zu einer weichen Kurve durch dieselben
+  Knoten.
+- **Richtung umkehren**: Der Laser fährt den Umriss in die andere Richtung.
+- **Lücken schließen…**: verbindet fast zusammenstoßende Enden (ein Linie für
+  Linie importiertes DXF wird zu einem geschlossenen Umriss, der gefüllt
+  graviert werden kann).
+- **Form schließen** (**Mehr**, bei einer offenen Linie oder Kurve):
+  verbindet den letzten Punkt mit dem ersten, mit einer Geraden bei einem
+  Linienzug, mit einer Kurve bei einer Kurve.
+- **Kontur der Linie…**: Eine Linie wird zur Fläche ihrer Breite, zum
+  Gravieren oder Schneiden.
+- **Kontur versetzen…** (auch im Menü **Pfade und Text**) fügt eine Kontur
+  im gewählten Abstand hinzu, nach außen oder innen, und fragt nach einer
+  Anzahl Kopien: 3 Kopien mit 2 mm ergeben Umrisse bei 2, 4 und 6 mm. Die
+  Ecken der vergrößerten Kontur sind abgerundet, welche Form es auch ist
+  (auch ein Rechteck), sich berührende Formen ergeben eine einzige Kontur
+  und Löcher werden kleiner. Bei Text umschließt die vergrößerte Kontur alle
+  Buchstaben, mit gefüllten Löchern, wie der Sockel eines
+  Schlüsselanhängers. Zum Versetzen mit der Maus siehe den Modus
+  **Versetzen** des Werkzeugs **Ändern** (**K**).
+- **Kontur vergrößern** (**Strg + )**) und **Kontur verkleinern**
+  (**Strg + (**): Der erste Druck erzeugt eine Kontur 1 mm um das gewählte
+  Objekt, die folgenden vergrößern oder verkleinern dieselbe Kontur um
+  1 mm, ob das Objekt oder seine Kontur gewählt ist. Zurück bei 0 mm
+  verschwindet die Kontur. Schnell aufeinanderfolgende Drücke werden mit
+  einem einzigen **Strg+Z** rückgängig gemacht.
+- **Schablonenstege…** (bei Text oder einer Form): Bei einer Schablone würde
+  das Innere geschlossener Buchstaben (O, A, B, D…) beim Schneiden
+  herausfallen; ein Materialsteg der gewählten Breite verbindet es mit dem
+  Rest. Der Text wird zu einem Pfad.
+- **In Pfad umwandeln** (Bearbeitungsleiste, wenn Text gewählt ist; bei
+  einer Form auch unter **Mehr › Pfad**): Der Text wird zu einem
+  gewöhnlichen Pfad mit bearbeitbaren Knoten, an derselben Stelle, mit
+  derselben Größe, Drehung und Ebene; die Löcher der Buchstaben bleiben
+  Löcher. Er lässt sich nicht mehr neu eintippen.
+
+**Überlappende Teile verschweißen**, **Konzentrische Kreise…**, **Kerben
+hinzufügen…** und **Parametrisch machen (Skizze)** stehen im selben Menü:
+siehe [Gruppieren und kombinieren](#gruppieren-und-kombinieren-boolesche-operationen),
+[Hinzufügen und zeichnen](#hinzufügen-und-zeichnen) und
+[Die parametrische Skizze](#die-parametrische-skizze).
+
+## Bearbeiten
 
 - Ein Objekt mit **gefüllter Gravur** hat ein graues Inneres und wird mit einem Klick irgendwo darin
   ausgewählt. Ein Objekt mit **Schneiden**, **Markierung** oder **Perforation** wird mit einem Klick auf seine
@@ -461,83 +548,145 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
   ohne Umschalt, oder die 4 des Ziffernblocks), neben den Schaltflächen **−** und **+**: Der Zoom passt sich
   an, um alle Teile der Szene mit einem kleinen Rand zu zeigen, auch wenn ein Objekt gewählt ist; auf einer
   leeren Arbeitsfläche die ganze Arbeitsfläche.
-- **Knoten bearbeiten**, um die Punkte eines Pfades zu verschieben, oder **In Segmente zerlegen**, um ihn in
-  Stücke zu schneiden: das Menü **Pfade und Text** der Bearbeitungsleiste (mit Text auf einem Pfad und
-  Medaillentext). Kürzer: Ein **Doppelklick auf einen Pfad** oder **Enter** beim ausgewählten Objekt wechselt
-  zur Knotenbearbeitung; **Enter** oder **Esc** zum Beenden; ein anderes Objekt zu wählen (Klick auf die
-  Arbeitsfläche, Objektliste, **Tab**) beendet ebenfalls und behält die Änderungen. Die Schaltfläche
-  **Knoten** unter dem Pfeil **Auswahl** der Werkzeugleiste macht dasselbe (ohne Auswahl, dann ein Klick auf
-  einen Pfad); der Pfeil kehrt zur Auswahl zurück. Eine Form wird erst zum Pfad, wenn Sie ihre Knoten ändern:
-  Beenden ohne Änderung lässt sie, wie sie war. Der Pfad behält seinen Namen, seine Ebene und seinen Platz im
-  Stapel, und **Strg+Z** gibt die Form zurück. In einer Gruppe klicken Sie auf das zu bearbeitende Objekt (um
-  eine kombinierte Gruppe zu einem einzigen Pfad zu verschmelzen: **Mehr** › **Zu Pfad abflachen**); Text
-  öffnet sich so nur mit Rechtsklick › **Knoten bearbeiten**. Sind seine Knoten geändert, lässt er sich nicht
-  mehr neu tippen: Die Hilfezeile unter der Zeichnung warnt Sie. Ein Doppelklick auf Text öffnet sein Fenster
-  Text; eine Form wird in den Eigenschaften unter der Objektliste eingestellt; die Eigenschaften eines
-  importierten Pfades bleiben unter **Bearbeiten**.
-  Bei der Knotenbearbeitung zeigt eine Kurve ihre echten Knoten (vier bei einer Ellipse): Wird sie an einem
-  Knoten gezogen, bleibt die Kurve erhalten, und ein Doppelklick darauf fügt einen Knoten hinzu, ohne sie zu
-  verformen. Ein Klick auf einen Knoten wählt ihn (er wird blau) und zeigt seine **Kurvengriffe**: Ziehen an
-  ihnen ändert die Kurve. **Umschalt + Klick** fügt einen Knoten zur Auswahl hinzu oder entfernt ihn, ein im
-  leeren Raum gezogener Rahmen wählt die enthaltenen Knoten und **Strg + A** wählt alle; Ziehen an einem von
-  ihnen verschiebt sie zusammen. **Entf** entfernt die gewählten Knoten und erhält die Form so gut wie
-  möglich. Ein Klick auf ein **Segment** (die Linie zwischen zwei Knoten) wählt es mit seinen beiden Knoten:
-  Es wird blau verdickt, Ziehen verschiebt es, und **Entf** (oder Rechtsklick › Segment löschen) entfernt es:
-  Ein geschlossener Umriss öffnet sich an dieser Stelle, ein offener Pfad wird dort zweigeteilt. **Umschalt +
-  Klick** wählt mehrere Segmente.
-  Der **Rechtsklick** auf ein Segment bietet außerdem **Auflösen** (seine beiden Knoten werden entfernt, der
-  Umriss bleibt geschlossen und die Kurve verläuft so gut wie möglich dort, wo sie waren) und **Teilen**:
-  Weiße Punkte zeigen die hinzuzufügenden Knoten in regelmäßigen Abständen; das **Mausrad** fügt welche hinzu
-  oder entfernt sie, **Enter** fügt sie hinzu (ohne die Form zu ändern), **Esc** bricht ab.
-  Die Felder **X** und **Y** der Eigenschaften zeigen dann die Position der gewählten Knoten auf der
-  Arbeitsfläche: Einen Wert dort einzutippen, setzt sie dorthin. Bei mehreren Knoten ist ein **roter** Wert
-  der des ersten, die anderen weichen ab; einen einzutippen, setzt sie alle darauf, was sie in einem Schritt
-  ausrichtet.
-  Ein gezogener Knoten **rastet ein** wie beim Zeichnen: an anderen Knoten, an Mitten, Mittelpunkten und
-  Schnittpunkten, dann an Hilfslinien und am magnetischen Raster; eine rosa gepunktete Linie zeigt, dass er
-  mit einem anderen Knoten ausgerichtet ist. Beim Ziehen hält **Umschalt** ihn auf der Waagerechten oder
-  Senkrechten seines Ausgangspunkts und **Strg** schaltet das Fangen aus; **Alt** beim Ziehen eines
-  Kurvengriffs verschiebt ihn allein (der Knoten wird spitz). Die **Pfeiltasten** verschieben die gewählten
-  Knoten um 1 mm (**Umschalt**: 10 mm, **Alt**: 0,1 mm), wie Objekte.
-  **Tasten wie in Blender** wirken auf die gewählten Knoten oder Segmente. Die Maus bestimmt die Geste, ohne
-  dass eine Taste gedrückt bleibt; ein Klick oder **Enter** bestätigt sie, ein Rechtsklick oder **Esc** bricht
-  sie ab:
 
-  | Taste | Wirkung |
-  | --- | --- |
-  | **G** | mit der Maus verschieben; dann **X** oder **Y**: nur auf einer Achse |
-  | **G**, dann **G** | entlang des Pfades gleiten, gerade oder gebogen |
-  | **S** | die Knoten ihrer Mitte annähern oder davon entfernen; **X** oder **Y**: nur auf einer Achse |
-  | **B** | eine Ecke zwischen zwei geraden Segmenten abschneiden; das **Mausrad** fügt Punkte hinzu, um sie abzurunden |
-  | **R** | um die Mitte der gewählten Knoten drehen; **Umschalt**: in 15°-Schritten |
-  | **O** | proportionale Bearbeitung: während **G**, **S** oder **R** folgen die benachbarten Knoten weich, bis zu dem mit dem **Mausrad** eingestellten Radius; erneut **O** beendet sie |
-  | **E** | einen offenen Pfad verlängern: Ein neuer Knoten geht vom gewählten Ende aus |
-  | **F** | zwei Enden mit einer Geraden verbinden; bei einem einzigen gewählten Knoten seinen Pfad schließen |
-  | **L** | den ganzen Pfad unter der Maus wählen |
-  | **P** | die gewählten Segmente in ein neues Objekt abtrennen |
-  | **Strg + R** | das Segment unter der Maus (oder die gewählten Segmente) teilen |
-  | **X** | löschen: Der Knoten verschwindet mit den Segmenten, die ihn berühren, der Pfad öffnet sich |
-  | **Strg + X** | auflösen: Der Knoten verschwindet, seine Nachbarn bleiben verbunden (wie **Entf** bei einem Knoten) |
-  | **M** | zwei benachbarte Knoten oder zwei Enden verschmelzen: in der Mitte, auf dem ersten oder auf dem zuletzt gewählten |
+## Knoten bearbeiten (Bézierkurven)
 
-  Ein während der Geste **eingetippter Wert** ersetzt die Maus: **G X 10**, dann **Enter** verschiebt um
-  10 mm nach rechts, **G Y -5** um 5 mm nach unten, **R 45** dreht um 45°, **S 2** verdoppelt den Abstand und
-  **S X 0** richtet die Knoten auf derselben Senkrechten aus.
+Ein Pfad besteht aus **Knoten**, die durch **Segmente** verbunden sind. Seine
+Knoten zu bearbeiten ändert seine Form Punkt für Punkt: eine Ecke
+verschieben, eine Kurve runden, Punkte hinzufügen oder entfernen.
 
-  Deshalb wählen die Buchstaben **R**, **P**, **E**, **L**, **B**, **M** und **S** während der
-  Knotenbearbeitung kein Werkzeug: Beenden Sie sie zuerst (**V** oder **Enter**).
+### Hinein und hinaus
 
-  Die Leiste, die oben über der Arbeitsfläche erscheint, ändert die gewählten Knoten, wie in Inkscape:
-  - **Spitzer Knoten**: Seine beiden Griffe bewegen sich getrennt (ein Winkel);
-  - **Glatter Knoten**: Seine Griffe bleiben ausgerichtet (die Kurve verläuft ohne Winkel); an einer Ecke
-    erscheinen Griffe und runden sie ab;
-  - **Symmetrischer Knoten**: ausgerichtet und gleich lang;
-  - **Automatisch glätten**: Griffe nach den benachbarten Knoten platziert und neu platziert, wenn diese sich
-    bewegen (ein von Hand gezogener Griff macht daraus einen glatten Knoten);
-  - **Segmente zu Linien** oder **Segmente zu Kurven**: die Segmente zwischen zwei gewählten Knoten, sonst
-    die, die den gewählten Knoten berühren.
+- **Hinein**: ein **Doppelklick auf einen Pfad** oder **Enter** beim
+  ausgewählten Objekt; oder die Schaltfläche **Knoten** (**N**) unter dem
+  Pfeil **Auswahl** der linken Leiste, dann ein Klick auf einen Pfad; oder
+  **Pfade und Text › Knoten bearbeiten** in der Bearbeitungsleiste. Text
+  öffnet sich so nur per Rechtsklick › **Knoten bearbeiten**: Ein
+  Doppelklick auf Text öffnet sein Textfenster.
+- **Hinaus**: **Enter** oder **Esc**, der Pfeil **Auswahl** (**V**) oder ein
+  anderes Objekt wählen (Klick auf die Arbeitsfläche, Objektliste, **Tab**):
+  Die Änderungen bleiben erhalten.
+- Eine Form wird erst zu einem Pfad, wenn Sie ihre Knoten ändern: Ohne
+  Änderung bleibt sie, wie sie war. Der Pfad behält seinen Namen, seine
+  Ebene und seinen Platz im Stapel, und **Strg+Z** gibt die Form zurück. Die
+  Einstellungen einer Form (Größe, Seiten, Ecken) ändern Sie besser in den
+  Eigenschaften unter der Objektliste.
+- Text mit geänderten Knoten lässt sich nicht mehr neu eintippen: Die
+  Hilfezeile unter der Zeichnung warnt Sie.
+- In einer Gruppe klicken Sie auf das zu bearbeitende Objekt. Um eine
+  kombinierte Gruppe zu einem einzigen Pfad zu verschmelzen: **Mehr › Zu Pfad
+  abflachen**.
+- **In Segmente zerlegen** (Menü **Pfade und Text**) schneidet einen Pfad in
+  getrennte Stücke, ohne über die Knoten zu gehen.
 
-**Laseransicht**
+### Knoten und Segmente wählen
+
+- Eine Kurve zeigt ihre echten Knoten (vier bei einer Ellipse): Sie an einem
+  Knoten zu ziehen behält die Kurve, und ein **Doppelklick** auf sie fügt
+  einen Knoten hinzu, ohne sie zu verformen.
+- Ein **Klick auf einen Knoten** wählt ihn (er wird blau) und zeigt seine
+  **Kurvengriffe**: Sie zu ziehen ändert die Kurve.
+- **Umschalt + Klick** fügt einen Knoten zur Wahl hinzu oder entfernt ihn,
+  ein im leeren Raum gezogener **Rahmen** wählt die Knoten darin,
+  **Strg + A** wählt alle und **L** den ganzen Pfad unter der Maus. Einen
+  davon zu ziehen verschiebt alle zusammen.
+- Ein **Klick auf ein Segment** (die Linie zwischen zwei Knoten) wählt es mit
+  seinen zwei Knoten: Es wird blau verdickt, und Ziehen verschiebt es.
+  **Umschalt + Klick** wählt mehrere Segmente.
+
+### Entfernen, teilen, verbinden
+
+Der Rechtsklick bietet die zur Wahl passenden Aktionen; jede hat auch ihre
+Taste:
+
+- **Entf** (oder **Strg + X**, „auflösen“) entfernt die gewählten Knoten und
+  behält die Form so gut wie möglich; **X** entfernt den Knoten mit den
+  Segmenten, die ihn berühren: Der Pfad öffnet sich.
+- **Entf** bei einem Segment (Rechtsklick › **Segment löschen**) entfernt
+  es: Ein geschlossener Umriss öffnet sich an dieser Stelle, ein offener
+  Pfad wird dort zweigeteilt.
+- **Segment auflösen** (**Strg + X**): Seine zwei Knoten werden entfernt, der
+  Umriss bleibt geschlossen und die Kurve verläuft so gut wie möglich dort,
+  wo sie waren.
+- **Segment teilen…** (**Strg + R**): Weiße Punkte zeigen die
+  hinzuzufügenden Knoten in regelmäßigen Abständen; das **Mausrad** fügt
+  welche hinzu oder entfernt sie, **Enter** fügt sie hinzu (ohne die Form zu
+  ändern), **Esc** bricht ab.
+- Zwei Knoten gewählt: **Die zwei Knoten verschmelzen** (**M**), in der
+  Mitte, auf dem zuerst oder dem zuletzt gewählten; **Die zwei Enden
+  verbinden** (**F**) verbindet sie mit einer Geraden (mit einem einzigen
+  gewählten Knoten schließt **F** seinen Pfad).
+- **Als neues Objekt ablösen** (**P**): Die gewählten Segmente werden zu
+  einem eigenen Objekt.
+
+### Millimetergenau platzieren und einrasten
+
+- Die Felder **X** und **Y** der Eigenschaften zeigen die Position der
+  gewählten Knoten auf der Arbeitsfläche: Einen Wert dort einzutippen, setzt
+  sie dorthin. Bei mehreren Knoten ist ein **roter** Wert der des ersten, die
+  anderen weichen ab; einen einzutippen setzt alle darauf und richtet sie so
+  auf einmal aus.
+- Ein gezogener Knoten **rastet ein** wie beim Zeichnen: an anderen Knoten,
+  an Mitten, Mittelpunkten und Schnittpunkten, dann an Hilfslinien und am
+  Magnetraster; eine rosa gepunktete Linie zeigt, dass er mit einem anderen
+  Knoten ausgerichtet ist.
+- Beim Ziehen hält **Umschalt** ihn auf der Waagerechten oder Senkrechten
+  seines Ausgangspunkts und **Strg** schaltet das Fangen aus; **Alt** beim
+  Ziehen eines Kurvengriffs verschiebt ihn allein (der Knoten wird spitz).
+- Die **Pfeiltasten** verschieben die gewählten Knoten um 1 mm (**Umschalt**:
+  10 mm, **Alt**: 0,1 mm), wie Objekte.
+
+### Die Blender-Tasten
+
+**Tasten wie in Blender** wirken auf die gewählten Knoten oder Segmente. Die
+Maus bestimmt die Geste, ohne gedrückte Taste; ein Klick oder **Enter**
+bestätigt sie, ein Rechtsklick oder **Esc** bricht sie ab:
+
+| Taste | Wirkung |
+| --- | --- |
+| **G** | mit der Maus verschieben; dann **X** oder **Y**: nur auf einer Achse |
+| **G**, dann **G** | entlang des Pfades gleiten, gerade oder gebogen |
+| **S** | die Knoten ihrer Mitte annähern oder davon entfernen; **X** oder **Y**: nur auf einer Achse |
+| **B** | eine Ecke zwischen zwei geraden Segmenten abschneiden; das **Mausrad** fügt Punkte hinzu, um sie abzurunden |
+| **R** | um die Mitte der gewählten Knoten drehen; **Umschalt**: in 15°-Schritten |
+| **O** | proportionale Bearbeitung: während **G**, **S** oder **R** folgen die benachbarten Knoten weich, bis zu dem mit dem **Mausrad** eingestellten Radius; erneut **O** beendet sie |
+| **E** | einen offenen Pfad verlängern: Ein neuer Knoten geht vom gewählten Ende aus |
+| **F** | zwei Enden mit einer Geraden verbinden; bei einem einzigen gewählten Knoten seinen Pfad schließen |
+| **L** | den ganzen Pfad unter der Maus wählen |
+| **P** | die gewählten Segmente in ein neues Objekt abtrennen |
+| **Strg + R** | das Segment unter der Maus (oder die gewählten Segmente) teilen |
+| **X** | löschen: Der Knoten verschwindet mit den Segmenten, die ihn berühren, der Pfad öffnet sich |
+| **Strg + X** | auflösen: Der Knoten verschwindet, seine Nachbarn bleiben verbunden (wie **Entf** bei einem Knoten) |
+| **M** | zwei benachbarte Knoten oder zwei Enden verschmelzen: in der Mitte, auf dem ersten oder auf dem zuletzt gewählten |
+
+Ein während der Geste **eingetippter Wert** ersetzt die Maus: **G X 10**,
+dann **Enter** verschiebt um 10 mm nach rechts, **G Y -5** um 5 mm nach
+unten, **R 45** dreht um 45°, **S 2** verdoppelt den Abstand und **S X 0**
+richtet die Knoten auf einer Senkrechten aus.
+
+Deshalb wählen die Buchstaben **R**, **P**, **E**, **L**, **B**, **M** und
+**S** während der Knotenbearbeitung kein Werkzeug: Beenden Sie sie zuerst
+(**V** oder **Enter**).
+
+### Knoten- und Segmenttypen
+
+Die Leiste, die während der Knotenbearbeitung oben über der Arbeitsfläche
+erscheint (und der Rechtsklick auf einen Knoten), ändert die gewählten
+Knoten, wie in Inkscape:
+
+- **Spitzer Knoten**: Seine zwei Griffe bewegen sich getrennt (ein Winkel);
+- **Glatter Knoten**: Seine Griffe bleiben ausgerichtet (die Kurve verläuft
+  ohne Winkel); an einer Ecke erscheinen Griffe und runden sie;
+- **Symmetrischer Knoten**: ausgerichtet und gleich lang;
+- **Automatisch glätten**: Griffe nach den Nachbarknoten gesetzt und neu
+  gesetzt, wenn diese sich bewegen (einen Griff von Hand zu ziehen macht ihn
+  zu einem glatten Knoten);
+- **Segmente zu Linien** oder **Segmente zu Kurven**: die Segmente zwischen
+  zwei gewählten Knoten, sonst die, die den gewählten Knoten berühren;
+- **Startpunkt**: Der gewählte Knoten wird zu dem Punkt, an dem der Laser in
+  den Umriss eintritt.
+
+## Laseransicht
 
 Der Schalter **Laseransicht** oben rechts über der Arbeitsfläche (neben dem Menü **Ansicht**) zeigt über der
 Zeichnung, was die Maschine tun wird, und aktualisiert sich beim Zeichnen:
@@ -552,7 +701,7 @@ Zeichnung, was die Maschine tun wird, und aktualisiert sich beim Zeichnen:
   verbrannter Punkt; Spotgröße in den Maschineneinstellungen), **doppeltes** Objekt (zweimal geschnitten),
   **sich kreuzende Schnittumrisse**. Klicken Sie auf das Objekt, um es zu wählen und zu korrigieren.
 
-**Organisieren**
+## Organisieren
 
 - **Mit der Maus wählen**: Ein **nach rechts gezogener Rahmen** (blau) wählt die Objekte, die ganz darin
   liegen; **nach links** (grün) die, die er berührt. **Alt + Ziehen** im leeren Raum zeichnet ein freies
@@ -592,6 +741,13 @@ Zeichnung, was die Maschine tun wird, und aktualisiert sich beim Zeichnen:
 - **In Serie duplizieren**, **Auto-Anordnung** und **Platzierungsschablone**: das Menü **Anordnen** der
   Bearbeitungsleiste. Diese Werkzeuge und **Text entlang eines Objekts** sind unter [Die Werkzeuge](outils.md)
   beschrieben.
+- **Kreisförmiges Muster…** (Menü **Anordnen** oder **Mehr ›
+  Transformieren**): kopiert die Auswahl auf einen Kreis, wie die Stunden
+  einer Uhr. Stellen Sie die **Exemplare (inkl. Original)**, den
+  **Radius** (0: um die Mitte der Auswahl), den **Abgedeckten Bogen** (360°
+  für eine volle Umdrehung, weniger für einen Fächer) und **Kopien mit dem
+  Kreis drehen** ein. Das Original bleibt oben, der Kreismittelpunkt liegt
+  unter der Auswahl.
 - **Vollbild**, um bequemer zu arbeiten.
 
 ## Die parametrische Skizze
@@ -668,3 +824,156 @@ mit der Liste der Namen: ein Objekt pro Name, auf der Platte verteilt.
 **Markieren ohne zu schneiden**
 Um eine Position zu prüfen, bevor Sie ein teures Material schneiden, legen Sie den Umriss vorübergehend auf
 **Markierung**: Der Laser zeichnet eine leichte Linie, statt durchzugehen.
+
+## Befehlsreferenz
+
+Alle Befehle des Editors, mit ihrem Ort und ihrem Tastenkürzel. Ein in der Suche **F3** ausgegrauter Befehl sagt, warum er gerade nicht möglich ist (nichts gewählt, zwei Objekte nötig…).
+
+**Werkzeuge der linken Leiste**
+
+| Werkzeug | Taste |
+| --- | --- |
+| Auswahl | **V** |
+| Knoten | **N** |
+| Linienzug | **L** |
+| Bézierkurve | **B** |
+| Rechteck | **R** |
+| Polygon | **P** |
+| Kreis | **C** |
+| Ellipse | **E** |
+| Messen | **M** |
+| Ändern | **K** |
+| Schere | **S** |
+| + Text | **T** |
+| Skizze | |
+
+| Befehl | Wo zu finden | Tastenkürzel |
+| --- | --- | --- |
+| Bild zuschneiden | Bearbeitungsleiste (Bild gewählt) |  |
+| Bild um 90° nach links drehen | Bearbeitungsleiste (Bild gewählt) |  |
+| Bild um 90° nach rechts drehen | Bearbeitungsleiste (Bild gewählt) |  |
+| Horizontal spiegeln | Bearbeitungsleiste (Bild gewählt) |  |
+| Vertikal spiegeln | Bearbeitungsleiste (Bild gewählt) |  |
+| Bildeinstellungen zurücksetzen | Bearbeitungsleiste (Bild gewählt) |  |
+| Rasteralgorithmus | Bearbeitungsleiste (Bild gewählt) |  |
+| Löschen | Bearbeitungsleiste | **Entf** |
+| Generatoren | Bearbeitungsleiste |  |
+| Rückgängig | Bearbeitungsleiste | **Strg+Z** |
+| Wiederholen | Bearbeitungsleiste | **Strg+Y** |
+| Auswahl bearbeiten | Bearbeitungsleiste |  |
+| 90° drehen | Bearbeitungsleiste | **Umschalt+R** |
+| Duplizieren | Bearbeitungsleiste | **Strg+D** |
+| In Pfad umwandeln | Bearbeitungsleiste |  |
+| In Serie duplizieren… | Bearbeitungsleiste › Anordnen |  |
+| Kreisförmiges Muster… | Bearbeitungsleiste › Anordnen |  |
+| Auto-Anordnung | Bearbeitungsleiste › Anordnen |  |
+| Platzierungsschablone… | Bearbeitungsleiste › Anordnen |  |
+| Vereinigung | Bearbeitungsleiste › Kombinieren | **Alt++** |
+| Differenz | Bearbeitungsleiste › Kombinieren | **Alt+-** |
+| Schnittmenge | Bearbeitungsleiste › Kombinieren | **Alt+\*** |
+| Ausschluss | Bearbeitungsleiste › Kombinieren | **Alt+^** |
+| Teilen | Bearbeitungsleiste › Kombinieren | **Alt+/** |
+| Ausschneiden um… | Bearbeitungsleiste › Mehr |  |
+| Mit der Linie schneiden | Bearbeitungsleiste › Mehr |  |
+| Zu Pfad abflachen | Bearbeitungsleiste › Mehr |  |
+| Form schließen | Bearbeitungsleiste › Mehr |  |
+| Sperren | Bearbeitungsleiste › Mehr |  |
+| Konstruktionslinie (nie graviert) | Bearbeitungsleiste › Mehr | **X** |
+| Text mit seinem Objekt neu abgleichen | Bearbeitungsleiste › Mehr |  |
+| Mit oberstem Objekt ausstanzen | Bearbeitungsleiste › Mehr › Kombinieren |  |
+| Überlappende Teile verschweißen | Bearbeitungsleiste › Mehr › Pfad |  |
+| Schablonenstege… | Bearbeitungsleiste › Mehr › Pfad |  |
+| Konzentrische Kreise… | Bearbeitungsleiste › Mehr › Pfad |  |
+| Kerben hinzufügen… | Bearbeitungsleiste › Mehr › Pfad |  |
+| Parametrisch machen (Skizze) | Bearbeitungsleiste › Mehr › Pfad |  |
+| Vereinfachen | Bearbeitungsleiste › Mehr › Pfad | **Strg+L** |
+| Glätten | Bearbeitungsleiste › Mehr › Pfad |  |
+| Richtung umkehren | Bearbeitungsleiste › Mehr › Pfad |  |
+| Lücken schließen… | Bearbeitungsleiste › Mehr › Pfad |  |
+| Kontur der Linie… | Bearbeitungsleiste › Mehr › Pfad |  |
+| Kontur vergrößern | Bearbeitungsleiste › Mehr › Pfad | **Strg+)** |
+| Kontur verkleinern | Bearbeitungsleiste › Mehr › Pfad | **Strg+(** |
+| Größe ändern… | Bearbeitungsleiste › Mehr › Transformieren |  |
+| Transformieren… | Bearbeitungsleiste › Mehr › Transformieren | **Strg+Umschalt+M** |
+| Nach Messung skalieren… | Bearbeitungsleiste › Mehr › Transformieren |  |
+| Horizontal spiegeln | Bearbeitungsleiste › Mehr › Transformieren | **Umschalt+H** |
+| Vertikal spiegeln | Bearbeitungsleiste › Mehr › Transformieren | **Umschalt+V** |
+| In Segmente zerlegen | Bearbeitungsleiste › Pfade und Text |  |
+| Kontur versetzen… | Bearbeitungsleiste › Pfade und Text |  |
+| Knoten bearbeiten | Bearbeitungsleiste › Pfade und Text | **N** |
+| Text entlang der Kurve biegen | Bearbeitungsleiste › Pfade und Text |  |
+| Medaillentext (oben + unten)… | Bearbeitungsleiste › Pfade und Text |  |
+| Vereinigung | Bearbeitungsleiste › Umschalt + Klick (bearbeitbare Gruppe) |  |
+| Differenz | Bearbeitungsleiste › Umschalt + Klick (bearbeitbare Gruppe) |  |
+| Schnittmenge | Bearbeitungsleiste › Umschalt + Klick (bearbeitbare Gruppe) |  |
+| Ausschluss | Bearbeitungsleiste › Umschalt + Klick (bearbeitbare Gruppe) |  |
+| Verkleinern | über der Zeichnung | **Strg+-** |
+| Vergrößern | über der Zeichnung | **Strg++** |
+| Alle Teile einpassen | über der Zeichnung | **4** |
+| Links ausrichten | Ausrichtung / Verteilung | **Strg+Alt+←** |
+| Horizontal zentrieren | Ausrichtung / Verteilung |  |
+| Rechts ausrichten | Ausrichtung / Verteilung | **Strg+Alt+→** |
+| Oben ausrichten | Ausrichtung / Verteilung | **Strg+Alt+↑** |
+| Vertikal zentrieren | Ausrichtung / Verteilung |  |
+| Unten ausrichten | Ausrichtung / Verteilung | **Strg+Alt+↓** |
+| Horizontal verteilen | Ausrichtung / Verteilung |  |
+| Vertikal verteilen | Ausrichtung / Verteilung |  |
+| An der gesamten Auswahl ausrichten | Ausrichtung / Verteilung |  |
+| Am zuerst gewählten Objekt ausrichten | Ausrichtung / Verteilung |  |
+| Am Bett ausrichten | Ausrichtung / Verteilung |  |
+| Horizontal mit Abstand verteilen… | Ausrichtung / Verteilung |  |
+| Vertikal mit Abstand verteilen… | Ausrichtung / Verteilung |  |
+| Spitzer Knoten | Knotenleiste |  |
+| Glatter Knoten | Knotenleiste |  |
+| Symmetrischer Knoten | Knotenleiste |  |
+| Automatisch glätten | Knotenleiste |  |
+| Segmente zu Linien | Knotenleiste |  |
+| Segmente zu Kurven | Knotenleiste |  |
+| Startpunkt | Knotenleiste |  |
+| Gruppieren | Rechtsklick | **Strg+G** |
+| Gruppierung aufheben | Rechtsklick | **Strg+Umschalt+G** |
+| Alle entsperren | Rechtsklick |  |
+| Skizze bearbeiten | Rechtsklick |  |
+| Ganzes Bett anzeigen | Rechtsklick | **Strg+0** |
+| Alles löschen | Rechtsklick |  |
+| Gleiche Ebene | Rechtsklick › Auswählen |  |
+| Gleicher Typ | Rechtsklick › Auswählen |  |
+| Gleiche Größe | Rechtsklick › Auswählen |  |
+| Auswahl umkehren | Rechtsklick › Auswählen | **Strg+I** |
+| Offene Pfade | Rechtsklick › Auswählen |  |
+| In der Mitte | Rechtsklick › Die zwei Knoten verschmelzen (in der Knotenbearbeitung) |  |
+| Auf dem zuerst gewählten | Rechtsklick › Die zwei Knoten verschmelzen (in der Knotenbearbeitung) |  |
+| Auf dem zuletzt gewählten | Rechtsklick › Die zwei Knoten verschmelzen (in der Knotenbearbeitung) |  |
+| + Skizze | Rechtsklick › Form hinzufügen |  |
+| Ganz nach vorne | Rechtsklick › Reihenfolge | **Pos1** |
+| Eine Ebene nach vorne | Rechtsklick › Reihenfolge | **Bild auf** |
+| Eine Ebene nach hinten | Rechtsklick › Reihenfolge | **Bild ab** |
+| Ganz nach hinten | Rechtsklick › Reihenfolge | **Ende** |
+| Knotenbearbeitung beenden | Rechtsklick (in der Knotenbearbeitung) |  |
+| Segment löschen (öffnet den Pfad) | Rechtsklick (in der Knotenbearbeitung) | **Entf** |
+| Segment auflösen (entfernt seine zwei Knoten) | Rechtsklick (in der Knotenbearbeitung) | **Strg+X** |
+| Segment teilen… (Mausrad: Anzahl der Knoten, Eingabe: bestätigen) | Rechtsklick (in der Knotenbearbeitung) | **Strg+R** |
+| Knoten löschen (öffnet den Pfad) | Rechtsklick (in der Knotenbearbeitung) | **X** |
+| Knoten auflösen (behält die Form) | Rechtsklick (in der Knotenbearbeitung) | **Strg+X** |
+| Die zwei Enden verbinden | Rechtsklick (in der Knotenbearbeitung) | **F** |
+| Als neues Objekt ablösen | Rechtsklick (in der Knotenbearbeitung) | **P** |
+| Horizontal | Rechtsklick (in einer Skizze) | **Umschalt+H** |
+| Vertikal | Rechtsklick (in einer Skizze) | **Umschalt+V** |
+| Parallel | Rechtsklick (in einer Skizze) | **Umschalt+P** |
+| Senkrecht | Rechtsklick (in einer Skizze) | **Umschalt+L** |
+| Gleiche Länge (oder gleicher Durchmesser) | Rechtsklick (in einer Skizze) | **Umschalt+E** |
+| In der Mitte der Linie | Rechtsklick (in einer Skizze) | **Umschalt+M** |
+| Punkt fixieren | Rechtsklick (in einer Skizze) | **Umschalt+F** |
+| Bemaßen… | Rechtsklick (in einer Skizze) | **D** |
+| Bedingungen der Auswahl entfernen | Rechtsklick (in einer Skizze) | **Entf** |
+| Parameter… | Rechtsklick (in einer Skizze) |  |
+| Skizze verlassen | Rechtsklick (in einer Skizze) |  |
+| Kopieren | Tastatur | **Strg+C** |
+| Ausschneiden (in die Zwischenablage) | Tastatur | **Strg+X** |
+| Einfügen | Tastatur | **Strg+V** |
+| An Ort und Stelle einfügen | Tastatur | **Strg+Umschalt+V** |
+| Nächstes Objekt auswählen | Tastatur |  |
+| Vorheriges Objekt auswählen | Tastatur |  |
+| Waagerecht und senkrecht zentrieren | Tastatur | **Strg+Alt+C** |
+| Um 15° nach links drehen | Tastatur | **[** |
+| Um 15° nach rechts drehen | Tastatur | **]** |

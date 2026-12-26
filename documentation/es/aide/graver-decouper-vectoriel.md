@@ -6,6 +6,43 @@ la misma plancha…
 
 Si la idea de vector es nueva para usted, empiece por la página [Las imágenes vectoriales](images-vectorielles.md).
 
+## Por dónde empezar
+
+¿Es nuevo? Este es el camino más corto, de la idea a la pieza:
+
+1. **Ponga un dibujo en el lienzo**: importe un archivo (vea
+   [Importar un dibujo](#importar-un-dibujo)), parta de un modelo de la
+   [biblioteca](outil-bibliotheque.md) o de un [generador](outils.md), o
+   dibuje con las herramientas de la barra izquierda (vea
+   [Añadir y dibujar](#añadir-y-dibujar)).
+2. **Diga al láser qué hacer con cada elemento** dándole una capa: grabado,
+   marcado o corte (vea [Asignar una capa](#asignar-una-capa)).
+3. **Compruebe** con la [Vista láser](#vista-láser): el orden de corte y los
+   problemas (objeto fuera de la mesa, trazado abierto…) aparecen en el
+   dibujo.
+4. Pase a la etapa **Configurar** para ajustar la velocidad y la potencia de
+   cada capa (vea [Capas y materiales](calques-et-materiaux.md)), y luego a la
+   etapa **Grabar**.
+
+Algunas palabras aparecen a menudo en esta página (las demás están en el
+[glosario](../glossaire.md)):
+
+- **objeto**: todo lo que está en el lienzo (forma, texto, trazado importado,
+  imagen, grupo);
+- **forma**: un rectángulo, un círculo, un polígono… que conserva sus ajustes
+  (tamaño, número de lados, radio de las esquinas) mientras no toque sus
+  nodos;
+- **trazado**: un contorno hecho de **nodos** (los puntos) unidos por
+  **segmentos**, rectos o curvos. Las curvas son **curvas de Bézier**: cada
+  nodo tiene dos **manejadores** que ajustan la curvatura;
+- **contorno cerrado**: un trazado cuyo final se une con su inicio. Solo un
+  contorno cerrado puede grabarse relleno.
+
+¿Ya conoce un programa de dibujo vectorial? Los atajos se parecen a los de
+Inkscape, y los de los nodos siguen a Blender. Todos los comandos, con su
+lugar y su atajo, están reunidos en la
+[referencia de comandos](#referencia-de-comandos), al final de la página.
+
 ## El principio: una capa por elemento
 
 Cada elemento del dibujo está en una **capa**, y es la capa la que decide lo que hace el láser: grabar,
@@ -119,6 +156,8 @@ reaparecer un objeto ignorado en esa capa (para un grupo, en todos sus objetos).
 Cambiar la capa de un grupo (lista **Capa** de las propiedades, o clic derecho › **Asignar a la capa**) la
 cambia para todos los objetos del grupo.
 
+## Agrupar y combinar (operaciones booleanas)
+
 Los botones bajo la lista:
 
 - **Subir** / **Bajar**: cambia el lugar del objeto en la pila.
@@ -176,6 +215,8 @@ entrada, obtiene en cambio el grupo combinado descrito arriba, cuyos objetos sig
 
 ## Las herramientas del editor
 
+### Clic derecho, barra de edición y búsqueda
+
 **El clic derecho en una selección es corto**: Cortar, Copiar, Pegar, Duplicar, **Capa**, **Orden**, una
 línea propia de lo elegido (**Editar nodos** en una forma, **Agrupar** en varios objetos, **Desagrupar** en
 un grupo, **Recortar la imagen** en una imagen, **Editar el croquis** en un croquis) y después
@@ -184,7 +225,9 @@ barra de edición, arriba del lienzo, y en su menú **Más**; la búsqueda **F3*
 escriba algunas letras de su nombre. En un espacio vacío, el clic derecho propone añadir una forma o una
 guía, seleccionar, los zooms y **Eliminar todo**.
 
-**Las mismas teclas para todas las herramientas.** Bajo el lienzo, una línea dice lo que espera la
+### Las mismas teclas para todas las herramientas
+
+Bajo el lienzo, una línea dice lo que espera la
 herramienta y qué teclas son útiles en ese momento.
 
 - **Esc** cancela lo empezado (la herramienta sigue seleccionada); un segundo Esc vuelve a la selección; en
@@ -200,7 +243,9 @@ herramienta y qué teclas son útiles en ese momento.
   **E** elipse, **L** polilínea, **B** curva, **M** medir, **K** modificar, **S** tijeras, **T** texto. La
   información emergente de cada botón lo recuerda.
 
-**Cortar, copiar, agrupar con el teclado.** En los objetos elegidos:
+### Cortar, copiar, agrupar con el teclado
+
+En los objetos elegidos:
 
 | Tecla | Efecto |
 | --- | --- |
@@ -216,6 +261,8 @@ Estas teclas también funcionan cuando acaba de hacer clic en la lista de objeto
 disuelve los nodos elegidos; solo corta objetos enteros. En la lista, **Supr** en un objeto de un grupo solo
 quita ese objeto; en el lienzo, elimina el grupo.
 
+### Mayús, Alt y Ctrl durante un gesto
+
 **Mayús, Alt y Ctrl** significan lo mismo en todas partes, y se leen durante el gesto: pulsarlas o
 soltarlas cambia la vista previa.
 
@@ -230,7 +277,9 @@ soltarlas cambia la vista previa.
 | Flechas | 10 mm | 0,1 mm | — |
 | Rueda | desplazamiento horizontal | — | — |
 
-**El ajuste.** Mientras dibuja o mide, el cursor se engancha a los puntos de los objetos, cada uno con su
+### El ajuste
+
+Mientras dibuja o mide, el cursor se engancha a los puntos de los objetos, cada uno con su
 símbolo y su nombre al lado: extremo o esquina (cuadrado), mitad de un lado o de un arco (triángulo), centro
 (círculo), cuadrante de un círculo o una elipse (rombo), intersección de dos contornos (cruz). Si no, se
 alinea con la vertical o la horizontal de uno de esos puntos (línea rosa punteada), después con una guía y
@@ -244,7 +293,9 @@ cursor es atraído) y la forma de la **cuadrícula magnética**: cuadrada, **iso
 dibujar en perspectiva) o **polar** (círculos y radios cada 15° alrededor del centro de la mesa). Los nodos
 de las cuadrículas isométrica y polar se muestran tenues cuando la cuadrícula magnética está marcada.
 
-**Reglas y guías.** Reglas en mm bordean el lienzo, con la posición del cursor marcada en rojo. Arrastrar
+### Reglas y guías
+
+Reglas en mm bordean el lienzo, con la posición del cursor marcada en rojo. Arrastrar
 desde la regla superior coloca una guía horizontal, desde la izquierda una guía vertical; una guía se mueve
 con el ratón y desaparece si se suelta fuera de la mesa. Un **doble clic** en una guía permite escribir su
 posición y su ángulo; clic derecho > **Añadir una guía…** coloca una en el punto pulsado, horizontal (0°),
@@ -252,7 +303,9 @@ vertical (90°) o **inclinada** (cualquier otro ángulo), que ajusta el dibujo c
 guardan con el proyecto y nunca se graban. En Linux, Alt + arrastrar a veces mueve toda la ventana: el
 escritorio (KDE, GNOME) se reserva este gesto; se puede cambiar en sus ajustes.
 
-**Recuadro de transformación.** La selección está rodeada por un recuadro azul con ocho asas cuadradas y un
+### Recuadro de transformación
+
+La selección está rodeada por un recuadro azul con ocho asas cuadradas y un
 círculo encima:
 
 - una **esquina** cambia el ancho y el alto a la vez (**Mayús**: manteniendo las proporciones), un **medio**
@@ -270,14 +323,18 @@ círculo encima:
 inclinación con números. Con **copias**, cada copia recibe la transformación de la anterior: una fila de
 piezas cada vez más pequeñas, una espiral de copias que giran.
 
-**Escalar según una medida.** Un plano importado a una escala incorrecta: mida una cota conocida con la
+### Escalar según una medida
+
+Un plano importado a una escala incorrecta: mida una cota conocida con la
 herramienta **Medir**, seleccione el dibujo y después **Más › Transformar** › *Escalar según la medida…* y
 escriba la longitud real.
 
 Con el teclado: **Mayús+H** espejo izquierda-derecha, **Mayús+V** espejo arriba-abajo (alrededor del centro
 de la selección), **Mayús+R** cuarto de vuelta, **[** y **]** giran 15° (también en **Más › Transformar**).
 
-**Vista previa y cotas escritas.** Mientras dibuja, la forma final aparece punteada, rellena con el color de
+### Vista previa y cotas escritas
+
+Mientras dibuja, la forma final aparece punteada, rellena con el color de
 la capa, y pasa a **rojo** si sobresale de la mesa. Junto al cursor, sus cotas siguen al ratón. Basta con
 escribir un número para fijar la cota entre corchetes: el ratón ya solo ajusta las demás. **Tab** (o **x**)
 pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
@@ -291,7 +348,7 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
 - Las unidades se escriben después del número (**mm** por defecto, **cm**, **m**, **in**, **°**), una coma
   vale como separador decimal, y se admiten cálculos: «2,5cm», «1in+3», «120/4».
 
-**Añadir y dibujar**
+## Añadir y dibujar
 
 - **+ Texto** (o **T**): haga clic en el lienzo donde quiere escribir y escriba directamente; **Intro**,
   **Esc** o un clic en otro sitio terminan (**Mayús + Intro**: nueva línea). Un doble clic en el texto abre
@@ -300,9 +357,6 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
   **Texto variable**: los campos entre llaves se sustituyen en el dibujo y al grabar: `{date}`
   (12/12/2026), `{heure}` (hora), `{annee}` (año) y `{n}`, el número de copia en **Duplicar en serie**
   (`{n:03}` lo escribe con tres cifras: 001, 002…). «Lote {n} — {date}» se actualiza solo.
-- **Puentes de plantilla** (**Más › Trazado**, en un texto o una forma): para una plantilla, el interior de
-  las letras cerradas (O, A, B, D…) se caería al cortar; una barra de material, del ancho elegido, lo une
-  al resto. El texto se convierte en trazado.
 - La barra de herramientas a la izquierda del lienzo empieza por las herramientas que actúan sobre el
   dibujo: **Selección**, **Nodos** y **Croquis**; tras un separador vienen las que añaden: **Texto** y
   después las formas.
@@ -345,8 +399,6 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
   diámetro de paso). En una selección, **Más › Trazado** propone también **Círculos concéntricos…**
   (alrededor de un círculo: número y separación, negativa hacia dentro) y **Añadir muescas…** en un
   rectángulo (almenas que encajan: ancho de las almenas, profundidad igual al grosor del material).
-- **Cerrar la forma** (**Más**, en un trazo o una curva abiertos): une el último punto con el primero, con
-  una recta para una polilínea, con una curva para una curva.
 - **Medir**: medir una distancia en el lienzo.
 - **Modificar** (**K**, bajo Medir) retoca los trazados con un clic, como el menú Modificar de Fusion. Al
   pasar el ratón, lo que va a cambiar aparece en rojo; la herramienta sigue activa, y cada clic se deshace
@@ -366,28 +418,10 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
   - **Rellenar una región**: un clic en una zona cerrada por varios trazos que se cruzan (incluso objetos
     separados) crea la forma de esa zona, en la capa de las formas dibujadas.
   Una forma retocada se convierte en trazado.
-- **Retocar un trazado entero** (**Más › Trazado**):
-  - **Simplificar** (**Ctrl + L**, para repetir): menos nodos, con una décima de milímetro de precisión;
-    útil tras una vectorización o una importación;
-  - **Suavizar**: un trazado anguloso se convierte en una curva suave por los mismos nodos;
-  - **Invertir el sentido**: el láser recorre el contorno al revés;
-  - **Cerrar huecos…**: une los extremos que casi se tocan (un DXF importado trazo a trazo se convierte en
-    un contorno cerrado, que se puede grabar relleno);
-  - **Contorno del trazo…**: un trazo se convierte en la superficie de su grosor, para grabarla o cortarla.
-- **Punto de inicio** (barra de los nodos): el nodo elegido se convierte en el punto donde el láser entra en
-  el contorno.
-- **Desplazar contorno…** pide también un número de copias: 3 copias a 2 mm dan contornos a 2, 4 y 6 mm.
-  Las esquinas del contorno agrandado se redondean, sea cual sea la forma (también un rectángulo), las
-  formas que se tocan dan un solo contorno y los agujeros se encogen. En un texto, el contorno agrandado
-  rodea todas las letras, con los agujeros rellenos, como la base de un llavero.
-- **Ctrl + )** agranda 1 mm el contorno del objeto elegido, **Ctrl + (** lo reduce (también en **Más ›
-  Trazado**): la primera pulsación crea el contorno bajo el objeto, las siguientes agrandan o reducen ese
-  mismo contorno, esté elegido el objeto o su contorno. De vuelta a 0 mm, el contorno desaparece. Las
-  pulsaciones seguidas se deshacen con un solo **Ctrl+Z**.
-- **Convertir en trazado** (barra de edición, cuando se elige un texto; también en **Más › Trazado** para
-  una forma): el texto se convierte en un trazado normal con nodos editables, en el mismo sitio, con el
-  mismo tamaño, rotación y capa; los agujeros de las letras siguen siendo agujeros. Ya no se puede volver a
-  escribir.
+- **Tijeras** (**S**): un clic corta un trazado en el punto pulsado, sin que
+  haga falta un cruce. El tramo entre dos cortes queda seleccionado: **Supr**
+  lo quita. **Mayús + clic** quita el segmento hasta el siguiente nodo o
+  cruce. **Esc** vuelve a la selección.
 - **Biblioteca** (menú *Herramientas*) y **Generadores** (al principio de la barra de edición, arriba del
   lienzo: caja, puzzle, bola de Navidad, llavero, posavasos, guirnalda): véase
   [Las herramientas](outils.md).
@@ -406,7 +440,55 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
   También puede arrastrar un archivo a cualquier parte de la ventana. Para vectorizar una foto, use
   **Vectorizar una imagen**, arriba, o importe la imagen.
 
-**Editar**
+## Retocar un trazado
+
+Estos comandos cambian un trazado entero, sin pasar por sus nodos. Están en
+el menú **Más › Trazado** de la barra de edición, que solo muestra los que se
+aplican a la selección, y en la búsqueda **F3**.
+
+- **Simplificar** (**Ctrl + L**, repetible): menos nodos, con una precisión
+  de una décima de milímetro; útil tras una vectorización o una importación.
+- **Suavizar**: un trazado anguloso se convierte en una curva suave que pasa
+  por los mismos nodos.
+- **Invertir el sentido**: el láser recorre el contorno en el otro sentido.
+- **Cerrar huecos…**: une los extremos casi juntos (un DXF importado trazo a
+  trazo se convierte en un contorno cerrado, que se puede grabar relleno).
+- **Cerrar la forma** (**Más**, en un trazo o una curva abierta): une el
+  último punto con el primero, con una recta para un trazo, con una curva
+  para una curva.
+- **Contorno del trazo…**: un trazo se convierte en la superficie de su
+  anchura, para grabar o cortar.
+- **Desplazar contorno…** (también en el menú **Trazados y textos**) añade un
+  contorno a la distancia elegida, hacia fuera o hacia dentro, y pide un
+  número de copias: 3 copias a 2 mm dan contornos a 2, 4 y 6 mm. Las esquinas
+  del contorno agrandado son redondeadas, sea cual sea la forma (también un
+  rectángulo), las formas que se tocan forman un solo contorno y los agujeros
+  se encogen. En un texto, el contorno agrandado rodea todas las letras, con
+  los agujeros tapados, como la base de un llavero. Para desplazar con el
+  ratón, vea el modo **Desplazar** de la herramienta **Modificar** (**K**).
+- **Agrandar el contorno** (**Ctrl + )**) y **Encoger el contorno**
+  (**Ctrl + (**): la primera pulsación crea un contorno a 1 mm alrededor del
+  objeto elegido, las siguientes agrandan o encogen ese mismo contorno 1 mm,
+  esté elegido el objeto o su contorno. De vuelta a 0 mm, el contorno
+  desaparece. Varias pulsaciones seguidas se deshacen con un solo
+  **Ctrl+Z**.
+- **Puentes de plantilla…** (en un texto o una forma): en una plantilla, el
+  interior de las letras cerradas (O, A, B, D…) caería al cortar; una barra
+  de material, de la anchura elegida, lo une al resto. El texto se convierte
+  en trazado.
+- **Convertir en trazado** (barra de edición, cuando se elige un texto;
+  también en **Más › Trazado** para una forma): el texto se convierte en un
+  trazado normal con nodos editables, en el mismo lugar, con el mismo
+  tamaño, la misma rotación y la misma capa; los agujeros de las letras
+  siguen siendo agujeros. Ya no se puede reescribir.
+
+**Soldar las partes superpuestas**, **Círculos concéntricos…**, **Añadir
+muescas…** y **Hacer paramétrico (croquis)** están en el mismo menú: vea
+[Agrupar y combinar](#agrupar-y-combinar-operaciones-booleanas),
+[Añadir y dibujar](#añadir-y-dibujar) y
+[El croquis paramétrico](#el-croquis-paramétrico).
+
+## Editar
 
 - Un objeto en **grabado relleno** tiene el interior en gris y se selecciona con un clic en cualquier parte
   de su interior. Un objeto en **corte**, **marcado** o **perforación** se selecciona con un clic en su
@@ -438,79 +520,138 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
   o sin Mayús, o el 4 del teclado numérico), junto a los botones **−** y **+**: el zoom se ajusta para
   mostrar todas las piezas de la escena, con un pequeño margen, aunque haya un objeto elegido; en un lienzo
   vacío, toda la mesa.
-- **Editar nodos** para mover los puntos de un trazado, o **Explotar en segmentos** para cortarlo en
-  trozos: el menú **Trazados y textos** de la barra de edición (con el texto sobre trazado y el texto de
-  medalla). Más corto: un **doble clic en un trazado**, o **Intro** en el objeto seleccionado, pasa a la
-  edición de nodos; **Intro** o **Esc** para salir; elegir otro objeto (clic en el lienzo, lista de objetos,
-  **Tab**) también sale, conservando los cambios. El botón **Nodos**, bajo la flecha **Selección** de la
-  barra de herramientas del lienzo, hace lo mismo (sin selección, después un clic en un trazado); la flecha
-  vuelve a la selección. Una forma solo se convierte en trazado si cambia sus nodos: salir sin cambiar nada
-  la deja como estaba. El trazado conserva su nombre, su capa y su lugar en la pila, y **Ctrl+Z** devuelve
-  la forma. En un grupo, haga clic en el objeto que quiere editar (para fundir un grupo combinado en un solo
-  trazado: **Más** › **Aplanar en trazado**); un texto solo se abre así con clic derecho › **Editar nodos**.
-  Una vez cambiados sus nodos, ya no se puede volver a escribir: la línea de ayuda, bajo el dibujo, le avisa.
-  Un doble clic en un texto abre su ventana Texto; una forma se ajusta en las propiedades, bajo la lista de
-  objetos; las propiedades de un trazado importado siguen en **Editar**.
-  En la edición de nodos, una curva muestra sus nodos reales (cuatro para una elipse): arrastrarla por un
-  nodo conserva la curva, y un doble clic sobre ella añade un nodo sin deformarla. Un clic en un nodo lo
-  elige (se vuelve azul) y muestra sus **asas de curva**: arrastrarlas cambia la curva. **Mayús + clic**
-  añade o quita un nodo de la elección, un recuadro dibujado en un espacio vacío elige los nodos que contiene
-  y **Ctrl + A** los elige todos; arrastrar uno de ellos los mueve juntos. **Supr** quita los nodos elegidos
-  conservando lo mejor posible la forma. Un clic en un **segmento** (el trazo entre dos nodos) lo elige con
-  sus dos nodos: se engrosa en azul, arrastrarlo lo mueve, y **Supr** (o clic derecho › Eliminar segmento) lo
-  quita: un contorno cerrado se abre en ese lugar, un trazado abierto se corta ahí en dos. **Mayús + clic**
-  elige varios segmentos.
-  El **clic derecho** en un segmento propone también **Disolver** (sus dos nodos se quitan, el contorno sigue
-  cerrado y la curva pasa lo mejor posible por donde estaban) y **Dividir**: puntos blancos muestran los
-  nodos que se añadirán, a intervalos regulares; la **rueda** añade o quita algunos, **Intro** los añade
-  (sin cambiar la forma), **Esc** cancela.
-  Los campos **X** e **Y** de las propiedades muestran entonces la posición de los nodos elegidos, en la
-  mesa: escribir ahí un valor los coloca ahí. Con varios nodos, un valor en **rojo** es el del primero, los
-  demás difieren; escribir uno los pone todos en él, lo que los alinea de una vez.
-  Un nodo arrastrado se **ajusta** como al dibujar: a otros nodos, a las mitades, los centros y las
-  intersecciones, después a las guías y la cuadrícula magnética; una línea rosa punteada muestra que se
-  alinea con otro nodo. Mientras arrastra, **Mayús** lo mantiene en la horizontal o la vertical de su punto
-  de partida y **Ctrl** desactiva el ajuste; **Alt** mientras arrastra un asa de curva la mueve sola (el nodo
-  pasa a ser agudo). Las **flechas** mueven los nodos elegidos 1 mm (**Mayús**: 10 mm, **Alt**: 0,1 mm), como
-  los objetos.
-  **Teclas, las mismas que en Blender**, actúan sobre los nodos o segmentos elegidos. El ratón ajusta el
-  gesto sin botón pulsado; un clic o **Intro** lo confirma, un clic derecho o **Esc** lo cancela:
 
-  | Tecla | Efecto |
-  | --- | --- |
-  | **G** | mover con el ratón; **X** o **Y** después: en un solo eje |
-  | **G** y después **G** | deslizar a lo largo del trazado, recto o curvo |
-  | **S** | acercar o alejar los nodos de su centro; **X** o **Y**: en un solo eje |
-  | **B** | cortar una esquina entre dos segmentos rectos; la **rueda** añade puntos para redondearla |
-  | **R** | girar alrededor del centro de los nodos elegidos; **Mayús**: en pasos de 15° |
-  | **O** | edición proporcional: durante **G**, **S** o **R**, los nodos vecinos siguen suavemente, hasta el radio ajustado con la **rueda**; **O** de nuevo la detiene |
-  | **E** | prolongar un trazado abierto: un nuevo nodo sale del extremo elegido |
-  | **F** | unir dos extremos con una recta; con un solo nodo elegido, cerrar su trazado |
-  | **L** | elegir todo el trazado bajo el ratón |
-  | **P** | separar los segmentos elegidos en un nuevo objeto |
-  | **Ctrl + R** | dividir el segmento bajo el ratón (o los segmentos elegidos) |
-  | **X** | eliminar: el nodo se va con los segmentos que lo tocan, el trazado se abre |
-  | **Ctrl + X** | disolver: el nodo se va, sus vecinos siguen unidos (como **Supr** en un nodo) |
-  | **M** | fusionar dos nodos vecinos, o dos extremos: en el centro, en el primero o en el último elegido |
+## Editar los nodos (curvas de Bézier)
 
-  Un **valor escrito** durante el gesto sustituye al ratón: **G X 10** y después **Intro** mueve 10 mm a la
-  derecha, **G Y -5** 5 mm hacia abajo, **R 45** gira 45°, **S 2** duplica la separación y **S X 0** alinea
-  los nodos en la misma vertical.
+Un trazado está hecho de **nodos** unidos por **segmentos**. Editar sus nodos
+cambia su forma punto por punto: mover una esquina, redondear una curva,
+añadir o quitar puntos.
 
-  Así, las letras **R**, **P**, **E**, **L**, **B**, **M** y **S** no eligen una herramienta durante la
-  edición de nodos: salga antes (**V** o **Intro**).
+### Entrar y salir
 
-  La barra que aparece arriba del lienzo cambia los nodos elegidos, como en Inkscape:
-  - **Nodo agudo**: sus dos asas se mueven por separado (un ángulo);
-  - **Nodo suave**: sus asas quedan alineadas (la curva pasa sin ángulo); en una esquina, aparecen asas y la
-    redondean;
-  - **Nodo simétrico**: alineadas y de la misma longitud;
-  - **Suavizado automático**: asas colocadas según los nodos vecinos, y recolocadas cuando estos se mueven
-    (arrastrar un asa a mano lo convierte en un nodo suave);
-  - **Segmentos a rectas** o **Segmentos a curvas**: los segmentos entre dos nodos elegidos, o si no los que
-    tocan el nodo elegido.
+- **Entrar**: un **doble clic en un trazado**, o **Intro** en el objeto
+  seleccionado; o el botón **Nodos** (**N**), bajo la flecha **Selección**
+  de la barra izquierda, y luego un clic en un trazado; o **Trazados y
+  textos › Editar nodos** en la barra de edición. Un texto solo se abre así
+  con clic derecho › **Editar nodos**: un doble clic en un texto abre su
+  ventana Texto.
+- **Salir**: **Intro** o **Esc**, la flecha **Selección** (**V**), o elegir
+  otro objeto (clic en el lienzo, lista de objetos, **Tab**): los cambios se
+  conservan.
+- Una forma solo se convierte en trazado si modifica sus nodos: salir sin
+  cambiar nada la deja como estaba. El trazado conserva su nombre, su capa y
+  su lugar en la pila, y **Ctrl+Z** devuelve la forma. Los ajustes de una
+  forma (tamaño, lados, esquinas) se cambian mejor en las propiedades, bajo
+  la lista de objetos.
+- Un texto cuyos nodos se han modificado ya no se puede reescribir: la línea
+  de ayuda, bajo el dibujo, se lo advierte.
+- En un grupo, haga clic en el objeto que quiere editar. Para fundir un grupo
+  combinado en un solo trazado: **Más › Aplanar en trazado**.
+- **Explotar en segmentos** (menú **Trazados y textos**) corta un trazado en
+  trozos separados, sin pasar por los nodos.
 
-**Vista láser**
+### Elegir nodos y segmentos
+
+- Una curva muestra sus nodos reales (cuatro para una elipse): arrastrarla
+  por un nodo conserva la curva, y un **doble clic** en ella añade un nodo
+  sin deformarla.
+- Un **clic en un nodo** lo elige (se vuelve azul) y muestra sus
+  **manejadores de curva**: arrastrarlos cambia la curva.
+- **Mayús + clic** añade o quita un nodo de la elección, un **recuadro**
+  trazado en el vacío elige los nodos que contiene, **Ctrl + A** los elige
+  todos y **L** elige todo el trazado bajo el ratón. Arrastrar uno de ellos
+  los mueve juntos.
+- Un **clic en un segmento** (el trazo entre dos nodos) lo elige con sus dos
+  nodos: se engrosa en azul, y arrastrarlo lo mueve. **Mayús + clic** elige
+  varios segmentos.
+
+### Quitar, dividir, unir
+
+El clic derecho ofrece las acciones que se aplican a la elección; cada una
+tiene también su tecla:
+
+- **Supr** (o **Ctrl + X**, «disolver») quita los nodos elegidos conservando
+  la forma lo mejor posible; **X** quita el nodo con los segmentos que lo
+  tocan: el trazado se abre.
+- **Supr** en un segmento (clic derecho › **Eliminar segmento**) lo quita:
+  un contorno cerrado se abre en ese lugar, un trazado abierto se corta en
+  dos.
+- **Disolver segmento** (**Ctrl + X**): sus dos nodos se quitan, el contorno
+  sigue cerrado y la curva pasa lo mejor posible por donde estaban.
+- **Dividir segmento…** (**Ctrl + R**): unos puntos blancos muestran los
+  nodos que se van a añadir, a intervalos regulares; la **rueda** añade o
+  quita, **Intro** los añade (sin cambiar la forma), **Esc** cancela.
+- Dos nodos elegidos: **Fusionar los dos nodos** (**M**), en el centro, en el
+  primero o en el último seleccionado; **Unir los dos extremos** (**F**) los
+  une con una recta (con un solo nodo elegido, **F** cierra su trazado).
+- **Separar en un objeto nuevo** (**P**): los segmentos elegidos se
+  convierten en un objeto aparte.
+
+### Colocar al milímetro y ajustar
+
+- Los campos **X** e **Y** de las propiedades muestran la posición de los
+  nodos elegidos, en la mesa: escribir un valor los coloca ahí. Con varios
+  nodos, un valor en **rojo** es el del primero, los demás difieren; escribir
+  uno los pone todos en él, lo que los alinea de una vez.
+- Un nodo arrastrado **se ajusta** como al dibujar: a los otros nodos, a los
+  puntos medios, centros e intersecciones, luego a las guías y a la
+  cuadrícula magnética; una línea rosa de puntos muestra que está alineado
+  con otro nodo.
+- Al arrastrar, **Mayús** lo mantiene en la horizontal o la vertical de su
+  punto de partida y **Ctrl** desactiva el ajuste; **Alt** al arrastrar un
+  manejador de curva lo mueve solo (el nodo se vuelve agudo).
+- Las **flechas** mueven los nodos elegidos 1 mm (**Mayús**: 10 mm,
+  **Alt**: 0,1 mm), como los objetos.
+
+### Las teclas de Blender
+
+**Teclas, las mismas que en Blender**, actúan sobre los nodos o segmentos
+elegidos. El ratón ajusta el gesto sin botón pulsado; un clic o **Intro** lo
+confirma, un clic derecho o **Esc** lo cancela:
+
+| Tecla | Efecto |
+| --- | --- |
+| **G** | mover con el ratón; **X** o **Y** después: en un solo eje |
+| **G** y después **G** | deslizar a lo largo del trazado, recto o curvo |
+| **S** | acercar o alejar los nodos de su centro; **X** o **Y**: en un solo eje |
+| **B** | cortar una esquina entre dos segmentos rectos; la **rueda** añade puntos para redondearla |
+| **R** | girar alrededor del centro de los nodos elegidos; **Mayús**: en pasos de 15° |
+| **O** | edición proporcional: durante **G**, **S** o **R**, los nodos vecinos siguen suavemente, hasta el radio ajustado con la **rueda**; **O** de nuevo la detiene |
+| **E** | prolongar un trazado abierto: un nuevo nodo sale del extremo elegido |
+| **F** | unir dos extremos con una recta; con un solo nodo elegido, cerrar su trazado |
+| **L** | elegir todo el trazado bajo el ratón |
+| **P** | separar los segmentos elegidos en un nuevo objeto |
+| **Ctrl + R** | dividir el segmento bajo el ratón (o los segmentos elegidos) |
+| **X** | eliminar: el nodo se va con los segmentos que lo tocan, el trazado se abre |
+| **Ctrl + X** | disolver: el nodo se va, sus vecinos siguen unidos (como **Supr** en un nodo) |
+| **M** | fusionar dos nodos vecinos, o dos extremos: en el centro, en el primero o en el último elegido |
+
+Un **valor escrito** durante el gesto sustituye al ratón: **G X 10** y luego
+**Intro** mueve 10 mm a la derecha, **G Y -5** 5 mm hacia abajo, **R 45**
+gira 45°, **S 2** duplica la separación y **S X 0** alinea los nodos en una
+misma vertical.
+
+Por eso las letras **R**, **P**, **E**, **L**, **B**, **M** y **S** no eligen
+herramienta durante la edición de nodos: salga primero (**V** o **Intro**).
+
+### Tipos de nodos y de segmentos
+
+La barra que aparece arriba del lienzo durante la edición de nodos (y el clic
+derecho en un nodo) cambia los nodos elegidos, como en Inkscape:
+
+- **Nodo agudo**: sus dos manejadores se mueven por separado (un ángulo);
+- **Nodo suave**: sus manejadores quedan alineados (la curva pasa sin
+  ángulo); en una esquina, aparecen manejadores que la redondean;
+- **Nodo simétrico**: alineados y de la misma longitud;
+- **Suavizado automático**: manejadores colocados según los nodos vecinos, y
+  recolocados cuando se mueven (arrastrar un manejador a mano lo convierte en
+  nodo suave);
+- **Segmentos a rectas** o **Segmentos a curvas**: los segmentos entre dos
+  nodos elegidos, o si no los que tocan el nodo elegido;
+- **Punto de inicio**: el nodo elegido se convierte en el punto donde el
+  láser entra en el contorno.
+
+## Vista láser
 
 El interruptor **Vista láser**, arriba a la derecha del lienzo (junto al menú **Vista**), muestra sobre el
 dibujo lo que hará la máquina, y se actualiza mientras dibuja:
@@ -525,7 +666,7 @@ dibujo lo que hará la máquina, y se actualiza mientras dibuja:
   quedaría un punto quemado; tamaño del punto en los ajustes de la máquina), objeto **duplicado** (cortado
   dos veces), **contornos de corte que se cruzan**. Haga clic en el objeto para elegirlo y corregirlo.
 
-**Organizar**
+## Organizar
 
 - **Elegir con el ratón**: un **recuadro arrastrado hacia la derecha** (azul) elige los objetos que están
   enteramente dentro; **hacia la izquierda** (verde), los que toca. **Alt + arrastrar** en un espacio vacío
@@ -563,6 +704,12 @@ dibujo lo que hará la máquina, y se actualiza mientras dibuja:
 - **Duplicar en serie**, **Anidado automático** y **Plantilla de colocación**: el menú **Disponer** de la
   barra de edición. Estas herramientas y el **texto sobre un objeto** se describen en
   [Las herramientas](outils.md).
+- **Matriz circular…** (menú **Disponer**, o **Más › Transformar**): copia
+  la selección sobre un círculo, como las horas de un reloj. Ajuste los
+  **Ejemplares (original incluido)**, el **Radio** (0: alrededor del centro de
+  la selección), el **Arco cubierto** (360° para una vuelta completa, menos
+  para un abanico) y **Girar las copias con el círculo**. El original queda
+  arriba, el centro del círculo está bajo la selección.
 - **Pantalla completa** para trabajar con más comodidad.
 
 ## El croquis paramétrico
@@ -637,3 +784,156 @@ lista de nombres: un objeto por nombre, dispuesto en la plancha.
 **Marcar sin cortar**
 Para comprobar una posición antes de cortar un material caro, ponga temporalmente el contorno en
 **Marcado**: el láser traza una línea ligera en lugar de atravesar.
+
+## Referencia de comandos
+
+Todos los comandos del editor, con el lugar donde encontrarlos y su atajo. Un comando atenuado en la búsqueda **F3** dice por qué no es posible en ese momento (nada elegido, hacen falta dos objetos…).
+
+**Herramientas de la barra izquierda**
+
+| Herramienta | Tecla |
+| --- | --- |
+| Selección | **V** |
+| Nodos | **N** |
+| Polilínea | **L** |
+| Curva de Bézier | **B** |
+| Rectángulo | **R** |
+| Polígono | **P** |
+| Círculo | **C** |
+| Elipse | **E** |
+| Medir | **M** |
+| Modificar | **K** |
+| Tijeras | **S** |
+| + Texto | **T** |
+| Croquis | |
+
+| Comando | Dónde encontrarlo | Atajo |
+| --- | --- | --- |
+| Recortar la imagen | barra de edición (imagen elegida) |  |
+| Girar la imagen 90° a la izquierda | barra de edición (imagen elegida) |  |
+| Girar la imagen 90° a la derecha | barra de edición (imagen elegida) |  |
+| Espejo horizontal | barra de edición (imagen elegida) |  |
+| Espejo vertical | barra de edición (imagen elegida) |  |
+| Restablecer ajustes de imagen | barra de edición (imagen elegida) |  |
+| Algoritmo de tramado | barra de edición (imagen elegida) |  |
+| Eliminar | barra de edición | **Supr** |
+| Generadores | barra de edición |  |
+| Deshacer | barra de edición | **Ctrl+Z** |
+| Rehacer | barra de edición | **Ctrl+Y** |
+| Editar selección | barra de edición |  |
+| Girar 90° | barra de edición | **Mayús+R** |
+| Duplicar | barra de edición | **Ctrl+D** |
+| Convertir en trazado | barra de edición |  |
+| Unión | barra de edición › Combinar | **Alt++** |
+| Diferencia | barra de edición › Combinar | **Alt+-** |
+| Intersección | barra de edición › Combinar | **Alt+\*** |
+| Exclusión | barra de edición › Combinar | **Alt+^** |
+| Dividir | barra de edición › Combinar | **Alt+/** |
+| Duplicar en serie… | barra de edición › Disponer |  |
+| Matriz circular… | barra de edición › Disponer |  |
+| Anidado automático | barra de edición › Disponer |  |
+| Plantilla de colocación… | barra de edición › Disponer |  |
+| Unión | barra de edición › Mayús + clic (grupo editable) |  |
+| Diferencia | barra de edición › Mayús + clic (grupo editable) |  |
+| Intersección | barra de edición › Mayús + clic (grupo editable) |  |
+| Exclusión | barra de edición › Mayús + clic (grupo editable) |  |
+| Cortar alrededor… | barra de edición › Más |  |
+| Cortar con la línea | barra de edición › Más |  |
+| Aplanar en trazado | barra de edición › Más |  |
+| Cerrar la forma | barra de edición › Más |  |
+| Bloquear | barra de edición › Más |  |
+| Línea de construcción (nunca grabada) | barra de edición › Más | **X** |
+| Resincronizar el texto con su objeto | barra de edición › Más |  |
+| Perforar con el objeto de arriba | barra de edición › Más › Combinar |  |
+| Redimensionar… | barra de edición › Más › Transformar |  |
+| Transformar… | barra de edición › Más › Transformar | **Ctrl+Mayús+M** |
+| Escalar según la medida… | barra de edición › Más › Transformar |  |
+| Voltear horizontalmente | barra de edición › Más › Transformar | **Mayús+H** |
+| Voltear verticalmente | barra de edición › Más › Transformar | **Mayús+V** |
+| Soldar las partes superpuestas | barra de edición › Más › Trazado |  |
+| Puentes de plantilla… | barra de edición › Más › Trazado |  |
+| Círculos concéntricos… | barra de edición › Más › Trazado |  |
+| Añadir muescas… | barra de edición › Más › Trazado |  |
+| Hacer paramétrico (croquis) | barra de edición › Más › Trazado |  |
+| Simplificar | barra de edición › Más › Trazado | **Ctrl+L** |
+| Suavizar | barra de edición › Más › Trazado |  |
+| Invertir el sentido | barra de edición › Más › Trazado |  |
+| Cerrar huecos… | barra de edición › Más › Trazado |  |
+| Contorno del trazo… | barra de edición › Más › Trazado |  |
+| Agrandar el contorno | barra de edición › Más › Trazado | **Ctrl+)** |
+| Encoger el contorno | barra de edición › Más › Trazado | **Ctrl+(** |
+| Explotar en segmentos | barra de edición › Trazados y textos |  |
+| Desplazar contorno… | barra de edición › Trazados y textos |  |
+| Editar nodos | barra de edición › Trazados y textos | **N** |
+| Curvar el texto sobre el trazado | barra de edición › Trazados y textos |  |
+| Texto de medalla (arriba + abajo)… | barra de edición › Trazados y textos |  |
+| Alejar | encima del dibujo | **Ctrl+-** |
+| Acercar | encima del dibujo | **Ctrl++** |
+| Encuadrar todas las piezas | encima del dibujo | **4** |
+| Alinear a la izquierda | Alineación / distribución | **Ctrl+Alt+←** |
+| Centrar horizontalmente | Alineación / distribución |  |
+| Alinear a la derecha | Alineación / distribución | **Ctrl+Alt+→** |
+| Alinear arriba | Alineación / distribución | **Ctrl+Alt+↑** |
+| Centrar verticalmente | Alineación / distribución |  |
+| Alinear abajo | Alineación / distribución | **Ctrl+Alt+↓** |
+| Distribuir horizontalmente | Alineación / distribución |  |
+| Distribuir verticalmente | Alineación / distribución |  |
+| Alinear con toda la selección | Alineación / distribución |  |
+| Alinear con el primer objeto elegido | Alineación / distribución |  |
+| Alinear con la mesa | Alineación / distribución |  |
+| Distribuir horizontalmente con una separación… | Alineación / distribución |  |
+| Distribuir verticalmente con una separación… | Alineación / distribución |  |
+| Nodo agudo | barra de nodos |  |
+| Nodo suave | barra de nodos |  |
+| Nodo simétrico | barra de nodos |  |
+| Suavizado automático | barra de nodos |  |
+| Segmentos a rectas | barra de nodos |  |
+| Segmentos a curvas | barra de nodos |  |
+| Punto de inicio | barra de nodos |  |
+| Agrupar | clic derecho | **Ctrl+G** |
+| Desagrupar | clic derecho | **Ctrl+Mayús+G** |
+| Desbloquear todo | clic derecho |  |
+| Editar el croquis | clic derecho |  |
+| Ver toda la cama | clic derecho | **Ctrl+0** |
+| Eliminar todo | clic derecho |  |
+| + Croquis | clic derecho › Añadir forma |  |
+| En el centro | clic derecho › Fusionar los dos nodos (en edición de nodos) |  |
+| En el primero seleccionado | clic derecho › Fusionar los dos nodos (en edición de nodos) |  |
+| En el último seleccionado | clic derecho › Fusionar los dos nodos (en edición de nodos) |  |
+| Traer al frente | clic derecho › Orden | **Inicio** |
+| Subir un nivel | clic derecho › Orden | **RePág** |
+| Bajar un nivel | clic derecho › Orden | **AvPág** |
+| Enviar al fondo | clic derecho › Orden | **Fin** |
+| Misma capa | clic derecho › Seleccionar |  |
+| Mismo tipo | clic derecho › Seleccionar |  |
+| Mismo tamaño | clic derecho › Seleccionar |  |
+| Invertir la selección | clic derecho › Seleccionar | **Ctrl+I** |
+| Trazados abiertos | clic derecho › Seleccionar |  |
+| Salir de edición de nodos | clic derecho (en edición de nodos) |  |
+| Eliminar segmento (abre el trazado) | clic derecho (en edición de nodos) | **Supr** |
+| Disolver segmento (quita sus dos nodos) | clic derecho (en edición de nodos) | **Ctrl+X** |
+| Dividir segmento… (rueda: número de nodos, Intro: confirmar) | clic derecho (en edición de nodos) | **Ctrl+R** |
+| Eliminar nodo (abre el trazado) | clic derecho (en edición de nodos) | **X** |
+| Disolver nodo (conserva la forma) | clic derecho (en edición de nodos) | **Ctrl+X** |
+| Unir los dos extremos | clic derecho (en edición de nodos) | **F** |
+| Separar en un objeto nuevo | clic derecho (en edición de nodos) | **P** |
+| Horizontal | clic derecho (en un croquis) | **Mayús+H** |
+| Vertical | clic derecho (en un croquis) | **Mayús+V** |
+| Paralelos | clic derecho (en un croquis) | **Mayús+P** |
+| Perpendiculares | clic derecho (en un croquis) | **Mayús+L** |
+| Misma longitud (o mismo diámetro) | clic derecho (en un croquis) | **Mayús+E** |
+| En el centro del trazo | clic derecho (en un croquis) | **Mayús+M** |
+| Fijar el punto | clic derecho (en un croquis) | **Mayús+F** |
+| Acotar… | clic derecho (en un croquis) | **D** |
+| Quitar las restricciones de la selección | clic derecho (en un croquis) | **Supr** |
+| Parámetros… | clic derecho (en un croquis) |  |
+| Salir del croquis | clic derecho (en un croquis) |  |
+| Copiar | teclado | **Ctrl+C** |
+| Cortar (al portapapeles) | teclado | **Ctrl+X** |
+| Pegar | teclado | **Ctrl+V** |
+| Pegar en el sitio | teclado | **Ctrl+Mayús+V** |
+| Seleccionar el objeto siguiente | teclado |  |
+| Seleccionar el objeto anterior | teclado |  |
+| Centrar en horizontal y vertical | teclado | **Ctrl+Alt+C** |
+| Girar 15° a la izquierda | teclado | **[** |
+| Girar 15° a la derecha | teclado | **]** |

@@ -63,8 +63,27 @@ Reproduces the selection in several copies, in a grid or nested automatically, e
 
 **Auto-nesting** (**Arrange** menu of the editing bar, at the top of the vector editor canvas) places
 the pieces as tightly as possible on the sheet, to save material. It takes the real shape of the pieces
-into account: a small piece can fit in the hollow of a large one. Set the size of the sheet, the gap
-between pieces and the allowed rotations.
+into account: a small piece can fit in the hollow of a large one. The outlines inside a piece (holes,
+engraved details) stay with it and rotate with it. The pieces are placed from the largest to the
+smallest, bottom left first; **Ctrl+Z** undoes the operation.
+
+The settings of the window:
+
+- **Parts to place**: **The selection** or **All objects** (of the active layers);
+- **Sheet width**, **Sheet height** and its **bottom-left corner** (X, Y): the sheet to fill, which can be
+  only part of the bed;
+- **Spacing between parts** (2 mm at first) and **Margin at the sheet edge** (3 mm);
+- **Allowed rotations**: none, 0° and 90°, quarter turns, or every 45° (more chances of fitting the
+  pieces, but slower);
+- **Grid precision**: fast (2 mm), normal (1 mm) or precise (0.5 mm, slower); finer, it packs the pieces
+  more tightly;
+- **Fit small parts into the voids of letters (O, D, A…)**: the hollow of a cut piece receives the
+  smaller pieces that fit in it, before the sheet. Only cutting outlines count; **Minimum void** leaves a
+  hollow that is too narrow free (the hanging hole of a keychain);
+- **Touching parts: place them edge to edge (shared edges)**: after packing, each piece is pushed against
+  its neighbors; two pieces with straight edges then share an edge, cut only once if **Cut shared edges
+  only once** is ticked (*File › Settings › GRBL Configuration*). **Gap between touching parts**: 0 mm
+  without kerf compensation, otherwise the kerf width, so that each piece keeps its dimensions.
 
 ### Placement jig
 

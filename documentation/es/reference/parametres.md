@@ -85,7 +85,34 @@ en la barra, **Personalizar la barra de herramientas…**, abre también esta p�
 
 **Herramientas › Matriz de prueba** tiene su propia ventana: graba una cuadrícula de cuadrados, cada uno con
 una potencia y una velocidad distintas (o un número de pasadas), para encontrar los ajustes de un material.
-Véase [Encontrar los ajustes de un material](../guide/trouver-les-reglages.md). Su modo **Relieve**
-sirve para el [grabado en relieve](gravure-en-relief.md#encontrar-la-velocidad-la-potencia-y-la-profundidad-por-pasada).
+El método paso a paso está en [Encontrar los ajustes de un material](../guide/trouver-les-reglages.md);
+estos son los ajustes en detalle.
 
 ![La ventana Matriz de prueba (interfaz en francés)](../images/screenshots/14-page-matrice-de-test.png)
+
+- **Modo de prueba**: **Grabado** (los cuadrados se rellenan línea a línea), **Corte** (un contorno por
+  cuadrado) o **Relieve** (cada cuadrado es una escalera de profundidades, para el
+  [grabado en relieve](gravure-en-relief.md#encontrar-la-velocidad-la-potencia-y-la-profundidad-por-pasada)).
+- **Desplazamiento X de la matriz** y **Desplazamiento Y de la matriz**: dónde empieza la cuadrícula en la
+  mesa.
+- **Potencia mínima**, **Potencia máxima** y **Paso de potencia**: las potencias probadas, una por columna
+  (grabado y relieve). En corte, una **Potencia única** para todos los cuadrados, y lo que varía son las
+  pasadas: **Pasadas mínimas**, **Pasadas máximas** y **Paso de pasadas**.
+- **Velocidad mínima**, **Velocidad máxima** y **Paso de velocidad**: las velocidades probadas, una por
+  fila.
+- **Tamaño del cuadrado** y **Espaciado** entre los cuadrados.
+- **Líneas por mm (grabado)**: la separación de las líneas de relleno, tomada del enfoque del láser (con
+  su equivalente en DPI).
+- **Comando láser** (**M4 dinámico** o **M3 constante**) e **Incluir $H (homing automático al inicio)**.
+- En **Relieve**: **Escalones de la escalera** (el número de escalones de cada cuadrado); **Relieve
+  afinado (alrededor de un ajuste)** sustituye los rangos por un ajuste de partida (**Velocidad de
+  partida**, **Potencia de partida**), márgenes por encima y por debajo (**Margen de velocidad**,
+  **Margen de potencia**) y el **Ancho de una banda**.
+- **Prueba a partir de una imagen** (solo grabado): cada cuadrado graba un trozo de su imagen, con sus
+  ajustes, en lugar de un relleno liso. **Elegir una imagen…** o **Imagen cargada** (la imagen
+  seleccionada en el lienzo, o la única del lienzo), **Ancho real de la imagen**, **Negativo (invertir
+  colores)**, y la zona grabada (**Zona: ancho**, **Zona: alto**, a colocar en la vista previa): el tamaño
+  de los cuadrados pasa a ser el de esa zona.
+
+**GENERAR MATRIZ DE PRUEBA** calcula la cuadrícula, etiquetada con sus valores, y abre la etapa
+**Grabar**.

@@ -8,6 +8,44 @@ une forme, plusieurs objets sur la même plaque…
 Si la notion de vecteur ne vous est pas familière, commencez par la page
 [Images vectorielles](images-vectorielles.md).
 
+## Par où commencer
+
+Vous débutez ? Voici le chemin le plus court, de l'idée à la pièce :
+
+1. **Mettez un dessin sur le canevas** : importez un fichier (voir
+   [Importer un dessin](#importer-un-dessin)), partez d'un modèle de la
+   [bibliothèque](outil-bibliotheque.md) ou d'un [générateur](outils.md),
+   ou dessinez avec les outils de la barre de gauche (voir
+   [Ajouter et dessiner](#ajouter-et-dessiner)).
+2. **Dites ce que le laser doit faire de chaque élément** en lui donnant un
+   calque : gravure, marquage ou découpe (voir
+   [Assigner un calque](#assigner-un-calque)).
+3. **Vérifiez** avec la [Vue laser](#vue-laser) : l'ordre de découpe et les
+   problèmes (objet hors du plateau, tracé ouvert…) s'affichent sur le
+   dessin.
+4. Passez à l'étape **Configurer** pour régler la vitesse et la puissance de
+   chaque calque (voir [Calques et matériaux](calques-et-materiaux.md)),
+   puis à l'étape **Graver**.
+
+Quelques mots reviennent souvent sur cette page (les autres sont dans le
+[glossaire](../glossaire.md)) :
+
+- **objet** : tout ce qui est posé sur le canevas (forme, texte, tracé
+  importé, image, groupe) ;
+- **forme** : un rectangle, un cercle, un polygone… qui garde ses réglages
+  (taille, nombre de côtés, rayon des coins) tant que vous ne touchez pas à
+  ses nœuds ;
+- **tracé** : un contour fait de **nœuds** (les points) reliés par des
+  **segments**, droits ou courbes. Les courbes sont des **courbes de
+  Bézier** : chaque nœud a deux **poignées** qui règlent la courbure ;
+- **contour fermé** : un tracé dont la fin rejoint le début. Seul un contour
+  fermé peut être gravé rempli.
+
+Vous connaissez déjà un logiciel de dessin vectoriel ? Les raccourcis sont
+proches de ceux d'Inkscape, ceux des nœuds reprennent Blender. Toutes les
+commandes, avec leur place et leur raccourci, sont réunies dans la
+[référence des commandes](#référence-des-commandes), à la fin de la page.
+
 ## Le principe : un calque par élément
 
 Chaque élément du dessin est rangé sur un **calque**, et c'est le calque
@@ -151,6 +189,8 @@ groupe, sur tous ses objets).
 Changer le calque d'un groupe (liste **Calque** des propriétés, ou clic
 droit › **Assigner au calque**) le change pour tous les objets du groupe.
 
+## Grouper et combiner (opérations booléennes)
+
 Les boutons sous la liste :
 
 - **Monter** / **Descendre** : change la place de l'objet dans la pile.
@@ -228,6 +268,8 @@ modifiables.
 
 ## Les outils de l'éditeur
 
+### Clic droit, barre d'édition et recherche
+
 **Le clic droit sur une sélection reste court** : Couper, Copier, Coller,
 Dupliquer, **Calque**, **Ordre**, une ligne propre à ce qui est choisi
 (**Éditer les nœuds** sur une forme, **Grouper** sur plusieurs objets,
@@ -239,7 +281,9 @@ barre d'édition, en haut du canevas, et dans son menu **Plus** ; la recherche
 le clic droit propose d'ajouter une forme ou un guide, de sélectionner, les
 zooms et **Tout supprimer**.
 
-**Les mêmes touches pour tous les outils.** Sous le canevas, une ligne dit
+### Les mêmes touches pour tous les outils
+
+Sous le canevas, une ligne dit
 ce que l'outil attend et quelles touches servent à ce moment-là.
 
 - **Échap** annule ce qui est commencé (l'outil reste choisi) ; un second
@@ -258,7 +302,9 @@ ce que l'outil attend et quelles touches servent à ce moment-là.
   **M** mesure, **K** modifier, **S** ciseaux, **T** texte. L'infobulle de
   chaque bouton la rappelle.
 
-**Couper, copier, grouper au clavier.** Sur les objets choisis :
+### Couper, copier, grouper au clavier
+
+Sur les objets choisis :
 
 | Touche | Effet |
 | --- | --- |
@@ -275,6 +321,8 @@ objets. Dans les nœuds, **Ctrl+X** dissout les nœuds choisis ; il ne coupe
 que des objets entiers. Dans la liste, **Suppr** sur un objet d'un groupe ne
 retire que cet objet ; sur le canevas, il supprime le groupe.
 
+### Maj, Alt et Ctrl pendant un geste
+
 **Maj, Alt et Ctrl** ont le même sens partout, et se lisent pendant le
 geste : les appuyer ou les relâcher change l'aperçu.
 
@@ -289,7 +337,9 @@ geste : les appuyer ou les relâcher change l'aperçu.
 | Flèches | 10 mm | 0,1 mm | — |
 | Molette | défilement horizontal | — | — |
 
-**Accroche.** Pendant un tracé ou une mesure, le curseur s'accroche aux
+### Accroche
+
+Pendant un tracé ou une mesure, le curseur s'accroche aux
 points des objets, chacun avec son symbole et son nom à côté : extrémité
 ou coin (carré), milieu d'un côté ou d'un arc (triangle), centre (rond),
 quadrant d'un cercle ou d'une ellipse (losange), intersection de deux
@@ -309,7 +359,9 @@ perspective) ou **polaire** (cercles et rayons tous les 15° autour du centre
 du plateau). Les nœuds des grilles isométrique et polaire s'affichent en
 léger quand la grille magnétique est cochée.
 
-**Règles et guides.** Des règles en mm bordent le canevas, la position du
+### Règles et guides
+
+Des règles en mm bordent le canevas, la position du
 curseur y est marquée en rouge. Tirer depuis la règle du haut pose un
 guide horizontal, depuis celle de gauche un guide vertical ; un guide se
 déplace à la souris et disparaît s'il est relâché hors du plateau. Un
@@ -321,7 +373,9 @@ sont jamais gravés. Sous
 Linux, Alt + glisser déplace parfois la fenêtre entière : le bureau
 (KDE, GNOME) garde ce geste ; il se règle dans ses paramètres.
 
-**Cadre de transformation.** La sélection est entourée d'un cadre bleu à
+### Cadre de transformation
+
+La sélection est entourée d'un cadre bleu à
 huit poignées carrées et un rond au-dessus :
 
 - un **coin** change largeur et hauteur ensemble (**Maj** : en gardant les
@@ -344,7 +398,9 @@ huit poignées carrées et un rond au-dessus :
 reçoit la transformation de la précédente : une rangée de pièces qui
 rétrécissent, une spirale de copies qui tournent.
 
-**Mettre à l'échelle d'après une mesure.** Un plan importé à la mauvaise
+### Mettre à l'échelle d'après une mesure
+
+Un plan importé à la mauvaise
 échelle : mesurez une cote connue avec l'outil **Mesure**, sélectionnez le
 dessin, puis **Plus › Transformer** › *Mettre à l'échelle d'après la mesure…* et tapez
 la vraie longueur.
@@ -353,7 +409,9 @@ Au clavier : **Maj+H** miroir gauche-droite, **Maj+V** miroir haut-bas
 (autour du centre de la sélection), **Maj+R** quart de tour, **[** et
 **]** tournent de 15° (aussi dans **Plus › Transformer**).
 
-**Aperçu et cotes tapées.** Pendant un tracé, la forme finale s'affiche en
+### Aperçu et cotes tapées
+
+Pendant un tracé, la forme finale s'affiche en
 pointillé, remplie de la couleur du calque, et passe en **rouge** si elle
 sort du plateau. À côté du curseur, ses cotes suivent la souris. Il suffit
 de taper un nombre pour fixer la cote entre crochets : la souris ne règle
@@ -371,7 +429,7 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   **in**, **°**), la virgule vaut le point, et les calculs sont permis :
   « 2,5cm », « 1in+3 », « 120/4 ».
 
-**Ajouter et dessiner**
+## Ajouter et dessiner
 
 - **+ Texte** (ou **T**) : cliquez sur le canevas là où écrire et tapez
   directement ; **Entrée**, **Échap** ou un clic ailleurs termine
@@ -383,10 +441,6 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   et à la gravure : `{date}` (12/12/2026), `{heure}`, `{annee}` et `{n}`, le
   numéro de l'exemplaire dans **Dupliquer en série** (`{n:03}` l'écrit sur
   trois chiffres : 001, 002…). « Lot {n} — {date} » se met à jour seul.
-- **Ponts de pochoir** (**Plus › Tracé**, sur un texte ou une forme) : pour un
-  pochoir, l'intérieur des lettres fermées (O, A, B, D…) tomberait à la
-  découpe ; une barre de matière, de la largeur choisie, le relie au reste.
-  Le texte devient un tracé.
 - La barre d'outils à gauche du canevas commence par les outils qui
   agissent sur le dessin : **Sélection**, **Nœuds** et **Croquis** ; après
   un séparateur viennent ceux qui ajoutent : **Texte**, puis les formes.
@@ -443,9 +497,6 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   (autour d'un cercle : nombre et écart, négatif vers l'intérieur) et
   **Ajouter des encoches…** sur un rectangle (créneaux d'emboîtement :
   largeur des créneaux, profondeur égale à l'épaisseur du matériau).
-- **Fermer la forme** (**Plus**, sur un trait ou une courbe ouverte) :
-  relie le dernier point au premier, par une droite pour un trait, en
-  courbe pour une courbe.
 - **Mesure** : mesurer une distance sur le canevas.
 - **Modifier** (**K**, sous la Mesure) retouche les tracés au clic,
   comme le menu Modifier de Fusion. Au survol, ce qui va changer s'affiche
@@ -472,33 +523,10 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
     traits qui se croisent (même s'ils sont des objets séparés) y crée la
     forme de cette zone, sur le calque des formes dessinées.
   Une forme retouchée devient un tracé.
-- **Retouches d'un tracé entier** (**Plus › Tracé**) :
-  - **Simplifier** (**Ctrl + L**, à répéter) : moins de nœuds, à un dixième
-    de millimètre près ; utile après une vectorisation ou un import ;
-  - **Lisser** : un tracé anguleux devient une courbe douce qui passe par
-    les mêmes nœuds ;
-  - **Inverser le sens** : le laser parcourt le contour dans l'autre sens ;
-  - **Fermer les trous…** : relie les bouts presque joints (un DXF importé
-    trait par trait devient un contour fermé, que l'on peut graver rempli) ;
-  - **Contour du trait…** : un trait devient la surface de sa largeur, à
-    graver ou à découper.
-- **Point de départ** (barre des nœuds) : le nœud choisi devient le point
-  où le laser entre dans le contour.
-- **Décaler le contour…** demande aussi un nombre de copies : 3 copies à
-  2 mm donnent des contours à 2, 4 et 6 mm. Les coins du contour agrandi sont
-  arrondis, quelle que soit la forme (un rectangle aussi), les formes qui se touchent ne font plus qu'un contour et les trous
-  rétrécissent. Sur un texte, le contour agrandi entoure toutes les lettres,
-  trous bouchés, comme la base d'un porte-clés.
-- **Ctrl + )** agrandit le contour de l'objet choisi de 1 mm, **Ctrl + (** le
-  rétrécit (aussi dans **Plus › Tracé**) : le premier appui crée le contour
-  sous l'objet, les suivants agrandissent ou rétrécissent ce même contour,
-  que l'objet ou son contour soit choisi. Revenu à 0 mm, le contour
-  disparaît. Des appuis rapprochés s'annulent d'un seul **Ctrl+Z**.
-- **Convertir en tracé** (barre d'édition, quand un texte est choisi ; aussi
-  dans **Plus › Tracé** pour une forme) : le texte devient un tracé ordinaire
-  aux nœuds modifiables, à la même place, avec la même taille, la même
-  rotation et le même calque ; les trous des lettres restent des trous. Il ne
-  se retape plus au clavier.
+- **Ciseaux** (**S**) : un clic coupe un tracé au point cliqué, sans
+  qu'il faille un croisement. Le morceau entre deux coupes est sélectionné :
+  **Suppr** le retire. **Maj + clic** retire le segment jusqu'au nœud ou au
+  croisement suivant. **Échap** revient à la sélection.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (en tête de la
   barre d'édition, en haut du canevas : boîte, puzzle, boule de Noël,
   porte-clés, dessous de verre, guirlande) : voir [Les outils](outils.md).
@@ -520,7 +548,55 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   vectoriser une photo, utilisez **Vectoriser une image**, en haut, ou
   importez l'image.
 
-**Modifier**
+## Retoucher un tracé
+
+Ces commandes changent un tracé entier, sans passer par ses nœuds. Elles
+sont dans le menu **Plus › Tracé** de la barre d'édition, qui ne montre que
+celles qui s'appliquent à la sélection, et dans la recherche **F3**.
+
+- **Simplifier** (**Ctrl + L**, à répéter) : moins de nœuds, à un dixième
+  de millimètre près ; utile après une vectorisation ou un import.
+- **Lisser** : un tracé anguleux devient une courbe douce qui passe par
+  les mêmes nœuds.
+- **Inverser le sens** : le laser parcourt le contour dans l'autre sens.
+- **Fermer les trous…** : relie les bouts presque joints (un DXF importé
+  trait par trait devient un contour fermé, que l'on peut graver rempli).
+- **Fermer la forme** (**Plus**, sur un trait ou une courbe ouverte) :
+  relie le dernier point au premier, par une droite pour un trait, en
+  courbe pour une courbe.
+- **Contour du trait…** : un trait devient la surface de sa largeur, à
+  graver ou à découper.
+- **Décaler le contour…** (aussi dans le menu **Tracés et textes**) ajoute
+  un contour à la distance choisie, vers l'extérieur ou l'intérieur, et
+  demande un nombre de copies : 3 copies à 2 mm donnent des contours à 2, 4
+  et 6 mm. Les coins du contour agrandi sont arrondis, quelle que soit la
+  forme (un rectangle aussi), les formes qui se touchent ne font plus qu'un
+  contour et les trous rétrécissent. Sur un texte, le contour agrandi
+  entoure toutes les lettres, trous bouchés, comme la base d'un porte-clés.
+  Pour décaler à la souris, voyez le mode **Décaler** de l'outil
+  **Modifier** (**K**).
+- **Agrandir le contour** (**Ctrl + )**) et **Rétrécir le contour**
+  (**Ctrl + (**) : le premier appui crée un contour à 1 mm sous l'objet
+  choisi, les suivants agrandissent ou rétrécissent ce même contour de 1 mm,
+  que l'objet ou son contour soit choisi. Revenu à 0 mm, le contour
+  disparaît. Des appuis rapprochés s'annulent d'un seul **Ctrl+Z**.
+- **Ponts de pochoir…** (sur un texte ou une forme) : pour un pochoir,
+  l'intérieur des lettres fermées (O, A, B, D…) tomberait à la découpe ; une
+  barre de matière, de la largeur choisie, le relie au reste. Le texte
+  devient un tracé.
+- **Convertir en tracé** (barre d'édition, quand un texte est choisi ; aussi
+  dans **Plus › Tracé** pour une forme) : le texte devient un tracé ordinaire
+  aux nœuds modifiables, à la même place, avec la même taille, la même
+  rotation et le même calque ; les trous des lettres restent des trous. Il ne
+  se retape plus au clavier.
+
+**Souder les parties qui se recouvrent**, **Cercles concentriques…**,
+**Ajouter des encoches…** et **Rendre paramétrique (croquis)** sont dans le
+même menu : voir [Grouper et combiner](#grouper-et-combiner-opérations-booléennes),
+[Ajouter et dessiner](#ajouter-et-dessiner) et
+[Le croquis paramétrique](#le-croquis-paramétrique).
+
+## Modifier
 
 - Un objet en **gravure remplie** a l'intérieur grisé et se sélectionne d'un
   clic n'importe où dedans. Un objet en **découpe**, **marquage** ou
@@ -560,97 +636,140 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   pavé numérique), à côté des boutons **−** et **+** : le zoom
   s'adapte pour montrer toutes les pièces de la scène, avec une petite marge, même si un objet est
   choisi ; sur un canevas vide, tout le plateau.
-- **Éditer les nœuds** pour déplacer les points d'un tracé, ou **Exploser
-  en segments** pour le découper en morceaux : le menu
-  **Tracés et textes** de la barre d'édition (avec le texte sur un tracé et
-  le texte de médaille). Plus court : un **double-clic sur un tracé**, ou
-  **Entrée** sur l'objet sélectionné, passe en édition des nœuds ;
-  **Entrée** ou **Échap** pour en sortir ; choisir un autre objet (clic sur
-  le canevas, liste des objets, **Tab**) en sort aussi, en gardant les
-  modifications. Le bouton **Nœuds**, sous la
-  flèche **Sélection** de la barre d'outils du canevas, fait de même (sans
-  sélection, puis un clic sur un tracé) ; la flèche ramène à la sélection.
-  Une forme ne devient un tracé que si vous modifiez ses nœuds : sortir sans
-  rien changer la laisse comme elle était. Le tracé garde son nom, son calque
-  et sa place dans la pile, et **Ctrl+Z** rend la forme. Dans un groupe, cliquez l'objet à
-  éditer (pour fondre un groupe combiné en un seul tracé : **Plus** ›
-  **Aplatir en tracé**) ; un texte ne s'ouvre ainsi que par le clic droit › **Éditer les nœuds**. Ses
-  nœuds modifiés, il ne se retape plus au clavier : la ligne d'aide, sous le
-  dessin, vous en avertit. Un
-  double-clic sur un texte ouvre sa fenêtre Texte ; une forme se règle dans
-  les propriétés, sous la liste des objets ; les propriétés d'un tracé importé restent dans **Modifier**.
-  En édition des nœuds, une courbe montre ses vrais nœuds (quatre pour une
-  ellipse) : la glisser par un nœud garde la courbe, et un double-clic sur
-  elle ajoute un nœud sans la déformer. Un clic sur un nœud le choisit (il
-  passe en bleu) et montre ses **poignées de courbe** : les glisser change
-  la courbe. **Maj + clic** ajoute ou retire un nœud du choix, un cadre
-  tiré dans le vide choisit les nœuds qu'il contient et **Ctrl + A** les
-  choisit tous ; glisser l'un d'eux les déplace ensemble. **Suppr** retire
-  les nœuds choisis en gardant au mieux la forme. Un clic sur un **segment**
-  (le trait entre deux nœuds) le choisit avec ses deux nœuds : il s'épaissit
-  en bleu, le glisser le déplace, et **Suppr** (ou clic droit › Supprimer le
-  segment) le retire : un contour fermé s'ouvre à cet endroit, un tracé
-  ouvert s'y coupe en deux. **Maj + clic** choisit plusieurs segments.
-  Le **clic droit** sur un segment propose aussi **Dissoudre** (ses deux
-  nœuds sont retirés, le contour reste fermé et la courbe passe au mieux par
-  où ils étaient) et **Diviser** : des points blancs montrent les nœuds à
-  ajouter, à intervalles réguliers ; la **molette** en ajoute ou en retire,
-  **Entrée** les ajoute (sans changer la forme), **Échap** annule.
-  Les champs **X** et **Y** des propriétés montrent alors la position des
-  nœuds choisis, sur le plateau : y taper une valeur les y place. Avec
-  plusieurs nœuds, une valeur en **rouge** est celle du premier, les autres
+
+## Éditer les nœuds (courbes de Bézier)
+
+Un tracé est fait de **nœuds** reliés par des **segments**. Éditer ses nœuds
+change sa forme point par point : déplacer un coin, arrondir une courbe,
+ajouter ou retirer des points.
+
+### Entrer et sortir
+
+- **Entrer** : un **double-clic sur un tracé**, ou **Entrée** sur l'objet
+  sélectionné ; ou le bouton **Nœuds** (**N**), sous la flèche
+  **Sélection** de la barre de gauche, puis un clic sur un tracé ; ou
+  **Tracés et textes › Éditer les nœuds** dans la barre d'édition. Un texte
+  ne s'ouvre ainsi que par le clic droit › **Éditer les nœuds** : un
+  double-clic sur un texte ouvre sa fenêtre Texte.
+- **Sortir** : **Entrée** ou **Échap**, la flèche **Sélection** (**V**), ou
+  choisir un autre objet (clic sur le canevas, liste des objets, **Tab**) :
+  les modifications sont gardées.
+- Une forme ne devient un tracé que si vous modifiez ses nœuds : sortir sans
+  rien changer la laisse comme elle était. Le tracé garde son nom, son
+  calque et sa place dans la pile, et **Ctrl+Z** rend la forme. Les réglages
+  d'une forme (taille, côtés, coins) se font plutôt dans les propriétés,
+  sous la liste des objets.
+- Un texte dont les nœuds sont modifiés ne se retape plus au clavier : la
+  ligne d'aide, sous le dessin, vous en avertit.
+- Dans un groupe, cliquez l'objet à éditer. Pour fondre un groupe combiné
+  en un seul tracé : **Plus › Aplatir en tracé**.
+- **Exploser en segments** (menu **Tracés et textes**) découpe un tracé en
+  morceaux séparés, sans passer par les nœuds.
+
+### Choisir des nœuds et des segments
+
+- Une courbe montre ses vrais nœuds (quatre pour une ellipse) : la glisser
+  par un nœud garde la courbe, et un **double-clic** sur elle ajoute un
+  nœud sans la déformer.
+- Un **clic sur un nœud** le choisit (il passe en bleu) et montre ses
+  **poignées de courbe** : les glisser change la courbe.
+- **Maj + clic** ajoute ou retire un nœud du choix, un **cadre** tiré dans
+  le vide choisit les nœuds qu'il contient, **Ctrl + A** les choisit tous
+  et **L** choisit tout le tracé sous la souris. Glisser l'un d'eux les
+  déplace ensemble.
+- Un **clic sur un segment** (le trait entre deux nœuds) le choisit avec
+  ses deux nœuds : il s'épaissit en bleu, et le glisser le déplace.
+  **Maj + clic** choisit plusieurs segments.
+
+### Retirer, diviser, relier
+
+Le clic droit propose les actions qui s'appliquent au choix ; chacune a
+aussi sa touche :
+
+- **Suppr** (ou **Ctrl + X**, « dissoudre ») retire les nœuds choisis en
+  gardant au mieux la forme ; **X** retire le nœud avec les segments qui le
+  touchent : le tracé s'ouvre.
+- **Suppr** sur un segment (clic droit › **Supprimer le segment**) le
+  retire : un contour fermé s'ouvre à cet endroit, un tracé ouvert s'y
+  coupe en deux.
+- **Dissoudre le segment** (**Ctrl + X**) : ses deux nœuds sont retirés, le
+  contour reste fermé et la courbe passe au mieux par où ils étaient.
+- **Diviser le segment…** (**Ctrl + R**) : des points blancs montrent les
+  nœuds à ajouter, à intervalles réguliers ; la **molette** en ajoute ou en
+  retire, **Entrée** les ajoute (sans changer la forme), **Échap** annule.
+- Deux nœuds choisis : **Fusionner les deux nœuds** (**M**), au milieu, sur
+  le premier ou sur le dernier choisi ; **Relier les deux extrémités**
+  (**F**) les joint par une droite (avec un seul nœud choisi, **F** ferme
+  son tracé).
+- **Détacher en un nouvel objet** (**P**) : les segments choisis deviennent
+  un objet à part.
+
+### Placer au millimètre et accrocher
+
+- Les champs **X** et **Y** des propriétés montrent la position des nœuds
+  choisis, sur le plateau : y taper une valeur les y place. Avec plusieurs
+  nœuds, une valeur en **rouge** est celle du premier, les autres
   diffèrent ; en taper une les met tous dessus, ce qui les aligne d'un coup.
-  Un nœud glissé **s'accroche** comme au dessin : aux autres nœuds, aux
+- Un nœud glissé **s'accroche** comme au dessin : aux autres nœuds, aux
   milieux, centres et intersections, puis aux guides et à la grille
   magnétique ; un trait rose en pointillé montre qu'il est aligné avec un
-  autre nœud. Pendant le glisser, **Maj** le garde sur l'horizontale ou la
-  verticale de son départ et **Ctrl** coupe l'accroche ; **Alt** en tirant
-  une poignée de courbe la bouge seule (le nœud devient dur). Les
-  **flèches** déplacent les nœuds choisis de 1 mm (**Maj** : 10 mm,
+  autre nœud.
+- Pendant le glisser, **Maj** le garde sur l'horizontale ou la verticale de
+  son départ et **Ctrl** coupe l'accroche ; **Alt** en tirant une poignée
+  de courbe la bouge seule (le nœud devient dur).
+- Les **flèches** déplacent les nœuds choisis de 1 mm (**Maj** : 10 mm,
   **Alt** : 0,1 mm), comme les objets.
-  Des **touches, les mêmes que dans Blender**, agissent sur les nœuds ou
-  segments choisis. La souris règle le geste sans bouton enfoncé ; un clic
-  ou **Entrée** le valide, un clic droit ou **Échap** l'annule :
 
-  | Touche | Effet |
-  | --- | --- |
-  | **G** | déplacer avec la souris ; **X** ou **Y** ensuite : sur un seul axe |
-  | **G** puis **G** | glisser le long du tracé, droite ou courbe |
-  | **S** | rapprocher ou éloigner les nœuds de leur milieu ; **X** ou **Y** : sur un seul axe |
-  | **B** | couper un coin entre deux segments droits ; la **molette** ajoute des points pour l'arrondir |
-  | **R** | tourner autour du milieu des nœuds choisis ; **Maj** : par pas de 15° |
-  | **O** | déplacement proportionnel : pendant **G**, **S** ou **R**, les nœuds voisins suivent en douceur, jusqu'au rayon réglé à la **molette** ; **O** à nouveau l'arrête |
-  | **E** | prolonger un tracé ouvert : un nouveau nœud part de l'extrémité choisie |
-  | **F** | relier deux extrémités par une droite ; avec un seul nœud choisi, fermer son tracé |
-  | **L** | choisir tout le tracé sous la souris |
-  | **P** | détacher les segments choisis en un nouvel objet |
-  | **Ctrl + R** | diviser le segment sous la souris (ou les segments choisis) |
-  | **X** | supprimer : le nœud part avec les segments qui le touchent, le tracé s'ouvre |
-  | **Ctrl + X** | dissoudre : le nœud part, ses voisins restent reliés (comme **Suppr** sur un nœud) |
-  | **M** | fusionner deux nœuds voisins, ou deux extrémités : au milieu, sur le premier ou sur le dernier choisi |
+### Les touches de Blender
 
-  Une **valeur tapée** pendant le geste remplace la souris : **G X 10** puis
-  **Entrée** déplace de 10 mm vers la droite, **G Y -5** de 5 mm vers le bas,
-  **R 45** tourne de 45°, **S 2** double l'écart et **S X 0** aligne les
-  nœuds sur une même verticale.
+Des **touches, les mêmes que dans Blender**, agissent sur les nœuds ou
+segments choisis. La souris règle le geste sans bouton enfoncé ; un clic
+ou **Entrée** le valide, un clic droit ou **Échap** l'annule :
 
-  Les lettres **R**, **P**, **E**, **L**, **B**, **M** et **S** ne choisissent
-  donc pas d'outil pendant l'édition des nœuds : en sortir d'abord (**V** ou
-  **Entrée**).
+| Touche | Effet |
+| --- | --- |
+| **G** | déplacer avec la souris ; **X** ou **Y** ensuite : sur un seul axe |
+| **G** puis **G** | glisser le long du tracé, droite ou courbe |
+| **S** | rapprocher ou éloigner les nœuds de leur milieu ; **X** ou **Y** : sur un seul axe |
+| **B** | couper un coin entre deux segments droits ; la **molette** ajoute des points pour l'arrondir |
+| **R** | tourner autour du milieu des nœuds choisis ; **Maj** : par pas de 15° |
+| **O** | déplacement proportionnel : pendant **G**, **S** ou **R**, les nœuds voisins suivent en douceur, jusqu'au rayon réglé à la **molette** ; **O** à nouveau l'arrête |
+| **E** | prolonger un tracé ouvert : un nouveau nœud part de l'extrémité choisie |
+| **F** | relier deux extrémités par une droite ; avec un seul nœud choisi, fermer son tracé |
+| **L** | choisir tout le tracé sous la souris |
+| **P** | détacher les segments choisis en un nouvel objet |
+| **Ctrl + R** | diviser le segment sous la souris (ou les segments choisis) |
+| **X** | supprimer : le nœud part avec les segments qui le touchent, le tracé s'ouvre |
+| **Ctrl + X** | dissoudre : le nœud part, ses voisins restent reliés (comme **Suppr** sur un nœud) |
+| **M** | fusionner deux nœuds voisins, ou deux extrémités : au milieu, sur le premier ou sur le dernier choisi |
 
-  La barre qui apparaît en
-  haut du canevas change les nœuds choisis, comme dans Inkscape :
-  - **Nœud dur** : ses deux poignées bougent séparément (un angle) ;
-  - **Nœud doux** : ses poignées restent alignées (la courbe passe sans
-    angle) ; sur un coin, des poignées apparaissent et l'arrondissent ;
-  - **Nœud symétrique** : alignées et de même longueur ;
-  - **Lissage automatique** : poignées placées d'après les nœuds voisins,
-    et replacées quand on les déplace (tirer une poignée à la main en fait
-    un nœud doux) ;
-  - **Segments en droites** ou **en courbes** : les segments entre deux
-    nœuds choisis, ou à défaut ceux qui touchent le nœud choisi.
+Une **valeur tapée** pendant le geste remplace la souris : **G X 10** puis
+**Entrée** déplace de 10 mm vers la droite, **G Y -5** de 5 mm vers le bas,
+**R 45** tourne de 45°, **S 2** double l'écart et **S X 0** aligne les
+nœuds sur une même verticale.
 
-**Vue laser**
+Les lettres **R**, **P**, **E**, **L**, **B**, **M** et **S** ne choisissent
+donc pas d'outil pendant l'édition des nœuds : en sortir d'abord (**V** ou
+**Entrée**).
+
+### Types de nœuds et de segments
+
+La barre qui apparaît en haut du canevas pendant l'édition des nœuds (et le
+clic droit sur un nœud) change les nœuds choisis, comme dans Inkscape :
+
+- **Nœud dur** : ses deux poignées bougent séparément (un angle) ;
+- **Nœud doux** : ses poignées restent alignées (la courbe passe sans
+  angle) ; sur un coin, des poignées apparaissent et l'arrondissent ;
+- **Nœud symétrique** : alignées et de même longueur ;
+- **Lissage automatique** : poignées placées d'après les nœuds voisins,
+  et replacées quand on les déplace (tirer une poignée à la main en fait
+  un nœud doux) ;
+- **Segments en droites** ou **Segments en courbes** : les segments entre
+  deux nœuds choisis, ou à défaut ceux qui touchent le nœud choisi ;
+- **Point de départ** : le nœud choisi devient le point où le laser entre
+  dans le contour.
+
+## Vue laser
 
 L'interrupteur **Vue laser**, en haut à droite du canevas (à côté du menu **Affichage**), montre par-dessus le
 dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
@@ -668,7 +787,7 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
   de la machine), objet **en double** (coupé deux fois), **contours de
   découpe croisés**. Cliquez l'objet pour le choisir et le corriger.
 
-**Organiser**
+## Organiser
 
 - **Choisir à la souris** : un **cadre tiré vers la droite** (bleu) choisit
   les objets entièrement dedans ; **vers la gauche** (vert), ceux qu'il
@@ -720,6 +839,12 @@ dessin ce que la machine fera, et se met à jour pendant qu'on dessine :
 - **Dupliquer en série**, **Imbrication auto** et **Gabarit de placement** :
   le menu **Disposer** de la barre d'édition. Ces outils et le **texte le
   long d'un objet** sont décrits dans [Les outils](outils.md).
+- **Réseau circulaire…** (menu **Disposer**, ou **Plus › Transformer**) :
+  copie la sélection sur un cercle, comme les heures d'une horloge. Réglez
+  les **Exemplaires (original compris)**, le **Rayon** (0 : autour du centre
+  de la sélection), l'**Arc couvert** (360° pour un tour complet, moins pour
+  un éventail) et **Faire tourner les copies avec le cercle**. L'original
+  reste en haut, le centre du cercle est sous la sélection.
 - **Plein écran** pour travailler plus confortablement.
 
 ## Le croquis paramétrique
@@ -815,3 +940,156 @@ prénom, rangés sur la plaque.
 Pour vérifier une position avant de découper une matière chère, passez
 temporairement le contour sur **Marquage** : le laser trace un trait léger
 au lieu de traverser.
+
+## Référence des commandes
+
+Toutes les commandes de l'éditeur, avec l'endroit où les trouver et leur raccourci. Une commande grisée dans la recherche **F3** dit pourquoi elle n'est pas possible à ce moment-là (rien de choisi, il faut deux objets…).
+
+**Outils de la barre de gauche**
+
+| Outil | Touche |
+| --- | --- |
+| Sélection | **V** |
+| Nœuds | **N** |
+| Trait | **L** |
+| Courbe de Bézier | **B** |
+| Rectangle | **R** |
+| Polygone | **P** |
+| Cercle | **C** |
+| Ellipse | **E** |
+| Mesure | **M** |
+| Modifier | **K** |
+| Ciseaux | **S** |
+| + Texte | **T** |
+| Croquis | |
+
+| Commande | Où la trouver | Raccourci |
+| --- | --- | --- |
+| Recadrer l'image | barre d'édition (image choisie) |  |
+| Pivoter l'image de 90° vers la gauche | barre d'édition (image choisie) |  |
+| Pivoter l'image de 90° vers la droite | barre d'édition (image choisie) |  |
+| Miroir horizontal | barre d'édition (image choisie) |  |
+| Miroir vertical | barre d'édition (image choisie) |  |
+| Réinitialiser les réglages de l'image | barre d'édition (image choisie) |  |
+| Algorithme de tramage | barre d'édition (image choisie) |  |
+| Supprimer | barre d'édition | **Suppr** |
+| Générateurs | barre d'édition |  |
+| Annuler | barre d'édition | **Ctrl+Z** |
+| Refaire | barre d'édition | **Ctrl+Y** |
+| Modifier la sélection | barre d'édition |  |
+| Pivoter 90° | barre d'édition | **Maj+R** |
+| Dupliquer | barre d'édition | **Ctrl+D** |
+| Convertir en tracé | barre d'édition |  |
+| Union | barre d'édition › Combiner | **Alt++** |
+| Différence | barre d'édition › Combiner | **Alt+-** |
+| Intersection | barre d'édition › Combiner | **Alt+\*** |
+| Exclusion | barre d'édition › Combiner | **Alt+^** |
+| Diviser | barre d'édition › Combiner | **Alt+/** |
+| Dupliquer en série… | barre d'édition › Disposer |  |
+| Réseau circulaire… | barre d'édition › Disposer |  |
+| Imbrication auto | barre d'édition › Disposer |  |
+| Gabarit de placement… | barre d'édition › Disposer |  |
+| Union | barre d'édition › Maj + clic (groupe modifiable) |  |
+| Différence | barre d'édition › Maj + clic (groupe modifiable) |  |
+| Intersection | barre d'édition › Maj + clic (groupe modifiable) |  |
+| Exclusion | barre d'édition › Maj + clic (groupe modifiable) |  |
+| Découper autour… | barre d'édition › Plus |  |
+| Couper avec le trait | barre d'édition › Plus |  |
+| Aplatir en tracé | barre d'édition › Plus |  |
+| Fermer la forme | barre d'édition › Plus |  |
+| Verrouiller | barre d'édition › Plus |  |
+| Ligne de construction (jamais gravée) | barre d'édition › Plus | **X** |
+| Resynchroniser le texte avec son objet | barre d'édition › Plus |  |
+| Percer avec l'objet du dessus | barre d'édition › Plus › Combiner |  |
+| Souder les parties qui se recouvrent | barre d'édition › Plus › Tracé |  |
+| Ponts de pochoir… | barre d'édition › Plus › Tracé |  |
+| Cercles concentriques… | barre d'édition › Plus › Tracé |  |
+| Ajouter des encoches… | barre d'édition › Plus › Tracé |  |
+| Rendre paramétrique (croquis) | barre d'édition › Plus › Tracé |  |
+| Simplifier | barre d'édition › Plus › Tracé | **Ctrl+L** |
+| Lisser | barre d'édition › Plus › Tracé |  |
+| Inverser le sens | barre d'édition › Plus › Tracé |  |
+| Fermer les trous… | barre d'édition › Plus › Tracé |  |
+| Contour du trait… | barre d'édition › Plus › Tracé |  |
+| Agrandir le contour | barre d'édition › Plus › Tracé | **Ctrl+)** |
+| Rétrécir le contour | barre d'édition › Plus › Tracé | **Ctrl+(** |
+| Redimensionner… | barre d'édition › Plus › Transformer |  |
+| Transformer… | barre d'édition › Plus › Transformer | **Ctrl+Maj+M** |
+| Mettre à l'échelle d'après la mesure… | barre d'édition › Plus › Transformer |  |
+| Miroir gauche-droite | barre d'édition › Plus › Transformer | **Maj+H** |
+| Miroir haut-bas | barre d'édition › Plus › Transformer | **Maj+V** |
+| Exploser en segments | barre d'édition › Tracés et textes |  |
+| Décaler le contour… | barre d'édition › Tracés et textes |  |
+| Éditer les nœuds | barre d'édition › Tracés et textes | **N** |
+| Courber le texte sur le tracé | barre d'édition › Tracés et textes |  |
+| Texte de médaille (haut + bas)… | barre d'édition › Tracés et textes |  |
+| Zoom arrière | en haut du dessin | **Ctrl+-** |
+| Zoom avant | en haut du dessin | **Ctrl++** |
+| Cadrer toutes les pièces | en haut du dessin | **4** |
+| Aligner à gauche | Alignement / distribution | **Ctrl+Alt+←** |
+| Centrer horizontalement | Alignement / distribution |  |
+| Aligner à droite | Alignement / distribution | **Ctrl+Alt+→** |
+| Aligner en haut | Alignement / distribution | **Ctrl+Alt+↑** |
+| Centrer verticalement | Alignement / distribution |  |
+| Aligner en bas | Alignement / distribution | **Ctrl+Alt+↓** |
+| Répartir horizontalement | Alignement / distribution |  |
+| Répartir verticalement | Alignement / distribution |  |
+| Aligner sur l'ensemble de la sélection | Alignement / distribution |  |
+| Aligner sur le premier objet choisi | Alignement / distribution |  |
+| Aligner sur le plateau | Alignement / distribution |  |
+| Répartir horizontalement avec un écart… | Alignement / distribution |  |
+| Répartir verticalement avec un écart… | Alignement / distribution |  |
+| Nœud dur | barre des nœuds |  |
+| Nœud doux | barre des nœuds |  |
+| Nœud symétrique | barre des nœuds |  |
+| Lissage automatique | barre des nœuds |  |
+| Segments en droites | barre des nœuds |  |
+| Segments en courbes | barre des nœuds |  |
+| Point de départ | barre des nœuds |  |
+| Grouper | clic droit | **Ctrl+G** |
+| Dégrouper | clic droit | **Ctrl+Maj+G** |
+| Tout déverrouiller | clic droit |  |
+| Modifier le croquis | clic droit |  |
+| Voir tout le plateau | clic droit | **Ctrl+0** |
+| Tout supprimer | clic droit |  |
+| + Croquis | clic droit › Ajouter une forme |  |
+| Au milieu | clic droit › Fusionner les deux nœuds (en édition des nœuds) |  |
+| Sur le premier choisi | clic droit › Fusionner les deux nœuds (en édition des nœuds) |  |
+| Sur le dernier choisi | clic droit › Fusionner les deux nœuds (en édition des nœuds) |  |
+| Tout dessus | clic droit › Ordre | **Origine** |
+| Monter d'un cran | clic droit › Ordre | **Page préc.** |
+| Descendre d'un cran | clic droit › Ordre | **Page suiv.** |
+| Tout dessous | clic droit › Ordre | **Fin** |
+| Même calque | clic droit › Sélectionner |  |
+| Même type | clic droit › Sélectionner |  |
+| Même taille | clic droit › Sélectionner |  |
+| Inverser la sélection | clic droit › Sélectionner | **Ctrl+I** |
+| Tracés ouverts | clic droit › Sélectionner |  |
+| Quitter l'édition de nœuds | clic droit (en édition des nœuds) |  |
+| Supprimer le segment (ouvre le tracé) | clic droit (en édition des nœuds) | **Suppr** |
+| Dissoudre le segment (retire ses deux nœuds) | clic droit (en édition des nœuds) | **Ctrl+X** |
+| Diviser le segment… (molette : nombre de nœuds, Entrée : valider) | clic droit (en édition des nœuds) | **Ctrl+R** |
+| Supprimer le nœud (ouvre le tracé) | clic droit (en édition des nœuds) | **X** |
+| Dissoudre le nœud (garde la forme) | clic droit (en édition des nœuds) | **Ctrl+X** |
+| Relier les deux extrémités | clic droit (en édition des nœuds) | **F** |
+| Détacher en un nouvel objet | clic droit (en édition des nœuds) | **P** |
+| Horizontal | clic droit (dans un croquis) | **Maj+H** |
+| Vertical | clic droit (dans un croquis) | **Maj+V** |
+| Parallèles | clic droit (dans un croquis) | **Maj+P** |
+| Perpendiculaires | clic droit (dans un croquis) | **Maj+L** |
+| Même longueur (ou même diamètre) | clic droit (dans un croquis) | **Maj+E** |
+| Au milieu du trait | clic droit (dans un croquis) | **Maj+M** |
+| Fixer le point | clic droit (dans un croquis) | **Maj+F** |
+| Coter… | clic droit (dans un croquis) | **D** |
+| Retirer les contraintes du choix | clic droit (dans un croquis) | **Suppr** |
+| Paramètres… | clic droit (dans un croquis) |  |
+| Quitter le croquis | clic droit (dans un croquis) |  |
+| Copier | clavier | **Ctrl+C** |
+| Couper (vers le presse-papiers) | clavier | **Ctrl+X** |
+| Coller | clavier | **Ctrl+V** |
+| Coller sur place | clavier | **Ctrl+Maj+V** |
+| Choisir l'objet suivant | clavier |  |
+| Choisir l'objet précédent | clavier |  |
+| Centrer en largeur et en hauteur | clavier | **Ctrl+Alt+C** |
+| Pivoter de 15° vers la gauche | clavier | **[** |
+| Pivoter de 15° vers la droite | clavier | **]** |
