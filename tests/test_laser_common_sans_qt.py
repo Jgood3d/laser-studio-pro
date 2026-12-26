@@ -7,7 +7,7 @@ import unittest
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 
-# Lancé dans un processus neuf : dans la suite de tests, PyQt6 est déjà chargé par les autres tests.
+# Run in a fresh process: in the test suite, PyQt6 is already loaded by the other tests.
 SCRIPT = """
 import importlib, pkgutil, sys
 for package_name in sys.argv[1:]:
@@ -22,7 +22,7 @@ print(" ".join(loaded))
 
 try:
     import apiflask
-except ImportError:  # requirements-compagnon.txt pas installé : laser_compagnon ne se charge pas
+except ImportError:  # requirements-compagnon.txt not installed: laser_compagnon does not load
     apiflask = None
 
 

@@ -99,7 +99,7 @@ def types_ns(**kw):
     return types.SimpleNamespace(**kw)
 
 
-# --- flèches du clavier (VectorEditorController.nudge_selection, demandé par le canevas) --------------
+# --- keyboard arrows (VectorEditorController.nudge_selection, asked by the canvas) --------------
 class Obj:
     def __init__(self, x=10.0, y=20.0):
         self.x_mm, self.y_mm = x, y
@@ -157,9 +157,9 @@ class NudgeTests(unittest.TestCase):
         self.assertAlmostEqual(canvas.objects[0].x_mm, 20.0)
         editor.nudge_selection(0, 1, alt=True)
         self.assertAlmostEqual(canvas.objects[0].y_mm, 20.1)
-        editor.nudge_selection(0, 1, shift=True, alt=True)        # Maj + Alt : pas fin
+        editor.nudge_selection(0, 1, shift=True, alt=True)        # Shift + Alt: fine step
         self.assertAlmostEqual(canvas.objects[0].y_mm, 20.2)
-        self.assertEqual(len(document.changed), 3)                  # le canevas redessine via le document
+        self.assertEqual(len(document.changed), 3)                  # the canvas redraws through the document
 
     def test_every_selected_object_moves_together(self):
         editor, canvas, _doc = nudge_editor(3)
@@ -180,8 +180,8 @@ class NudgeTests(unittest.TestCase):
         self.assertAlmostEqual(canvas.objects[0].x_mm, 21.0)
 
     def test_key_handler_asks_for_the_four_arrows(self):
-        # Les quatre flèches, dans le repère machine (Y vers le haut) ; leur traduction est testée avec de vrais
-        # événements dans test_canvas_parts.
+        # The four arrows, in the machine frame (Y upwards); their translation is tested with real
+        # events in test_canvas_parts.
         from PyQt6.QtCore import Qt
         from laser_studio.ui.vector_editor.shortcuts import ARROWS
         self.assertEqual(ARROWS, {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, 1),

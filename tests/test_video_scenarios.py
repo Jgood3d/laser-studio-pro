@@ -12,7 +12,7 @@ import touches  # noqa: E402
 import voix  # noqa: E402
 
 try:
-    import montage  # noqa: E402  (PyQt6 : seulement ses calculs de temps et de plans sont testés ici)
+    import montage  # noqa: E402  (PyQt6: only its timing and shot computations are tested here)
     import gestes  # noqa: E402
 except ImportError:
     montage = gestes = None
@@ -55,7 +55,7 @@ class LecteurTests(unittest.TestCase):
             ("encadrer « Connecter »", "encadrer", {"libelle": "Connecter"}),
         ]
         lues = actions(*(ligne for ligne, _v, _a in attendu))
-        self.assertEqual({v for v, _p in lecteur.ACTIONS}, {v for _l, v, _a in attendu})   # rien d'oublié
+        self.assertEqual({v for v, _p in lecteur.ACTIONS}, {v for _l, v, _a in attendu})   # nothing forgotten
         for (ligne, verbe, args), action in zip(attendu, lues):
             with self.subTest(ligne):
                 self.assertEqual((action.verbe, action.args), (verbe, args))
@@ -76,9 +76,9 @@ class LecteurTests(unittest.TestCase):
             lecteur.lire("---\ntitre: Essai\ncouleur: rouge\n---\n## Étape\n")
         self.assertEqual(erreur.exception.ligne, 3)
         with self.assertRaises(lecteur.ErreurScenario):
-            lecteur.lire("---\nlangue: fr\n---\n## Étape\n")             # titre obligatoire
+            lecteur.lire("---\nlangue: fr\n---\n## Étape\n")             # title mandatory
         with self.assertRaises(lecteur.ErreurScenario) as erreur:
-            lecteur.lire(EN_TETE + "- pause 1 s\n## Étape\n")             # action avant la première étape
+            lecteur.lire(EN_TETE + "- pause 1 s\n## Étape\n")             # action before the first step
         self.assertEqual(erreur.exception.ligne, 4)
 
     def test_header_steps_and_texts(self):
@@ -140,10 +140,10 @@ class CartesTests(unittest.TestCase):
 
     def test_card_errors_give_their_line(self):
         with self.assertRaises(lecteur.ErreurScenario) as erreur:
-            lecteur.lire(EN_TETE + "## fin\n- cliquer « OK »\n")          # action filmée dans une carte
+            lecteur.lire(EN_TETE + "## fin\n- cliquer « OK »\n")          # action filmed in a card
         self.assertEqual(erreur.exception.ligne, 5)
         with self.assertRaises(lecteur.ErreurScenario) as erreur:
-            lecteur.lire(EN_TETE + "## 1. Étape\n- image photo.jpg\n")    # action de carte hors carte
+            lecteur.lire(EN_TETE + "## 1. Étape\n- image photo.jpg\n")    # card action outside a card
         self.assertEqual(erreur.exception.ligne, 5)
         with self.assertRaises(lecteur.ErreurScenario) as erreur:
             lecteur.lire(EN_TETE + "## avant/après\n- avant « Seule » a.jpg\n")
@@ -169,7 +169,7 @@ class MontageTests(unittest.TestCase):
         self.assertEqual((plans[1][1], plans[1][2]), (1, 5))
         sans_ouverture = montage.plans_de([{"t": 0, "cle": "titre", "texte": "Essai"},
                                            {"t": 0, "cle": "etape", "texte": "Un"}, {"t": 3, "cle": "fin"}])[1]
-        self.assertEqual(sans_ouverture[0][1]["genre"], "ouverture")    # celle de l'en-tête
+        self.assertEqual(sans_ouverture[0][1]["genre"], "ouverture")    # that of the header
 
     def test_accelerated_time(self):
         tl = [{"t": 2, "cle": "accel", "facteur": 4}, {"t": 6, "cle": "normal"}]
@@ -180,21 +180,21 @@ class MontageTests(unittest.TestCase):
     def test_frozen_frame_lengthens_the_plan_where_the_step_ends(self):
         segments = montage.geler(montage.segments_de([{"t": 2, "cle": "accel", "facteur": 4}], 0, 10), 6, 3)
         self.assertEqual(segments, [(0, 2, 1.0, 0), (2, 6, 4.0, 3), (6, 10, 4.0, 0)])
-        self.assertAlmostEqual(montage.temps_local(segments, 5.9), 2 + 3.9 / 4)      # avant le gel
-        self.assertAlmostEqual(montage.temps_local(segments, 6), 2 + 1 + 3)           # l'étape suivante, après
+        self.assertAlmostEqual(montage.temps_local(segments, 5.9), 2 + 3.9 / 4)      # before the freeze
+        self.assertAlmostEqual(montage.temps_local(segments, 6), 2 + 1 + 3)           # the next step, after
         self.assertAlmostEqual(montage.temps_local(segments, 10), 2 + 1 + 3 + 1)
-        fin = montage.geler([(0, 10, 1.0, 0)], 10, 2)                                 # gel à la fin du plan
+        fin = montage.geler([(0, 10, 1.0, 0)], 10, 2)                                 # freeze at the end of the shot
         self.assertEqual(fin, [(0, 10, 1.0, 2)])
         self.assertAlmostEqual(montage.temps_local(fin, 10), 12)
 
     def test_voice_and_music_mix(self):
         ins, sortie = montage.audio(None, [], 10)
-        self.assertIn("anullsrc=r=48000:cl=stereo", ins)                             # sans voix : inchangé
+        self.assertIn("anullsrc=r=48000:cl=stereo", ins)                             # without voice: unchanged
         ins, sortie = montage.audio("musique.ogg", [(1.5, "a.wav"), (6, "b.wav")], 10)
         self.assertEqual(ins, ["-stream_loop", "-1", "-i", "musique.ogg", "-i", "a.wav", "-i", "b.wav"])
         graphe = sortie[sortie.index("-filter_complex") + 1]
         self.assertIn("[2:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay=1500:all=1", graphe)
-        self.assertIn("sidechaincompress", graphe)                                    # musique baissée sous la voix
+        self.assertIn("sidechaincompress", graphe)                                    # music lowered under the voice
         self.assertEqual(sortie[-2:], ["-map", "[a]"])
 
 
@@ -214,7 +214,7 @@ class CouperTests(unittest.TestCase):
                  "commencer")
         taille, lignes = montage.couper(texte, 30, False, 1200)
         self.assertEqual((taille, len(lignes)), (30, 2))
-        self.assertEqual(" ".join(lignes), texte)                                    # coupé au mot, rien perdu
+        self.assertEqual(" ".join(lignes), texte)                                    # cut at the word, nothing lost
         fm = QFontMetrics(montage.police(30))
         self.assertTrue(all(fm.horizontalAdvance(ligne) <= 1200 for ligne in lignes))
         self.assertEqual(montage.couper("Court", 30, False, 1200), (30, ["Court"]))
@@ -268,11 +268,11 @@ class VoixTests(unittest.TestCase):
             self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-mls-medium.onnx"))
             self.assertEqual(voix.locuteur(), 0)
             os.environ["LSP_PIPER_LOCUTEUR"] = "12"
-            self.assertEqual((voix.locuteur(), voix.locuteur("3")), (12, 3))         # l'en-tête passe devant
-            self.assertTrue(voix.executable().endswith("/piper-venv/bin/piper"))   # jamais « piper » du PATH
+            self.assertEqual((voix.locuteur(), voix.locuteur("3")), (12, 3))         # the header takes precedence
+            self.assertTrue(voix.executable().endswith("/piper-venv/bin/piper"))   # never "piper" from the PATH
             os.environ.update(LSP_PIPER="/opt/piper/piper", LSP_PIPER_VOIX="fr_FR-tom-medium")
             self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-tom-medium.onnx"))
-            self.assertEqual(voix.modele("/voix/autre.onnx"), "/voix/autre.onnx")   # l'en-tête passe devant
+            self.assertEqual(voix.modele("/voix/autre.onnx"), "/voix/autre.onnx")   # the header takes precedence
             self.assertEqual(voix.executable(), "/opt/piper/piper")
         finally:
             for k, v in ancien.items():
@@ -304,7 +304,7 @@ class VoixTests(unittest.TestCase):
             synthese = voix.Synthese("/voix/fr.onnx", piper="/bin/piper", cache=cache, lancer=faux_piper)
             chemin, duree = synthese("Bonjour.")
             self.assertAlmostEqual(duree, 2.0)
-            self.assertEqual(synthese("Bonjour."), (chemin, duree))                   # depuis le cache
+            self.assertEqual(synthese("Bonjour."), (chemin, duree))                   # from the cache
             synthese("Au revoir.")
         self.assertEqual([texte for _c, texte in appels], ["Bonjour.", "Au revoir."])
         self.assertEqual(appels[0][0][3:], ["/bin/piper", "--model", "/voix/fr.onnx", "--speaker", "0",
@@ -354,12 +354,12 @@ class ChercherTests(unittest.TestCase):
         fenetre.show()
         try:
             g = gestes.Gestes(app, fenetre, lambda *a, **k: None, lecteur.lire(EN_TETE + "## a\n"), "essai.md")
-            g.fenetres = lambda: [fenetre]     # pas les fenêtres laissées visibles par d'autres tests du processus
+            g.fenetres = lambda: [fenetre]     # not the windows left visible by other tests of the process
             for libelle, cle in (("Connexion", "groupe"), ("Personnalisé", "liste"), ("Un prénom par ligne", "champ"),
                                  ("Importer", "importer"), ("X+", "x"), ("X+ Y+", "xy")):
                 with self.subTest(libelle):
                     self.assertIs(g.chercher(libelle).widget, widgets[cle])
-            self.assertIsNone(g.chercher("Import"))            # pas au milieu d'un mot
+            self.assertIsNone(g.chercher("Import"))            # not in the middle of a word
         finally:
             fenetre.close()
 

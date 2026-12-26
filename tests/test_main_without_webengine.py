@@ -7,7 +7,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Dans un autre processus : QtWebEngineWidgets rendu introuvable, puis import du point d'entrée.
+# In another process: QtWebEngineWidgets made unfindable, then import of the entry point.
 SCRIPT = """
 import sys
 sys.path.insert(0, {src!r})

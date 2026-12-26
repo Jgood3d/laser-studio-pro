@@ -200,7 +200,7 @@ class SmallScreenTests(unittest.TestCase):
             import PIL  # noqa: F401
         except ImportError:
             self.skipTest("environnement : PyQt6 ou Pillow absent")
-        for width, height, ratio in SURFACES if support.EXHAUSTIVE else SURFACES[:1]:   # la plus étroite
+        for width, height, ratio in SURFACES if support.EXHAUSTIVE else SURFACES[:1]:   # the narrowest
             with self.subTest(surface=f"{width}x{height}"), tempfile.TemporaryDirectory() as folder:
                 screen = os.path.join(folder, "screen.json")
                 with open(screen, "w", encoding="utf-8") as f:
@@ -251,11 +251,11 @@ class SmallScreenPartsTests(unittest.TestCase):
         grouped = header.tools_button
         self.assertEqual(grouped.text(), tr("header.tools").format(count=2) + " ▾")
         self.assertIs(header.buttons[relief], grouped)
-        self.assertTrue(grouped.isChecked())                                  # l'outil affiché en fait partie
+        self.assertTrue(grouped.isChecked())                                  # the shown tool is part of it
         tabs.show(editor)
         header.tools_button.menu().actions()[0].trigger()
         self.assertIs(view.currentWidget(), relief)
-        header.close_requested.emit(relief)                                   # la croix : celui affiché
+        header.close_requested.emit(relief)                                   # the close button: the one shown
         self.assertIsNone(header.tools_button)
         self.assertEqual(list(header.buttons), [editor, vectorize])
 
@@ -302,7 +302,7 @@ class SmallScreenPartsTests(unittest.TestCase):
             self.app.processEvents()
             self.assertTrue(drawer.is_folded())
             self.assertEqual(splitter.sizes()[1], STRIP_WIDTH)
-            self.assertTrue(SideDrawer(QLabel(), "test").is_folded())               # retenu
+            self.assertTrue(SideDrawer(QLabel(), "test").is_folded())               # retained
             drawer.toggle()
             self.app.processEvents()
             self.assertFalse(drawer.is_folded())

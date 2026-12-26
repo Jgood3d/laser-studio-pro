@@ -9,7 +9,7 @@ import support  # noqa: F401
 try:
     from PIL import Image
     from laser_studio.ui.app import main_window
-except ImportError:  # PyQt6, pyqtgraph... manquants
+except ImportError:  # PyQt6, pyqtgraph... missing
     main_window = None
 
 
@@ -18,12 +18,12 @@ class StatusMessagesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        # Préférences et données de l'application dans un dossier temporaire.
+        # Application preferences and data in a temporary folder.
         cls.env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": cls.tmp.name, "XDG_DATA_HOME": cls.tmp.name})
         cls.env.start()
         cls.app = support.qapp()
         from job_fakes import start_memory_preferences
-        start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
+        start_memory_preferences(cls)           # nothing written to the user's settings
         cls.win = main_window.FullLaserStudio()
 
     @classmethod
@@ -34,10 +34,10 @@ class StatusMessagesTests(unittest.TestCase):
     def test_machine_state_and_estimated_duration_stay_in_the_status_bar(self):
         from laser_studio.i18n import tr
         bar = self.win.statusBar()
-        self.assertIn(tr("status.disconnected"), bar.machine_label.text())     # au démarrage : pas de graveur
+        self.assertIn(tr("status.disconnected"), bar.machine_label.text())     # at startup: no engraver
         self.win.job_display.show_machine_state("Run", 12.5, 30.0, 0.0)
-        self.assertIn(tr("grbl_state.Run") + "  ·  X 12.50  Y 30.00", bar.machine_label.text())   # « En marche »
-        self.assertIn("#3498db", bar.machine_label.text())                     # couleur de l'état, comme le panneau
+        self.assertIn(tr("grbl_state.Run") + "  ·  X 12.50  Y 30.00", bar.machine_label.text())   # "Running"
+        self.assertIn("#3498db", bar.machine_label.text())                     # colour of the state, like the panel
         self.win.job_display.show_machine_state(None, None, None, None)
         self.assertIn(tr("status.disconnected"), bar.machine_label.text())
         bar.set_duration("Temps Estimé: 2 min 5 s")
@@ -51,16 +51,16 @@ class StatusMessagesTests(unittest.TestCase):
         console_before = self.win.tab_console_gcode.gcode()
         self.win.vector_document.load([])
         self.addCleanup(self.win.vector_document.load, [])
-        self.win.vector_editor.importer.import_image(path)       # image du canevas
+        self.win.vector_editor.importer.import_image(path)       # canvas image
         status_bar = self.win.statusBar()
         label = status_bar.message_label
         self.assertIn("medaille.png", label.text())
-        self.assertNotIn(self.tmp.name, label.text())           # nom du fichier seul
+        self.assertNotIn(self.tmp.name, label.text())           # file name alone
         self.assertIn("80.0 x 80.0", label.text())
         self.assertTrue(status_bar.message_timer.isActive())
-        self.assertEqual(self.win.tab_console_gcode.gcode(), console_before)   # console du graveur intacte
+        self.assertEqual(self.win.tab_console_gcode.gcode(), console_before)   # engraver console intact
 
-        status_bar.message_timer.timeout.emit()             # délai écoulé : message effacé
+        status_bar.message_timer.timeout.emit()             # delay elapsed: message cleared
         self.assertEqual(label.text(), "")
 
     def test_message_does_not_hide_the_generation_progress(self):
@@ -72,7 +72,7 @@ class StatusMessagesTests(unittest.TestCase):
         self.assertTrue(status_bar.progress_bar.isHidden())
 
     def test_action_messages_go_to_the_status_bar_not_the_console(self):
-        # La console ne contient que le G-Code généré, relu par l'export et la file d'attente.
+        # The console only contains the generated G-Code, reread by export and the queue.
         self.win.tab_console_gcode.set_gcode("G21\nG1 X10")
         self.win.log_message(">>> Connecté sur COM3")
         self.win.log_message("> $$\n< ok")
@@ -116,7 +116,7 @@ class ShowLogTests(unittest.TestCase):
         bar.show_log("\n; ERREUR DE GÉNÉRATION :\n; division par zéro\n")
         self.assertEqual(bar.message_label.text(), "ERREUR DE GÉNÉRATION : — division par zéro")
         self.assertEqual(bar.message_label.toolTip(), "; ERREUR DE GÉNÉRATION :\n; division par zéro")
-        bar.show_log("  \n ")                                  # rien à dire : message précédent gardé
+        bar.show_log("  \n ")                                  # nothing to say: previous message kept
         self.assertEqual(bar.message_label.text(), "ERREUR DE GÉNÉRATION : — division par zéro")
 
 if __name__ == "__main__":

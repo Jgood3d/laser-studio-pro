@@ -24,12 +24,12 @@ class ThemeChoiceTests(unittest.TestCase):
         self.assertEqual((normalize_theme_name(None), normalize_theme_name("inconnu")), ("new_dusk", "new_dusk"))
 
     def test_removed_themes_fall_back_to_the_closest(self):
-        # Un thème retiré, encore enregistré dans les préférences, donne le plus proche au lancement.
+        # A removed theme, still saved in the preferences, gives the closest one at launch.
         for old in ("dark", "dusk", "warm", "neon", "retro80", "Sombre"):
             self.assertEqual(normalize_theme_name(old), "new_dusk", old)
         for old in ("light", "Clair"):
             self.assertEqual(normalize_theme_name(old), "new_dawn", old)
-        self.assertEqual(normalize_theme_name("jarvis"), "cortex")          # ancien nom de Cortex
+        self.assertEqual(normalize_theme_name("jarvis"), "cortex")          # former name of Cortex
         self.assertEqual(normalize_theme_name("cortex"), "cortex")
 
 
@@ -43,7 +43,7 @@ class MonochromeIconTests(unittest.TestCase):
         self.assertEqual(set(re.findall(r"#[0-9a-fA-F]{3,6}\b", mono)), {"#cdd8da"})
 
     def test_icons_with_several_hues_are_redrawn(self):
-        # La roue chromatique d'une seule couleur ne serait qu'un disque : dessin au trait à la place.
+        # The colour wheel of a single colour would only be a disc: line drawing instead.
         self.assertTrue(has_mono_drawing("color-management"))
         mono = monochrome_svg("color-management", "<svg><circle fill='#ff0000'/></svg>", "#cdd8da")
         self.assertNotIn("#ff0000", mono)
@@ -54,7 +54,7 @@ class MonochromeIconTests(unittest.TestCase):
                          ["new_dusk", "new_dusk_petrol", "new_dawn"])
 
     def test_new_dawn_defines_every_colour_of_new_dusk(self):
-        # Même jeu de couleurs : la feuille moderne et les zones de dessin n'en manquent aucune.
+        # Same colour set: the modern sheet and the drawing areas miss none.
         for name in ("new_dusk_petrol", "new_dawn"):
             self.assertLessEqual(set(THEMES["new_dusk"]) - {"label_key"}, set(THEMES[name]), name)
         self.assertLessEqual(set(THEMES["new_dusk_petrol"]) - {"label_key"}, set(THEMES["new_dusk"]))
@@ -83,8 +83,8 @@ class LiveIconTests(unittest.TestCase):
             return min(image.pixelColor(x, y).lightness() for x in range(22) for y in range(22)
                        if image.pixelColor(x, y).alpha() > 200)
 
-        self.assertLess(darkest("#202020"), 60)                   # thème clair : icône sombre
-        self.assertGreater(darkest("#f0f0f0"), 180)               # thème sombre : la même icône, claire
+        self.assertLess(darkest("#202020"), 60)                   # light theme: dark icon
+        self.assertGreater(darkest("#f0f0f0"), 180)               # dark theme: the same icon, light
 
 
 if __name__ == "__main__":

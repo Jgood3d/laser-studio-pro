@@ -35,7 +35,7 @@ class ReleaseScriptTests(unittest.TestCase):
             patcher = mock.patch.object(release, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        patcher = mock.patch.object(release.subprocess, "run")     # carte des signaux et auteur git
+        patcher = mock.patch.object(release.subprocess, "run")     # signal map and git author
         self.run_mock = patcher.start()
         self.addCleanup(patcher.stop)
         self.run_mock.return_value.stdout = "Julien"
@@ -54,7 +54,7 @@ class ReleaseScriptTests(unittest.TestCase):
         changelog = release.read("CHANGELOG.md")
         section = changelog[changelog.index(f"## [{new}] — 2099-01-05"):changelog.index(f"## [{old}]")]
         self.assertLess(section.index("### Ajouté\n**Largeur"), section.index("### Corrigé\n**Port"))
-        self.assertEqual(sorted(os.listdir(self.fragments)), ["README.md"])        # fragments rangés, supprimés
+        self.assertEqual(sorted(os.listdir(self.fragments)), ["README.md"])        # fragments filed, deleted
         spec = release.read("packaging/fedora/laser-studio-pro.spec")
         self.assertIn(f"%global base_version {new}\n", spec)
         self.assertIn(f"%changelog\n* Mon Jan 05 2099 Julien <Julien> - {new}-1\n- Version {new}\n", spec)
@@ -76,7 +76,7 @@ class ReleaseScriptTests(unittest.TestCase):
         self.fragment("oubli.supprime.md", "**Rubrique inconnue.**")
         with self.assertRaises(SystemExit):
             release.load_fragments(self.fragments)
-        self.assertEqual(release.current_version(), old)                       # rien n'a été écrit
+        self.assertEqual(release.current_version(), old)                       # nothing was written
 
     def test_preview_writes_nothing(self):
         with mock.patch("builtins.print") as printed:

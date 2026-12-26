@@ -18,11 +18,11 @@ except ImportError:
     i18n = None
 try:
     from laser_studio.ui.vector_editor import tab as vector_tab
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     vector_tab = None
 
 LONG = 40
-# Le paquet ui/ comprend l'éditeur vectoriel (ui/vector_editor/) et le tableau des calques.
+# The ui/ package includes the vector editor (ui/vector_editor/) and the layers table.
 UI_FILES = tuple(ui_files())
 
 
@@ -86,18 +86,18 @@ class SplitterTests(unittest.TestCase):
         self.assertGreaterEqual(int(m.group(1)), 200)
 
     def test_there_is_no_left_column_any_more(self):
-        # La colonne de gauche a été supprimée : réglages de l'image dans « Graver une image »,
-        # position du job dans le panneau machine. Le centre occupe toute la largeur.
+        # The left column was removed: image settings in "Engrave an image",
+        # job position in the machine panel. The centre takes the whole width.
         src = self.source()
-        # Le widget de conversion PNG → SVG a son propre panneau de gauche
-        # (left_widget) : seule la fenêtre principale est concernée ici.
+        # The PNG → SVG conversion widget has its own left panel
+        # (left_widget): only the main window is concerned here.
         with open(os.path.join(ROOT, "ui", "app", "main_window.py"), encoding="utf-8") as f:
             self.assertNotRegex(f.read(), r"\bleft_widget\b")
         self.assertNotIn("self.left_v_splitter", src)
         self.assertIn("main_layout.addWidget(center_widget)", src)
 
     def test_toolbar_has_no_fixed_colors(self):
-        # Couleurs du thème seulement (theme.py) ; « Générer le G-Code » n'y est plus : « Graver » calcule seul.
+        # Theme colours only (theme.py); "Generate G-Code" is no longer there: "Engrave" computes by itself.
         with open(os.path.join(ROOT, "ui", "app", "menu", "toolbar.py"), encoding="utf-8") as f:
             toolbar = f.read()
         self.assertNotIn("setStyleSheet", toolbar)
@@ -119,7 +119,7 @@ class VectorToolbarTests(unittest.TestCase):
 
     def test_one_row_with_import_and_tools(self):
         self.assertEqual(list(vector_tab.COMMANDS[:1]), ["import"])
-        # Les générateurs : une icône en tête de la barre d'édition, qui ouvre leur fenêtre unique.
+        # The generators: an icon at the head of the edit bar, which opens their single window.
         self.assertEqual(vector_tab.EDIT_ACTIONS[0], ("generators", "ui.vector_generators", "tools-wizard"))
         self.assertIn(("nesting", "ui.vector_nesting", "object-group"), vector_tab.EDIT_ACTIONS)
 
@@ -132,12 +132,12 @@ class VectorToolbarTests(unittest.TestCase):
             self.assertIn(pair, pairs)
         with open(os.path.join(ROOT, "ui", "vector_editor", "tab.py"), encoding="utf-8") as f:
             src = f.read()
-        # Les outils dans une barre fixe à gauche du canevas ; flottante, seulement la barre des nœuds (pendant
-        # leur édition) : les actions de l'image sont dans la barre d'édition.
+        # The tools in a fixed bar on the left of the canvas; floating, only the node bar (while
+        # editing them): the image actions are in the edit bar.
         self.assertEqual(src.count("FloatingToolBar("), 1)
         self.assertIn('self.create_toolbar.setObjectName("tool_rail")', src)
         self.assertIn("self.nodes_toolbar.setVisible(False)", src)
-        # Alignement : pictogramme seul sur le bouton, action complète en infobulle (4 langues).
+        # Alignment: pictogram alone on the button, full action as a tooltip (4 languages).
         self.assertIn('tr(key).split(" ", 1)[0], tr(f"{key}_tip")', src)
 
     def test_edit_and_align_actions(self):

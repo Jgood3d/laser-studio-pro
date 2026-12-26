@@ -11,7 +11,7 @@ try:
     from laser_studio.ui.splashscreen import StartupSplash
     from laser_studio.core.constants import SPLASH_SCREEN_WIDTH
     from laser_studio.i18n import tr
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     StartupSplash = None
 
 
@@ -28,11 +28,11 @@ class StartupSplashTests(unittest.TestCase):
         return splash
 
     def test_show_and_wait_never_blocks_the_start(self):
-        # Ni l'attente interne de QSplashScreen (1 s, toujours vaine sous
-        # Wayland), ni la nôtre au-delà de timeout_s. Hors écran (tests), Qt
-        # ne signale jamais la fenêtre comme exposée : l'attente va jusqu'au
-        # délai ; à l'écran, elle s'arrête dès l'affichage réel (≈ 0,02 s
-        # sous Wayland).
+        # Neither the internal wait of QSplashScreen (1 s, always vain under
+        # Wayland), nor ours beyond timeout_s. Off screen (tests), Qt
+        # never reports the window as exposed: the wait goes up to the
+        # timeout; on screen, it stops as soon as it is really shown (≈ 0.02 s
+        # under Wayland).
         splash = self.make()
         start = time.monotonic()
         splash.show_and_wait(timeout_s=0.2)
@@ -40,7 +40,7 @@ class StartupSplashTests(unittest.TestCase):
         self.assertLess(time.monotonic() - start, 0.5)
 
     def test_default_banner_is_the_application_banner(self):
-        # Sans pixmap : la bannière du projet, large de SPLASH_SCREEN_WIDTH.
+        # Without a pixmap: the project banner, SPLASH_SCREEN_WIDTH wide.
         splash = StartupSplash()
         self.addCleanup(splash.close)
         pixmap = splash.pixmap()
@@ -54,7 +54,7 @@ class StartupSplashTests(unittest.TestCase):
         self.assertEqual((pixmap.width(), pixmap.height()), (500, 250))
 
     def test_default_message(self):
-        # Sans appel à show_progress() : message d'accueil traduit.
+        # Without a call to show_progress(): translated welcome message.
         splash = self.make()
         self.assertEqual(splash.message(), tr("splash.initializing"))
 

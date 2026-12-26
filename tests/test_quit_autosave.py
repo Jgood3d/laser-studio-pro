@@ -32,7 +32,7 @@ class QuitTests(unittest.TestCase):
         self.win.project.discard_autosave.assert_called_once()
         self.win._flush_background_writes.assert_called_once()
         self.win.connection.shutdown.assert_called_once()
-        self.win.follows.shutdown.assert_called_once()       # onglets de suivi : les gravures continuent seules
+        self.win.follows.shutdown.assert_called_once()       # follow-up tabs: the engravings carry on by themselves
 
 
 if __name__ == "__main__":

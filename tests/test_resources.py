@@ -19,7 +19,7 @@ class ResourcesTests(unittest.TestCase):
         for name in IMAGES:
             self.assertEqual(paths.find_resource(name),
                              os.path.join(ROOT, "resources", name), name)
-            self.assertFalse(os.path.exists(os.path.join(ROOT, name)), name)   # plus à la racine
+            self.assertFalse(os.path.exists(os.path.join(ROOT, name)), name)   # no longer at the root
 
     def test_missing_resource_returns_none(self):
         self.assertIsNone(paths.find_resource("absente.png"))
@@ -35,7 +35,7 @@ class ResourcesTests(unittest.TestCase):
                 embedded = os.path.join(bundle, "resources", "a.png")
                 open(embedded, "w").close()
                 self.assertEqual(paths.find_resource("a.png"), embedded)
-                # Image posée à côté de l'exécutable (ancien emplacement) : prioritaire.
+                # Image placed next to the executable (old location): takes priority.
                 replaced = os.path.join(app_dir, "a.png")
                 open(replaced, "w").close()
                 self.assertEqual(paths.find_resource("a.png"), replaced)

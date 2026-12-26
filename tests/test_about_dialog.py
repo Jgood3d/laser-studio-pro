@@ -13,7 +13,7 @@ try:
     from laser_studio.ui.about import AboutDialog
     from laser_studio.ui.app.menu import AppActions
     from laser_studio.ui.app.menu.help_menu import HelpMenu
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -28,7 +28,7 @@ class AboutDialogTests(unittest.TestCase):
         menu = HelpMenu(actions)
         entries = [a.text() for a in menu.actions() if not a.isSeparator()]
         self.assertEqual(entries[-1], tr("menu.help.about"))
-        # version, recherche, documentation, premiers pas, journal de diagnostic, à propos
+        # version, search, documentation, first steps, diagnostic log, about
         self.assertEqual(len(entries), 6)
         received = []
         actions.about_requested.connect(lambda: received.append(True))
@@ -61,7 +61,7 @@ class AboutDialogTests(unittest.TestCase):
         dialog = AboutDialog(on_documentation=lambda: opened.append(True))
         dialog.doc_label.linkActivated.emit("doc")
         self.assertEqual(opened, [True])
-        self.assertNotIn("<a ", AboutDialog().doc_label.text())     # sans aide à ouvrir : pas de lien
+        self.assertNotIn("<a ", AboutDialog().doc_label.text())     # without help to open: no link
 
 
 if __name__ == "__main__":

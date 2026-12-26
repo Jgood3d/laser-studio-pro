@@ -28,23 +28,23 @@ class LiensCassesTests(unittest.TestCase):
                              ["index.html -> absent/", "index.html -> guide/#nulle-part", "index.html -> logo.png"])
 
     def test_config_hors_ligne(self):
-        texte = build_docs.config_hors_ligne()  # lève une erreur si zensical.toml ne s'y prête plus
+        texte = build_docs.config_hors_ligne()  # raises an error if zensical.toml no longer fits
         self.assertIn('site_dir = "build/documentation-hors-ligne"', texte)
         self.assertNotIn('site_dir = "build/documentation"\n', texte)
-        self.assertNotIn("[[project.extra.alternate]]", texte)   # pas de traductions hors ligne
+        self.assertNotIn("[[project.extra.alternate]]", texte)   # no offline translations
 
     def test_config_langue(self):
         for langue in build_docs.LANGUES:
-            texte = build_docs.config_langue(langue)  # lève une erreur si zensical.toml ne s'y prête plus
+            texte = build_docs.config_langue(langue)  # raises an error if zensical.toml no longer fits
             self.assertIn(f'docs_dir = "documentation/{langue}"', texte)
             self.assertIn(f'site_dir = "build/documentation/{langue}"', texte)
             self.assertIn(f'language = "{langue}"', texte)
-            self.assertIn("nav = [", texte)                            # menu traduit
+            self.assertIn("nav = [", texte)                            # translated menu
             self.assertNotIn('{ "Accueil" =', texte)
             self.assertNotIn("exclude_docs =", texte)
-            self.assertIn("code/reference.md", texte)                      # référence dans toutes les langues
-            self.assertIn('link = "../en/"', texte)                    # sélecteur de langue décalé
-            self.assertIn('link = "https://github.com/', texte)        # liens externes intacts
+            self.assertIn("code/reference.md", texte)                      # reference in all languages
+            self.assertIn('link = "../en/"', texte)                    # language selector shifted
+            self.assertIn('link = "https://github.com/', texte)        # external links intact
             self.assertTrue((build_docs.SOURCE / langue / "index.md").is_file(), langue)
 
     def test_pages_du_menu_traduites(self):
