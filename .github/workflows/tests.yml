@@ -6,7 +6,9 @@ name: Tests
 # Déclenchée :
 # - sur chaque Pull Request vers Dev ou main, et chaque push sur ces branches ;
 # - par le workflow Release, avant de compiler (workflow_call) ;
-# - manuellement.
+# - manuellement ;
+# - chaque lundi (sur la branche par défaut), avec les parcours complets des tests lents
+#   (LSP_TESTS_EXHAUSTIFS=1, voir tests/support.py), échantillonnés le reste du temps.
 on:
   push:
     branches: [Dev, main]
@@ -14,6 +16,8 @@ on:
     branches: [Dev, main]
   workflow_call: {}
   workflow_dispatch: {}
+  schedule:
+    - cron: "17 3 * * 1"
 
 permissions:
   contents: read
@@ -51,6 +55,7 @@ jobs:
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
+          LSP_TESTS_EXHAUSTIFS: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: python tools/run_tests.py --strict
 
   # Vérifications statiques, rapides et sans Qt : ruff (erreurs, PEP 8 et simplifications,

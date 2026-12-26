@@ -7,7 +7,7 @@ import os
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-import support  # noqa: F401
+import support
 
 try:
     from laser_studio.vector.svg_import import find_variant_groups
@@ -52,7 +52,8 @@ class LibraryGeometryTests(unittest.TestCase):
         items = [item for category in load_catalog([LIBRARY]) for item in category.items]
         self.assertGreater(len(items), 20)
         for item in items:
-            for variants in _option_sets(item.svg_path):
+            step = 1 if support.EXHAUSTIVE else 5              # échantillon : une variante sur cinq, défauts compris
+            for variants in list(_option_sets(item.svg_path))[::step]:
                 objects = import_library_svg(item.svg_path, lambda role: role, 0.0, variants)
                 for obj in _leaves(objects):
                     if getattr(obj, "kind", "") in ("raster", "text"):

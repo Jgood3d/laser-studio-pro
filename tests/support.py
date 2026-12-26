@@ -34,6 +34,10 @@ except ImportError:          # PyQt6 absent : les tests de Qt s'ignorent d'eux-m
 else:
     language._current_lang = "fr"       # les tests lisent les textes français, quelle que soit la langue du poste
 
+# Parcours complets des tests les plus lents (toutes les surfaces, tous les modèles et leurs options…) : la CI les
+# lance chaque semaine ; la suite ordinaire n'en prend qu'un échantillon.
+EXHAUSTIVE = os.environ.get("LSP_TESTS_EXHAUSTIFS") == "1"
+
 _app = None
 
 

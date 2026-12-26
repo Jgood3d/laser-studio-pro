@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-import support  # noqa: F401
+import support
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 TOTEM = os.path.join(LIBRARY, "trophees", "totem-sportif-modele-1", "totem-sportif-modele-1.svg")
 TOTEM2 = os.path.join(LIBRARY, "trophees", "totem-sportif-modele-2", "totem-sportif-modele-2.svg")
@@ -298,7 +298,7 @@ class SvgImportTests(unittest.TestCase):
         groups = {g.key: g for g in find_variant_groups(MEDAL2)}
         self.assertEqual([o[0] for o in groups["Motif"].options],
                          ["Natation", "Dribble", "Handball", "Water-polo", "Escrime", "Haltérophilie", "Football"])
-        for motif, _name in groups["Motif"].options:
+        for motif, _name in groups["Motif"].options[::1 if support.EXHAUSTIVE else 3]:
             self.assertEqual(roles(read_model(MEDAL2, variants={"Motif": motif})), ["cut", "engrave"], motif)
 
     def test_a_text_in_a_mask_is_cut_out_and_stays_replaceable(self):
@@ -477,7 +477,7 @@ class SvgImportTests(unittest.TestCase):
         for model in (MEDAL, MEDAL2):
             root = ElementTree.parse(model).getroot()
             motif_group = next(e for e in root.iter() if e.attrib.get("id") == "layer6")
-            for option in motif_group:
+            for option in list(motif_group)[::1 if support.EXHAUSTIVE else 4]:
                 name = option.attrib[f"{{{INK}}}label"]
                 inside = {id(e) for e in option.iter()}
                 found = None
