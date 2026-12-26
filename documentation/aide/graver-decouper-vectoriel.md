@@ -266,6 +266,7 @@ ce que l'outil attend et quelles touches servent à ce moment-là.
 | **Ctrl+V**, **Ctrl+Maj+V** | coller à côté, coller à la même place |
 | **Ctrl+D** | dupliquer |
 | **Ctrl+G**, **Ctrl+Maj+G** | grouper, dégrouper |
+| **Ctrl+Maj+C** | convertir en tracé |
 | **Suppr** | supprimer |
 | **Ctrl+Z**, **Ctrl+Y** | annuler, refaire |
 | **Ctrl+0** | voir tout le plateau (en AZERTY, avec ou sans **Maj**) |
@@ -494,11 +495,18 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   sous l'objet, les suivants agrandissent ou rétrécissent ce même contour,
   que l'objet ou son contour soit choisi. Revenu à 0 mm, le contour
   disparaît. Des appuis rapprochés s'annulent d'un seul **Ctrl+Z**.
-- **Convertir en tracé** (barre d'édition, quand un texte est choisi ; aussi
-  dans **Plus › Tracé** pour une forme) : le texte devient un tracé ordinaire
-  aux nœuds modifiables, à la même place, avec la même taille, la même
-  rotation et le même calque ; les trous des lettres restent des trous. Il ne
-  se retape plus au clavier.
+- **Convertir en tracé** (**Ctrl+Maj+C**, bouton de la barre d'édition,
+  aussi dans **Plus › Tracé** et la recherche d'actions **F3**) : le texte,
+  la forme (rectangle, ellipse, polygone, étoile, spirale…) ou le croquis
+  devient un tracé ordinaire aux nœuds modifiables, à la même place, avec la
+  même taille, la même rotation, les mêmes miroirs et le même calque ; les
+  trous des lettres restent des trous. Il ne se retape plus au clavier et ne
+  se règle plus par ses cotes. Sur un groupe, ce sont ses objets qui sont
+  convertis, sous-groupes compris : le groupe reste un groupe, avec son
+  opération (pour en faire un seul tracé, utilisez **Aplatir en tracé**).
+  Plusieurs objets se convertissent d'un coup, en une seule étape
+  d'annulation ; les tracés et les images de la sélection sont laissés tels
+  quels.
 - **Bibliothèque** (menu *Outils*) et **Générateurs** (en tête de la
   barre d'édition, en haut du canevas : boîte, puzzle, boule de Noël,
   porte-clés, dessous de verre, guirlande) : voir [Les outils](outils.md).

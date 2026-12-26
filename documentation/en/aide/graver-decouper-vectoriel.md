@@ -203,6 +203,7 @@ useful at that moment.
 | **Ctrl+V**, **Ctrl+Shift+V** | paste next to it, paste in place |
 | **Ctrl+D** | duplicate |
 | **Ctrl+G**, **Ctrl+Shift+G** | group, ungroup |
+| **Ctrl+Shift+C** | convert to path |
 | **Del** | delete |
 | **Ctrl+Z**, **Ctrl+Y** | undo, redo |
 | **Ctrl+0** | see the whole bed (on an AZERTY keyboard, with or without **Shift**) |
@@ -376,9 +377,13 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
   Path**): the first press creates the outline under the object, the next ones grow or shrink that same
   outline, whether the object or its outline is chosen. Back at 0 mm, the outline disappears. Presses in
   quick succession are undone with a single **Ctrl+Z**.
-- **Convert to path** (editing bar, when text is chosen; also in **More › Path** for a shape): the text
-  becomes an ordinary path with editable nodes, in the same place, with the same size, rotation and
-  layer; the holes of the letters stay holes. It can no longer be retyped.
+- **Convert to path** (**Ctrl+Shift+C**, button of the editing bar, also in **More › Path** and in the
+  action search **F3**): the text, the shape (rectangle, ellipse, polygon, star, spiral…) or the sketch
+  becomes an ordinary path with editable nodes, in the same place, with the same size, rotation, mirrors
+  and layer; the holes of the letters stay holes. It can no longer be retyped or set by its dimensions. On
+  a group, its objects are converted, subgroups included: the group stays a group, with its operation (to
+  make it a single path, use **Flatten to path**). Several objects are converted at once, in a single undo
+  step; the paths and images of the selection are left as they are.
 - **Library** (*Tools* menu) and **Generators** (at the start of the editing bar, at the top of the
   canvas: box, puzzle, Christmas ornament, keychain, coaster, garland): see [The tools](outils.md).
 - **Vectorize an image**, next to *Import SVG / DXF / image*: opens the *Image Vectorization* tab, to
