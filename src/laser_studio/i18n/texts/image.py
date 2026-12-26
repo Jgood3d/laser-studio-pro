@@ -405,10 +405,14 @@ TEXTS = {
         "es": "Esta imagen no es en blanco y negro: grabada tal cual se umbralizará (gris claro → blanco, gris oscuro → negro). Desmarque \"Imagen ya tramada\" para tramarla.",
     },
     "img.show_original_tip": {
-        "fr": "Afficher l'image originale à côté du rendu tramé.",
-        "en": "Show the original image next to the dithered result.",
-        "de": "Das Originalbild neben dem gerasterten Ergebnis anzeigen.",
-        "es": "Mostrar la imagen original junto al resultado tramado.",
+        "fr": "Afficher la photo avec ses réglages (luminosité, contraste, gamma, netteté, filtre), sans le négatif "
+              "ni le tramage.",
+        "en": "Show the photo with its adjustments (brightness, contrast, gamma, sharpness, filter), without the "
+              "negative or the dithering.",
+        "de": "Das Foto mit seinen Einstellungen (Helligkeit, Kontrast, Gamma, Schärfe, Filter) anzeigen, ohne "
+              "Negativ und Rasterung.",
+        "es": "Mostrar la foto con sus ajustes (brillo, contraste, gamma, nitidez, filtro), sin el negativo ni el "
+              "tramado.",
     },
     "img.compare_algos_tip": {
         "fr": "Comparer les algorithmes de tramage : une vignette de l'image chargée par algorithme, "

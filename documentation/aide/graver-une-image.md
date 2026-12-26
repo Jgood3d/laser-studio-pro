@@ -84,7 +84,9 @@ zone commune est gravée deux fois. Les réglages du calque se modifient dans l'
 Chaque réglage s'annule avec **Ctrl+Z** et se refait avec **Ctrl+Y**.
 **Réinitialiser** (barre du canevas) remet les réglages à zéro, en gardant
 le recadrage et la résolution. Le bouton **Afficher l'originale** montre les
-images du canevas sans réglages ni tramage ; un second clic revient au rendu
+images du canevas avec leurs réglages de photo (luminosité, contraste, gamma,
+netteté et filtre Effet BD ou Fusain), mais sans le négatif ni le tramage : on
+voit ce que les réglages changent à la photo. Un second clic revient au rendu
 tramé. C'est un aperçu, la gravure n'en dépend pas.
 
 ## Graver une image déjà tramée (Image-R, GIMP…)

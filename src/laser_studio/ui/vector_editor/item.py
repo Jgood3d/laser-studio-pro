@@ -195,12 +195,15 @@ class VectorGraphicsItem(QGraphicsPathItem):
         for raster, local in getattr(self.obj, "raster_parts", list)():
             try:
                 original = getattr(self.canvas, "original_images", False)    # « Afficher l'originale »
-                material = _preview_material({} if original else raster.settings)     # l'originale : sans réglages
+                # L'originale garde les réglages de la photo (tons, netteté, filtre) pour qu'on les voie agir ; elle
+                # perd le négatif, le tramage et la matière : ce qui sépare la photo de ce qui sera gravé.
+                shown = {k: v for k, v in raster.settings.items() if k not in ("invert", "as_is")}
+                material = _preview_material({} if original else raster.settings)
                 key = (raster.image_b64, raster.algo, repr(sorted(raster.settings.items())), original, material)
                 cached = raster.__dict__.get("_preview")
                 if cached is None or cached[0] != key:
                     gray, alpha = raster.cropped_arrays()
-                    settings, algo = ({}, "") if original else (raster.settings, raster.algo)
+                    settings, algo = (shown, "") if original else (raster.settings, raster.algo)
                     bgra = preview_bgra(gray, alpha, settings=settings, algo=algo,
                                         px_per_mm=gray.shape[1] / max(raster.width_mm, 1e-6),
                                         material=_preview_colors(material))
