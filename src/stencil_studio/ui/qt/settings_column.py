@@ -10,7 +10,10 @@ check : case ; text : champ ; color : bouton couleur). Les rubriques et l'ordre 
     column.changed.connect(lambda key, value: ...)
     column.show_mode("halftone", state)      # lignes de ce mode, grisées / masquées selon les autres réglages
     column.set_value("rot", 15)              # sans émettre changed
+    column.set_filter("pont")                # recherche : lignes trouvées seulement, leurs rubriques dépliées
 """
+import unicodedata
+
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QLineEdit, QPushButton, QSpinBox,
@@ -49,6 +52,12 @@ QT_ITEMS = (
 SHORT_CHOICE = 14            # au-delà (caractères), un choix à 2 ou 3 options reste une liste
 
 
+def normalize(text):
+    """Text made comparable for the search: lower case, without accents (norm of the web page)."""
+    decomposed = unicodedata.normalize("NFD", str(text or "").lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
 def _decimals(step):
     return 0 if step == int(step) else len(f"{step:.6g}".split(".")[1])
 
@@ -67,6 +76,11 @@ class SettingsColumn(QWidget):
         self._rows = {}                   # clé -> (formulaire, widget de la ligne)
         self._group = {}                  # clé -> groupe de la page (None : réglage de la version Qt)
         self._rubric = {}                 # clé -> rubrique
+        self._search_text = {}            # clé -> libellé, bulle et rubrique, normalisés pour la recherche
+        self.query = ""
+        self._mode, self._state = "stencil", {}
+        self._expanded_before_search = None     # rubriques dépliées avant la recherche, rendues quand elle est vidée
+        self._titles = {}
         self.sections = {}
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 6, 0)
@@ -75,6 +89,7 @@ class SettingsColumn(QWidget):
         for key, title, _groups, expanded in RUBRICS:
             section = Section(tr(title), expanded)
             self.sections[key] = section
+            self._titles[key] = tr(title)
             layout.addWidget(section)
         # Alertes en tête de leur rubrique : visibles sans défiler ; celle du rendu est posée par la page.
         self.alerts = {key: Alert(self.sections[key].form) for key in ("details", "solidity")}
@@ -133,7 +148,10 @@ class SettingsColumn(QWidget):
 
     def show_mode(self, mode, state):
         """Lignes du mode `mode` (groupes et lignes propres à un mode), grisées ou masquées selon les autres réglages
-        (spec.row_states) ; une rubrique sans ligne visible disparaît (sauf Image et Rendu)."""
+        (spec.row_states) ; une rubrique sans ligne visible disparaît (sauf Image et Rendu, hors recherche). Avec une
+        recherche (set_filter), seules les lignes trouvées restent, et leurs rubriques se déplient."""
+        self._mode, self._state = mode, state
+        query = normalize(self.query.strip())
         shown_groups = {g["g"] for g in self.spec.groups_for(mode)}
         disabled, hidden = self.spec.row_states(state)
         custom = state.get("aspect") == "custom" and state.get("shape") != "circle"
@@ -145,19 +163,35 @@ class SettingsColumn(QWidget):
                 show = show and custom                     # format personnalisé seulement
             if key == "thicken_necks":
                 show = mode in ("stencil", "lowpoly")
+            show = show and query in self._search_text[key]
             form.setRowVisible(row, show)
             self.widgets[key].setEnabled(key not in disabled)
             if show:
                 visible[self._rubric[key]] = True
+        if query and self._expanded_before_search is None:
+            self._expanded_before_search = self.expanded()
+        elif not query and self._expanded_before_search is not None:
+            self.set_expanded(self._expanded_before_search)
+            self._expanded_before_search = None
         for key, section in self.sections.items():
-            section.setVisible(key in ("image", "render") or visible[key])
+            section.setVisible(visible[key] or (key in ("image", "render") and not query))
+            if query and visible[key]:
+                section.set_expanded(True)
         if "zoom" in self.widgets:                         # au-delà de 1 : seulement en placement libre ou tourné
             free = bool(state.get("free")) or float(state.get("rot") or 0) != 0
             factor = 100 if self.items["zoom"].get("fmt") == "pct" else 1
             self.widgets["zoom"].setMaximum(round((10 if free else 1) * factor))
 
+    def set_filter(self, query):
+        """Search in the settings (label, tooltip and rubric, case and accents ignored): only the matching rows stay
+        and their rubrics unfold; an empty `query` folds the rubrics back as they were before the search."""
+        self.query = query or ""
+        self.show_mode(self._mode, self._state)
+
     def expanded(self):
-        """{rubrique: dépliée} : gardé dans les réglages de la page."""
+        """{rubrique: dépliée} : gardé dans les réglages de la page (pendant une recherche, l'état d'avant)."""
+        if self._expanded_before_search is not None:
+            return dict(self._expanded_before_search)
         return {key: section.is_expanded() for key, section in self.sections.items()}
 
     def set_expanded(self, states):
@@ -189,6 +223,8 @@ class SettingsColumn(QWidget):
                     label.setToolTip(self.tr(tip))
         if tip:
             widget.setToolTip(self.tr(tip))
+        self._search_text[key] = normalize(" ".join((self.tr(item.get("label", key)), self.tr(tip or ""),
+                                                     self._titles[rubric])))
         self.widgets[key] = widget
         self._rows[key] = (form, row)
 

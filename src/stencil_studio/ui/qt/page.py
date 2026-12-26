@@ -27,7 +27,7 @@ import tempfile
 from PyQt6.QtCore import QBuffer, QIODevice, Qt, QTimer
 from PyQt6.QtGui import QImage, QKeySequence, QPainter, QPalette, QShortcut
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QInputDialog,
-                             QLabel, QMenu, QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
+                             QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
                              QVBoxLayout, QWidget)
 
 from laser_studio.plugin_api import format_numbers, get_current_language, user_data_dir
@@ -147,6 +147,14 @@ class StencilPage(QDialog):
         scroll.setWidget(self.column)
         scroll.setMinimumWidth(340)
         fit_scroll_width(scroll)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(self.tr_("Search a setting..."))
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.column.set_filter)
+        left = QVBoxLayout()
+        left.setContentsMargins(0, 0, 0, 0)
+        left.addWidget(self.search)
+        left.addWidget(scroll, 1)
         self.tabs = QTabWidget()
         self.tabs.addTab(self._photo_tab(), self.tr_("Photo"))
         self.tabs.addTab(self._stencil_tab(), self.tr_("Stencil"))
@@ -154,7 +162,7 @@ class StencilPage(QDialog):
         self.tabs.currentChanged.connect(self._tab_changed)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 4, 0, 0)
-        layout.addWidget(scroll)
+        layout.addLayout(left)
         layout.addWidget(self.tabs, 1)
 
         self.worker = BackgroundPreview(self._prepare, self._deliver, delay_ms=140, parent=self)

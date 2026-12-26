@@ -111,6 +111,24 @@ class StencilPageTests(unittest.TestCase):
         self.app.processEvents()
         self.assertLess(page.column.sizeHint().height(), 1000)            # page web : 2 714 px
 
+    def test_search_in_the_settings(self):
+        page = self.page()
+        column = page.column
+        shown = lambda key: column._rows[key][0].isRowVisible(column._rows[key][1])    # noqa: E731
+        self.assertFalse(column.sections["advanced"].is_expanded())
+        page.search.setText("PONTS")                                       # sans tenir compte de la casse
+        self.assertTrue(shown("bridge_mm"))
+        self.assertFalse(shown("size_mm"))
+        self.assertTrue(column.sections["render"].isHidden())              # rubrique sans réglage trouvé
+        page.search.setText("rotation")                                    # réglage avancé : sa rubrique s'ouvre
+        self.assertTrue(shown("rot"))
+        self.assertTrue(column.sections["advanced"].is_expanded())
+        self.assertFalse(page.settings()["expanded"]["advanced"])          # gardé : l'état d'avant la recherche
+        page.search.clear()
+        self.assertFalse(column.sections["advanced"].is_expanded())        # rendu tel qu'avant
+        self.assertTrue(shown("size_mm"))
+        self.assertFalse(column.sections["render"].isHidden())
+
     def test_saved_settings_come_back_and_bad_values_are_ignored(self):
         page = self.page()
         page.open_path(IMAGE)
