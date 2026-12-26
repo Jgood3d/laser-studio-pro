@@ -2,7 +2,9 @@
 isolation des tests (in_memory)."""
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
@@ -51,6 +53,57 @@ class PreferencesTests(unittest.TestCase):
             self.assertIsInstance(preferences.ui_preferences().store, MemoryStore)
         self.assertNotIsInstance(preferences.ui_preferences().store, MemoryStore)   # vrais fichiers ensuite
 
+
+@unittest.skipIf(preferences is None, "PyQt6 non importable ici")
+class ConfigDirTests(unittest.TestCase):
+    """--config-dir / LASER_STUDIO_CONFIG_DIR : réglages et données dans un dossier à part, rien ailleurs."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = os.path.join(self.tmp.name, "reglages")
+        self.elsewhere = os.path.join(self.tmp.name, "ailleurs")
+        os.makedirs(self.elsewhere)
+
+    def test_option_is_taken_from_the_arguments(self):
+        for argv in (["lsp", "--config-dir", self.folder, "projet.lsp"],
+                     ["lsp", f"--config-dir={self.folder}", "projet.lsp"]):
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop(preferences.CONFIG_DIR_ENV, None)
+                self.assertEqual(preferences.take_config_dir_option(argv), self.folder)
+                self.assertEqual(argv, ["lsp", "projet.lsp"])          # Qt et l'ouverture de projet ne le voient pas
+                self.assertEqual(preferences.config_dir(), self.folder)
+        argv = ["lsp", "projet.lsp"]
+        self.assertIsNone(preferences.take_config_dir_option(argv))
+        self.assertEqual(argv, ["lsp", "projet.lsp"])
+
+    def test_settings_and_data_stay_in_the_folder(self):
+        from PyQt6.QtCore import QSettings
+        from laser_studio.core.paths import get_autosave_dir
+        env = {preferences.CONFIG_DIR_ENV: self.folder, "XDG_CONFIG_HOME": self.elsewhere,
+               "XDG_DATA_HOME": self.elsewhere, "APPDATA": self.elsewhere}
+        with mock.patch.dict(os.environ, env):
+            for get in (preferences.ui_preferences, preferences.machine_preferences, preferences.app_preferences):
+                prefs = get()
+                self.assertEqual(prefs.store.format(), QSettings.Format.IniFormat)
+                self.assertEqual(os.path.dirname(prefs.store.fileName()), self.folder)
+                prefs.set("essai", "valeur")
+                self.assertEqual(get().get("essai"), "valeur")
+            self.assertEqual(get_autosave_dir(), os.path.join(self.folder, "data"))
+        self.assertEqual(sorted(os.listdir(self.folder)), ["AppConfig.ini", "MachineConfig.ini", "UIConfig.ini",
+                                                           "data"])
+        self.assertEqual(os.listdir(self.elsewhere), [])
+
+    def test_without_the_option_nothing_changes(self):
+        from laser_studio.core.paths import get_autosave_dir
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": self.elsewhere}):
+            os.environ.pop(preferences.CONFIG_DIR_ENV, None)
+            self.assertIsNone(preferences.config_dir())
+            store = preferences.ui_preferences().store
+            self.assertEqual((store.organizationName(), store.applicationName()),
+                             (preferences.ORGANIZATION, preferences.UI_CONFIG))
+            if sys.platform.startswith("linux"):
+                self.assertEqual(get_autosave_dir(), os.path.join(self.elsewhere, "LaserStudioPro"))
 
 
 class WindowTestsUseMemoryPreferencesTests(unittest.TestCase):

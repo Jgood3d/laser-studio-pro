@@ -62,6 +62,12 @@ At startup, a safety warning asks for confirmation. Its "Don't show at every sta
 NOWARNING=1 python main.py
 ```
 
+To start from blank settings without losing yours (trial, demo, testing a new version), the `--config-dir` option keeps all settings and data (autosave, presets, logs) in the given folder; an empty folder gives a first start. The `LASER_STUDIO_CONFIG_DIR` environment variable does the same:
+
+```bash
+python main.py --config-dir ~/laser-studio-trial
+```
+
 The interface language is chosen in File › Settings… › Language and theme.
 
 ## Screenshots

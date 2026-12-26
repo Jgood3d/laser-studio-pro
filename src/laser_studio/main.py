@@ -4,6 +4,12 @@ import atexit
 import logging
 import os
 import sys
+
+# Dossier de réglages à part (--config-dir) : avant tout autre import, car un module peut lire un réglage (la
+# langue d'un texte traduit) dès son chargement.
+if any(arg.startswith("--config-dir") for arg in sys.argv):
+    from laser_studio.core.preferences import take_config_dir_option
+    take_config_dir_option(sys.argv)
 if "--stencil-studio" in sys.argv:
     from stencil_studio.ui.window import main as _stencil_main
     sys.exit(_stencil_main())

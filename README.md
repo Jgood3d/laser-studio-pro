@@ -74,6 +74,11 @@ Au démarrage, un avertissement de sécurité demande une confirmation. Sa case 
 NOWARNING=1 python main.py
 ```
 
+Pour repartir de réglages vierges sans perdre les vôtres (essai, démonstration, test d’une nouvelle version), l’option `--config-dir` range tous les réglages et les données (sauvegarde automatique, préréglages, journaux) dans le dossier donné ; un dossier vide donne un premier démarrage. La variable d’environnement `LASER_STUDIO_CONFIG_DIR` fait la même chose :
+
+```bash
+python main.py --config-dir ~/essai-laser-studio
+```
 
 ## Captures d’écran
 
