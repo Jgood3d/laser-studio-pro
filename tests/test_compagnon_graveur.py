@@ -29,7 +29,7 @@ try:
     from laser_studio.models import machine_state as ms
     from laser_studio.models.grbl import GrblConfig
     from job_fakes import FakeDialogs, memory_preferences
-except ImportError:  # PyQt6 ou dépendances du Compagnon absentes
+except ImportError:  # PyQt6 or Compagnon dependencies missing
     create_app = None
 
 SIM_PORTS = [{"id": "simulation", "device": "SIMULATION", "description": "Graveur simulé", "usb": False}]
@@ -39,8 +39,8 @@ LONG = "G21\nG90\nM4 S300\n" + "".join(f"G1 X{100 * (i % 2)} Y{i} F600\n" for i 
 
 try:
     from laser_studio.i18n import language
-    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
-except ImportError:  # PyQt6 manquant : les tests sont ignorés
+    language._current_lang = "fr"  # the tests read the French texts, whatever the machine's language
+except ImportError:  # PyQt6 missing: the tests are skipped
     pass
 
 
@@ -49,8 +49,8 @@ class RemoteEngraverTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = support.qapp()
-        # Ni ligne par requête, ni « Error on request » quand un client coupe exprès son flux d'événements
-        # (RemoteMachine.close) : connexion réinitialisée attendue, pas une erreur du Compagnon.
+        # Neither a line per request, nor "Error on request" when a client deliberately cuts its event stream
+        # (RemoteMachine.close): connection reset expected, not a Compagnon error.
         logging.getLogger("werkzeug").setLevel(logging.CRITICAL)
         cls.tmp = tempfile.TemporaryDirectory()
         cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50"})
@@ -62,7 +62,7 @@ class RemoteEngraverTests(unittest.TestCase):
         registry = MachineRegistry(config["data_dir"], list_ports=lambda: SIM_PORTS)
         registry.add("simulation", "Sim")
         cls.registry = registry
-        # Aucune caméra : le Compagnon de test ne doit jamais ouvrir les webcams du poste.
+        # No camera: the test Compagnon must never open the machine's webcams.
         cls.server_app = create_app(config, cert_sha256=tls.fingerprint(cert), registry=registry,
                                     camera_manager=CameraManager(config["data_dir"], list_devices=list))
         cls.server = make_server("127.0.0.1", 0, cls.server_app, threaded=True,
@@ -123,11 +123,11 @@ class RemoteEngraverTests(unittest.TestCase):
         self.assertEqual(self.connection.port, self.port)
         self.assertTrue(self.wait(lambda: positions))
         self.assertTrue(self.connection.read_settings()["$22"], "1")
-        self.assertIn("$130=", self.connection.send_command("$$"))            # « Lire » de la configuration GRBL
+        self.assertIn("$130=", self.connection.send_command("$$"))            # "Read" of the GRBL configuration
         self.connection.disconnect()
         self.assertFalse(self.connection.is_connected())
         self.assertTrue(self.wait(lambda: not self.client.machine("simulation")["connected"]))
-        # Le flux d'événements est fermé aussitôt : son thread ne traîne pas jusqu'au maintien suivant (15 s).
+        # The event stream is closed right away: its thread does not linger until the next keep-alive (15 s).
         self.assertTrue(self.wait(lambda: not any(t.name == "compagnon-simulation" for t in threading.enumerate()),
                                   timeout=2.0))
 
@@ -149,7 +149,7 @@ class RemoteEngraverTests(unittest.TestCase):
         streamer = self.connection.start_stream(SHORT, results.append)
         self.assertIsInstance(streamer, RemoteStream)
         self.assertEqual(self.connection.state, ms.STREAMING)
-        self.assertIsNone(self.connection.start_stream(SHORT, results.append))   # une gravure à la fois
+        self.assertIsNone(self.connection.start_stream(SHORT, results.append))   # one engraving at a time
         self.assertTrue(self.wait(lambda: results))
         self.assertEqual(results, [True])
         self.assertEqual(acked[-1], len(streamer.lines))
@@ -157,7 +157,7 @@ class RemoteEngraverTests(unittest.TestCase):
         record = next(j for j in self.client.jobs("simulation") if j["id"] == streamer.job_id)
         self.assertEqual(record["status"], "finished")
         sent = next(f for f in self.client.files() if f["id"] == record["file_id"])
-        self.assertEqual((sent["has_thumbnail"], sent["estimated_seconds"]), (True, 33.0))   # joints à l'envoi
+        self.assertEqual((sent["has_thumbnail"], sent["estimated_seconds"]), (True, 33.0))   # joined when sending
         self.assertTrue(sent["name"].startswith("Laser Studio "))
 
     def test_job_running_at_connection_is_followed(self):
@@ -168,10 +168,10 @@ class RemoteEngraverTests(unittest.TestCase):
         self.connection.stream_lines_acked.connect(acked.append)
         self.connection.start_stream(LONG, lambda _clean: None)
         self.assertTrue(self.wait(lambda: acked and acked[-1] > 3))
-        self.connection.shutdown()                                         # Laser Studio fermé
+        self.connection.shutdown()                                         # Laser Studio closed
         reopened = MachineConnection()
         reopened.remote_factory = self.compagnon.remote_for
-        self.connection = reopened                                         # déconnecté par tearDown
+        self.connection = reopened                                         # disconnected by tearDown
         found, results, acked = [], [], []
         reopened.remote_job_running.connect(lambda job, text, offset: found.append((job, text, offset)))
         reopened.stream_lines_acked.connect(acked.append)
@@ -181,14 +181,14 @@ class RemoteEngraverTests(unittest.TestCase):
         self.assertEqual((text, offset), (LONG, 0))
         reopened.follow_remote_job(job, text, offset, results.append)
         self.assertEqual(reopened.state, ms.STREAMING)
-        self.assertTrue(acked and acked[0] > 3)                            # déjà gravé : tout de suite
-        for machine in self.server_app.extensions["compagnon_machines"].all():    # la fin n'a rien à tester : vite
+        self.assertTrue(acked and acked[0] > 3)                            # already engraved: right away
+        for machine in self.server_app.extensions["compagnon_machines"].all():    # the end has nothing to test: quickly
             if getattr(machine.usb, "ser", None) is not None:
                 machine.usb.ser.speed = 5000
         self.assertTrue(self.wait(lambda: results))
         self.assertEqual(results, [True])
         self.assertEqual(acked[-1], len(reopened.streamer.lines))
-        self.assertEqual(len(found), 1)                                    # fichier demandé une seule fois
+        self.assertEqual(len(found), 1)                                    # file requested only once
 
     def test_emergency_stop_during_a_job(self):
         self.connect()
@@ -196,7 +196,7 @@ class RemoteEngraverTests(unittest.TestCase):
         self.connection.stream_lines_acked.connect(acked.append)
         streamer = self.connection.start_stream(LONG, results.append)
         self.assertTrue(self.wait(lambda: acked and acked[-1] > 3))
-        self.assertTrue(self.connection.soft_reset())                        # position perdue
+        self.assertTrue(self.connection.soft_reset())                        # position lost
         self.assertTrue(self.wait(lambda: results))
         self.assertEqual(results, [False])
         self.assertTrue(streamer.stopped_by_user)
@@ -211,10 +211,10 @@ class RemoteEngraverTests(unittest.TestCase):
         positions = []
         self.connection.status_updated.connect(lambda state, x, y, z: positions.append((x, y)))
         self.connection.frame_remote([[(20.0, 20.0), (60.0, 20.0), (60.0, 40.0), (20.0, 40.0), (20.0, 20.0)]], 0.5)
-        self.assertTrue(self.wait(lambda: positions and positions[-1] == (20.0, 20.0)))   # retour au coin de départ
+        self.assertTrue(self.wait(lambda: positions and positions[-1] == (20.0, 20.0)))   # return to the start corner
         self.connection.frame_remote([[(30.0, 30.0), (35.0, 30.0), (32.0, 34.0), (30.0, 30.0)],
                                       [(40.0, 30.0), (45.0, 30.0), (45.0, 33.0), (40.0, 30.0)]], 0.5)
-        self.assertTrue(self.wait(lambda: positions and positions[-1] == (40.0, 30.0)))   # fin du second tracé
+        self.assertTrue(self.wait(lambda: positions and positions[-1] == (40.0, 30.0)))   # end of the second path
         self.assertFalse([line for line in self.logs if "refusé" in line or "administrateur" in line])
 
     def test_point_center(self):
@@ -231,18 +231,18 @@ class RemoteEngraverTests(unittest.TestCase):
 
     def test_console_and_settings(self):
         self.connect()
-        self.assertTrue(self.connection.run_commands("G4 P0"))               # console directe
+        self.assertTrue(self.connection.run_commands("G4 P0"))               # direct console
         self.assertTrue(self.wait(lambda: "> G4 P0\n< ok" in self.logs))
-        self.assertEqual(self.connection.send_command("$110=2468"), "ok")   # « Envoyer » de la configuration GRBL
-        self.assertEqual(self.connection.read_settings()["$110"], "2468")   # relu par le Compagnon
+        self.assertEqual(self.connection.send_command("$110=2468"), "ok")   # "Send" of the GRBL configuration
+        self.assertEqual(self.connection.read_settings()["$110"], "2468")   # reread by the Compagnon
 
     def test_console_needs_an_administrator(self):
         self.connect()
         code, _ = self.server_app.extensions["compagnon_auth"].new_pairing_code("operator")
-        self.connection.remote.client.pair(code, "opérateur")             # ce client devient simple opérateur
+        self.connection.remote.client.pair(code, "opérateur")             # this client becomes a plain operator
         self.connection.run_commands("G4 P0")
         self.assertTrue(self.wait(lambda: any("administrateur" in line for line in self.logs)))
-        self.connection.jog(5, 0, 3000)                                    # le JOG, lui, reste permis
+        self.connection.jog(5, 0, 3000)                                    # the JOG stays allowed
         self.assertFalse(self.wait(lambda: len([line for line in self.logs if "administrateur" in line]) > 1,
                                    timeout=1.0))
 
@@ -254,19 +254,19 @@ class RemoteEngraverTests(unittest.TestCase):
         self.assertTrue(self.wait(lambda: self.client.current_job("simulation").get("acked", 0) > 3))
         self.client.emergency_stop("simulation")
         self.assertTrue(self.wait(lambda: self.client.jobs("simulation")[0]["status"] == "interrupted"))
-        self.registry.get("simulation").usb.ser.speed = 1000          # la fin de la reprise n'a rien à tester
+        self.registry.get("simulation").usb.ser.speed = 1000          # the end of the resume has nothing to test
         return job
 
     def panel(self):
         """Panneau « Graver » connecté à la machine comme par « Reprendre depuis Graver » (connect_to : la liste
         des ports montre la machine choisie, puis connexion) ; il relit la gravure interrompue."""
-        memory_preferences(self)                     # la connexion retient le dernier port : jamais chez l'utilisateur
+        memory_preferences(self)                     # the connection remembers the last port: never at the user's place
         dialogs, shown = FakeDialogs(), [""]
         engraver = EngraverController(self.connection, GrblConfig(), dialogs, selected_port=lambda: shown[0],
                                       remote_ports=self.compagnon.remote_ports)
         engraver.ports_changed.connect(lambda labels, index: shown.__setitem__(0, labels[index]))
         engraver.grbl.update(countdown_s=0)
-        self.assertFalse(engraver.connect_to("compagnon:eteint/simulation"))     # jamais un autre port à la place
+        self.assertFalse(engraver.connect_to("compagnon:eteint/simulation"))     # never another port instead
         self.assertFalse(self.connection.is_connected())
         self.assertTrue(engraver.connect_to(self.port))
         self.assertTrue(self.wait(lambda: isinstance(engraver.resume_point, dict)))
@@ -279,13 +279,13 @@ class RemoteEngraverTests(unittest.TestCase):
         engraver, dialogs = self.panel()
         self.assertEqual(engraver.resume_point["id"], job["id"])
         self.assertTrue(self.wait(lambda: self.connection.state == ms.ALARM))
-        self.assertFalse(engraver.resume())                                # alarme : comme en USB
+        self.assertFalse(engraver.resume())                                # alarm: as over USB
         self.assertEqual(dialogs.calls[-1][2], tr("laser.resume_alarm"))
         self.connection.unlock()
         self.assertTrue(self.wait(lambda: self.connection.state == ms.READY))
         self.assertTrue(engraver.resume_job())
         self.assertTrue(self.wait(lambda: dialogs.calls[-1][2] == tr("remote.homing_required")))
-        self.assertTrue(self.wait(lambda: isinstance(engraver.resume_point, dict)))   # toujours reprenable
+        self.assertTrue(self.wait(lambda: isinstance(engraver.resume_point, dict)))   # still resumable
         self.connection.home()
         self.assertTrue(self.wait(lambda: self.connection.homed and self.connection.state == ms.READY))
         ended = []
@@ -304,18 +304,18 @@ class RemoteEngraverTests(unittest.TestCase):
         with mock.patch.object(CompagnonClient, "discover",
                                lambda client: {**discover(client), "features": []}):
             engraver, dialogs = self.panel()
-        # Connexion finie (alarme lue, réglages relus) avant de déverrouiller, comme le ferait l'utilisateur.
+        # Connection finished (alarm read, settings reread) before unlocking, as the user would.
         self.assertTrue(self.wait(lambda: self.connection.state == ms.ALARM and engraver.homing_supported is not None))
         self.connection.unlock()
-        self.assertTrue(self.wait(lambda: self.connection.state == ms.READY), self.logs)   # le refus y est écrit
+        self.assertTrue(self.wait(lambda: self.connection.state == ms.READY), self.logs)  # the refusal is written there
         self.assertFalse(engraver.resume_job())
         self.assertEqual(dialogs.calls[-1][2], tr("remote.outdated_home"))
-        self.assertEqual(self.client.jobs("simulation")[0]["status"], "interrupted")     # rien n'est parti
-        engraver._homing_supported = None                                  # $$ illisible : dans le doute, l'origine
+        self.assertEqual(self.client.jobs("simulation")[0]["status"], "interrupted")     # nothing was sent
+        engraver._homing_supported = None                                  # $$ unreadable: when in doubt, homing
         self.assertFalse(engraver.resume_job())
         self.assertEqual(dialogs.calls[-1][2], tr("remote.outdated_home"))
-        engraver._homing_supported = False                                 # $22=0 lu : reprise permise
-        dialogs.answer = False                                             # confirmation refusée : rien ne part
+        engraver._homing_supported = False                                 # $22=0 read: resume allowed
+        dialogs.answer = False                                             # confirmation refused: nothing is sent
         self.assertFalse(engraver.resume_job())
         self.assertEqual(dialogs.calls[-1][0], "confirm_default_no")
 

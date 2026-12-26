@@ -25,7 +25,7 @@ try:
     from laser_compagnon.config import load_config
     from laser_compagnon.cameras import CameraManager
     from laser_compagnon.machines import MachineRegistry
-except ImportError:  # dépendances du Compagnon absentes : pip install -r requirements-compagnon.txt
+except ImportError:  # Compagnon dependencies absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM_PORTS = [{"id": "simulation", "device": "SIMULATION", "description": "Graveur simulé", "usb": False}]
@@ -57,7 +57,7 @@ class KnownCompagnonsTests(unittest.TestCase):
         self.assertEqual(known.load(prefs), [])
         atelier = {"id": "abc", "name": "Atelier", "host": "10.0.0.5", "port": 8443, "fingerprint": "AA", "token": "t"}
         known.remember(prefs, atelier)
-        known.remember(prefs, {**atelier, "name": "Atelier 2"})          # même identifiant : mis à jour
+        known.remember(prefs, {**atelier, "name": "Atelier 2"})          # same identifier: updated
         self.assertEqual([c["name"] for c in known.load(prefs)], ["Atelier 2"])
         known.update_address(prefs, "abc", "10.0.0.9", 9443)
         self.assertEqual((known.load(prefs)[0]["host"], known.load(prefs)[0]["port"]), ("10.0.0.9", 9443))
@@ -72,8 +72,8 @@ class KnownCompagnonsTests(unittest.TestCase):
 class ClientTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Ni ligne par requête, ni « Error on request » quand un client coupe exprès son flux d'événements
-        # (RemoteMachine.close) : connexion réinitialisée attendue, pas une erreur du Compagnon.
+        # Neither a line per request, nor "Error on request" when a client deliberately cuts its event stream
+        # (RemoteMachine.close): connection reset expected, not a Compagnon error.
         logging.getLogger("werkzeug").setLevel(logging.CRITICAL)
         cls.tmp = tempfile.TemporaryDirectory()
         cls.env = mock.patch.dict(os.environ, {"LASER_STUDIO_SIMULATION": "50"})
@@ -84,7 +84,7 @@ class ClientTests(unittest.TestCase):
         config = load_config(None)
         config.update(name="Atelier", data_dir=os.path.join(cls.tmp.name, "data"))
         cls.registry = MachineRegistry(config["data_dir"], list_ports=lambda: SIM_PORTS)
-        # Fausse caméra : le Compagnon de test ne doit jamais ouvrir les webcams du poste.
+        # Fake camera: the test Compagnon must never open the machine's webcams.
         cameras = CameraManager(config["data_dir"], list_devices=lambda: [SimpleNamespace(index=0, name="Webcam")],
                                 capture_factory=GradientCapture)
         cls.app = create_app(config, cert_sha256=cls.fingerprint, registry=cls.registry, camera_manager=cameras)
@@ -120,11 +120,11 @@ class ClientTests(unittest.TestCase):
         client = self.paired_client()
         self.assertTrue(client.token)
         with self.assertRaises(CompagnonError) as ctx:
-            CompagnonClient("127.0.0.1", self.port, self.fingerprint).machines()       # sans token
+            CompagnonClient("127.0.0.1", self.port, self.fingerprint).machines()       # without token
         self.assertEqual((ctx.exception.code, ctx.exception.status), ("unauthorized", 401))
         with self.assertRaises(CompagnonError) as ctx:
             client.start_job("simulation", "0" * 12)
-        self.assertEqual((ctx.exception.code, ctx.exception.status), ("file_not_found", 404))   # code de l'API transmis
+        self.assertEqual((ctx.exception.code, ctx.exception.status), ("file_not_found", 404))   # API code passed on
 
     def test_upload_and_engrave(self):
         client = self.paired_client()
@@ -161,7 +161,7 @@ class ClientTests(unittest.TestCase):
             ok, frame = camera.read()
             self.assertTrue(ok)
             self.assertEqual(camera.size(), (64, 48))
-            self.assertGreater(int(frame[24, 60, 0]), int(frame[24, 4, 0]))   # le dégradé a traversé le réseau
+            self.assertGreater(int(frame[24, 60, 0]), int(frame[24, 4, 0]))   # the gradient crossed the network
             self.assertEqual(camera.grab_average(2).shape, (48, 64, 3))
         missing = RemoteCameraCapture(client, "9")
         self.assertFalse(missing.open())

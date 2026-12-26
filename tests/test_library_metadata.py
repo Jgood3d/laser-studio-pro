@@ -29,11 +29,11 @@ class LibraryMetadataTests(unittest.TestCase):
         self.assertGreater(len(models), 20)
         for key, info in models:
             with self.subTest(model=key):
-                self.assertNotIn("author", info)                   # ancien champ : remplacé par « authors »
+                self.assertNotIn("author", info)                   # old field: replaced by "authors"
                 authors = info.get("authors")
                 self.assertIsInstance(authors, list)
                 self.assertTrue(authors and all(isinstance(a, str) and a.strip() for a in authors))
-                self.assertIn(info.get("license"), LICENSES)         # identifiant SPDX connu de l'application
+                self.assertIn(info.get("license"), LICENSES)         # SPDX identifier known to the application
                 source = info.get("source")
                 self.assertIsInstance(source, dict)
                 self.assertEqual(set(source), set(LANGUAGES))

@@ -14,7 +14,7 @@ from laser_studio_plugins.tools.library.catalog import load_catalog, _unit   # n
 
 try:
     from svg.path import parse_path
-except ImportError:  # svg.path manquant
+except ImportError:  # svg.path missing
     parse_path = None
 
 _app = None
@@ -27,7 +27,7 @@ def setUpModule():
     try:
         from PyQt6.QtWidgets import QApplication
         from laser_studio.ui.fonts import load_bundled_fonts
-    except ImportError:   # PyQt6 manquant : les tests qui en ont besoin sont ignorés
+    except ImportError:   # PyQt6 missing: the tests that need it are skipped
         return
     _app = QApplication.instance() or QApplication([])
     load_bundled_fonts()
@@ -199,7 +199,7 @@ class LightBoxTests(unittest.TestCase):
                                 self.assertAlmostEqual(min(xs), 0.0)
                                 self.assertAlmostEqual(max(xs), w)
                                 self.assertAlmostEqual(max(ys), h)
-                                # Un coin relié au reste par un seul point ferait un contour qui se touche lui-même.
+                                # A corner joined by a single point would make a self-touching outline.
                                 self.assertEqual(len(set(outline)), len(outline))
                             volume += abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1)
                                               in zip(outline, outline[1:] + outline[:1]))) / 2 * t
@@ -295,28 +295,28 @@ class LightBoxImportTests(unittest.TestCase):
     def test_text_field_is_listed_and_imported_as_a_cut(self):
         try:
             from test_library import find_texts, read_model
-        except ImportError:   # PyQt6 manquant
+        except ImportError:   # PyQt6 missing
             self.skipTest("PyQt6 manquant")
         path = os.path.join(LIBRARY, "lampes", "boite-lumineuse-led", "boite-lumineuse-led.svg")
         self.assertEqual([(f.key, f.text, f.family) for f in find_texts(path)],
                          [("Texte lumineux", "Emy", "Rubik")])
         kinds = [(o.kind, o.layer_id) for o in read_model(path)]
-        self.assertEqual(kinds.count(("text", "cut")), 1)       # « Emy » : aucune lettre fermée, texte conservé
-        self.assertEqual(kinds.count(("svg_path", "cut")), 7)   # six pièces et le trou de câble
+        self.assertEqual(kinds.count(("text", "cut")), 1)       # "Emy": no closed letter, text kept
+        self.assertEqual(kinds.count(("svg_path", "cut")), 7)   # six pieces and the cable hole
 
     def test_closed_letters_get_stencil_bridges(self):
         try:
             from laser_studio.vector.boolean_ops import stencil_bridges
             from test_library import read_model
-        except ImportError:   # PyQt6 manquant
+        except ImportError:   # PyQt6 missing
             self.skipTest("PyQt6 manquant")
         path = os.path.join(LIBRARY, "lampes", "boite-lumineuse-led", "boite-lumineuse-led.svg")
         objects = read_model(path, texts={"Texte lumineux": "Boa 806"})
         kinds = [(o.kind, o.layer_id) for o in objects]
-        self.assertEqual(kinds.count(("text", "cut")), 0)       # devenu un tracé, avec ses ponts
+        self.assertEqual(kinds.count(("text", "cut")), 0)       # turned into a path, with its tabs
         self.assertEqual(kinds.count(("svg_path", "cut")), 8)
         lettering = next(o for o in objects if o.name == "Texte lumineux")
-        # Plus aucun îlot : les ponts relient le centre de chaque lettre fermée à la planche.
+        # No more islands: the tabs connect the centre of each closed letter to the board.
         self.assertIsNone(stencil_bridges(lettering.world_path(), 1.0))
 
 

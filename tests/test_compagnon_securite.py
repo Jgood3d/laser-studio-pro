@@ -16,7 +16,7 @@ from laser_compagnon.auth_store import MAX_FAILURES, PAIRING_TTL, AuthStore, Pai
 try:
     import cryptography  # noqa: F401
     from laser_compagnon import tls
-except ImportError:  # cryptography absent : pip install -r requirements-compagnon.txt
+except ImportError:  # cryptography absent: pip install -r requirements-compagnon.txt
     tls = None
 
 try:
@@ -48,7 +48,7 @@ class AuthStoreTests(unittest.TestCase):
         self.assertEqual((client["name"], client["role"]), ("PC atelier", "operator"))
         self.assertEqual(self.store.verify(token)["id"], client["id"])
         with self.assertRaises(PairingRefused):
-            self.store.pair(code, "Téléphone")                 # code à usage unique
+            self.store.pair(code, "Téléphone")                 # one-time code
 
     def test_admin_role(self):
         code, _ = self.store.new_pairing_code("admin")
@@ -68,7 +68,7 @@ class AuthStoreTests(unittest.TestCase):
             with self.assertRaises(PairingRefused):
                 self.store.pair(wrong, "Intrus")
         with self.assertRaises(PairingRefused):
-            self.store.pair(code, "PC")                        # même le bon code ne passe plus
+            self.store.pair(code, "PC")                        # even the right code no longer works
 
     def test_bad_client_name(self):
         code, _ = self.store.new_pairing_code()
@@ -112,7 +112,7 @@ class TlsTests(unittest.TestCase):
         self.assertRegex(first, r"^([0-9A-F]{2}:){31}[0-9A-F]{2}$")
         self.assertFalse(tls.ensure_certificate(self.cert, self.key))
         self.assertEqual(tls.fingerprint(self.cert), first)
-        tls.server_context(self.cert, self.key)                # certificat et clé vont ensemble
+        tls.server_context(self.cert, self.key)                # certificate and key go together
 
     @unittest.skipIf(os.name == "nt", "environnement : droits POSIX")
     def test_private_key_is_private(self):

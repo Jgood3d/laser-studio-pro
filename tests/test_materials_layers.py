@@ -16,19 +16,19 @@ try:
     )
     from laser_studio.i18n import tr
     from laser_studio.models.layers import LayersModel
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     LayersModel = None
 
 
 @unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")
 class MaterialLayersTests(unittest.TestCase):
     def test_saved_material_restores_every_layer(self):
-        manager = LayersModel()                       # gravure, découpe, marquage
+        manager = LayersModel()                       # engraving, cutting, marking
         engrave, cut, mark = manager.layers
         engrave.power, engrave.speed, mark.line_interval = 12.0, 3456, 0.05
         material = {"layers": capture_material_layers(manager)}
         engrave.power, engrave.speed, mark.line_interval = 99.0, 100, 0.2
-        engrave.mode = "cut"                       # le mode n'est pas un réglage de matériau
+        engrave.mode = "cut"                       # the mode is not a material setting
         self.assertTrue(apply_material_to_layers(manager, material))
         self.assertEqual((engrave.power, engrave.speed, mark.line_interval), (12.0, 3456, 0.05))
         self.assertEqual(engrave.mode, "cut")
@@ -37,9 +37,9 @@ class MaterialLayersTests(unittest.TestCase):
         source, target = LayersModel(), LayersModel()
         source.layers[1].speed = 777
         material = {"layers": capture_material_layers(source)}
-        apply_material_to_layers(target, material)      # autres identifiants : par position
+        apply_material_to_layers(target, material)      # other identifiers: by position
         self.assertEqual(target.layers[1].speed, 777)
-        self.assertEqual(len(target.layers), 3)         # ni ajout ni suppression
+        self.assertEqual(len(target.layers), 3)         # neither adding nor deleting
 
     def test_old_material_goes_to_engrave_and_cut_layers(self):
         manager = LayersModel()
@@ -54,11 +54,11 @@ class MaterialLayersTests(unittest.TestCase):
     def test_old_material_without_cut_leaves_cut_layers(self):
         manager = LayersModel()
         cut = manager.layers[1]
-        manager.update(cut.id, power=55.0, speed=123, passes=4)     # réglages de l'utilisateur, pas ceux par défaut
+        manager.update(cut.id, power=55.0, speed=123, passes=4)     # the user's settings, not the default ones
         before = (cut.speed, cut.power, cut.passes)
-        apply_material_to_layers(manager, DEFAULT_MATERIALS_DB["Ardoise / Carrelage"])   # 0 passe
+        apply_material_to_layers(manager, DEFAULT_MATERIALS_DB["Ardoise / Carrelage"])   # 0 passes
         self.assertEqual((cut.speed, cut.power, cut.passes), before)
-        engrave = manager.layers[0]                                  # la gravure, elle, est bien reprise
+        engrave = manager.layers[0]                                  # the engraving one is taken over
         ardoise = DEFAULT_MATERIALS_DB["Ardoise / Carrelage"]
         self.assertEqual((engrave.speed, engrave.power), (ardoise["sp_e"], float(ardoise["pw_e"])))
 
@@ -76,21 +76,21 @@ class BaseLayersTests(unittest.TestCase):
 
     def test_old_saved_layers_are_adopted_or_completed(self):
         manager = LayersModel()
-        # Calques enregistrés avant les rôles : une gravure renommée, un calque libre.
+        # Layers saved before the roles: a renamed engraving, a free layer.
         manager.load_list([{"id": "a1", "name": "Gravure Texte", "mode": "engrave_fill", "power": 20.0},
                            {"id": "b2", "name": "Logo", "mode": "engrave_fill"}])
         roles = {layer.role: layer for layer in manager.layers}
         self.assertEqual(sorted(r for r in roles if r), ["cut", "engrave", "mark"])
         self.assertEqual((roles["engrave"].id, roles["engrave"].name, roles["engrave"].power),
-                         ("a1", tr("layers.default_name_engrave"), 20.0))     # repris, renommé
+                         ("a1", tr("layers.default_name_engrave"), 20.0))     # taken over, renamed
         logo = next(layer for layer in manager.layers if layer.id == "b2")
-        self.assertEqual((logo.role, logo.name), (None, "Logo"))              # calque libre inchangé
-        self.assertEqual(len(manager.layers), 4)                             # découpe et marquage ajoutés
+        self.assertEqual((logo.role, logo.name), (None, "Logo"))              # free layer unchanged
+        self.assertEqual(len(manager.layers), 4)                             # cutting and marking added
 
     def test_base_layer_name_is_read_only_and_cannot_be_deleted(self):
         from unittest import mock
         from PyQt6.QtWidgets import QMessageBox
-        # Gardée sur la classe : une variable locale détruirait l'application, et ses widgets, à la fin du test.
+        # Kept on the class: a local variable would destroy the application, and its widgets, at the end of the test.
         type(self).app = QApplication.instance() or QApplication([])
         from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
         manager = LayersModel()
@@ -99,7 +99,7 @@ class BaseLayersTests(unittest.TestCase):
         self.addCleanup(widget.deleteLater)
         table = widget.table
         self.assertTrue(table.cellWidget(0, 1).isReadOnly())
-        self.assertFalse(table.cellWidget(3, 1).isReadOnly())                 # calque ajouté
+        self.assertFalse(table.cellWidget(3, 1).isReadOnly())                 # layer added
         table.setCurrentCell(0, 1)
         with mock.patch.object(QMessageBox, "information") as info:
             widget.on_remove()
@@ -126,8 +126,8 @@ class LayerTableColumnsTests(unittest.TestCase):
         table, header = widget.table, widget.table.horizontalHeader()
         from PyQt6.QtWidgets import QHeaderView
         for col in range(table.columnCount()):
-            # La colonne « Nom » prend la place restante (Stretch) : avec les colonnes Ponts, Larg. pont et
-            # Kerf, il n'en reste plus assez pour son champ à 1500 px, et ce n'est pas un défaut des autres.
+            # The "Name" column takes the remaining space (Stretch): with the Tabs, Tab width and
+            # Kerf columns, there is not enough left for its field at 1500 px, and that is not a defect of the others.
             if header.sectionResizeMode(col) == QHeaderView.ResizeMode.Stretch:
                 continue
             title = table.horizontalHeaderItem(col).text()
@@ -147,7 +147,7 @@ class MaterialCompletionTests(unittest.TestCase):
         self.assertEqual((entries["engrave"]["power"], entries["engrave"]["speed"]), (float(mdf["pw_e"]), mdf["sp_e"]))
         self.assertEqual((entries["cut"]["speed"], entries["cut"]["passes"]), (mdf["sp_c"], mdf["pass_c"]))
         self.assertEqual((entries["mark"]["power"], entries["mark"]["line_interval"]), (75.0, 0.06))
-        self.assertNotIn("layers", mdf)                                       # l'original n'est pas modifié
+        self.assertNotIn("layers", mdf)                                       # the original is not modified
 
     def test_material_without_cut_gets_default_cut(self):
         from laser_studio.controllers.materials import complete_material
@@ -190,7 +190,7 @@ class LayersTabMaterialsTests(unittest.TestCase):
 
     def test_toolbar_actions_emit_their_signal(self):
         tab = self.make()
-        self.assertNotIn("save_material_requested", tab.material_actions)   # enregistrement automatique
+        self.assertNotIn("save_material_requested", tab.material_actions)   # automatic save
         for name in ("new_material_requested", "delete_material_requested",
                      "export_materials_requested", "import_materials_requested"):
             received = []
@@ -203,9 +203,9 @@ class LayersTabMaterialsTests(unittest.TestCase):
         tab = self.make()
         received = []
         tab.material_selected.connect(received.append)
-        tab.material_combo.setCurrentIndex(1)          # par programme (projet, profil) : rien
+        tab.material_combo.setCurrentIndex(1)          # by program (project, profile): nothing
         self.assertEqual(received, [])
-        tab.material_combo.activated.emit(1)           # choix de l'utilisateur
+        tab.material_combo.activated.emit(1)           # user's choice
         self.assertEqual(received, [1])
 
     def test_builtin_profile_names_are_translated_but_stored_in_french(self):
@@ -214,7 +214,7 @@ class LayersTabMaterialsTests(unittest.TestCase):
         self.addCleanup(set_language, get_current_language())
         set_language("de")
         self.assertEqual(material_label("Personnalisé"), "Benutzerdefiniert")
-        self.assertEqual(material_label("Liège 5mm"), "Liège 5mm")      # profil de l'utilisateur : tel quel
+        self.assertEqual(material_label("Liège 5mm"), "Liège 5mm")      # user profile: as is
         tab = self.make()
         index = tab.material_combo.findData("Personnalisé")
         self.assertEqual(tab.material_combo.itemText(index), "Benutzerdefiniert")
@@ -257,7 +257,7 @@ class WindowWiringTests(unittest.TestCase):
         self.assertNotIn("MachineProfilesPage", src)
         self.assertFalse(os.path.exists(os.path.join(REPO, "src", "laser_studio", "ui", "settings",
                                                      "machine_profiles")))
-        # Profil machine : le matériau ne réécrase pas les calques que le profil vient de restaurer.
+        # Machine profile: the material does not overwrite the layers the profile has just restored.
         self.assertIn("self.apply_job_settings(material, layers=False)", self.read("ui", "app", "window_state.py"))
 
 

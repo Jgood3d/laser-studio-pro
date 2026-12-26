@@ -19,7 +19,7 @@ from laser_compagnon.machines import MachineError, MachineRegistry
 try:
     from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.config import load_config
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM_PORTS = [{"id": "simulation", "device": SIMULATED_PORT, "description": "Graveur simulé", "usb": False}]
@@ -76,8 +76,8 @@ class ControlTests(unittest.TestCase):
     def test_jog_zero_and_back(self):
         self.control.jog("simulation", 10, 0, 3000)
         self.assertTrue(wait_for(lambda: self.x() == 10.0))
-        self.control.set_work_zero("simulation")                 # G92 : origine de travail à X10
-        self.assertTrue(wait_for(lambda: self.x() == 0.0))       # position de travail, plus la position machine
+        self.control.set_work_zero("simulation")                 # G92: work origin at X10
+        self.assertTrue(wait_for(lambda: self.x() == 0.0))       # work position, no longer the machine position
         self.control.jog("simulation", 5, 0, 3000)
         self.assertTrue(wait_for(lambda: self.x() == 5.0))
         self.assertTrue(self.idle())
@@ -86,7 +86,7 @@ class ControlTests(unittest.TestCase):
         self.assertCode("invalid_jog", self.control.jog, "simulation", 0, 0, 1000)
 
     def test_jog_cancel(self):
-        self.control.jog("simulation", 300, 0, 300)              # lent : 60 s réelles, 1,2 s simulées
+        self.control.jog("simulation", 300, 0, 300)              # slow: 60 real s, 1.2 simulated s
         self.assertTrue(wait_for(lambda: self.machine.query_state() == "Jog"))
         self.control.jog_cancel("simulation")
         self.assertTrue(self.idle())
@@ -95,7 +95,7 @@ class ControlTests(unittest.TestCase):
     def test_frame(self):
         self.control.frame("simulation", BOUNDS, 0.5, 3000)
         self.assertTrue(self.idle())
-        self.assertEqual(self.machine.to_dict()["position"]["x"], 10.0)    # retour au coin de départ
+        self.assertEqual(self.machine.to_dict()["position"]["x"], 10.0)    # return to the start corner
         too_big = {"xmin": 0.0, "ymin": 0.0, "xmax": 500.0, "ymax": 10.0}
         self.assertCode("out_of_bounds", self.control.frame, "simulation", too_big, 0.5, 3000)
         self.assertCode("invalid_power", self.control.frame, "simulation", BOUNDS, 50, 3000)
@@ -124,7 +124,7 @@ class ControlTests(unittest.TestCase):
         self.control.jog("simulation", 300, 0, 300)
         self.assertTrue(wait_for(lambda: self.machine.query_state() == "Jog"))
         self.control.reset("simulation")
-        self.assertFalse(self.machine.to_dict()["homed"])        # reset en mouvement : position perdue
+        self.assertFalse(self.machine.to_dict()["homed"])        # reset while moving: position lost
         self.assertTrue(wait_for(lambda: self.machine.query_state() == "Alarm"))
         self.assertCode("machine_alarm", self.control.jog, "simulation", 1, 0, 1000)
         self.control.unlock("simulation")
@@ -139,12 +139,12 @@ class ControlTests(unittest.TestCase):
         self.machine.usb.send_raw_byte(b"!")
         self.assertTrue(wait_for(lambda: self.machine.query_state() == "Hold"))
         self.assertCode("machine_not_idle", self.control.jog, "simulation", 1, 0, 1000)
-        self.machine.grbl_settings = {}                         # en pause à la connexion : $$ refusé par GRBL
+        self.machine.grbl_settings = {}                         # paused on connection: $$ refused by GRBL
         self.assertEqual(self.control.ensure_settings("simulation"), {})
         self.control.resume("simulation")
         self.assertTrue(self.idle())
         self.assertEqual(self.x(), 300.0)
-        self.assertIn("$130", self.control.ensure_settings("simulation"))   # relus à la sortie de pause
+        self.assertIn("$130", self.control.ensure_settings("simulation"))   # reread when leaving the pause
 
     def test_refused_during_a_job(self):
         job = self.jobs.start("simulation", self.files.add(LONG)["id"])
@@ -157,14 +157,14 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(self.jobs.history.get(job.id)["status"], "cancelled")
 
     def test_emergency_stop_does_not_wait_for_homing(self):
-        with mock.patch("laser_common.grbl.simulator.HOMING_SECONDS", 200.0):   # 4 s simulées
+        with mock.patch("laser_common.grbl.simulator.HOMING_SECONDS", 200.0):   # 4 simulated s
             self.control.home("simulation")
             time.sleep(0.3)
             self.assertCode("machine_busy", self.control.jog, "simulation", 1, 0, 1000)
             self.assertCode("machine_busy", self.jobs.start, "simulation", self.files.add(LONG)["id"])
             start = time.monotonic()
             self.assertTrue(self.jobs.emergency_stop("simulation"))
-            self.assertLess(time.monotonic() - start, 1.0)       # pas d'attente du verrou du port
+            self.assertLess(time.monotonic() - start, 1.0)       # no wait for the port lock
             self.assertTrue(wait_for(lambda: self.machine.activity is None, timeout=10))
         self.assertFalse(self.machine.to_dict()["homed"])
 
@@ -207,7 +207,7 @@ class ControlApiTests(unittest.TestCase):
     def test_errors(self):
         self.assertEqual(self.post("frame", json={"bounds": {"xmin": 1}}).get_json()["code"], "invalid_bounds")
         self.assertEqual(self.post("frame", json={"bounds": BOUNDS, "power_pct": 50}).status_code, 422)
-        for paths in ([[[1, 1]]], [[[1, 1], [2]]]):                          # 2 points au moins, [x, y]
+        for paths in ([[[1, 1]]], [[[1, 1], [2]]]):                          # at least 2 points, [x, y]
             self.assertEqual(self.post("frame", json={"paths": paths}).get_json()["code"], "invalid_paths")
         too_big = [[[0, 0], [500, 0], [0, 0]]]
         self.assertEqual(self.post("frame", json={"paths": too_big}).get_json()["code"], "out_of_bounds")

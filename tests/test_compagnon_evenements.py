@@ -21,7 +21,7 @@ from laser_compagnon.machines import MachineRegistry
 try:
     from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.config import load_config
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM = {"id": "simulation", "device": SIMULATED_PORT, "description": "Graveur simulé", "usb": False}
@@ -61,7 +61,7 @@ class EventBusTests(unittest.TestCase):
         self.bus = ev.EventBus(self.registry, self.files, self.jobs, self.tmp.name,
                                temperature=lambda: self.temperature, throttled=lambda: self.throttled)
         self.inbox = queue.Queue()
-        self.bus._subscribers.append(self.inbox)          # abonné sans thread : sample() appelé à la main
+        self.bus._subscribers.append(self.inbox)          # subscriber without a thread: sample() called by hand
         self.clock = 1000.0
 
     def sample(self, advance=0.3):
@@ -86,7 +86,7 @@ class EventBusTests(unittest.TestCase):
         self.assertIn("machine.state", self.types(received))
         position = dict(received)["machine.position"]
         self.assertEqual(position, {"machine_id": "simulation", "x": 0.0, "y": 0.0, "z": 0.0})
-        self.assertEqual(self.sample(), [])                     # rien n'a changé : rien n'est publié
+        self.assertEqual(self.sample(), [])                     # nothing changed: nothing is published
         self.registry.disconnect("simulation")
         self.registry.remove("simulation")
         self.assertEqual(self.types(self.sample()), ["machine.removed"])
@@ -102,7 +102,7 @@ class EventBusTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: machine.job is None))
         finished = dict(self.sample(advance=1.1))["job.finished"]
         self.assertEqual((finished["id"], finished["status"]), (job.id, "finished"))
-        self.assertNotIn("job.finished", self.types(self.sample(advance=1.1)))    # une seule fois
+        self.assertNotIn("job.finished", self.types(self.sample(advance=1.1)))    # only once
 
     def test_job_ended_between_two_samples_is_finished_once(self):
         """Gravure commencée et finie entre deux relevés (jamais vue en cours) : son job.finished part quand même."""
@@ -133,16 +133,16 @@ class EventBusTests(unittest.TestCase):
         self.temperature = 80.0
         warnings = self.sample(advance=31)
         self.assertEqual(warnings, [("system.warning", {"code": "cpu_hot", "temperature_c": 80.0})])
-        self.assertEqual(self.sample(advance=31), [])           # toujours chaud : pas de répétition
+        self.assertEqual(self.sample(advance=31), [])           # still hot: no repetition
 
     def test_power_warning_once_while_undervoltage(self):
         self.sample(advance=31)
-        self.throttled = 0x50005                     # valeur relevée sur le Raspberry de Julien
+        self.throttled = 0x50005                     # value read on Julien's Raspberry
         warnings = self.sample(advance=31)
         self.assertEqual(warnings, [("system.warning", {"code": "power_low", "undervoltage": True,
                                                         "throttled": True})])
         self.assertEqual(self.sample(advance=31), [])
-        self.throttled = 0x50000                     # revenu à la normale : survenu seulement (pas d'alerte)
+        self.throttled = 0x50000                     # back to normal: occurred only (no alert)
         self.assertEqual(self.sample(advance=31), [])
         self.throttled = 0x1
         self.assertEqual(dict(self.sample(advance=31))["system.warning"]["throttled"], False)
@@ -205,9 +205,9 @@ class StreamTests(unittest.TestCase):
         files = FileStore(self.tmp.name, 2 ** 20, 10 * 2 ** 20)
         self.bus = ev.EventBus(self.registry, files, JobManager(self.registry, files, JobHistory(self.tmp.name),
                                                                 self.tmp.name), self.tmp.name,
-                               # pas la vraie température : un poste chargé (suite en parallèle) dépasse 75 °C
+                               # not the real temperature: a loaded machine (parallel suite) exceeds 75 °C
                                temperature=lambda: None, throttled=lambda: None)
-        self.addCleanup(self.bus.close)                        # le thread d'échantillonnage s'arrête avec le test
+        self.addCleanup(self.bus.close)                        # the sampling thread stops with the test
 
     def test_snapshot_first_then_events_and_keepalive(self):
         subscriber = self.bus.subscribe()
@@ -217,7 +217,7 @@ class StreamTests(unittest.TestCase):
         self.bus.publish("machine.added", {"id": "x"})
         self.assertEqual(parse(next(flow)), ("machine.added", {"id": "x"}))
         self.assertEqual(next(flow), ": keepalive\n\n")
-        flow.close()                                            # client parti
+        flow.close()                                            # client gone
         self.assertEqual(self.bus._subscribers, [])
 
     def test_subscriber_limit(self):
@@ -235,14 +235,14 @@ class StreamTests(unittest.TestCase):
         for i in range(5):
             self.bus.publish("machine.added", {"id": i})
         self.assertNotIn(subscriber, self.bus._subscribers)
-        rest = list(flow)                                       # le flux se termine
+        rest = list(flow)                                       # the stream ends
         self.assertTrue(all(message.startswith("id:") for message in rest))
 
     def test_close_ends_every_stream_and_the_sampling_thread(self):
         subscriber = self.bus.subscribe()
         thread = self.bus._thread
-        self.bus.close()                                        # arrêt du service
-        self.assertIsNone(subscriber.get(timeout=1))            # fin du flux
+        self.bus.close()                                        # service shutdown
+        self.assertIsNone(subscriber.get(timeout=1))            # end of the stream
         thread.join(timeout=2)
         self.assertFalse(thread.is_alive())
 
@@ -260,7 +260,7 @@ class StreamTests(unittest.TestCase):
 
         threading.Thread(target=gc_during_subscribe, daemon=True).start()
         if not done.wait(2):
-            self.bus._lock = threading.RLock()       # verrou perdu : un neuf, pour que la suite ne se bloque pas
+            self.bus._lock = threading.RLock()       # lock lost: a new one, so that what follows does not block
             self.fail("verrou du flux d'événements bloqué")
 
 

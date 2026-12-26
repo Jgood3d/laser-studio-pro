@@ -81,7 +81,7 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(parse_address(" 192.168.1.20 "), ("192.168.1.20", 8443))
         self.assertEqual(parse_address("atelier.local:9443"), ("atelier.local", 9443))
         self.assertEqual(parse_address("[fe80::1]:8443"), ("fe80::1", 8443))
-        self.assertEqual(parse_address("fe80::1"), ("fe80::1", 8443))           # IPv6 sans port
+        self.assertEqual(parse_address("fe80::1"), ("fe80::1", 8443))           # IPv6 without port
         for bad in ("", "a b", "hote:port", "hote:70000", "[fe80::1", ":8443"):
             with self.subTest(bad=bad):
                 self.assertIsNone(parse_address(bad))
@@ -91,9 +91,9 @@ class AppairageTests(unittest.TestCase):
         self.assertEqual(self.events, [("fingerprint_ready", ("192.168.1.20", 8443, FINGERPRINT))])
         self.controller.pair("192.168.1.20", 8443, FINGERPRINT, " 123456 ")
         self.assertEqual(self.events[1], ("paired", ("Atelier",)))
-        self.assertEqual(self.events[-1], ("machines_changed", ()))           # machines relues après l'appairage
+        self.assertEqual(self.events[-1], ("machines_changed", ()))           # machines reread after pairing
         self.assertEqual(self.controller.remote_ports(), ["compagnon:abc/m1 - Compagnon Atelier / Phecda"])
-        cameras = self.controller.remote_cameras()                     # caméras relues avec les machines
+        cameras = self.controller.remote_cameras()                     # cameras reread with the machines
         self.assertEqual([(c.index, c.name) for c in cameras],
                          [("compagnon-camera:abc/0", "Compagnon Atelier / Webcam")])
         self.assertEqual(self.controller.remote_capture("compagnon-camera:abc/0").camera_id, "0")
@@ -125,12 +125,12 @@ class AppairageTests(unittest.TestCase):
                                          run=lambda task: task())
         changed = []
         controller.machines_changed.connect(lambda: changed.append(True))
-        controller.rediscover()                                        # Compagnon éteint : rien
+        controller.rediscover()                                        # Compagnon off: nothing
         self.assertEqual((controller.remote_ports(), changed), ([], []))
         online.append(True)
-        controller.rediscover()                                        # allumé après Laser Studio
+        controller.rediscover()                                        # switched on after Laser Studio
         self.assertEqual(controller.remote_ports(), ["compagnon:abc/m1 - Compagnon Atelier / Phecda"])
-        controller.rediscover()                                        # rien de nouveau : pas de signal
+        controller.rediscover()                                        # nothing new: no signal
         self.assertEqual(changed, [True])
 
     def test_rediscover_follows_a_compagnon_that_moved(self):
@@ -155,7 +155,7 @@ class AppairageTests(unittest.TestCase):
             controller.power_sent.connect(sent.append)
             controller.power("abc", "reboot")
         self.assertEqual(sent, [tr("compagnon.reboot_sent").format(name="Atelier")])
-        controller.power("abc", "suspend")                             # action inconnue : rien
+        controller.power("abc", "suspend")                             # unknown action: nothing
         self.assertEqual(len(sent), 1)
 
     def test_power_refusals_are_translated(self):
@@ -211,14 +211,14 @@ class AppairageTests(unittest.TestCase):
         self.assertFalse(dialog.forget_button.isEnabled())
 
     def test_page_wiring(self):
-        # Recherche simulée (browse) : elle ne dépend pas de zeroconf, absent des tests du paquet Fedora.
+        # Simulated search (browse): it does not depend on zeroconf, absent from the Fedora package tests.
         self.controller.discovery_available = lambda: True
         dialog = CompagnonPage(self.controller)
-        self.assertEqual(dialog.discovered_list.count(), 0)               # rien tant que la page est cachée
+        self.assertEqual(dialog.discovered_list.count(), 0)               # nothing while the page is hidden
         dialog.show()
-        self.assertEqual(dialog.discovered_list.count(), 1)               # recherche lancée à l'affichage
+        self.assertEqual(dialog.discovered_list.count(), 1)               # search started on show
         dialog.discovered_list.itemClicked.emit(dialog.discovered_list.item(0))
-        self.assertEqual(dialog._target[2], FINGERPRINT)                 # empreinte lue pour le choix
+        self.assertEqual(dialog._target[2], FINGERPRINT)                 # fingerprint read for the choice
         dialog.code_edit.setText("123456")
         dialog.pair_button.click()
         self.assertEqual(dialog.status_label.text(), tr("compagnon.paired").format(name="Atelier"))

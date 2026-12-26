@@ -14,7 +14,7 @@ PACKAGING = os.path.join(ROOT, "packaging", "compagnon")
 
 try:
     from laser_compagnon.server import server_options
-except ImportError:  # Gunicorn absent (Windows) : pip install -r requirements-compagnon.txt
+except ImportError:  # Gunicorn absent (Windows): pip install -r requirements-compagnon.txt
     server_options = None
 
 try:
@@ -50,7 +50,7 @@ class GunicornTests(unittest.TestCase):
         options["worker_exit"](None, None)
         options["on_exit"](None)
         self.assertEqual(calls, ["annonce", "liaisons fermées", "retrait"])
-        bare = server_options("h", 1, "c", "k")                # sans rappels : rien ne casse
+        bare = server_options("h", 1, "c", "k")                # without callbacks: nothing breaks
         bare["when_ready"](None), bare["worker_exit"](None, None), bare["on_exit"](None)
 
 
@@ -61,7 +61,7 @@ class PackagingTests(unittest.TestCase):
                      "NoNewPrivileges=yes", "ReadWritePaths=/var/lib/laser-compagnon /etc/laser-compagnon/tls",
                      "ExecStart=/usr/bin/laser-compagnon serve"):
             self.assertIn(line, unit)
-        self.assertNotIn("PrivateDevices=yes", unit)         # /dev/ttyUSB* et /dev/video* nécessaires
+        self.assertNotIn("PrivateDevices=yes", unit)         # /dev/ttyUSB* and /dev/video* needed
 
     def test_launcher_uses_the_private_folder_and_the_service_user(self):
         launcher = read("laser-compagnon")

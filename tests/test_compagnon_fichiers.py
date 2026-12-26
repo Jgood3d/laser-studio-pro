@@ -13,7 +13,7 @@ from laser_compagnon.files import FileError, FileStore
 
 try:
     from laser_compagnon.app import create_app, shutdown
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 GCODE = b"G21\nG90\nG0 X10 Y5\nM4 S500\nG1 X40 Y25 F1000\nM5\n"
@@ -142,7 +142,7 @@ class FilesApiTests(unittest.TestCase):
     def test_errors(self):
         self.assertEqual(self.upload(b"\xff\xfe").get_json()["code"], "not_gcode")
         self.assertEqual(self.upload(sha256="0" * 64).get_json()["code"], "checksum_mismatch")
-        too_big = self.upload(b"G0 X1\n" * (3 * MB // 6))                 # au-delà de MAX_CONTENT_LENGTH
+        too_big = self.upload(b"G0 X1\n" * (3 * MB // 6))                 # beyond MAX_CONTENT_LENGTH
         self.assertEqual((too_big.status_code, too_big.get_json()["code"]), (413, "file_too_large"))
         self.assertEqual(self.client.get("/api/1/files").status_code, 401)
 

@@ -15,7 +15,7 @@ try:
     from laser_studio.controllers.machine_profiles import MachineProfilesController, ProfileFields
     from laser_studio.models.layers import LayersModel
     from laser_studio.i18n import tr
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     MachineProfilesController = None
 
 
@@ -69,7 +69,7 @@ class LayerProfileTests(unittest.TestCase):
         combo.setCurrentIndex(index)
         return controller
 
-    # -- mémoire continue
+    # -- continuous memory
 
     def test_store_puts_layers_in_active_profile_only(self):
         c = self.make([{"name": "A"}, {"name": "B"}], index=1)
@@ -85,15 +85,15 @@ class LayerProfileTests(unittest.TestCase):
         added = self.manager.add_layer()
         added.passes, added.name = 4, "Mon calque"
         c.store_memory()
-        saved = json.loads(c.to_json())  # aller-retour disque
+        saved = json.loads(c.to_json())  # disk round trip
         ids = [layer.id for layer in self.manager.layers]
 
-        other = LayersModel()  # nouveau démarrage : calques par défaut
+        other = LayersModel()  # new start: default layers
         self.assertTrue(apply_saved_layers(other, saved[0]["layers"], full=True))
         self.assertEqual([layer.id for layer in other.layers], ids)
         self.assertEqual((other.layers[0].name, other.layers[0].power, other.layers[0].speed),
-                         (tr("layers.default_name_engrave"), 55.0, 1234))     # calque de base : nom fixe
-        self.assertEqual(len(other.layers), 4)       # gravure, découpe, marquage + le calque ajouté
+                         (tr("layers.default_name_engrave"), 55.0, 1234))     # base layer: fixed name
+        self.assertEqual(len(other.layers), 4)       # engraving, cutting, marking + the added layer
         self.assertEqual((other.layers[3].name, other.layers[3].passes), ("Mon calque", 4))
 
     def test_default_marking_layer(self):
@@ -118,18 +118,18 @@ class LayerProfileTests(unittest.TestCase):
         c = self.make([{"name": "M1"}])
         _FakeTimer.instances.clear()
         with mock.patch.object(mp, "QTimer", _FakeTimer):
-            c.schedule_persist()  # pas encore prêt : ignoré
+            c.schedule_persist()  # not ready yet: ignored
             self.assertEqual(_FakeTimer.instances, [])
             c.persist_ready = True
             c.schedule_persist()
             c.schedule_persist()
-        self.assertEqual(len(_FakeTimer.instances), 1)  # un seul minuteur réutilisé
-        self.assertEqual(c.profiles[0]["layers"], self.manager.to_list())  # rangé tout de suite
+        self.assertEqual(len(_FakeTimer.instances), 1)  # a single timer reused
+        self.assertEqual(c.profiles[0]["layers"], self.manager.to_list())  # stored right away
         timer = _FakeTimer.instances[0]
         self.assertEqual((timer.started, timer.single), (2, True))
         timer.timeout.connect.assert_called_once()
 
-    # -- changement de machine (calques existants)
+    # -- machine change (existing layers)
 
     def test_switching_machine_only_updates_settings_by_id(self):
         manager = LayersModel()
@@ -139,8 +139,8 @@ class LayerProfileTests(unittest.TestCase):
                  for layer in manager.layers]
         other[0]["name"], other[0]["color"] = "Nom de l'autre machine", "#000000"
         apply_saved_layers(manager, other, full=False)
-        self.assertEqual([layer.id for layer in manager.layers], ids)  # identité conservée
-        self.assertEqual([layer.name for layer in manager.layers], names)  # nom conservé
+        self.assertEqual([layer.id for layer in manager.layers], ids)  # identity kept
+        self.assertEqual([layer.name for layer in manager.layers], names)  # name kept
         for layer in manager.layers:
             self.assertEqual((layer.power, layer.speed, layer.passes, layer.enabled),
                              (11.0, 999, 7, False))
@@ -155,8 +155,8 @@ class LayerProfileTests(unittest.TestCase):
     def test_switching_never_adds_or_removes_layers(self):
         manager = LayersModel()
         n = len(manager.layers)
-        apply_saved_layers(manager, [{"power": 1.0}])  # moins de calques
-        apply_saved_layers(manager, [{"power": 2.0}] * (n + 3))  # plus de calques
+        apply_saved_layers(manager, [{"power": 1.0}])  # fewer layers
+        apply_saved_layers(manager, [{"power": 2.0}] * (n + 3))  # more layers
         self.assertEqual(len(manager.layers), n)
 
     def test_profile_without_layers_changes_nothing(self):
@@ -172,8 +172,8 @@ class LayerProfileTests(unittest.TestCase):
         apply_saved_layers(manager, [{"id": manager.layers[0].id, "power": "abc",
                                       "speed": None, "passes": 3}])
         layer = manager.layers[0]
-        self.assertEqual(layer.passes, 3)  # la valeur valide est reprise
-        self.assertIsInstance(layer.power, float)  # la valeur corrompue est ignorée
+        self.assertEqual(layer.passes, 3)  # the valid value is taken over
+        self.assertIsInstance(layer.power, float)  # the corrupted value is ignored
         self.assertIsInstance(layer.speed, int)
         apply_saved_layers(manager, [{"power": "abc", "speed": "x", "passes": [],
                                       "enabled": 0, "mode": "Inconnu"}], full=True)
@@ -182,12 +182,12 @@ class LayerProfileTests(unittest.TestCase):
             self.assertIsInstance(layer.speed, int)
             self.assertIsInstance(layer.passes, int)
         loaded = manager.layers[0]
-        self.assertEqual(loaded.mode, "cut")  # mode inconnu -> valeur par défaut
-        self.assertFalse(loaded.enabled)  # valeur valide reprise
-        # Les trois calques de base sont garantis (ajoutés au besoin).
+        self.assertEqual(loaded.mode, "cut")  # unknown mode -> default value
+        self.assertFalse(loaded.enabled)  # valid value taken over
+        # The three base layers are guaranteed (added if needed).
         self.assertEqual(sorted(layer.role for layer in manager.layers if layer.role), ["cut", "engrave", "mark"])
 
-    # -- actions sur les profils
+    # -- actions on the profiles
 
     def test_new_profile_captures_the_displayed_settings(self):
         c = self.make([{"name": "A"}])

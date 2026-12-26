@@ -77,7 +77,7 @@ class CameraManagerTests(unittest.TestCase):
         stream = self.manager.stream("0")
         first = stream.snapshot()
         self.assertTrue(first.startswith(b"\xff\xd8"))                    # JPEG
-        self.assertGreater(pixel(stream.snapshot()), pixel(first))       # une nouvelle image, jamais l'ancienne
+        self.assertGreater(pixel(stream.snapshot()), pixel(first))       # a new image, never the old one
         with self.assertRaises(CameraError) as ctx:
             self.manager.stream("9")
         self.assertEqual(ctx.exception.code, "camera_not_found")
@@ -86,12 +86,12 @@ class CameraManagerTests(unittest.TestCase):
         stream = self.manager.stream("0")
         flow_a, flow_b = stream.frames(), stream.frames()
         next(flow_a), next(flow_b), next(flow_a)
-        self.assertEqual(FakeCapture.opened, 1)                          # une seule capture pour deux spectateurs
+        self.assertEqual(FakeCapture.opened, 1)                          # a single capture for two viewers
         self.assertEqual(stream.viewers, 2)
         flow_a.close(), flow_b.close()
         self.assertEqual(stream.viewers, 0)
-        self.assertTrue(wait_for(lambda: not stream._running))           # plus personne : la caméra s'éteint
-        stream.snapshot()                                                # et repart à la demande
+        self.assertTrue(wait_for(lambda: not stream._running))           # nobody left: the camera switches off
+        stream.snapshot()                                                # and restarts on demand
         self.assertEqual(FakeCapture.opened, 2)
 
     def test_viewer_limit(self):
@@ -110,7 +110,7 @@ class CameraManagerTests(unittest.TestCase):
         with self.assertRaises(CameraError) as ctx:
             manager.stream("0").snapshot()
         self.assertEqual(ctx.exception.code, "camera_unavailable")
-        self.assertEqual(list(manager.stream("0").frames()), [])          # le flux se termine, sans planter
+        self.assertEqual(list(manager.stream("0").frames()), [])          # the stream ends, without crashing
 
     def test_settings(self):
         settings = self.manager.update_settings("0", fps=5, quality=60, width=None)

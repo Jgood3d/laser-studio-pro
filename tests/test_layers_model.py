@@ -12,7 +12,7 @@ try:
     from PyQt6.QtWidgets import QWidget
     from laser_studio.models.layers import LAYER_MODES, LayersModel, LaserLayer
     from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     LayersModel = None
 
 LOGGER = "laser_studio.gravure.modeles"
@@ -97,7 +97,7 @@ class LayersModelTests(unittest.TestCase):
         model, _events = self.make()
         self.assertEqual(model.engrave_layer().mode, "engrave_fill")
         model.update(model.engrave_layer().id, mode="cut")
-        self.assertIs(model.engrave_layer(), model.layers[0])   # plus de remplissage : le premier
+        self.assertIs(model.engrave_layer(), model.layers[0])   # no more fill: the first one
 
 
 @unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")
@@ -115,12 +115,12 @@ class EngraveLayerChoiceTests(unittest.TestCase):
 
     def test_chosen_layer_is_the_engrave_layer(self):
         model, photo, chosen = self.make()
-        self.assertIs(model.engrave_layer(), model.layers[0])      # par défaut : le premier
+        self.assertIs(model.engrave_layer(), model.layers[0])      # by default: the first one
         with self.assertLogs(LOGGER, "INFO"):
             self.assertTrue(model.select_engrave_layer(photo.id))
         self.assertIs(model.engrave_layer(), photo)
         self.assertEqual(chosen, [photo.id])
-        self.assertFalse(model.select_engrave_layer(photo.id))      # déjà choisi : rien
+        self.assertFalse(model.select_engrave_layer(photo.id))      # already chosen: nothing
         self.assertEqual(chosen, [photo.id])
 
     def test_a_layer_that_does_not_engrave_cannot_be_chosen(self):
@@ -133,7 +133,7 @@ class EngraveLayerChoiceTests(unittest.TestCase):
     def test_back_to_the_first_engrave_layer_when_the_choice_disappears(self):
         model, photo, _chosen = self.make()
         model.select_engrave_layer(photo.id)
-        model.update(photo.id, mode="cut")                         # ne grave plus
+        model.update(photo.id, mode="cut")                         # no longer engraves
         self.assertIs(model.engrave_layer(), model.layers[0])
         model.update(photo.id, mode="engrave_fill")
         self.assertIs(model.engrave_layer(), photo)
@@ -183,8 +183,8 @@ class TypedFieldLogTests(unittest.TestCase):
         with self.assertLogs(LOGGER, "INFO") as logs:
             for text in ("L", "Lo", "Log", "Logo"):
                 model.update(layer.id, name=text)
-            self.assertEqual(layer.name, "Logo")          # le modèle suit chaque frappe
-            model.flush_log()                              # fin de la saisie
+            self.assertEqual(layer.name, "Logo")          # the model follows each keystroke
+            model.flush_log()                              # end of input
         name_lines = [line for line in logs.output if " name " in line]
         self.assertEqual(len(name_lines), 1)
         self.assertIn("name 'Calque 4' -> 'Logo'", name_lines[0])
@@ -195,7 +195,7 @@ class TypedFieldLogTests(unittest.TestCase):
         with self.assertLogs(LOGGER, "INFO") as logs:
             for text in ("G", "G2", "G21"):
                 grbl.update(start_gcode=text)
-            grbl.update(smax=500)                          # réglage ordinaire : tout de suite
+            grbl.update(smax=500)                          # ordinary setting: right away
             grbl.flush_log()
         self.assertEqual(len([line for line in logs.output if "start_gcode" in line]), 1)
         self.assertTrue(any("smax 1000 -> 500" in line for line in logs.output))
@@ -268,11 +268,11 @@ class LayerDetailsPanelTests(unittest.TestCase):
 
     def test_only_the_settings_of_the_mode_are_shown(self):
         model, widget = self.make()
-        fill, cut = model.layers[0], model.layers[1]                 # calques de base : gravure, découpe
+        fill, cut = model.layers[0], model.layers[1]                 # base layers: engraving, cutting
         self.assertEqual(self.shown(widget, fill.id),
                          {"line_interval", "scan_angle", "overscan", "by_object", "laser_cmd", "air"})
         self.assertEqual(self.shown(widget, cut.id), {"tabs", "tab_width", "kerf", "lead", "ramp", "laser_cmd", "air"})
-        model.update(cut.id, mode="perforate")              # changement de mode : le volet suit
+        model.update(cut.id, mode="perforate")              # mode change: the panel follows
         self.assertEqual(self.shown(widget, cut.id), {"perf_dash", "perf_gap", "ramp", "laser_cmd", "air"})
 
     def test_panel_follows_the_chosen_layer(self):
@@ -280,14 +280,14 @@ class LayerDetailsPanelTests(unittest.TestCase):
         self.assertEqual(widget.details.currentIndex(), 0)
         widget.table.setCurrentCell(2, 1)
         self.assertEqual(widget.details.currentIndex(), 2)
-        # Un focus rendu sans geste (fenêtre réactivée en y revenant à la souris, champ voisin d'un champ disparu,
-        # menu refermé) ne choisit pas le calque : le survol changeait la ligne choisie.
+        # A focus returned without a gesture (window reactivated by coming back with the mouse, field next to a
+        # vanished one, menu closed) does not choose the layer: hovering changed the chosen row.
         power = widget._editors[model.layers[1].id]["power"]
         for reason in (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.OtherFocusReason,
                        Qt.FocusReason.PopupFocusReason):
             widget.eventFilter(power, QFocusEvent(QEvent.Type.FocusIn, reason))
             self.assertEqual(widget.table.currentRow(), 2, reason)
-        # Un champ de la ligne pris au clic ou par Tab choisit le calque.
+        # A field of the row taken by click or Tab chooses the layer.
         for row, reason in ((1, Qt.FocusReason.TabFocusReason), (0, Qt.FocusReason.MouseFocusReason)):
             editor = widget._editors[model.layers[row].id]["power"]
             widget.eventFilter(editor, QFocusEvent(QEvent.Type.FocusIn, reason))
@@ -299,7 +299,7 @@ class LayerDetailsPanelTests(unittest.TestCase):
         widget.show()
         self.addCleanup(widget.hide)
         for part in [widget.table, *widget.table.findChildren(QWidget)]:
-            part.setMouseTracking(True)          # comme sous le thème de l'application : survol suivi
+            part.setMouseTracking(True)          # as under the application theme: hover tracked
         widget.table.setCurrentCell(0, 1)
         for key in ("name", "power", "mode"):
             field = widget._editors[model.layers[2].id][key]
@@ -324,7 +324,7 @@ class LayerDetailsPanelTests(unittest.TestCase):
             first = next(form.itemAt(row, form.ItemRole.FieldRole).geometry()
                          for row in range(1, form.rowCount()) if form.isRowVisible(row))
             self.assertLess(title.top(), 20, mode)
-            self.assertLess(first.top() - title.bottom(), 40, mode)      # le premier réglage juste sous le titre
+            self.assertLess(first.top() - title.bottom(), 40, mode)      # the first setting right under the title
 
     def test_chosen_layer_stays_chosen_after_a_move_and_new_one_is_chosen(self):
         model, widget = self.make()

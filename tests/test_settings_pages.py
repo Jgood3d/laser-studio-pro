@@ -13,7 +13,7 @@ try:
     from PyQt6.QtCore import QPoint, Qt
     from PyQt6.QtTest import QTest
     from PIL import Image
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     MachineParamsPage = None
 
 
@@ -45,7 +45,7 @@ class MachineParamsPageTests(unittest.TestCase):
         return next(b for b in page.findChildren(QPushButton) if b.text() == tr(key))
 
     def test_page_scrolls_by_itself(self):
-        self.assertIsInstance(self.make(), QScrollArea)    # pas de double ascenseur dans la fenêtre
+        self.assertIsInstance(self.make(), QScrollArea)    # no double scroll bar in the window
 
     def test_profile_buttons_emit_their_signal(self):
         page = self.make()
@@ -95,7 +95,7 @@ class TestMatrixPageTests(unittest.TestCase):
 
     def test_buttons_emit_their_signal(self):
         page = self.make()
-        page.set_image_test_checked(True)          # boutons d'image grisés tant que le cadre est décoché
+        page.set_image_test_checked(True)          # image buttons greyed out while the frame is unticked
         for key, signal in (("ui.gen_test_matrix", page.generate_requested),
                             ("ui.mat_image_choose", page.choose_image_requested),
                             ("ui.mat_image_use_loaded", page.use_loaded_image_requested)):
@@ -127,7 +127,7 @@ class TestMatrixPageTests(unittest.TestCase):
         page.set_image_test_checked(True)
         self.assertEqual(toggles, [(True,)])
         self.assertTrue(page.image_test_enabled())
-        self.assertFalse(page.square_size_spin.isEnabled())   # taille des cases : celle de la zone d'image
+        self.assertFalse(page.square_size_spin.isEnabled())   # size of the cells: that of the image area
         page.mode_combo.setCurrentIndex(1)
         self.assertFalse(page.image_test_enabled())
 
@@ -158,7 +158,7 @@ class TilePickerTests(unittest.TestCase):
         self.assertEqual(picker.center(), (0.5, 0.5))
         QTest.mouseClick(picker, Qt.MouseButton.LeftButton, pos=QPoint(3, 3))
         cx, cy = picker.center()
-        self.assertEqual((cx, cy), (0.25, 0.25))           # coin haut-gauche : cadre collé au bord
+        self.assertEqual((cx, cy), (0.25, 0.25))           # top-left corner: frame stuck to the edge
 
     def test_whole_image_frame_is_centred(self):
         picker = self.make()
@@ -203,13 +203,13 @@ class GrblConfigPageTests(unittest.TestCase):
         page.show()
         self.assertTrue(page.overscan_dist_spin.isVisible())
         self.assertFalse(page.overscan_pct_spin.isVisible())
-        page.overscan_mode_combo.setCurrentIndex(1)            # pourcentage
+        page.overscan_mode_combo.setCurrentIndex(1)            # percentage
         self.assertFalse(page.overscan_dist_spin.isVisible())
         self.assertTrue(page.overscan_pct_spin.isVisible())
 
     def test_defaults(self):
         page = self.make()
-        self.assertTrue(page.homing_check.isChecked())          # homing automatique activé d'office
+        self.assertTrue(page.homing_check.isChecked())          # automatic homing enabled by default
         self.assertTrue(page.overscan_check.isChecked())
         self.assertTrue(page.safe_cut_order_check.isChecked())
         self.assertEqual(page.laser_cmd_combo.currentText().split()[0], "M4")

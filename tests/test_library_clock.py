@@ -16,7 +16,7 @@ try:
     from laser_studio.ui.fonts import load_bundled_fonts
     from laser_studio.vector.svg_import import find_image_slots, find_texts, find_variant_groups
     from laser_studio.vector.svg_tree_import import import_library_svg
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     import_library_svg = None
 
 
@@ -72,7 +72,7 @@ class BundledClock(unittest.TestCase):
         self.assertEqual([label for label, _ in groups[INNER].options], ["Aucun", "Filet simple", "Double filet"])
         self.assertEqual(groups["Forme"].default, "Rond")
         self.assertEqual(groups[FEET].default, "Sans pieds")
-        self.assertEqual(len(groups[FEET].options), 1 + 33)          # 2,8 à 6 mm par pas de 0,1 mm
+        self.assertEqual(len(groups[FEET].options), 1 + 33)          # 2.8 to 6 mm in 0.1 mm steps
         self.assertEqual({t.label for t in find_texts(CLOCK)}, {"Prénom", "Date ou message"})
 
     def test_default_is_a_250_mm_disc_with_its_hole_and_twelve_marks(self):
@@ -80,7 +80,7 @@ class BundledClock(unittest.TestCase):
         width, height = self.size(cut)
         self.assertAlmostEqual(width, 250.0, delta=0.3)
         self.assertAlmostEqual(height, 250.0, delta=0.3)
-        self.assertEqual(len(cut), 2)                                 # contour + trou du mécanisme
+        self.assertEqual(len(cut), 2)                                 # outline + hole of the mechanism
         self.assertGreaterEqual(len(self.load("engrave")), 12)
 
     def test_shapes_keep_the_250_mm_size(self):
@@ -92,10 +92,10 @@ class BundledClock(unittest.TestCase):
     def test_numerals_stay_inside_the_decor_ring(self):
         for style in ("Chiffres arabes", "Chiffres romains"):
             engrave = self.load("engrave", **{MARKS: style})
-            # le centre du cadran est en (125, 125) dans le dessin ; les textes sont dans la moitié basse
+            # the centre of the dial is at (125, 125) in the drawing; the texts are in the lower half
             corners = []
             for obj in engrave:
-                if hasattr(obj, "text"):                              # les textes gravés ne sont pas des repères
+                if hasattr(obj, "text"):                              # the engraved texts are not markers
                     continue
                 rect = obj.world_path().boundingRect()
                 corners += [(rect.left(), rect.top()), (rect.right(), rect.top()),
@@ -110,7 +110,7 @@ class BundledClock(unittest.TestCase):
         self.assertEqual([(p.key, p.default, p.minimum, p.maximum, p.step) for p in item.parameters],
                          [("diameter", 250.0, 200.0, 250.0, 10.0), ("hole", 8.0, 4.0, 20.0, 0.1)])
         self.assertEqual(item.parameters[0].choices, self.sizes())
-        self.assertEqual(parametric.svg_path(item, {"hole": 8.0}), item.svg_path)   # par défaut : le fichier du modèle
+        self.assertEqual(parametric.svg_path(item, {"hole": 8.0}), item.svg_path)   # by default: the model's file
         self.assertEqual(parametric.svg_path(item, {"hole": 8.0, "diameter": 250.0}), item.svg_path)
 
     @staticmethod
@@ -122,7 +122,7 @@ class BundledClock(unittest.TestCase):
         none = len(self.load("engrave"))
         self.assertEqual(len(self.load("engrave", **{INNER: "Filet simple"})) - none, 1)
         self.assertEqual(len(self.load("engrave", **{INNER: "Double filet"})) - none, 2)
-        # il s'ajoute au décor extérieur, il ne le remplace pas
+        # it is added to the outer decoration, it does not replace it
         both = len(self.load("engrave", Décor="Double filet", **{INNER: "Double filet"}))
         self.assertEqual(both - none, 4)
 
@@ -145,26 +145,26 @@ class BundledClock(unittest.TestCase):
             zone[diameter] = find_image_slots(path)[0].path.boundingRect().width()
             plain = load("cut")
             hung = load("cut", **{"Accroche murale": "Oui (trou Ø5 mm)"})
-            self.assertEqual(len(hung) - len(plain), 1)                              # le trou d'accroche
+            self.assertEqual(len(hung) - len(plain), 1)                              # the hanging hole
             hole = min(hung, key=lambda o: o.world_path().boundingRect().width())
             self.assertAlmostEqual(hole.world_path().boundingRect().width(), 5.0, delta=0.01)
             feet = load("cut", **{FEET: "3 mm"})
-            self.assertAlmostEqual(extent(feet)[0], diameter + 12.0 + 110.0, delta=0.3)      # pieds à droite du cadran
+            self.assertAlmostEqual(extent(feet)[0], diameter + 12.0 + 110.0, delta=0.3)  # feet to the right of the dial
         self.assertEqual(zone, {250.0: 150.0, 220.0: 140.0, 200.0: 130.0})
-        # l'image rapetisse moins que le cadran : 130/150 = 87 % pour 200/250 = 80 %
+        # the image shrinks less than the dial: 130/150 = 87 % for 200/250 = 80 %
         self.assertGreater(zone[200.0] / zone[250.0], 200.0 / 250.0)
 
     def test_feet_slots_follow_the_thickness(self):
         self.assertEqual(len(self.load("cut", **{FEET: "Sans pieds"})), 2)
         for thickness, expected in (("2,8 mm", 2.7), ("3,6 mm", 3.5), ("6 mm", 5.9)):
             cut = self.load("cut", **{FEET: thickness})
-            self.assertEqual(len(cut), 4, thickness)                 # contour, trou, 2 pieds
+            self.assertEqual(len(cut), 4, thickness)                 # outline, hole, 2 feet
             feet = [o for o in cut if o.world_path().boundingRect().width() < 120]
             feet = [o for o in feet if o.world_path().boundingRect().width() > 100]
             self.assertEqual(len(feet), 2, thickness)
             for foot in feet:
                 xs = sorted({round(p.x(), 3) for p in points([foot])})
-                self.assertEqual(len(xs), 4, thickness)               # deux bords, deux côtés de la fente
+                self.assertEqual(len(xs), 4, thickness)               # two edges, two sides of the slot
                 self.assertAlmostEqual(xs[2] - xs[1], expected, places=3, msg=thickness)
 
 
@@ -191,31 +191,31 @@ class ClockGeometry(unittest.TestCase):
             photo = h._LAYOUTS[diameter][0]
             middle = photo + h.INNER_GAP_MM / 2
             inner_double = (middle - h._DOUBLE_GAP_MM / 2, middle + h._DOUBLE_GAP_MM / 2)
-            outer_inner_line = diameter / 2 - 11.5 - 0.9                  # trait intérieur du double filet extérieur
+            outer_inner_line = diameter / 2 - 11.5 - 0.9                  # inner line of the outer double border
             for style, (low, high) in self.radii(diameter).items():
                 msg = f"{style} {diameter:g} mm"
-                self.assertGreaterEqual(inner_double[0] - photo, 1.2, msg)         # filets intérieurs / image
-                self.assertGreaterEqual(low - inner_double[1], 1.2, msg)           # filets intérieurs / chiffres
-                self.assertGreaterEqual(outer_inner_line - high, 2.0, msg)         # chiffres / décor extérieur
+                self.assertGreaterEqual(inner_double[0] - photo, 1.2, msg)         # inner borders / image
+                self.assertGreaterEqual(low - inner_double[1], 1.2, msg)           # inner borders / digits
+                self.assertGreaterEqual(outer_inner_line - high, 2.0, msg)         # digits / outer decoration
 
     def test_numerals_are_kept_as_drawn_apart_from_the_250_mm_shift(self):
         h = self.horloge
         before = [h._box(d) for d in h._ARABIC]
         after = [h._box(d) for d in h._numerals_for(250.0)[0]]
         for hour, (old, new) in enumerate(zip(before, after), 1):
-            self.assertAlmostEqual(old[2] - old[0], new[2] - new[0], delta=0.01)   # même taille
+            self.assertAlmostEqual(old[2] - old[0], new[2] - new[0], delta=0.01)   # same size
             self.assertAlmostEqual(old[3] - old[1], new[3] - new[1], delta=0.01)
             angle = math.radians(30 * hour)
             move = (((new[0] + new[2]) - (old[0] + old[2])) * math.sin(angle)
                     - ((new[1] + new[3]) - (old[1] + old[3])) * math.cos(angle)) / 2
-            self.assertAlmostEqual(move, 3.0, delta=0.01)                           # repoussés de 3 mm vers l'extérieur
+            self.assertAlmostEqual(move, 3.0, delta=0.01)                           # pushed 3 mm outwards
 
     def test_default_values_and_odd_sizes(self):
         from laser_studio_plugins.tools.library import horloge as h
         self.assertEqual(h.horloge_personnalisable({"hole": 8.0}),
                          h.horloge_personnalisable({"hole": 8.0, "diameter": 250.0}))
         self.assertEqual(h.horloge_personnalisable({"hole": 8.0, "diameter": 210.0}),
-                         h.horloge_personnalisable({"hole": 8.0, "diameter": 200.0}))     # la taille la plus proche
+                         h.horloge_personnalisable({"hole": 8.0, "diameter": 200.0}))     # the closest size
         svg = h.horloge_personnalisable({"hole": 8.0, "diameter": 200.0})
         self.assertIn('viewBox="0 0 322 200"', svg)
         self.assertIsNotNone(re.search(r'id="zone_image"[^>]*cx="100" cy="100" r="65"', svg))

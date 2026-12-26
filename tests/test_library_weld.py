@@ -14,7 +14,7 @@ try:
     from laser_studio.vector.order import nesting_depths, polygon_area
     from laser_studio.vector.svg_import import find_texts
     from laser_studio.vector.svg_tree_import import import_library_svg, is_weld_color
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     import_library_svg = None
 
 HEAD = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
@@ -67,9 +67,9 @@ class WeldTests(unittest.TestCase):
     def test_name_on_the_edge_of_an_opening_becomes_material(self):
         plain = list(leaves(import_library_svg(self.model(30.6, ""), lambda role: role, 50.0)))
         welded = list(leaves(import_library_svg(self.model(30.6), lambda role: role, 50.0)))
-        self.assertEqual({o.layer_id for o in welded}, {"cut"})                # le texte n'est pas importé tel quel
+        self.assertEqual({o.layer_id for o in welded}, {"cut"})                # the text is not imported as is
         self.assertTrue(all(o.kind == "svg_path" for o in welded))
-        self.assertLess(material_area(plain), material_area(welded))      # l'ouverture a perdu les lettres
+        self.assertLess(material_area(plain), material_area(welded))      # the opening lost the letters
         self.assertGreater(material_area(welded) - material_area(plain), 60)
 
     def test_name_inside_the_material_changes_nothing(self):
@@ -92,7 +92,7 @@ class WeldTests(unittest.TestCase):
             self.assertAlmostEqual(rect.width(), 80.1, delta=0.3)
             self.assertAlmostEqual(rect.height(), 94.6, delta=0.3)
             areas[name] = material_area(objects)
-        self.assertGreater(areas["Joséphine"], areas["Emma"])                  # plus de lettres, plus de matière
+        self.assertGreater(areas["Joséphine"], areas["Emma"])                  # no more letters, no more material
         self.assertGreater(areas["Emma"], areas["i"])
 
     def bar_model(self, size, text_y=27, attr='data-weld-bar="0.2" data-weld-bar-min="2"'):
@@ -108,13 +108,13 @@ class WeldTests(unittest.TestCase):
     def test_calculated_bar_follows_the_text_size(self):
         small = list(leaves(import_library_svg(self.bar_model(8), lambda role: role, 50.0)))
         large = list(leaves(import_library_svg(self.bar_model(16), lambda role: role, 50.0)))
-        # Fenêtre 80 x 25 mm : la barre (80 mm de long) est de la matière en plus, proportionnelle à la taille.
+        # 80 x 25 mm window: the bar (80 mm long) is extra material, proportional to the size.
         bar_small = material_area(small) - material_area(list(leaves(import_library_svg(
             self.bar_model(8, attr=""), lambda role: role, 50.0))))
         bar_large = material_area(large) - material_area(list(leaves(import_library_svg(
             self.bar_model(16, attr=""), lambda role: role, 50.0))))
-        self.assertGreater(bar_small, 80 * 1.9)                     # minimum 2 mm (0,2 x 8 = 1,6 mm)
-        self.assertGreater(bar_large, 80 * 3.0)                     # 0,2 x 16 = 3,2 mm
+        self.assertGreater(bar_small, 80 * 1.9)                     # minimum 2 mm (0.2 x 8 = 1.6 mm)
+        self.assertGreater(bar_large, 80 * 3.0)                     # 0.2 x 16 = 3.2 mm
         self.assertGreater(bar_large, bar_small * 1.4)
 
     def test_calculated_bar_splits_the_opening_and_joins_the_frame(self):
@@ -123,7 +123,7 @@ class WeldTests(unittest.TestCase):
         polygons = [p[:-1] if p[0] == p[-1] else p for p in polygons]
         depths = nesting_depths(polygons)
         openings = [p for p, d in zip(polygons, depths) if d % 2 and polygon_area(p) > 20]
-        self.assertGreaterEqual(len(openings), 2)                   # le haut (autour du prénom) et le bas
+        self.assertGreaterEqual(len(openings), 2)                   # the top (around the first name) and the bottom
 
     def test_bundled_ball_bar_follows_the_name_size(self):
         areas = {}

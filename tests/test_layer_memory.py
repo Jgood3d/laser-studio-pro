@@ -10,7 +10,7 @@ try:
         settings_from,
     )
     from laser_studio.models.layers import LaserLayer, LayersModel
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     LayersModel = None
 
 
