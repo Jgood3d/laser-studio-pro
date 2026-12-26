@@ -1,7 +1,5 @@
 # Les outils
 
-[‹ Retour au sommaire](index.md)
-
 Laser Studio Pro réunit des outils pour laisser libre cours à votre
 créativité : vous choisissez quelques réglages, l'outil dessine la pièce et
 l'envoie dans l'éditeur vectoriel, la découpe et la gravure déjà rangées
@@ -109,7 +107,8 @@ fait suivre au texte le contour de la forme, par exemple un cercle.
 
 L'onglet **Vectorisation d'image** transforme une image (logo, dessin au
 trait) en dessin vectoriel, en noir et blanc ou en couleur, puis l'envoie
-dans l'éditeur. Voir [Images vectorielles](images-vectorielles.md).
+dans l'éditeur. Voir [Images vectorielles](images-vectorielles.md) et
+[La vectorisation d'image](../reference/vectorisation.md).
 
 ### Comparaison des algorithmes de tramage
 
@@ -124,7 +123,8 @@ verre : la partie sombre est gravée sur le verre, la couleur est imprimée
 sur un film transparent collé au dos. La partie à graver arrive sur le
 canevas de *Préparer* comme une image, avec les réglages du verre (fond
 noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
-rétro-éclairé, et une grille de test aide à régler le gain de point.
+rétro-éclairé, et une grille de test aide à régler le gain de point. Voir aussi
+[La séparation couleur / verre](../reference/separation-couleur-verre.md).
 
 ## Régler la machine
 
@@ -149,7 +149,7 @@ caméras apparaissent dans la liste (« Compagnon Atelier / Webcam ») et
 s'utilisent comme une webcam du poste, assistants compris. Chaque image est
 une photo prise par le Compagnon au moment de la demande.
 
-**Outils › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
+**Job › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
 **Fichier › Paramètres › Caméra**, dans une fenêtre à part : on peut la garder ouverte
 pendant la gravure, la poser sur un second écran et l'agrandir. **Corriger
 la déformation** applique la calibration de l'objectif (grisé tant qu'il

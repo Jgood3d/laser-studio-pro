@@ -3,19 +3,19 @@ import os
 
 import numpy as np
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
-    QFrame, QHBoxLayout, QHeaderView, QPushButton, QScrollArea, QTableView, QTabWidget, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QHeaderView, QPushButton, QScrollArea, QTableView, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import (
     generator_error_text, get_current_language, get_logger, plate_3d, plate_texture, tr,
 )
 from laser_studio.plugin_ui import (
-    TEXT_FONT, ChoiceButtons, FontComboBox, LayerPicker, PageState, Plate3DPanel, BackgroundPreview, PreviewPane,
-    Section, ZoomablePreview, double_spin, fit_scroll_width, import_names, texture_from_pil, theme_color,
-    with_slider,
+    TEXT_FONT, ChoiceButtons, FontRow, LayerPicker, PageState, PlanAnd3DTabs, Plate3DPanel, BackgroundPreview,
+    PreviewPane, Section, ZoomablePreview, double_spin, fit_scroll_width, import_names, texture_from_pil, theme_color,
+    warning_color, with_slider,
 )
 
 from . import build as kb
@@ -187,7 +187,7 @@ class KeychainPreview(ZoomablePreview):
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor(0, 0, 0, 170))
                 p.drawRoundedRect(QRectF(box), 4, 4)
-            p.setPen(QColor("#ffb86b"))
+            p.setPen(QColor(warning_color(theme_color("canvas", "#1a1d24").name())))
             p.drawText(area, flags, self.message)
         p.end()
 
@@ -266,7 +266,6 @@ class KeychainGeneratorDialog(QDialog):
         self._error_text = ""                    # erreur des réglages affichés, montrée dans le pied
         self.sheet = tuple(sheet or DEFAULT_SHEET)        # feuille (mm) où la planche est rangée
         self.setWindowTitle(tr("keychain.title"))
-        self.resize(840, 560)
         self.layers = layers or []
         saved = {**DEFAULT_SETTINGS, **kg.migrate_settings(saved_settings, TEXT_FONT)}
 
@@ -386,7 +385,7 @@ class KeychainGeneratorDialog(QDialog):
         from laser_studio.plugin_api import dithering
         ALGORITHMS = dithering.ALGORITHMS
         for name in ALGORITHMS:
-            self.combo_algo.addItem(name, name)
+            self.combo_algo.addItem(dithering.algorithm_label(name), name)
         self._select(self.combo_algo, saved.get("raster_algo", ""))
         self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
         engrave_form.addRow(tr("keychain.raster_algo"), self.combo_algo)
@@ -412,19 +411,9 @@ class KeychainGeneratorDialog(QDialog):
         engrave_form.addRow(tr("keychain.image_offset"), self.offset_box)
 
         # --- Texte (les prénoms sont les lignes de la liste) ----------------------------------------------------
-        self.font_box = QWidget()
-        font_row = QHBoxLayout(self.font_box)
-        font_row.setContentsMargins(0, 0, 0, 0)
-        self.combo_font = FontComboBox()
-        self.combo_font.setCurrentFont(QFont(saved.get("font", TEXT_FONT)))
-        self._narrow(self.combo_font).setMinimumContentsLength(COMBO_CHARS - 4)     # Gras et Italique à côté
-        # Gras et italique : petits boutons « G » / « I » (le mot entier en infobulle)
-        self.chk_bold = self._style_button("keychain.bold_short", "vector.dlg.bold", saved.get("bold", True))
-        self.chk_italic = self._style_button("keychain.italic_short", "vector.dlg.italic", saved.get("italic", False))
-        font_row.addWidget(self.combo_font, 1)
-        font_row.addWidget(self.chk_bold)
-        font_row.addWidget(self.chk_italic)
-        text_form.addRow(tr("vector.dlg.font"), self.font_box)
+        self.font_row = FontRow(saved)
+        self._narrow(self.font_row.combo).setMinimumContentsLength(COMBO_CHARS - 6)     # Gras et Italique à côté
+        text_form.addRow(tr("vector.dlg.font"), self.font_row)
 
         self.spin_text_h = self._spin(4.0, 150.0, saved.get("text_height_mm", 14.0), " mm")
         self.spin_text_h.setToolTip(tr("keychain.text_height_tip"))
@@ -530,9 +519,7 @@ class KeychainGeneratorDialog(QDialog):
         # En haut : légende en pastilles (selon le mode) et zoom ; en bas : dimensions
         self.pane = PreviewPane(self.preview, fit_tip=tr("keychain.zoom_fit"))
         self.panel_3d = Plate3DPanel(saved)
-        self.tabs_preview = QTabWidget()
-        self.tabs_preview.addTab(self.pane, tr("plate3d.tab_plan"))
-        self.tabs_preview.addTab(self.panel_3d, tr("plate3d.tab_3d"))
+        self.tabs_preview = PlanAnd3DTabs(self.pane, self.panel_3d, self._rebuild_3d)
         right.addWidget(self.tabs_preview, 1)
 
         root.addLayout(left, 4)
@@ -549,8 +536,6 @@ class KeychainGeneratorDialog(QDialog):
         self.pane.busy_shown.connect(self._refresh_status)
         # La pièce 3D se construit seulement quand son onglet est ouvert : le plan, lui, suit chaque frappe.
         self._source_3d = ("message", "")
-        self._dirty_3d = True
-        self.tabs_preview.currentChanged.connect(self._show_3d_if_needed)
         self.panel_3d.thickness_changed.connect(self._rebuild_3d)
 
         for widget, signal in (
@@ -568,9 +553,7 @@ class KeychainGeneratorDialog(QDialog):
             (self.spin_smooth, "valueChanged"),
             (self.spin_off_x, "valueChanged"),
             (self.spin_off_y, "valueChanged"),
-            (self.combo_font, "currentFontChanged"),
-            (self.chk_bold, "toggled"),
-            (self.chk_italic, "toggled"),
+            (self.font_row, "changed"),
             (self.spin_text_h, "valueChanged"),
             (self.spin_spacing, "valueChanged"),
             (self.spin_margin, "valueChanged"),
@@ -607,19 +590,6 @@ class KeychainGeneratorDialog(QDialog):
 
     def _combo(self):
         return self._narrow(QComboBox())
-
-    @staticmethod
-    def _style_button(text_key, tip_key, checked):
-        button = QPushButton(tr(text_key))      # QPushButton : le thème colore le bouton coché
-        button.setFixedWidth(32)
-        button.setToolTip(tr(tip_key).rstrip(" :"))
-        button.setCheckable(True)
-        button.setChecked(checked)
-        font = button.font()
-        font.setBold(text_key == "keychain.bold_short")
-        font.setItalic(text_key == "keychain.italic_short")
-        button.setFont(font)
-        return button
 
     @staticmethod
     def _pair(first, second):
@@ -756,11 +726,7 @@ class KeychainGeneratorDialog(QDialog):
         return self.spin_job_x.value(), self.spin_job_y.value()
 
     def font_options(self):
-        return (
-            self.combo_font.currentFont().family(),
-            self.chk_bold.isChecked(),
-            self.chk_italic.isChecked(),
-        )
+        return self.font_row.value()
 
     def reset_settings(self):
         """Remet les réglages par défaut (tailles, bordure, anneau, mode, forme, détection, décalage…). Le contenu
@@ -907,7 +873,6 @@ class KeychainGeneratorDialog(QDialog):
 
     def settings(self) -> dict:
         p = self.params()
-        family, bold, italic = self.font_options()
         names, images = self.lists["text"].rows(), self.lists["image"].rows()
         return {
             "settings_version": kg.SETTINGS_VERSION,
@@ -916,9 +881,7 @@ class KeychainGeneratorDialog(QDialog):
             # Anciennes clés, toujours écrites : une version d'avant la liste retrouve ses prénoms et son image
             "text": "\n".join(name for name, _copies in names if name),
             "image_path": next((path for path, _copies in images if path), ""),
-            "font": family,
-            "bold": bold,
-            "italic": italic,
+            **self.font_row.settings(),
             "text_height_mm": p.text_height_mm,
             "letter_spacing": p.letter_spacing,
             "margin_mm": p.margin_mm,
@@ -1065,16 +1028,10 @@ class KeychainGeneratorDialog(QDialog):
         """Ce que la vue 3D montrera : ("result", KeychainResult), ("batch", ligne choisie de la planche) ou
         ("message", texte)."""
         self._source_3d = source
-        self._dirty_3d = True
-        self._show_3d_if_needed()
-
-    def _show_3d_if_needed(self, *_args):
-        if self._dirty_3d and self.tabs_preview.currentWidget() is self.panel_3d:
-            self._rebuild_3d()
+        self.tabs_preview.invalidate()
 
     def _rebuild_3d(self):
         """Construit la plaque 3D de la source courante (appelé onglet 3D ouvert, ou épaisseur changée)."""
-        self._dirty_3d = False
         kind, value = self._source_3d
         note = ""
         if kind == "batch":

@@ -40,6 +40,25 @@ ALGORITHMS = (
     THRESHOLD,
     GRAYSCALE,
 )
+# Clé du nom affiché des noms descriptifs ; les noms propres (Floyd-Steinberg, Stucki…) s'affichent tels quels.
+_LABEL_KEYS = {
+    "Sierra Lite (rapide)": "img.algo.sierra_lite",
+    "Bayer 2x2 (ordonné)": "img.algo.bayer2",
+    "Bayer 4x4 (ordonné)": "img.algo.bayer4",
+    "Bayer 8x8 (ordonné)": "img.algo.bayer8",
+    THRESHOLD: "img.algo.threshold",
+    GRAYSCALE: "img.algo.grayscale",
+}
+
+
+def algorithm_label(name):
+    """Nom affiché de l'algorithme `name` dans la langue de l'interface. `name` (de ALGORITHMS) reste
+    l'identifiant enregistré dans les projets, préférences et matières : ne jamais enregistrer le nom affiché."""
+    from laser_studio.i18n import tr
+    key = _LABEL_KEYS.get(name)
+    return tr(key) if key else name
+
+
 # Comparés côte à côte (comparison_thumbnails) : les tramages, sans le seuil ni les niveaux de gris.
 COMPARED_ALGORITHMS = ALGORITHMS[:10]
 # Taille maxi (px) des vignettes de la comparaison.

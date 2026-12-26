@@ -260,7 +260,10 @@ l'envoi) restent des fenêtres.
 
 D'autres onglets s'ouvrent depuis le menu *Outils* et se ferment par leur
 croix : *Vectorisation d'image* (une image devient un dessin vectoriel),
-*Séparation couleur / verre* et *Gravure en relief*.
+*Séparation couleur / verre* et *Gravure en relief*. Voir aussi
+[La vectorisation d'image](../reference/vectorisation.md),
+[La séparation couleur / verre](../reference/separation-couleur-verre.md) et
+[La gravure en relief](../reference/gravure-en-relief.md).
 
 **Le panneau du bas**, comme celui de VS Code, n'apparaît que sous l'étape
 **Graver** :

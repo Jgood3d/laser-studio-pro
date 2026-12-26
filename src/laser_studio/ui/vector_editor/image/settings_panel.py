@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.i18n import tr
-from laser_studio.image.dithering import ALGORITHMS
+from laser_studio.image.dithering import ALGORITHMS, algorithm_label
 from laser_studio.models.image_materials import USER_PREFIX
 from laser_studio.ui.binding import bind
 from laser_studio.ui.vector_editor.image.material_combo import MaterialComboBox
@@ -98,8 +98,8 @@ class ImageSettingsPanel(QWidget):
         self._refresh_material_buttons()
         algo = self.algorithm_combo
         bind(algo, settings, "algorithm",
-             to_widget=lambda name: algo.findText(name),
-             from_widget=lambda index: algo.itemText(index))
+             to_widget=lambda name: algo.findData(name),
+             from_widget=lambda index: algo.itemData(index))
 
     def _refresh_material_buttons(self):
         self.material_delete_button.setEnabled(str(self.model.material).startswith(USER_PREFIX))
@@ -183,7 +183,9 @@ class ImageSettingsPanel(QWidget):
 
     def _algorithm_combo(self):
         self.algorithm_combo = QComboBox()
-        self.algorithm_combo.addItems(ALGORITHMS)
+        # Nom affiché traduit ; l'identifiant enregistré (nom d'origine) est la donnée de l'élément.
+        for name in ALGORITHMS:
+            self.algorithm_combo.addItem(algorithm_label(name), name)
         self.algorithm_combo.currentIndexChanged.connect(
             self.processing_changed
         )

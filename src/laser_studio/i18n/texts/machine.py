@@ -32,7 +32,7 @@ TEXTS = {
     "mach.bed_box": {
         "fr": "Dimensions du graveur (zone de travail physique)",
         "en": "Engraver dimensions (physical work area)",
-        "de": "Abmessungen des Gravierers (physischer Arbeitsbereich)",
+        "de": "Abmessungen des Lasergravierers (physischer Arbeitsbereich)",
         "es": "Dimensiones del grabador (Área de trabajo física)",
     },
     "mach.bed_w": {
@@ -177,7 +177,7 @@ TEXTS = {
     "queue.sent_log_placeholder": {
         "fr": "Les lignes de G-Code s'afficheront ici au fur et à mesure de leur envoi au graveur.",
         "en": "G-Code lines will appear here as they are sent to the engraver.",
-        "de": "Die G-Code-Zeilen erscheinen hier, sobald sie an den Gravierer gesendet werden.",
+        "de": "Die G-Code-Zeilen erscheinen hier, sobald sie an den Lasergravierer gesendet werden.",
         "es": "Las líneas de G-Code aparecerán aquí a medida que se envíen al grabador.",
     },
     "queue.sent_log_job": {
@@ -202,7 +202,7 @@ TEXTS = {
     "usb.simulated_port": {
         "fr": "Graveur simulé (LASER_STUDIO_SIMULATION)",
         "en": "Simulated engraver (LASER_STUDIO_SIMULATION)",
-        "de": "Simulierter Gravierer (LASER_STUDIO_SIMULATION)",
+        "de": "Simulierter Lasergravierer (LASER_STUDIO_SIMULATION)",
         "es": "Grabador simulado (LASER_STUDIO_SIMULATION)",
     },
     "usb.refresh_ports": {
@@ -216,7 +216,7 @@ TEXTS = {
               "Choisissez une valeur dans la liste ou tapez-en une autre.",
         "en": "Speed of the link with the engraver, in baud: 115200 for most GRBL engravers. "
               "Pick a value from the list or type another one.",
-        "de": "Geschwindigkeit der Verbindung zum Graviergerät, in Baud: 115200 für die meisten GRBL-Geräte. "
+        "de": "Geschwindigkeit der Verbindung zum Lasergravierer, in Baud: 115200 für die meisten GRBL-Geräte. "
               "Wählen Sie einen Wert aus der Liste oder geben Sie einen anderen ein.",
         "es": "Velocidad de la conexión con el grabador, en baudios: 115200 para la mayoría de los grabadores "
               "GRBL. Elija un valor de la lista o escriba otro.",
@@ -289,7 +289,7 @@ TEXTS = {
               "et qu'aucun autre logiciel n'utilise ce port. Le détail est dans Aide › Journal de diagnostic.",
         "en": "Connection failed on {port}: the engraver does not respond. Check the port, the speed (baud) "
               "and that no other software is using this port. Details are in Help › Diagnostic log.",
-        "de": "Verbindung zu {port} fehlgeschlagen: Das Graviergerät antwortet nicht. Prüfen Sie den Port, die "
+        "de": "Verbindung zu {port} fehlgeschlagen: Der Lasergravierer reagiert nicht. Prüfen Sie den Port, die "
               "Geschwindigkeit (Baud) und dass kein anderes Programm diesen Port nutzt. Details unter Hilfe › "
               "Diagnoseprotokoll.",
         "es": "Error de conexión en {port}: el grabador no responde. Compruebe el puerto, la velocidad (baudios) "
@@ -308,7 +308,7 @@ TEXTS = {
     "laser.risky_gcode_body": {
         "fr": "Ce G-Code contient des lignes qui modifient la configuration du graveur ($…=) ou demandent une puissance au-delà du S-Max ({smax}) :\n\n{lines}\n\nUn fichier venu d'un autre logiciel peut ainsi changer la taille du plateau, le homing ou effacer les réglages.\n\nEnvoyer quand même ?",
         "en": "This G-Code contains lines that change the engraver configuration ($…=) or ask for more power than S-Max ({smax}):\n\n{lines}\n\nA file from another program can change the bed size or homing, or erase the settings this way.\n\nSend anyway?",
-        "de": "Dieser G-Code enthält Zeilen, die die Konfiguration des Gravierers ändern ($…=) oder mehr Leistung als S-Max ({smax}) verlangen:\n\n{lines}\n\nEine Datei aus einem anderen Programm kann so die Arbeitsfläche, das Homing ändern oder die Einstellungen löschen.\n\nTrotzdem senden?",
+        "de": "Dieser G-Code enthält Zeilen, die die Konfiguration des Lasergravierers ändern ($…=) oder mehr Leistung als S-Max ({smax}) verlangen:\n\n{lines}\n\nEine Datei aus einem anderen Programm kann so die Arbeitsfläche, das Homing ändern oder die Einstellungen löschen.\n\nTrotzdem senden?",
         "es": "Este G-Code contiene líneas que modifican la configuración del grabador ($…=) o piden más potencia que S-Max ({smax}):\n\n{lines}\n\nUn archivo de otro programa puede así cambiar el tamaño de la mesa, el homing o borrar los ajustes.\n\n¿Enviar de todos modos?",
     },
     "laser.resume_title": {
@@ -344,13 +344,13 @@ TEXTS = {
     "laser.resume_alarm": {
         "fr": "Le graveur est en alarme après l'arrêt : sa position n'est plus sûre.\n\nFaites d'abord un homing (recommandé) ou déverrouillez-le, puis cliquez de nouveau sur « Reprendre ».",
         "en": "The engraver is in alarm after the stop: its position is no longer reliable.\n\nHome it first (recommended) or unlock it, then click \"Resume\" again.",
-        "de": "Der Gravierer ist nach dem Halt im Alarmzustand: Seine Position ist nicht mehr sicher.\n\nZuerst ein Homing durchführen (empfohlen) oder entsperren, dann erneut auf „Fortsetzen“ klicken.",
+        "de": "Der Lasergravierer ist nach dem Halt im Alarmzustand: Seine Position ist nicht mehr sicher.\n\nZuerst ein Homing durchführen (empfohlen) oder entsperren, dann erneut auf „Fortsetzen“ klicken.",
         "es": "El grabador está en alarma tras la parada: su posición ya no es fiable.\n\nHaga primero un homing (recomendado) o desbloquéelo, y luego pulse de nuevo «Reanudar».",
     },
     "laser.interrupted_resume": {
         "fr": "Pour reprendre le travail là où il s'est arrêté : faites un homing ou déverrouillez le graveur, puis cliquez sur le bouton vert de reprise (F8) ou sur « Reprendre le job » dans le cadre Jobs du panneau du graveur.",
         "en": "To resume the job where it stopped: home or unlock the engraver, then click the green resume button (F8) or \"Resume the job\" in the Jobs box of the engraver panel.",
-        "de": "Um den Auftrag dort fortzusetzen, wo er angehalten hat: Homing durchführen oder den Gravierer entsperren, dann auf die grüne Fortsetzen-Schaltfläche (F8) oder auf „Job fortsetzen“ im Bereich Jobs des Gravierer-Panels klicken.",
+        "de": "Um den Auftrag dort fortzusetzen, wo er angehalten hat: Homing durchführen oder den Lasergravierer entsperren, dann auf die grüne Fortsetzen-Schaltfläche (F8) oder auf „Job fortsetzen“ im Bereich Jobs des Lasergravierer-Panels klicken.",
         "es": "Para reanudar el trabajo donde se detuvo: haga un homing o desbloquee el grabador y pulse el botón verde de reanudar (F8) o «Reanudar el trabajo» en el recuadro Jobs del panel del grabador.",
     },
     "laser.check_title": {
@@ -408,7 +408,7 @@ TEXTS = {
     "laser.check_risky": {
         "fr": "des lignes modifient la configuration du graveur ou dépassent le S-Max ({smax}) :\n    {lines}",
         "en": "some lines change the engraver configuration or exceed S-Max ({smax}):\n    {lines}",
-        "de": "einige Zeilen ändern die Konfiguration des Gravierers oder überschreiten S-Max ({smax}):\n    {lines}",
+        "de": "einige Zeilen ändern die Konfiguration des Lasergravierers oder überschreiten S-Max ({smax}):\n    {lines}",
         "es": "algunas líneas modifican la configuración del grabador o superan S-Max ({smax}):\n    {lines}",
     },
     "laser.no_homing_title": {
@@ -462,7 +462,7 @@ TEXTS = {
     "laser.busy_title": {
         "fr": "Graveur occupé",
         "en": "Engraver busy",
-        "de": "Graviergerät beschäftigt",
+        "de": "Lasergravierer beschäftigt",
         "es": "Grabador ocupado",
     },
     "laser.busy": {
@@ -474,13 +474,13 @@ TEXTS = {
     "laser.alarm_title": {
         "fr": "Graveur en alarme",
         "en": "Engraver in alarm",
-        "de": "Graviergerät im Alarm",
+        "de": "Lasergravierer im Alarm",
         "es": "Grabador en alarma",
     },
     "laser.alarm_blocked": {
         "fr": "Le graveur est en alarme (fin de course, reset pendant un mouvement…). Déverrouillez-le ou faites un homing avant de le déplacer ou d'envoyer un job.",
         "en": "The engraver is in alarm (limit switch, reset while moving…). Unlock it or home it before moving it or sending a job.",
-        "de": "Das Graviergerät ist im Alarm (Endschalter, Reset während einer Bewegung…). Entsperren Sie es oder führen Sie eine Referenzfahrt aus, bevor Sie es bewegen oder einen Auftrag senden.",
+        "de": "Der Lasergravierer ist im Alarm (Endschalter, Reset während einer Bewegung…). Entsperren Sie ihn oder führen Sie eine Referenzfahrt aus, bevor Sie ihn bewegen oder einen Auftrag senden.",
         "es": "El grabador está en alarma (final de carrera, reinicio en movimiento…). Desbloquéelo o haga un homing antes de moverlo o de enviar un trabajo.",
     },
     "laser.connect_first": {
@@ -641,7 +641,7 @@ TEXTS = {
     "ui.homing_unsupported_tip": {
         "fr": "Le graveur connecté ne renvoie pas le réglage de homing ($22) : homing non supporté.",
         "en": "The connected engraver does not report the homing setting ($22): homing not supported.",
-        "de": "Der verbundene Graveur meldet die Homing-Einstellung ($22) nicht: Homing nicht unterstützt.",
+        "de": "Der verbundene Lasergravierer meldet die Homing-Einstellung ($22) nicht: Homing nicht unterstützt.",
         "es": "El grabador conectado no devuelve el ajuste de homing ($22): homing no compatible.",
     },
     "laser.homing_unsupported_title": {
@@ -659,7 +659,7 @@ TEXTS = {
               "or missing from its configuration ($$). It would reject the $H command.\n\n"
               "\"Include $H\" has been disabled by default, and this choice is saved "
               "in the machine profile.",
-        "de": "Homing wird von diesem Graveur nicht unterstützt: Es ist deaktiviert ($22=0) "
+        "de": "Homing wird von diesem Lasergravierer nicht unterstützt: Es ist deaktiviert ($22=0) "
               "oder fehlt in seiner Konfiguration ($$). Er würde den Befehl $H ablehnen.\n\n"
               "„$H einbeziehen“ wurde standardmäßig deaktiviert, und diese Wahl ist "
               "im Maschinenprofil gespeichert.",
@@ -685,11 +685,11 @@ TEXTS = {
               "Without this mode, in M4, the laser may stay on during rapid moves (G0) "
               "and leave burn marks. Check your engraver's documentation before "
               "starting a job.",
-        "de": "Der Graveur meldet die Einstellung $32 nicht: Es lässt sich nicht prüfen, "
+        "de": "Der Lasergravierer meldet die Einstellung $32 nicht: Es lässt sich nicht prüfen, "
               "ob der Lasermodus aktiv ist.\n\n"
               "Ohne diesen Modus kann der Laser in M4 bei Eilbewegungen (G0) eingeschaltet "
               "bleiben und Brandspuren hinterlassen. Prüfen Sie die Dokumentation Ihres "
-              "Graveurs, bevor Sie einen Auftrag starten.",
+              "Lasergravierers, bevor Sie einen Auftrag starten.",
         "es": "El grabador no devuelve el ajuste $32: no se puede comprobar que el "
               "modo láser esté activo.\n\n"
               "Sin este modo, en M4, el láser puede quedar encendido durante los "
@@ -699,13 +699,13 @@ TEXTS = {
     "laser.grbl_paused": {
         "fr": "Le graveur est en pause (Hold) : cliquez sur « Reprendre » (bouton vert ▶, F8) pour l'en sortir ; ses réglages seront lus ensuite.",
         "en": "The engraver is paused (Hold): click “Resume” (green ▶ button, F8) to release it; its settings will be read afterwards.",
-        "de": "Der Graveur ist pausiert (Hold): Klicken Sie auf „Fortsetzen“ (grüne ▶-Taste, F8); danach werden seine Einstellungen gelesen.",
+        "de": "Der Lasergravierer ist pausiert (Hold): Klicken Sie auf „Fortsetzen“ (grüne ▶-Taste, F8); danach werden seine Einstellungen gelesen.",
         "es": "El grabador está en pausa (Hold): haga clic en «Reanudar» (botón verde ▶, F8) para liberarlo; después se leerán sus ajustes.",
     },
     "laser.grbl_no_answer_title": {
         "fr": "Le graveur ne répond pas",
         "en": "The engraver does not answer",
-        "de": "Der Graveur antwortet nicht",
+        "de": "Der Lasergravierer reagiert nicht",
         "es": "El grabador no responde",
     },
     "laser.grbl_no_answer": {
@@ -717,8 +717,8 @@ TEXTS = {
               "Check that the engraver is switched on and plugged in, and that the right "
               "port is selected in the list (usually /dev/ttyUSB… or /dev/ttyACM… on "
               "Linux, COM… on Windows). Nothing will be engraved until it answers.",
-        "de": "Der Port {port} ist geöffnet, aber kein GRBL-Graveur antwortet.\n\n"
-              "Prüfen Sie, ob der Graveur eingeschaltet und angeschlossen ist und der richtige "
+        "de": "Der Port {port} ist geöffnet, aber kein GRBL-Lasergravierer antwortet.\n\n"
+              "Prüfen Sie, ob der Lasergravierer eingeschaltet und angeschlossen ist und der richtige "
               "Port in der Liste gewählt ist (meist /dev/ttyUSB… oder /dev/ttyACM… unter "
               "Linux, COM… unter Windows). Solange er nicht antwortet, wird nichts graviert.",
         "es": "El puerto {port} está abierto, pero ningún grabador GRBL responde.\n\n"
@@ -1122,7 +1122,7 @@ TEXTS = {
     "ui.jog_speed_range": {
         "fr": "Vitesse du jog : {min} à {max} mm/min (maximum : vitesse max du graveur)",
         "en": "Jog speed: {min} to {max} mm/min (maximum: engraver max speed)",
-        "de": "Jog-Geschwindigkeit: {min} bis {max} mm/min (Maximum: Höchstgeschwindigkeit des Gravierers)",
+        "de": "Jog-Geschwindigkeit: {min} bis {max} mm/min (Maximum: Höchstgeschwindigkeit des Lasergravierers)",
         "es": "Velocidad del jog: {min} a {max} mm/min (máximo: velocidad máx. del grabador)",
     },
     "ui.job_actions_box": {
@@ -1690,7 +1690,7 @@ TEXTS = {
     "status.disconnected": {
         "fr": "Graveur déconnecté",
         "en": "Engraver disconnected",
-        "de": "Graviergerät getrennt",
+        "de": "Lasergravierer getrennt",
         "es": "Grabadora desconectada",
     },
     "status.engravings_one": {
@@ -1708,7 +1708,7 @@ TEXTS = {
     "status.machine_tip": {
         "fr": "État du graveur et position de la tête (mm) ; un clic ouvre le panneau du graveur",
         "en": "Engraver state and head position (mm); click to open the engraver panel",
-        "de": "Zustand des Graviergeräts und Kopfposition (mm); Klick öffnet das Gerätefeld",
+        "de": "Zustand des Lasergravierers und Kopfposition (mm); Klick öffnet das Gerätefeld",
         "es": "Estado de la grabadora y posición del cabezal (mm); un clic abre el panel de la grabadora",
     },
     "gen.stat_time_corrected": {
@@ -1831,7 +1831,7 @@ TEXTS = {
     "catalog.intro": {
         "fr": "Graveurs GRBL courants, avec ce que leur constructeur publie. « Créer le profil » remplit un nouveau profil machine (surface, taille du point, vitesse maximale) ; rien n'est envoyé au graveur.",
         "en": "Common GRBL engravers, with what their manufacturer publishes. « Create the profile » fills a new machine profile (work area, spot size, maximum speed); nothing is sent to the engraver.",
-        "de": "Gängige GRBL-Graviergeräte mit den Angaben ihres Herstellers. „Profil erstellen“ füllt ein neues Maschinenprofil (Arbeitsfläche, Punktgröße, Höchstgeschwindigkeit); nichts wird an das Gerät gesendet.",
+        "de": "Gängige GRBL-Lasergravierer mit den Angaben ihres Herstellers. „Profil erstellen“ füllt ein neues Maschinenprofil (Arbeitsfläche, Punktgröße, Höchstgeschwindigkeit); nichts wird an das Gerät gesendet.",
         "es": "Grabadoras GRBL habituales, con lo que publica su fabricante. «Crear el perfil» rellena un nuevo perfil de máquina (área, tamaño del punto, velocidad máxima); no se envía nada a la grabadora.",
     },
     "catalog.search": {
@@ -1916,7 +1916,7 @@ TEXTS = {
     "history.intro": {
         "fr": "Chaque job envoyé au graveur est noté ici : durée réelle et durée estimée, issue, distance gravée. L'historique reste sur cet ordinateur ; l'export CSV s'ouvre dans un tableur.",
         "en": "Every job sent to the engraver is recorded here: real and estimated duration, outcome, engraved distance. The history stays on this computer; the CSV export opens in a spreadsheet.",
-        "de": "Jeder an das Graviergerät gesendete Auftrag wird hier notiert: tatsächliche und geschätzte Dauer, Ergebnis, gravierte Strecke. Der Verlauf bleibt auf diesem Computer; der CSV-Export öffnet sich in einer Tabellenkalkulation.",
+        "de": "Jeder an den Lasergravierer gesendete Auftrag wird hier notiert: tatsächliche und geschätzte Dauer, Ergebnis, gravierte Strecke. Der Verlauf bleibt auf diesem Computer; der CSV-Export öffnet sich in einer Tabellenkalkulation.",
         "es": "Cada trabajo enviado a la grabadora se anota aquí: duración real y estimada, resultado, distancia grabada. El historial queda en este ordenador; la exportación CSV se abre en una hoja de cálculo.",
     },
     "history.col_date": {
@@ -2052,39 +2052,39 @@ TEXTS = {
     "laser.port_lost": {
         "fr": ">>> Le graveur a été déconnecté (câble débranché ?). Reconnectez-le, puis refaites un homing.",
         "en": ">>> The engraver was disconnected (cable unplugged?). Reconnect it, then home again.",
-        "de": ">>> Der Gravierer wurde getrennt (Kabel abgezogen?). Neu verbinden, dann erneut referenzieren.",
+        "de": ">>> Der Lasergravierer wurde getrennt (Kabel abgezogen?). Neu verbinden, dann erneut referenzieren.",
         "es": ">>> El grabador se ha desconectado (¿cable desenchufado?). Vuelva a conectarlo y haga un nuevo homing.",
     },
     "laser.unresponsive_log": {
         "fr": ">>> Le graveur ne répond plus (éteint ?). Commandes bloquées jusqu'à son retour.",
         "en": ">>> The engraver is not responding (switched off?). Commands are blocked until it is back.",
-        "de": ">>> Der Gravierer reagiert nicht (ausgeschaltet?). Befehle sind gesperrt, bis er wieder da ist.",
+        "de": ">>> Der Lasergravierer reagiert nicht (ausgeschaltet?). Befehle sind gesperrt, bis er wieder da ist.",
         "es": ">>> El grabador no responde (¿apagado?). Comandos bloqueados hasta que vuelva.",
     },
     "laser.responding_again_log": {
         "fr": ">>> Le graveur répond de nouveau. Refaites un homing : la position n'est plus fiable.",
         "en": ">>> The engraver is responding again. Home it again: the position is no longer reliable.",
-        "de": ">>> Der Gravierer reagiert wieder. Erneut referenzieren: Die Position ist nicht mehr zuverlässig.",
+        "de": ">>> Der Lasergravierer reagiert wieder. Erneut referenzieren: Die Position ist nicht mehr zuverlässig.",
         "es": ">>> El grabador vuelve a responder. Haga un nuevo homing: la posición ya no es fiable.",
     },
     "laser.unresponsive_title": {
         "fr": "Le graveur ne répond pas",
         "en": "The engraver is not responding",
-        "de": "Der Gravierer reagiert nicht",
+        "de": "Der Lasergravierer reagiert nicht",
         "es": "El grabador no responde",
     },
     "laser.unresponsive_blocked": {
         "fr": "Le graveur ne répond plus : vérifiez qu'il est allumé. Les commandes reviennent dès qu'il répond.",
         "en": "The engraver is not responding: check that it is switched on. Commands come back as soon as it "
               "responds.",
-        "de": "Der Gravierer reagiert nicht: Prüfen Sie, ob er eingeschaltet ist. Die Befehle sind wieder "
+        "de": "Der Lasergravierer reagiert nicht: Prüfen Sie, ob er eingeschaltet ist. Die Befehle sind wieder "
               "verfügbar, sobald er antwortet.",
         "es": "El grabador no responde: compruebe que está encendido. Los comandos vuelven en cuanto responda.",
     },
     "laser.homing_skipped_log": {
         "fr": ">>> Homing non supporté par ce graveur : le $H du G-Code n'est pas envoyé.",
         "en": ">>> Homing not supported by this engraver: the $H in the G-Code is not sent.",
-        "de": ">>> Referenzfahrt von diesem Gravierer nicht unterstützt: Das $H im G-Code wird nicht gesendet.",
+        "de": ">>> Referenzfahrt von diesem Lasergravierer nicht unterstützt: Das $H im G-Code wird nicht gesendet.",
         "es": ">>> Homing no compatible con este grabador: el $H del G-Code no se envía.",
     },
     "countdown.title": {
@@ -2142,7 +2142,7 @@ TEXTS = {
                                 "de": "Graviert {percent} %", "es": "Grabando {percent} %"},
     "badge.paused": {"fr": "En pause", "en": "Paused", "de": "Pausiert", "es": "En pausa"},
     "badge.alarm": {"fr": "Alarme", "en": "Alarm", "de": "Alarm", "es": "Alarma"},
-    "badge.unresponsive": {"fr": "Ne répond pas", "en": "Not responding", "de": "Antwortet nicht",
+    "badge.unresponsive": {"fr": "Ne répond pas", "en": "Not responding", "de": "Reagiert nicht",
                            "es": "No responde"},
     "badge.reconnecting": {"fr": "Reconnexion…", "en": "Reconnecting…", "de": "Neuverbindung…",
                            "es": "Reconectando…"},
@@ -2454,7 +2454,7 @@ TEXTS = {
     "launch.hint.disconnect": {
         "fr": "Le graveur ne répond plus : déconnectez-le, vérifiez qu'il est allumé, puis reconnectez-le.",
         "en": "The engraver no longer answers: disconnect it, check that it is on, then connect it again.",
-        "de": "Der Lasergravierer antwortet nicht mehr: Trennen Sie ihn, prüfen Sie, ob er eingeschaltet ist, und verbinden Sie ihn erneut.",
+        "de": "Der Lasergravierer reagiert nicht mehr: Trennen Sie ihn, prüfen Sie, ob er eingeschaltet ist, und verbinden Sie ihn erneut.",
         "es": "El grabador ya no responde: desconéctelo, compruebe que está encendido y vuelva a conectarlo.",
     },
     "launch.busy": {

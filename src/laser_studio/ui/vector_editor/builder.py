@@ -90,7 +90,8 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
     images = controller.images
     connect_settings_actions(panel, properties.image_settings, library, dialogs, parent)
     # Algorithme choisi dans la liste par l'utilisateur : mémorisé pour les images suivantes.
-    panel.algorithm_combo.textActivated.connect(images.choose_algorithm)
+    algo = panel.algorithm_combo
+    algo.activated.connect(lambda index: images.choose_algorithm(algo.itemData(index)))
     panel.undo_requested.connect(controller.document.undo)
     panel.redo_requested.connect(controller.document.redo)
     if configure_focal is not None:

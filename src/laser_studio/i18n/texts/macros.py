@@ -22,7 +22,7 @@ TEXTS = {
     "macros.intro": {
         "fr": "Une macro envoie quelques lignes de G-Code d'un clic, depuis le panneau des actions de job (graveur connecté, jamais pendant un job ; elles se préparent aussi graveur débranché). Elles sont enregistrées dans macros.yaml, que vous pouvez aussi exporter ou importer.",
         "en": "A macro sends a few lines of G-code in one click, from the job actions panel (engraver connected, never during a job; they can be prepared with the engraver unplugged). They are saved in macros.yaml, which you can also export or import.",
-        "de": "Ein Makro sendet mit einem Klick einige G-Code-Zeilen aus dem Bereich der Auftragsaktionen (Graviergerät verbunden, nie während eines Auftrags; vorbereiten geht auch ohne Gerät). Sie werden in macros.yaml gespeichert, das Sie auch exportieren oder importieren können.",
+        "de": "Ein Makro sendet mit einem Klick einige G-Code-Zeilen aus dem Bereich der Auftragsaktionen (Lasergravierer verbunden, nie während eines Auftrags; vorbereiten geht auch ohne Gerät). Sie werden in macros.yaml gespeichert, das Sie auch exportieren oder importieren können.",
         "es": "Una macro envía unas líneas de G-Code con un clic, desde el panel de acciones del trabajo (grabadora conectada, nunca durante un trabajo; se preparan también con la grabadora desconectada). Se guardan en macros.yaml, que también puede exportar o importar.",
     },
     "macros.name": {
@@ -142,13 +142,13 @@ TEXTS = {
     "macros.confirm": {
         "fr": "Envoyer la macro « {name} » au graveur ?\n\n{gcode}",
         "en": "Send the macro \"{name}\" to the engraver?\n\n{gcode}",
-        "de": "Das Makro „{name}“ an das Graviergerät senden?\n\n{gcode}",
+        "de": "Das Makro „{name}“ an den Lasergravierer senden?\n\n{gcode}",
         "es": "¿Enviar la macro «{name}» a la grabadora?\n\n{gcode}",
     },
     "macros.confirm_laser": {
         "fr": "La macro « {name} » ALLUME LE LASER. Vérifiez la matière, la protection des yeux et la ventilation.\n\nL'envoyer au graveur ?\n\n{gcode}",
         "en": "The macro \"{name}\" TURNS THE LASER ON. Check the material, eye protection and ventilation.\n\nSend it to the engraver?\n\n{gcode}",
-        "de": "Das Makro „{name}“ SCHALTET DEN LASER EIN. Material, Augenschutz und Belüftung prüfen.\n\nAn das Graviergerät senden?\n\n{gcode}",
+        "de": "Das Makro „{name}“ SCHALTET DEN LASER EIN. Material, Augenschutz und Belüftung prüfen.\n\nAn den Lasergravierer senden?\n\n{gcode}",
         "es": "La macro «{name}» ENCIENDE EL LÁSER. Compruebe el material, la protección ocular y la ventilación.\n\n¿Enviarla a la grabadora?\n\n{gcode}",
     },
     "macros.load_error": {

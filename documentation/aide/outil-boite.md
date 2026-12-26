@@ -89,11 +89,11 @@ Les décors sont gardés avec les autres réglages d'une ouverture à l'autre.
 
 ## L'aperçu
 
-Le **plan de découpe** montre les pièces telles qu'elles seront posées. Il se
+L'onglet **Plan** montre les pièces telles qu'elles seront posées. Il se
 zoome à la molette ou avec les boutons, se déplace en glissant, et revient au
 cadrage d'un double-clic. La ligne sous l'aperçu donne les cotes, le nombre
 de pièces, la taille de la planche et si elle tient sur le plateau. L'onglet
-**Boîte montée (3D)** montre la boîte assemblée : glissez pour la tourner,
+**3D** montre la boîte assemblée : glissez pour la tourner,
 ouvrez le couvercle, écartez les pièces pour voir l'assemblage, choisissez
 la matière ou enregistrez l'image en PNG.
 
