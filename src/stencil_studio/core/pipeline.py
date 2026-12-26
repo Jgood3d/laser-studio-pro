@@ -23,6 +23,28 @@ from .render import _sheet_mask
 from .quality import thicken
 
 
+def _place_engraving(engraving, shape, pad):
+    """Place the engraving of the front plate on a plate enlarged by the eyelet tab.
+
+    The tab enlarges the plate on some sides only, so the image moves by the left and top margins; whatever
+    falls outside the plate is cut off.
+
+    Args:
+        engraving: uint8 mask of the engraving, at the size of the image before the tab.
+        shape: (height, width) in px of the enlarged plate.
+        pad: margins (left, top, right, bottom) in px added by the tab.
+
+    Returns:
+        A uint8 mask of `shape`, with the engraving at its place on the plate.
+    """
+    height, width = shape
+    pad_left, pad_top = pad[:2]
+    placed = np.zeros(shape, np.uint8)
+    crop = engraving[:height - pad_top, :width - pad_left]
+    placed[pad_top:pad_top + crop.shape[0], pad_left:pad_left + crop.shape[1]] = crop
+    return placed
+
+
 def layers_result(rgb, p, subject=None, valid=None):
     """Compute a multilayer stencil: every plate, laid out on one cutting sheet.
 
@@ -151,14 +173,7 @@ def layers_result(rgb, p, subject=None, valid=None):
         em = _layer_engraving(gray_eng, front & (dom > 0), p, ppm)
         if em is not None and em.any():
             fb = boxes[-1]
-            emp = np.zeros((H2, W2), np.uint8)
-            hh_, ww_ = em.shape
-            pad_l, pad_t = (W2 - ww_) // 2 if W2 > ww_ else 0, (H2 - hh_) // 2 if H2 > hh_ else 0
-            emp[:hh_, :ww_] = em[:H2, :W2]
-            if outs[-1].mat.shape != em.shape:      # eyelet tab: everything is shifted by the added margin
-                dy, dx = H2 - hh_, W2 - ww_
-                emp = np.zeros((H2, W2), np.uint8)
-                emp[dy:, dx:] = em if (dy >= 0 and dx >= 0) else emp[dy:, dx:]
+            emp = _place_engraving(em, (H2, W2), outs[-1].pad)
             emp &= (outs[-1].mat > 0).astype(np.uint8)       # only on the material actually present on the front plate
             marks = np.zeros((TH, TW), np.uint8)
             marks[fb[1]:fb[1] + H2, fb[0]:fb[0] + W2] = emp
@@ -326,4 +341,4 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
     removed = ((mat1 > 0) & (mat == 0)).astype(np.uint8)
     return Result(rgb, gray, subject, mat0, mat, bridges, polys_mm, W2 / ppm, H2 / ppm, stats, sheet,
                   tab=tab, hang_holes=holes, base_sheet=base_sheet, marks=marks, marks_polys=marks_polys,
-                  removed=removed)
+                  removed=removed, pad=tuple(pad))

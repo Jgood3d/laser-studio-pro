@@ -211,3 +211,4 @@ class Result:
     layer_boxes: object = None   # multilayer: (x0, y0, w, h) of each tile on the sheet
     layer_polys: object = None  # multilayer: [(name, outlines mm)] on the cutting sheet
     removed: object = None      # stencil: details removed by the cleanup (mask), see quality.py
+    pad: tuple = (0, 0, 0, 0)   # margins (left, top, right, bottom) in px added around the image by the eyelet
