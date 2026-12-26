@@ -83,10 +83,12 @@ class CharacterCountingStream:
 
     @property
     def total(self):
+        """Nombre de lignes à envoyer."""
         return len(self.lines)
 
     @property
     def all_sent(self):
+        """Vrai si toutes les lignes sont parties (des « ok » peuvent encore manquer)."""
         return self.next_index >= len(self.lines)
 
     @property

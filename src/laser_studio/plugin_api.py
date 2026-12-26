@@ -165,9 +165,13 @@ class ToolContext:
         self._set_job_offset = set_job_offset
 
     def import_objects(self, objects, keep_position=False):
+        """Pose les pièces dans l'éditeur en une étape d'annulation et renvoie les éléments créés (liste vide si
+        l'utilisateur renonce). `keep_position` : elles ont déjà leur place, ne pas les déplacer."""
         return self.editor.import_objects(objects, keep_position=keep_position)
 
     def image_frame(self):
+        """(x, y, largeur, hauteur) en mm de l'image du canevas (sélectionnée, ou la seule) ; None s'il n'y en a pas
+        ou si elle est illisible (journalisé)."""
         try:
             return self._image_frame()
         except Exception:
@@ -175,6 +179,8 @@ class ToolContext:
             return None
 
     def image_picture(self, max_px=1024):
+        """Copie (QImage, au plus `max_px` px de côté) de l'image de image_frame(), ou None (pas d'image, ou
+        illisible : journalisé)."""
         try:
             return self.editor.images.picture(max_px)
         except Exception:
@@ -182,33 +188,43 @@ class ToolContext:
             return None
 
     def image_object(self, path):
+        """Objet image (RasterObject) du fichier `path`, pas encore posé : le passer à import_objects. None si le
+        fichier est illisible (l'erreur est affichée)."""
         return self.editor.importer.image_file_object(path)
 
     def sheet_default(self):
+        """(largeur, hauteur) en mm de la feuille proposée : la dernière saisie, sinon le plateau."""
         return self.layout.sheet_default()
 
     def remember_sheet(self, width, height):
+        """Garde la taille de feuille (mm) pour les prochaines fenêtres, imbrication comprise."""
         self.layout.remember_sheet(width, height)
 
     def job_offset(self):
+        """(X, Y) de « Position du job » en mm, ou None quand l'application ne permet pas de la lire et de la
+        changer."""
         if self._job_offset is None or self._set_job_offset is None:
             return None
         x, y = self._job_offset()
         return float(x), float(y)
 
     def set_job_offset(self, x, y):
+        """Change « Position du job » (mm). À n'appeler que si job_offset() ne renvoie pas None."""
         self._set_job_offset(x, y)
 
     def select(self, items):
+        """Sélectionne ces éléments du canevas, et eux seuls."""
         self.editor.canvas.scene_obj.clearSelection()
         for item in items:
             item.setSelected(True)
 
     def nest(self, items):
+        """Sélectionne les éléments et ouvre la fenêtre d'imbrication."""
         self.select(items)
         self.layout.open_nesting()
 
     def layer_for_role(self, role):
+        """Identifiant du calque de rôle `role` (« cut », « engrave », « mark »), sinon du calque SVG par défaut."""
         return self.editor.layers.layer_for_role(role).id
 
 

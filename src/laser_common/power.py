@@ -27,6 +27,7 @@ class NullInhibitor:
 
 
 class WindowsInhibitor:
+    """Blocage de la veille par SetThreadExecutionState (`keep_display` : écran allumé aussi)."""
     ES_CONTINUOUS = 0x80000000
     ES_SYSTEM_REQUIRED = 0x00000001
     ES_DISPLAY_REQUIRED = 0x00000002
@@ -40,6 +41,7 @@ class WindowsInhibitor:
         self._set(flags)
 
     def release(self):
+        """Rend à Windows sa gestion normale de la veille."""
         self._set(self.ES_CONTINUOUS)
 
 
@@ -56,6 +58,7 @@ class _ProcessInhibitor:
 
 
 class MacInhibitor(_ProcessInhibitor):
+    """Blocage de la veille par caffeinate (`keep_display` : écran allumé aussi)."""
     def __init__(self, keep_display):
         args = ["caffeinate", "-i", "-w", str(os.getpid())]
         if keep_display:
