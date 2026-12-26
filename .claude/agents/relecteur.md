@@ -31,7 +31,11 @@ fonctions modifiées, les signaux branchés, les tests touchés.
    métier ; rien de neuf dans `main_window.py` ni de nouveau mixin.
 3. **Textes** : tout texte affiché passe par `tr("clé")`, clé présente en
    fr, en, de, es, au style du projet (espace avant « : » en français, unité
-   entre parenthèses, majuscule au premier mot seulement).
+   entre parenthèses, majuscule au premier mot seulement). Le code ajouté ou
+   modifié est en anglais : noms, docstrings au style Google (`Args:`,
+   `Returns:`, `Raises:`) et commentaires ; un nom français existant renommé
+   en passant (surtout s'il est enregistré chez l'utilisateur ou dans l'API
+   des plugins) est à signaler.
 4. **Documentation** dans le même changement : un fragment dans `changelog.d/`
    (`<sujet>.ajoute|modifie|corrige.md`, pas d'écriture dans `CHANGELOG.md`),
    page du site `documentation/aide/*.md`, `ARCHITECTURE.md` si un

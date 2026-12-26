@@ -32,9 +32,11 @@ Les mêmes que la CI (`.github/workflows/tests.yml`) :
 
 Si le changement ajoute ou corrige un comportement sans test, ajoute-le dans
 `tests/` : dans le fichier de test de la zone s'il existe, sinon un nouveau
-`tests/test_<sujet>.py` sur le modèle des fichiers voisins (en-tête
-`QT_QPA_PLATFORM=offscreen`, `sys.path` vers `src`, `skipIf` si PyQt6 est
-absent, docstring en français qui dit ce qui est vérifié). Un test court qui
+`tests/test_<sujet>.py` sur le modèle des fichiers voisins (`import support`
+en tête, avant tout module du projet : chemin, affichage hors écran et
+isolation des réglages ; `support.qapp()` pour la QApplication ; `skipIf` si
+PyQt6 est absent ; docstring et commentaires en anglais, qui disent ce qui est
+vérifié). Un test court qui
 montre le comportement attendu vaut mieux que plusieurs qui répètent la même
 chose.
 
