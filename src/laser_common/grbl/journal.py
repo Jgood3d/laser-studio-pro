@@ -49,6 +49,12 @@ def _hide_ip(match):
 def hide_private_data(value):
     """`value` without personal data (MASK in their place); lists, tuples and dictionaries are walked through, an
     exception or a path becomes its text, the rest (numbers, None…) is returned as is.
+
+    Args:
+        value: anything about to be logged.
+
+    Returns:
+        The value with personal data replaced by `MASK`.
     """
     if isinstance(value, (BaseException, os.PathLike)):
         value = str(value)
@@ -67,7 +73,14 @@ def hide_private_data(value):
 
 
 def hide_in_record(record):
-    """Log filter: hides the message, its values and the error traceback; keeps all messages."""
+    """Log filter: hides the message, its values and the error traceback; keeps all messages.
+
+    Args:
+        record: `logging.LogRecord`, modified in place.
+
+    Returns:
+        Always True: the record is kept.
+    """
     record.msg, record.args = hide_private_data(record.msg), hide_private_data(record.args)
     if record.exc_info and not record.exc_text:
         # Texte de la trace préparé ici : les sorties reprennent exc_text tel quel au lieu de le refaire.
@@ -80,6 +93,12 @@ def hide_in_record(record):
 def exchange_logger(name):
     """Logger `name`, personal data hidden. Each module that writes engraver lines or paths gets it here (a filter
     does not apply to child loggers).
+
+    Args:
+        name: name of the logger.
+
+    Returns:
+        The logger, with the privacy filter.
     """
     logger = logging.getLogger(name)
     logger.addFilter(hide_in_record)       # sans effet s'il y est déjà

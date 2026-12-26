@@ -18,13 +18,26 @@ DEFAULT_BAUDRATE = 115200
 
 
 def is_usable(port):
-    """False for a port with no hardware behind it (description "n/a")."""
+    """False for a port with no hardware behind it (description "n/a").
+
+    Args:
+        port: port description object of `serial.tools.list_ports`.
+
+    Returns:
+        True if there is hardware behind it.
+    """
     return (port.description or "").strip().lower() != "n/a"
 
 
 def is_usb(port):
     """True for a USB port (known vendor id, or ttyUSB / ttyACM / cu.usb* name): that is where an engraver is plugged
     in.
+
+    Args:
+        port: port description object of `serial.tools.list_ports`.
+
+    Returns:
+        True for a USB port.
     """
     if getattr(port, "vid", None) is not None:
         return True
@@ -40,6 +53,12 @@ def _natural_key(device):
 def port_labels(ports):
     """"port - description" labels of the usable ports, USB ports first, then the others; each group in natural order
     of the names.
+
+    Args:
+        ports: port description objects of `serial.tools.list_ports`.
+
+    Returns:
+        The labels, in display order.
     """
     usable = [p for p in ports if is_usable(p)]
     usable.sort(key=lambda p: (not is_usb(p), _natural_key(p.device)))
@@ -47,7 +66,15 @@ def port_labels(ports):
 
 
 def preferred_index(labels, wanted):
-    """Index of the label whose port is `wanted`, otherwise 0 (first port, a USB one if there is one)."""
+    """Index of the label whose port is `wanted`, otherwise 0 (first port, a USB one if there is one).
+
+    Args:
+        labels: labels made by `port_labels`.
+        wanted: device name to find, None or empty for no preference.
+
+    Returns:
+        An index into `labels`.
+    """
     if wanted:
         for index, label in enumerate(labels):
             if port_of(label) == wanted:
@@ -56,6 +83,13 @@ def preferred_index(labels, wanted):
 
 
 def port_of(label):
-    """"/dev/ttyUSB0 - USB Serial" -> "/dev/ttyUSB0"."""
+    """"/dev/ttyUSB0 - USB Serial" -> "/dev/ttyUSB0".
+
+    Args:
+        label: label made by `port_labels`.
+
+    Returns:
+        The device name.
+    """
     return label.split(" - ")[0]
 

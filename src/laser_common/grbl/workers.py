@@ -24,6 +24,16 @@ def hold_then_reset(usb, ser, on_status=None, hold_timeout=3.0, poll_interval=0.
     3. soft reset (0x18): empties GRBL's buffer and turns the laser off.
     The reset happens even if the complete stop is not confirmed (or in case of ALARM). Return True if the complete
     stop was confirmed before the reset (reliable position). Takes the serial port lock itself.
+
+    Args:
+        usb: the `LaserUSBController`, for its lock and status parsing.
+        ser: the open serial port.
+        on_status: called with (state, x, y, z) for each report, None to ignore them.
+        hold_timeout: longest wait for the complete stop, in seconds.
+        poll_interval: seconds between two status requests.
+
+    Returns:
+        True if the complete stop was confirmed.
     """
     on_status = on_status or _ignore
     stopped = False
@@ -125,6 +135,9 @@ class GcodeStreamer:
     def _flush_sent_lines(self, force=False):
         """Emit the sent lines and the number of "ok" received since the last emission (every SENT_LINES_INTERVAL s,
         or right away if `force`).
+
+        Args:
+            force: emit even if `SENT_LINES_INTERVAL` has not elapsed.
         """
         now = time.time()
         if not force and now - self._last_sent_emit < self.SENT_LINES_INTERVAL:
@@ -151,6 +164,9 @@ class GcodeStreamer:
         the complete stop is not confirmed in time (or in case of ALARM), the position is considered lost
         (position_lost): homing will be offered again. Must be called OUTSIDE the serial port lock (it takes it
         itself).
+
+        Args:
+            ser: the open serial port.
         """
         self.stopped_on_error = True
         stopped = hold_then_reset(self.usb, ser, self.on_status, self._hold_timeout, self._idle_poll_interval)
@@ -162,6 +178,15 @@ class GcodeStreamer:
         (Run, Hold, Jog...) the wait has no time limit: a slow last move can be long, and the user keeps control
         (Reset/Stop). Return True if Idle is reached; False in case of alarm, requested stop or if GRBL stops
         replying. Raise an exception if the port closes.
+
+        Args:
+            ser: the open serial port.
+
+        Returns:
+            True if Idle is reached.
+
+        Raises:
+            Exception: the port is closed.
         """
         last_poll = 0.0
         last_reply = time.time()
@@ -209,7 +234,11 @@ class GcodeStreamer:
         return False
 
     def run(self):
-        """Send the whole G-Code; return True for a clean end (everything sent, GRBL back to Idle)."""
+        """Send the whole G-Code; return True for a clean end (everything sent, GRBL back to Idle).
+
+        Returns:
+            True for a clean end, False otherwise.
+        """
         total = len(self.lines)
         clean_finish = True
         t_start = time.time()
@@ -434,7 +463,11 @@ class StatusPoller:
         self._paused = False
 
     def poll_once(self):
-        """One status request. False when the port is lost (polling then stops)."""
+        """One status request. False when the port is lost (polling then stops).
+
+        Returns:
+            False if the port is lost, True otherwise.
+        """
         try:
             if not self.usb.is_connected() or not self._port_still_listed():
                 log.warning("StatusPoll : port déconnecté, arrêt du polling")
@@ -478,6 +511,15 @@ def send_commands(usb_controller, commands, on_log=None, since=None):
     """Send a command or a list of commands, one after the other; return GRBL's reply to each, in order. on_log(text)
     receives "> command / < reply" for the console. A reset (emergency stop) cancels the remaining commands;
     `since`: usb.last_reset noted by a caller that waited before sending (thread start).
+
+    Args:
+        usb_controller: the `LaserUSBController`.
+        commands: one command line or a list of them.
+        on_log: called with the console text, None to ignore it.
+        since: value of `last_reset` noted earlier, None to take the current one.
+
+    Returns:
+        The replies, one per command actually sent.
     """
     on_log = on_log or _ignore
     since = since or usb_controller.last_reset
@@ -496,6 +538,16 @@ def reconnect(usb_controller, port, baudrate=115200, max_attempts=5, delay_sec=2
     restored. Only reopens the LINK, NEVER restarts the job: after a disconnection, the real position of the
     machine is no longer reliable, resuming the sending blindly would be dangerous (collision, shifted engraving).
     It is up to the user to decide what comes next (homing, manual restart).
+
+    Args:
+        usb_controller: the `LaserUSBController`.
+        port: serial port to reopen.
+        baudrate: speed in baud.
+        max_attempts: number of attempts.
+        delay_sec: pause after a failed attempt, in seconds.
+
+    Returns:
+        True if the link is restored.
     """
     for _ in range(max_attempts):
         if usb_controller.connect(port, baudrate):

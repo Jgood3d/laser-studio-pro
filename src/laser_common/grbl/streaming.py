@@ -37,6 +37,12 @@ def gcode_lines(gcode_text):
     """Console lines to send to GRBL. The console mixes the G-Code and the application messages ("Connecté à …"
     (connected to), ">>> Mode laser GRBL …" (GRBL laser mode)): GRBL would refuse those (error:1) and sending would
     stop, so they are discarded like ";" comments.
+
+    Args:
+        gcode_text: content of the console.
+
+    Returns:
+        The stripped lines to send.
     """
     lines = (line.strip() for line in gcode_text.split('\n'))
     return [line for line in lines if is_sent_line(line)]
@@ -45,6 +51,12 @@ def gcode_lines(gcode_text):
 def is_sent_line(line):
     """Is the line (already stripped) sent to the engraver? The 2D preview numbers its strokes with the same rule, so
     that engraving tracking lands on the lines GRBL has acknowledged.
+
+    Args:
+        line: stripped line.
+
+    Returns:
+        True if the line is sent.
     """
     return bool(line) and not line.startswith(';') and _GRBL_LINE_RE.match(line) is not None
 
@@ -53,6 +65,12 @@ def wire_bytes(line):
     """Bytes actually sent for `line`: "G1 X12.5 S300 ; OVERSCAN_END" goes out as "G1X12.5S300". GRBL removes spaces
     and comments itself; on an image, the serial link is often slower than the engraving, every byte counts. A line
     with a comment in parentheses goes out as is.
+
+    Args:
+        line: line to send, without the newline.
+
+    Returns:
+        The encoded bytes, newline included.
     """
     if "(" not in line:
         line = line.split(";", 1)[0].replace(" ", "").replace("\t", "")
@@ -60,7 +78,14 @@ def wire_bytes(line):
 
 
 def classify(response):
-    """Nature of a GRBL reply (text already decoded and cleaned): EMPTY, OK, ERROR, STATUS or OTHER."""
+    """Nature of a GRBL reply (text already decoded and cleaned): EMPTY, OK, ERROR, STATUS or OTHER.
+
+    Args:
+        response: decoded and stripped reply.
+
+    Returns:
+        One of `EMPTY`, `OK`, `ERROR`, `STATUS`, `OTHER`.
+    """
     if not response:
         return EMPTY
     if response == 'ok':
@@ -113,6 +138,9 @@ class CharacterCountingStream:
     def next_to_send(self):
         """Bytes of the next line (with its newline) if it fits in the buffer, otherwise None. An empty buffer always
         accepts: a line that is too long goes alone.
+
+        Returns:
+            The bytes, or None if everything is sent or the buffer is full.
         """
         if self.all_sent:
             return None
@@ -122,7 +150,11 @@ class CharacterCountingStream:
         return data
 
     def mark_sent(self):
-        """The line returned by next_to_send has just been written to the port."""
+        """The line returned by next_to_send has just been written to the port.
+
+        Returns:
+            The line marked as sent.
+        """
         line = self.lines[self.next_index]
         size = len(wire_bytes(line))
         self._pending.append((line, size))
@@ -133,6 +165,9 @@ class CharacterCountingStream:
     def acknowledge(self):
         """An "ok" was received: frees the oldest pending line. Return False if there was none (unexpected "ok", for
         instance the reply to a command sent before the job).
+
+        Returns:
+            True if a line was freed.
         """
         if not self._pending:
             return False
@@ -167,7 +202,14 @@ class _GcodeState:
         return state
 
     def apply(self, line):
-        """Advance the state by one sent line; True if it moves the head in X or Y."""
+        """Advance the state by one sent line; True if it moves the head in X or Y.
+
+        Args:
+            line: line sent to GRBL.
+
+        Returns:
+            True if the head moves.
+        """
         if line.startswith("$"):
             return False
         words = [(letter.upper(), float(value)) for letter, value in _WORD_RE.findall(re.sub(r"\(.*?\)", "", line))]
@@ -217,6 +259,15 @@ def resume_gcode(gcode_text, acked, planner_blocks=PLANNER_BLOCKS, head=None):
 
     shortcut: G92 (origin offset) and modal G2 / G3 arcs (without a G word on the resumed line) are not restored;
     the G-Code generated here contains none, to be handled if an imported file needs it.
+
+    Args:
+        gcode_text: G-Code of the stopped job.
+        acked: number of lines GRBL acknowledged.
+        planner_blocks: number of moves GRBL may still have held in memory.
+        head: (x, y) in mm where the head stopped, None if unknown.
+
+    Returns:
+        (text to send, resume line number from 1, total number of lines), or None if nothing is left.
     """
     lines = gcode_lines(gcode_text)
     start = max(0, acked - planner_blocks)
