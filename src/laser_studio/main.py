@@ -154,8 +154,8 @@ def main():
     except Exception as e:
         log.exception("Démarrage : erreur critique")
         splash.finish(None)
-        print(f"Erreur critique au lancement : {e}")
-        sys.exit(1)
+        # Le journal reste en mémoire sans LASER_STUDIO_DEBUG : le terminal doit aussi dire pourquoi.
+        sys.exit(f"Erreur critique au lancement : {e}")
 
     exit_code = app.exec()
     # Fenêtre détruite AVANT la fermeture de Python : sinon le nettoyage de

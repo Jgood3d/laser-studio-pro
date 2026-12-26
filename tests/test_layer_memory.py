@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 try:
     from laser_studio.controllers.layer_memory import (
         apply_saved_layers,
-        coerce_layer_settings,
+        settings_from,
     )
     from laser_studio.models.layers import LaserLayer, LayersModel
 except ImportError:  # PyQt6 manquant
@@ -18,13 +18,11 @@ except ImportError:  # PyQt6 manquant
 
 @unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")
 class LayerMemoryTests(unittest.TestCase):
-    def test_unusable_values_are_ignored_or_reset(self):
+    def test_settings_from_keeps_only_validated_values_or_defaults(self):
         layer = LaserLayer()
         layer.power = 42.0
-        coerce_layer_settings(layer, {"power": "abc", "speed": "1200"})
-        self.assertEqual((layer.power, layer.speed), (42.0, 1200))
-        coerce_layer_settings(layer, {"power": "abc"}, reset_invalid=True)
-        self.assertEqual(layer.power, LaserLayer().power)
+        self.assertEqual(settings_from({"power": "abc", "speed": "1200"}), {"speed": 1200})
+        self.assertEqual(settings_from({"power": "abc"}, layer), {"power": 42.0})
 
     def test_without_saved_layers_nothing_changes(self):
         manager = LayersModel()

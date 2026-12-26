@@ -41,12 +41,6 @@ HATCH_MODES = {
 }
 
 
-def relief_pass_count(level_map, passes_per_level=1):
-    """Nombre total de passes du relief `level_map` : une par couche présente, répétée `passes_per_level` fois."""
-    low, high = PASSES_PER_LEVEL_RANGE
-    return max_level(level_map) * int(min(max(passes_per_level, low), high))
-
-
 def relief_cut_polygon(shape, x0, y0, width_mm, height_mm, margin_mm=0.0):
     """Contour fermé (liste de points en mm, plateau : origine bas-gauche) de la découpe autour d'un relief dont le
     coin bas-gauche est en (x0, y0) : rectangle de la taille du relief, ou ellipse inscrite (un cercle si la largeur

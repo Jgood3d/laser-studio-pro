@@ -93,31 +93,6 @@ def cut_runs(poly, count, width, offset_fraction=0.5):
     return runs or [poly]
 
 
-def tab_positions(poly, count, width, offset_fraction=0.5):
-    """Centres (x, y) des ponts posés sur `poly` (pour un aperçu ou un test) ; liste vide si aucun."""
-    if not is_closed(poly):
-        return []
-    pts = closed_points(poly)
-    cum = [0.0]
-    for i in range(len(pts) - 1):
-        cum.append(cum[-1] + math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
-    total = cum[-1]
-    n = effective_count(total, count, width)
-    if n == 0:
-        return []
-    pts2 = pts[:-1] + pts
-    cum2 = cum[:-1] + [c + total for c in cum]
-    out = []
-    for k in range(n):
-        s = ((k + offset_fraction) * total / n)
-        for i in range(len(pts2) - 1):
-            if cum2[i] <= s <= cum2[i + 1] and cum2[i + 1] - cum2[i] > 1e-12:
-                out.append(lerp(pts2[i], pts2[i + 1], (s - cum2[i]) / (cum2[i + 1] - cum2[i])))
-                break
-    return out
-
-
-
 # Un pont posé à la souris appartient au contour qui passe à moins de cela (le kerf déplace un peu le contour).
 MANUAL_SNAP_MM = 1.0
 

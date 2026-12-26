@@ -34,13 +34,6 @@ def text_length(advances_mm, spacing_mm=0.0):
     return float(sum(advances_mm)) + spacing_mm * (len(advances_mm) - 1)
 
 
-def arc_span_deg(advances_mm, radius_mm, spacing_mm=0.0):
-    """Angle couvert par le texte (peut dépasser 360° : les lettres se chevauchent alors)."""
-    if radius_mm <= 0:
-        raise ValueError("radius")
-    return math.degrees(text_length(advances_mm, spacing_mm) / radius_mm)
-
-
 def arc_placements(advances_mm, radius_mm, center_deg=None, inside=False, spacing_mm=0.0):
     """Pour chaque lettre : (x, y, rotation_deg).
 

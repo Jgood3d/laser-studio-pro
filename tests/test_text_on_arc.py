@@ -59,7 +59,6 @@ class PlacementTests(unittest.TestCase):
 
     def test_span_and_length(self):
         self.assertAlmostEqual(toa.text_length([3.0, 4.0, 5.0], 1.0), 14.0)
-        self.assertAlmostEqual(toa.arc_span_deg([math.pi], 1.0), 180.0)
         self.assertEqual(toa.text_length([]), 0.0)
         self.assertEqual(toa.arc_placements([], 10.0), [])
 
@@ -67,8 +66,6 @@ class PlacementTests(unittest.TestCase):
         for radius in (0.0, -5.0):
             with self.assertRaises(ValueError):
                 toa.arc_placements([3.0], radius)
-            with self.assertRaises(ValueError):
-                toa.arc_span_deg([3.0], radius)
 
 
 if __name__ == "__main__":

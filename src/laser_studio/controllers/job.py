@@ -34,7 +34,7 @@ from laser_studio.models.layer_modes import (
     MODE_CUT, MODE_FILL, layer_laser_cmd, layer_overscan_enabled, layer_scan_angle,
 )
 from laser_studio.vector import placement
-from laser_studio.models.layers import BASE_LAYER_DEFAULTS, layer_label
+from laser_studio.models.layers import BASE_LAYER_DEFAULTS
 from laser_studio.vector.layer_data import extract_raster_items, extract_vector_layer_data
 from laser_studio.gcode import preflight
 from laser_studio.gcode.preview import parse_preview_cached
@@ -378,11 +378,6 @@ class JobController(QObject):
         if "layers" not in data:
             self.set_engrave_settings(data.get("speed_engrave", 2000), data.get("power_engrave", 30))
         self.set_cut_settings(data.get("speed_cut", 300), data.get("power_cut", 90), data.get("passes_cut", 2))
-
-    def engrave_layer_label(self):
-        """Nom et mode du calque de la gravure image, ex. « Gravure  [Gravure Remplie] »."""
-        layer = self.layers.engrave_layer()
-        return layer_label(layer) if layer else ""
 
     def check_engrave_layer(self):
         """Avant de graver une image : s'il n'y a aucun calque en mode Gravure

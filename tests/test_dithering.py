@@ -35,24 +35,17 @@ class ProcessImageTests(unittest.TestCase):
         arr, _ = dithering.process_image(Image.new("L", (40, 20), 100), dict(PARAMS, algo=dithering.GRAYSCALE))
         self.assertTrue(np.all(np.abs(arr.astype(int) - 100) <= 1))
 
-
-class TonePreviewTests(unittest.TestCase):
-    def setUp(self):
-        self.img = Image.fromarray(np.tile(np.linspace(20, 230, 64), (32, 1)).astype(np.uint8))
-
-    def test_neutral_settings_keep_the_image(self):
-        np.testing.assert_array_equal(np.array(dithering.tone_preview(self.img, 0, 0, 100, 0)), np.array(self.img))
-
-    def test_each_setting_changes_the_preview(self):
-        base = np.array(dithering.tone_preview(self.img, 0, 0, 100, 0))
-        for name, args in (("luminosité", (50, 0, 100, 0)), ("contraste", (0, 50, 100, 0)),
-                           ("gamma", (0, 0, 200, 0)), ("netteté", (0, 0, 100, 60))):
-            self.assertFalse(np.array_equal(base, np.array(dithering.tone_preview(self.img, *args))), name)
-
-    def test_no_dithering_and_no_negative(self):
-        out = np.array(dithering.tone_preview(self.img, 0, 0, 100, 0))
-        self.assertGreater(len(np.unique(out)), 2)          # niveaux de gris, pas tramé
-        self.assertEqual(out.shape, (32, 64))
+    def test_each_tone_setting_changes_the_result(self):
+        """Réglages neutres : image inchangée ; luminosité, contraste, gamma et netteté changent chacun le
+        résultat."""
+        rng = np.random.default_rng(0)
+        raw = Image.fromarray(rng.integers(40, 216, (20, 40), dtype=np.uint8))   # déjà à la taille de gravure
+        neutral = dict(PARAMS, algo=dithering.GRAYSCALE, sharp=0)
+        arr, _ = dithering.process_image(raw, neutral)
+        np.testing.assert_array_equal(arr, np.array(raw))
+        for key, value in (("bright", 30), ("contrast", 30), ("gamma", 150), ("sharp", 50)):
+            changed, _ = dithering.process_image(raw, dict(neutral, **{key: value}))
+            self.assertFalse(np.array_equal(changed, arr), key)
 
 
 class AsIsTests(unittest.TestCase):

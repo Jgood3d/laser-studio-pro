@@ -8,7 +8,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
 from laser_studio.vector.contour import is_closed, perimeter  # noqa: E402
-from laser_studio.vector.tabs import cut_runs, effective_count, tab_positions  # noqa: E402
+from laser_studio.vector.tabs import cut_runs, effective_count  # noqa: E402
 
 try:
     from laser_studio.gcode.preview import cut_contours
@@ -40,7 +40,8 @@ class TabGeometryTests(unittest.TestCase):
         self.assertEqual(len(runs), 4)
         self.assertAlmostEqual(sum(length(r) for r in runs), 160.0 - 4 * 1.0, places=6)
         # Un pont au milieu de chaque côté.
-        centres = sorted(tab_positions(SQUARE, 4, 1.0))
+        centres = sorted(((a[-1][0] + b[0][0]) / 2, (a[-1][1] + b[0][1]) / 2)
+                         for a, b in zip(runs, runs[1:] + runs[:1]))
         self.assertEqual([(round(x, 6), round(y, 6)) for x, y in centres],
                          [(0.0, 20.0), (20.0, 0.0), (20.0, 40.0), (40.0, 20.0)])
 
@@ -56,7 +57,6 @@ class TabGeometryTests(unittest.TestCase):
     def test_open_path_is_left_alone(self):
         path = [(0, 0), (10, 0), (10, 10)]
         self.assertEqual(cut_runs(path, 4, 1.0), [path])
-        self.assertEqual(tab_positions(path, 4, 1.0), [])
         self.assertFalse(is_closed(path))
 
     def test_tiny_contour_gets_fewer_tabs_or_none(self):

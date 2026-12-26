@@ -34,21 +34,6 @@ LAYER_SETTING_CASTS = (
 )
 
 
-def coerce_layer_settings(layer, source, reset_invalid=False):
-    """Copie les réglages de `source` (dictionnaire) vers `layer` en forçant
-    le bon type, SANS passer par le modèle (aucun signal) : réservé à un
-    calque isolé. Pour un calque du modèle, utiliser
-    `layers.update(layer.id, **settings_from(source))`.
-
-    Une valeur inutilisable est ignorée (le calque garde sa valeur) ; avec
-    reset_invalid=True, elle est remplacée par la valeur par défaut d'un
-    calque neuf.
-    """
-    defaults = type(layer)() if reset_invalid else None
-    for key, value in settings_from(source, defaults).items():
-        setattr(layer, key, value)
-
-
 def settings_from(source, defaults=None):
     """Réglages de LAYER_SETTING_CASTS présents dans `source`, convertis dans
     leur type (voir models.layers.validated_settings)."""
