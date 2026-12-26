@@ -12,7 +12,7 @@ import ssl
 
 from gunicorn.app.base import BaseApplication
 
-# Fils d'exécution : jusqu'à events.MAX_SUBSCRIBERS (8) pris par les flux d'événements, le reste pour les requêtes.
+# Worker threads: up to events.MAX_SUBSCRIBERS (8) taken by event streams, the rest for requests.
 THREADS = 16
 
 

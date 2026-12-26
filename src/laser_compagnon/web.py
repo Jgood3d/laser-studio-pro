@@ -18,7 +18,7 @@ from laser_compagnon.auth_store import PairingRefused
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 SESSION_DAYS = 30
-# Seulement les scripts, styles et images du Compagnon ; jamais dans un cadre d'un autre site.
+# Only the Compagnon's scripts, styles and images; never inside a frame of another site.
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; "
                                "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",

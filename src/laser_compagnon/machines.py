@@ -90,19 +90,19 @@ class Machine:
         self.id = machine_id
         self.name = name
         self.baudrate = baudrate
-        self.camera_id = None              # caméra qui filme cette machine (cameras.py), facultative
+        self.camera_id = None              # camera filming this machine (cameras.py), optional
         self._usb_factory = usb_factory
         self.usb = None
         self._poller = None
         self._lock = threading.Lock()
         self._status = self._idle_status()
-        self.grbl_settings = {}            # réglages « $$ » lus à la connexion ($130, $131 : courses en mm)
-        self.job = None                    # gravure en cours (jobs.ActiveJob), posée par jobs.JobManager
+        self.grbl_settings = {}            # "$$" settings read at connection ($130, $131: travel in mm)
+        self.job = None                    # engraving in progress (jobs.ActiveJob), set by jobs.JobManager
 
     @staticmethod
     def _idle_status(error=None):
-        # activity : « homing » pendant une prise d'origine ; homed : prise d'origine réussie depuis la connexion
-        # (retiré dès que la position n'est plus sûre : reset en mouvement, arrêt d'urgence, port perdu).
+        # activity: "homing" during a homing; homed: homing succeeded since connection
+        # (removed as soon as the position is no longer sure: reset while moving, emergency stop, port lost).
         return {"connected": False, "device": None, "state": None, "position": None, "unresponsive": False,
                 "error": error, "activity": None, "homed": False}
 
@@ -203,12 +203,12 @@ class Machine:
                 self._status = self._idle_status("connect_failed")
             raise MachineError("connect_failed", f"connexion impossible à {device} ({self.baudrate} baud)", 502)
         self.usb = usb
-        # Courses de la machine, pour vérifier qu'une gravure y tient (jobs.JobManager) ; réponse incomplète : {},
-        # relue à la prochaine occasion (read_missing_settings).
+        # Machine travel, to check that an engraving fits in it (jobs.JobManager); incomplete response: {},
+        # re-read at the next opportunity (read_missing_settings).
         self.grbl_settings = read_grbl_settings(usb.send_command(READ_SETTINGS))
         with self._lock:
             self._status = {**self._idle_status(), "connected": True, "device": device}
-        self.query_state()          # état dans la réponse de connexion (Hold : les clients savent pourquoi $$ manque)
+        self.query_state()          # state in the connection response (Hold: clients know why $$ is missing)
         self._poller = StatusPoller(usb, on_status=self._on_status, on_connection_lost=self._on_lost,
                                     on_unresponsive=self._on_unresponsive)
         threading.Thread(target=self._poller.run, name=f"sondage-{self.id}", daemon=True).start()
@@ -223,7 +223,7 @@ class Machine:
         poller, usb = self._poller, self.usb
         self._poller = self.usb = None
         if poller:
-            poller.stop()                       # le thread s'arrête au prochain tour (0,2 s au plus)
+            poller.stop()                       # the thread stops at the next turn (0.2 s at most)
         if usb:
             usb.disconnect()
         with self._lock:
@@ -255,11 +255,11 @@ class Machine:
         """
         self._on_status(state, x, y, z)
 
-    # Rappels du sondage, appelés depuis son thread.
+    # Polling callbacks, called from its thread.
 
     def _on_status(self, state, x, y, z):
         with self._lock:
-            # NaN (position inconnue) n'existe pas en JSON : null pour les clients.
+            # NaN (unknown position) does not exist in JSON: null for clients.
             self._status.update(state=state, position=None if math.isnan(x) else {"x": x, "y": y, "z": z})
 
     def _on_unresponsive(self, silent):
@@ -267,7 +267,7 @@ class Machine:
             self._status["unresponsive"] = silent
 
     def _on_lost(self):
-        # Câble débranché : le sondage s'arrête de lui-même après ce rappel, on ferme la liaison.
+        # Cable unplugged: the polling stops by itself after this callback, the link is closed.
         log.warning("Machine %s : port perdu", self.id)
         self._close("port_lost")
 
