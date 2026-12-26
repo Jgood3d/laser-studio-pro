@@ -265,8 +265,8 @@ class VoixTests(unittest.TestCase):
     def test_model_and_executable_settings(self):
         ancien = {k: os.environ.pop(k, None) for k in ("LSP_PIPER", "LSP_PIPER_VOIX", "LSP_PIPER_LOCUTEUR")}
         try:
-            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-siwis-medium.onnx"))
-            self.assertEqual(voix.locuteur(), 0)
+            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-upmc-medium.onnx"))
+            self.assertEqual(voix.locuteur(), 1)                                     # "pierre"
             os.environ["LSP_PIPER_LOCUTEUR"] = "12"
             self.assertEqual((voix.locuteur(), voix.locuteur("3")), (12, 3))         # the header takes precedence
             self.assertTrue(voix.executable().endswith("/piper-venv/bin/piper"))   # never "piper" from the PATH
@@ -321,6 +321,17 @@ class VoixTests(unittest.TestCase):
             with open(modele + ".json", "w", encoding="utf-8") as f:
                 f.write('{"dataset": "siwis", "num_speakers": 1}')
             self.assertIn("SIWIS", voix.credit(modele))
+            self.assertNotIn("BY-SA", voix.credit(modele))
+        with tempfile.TemporaryDirectory() as dossier:
+            modele = os.path.join(dossier, "fr_FR-upmc-medium.onnx")
+            with open(modele + ".json", "w", encoding="utf-8") as f:
+                f.write('{"dataset": "upmc", "num_speakers": 2}')
+            donnees, licence = voix.credit(modele, 1).split("\n")
+        self.assertIn("fr_FR-upmc-medium, locuteur 1", donnees)
+        self.assertIn("UPMC", donnees)
+        self.assertIn("licence CC BY-SA 4.0", donnees)                  # attribution of the voice
+        self.assertIn("Cette vidéo", licence)                           # share-alike: the video too
+        self.assertIn("CC BY-SA 4.0", licence)
         self.assertAlmostEqual(voix.prolongement(10, 2), 0)
         self.assertAlmostEqual(voix.prolongement(2, 2), voix.DEBUT_S + voix.FIN_S)
 
@@ -331,7 +342,7 @@ class VoixTests(unittest.TestCase):
                 lecteur.lire(f"---\ntitre: Essai\ndebit: {faux}\n---\n## Étape\n")
         ancien = os.environ.pop("LSP_PIPER_DEBIT", None)
         try:
-            self.assertEqual(voix.debit(), 1)
+            self.assertEqual(voix.debit(), 1.1)
             os.environ["LSP_PIPER_DEBIT"] = "1,1"
             self.assertEqual((voix.debit(), voix.debit("1.25")), (1.1, 1.25))       # the header wins
         finally:
@@ -354,7 +365,7 @@ class VoixTests(unittest.TestCase):
         for faux in ("3", "longue"):
             with self.assertRaises(lecteur.ErreurScenario):
                 lecteur.lire(f"---\ntitre: Essai\npause-phrases: {faux}\n---\n## Étape\n")
-        self.assertEqual((voix.pause_phrases(), voix.pause_phrases("0,3")), (0, 0.3))
+        self.assertEqual((voix.pause_phrases(), voix.pause_phrases("0,3"), voix.pause_phrases("0")), (0.3, 0.3, 0))
         with self.assertRaises(voix.VoixIndisponible):
             voix.pause_phrases("-1")
         self.assertEqual(voix.a_dire("Bienvenue dans *Laser Studio Pro* et `G-code`."),

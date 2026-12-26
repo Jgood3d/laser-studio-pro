@@ -4,8 +4,9 @@ sous-titre: Le tour du logiciel en 5 minutes · graveur simulé
 langue: fr
 simulation: 20
 style: cadre
-voix: fr_FR-siwis-medium
-debit: 1
+voix: fr_FR-upmc-medium
+locuteur: 1
+debit: 1.1
 pause-phrases: 0.3
 ---
 

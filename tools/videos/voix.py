@@ -3,11 +3,12 @@
 Piper s'installe à part, hors de l'environnement du projet (voir la section « Voix off » de videos/README.md).
 Jamais la commande « piper » du PATH : sous Fedora, c'est un autre logiciel (réglage des souris, libratbag).
 
-    synthese = Synthese(modele("fr_FR-siwis-medium"))
+    synthese = Synthese(modele("fr_FR-upmc-medium"), 1)
     chemin, duree = synthese("Bonjour.")       # WAV dans build/videos/voix/, refait seulement si le texte change
 
 Réglages : LSP_PIPER (exécutable), LSP_PIPER_VOIX, LSP_PIPER_LOCUTEUR et LSP_PIPER_DEBIT (voix, numéro du
 locuteur et débit quand l'en-tête du scénario n'en donne pas) ; « pause-phrases: » dans l'en-tête.
+Par défaut : voix fr_FR-upmc-medium, locuteur 1 (« pierre »), débit 1,1, 0,3 s entre les phrases.
 """
 import hashlib
 import json
@@ -21,12 +22,18 @@ DEPOT = os.path.dirname(os.path.dirname(ICI))
 CACHE = os.path.join(DEPOT, "build", "videos", "voix")
 PIPER = os.path.expanduser("~/.local/share/piper-venv/bin/piper")
 VOIX_DOSSIER = os.path.expanduser("~/.local/share/piper-voices")
-# siwis: one studio speaker. mls (125 audiobook speakers) babbles on short sentences, whatever the speaker.
-VOIX_DEFAUT = "fr_FR-siwis-medium"
+# upmc speaker 1 ("pierre"): the clearest at listening. mls (125 audiobook speakers) babbles on short sentences.
+VOIX_DEFAUT, LOCUTEUR_DEFAUT, DEBIT_DEFAUT, PAUSE_DEFAUT = "fr_FR-upmc-medium", 1, 1.1, 0.3
 # Credit of the datasets ("dataset" key of the .onnx.json) whose licence requires attribution.
 CREDITS = {"mls": "Multilingual LibriSpeech (MLS, openslr.org/94), licence CC BY 4.0",
            "siwis": "SIWIS French Speech Synthesis Database (datashare.is.ed.ac.uk/handle/10283/2353), "
-                    "licence CC BY 4.0"}
+                    "licence CC BY 4.0",
+           "upmc": "UPMC Jessica / Pierre (github.com/marytts/upmc-jessica-data, github.com/marytts/upmc-pierre-data), "
+                   "licence CC BY-SA 4.0"}
+# Share-alike datasets: the video that contains the voice must be published under the same licence.
+PARTAGE = {"upmc": "Cette vidéo, qui contient cette voix, est sous licence CC BY-SA 4.0 "
+                   "(creativecommons.org/licenses/by-sa/4.0/) : vous pouvez la partager et la modifier en citant "
+                   "Laser Studio Pro et en gardant la même licence."}
 DEBUT_S, FIN_S = 0.4, 0.6          # silence before the voice (after the fade-in), then before the next shot
 
 
@@ -48,8 +55,8 @@ def modele(nom=None):
 
 
 def locuteur(numero=None):
-    """Numéro du locuteur : `numero` (en-tête « locuteur: »), sinon LSP_PIPER_LOCUTEUR, sinon 0."""
-    valeur = numero if numero not in (None, "") else os.environ.get("LSP_PIPER_LOCUTEUR") or 0
+    """Numéro du locuteur : `numero` (en-tête « locuteur: »), sinon LSP_PIPER_LOCUTEUR, sinon LOCUTEUR_DEFAUT."""
+    valeur = numero if numero not in (None, "") else os.environ.get("LSP_PIPER_LOCUTEUR") or LOCUTEUR_DEFAUT
     try:
         return int(valeur)
     except ValueError:
@@ -57,8 +64,9 @@ def locuteur(numero=None):
 
 
 def debit(valeur=None):
-    """Débit de parole : `valeur` (en-tête « debit: »), sinon LSP_PIPER_DEBIT, sinon 1 ; 1,2 parle 20 % plus vite."""
-    valeur = valeur if valeur not in (None, "") else os.environ.get("LSP_PIPER_DEBIT") or 1
+    """Débit de parole : `valeur` (en-tête « debit: »), sinon LSP_PIPER_DEBIT, sinon DEBIT_DEFAUT ; 1,2 parle
+    20 % plus vite."""
+    valeur = valeur if valeur not in (None, "") else os.environ.get("LSP_PIPER_DEBIT") or DEBIT_DEFAUT
     try:
         nombre = float(str(valeur).replace(",", "."))
     except ValueError:
@@ -69,9 +77,10 @@ def debit(valeur=None):
 
 
 def pause_phrases(valeur=None):
-    """Silence between two sentences of a voice line, in seconds (header « pause-phrases: »), 0 by default."""
+    """Silence between two sentences of a voice line, in seconds (header « pause-phrases: »), PAUSE_DEFAUT if empty."""
+    valeur = PAUSE_DEFAUT if valeur in (None, "") else valeur
     try:
-        nombre = float(str(valeur or 0).replace(",", "."))
+        nombre = float(str(valeur).replace(",", "."))
     except ValueError:
         nombre = -1
     if not 0 <= nombre <= 2:
@@ -85,7 +94,8 @@ def a_dire(texte):
 
 
 def credit(chemin_modele, numero=0):
-    """Ligne de crédit de la voix pour la description YouTube."""
+    """Crédit de la voix pour la description YouTube (une ligne de plus pour la licence d'un jeu à partage
+    identique)."""
     nom = os.path.basename(chemin_modele).removesuffix(".onnx")
     try:
         with open(chemin_modele + ".json", encoding="utf-8") as f:
@@ -96,7 +106,8 @@ def credit(chemin_modele, numero=0):
     if config.get("num_speakers", 1) > 1:
         ligne += f", locuteur {numero}"
     jeu = config.get("dataset", "")
-    return ligne + (f" ; données : {CREDITS[jeu]}" if jeu in CREDITS else "")
+    ligne += f" ; données : {CREDITS[jeu]}" if jeu in CREDITS else ""
+    return ligne + (f"\n{PARTAGE[jeu]}" if jeu in PARTAGE else "")
 
 
 def verifier(chemin_modele, piper=None):

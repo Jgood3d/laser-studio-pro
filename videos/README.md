@@ -100,10 +100,10 @@ Entre deux lignes `---`, une clé par ligne (`clé: valeur`) :
 | `musique` | fichier audio mixé sous la vidéo (chemin relatif au scénario), facultatif |
 | `reglages` | réglages de départ à la place de `videos/reglages-neutres.ini` (chemin relatif au scénario) |
 | `style` | `cadre` (par défaut) : capture réduite sur fond sombre, texte de l'étape dessous ; `plein` : capture plein écran, texte dans un bandeau |
-| `voix` | voix de Piper pour la voix off : un nom (`fr_FR-siwis-medium`, cherché dans `~/.local/share/piper-voices/`) ou le chemin d'un `.onnx` ; par défaut `LSP_PIPER_VOIX`, sinon `fr_FR-siwis-medium` |
-| `locuteur` | numéro du locuteur, pour une voix à plusieurs locuteurs (`fr_FR-mls-medium` en a 125) ; par défaut `LSP_PIPER_LOCUTEUR`, sinon 0 |
-| `debit` | débit de la voix off, de 0,5 à 2 : `1.2` parle 20 % plus vite, `0.9` plus lentement ; par défaut `LSP_PIPER_DEBIT`, sinon 1 |
-| `pause-phrases` | silence entre deux phrases d'une même ligne de voix, en secondes (0 à 2) : `0.3` laisse respirer l'écoute ; 0 par défaut |
+| `voix` | voix de Piper pour la voix off : un nom (`fr_FR-upmc-medium`, cherché dans `~/.local/share/piper-voices/`) ou le chemin d'un `.onnx` ; par défaut `LSP_PIPER_VOIX`, sinon `fr_FR-upmc-medium` |
+| `locuteur` | numéro du locuteur, pour une voix à plusieurs locuteurs (`fr_FR-upmc-medium` en a 2 : 0 « jessica », 1 « pierre ») ; par défaut `LSP_PIPER_LOCUTEUR`, sinon 1 |
+| `debit` | débit de la voix off, de 0,5 à 2 : `1.2` parle 20 % plus vite, `0.9` plus lentement ; par défaut `LSP_PIPER_DEBIT`, sinon 1.1 |
+| `pause-phrases` | silence entre deux phrases d'une même ligne de voix, en secondes (0 à 2) : `0.3` (par défaut) laisse respirer l'écoute, `0` enchaîne |
 
 ### Étapes et textes
 
@@ -214,7 +214,8 @@ la voix ou un réglage changent), placé 0,4 s après le début de son étape ou
 longtemps que l'étape, la dernière image de l'étape reste figée le temps qu'il faut (une carte est allongée) :
 une phrase n'est jamais coupée ni recouverte par la suivante. La musique éventuelle baisse pendant que la voix
 parle. Les sous-titres `.srt` reprennent le texte dit, et la description YouTube se termine par le crédit de la
-voix. Sans ligne `voix:`, rien ne change (piste silencieuse ou musique seule).
+voix (et, pour une voix à partage identique comme `fr_FR-upmc-medium`, par la licence CC BY-SA 4.0 de la vidéo,
+voir plus bas). Sans ligne `voix:`, rien ne change (piste silencieuse ou musique seule).
 
 Conseils d'écriture : des phrases courtes, au vouvoiement, qui disent ce qui se passe à l'écran sans répéter le
 texte affiché mot pour mot ; pas de sigle à épeler sans besoin. « G-Code », « GRBL », « SVG » sont lus lettre à
@@ -239,26 +240,34 @@ Puis la voix (le modèle `.onnx` et sa configuration `.onnx.json`), depuis
 
 ```bash
 mkdir -p ~/.local/share/piper-voices && cd ~/.local/share/piper-voices
-curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx
-curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx.json
 ```
 
-`fr_FR-siwis-medium` (voix par défaut, féminine) vient du jeu de données SIWIS (une seule locutrice enregistrée
-en studio), sous licence CC BY 4.0 : l'attribution est obligatoire, d'où la ligne de crédit ajoutée d'office à la
-description YouTube. `fr_FR-mls-medium` (125 locuteurs, clé `locuteur`, Multilingual LibriSpeech, CC BY 4.0) est
-déconseillée : enregistrée à partir de livres audio, elle bredouille sur les phrases courtes (« Bienvenue dans
-Laser Studio Pro. », « Commençons par le premier lancement. »), quel que soit le locuteur. Pour une autre voix, voyez sa fiche
-(`MODEL_CARD`) sur piper-voices.
+`fr_FR-upmc-medium` (voix par défaut) a deux locuteurs, « jessica » (0) et « pierre » (1) ; les vidéos utilisent
+« pierre » (locuteur 1, par défaut), avec un débit de 1,1 et 0,3 s entre les phrases : c'est la voix la mieux
+comprise à l'écoute. Elle vient des corpus UPMC Jessica et Pierre
+([marytts/upmc-pierre-data](https://github.com/marytts/upmc-pierre-data)), sous licence **CC BY-SA 4.0** :
+l'attribution est obligatoire, et le partage dans les mêmes conditions aussi. Une vidéo qui contient cette voix est
+donc elle-même publiée sous **CC BY-SA 4.0** : la description YouTube se termine d'office par le crédit de la voix
+et par une ligne qui l'indique (YouTube ne propose que la licence CC BY : la ligne de la description précise la
+licence exacte).
+
+`fr_FR-siwis-medium` (féminine, une seule locutrice enregistrée en studio, jeu de données SIWIS, CC BY 4.0) reste
+utilisable avec `voix: fr_FR-siwis-medium` et `locuteur: 0` ; certaines phrases y sont moins compréhensibles.
+`fr_FR-mls-medium` (125 locuteurs, Multilingual LibriSpeech, CC BY 4.0) est déconseillée : enregistrée à partir
+de livres audio, elle bredouille sur les phrases courtes (« Bienvenue dans Laser Studio Pro. »), quel que soit le
+locuteur. Pour une autre voix, voyez sa fiche (`MODEL_CARD`) sur piper-voices.
 
 ### Réglages
 
 | Réglage | Rôle | Par défaut |
 |---|---|---|
 | `LSP_PIPER` | exécutable de Piper | `~/.local/share/piper-venv/bin/piper` |
-| `voix:` (en-tête), sinon `LSP_PIPER_VOIX` | voix : nom dans `~/.local/share/piper-voices/` ou chemin d'un `.onnx` | `fr_FR-siwis-medium` |
-| `locuteur:` (en-tête), sinon `LSP_PIPER_LOCUTEUR` | numéro du locuteur | `0` |
-| `debit:` (en-tête), sinon `LSP_PIPER_DEBIT` | débit de parole, de 0,5 à 2 (option `--length-scale` de Piper) | `1` |
-| `pause-phrases:` (en-tête) | silence entre deux phrases, en secondes (option `--sentence-silence` de Piper) | `0` |
+| `voix:` (en-tête), sinon `LSP_PIPER_VOIX` | voix : nom dans `~/.local/share/piper-voices/` ou chemin d'un `.onnx` | `fr_FR-upmc-medium` |
+| `locuteur:` (en-tête), sinon `LSP_PIPER_LOCUTEUR` | numéro du locuteur | `1` |
+| `debit:` (en-tête), sinon `LSP_PIPER_DEBIT` | débit de parole, de 0,5 à 2 (option `--length-scale` de Piper) | `1.1` |
+| `pause-phrases:` (en-tête) | silence entre deux phrases, en secondes (option `--sentence-silence` de Piper) | `0.3` |
 
 Si un scénario a des voix et que Piper ou la voix manquent, `tourner.py` s'arrête **avant** de filmer, avec ce
 qui manque et un renvoi à cette section (`montage.py` aussi, pour un remontage).
