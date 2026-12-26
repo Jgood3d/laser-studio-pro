@@ -17,11 +17,12 @@ try:
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.gcode.raster_objects import encode_image
-    from laser_studio.models.vector_objects import RasterObject, ShapeObject, SvgPathObject, TextObject
+    from laser_studio.models.vector_objects import (GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject,
+                                                    TextObject)
     from laser_studio.ui.fonts import load_bundled_fonts
     from laser_studio.ui.vector_editor import shortcuts
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.vector import path_ops
+    from laser_studio.vector import boolean_ops, path_ops, sketch
     from laser_studio.vector.order import nesting_depths
 except ImportError:
     VectorEditorController = None
@@ -282,6 +283,70 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.nodes.exit()
         self.document.undo()
         self.assertEqual(self.document.objects[0].kind, "text")
+
+    def _same_outline(self, before, after):
+        for a, b in zip(before.boundingRect().getCoords(), after.boundingRect().getCoords()):
+            self.assertAlmostEqual(a, b, places=3)
+
+    def test_convert_every_shape_and_sketch_keeps_rotation_and_mirrors(self):
+        objects = [ShapeObject(kind, 30, 20, layer_id=self.layer, x_mm=150, y_mm=80) for kind in (
+            "Rectangle", "Ellipse", ShapeObject.POLYGON, ShapeObject.STAR)]
+        drawn = sketch.from_geometry([[(0, 0), (40, 0), (40, 10)]], [True], [(20, 30, 5)])
+        objects.append(SketchObject(drawn, layer_id=self.layer, x_mm=100, y_mm=100))
+        for obj in objects:
+            obj.rotation_deg, obj.mirror_h = 30.0, True
+            self.document.add(obj)
+        before = [obj.world_path() for obj in objects]
+        self.canvas.select_objects(objects)
+        converted = self.editor.commands()["to_path"]()
+        by_id = {path.id: path for path in converted}
+        self.assertEqual(len(by_id), len(objects))
+        for obj, outline in zip(objects, before):
+            path = by_id[obj.id]
+            self.assertIsInstance(path, SvgPathObject, obj.kind)
+            self.assertEqual((path.rotation_deg, path.mirror_h, path.layer_id), (30.0, True, self.layer))
+            self._same_outline(outline, path.world_path())
+
+    def test_convert_group_converts_its_objects_and_keeps_the_group(self):
+        ring = ShapeObject("Ellipse", 30, 30, layer_id=self.layer, x_mm=150, y_mm=80)
+        hole = ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=160, y_mm=90)
+        inner = GroupObject([ShapeObject("Rectangle", 5, 5, layer_id=self.layer, x_mm=200, y_mm=80)])
+        group = self.document.add(GroupObject([ring, hole, inner], operation=boolean_ops.DIFFERENCE))
+        group.rotation_deg = 20.0
+        before = group.world_path()
+        self.canvas.select_objects([group])
+        [converted] = self.editor.commands()["to_path"]()
+        self.assertIsInstance(converted, GroupObject)
+        self.assertEqual((converted.id, converted.operation), (group.id, boolean_ops.DIFFERENCE))
+        self.assertTrue(all(isinstance(child, SvgPathObject) for child in converted.children[:2]))
+        self.assertIsInstance(converted.children[2].children[0], SvgPathObject)       # subgroups too
+        after = converted.world_path()
+        self._same_outline(before, after)
+        middle = converted.placement().map(hole.world_path().boundingRect().center())
+        self.assertFalse(after.contains(middle))                                      # the hole stays a hole
+
+    def test_convert_mixed_selection_skips_paths_and_images_in_one_undo_step(self):
+        shape = self.document.add(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=150, y_mm=80))
+        path = self.document.add(path_ops.as_path(ShapeObject("Ellipse", 10, 10, layer_id=self.layer)))
+        gray = np.zeros((4, 4), np.uint8)
+        image = self.document.add(RasterObject(image_b64=encode_image(gray, gray + 255), width_mm=4.0, height_mm=4.0,
+                                               layer_id=self.layer, x_mm=200, y_mm=10))
+        self.canvas.select_objects([self.text, shape, path, image])
+        self.assertFalse(path_ops.can_convert_to_path(path) or path_ops.can_convert_to_path(image))
+        converted = self.editor.commands()["to_path"]()
+        self.assertEqual({obj.id for obj in converted}, {self.text.id, shape.id})
+        self.assertIn(path, self.document.objects)
+        self.assertIn(image, self.document.objects)
+        self.document.undo()
+        self.assertEqual([obj.kind for obj in self.document.objects], ["text", "shape", "svg_path", "raster"])
+        self.canvas.select_objects([path, image])
+        self.assertEqual(self.editor.commands()["to_path"](), [])                     # nothing to convert
+
+    def test_convert_to_path_shortcut(self):
+        ctrl_shift = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier
+        event = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_C, ctrl_shift)
+        self.assertEqual(shortcuts.key_command(event), "to_path")
+        self.assertEqual(shortcuts.command_shortcut("to_path"), "Ctrl+Shift+C")
 
     # -- Fit
 

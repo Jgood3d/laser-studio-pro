@@ -1406,6 +1406,16 @@ TEXTS = {
         "de": "In Pfad umwandeln",
         "es": "Convertir en trazado",
     },
+    "vector.to_path_tip": {
+        "fr": "Convertir en tracé : le texte, la forme ou le croquis devient un tracé dont vous pouvez modifier les "
+              "nœuds, à la même place (dans un groupe, ses objets sont convertis)",
+        "en": "Convert to path: the text, shape or sketch becomes a path whose nodes you can edit, in the same place "
+              "(in a group, its objects are converted)",
+        "de": "In Pfad umwandeln: Der Text, die Form oder die Skizze wird zu einem Pfad, dessen Knoten Sie bearbeiten "
+              "können, an derselben Stelle (in einer Gruppe werden ihre Objekte umgewandelt)",
+        "es": "Convertir en trazado: el texto, la forma o el croquis se convierte en un trazado cuyos nodos puede "
+              "modificar, en el mismo lugar (en un grupo, se convierten sus objetos)",
+    },
     "vector.outline_grow": {
         "fr": "Agrandir le contour",
         "en": "Grow the outline",

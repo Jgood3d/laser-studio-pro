@@ -13,8 +13,7 @@ from PyQt6.QtWidgets import QApplication, QMenu
 
 from laser_studio.i18n import tr
 from laser_studio.models.layers import layer_label
-from laser_studio.models.vector_objects import (GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject,
-                                                TextObject)
+from laser_studio.models.vector_objects import GroupObject, RasterObject, SketchObject, SvgPathObject, TextObject
 from laser_studio.ui.vector_editor.shortcuts import with_shortcut
 from laser_studio.ui.vector_editor.tools.sketch_edit import KEYS
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_cleanup, path_ops, text_follow
@@ -360,8 +359,8 @@ def add_selection_entries(menu, canvas, selected):
                     (tr("vector.stencil_bridges_ellipsis"), "stencil_bridges")]
     if any(path_ops.can_explode(o) for o in objects):
         entries.append((tr("vector.explode_path"), "explode"))
-    if any(isinstance(o, (TextObject, ShapeObject)) for o in objects):
-        entries.append((tr("vector.to_path"), "to_path"))
+    if any(path_ops.can_convert_to_path(o) for o in objects):
+        entries.append((with_shortcut(tr("vector.to_path"), "to_path"), "to_path"))
     kinds = {getattr(o, "shape_type", None) for o in objects}
     if "Ellipse" in kinds:
         entries.append((tr("vector.concentric_ellipsis"), "concentric"))

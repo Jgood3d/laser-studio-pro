@@ -11,7 +11,7 @@ import time
 from PyQt6.QtGui import QPainterPath
 
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import RasterObject, ShapeObject, TextObject
+from laser_studio.models.vector_objects import RasterObject, TextObject
 from laser_studio.vector import boolean_ops, image_outline, path_cleanup, path_ops
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S
 
@@ -250,16 +250,16 @@ class PathActions:
         return obj.world_transform().map(rectangle), shape != CUT_SILHOUETTE
 
     def to_path_selection(self):
-        """"Convertir en tracé" (convert to path): each chosen text or shape becomes a path with editable nodes, at
-        the same place (position, rotation, mirrors, layer, name); the holes of the letters remain holes. One
-        undo step.
+        """"Convertir en tracé" (convert to path, Ctrl+Shift+C): each chosen text, shape or sketch becomes a path
+        with editable nodes, at the same place (position, rotation, mirrors, layer, name); the holes of the letters
+        remain holes. In a group, its objects are converted and the group stays. Paths and images are skipped.
+        One undo step.
 
         Returns:
-            The paths, empty if nothing was converted.
+            The converted objects, empty if nothing was converted.
         """
         self.editor.canvas.nodes.exit()
-        return self._replace([(obj, path_ops.as_path(obj)) for obj in self.editor.selected_objects()
-                              if isinstance(obj, (TextObject, ShapeObject))])
+        return self._replace([(obj, path_ops.converted_to_path(obj)) for obj in self.editor.selected_objects()])
 
     def outline_step(self, step):
         """Ctrl+) (`step` > 0) and Ctrl+(: the outline of each chosen object grows or shrinks by `step` mm. The
