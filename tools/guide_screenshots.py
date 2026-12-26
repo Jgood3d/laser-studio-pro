@@ -37,7 +37,7 @@ def parse_args():
 def main():
     args = parse_args()
     config = tempfile.mkdtemp(prefix="lsp-guide-")
-    # Graveur simulé, 20 fois plus rapide : la connexion et la gravure se font sans machine.
+    # Simulated engraver, 20 times faster: connection and engraving work without a machine.
     os.environ.update(XDG_CONFIG_HOME=config, XDG_DATA_HOME=config, LASER_STUDIO_SIMULATION="20")
     os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.wayland.textinput=false")
     if args.offscreen:
@@ -51,8 +51,8 @@ def main():
     from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
 
     app = QApplication([])
-    # Nos polices avant tout dessin, comme au démarrage (main.py) : sinon le Rubik du système peut donner des
-    # textes vides (porte-clés sans aperçu).
+    # Our fonts before any drawing, as at startup (main.py): otherwise the system Rubik can give
+    # empty texts (keychains without preview).
     from laser_studio.ui.fonts import load_bundled_fonts
     load_bundled_fonts()
     from laser_studio.core.paths import find_resource
@@ -92,7 +92,7 @@ def main():
     def shot(widget, name):
         pump(0.5)
         image = widget.grab().toImage()
-        # Une fenêtre peut être capturée plus haute que son contenu (bande noire en bas) : on la retire.
+        # A window can be captured taller than its content (black band at the bottom): we remove it.
         bottom = image.height()
         while bottom > 1 and all(image.pixelColor(x, bottom - 1).value() == 0
                                  for x in range(0, image.width(), max(1, image.width() // 40))):
@@ -100,8 +100,8 @@ def main():
         image.copy(0, 0, image.width(), bottom).save(os.path.join(args.output, name + ".png"))
         print("  ", name)
 
-    # Questions Oui / Non (confirmation d'envoi, suppression…) : la fenêtre est capturée si un nom est prévu,
-    # puis « Oui ». Les simples messages répondent tout seuls.
+    # Yes / No questions (send confirmation, deletion…): the window is captured if a name is planned,
+    # then "Yes". Plain messages answer by themselves.
     question_names = []
 
     def question(parent, title, text, buttons=QMessageBox.StandardButton.Yes, default=None):
@@ -116,7 +116,7 @@ def main():
     for name in ("information", "warning", "critical"):
         mock.patch.object(QMessageBox, name, return_value=QMessageBox.StandardButton.Yes).start()
 
-    # Fenêtres modales : un « scénario » par type de fenêtre, qui la remplit, la capture et la valide.
+    # Modal windows: one "scenario" per type of window, which fills it, captures it and accepts it.
     scenarios = {}
 
     def exec_dialog(dialog):
@@ -153,7 +153,7 @@ def main():
     shot(settings, "04-configuration-grbl")
     settings.close()
 
-    # Connexion au graveur simulé : le port simulé est choisi d'office, jamais un vrai port.
+    # Connection to the simulated engraver: the simulated port is chosen by default, never a real port.
     window.engraver.refresh_ports()
     combo = panel.connection_panel.ports_combo
     combo.setCurrentIndex(next(i for i in range(combo.count()) if combo.itemText(i).startswith(SIMULATED_PORT)))
@@ -162,7 +162,7 @@ def main():
     window.bottom_panel.show_page("machine")
     window.engraver.home()
     wait(lambda: window.connection.homed and not window.connection.is_busy())
-    window.tabs.show(window.tab_vector_2d)            # le panneau du graveur n'apparaît que sous « Graver »
+    window.tabs.show(window.tab_vector_2d)            # the engraver panel only appears under "Engrave"
     window.bottom_panel.show_page("machine")
     shot(window, "05-graveur-connecte")
 
@@ -185,12 +185,12 @@ def main():
         shot(dialog, "08-bibliotheque")
         item = page.current_item()
         details = LibraryItemDialog(page, item, page._icon(item))
-        details.resize(1100, 720)                  # assez large pour voir la taille du texte
+        details.resize(1100, 720)                  # wide enough to see the text size
         details.show()
         pump(1.0)
         field, _font, size = next(iter(details._text_edits.values()))[:3]
         field.setText(COMPETITION)
-        size.setValue(size.value() * 0.8)          # nom plus long que « Compétition de XXXX » : tient sur la médaille
+        size.setValue(size.value() * 0.8)          # name longer than "Compétition de XXXX": fits on the medal
         pump(1.5)
         shot(details, "09-fiche-du-modele")
         page._import(item, details.variants(), details.texts())
@@ -211,7 +211,7 @@ def main():
     window.tabs.show(window.tab_vector_editor)
     window.vector_generators.open_generators("library")
     pump(1.0)
-    window.tab_vector_editor.material_chosen.emit(PLYWOOD)   # comme la liste « Matériau » de Préparer
+    window.tab_vector_editor.material_chosen.emit(PLYWOOD)   # like the "Material" list of Prepare
     pump(0.5)
     shot(window, "10-medaille-dans-l-editeur")
     generated = []
@@ -221,7 +221,7 @@ def main():
     window.tabs.show(window.tab_vector_2d)
     shot(window, "11-medaille-apercu-2d")
     question_names.append("12-confirmation-avant-gravure")
-    follows = []                             # chaque gravure part dans son onglet, avec la liaison du panneau
+    follows = []                             # each engraving goes into its tab, with the panel's link
     window.follows.opened.connect(follows.append)
     window.engraver.send_job()
     wait(lambda: follows and follows[0].acked > follows[0].total * 0.4, 60)
@@ -230,16 +230,16 @@ def main():
     window.follows.emergency_stop_all()
     wait(lambda: not follow.active, 20)
     pump(1.0)
-    # « Reprendre depuis Graver » : l'onglet se ferme, le graveur revient au panneau, le bloc Lancement guide.
+    # "Resume from Engrave": the tab closes, the engraver goes back to the panel, the Launch block guides.
     window.resume_followed_job(window.main_tabs_view.currentWidget(), follow)
     wait(window.connection.is_connected, 10)
     pump(1.0)
     shot(window, "13b-reprise-dans-graver")
 
     print("Photo")
-    window.engraver.unlock()                 # alarme laissée par l'arrêt d'urgence de la médaille
+    window.engraver.unlock()                 # alarm left by the emergency stop of the medal
     wait(lambda: not window.connection.is_busy(), 10)
-    window.engraver._set_resume_point(None)  # la médaille ne sera pas reprise : parcours normal pour la photo
+    window.engraver._set_resume_point(None)  # the medal will not be resumed: normal course for the photo
     window.vector_editor.delete_all()
     window.vector_editor.importer.import_file(PHOTO)
     pump(2.0)
@@ -262,7 +262,7 @@ def main():
 
     scenarios[GeneratorsDialog] = puzzle_scenario
     window.tabs.show(window.tab_vector_editor)
-    window.vector_canvas.select_objects(window.vector_document.objects[-1:])   # la photo : « Caler sur l'image »
+    window.vector_canvas.select_objects(window.vector_document.objects[-1:])   # the photo: "Align on the image"
     window.vector_generators.open_generators("puzzle")
 
     print("Porte-clés")
@@ -281,7 +281,7 @@ def main():
 
     print(f"Terminé : {args.output}")
     window.connection.shutdown()
-    os._exit(0)          # pas de question « Enregistrer avant de quitter ? »
+    os._exit(0)          # no "Save before quitting?" question
 
 
 if __name__ == "__main__":

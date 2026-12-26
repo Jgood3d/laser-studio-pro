@@ -37,16 +37,16 @@ from urllib.parse import unquote
 
 RACINE = Path(__file__).resolve().parent.parent
 SOURCE = RACINE / "documentation"
-SITE = RACINE / "build" / "documentation"  # site_dir de zensical.toml
+SITE = RACINE / "build" / "documentation"  # site_dir of zensical.toml
 HORS_LIGNE = RACINE / "build" / "documentation-hors-ligne"
-ZIP = RACINE / "build" / "laser-studio-pro-documentation"  # .zip ajouté par shutil.make_archive
+ZIP = RACINE / "build" / "laser-studio-pro-documentation"  # .zip added by shutil.make_archive
 VENV = RACINE / "build" / "docs-venv"
 EXIGENCES = RACINE / "requirements-docs.txt"
 CONFIG = RACINE / "zensical.toml"
-CONFIG_HORS_LIGNE = RACINE / "zensical-hors-ligne.toml"  # temporaire, ignoré par git
-REFERENCE = SOURCE / "code"  # pages générées (ignorées par git), sauf reference.md écrite à la main
-LISTE_REFERENCE = RACINE / "build" / "reference-code-liste.md"  # incluse par code/reference.md
-# Paquets et modules de src/ publiés dans la référence du code.
+CONFIG_HORS_LIGNE = RACINE / "zensical-hors-ligne.toml"  # temporary, ignored by git
+REFERENCE = SOURCE / "code"  # generated pages (ignored by git), except reference.md written by hand
+LISTE_REFERENCE = RACINE / "build" / "reference-code-liste.md"  # included by code/reference.md
+# Packages and modules of src/ published in the code reference.
 PAQUETS_REFERENCE = (
     "laser_common",
     "laser_studio.plugin_api",
@@ -62,24 +62,24 @@ PAQUETS_REFERENCE = (
     "stencil_studio",
 )
 
-# Images du dépôt -> emplacement dans documentation/, là où les pages incluses les cherchent
-# (le guide écrit « images/… » relativement à lui-même). Celles de l'aide vivent déjà dans documentation/aide/images/.
+# Repository images -> location in documentation/, where the included pages look for them
+# (the guide writes "images/…" relative to itself). Those of the help already live in documentation/aide/images/.
 IMAGES = {
     "docs/guide/images": "guide/images",
     "docs/screenshots": "images/screenshots",
     "src/laser_studio/resources/laser_studio_pro_512.png": "images/logo.png",
 }
-# Captures et photos rangées à la racine de docs/ (pas ses sous-dossiers) -> images/ (page d'accueil).
+# Screenshots and photos stored at the root of docs/ (not its subfolders) -> images/ (home page).
 VITRINE = "images"
 
-# Traductions du site : dossier documentation/<langue>/, servi dans <langue>/ du site français.
+# Site translations: documentation/<language>/ folder, served in <language>/ of the French site.
 LANGUES = {
     "en": "Documentation of Laser Studio Pro, free software to drive GRBL laser engravers",
     "de": "Dokumentation von Laser Studio Pro, freie Software zur Steuerung von GRBL-Lasergravierern",
     "es": "Documentación de Laser Studio Pro, software libre para controlar grabadores láser GRBL",
 }
 
-# Titres du menu (nav de zensical.toml) dans chaque traduction, dans l'ordre de LANGUES.
+# Menu titles (nav of zensical.toml) in each translation, in the order of LANGUES.
 TITRES_MENU = {
     "Accueil": ("Home", "Startseite", "Inicio"),
     "Installation": ("Installation", "Installation", "Instalación"),
@@ -143,7 +143,7 @@ TITRES_MENU = {
     "Glossaire": ("Glossary", "Glossar", "Glosario"),
     "Nouveautés": ("What's new", "Neuigkeiten", "Novedades"),
     "Journal des modifications": ("Changelog", "Änderungsprotokoll", "Registro de cambios"),
-    # Pages laissées en français : chaque traduction n'a qu'une courte page qui renvoie au site français.
+    # Pages left in French: each translation only has a short page that points to the French site.
     "Contribuer": ("Contributing", "Mitwirken", "Contribuir"),
     "Référence du code": ("Code reference", "Code-Referenz", "Referencia del código"),
     "Contribuer au projet": ("Contributing to the project", "Zum Projekt beitragen", "Contribuir al proyecto"),
@@ -182,7 +182,7 @@ def preparer_venv() -> Path:
     if not python.exists():
         print(f"Création de l'environnement {VENV.relative_to(RACINE)}…")
         venv.create(VENV, with_pip=True)
-    # pip ne réinstalle rien quand la version épinglée est déjà là.
+    # pip reinstalls nothing when the pinned version is already there.
     subprocess.run([str(python), "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
                     "-r", str(EXIGENCES)], check=True)
     return python
@@ -213,14 +213,14 @@ def copier_ressources_langue(dossier: Path) -> None:
     Chaque traduction est un site à part : ses pages ne voient que son dossier. Copier tout images/
     (près de 20 Mo) dans chaque langue alourdirait le site pour rien.
     """
-    # Toutes copiées par ce script (ignorées par git) : images/, guide/images/, aide/images/…
+    # All copied by this script (ignored by git): images/, guide/images/, aide/images/…
     for sous_dossier in [*dossier.rglob("images"), dossier / "stylesheets"]:
         if sous_dossier.is_dir():
             shutil.rmtree(sous_dossier)
     shutil.copytree(SOURCE / "stylesheets", dossier / "stylesheets")
     citees = {"images/logo.png"}
     for page in dossier.rglob("*.md"):
-        # Chemin relatif à la page (« images/… » dans guide/ désigne guide/images/…), comme en français.
+        # Path relative to the page ("images/…" in guide/ means guide/images/…), as in French.
         for lien in re.findall(r"\]\(([^)\s:]+\.(?:png|jpe?g|gif|svg|webp))\)", page.read_text(encoding="utf-8")):
             citees.add(os.path.normpath(page.parent.relative_to(dossier) / lien))
     for image in citees:
@@ -252,10 +252,10 @@ def modules_reference(paquet: str) -> list[tuple[str, str]]:
 
 def ecrire_reference() -> None:
     """Réécrit les pages de la référence du code (une par module) et la liste qu'inclut code/reference.md."""
-    dossiers = [REFERENCE, *(SOURCE / langue / "code" for langue in LANGUES)]  # chaque traduction est un site à part
+    dossiers = [REFERENCE, *(SOURCE / langue / "code" for langue in LANGUES)]  # each translation is a site of its own
     for dossier in dossiers:
         for page in dossier.glob("*.md"):
-            if page.name != "reference.md":  # un module renommé ou supprimé ne doit pas laisser sa page
+            if page.name != "reference.md":  # a renamed or removed module must not leave its page
                 page.unlink()
     liste = []
     for paquet in PAQUETS_REFERENCE:
@@ -293,7 +293,7 @@ def config_langue(langue: str) -> str:
         (r'(?m)^language = "fr"$', f'language = "{langue}"'),
         (r'(?ms)^exclude_docs = """.*?"""\n', ""),
         (r'(?ms)^nav = \[\n.*?^\]\n', traduire_menu),
-        (r'(?m)^link = "(?!https?:)', 'link = "../'),   # sélecteur de langue, pas les liens externes
+        (r'(?m)^link = "(?!https?:)', 'link = "../'),   # language selector, not the external links
     ]
     for motif, remplacement in remplacements:
         texte, nombre = re.subn(motif, remplacement, texte)
@@ -313,7 +313,7 @@ def config_hors_ligne() -> str:
     texte = re.sub(r'(?m)^site_dir = .*$',
                    f'site_dir = "{HORS_LIGNE.relative_to(RACINE).as_posix()}"\nuse_directory_urls = false', texte)
     texte = re.sub(r'(?m)^\s*"navigation\.instant",\n', "", texte)
-    # Les traductions ne sont pas dans la version hors ligne : pas de sélecteur de langue.
+    # The translations are not in the offline version: no language selector.
     texte = re.sub(r'(?ms)^\[\[project\.extra\.alternate\]\]\n.*?\n\n', "", texte)
     if "use_directory_urls = false" not in texte or '"navigation.instant"' in texte:
         raise RuntimeError("zensical.toml a changé : mettre à jour config_hors_ligne() dans tools/build_docs.py")
@@ -333,7 +333,7 @@ def liens_casses(site: Path) -> list[str]:
     for page in site.rglob("*.html"):
         for cible in re.findall(r'(?:href|src)="([^"]+)"', page.read_text(encoding="utf-8")):
             if re.match(r"^([a-z]+:|/)", cible):
-                continue  # lien externe (https:, mailto:…) ou absolu (page 404, liée à site_url)
+                continue  # external link (https:, mailto:…) or absolute (404 page, linked to site_url)
             chemin, _, ancre = unquote(cible.split("?")[0]).partition("#")
             fichier = (page.parent / chemin).resolve() if chemin else page
             if fichier.is_dir():
@@ -345,14 +345,14 @@ def liens_casses(site: Path) -> list[str]:
 
 def construire(zensical: list[str], site: Path, config: Path, langues: bool = False) -> int:
     """Construction stricte (avec les traductions si `langues`), puis vérification des liens des textes inclus."""
-    # --strict : un lien ou une ancre cassés dans documentation/ arrêtent la construction.
+    # --strict: a broken link or anchor in documentation/ stops the build.
     commande = [*zensical, "build", "--clean", "--strict", "--config-file"]
     retour = subprocess.run([*commande, str(config)], cwd=RACINE).returncode
-    # Après le français, dont --clean viderait les dossiers des traductions.
+    # After French, whose --clean would empty the translation folders.
     for langue in LANGUES if langues else ():
         if retour:
             return retour
-        config_traduction = RACINE / f"zensical-{langue}.toml"  # temporaire, ignoré par git
+        config_traduction = RACINE / f"zensical-{langue}.toml"  # temporary, ignored by git
         config_traduction.write_text(config_langue(langue), encoding="utf-8")
         try:
             retour = subprocess.run([*commande, str(config_traduction)], cwd=RACINE).returncode
@@ -381,10 +381,10 @@ def main() -> int:
     python = preparer_venv()
     copier_images()
     ecrire_reference()
-    # Depuis la racine : zensical.toml s'y trouve, et les inclusions sont relatives à elle.
+    # From the root: zensical.toml is there, and the inclusions are relative to it.
     zensical = [str(python), "-m", "zensical"]
     if args.commande == "serve":
-        # Les pages se rechargent seules ; une image ajoutée au dépôt demande de relancer le script.
+        # The pages reload by themselves; an image added to the repository requires running the script again.
         return subprocess.run([*zensical, "serve", "--dev-addr", args.adresse], cwd=RACINE).returncode
 
     if args.commande == "build":
@@ -393,7 +393,7 @@ def main() -> int:
             print(f"Site construit dans {SITE.relative_to(RACINE)}/ (ouvrir index.html).")
         return retour
 
-    # zip : la configuration est écrite à la racine, car docs_dir y est relatif.
+    # zip: the configuration is written at the root, because docs_dir is relative to it.
     CONFIG_HORS_LIGNE.write_text(config_hors_ligne(), encoding="utf-8")
     try:
         retour = construire(zensical, HORS_LIGNE, CONFIG_HORS_LIGNE)

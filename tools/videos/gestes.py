@@ -25,10 +25,10 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QComboBox, QDia
 import lecteur
 import touches as noms_touches
 
-APRES_CLIC = 1.0             # s laissées à l'écran après un clic (menu qui s'ouvre, page qui change)
-ENTRE_ACTIONS = 300          # ms entre deux actions
-DELAI_ATTENTE = 60           # s au plus pour « attendre … visible »
-# Textes incrustés de « graver jusqu'à la fin », par bouton du bloc Lancement, dans la langue de la vidéo.
+APRES_CLIC = 1.0             # s left on screen after a click (menu opening, page changing)
+ENTRE_ACTIONS = 300          # ms between two actions
+DELAI_ATTENTE = 60           # s at most for "attendre … visible"
+# Burnt-in texts of "graver jusqu'à la fin", per button of the Launch block, in the video's language.
 TEXTES_GRAVURE = {
     "fr": {"connect": "Connecter : le port « SIMULATION » est déjà choisi en bas",
            "home": "Origine : le graveur revient à son point zéro (homing)",
@@ -43,7 +43,7 @@ TEXTES_GRAVURE = {
            "running": "Engraving: the burnt line appears live",
            "done": "Engraving finished!"},
 }
-# Dossier neutre des fichiers ouverts pendant un tournage (le pilote s'y place : boîtes « Ouvrir » comprises).
+# Neutral folder of the files opened during a recording (the pilot moves there: "Open" dialogs included).
 DOSSIER_NEUTRE = os.path.join(tempfile.gettempdir(), "lsp-videos")
 OUI = ("Yes", "Oui", "Ja", "Sí", "&Yes", "&Oui")
 FERMER = ("OK", "Ok", "Fermer", "Close", "Schließen", "Cerrar")
@@ -58,7 +58,7 @@ def texte(w):
     """Texte affiché par un widget (bouton, onglet, champ, fenêtre), ou ""."""
     if isinstance(w, QToolButton) and not w.text() and w.defaultAction() is not None:
         return propre(w.defaultAction().text())
-    if isinstance(w, QComboBox):                     # liste déroulante : la valeur affichée
+    if isinstance(w, QComboBox):                     # drop-down list: the displayed value
         return propre(w.currentText())
     for attr in ("text", "title", "windowTitle"):
         f = getattr(w, attr, None)
@@ -98,10 +98,10 @@ class Gestes:
         self.app, self.fenetre, self.marque = app, fenetre, marque
         self.scenario, self.fichier = scenario, fichier
         self.langue = scenario.meta["langue"]
-        self.ligne = 0                     # ligne du scénario en cours (messages d'erreur)
-        self.position = "bas"              # place du bandeau de texte : « bas » ou « haut »
+        self.ligne = 0                     # line of the scenario in progress (error messages)
+        self.position = "bas"              # place of the text banner: "bas" (bottom) or "haut" (top)
 
-    # -------------------------------------------------------------- recherche
+    # -------------------------------------------------------------- search
     def erreur(self, message):
         return lecteur.ErreurScenario(self.ligne, message, self.fichier)
 
@@ -146,9 +146,9 @@ class Gestes:
         for w in self.visibles(QLabel):
             if texte(w) == voulu:
                 return Cible(w)
-        # Puis tout autre widget par son texte (cadre de groupe, liste déroulante, champ), enfin par le début, jusqu'à
-        # un mot entier, de son infobulle (bouton à icône seule « Homing ($H) » : « Homing »), du texte d'invite
-        # d'un champ (« Un prénom par ligne : … ») ou du texte d'un bouton.
+        # Then any other widget by its text (group frame, drop-down list, field), finally by the start, up to
+        # a whole word, of its tooltip (icon-only button "Homing ($H)": "Homing"), of the placeholder
+        # of a field ("One first name per line: …") or of the text of a button.
         tous = self.visibles()
         for w in tous:
             if texte(w) == voulu:
@@ -156,7 +156,7 @@ class Gestes:
         indices = [(w, propre(indice)) for w in tous
                    for indice in (w.toolTip(), getattr(w, "placeholderText", str)(),
                                   texte(w) if isinstance(w, QAbstractButton) else "")]
-        for w, indice in indices:                  # « X+ » exact avant « X+ Y+ »
+        for w, indice in indices:                  # exact "X+" before "X+ Y+"
             if indice == voulu:
                 return Cible(w)
         for w, indice in indices:
@@ -172,14 +172,14 @@ class Gestes:
             return None
         try:
             colonnes = modele.columnCount()
-        except TypeError:                  # QAbstractListModel (QListWidget) : méthode privée en PyQt6, une colonne
+        except TypeError:                  # QAbstractListModel (QListWidget): private method in PyQt6, one column
             colonnes = 1
         a_voir = [modele.index(r, c) for r in range(modele.rowCount()) for c in range(colonnes)]
         for index in a_voir:
             champ = vue.indexWidget(index)
             champs = [champ] + (champ.findChildren(QWidget) if champ is not None else [])
             if propre(str(index.data() or "")) == voulu or any(w is not None and texte(w) == voulu for w in champs):
-                vue.scrollTo(index)          # liste déroulante rouverte, défilée sur sa valeur actuelle
+                vue.scrollTo(index)          # drop-down list reopened, scrolled to its current value
                 rect = vue.visualRect(index)
                 if rect.isValid() and vue.viewport().rect().intersects(rect):
                     return Cible(vue, global_rect(vue.viewport(), rect))
@@ -189,11 +189,11 @@ class Gestes:
         cible = self.chercher(libelle)
         if cible is None:
             raise self.erreur(f"libellé introuvable à l'écran : « {libelle} »")
-        # Widget hors de vue dans une zone défilante (bouton en bas d'un long panneau) : la zone défile d'abord.
+        # Widget out of sight in a scroll area (button at the bottom of a long panel): the area scrolls first.
         zone = cible.widget.parentWidget()
         while zone is not None and not isinstance(zone, QScrollArea):
             zone = zone.parentWidget()
-        if zone is not None and cible.rect == Cible(cible.widget).rect:     # le widget lui-même, pas une ligne
+        if zone is not None and cible.rect == Cible(cible.widget).rect:     # the widget itself, not a row
             zone.ensureWidgetVisible(cible.widget)
             cible = Cible(cible.widget, action=cible.action)
         return cible
@@ -225,7 +225,7 @@ class Gestes:
             if action.text() and any(s.matches(sequence) == QKeySequence.SequenceMatch.ExactMatch
                                      for s in action.shortcuts()):
                 return sans_raccourci(action.text())
-        # Import ici : l'éditeur vectoriel n'est chargé qu'une fois l'application lancée.
+        # Import here: the vector editor is only loaded once the application is launched.
         from laser_studio.ui.vector_editor import command_catalog
         from laser_studio.ui.vector_editor.shortcuts import key_command
         combinaison = sequence[0]
@@ -235,7 +235,7 @@ class Gestes:
             return sans_raccourci(command_catalog.label(commande))
         return ""
 
-    # -------------------------------------------------------------- pointeur et clavier
+    # -------------------------------------------------------------- pointer and keyboard
     @staticmethod
     def xdo(*args):
         subprocess.run(["xdotool", *map(str, args)], check=False)
@@ -275,7 +275,7 @@ class Gestes:
         while True:
             try:
                 valeur = predicat()
-            except RuntimeError:            # widget détruit pendant l'attente
+            except RuntimeError:            # widget destroyed during the wait
                 valeur = None
             if valeur:
                 return valeur
@@ -285,24 +285,24 @@ class Gestes:
 
     def point_mm(self, x_mm, y_mm):
         """Position à l'écran d'un point du plateau (mm), dans l'éditeur vectoriel."""
-        from laser_studio.ui.vector_editor.canvas import VectorCanvasView   # chargé avec l'application
+        from laser_studio.ui.vector_editor.canvas import VectorCanvasView   # loaded with the application
         vues = [v for v in self.fenetre.findChildren(VectorCanvasView) if v.isVisible()]
         if not vues:
             raise self.erreur("le plateau de l'éditeur vectoriel n'est pas affiché")
         vue = vues[0]
         return vue.viewport().mapToGlobal(vue.mapFromScene(vue.mm_to_scene(x_mm, y_mm)))
 
-    # -------------------------------------------------------------- scénario
+    # -------------------------------------------------------------- scenario
     def jouer(self):
         meta = self.scenario.meta
         self.marque("titre", **lecteur.marque_titre(meta))
         dossier = os.path.dirname(os.path.abspath(self.fichier))
         for etape in self.scenario.etapes:
             self.ligne = etape.ligne
-            if etape.genre != "logiciel":                 # carte : posée au montage, rien à filmer
+            if etape.genre != "logiciel":                 # card: placed at editing, nothing to film
                 self.marque("carte", **lecteur.carte(etape, dossier))
                 continue
-            # « bandeau en haut » vaut pour le texte de son étape : lu avant de l'afficher.
+            # "bandeau en haut" applies to the text of its step: read before showing it.
             for action in etape.actions:
                 if action.verbe == "bandeau":
                     self.position = action.args["position"]
@@ -318,7 +318,7 @@ class Gestes:
                 yield ENTRE_ACTIONS
         yield 1500
 
-    # Une méthode par verbe du lecteur (lecteur.ACTIONS).
+    # One method per verb of the reader (lecteur.ACTIONS).
     def a_cliquer(self, libelle):
         cible = self.trouver(libelle)
         self.montre_raccourci(cible, libelle)
@@ -337,8 +337,8 @@ class Gestes:
             else:
                 cible = yield from self.attend(lambda lib=libelle: self._dans_un_menu(lib), delai=5,
                                                quoi=f"entrée de menu « {libelle} »")
-            # Pas de diagonale, qui survolerait un autre titre de la barre ou une autre entrée (le menu ouvert
-            # changerait) : d'abord vers le bas dans le menu déroulé, vers la droite dans un sous-menu.
+            # No diagonal, which would hover another title of the bar or another entry (the open menu
+            # would change): first downwards in the unfolded menu, rightwards in a submenu.
             if i == 1:
                 yield from self.deplace(QPoint(QCursor.pos().x(), cible.point.y()), 0.4)
             elif i > 1:
@@ -390,7 +390,7 @@ class Gestes:
         yield 500
 
     def a_taper(self, texte):
-        self.marque("touche", touches=[texte], nom="")          # le texte tapé s'affiche dans le badge, en un bloc
+        self.marque("touche", touches=[texte], nom="")          # the typed text is shown in the badge, in one block
         self.xdo("type", "--delay", 180, texte)
         yield 400 + 180 * len(texte)
 
@@ -439,7 +439,7 @@ class Gestes:
 
     def a_zoomer(self, libelle):
         self.marque("zoom", **self.rect_de(libelle))
-        yield 1200                         # le temps du zoom animé (montage.ZOOM_S)
+        yield 1200                         # the duration of the animated zoom (montage.ZOOM_S)
 
     def a_dezoomer(self):
         self.marque("dezoom")
@@ -450,7 +450,7 @@ class Gestes:
         yield 600
 
     def a_bandeau(self, position):
-        yield 1                            # lu au début de l'étape (jouer)
+        yield 1                            # read at the start of the step (jouer)
 
     def a_ouvrir(self, chemin):
         """Dans la boîte « Ouvrir » déjà affichée : le fichier (chemin relatif au scénario) est copié dans un dossier
@@ -483,7 +483,7 @@ class Gestes:
             yield from resultat
         yield 1
 
-    # -------------------------------------------------------------- gravure
+    # -------------------------------------------------------------- engraving
     def boite(self):
         for w in self.app.topLevelWidgets():
             if isinstance(w, QDialog) and w.isVisible():
@@ -505,11 +505,11 @@ class Gestes:
     def a_graver(self):
         """Suit le gros bouton du bloc Lancement (Connecter, Origine, Cadrer, Lancer), la confirmation, le compte à
         rebours et la gravure, jusqu'à la boîte de fin, fermée par OK."""
-        from laser_studio.ui.tabs.preview_2d.launch_box import LaunchBox     # chargé avec l'application
+        from laser_studio.ui.tabs.preview_2d.launch_box import LaunchBox     # loaded with the application
         box = self.fenetre.findChild(LaunchBox)
         if box is None:
             raise self.erreur("bloc Lancement introuvable : l'étape doit être sur l'onglet Graver")
-        deja, en_cours = set(), 0                      # en_cours : instants passés en gravure sans boîte de fin
+        deja, en_cours = set(), 0                      # en_cours: moments spent engraving without an end box
         etat, depuis = None, time.time()
         while True:
             if (box.step, self.boite()) != etat:
@@ -520,18 +520,18 @@ class Gestes:
             d = self.boite()
             if d is not None:
                 ok = self.bouton(d, OUI)
-                if ok is not None:                     # confirmation du lancement
+                if ok is not None:                     # launch confirmation
                     yield 2500
                     yield from self.clique(ok, apres=0.3)
                     continue
-                if type(d).__name__ == "CountdownDialog":   # compte à rebours : il se ferme seul
+                if type(d).__name__ == "CountdownDialog":   # countdown: it closes by itself
                     self.marque("accel", facteur=2)
                     yield from self.deplace(QPoint(1500, 620), 0.6)
                     yield from self.attend(lambda: not d.isVisible(), delai=20, quoi="fin du compte à rebours")
                     self.marque("normal")
                     self.legende("running")
                     continue
-                self.marque("normal")                  # boîte de fin, ou inattendue : montrée, puis fermée
+                self.marque("normal")                  # end box, or unexpected one: shown, then closed
                 print("Boîte :", type(d).__name__, d.windowTitle(), flush=True)
                 self.legende("done")
                 yield 3000
@@ -543,7 +543,7 @@ class Gestes:
                 en_cours = 1
             elif en_cours and step not in ("resume", "busy"):
                 en_cours += 1
-                if en_cours > 40:                      # fin sans boîte : 8 s après la fin du job
+                if en_cours > 40:                      # end without a box: 8 s after the end of the job
                     self.marque("normal")
                     self.legende("done")
                     yield 2500

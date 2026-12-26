@@ -9,7 +9,7 @@ langue de la vidéo, et traduction pour xdotool et pour Qt. Sans Qt, testable sa
 """
 import re
 
-# Nom interne → (nom pour xdotool, nom dans la chaîne « portable » de QKeySequence).
+# Internal name → (name for xdotool, name in the "portable" string of QKeySequence).
 SPECIALES = {
     "Ctrl": ("ctrl", "Ctrl"), "Shift": ("shift", "Shift"), "Alt": ("alt", "Alt"), "Meta": ("super", "Meta"),
     "Enter": ("Return", "Return"), "Esc": ("Escape", "Esc"), "Tab": ("Tab", "Tab"), "Space": ("space", "Space"),
@@ -20,7 +20,7 @@ SPECIALES = {
 }
 MODIFICATEURS = ("Ctrl", "Shift", "Alt", "Meta")
 
-# Ce qu'on peut écrire dans un scénario (minuscules), dans toutes les langues des vidéos → nom interne.
+# What can be written in a scenario (lowercase), in all the video languages → internal name.
 SYNONYMES = {
     "ctrl": "Ctrl", "contrôle": "Ctrl", "control": "Ctrl", "strg": "Ctrl",
     "maj": "Shift", "shift": "Shift", "umschalt": "Shift", "mayús": "Shift", "mayus": "Shift",
@@ -37,7 +37,7 @@ SYNONYMES = {
     "pagedown": "PageDown", "page suiv": "PageDown",
     **{f"f{n}": f"F{n}" for n in range(1, 13)},
 }
-# Noms des touches spéciales à l'écran, par langue (les autres touches s'affichent telles quelles).
+# On-screen names of the special keys, per language (the other keys are shown as is).
 AFFICHAGE = {
     "fr": {"Shift": "Maj", "Enter": "Entrée", "Esc": "Échap", "Space": "Espace", "Backspace": "Retour arrière",
            "Delete": "Suppr", "Insert": "Inser", "Home": "Début", "End": "Fin", "PageUp": "Page préc.",
@@ -50,7 +50,7 @@ AFFICHAGE = {
            "Insert": "Insert", "Home": "Inicio", "End": "Fin", "PageUp": "Re Pág", "PageDown": "Av Pág"},
 }
 FLECHES = {"Up": "↑", "Down": "↓", "Left": "←", "Right": "→"}
-# Caractères seuls que xdotool ne connaît que par leur nom de touche X.
+# Single characters that xdotool only knows by their X key name.
 XDOTOOL_SIGNES = {"+": "plus", "-": "minus", "*": "asterisk", "/": "slash", "=": "equal", ".": "period",
                   ",": "comma", "(": "parenleft", ")": "parenright", "[": "bracketleft", "]": "bracketright"}
 

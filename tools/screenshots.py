@@ -34,8 +34,8 @@ OUTPUT = os.path.join(REPO, "docs", "screenshots")
 SAMPLE_IMAGE = os.path.join(REPO, "docs", "gravure-test-original.jpg")
 SEPARATION_IMAGE = os.path.join(REPO, "docs", "result-color-layer.jpg")
 WINDOW_SIZE = (1600, 980)
-# Pages du menu Paramètres (clés de WindowController.show_settings_window) ; les quatre premières sont les
-# catégories de la fenêtre « Paramètres », la matrice de test a sa propre fenêtre.
+# Pages of the Settings menu (keys of WindowController.show_settings_window); the first four are the
+# categories of the "Settings" window, the test matrix has its own window.
 SETTINGS_PAGES = ("machine_params", "grbl", "macros", "appearance", "test_matrix")
 
 
@@ -67,7 +67,7 @@ def main():
     args = parse_args()
     config = tempfile.mkdtemp(prefix="lsp-screenshots-")
     os.environ.update(XDG_CONFIG_HOME=config, XDG_DATA_HOME=config)
-    # Avertissements de Qt sans conséquence sous Wayland (focus des champs).
+    # Qt warnings of no consequence under Wayland (field focus).
     os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.wayland.textinput=false")
     if args.offscreen:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -85,7 +85,7 @@ def main():
     from laser_studio.ui.app.theme import apply_saved_theme, install_breeze_icon_theme
 
     install_breeze_icon_theme()
-    ui_preferences().set("app_theme", args.theme)     # configuration temporaire : thème et langue de la capture
+    ui_preferences().set("app_theme", args.theme)     # temporary configuration: theme and language of the screenshot
     ui_preferences().set("language", args.language)
     apply_saved_theme(app)
     app.setWindowIcon(QIcon(find_resource("laser_studio_pro_512.png")))
@@ -107,8 +107,8 @@ def main():
         widget.grab().save(os.path.join(args.output, name + ".png"))
         print("  ", name)
 
-    # Les boîtes de message (confirmations, alertes) répondent « Oui »
-    # toutes seules : la capture ne doit jamais attendre un clic.
+    # The message boxes (confirmations, alerts) answer "Yes"
+    # by themselves: the capture must never wait for a click.
     for name in ("information", "warning", "question", "critical"):
         mock.patch.object(
             QMessageBox, name, return_value=QMessageBox.StandardButton.Yes
@@ -116,7 +116,7 @@ def main():
 
     pump(0.5)
     print("Préparation : image d'exemple, G-Code, vectorisation, séparation")
-    # Séparation d'abord : elle envoie sa tonalité au canevas, que l'image d'exemple remplace ensuite.
+    # Separation first: it sends its tone to the canvas, which the sample image then replaces.
     window.separation.load_path(SEPARATION_IMAGE)
     pump(1.5)
     window.vector_document.load(None)
@@ -124,12 +124,12 @@ def main():
     pump(1.5)
     window.tab_png2svg.converter._load_image_path(SAMPLE_IMAGE)
     pump(1.5)
-    # G-Code en dernier : généré avant, il serait signalé « à régénérer » dès que l'image change.
+    # G-Code last: generated earlier, it would be flagged "to regenerate" as soon as the image changes.
     generated = []
     window.job.generated.connect(lambda *_result: generated.append(True))
     window.job.generate()
     end = time.time() + 120
-    while not generated and time.time() < end:          # la génération tourne dans un thread
+    while not generated and time.time() < end:          # the generation runs in a thread
         pump(0.2)
     pump(1.0)
 
@@ -171,7 +171,7 @@ def main():
         dialog.close()
 
     print(f"Terminé : {args.output}")
-    # Sortie directe : pas de question « Enregistrer avant de quitter ? ».
+    # Direct exit: no "Save before quitting?" question.
     os._exit(0)
 
 

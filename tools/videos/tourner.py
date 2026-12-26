@@ -125,7 +125,7 @@ def tourner(args):
         sys.exit(str(erreur))
     verifier_outils()
     if any(e.dit for e in scenario.etapes) and not args.sans_montage and not args.explorer:
-        try:                               # avant de filmer : la voix manquerait seulement au montage
+        try:                               # before filming: the voice would only be missed at editing
             voix.verifier(voix.modele(scenario.meta["voix"]))
             voix.locuteur(scenario.meta["locuteur"])
         except voix.VoixIndisponible as erreur:
@@ -137,7 +137,7 @@ def tourner(args):
     os.makedirs(dossier)
     if lecteur.filme(scenario) or args.explorer:
         filmer(args, chemin, scenario, dossier)
-    else:                                  # des cartes seulement : rien à filmer, la timeline suffit
+    else:                                  # cards only: nothing to film, the timeline is enough
         timeline = [dict(t=0, cle="titre", **lecteur.marque_titre(scenario.meta))]
         timeline += [dict(t=0, cle="carte", **lecteur.carte(e, os.path.dirname(chemin))) for e in scenario.etapes]
         with open(os.path.join(dossier, "timeline.json"), "w", encoding="utf-8") as f:

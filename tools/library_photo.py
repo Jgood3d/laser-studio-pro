@@ -37,7 +37,7 @@ SUPERSAMPLE = 2
 
 
 # ----------------------------------------------------------------------
-# Géométrie : maillages de triangles
+# Geometry: triangle meshes
 # ----------------------------------------------------------------------
 class Mesh:
     """Triangles (n, 3, 3), normale par triangle, couleur de base et indicateur de surface éclairée par les LED."""
@@ -94,7 +94,7 @@ def plate_mesh(name, contours, place, thickness, hole_lit=()):
 
     origin = to3d(0, 0, 0)
     axis_u, axis_v, axis_f = to3d(1, 0, 0) - origin, to3d(0, 1, 0) - origin, to3d(0, 0, 1) - origin
-    axis_f = axis_f / np.linalg.norm(axis_f)   # f va de 0 à 1 dans l'épaisseur : direction seule
+    axis_f = axis_f / np.linalg.norm(axis_f)   # f goes from 0 to 1 through the thickness: direction only
     for index, (outer, holes) in enumerate(nest(contours)):
         rings = [outer] + holes
         flat = np.array([p for ring in rings for p in ring], dtype=np.float64)
@@ -146,7 +146,7 @@ def circle(cx, cy, radius, count=48):
 
 
 # ----------------------------------------------------------------------
-# Modèle : boîte lumineuse LED
+# Model: LED light box
 # ----------------------------------------------------------------------
 def text_contours(values):
     """Contours (u, v) des lettres du texte lumineux, dans le repère du dessus : importés comme la bibliothèque le fait
@@ -229,14 +229,14 @@ def light_interior(meshes, values):
 
 
 # ----------------------------------------------------------------------
-# Rendu : tampon de profondeur
+# Rendering: depth buffer
 # ----------------------------------------------------------------------
 class Camera:
     def __init__(self, yaw, pitch, centre, size, fov_scale):
         self.centre, self.size, self.fov = np.array(centre, dtype=float), size, fov_scale
         cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
-        # Repère de la caméra : droite, haut, avant (de la scène vers l'œil, inversé)
-        self.forward = np.array([sy * cp, cy * cp, -sp])          # direction du regard (de l'œil vers la scène)
+        # Camera frame: right, up, forward (from the scene towards the eye, reversed)
+        self.forward = np.array([sy * cp, cy * cp, -sp])          # view direction (from the eye towards the scene)
         self.right = np.array([cy, -sy, 0.0])
         self.up = np.cross(self.right, self.forward)
         self.right = np.cross(self.forward, self.up)
