@@ -69,6 +69,8 @@ un seul logiciel, sous Windows, macOS et Linux.
 
     Gravure en relief, séparation couleur / verre pour les caissons lumineux, Stencil Studio
     pour les pochoirs, et le [Compagnon](compagnon.md) pour graver à distance.
+    Voir aussi [La gravure en relief](reference/gravure-en-relief.md) et
+    [La séparation couleur / verre](reference/separation-couleur-verre.md).
     [Aide détaillée](aide/index.md)
 
 </div>

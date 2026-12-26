@@ -105,7 +105,8 @@ fait suivre au texte le contour de la forme, par exemple un cercle.
 
 L'onglet **Vectorisation d'image** transforme une image (logo, dessin au
 trait) en dessin vectoriel, en noir et blanc ou en couleur, puis l'envoie
-dans l'éditeur. Voir [Images vectorielles](images-vectorielles.md).
+dans l'éditeur. Voir [Images vectorielles](images-vectorielles.md) et
+[La vectorisation d'image](../reference/vectorisation.md).
 
 ### Comparaison des algorithmes de tramage
 
@@ -120,7 +121,8 @@ verre : la partie sombre est gravée sur le verre, la couleur est imprimée
 sur un film transparent collé au dos. La partie à graver arrive sur le
 canevas de *Préparer* comme une image, avec les réglages du verre (fond
 noir, négatif, miroir), qui se modifient comme ceux de toute image. Une simulation montre le rendu
-rétro-éclairé, et une grille de test aide à régler le gain de point.
+rétro-éclairé, et une grille de test aide à régler le gain de point. Voir aussi
+[La séparation couleur / verre](../reference/separation-couleur-verre.md).
 
 ## Régler la machine
 

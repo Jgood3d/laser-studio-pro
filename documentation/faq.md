@@ -49,6 +49,8 @@ La page [Installation](installation.md) explique comment passer l'avertissement 
 
 Les profils matériaux s'exportent et s'importent en `.json` (étape **Configurer**), et les macros en
 `.yaml` (**Paramètres › Macros**) : pratique pour changer d'ordinateur ou partager ses réglages.
+Voir aussi [Mettre à jour, désinstaller](mettre-a-jour.md#donnees), qui explique aussi comment repartir
+de zéro.
 
 ## Le graveur
 
@@ -130,3 +132,5 @@ tickets du projet sur GitHub.
 En le faisant connaître, en partageant vos gravures dans la communauté, en signalant les problèmes… ou
 en offrant un café aux développeurs par la page [ko-fi](https://ko-fi.com/jb3dlaser) (le bouton à la
 tasse, en haut à droite de la fenêtre, ou **Aide › À propos et soutien…**).
+
+Un mot vous échappe ? Voir le [Glossaire](glossaire.md).
