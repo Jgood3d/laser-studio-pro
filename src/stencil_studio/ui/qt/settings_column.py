@@ -19,7 +19,8 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox,
 from laser_studio.plugin_ui import Alert, ChoiceButtons, Section, with_slider
 
 # Rubriques : (clé, titre (catalogue de la page), groupes de réglages de la page, ouverte au départ). « render »
-# porte les boutons du rendu et du style (posés par la page) ; « solidity » porte aussi « thicken_necks ».
+# porte les boutons du rendu et du style (posés par la page) ; « solidity » porte aussi « thicken_necks » ; « box »
+# garde tous ses réglages, avancés compris (sa rubrique est déjà repliée), et ses boutons d'import posés par la page.
 RUBRICS = (
     ("image", "Image", (), True),
     ("render", "Rendering", (), True),
@@ -30,6 +31,7 @@ RUBRICS = (
     ("subject", "Subject", ("Subject",), False),
     ("hang", "Hanging loop", ("Hanging loop",), False),
     ("text", "Text on the ring", ("Text on the ring",), False),
+    ("box", "Lightbox", ("Lightbox",), False),
     ("advanced", "Advanced settings", ("Contours", "Preview and export"), False),
 )
 # Réglages de la page web absents de la colonne : le rendu et le style sont des boutons ; les résolutions sont
@@ -82,7 +84,7 @@ class SettingsColumn(QWidget):
                 rubric = rubric_of.get(group["g"])
                 if rubric is None or item["k"] in SKIPPED:
                     continue
-                target = "advanced" if item["k"] in advanced else rubric
+                target = "advanced" if item["k"] in advanced and rubric != "box" else rubric
                 self._add(item, target, group["g"])
         for item in QT_ITEMS:
             self._add(item, item["rubric"], None)

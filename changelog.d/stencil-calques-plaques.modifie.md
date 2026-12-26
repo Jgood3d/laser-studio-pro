@@ -1,0 +1,1 @@
+**Stencil Studio : calques des plaques temporaires.** En relief en couches, chaque plaque arrive sur un calque de la couleur choisie à la pipette. Ces calques ne sont pas mémorisés pour la machine : ils disparaissent au démarrage suivant (un projet enregistré les garde).

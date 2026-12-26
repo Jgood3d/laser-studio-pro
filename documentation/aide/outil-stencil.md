@@ -12,8 +12,9 @@ inchangée.
 
 ## Pas à pas
 
-1. Ouvrez une image (bouton de la rubrique **Image**, ou glissez-la dans
-   la page). Le style est choisi d'après l'image : **Portrait** pour une
+1. Ouvrez une image (bouton **Choisir une image…** de la rubrique
+   **Image**, ou glissez-la dans la page). **Image du canevas** reprend
+   l'image déjà posée dans l'éditeur. Le style est choisi d'après l'image : **Portrait** pour une
    photo, **Trait** pour un dessin, **Silhouette** pour un logo. Vous
    pouvez en changer.
 2. Dans l'onglet **Photo**, cadrez l'image (molette, glisser) et, si
@@ -22,8 +23,69 @@ inchangée.
    **Pochoir** : les détails trop petits, qui seraient retirés, sont en
    orange ; les attaches trop fines sont en bleu. Le bouton de l'alerte
    corrige d'un clic (« Les garder avec des ponts », « Les élargir »).
-4. L'onglet **Rendu** montre la plaque en bois, rétroéclairée.
+4. L'onglet **Rendu** montre la plaque en bois, rétroéclairée (choisissez
+   la matière et la couleur de la lumière en haut de l'aperçu). **Assemblé**
+   montre les plaques empilées d'un relief en couches, ou le caisson
+   lumineux monté ; **Caisson** montre ses pièces à découper.
 5. Cliquez sur **Importer**.
+
+## Relief en couches
+
+Le rendu **Reliefs en couches** découpe plusieurs plaques à empiler et à coller : la
+première, au fond, est pleine ; les suivantes sont de plus en plus ajourées.
+Des trous de repérage aident à les aligner : la bordure s'élargit d'elle-même
+pour les porter.
+
+Pour séparer les plaques par couleur (rubrique **Détails**, « Séparer les
+plaques par » : « Couleurs dominantes »), la **Pipette** permet de choisir les
+couleurs en cliquant sur la photo (huit au plus). Cliquez sur la couleur
+d'une plaque pour la changer ; les flèches changent l'ordre des plaques.
+**Échap** arrête la pipette.
+
+À l'import, chaque plaque arrive sur son propre calque (LAYER_1,
+LAYER_2…), chacun de sa couleur : vous pouvez les découper l'une après
+l'autre.
+
+## Ponts manuels et guides
+
+Dans l'onglet **Pochoir**, **Pont manuel** garde attachée une partie que le
+calcul détache : tracez un petit trait en travers de la découpe. Glissez un
+pont pour le déplacer, cliquez dessus pour le retirer. **Effacer les ponts
+manuels** les retire tous.
+
+En **Low poly**, **Guides low poly** place des repères pour les facettes :
+un clic pose un sommet (œil, nez, pointe d'oreille), un glisser pose une
+arête ; un clic sur un guide le retire.
+
+**Ctrl+Z** annule aussi les ponts et les guides.
+
+## Accroche et texte dans l'anneau
+
+La rubrique **Accroche** ajoute un trou ou une languette pour suspendre la
+plaque. **Texte dans l'anneau** écrit un texte en haut et en bas de la
+bordure (formes rondes, ovales et rectangulaires) ; la bordure s'élargit
+pour le porter.
+
+## Caisson lumineux
+
+La rubrique repliée **Caisson lumineux** prépare la boîte qui éclaire la
+plaque par l'arrière : façade, diffuseur, cadres et fond, ou parois à
+créneaux qui suivent la forme.
+
+- **Ajouter les pièces du caisson lumineux à l'import** : les pièces sont
+  posées à droite de la plaque, sur le calque de découpe.
+- **Ajouter le test de souplesse à l'import** : des bandes à découper dans
+  votre vraie matière, pour choisir les parois qui se courbent le mieux.
+- **Enregistrer le gabarit du diffuseur (PDF)…** : le diffuseur en taille
+  réelle, à imprimer à 100 % (sans mise à l'échelle) pour reporter son
+  contour sur la feuille diffusante.
+
+## Mes réglages
+
+Dans la rubrique **Rendu**, **Mes réglages** garde vos réglages sous un nom
+(bouton **⋯**, **Enregistrer sous…**) pour les rappeler plus tard ; **⋯**,
+**Supprimer** efface les réglages choisis. Le cadre et le sujet, propres à
+chaque image, ne sont pas enregistrés.
 
 ## Dans l'éditeur
 

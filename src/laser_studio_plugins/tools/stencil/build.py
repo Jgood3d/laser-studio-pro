@@ -11,12 +11,15 @@ OLD_SETTINGS_KEY = "stencil_qt/settings"
 
 
 def request(ctx, saved):
+    """(réglages gardés, image du canevas) : `ctx.image_picture` seulement s'il y a une image sur le canevas (bouton
+    « Image du canevas » de la page, comme le puzzle)."""
     if saved is None:
         try:
             saved = json.loads(ui_preferences().get(OLD_SETTINGS_KEY) or "null")
         except (TypeError, ValueError):            # illisibles : la page repart de ses valeurs de départ
             saved = None
-    return (saved if isinstance(saved, dict) else None,)
+    picture = ctx.image_picture if ctx is not None and ctx.image_frame() is not None else None
+    return (saved if isinstance(saved, dict) else None, picture)
 
 
 def build(ctx, choice):

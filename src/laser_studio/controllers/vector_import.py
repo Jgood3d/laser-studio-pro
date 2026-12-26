@@ -17,7 +17,7 @@ import numpy as np
 from laser_studio.image.size import open_grayscale_image
 from laser_studio.controllers.image_object_actions import remembered_algorithm
 from laser_studio.controllers.stencil_import import (
-    import_summary, remove_temporary_export, route_objects, route_tree,
+    import_summary, neutral_plate_strokes, remove_temporary_export, route_objects, route_tree, svg_layer_colors,
 )
 from laser_studio.gcode.raster_objects import encode_image
 from laser_studio.i18n import tr
@@ -167,12 +167,19 @@ class VectorImporter:
             objects = dxf_to_objects(dxf_import.read_dxf(path), default_layer.id)
             route = route_objects
         else:
-            # Même lecture que « Importer » ; les groupes de l'export (CUT, ENGRAVE…) sont gardés.
-            objects = import_svg_tree(path, lambda _role: default_layer.id, editor.machine.bed_h)
+            # Même lecture que « Importer » ; les groupes de l'export (CUT, ENGRAVE…) sont gardés. Les plaques
+            # sont lues avec un trait neutre : leur couleur ne sert qu'à leur calque (neutral_plate_strokes).
+            neutral = neutral_plate_strokes(path)
+            try:
+                objects = import_svg_tree(neutral or path, lambda _role: default_layer.id, editor.machine.bed_h)
+            finally:
+                if neutral:
+                    os.remove(neutral)
             route = route_tree
         if not objects:
             raise ValueError(tr("vector.svg_empty"))
-        return objects, route(objects, editor.layers, default_layer.id, focal=editor.machine.focal)
+        colors = {} if route is route_objects else svg_layer_colors(path)
+        return objects, route(objects, editor.layers, default_layer.id, focal=editor.machine.focal, colors=colors)
 
     def import_stencil_export(self, path):
         """Fichier SVG ou DXF exporté par Stencil Studio : objets rangés dans les calques de LSP d'après leur
