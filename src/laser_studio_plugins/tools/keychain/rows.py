@@ -14,7 +14,14 @@ VALUE, COPIES = 0, 1         # colonnes
 
 
 def split_lines(text):
-    """Names of a pasted list or of an old "text" setting: one per line, empty lines removed."""
+    """Names of a pasted list or of an old "text" setting: one per line, empty lines removed.
+
+    Args:
+        text: text of several lines, or None.
+
+    Returns:
+        The list of stripped non empty lines.
+    """
     return [line.strip() for line in (text or "").splitlines() if line.strip()]
 
 
@@ -28,6 +35,13 @@ def _copies(value):
 def rows_from_settings(saved, source):
     """Rows [[value, copies]] of `source` ("text": names, "image": paths) read from the preferences; without a saved
     list, takes the old keys "text" and "image_path".
+
+    Args:
+        saved: saved settings.
+        source: "text" or "image".
+
+    Returns:
+        A list of [value, copies] rows.
     """
     key = "names" if source == "text" else "images"
     stored = saved.get(key)
@@ -51,24 +65,51 @@ class KeychainRows(QAbstractTableModel):
 
     # -- lecture -------------------------------------------------------------------------------------------------
     def rows(self):
-        """Copy of the rows [[value, copies]], for the preferences."""
+        """Copy of the rows [[value, copies]], for the preferences.
+
+        Returns:
+            A list of [value, copies].
+        """
         return [list(row) for row in self._rows]
 
     def entries(self):
-        """[(value, copies)] of the filled rows: what will be made."""
+        """[(value, copies)] of the filled rows: what will be made.
+
+        Returns:
+            The list of (value, copies).
+        """
         return [(value, copies) for value, copies in self._rows if value]
 
     def total(self):
-        """Number of keychains to make, copies included."""
+        """Number of keychains to make, copies included.
+
+        Returns:
+            The number of keychains.
+        """
         return sum(copies for _value, copies in self.entries())
 
     def value(self, row):
-        """Value of the row, "" outside the list."""
+        """Value of the row, "" outside the list.
+
+        Args:
+            row: row number.
+
+        Returns:
+            The name or image path.
+        """
         return self._rows[row][0] if 0 <= row < len(self._rows) else ""
 
     # -- changements ---------------------------------------------------------------------------------------------
     def add(self, values, copies=1):
-        """Add one row per value, at the end; returns the number of the first one."""
+        """Add one row per value, at the end; returns the number of the first one.
+
+        Args:
+            values: names or image paths.
+            copies: copies of each new row.
+
+        Returns:
+            The number of the first added row.
+        """
         first = len(self._rows)
         if values:
             self.beginInsertRows(QModelIndex(), first, first + len(values) - 1)
@@ -77,7 +118,11 @@ class KeychainRows(QAbstractTableModel):
         return first
 
     def remove(self, rows):
-        """Remove the given rows."""
+        """Remove the given rows.
+
+        Args:
+            rows: row numbers, those outside the list are ignored.
+        """
         for row in sorted(set(rows), reverse=True):
             if 0 <= row < len(self._rows):
                 self.beginRemoveRows(QModelIndex(), row, row)
@@ -85,20 +130,47 @@ class KeychainRows(QAbstractTableModel):
                 self.endRemoveRows()
 
     def set_copies(self, row, copies):
-        """Set the number of copies of a row."""
+        """Set the number of copies of a row.
+
+        Args:
+            row: row number.
+            copies: number of copies.
+        """
         self.setData(self.index(row, COPIES), copies)
 
     # -- QAbstractTableModel -------------------------------------------------------------------------------------
     def rowCount(self, parent=None):
-        """Number of rows."""
+        """Number of rows.
+
+        Args:
+            parent: Qt parent index.
+
+        Returns:
+            The number of rows, 0 under a valid parent.
+        """
         return 0 if parent is not None and parent.isValid() else len(self._rows)
 
     def columnCount(self, parent=None):
-        """Two columns: value and copies."""
+        """Two columns: value and copies.
+
+        Args:
+            parent: Qt parent index.
+
+        Returns:
+            2, or 0 under a valid parent.
+        """
         return 0 if parent is not None and parent.isValid() else 2
 
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
-        """Value shown in a cell."""
+        """Value shown in a cell.
+
+        Args:
+            index: cell.
+            role: Qt data role.
+
+        Returns:
+            The value for this role, or None.
+        """
         if not index.isValid():
             return None
         value, copies = self._rows[index.row()]
@@ -116,7 +188,16 @@ class KeychainRows(QAbstractTableModel):
         return None
 
     def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
-        """Store the value typed in a cell."""
+        """Store the value typed in a cell.
+
+        Args:
+            index: cell.
+            value: typed value.
+            role: only `EditRole` is stored.
+
+        Returns:
+            True if the cell changed.
+        """
         if not index.isValid() or role != Qt.ItemDataRole.EditRole:
             return False
         row = self._rows[index.row()]
@@ -128,7 +209,14 @@ class KeychainRows(QAbstractTableModel):
         return True
 
     def flags(self, index):
-        """Copies are editable, and the names; not the image paths."""
+        """Copies are editable, and the names; not the image paths.
+
+        Args:
+            index: cell.
+
+        Returns:
+            The item flags.
+        """
         flags = super().flags(index)
         # Une image se choisit avec « Ajouter », pas en tapant son chemin
         if index.column() == COPIES or self.source == "text":
@@ -136,7 +224,16 @@ class KeychainRows(QAbstractTableModel):
         return flags
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
-        """Column titles."""
+        """Column titles.
+
+        Args:
+            section: column number.
+            orientation: header orientation.
+            role: Qt data role.
+
+        Returns:
+            The column title, or None.
+        """
         if orientation != Qt.Orientation.Horizontal or role != Qt.ItemDataRole.DisplayRole:
             return None
         if section == COPIES:

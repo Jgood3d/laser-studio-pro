@@ -12,14 +12,30 @@ from laser_studio.plugin_api import (
 
 
 def request(ctx, saved):
-    """Arguments of the window: layers, saved settings, job position and sheet size."""
+    """Arguments of the window: layers, saved settings, job position and sheet size.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        saved: settings remembered from the last window, or None.
+
+    Returns:
+        The arguments of the window: (layers, saved, job position or None, default sheet size).
+    """
     # Position du job actuelle : sans elle (None), la fenêtre n'affiche pas le champ. La feuille : celle où la
     # planche sera rangée, montrée telle quelle dans l'aperçu.
     return ctx.layers, saved, ctx.job_offset(), ctx.sheet_default()
 
 
 def for_value(params, value):
-    """The common settings `params` applied to one row of the list: its name, or its file in image mode."""
+    """The common settings `params` applied to one row of the list: its name, or its file in image mode.
+
+    Args:
+        params: common `KeychainParams`.
+        value: name, or image path when `params.image` is set.
+
+    Returns:
+        A copy of `params` for this row.
+    """
     single = copy.copy(params)
     if params.image is not None:
         single.image = dataclasses.replace(params.image, image_path=value)
@@ -61,6 +77,17 @@ def _keychain(params, font):
 def sheet_entries(params, font, rows):
     """Models of the board (sheet.SheetEntry): one keychain per row `rows` [(value, copies)], with the common
     settings. Raises KeychainError if a row is impossible.
+
+    Args:
+        params: common `KeychainParams`.
+        font: (family, bold, italic).
+        rows: list of (value, copies).
+
+    Returns:
+        The list of `SheetEntry`.
+
+    Raises:
+        KeychainError: a row cannot be made.
     """
     from . import sheet as keychain_sheet
 
@@ -70,7 +97,22 @@ def sheet_entries(params, font, rows):
 
 
 def plan_sheet(params, font, rows, sheet_w, sheet_h, gap):
-    """Board of the rows `rows`, arranged on the sheet. Also raises sheet.SheetError (impossible board)."""
+    """Board of the rows `rows`, arranged on the sheet. Also raises sheet.SheetError (impossible board).
+
+    Args:
+        params: common `KeychainParams`.
+        font: (family, bold, italic).
+        rows: list of (value, copies).
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap: space between parts in mm.
+
+    Returns:
+        The `SheetPlan`.
+
+    Raises:
+        SheetError: the board is impossible.
+    """
     from . import sheet as keychain_sheet
     return keychain_sheet.build_sheet(sheet_entries(params, font, rows), sheet_w, sheet_h, gap)
 
@@ -78,6 +120,11 @@ def plan_sheet(params, font, rows, sheet_w, sheet_h, gap):
 def build(ctx, choice):
     """The cut base and the engraving. With a board (`choice.sheet_entries`: one keychain per row of the list,
     copies included), all are arranged together on the sheet.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `params`, `font`, layers, `sheet_entries` (board, or None) and
+            `result` (preview, or None).
     """
     from . import generator as keychain_generator   # à la première utilisation (polices)
 
@@ -99,6 +146,11 @@ def _sheet_place(ctx, entries, choice):
     """Arrange all the models of the board on the sheet (nesting) and place them: cuts, vector engravings and, if
     there are raster images, one image linked to each part. The board of the preview (`choice.plan`), if it is up
     to date, is placed as is, without arranging again.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        entries: list of `SheetEntry` of the board.
+        choice: choice of the window: `plan` (board of the preview or None) and `gap`.
     """
     from . import sheet as keychain_sheet
 
@@ -123,6 +175,14 @@ def _sheet_place(ctx, entries, choice):
 def place(ctx, result, choice):
     """Place the made keychain: raster image, vector objects, final message. False if nothing was placed (image
     refused, placement window cancelled).
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        result: `KeychainResult`: single, batch or board.
+        choice: choice of the window, for its layers.
+
+    Returns:
+        True if the objects are imported.
     """
     raster_for = None
     if getattr(result, "engrave", "") == "raster" and getattr(result, "image_box", None):
@@ -167,6 +227,18 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
 
     `raster_for(res, offset_x, offset_y)`: raster image of a part (RasterObject) or None; it is linked to its
     plate in a group (see plugin_api.group_piece_image).
+
+    Args:
+        result: `KeychainResult`.
+        cut_layer_id: cutting layer.
+        engrave_layer_id: engraving layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+        raster_for: function (part, offset_x, offset_y) giving a `RasterObject` or None; None for no
+            raster image.
+
+    Returns:
+        The list of editor objects.
     """
     objects = []
 

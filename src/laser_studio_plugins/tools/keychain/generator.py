@@ -134,6 +134,13 @@ def migrate_settings(saved: dict | None, default_font: str) -> dict:
     """Saved settings of a previous version, converted only once (`settings_version`): the "Text height" was the
     height of the whole name (accents and descenders included), it is now that of the capitals. It is recomputed
     on the first saved name, which thus keeps exactly the same size.
+
+    Args:
+        saved: saved settings, or None.
+        default_font: font family used if none is saved.
+
+    Returns:
+        A new dictionary, empty without settings.
     """
     out = dict(saved or {})
     if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
@@ -177,6 +184,13 @@ def _offset_polys(polys: list[Polygon], ox: float, oy: float = 0.0) -> list[Poly
 def _plate_mask(text_path: QPainterPath, params: KeychainParams) -> tuple[np.ndarray, float, Point]:
     """Plate (border, bridges, ring) drawn in pixels, Y down. Returns the mask, its resolution (px/mm) and the
     offset (mm, Y up) to add to the contours of `contours_mm` to put them back under the text.
+
+    Args:
+        text_path: `QPainterPath` of the name in mm, Y up.
+        params: `KeychainParams`.
+
+    Returns:
+        The tuple (mask, pixels per mm, (x, y) offset in mm).
     """
     r = text_path.boundingRect()
     ring = params.ring_position != "Aucun"
@@ -282,6 +296,18 @@ def build_keychain(
 
     - A single name → historical behaviour.
     - Several names (one per line) → grid (max 4 per row), 5 mm gap.
+
+    Args:
+        params: `KeychainParams`; with `image` set, the text is ignored.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `KeychainResult`; for several names, its `pieces` hold the keychains.
+
+    Raises:
+        KeychainError: empty text, or invalid parameters or image.
     """
     if getattr(params, "image", None) is not None:
         from .image import build_image_keychain
