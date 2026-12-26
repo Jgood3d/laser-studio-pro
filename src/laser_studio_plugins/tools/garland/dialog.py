@@ -66,6 +66,12 @@ def _mm_path(contours):
 def shapes_of(result):
     """What the preview draws of the result, computed in the preview thread: letters, feet and bases, engraving,
     added bridges (paths in mm).
+
+    Args:
+        result: `GarlandResult`.
+
+    Returns:
+        A dictionary of `QPainterPath` in mm with the keys letters, supports, engrave and bridges.
     """
     return {"letters": _mm_path([c for p in result.pieces if p.kind in ("letter", "word") for c in p.cut]),
             "supports": _mm_path([c for p in result.pieces if p.kind not in ("letter", "word") for c in p.cut]),
@@ -74,7 +80,17 @@ def shapes_of(result):
 
 
 def raster_texture(params, result, ppm):
-    """(QImage, width mm, height mm) of the raster image composed on the letters, or None (computed in a thread)."""
+    """(QImage, width mm, height mm) of the raster image composed on the letters, or None (computed in a thread).
+
+    Args:
+        params: `GarlandParams`.
+        result: `GarlandResult`.
+        ppm: pixels per mm.
+
+    Returns:
+        The tuple (`QImage`, width in mm, height in mm), or None without raster image or if it cannot be
+        composed.
+    """
     if not params.decor_raster:
         return None
     from . import raster as garland_raster
@@ -94,7 +110,15 @@ def raster_texture(params, result, ppm):
 
 
 def fits_bed(result, bed):
-    """True if the whole fits on the bed (width, height), as it will be placed."""
+    """True if the whole fits on the bed (width, height), as it will be placed.
+
+    Args:
+        result: `GarlandResult`.
+        bed: (width, height) of the bed in mm.
+
+    Returns:
+        True if it fits.
+    """
     return result.width <= bed[0] + 1e-6 and result.height <= bed[1] + 1e-6
 
 
@@ -119,24 +143,43 @@ class GarlandPreview(ZoomablePreview):
         self.setMinimumSize(300, 260)
 
     def set_result(self, result, shapes, texture=None, bed=None):
-        """Show a computed result."""
+        """Show a computed result.
+
+        Args:
+            result: `GarlandResult`.
+            shapes: dictionary from `shapes_of`.
+            texture: result of `raster_texture`, or None.
+            bed: (width, height) of the bed in mm, or None.
+        """
         self.result, self.shapes, self.texture, self.bed, self.message = result, shapes, texture, bed, ""
         self.update()
 
     def set_message(self, message):
-        """Show a message instead of the parts."""
+        """Show a message instead of the parts.
+
+        Args:
+            message: text to show.
+        """
         self.result, self.shapes, self.texture, self.bed, self.message = None, None, None, None, message
         self.update()
 
     def bed_rect(self):
-        """Box of the bed (mm), centred on the whole; no taller than necessary for a long garland."""
+        """Box of the bed (mm), centred on the whole; no taller than necessary for a long garland.
+
+        Returns:
+            The `QRectF` in mm.
+        """
         w, h = self.result.width, self.result.height
         bw, bh = self.bed
         rh = min(bh, h + 10.0)
         return QRectF((w - bw) / 2.0, (h - rh) / 2.0, bw, rh)
 
     def paintEvent(self, _event):
-        """Draw the parts, the string and the bed."""
+        """Draw the parts, the string and the bed.
+
+        Args:
+            _event: paint event, unused.
+        """
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
@@ -402,7 +445,11 @@ class GarlandGeneratorDialog(QDialog):
         self._worker.run_now()                 # la page s'ouvre sans attendre le calcul
 
     def showEvent(self, event):
-        """Fit the width of the settings column at the first display."""
+        """Fit the width of the settings column at the first display.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if not self._fitted:
             # Largeur de la colonne à la première apparition (le thème a posé ses marges), rubriques dépliées : en
@@ -521,7 +568,11 @@ class GarlandGeneratorDialog(QDialog):
         self._worker.schedule()
 
     def preview_busy(self):
-        """True while a computation of the preview is waiting or running (tests)."""
+        """True while a computation of the preview is waiting or running (tests).
+
+        Returns:
+            True if the preview thread is busy.
+        """
         return self._worker.busy()
 
     def _update_visibility(self, *_args):
@@ -597,26 +648,46 @@ class GarlandGeneratorDialog(QDialog):
     # -- valeurs lues par le contrôleur ----------------------------------------------------------------------
 
     def cut_layer_id(self):
-        """Identifier of the chosen cutting layer."""
+        """Identifier of the chosen cutting layer.
+
+        Returns:
+            The identifier of the layer chosen in the list.
+        """
         return self.combo_cut_layer.currentData()
 
     def engrave_layer_id(self):
-        """Identifier of the chosen engraving layer."""
+        """Identifier of the chosen engraving layer.
+
+        Returns:
+            The identifier of the layer chosen in the list.
+        """
         return self.combo_engrave_layer.currentData()
 
     def font_options(self):
-        """(family, bold, italic) of the text."""
+        """(family, bold, italic) of the text.
+
+        Returns:
+            The tuple (family, bold, italic).
+        """
         return self.font_row.value()
 
     def hole_style(self):
-        """Chosen hole; without a hole, the last chosen one (kept in the settings)."""
+        """Chosen hole; without a hole, the last chosen one (kept in the settings).
+
+        Returns:
+            "ears" or "inside".
+        """
         hook = self.combo_hook.currentData()
         if hook in gl.HOLE_STYLES:
             self._hole_style = hook
         return self._hole_style
 
     def params(self) -> gl.GarlandParams:
-        """Parameters of the garland read from the fields."""
+        """Parameters of the garland read from the fields.
+
+        Returns:
+            A `GarlandParams`.
+        """
         values = {key: self._get(widget) for key, widget in self._fields.items() if key in PARAM_FIELDS}
         values.update(
             holes=0 if self.combo_hook.currentData() == "none" else self.combo_holes.currentData(),
@@ -625,7 +696,11 @@ class GarlandGeneratorDialog(QDialog):
         return gl.GarlandParams(**values)
 
     def settings(self):
-        """The settings remembered for the next opening."""
+        """The settings remembered for the next opening.
+
+        Returns:
+            A dictionary of settings, with font, material, dithering and unfolded sections.
+        """
         p = self.params()
         saved = {field: getattr(p, field) for field in DEFAULT_SETTINGS if hasattr(p, field)}
         saved.update({**self.font_row.settings(),          # « italic » gardé grisé : revient avec une police qui l'a
@@ -695,6 +770,10 @@ class GarlandGeneratorDialog(QDialog):
     def _show_alerts(self, result, fits):
         """Alert of the Text heading (size, missing characters, thin letters) and of the Hanging heading (letters
         without hole), each with its one click fix when it is simple.
+
+        Args:
+            result: `GarlandResult`.
+            fits: False if it is larger than the bed.
         """
         lines, fix = [], None
         if not fits:

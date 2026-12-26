@@ -5,7 +5,15 @@ from laser_studio.plugin_api import (
 
 
 def request(ctx, saved):
-    """Arguments of the window: layers, saved settings and bed size."""
+    """Arguments of the window: layers, saved settings and bed size.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        saved: settings remembered from the last window, or None.
+
+    Returns:
+        The arguments of the window: (layers, saved, (bed width, bed height) in mm).
+    """
     # Le plateau : la page dit si l'ensemble y tient.
     return ctx.layers, saved, (ctx.bed_w, ctx.bed_h)
 
@@ -13,6 +21,10 @@ def request(ctx, saved):
 def build(ctx, choice):
     """One part per letter (or word), with its feet or its base. The warnings (already said in the page) follow the
     notification; larger than the sheet, the whole is selected and nesting is offered.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `params`, `font` (family, bold, italic) and layers.
     """
     from . import generator as garland_generator   # à la première utilisation (polices, Qt)
 
@@ -53,6 +65,15 @@ def rasters_by_piece(ctx, result, params):
     """Image of the garland as raster: compose an image in the format of the whole (outside the letters: white) then
     cut it per part: {index of the part: image} (raster.piece_rasters). Each image is linked to its part
     (RasterObject), so it follows its moves, rotations and nestings. None: impossible.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        result: `GarlandResult`.
+        params: `GarlandParams` with the image settings.
+
+    Returns:
+        A dictionary {index of the part: image data} (see `raster.piece_rasters`), or None if the image
+        cannot be composed.
     """
     from . import raster as garland_raster
 
@@ -82,6 +103,18 @@ def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
     `rasters`: {index of the part: (gray, mask, x, y, width, height)} (raster.piece_rasters): the raster image of
     a part is linked to its cut in a group, so it moves, rotates and nests with it. `algo`: dithering specific to
     each RasterObject ("" = the last chosen).
+
+    Args:
+        result: `GarlandResult`.
+        cut_layer_id: cutting layer.
+        engrave_layer_id: engraving layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+        rasters: raster images by part index, or None.
+        algo: dithering of each `RasterObject`, "" for the last chosen one.
+
+    Returns:
+        The list of editor objects, engravings first.
     """
     from laser_studio.plugin_api import vector_objects   # Qt : chargé à la première pièce
 
