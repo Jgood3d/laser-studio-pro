@@ -14,6 +14,8 @@ class MacrosPage(QWidget):
     validée. L'éditeur n'est construit qu'au premier affichage de la page (et refait après chaque
     enregistrement ou annulation)."""
 
+    HELP_PAGE = "aide/macros/"
+
     def __init__(self, make_editor, save, parent=None):
         super().__init__(parent)
         self._make_editor = make_editor

@@ -1,5 +1,7 @@
 """Fenêtre de réglage de la duplication en série : nombre d'exemplaires, un texte (prénom) par exemplaire,
 disposition en grille ou par imbrication automatique."""
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QLabel,
     QPlainTextEdit, QScrollArea, QSpinBox, QVBoxLayout, QWidget,
@@ -10,6 +12,7 @@ from laser_studio.vector import nesting
 from laser_studio.vector import serial_duplicate as sd
 from laser_studio.ui.widgets.csv_import import add_csv_button
 from laser_studio.ui.widgets.spin_boxes import int_spin, mm_spin
+from laser_studio.ui.help import open_documentation
 
 
 
@@ -21,6 +24,8 @@ def _preview(text, limit=24):
 class SerialDuplicateDialog(QDialog):
     """Lit : `params()` (paramètres pour serial_apply.plan_serial_duplicate) et `settings()` (à mémoriser)."""
 
+    HELP_PAGE = "aide/serie-et-csv/"
+
     def __init__(self, parent, texts, n_objects, set_w, set_h, bed_w_mm, bed_h_mm, initial=None):
         """texts : [(texte, indice de l'objet dans la sélection)] pour chaque texte de la sélection ;
         set_w / set_h : taille d'un exemplaire (mm)."""
@@ -31,6 +36,7 @@ class SerialDuplicateDialog(QDialog):
         self._cols_user = bool(init.get("cols_user", False))
         self._has_text = bool(texts)
         self.setWindowTitle(tr("serial.title"))
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=lambda: open_documentation(self.HELP_PAGE, self))
         self.setMinimumWidth(480)
         outer = QVBoxLayout(self)
         scroll = QScrollArea()

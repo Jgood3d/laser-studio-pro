@@ -1,5 +1,7 @@
 """Fenêtre du gabarit de placement : dimensions de l'objet, jeu, nombre de poches, espacements, position de la
 plaque et calque de découpe. Les calculs sont dans vector/jig.py, la création des objets dans vector/importers.py."""
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
@@ -9,6 +11,7 @@ from laser_studio.i18n.errors import generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.vector import jig as jg
 from laser_studio.ui.widgets.spin_boxes import int_spin, mm_spin
+from laser_studio.ui.help import open_documentation
 
 
 def error_message(error):
@@ -21,6 +24,8 @@ def error_message(error):
 class JigDialog(QDialog):
     """Lit : `jig_params()`, `position_mode()`, `position_xy()`, `with_base()`, `cut_layer_id()`, `settings()`."""
 
+    HELP_PAGE = "aide/gabarit/"
+
     def __init__(self, parent, layers, obj_w, obj_h, has_selection, bed_w_mm, bed_h_mm, initial=None):
         """obj_w / obj_h : dimensions de la sélection (mm), utilisées si has_selection ; sinon valeurs mémorisées."""
         super().__init__(parent)
@@ -28,6 +33,7 @@ class JigDialog(QDialog):
         self._layers = list(layers)
         self._has_selection = bool(has_selection)
         self.setWindowTitle(tr("jig.title"))
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=lambda: open_documentation(self.HELP_PAGE, self))
         self.setMinimumWidth(460)
         outer = QVBoxLayout(self)
         scroll = QScrollArea()

@@ -27,7 +27,7 @@ import yaml
 from laser_common.grbl.streaming import gcode_lines
 
 FILE_NAME = "macros.yaml"
-FILE_HEADER = "# Macros de Laser Studio Pro : voir l'aide (F1), « Les macros ».\n"
+FILE_HEADER = "# Macros de Laser Studio Pro : voir l'aide, https://jgood3d.github.io/laser-studio-pro/aide/macros/\n"
 
 _WORD_RE = re.compile(r"([A-Z])\s*([-+]?\d*\.?\d+)")
 

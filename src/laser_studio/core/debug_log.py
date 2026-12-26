@@ -82,17 +82,19 @@ def startup_report():
     from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, QLocale
     from laser_studio.core.version import APP_VERSION
     from laser_studio.core.paths import get_app_dir
+    from laser_studio.i18n import tr
     flags = [name for name in ("LASER_STUDIO_DEBUG", "LASER_STUDIO_SIMULATION", "NOWARNING")
              if os.environ.get(name, "") not in ("", "0")]
     return [
         f"Laser Studio Pro {APP_VERSION}",
-        f"Système : {platform.platform()} ({platform.machine()})",
+        tr("diagnostic.system").format(value=f"{platform.platform()} ({platform.machine()})"),
         f"Python {platform.python_version()}, Qt {QT_VERSION_STR}, PyQt {PYQT_VERSION_STR}",
-        f"Paquet : {'exécutable autonome' if getattr(sys, 'frozen', False) else 'sources ou paquet Python'}",
-        f"Programme : {get_app_dir()}",
-        f"Données : {get_autosave_dir()}",
-        f"Langue du système : {QLocale.system().name()}",
-        f"Options : {', '.join(flags) or 'aucune'}",
+        tr("diagnostic.package").format(
+            value=tr("diagnostic.package_frozen" if getattr(sys, "frozen", False) else "diagnostic.package_sources")),
+        tr("diagnostic.program").format(value=get_app_dir()),
+        tr("diagnostic.data").format(value=get_autosave_dir()),
+        tr("diagnostic.system_language").format(value=QLocale.system().name()),
+        tr("diagnostic.options").format(value=", ".join(flags) or tr("diagnostic.no_option")),
     ]
 
 

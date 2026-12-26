@@ -1202,6 +1202,42 @@ TEXTS = {
         "de": "Schließen",
         "es": "Cerrar",
     },
+    "diagnostic.system": {
+        "fr": "Système : {value}", "en": "System: {value}",
+        "de": "System: {value}", "es": "Sistema: {value}",
+    },
+    "diagnostic.package": {
+        "fr": "Paquet : {value}", "en": "Package: {value}",
+        "de": "Paket: {value}", "es": "Paquete: {value}",
+    },
+    "diagnostic.package_frozen": {
+        "fr": "exécutable autonome", "en": "standalone executable",
+        "de": "eigenständige Programmdatei", "es": "ejecutable autónomo",
+    },
+    "diagnostic.package_sources": {
+        "fr": "sources ou paquet Python", "en": "sources or Python package",
+        "de": "Quellcode oder Python-Paket", "es": "código fuente o paquete Python",
+    },
+    "diagnostic.program": {
+        "fr": "Programme : {value}", "en": "Program: {value}",
+        "de": "Programm: {value}", "es": "Programa: {value}",
+    },
+    "diagnostic.data": {
+        "fr": "Données : {value}", "en": "Data: {value}",
+        "de": "Daten: {value}", "es": "Datos: {value}",
+    },
+    "diagnostic.system_language": {
+        "fr": "Langue du système : {value}", "en": "System language: {value}",
+        "de": "Systemsprache: {value}", "es": "Idioma del sistema: {value}",
+    },
+    "diagnostic.options": {
+        "fr": "Options : {value}", "en": "Options: {value}",
+        "de": "Optionen: {value}", "es": "Opciones: {value}",
+    },
+    "diagnostic.no_option": {
+        "fr": "aucune", "en": "none",
+        "de": "keine", "es": "ninguna",
+    },
     "first_steps.title": {
         "fr": "Premiers pas",
         "en": "First steps",

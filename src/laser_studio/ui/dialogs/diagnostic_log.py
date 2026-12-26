@@ -1,16 +1,21 @@
 """Fenêtre « Journal de diagnostic » (menu Aide) : l'installation (version, système, dossiers) puis les
 derniers messages du lancement et de la connexion au graveur, en texte à copier pour le support. C'est une
 vue : elle reçoit `load_text`, une fonction qui renvoie le texte du journal (core.debug_log.journal_text)."""
-from PyQt6.QtGui import QFontDatabase, QTextCursor
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QFontDatabase, QKeySequence, QShortcut, QTextCursor
 from PyQt6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
 
 from laser_studio.i18n import tr
+from laser_studio.ui.help import open_documentation
 
 
 class DiagnosticLogDialog(QDialog):
+    HELP_PAGE = "aide/journal-de-diagnostic/"
+
     def __init__(self, load_text, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("diagnostic.title"))
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=lambda: open_documentation(self.HELP_PAGE, self))
         self.resize(900, 560)
         self.load_text = load_text
         intro = QLabel(tr("diagnostic.intro"))

@@ -4,7 +4,12 @@ gauche, la page choisie à droite, chacune dans sa zone défilante.
     categories = SettingsCategories([("machine_params", "Paramètres du graveur", page), ("grbl", "GRBL", page2)])
     categories.show_page("grbl")
 """
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import QHBoxLayout, QListWidget, QScrollArea, QStackedWidget, QWidget
+
+from laser_studio.core.constants import HELP_HOME
+from laser_studio.ui.help import open_documentation
 
 LIST_WIDTH = 200
 # Taille minimale de la fenêtre « Paramètres » : l'éditeur des macros (liste et détail côte à côte) y tient,
@@ -21,6 +26,7 @@ class SettingsCategories(QWidget):
     def __init__(self, pages, parent=None):
         super().__init__(parent)
         self.keys = [key for key, _title, _page in pages]
+        self._pages = [page for _key, _title, page in pages]
         self.list = QListWidget()
         self.list.setFixedWidth(LIST_WIDTH)
         self.list.setStyleSheet("QListWidget::item { padding: 6px 10px; }")
@@ -41,6 +47,11 @@ class SettingsCategories(QWidget):
         layout.addWidget(self.stack, 1)
         self.list.setCurrentRow(0)
         self.setMinimumSize(MIN_WIDTH, MIN_HEIGHT)
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=self._show_help)
+
+    def _show_help(self):
+        # La page d'aide de la catégorie choisie, sinon l'accueil de l'aide.
+        open_documentation(getattr(self._pages[self.list.currentRow()], "HELP_PAGE", HELP_HOME), self)
 
     def show_page(self, key):
         """Affiche la page `key` (et la sélectionne dans la liste)."""
