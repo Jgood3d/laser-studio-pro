@@ -129,7 +129,7 @@ def macro_from_dict(entry, index=1):
         raw = "\n".join(str(line) for line in raw)
     if not isinstance(raw, str):
         raise MacroError("missing_field", index=index, field="gcode")
-    # Commentaires de fin de ligne « ; … » retirés : GRBL n'en a pas besoin.
+    # End-of-line comments "; …" removed: GRBL does not need them.
     lines = tuple(line.split(";", 1)[0].strip() for line in gcode_lines(raw))
     if not lines:
         raise MacroError("empty_gcode", index=index, name=name)

@@ -16,7 +16,7 @@ import threading
 
 log = logging.getLogger("laser_common.power")
 
-LINUX_START_CHECK = 2.0      # secondes : systemd-inhibit refusé (polkit) s'arrête aussitôt
+LINUX_START_CHECK = 2.0      # seconds: a systemd-inhibit refusal (polkit) stops right away
 
 
 class NullInhibitor:
@@ -53,7 +53,7 @@ class _ProcessInhibitor:
             self._proc.terminate()
             try:
                 self._proc.wait(timeout=2)
-            except Exception:  # timeout ou processus déjà mort : forcer kill
+            except Exception:  # timeout or process already dead: force kill
                 self._proc.kill()
 
 
@@ -81,14 +81,14 @@ class LinuxSystemdInhibitor(_ProcessInhibitor):
         threading.Thread(target=self._check_start, name="veille", daemon=True).start()
 
     def _check_start(self):
-        # Ce fil seul lit et ferme stderr : « tail » le garde ouvert jusqu'à la fin du processus, une lecture
-        # ne finit donc que si systemd-inhibit a refusé (code positif, tail jamais lancé).
+        # This thread alone reads and closes stderr: "tail" keeps it open until the end of the process, so a read
+        # only ends if systemd-inhibit refused (positive code, tail never started).
         with self._proc.stderr:
             try:
                 self._proc.wait(timeout=LINUX_START_CHECK)
             except subprocess.TimeoutExpired:
-                return                                 # toujours là : le blocage tient
-            if self._proc.returncode > 0:              # négatif : arrêté par release() (signal)
+                return                                 # still there: the block holds
+            if self._proc.returncode > 0:              # negative: stopped by release() (signal)
                 self.refused = self._proc.stderr.read().decode("utf-8", "replace").strip()
                 log.warning("Mise en veille non bloquée (systemd-inhibit, code %s) : %s", self._proc.returncode,
                             self.refused)
@@ -113,6 +113,6 @@ def inhibit_sleep(reason="Gravure en cours", keep_display=False, who="Laser Stud
             return MacInhibitor(keep_display)
         if sys.platform.startswith("linux"):
             return LinuxSystemdInhibitor(reason, who, keep_display)
-    except Exception as e:  # API système indisponible ou refus : la gravure continue sans blocage
+    except Exception as e:  # system API unavailable or refusal: the engraving continues without blocking sleep
         log.warning("Mise en veille non bloquée : %s", e)
     return NullInhibitor()

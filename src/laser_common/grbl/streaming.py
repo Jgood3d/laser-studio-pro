@@ -18,19 +18,19 @@ import math
 import re
 from collections import deque
 
-# Taille du tampon de réception de GRBL (octets).
+# Size of GRBL's receive buffer (bytes).
 RX_BUFFER_SIZE = 127
 
-# Début d'une ligne que GRBL sait lire : un mot G-Code (lettre suivie d'une valeur), une commande « $ »,
-# un commentaire « ( », « % » ou une commande temps réel.
+# Start of a line GRBL can read: a G-Code word (letter followed by a value), a "$" command,
+# a "(" comment, "%" or a real-time command.
 _GRBL_LINE_RE = re.compile(r'^(?:[A-Z]\s*[-+.\d]|\$|\(|%|[?!~])', re.IGNORECASE)
 
-# Réponses de GRBL (classify).
-EMPTY = "empty"      # ligne vide
-OK = "ok"            # ligne acceptée
-ERROR = "error"      # « error:N », « ALARM:N » (ou « ERROR: » de certains clones) : ligne refusée, machine à arrêter
-STATUS = "status"    # rapport d'état « <Idle|MPos:…> », réponse à « ? »
-OTHER = "other"      # message d'information (« [MSG:…] », bannière…)
+# GRBL replies (classify).
+EMPTY = "empty"      # empty line
+OK = "ok"            # line accepted
+ERROR = "error"      # "error:N", "ALARM:N" (or "ERROR:" from some clones): line rejected, machine to be stopped
+STATUS = "status"    # status report "<Idle|MPos:…>", reply to "?"
+OTHER = "other"      # information message ("[MSG:…]", banner…)
 
 
 def gcode_lines(gcode_text):
@@ -105,9 +105,9 @@ class CharacterCountingStream:
     def __init__(self, lines, buffer_size=RX_BUFFER_SIZE):
         self.lines = list(lines)
         self.buffer_size = buffer_size
-        self.next_index = 0               # prochaine ligne à envoyer
-        self.acked = 0                    # « ok » reçus
-        self._pending = deque()           # (ligne, octets) envoyées, pas encore acquittées
+        self.next_index = 0               # next line to send
+        self.acked = 0                    # "ok" received
+        self._pending = deque()           # (line, bytes) sent, not yet acknowledged
         self._occupancy = 0
 
     @property
@@ -177,14 +177,14 @@ class CharacterCountingStream:
         return True
 
 
-# Blocs que GRBL garde dans son planificateur après les avoir acquittés (15 sur un ATmega328p, l'Arduino des
-# graveurs courants) : ils sont perdus à l'arrêt, la reprise repart donc autant de lignes avant la dernière
-# acquittée. Quelques traits sont regravés plutôt qu'un trou laissé dans la gravure.
+# Blocks GRBL keeps in its planner after acknowledging them (15 on an ATmega328p, the Arduino of
+# common engravers): they are lost on stop, so the resume starts again that many lines before the last
+# acknowledged one. A few strokes are engraved again rather than leaving a hole in the engraving.
 PLANNER_BLOCKS = 15
 _WORD_RE = re.compile(r"([A-Z])\s*([-+]?\d*\.?\d+)", re.IGNORECASE)
 
 
-# Distance (mm) en dessous de laquelle la position d'arrêt de la tête est « sur » un trait (resume_gcode).
+# Distance (mm) below which the head's stop position is "on" a stroke (resume_gcode).
 ON_SEGMENT_MM = 0.05
 
 

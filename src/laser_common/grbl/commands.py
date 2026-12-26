@@ -11,21 +11,21 @@ it.
 
 import re
 
-HOME = "$H"                         # cycle de homing
-UNLOCK = "$X"                       # déverrouillage après une alarme
-READ_SETTINGS = "$$"                # réglages du graveur
-SET_WORK_ZERO = "G92 X0 Y0"         # origine de travail à la position actuelle
-GO_TO_WORK_ZERO = "G0 X0 Y0"        # retour à l'origine de travail
+HOME = "$H"                         # homing cycle
+UNLOCK = "$X"                       # unlock after an alarm
+READ_SETTINGS = "$$"                # engraver settings
+SET_WORK_ZERO = "G92 X0 Y0"         # work origin at the current position
+GO_TO_WORK_ZERO = "G0 X0 Y0"        # return to the work origin
 
-# Octets temps réel GRBL : traités dès réception, hors du tampon des lignes.
-FEED_HOLD = b"!"                    # pause (décélération sans perte de pas ; laser coupé en mode laser)
-CYCLE_START = b"~"                  # reprise après une pause
-SOFT_RESET = b"\x18"                # réinitialisation : vide le tampon, coupe le laser
-JOG_CANCEL = b"\x85"                # arrête un déplacement JOG en cours
+# GRBL real-time bytes: handled on reception, outside the line buffer.
+FEED_HOLD = b"!"                    # pause (deceleration without losing steps; laser off in laser mode)
+CYCLE_START = b"~"                  # resume after a pause
+SOFT_RESET = b"\x18"                # reset: empties the buffer, turns off the laser
+JOG_CANCEL = b"\x85"                # stops a JOG move in progress
 
-# Réglages GRBL lus après la connexion.
-HOMING_SETTING = "$22"              # 0 : homing désactivé
-LASER_MODE_SETTING = "$32"          # 1 : mode laser (M4 dynamique, coupure pendant les G0)
+# GRBL settings read after connecting.
+HOMING_SETTING = "$22"              # 0: homing disabled
+LASER_MODE_SETTING = "$32"          # 1: laser mode (dynamic M4, off during G0 moves)
 
 
 def jog_command(dx_mm, dy_mm, speed):
@@ -42,7 +42,7 @@ def jog_command(dx_mm, dy_mm, speed):
     return f"$J=G91 G21 X{dx_mm:.3f} Y{dy_mm:.3f} F{speed}"
 
 
-# Cadrage : vitesse (la puissance est un réglage de la machine, GrblConfig.frame_power_pct).
+# Framing: speed (the power is a machine setting, GrblConfig.frame_power_pct).
 FRAME_SPEED = 3000                  # mm/min
 
 
@@ -68,7 +68,7 @@ def frame_commands(paths, s_value, speed=FRAME_SPEED):
     return lines
 
 
-# Pointage d'un point (centre de la gravure) : durée maximale laser allumé, et longueur du trait qui l'allume.
+# Pointing at a point (engraving center): maximum laser-on duration, and length of the stroke that turns it on.
 POINT_SECONDS = 30
 POINT_LEAD_MM = 0.1
 
@@ -90,8 +90,8 @@ def point_commands(x, y, s_value):
     return ["G90", f"G0 X{x - POINT_LEAD_MM:.3f} Y{y:.3f}", f"M3 S{s_value:g}", f"G1 X{x:.3f} Y{y:.3f} F{FRAME_SPEED}"]
 
 
-# Lignes qui modifient la carte GRBL au lieu de graver : réglage « $N=… », effacement « $RST=… », ligne de
-# démarrage « $N0=… », veille « $SLP ».
+# Lines that modify the GRBL board instead of engraving: "$N=…" setting, "$RST=…" erase,
+# "$N0=…" startup line, "$SLP" sleep.
 _BOARD_CHANGE_RE = re.compile(r"\$(?:\d+\s*=|RST|N|SLP)", re.IGNORECASE)
 _POWER_RE = re.compile(r"S\s*(\d+(?:\.\d*)?)", re.IGNORECASE)
 
@@ -109,7 +109,7 @@ def risky_lines(gcode_text, s_max, limit=10):
     Returns:
         The risky lines, stripped; empty if there are none.
     """
-    # Cas courant (G-Code généré ici) en un seul passage sur le texte : ni « $ » ni puissance au-delà du S-Max.
+    # Common case (G-Code generated here) in a single pass over the text: neither "$" nor power above S-Max.
     if "$" not in gcode_text and all(float(v) <= s_max for v in _POWER_RE.findall(gcode_text)):
         return []
     found = []
@@ -186,9 +186,9 @@ def read_grbl_settings(response):
     return parse_grbl_settings(response) if ends_with_ok(response) else {}
 
 
-# Réglage numérique « $110=6000 », commentaire « (…) » éventuel écarté. Les autres commandes qui ont
-# la même forme ne sont jamais écrites : $RST=* efface la carte, $N0=… s'exécute à chaque démarrage
-# (un M3 y allumerait le laser), $J=… déplace la tête, $SLP=… met la carte en veille.
+# Numeric setting "$110=6000", optional "(…)" comment discarded. The other commands with
+# the same form are never written: $RST=* erases the board, $N0=… runs at every startup
+# (an M3 there would turn on the laser), $J=… moves the head, $SLP=… puts the board to sleep.
 _SETTING_RE = re.compile(r"\s*\$(\d+)\s*=\s*([^\s(]+)")
 
 
