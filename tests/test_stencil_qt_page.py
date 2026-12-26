@@ -348,6 +348,31 @@ class StencilPageTests(unittest.TestCase):
         self.assertEqual(page.presets.load(), {})
         self.assertEqual(page.preset_combo.count(), 0)
 
+    def test_my_settings_exported_and_imported(self):
+        import json
+        page = self.page()
+        page.column.widgets["size_mm"].setValue(150)
+        page.save_preset("Grand")
+        folder = tempfile.mkdtemp(prefix="stencil-export-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "laser_presets.json")
+        self.assertTrue(page.write_presets(path))
+        other = self.page()
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        data["Bizarre"] = 3                                                # pas des réglages : ignoré
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        self.assertTrue(other.read_presets(path))
+        self.assertEqual(sorted(other.presets.load()), ["Grand"])
+        self.assertEqual(other.preset_combo.findData("Grand"), 0)
+        other.apply_preset("Grand")
+        self.assertEqual(other.state["size_mm"], 150)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("[1, 2]")
+        self.assertFalse(other.read_presets(path))                         # pas un fichier de réglages
+        self.assertEqual(other.page_state.level, "error")
+
     def test_settings_file_in_the_format_of_the_web_page(self):
         import json
         page = self.page()

@@ -244,6 +244,8 @@ class StencilPage(QDialog):
         menu = QMenu(more)
         menu.addAction(self.tr_("Save as..."), self._ask_save_preset)
         self.delete_preset_action = menu.addAction(self.tr_("Delete"), self._ask_delete_preset)
+        menu.addAction(self.tr_("Export my settings..."), self.export_presets)
+        menu.addAction(self.tr_("Import my settings..."), self.import_presets)
         menu.addSeparator()
         menu.addAction(self.tr_("Save settings"), self.save_settings)
         menu.addAction(self.tr_("Load settings"), self.load_settings)
@@ -1099,6 +1101,46 @@ class StencilPage(QDialog):
         try:
             self.presets.save(presets)
         except OSError as error:
+            self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
+            return False
+        self._fill_presets()
+        return True
+
+    def export_presets(self):
+        path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Export my settings..."), "laser_presets.json",
+                                                    "JSON (*.json)")
+        if path:
+            self.write_presets(path)
+
+    def write_presets(self, path):
+        """Writes all « My settings » to `path` (same file as « Export » in the web page); returns True if written."""
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(self.presets.load(), f, ensure_ascii=False, indent=2)
+        except OSError as error:
+            self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
+            return False
+        self.page_state.update(status=self.tr_("Saved: {name}", name=os.path.basename(path)), level="")
+        return True
+
+    def import_presets(self):
+        path, _filter = QFileDialog.getOpenFileName(self, self.tr_("Import my settings..."), "", "JSON (*.json)")
+        if path:
+            self.read_presets(path)
+
+    def read_presets(self, path):
+        """Adds the settings of an exported file (web page or this page) to « My settings »; a name already used is
+        replaced, like in the web page. Returns True if read."""
+        try:
+            with open(path, encoding="utf-8") as f:
+                imported = json.load(f)
+            if not isinstance(imported, dict):
+                raise ValueError(os.path.basename(path))
+            presets = self.presets.load()
+            # Seulement des réglages (dictionnaires) : le reste d'un fichier étranger est ignoré.
+            presets.update({str(name): values for name, values in imported.items() if isinstance(values, dict)})
+            self.presets.save(presets)
+        except (OSError, ValueError) as error:          # fichier illisible : message, rien n'est changé
             self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return False
         self._fill_presets()

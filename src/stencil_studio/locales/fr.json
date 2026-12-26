@@ -628,5 +628,7 @@
  "click to change it with the picker": "cliquez pour la changer à la pipette",
  "{n} colours picked; number of plates: {p}": "{n} couleurs choisies ; nombre de plaques : {p}",
  "Saves the box or the flexibility test alone, in SVG or DXF.": "Enregistre le caisson ou le test de flexibilité seuls, en SVG ou en DXF.",
- "Save these settings under a name, delete them, or keep them in a file": "Enregistrer ces réglages sous un nom, les supprimer, ou les garder dans un fichier"
+ "Save these settings under a name, delete them, or keep them in a file": "Enregistrer ces réglages sous un nom, les supprimer, ou les garder dans un fichier",
+ "Export my settings...": "Exporter mes réglages...",
+ "Import my settings...": "Importer mes réglages..."
 }
