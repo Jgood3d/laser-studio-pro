@@ -135,7 +135,11 @@ class ActionSearchPanel(QDialog):
         return item
 
     def current(self):
-        """Highlighted entry, or None."""
+        """Highlighted entry, or None.
+
+        Returns:
+            The highlighted search entry, or None.
+        """
         item = self.list.currentItem()
         return next((entry for row, entry in self._rows if row is item), None)
 
@@ -158,7 +162,15 @@ class ActionSearchPanel(QDialog):
     # -- clavier, fermeture
 
     def eventFilter(self, watched, event):
-        """Move the highlighted row with the arrow keys typed in the field."""
+        """Move the highlighted row with the arrow keys typed in the field.
+
+        Args:
+            watched: object that receives the event.
+            event: Qt event.
+
+        Returns:
+            True for the arrow and Enter keys of the search field.
+        """
         if watched is self.edit and event.type() == QEvent.Type.KeyPress:
             if event.key() in _MOVES:
                 self._move(_MOVES[event.key()])
@@ -175,7 +187,14 @@ class ActionSearchPanel(QDialog):
         return super().eventFilter(watched, event)
 
     def event(self, event):
-        """Close the window when it loses the focus."""
+        """Close the window when it loses the focus.
+
+        Args:
+            event: Qt event.
+
+        Returns:
+            The result of the Qt handler.
+        """
         if event.type() == QEvent.Type.WindowDeactivate and self.isVisible():
             self._previous = None                         # clic ailleurs : le focus reste là où il est allé
             self.reject()
@@ -189,7 +208,11 @@ class ActionSearchPanel(QDialog):
         self.chosen.emit(entry)
 
     def done(self, result):
-        """Close, and give the focus back to the previous window."""
+        """Close, and give the focus back to the previous window.
+
+        Args:
+            result: Qt dialog result code.
+        """
         previous, self._previous = self._previous, None
         super().done(result)
         if previous is not None and not sip.isdeleted(previous):

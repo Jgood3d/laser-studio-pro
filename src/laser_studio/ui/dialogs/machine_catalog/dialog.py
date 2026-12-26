@@ -90,7 +90,11 @@ class MachineCatalogDialog(QDialog):
             self._show(None)
 
     def chosen(self):
-        """Chosen model (MachineModel), or None."""
+        """Chosen model (MachineModel), or None.
+
+        Returns:
+            The selected MachineModel, or None.
+        """
         return self._model_of(self.tree.currentItem())
 
     def _show(self, item, _previous=None):

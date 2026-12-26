@@ -51,18 +51,33 @@ class FirstStepsDialog(QDialog):
     def showEvent(self, event):
         """Height adjusted to the explanations on several lines, once the theme is applied (without it, the window
         kept the height computed for a narrower width).
+
+        Args:
+            event: Qt show event.
         """
         super().showEvent(event)
         self.resize(self.width(), self.layout().heightForWidth(self.width()))
 
     def set_done(self, done):
-        """Show which steps are done."""
+        """Show which steps are done.
+
+        Args:
+            done: dictionary {step key: True if done}, missing keys counting as not done.
+        """
         for key, state in self.states.items():
             state.setText(tr("first_steps.done") if done.get(key) else tr("first_steps.todo"))
 
 
 def open_first_steps(parent, steps):
-    """Open (or bring to the front) the "First steps" window connected to `steps` (FirstStepsController)."""
+    """Open (or bring to the front) the "First steps" window connected to `steps` (FirstStepsController).
+
+    Args:
+        parent: window that owns the dialog, or None.
+        steps: FirstStepsController that runs the steps and tracks them.
+
+    Returns:
+        The dialog, shown.
+    """
     dialog = parent.findChild(FirstStepsDialog) if parent is not None else None
     if dialog is None:
         dialog = FirstStepsDialog(steps.should_show_at_launch(), parent)

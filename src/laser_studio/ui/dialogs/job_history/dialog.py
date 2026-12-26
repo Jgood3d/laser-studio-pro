@@ -19,6 +19,12 @@ COLUMNS = ("history.col_date", "history.col_result", "history.col_duration", "hi
 def gap_text(entry):
     """Gap between the estimated and real duration, in % of the real one ("+12 %": estimate too long), for a
     finished engraving; "" otherwise (stopped on the way, or a duration is missing).
+
+    Args:
+        entry: job history entry (dictionary with "result", "duration_s", "estimated_s").
+
+    Returns:
+        The signed percentage, or "" if the engraving did not finish or a duration is missing.
     """
     real, estimate = entry.get("duration_s"), entry.get("estimated_s")
     if entry.get("result") != "done" or not real or estimate is None:

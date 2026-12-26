@@ -18,7 +18,15 @@ PATTERN_SIZE = (9, 6)
 
 
 def print_board(parent, pdf=False):
-    """Lens calibration checkerboard, landscape sheet, at real scale."""
+    """Lens calibration checkerboard, landscape sheet, at real scale.
+
+    Args:
+        parent: parent widget of the dialogs.
+        pdf: True to save a PDF instead of printing.
+
+    Returns:
+        True if the sheet was printed or saved.
+    """
     def build(width_mm, height_mm):
         pages, _square = chessboard_pages(
             PATTERN_SIZE, width_mm, height_mm,
@@ -34,7 +42,16 @@ def print_board(parent, pdf=False):
 
 
 def print_tags(parent, targets, pdf=False):
-    """AprilTags to cut out and lay: one per frame, with its number and the position of its centre on the bed."""
+    """AprilTags to cut out and lay: one per frame, with its number and the position of its centre on the bed.
+
+    Args:
+        parent: parent widget of the dialogs.
+        targets: AprilTags to print, with their position on the bed.
+        pdf: True to save a PDF instead of printing.
+
+    Returns:
+        True if the sheets were printed or saved.
+    """
     targets = list(targets)
 
     def build(width_mm, height_mm):

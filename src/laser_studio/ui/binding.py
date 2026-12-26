@@ -38,6 +38,13 @@ def bind(widget, model, field, to_widget=None, from_widget=None):
 
     `to_widget(model value)` / `from_widget(field value)`: optional conversions (e.g. code "M4" <-> list index).
     The field takes the value of the model at once.
+
+    Args:
+        widget: input widget to keep in step with the setting.
+        model: settings model with get(), update() and a `changed` signal.
+        field: name of the setting.
+        to_widget: converts a model value to a widget value, None for no conversion.
+        from_widget: converts a widget value to a model value, None for no conversion.
     """
     read, write, signal = _accessors(widget)
     to_widget = to_widget or (lambda v: v)

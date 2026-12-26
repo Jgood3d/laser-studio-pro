@@ -95,11 +95,19 @@ class NestingDialog(QDialog):
         self.spin_touch_gap.setEnabled(self.check_touch.isChecked())
 
     def scope(self):
-        """Parts to nest: "selection" or "all"."""
+        """Parts to nest: "selection" or "all".
+
+        Returns:
+            "selection" or "all".
+        """
         return self.combo_scope.currentData()
 
     def options(self):
-        """Parameters of nesting.nest (parts apart)."""
+        """Parameters of nesting.nest (parts apart).
+
+        Returns:
+            Keyword arguments of nesting.nest() other than the parts, lengths in mm.
+        """
         return {
             "sheet_w": self.spin_sheet_w.value(), "sheet_h": self.spin_sheet_h.value(),
             "origin": (self.spin_origin_x.value(), self.spin_origin_y.value()),
@@ -112,7 +120,11 @@ class NestingDialog(QDialog):
         }
 
     def settings(self):
-        """Settings to remember."""
+        """Settings to remember.
+
+        Returns:
+            Dictionary of the values to give back at the next opening.
+        """
         return {"scope": self.scope(), "sheet_w": self.spin_sheet_w.value(), "sheet_h": self.spin_sheet_h.value(),
                 "origin_x": self.spin_origin_x.value(), "origin_y": self.spin_origin_y.value(),
                 "spacing": self.spin_spacing.value(), "margin": self.spin_margin.value(),

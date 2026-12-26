@@ -30,12 +30,20 @@ class CountdownRing(QWidget):
         self.setMinimumSize(220, 220)
 
     def set_remaining(self, remaining):
-        """Set the remaining seconds and redraw."""
+        """Set the remaining seconds and redraw.
+
+        Args:
+            remaining: seconds left, negative values counting as 0.
+        """
         self.remaining = max(0.0, remaining)
         self.update()
 
     def paintEvent(self, _event):
-        """Draw the ring and the number of seconds."""
+        """Draw the ring and the number of seconds.
+
+        Args:
+            _event: Qt paint event.
+        """
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         side = min(self.width(), self.height()) - 24
@@ -96,7 +104,11 @@ class CountdownDialog(QDialog):
         self._last_whole = None
 
     def showEvent(self, event):
-        """Start the countdown when shown."""
+        """Start the countdown when shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if not self._timer.isActive():
             self._clock.start()
@@ -104,7 +116,11 @@ class CountdownDialog(QDialog):
             self._tick()
 
     def done(self, result):
-        """Stop the timer and close."""
+        """Stop the timer and close.
+
+        Args:
+            result: Qt dialog result code.
+        """
         self._timer.stop()
         super().done(result)
 

@@ -214,5 +214,9 @@ class AboutDialog(QDialog):
 
     @staticmethod
     def open_url(url):
-        """Open `url` (web page or e-mail) with the application of the system."""
+        """Open `url` (web page or e-mail) with the application of the system.
+
+        Args:
+            url: web address or "mailto:" link.
+        """
         QDesktopServices.openUrl(QUrl(url))

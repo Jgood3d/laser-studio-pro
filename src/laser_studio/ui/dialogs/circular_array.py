@@ -38,7 +38,12 @@ class CircularArrayDialog(QDialog):
         layout.addRow(buttons)
 
     def settings(self):
-        """The chosen settings (keys of DEFAULTS), also for circular_copies."""
+        """The chosen settings (keys of DEFAULTS), also for circular_copies.
+
+        Returns:
+            Dictionary with "count", "radius_mm", "sweep_deg" (a full turn for an arc under 1°) and
+            "rotate_copies".
+        """
         sweep = self.sweep.value()
         return {"count": self.count.value(), "radius_mm": self.radius.value(),
                 "sweep_deg": sweep if abs(sweep) >= 1.0 else ca.FULL_TURN,       # arc nul : le tour complet

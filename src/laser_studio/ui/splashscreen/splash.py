@@ -40,6 +40,9 @@ class StartupSplash(QSplashScreen):
 
         It stays sharp on a high resolution screen: the scale kept is the highest of the screens, as the splash
         may open on either. Without a readable banner, a grey rectangle replaces it.
+
+        Returns:
+            The QPixmap of the banner, or a grey rectangle.
         """
         path = find_resource(BANNER_FILENAME)
         pixmap = QPixmap(path) if path else QPixmap()
@@ -53,7 +56,14 @@ class StartupSplash(QSplashScreen):
         return scaled_to_width_hidpi(pixmap, SPLASH_SCREEN_WIDTH, ratio)
 
     def event(self, event):
-        """Skip the wait of QSplashScreen on show (it always fails under Wayland)."""
+        """Skip the wait of QSplashScreen on show (it always fails under Wayland).
+
+        Args:
+            event: Qt event, the show event skipping the wait of QSplashScreen.
+
+        Returns:
+            The result of the Qt handler.
+        """
         # Quand il est affiché, QSplashScreen attend jusqu'à 1 s qu'il soit
         # à l'écran. Sous Wayland, cette attente échoue toujours et bloque
         # pour rien : on la saute, show_and_wait() fait la sienne.
@@ -67,6 +77,9 @@ class StartupSplash(QSplashScreen):
         Under Wayland, the window only appears after a few exchanges with the compositor. Without this wait,
         loading the main window would block the application before the splash is seen. The wait lasts `timeout_s`
         seconds at most.
+
+        Args:
+            timeout_s: longest wait in seconds.
         """
         self.show()
         start = time.monotonic()
@@ -79,7 +92,11 @@ class StartupSplash(QSplashScreen):
         QApplication.processEvents()
 
     def show_progress(self, message):
-        """Show a progress message at the bottom of the splash."""
+        """Show a progress message at the bottom of the splash.
+
+        Args:
+            message: translated progress message.
+        """
         self.showMessage(
             message,
             Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter,

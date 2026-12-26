@@ -35,7 +35,17 @@ def print_sheets(
     build_pages: Callable[[float, float], list[Page]],
     landscape: bool = False,
 ) -> bool:
-    """Open the print box then print the pages. Return True if printing was launched."""
+    """Open the print box then print the pages. Return True if printing was launched.
+
+    Args:
+        parent: parent widget of the dialogs.
+        title: title of the print dialog and of the document.
+        build_pages: function (printable width, height) in mm returning the pages.
+        landscape: True for a landscape sheet.
+
+    Returns:
+        True if printing was launched, False if cancelled or failed.
+    """
     printer = _new_printer(title, landscape)
     dialog = QPrintDialog(printer, parent)
     dialog.setWindowTitle(title)
@@ -51,7 +61,18 @@ def save_sheets_pdf(
     default_name: str,
     landscape: bool = False,
 ) -> bool:
-    """Save the pages into an A4 PDF at real scale (to print later at 100 %). Return True if the file was written."""
+    """Save the pages into an A4 PDF at real scale (to print later at 100 %). Return True if the file was written.
+
+    Args:
+        parent: parent widget of the dialogs.
+        title: title of the dialogs and of the document.
+        build_pages: function (printable width, height) in mm returning the pages.
+        default_name: file name first proposed.
+        landscape: True for a landscape sheet.
+
+    Returns:
+        True if the file was written, False if cancelled or failed.
+    """
     path, _ = QFileDialog.getSaveFileName(parent, title, default_name, "PDF (*.pdf)")
     if not path:
         return False

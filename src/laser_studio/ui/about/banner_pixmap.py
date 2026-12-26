@@ -25,7 +25,12 @@ class AboutBannerPixmap(QPixmap):
             self.swap(scaled_to_width_hidpi(self, width, ratio))
 
     def error_message(self):
-        """Error message instead of the banner, or None if loaded."""
+        """Error message instead of the banner, or None if loaded.
+
+        Returns:
+            The translated message (file missing or unreadable) to show instead of the banner, or None if it
+            loaded.
+        """
         if self.path is None:
             return tr("ui.banner_missing").format(
                 paths="\n".join(resource_candidates(self.FILENAME))

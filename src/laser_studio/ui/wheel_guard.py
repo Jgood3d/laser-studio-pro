@@ -27,7 +27,15 @@ class WheelGuard(QObject):
     """Event filter of the application (see install_wheel_guard)."""
 
     def eventFilter(self, watched, event):
-        """Redirect the wheel of an unfocused field to the scrollable area."""
+        """Redirect the wheel of an unfocused field to the scrollable area.
+
+        Args:
+            watched: object that receives the event.
+            event: Qt event.
+
+        Returns:
+            True if the wheel event was taken from an unfocused field.
+        """
         # Une barre de défilement est un curseur, mais c'est elle qui fait défiler la zone : jamais filtrée.
         if event.type() != QEvent.Type.Wheel or not isinstance(watched, GUARDED) or isinstance(watched, QScrollBar):
             return False
@@ -45,6 +53,12 @@ def install_wheel_guard(app):
     """Install the filter on the whole application, only once (it belongs to the application). It is removed just
     before Python ends: a Python filter left on the application would still be called by Qt while Python is
     ending, and would make it crash. Returns the filter.
+
+    Args:
+        app: the QApplication.
+
+    Returns:
+        The installed filter.
     """
     guard = app.findChild(WheelGuard)
     if guard is None:

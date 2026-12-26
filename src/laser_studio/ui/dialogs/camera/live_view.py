@@ -47,7 +47,12 @@ class CameraLiveWindow(QDialog):
         layout.addLayout(bottom)
 
     def show_frame(self, image, fps):
-        """Show an image and the frame rate."""
+        """Show an image and the frame rate.
+
+        Args:
+            image: QImage of the camera.
+            fps: measured frames per second.
+        """
         self._pixmap = QPixmap.fromImage(image)
         self.btn_restart.hide()
         self.lbl_status.setText(tr("camera.live.status").format(width=image.width(), height=image.height(),
@@ -55,7 +60,11 @@ class CameraLiveWindow(QDialog):
         self._fit()
 
     def show_error(self, message):
-        """Show an error message and the restart button."""
+        """Show an error message and the restart button.
+
+        Args:
+            message: translated error message.
+        """
         self._pixmap = None
         self.image.setText(message)
         self.lbl_status.clear()
@@ -67,11 +76,19 @@ class CameraLiveWindow(QDialog):
                                                      Qt.TransformationMode.SmoothTransformation))
 
     def resizeEvent(self, event):
-        """Fit the image to the new size."""
+        """Fit the image to the new size.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         self._fit()
 
     def done(self, result):            # fermeture (bouton, Échap) : la caméra doit s'arrêter
-        """Close the window, emitting closed so that the camera stops."""
+        """Close the window, emitting closed so that the camera stops.
+
+        Args:
+            result: Qt dialog result code.
+        """
         self.closed.emit()
         super().done(result)

@@ -177,7 +177,11 @@ class LensCalibrationWizard(QDialog):
         self.reject()
 
     def closeEvent(self, event):
-        """Stop the preview and close the camera."""
+        """Stop the preview and close the camera.
+
+        Args:
+            event: Qt close event.
+        """
         self._preview_timer.stop()
         self._close_camera()
         super().closeEvent(event)

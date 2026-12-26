@@ -27,12 +27,20 @@ class UserDialogs:
         self.parent = parent
 
     def info(self, title, text):
-        """Show an information box."""
+        """Show an information box.
+
+        Args:
+            title: box title.
+            text: message.
+        """
         QMessageBox.information(self.parent, title, text)
 
     def notify(self, text):
         """A success (project saved, import, export…): message in the status bar of the window, the full text as a
         tooltip, without a window to close. Without a status bar (separate window), a box.
+
+        Args:
+            text: success message.
         """
         window = self.parent.window() if self.parent is not None else None
         status_bar = getattr(window, "statusBar", None)
@@ -45,6 +53,12 @@ class UserDialogs:
     def countdown(self, seconds):
         """Countdown before engraving (ui/dialogs/countdown): True at the end, False if cancelled. Nothing to wait
         for if `seconds` is 0.
+
+        Args:
+            seconds: duration of the countdown, 0 or less for none.
+
+        Returns:
+            True when it ends, False if cancelled.
         """
         if seconds <= 0:
             return True
@@ -52,77 +66,195 @@ class UserDialogs:
         return CountdownDialog(seconds, self.parent).exec() == QDialog.DialogCode.Accepted
 
     def warning(self, title, text):
-        """Show a warning box."""
+        """Show a warning box.
+
+        Args:
+            title: box title.
+            text: message.
+        """
         QMessageBox.warning(self.parent, title, text)
 
     def error(self, title, text):
-        """Show an error box."""
+        """Show an error box.
+
+        Args:
+            title: box title.
+            text: message.
+        """
         QMessageBox.critical(self.parent, title, text)
 
     def confirm(self, title, text):
-        """Yes / Cancel question, Yes by default. True if Yes."""
+        """Yes / Cancel question, Yes by default. True if Yes.
+
+        Args:
+            title: box title.
+            text: question.
+
+        Returns:
+            True for Yes, False if cancelled.
+        """
         return QMessageBox.question(self.parent, title, text, _YES | _CANCEL, _YES) == _YES
 
     def confirm_default_no(self, title, text):
         """Yes / No question, No by default (risky action: run a job, write the configuration of the engraver). True
         if Yes.
+
+        Args:
+            title: box title.
+            text: question.
+
+        Returns:
+            True for Yes, False for No or Esc.
         """
         return QMessageBox.question(self.parent, title, text, _YES | _NO, _NO) == _YES
 
     def confirm_yes_no(self, title, text):
-        """Yes / No question, default button chosen by Qt (deletion of an element). True if Yes."""
+        """Yes / No question, default button chosen by Qt (deletion of an element). True if Yes.
+
+        Args:
+            title: box title.
+            text: question.
+
+        Returns:
+            True for Yes.
+        """
         return QMessageBox.question(self.parent, title, text, _YES | _NO) == _YES
 
     def ask_yes_no(self, title, text):
-        """Yes / No warning, without default button. True if Yes."""
+        """Yes / No warning, without default button. True if Yes.
+
+        Args:
+            title: box title.
+            text: warning and question.
+
+        Returns:
+            True for Yes.
+        """
         return QMessageBox.warning(self.parent, title, text, _YES | _NO) == _YES
 
     def ask_save(self, title, text):
         """Yes / No / Cancel question before leaving a modified project, Yes by default: True (save), False
         (discard) or None (cancelled).
+
+        Args:
+            title: box title.
+            text: question.
+
+        Returns:
+            True to save, False to discard, None if cancelled.
         """
         answer = QMessageBox.question(self.parent, title, text, _YES | _NO | _CANCEL, _YES)
         return {_YES: True, _NO: False}.get(answer)
 
     def save_file(self, title, default_name, file_filter):
-        """Path chosen to save, or "" if cancelled."""
+        """Path chosen to save, or "" if cancelled.
+
+        Args:
+            title: dialog title.
+            default_name: file name first proposed.
+            file_filter: Qt file filter, such as "PDF (*.pdf)".
+
+        Returns:
+            The chosen path, "" if cancelled.
+        """
         path, _ = QFileDialog.getSaveFileName(self.parent, title, default_name, file_filter)
         return path
 
     def open_file(self, title, file_filter):
-        """File chosen to open, or "" if cancelled."""
+        """File chosen to open, or "" if cancelled.
+
+        Args:
+            title: dialog title.
+            file_filter: Qt file filter.
+
+        Returns:
+            The chosen path, "" if cancelled.
+        """
         path, _ = QFileDialog.getOpenFileName(self.parent, title, "", file_filter)
         return path
 
     def open_folder(self, title):
-        """Chosen folder, or "" if cancelled."""
+        """Chosen folder, or "" if cancelled.
+
+        Args:
+            title: dialog title.
+
+        Returns:
+            The chosen folder, "" if cancelled.
+        """
         return QFileDialog.getExistingDirectory(self.parent, title)
 
     def ask_text(self, title, label, text=""):
-        """Typed text (not cleaned), or None if cancelled; `text`: text proposed at first."""
+        """Typed text (not cleaned), or None if cancelled; `text`: text proposed at first.
+
+        Args:
+            title: box title.
+            label: label of the field.
+            text: text proposed at first.
+
+        Returns:
+            The typed text as is, or None if cancelled.
+        """
         args = (self.parent, title, label)
         answer, ok = QInputDialog.getText(*args, text=text) if text else QInputDialog.getText(*args)
         return answer if ok else None
 
     def ask_lines(self, title, label, text=""):
-        """Text of several lines (sketch parameters), or None if cancelled."""
+        """Text of several lines (sketch parameters), or None if cancelled.
+
+        Args:
+            title: box title.
+            label: label of the field.
+            text: text proposed at first.
+
+        Returns:
+            The typed lines, or None if cancelled.
+        """
         answer, ok = QInputDialog.getMultiLineText(self.parent, title, label, text)
         return answer if ok else None
 
     def ask_number(self, title, label, value, minimum, maximum, decimals=1):
-        """Typed number (between `minimum` and `maximum`), or None if cancelled."""
+        """Typed number (between `minimum` and `maximum`), or None if cancelled.
+
+        Args:
+            title: box title.
+            label: label of the field.
+            value: number proposed at first.
+            minimum: smallest accepted value.
+            maximum: largest accepted value.
+            decimals: number of decimals.
+
+        Returns:
+            The number, or None if cancelled.
+        """
         number, ok = QInputDialog.getDouble(self.parent, title, label, value, minimum, maximum, decimals)
         return number if ok else None
 
     def ask_values(self, title, fields):
         """Several numbers in one window. `fields`: [(label, value, minimum, maximum, decimals)]; 0 decimals gives a
         whole number. Returns the list of values, or None if cancelled.
+
+        Args:
+            title: box title.
+            fields: list of (label, value, minimum, maximum, decimals), 0 decimals meaning a whole number.
+
+        Returns:
+            The list of numbers in field order, or None if cancelled.
         """
         return ValuesDialog(title, fields, self.parent).values()
 
     def ask_camera_background(self, tag_height_mm, thickness_mm, offset_mm, presets):
         """"Réglages du fond caméra" (camera background settings): thickness, X / Y offset and table of presets per
         thickness ({whole mm: (x, y)}). Returns (thickness, x, y, presets), or None if cancelled.
+
+        Args:
+            tag_height_mm: height of the AprilTags in mm.
+            thickness_mm: current material thickness in mm.
+            offset_mm: current (x, y) correction in mm.
+            presets: dictionary {whole thickness in mm: (x, y) offset in mm}.
+
+        Returns:
+            The tuple (thickness, x, y, presets), or None if cancelled.
         """
         from laser_studio.ui.dialogs.camera.background_settings import CameraBackgroundDialog
         return CameraBackgroundDialog(tag_height_mm, thickness_mm, offset_mm, presets, self.parent).answer()
@@ -130,6 +262,15 @@ class UserDialogs:
     def ask_material(self, title, label, material_color, burn_color):
         """New material profile: (name, colour of the material, colour of the engraving), colours as "#rrggbb" (at
         first `material_color` and `burn_color`); None if cancelled.
+
+        Args:
+            title: box title.
+            label: label of the name field.
+            material_color: "#rrggbb" colour of the material proposed.
+            burn_color: "#rrggbb" colour of the engraving proposed.
+
+        Returns:
+            The tuple (name, material colour, engraving colour), or None if cancelled.
         """
         return MaterialDialog(title, label, material_color, burn_color, self.parent).answer()
 
@@ -137,6 +278,15 @@ class UserDialogs:
         """Colours of a material profile: (colour of the material, colour of the engraving) as "#rrggbb", at first
         `material_color` and `burn_color`; "Restore" puts `reset_colors` back (the two original colours). None if
         cancelled.
+
+        Args:
+            title: box title.
+            material_color: "#rrggbb" current colour of the material.
+            burn_color: "#rrggbb" current colour of the engraving.
+            reset_colors: (material, engraving) colours put back by "Restore".
+
+        Returns:
+            The pair (material colour, engraving colour), or None if cancelled.
         """
         answer = MaterialDialog(title, None, material_color, burn_color, self.parent, reset_colors).answer()
         return None if answer is None else answer[1:]
@@ -144,6 +294,14 @@ class UserDialogs:
     def choose(self, title, text, choices):
         """Choice between several answers, plus Cancel. `choices`: list of (key, label), the first being the default
         button. Returns the chosen key, or None if cancelled (button or Esc).
+
+        Args:
+            title: box title.
+            text: question.
+            choices: list of (key, label), the first being the default button.
+
+        Returns:
+            The chosen key, or None if cancelled.
         """
         return ChoiceDialog(title, text, choices, self.parent).choose()
 
@@ -180,7 +338,11 @@ class ChoiceDialog(QDialog):
         self.accept()
 
     def choose(self):
-        """Run the box; chosen key, or None if cancelled."""
+        """Run the box; chosen key, or None if cancelled.
+
+        Returns:
+            The chosen key, or None if cancelled.
+        """
         return self.key if self.exec() == QDialog.DialogCode.Accepted else None
 
 
@@ -209,7 +371,11 @@ class ValuesDialog(QDialog):
             self.spins[0].selectAll()
 
     def values(self):
-        """Run the box; list of the values, or None if cancelled."""
+        """Run the box; list of the values, or None if cancelled.
+
+        Returns:
+            The list of numbers, or None if cancelled.
+        """
         if self.exec() != QDialog.DialogCode.Accepted:
             return None
         return [spin.value() for spin in self.spins]
@@ -266,7 +432,11 @@ class MaterialDialog(QDialog):
             self._show(key, color.name())
 
     def answer(self):
-        """Run the box; (name, material colour, engraving colour), or None if cancelled."""
+        """Run the box; (name, material colour, engraving colour), or None if cancelled.
+
+        Returns:
+            The tuple (name, material colour, engraving colour), or None if cancelled.
+        """
         if self.exec() != QDialog.DialogCode.Accepted:
             return None
         return (self.name_edit.text(), self.colors["material_color"].property("color"),
