@@ -84,8 +84,30 @@ toolbar…**, also opens this page.
 ## The test matrix
 
 **Tools › Test matrix** has its own window: it engraves a grid of squares, each with a different power
-and speed (or a number of passes), to find the settings for a material. See
-[Find the settings for a material](../guide/trouver-les-reglages.md). Its **Relief** mode is used for
-[relief engraving](gravure-en-relief.md#finding-the-speed-power-and-depth-per-pass).
+and speed (or a number of passes), to find the settings for a material. The step-by-step method is in
+[Find the settings for a material](../guide/trouver-les-reglages.md); here are the settings in detail.
 
 ![The Test matrix window](../images/screenshots/14-page-matrice-de-test.png)
+
+- **Test mode**: **Engraving** (the squares are filled line by line), **Cutting** (one outline per
+  square) or **Relief** (each square is a staircase of depths, for
+  [relief engraving](gravure-en-relief.md#finding-the-speed-power-and-depth-per-pass)).
+- **Matrix X offset** and **Matrix Y offset**: where the grid starts on the bed.
+- **Minimum power**, **Maximum power** and **Power step**: the powers tried, one per column (engraving and
+  relief). In cutting, a **Single power** for all the squares, and the passes vary instead: **Minimum
+  passes**, **Maximum passes** and **Passes step**.
+- **Minimum speed**, **Maximum speed** and **Speed step**: the speeds tried, one per row.
+- **Square size** and **Spacing** between the squares.
+- **Lines per mm (engraving)**: the gap between fill lines, taken from the laser's focus (with its DPI
+  equivalent).
+- **Laser command** (**M4 dynamic** or **M3 constant**) and **Include $H (homing at start)**.
+- In **Relief**: **Staircase steps** (the number of steps of each square); **Fine relief (around a
+  setting)** replaces the ranges with a starting setting (**Starting speed**, **Starting power**), plus or
+  minus ranges (**Speed range**, **Power range**) and the **Width of one band**.
+- **Test from an image** (engraving only): each square engraves a piece of your image, with its settings,
+  instead of a solid fill. **Choose an image…** or **Loaded image** (the image selected on the canvas, or
+  the only one on the canvas), **Real width of the image**, **Negative (invert colors)**, and the engraved
+  area (**Area: width**, **Area: height**, to place on the preview): the size of the squares becomes that
+  of this area.
+
+**GENERATE TEST MATRIX** computes the grid, labeled with its values, and opens the **Engrave** step.
