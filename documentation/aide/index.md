@@ -39,19 +39,46 @@ cliquer depuis l'ordinateur) et la page ko-fi.
 
 ## Sommaire
 
-- [Comment graver une image](graver-une-image.md)
-- [Comment graver ou découper avec une image vectorielle](graver-decouper-vectoriel.md)
+**Pour bien démarrer**
+
+- [Visite de l'interface](../interface.md) : ce que vous voyez à l'écran
+- [Guide de démarrage](../guide/index.md) : sécurité, premier démarrage, réglage du graveur, premiers
+  projets pas à pas
+- [Glossaire](../glossaire.md) : les mots du laser et du logiciel
+
+**Préparer un travail**
+
+- [Comment graver une image](graver-une-image.md) : photo, dessin
+- [Comment graver ou découper avec une image vectorielle](graver-decouper-vectoriel.md) : l'éditeur
+  vectoriel et toutes ses commandes
 - [Images vectorielles](images-vectorielles.md) : qu'est-ce qu'un vecteur ?
+- [Les outils](outils.md) : bibliothèque, générateurs, série, imbrication…
+
+**Régler et graver**
+
 - [Comprendre les calques et les matériaux](calques-et-materiaux.md)
 - [Comprendre les différents modes de gravure](modes-de-gravure.md) : puissance fixe ou variable, surbalayage
-- [Les outils](outils.md) : bibliothèque, générateurs, imbrication…
+- [L'étape Configurer](../reference/configurer.md), [L'étape Graver](../reference/graver.md) et
+  [Les paramètres](../reference/parametres.md)
+- [La caméra](camera.md), [Les macros](macros.md) et [Graveuses en parallèle](graveuses-en-parallele.md)
+
+**En cas de problème**
+
+- [Journal de diagnostic](journal-de-diagnostic.md), [Erreurs et alarmes GRBL](../materiel/erreurs-grbl.md)
+  et [Questions fréquentes](../faq.md)
 
 ## Premiers pas
 
-1. **Importez une image** dans l'onglet *Préparer*.
-2. **Réglez** la taille, le contraste et le mode de tramage.
-3. **Générez le G-code**, puis vérifiez-le dans l'onglet *Graver*.
-4. **Connectez le graveur** et lancez le travail.
+1. **Connectez le graveur** : branchez le câble USB, allumez le graveur, puis cliquez sur
+   **Connecter** dans l'étape *Graver* ; faites ensuite l'**Origine** (le homing, le retour de la tête à
+   son point de départ) si votre machine a des fins de course.
+2. **Mettez votre travail sur le plateau**, dans l'étape *Préparer* : importez une photo, un dessin SVG
+   ou DXF, partez d'un modèle, ou dessinez directement.
+3. **Dites au laser quoi faire** : chaque élément est sur un calque (gravure, marquage, découpe), dont
+   l'étape *Configurer* règle la vitesse et la puissance d'après votre matériau.
+4. **Vérifiez l'aperçu** dans l'étape *Graver* : le G-code (les instructions envoyées au graveur) est
+   calculé tout seul.
+5. **Cadrez** (**F6**) pour voir où le laser va passer, puis **lancez** le travail, et restez à côté.
 
 Si le câble USB est débranché, la pastille passe à « Graveur déconnecté » :
 rebranchez, reconnectez-vous et refaites un homing. Si le graveur est éteint
