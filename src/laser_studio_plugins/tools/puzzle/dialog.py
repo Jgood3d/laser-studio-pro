@@ -53,7 +53,17 @@ ERROR_FIELDS = {"size": ("spin_w", "spin_h"), "grid": ("spin_cols", "spin_rows")
 
 
 def fit_scale(width_mm, height_mm, width_px, height_px):
-    """Scale (px/mm) of the whole puzzle framed in the preview (zoom 1)."""
+    """Scale (px/mm) of the whole puzzle framed in the preview (zoom 1).
+
+    Args:
+        width_mm: width of the puzzle in mm.
+        height_mm: height of the puzzle in mm.
+        width_px: width of the preview in px.
+        height_px: height of the preview in px.
+
+    Returns:
+        The scale in px/mm, at least 1e-6.
+    """
     return max(1e-6, min((width_px - 2 * PAD) / max(width_mm, 1e-6), (height_px - 2 * PAD) / max(height_mm, 1e-6)))
 
 
@@ -64,6 +74,19 @@ def render_puzzle(result, width, height, zoom, pan, ratio, picture=None, numbers
     `picture`: (QImage, (x, y, width, height) in mm) of the canvas image, drawn under the cut; `numbers`:
     ((columns, rows), text colour, background colour) to number the pieces, from left to right and from top to
     bottom.
+
+    Args:
+        result: `PuzzleResult` to draw.
+        width: preview width in logical px.
+        height: preview height in logical px.
+        zoom: zoom factor, 1 frames the whole puzzle.
+        pan: `QPointF` shift of the view in px.
+        ratio: device pixel ratio of the screen.
+        picture: (`QImage`, (x, y, width, height) in mm) drawn under the cut, or None.
+        numbers: ((columns, rows), text colour, background colour) to number the pieces, or None.
+
+    Returns:
+        The pair (`QImage`, scale in px/mm).
     """
     image = QImage(max(1, round(width * ratio)), max(1, round(height * ratio)),
                    QImage.Format.Format_ARGB32_Premultiplied)
@@ -93,6 +116,15 @@ def render_puzzle(result, width, height, zoom, pan, ratio, picture=None, numbers
 def _draw_numbers(p, view, result, scale, grid, text_color, back_color):
     """Number of each piece in the centre of its cell, on a disc; nothing if the pieces are too small on screen to
     read it.
+
+    Args:
+        p: active painter on the preview image.
+        view: transform from mm to logical px.
+        result: puzzle being drawn.
+        scale: scale in px/mm.
+        grid: (columns, rows).
+        text_color: `QColor` of the numbers.
+        back_color: colour of the discs, drawn at 75 % opacity.
     """
     nx, ny = grid
     dx, dy = result.width / nx, result.height / ny
@@ -135,11 +167,22 @@ class PuzzlePreview(ZoomablePreview):
         self.message = ""                   # erreur : dite par-dessus le dernier puzzle valide, estompé
 
     def view(self):
-        """What the thread must draw: width, height (px), zoom, panning, pixel density of the screen."""
+        """What the thread must draw: width, height (px), zoom, panning, pixel density of the screen.
+
+        Returns:
+            The tuple (width in px, height in px, zoom, pan as a `QPointF` copy, device pixel ratio).
+        """
         return self.width(), self.height(), self.zoom, QPointF(self.pan), self.devicePixelRatioF()
 
     def set_image(self, image, dims, view, scale):
-        """Image made by `render_puzzle` for `view` (see `view()`), puzzle of `dims` (mm)."""
+        """Image made by `render_puzzle` for `view` (see `view()`), puzzle of `dims` (mm).
+
+        Args:
+            image: `QImage` of the puzzle.
+            dims: (width, height) of the puzzle in mm.
+            view: view it was drawn for, as returned by `view()`.
+            scale: scale of the image in px/mm.
+        """
         self.image = image
         self._dims = dims
         width, height, _zoom, pan, _ratio = view
@@ -147,12 +190,20 @@ class PuzzlePreview(ZoomablePreview):
         self.update()
 
     def set_message(self, message):
-        """Show a message instead of the puzzle."""
+        """Show a message instead of the puzzle.
+
+        Args:
+            message: text shown over the faded image, "" to show the image normally.
+        """
         self.message = message
         self.update()
 
     def paintEvent(self, _event):
-        """Draw the image or the message."""
+        """Draw the image or the message.
+
+        Args:
+            _event: paint event, unused.
+        """
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
@@ -524,6 +575,10 @@ class PuzzleGeneratorDialog(QDialog):
     def _set_image_text(self, text, tip):
         """Name of the photo (or state of its reading) beside the button, shortened in the middle; in full as a
         tooltip.
+
+        Args:
+            text: name of the photo or state of its reading.
+            tip: full tooltip text.
         """
         metrics = self.image_label.fontMetrics()
         self.image_label.setText(metrics.elidedText(text, Qt.TextElideMode.ElideMiddle, IMAGE_NAME_PX))
@@ -538,7 +593,11 @@ class PuzzleGeneratorDialog(QDialog):
         self.image_error.setVisible(True)
 
     def image_path(self):
-        """Path of the chosen and read photo ("Import" places it with the cut), or None."""
+        """Path of the chosen and read photo ("Import" places it with the cut), or None.
+
+        Returns:
+            The path of the photo, or None if none is chosen and read.
+        """
         return self._file[0] if self._file else None
 
     def _refresh_fitted(self):
@@ -571,7 +630,11 @@ class PuzzleGeneratorDialog(QDialog):
         self._sync_grid()
 
     def folded_sections(self):
-        """Keys of the folded sections."""
+        """Keys of the folded sections.
+
+        Returns:
+            The list of section keys.
+        """
         return [key for key, section in self.sections.items() if not section.is_expanded()]
 
     # -- aperçu ---------------------------------------------------------------------------------------------
@@ -583,6 +646,11 @@ class PuzzleGeneratorDialog(QDialog):
     def _prepare_preview(self):
         """Interface thread: read and check the settings (error in the window, at once), then return the computation
         and the drawing to run in the preview thread.
+
+        Returns:
+            A function without argument to run in the preview thread, whose result goes to `_show_preview`;
+            it returns (cache key or None, puzzle, grid, view, image, scale). None if the settings are
+            invalid and there is no previous puzzle to fade.
         """
         params = self.params()
         picture = self._preview_picture()
@@ -634,6 +702,11 @@ class PuzzleGeneratorDialog(QDialog):
     def _show_preview(self, res, error):
         """Result of the thread, given back to the interface thread: (settings or None on error, puzzle, (columns,
         rows), view, image, scale).
+
+        Args:
+            res: (cache key or None if the settings are invalid, puzzle, (columns, rows), view, image,
+                scale).
+            error: exception raised by the thread, or None.
         """
         if error is not None:
             raise error                              # réglages vérifiés avant : une erreur ici est un bogue
@@ -649,6 +722,9 @@ class PuzzleGeneratorDialog(QDialog):
     def _refresh_status(self, busy=False):
         """Footer of the window: the error, "Computing the preview…" or "Preview up to date"; under the preview: the
         number and size of the pieces.
+
+        Args:
+            busy: True while the preview is being computed.
         """
         _key, result = self._shown
         if self._error_text:
@@ -699,22 +775,37 @@ class PuzzleGeneratorDialog(QDialog):
                 parent.set_expanded(True)
 
     def preview_busy(self) -> bool:
-        """True while the preview is waiting for or running a computation, or the chosen photo is being read."""
+        """True while the preview is waiting for or running a computation, or the chosen photo is being read.
+
+        Returns:
+            True if a computation or a reading is pending or running.
+        """
         return self._worker.busy() or self._loader.busy()
 
     def preview_result(self):
         """The puzzle of the preview if it matches the displayed settings, otherwise None: "Import" takes it as is
         instead of computing it again.
+
+        Returns:
+            The `PuzzleResult`, or None.
         """
         key, result = self._shown
         return result if result is not None and key == self._preview_key(self.params()) else None
 
     def cut_layer_id(self):
-        """Identifier of the chosen cutting layer."""
+        """Identifier of the chosen cutting layer.
+
+        Returns:
+            The identifier of the layer chosen in the list.
+        """
         return self.combo_layer.currentData()
 
     def params(self):
-        """Parameters of the puzzle read from the fields."""
+        """Parameters of the puzzle read from the fields.
+
+        Returns:
+            A `PuzzleParams`, dimensions in mm, tab settings as ratios (0..1).
+        """
         pos_random, jitter = irregularity_params(self.spin_irregularity.value() / 100)
         return PuzzleParams(
             width=self.spin_w.value(),
@@ -735,7 +826,11 @@ class PuzzleGeneratorDialog(QDialog):
         )
 
     def settings(self):
-        """Settings to remember."""
+        """Settings to remember.
+
+        Returns:
+            A dictionary of the settings, as given back in `saved_settings` at the next opening.
+        """
         params = self.params()
         return {
             "style": params.style,

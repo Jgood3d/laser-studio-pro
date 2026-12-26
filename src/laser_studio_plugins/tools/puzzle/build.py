@@ -5,7 +5,16 @@ from . import geometry
 
 
 def request(ctx, saved):
-    """Arguments of the window: layers, bed, saved settings and the canvas image if any."""
+    """Arguments of the window: layers, bed, saved settings and the canvas image if any.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        saved: settings remembered from the last window, or None.
+
+    Returns:
+        The arguments of `PuzzleGeneratorDialog`: (layers, bed width in mm, bed height in mm, saved,
+        image frame (x, y, width, height) in mm or None, `ctx.image_picture` or None without image).
+    """
     # Cadre de l'image du canevas (sélectionnée, ou la seule) : le puzzle se cale dessus. L'image elle-même n'est
     # copiée que si l'aperçu la montre (la fonction, pas l'image : la fenêtre des générateurs ouvre toutes les pages).
     frame = ctx.image_frame()
@@ -15,6 +24,11 @@ def request(ctx, saved):
 def build(ctx, choice):
     """The pieces on the cutting layer, fitted to the image if there is one; with the photo chosen in the window,
     that image too.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `params`, `cut_layer`, `result` (puzzle of the preview or None)
+            and `image_path` (photo to place under the cut, or None).
     """
     params = choice.params
     try:
@@ -53,6 +67,15 @@ def to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
     Above all, no closed contour is created per piece: two neighbouring pieces share their border, the laser
     would cut it twice.
+
+    Args:
+        result: computed `PuzzleResult`.
+        layer_id: cutting layer of the objects.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects (outline, then inner edges), without those that are empty.
     """
     objects = []
     outline = path_object(result.outline, True, "puzzle:outline", layer_id, offset_x_mm, offset_y_mm) \
