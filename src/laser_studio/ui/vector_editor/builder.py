@@ -23,7 +23,7 @@ from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
 from laser_studio.ui.vector_editor.tab import VectorEditorTab
 
 
-# Délai avant le préchargement des outils (ms) : la fenêtre a fini de s'afficher.
+# Delay before preloading the tools (ms): the window has finished showing.
 PRELOAD_DELAY_MS = 3000
 
 
@@ -64,7 +64,7 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
         panel.keep_inner_rows(rows)
 
     def follow_selection(_obj):
-        # Un objet d'un groupe choisi dans la liste choisit le groupe sur le canevas : sa ligne reste choisie.
+        # An object of a group chosen in the list chooses the group on the canvas: its row stays chosen.
         if {id(obj) for obj in selection()} != {id(obj) for obj in panel.selected_objects()}:
             panel.show_selection(selection())
 
@@ -108,7 +108,7 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
     panel = tab.properties_widgets.image_row
     images = controller.images
     connect_settings_actions(panel, properties.image_settings, library, dialogs, parent)
-    # Algorithme choisi dans la liste par l'utilisateur : mémorisé pour les images suivantes.
+    # Algorithm chosen in the list by the user: stored for the next images.
     algo = panel.algorithm_combo
     algo.activated.connect(lambda index: images.choose_algorithm(algo.itemData(index)))
     panel.undo_requested.connect(controller.document.undo)
@@ -136,7 +136,7 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
         tab.show_image_toolbar(image is not None)
         if image is None:
             return
-        panel.set_user_materials(library.user_names())     # une matière enregistrée ailleurs apparaît
+        panel.set_user_materials(library.user_names())     # a material saved elsewhere appears
         for axis in ("h", "v"):
             action = tab.image_actions[f"image_mirror_{axis}"]
             blocked = action.blockSignals(True)
@@ -185,17 +185,17 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     generators = GeneratorsController(controller, layout, forms, image_frame=image_frame, busy=busy_cursor,
                                       job_offset=job_offset,
                                       set_job_offset=set_job_offset)
-    # Peu après le démarrage (la fenêtre affichée) : vignettes de la bibliothèque calculées d'avance.
+    # Shortly after startup (window shown): library thumbnails computed in advance.
     QTimer.singleShot(PRELOAD_DELAY_MS, generators.preload)
     tab = VectorEditorTab(canvas)
-    laser_view = LaserViewController(controller, grbl, parent=controller)      # vit avec l'éditeur
+    laser_view = LaserViewController(controller, grbl, parent=controller)      # lives with the editor
     tab.laser_view_check.toggled.connect(laser_view.set_enabled)
     for signal in (document.object_added, document.object_removed, document.objects_changed,
                    document.objects_reset, document.order_changed, layers.changed, machine.changed):
         signal.connect(laser_view.schedule)
     commands = {**controller.commands(), **generators.commands(), **layout.commands()}
     tab.command.connect(lambda name: commands[name]())
-    # Clavier et clic droit du canevas : mêmes commandes que les boutons de l'onglet.
+    # Keyboard and right click of the canvas: same commands as the tab buttons.
     canvas.command_requested.connect(lambda name: commands[name]())
     canvas.nudge_requested.connect(controller.nudge_selection)
     canvas.layer_requested.connect(controller.assign_layer)
@@ -206,24 +206,24 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     tab.draw_tool_requested.connect(controller.choose_draw_tool)
     tab.operation_hovered.connect(controller.grouping.preview_operation)
     controller.draw_tool_changed.connect(tab.show_draw_tool)
-    canvas.draw_tool_changed.connect(tab.show_draw_tool)        # Échap ou Entrée : retour à la flèche
-    canvas.tool_requested.connect(controller.choose_draw_tool)  # lettre d'un outil (R, C, E…)
+    canvas.draw_tool_changed.connect(tab.show_draw_tool)        # Esc or Enter: back to the arrow
+    canvas.tool_requested.connect(controller.choose_draw_tool)  # letter of a tool (R, C, E…)
     canvas.hint_changed.connect(tab.show_hint)
     tab.show_hint(canvas.current_hint())
     controller.show_editor.connect(lambda: show_tab(tab))
     controller.status.connect(status)
-    # Panneau des propriétés : rempli d'après la sélection, saisies transmises au contrôleur.
+    # Properties panel: filled from the selection, entries passed to the controller.
     properties = VectorPropertiesPanel(tab.properties_widgets, layers, canvas, controller, parent=parent)
     _connect_objects_panel(tab.objects_panel, document, canvas, layers, controller)
     _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal,
                          materials if materials is not None else ImageMaterials())
     canvas.edit_requested.connect(controller.edit_object)
     canvas.group_nodes_requested.connect(controller.grouping.edit_nodes_at)
-    document.objects_reset.connect(controller.grouping.finish_direct_edit)     # après le canevas, qui reprend les nœuds
+    document.objects_reset.connect(controller.grouping.finish_direct_edit)     # after the canvas takes back the nodes
     canvas.guide_requested.connect(controller.transforms.edit_guide)
     canvas.sketch_dimension_requested.connect(controller.sketches.edit_dimension)
     canvas.sketch_state_changed.connect(controller.sketches.on_state)
-    canvas.sketch_mode_changed.connect(tab.show_sketch_mode)      # bouton Croquis enfoncé pendant un croquis
+    canvas.sketch_mode_changed.connect(tab.show_sketch_mode)      # sketch button pressed during a sketch
     canvas.nodes_mode_changed.connect(controller.on_nodes_mode_changed)
     canvas.nodes_mode_changed.connect(tab.show_nodes_toolbar)
     canvas.selection_changed.connect(controller.on_selection_for_nodes)
@@ -232,7 +232,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.serial_duplicate_requested.connect(layout.open_serial_duplicate)
     canvas.jig_requested.connect(generators.open_jig_generator)
     canvas.medal_text_requested.connect(controller.text_follow.medal)
-    # Couleurs des objets suivant celles des calques ; zone de travail à la taille du plateau.
+    # Object colours following those of the layers; work area at the size of the bed.
     layers.changed.connect(canvas.items.refresh)
     machine.changed.connect(lambda fields: canvas.set_work_area(machine.bed_w, machine.bed_h)
                             if {"bed_w", "bed_h"} & set(fields) else None)

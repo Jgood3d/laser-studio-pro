@@ -19,7 +19,7 @@ class DocumentItems:
         self.document = document
         self.scene = scene
         self._make_item = make_item
-        self._items = {}                  # id(objet) -> élément : un objet n'est pas forcément hachable
+        self._items = {}                  # id(object) -> item: an object is not necessarily hashable
         document.object_added.connect(self._add)
         document.object_removed.connect(self._remove)
         document.objects_leaving.connect(self._deselect)
@@ -28,7 +28,7 @@ class DocumentItems:
         document.order_changed.connect(self._apply_order)
         document.open_groups_changed.connect(self._apply_outside)
 
-    # -- lecture
+    # -- reading
 
     def item_for(self, obj):
         """Graphics item of `obj`, or None.
@@ -66,7 +66,7 @@ class DocumentItems:
         selected = self.selected()
         return (selected[0], selected[0].obj) if selected else (None, None)
 
-    # -- sélection et affichage
+    # -- selection and display
 
     def select(self, objects):
         """Select exactly `objects`, without the scene emitting selectionChanged at each item (the caller notifies
@@ -128,7 +128,7 @@ class DocumentItems:
             if item is not None:
                 item.refresh()
 
-    # -- suivi du document
+    # -- following the document
 
     def _add(self, obj, reorder=True):
         item = self._make_item(obj)
@@ -137,7 +137,7 @@ class DocumentItems:
         item.set_outside(self.document.is_outside(obj))
         if reorder:
             if self.document.objects[-1] is obj:
-                item.setZValue(len(self.document.objects) - 1)       # au-dessus : les autres ne bougent pas
+                item.setZValue(len(self.document.objects) - 1)       # above: the others do not move
             else:
                 self._apply_order()
 
@@ -146,7 +146,7 @@ class DocumentItems:
         if item is not None:
             try:
                 self.scene.removeItem(item)
-            except RuntimeError:                       # déjà détruit avec la scène
+            except RuntimeError:                       # already destroyed with the scene
                 pass
 
     def _reset(self):
@@ -156,7 +156,7 @@ class DocumentItems:
         self._items = {}
         for obj in self.document.objects:
             self._add(obj, reorder=False)
-        self._apply_order()                            # une fois, pas après chaque objet
+        self._apply_order()                            # once, not after each object
 
     def _apply_outside(self):
         for item in self.all():

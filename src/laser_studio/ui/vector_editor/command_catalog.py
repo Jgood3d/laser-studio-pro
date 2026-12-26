@@ -19,7 +19,7 @@ from laser_studio.ui.vector_editor.shortcuts import command_shortcut
 from laser_studio.vector import boolean_ops
 
 MENU, KEYBOARD = "search.place.context", "search.place.keyboard"
-# Clic droit : (clé du sous-menu ou None, {commande: clé du nom}).
+# Right click: (submenu key or None, {command: name key}).
 _CONTEXT = (
     (None, {"group": "vector.group", "ungroup": "vector.ungroup_objects", "unlock_all": "vector.unlock_all",
             "sketch_edit": "sketch.edit", "nodes_exit": "vector.exit_nodes",
@@ -34,7 +34,7 @@ _CONTEXT = (
         "same_layer", "same_kind", "same_size", "invert", "open")}),
     ("vector.ctx_add_shape", {"sketch_new": "ui.vector_sketch_new"}),
 )
-# Menu « Plus » de la barre d'édition : ce qui a quitté le clic droit. (clé du sous-menu ou None, {commande: clé}).
+# "Plus" (more) menu of the edit bar: what left the right click. (submenu key or None, {command: key}).
 _MORE = (
     (None, {"cut_around": "vector.cut_around", "cut_with_line": "vector.cut_with_line",
             "flatten": "vector.flatten", "close_path": "vector.close_path",
@@ -59,7 +59,7 @@ def _bar(entries, place, suffix=""):
     return {entry[0]: (entry[1] + suffix, (place,)) for entry in entries if entry}
 
 
-# commande -> (clé du nom, clés de l'endroit, après « Préparer »)
+# command -> (name key, place keys, after "Préparer")
 COMMANDS = {
     **_bar(tab.IMAGE_ACTIONS, "search.place.edit_bar"),
     **_bar(tab.EDIT_ACTIONS, "search.place.edit_bar"),
@@ -79,17 +79,17 @@ COMMANDS = {
     **{f"{name}_group": (f"objects.op.{name}", ("search.place.edit_bar", "search.place.shift_click"))
        for name in boolean_ops.BOOLEAN_OPERATIONS},
 }
-# Commandes sans ligne à elles : déjà au menu Outils (import, générateurs), ou touches et messages du canevas.
+# Commands without a line of their own: already in the "Outils" menu (import, generators), or canvas keys and messages.
 INTERNAL = {"import", "close_group", "sketch_curves_refused", *(tool.key for tool in tool_plugins())}
 
 ALWAYS = {"generators", "jig", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out", "zoom_plate", "zoom_fit",
           *(name for name, _key in tab.ALIGN_REFERENCES)}
 NEED_OBJECTS = {"delete_all", "nesting", "select_invert", "select_open", "select_next", "select_previous"}
 NEED_SELECTION = {"edit", "delete", "copy", "cut", "rotate_step_ccw", "rotate_step_cw"}
-# Objets entiers : jamais pendant qu'on modifie l'intérieur de l'un d'eux (comme Ctrl+X, Ctrl+Maj+G du canevas).
+# Whole objects: never while the inside of one of them is being modified (like Ctrl+X, Ctrl+Shift+G of the canvas).
 WHOLE_OBJECTS = {"cut", "ungroup", "delete"}
 NEED_IMAGE = {entry[0] for entry in tab.IMAGE_ACTIONS if entry} - {"delete"}
-# Nombre d'objets à choisir.
+# Number of objects to choose.
 AT_LEAST = {**dict.fromkeys(("distribute_h", "distribute_v"), 3),
             **dict.fromkeys(("group", "divide", "punch", "distribute_gap_h", "distribute_gap_v", "text_follow",
                              "cut_with_line"), 2)}
@@ -183,7 +183,7 @@ class EditorState:
             return "" if name in self.offered else "pick_node" if canvas.nodes.active else "nodes"
         if name in {entry[0] for entry in SKETCH_ENTRIES if entry}:
             return "" if name in self.offered else "sketch"
-        # Tout ce qui suit agit sur les objets choisis.
+        # All that follows acts on the chosen objects.
         base = name.removesuffix("_group")
         needed = AT_LEAST.get(name, 1)
         if name in ALIGN and self.align_reference != "bed":
