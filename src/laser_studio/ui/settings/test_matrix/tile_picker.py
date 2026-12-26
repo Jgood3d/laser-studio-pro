@@ -30,7 +30,11 @@ class TilePicker(QWidget):
 
     # --- données ---------------------------------------------------------------------------
     def set_image(self, pil_gray):
-        """PIL image in grayscale (or None to clear the preview)."""
+        """PIL image in grayscale (or None to clear the preview).
+
+        Args:
+            pil_gray: grayscale PIL image, or None to clear.
+        """
         if pil_gray is None:
             self._pixmap = None
             self.update()
@@ -47,13 +51,22 @@ class TilePicker(QWidget):
         self.update()
 
     def set_frame_fraction(self, fw, fh):
-        """Set the size of the frame, as a fraction of the image."""
+        """Set the size of the frame, as a fraction of the image.
+
+        Args:
+            fw: frame width as a fraction of the image.
+            fh: frame height as a fraction of the image.
+        """
         self._frame = (min(max(fw, 0.001), 1.0), min(max(fh, 0.001), 1.0))
         self._center = self._clamped(*self._center)
         self.update()
 
     def center(self):
-        """Centre of the frame, as a fraction of the image (origin: top left corner)."""
+        """Centre of the frame, as a fraction of the image (origin: top left corner).
+
+        Returns:
+            The pair (x, y) from 0 to 1, from the top left corner.
+        """
         return self._center
 
     # --- géométrie -------------------------------------------------------------------------
@@ -90,17 +103,29 @@ class TilePicker(QWidget):
 
     # --- événements ------------------------------------------------------------------------
     def mousePressEvent(self, event):
-        """Place the frame centre with a left click."""
+        """Place the frame centre with a left click.
+
+        Args:
+            event: Qt mouse event.
+        """
         if event.button() == Qt.MouseButton.LeftButton:
             self._set_center_from_pos(event.position())
 
     def mouseMoveEvent(self, event):
-        """Move the frame centre while dragging."""
+        """Move the frame centre while dragging.
+
+        Args:
+            event: Qt mouse event.
+        """
         if event.buttons() & Qt.MouseButton.LeftButton:
             self._set_center_from_pos(event.position())
 
     def paintEvent(self, _event):
-        """Draw the image and the frame."""
+        """Draw the image and the frame.
+
+        Args:
+            _event: Qt paint event.
+        """
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         rect = self._image_rect()

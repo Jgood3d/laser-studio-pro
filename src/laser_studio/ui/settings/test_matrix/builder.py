@@ -10,6 +10,15 @@ from laser_studio.ui.user_dialogs import UserDialogs
 def build_test_matrix_page(lines_mm, *, generate, loaded_image, image_settings):
     """Page at `lines_mm` lines/mm; `generate()`: "Generate" button; test from an image: `loaded_image()` -> (image,
     width mm) or None, `image_settings()`: dithering settings. Returns (page, MatrixImageController).
+
+    Args:
+        lines_mm: engraving resolution in lines/mm.
+        generate: function called by "Generate".
+        loaded_image: function returning (image, width in mm) or None.
+        image_settings: function returning the dithering settings.
+
+    Returns:
+        The pair (TestMatrixPage, MatrixImageController).
     """
     page = TestMatrixPage(lines_mm)
     page.generate_requested.connect(generate)

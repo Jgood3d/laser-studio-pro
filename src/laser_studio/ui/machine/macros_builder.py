@@ -12,6 +12,18 @@ def build_macros(job_actions, engraver, machines, dialogs, *, parent, manage=lam
     """`job_actions`: JobActionsPanel (buttons of the macros); `engraver`: EngraverController (sending, engraver
     state); `machines`: MachineProfilesController (displayed profile, to filter the macros). `manage()`: opens
     the editor ("Macros" page of the Settings). `model`: MacrosModel (by default, macros.yaml of the user).
+
+    Args:
+        job_actions: JobActionsPanel that shows the macro buttons.
+        engraver: EngraverController that sends the macros.
+        machines: MachineProfilesController giving the displayed profile.
+        dialogs: dialogs of the application.
+        parent: parent object of the default model.
+        manage: function that opens the macro editor.
+        model: MacrosModel, None for the one stored in macros.yaml.
+
+    Returns:
+        The MacroController.
     """
     model = model if model is not None else MacrosModel(parent=parent)
     controller = MacroController(

@@ -25,7 +25,11 @@ class MacrosPage(QWidget):
         self._layout.setContentsMargins(0, 0, 0, 0)
 
     def showEvent(self, event):
-        """Build the editor at the first display."""
+        """Build the editor at the first display.
+
+        Args:
+            event: Qt show event.
+        """
         if self.editor is None:
             self.reload()
         super().showEvent(event)

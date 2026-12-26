@@ -54,6 +54,10 @@ class MachinePanel(QWidget):
         """Buttons enabled according to the engraver state: `can(action)` (MachineConnection.can, table of
         models/machine_state.py). The connection button shows "Connect" or "Disconnect" according to `connected`;
         the follow-up of the sent G-Code remains readable.
+
+        Args:
+            connected: True if the engraver is connected.
+            can: function (machine_state action) returning True if allowed.
         """
         self.connection_panel.set_connected(connected)
         self.connection_panel.connect_button.setEnabled(can(ms.CONNECT) or can(ms.DISCONNECT))
@@ -65,6 +69,12 @@ class MachinePanel(QWidget):
         """GRBL state (Connection frame) and position in mm (below the control).
 
         `state` None (engraver disconnected): no more known state nor position, dashes are shown.
+
+        Args:
+            state: GRBL state name, or None when disconnected.
+            x: machine X in mm.
+            y: machine Y in mm.
+            z: machine Z in mm.
         """
         self.connection_panel.set_state(state)
         self.jog_panel.set_position(None if state is None else x, y, z)
@@ -77,6 +87,9 @@ class MachinePanel(QWidget):
         Sent G-Code on the left, then the connection, the control and the job actions. The control and the
         actions keep their natural size (their buttons do not grow); the free space is shared between the sent
         G-Code and the connection (field of the direct console).
+
+        Returns:
+            The QHBoxLayout of the four frames.
         """
         # Pas la connexion : toujours plus large que son titre, et sa largeur minimale suit le texte du bouton.
         for box in (self.sent_gcode_log, self.jog_panel, self.job_actions_panel):
@@ -102,6 +115,9 @@ class MachinePanel(QWidget):
 
         The window makes it advance as the G-Code lines are acknowledged by the engraver; it remains at 100 %
         once the job is finished.
+
+        Returns:
+            The QProgressBar, at 0.
         """
         bar = QProgressBar()
         # %p : pourcentage, remplacé par Qt.
@@ -116,6 +132,10 @@ class MachinePanel(QWidget):
         `content_px`: width asked by the content. The theme puts frame titles in bold and shifts them (left
         margin + inner margins), which Qt does not count in the minimum size of the frame: without this width, a
         narrow frame has its title cut on the right.
+
+        Args:
+            box: frame whose minimum width is set.
+            content_px: width in pixels asked by the content.
         """
         font = QFont(box.font())
         font.setBold(True)

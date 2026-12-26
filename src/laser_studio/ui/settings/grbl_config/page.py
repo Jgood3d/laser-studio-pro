@@ -138,6 +138,9 @@ class GrblConfigPage(QWidget):
     def _update_rotary_fields(self, *_args):
         """The rotary settings are only useful if it is activated; the diameter of the rollers only with rollers,
         the travel per turn only on the Y axis (an A axis is in degrees).
+
+        Args:
+            _args: ignored arguments of the connected signals.
         """
         on = self.rotary_check.isChecked()
         self.rotary_axis_combo.setEnabled(on)
@@ -178,6 +181,9 @@ class GrblConfigPage(QWidget):
     def _frame_power_spin(self):
         """Laser power during framing (% of the S-Max), specific to the machine (stored in its profile): a diode
         which does not light up at 0.5 % is set higher.
+
+        Returns:
+            The spin box, in % of S-Max from 0 to 5.
         """
         self.frame_power_spin = QDoubleSpinBox()
         self.frame_power_spin.setRange(0.0, 5.0)
@@ -190,6 +196,9 @@ class GrblConfigPage(QWidget):
     def _countdown_spin(self):
         """Countdown before engraving (seconds, 0: none), specific to the machine: an enclosed machine, with a
         filtering hood, can do without it.
+
+        Returns:
+            The spin box, in seconds from 0 to 15.
         """
         self.countdown_spin = QSpinBox()
         self.countdown_spin.setRange(0, 15)
@@ -200,6 +209,9 @@ class GrblConfigPage(QWidget):
     def _scan_offset_spin(self):
         """Round trip offset: compensates the mechanical play and the laser turn-on delay between the lines engraved
         in one direction and in the other (specific to the machine, stored in its profile).
+
+        Returns:
+            The spin box, in mm from -2 to 2.
         """
         self.scan_offset_spin = double_spin(-2.0, 2.0, 0.0, decimals=2, step=0.01, suffix=" mm")
         self.scan_offset_spin.setToolTip(tr("ui.scan_offset_tip"))
@@ -233,7 +245,11 @@ class GrblConfigPage(QWidget):
         self._overscan_stack.setCurrentIndex(mode)
 
     def bind_settings(self, grbl):
-        """Fields bound to the GRBL configuration model (GrblConfig), read by the logic."""
+        """Fields bound to the GRBL configuration model (GrblConfig), read by the logic.
+
+        Args:
+            grbl: GrblConfig model to bind the fields to.
+        """
         bind(self.laser_cmd_combo, grbl, "laser_cmd",
              to_widget=LASER_COMMANDS.index, from_widget=lambda i: LASER_COMMANDS[max(i, 0)])
         for widget, field in ((self.smax_spin, "smax"), (self.homing_check, "homing_enabled"),

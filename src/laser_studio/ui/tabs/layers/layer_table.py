@@ -126,7 +126,11 @@ class LayerManagerWidget(QWidget):
 
     # -- construction des lignes -------------------------------------------------
     def refresh(self, *_args):
-        """Rebuild all rows from the model; the chosen layer stays chosen if it still exists."""
+        """Rebuild all rows from the model; the chosen layer stays chosen if it still exists.
+
+        Args:
+            _args: ignored arguments of the connected signals.
+        """
         chosen = self.table.property(f"row_layer_{self.table.currentRow()}")   # avant un déplacement éventuel
         self.table.blockSignals(True)
         self.table.setRowCount(0)
@@ -376,7 +380,15 @@ class LayerManagerWidget(QWidget):
         self.table.setProperty(f"row_layer_{row}", lid)
 
     def eventFilter(self, obj, event):
-        """Choose the layer only on a user gesture: click or keyboard focus."""
+        """Choose the layer only on a user gesture: click or keyboard focus.
+
+        Args:
+            obj: field that receives the event, with its "layer_id" property.
+            event: Qt event.
+
+        Returns:
+            The result of the parent filter.
+        """
         # Clic, ou Tab au clavier : le focus rendu par Qt sans geste (fenêtre réactivée en y revenant à la souris,
         # champ voisin d'un champ disparu, menu refermé) changeait le calque choisi au simple survol. Le clic dans un
         # champ numérique arrive à son champ de saisie intérieur : il compte par la raison du focus.
@@ -420,6 +432,10 @@ class LayerManagerWidget(QWidget):
     def _sync_row(self, layer_id, changes):
         """A layer has changed in the model: update its row, without emitting input again (signals blocked) and
         without touching a field which already shows the right value (an input in progress is not disturbed).
+
+        Args:
+            layer_id: identifier of the changed layer.
+            changes: names of the changed attributes.
         """
         editors = self._editors.get(layer_id)
         layer = self.mgr.get(layer_id)
@@ -499,6 +515,10 @@ class LayerManagerWidget(QWidget):
     def _commit_scan_angle(self, layer_id, combo):
         """Validate the angle chosen in the list or typed: number in degrees (comma or point, "°" optional), brought
         back into [0, 180[ by the model. An unusable input gives back the angle of the layer.
+
+        Args:
+            layer_id: identifier of the layer.
+            combo: editable list holding the typed angle.
         """
         text = combo.currentText().strip().replace("°", "").replace(",", ".").strip()
         try:
@@ -520,6 +540,12 @@ class LayerManagerWidget(QWidget):
     def _focal_interval(self, spin_fill=None):
         """Size of the laser dot (mm), brought back within the bounds of the fill interval field; None if it is not
         known.
+
+        Args:
+            spin_fill: fill interval field whose bounds apply, or None.
+
+        Returns:
+            The laser dot size in mm, or None if unknown.
         """
         if self.focal_getter is None:
             return None
@@ -552,6 +578,9 @@ class LayerManagerWidget(QWidget):
     def _update_fill_quality(self, spin_fill):
         """Colour the border of the field according to how well the chosen interval suits the size of the laser dot:
         same thresholds as the quality dot of the Image & Filters tab (interval/focal ratio).
+
+        Args:
+            spin_fill: fill interval field to colour.
         """
         focal = self._focal_interval()
         if focal is None:
@@ -622,6 +651,9 @@ class LayerManagerWidget(QWidget):
     def on_move(self, delta):
         """Move the selected layer up (-1) or down (+1), then keep the moved row selected to be able to chain
         clicks.
+
+        Args:
+            delta: -1 to move the layer up, +1 down.
         """
         row = self.table.currentRow()
         if row < 0 or row >= len(self.mgr.layers):
@@ -633,7 +665,11 @@ class LayerManagerWidget(QWidget):
         self.table.selectRow(new_row)
 
     def current_layer_id(self):
-        """Identifier of the selected layer, else of the first one, else None."""
+        """Identifier of the selected layer, else of the first one, else None.
+
+        Returns:
+            The identifier of the selected or first layer, or None without layer.
+        """
         row = self.table.currentRow()
         if 0 <= row < len(self.mgr.layers):
             return self.mgr.layers[row].id

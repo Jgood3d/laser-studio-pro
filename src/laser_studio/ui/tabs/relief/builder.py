@@ -14,6 +14,17 @@ def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
     `placement` (JobPlacement), which it follows; size reduced to the bed of `machine`; rotate and delete:
     registered in `image_actions` (no mirrors: the relief map does not take them into account). Returns
     (ReliefTab, ReliefController); the settings are `controller.settings`.
+
+    Args:
+        job: JobController that generates the relief G-Code.
+        placement: JobPlacement giving lines/mm, origin and offsets.
+        machine: MachineConfig giving the bed size.
+        dialogs: dialogs of the application.
+        image_actions: ImageToolbarActions where rotate and delete are registered.
+        parent: parent of the settings and controller.
+
+    Returns:
+        The pair (ReliefTab, ReliefController).
     """
     tab = ReliefTab()
     settings = ReliefSettings(parent)

@@ -24,7 +24,14 @@ THUMBNAIL_SIZE = QSize(96, 72)        # colonne « Aperçu » : miniature de l'a
 
 
 def local_time(iso):
-    """ISO 8601 date of the Compagnon (UTC) -> "01/12/2026 21:05" in local time."""
+    """ISO 8601 date of the Compagnon (UTC) -> "01/12/2026 21:05" in local time.
+
+    Args:
+        iso: ISO 8601 date sent by the Compagnon.
+
+    Returns:
+        "dd/mm/yyyy HH:MM" in local time, "" if unreadable.
+    """
     try:
         return datetime.datetime.fromisoformat(iso).astimezone().strftime("%d/%m/%Y %H:%M")
     except (TypeError, ValueError):
@@ -32,7 +39,14 @@ def local_time(iso):
 
 
 def size_text(bounds):
-    """Dimensions read in the G-Code: "40,0 × 20,0 mm"."""
+    """Dimensions read in the G-Code: "40,0 × 20,0 mm".
+
+    Args:
+        bounds: dictionary with xmin, xmax, ymin, ymax in mm, or None.
+
+    Returns:
+        The size such as "40,0 × 20,0 mm", "" without bounds.
+    """
     if not bounds:
         return ""
     width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
@@ -40,7 +54,15 @@ def size_text(bounds):
 
 
 def preview_thumbnail(preview_tab, size=256):
-    """PNG thumbnail of the 2D preview (Preview2DTab) when it shows a G-Code, otherwise None."""
+    """PNG thumbnail of the 2D preview (Preview2DTab) when it shows a G-Code, otherwise None.
+
+    Args:
+        preview_tab: Preview2DTab to capture.
+        size: largest side in pixels.
+
+    Returns:
+        The PNG bytes, or None if no G-Code is shown.
+    """
     widget = getattr(preview_tab, "plot_widget", None)
     if widget is None or not getattr(preview_tab, "_showing_gcode", False):
         return None
@@ -156,7 +178,11 @@ class CompagnonTab(QWidget):
     # --- ce que le contrôleur affiche
 
     def set_compagnons(self, compagnons):
-        """Fill the list of Compagnons, keeping the selection."""
+        """Fill the list of Compagnons, keeping the selection.
+
+        Args:
+            compagnons: paired Compagnons, dictionaries with "id" and "name".
+        """
         current = self._compagnon_id
         self.compagnon_combo.blockSignals(True)
         self.compagnon_combo.clear()
@@ -175,7 +201,14 @@ class CompagnonTab(QWidget):
             self._compagnon_changed()
 
     def set_content(self, compagnon_id, files, machines, jobs):
-        """Show the files, machines and engravings of the displayed Compagnon."""
+        """Show the files, machines and engravings of the displayed Compagnon.
+
+        Args:
+            compagnon_id: identifier of the Compagnon that answered, ignored if not displayed.
+            files: file records.
+            machines: machine records.
+            jobs: engraving records.
+        """
         if compagnon_id != self._compagnon_id:
             return                                        # réponse pour un Compagnon qui n'est plus affiché
         self._files, self._machines, self._jobs = files, machines, jobs
@@ -208,7 +241,13 @@ class CompagnonTab(QWidget):
         self._update_buttons()
 
     def set_thumbnail(self, compagnon_id, file_id, png):
-        """Show the thumbnail of a file."""
+        """Show the thumbnail of a file.
+
+        Args:
+            compagnon_id: identifier of the Compagnon, ignored if not displayed.
+            file_id: identifier of the file.
+            png: PNG bytes.
+        """
         if compagnon_id != self._compagnon_id:
             return
         pixmap = QPixmap()
@@ -221,7 +260,11 @@ class CompagnonTab(QWidget):
                 self.files_table.setRowHeight(row, THUMBNAIL_SIZE.height() + 4)
 
     def show_message(self, text):
-        """Show a message."""
+        """Show a message.
+
+        Args:
+            text: translated message.
+        """
         self.message_label.setText(text)
 
     # --- actions de l'utilisateur

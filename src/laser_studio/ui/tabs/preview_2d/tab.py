@@ -153,7 +153,11 @@ class Preview2DTab(QWidget):
     BUTTON_ZOOM_STEP = 1.25
 
     def changeEvent(self, event):
-        """Follow a theme change."""
+        """Follow a theme change.
+
+        Args:
+            event: Qt change event.
+        """
         if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
             self.plot_widget.setBackground(theme_color("canvas", "#111111"))
             self._label_axes()
@@ -291,6 +295,10 @@ class Preview2DTab(QWidget):
     def set_bed(self, width, height):
         """Bed of the machine (mm): dotted outline, and view framed on it while no G-Code is shown (otherwise axes
         from -1 to 1 without reference).
+
+        Args:
+            width: bed width in mm.
+            height: bed height in mm.
         """
         self._bed = (width, height)
         self._draw_bed()
@@ -322,12 +330,20 @@ class Preview2DTab(QWidget):
     # -- options d'affichage
 
     def material_preset(self):
-        """Colours of the displayed material: {"material_rgb", "burn_rgb"} (background, burn)."""
+        """Colours of the displayed material: {"material_rgb", "burn_rgb"} (background, burn).
+
+        Returns:
+            Dictionary with "material_rgb" and "burn_rgb".
+        """
         return self._material_look
 
     def show_material(self, name, look):
         """Show the material profile `name` and redraw the preview with its colours `look`
         (controllers/materials.material_look), if it changes.
+
+        Args:
+            name: name of the material profile.
+            look: its colours, as given by controllers/materials.material_look.
         """
         if (name, look) == (self.material_value.text(), self._material_look):
             return
@@ -344,6 +360,10 @@ class Preview2DTab(QWidget):
         """Place the red dot of the head (work position: LaserUSBController.update_last_status removes the G92/G54
         offset from a machine position; visual follow-up mark, not a precision measure). Unknown position (NaN):
         the dot disappears. Ignored during a simulation, which moves the dot.
+
+        Args:
+            x: work X in mm, NaN if unknown.
+            y: work Y in mm.
         """
         if self._simulation_timer.isActive():
             return
@@ -361,6 +381,9 @@ class Preview2DTab(QWidget):
     def _simulate(self, running):
         """"Simulate" button: replays the engraved strokes in the order of the G-Code, in SIMULATION_SECONDS, on the
         red path of the engraving follow-up, the head following the current stroke. Unticked: stop.
+
+        Args:
+            running: True to start the simulation, False to stop it.
         """
         if not running:
             self._simulation_timer.stop()
@@ -412,17 +435,29 @@ class Preview2DTab(QWidget):
         self.burn_overlay.setData([], [])
 
     def set_lines_acked(self, acked):
-        """Lines accepted by GRBL so far (GCodeStreamerThread.lines_acked)."""
+        """Lines accepted by GRBL so far (GCodeStreamerThread.lines_acked).
+
+        Args:
+            acked: number of lines accepted by GRBL.
+        """
         self.burn.lines_acked = acked
 
     def update_burn(self, x, y):
-        """Advance the red path according to the head position."""
+        """Advance the red path according to the head position.
+
+        Args:
+            x: head X in mm.
+            y: head Y in mm.
+        """
         if self.burn_overlay is not None and self.burn.update(x, y):
             self._draw_burn()
 
     def finish_burn(self, clean_finish):
         """End of the job: everything is red if it ended normally, otherwise the path shows how far the engraving
         went.
+
+        Args:
+            clean_finish: True if the job ended normally.
         """
         if self.burn_overlay is not None and self.burn.finish(clean_finish):
             self._draw_burn()
@@ -446,6 +481,11 @@ class Preview2DTab(QWidget):
     def show_gcode(self, gcode_text, layer_colors=None, matrix_engrave=False):
         """Draw the G-Code. `layer_colors`: colour of each layer, by name; `matrix_engrave`: a test matrix is in
         engraving mode (shown as an image, otherwise as strokes).
+
+        Args:
+            gcode_text: G-Code to draw.
+            layer_colors: dictionary {layer name: colour}, or None.
+            matrix_engrave: True for a test matrix in engraving mode.
         """
         self.stop_simulation()
         plot = self.plot_widget
@@ -552,6 +592,12 @@ class Preview2DTab(QWidget):
     def _draw_material_inside_cut(self, cut_segments):
         """Material inside the cuts only (the holes stay empty), like the part which will come out of the machine.
         False if there is no closed cut contour.
+
+        Args:
+            cut_segments: cutting strokes of the G-Code.
+
+        Returns:
+            True if closed contours were filled, False if there is none.
         """
         contours = cut_contours(cut_segments)
         if not contours:
@@ -571,6 +617,10 @@ class Preview2DTab(QWidget):
     def _draw_material_background(self, raster_groups, groups):
         """Background of the colour of the material under the whole job, plus a margin. In negative, the colour of
         the areas not engraved (that of the burn).
+
+        Args:
+            raster_groups: groups drawn as images.
+            groups: all the groups of the preview.
         """
         rect = material_background_rect([g.strokes for g in raster_groups], [(g.xs, g.ys) for g in groups])
         if rect is None:

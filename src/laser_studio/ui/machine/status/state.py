@@ -23,7 +23,14 @@ NO_VALUE = "—"
 
 
 def state_text(state):
-    """GRBL state in the interface language ("Idle" -> "Ready"); an unknown state keeps its GRBL name."""
+    """GRBL state in the interface language ("Idle" -> "Ready"); an unknown state keeps its GRBL name.
+
+    Args:
+        state: GRBL state name, such as "Idle".
+
+    Returns:
+        The translated name, or `state` itself if unknown.
+    """
     key = f"grbl_state.{state}"
     text = tr(key)
     return state if text == key else text
@@ -53,7 +60,11 @@ class MachineStateView(QWidget):
         self.set_state(None)
 
     def set_state(self, state):
-        """Show the GRBL state; None (engraver disconnected): a grey dash."""
+        """Show the GRBL state; None (engraver disconnected): a grey dash.
+
+        Args:
+            state: GRBL state name, or None when disconnected.
+        """
         self.state_label.setText(
             tr("ui.dro_state").format(value=NO_VALUE if state is None else state_text(state))
         )

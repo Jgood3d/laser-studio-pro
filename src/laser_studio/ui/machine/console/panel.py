@@ -34,7 +34,11 @@ class DirectConsolePanel(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_connected(self, connected):
-        """Unlock the console if the engraver is connected."""
+        """Unlock the console if the engraver is connected.
+
+        Args:
+            connected: True to enable the console.
+        """
         self.setEnabled(connected)
 
     # -- construction et signaux

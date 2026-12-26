@@ -29,12 +29,20 @@ class SentGcodeLog(QGroupBox):
         self.text_edit.clear()
 
     def append_lines(self, lines):
-        """Add lines (sent G-Code, or marks)."""
+        """Add lines (sent G-Code, or marks).
+
+        Args:
+            lines: list of lines to add, ignored if empty.
+        """
         if lines:
             self.text_edit.appendPlainText("\n".join(lines))
 
     def mark_end(self, clean_finish):
-        """Mark of end of sending: finished, or interrupted."""
+        """Mark of end of sending: finished, or interrupted.
+
+        Args:
+            clean_finish: True if the sending finished, False if interrupted.
+        """
         key = (
             "queue.sent_log_done" if clean_finish else "queue.sent_log_stopped"
         )

@@ -11,6 +11,12 @@ def port_help_dialog(parent=None):
     links open in the browser.
 
         port_help_dialog(window).exec()
+
+    Args:
+        parent: parent widget, or None.
+
+    Returns:
+        The QMessageBox, to be run with exec().
     """
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Icon.Information)

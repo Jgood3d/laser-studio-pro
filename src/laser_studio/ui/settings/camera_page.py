@@ -43,7 +43,11 @@ class CameraPage(QWidget):
         self._ctrl: CameraController | None = None
 
     def showEvent(self, event):
-        """Build the page and list the devices at the first display."""
+        """Build the page and list the devices at the first display.
+
+        Args:
+            event: Qt show event.
+        """
         if self._ctrl is None:
             self._ctrl = controller = self._make_controller()
             self._build_ui()

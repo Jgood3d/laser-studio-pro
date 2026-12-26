@@ -26,7 +26,13 @@ class JobStatsPanel(QGroupBox):
         layout.addWidget(self.time_label)
 
     def set_stats(self, lines, power, time):
-        """Texts of the job statistics: lines, power, time."""
+        """Texts of the job statistics: lines, power, time.
+
+        Args:
+            lines: text of the number of lines.
+            power: text of the average power.
+            time: text of the estimated duration.
+        """
         self.lines_label.setText(lines)
         self.power_label.setText(power)
         self.time_label.setText(time)

@@ -117,7 +117,11 @@ class LaunchBox(QGroupBox):
         self._show_auto()
 
     def set_step(self, step):
-        """Label, explanation and buttons of the step `step` (models/launch_step.py)."""
+        """Label, explanation and buttons of the step `step` (models/launch_step.py).
+
+        Args:
+            step: step of models/launch_step.py.
+        """
         previous, self.step = self.step, step
         self.button.setText(tr(f"launch.{step}"))
         self.hint.setText(tr(f"launch.hint.{step}"))
@@ -147,6 +151,9 @@ class LaunchBox(QGroupBox):
     def set_auto(self, state):
         """State of the automatic computation (models/auto_state.py): a sentence, and "Cancel" during the
         computation or "Compute the G-Code" when it has not started (cancelled, question).
+
+        Args:
+            state: state of models/auto_state.py, "" or None for none.
         """
         self.auto_state = state
         if state:
@@ -172,6 +179,9 @@ class LaunchBox(QGroupBox):
     def set_resume_pending(self, pending):
         """An interrupted job will be offered for resume after the displayed step: a note says so, and "Skip homing"
         disappears (resuming without homing would engrave the end of the job offset).
+
+        Args:
+            pending: True if an interrupted job will be offered for resume.
         """
         self.resume_pending = bool(pending)
         self._show_resume_state()
@@ -179,6 +189,9 @@ class LaunchBox(QGroupBox):
     def set_resume_second(self, shown):
         """Settings changed since a job stopped: the big button leads a new engraving, and "Resume the job" (the
         G-Code as it was sent) is still offered as second button, with a sentence saying so.
+
+        Args:
+            shown: True to offer "Resume the job" as second button.
         """
         self.resume_button.setVisible(bool(shown))
         self.resume_outdated_note.setVisible(bool(shown))
@@ -190,7 +203,12 @@ class LaunchBox(QGroupBox):
         self.resume_note.setVisible(self.resume_pending)
 
     def set_problem(self, text, target=""):
-        """Problem which stopped the computation (`text` empty: none), and button to `target` (PROBLEM_TARGETS)."""
+        """Problem which stopped the computation (`text` empty: none), and button to `target` (PROBLEM_TARGETS).
+
+        Args:
+            text: problem that stopped the computation, "" for none.
+            target: key of PROBLEM_TARGETS for the button, "" for none.
+        """
         self._target = target
         self.problem.setText(text)
         self.problem.setVisible(bool(text))

@@ -79,7 +79,11 @@ class RealtimeCommands(QWidget):
         grid.setRowStretch(2, 1)
 
     def set_allowed(self, can):
-        """`can(action)`: pause, resume, reset and emergency stop (ms.REALTIME), sending (ms.SEND_JOB)."""
+        """`can(action)`: pause, resume, reset and emergency stop (ms.REALTIME), sending (ms.SEND_JOB).
+
+        Args:
+            can: function (machine_state action) returning True if allowed.
+        """
         for button in self.realtime_buttons:
             button.setEnabled(can(ms.REALTIME))
         self.send_button.setEnabled(can(ms.SEND_JOB))
