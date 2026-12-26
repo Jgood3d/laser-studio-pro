@@ -10,7 +10,7 @@ closed (Import, Cancel, Esc, cross):
     generators/geometry                    size, position and full screen of the window
 
     generators = GeneratorsController(editor, layout, forms, image_frame=..., busy=busy_cursor)
-    actions.generator_requested.connect(generators.open_generators)        # "box", "puzzle"…
+    actions.generator_requested.connect(generators.open_generators)        # `box`, `puzzle`…
 """
 import json
 import threading
