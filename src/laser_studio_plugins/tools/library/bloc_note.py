@@ -4,17 +4,17 @@ Generator of the library (see builders.py), without Qt.
 """
 import math
 
-# --- Support bloc-note et stylo (deux plaques collées : un fond plein et un dessus évidé) -------------------------
+# --- Notepad and pen holder (two glued plates: a solid bottom and a hollowed top) ---------------------------
 
-# Marge de la plaque, à gauche du bloc-note et à droite du stylo (mm).
+# Margin of the plate, left of the notepad and right of the pen (mm).
 NOTEPAD_EDGE_MARGIN_MM = 14.875
-# Pont de matière entre le bloc-note et le stylo (mm).
+# Material bridge between the notepad and the pen (mm).
 NOTEPAD_PEN_GAP_MM = 9.75
-# Marge de la plaque au-delà des deux bouts du stylo (mm).
+# Margin of the plate beyond both ends of the pen (mm).
 NOTEPAD_PEN_END_MARGIN_MM = 15.0
-# Bande de matière libre, au-dessus et en dessous du bloc-note : le prénom et la date s'y gravent (mm).
+# Free material strip, above and below the notepad: the name and date are engraved there (mm).
 NOTEPAD_TEXT_ZONE_MM = 46.0
-# Écart entre les deux plaques sur la planche (mm).
+# Gap between the two plates on the sheet (mm).
 NOTEPAD_PIECE_GAP_MM = 10.0
 
 _NAME_SIZE_MM = 14.0
@@ -48,7 +48,7 @@ NOTEPAD_DEFAULTS = {
     "curve_tb": 0.0,
 }
 
-# Motifs décoratifs dans la bande entre bloc-note et stylo (0 = aucun).
+# Decorative patterns in the strip between notepad and pen (0 = none).
 NOTEPAD_MOTIF_NONE = 0
 NOTEPAD_MOTIF_POINTS = 1
 NOTEPAD_MOTIF_LOSANGES = 2
@@ -229,8 +229,8 @@ def _teardrop(cx, cy, w, h):
     )
 
 
-# Par motif : (nombre voulu, encombrement vertical d'un motif en mm). Un petit bloc-note laisse moins de place :
-# le nombre de motifs baisse pour qu'il reste NOTEPAD_MOTIF_MIN_GAP_MM entre deux motifs (un seul s'il tient).
+# Per pattern: (wanted count, vertical footprint of a pattern in mm). A small notepad leaves less room:
+# the number of patterns drops so that NOTEPAD_MOTIF_MIN_GAP_MM remains between two patterns (only one if it fits).
 NOTEPAD_MOTIF_MIN_GAP_MM = 2.0
 _NOTEPAD_MOTIF_SIZE = {
     NOTEPAD_MOTIF_POINTS: (5, 3.2),
@@ -259,7 +259,7 @@ def _notepad_motif_count(kind, span):
     if height > span:
         return 0
     gap = NOTEPAD_MOTIF_MIN_GAP_MM
-    # Les tirets gardent aussi un espace à chaque bout de la bande ; les autres motifs sont centrés dans leur part.
+    # Dashes also keep a space at each end of the strip; the other patterns are centred in their share.
     room = span - gap if kind == NOTEPAD_MOTIF_TIRETS else span
     return max(1, min(wanted, int(room // (height + gap))))
 

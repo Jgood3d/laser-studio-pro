@@ -12,7 +12,7 @@ from .texts import TEXTS
 
 
 def _dialog(parent, categories, icon_size, on_icon_size, saved=None, bed=None):
-    from .dialog import LibraryDialog   # à la première ouverture (vignettes)
+    from .dialog import LibraryDialog   # on first opening (thumbnails)
     dialog = LibraryDialog(parent, categories, icon_size, saved, bed)
     dialog.icon_size_changed.connect(on_icon_size)
     return dialog
@@ -24,7 +24,7 @@ def _choice(dialog):
                            images=dialog.chosen_images(), settings=dialog.settings())
 
 
-# Avant les outils (order=0) ; « library » : identifiant de son bouton déjà enregistré dans les barres d'outils.
+# Before the tools (order=0); "library": identifier of its button, already saved in the toolbars.
 PLUGIN = ToolPlugin("library", "ui.vector_library", "menu.tools.library", "view-app-grid",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build, preload=build.preload,
                     order=0, texts=TEXTS, toolbar_key="library", unavailable="library.empty",

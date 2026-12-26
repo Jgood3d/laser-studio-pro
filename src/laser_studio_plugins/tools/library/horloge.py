@@ -22,29 +22,29 @@ import re
 HORLOGE_DEFAULTS = {"hole": 8.0, "diameter": 250.0}
 DIAMETERS_MM = (200.0, 220.0, 250.0)
 
-CENTER_MM = 125.0          # centre du cadran de 250 mm (en x comme en y), où les chiffres ci-dessous sont tracés
-# Par diamètre : (rayon de la zone image, échelle des chiffres, décalage de leur centre vers l'extérieur ou None pour
-# les poser tous sur un même cercle). Le 250 mm garde ses chiffres, repoussés de 3 mm pour laisser la place du décor
-# intérieur ; le 220 mm garde une image de 140 mm et des chiffres à 70 %,
-# le 200 mm une image de 130 mm et des chiffres à 55 %.
+CENTER_MM = 125.0          # centre of the 250 mm dial (in x as in y), where the digits below are drawn
+# Per diameter: (radius of the image area, digit scale, outward offset of their centre or None to
+# put them all on the same circle). The 250 mm keeps its digits, pushed back 3 mm to make room for the inner
+# decoration; the 220 mm keeps a 140 mm image and digits at 70 %,
+# the 200 mm a 130 mm image and digits at 55 %.
 _LAYOUTS = {250.0: (75.0, 1.0, 3.0), 220.0: (70.0, 0.7, None), 200.0: (65.0, 0.55, None)}
-INNER_GAP_MM = 5.5         # de l'image au plus proche chiffre : le décor intérieur y est au milieu
-_DOUBLE_GAP_MM = 2.4       # écart entre les deux traits d'un double filet
-_TEXT_NAME_DY_MM, _TEXT_MESSAGE_DY_MM = 50.0, 66.0                      # sous le centre, pour le cadran de 250 mm
+INNER_GAP_MM = 5.5         # from the image to the nearest digit: the inner decoration is in the middle of it
+_DOUBLE_GAP_MM = 2.4       # gap between the two lines of a double fillet
+_TEXT_NAME_DY_MM, _TEXT_MESSAGE_DY_MM = 50.0, 66.0                      # below the centre, for the 250 mm dial
 _RED = "fill:none;stroke:#ff0000;stroke-width:0.2"
 _BLACK = "fill:#000000;fill-rule:evenodd;stroke:none"
 _LINE = "fill:none;stroke:#000000;stroke-width:0.8"
 
-# Pieds : deux plaques debout, fente en haut qui reçoit le bas du cadran (largeur = épaisseur du bois - 0,1 mm).
+# Feet: two standing plates, slot at the top receiving the bottom of the dial (width = wood thickness - 0.1 mm).
 FOOT_LENGTH_MM = 110.0
 FOOT_HEIGHT_MM = 40.0
 FOOT_SLOT_DEPTH_MM = 22.0
-FOOT_THICKNESSES_MM = [round(2.8 + 0.1 * k, 1) for k in range(33)]      # 2,8 à 6 mm par pas de 0,1 mm
-_FOOT_GAP_MM, _FOOT_Y_MM = 12.0, (0.0, 50.0)                            # pieds : à droite du cadran, à cet écart
+FOOT_THICKNESSES_MM = [round(2.8 + 0.1 * k, 1) for k in range(33)]      # 2.8 to 6 mm in steps of 0.1 mm
+_FOOT_GAP_MM, _FOOT_Y_MM = 12.0, (0.0, 50.0)                            # feet: right of the dial, at this gap
 
-_HOUR_TICK_FROM_MM, _HOUR_TICK_TO_MM = 94.828, 109.828                   # traits d'heures : rayons de début et de fin
+_HOUR_TICK_FROM_MM, _HOUR_TICK_TO_MM = 94.828, 109.828                   # hour ticks: start and end radii
 
-# Chiffres 1 à 12, en arabes puis en romains : contours Rubik Gras, centrés sur leur heure.
+# Digits 1 to 12, Arabic then Roman: Rubik Bold outlines, centred on their hour.
 _ARABIC = (
         ("M172.96 52.027 C172.807 52.027 172.674 51.969 172.56 51.855 C172.445 51.741 172.388 51.608 "
         "172.388 51.455 L172.388 40.575 L169.256 42.975 C169.119 43.082 168.978 43.12 168.834 43.09 "
@@ -688,7 +688,7 @@ def horloge_personnalisable(values):
              _layer("Chiffres romains", "reperes_romains", False,
                     f'        <g style="{_BLACK}">\n{_numerals(roman)}\n        </g>'),
              _layer("Aucun", "reperes_aucun", False, "")]
-    outer = radius - 11.5                              # décor extérieur : à 11,5 mm du bord, comme au 250 mm d'origine
+    outer = radius - 11.5                              # outer decoration: 11.5 mm from the edge, as on the first 250 mm
     pearls = []
     for k in range(72):
         angle = math.radians(k * 5)
@@ -699,7 +699,7 @@ def horloge_personnalisable(values):
     decor = [_layer("Aucun", "decor_aucun", True, ""), _layer("Filet simple", "decor_filet", False, one),
              _layer("Double filet", "decor_double", False, two),
              _layer("Perles", "decor_perles", False, _path("perles", _BLACK, " ".join(pearls)))]
-    middle = photo_radius + INNER_GAP_MM / 2           # décor intérieur : au milieu, entre l'image et les chiffres
+    middle = photo_radius + INNER_GAP_MM / 2           # inner decoration: midway between the image and the digits
     one, two = _rings("filet_centre", center, middle, (middle - _DOUBLE_GAP_MM / 2, middle + _DOUBLE_GAP_MM / 2))
     decor_inner = [_layer("Aucun", "decor_centre_aucun", True, ""),
                    _layer("Filet simple", "decor_centre_filet", False, one),

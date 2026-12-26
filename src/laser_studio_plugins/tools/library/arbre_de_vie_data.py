@@ -3,7 +3,7 @@
 Unit: hundredths of mm, reference of the model (outer circle of radius 95 mm centred at 95, 95).
 """
 
-# Ajours (contours de découpe) de l'arbre, un par ligne : x0, y0, x1, y1…
+# Openwork (cut outlines) of the tree, one per line: x0, y0, x1, y1…
 VOIDS = [
     [
         10154, 17692, 10016, 17832, 9950, 17914, 9894, 18001, 9852, 18089, 9823, 18171, 9778, 18366,
@@ -907,9 +907,9 @@ VOIDS = [
     ],
 ]
 
-# Emplacements de prénoms, par forme (0 ellipse, 1 coeur) : centre (cx, cy) en centièmes de mm, et pour chaque ajour
-# touché l'ajour qui reste une fois le cartouche retiré : {index d'ajour: [contours]}. Un ajour n'est touché que par
-# un seul cartouche : les emplacements s'ajoutent sans se gêner.
+# Name slots, by shape (0 ellipse, 1 heart): centre (cx, cy) in hundredths of mm, and for each opening
+# touched the opening that remains once the cartouche is removed: {opening index: [outlines]}. An opening is only
+# touched by a single cartouche: the slots add up without getting in each other's way.
 SLOTS = {
     0: [
         {

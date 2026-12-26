@@ -24,25 +24,25 @@ ROLE_CUT, ROLE_ENGRAVE, ROLE_MARK, SvgImportError = (svg_import.ROLE_CUT, svg_im
                                                      svg_import.ROLE_MARK, svg_import.SvgImportError)
 import_library_svg = svg_tree_import.import_library_svg
 
-# Taille maxi (px) des vignettes calculées : au-delà, inutile pour la grille.
+# Maximum size (px) of computed thumbnails: beyond it, useless for the grid.
 THUMBNAIL_MAX = 480
 
-# Vignettes calculées : (fichier, date de modification) -> QImage.
+# Computed thumbnails: (file, modification date) -> QImage.
 _THUMBNAILS = {}
 _THUMBNAILS_LOCK = threading.Lock()
 _DONE = threading.Condition(_THUMBNAILS_LOCK)
-_IN_PROGRESS = set()            # clés des vignettes en cours de calcul (dans un fil)
+_IN_PROGRESS = set()            # keys of the thumbnails being computed (in a thread)
 
-# Vignettes gardées sur disque, d'un lancement à l'autre : un fichier PNG par modèle, nommé d'après son chemin, sa date
-# et sa taille. À changer quand le dessin des vignettes change, pour les recalculer.
+# Thumbnails kept on disk, from one launch to the next: one PNG file per model, named after its path, date
+# and size. To change when the thumbnail drawing changes, so they are recomputed.
 THUMBNAIL_CACHE_VERSION = 2
 THUMBNAIL_CACHE_DIRNAME = "library-thumbnails"
 
-# Couleurs de l'aperçu : contreplaqué clair, gravure brûlée, chant de la découpe.
+# Preview colours: light plywood, burnt engraving, cut edge.
 MATERIAL_COLOR = QColor("#dcb88a")
 BURN_COLOR = QColor("#4a2c18")
 EDGE_COLOR = QColor("#8a5a32")
-# Marquage (contour gravé) : largeur du trait, en mm.
+# Marking (engraved outline): line width, in mm.
 MARK_WIDTH_MM = 0.3
 
 
@@ -123,7 +123,7 @@ def render_artwork(objects, max_px, margin_px=4):
             continue
         path = obj.world_path()
         if obj.kind == "raster":
-            rasters.append((obj, path.boundingRect()))     # image : dessinée à part, pas comme un tracé
+            rasters.append((obj, path.boundingRect()))     # image: drawn separately, not as a path
         else:
             paths[obj.layer_id].append(path)
         rect = path.boundingRect()
@@ -133,7 +133,7 @@ def render_artwork(objects, max_px, margin_px=4):
     scale = (max_px - 2 * margin_px) / max(bounds.width(), bounds.height())
     width = round(bounds.width() * scale) + 2 * margin_px
     height = round(bounds.height() * scale) + 2 * margin_px
-    # Repère éditeur (mm, Y vers le haut) -> pixels (Y vers le bas).
+    # Editor frame (mm, Y upwards) -> pixels (Y downwards).
     view = QTransform(scale, 0, 0, -scale, margin_px - bounds.left() * scale,
                       margin_px + bounds.bottom() * scale)
     image = QImage(width, height, QImage.Format.Format_ARGB32)
@@ -142,7 +142,7 @@ def render_artwork(objects, max_px, margin_px=4):
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
     material = QPainterPath()
-    material.setFillRule(Qt.FillRule.OddEvenFill)       # contour plein, trous transparents
+    material.setFillRule(Qt.FillRule.OddEvenFill)       # solid outline, transparent holes
     for path in paths[ROLE_CUT]:
         material.addPath(path)
     if material.isEmpty():
@@ -258,12 +258,12 @@ def thumbnail(item):
         image = photo_image(item, THUMBNAIL_MAX) if item.has_photo_thumbnail() else item_image(item)
         path = _cache_file(item)
         if path and not image.isNull():
-            # Écrit à côté puis renommé : une autre lecture ne voit jamais un PNG à moitié écrit.
+            # Written aside then renamed: another read never sees a half-written PNG.
             partial = f"{path}.{threading.get_ident()}.part"
             if image.save(partial, "PNG"):
                 try:
                     os.replace(partial, path)
-                except OSError:          # sans importance si l'écriture échoue : recalculée la prochaine fois
+                except OSError:          # harmless if writing fails: recomputed next time
                     pass
     finally:
         with _DONE:

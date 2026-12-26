@@ -7,7 +7,7 @@ import json
 from .assembly import DEFAULT_CLEARANCE, clearance
 from .bloc_note import _TEXT_STYLE
 
-# --- Lampe télé rétro (assemblage tenons, épaisseur paramétrique) ---------------------------------------------
+# --- Retro TV lamp (tenon assembly, parametric thickness) ---------------------------------------------------
 
 _LAMPE_TV_GEOM = json.loads(
     '{"Boutons_rect_x2":{"outer":[[-96.956,36.873],[-88.956,36.873],[-88.956,42.873],[-96.956,42.873]],"h'
@@ -242,9 +242,9 @@ def _lampe_morph_part(name, data, T, clear=DEFAULT_CLEARANCE):
     return {"outer": outer, "holes": holes, "circles": circles}
 
 
-# « Nom » (façade) : gravé dans la bande de droite de la façade, à côté de la fenêtre de l'écran, entre les boutons
-# ronds (en haut) et les boutons rectangulaires (en bas) collés dessus : la plus grande zone libre. Bornes de la zone
-# en fraction de la hauteur de la fenêtre, d'après les photos du modèle monté.
+# "Nom" (Name; front): engraved in the right strip of the front, next to the screen window, between the round
+# buttons (top) and the rectangular buttons (bottom) glued on it: the largest free area. Bounds of the area
+# as a fraction of the window height, from the photos of the assembled model.
 _LAMPE_NAME_ZONE = (0.52, 0.89)
 
 
@@ -295,11 +295,11 @@ def lampe_tele_retro(values):
         ["Cote_Gauche", "Cote_droit", "Cote_interieur"],
         ["Dessous", "Dessus"],
         ["Calle_dessous_int", "Calle_dessus_int", "Calle_droit_int", "Calle_gauche_int"],
-        # Pieds x4 et boutons x2 : placés en plusieurs exemplaires plus bas
+        # Feet x4 and buttons x2: placed in several copies below
         ["Pied_1", "Pied_2", "Pied_3", "Pied_4", "Bouton_rect_1", "Bouton_rect_2", "Bouton_rond_1", "Bouton_rond_2"],
     ]
     parts = {name: _lampe_morph_part(name, data, T, clearance(values)) for name, data in _LAMPE_TV_GEOM.items()}
-    # Dupliquer pieds (x4) et boutons (x2 chacun) pour la planche
+    # Duplicate feet (x4) and buttons (x2 each) for the sheet
     parts["Pied_1"] = parts["Pied_2"] = parts["Pied_3"] = parts["Pied_4"] = parts["Pieds_x4"]
     parts["Bouton_rect_1"] = parts["Bouton_rect_2"] = parts["Boutons_rect_x2"]
     parts["Bouton_rond_1"] = parts["Bouton_rond_2"] = parts["Boutons_ronds_x2"]

@@ -6,7 +6,7 @@ import json
 
 from .assembly import DEFAULT_CLEARANCE, clearance
 
-# --- Chevalet photo (2 jambes + 2 contreventes, fente = épaisseur) -------------------------------------------
+# --- Photo easel (2 legs + 2 braces, slot = thickness) ------------------------------------------------------
 
 _CHEVALET_GEOM = json.loads(
     '{"T_base":3.0,"parts":[{"pts":[[27.7673,61.6988],[21.5316,61.6988],[21.3948,61.6941],[21.2588,61.680'

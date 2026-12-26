@@ -36,10 +36,10 @@ log = get_logger()
 ICON_SIZE_MIN = 80
 ICON_SIZE_MAX = 360
 ALL_CATEGORIES = "*"
-PREVIEW_PX = 1600                 # côté de l'aperçu de la fiche (px)
-CHOICE_BUTTONS_MAX = 3            # au-delà, une liste déroulante
-CHOICE_BUTTON_CHARS = 16          # nom d'option plus long : une liste déroulante
-PANEL_WIDTH = 410                 # colonne des réglages de la fiche (px)
+PREVIEW_PX = 1600                 # side of the sheet preview (px)
+CHOICE_BUTTONS_MAX = 3            # above this, a drop-down list
+CHOICE_BUTTON_CHARS = 16          # longer option name: a drop-down list
+PANEL_WIDTH = 410                 # settings column of the sheet (px)
 TAB_PREVIEW, TAB_PHOTO, TAB_SVG, TAB_ABOUT = "preview", "photo", "svg", "about"
 
 
@@ -103,11 +103,11 @@ class LibraryDialog(QDialog):
         self._chosen = None
         self._chosen_params = {}
         self._chosen_images = {}
-        self._entries = {}          # clé du modèle -> case de la grille
-        self._pending = []          # modèles dont la vignette reste à calculer (clés)
+        self._entries = {}          # model key -> grid cell
+        self._pending = []          # models whose thumbnail is still to be computed (keys)
         self.details = None
         self.page_state = PageState(self, reset_tip=tr("library.reset_tip_grid"))
-        # Vignettes manquantes : une à une dans un fil, la grille les reçoit au fur et à mesure.
+        # Missing thumbnails: one by one in a thread, the grid receives them as they come.
         self._loader = BackgroundPreview(self._next_thumbnail, self._thumbnail_ready, delay_ms=0, parent=self)
 
         self.stack = QStackedWidget()
@@ -118,7 +118,7 @@ class LibraryDialog(QDialog):
         self._restore(saved)
         self.refresh()
 
-    # -- construction de la grille
+    # -- building the grid
 
     def _grid_page(self, icon_size):
         page = QWidget()
@@ -168,7 +168,7 @@ class LibraryDialog(QDialog):
         self.details_button.clicked.connect(lambda: self.show_details())
         bottom.addWidget(self.details_button)
         col.addLayout(bottom)
-        # Branchés une fois tout construit : refresh() lit la grille et les compteurs.
+        # Connected once everything is built: refresh() reads the grid and the counters.
         self.search_edit.textChanged.connect(self.refresh)
         self.sort_combo.currentIndexChanged.connect(self.refresh)
         self.category_list.currentRowChanged.connect(self.refresh)
@@ -188,12 +188,12 @@ class LibraryDialog(QDialog):
         self.grid = QListWidget()
         self.grid.setAccessibleName(tr("library.title"))
         self.grid.setViewMode(QListView.ViewMode.IconMode)
-        self.grid.setResizeMode(QListView.ResizeMode.Adjust)        # colonnes refaites à chaque redimensionnement
+        self.grid.setResizeMode(QListView.ResizeMode.Adjust)        # columns redone at each resize
         self.grid.setMovement(QListView.Movement.Static)
         self.grid.setWrapping(True)
         self.grid.setWordWrap(True)
         self.grid.setSpacing(6)
-        # Double-clic ou Entrée. Pas aussi itemDoubleClicked : un double-clic émet les deux signaux.
+        # Double-click or Enter. Not also itemDoubleClicked: a double-click emits both signals.
         self.grid.itemActivated.connect(lambda _item: self.show_details())
         self.grid.currentItemChanged.connect(lambda *_a: self._update_state())
         self._apply_icon_size(icon_size)
@@ -228,7 +228,7 @@ class LibraryDialog(QDialog):
     def _apply_icon_size(self, size):
         self.grid.setIconSize(QSize(size, size))
         self.grid.setGridSize(self._cell_size(size))
-        # Chaque case prend la taille de la vignette (sinon la largeur du titre peut écraser l'image).
+        # Each cell takes the size of the thumbnail (otherwise the title width may crush the image).
         for row in range(self.grid.count()):
             self.grid.item(row).setSizeHint(self._cell_size(size))
 
@@ -246,7 +246,7 @@ class LibraryDialog(QDialog):
         for widget in (self.search_edit, self.sort_combo, self.category_list):
             widget.blockSignals(False)
 
-    # -- état
+    # -- state
 
     def icon_size(self):
         """Size of the thumbnails (px).
@@ -330,7 +330,7 @@ class LibraryDialog(QDialog):
     def _icon_of(image):
         pixmap = QPixmap.fromImage(image)
         icon = QIcon(pixmap)
-        icon.addPixmap(pixmap, QIcon.Mode.Selected)     # sinon Qt la teinte de la couleur de sélection
+        icon.addPixmap(pixmap, QIcon.Mode.Selected)     # otherwise Qt tints it with the selection colour
         return icon
 
     @staticmethod
@@ -442,7 +442,7 @@ class LibraryDialog(QDialog):
         self.page_state.reset_tip = tr("library.reset_tip_grid")
         self.page_state.update(ready=item is not None, status=status, level="")
 
-    # -- fiche
+    # -- sheet
 
     def show_details(self, item=None):
         """Sheet of `item` (by default the selected model) instead of the grid.
@@ -467,7 +467,7 @@ class LibraryDialog(QDialog):
         if self.details is not None:
             clearance = self.details.params().get("clearance")
             if clearance is not None:
-                self._clearance = clearance          # jeu des fentes commun à tous les modèles assemblés
+                self._clearance = clearance          # slot clearance shared by all assembled models
             self.details.cancel()
             self.stack.removeWidget(self.details)
             self.details.deleteLater()
@@ -570,17 +570,17 @@ class LibraryDetails(QWidget):
         except SvgImportError:
             self._groups = []
         self._combos = {}
-        self._param_spins = {}     # clé du réglage -> champ (modèle paramétrique)
-        self._text_edits = {}      # clé -> (champ, police, taille, TextField d'origine, police et taille de départ)
-        self._typed = {}           # saisies (TextChange), gardées quand l'option change
-        self._image_files = {}     # zone image -> fichier choisi, gardé quand l'option change
-        self._image_views = {}     # zone image -> cadrage (zoom, cx, cy), gardé de même
-        self._image_rows = {}      # zone image -> (étiquette du fichier, bouton « Retirer », cadrage)
+        self._param_spins = {}     # setting key -> field (parametric model)
+        self._text_edits = {}      # key -> (field, font, size, original TextField, starting font and size)
+        self._typed = {}           # entries (TextChange), kept when the option changes
+        self._image_files = {}     # image area -> chosen file, kept when the option changes
+        self._image_views = {}     # image area -> framing (zoom, cx, cy), kept likewise
+        self._image_rows = {}      # image area -> (file label, "Retirer" (Remove) button, framing)
         self._ready, self._status, self._level = False, tr("library.computing"), "busy"
-        self._svg_image = None     # fichier SVG rendu (onglet), refait seulement s'il est affiché
+        self._svg_image = None     # rendered SVG file (tab), only redone if it is shown
         self._photo = None
         self._preview_image = None
-        self.size = None           # (largeur, hauteur) en mm de ce qui sera importé, une fois l'aperçu calculé
+        self.size = None           # (width, height) in mm of what will be imported, once the preview is computed
 
         splitter = QSplitter()
         splitter.addWidget(self._side_panel())
@@ -651,7 +651,7 @@ class LibraryDetails(QWidget):
     @staticmethod
     def _section(title, expanded=True):
         section = Section(title, expanded)
-        # Libellé long : le champ passe dessous au lieu de sortir de la colonne.
+        # Long label: the field goes below instead of sticking out of the column.
         section.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         return section
 
@@ -731,7 +731,7 @@ class LibraryDetails(QWidget):
         self.tabs.addTab(tr("library.about_tab"))
         self.tabs.currentChanged.connect(self._show_tab)
         self.pane.add_tool(self.tabs)
-        # L'onglet « À propos » remplace l'image par un texte, à la même place.
+        # The "À propos" (About) tab replaces the image with a text, at the same place.
         self._stack = QStackedWidget()
         self.pane.layout().replaceWidget(self.preview, self._stack)
         self._stack.addWidget(self.preview)
@@ -743,7 +743,7 @@ class LibraryDetails(QWidget):
         col.addWidget(self.pane, 1)
         self.bed_warning = QLabel()
         self.bed_warning.setWordWrap(True)
-        self.bed_warning.setProperty("warning", True)      # ambre du thème, comme les avertissements des autres pages
+        self.bed_warning.setProperty("warning", True)      # theme amber, like the warnings of the other pages
         self.bed_warning.hide()
         col.addWidget(self.bed_warning)
         return area
@@ -778,12 +778,12 @@ class LibraryDetails(QWidget):
             data = svg_preview(svg_path, self.variants(), self.texts())
         except SvgImportError:
             data = None
-        except Exception:  # fichier d'un utilisateur : l'onglet montre alors le SVG brut
+        except Exception:  # a user file: the tab then shows the raw SVG
             log.warning("Bibliothèque : fichier SVG illisible pour %s", self.item.svg_path, exc_info=True)
             data = None
         return render_svg(data if data is not None else svg_path, PREVIEW_PX)
 
-    # -- choix en cours
+    # -- current choice
 
     def params(self):
         """{setting: value} of a parametric model ({} for an ordinary model).
@@ -809,8 +809,8 @@ class LibraryDetails(QWidget):
         """
         changes = {}
         for key, (edit, font, size, field, start_family, start_size) in self._text_edits.items():
-            # Comparé à l'état initial des champs : une police absente est affichée par une police de remplacement,
-            # et la taille est arrondie au dixième ; tant que l'utilisateur n'y touche pas, rien n'a changé.
+            # Compared with the initial state of the fields: a missing font is displayed with a fallback font,
+            # and the size is rounded to the tenth; as long as the user does not touch them, nothing has changed.
             change = TextChange(
                 text=edit.text() if edit.text() != field.text else None,
                 family=font.currentText() if font.currentText() != start_family else None,
@@ -865,7 +865,7 @@ class LibraryDetails(QWidget):
         """Cancel the preview computation."""
         self._worker.cancel()
 
-    # -- textes et images
+    # -- texts and images
 
     def _fill_texts(self):
         """One block per text of the model: content, font, size (mm)."""
@@ -884,7 +884,7 @@ class LibraryDetails(QWidget):
             font.setToolTip(tr("library.text_font"))
             size = double_spin(0.5, 200.0, field.size_mm, 1, 0.5, " mm")
             size.setToolTip(tr("library.text_size"))
-            # État initial (celui du fichier, tel que les champs peuvent l'afficher), puis les saisies gardées.
+            # Initial state (that of the file, as the fields can display it), then the kept entries.
             font.setCurrentFont(QFont(field.family))
             start_family, start_size = font.currentText(), size.value()
             font.setCurrentFont(QFont(typed.family or field.family))
@@ -957,14 +957,14 @@ class LibraryDetails(QWidget):
         if not path:
             return
         try:
-            from PIL import Image          # à la demande : seulement quand on choisit une image
+            from PIL import Image          # on demand: only when an image is chosen
             with Image.open(path) as picture:
                 picture.verify()
-        except Exception as error:  # tout fichier illisible : message, rien de changé
+        except Exception as error:  # any unreadable file: message, nothing changed
             QMessageBox.warning(self, tr("library.image_error_title"), tr("library.image_error").format(error=error))
             return
         self._image_files[key] = path
-        self._image_views.pop(key, None)                      # nouvelle image : elle remplit la zone
+        self._image_views.pop(key, None)                      # new image: it fills the area
         self._show_image(key)
         self.refresh_drawing()
         self._scroll.ensureWidgetVisible(self._image_rows[key][2])
@@ -975,7 +975,7 @@ class LibraryDetails(QWidget):
         self._show_image(key)
         self.refresh_drawing()
 
-    # -- recalcul
+    # -- recomputation
 
     def _remember(self, key):
         """Input on a text: kept if the option changes, preview computed again."""
@@ -987,7 +987,7 @@ class LibraryDetails(QWidget):
         self._schedule()
 
     def _params_changed(self, *_args):
-        # Textes et zones image peuvent dépendre des réglages (nombre de prénoms) : relus, saisies gardées.
+        # Texts and image areas may depend on the settings (number of names): re-read, entries kept.
         self._fill_texts()
         self._fill_images()
         self._schedule()
@@ -1023,7 +1023,7 @@ class LibraryDetails(QWidget):
         job = self._prepare()
         try:
             result, error = job(), None
-        except Exception as e:  # même traitement qu'un calcul fait dans le fil
+        except Exception as e:  # same handling as a computation done in the thread
             result, error = None, e
         self._deliver(result, error)
 
