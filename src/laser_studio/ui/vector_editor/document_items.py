@@ -31,19 +31,38 @@ class DocumentItems:
     # -- lecture
 
     def item_for(self, obj):
-        """Graphics item of `obj`, or None."""
+        """Graphics item of `obj`, or None.
+
+        Args:
+            obj: object of the document.
+
+        Returns:
+            Its graphics item, or None.
+        """
         return self._items.get(id(obj))
 
     def all(self):
-        """Items of all objects, in document order."""
+        """Items of all objects, in document order.
+
+        Returns:
+            The list of items of all objects, in document order.
+        """
         return [self._items[id(obj)] for obj in self.document.objects if id(obj) in self._items]
 
     def selected(self):
-        """Selected items (the backgrounds of the scene do not count)."""
+        """Selected items (the backgrounds of the scene do not count).
+
+        Returns:
+            The list of selected object items.
+        """
         return [item for item in self.scene.selectedItems() if isinstance(item, VectorGraphicsItem)]
 
     def selected_object(self):
-        """(item, object) of the first selected item, or (None, None)."""
+        """(item, object) of the first selected item, or (None, None).
+
+        Returns:
+            The pair (item, object) of the first selected item, or (None, None).
+        """
         selected = self.selected()
         return (selected[0], selected[0].obj) if selected else (None, None)
 
@@ -52,6 +71,12 @@ class DocumentItems:
     def select(self, objects):
         """Select exactly `objects`, without the scene emitting selectionChanged at each item (the caller notifies
         once). Return the selected objects, in document order.
+
+        Args:
+            objects: objects to select, all others are deselected.
+
+        Returns:
+            The selected objects, in document order.
         """
         wanted = {id(obj) for obj in objects}
         blocked = self.scene.blockSignals(True)
@@ -75,6 +100,9 @@ class DocumentItems:
     def _deselect(self, objects):
         """Objects are about to be removed at once: deselected first, in one go; otherwise each removal would
         rebuild the frame, the panel and the list.
+
+        Args:
+            objects: objects about to be removed from the document.
         """
         self._set_selected([item for item in map(self.item_for, objects) if item is not None], False)
 
@@ -90,7 +118,11 @@ class DocumentItems:
             self.scene.selectionChanged.emit()
 
     def refresh(self, objects=None):
-        """Redraw the items of `objects` (all by default): modified objects, recoloured layer."""
+        """Redraw the items of `objects` (all by default): modified objects, recoloured layer.
+
+        Args:
+            objects: objects to redraw, None for all of them.
+        """
         for obj in self.document.objects if objects is None else objects:
             item = self.item_for(obj)
             if item is not None:

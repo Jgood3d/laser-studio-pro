@@ -35,7 +35,15 @@ def _without_emoji(label):
 
 
 def relative_date(mtime, now=None):
-    """"today", "yesterday", "3 days ago", "2 months ago": date of a file, in calendar days."""
+    """"today", "yesterday", "3 days ago", "2 months ago": date of a file, in calendar days.
+
+    Args:
+        mtime: modification time of the file, in seconds since the epoch.
+        now: reference time in seconds since the epoch, None for today.
+
+    Returns:
+        The translated relative date, in calendar days.
+    """
     today = datetime.date.today() if now is None else datetime.date.fromtimestamp(now)
     days = (today - datetime.date.fromtimestamp(mtime)).days
     if days <= 0:
@@ -103,6 +111,9 @@ class EmptyCanvasHint(StartHint):
     def set_recent_projects(self, paths):
         """The first RECENT_SHOWN projects of `paths`: name and relative date; the row keeps "Open another project…"
         even without recent project.
+
+        Args:
+            paths: paths of the recent project files, most recent first.
         """
         self._recent = list(paths)[:RECENT_SHOWN]
         for i in range(RECENT_SHOWN):

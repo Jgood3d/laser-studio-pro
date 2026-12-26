@@ -32,13 +32,25 @@ def _key_text(sequence):
 
 
 def node_shortcut(name):
-    """Key of the command `name` in node editing, or ""."""
+    """Key of the command `name` in node editing, or "".
+
+    Args:
+        name: command name.
+
+    Returns:
+        The key text of the command in node editing, or "".
+    """
     return _key_text(QKeySequence(NODE_KEYS.get(name, "")))
 
 
 def _connect(canvas, action, name):
     """The entry `action` launches the command `name` of the editor; its name stays attached to it
     (offered_commands).
+
+    Args:
+        canvas: canvas whose `command_requested` signal is emitted.
+        action: menu entry.
+        name: command name, stored as data of the entry.
     """
     action.setData(name)
     action.triggered.connect(lambda _checked=False: canvas.command_requested.emit(name))
@@ -47,6 +59,12 @@ def _connect(canvas, action, name):
 def offered_commands(canvas):
     """Commands the right click offers right now: on the selection, in node editing or in a sketch. The action
     search greys out the others, according to the same conditions as the menu.
+
+    Args:
+        canvas: vector canvas.
+
+    Returns:
+        The set of command names the right click offers in the current state.
     """
     menu = QMenu()
     selected = canvas.items.selected()
@@ -73,6 +91,14 @@ def build_context_menu(canvas, selected, click_mm):
     """Menu suited to what is clicked: in node editing, the actions of the chosen nodes or segments; on a selection,
     what applies to it; in empty space, add a shape or a guide. `selected`: VectorGraphicsItem, `click_mm`:
     clicked point (x, y) mm.
+
+    Args:
+        canvas: vector canvas.
+        selected: selected VectorGraphicsItem list.
+        click_mm: clicked point (x, y) in mm.
+
+    Returns:
+        The QMenu, not yet shown.
     """
     if canvas.nodes.active:
         return build_nodes_menu(canvas)
@@ -97,7 +123,14 @@ def build_context_menu(canvas, selected, click_mm):
 
 
 def build_nodes_menu(canvas):
-    """Node editing: actions of the chosen segments, or of the chosen nodes, then leave."""
+    """Node editing: actions of the chosen segments, or of the chosen nodes, then leave.
+
+    Args:
+        canvas: canvas in node editing.
+
+    Returns:
+        The QMenu of the node or segment actions.
+    """
     nodes = canvas.nodes
     menu = QMenu(canvas)
 
@@ -134,7 +167,15 @@ def build_nodes_menu(canvas):
 
 
 def build_merge_menu(canvas, menu=None):
-    """Where to merge the two chosen nodes: in the middle, on the first or on the last chosen (M key)."""
+    """Where to merge the two chosen nodes: in the middle, on the first or on the last chosen (M key).
+
+    Args:
+        canvas: canvas in node editing.
+        menu: menu to fill, None creates one.
+
+    Returns:
+        The filled QMenu.
+    """
     menu = QMenu(canvas) if menu is None else menu
     for where in ("center", "first", "last"):
         _connect(canvas, menu.addAction(tr(f"vector.merge_{where}")), f"node_merge_{where}")
@@ -151,7 +192,14 @@ SKETCH_ENTRIES = (("sketch_horizontal", "sketch.horizontal"), ("sketch_vertical"
 
 
 def sketch_shortcut(name):
-    """Key of the command `name` in an open sketch (tools/sketch_edit.py), or ""."""
+    """Key of the command `name` in an open sketch (tools/sketch_edit.py), or "".
+
+    Args:
+        name: command name.
+
+    Returns:
+        The key text of the command in an open sketch, or "".
+    """
     key, shift = next((keys for keys, command in KEYS.items() if command == name), (None, False))
     if key is None:
         return ""
@@ -160,7 +208,14 @@ def sketch_shortcut(name):
 
 
 def build_sketch_menu(canvas):
-    """Constraints and dimensions to set on the selection of the edited sketch (tools/sketch_edit.py, keys in KEYS)."""
+    """Constraints and dimensions to set on the selection of the edited sketch (tools/sketch_edit.py, keys in KEYS).
+
+    Args:
+        canvas: canvas with an open sketch.
+
+    Returns:
+        The QMenu of constraints and dimensions.
+    """
     menu = QMenu(canvas)
     for entry in SKETCH_ENTRIES:
         if entry is None:
@@ -175,6 +230,11 @@ def build_sketch_menu(canvas):
 def add_short_entries(menu, canvas, selected):
     """Right click on a selection: Cut, Copy, Paste, Duplicate, Layer, Order, one line specific to what is chosen
     (nodes, group, ungroup, crop or sketch), Delete.
+
+    Args:
+        menu: menu to fill.
+        canvas: vector canvas.
+        selected: selected VectorGraphicsItem list, not empty.
     """
     objects = [it.obj for it in selected]
     single = objects[0] if len(objects) == 1 else None
@@ -214,6 +274,11 @@ def add_short_entries(menu, canvas, selected):
 def add_selection_entries(menu, canvas, selected):
     """Entries which apply to the current selection, the less common ones put into submenus (Path, Transform, Order,
     Duplicate): each one emits a signal of the canvas, handled by VectorEditorController.
+
+    Args:
+        menu: menu to fill.
+        canvas: vector canvas.
+        selected: selected VectorGraphicsItem list.
     """
     n = len(selected)
     objects = [it.obj for it in selected]
@@ -338,7 +403,13 @@ def add_selection_entries(menu, canvas, selected):
 
 
 def add_select_entries(menu, canvas, selected):
-    """"Select" submenu: similar to the selection (layer, type, size), invert, open paths."""
+    """"Select" submenu: similar to the selection (layer, type, size), invert, open paths.
+
+    Args:
+        menu: menu to fill.
+        canvas: vector canvas.
+        selected: selected VectorGraphicsItem list ; when empty, the "similar" entries are left out.
+    """
     select = menu.addMenu(tr("vector.select_menu"))
     names = (["select_same_layer", "select_same_kind", "select_same_size"] if selected else []) \
         + ["select_invert", "select_open"]
@@ -347,7 +418,13 @@ def add_select_entries(menu, canvas, selected):
 
 
 def add_insert_entries(menu, canvas, click_mm):
-    """"Add a shape" submenu: text, square, circle, centred on the clicked point."""
+    """"Add a shape" submenu: text, square, circle, centred on the clicked point.
+
+    Args:
+        menu: menu to fill.
+        canvas: vector canvas.
+        click_mm: point (x, y) in mm where the shape is centred.
+    """
     add_menu = menu.addMenu(tr("vector.ctx_add_shape"))
     x_mm, y_mm = click_mm
     add_menu.addAction(tr("vector.ctx_text")).triggered.connect(

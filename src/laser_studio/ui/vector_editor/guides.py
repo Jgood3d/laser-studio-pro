@@ -57,16 +57,35 @@ class GuideLines:
         self.lines = [self._line(guide, dashed=guide == self.preview) for guide in guides]
 
     def show_preview(self, orientation, value_mm):
-        """Guide pulled from a ruler, followed as a dotted line until release (None: removed)."""
+        """Guide pulled from a ruler, followed as a dotted line until release (None: removed).
+
+        Args:
+            orientation: kind of guide, "v" or "h".
+            value_mm: position of the guide in mm, None removes the preview.
+        """
         self.preview = None if value_mm is None else (orientation, value_mm)
         self.redraw()
 
     def on_plate(self, scene_pos):
-        """True if the scene position is on the bed."""
+        """True if the scene position is on the bed.
+
+        Args:
+            scene_pos: point of the Qt scene.
+
+        Returns:
+            True if the point is on the bed.
+        """
         return self.canvas.grid.bounds().contains(scene_pos)
 
     def at(self, view_pos):
-        """Number of the guide under `view_pos` (view coordinates), or None."""
+        """Number of the guide under `view_pos` (view coordinates), or None.
+
+        Args:
+            view_pos: QPoint in view coordinates.
+
+        Returns:
+            The index of the guide in the document, or None.
+        """
         canvas = self.canvas
         pos = canvas.scene_to_mm(canvas.mapToScene(view_pos))
         px_per_mm = canvas.px_per_mm * max(abs(canvas.transform().m11()), 1e-6)
@@ -78,7 +97,14 @@ class GuideLines:
     # -- glisser un guide posé
 
     def press(self, event):
-        """Start dragging the guide under the mouse; True if there is one."""
+        """Start dragging the guide under the mouse; True if there is one.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if a guide is now being dragged.
+        """
         index = self.at(event.position().toPoint())
         if index is None:
             return False
@@ -87,7 +113,14 @@ class GuideLines:
         return True
 
     def move(self, event):
-        """Move the dragged guide; True if a guide is being dragged."""
+        """Move the dragged guide; True if a guide is being dragged.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if a guide is being dragged.
+        """
         if self.dragged is None:
             return False
         self.canvas.document.move_guide(self.dragged, self.canvas.scene_to_mm(
@@ -96,7 +129,14 @@ class GuideLines:
         return True
 
     def release(self, event):
-        """Drop the dragged guide (removed if off the bed); True if one was being dragged."""
+        """Drop the dragged guide (removed if off the bed); True if one was being dragged.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if a guide was being dragged ; it is removed when dropped off the bed.
+        """
         if self.dragged is None:
             return False
         index, self.dragged = self.dragged, None
@@ -106,7 +146,14 @@ class GuideLines:
         return True
 
     def hover(self, event):
-        """Move cursor above a guide; True if chosen here."""
+        """Move cursor above a guide; True if chosen here.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if a guide is under the mouse and set the cursor.
+        """
         index = self.at(event.position().toPoint())
         if index is None:
             return False
