@@ -511,7 +511,7 @@ muescas…** y **Hacer paramétrico (croquis)** están en el mismo menú: vea
   trazado y los preajustes siguen en la ventana Texto (doble clic).
 - **La barra de edición sigue al objeto elegido.** Arriba del lienzo, con los nombres escritos: sin
   selección, **Generadores**, **Deshacer** (Ctrl+Z), **Rehacer** (Ctrl+Y) y **Disponer**; una forma o un
-  texto añaden **Editar selección**, **Girar 90°**, **Duplicar**, **Convertir en trazado** (si hay algo que convertir), **Trazados y textos** y **Eliminar**; dos
+  texto añaden **Editar selección**, **Girar 90°**, **Duplicar**, el icono **Convertir en trazado** (si hay algo que convertir), **Trazados y textos** y **Eliminar**; dos
   objetos o más, **Combinar**; una imagen, sus propias acciones (recortar, girar, espejos, restablecer,
   tramado, original). **Más** reúne todas las demás acciones de la selección: Trazado, Transformar, Orden,
   Bloquear, Línea de construcción, Seleccionar…

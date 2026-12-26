@@ -497,7 +497,7 @@ that apply to the selection, and in the **F3** search.
   window (double-click).
 - **The editing bar follows the chosen object.** At the top of the canvas, with written names: without a
   selection, **Generators**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Arrange**; a shape or text adds
-  **Edit selection**, **Rotate 90°**, **Duplicate**, **Convert to path** (when something can be converted), **Paths and text** and **Delete**; two objects or
+  **Edit selection**, **Rotate 90°**, **Duplicate**, the **Convert to path** icon (when something can be converted), **Paths and text** and **Delete**; two objects or
   more, **Combine**; an image, its own actions (crop, rotate, mirrors, reset, dithering, original).
   **More** gathers all the other actions of the selection: Path, Transform, Order, Lock, Construction
   line, Select…

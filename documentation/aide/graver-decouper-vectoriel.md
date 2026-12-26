@@ -631,7 +631,7 @@ même menu : voir [Grouper et combiner](#grouper-et-combiner-opérations-boolée
   noms écrits : sans sélection, **Générateurs**, **Annuler** (Ctrl+Z),
   **Refaire** (Ctrl+Y) et **Disposer** ; une forme ou un texte ajoute
   **Modifier la sélection**, **Pivoter 90°**, **Dupliquer**,
-  **Convertir en tracé** (s'il y a de quoi convertir), **Tracés et
+  l'icône **Convertir en tracé** (s'il y a de quoi convertir), **Tracés et
   textes** et **Supprimer** ; deux objets ou plus, **Combiner** ; une image,
   ses propres actions (recadrer, pivoter, miroirs, réinitialiser, tramage,
   originale). **Plus** réunit toutes les autres actions de la sélection :

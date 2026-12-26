@@ -539,7 +539,7 @@ siehe [Gruppieren und kombinieren](#gruppieren-und-kombinieren-boolesche-operati
   Fenster Text (Doppelklick).
 - **Die Bearbeitungsleiste folgt dem gewählten Objekt.** Oben über der Arbeitsfläche, mit ausgeschriebenen
   Namen: ohne Auswahl **Generatoren**, **Rückgängig** (Strg+Z), **Wiederholen** (Strg+Y) und **Anordnen**;
-  eine Form oder Text fügt **Auswahl bearbeiten**, **90° drehen**, **Duplizieren**, **In Pfad umwandeln** (wenn es etwas umzuwandeln gibt), **Pfade und Text** und
+  eine Form oder Text fügt **Auswahl bearbeiten**, **90° drehen**, **Duplizieren**, das Symbol **In Pfad umwandeln** (wenn es etwas umzuwandeln gibt), **Pfade und Text** und
   **Löschen** hinzu; zwei Objekte oder mehr **Kombinieren**; ein Bild seine eigenen Aktionen (zuschneiden,
   drehen, spiegeln, zurücksetzen, Rasterung, Original). **Mehr** fasst alle übrigen Aktionen der Auswahl
   zusammen: Pfad, Transformieren, Reihenfolge, Sperren, Konstruktionslinie, Auswählen…
