@@ -15,6 +15,7 @@ import numpy as np
 from laser_common.cancel import checkpoint
 from laser_studio.models.layer_modes import MODE_CUT as CUT_MODE
 from laser_studio.models.layer_modes import MODE_FILL
+from laser_studio.vector.plate_shapes import point_in_polygon
 
 
 def polygon_area(poly):
@@ -28,18 +29,6 @@ def polygon_area(poly):
         x1, y1 = poly[i]
         s += x0 * y1 - x1 * y0
     return abs(s) / 2.0
-
-
-def point_in_polygon(x, y, poly):
-    """Lancer de rayon (règle pair-impair)."""
-    inside = False
-    n = len(poly)
-    for i in range(n):
-        x0, y0 = poly[i - 1]
-        x1, y1 = poly[i]
-        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-            inside = not inside
-    return inside
 
 
 def _bbox(poly):

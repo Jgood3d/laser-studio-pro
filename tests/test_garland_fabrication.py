@@ -170,6 +170,10 @@ class GarlandFabricationTests(unittest.TestCase):
         self.assertTrue(any(w.startswith("thin:") for w in thin.warnings))
         self.assertFalse(any(w.startswith("thin:") for w in self.build(text="Noël").warnings))
 
+    def test_unknown_warning_is_shown_as_is(self):
+        self.assertEqual(gg.warning_text("inconnu:x"), "inconnu:x")
+        self.assertNotIn("{letter}", gg.warning_text("no_hole:"))         # lettre vide : le texte, rempli
+
     def test_every_error_code_has_a_text(self):
         for code in ("font_unreadable", "missing_only", "brightness", "contrast"):
             error = gl.GarlandError(code, value=150, chars="🎄")

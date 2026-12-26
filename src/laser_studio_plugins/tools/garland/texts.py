@@ -85,18 +85,6 @@ TEXTS = {
         "de": "Schrift:",
         "es": "Fuente:",
     },
-    "garland.bold": {
-        "fr": "Gras",
-        "en": "Bold",
-        "de": "Fett",
-        "es": "Negrita",
-    },
-    "garland.italic": {
-        "fr": "Italique",
-        "en": "Italic",
-        "de": "Kursiv",
-        "es": "Cursiva",
-    },
     "garland.text_height": {
         "fr": "Hauteur des lettres (mm) :",
         "en": "Letter height (mm):",
@@ -642,12 +630,6 @@ TEXTS = {
         "en": "Contrast must be between −100 and 100 (got: {value}).",
         "de": "Der Kontrast muss zwischen −100 und 100 liegen (erhalten: {value}).",
         "es": "El contraste debe estar entre −100 y 100 (recibido: {value}).",
-    },
-    "garland.italic_none": {
-        "fr": "Cette police n'a pas d'italique.",
-        "en": "This font has no italic.",
-        "de": "Diese Schriftart hat keine Kursivschrift.",
-        "es": "Esta fuente no tiene cursiva.",
     },
     "garland.err.hole_style": {
         "fr": "Type de trou inconnu : {value}.",

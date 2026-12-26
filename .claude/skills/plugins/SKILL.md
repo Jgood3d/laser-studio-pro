@@ -145,7 +145,10 @@ quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), 
 `sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
 `compound_path_object`, `group_piece_image`, `polygon_path`, `bridge_islands(chemin, largeur)` (ponts
 communs : relie au reste de la pièce chaque morceau détaché par le trait le plus court ; sur la pièce entière,
-avant oreilles, trous et encoches), `get_logger`, `MODE_CUT`, `MODE_FILL`,
+avant oreilles, trous et encoches), `text_path(texte, police, hauteur_mm)` (contour d'un texte dont le « H »
+mesure la hauteur donnée : la règle commune de « Hauteur du texte »), `cap_height_ratio` (convertir une
+ancienne hauteur), `missing_glyphs` (caractères que la police ne dessine pas), `parse_names` (une ligne = un
+exemplaire), `get_logger`, `MODE_CUT`, `MODE_FILL`,
 `generator_error_text`, `format_numbers(texte, **valeurs)` (nombres à virgule sauf en anglais), `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
 `get_current_language`, `image_file_preview(chemin, bed_w, bed_h, max_px)` (QImage réduite d'un fichier
 image et sa taille en mm à l'import ; à appeler dans un fil à part, par exemple un `BackgroundPreview`),
@@ -202,7 +205,8 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
 `plugin_api` / `plugin_ui` :
 
 - calcul : `vector/image_masks.py` (masques d'image), `vector/plate_shapes.py`
-  (cercle, étoile), `vector/path_ops.polygon_path`, `vector/view_3d.py`
+  (cercle, étoile, `rounded_rect`, `point_in_polygon` : jamais recopiés dans un outil ;
+  `from laser_studio.plugin_api import plate_shapes`), `vector/path_ops.polygon_path`, `vector/view_3d.py`
   (projection et matières des aperçus 3D), `vector/plate_3d.py` et
   `vector/plate_texture.py` (aperçu 3D des plaques), `vector/nesting.py` ;
 - fenêtres : `ui/widgets/plate_3d_view.py`, `csv_import`, `scroll_fit`,
@@ -216,8 +220,11 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
   et `PreviewPane` (zone d'aperçu commune, voir plus bas), `zoom_shortcuts`
   (Ctrl++ / Ctrl+- d'un aperçu, comme dans « Graver ») et `ui/widgets/form_controls.py` :
   `Section` (section repliable ; l'outil garde l'état replié dans ses réglages),
-  `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox ; `columns=3` : en grille) et `with_slider`
-  (curseur à côté d'un champ numérique).
+  `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox ; `columns=3` : en grille), `with_slider`
+  (curseur à côté d'un champ numérique), `Alert` (alerte sous une rubrique, voir plus bas), `FontRow`
+  (police + Gras + Italique, voir plus bas) et `PlanAnd3DTabs` (onglets Plan / 3D) ;
+  `warning_color(fond)` (ambre des avertissements, lisible sur ce fond) et `theme_color(rôle, défaut)` pour les
+  couleurs d'un aperçu.
 
 ### Contrat de page : pas de boutons dans la page
 
@@ -283,18 +290,76 @@ self.pane.busy_shown.connect(self._refresh_status)   # « Calcul… » seulement
 self.pane.size_label.setText("80,0 × 40,0 mm")       # ligne discrète sous l'aperçu
 ```
 
-Le puzzle, le porte-clés et la boîte s'en servent ; la boule, le dessous de verre et la
-guirlande y passeront à leur refonte (avec `BackgroundPreview`). Fond d'un
-aperçu : `theme_color("canvas", "#1a1d24")`, jamais une couleur écrite en dur.
+Tous les outils à aperçu s'en servent, avec `BackgroundPreview`. Fond d'un
+aperçu : `theme_color("canvas", "#1a1d24")`, jamais une couleur écrite en dur ;
+ce qui sort de la pièce : `theme_color("canvas_error", "#d32f2f")` ; matière
+trop fine : `warning_color(fond)`.
 
-Aides proposées par l'étude de la fenêtre des générateurs, à créer au moment
-de la refonte de l'outil qui en a besoin en premier (ne pas recopier le code
-d'un autre outil en attendant) : `SettingsBinder` (un champ ↔ une clé :
-`settings()`, lecture de `saved`, remise à zéro), `SettingsColumn` (colonne de
-réglages qui défile), `PlanAnd3DTabs` (onglets Plan / 3D, 3D construite à la
-demande), `FontRow` (police + Gras + Italique), messages par rôle du thème
-(plus de `#e06c75` / `#d19a66` en dur), `select_data` / `choose_file`, et
-retrait des `resize` / plein écran de page seule.
+### Alertes avec correction : `Alert`
+
+Une alerte se place sous la rubrique en cause, pas dans une fenêtre ni dans
+le pied. Quand la correction est simple, son bouton la fait :
+
+```python
+from laser_studio.plugin_ui import Alert
+
+self.alert_text = Alert(form)              # ligne pleine largeur du formulaire, cachée sans alerte
+self.alert_text.show_alert([tr("mon_outil.too_wide")],
+                           fix=(tr("mon_outil.fix_shrink"), self._shrink_text))
+self.alert_text.show_alert([])             # plus d'alerte : la ligne se cache
+```
+
+Une seule correction par alerte, la première qui s'applique. La guirlande
+(« Couper après « mot » », « Mettre des oreilles ») et le dessous de verre
+servent de modèle.
+
+### Police et onglets de l'aperçu : `FontRow` et `PlanAnd3DTabs`
+
+```python
+from laser_studio.plugin_ui import FontRow, PlanAnd3DTabs
+
+self.font_row = FontRow(saved)                 # lit « font », « bold », « italic » (défauts : police du projet, gras)
+form.addRow(tr("mon_outil.font"), self.font_row)
+self.font_row.changed.connect(self._schedule)  # un seul signal pour les trois champs
+family, bold, italic = self.font_row.value()   # italique seulement si la police en a un
+settings.update(self.font_row.settings())      # mêmes clés : les anciens réglages se rechargent tels quels
+self.font_row.set_settings(DEFAULTS)           # « Réinitialiser », si l'outil remet aussi la police
+
+self.tabs_preview = PlanAnd3DTabs(self.pane, self.panel_3d, self._rebuild_3d)
+self.tabs_preview.invalidate()                 # le plan a changé : 3D refaite si on la regarde, sinon à l'ouverture
+```
+
+`_rebuild_3d` ne vérifie pas l'onglet : `PlanAnd3DTabs` ne l'appelle que si la
+3D est affichée (l'épaisseur changée dans `Plate3DPanel` peut l'appeler
+directement). Un onglet de plus (« Série » du dessous de verre) : `addTab`.
+
+Aide proposée par l'étude de la fenêtre des générateurs et pas encore créée :
+`SettingsBinder` (un champ ↔ une clé : `settings()`, lecture de `saved`,
+remise à zéro ; la guirlande a sa table `_fields`). Pour la créer : partir de
+la copie la plus complète, la mettre dans `plugin_ui`, et y passer **tous**
+les outils qui l'ont recopiée dans le même changement.
+
+### Norme graphique d'une page d'outil
+
+- **Rubriques** : `Section` repliables (pas de `QGroupBox`), état replié gardé
+  dans les réglages (clé `sections`) ; ordre forme → contenu → fabrication →
+  calques quand ça s'applique (les outils à prénom commencent par le texte),
+  calques toujours en dernier.
+- **Choix** : `ChoiceButtons` pour 2 à 6 choix courts, `QComboBox` au-delà ;
+  curseur `with_slider` pour un réglage qu'on ajuste à l'œil.
+- **Libellés** : majuscule au premier mot, « : » final, unité entre
+  parenthèses (ou en suffixe du champ, déjà le cas de la boîte, du porte-clés,
+  de la boule et du dessous de verre : ne pas mettre les deux).
+- **Alertes** : `Alert` sous la rubrique en cause ; avertissement simple :
+  `QLabel` avec `setProperty("warning", True)` ; erreur : dans `page_state`.
+- **Aperçu** : `PreviewPane` (légende avec majuscule, zoom, ligne de taille
+  sous l'aperçu), onglets `PlanAnd3DTabs` « Plan » / « 3D » ; fond
+  `theme_color("canvas", …)`.
+- **Couleurs** : par rôle du thème (`theme_color`, `warning_color`, palette),
+  jamais en dur pour l'interface ; seules les couleurs de matière ou de calque
+  d'un aperçu (bois, découpe rouge, gravure bleue) sont des constantes.
+- **Taille** : pas de `resize`, pas de plein écran, pas de bouton OK / Annuler
+  dans une page : la fenêtre des générateurs les donne.
 
 Repérer ce qui est partagé avant de déplacer du code :
 `grep -rln "<module>" src tests`. Un texte d'un outil repris par une autre

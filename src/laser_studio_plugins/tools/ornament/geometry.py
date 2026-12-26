@@ -22,6 +22,8 @@ import math
 import random
 from collections.abc import Sequence
 
+from laser_studio.plugin_api import plate_shapes
+
 from .fills import FILL_KINDS, MIN_PITCH_MM, antler_shapes, fill_shapes
 from .motifs import (
     HOLLY_STYLES, STAR_STYLES, TREE_STYLES, UPRIGHT_BUILDERS, MotifShape, bulb_shape, star_points_for, star_polygon,
@@ -770,16 +772,6 @@ def _place_name_in_band(params, geo, bounds, span):
     return TextPlacement(scale, -scale * (x0 + x1) / 2.0, c - scale * (y0 + y1) / 2.0, tw * scale, th * scale, c)
 
 
-def _rounded_rect(x0, y0, x1, y1, r, n=8) -> Polygon:
-    r = max(min(r, (x1 - x0) / 2.0, (y1 - y0) / 2.0), 0.01)
-    pts: Polygon = []
-    for cx, cy, a0 in ((x1 - r, y1 - r, 0.0), (x0 + r, y1 - r, 90.0), (x0 + r, y0 + r, 180.0), (x1 - r, y0 + r, 270.0)):
-        for i in range(n + 1):
-            a = math.radians(a0 + 90.0 * i / n)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return pts
-
-
 def _band_frame(geo, span, line=0.6, inset=1.2) -> list[Polygon]:
     """Filet gravé en retrait des bords de la bande : [contour extérieur, contour intérieur] (un trait de `line`)."""
     lo, hi = span
@@ -791,8 +783,9 @@ def _band_frame(geo, span, line=0.6, inset=1.2) -> list[Polygon]:
     if half < 6.0:
         return []
     r = min(3.0, (y1 - y0) / 2.0)
-    return [_rounded_rect(-half, y0, half, y1, r),
-            _rounded_rect(-half + line, y0 + line, half - line, y1 - line, max(r - line, 0.2))]
+    rounded_rect = plate_shapes.rounded_rect           # polygone fermé : le dernier point (le premier) retiré
+    return [rounded_rect(-half, y0, 2 * half, y1 - y0, r)[:-1],
+            rounded_rect(-half + line, y0 + line, 2 * (half - line), y1 - y0 - 2 * line, max(r - line, 0.2))[:-1]]
 
 
 def _add_fills(params, geo):

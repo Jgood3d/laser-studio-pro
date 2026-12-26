@@ -19,13 +19,13 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-    QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QTabWidget, QToolButton, QVBoxLayout, QWidget,
+    QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QToolButton, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import format_numbers, generator_error_text, tr
 from laser_studio.plugin_ui import (
-    BackgroundPreview, ChoiceButtons, FontComboBox, LayerPicker, PageState, Plate3DView, PreviewPane, Section,
-    double_spin, fit_scroll_width, int_spin, palette_icon, with_slider,
+    BackgroundPreview, ChoiceButtons, FontComboBox, LayerPicker, PageState, PlanAnd3DTabs, Plate3DView, PreviewPane,
+    Section, double_spin, fit_scroll_width, int_spin, palette_icon, with_slider,
 )
 
 from . import geometry as bg
@@ -469,14 +469,13 @@ class BoxGeneratorDialog(QDialog):
         controls.addWidget(self.combo_material)
         controls.addWidget(self.btn_export_png)
         lay_3d.addLayout(controls)
-        self.tabs_preview = QTabWidget()
-        self.tabs_preview.addTab(self.pane, tr("box.tab_plan"))
-        self.tabs_preview.addTab(page_3d, tr("box.tab_3d"))
-        self.tabs_preview.currentChanged.connect(lambda _i: self._worker3d.run_now())
+        self.tabs_preview = PlanAnd3DTabs(self.pane, page_3d, lambda: self._worker3d.run_now())
         right.addWidget(self.tabs_preview, 1)
         self.lbl_provide = QLabel()                    # « À prévoir : 1 tige… »
         self.lbl_provide.setWordWrap(True)
-        self.lbl_warning = _muted()                    # planche trop grande, décor sur une face absente
+        self.lbl_warning = QLabel()                    # planche trop grande, décor sur une face absente
+        self.lbl_warning.setWordWrap(True)
+        self.lbl_warning.setProperty("warning", True)   # ambre du thème
         right.addWidget(self.lbl_provide)
         right.addWidget(self.lbl_warning)
         return right
@@ -735,13 +734,13 @@ class BoxGeneratorDialog(QDialog):
         self.preview.set_result(result, self._decors, not fits_bed(result, self._bed_w, self._bed_h),
                                 self._decor_index)
         self._refresh_status()
-        self._worker3d.run_now()
+        self.tabs_preview.invalidate()
 
     def _prepare_3d(self):
         """La vue 3D, seulement si son onglet est affiché : les faces au fil de l'aperçu ; l'étendue (vue fixe quand
         on ouvre ou éclate) une fois par boîte."""
         key, result = self._shown
-        if result is None or self.tabs_preview.currentIndex() != 1:
+        if result is None or not self.tabs_preview.showing_3d():
             return None
         params, open_deg, explode = self.params(), self.slider_open.value(), self.slider_explode.value() / 100.0
         if repr(params) != key:
