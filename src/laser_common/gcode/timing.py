@@ -43,6 +43,14 @@ class MachineLimits:
     def from_grbl_settings(cls, settings, max_speed=None, accel=None):
         """Settings read with "$$" (`{"$110": "6000", ...}`); failing that, `max_speed` (mm/min) and `accel` (mm/s²)
         from "Paramètres du graveur" (engraver settings); failing that, the default values.
+
+        Args:
+            settings: GRBL settings, `"$n"` to text value; None or missing and non positive values are ignored.
+            max_speed: fallback maximum speed in mm/min.
+            accel: fallback acceleration in mm/s².
+
+        Returns:
+            A new `MachineLimits`.
         """
         def value(key, fallback):
             try:
@@ -59,13 +67,24 @@ class MachineLimits:
                    junction_deviation=value("$11", base.junction_deviation))
 
     def to_dict(self):
-        """The limits as a {field: value} dictionary."""
+        """The limits as a {field: value} dictionary.
+
+        Returns:
+            A copy of the fields.
+        """
         return dict(self.__dict__)
 
 
 def _segments(gcode_text, limits):
     """Moves of the G-Code, as NumPy arrays: (lengths mm, cruise speeds mm/s, accelerations mm/s², X and Y components
     of the unit vector, total of the G4 pauses in s). Moves shorter than _MIN_LENGTH_MM are discarded.
+
+    Args:
+        gcode_text: the whole program.
+        limits: `MachineLimits` of the machine.
+
+    Returns:
+        (lengths, speeds, accels, ux, uy, dwell_total): five arrays, one value per move, and the pauses in seconds.
     """
     x = y = 0.0
     absolute = True
@@ -149,6 +168,13 @@ def estimate_seconds(gcode_text, limits=None):
 
     GRBL's passes are computed all at once with NumPy: with squared speeds, "at most the speed of the next junction
     plus what braking allows" becomes a cumulative minimum.
+
+    Args:
+        gcode_text: the whole program.
+        limits: `MachineLimits` of the machine, None for the default values.
+
+    Returns:
+        The duration in seconds, pauses included.
     """
     limits = limits or MachineLimits()
     length, speed, accel, ux, uy, dwell_total = _segments(gcode_text, limits)
@@ -197,6 +223,14 @@ def estimate_seconds(gcode_text, limits=None):
 def straight_lines_seconds(lengths_mm, feed_mm_min, accel_mm_s2):
     """Total time of straight lines each travelled starting and ending at a standstill (lines of an image, U-turn at
     each end), at `feed_mm_min`: quick estimate without G-Code ("Estimer" (estimate) button).
+
+    Args:
+        lengths_mm: length of each line in mm; non positive ones are ignored.
+        feed_mm_min: cruise speed in mm/min.
+        accel_mm_s2: acceleration in mm/s².
+
+    Returns:
+        The total time in seconds.
     """
     lengths = np.asarray(lengths_mm, dtype=float)
     lengths = lengths[lengths > 0]

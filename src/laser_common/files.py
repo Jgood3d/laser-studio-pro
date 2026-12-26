@@ -13,6 +13,11 @@ def atomic_write_text(path, text, encoding="utf-8"):
     file, then that file REPLACES the old one in a single step (os.replace). A crash, a power cut or a full disk
     during the write therefore leaves the old file intact instead of a truncated one — valuable for the autosave
     and the job queue, whose very purpose is to recover from an incident.
+
+    Args:
+        path: file to write, as a string.
+        text: whole new content.
+        encoding: encoding of the file.
     """
     tmp_path = path + ".tmp"
     try:
@@ -32,6 +37,11 @@ def atomic_write_text(path, text, encoding="utf-8"):
 def atomic_write_json(path, data, **dump_kwargs):
     """Serialize `data` to JSON then write it atomically (see atomic_write_text). Serialization happens BEFORE any
     write: non serializable data therefore never touches the existing file.
+
+    Args:
+        path: file to write, as a string.
+        data: JSON serializable value.
+        **dump_kwargs: passed to `json.dumps`.
     """
     atomic_write_text(path, json.dumps(data, **dump_kwargs))
 
@@ -45,6 +55,12 @@ def json_pieces(value):
     """The text of json.dumps(value), in small pieces: json.dumps holds the Python lock from start to end, and would
     freeze the interface even from a thread. A value may be a function without arguments, called here (value that
     takes long to compute).
+
+    Args:
+        value: JSON serializable value, or a function without arguments returning one.
+
+    Yields:
+        Strings which, joined, form the JSON text.
     """
     if callable(value):
         value = value()
@@ -80,6 +96,12 @@ def json_pieces(value):
 def background_json(value):
     """The text of json.dumps(value), for a background thread: it works in small pieces and pauses, to leave the
     Python lock to the interface. The time spent waiting for that lock does not count.
+
+    Args:
+        value: as for `json_pieces`.
+
+    Returns:
+        The whole JSON text.
     """
     pieces, start = [], time.thread_time()
     for piece in json_pieces(value):
@@ -115,6 +137,10 @@ class BackgroundFileWriter:
     def submit(self, path, produce):
         """Request the writing of `path`; `produce()`, called in the writing thread, returns the text. Replaces a
         pending request on the same path.
+
+        Args:
+            path: file to write.
+            produce: function without arguments returning the text of the file.
         """
         with self._cond:
             self._pending[path] = (produce, self._generation.get(path, 0))
@@ -124,7 +150,11 @@ class BackgroundFileWriter:
             self._cond.notify_all()
 
     def discard(self, path):
-        """Cancel the writes of `path` (pending or running) and delete the file."""
+        """Cancel the writes of `path` (pending or running) and delete the file.
+
+        Args:
+            path: file whose writes are cancelled, then deleted.
+        """
         with self._cond:
             self._generation[path] = self._generation.get(path, 0) + 1
             self._pending.pop(path, None)
@@ -137,12 +167,26 @@ class BackgroundFileWriter:
                 pass
 
     def wait_idle(self, timeout=None):
-        """Wait for the writes to finish; false if `timeout` (seconds) expires first."""
+        """Wait for the writes to finish; false if `timeout` (seconds) expires first.
+
+        Args:
+            timeout: longest wait in seconds, None to wait without limit.
+
+        Returns:
+            True if every write is finished, False if the timeout expired.
+        """
         with self._cond:
             return self._cond.wait_for(lambda: not self._pending and not self._busy, timeout)
 
     def pop_error(self, path):
-        """Last write error of `path`, then forget it; None if there is none."""
+        """Last write error of `path`, then forget it; None if there is none.
+
+        Args:
+            path: file concerned.
+
+        Returns:
+            The last write error, None if there is none.
+        """
         with self._cond:
             return self._errors.pop(path, None)
 
@@ -185,5 +229,9 @@ _BACKGROUND_WRITER = BackgroundFileWriter()
 
 
 def get_background_writer():
-    """Background file writer shared by the whole application."""
+    """Background file writer shared by the whole application.
+
+    Returns:
+        The shared `BackgroundFileWriter`.
+    """
     return _BACKGROUND_WRITER
