@@ -1,6 +1,7 @@
 """Site de documentation (tools/build_docs.py) : les liens cassés des textes inclus sont trouvés dans le HTML
 construit, et chaque image copiée dans documentation/ existe dans le dépôt."""
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -30,6 +31,29 @@ class LiensCassesTests(unittest.TestCase):
         texte = build_docs.config_hors_ligne()  # lève une erreur si zensical.toml ne s'y prête plus
         self.assertIn('site_dir = "build/documentation-hors-ligne"', texte)
         self.assertNotIn('site_dir = "build/documentation"\n', texte)
+        self.assertNotIn("[[project.extra.alternate]]", texte)   # pas de traductions hors ligne
+
+    def test_config_langue(self):
+        for langue in build_docs.LANGUES:
+            texte = build_docs.config_langue(langue)  # lève une erreur si zensical.toml ne s'y prête plus
+            self.assertIn(f'docs_dir = "documentation/{langue}"', texte)
+            self.assertIn(f'site_dir = "build/documentation/{langue}"', texte)
+            self.assertIn(f'language = "{langue}"', texte)
+            self.assertIn("nav = [", texte)                            # menu traduit
+            self.assertNotIn('{ "Accueil" =', texte)
+            self.assertNotIn("exclude_docs =", texte)
+            self.assertIn('link = "../en/"', texte)                    # sélecteur de langue décalé
+            self.assertIn('link = "https://github.com/', texte)        # liens externes intacts
+            self.assertTrue((build_docs.SOURCE / langue / "index.md").is_file(), langue)
+
+    def test_pages_du_menu_traduites(self):
+        """Chaque page du menu français existe dans chaque langue (même chemin, pour le sélecteur de langue)."""
+        menu = re.search(r'(?ms)^nav = \[\n.*?^\]\n', build_docs.CONFIG.read_text(encoding="utf-8")).group(0)
+        pages = re.findall(r'"([^"]+\.md)"', menu)
+        self.assertIn("aide/outil-boite.md", pages)
+        for langue in build_docs.LANGUES:
+            manquantes = [page for page in pages if not (build_docs.SOURCE / langue / page).is_file()]
+            self.assertEqual(manquantes, [], langue)
 
     def test_images_copiees_existent(self):
         for origine in build_docs.IMAGES:

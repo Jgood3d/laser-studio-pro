@@ -12,7 +12,6 @@ from types import SimpleNamespace
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 try:
-    from PyQt6.QtGui import QFont
     from PyQt6.QtWidgets import QApplication
 except ImportError:  # PyQt6 manquant
     QApplication = None
@@ -137,16 +136,11 @@ class GarlandPageTests(unittest.TestCase):
         dialog.combo_decor_mode.setCurrentIndex(dialog.combo_decor_mode.findData("cut"))
         self.assertEqual(dialog.spin_decor_gap.minimum(), 1.6)
 
-    def test_italic_is_greyed_when_the_font_has_none(self):
-        dialog = self.make({"italic": True, "font": "Dancing Script"})
-        if dialog.combo_font.currentFont().family() != "Dancing Script":
-            self.skipTest("environnement : Dancing Script absente")
-        self.assertFalse(dialog.chk_italic.isEnabled())
-        self.assertFalse(dialog.font_options()[2])                       # pas de faux italique
-        self.assertTrue(dialog.settings()["italic"])                     # le choix est gardé pour une autre police
-        dialog.combo_font.setCurrentFont(QFont("DejaVu Sans"))
-        if dialog.combo_font.currentFont().family() == "DejaVu Sans":
-            self.assertTrue(dialog.chk_italic.isEnabled())
+    def test_font_settings_reload_as_saved(self):
+        dialog = self.make({"italic": True, "font": "Dancing Script", "bold": False})
+        self.assertEqual({k: dialog.settings()[k] for k in ("italic", "bold")}, {"italic": True, "bold": False})
+        if dialog.font_row.combo.currentFont().family() == "Dancing Script":
+            self.assertFalse(dialog.font_options()[2])                   # pas de faux italique (FontRow)
 
     # -- lot 4 : plateau
 
@@ -207,6 +201,13 @@ class GarlandBuildTests(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertIn("Imbrication auto", notes[0])
         self.assertEqual(len(selected), 10)
+
+    def test_invalid_settings_warn_and_place_nothing(self):
+        notes, selected = self.place("   ", (300.0, 200.0))            # texte vide : code d'erreur empty_text
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0][0], "warning")
+        self.assertNotIn("(empty_text)", notes[0][2])                    # un vrai texte, pas le code
+        self.assertEqual(selected, [])
 
     def test_fitting_set_is_only_notified(self):
         notes, selected = self.place("Léa", (300.0, 200.0))

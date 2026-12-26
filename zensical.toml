@@ -5,7 +5,13 @@
 # donnerait des pages sans images. « zip » relit ce fichier (site_dir, navigation.instant) :
 # voir config_hors_ligne() dans tools/build_docs.py avant de changer ces lignes.
 #
-# Les pages de l'aide (documentation/aide/, ouvertes par F1 et le bouton « ? » des outils) sont écrites ici.
+# Traductions : documentation/en/, de/ et es/, construites à part par tools/build_docs.py (voir LANGUES),
+# avec cette configuration adaptée (config_langue) : « exclude_docs » y est retiré, et les titres de « nav »
+# y sont traduits (TITRES_MENU) : un titre ajouté ou changé ici doit l'être aussi dans TITRES_MENU, et chaque
+# page du menu doit exister dans les trois langues.
+#
+# L'accueil (index.md, qui sert aussi de page de téléchargement), l'installation et les pages de l'aide
+# (documentation/aide/, ouvertes par F1 et le bouton « ? » des outils) sont écrites ici.
 # Les autres reprennent en grande partie des textes qui vivent ailleurs
 # (README.md, docs/guide/guide-utilisateur.md, CHANGELOG…) par l'extension Snippets :
 # une ligne --8<-- "fichier" ou --8<-- "fichier:section" inclut le fichier, ou la partie
@@ -19,6 +25,13 @@ repo_url = "https://github.com/Jgood3d/laser-studio-pro"
 repo_name = "Jgood3d/laser-studio-pro"
 copyright = "Laser Studio Pro, logiciel libre sous licence GNU GPL v3 ou ultérieure"
 docs_dir = "documentation"
+# Les traductions (en/, de/, es/) sont des sites à part, construits par tools/build_docs.py
+# (voir LANGUES) : le site français ne les reprend pas.
+exclude_docs = """
+/en/
+/de/
+/es/
+"""
 # build/ est déjà ignoré par git (comme les compilations PyInstaller).
 site_dir = "build/documentation"
 extra_css = ["stylesheets/site.css"]
@@ -26,6 +39,8 @@ extra_css = ["stylesheets/site.css"]
 nav = [
   { "Accueil" = "index.md" },
   { "Installation" = "installation.md" },
+  { "Mettre à jour, désinstaller" = "mettre-a-jour.md" },
+  { "Visite de l'interface" = "interface.md" },
   # Titres courts dans le menu ; chaque page garde le titre complet de son texte.
   # Les numéros suivent ceux du guide (son texte renvoie à « § 3.2 », « § 3.5 »…).
   { "Guide de démarrage" = [
@@ -42,8 +57,20 @@ nav = [
     { "10. Dépannage" = "guide/depannage.md" },
     { "11. Raccourcis clavier" = "guide/raccourcis.md" },
   ] },
+  { "Comprendre" = [
+    { "Vitesse, puissance et passes" = "comprendre/vitesse-puissance-passes.md" },
+    { "Focale et taille du point" = "comprendre/focale.md" },
+    { "Le kerf" = "comprendre/kerf.md" },
+    { "Origine et cadrage" = "comprendre/origine-et-cadrage.md" },
+  ] },
   { "Aide détaillée" = [
     "aide/index.md",
+    { "L'étape Configurer" = "reference/configurer.md" },
+    { "L'étape Graver" = "reference/graver.md" },
+    { "Les paramètres" = "reference/parametres.md" },
+    { "Gravure en relief" = "reference/gravure-en-relief.md" },
+    { "Vectorisation d'image" = "reference/vectorisation.md" },
+    { "Séparation couleur / verre" = "reference/separation-couleur-verre.md" },
     { "Graver une image" = "aide/graver-une-image.md" },
     { "Graver ou découper en vectoriel" = "aide/graver-decouper-vectoriel.md" },
     { "Images vectorielles" = "aide/images-vectorielles.md" },
@@ -62,7 +89,6 @@ nav = [
     { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
     { "Séparation couleur / verre" = "aide/outil-separation.md" },
   ] },
-  { "Compagnon" = "compagnon.md" },
   { "Nouveautés" = [
     "nouveautes/index.md",
     { "Journal des modifications" = "nouveautes/CHANGELOG.md" },
@@ -114,6 +140,29 @@ media = "(prefers-color-scheme: dark)"
 scheme = "slate"
 toggle.icon = "lucide/moon"
 toggle.name = "Suivre le thème du système"
+
+# Sélecteur de langue de l'en-tête. Liens relatifs à la racine du site français ;
+# tools/build_docs.py les décale (« ../ ») pour les sites traduits, servis dans en/, de/ et es/.
+# Le thème ouvre la même page dans l'autre langue si elle existe, sinon son accueil.
+[[project.extra.alternate]]
+name = "Français"
+link = "./"
+lang = "fr"
+
+[[project.extra.alternate]]
+name = "English"
+link = "en/"
+lang = "en"
+
+[[project.extra.alternate]]
+name = "Deutsch"
+link = "de/"
+lang = "de"
+
+[[project.extra.alternate]]
+name = "Español"
+link = "es/"
+lang = "es"
 
 [[project.extra.social]]
 icon = "fontawesome/brands/github"

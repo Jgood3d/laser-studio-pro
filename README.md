@@ -9,8 +9,6 @@
 <!-- Les marqueurs « --8<-- » reprennent ces passages dans le site de documentation
 (documentation/, voir ARCHITECTURE.md) ; ils n'apparaissent pas sur GitHub. -->
 
-<!-- --8<-- [start:presentation] -->
-
 Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse laser, avec les fonctionnalités suivantes :
 
 - gravure d’images,
@@ -28,7 +26,6 @@ Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse
 
 La gravure s'appuie sur la notion de calques, avec réglages mémorisés par machine et par calques, permettant de paramétrer finement les options et le nombre de passes de gravure ou de découpe. Vous pouvez, par exemple, paramétrer un calque de découpe normal et un calque de découpe renforcé (puissance du graveur supérieure et nombre de passes augmentées)
 
-<!-- --8<-- [end:presentation] -->
 
 L’historique détaillé des versions est dans [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -50,138 +47,21 @@ Il est distribué dans l’espoir d’être utile, mais SANS AUCUNE GARANTIE, sa
 
 ## Installation
 
-<!-- --8<-- [start:installation] -->
+Le détail pas à pas, système par système (avertissement de Windows, application non signée sous macOS, droits sur le port USB sous Linux, installation depuis les sources), est sur la page **[Installation du site de documentation](https://jgood3d.github.io/laser-studio-pro/installation/)**.
 
-| Système | Versions | Installation |
+| Système | Versions | Ce qu'il faut |
 |---|---|---|
-| Windows | 10 et 11 | Installateur `LaserStudioPro_Setup-<version>-Windows.exe`, à télécharger sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| macOS | Apple Silicon (arm64) et Intel (x86_64) | Image disque `LaserStudioPro_<version>_macos_arm64.dmg` ou `…_macos_x86_64.dmg`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Fedora | 43, 44, 45 | Dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) : `dnf copr enable` puis `dnf install` (voir plus bas) |
-| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 10 | Même dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/), avec EPEL et CRB (voir plus bas) |
-| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | AppImage `LaserStudioPro-<version>-x86_64.AppImage` (versions publiées après la 3.0.2), sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), ou depuis le dépôt git avec Python 3.12 (voir plus bas) |
-| Ubuntu | 25.04 et plus récentes | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Ubuntu | 22.04 et 24.04 | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Debian | 13 (trixie) | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Debian | 12 (bookworm) | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Autres (Windows, Linux, macOS) | Python 3.10 à 3.14 | Depuis le dépôt git, avec pip (voir plus bas) |
-
-L'AppImage se lance sans installation : `chmod +x LaserStudioPro-<version>-x86_64.AppImage` puis `./LaserStudioPro-<version>-x86_64.AppImage`.
-
-### Windows
-
-Télécharger le paquet fourni sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) et lancer l'exécutable d'installation.
-
-Attention : la sécurité windows risque de bloquer l'installation ou le lancement du logiciel tant que l'installateur n'est pas signé.
-
-### Fedora (Copr)
-
-Sous Fedora 43, 44 et 45 (x86_64 et aarch64), Laser Studio Pro s’installe depuis le dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/), avec les bibliothèques de Fedora :
-
-```bash
-sudo dnf copr enable alemorvan/laser-studio-pro
-sudo dnf install laser-studio-pro
-```
-
-L’application apparaît dans le menu des applications (Stencil Studio par un clic droit sur son icône) et se lance aussi avec `laser-studio-pro`. Les mises à jour arrivent avec celles du système. La détection du sujet par IA de Stencil Studio est facultative : `sudo dnf install --setopt=install_weak_deps=False python3-onnxruntime`. L’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
-
-### RHEL, CentOS Stream, Rocky Linux et AlmaLinux 10 (Copr)
-
-Sous les distributions de la famille Red Hat Enterprise Linux 10 (x86_64 et aarch64), le même dépôt Copr fournit Laser Studio Pro. Il s’appuie sur [EPEL](https://docs.fedoraproject.org/fr/epel/), qui demande aussi le dépôt CRB. Activer d’abord EPEL et CRB :
-
-```bash
-# CentOS Stream, Rocky Linux, AlmaLinux
-sudo dnf config-manager --set-enabled crb
-sudo dnf install epel-release
-
-# Red Hat Enterprise Linux
-sudo subscription-manager repos --enable codeready-builder-for-rhel-10-$(arch)-rpms
-sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
-```
-
-Puis, sur toutes ces distributions :
-
-```bash
-sudo dnf copr enable alemorvan/laser-studio-pro epel-10-$(arch)
-sudo dnf install laser-studio-pro
-```
-
-Le Copr fournit aussi deux bibliothèques absentes d’EPEL 10 (`python3-pyqtgraph`, `python3-svg-path`). La détection du sujet par IA de Stencil Studio n’est pas disponible : `onnxruntime` n’existe pas dans EPEL 10. Le reste (menu, `dialout`) est comme sous Fedora.
-
-### RHEL, Rocky Linux et AlmaLinux 9 (AppImage ou pip)
-
-Ces distributions n’ont pas PyQt6 dans leurs dépôts : pas de paquet RPM, mais deux autres façons d’installer Laser Studio Pro (x86_64).
-
-**AppImage** (versions publiées après la 3.0.2) : téléchargez `LaserStudioPro-<version>-x86_64.AppImage` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
-
-```bash
-sudo dnf install fuse-libs                 # FUSE 2, pour monter l’AppImage
-chmod +x LaserStudioPro-<version>-x86_64.AppImage
-./LaserStudioPro-<version>-x86_64.AppImage
-```
-
-Sans `fuse-libs`, l’option `--appimage-extract-and-run` lance l’AppImage sans la monter.
-
-**pip**, avec le Python 3.12 de la distribution (le Python 3.9 par défaut est trop ancien). Les bibliothèques xcb demandées par Qt viennent en partie d’[EPEL](https://docs.fedoraproject.org/fr/epel/) :
-
-```bash
-sudo dnf install epel-release
-sudo dnf install git python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
-    xcb-util-renderutil libxkbcommon-x11
-git clone https://github.com/Jgood3d/laser-studio-pro.git
-cd laser-studio-pro
-python3.12 -m venv ~/laser-studio-pro-venv
-~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
-```
-
-puis lancez `main.py` depuis le dossier du projet avec `~/laser-studio-pro-venv/bin/python` (voir plus bas). Mise à jour : `git pull` puis la même commande `pip install`. Dans les deux cas, l’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
-
-### Debian et Ubuntu (.deb)
-
-Sous Debian 13 (trixie) ou Ubuntu 25.04 et plus récentes, téléchargez `laser-studio-pro_<version>_all.deb` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
-
-```bash
-sudo apt install ./laser-studio-pro_<version>_all.deb
-```
-
-Le paquet utilise les bibliothèques Python du système (PyQt6, OpenCV, NumPy…) et installe l’entrée de menu. Ubuntu 24.04, trop ancienne pour PyQt6 6.7, utilise l’AppImage. Construction et choix du paquet : `packaging/debian/README.md`.
-
-### Avec pip (Windows, Linux, macOS)
-
-Python 3.10 à 3.14 convient : le Python fourni par la distribution suffit (Ubuntu 22.04 et suivantes, Debian 12 et 13, Fedora récentes). Installez les dépendances selon votre système :
-
-```bash
-pip install -r requirements-windows.txt    # Windows
-pip install -r requirements-linux.txt      # Linux
-```
-
-`numba` est optionnel : il accélère le tramage, l’application fonctionne sans (mais le tramage est environ cent fois plus lent).
-Sous Linux, l’utilisateur doit appartenir au groupe `dialout` pour accéder au port série. Ajoutez-le au groupe :
-
-```bash
-sudo usermod -aG dialout $USER
-```
-
-Fermez puis rouvrez la session pour que l’appartenance au groupe soit prise en compte (vérifiez ensuite avec `groups`).
-
-### Installation dans un environnement virtuel (recommandé)
-
-Un environnement virtuel isole les dépendances du projet de celles du système. Depuis le dossier du projet, créez-le, activez-le puis installez les dépendances :
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-linux.txt
-```
-
-Sous Debian et Ubuntu, le module `venv` est un paquet à part : `sudo apt install python3-venv`.
-
-> **Note** : les dépendances (numpy 2) acceptent Python 3.10 à 3.14 ; pip choisit lui-même la version de numpy adaptée au Python installé. Un environnement mélangeant deux versions de Python provoque l’erreur `ModuleNotFoundError: No module named 'PyQt6'` alors que PyQt6 est installé : en cas de doute, supprimez `.venv` et recréez-le.
-
-L’environnement doit être activé (`source .venv/bin/activate`) dans chaque nouveau terminal avant de lancer l’application. Pour en sortir, utilisez `deactivate`.
+| [Windows](https://jgood3d.github.io/laser-studio-pro/installation/#windows) | 10 et 11 | installateur `LaserStudioPro_Setup-<version>-Windows.exe` ([versions publiées](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [macOS](https://jgood3d.github.io/laser-studio-pro/installation/#macos) | Apple Silicon (arm64) et Intel (x86_64) | image disque `LaserStudioPro_<version>_macos_arm64.dmg` ou `…_macos_x86_64.dmg` ([versions publiées](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [Fedora](https://jgood3d.github.io/laser-studio-pro/installation/#fedora) | 43, 44, 45 | dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) : `sudo dnf copr enable alemorvan/laser-studio-pro` puis `sudo dnf install laser-studio-pro` |
+| [RHEL, CentOS Stream, Rocky Linux, AlmaLinux](https://jgood3d.github.io/laser-studio-pro/installation/#rhel-10) | 10 | même dépôt Copr, avec EPEL et CRB |
+| [Debian, Ubuntu](https://jgood3d.github.io/laser-studio-pro/installation/#debian-ubuntu) | Debian 13, Ubuntu 25.04 et plus récentes | paquet `laser-studio-pro_<version>_all.deb` ([versions publiées](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [Autres Linux](https://jgood3d.github.io/laser-studio-pro/installation/#appimage) | Ubuntu 22.04 et 24.04, Debian 12, RHEL / Rocky / Alma 9… (x86_64) | `LaserStudioPro-<version>-x86_64.AppImage` ([versions publiées](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [Depuis les sources](https://jgood3d.github.io/laser-studio-pro/installation/#sources) | Python 3.10 à 3.14 | le dépôt git et pip |
 
 ## Lancer l’application (dev/pip)
 
-Lancez `main.py` depuis le dossier du projet.
+Lancez `main.py` depuis le dossier du projet, une fois l'environnement virtuel créé ([installation depuis les sources](https://jgood3d.github.io/laser-studio-pro/installation/#sources)).
 
 ```bash
 source .venv/bin/activate
@@ -194,7 +74,6 @@ Au démarrage, un avertissement de sécurité demande une confirmation. Sa case 
 NOWARNING=1 python main.py
 ```
 
-<!-- --8<-- [end:installation] -->
 
 ## Captures d’écran
 

@@ -38,6 +38,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from laser_studio.plugin_api import plate_shapes
+
 FACE_NAMES = ("bottom", "top", "front", "back", "left", "right")
 DEFAULT_PRIORITY = ("front", "back", "left", "right", "top", "bottom")
 
@@ -674,16 +676,6 @@ def _foot_plates(p):
     return plates
 
 
-def _in_polygon(poly, x, y):
-    inside = False
-    for i in range(len(poly)):
-        x0, y0 = poly[i - 1]
-        x1, y1 = poly[i]
-        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
-            inside = not inside
-    return inside
-
-
 def _label_spot(panel, size, text):
     """Centre (repère plateau) d'un numéro gravé sur `panel`, ou None s'il n'y a pas la place : un rectangle libre
     (loin du contour, des trous et de la zone des fentes de charnière), de préférence vers le bas à gauche."""
@@ -699,7 +691,8 @@ def _label_spot(panel, size, text):
         if band and b1 > band[0] and b0 < band[1]:
             return False
         probes = [(a0, b0), (a1, b0), (a0, b1), (a1, b1), (cx, b0), (cx, b1), (a0, cy), (a1, cy), (cx, cy)]
-        if not all(_in_polygon(panel.cut, x, y) and not any(_in_polygon(hole, x, y) for hole in panel.holes)
+        inside = plate_shapes.point_in_polygon
+        if not all(inside(x, y, panel.cut) and not any(inside(x, y, hole) for hole in panel.holes)
                    for x, y in probes):
             return False
         return not any(a0 < q[0] < a1 and b0 < q[1] < b1 for loop in loops for q in loop)

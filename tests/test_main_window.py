@@ -493,6 +493,56 @@ class MainWindowTests(unittest.TestCase):
         self.assertFalse(os.path.exists(svg))                           # fichier temporaire supprimé
         self.assertIn("export.svg", w.statusBar().message_label.text())
 
+    def test_stencil_studio_is_a_tool_of_the_generators_window(self):
+        """Stencil Studio (version Qt) : un outil de la fenêtre des générateurs comme les autres ; « Importer » pose
+        ses contours dans les calques en une étape d'annulation, supprime le SVG temporaire et garde ses réglages
+        sous la clé des outils ; la page web n'est pas ouverte."""
+        from PyQt6.QtCore import QTimer
+        from laser_studio.ui.dialogs.generators import GeneratorsDialog
+        from stencil_studio.ui.qt import StencilPage
+        w = self.win
+        w.vector_document.load(None)                       # canevas vide : pas de question « ajouter / remplacer »
+        self.addCleanup(w.vector_document.load, None)
+        image = os.path.join(REPO, "src", "stencil_studio", "exemple", "girl1.png")
+        web = w.window_controller.stencil_studio
+        web_dialog = web.dialog if web is not None else None
+        seen = {}
+
+        def drive():
+            dialog = next(d for d in QApplication.topLevelWidgets()
+                          if isinstance(d, GeneratorsDialog) and d.isVisible())
+            seen["listed"] = not dialog.list.isHidden() and dialog.list.count() > 2
+            page = dialog.page("stencil")
+            seen["page"] = page
+            page.open_path(image)
+            end = time.time() + 120
+            while time.time() < end and (page.worker.busy() or not page.page_state.ready):
+                self.app.processEvents()
+                time.sleep(0.02)
+            dialog.import_button.click()
+        QTimer.singleShot(0, drive)
+        w.app_actions.generator_actions["stencil"].trigger()
+        self.pump()
+        self.assertTrue(seen["listed"])                                  # avec les autres outils, dans la liste
+        self.assertIsInstance(seen["page"], StencilPage)
+        self.assertTrue(w.vector_document.objects)
+        self.assertFalse(os.path.exists(seen["page"].export_path))      # SVG temporaire supprimé
+        self.assertEqual(w.vector_generators.saved_settings("stencil")["image"], image)
+        w.vector_document.undo()                                         # une seule étape d'annulation
+        self.assertFalse(w.vector_document.objects)
+        web = w.window_controller.stencil_studio
+        self.assertIs(web.dialog if web is not None else None, web_dialog)   # la page web n'a pas été ouverte
+
+    def test_stencil_studio_web_version_stays_in_its_menu(self):
+        """La version web reste dans Outils › « Stencil Studio » et ouvre toujours sa page."""
+        w = self.win
+        action = w.app_actions.stencil_studio
+        self.assertEqual(action.text(), tr("menu.tools.stencil_studio"))
+        self.assertIn(action, w.app_actions.tool_actions)
+        studio = mock.Mock()
+        with mock.patch.object(w.window_controller, "stencil", return_value=studio):
+            action.trigger()
+        studio.open.assert_called_once_with()
 
 if __name__ == "__main__":
     unittest.main()

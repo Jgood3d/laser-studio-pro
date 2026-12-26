@@ -1,7 +1,5 @@
 # Comment graver une image
 
-[‹ Retour au sommaire](index.md)
-
 Une photo, un dessin ou un logo se gravent depuis l'onglet **Préparer**,
 l'éditeur : vous importez l'image dans le canevas, vous la réglez, et Laser
 Studio Pro la transforme en points gravés, ligne après ligne. Elle peut
@@ -62,8 +60,8 @@ jamais retouchée reçoit le préréglage proposé par le **matériau** du proje
   noir) : le laser **éclaircit** ce qu'il brûle. L'image est inversée
   automatiquement pour que le résultat ressemble à la photo.
 
-Le choix du préréglage coche ou décoche pour vous la case **Inverser
-Couleurs (Négatif)**, que vous pouvez aussi régler à la main.
+Le choix du préréglage coche ou décoche pour vous la case **Inverser les
+couleurs (négatif)**, que vous pouvez aussi régler à la main.
 
 ## Le calque de gravure
 
@@ -120,8 +118,8 @@ points gravés, comme dans un journal imprimé.
 | Atkinson | Contraste marqué, clairs et sombres francs |
 | Sierra, Sierra Lite, Burkes | Variantes proches de Floyd-Steinberg ; Sierra Lite est le plus rapide |
 | Bayer 2x2, 4x4, 8x8 | Trame régulière en motif, effet graphique ou rétro |
-| Seuil Simple (Binaire) | Noir ou blanc, sans nuance : idéal pour un logo ou un texte |
-| Niveaux de Gris | Pas de points : la puissance du laser varie selon le gris (voir [les modes de gravure](modes-de-gravure.md)) |
+| Seuil simple (binaire) | Noir ou blanc, sans nuance : idéal pour un logo ou un texte |
+| Niveaux de gris | Pas de points : la puissance du laser varie selon le gris (voir [les modes de gravure](modes-de-gravure.md)) |
 
 Vous hésitez ? Le bouton **Comparer les algorithmes** (barre en haut
 du canevas) affiche une vignette de

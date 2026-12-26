@@ -361,13 +361,9 @@ class AppActions(QObject):
             self.vector_import,
             *(action for action in self.generator_actions.values() if action not in starts),
         )
-        # Vue caméra en direct : avec les outils généraux (pas seulement vectoriel). L'historique des gravures
-        # est dans le menu Fichier ; les macros et les réglages de la caméra (self.camera, gardée pour la barre
-        # d'outils) dans la fenêtre Paramètres.
-        self.tool_actions = (
-            *self.tool_actions,
-            self.camera_live,
-        )
+        # La vue caméra en direct (suivre la gravure) est dans le menu Job. L'historique des gravures est dans
+        # le menu Fichier ; les macros et les réglages de la caméra (self.camera, gardée pour la barre d'outils)
+        # dans la fenêtre Paramètres.
 
     def _create_help_actions(self, parent):
         # Version : icône de l'application (définie dans main.py).

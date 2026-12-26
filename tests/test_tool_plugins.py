@@ -89,7 +89,7 @@ class ToolRegistryTests(unittest.TestCase):
         folders = {name for name in os.listdir(folder) if os.path.isfile(os.path.join(folder, name, "__init__.py"))}
         self.assertEqual({tool.key for tool in tool_plugins()}, folders)
         self.assertEqual([tool.key for tool in tool_plugins()],
-                         ["library", "box", "puzzle", "ornament", "keychain", "coaster", "garland"])
+                         ["library", "box", "puzzle", "ornament", "keychain", "coaster", "garland", "stencil"])
 
     def test_keys_are_unique(self):
         keys = [tool.key for tool in tool_plugins()]
@@ -143,7 +143,7 @@ class ToolRegistryTests(unittest.TestCase):
         requests = {"library": tool_plugin("library").request(None, None),
                     "box": (layers, 400.0, 300.0, None), "puzzle": (layers, 400.0, 300.0, None, None),
                     "ornament": (layers, None, (300.0, 200.0)), "keychain": (layers, None, (0.0, 0.0)),
-                    "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None)}
+                    "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None), "stencil": (None,)}
         for tool in tool_plugins():
             with self.subTest(tool.key):
                 dialog = tool.dialog(None, *requests[tool.key])
@@ -156,6 +156,9 @@ class ToolRegistryTests(unittest.TestCase):
                     # Rien de choisi tant que l'utilisateur n'a pas cliqué sur « Importer ».
                     dialog._chosen = (requests["library"][0][0].items[0], None, None)
                     self.assertIn("item", vars(tool.choice(dialog)))
+                elif tool.key == "stencil":
+                    # Pas de calque à choisir : les contours sont rangés d'après leurs groupes (CUT, ENGRAVE…).
+                    self.assertLessEqual({"settings", "path"}, set(vars(tool.choice(dialog))))
                 else:
                     self.assertLessEqual({"settings", "cut_layer"}, set(vars(tool.choice(dialog))))
                 dialog.deleteLater()

@@ -21,6 +21,7 @@ SEPARATOR = "separator"
 DEFAULT_ACTIONS = (
     "open_project",
     "estimate",
+    "camera_live",
 )
 
 # Ancienne barre par défaut (jusqu'à la 3.0.6) : enregistrée telle quelle, elle n'a pas été choisie par
@@ -65,12 +66,12 @@ CATALOG = (
         ("relief", "relief.tab_title"),
         ("vector_import", "menu.tools.import_vector"),
         *((tool.toolbar_id, tool.menu_title) for tool in tool_plugins() if tool.toolbar),
-        ("camera_live", "menu.tools.camera_live"),
         ("history", "menu.tools.history"),
     )),
     ("job", "menu.job", (
         ("estimate", "gcode.estimate"),
         ("gcode_import", "gcode.import"),
+        ("camera_live", "menu.tools.camera_live"),
     )),
     ("view", "menu.view", (
         ("job_queue", "menu.view.job_queue"),

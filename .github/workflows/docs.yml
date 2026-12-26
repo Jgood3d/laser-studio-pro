@@ -46,7 +46,6 @@ jobs:
   # depuis Dev ni depuis une Pull Request, qui n'ont que l'artefact.
   # Demande le réglage Settings › Pages › Build and deployment › Source : « GitHub Actions »
   # (à faire une fois, par le propriétaire du dépôt ; voir BUILD.md, « Publier une version »).
-  # L'ancienne page de présentation (docs/index.html) est publiée dans presentation/.
   deploy:
     if: >-
       github.ref == 'refs/heads/main' &&

@@ -300,6 +300,31 @@ TEXTS = {
     "img.contrast": {"fr": "Contraste :", "en": "Contrast:", "de": "Kontrast:", "es": "Contraste:"},
     "img.gamma": {"fr": "Gamma :", "en": "Gamma:", "de": "Gamma:", "es": "Gamma:"},
     "img.algorithm": {"fr": "Algorithme :", "en": "Algorithm:", "de": "Algorithmus:", "es": "Algoritmo:"},
+    # Noms affichés des tramages (image.dithering.algorithm_label) : le nom français d'origine reste la valeur
+    # enregistrée dans les projets, préférences et matières ; ne changer ici que le texte montré.
+    "img.algo.sierra_lite": {
+        "fr": "Sierra Lite (rapide)", "en": "Sierra Lite (fast)",
+        "de": "Sierra Lite (schnell)", "es": "Sierra Lite (rápido)",
+    },
+    "img.algo.bayer2": {
+        "fr": "Bayer 2x2 (ordonné)", "en": "Bayer 2x2 (ordered)",
+        "de": "Bayer 2x2 (geordnet)", "es": "Bayer 2x2 (ordenado)",
+    },
+    "img.algo.bayer4": {
+        "fr": "Bayer 4x4 (ordonné)", "en": "Bayer 4x4 (ordered)",
+        "de": "Bayer 4x4 (geordnet)", "es": "Bayer 4x4 (ordenado)",
+    },
+    "img.algo.bayer8": {
+        "fr": "Bayer 8x8 (ordonné)", "en": "Bayer 8x8 (ordered)",
+        "de": "Bayer 8x8 (geordnet)", "es": "Bayer 8x8 (ordenado)",
+    },
+    "img.algo.threshold": {
+        "fr": "Seuil simple (binaire)", "en": "Simple threshold (binary)",
+        "de": "Einfacher Schwellenwert (binär)", "es": "Umbral simple (binario)",
+    },
+    "img.algo.grayscale": {
+        "fr": "Niveaux de gris", "en": "Grayscale", "de": "Graustufen", "es": "Escala de grises",
+    },
     "img.resolution": {"fr": "Résolution :", "en": "Resolution:", "de": "Auflösung:", "es": "Resolución:"},
     "img.mode_lmm": {
         "fr": "Lignes / mm", "en": "Lines / mm", "de": "Linien / mm", "es": "Líneas / mm",

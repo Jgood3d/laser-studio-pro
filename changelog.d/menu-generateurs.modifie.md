@@ -1,0 +1,2 @@
+- **Menu Outils** : les générateurs (bibliothèque, boîte, puzzle, boule de Noël, porte-clés, dessous de verre, guirlande) sont rangés dans un sous-menu **Générateurs**, une entrée par outil.
+- **Vue caméra en direct** : elle passe du menu Outils au menu **Job**, à côté de la pause et de la reprise, et a son bouton par défaut dans la barre d'outils.

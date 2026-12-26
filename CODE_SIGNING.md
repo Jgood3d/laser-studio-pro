@@ -2,9 +2,11 @@
 
 *[Version française plus bas](#politique-de-signature-du-code)*
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+**The Windows files of Laser Studio Pro are not signed for now.** Our application to the [SignPath Foundation](https://signpath.org/), which signs free software projects at no cost, was declined in December 2026: the project is not well known enough yet. We will apply again later. Until then, Windows SmartScreen shows a warning at installation: the [installation page](https://jgood3d.github.io/laser-studio-pro/installation/#windows) explains how to go past it.
 
-## What is signed
+This page describes the rules that will apply once the files are signed.
+
+## What will be signed
 
 The Windows release files of Laser Studio Pro: the program `LaserStudioPro.exe` and the installer `LaserStudioPro_Setup-<version>-Windows.exe`. They are built by the [Release workflow](https://github.com/Jgood3d/laser-studio-pro/blob/main/.github/workflows/release.yml) on GitHub Actions, from the source code of this repository only, for a version tag (`v<version>`). Nothing built on a personal computer is signed.
 
@@ -29,9 +31,11 @@ The program only connects to the internet in one case: Stencil Studio's optional
 
 # Politique de signature du code
 
-Signature du code gratuite fournie par [SignPath.io](https://about.signpath.io/), certificat de la [SignPath Foundation](https://signpath.org/).
+**Les fichiers Windows de Laser Studio Pro ne sont pas signés pour l'instant.** Notre candidature auprès de la [SignPath Foundation](https://signpath.org/), qui signe gratuitement les logiciels libres, a été refusée en décembre 2026 : le projet n'est pas encore assez connu. Nous la renouvellerons plus tard. D'ici là, Windows SmartScreen affiche un avertissement à l'installation : la [page Installation](https://jgood3d.github.io/laser-studio-pro/installation/#windows) explique comment le passer.
 
-## Ce qui est signé
+Cette page décrit les règles qui s'appliqueront une fois les fichiers signés.
+
+## Ce qui sera signé
 
 Les fichiers Windows publiés de Laser Studio Pro : le programme `LaserStudioPro.exe` et l'installeur `LaserStudioPro_Setup-<version>-Windows.exe`. Ils sont compilés par le [workflow Release](https://github.com/Jgood3d/laser-studio-pro/blob/main/.github/workflows/release.yml) sur GitHub Actions, uniquement à partir du code source de ce dépôt, pour un tag de version (`v<version>`). Rien de ce qui est compilé sur un ordinateur personnel n'est signé.
 

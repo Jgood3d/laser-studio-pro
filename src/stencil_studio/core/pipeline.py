@@ -19,6 +19,7 @@ from .qr import qr_masks, qr_scan_check
 from .colors import is_flat_image, is_shaded_image
 from .layers import _layer_domain, _layer_engraving, _pin_points, layers_masks, layers_masks_color, parse_picks
 from .render import _sheet_mask
+from .quality import thicken
 
 
 def layers_result(rgb, p, subject=None, valid=None):
@@ -236,6 +237,8 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
     base_sheet = sheet.copy()      # forme seule, sans la languette de l'œillet (pour le caisson)
     if tab is not None:
         sheet = sheet | tab
+    if p.thicken_necks and p.output != "qr":
+        mat1 = thicken(mat1, ppm, p.min_feature_mm)
     if p.loose:
         mat, bridges, linked, dropped = mat1.copy(), np.zeros_like(mat1), 0, 0
     else:
@@ -288,5 +291,7 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
     stats = dict(threshold=thr, contours=len(polys_mm), length_mm=length, linked=linked,
                  dropped=dropped, w_mm=W2 / ppm, h_mm=H2 / ppm, px=[W2, H2],
                  seconds=round(time.time() - t0, 2), **dinfo, **lp_info)
+    removed = ((mat1 > 0) & (mat == 0)).astype(np.uint8)
     return Result(rgb, gray, subject, mat0, mat, bridges, polys_mm, W2 / ppm, H2 / ppm, stats, sheet,
-                  tab=tab, hang_holes=holes, base_sheet=base_sheet, marks=marks, marks_polys=marks_polys)
+                  tab=tab, hang_holes=holes, base_sheet=base_sheet, marks=marks, marks_polys=marks_polys,
+                  removed=removed)
