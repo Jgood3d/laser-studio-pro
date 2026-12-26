@@ -41,7 +41,7 @@ class ToolbarPage(QWidget):
     at once.
     """
 
-    changed = pyqtSignal(list)  # nouvelle liste d'identifiants
+    changed = pyqtSignal(list)  # new list of identifiers
 
     def __init__(self, actions, on_apply=None, parent=None):
         super().__init__(parent)

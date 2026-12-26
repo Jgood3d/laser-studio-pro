@@ -31,7 +31,7 @@ class ImageTestGroup(QGroupBox):
 
     def __init__(self, parent=None):
         super().__init__(tr("ui.mat_image_group"), parent)
-        self.source_image = None  # image source en niveaux de gris (PIL)
+        self.source_image = None  # source image in greyscale (PIL)
         self.setCheckable(True)
         self.setChecked(False)
         layout = QFormLayout(self)
@@ -63,7 +63,7 @@ class ImageTestGroup(QGroupBox):
         layout.addRow(tr("ui.mat_tile_width"), self.tile_width_spin)
         layout.addRow(tr("ui.mat_tile_height"), self.tile_height_spin)
 
-        # Négatif propre à la matrice (indépendant de celui de l'image du canevas).
+        # Negative specific to the matrix (independent from that of the canvas image).
         self.invert_check = QCheckBox(tr("ui.mat_image_invert"))
         self.invert_check.setToolTip(tr("ui.mat_image_invert_tip"))
         layout.addRow("", self.invert_check)

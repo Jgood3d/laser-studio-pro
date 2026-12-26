@@ -35,7 +35,7 @@ class TestMatrixPage(QWidget):
     generate_requested = pyqtSignal()
     choose_image_requested = pyqtSignal()
     use_loaded_image_requested = pyqtSignal()
-    # Test à partir d'une image coché (True) ou décoché.
+    # Test from an image ticked (True) or unticked.
     image_test_toggled = pyqtSignal(bool)
 
     def __init__(self, lines_mm, parent=None):
@@ -48,7 +48,7 @@ class TestMatrixPage(QWidget):
         self.mode_combo.currentIndexChanged.connect(self._on_mode_changed)
         self._on_mode_changed(ENGRAVING)
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_lines_mm(self, value):
         """Lines/mm of the engraving, taken from the job placement.
@@ -90,7 +90,7 @@ class TestMatrixPage(QWidget):
         """
         self._image_group.setChecked(checked)
 
-    # -- valeurs lues par la fenêtre / le contrôleur
+    # -- values read by the window / controller
 
     def is_engraving(self):
         """True in engraving mode, false in cutting or relief mode.
@@ -221,7 +221,7 @@ class TestMatrixPage(QWidget):
         self.relief_note.setStyleSheet(HINT_STYLE)
         self.relief_steps_spin = int_spin(2, 12, 5)
         self.relief_steps_spin.setToolTip(tr("relief.matrix_steps_tip"))
-        # Relief affiné : grille resserrée autour d'un bon réglage (trouvé avec la première matrice), cases larges.
+        # Refined relief: grid tightened around a good setting (found with the first matrix), wide cells.
         self.fine_check = QCheckBox(tr("relief.fine"))
         self.fine_check.setToolTip(tr("relief.fine_tip"))
         self.fine_speed_spin = int_spin(100, 20000, 3000)
@@ -239,11 +239,11 @@ class TestMatrixPage(QWidget):
         self.square_size_spin = double_spin(2.0, 50.0, 10.0)
         self.gap_spin = double_spin(0.5, 20.0, 3.0)
         self.lines_mm_spin = double_spin(1.0, 50.0, lines_mm)
-        # Résolution par défaut des images, celle de la focale (set_lines_mm) : pas modifiable ici.
+        # Default resolution of images, that of the focal (set_lines_mm): not editable here.
         self.lines_mm_spin.setEnabled(False)
         self.lines_mm_spin.setToolTip(tr("ui.mat_lmm_auto_tooltip"))
         self.laser_cmd_combo = QComboBox()
-        self.laser_cmd_combo.addItems([tr("layers.laser_m4"), tr("layers.laser_m3")])   # le texte commence par M4 / M3
+        self.laser_cmd_combo.addItems([tr("layers.laser_m4"), tr("layers.laser_m3")])   # the text starts with M4 / M3
         self.homing_check = QCheckBox(tr("ui.mat_homing"))
         self.homing_check.setChecked(False)
 
@@ -318,7 +318,7 @@ class TestMatrixPage(QWidget):
 
 
 
-    # -- réactions internes
+    # -- internal reactions
 
     def _refresh_dpi(self, value):
         self._dpi_label.setText(f"≈ {value * 25.4:.0f} DPI")
@@ -330,7 +330,7 @@ class TestMatrixPage(QWidget):
         Args:
             index: ENGRAVING, RELIEF or cutting, position in the mode list.
         """
-        scanned = index in (ENGRAVING, RELIEF)          # balayage de lignes : puissances et lignes/mm
+        scanned = index in (ENGRAVING, RELIEF)          # line scanning: powers and lines/mm
         self._min_power_label.setText(
             tr("ui.mat_min_power") if scanned else tr("ui.mat_unique_power")
         )
@@ -348,7 +348,7 @@ class TestMatrixPage(QWidget):
         self.fine_check.setVisible(index == RELIEF)
         for field in self._fine_fields:
             self._set_row_visible(field, fine)
-        # Relief affiné : les plages viennent du réglage de départ, pas des champs min / max.
+        # Refined relief: the ranges come from the starting setting, not from the min / max fields.
         for field in (self.min_power_spin, self.min_speed_spin, self.max_speed_spin):
             self._set_row_visible(field, not fine)
         self._set_row_visible(self.max_power_spin, scanned and not fine)
@@ -371,7 +371,7 @@ class TestMatrixPage(QWidget):
         engraving = self.is_engraving()
         self._image_group.setEnabled(engraving)
         use_image = engraving and self._image_group.isChecked()
-        # La taille des cases vient alors de la zone d'image.
+        # The size of the cells then comes from the image area.
         self.square_size_spin.setEnabled(not use_image)
         self.square_size_spin.setToolTip(
             tr("ui.mat_size_from_image_tip") if use_image else ""

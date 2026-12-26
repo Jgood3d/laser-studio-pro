@@ -20,10 +20,10 @@ def build_grbl_config_page(grbl, job, engraver, machines):
     """
     page = GrblConfigPage()
     page.bidir_test_requested.connect(job.generate_bidir_test)
-    # Décalage aller/retour : mémorisé dans le profil de la machine.
+    # Back and forth offset: stored in the machine profile.
     page.scan_offset_changed.connect(machines.schedule_persist)
-    # « Inclure $H » : mémorisé aussi (décoché d'office pour un graveur
-    # sans homing, il le reste aux démarrages suivants).
+    # "Inclure $H" (include $H): stored too (unticked automatically for an engraver
+    # without homing, it stays so on following startups).
     page.homing_changed.connect(machines.schedule_persist)
     page.read_settings_requested.connect(engraver.read_settings)
     page.send_settings_requested.connect(engraver.send_settings)

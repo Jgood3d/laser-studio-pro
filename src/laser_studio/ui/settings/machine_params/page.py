@@ -36,15 +36,15 @@ class MachineParamsPage(QScrollArea):
 
     profile_selected = pyqtSignal(int)
     new_profile_requested = pyqtSignal()
-    # « Depuis le catalogue… » : nouveau profil d'après un graveur du commerce.
+    # "Depuis le catalogue…" (from the catalogue): new profile from a commercial engraver.
     catalog_requested = pyqtSignal()
     update_profile_requested = pyqtSignal()
     delete_profile_requested = pyqtSignal()
-    # Largeur et profondeur du lit, en mm.
+    # Width and depth of the bed, in mm.
     bed_size_changed = pyqtSignal(float, float)
-    # Taille du spot du laser, en mm.
+    # Spot size of the laser, in mm.
     focal_changed = pyqtSignal(float)
-    # Vitesse maximale du graveur, en mm/min.
+    # Maximum speed of the engraver, in mm/min.
     max_speed_changed = pyqtSignal(float)
 
     def __init__(self, parent=None):

@@ -38,7 +38,7 @@ class AppearancePage(QWidget):
         form.addRow(tr("menu.language"), self.language)
         hint = QLabel(tr("settings.language_hint"))
         hint.setWordWrap(True)
-        hint.setEnabled(False)                       # texte d'aide, en gris
+        hint.setEnabled(False)                       # help text, greyed
         form.addRow("", hint)
         form.addRow(tr("menu.theme"), self.theme)
         layout.addWidget(box)

@@ -24,11 +24,11 @@ class TilePicker(QWidget):
         )
         self.setCursor(Qt.CursorShape.CrossCursor)
         self._pixmap = None
-        self._aspect = 1.0  # largeur / hauteur de l'image
-        self._frame = (0.2, 0.2)  # taille du cadre, en fraction de l'image
-        self._center = (0.5, 0.5)  # centre du cadre, en fraction de l'image
+        self._aspect = 1.0  # width / height of the image
+        self._frame = (0.2, 0.2)  # frame size, as a fraction of the image
+        self._center = (0.5, 0.5)  # centre of the frame, as a fraction of the image
 
-    # --- données ---------------------------------------------------------------------------
+    # --- data ------------------------------------------------------------------------------
     def set_image(self, pil_gray):
         """PIL image in grayscale (or None to clear the preview).
 
@@ -69,7 +69,7 @@ class TilePicker(QWidget):
         """
         return self._center
 
-    # --- géométrie -------------------------------------------------------------------------
+    # --- geometry --------------------------------------------------------------------------
     def _clamped(self, cx, cy):
         fw, fh = self._frame
         cx = 0.5 if fw >= 1.0 else min(max(cx, fw / 2.0), 1.0 - fw / 2.0)
@@ -101,7 +101,7 @@ class TilePicker(QWidget):
             self._center = new_center
             self.update()
 
-    # --- événements ------------------------------------------------------------------------
+    # --- events ----------------------------------------------------------------------------
     def mousePressEvent(self, event):
         """Place the frame centre with a left click.
 
@@ -146,7 +146,7 @@ class TilePicker(QWidget):
             fw * rect.width(),
             fh * rect.height(),
         )
-        # Hors du cadre : assombri, pour que la zone gravée ressorte.
+        # Outside the frame: darkened, so that the engraved area stands out.
         shade = QColor(0, 0, 0, 120)
         for part in (
             QRectF(

@@ -22,13 +22,13 @@ def build_test_matrix_page(lines_mm, *, generate, loaded_image, image_settings):
     """
     page = TestMatrixPage(lines_mm)
     page.generate_requested.connect(generate)
-    # Test à partir d'une image : fichier choisi, ou image de « Graver une
-    # image » avec ses réglages de tramage.
+    # Test from an image: chosen file, or image of "Graver une
+    # image" (engrave an image) with its dithering settings.
     matrix_image = MatrixImageController(
         page,
         loaded_image=loaded_image,
         image_settings=image_settings,
-        dialogs=UserDialogs(page),          # centrées sur la fenêtre de la matrice
+        dialogs=UserDialogs(page),          # centred on the matrix window
     )
     page.choose_image_requested.connect(matrix_image.choose_image)
     page.use_loaded_image_requested.connect(matrix_image.use_loaded_image)

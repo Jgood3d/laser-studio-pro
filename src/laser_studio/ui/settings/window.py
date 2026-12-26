@@ -23,7 +23,7 @@ class SettingsWindow(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
         if isinstance(page, QScrollArea) or getattr(page, "scrolls_itself", False):
-            self.scroll = page                      # déjà défilante : pas de double ascenseur
+            self.scroll = page                      # already scrolling: no double scroll bar
         else:
             self.scroll = QScrollArea()
             self.scroll.setWidgetResizable(True)
@@ -43,18 +43,18 @@ class SettingsWindow(QDialog):
         saved = ui_preferences().get(f"settings_window/{self._key}/geometry")
         if saved:
             self.restoreGeometry(saved)
-            # Taille mémorisée plus étroite que la page (ancienne largeur fixe
-            # de 560 px, police plus grande) : élargie, sinon la page est coupée.
+            # Stored size narrower than the page (old fixed width
+            # of 560 px, larger font): widened, otherwise the page is cut.
             if needed and self.width() < needed:
                 self.resize(needed, self.height())
-        # Petit écran (portable à 125 ou 150 %) : la page (minimum des Paramètres : 1180 × 720) et la fenêtre
-        # restent dans l'écran, boutons compris ; les pages défilent.
+        # Small screen (laptop at 125 or 150 %): the page (Settings minimum: 1180 × 720) and the window
+        # stay on screen, buttons included; the pages scroll.
         try:
             margins = self.layout().contentsMargins()
             room = available_size(self) - QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
             self.page.setMinimumSize(self.page.minimumSize().boundedTo(room))
             fit_to_screen(self)
-        except (AttributeError, TypeError):     # pas d'écran connu : la taille calculée plus haut reste
+        except (AttributeError, TypeError):     # no known screen: the size computed above stays
             pass
 
     def _content_width(self):
