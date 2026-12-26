@@ -65,12 +65,22 @@ class JobParams:
         return self.enable_overscan if self.image_overscan is None else self.image_overscan
 
     def overscan_for(self, width_mm):
-        """Overscan distance (mm) for an engraved width `width_mm`, whether enabled or not."""
+        """Overscan distance (mm) for an engraved width `width_mm`, whether enabled or not.
+
+        Args:
+            width_mm: engraved width in mm.
+
+        Returns:
+            The distance in mm.
+        """
         return overscan_distance(self.overscan_mode, self.overscan_pct, self.overscan_dist, width_mm)
 
     def vector_origin(self):
         """Origin of the vector layers on the bed (bottom left corner of the job, without overscan margin): the
         offset, or the offset minus half the size with a "Centre" (center) origin.
+
+        Returns:
+            (x, y) in mm.
         """
         if self.origin_pos == ORIGIN_CENTER:
             return self.offset_x - self.width_mm / 2.0, self.offset_y - self.height_mm / 2.0

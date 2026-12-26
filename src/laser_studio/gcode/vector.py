@@ -32,6 +32,13 @@ def _scanline_fill_union(groups, y):
     """Filled segments at height y: even-odd rule inside each object (holes), then UNION of the objects. Before, all
     the contours of the layer were mixed in a single even-odd rule: two overlapping objects (crossing strokes,
     close letters) cancelled each other where they overlap and left a gap not engraved.
+
+    Args:
+        groups: one list of contours per object.
+        y: height of the line in mm.
+
+    Returns:
+        Sorted, non overlapping (x start, x end) segments.
     """
     segments = []
     for group in groups:
@@ -51,6 +58,13 @@ def _scanline_fill_union(groups, y):
 def _scanline_fill_segments(polygons, y):
     """Scanline algorithm (even-odd): return the segments [x_start, x_end] filled by the horizontal line y, all
     contours together (handles holes, e.g. the inside of the letters 'o', 'a', 'e'...).
+
+    Args:
+        polygons: lists of (x, y) points.
+        y: height of the line in mm.
+
+    Returns:
+        Sorted (x start, x end) segments.
     """
     xs = []
     for poly in polygons:
@@ -74,6 +88,13 @@ def _overscan_runs(segments, overscan):
     with one overscan per segment, the exit of one would go past the entry of the next and the head would turn
     back. Beyond that, each group keeps its overscan and the head jumps in G0 to the next one, always forwards.
     Without overscan, each segment is alone in its group.
+
+    Args:
+        segments: (start x, end x) segments in scanning order.
+        overscan: overscan in mm.
+
+    Returns:
+        Lists of segments.
     """
     runs = []
     for seg in segments:
@@ -93,6 +114,12 @@ DEFAULT_MANUAL_TAB_MM = 0.5      # largeur d'un pont posé à la souris si le ca
 def _layer_tabs(layer):
     """(number of tabs per contour, width in mm) of the layer; (0, 0.0) if the layer has none (tabs disabled, old
     project, unusable values).
+
+    Args:
+        layer: layer settings dictionary.
+
+    Returns:
+        (number of tabs, width in mm).
     """
     if not layer.get("tabs", False):
         return 0, 0.0
@@ -117,6 +144,14 @@ def _pass_power(layer, pass_num, n_passes):
     """Power (%) of pass `pass_num` (0, 1, …) out of `n_passes`: that of the layer, or, if the ramp is enabled, a
     linear rise (or fall) from the layer power (first pass) to the final power `ramp_power` (last pass). No effect
     with a single pass.
+
+    Args:
+        layer: layer settings dictionary.
+        pass_num: index of the pass, from 0.
+        n_passes: number of passes.
+
+    Returns:
+        The power in %.
     """
     power = float(layer["power"])
     if n_passes < 2 or not layer.get("ramp", False):
@@ -131,6 +166,12 @@ def _pass_power(layer, pass_num, n_passes):
 def _layer_perf(layer):
     """(stroke, gap) in mm of the perforation of a layer; default values if the layer has none (old project, unusable
     value).
+
+    Args:
+        layer: layer settings dictionary.
+
+    Returns:
+        (stroke, gap) in mm.
     """
     try:
         dash, gap = float(layer.get("perf_dash") or 2.0), float(layer.get("perf_gap") or 1.0)
@@ -142,6 +183,12 @@ def _layer_perf(layer):
 def _layer_kerf(layer):
     """Width of the kerf (mm) to compensate for this layer; 0.0 if compensation is disabled (box unchecked, old
     project, unusable value).
+
+    Args:
+        layer: layer settings dictionary.
+
+    Returns:
+        The kerf width in mm.
     """
     if not layer.get("kerf", False):
         return 0.0
@@ -154,6 +201,12 @@ def _layer_kerf(layer):
 def _layer_lead(layer):
     """Radius (mm) of the lead in and lead out arcs of this layer; 0.0 if they are disabled (box unchecked, old
     project, unusable value).
+
+    Args:
+        layer: layer settings dictionary.
+
+    Returns:
+        The radius in mm.
     """
     if not layer.get("lead", False):
         return 0.0
@@ -171,6 +224,15 @@ def _tabbed_polygons(polygons, count, width, manual=()):
     their scrap, and a tab there would only hold the scrap. A contour too short to carry a tab is cut entirely (see
     vector.tabs.effective_count). The sections to cut of a same contour stay side by side, in the original order of
     the paths: the cutting order (inside before outside, nearest neighbour) is not changed.
+
+    Args:
+        polygons: contours, in cutting order.
+        count: tabs per contour.
+        width: tab width in mm.
+        manual: (x, y) tabs placed by hand.
+
+    Returns:
+        (paths, number of tabs, parallel list of flags).
     """
     depths = nesting_depths(polygons)
     result, placed, is_run = [], 0, []
@@ -198,6 +260,15 @@ def _tabbed_polygons(polygons, count, width, manual=()):
 def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
     """Contours of a layer ready to follow: kerf compensated and common edges merged (cutting), then safe cutting
     order. Return (contours, kerf note or None, edges note or None).
+
+    Args:
+        layer: layer settings dictionary.
+        polygons: contours of the layer.
+        safe_cut_order: cut inner contours first.
+        merge_edges: cut common edges once.
+
+    Returns:
+        (contours, kerf note or None, edges note or None).
     """
     # Compensation du kerf (calque de découpe seulement) : avant l'ordre de coupe et les ponts, qui
     # travaillent sur les contours décalés.
@@ -222,6 +293,14 @@ def _cut_polygons(layer, polygons, manual=()):
     """Cut sections of a contour layer, holding tabs removed (cutting): (sections, number of tabs, parallel list True
     for a section coming from a contour with tabs, width of the tabs). `manual`: tabs placed with the mouse (x, y),
     valid even if the spread tabs of the layer are switched off.
+
+    Args:
+        layer: layer settings dictionary.
+        polygons: prepared contours.
+        manual: (x, y) tabs placed by hand.
+
+    Returns:
+        (sections, number of tabs, flags, tab width in mm).
     """
     tab_count, tab_width = _layer_tabs(layer)
     if manual and tab_width <= 0:
@@ -236,6 +315,14 @@ def contour_preview(layers_data, safe_cut_order=False, merge_edges=False):
     """What the laser follows on the contour layers (cutting, marking, perforation), like the G-Code: [(layer,
     [section, …])] in execution order, kerf compensated and tabs removed (first pass, without lead arcs or
     perforation). Used by the laser view of the editor.
+
+    Args:
+        layers_data: extracted layers, {id: {"layer", "polygons", …}}.
+        safe_cut_order: cut inner contours and cutting layers last.
+        merge_edges: cut common edges once.
+
+    Returns:
+        [(layer, [section, …]), …] in execution order.
     """
     items = list(layers_data.items())
     if safe_cut_order:
@@ -272,6 +359,21 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
 
     merge_edges: in a cutting layer, an edge common to two contours is cut only once (see vector/merge_edges.py),
     after kerf compensation.
+
+    Args:
+        layers_data: extracted layers, {id: {"layer", "polygons", …}}.
+        base_offset_x: X of the origin of the layers in mm.
+        base_offset_y: Y of the origin of the layers in mm.
+        h_mm: height of the job in mm.
+        laser_cmd: "M3" or "M4".
+        s_max: S value of 100 %.
+        overscan_dist: overscan of the fills in mm.
+        safe_cut_order: cut after engraving, inside before outside.
+        scan_offset: shift of the return lines in mm.
+        merge_edges: cut common edges once.
+
+    Returns:
+        (lines, duration in seconds, powers %).
     """
     gcode = []
     moves = LaserMoves(gcode)

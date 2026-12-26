@@ -11,6 +11,15 @@ from laser_studio.vector.font import VectorFont
 def _text_segments(text, x, y, height_mm):
     """Strokes (x1, y1, x2, y2) in mm of a text in 5x7 vector font (digits and letters of VectorFont), bottom left
     corner at (x, y).
+
+    Args:
+        text: digits and letters of `VectorFont`; other characters leave a blank.
+        x: left of the text in mm.
+        y: bottom of the text in mm.
+        height_mm: character height in mm.
+
+    Returns:
+        Strokes (x1, y1, x2, y2) in mm.
     """
     scale = height_mm / 7.0
     advance = (5 + 2) * scale
@@ -38,6 +47,12 @@ def bidir_test_gcode(params):
     end_gcode, overscan_dist (mm, already computed), line_pitch_mm (= 1 / lines per mm), and optionally offsets,
     rows (lines per column, even), bar_w, gap, label_h. Return (gcode, line_count, average_power_%, duration) like
     the generation workers do.
+
+    Args:
+        params: dictionary with the keys listed above.
+
+    Returns:
+        (gcode, line_count, average_power_%, duration in seconds).
     """
     offsets = [float(o) for o in params.get("offsets", BIDIR_TEST_DEFAULT_OFFSETS)]
     rows = int(params.get("rows", 16))

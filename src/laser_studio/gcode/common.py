@@ -27,6 +27,13 @@ class GcodeResult(NamedTuple):
 def power_value(percent, s_max):
     """GRBL S value for a power of `percent` % (S-Max = `s_max`), rounded to the nearest. The only computation of
     G-Code power: a cell of the test matrix and a layer set to the same percentage thus give the same S.
+
+    Args:
+        percent: power in %.
+        s_max: S value of 100 %.
+
+    Returns:
+        The S value, never negative.
     """
     return max(0, int(round(float(percent) / 100.0 * float(s_max))))
 
@@ -34,6 +41,15 @@ def power_value(percent, s_max):
 def overscan_distance(mode, pct, dist, width_mm):
     """Overscan distance (mm): `pct` % of `width_mm` (engraved width) in OVERSCAN_PERCENT mode, otherwise the fixed
     distance `dist`. Does not check whether overscan is enabled: that is up to the caller.
+
+    Args:
+        mode: overscan mode; `OVERSCAN_PERCENT` or fixed distance.
+        pct: percentage of the width.
+        dist: fixed distance in mm.
+        width_mm: engraved width in mm.
+
+    Returns:
+        The distance in mm.
     """
     if mode == OVERSCAN_PERCENT:
         return width_mm * (pct / 100.0)
@@ -41,7 +57,14 @@ def overscan_distance(mode, pct, dist, width_mm):
 
 
 def scan_offset_mm(value):
-    """Shift of the return lines (mm, see bidir_test_gcode) read from a setting; 0 if absent or unreadable."""
+    """Shift of the return lines (mm, see bidir_test_gcode) read from a setting; 0 if absent or unreadable.
+
+    Args:
+        value: stored setting (number, text or None).
+
+    Returns:
+        The shift in mm.
+    """
     try:
         return float(value or 0.0)
     except (TypeError, ValueError):
@@ -55,7 +78,14 @@ TIME_MARGIN = 1.15
 
 
 def with_time_margin(seconds):
-    """Duration computed from the G-Code (seconds), plus the acceleration margin (TIME_MARGIN)."""
+    """Duration computed from the G-Code (seconds), plus the acceleration margin (TIME_MARGIN).
+
+    Args:
+        seconds: computed duration.
+
+    Returns:
+        The duration in seconds, margin included.
+    """
     return max(0.0, float(seconds)) * TIME_MARGIN
 
 
@@ -63,6 +93,14 @@ def job_duration(gcode_text, limits, simple_seconds):
     """Displayed duration of a generated G-Code: estimate_seconds with the limits of the machine `limits`
     (MachineLimits dictionary); without them, the old "distance ÷ speed" sum `simple_seconds` plus the acceleration
     margin (with_time_margin).
+
+    Args:
+        gcode_text: the generated G-Code.
+        limits: `MachineLimits` fields as a dictionary, None or empty if unknown.
+        simple_seconds: "distance ÷ speed" duration.
+
+    Returns:
+        The duration in seconds.
     """
     if not limits:
         return with_time_margin(simple_seconds)
@@ -70,7 +108,14 @@ def job_duration(gcode_text, limits, simple_seconds):
 
 
 def duration_parts(seconds):
-    """Whole (hours, minutes, seconds) of a duration, rounded to the second."""
+    """Whole (hours, minutes, seconds) of a duration, rounded to the second.
+
+    Args:
+        seconds: duration.
+
+    Returns:
+        (hours, minutes, seconds).
+    """
     total = max(0, int(round(float(seconds))))
     hours, rest = divmod(total, 3600)
     minutes, secs = divmod(rest, 60)
@@ -78,7 +123,14 @@ def duration_parts(seconds):
 
 
 def num(value):
-    """G-Code number, to the thousandth, without useless zeros: 12.5, 3, -0.25 (fewer bytes to send)."""
+    """G-Code number, to the thousandth, without useless zeros: 12.5, 3, -0.25 (fewer bytes to send).
+
+    Args:
+        value: number to write.
+
+    Returns:
+        Its text.
+    """
     text = f"{float(value):.3f}".rstrip("0").rstrip(".")
     return "0" if text in ("", "-0") else text
 
@@ -109,13 +161,21 @@ class LaserMoves:
         self._x_text = self._y_text = None    # dernier X / Y écrits, déjà mis en forme (num)
 
     def extend(self, lines):
-        """Add lines written elsewhere (matrix label…), which end with the laser off."""
+        """Add lines written elsewhere (matrix label…), which end with the laser off.
+
+        Args:
+            lines: G-Code lines.
+        """
         self.lines.extend(lines)
         self.cmd = None
         self.forget()
 
     def laser(self, cmd):
-        """Laser mode `cmd` ("M3" or "M4"), zero power, unless it is already active."""
+        """Laser mode `cmd` ("M3" or "M4"), zero power, unless it is already active.
+
+        Args:
+            cmd: "M3" or "M4".
+        """
         if cmd != self.cmd:
             self.lines.append(f"{cmd} S0")
             self.cmd, self.power = cmd, 0
@@ -126,7 +186,13 @@ class LaserMoves:
         self.cmd, self.power = None, 0
 
     def travel(self, x=None, y=None, comment=""):
-        """Rapid move (G0), laser off."""
+        """Rapid move (G0), laser off.
+
+        Args:
+            x: target X in mm, None to leave X unchanged.
+            y: target Y in mm, None to leave Y unchanged.
+            comment: end of line comment.
+        """
         words = self._axes(x, y)
         if not words:
             return
@@ -137,7 +203,15 @@ class LaserMoves:
         self.lines.append(" ".join(["G0"] + words) + (f" ; {comment}" if comment else ""))
 
     def move(self, x=None, y=None, power=0, feed=None, comment=""):
-        """Engraved move (G1) at S power `power` (0: laser off, the head keeps going) and at speed `feed` (mm/min)."""
+        """Engraved move (G1) at S power `power` (0: laser off, the head keeps going) and at speed `feed` (mm/min).
+
+        Args:
+            x: target X in mm, None to leave X unchanged.
+            y: target Y in mm, None to leave Y unchanged.
+            power: S value.
+            feed: speed in mm/min, None to keep the current one.
+            comment: end of line comment.
+        """
         words = self._axes(x, y)
         if not words:
             return
@@ -155,6 +229,11 @@ class LaserMoves:
     def moves_x(self, xs, powers, feed):
         """move(x, power=p, feed=feed) for each x of `xs` and p of `powers` (Y unchanged): same text, in a tight loop,
         because a photo has millions of them.
+
+        Args:
+            xs: X targets in mm.
+            powers: S value of each target.
+            feed: speed in mm/min.
         """
         lines = self.lines
         for x, power in zip(xs, powers):
@@ -193,7 +272,15 @@ class LaserMoves:
 
 
 def start_lines(homing, start_gcode):
-    """Job start lines: homing ($H) and start G-Code, if requested."""
+    """Job start lines: homing ($H) and start G-Code, if requested.
+
+    Args:
+        homing: add "$H".
+        start_gcode: start G-Code of the user, None or blank for none.
+
+    Returns:
+        The lines.
+    """
     lines = []
     if homing:
         lines.append("$H ; Homing initial")

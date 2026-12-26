@@ -29,25 +29,55 @@ class ScanFrame:
         return math.cos(a), math.sin(a)
 
     def to_machine(self, x, y):
-        """Point of the scan coordinates brought back to machine coordinates."""
+        """Point of the scan coordinates brought back to machine coordinates.
+
+        Args:
+            x: X in scan coordinates (number or array).
+            y: Y in scan coordinates.
+
+        Returns:
+            (x, y) in machine coordinates.
+        """
         c, s = self._cs()
         dx, dy = x - self.cx, y - self.cy
         return self.cx + c * dx - s * dy, self.cy + s * dx + c * dy
 
     def to_scan(self, x, y):
-        """Machine point expressed in the scan coordinates."""
+        """Machine point expressed in the scan coordinates.
+
+        Args:
+            x: X in machine coordinates (number or array).
+            y: Y in machine coordinates.
+
+        Returns:
+            (x, y) in scan coordinates.
+        """
         c, s = self._cs()
         dx, dy = x - self.cx, y - self.cy
         return self.cx + c * dx + s * dy, self.cy - s * dx + c * dy
 
     def to_scan_polygons(self, polygons):
-        """Polygons (lists of points) in the scan coordinates."""
+        """Polygons (lists of points) in the scan coordinates.
+
+        Args:
+            polygons: lists of (x, y) points.
+
+        Returns:
+            The converted lists.
+        """
         return [[self.to_scan(x, y) for x, y in poly] for poly in polygons]
 
 
 def scan_margin(distance, angle):
     """(mx, my): maximum overshoot (mm) in X and in Y of an overscan of `distance` mm on a line inclined by `angle`
     degrees. (distance, 0) at 0°, as before.
+
+    Args:
+        distance: overscan in mm.
+        angle: inclination in degrees.
+
+    Returns:
+        (mx, my) in mm.
     """
     a = math.radians(angle)
     return round(abs(distance * math.cos(a)), 9), round(abs(distance * math.sin(a)), 9)
@@ -63,6 +93,19 @@ def rotate_to_scan(arr, angle, x0, y0, w_mm, h_mm, nearest, fill):
 
     Return (canvas, frame, u0, v0, canvas_w_mm, canvas_h_mm): (u0, v0) is the bottom left corner of the canvas in
     the scan coordinates, `frame` the ScanFrame that brings it back to the machine.
+
+    Args:
+        arr: 2D image, row 0 at the top.
+        angle: scan angle in degrees.
+        x0: left of the image in mm.
+        y0: bottom of the image in mm.
+        w_mm: width in mm.
+        h_mm: height in mm.
+        nearest: nearest neighbour instead of linear interpolation.
+        fill: value outside the image.
+
+    Returns:
+        (canvas, frame, u0, v0, canvas_w_mm, canvas_h_mm).
     """
     h, w = arr.shape
     sx, sy = w_mm / w, h_mm / h
