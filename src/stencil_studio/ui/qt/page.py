@@ -70,8 +70,11 @@ THIN_WEB_MM = 0.8                 # trame, lignes : en dessous, matière entre d
 BRIDGE_RGB = (230, 40, 40)
 IMAGE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"
 BRIDGE_MODES = ("stencil", "qr", "lowpoly")      # rendus où l'on pose des ponts manuels (comme la page web)
-# Vues de l'onglet Rendu : (vue du calcul, libellé). « box » : pas pour le relief en couches.
-RENDER_VIEWS = (("render", "Plate"), ("assembled", "Assembled"), ("box", "Box"))
+# Vues de l'onglet Rendu : (vue du calcul, libellé). « box » : pas pour le relief en couches. Matière, original et
+# superposition (photo sous le résultat) : pour vérifier le calcul, comme les vues de la page web.
+RENDER_VIEWS = (("render", "Plate"), ("assembled", "Assembled"), ("box", "Box"), ("material", "Material"),
+                ("original", "Original"), ("overlay", "Overlay"))
+LOOK_VIEWS = ("render", "assembled")             # vues où la matière et la lumière choisies se voient
 CANVAS_PX = 2400                  # image du canevas : grand côté (celui de la copie de travail du calcul)
 PRESETS_FILE = "stencil_presets.json"
 # Fichiers du caisson enregistrés seuls (menu « Exporter » de la page web) : (clé du fichier rendu par le calcul,
@@ -351,7 +354,7 @@ class StencilPage(QDialog):
         self.render_views = ChoiceButtons(columns=len(RENDER_VIEWS))
         for view, label in RENDER_VIEWS:
             self.render_views.addItem(self.tr_(label), view)
-        self.render_views.currentIndexChanged.connect(lambda _i: self.worker.run_now())
+        self.render_views.currentIndexChanged.connect(self._render_view_changed)
         self.render_pane.add_tool(self.render_views)
         self.material_combo = QComboBox()
         for value, label in self.spec.item("material")["opts"]:
@@ -605,7 +608,7 @@ class StencilPage(QDialog):
             self.source_view.tool = "move"
         if mode == "layers":                                    # le caisson se fait sur une plaque, pas un empilement
             self.column.sections["box"].setVisible(False)
-        self.light_combo.setVisible(bool(self.state.get("backlight")))
+        self._render_tools()
         index = self.render_views.findData("box")
         self.render_views.button(index).setVisible(mode != "layers")
         if mode == "layers" and self.render_views.currentIndex() == index:
@@ -614,6 +617,17 @@ class StencilPage(QDialog):
         self._refresh_colors()
         self._import_text()
         self._legend()
+
+    def _render_view_changed(self, _index):
+        self._render_tools()
+        self.worker.run_now()
+
+    def _render_tools(self):
+        """Matière, rétroéclairage et couleur de la lumière : seulement dans les vues où ils se voient."""
+        look = self.render_views.currentData() in LOOK_VIEWS
+        self.material_combo.setVisible(look)
+        self.backlight_check.setVisible(look)
+        self.light_combo.setVisible(look and bool(self.state.get("backlight")))
 
     def _legend(self):
         tr = self.tr_

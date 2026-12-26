@@ -360,6 +360,20 @@ class StencilPageTests(unittest.TestCase):
         self.assertNotIn("<text", svg)                                 # étiquettes : elles seraient découpées
         self.assertTrue(page.settings()["box_import"])
 
+    def test_material_original_and_overlay_views(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        page.tabs.setCurrentIndex(2)
+        self.assertFalse(page.material_combo.isHidden())                   # vue Plaque : matière et lumière
+        for view in ("material", "original", "overlay"):
+            page.render_view.clear()
+            page.render_views.setCurrentIndex(page.render_views.findData(view))
+            self.settle(page)
+            self.assertIsNotNone(page.render_view.image, view)
+            self.assertTrue(page.material_combo.isHidden())                # rien à y choisir
+            self.assertTrue(page.backlight_check.isHidden())
+        self.assertEqual(page.settings()["render_view"], "overlay")
+
     def test_hanging_loop_and_text_on_the_ring(self):
         page = self.page()
         page.open_path(IMAGE)
