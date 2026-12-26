@@ -16,7 +16,7 @@ try:
         add_selection_entries, build_context_menu, offered_commands,
     )
     from laser_studio.vector import group_transform, text_follow
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorCanvasView = None
 
 
@@ -100,11 +100,11 @@ class ContextMenuTests(unittest.TestCase):
         self.assertTrue(lines[6].startswith(tr("vector.edit_nodes")))
         self.assertTrue(lines[7].startswith(tr("ui.vector_delete")))
         self.assertNotIn(tr("vector.ctx_add_shape"), labels(menu))
-        self.assertIn("rotate", offered_commands(self.canvas))                    # retiré du menu, gardé dans F3
+        self.assertIn("rotate", offered_commands(self.canvas))                    # removed from the menu, kept in F3
         ring = self.canvas.add_object(ShapeObject("Ellipse", 40, 40, layer_id=self.layer))
         ring.setSelected(True)
         lines = self.top_lines(build_context_menu(self.canvas, [item, ring], (0.0, 0.0)))
-        self.assertTrue(lines[6].startswith(tr("vector.group") + " ("))      # « Grouper (Ctrl+G) »
+        self.assertTrue(lines[6].startswith(tr("vector.group") + " ("))      # "Group (Ctrl+G)"
 
     def test_short_menu_line_follows_the_object(self):
         """Forme, plusieurs objets, image, groupe : mêmes sept lignes communes, seule la ligne propre change.
@@ -149,8 +149,8 @@ class ContextMenuTests(unittest.TestCase):
         item.setSelected(True)
         found = self.full_labels([item])
         self.assertNotIn(tr("vector.group_objects").format(n=1), found)
-        self.assertNotIn(tr("vector.concentric_ellipsis"), found)                  # pour une ellipse
-        self.assertIn(tr("vector.notches_ellipsis"), found)                       # pour un rectangle
+        self.assertNotIn(tr("vector.concentric_ellipsis"), found)                  # for an ellipse
+        self.assertIn(tr("vector.notches_ellipsis"), found)                       # for a rectangle
         nodes = self.canvas.nodes
         nodes.enter(item)
         nodes.selected_segments = {(0, 0)}
@@ -196,7 +196,7 @@ class ContextMenuTests(unittest.TestCase):
         self.assertEqual(item.obj.rotation_deg, 90.0)
         self.canvas.document.undo()
         self.assertEqual(self.canvas.objects[0].rotation_deg, 0.0)
-        # Après Ctrl+Z les objets sont recréés : nouveau clic droit sur la nouvelle sélection.
+        # After Ctrl+Z the objects are recreated: right-click again on the new selection.
         restored = self.canvas.item_for(self.canvas.objects[0])
         restored.setSelected(True)
         menu = build_context_menu(self.canvas, [restored], (0.0, 0.0))

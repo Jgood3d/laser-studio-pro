@@ -15,7 +15,7 @@ try:
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.vector_objects import ShapeObject, SvgPathObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorCanvasView = None
 
 L = None if VectorCanvasView is None else Qt.MouseButton.LeftButton
@@ -71,8 +71,8 @@ class CanvasToolsTests(unittest.TestCase):
     def test_rectangle_in_three_points_and_by_dimensions(self):
         self.canvas.set_draw_tool("rect3", self.layer)
         self.click(60, 120)
-        self.click(90, 120)                                     # base de 30 mm
-        self.drag(80, 120, 80, 135)                             # profondeur tirée : 15 mm
+        self.click(90, 120)                                     # 30 mm base
+        self.drag(80, 120, 80, 135)                             # dragged depth: 15 mm
         rect = self.last()
         self.assertAlmostEqual(rect.width_mm, 30.0, delta=0.6)
         self.assertAlmostEqual(rect.height_mm, 15.0, delta=0.6)
@@ -87,29 +87,29 @@ class CanvasToolsTests(unittest.TestCase):
         self.move(100, 60)
         for ch in "4cm":
             QTest.keyClick(self.canvas, ch)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Tab)             # la hauteur devient la cote active
+        QTest.keyClick(self.canvas, Qt.Key.Key_Tab)             # the height becomes the active dimension
         self.assertTrue(self.canvas.drawing.label.item.text().splitlines()[0].split("   ")[-1].startswith("["))
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # largeur seule : la base, vers le curseur
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # width only: the base, towards the cursor
         self.move(80, 90)
-        self.click(80, 90)                                      # profondeur : celle de la souris
+        self.click(80, 90)                                      # depth: the mouse's one
         self.assertAlmostEqual(self.last().width_mm, 40.0, delta=0.01)
         self.assertAlmostEqual(self.last().height_mm, 30.0, delta=0.6)
         self.click(150, 150)
         for ch in "40\t25":
             QTest.keyClick(self.canvas, Qt.Key.Key_Tab if ch == "\t" else ch)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # les deux : le rectangle droit
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # both: the right rectangle
         self.assertEqual((self.last().width_mm, self.last().height_mm), (40.0, 25.0))
 
     def test_polyline_and_measure_take_a_typed_length_and_angle(self):
         from laser_studio.vector.bezier_path import path_to_subpaths
         self.canvas.set_draw_tool("polyline", self.layer)
         self.click(40, 40)
-        self.type("50")                                         # longueur seule : l'angle du curseur (0°)
+        self.type("50")                                         # length only: the cursor's angle (0°)
         self.move(90, 80)
         for ch in "30x90":
             QTest.keyClick(self.canvas, ch)
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Entrée sans cote : le tracé est terminé
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Enter without a dimension: the path is finished
         sub, = path_to_subpaths(self.last().world_path())
         xy = [(round(n.x, 1), round(n.y, 1)) for n in sub.nodes]
         self.assertEqual(xy[:2], [(40.0, 40.0), (90.0, 40.0)])
@@ -128,7 +128,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(20, 20)
         self.move(60, 50)
         self.assertNotEqual(self.canvas.drawing.preview_item.pen().color(), QColor(OUTSIDE_COLOR))
-        self.move(320, 50)                                      # le plateau fait 300 mm
+        self.move(320, 50)                                      # the plate is 300 mm
         self.assertEqual(self.canvas.drawing.preview_item.pen().color(), QColor(OUTSIDE_COLOR))
 
     def handle(self, key):
@@ -149,9 +149,9 @@ class CanvasToolsTests(unittest.TestCase):
         rect = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50)
         self.canvas.add_object(rect)
         self.canvas.select_objects([rect])
-        self.assertEqual(len(self.canvas.frame.handles), 10)              # 8 tailles, rotation, ancrage
+        self.assertEqual(len(self.canvas.frame.handles), 10)              # 8 sizes, rotation, anchor
         before = rect.world_path().boundingRect()
-        self.drag_px(self.handle((1, 1)), self.at(110, 70))     # coin haut droit : +20 mm vers la droite
+        self.drag_px(self.handle((1, 1)), self.at(110, 70))     # top right corner: +20 mm to the right
         after = rect.world_path().boundingRect()
         self.assertAlmostEqual(after.left(), before.left(), delta=0.01)
         self.assertAlmostEqual(after.width(), 60.0, delta=0.6)
@@ -161,14 +161,14 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertAlmostEqual(rect.world_path().boundingRect().width(), 40.0, delta=0.01)
 
         self.canvas.select_objects([rect])
-        self.drag_px(self.handle((1, 0)), self.at(100, 60), Qt.KeyboardModifier.AltModifier)   # Alt : du centre
+        self.drag_px(self.handle((1, 0)), self.at(100, 60), Qt.KeyboardModifier.AltModifier)   # Alt: from the centre
         box = rect.world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 60.0, delta=0.6)
         self.assertAlmostEqual(box.center().x(), before.center().x(), delta=0.01)
 
         self.drag_px(self.handle("rotate"), self.at(box.center().x() + 30, box.center().y()),
-                     Qt.KeyboardModifier.ShiftModifier)                             # quart de tour, par 15°
-        self.assertAlmostEqual(rect.rotation_deg, 270.0, delta=0.01)                 # horaire = -90°
+                     Qt.KeyboardModifier.ShiftModifier)                             # quarter turn, in 15° steps
+        self.assertAlmostEqual(rect.rotation_deg, 270.0, delta=0.01)                 # clockwise = -90°
         self.assertAlmostEqual(rect.world_path().boundingRect().center().x(), box.center().x(), delta=0.01)
 
     def test_frame_skew_typed_values_and_pivot(self):
@@ -178,7 +178,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.add_object(rect)
         self.canvas.select_objects([rect])
         ctrl = Qt.KeyboardModifier.ControlModifier
-        self.drag_px(self.handle((0, 1)), self.at(90, 70), ctrl)       # haut tiré de 20 mm vers la droite
+        self.drag_px(self.handle((0, 1)), self.at(90, 70), ctrl)       # top pulled 20 mm to the right
         skewed, = self.canvas.objects
         self.assertEqual(skewed.kind, "svg_path")
         box = skewed.world_path().boundingRect()
@@ -194,17 +194,17 @@ class CanvasToolsTests(unittest.TestCase):
                                                     Qt.MouseButton.NoButton, L, Qt.KeyboardModifier.NoModifier))
         for ch in "55":
             QTest.keyClick(self.canvas, ch)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)                  # Entrée termine le geste
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)                  # Enter ends the gesture
         QTest.mouseRelease(self.vp, L, Qt.KeyboardModifier.NoModifier, p)
         self.assertAlmostEqual(rect.world_path().boundingRect().width(), 55.0, delta=0.01)
         self.canvas.document.undo()
         rect = self.canvas.objects[0]
         self.canvas.select_objects([rect])
-        self.drag_px(self.handle("pivot"), self.at(50, 50))             # ancrage sur le coin bas gauche
+        self.drag_px(self.handle("pivot"), self.at(50, 50))             # anchor on the bottom left corner
         self.assertAlmostEqual(self.canvas.frame.pivot[0], 50.0, delta=0.5)
         self.drag_px(self.handle("rotate"), self.at(50, 100), Qt.KeyboardModifier.ShiftModifier)
         corner = rect.world_path().boundingRect()
-        self.assertAlmostEqual(corner.top(), 50.0, delta=0.6)             # tourné autour du coin, pas du centre
+        self.assertAlmostEqual(corner.top(), 50.0, delta=0.6)             # rotated around the corner, not the centre
         self.assertAlmostEqual(corner.left(), 50.0 - 20 * 0.7071, delta=0.8)
 
     def test_angled_guide_iso_grid_and_equal_spacing(self):
@@ -214,7 +214,7 @@ class CanvasToolsTests(unittest.TestCase):
         pos, snapped = self.canvas.snap.snap(self.canvas.mm_to_scene(50.5, 49.5))
         x, y = self.canvas.scene_to_mm(pos)
         self.assertTrue(snapped)
-        self.assertAlmostEqual(x, y, delta=0.05)                        # sur la diagonale
+        self.assertAlmostEqual(x, y, delta=0.05)                        # on the diagonal
         self.canvas.document.set_guides([])
         self.canvas.set_snap_enabled(True)
         self.canvas.set_snap_step(10.0)
@@ -225,7 +225,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=40, y_mm=20))
         c = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=80, y_mm=20)).obj
         self.canvas.snap.set_kind("align", True)
-        self.drag(85, 25, 65.4, 25)                                     # écart voulu : 10 mm après b, c en 60
+        self.drag(85, 25, 65.4, 25)                                     # wanted gap: 10 mm after b, c at 60
         self.assertAlmostEqual(c.x_mm, 60.0, delta=0.05)
         self.assertEqual(a.x_mm, 20)
 
@@ -236,7 +236,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.document.notify_changed([rect])
         self.click(70, 60)
         self.assertEqual(self.canvas.selected_items_vector(), [])
-        self.canvas.select_objects([rect])                     # choisi dans la liste : pas de cadre
+        self.canvas.select_objects([rect])                     # chosen in the list: no frame
         self.assertEqual(self.canvas.frame.handles, {})
 
     def test_snap_to_midpoint_guide_and_alignment_while_moving(self):
@@ -245,21 +245,21 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.add_object(ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=50))
         self.canvas.document.add_guide("v", 150.0)
         self.canvas.set_draw_tool("polyline", self.layer)
-        self.click(70.8, 50.6)                                  # près du milieu du bas
-        self.click(150.9, 100.0)                                # près du guide
+        self.click(70.8, 50.6)                                  # near the middle of the bottom
+        self.click(150.9, 100.0)                                # near the guide
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         sub, = path_to_subpaths(self.last().world_path())
         self.assertEqual((round(sub.nodes[0].x, 6), round(sub.nodes[0].y, 6)), (70.0, 50.0))
         self.assertAlmostEqual(sub.nodes[1].x, 150.0, places=6)
         self.canvas.set_draw_tool(None)
-        self.drag(150, 170, 320, 170)                           # guide rendu hors du plateau : retiré
+        self.drag(150, 170, 320, 170)                           # guide dragged off the plate: removed
         self.assertEqual(self.canvas.document.guides, [])
-        self.canvas.document.set_guides([["h", 12], ["x", 3]])  # projet : une entrée illisible est ignorée
+        self.canvas.document.set_guides([["h", 12], ["x", 3]])  # project: an unreadable entry is ignored
         self.assertEqual(self.canvas.document.guides, [("h", 12.0)])
 
         other = ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=150, y_mm=150)
         self.canvas.add_object(other)
-        self.drag(155, 155, 95.6, 125)                          # son bord gauche près du bord droit du rectangle
+        self.drag(155, 155, 95.6, 125)                          # its left edge near the right edge of the rectangle
         self.assertAlmostEqual(other.x_mm, 90.0, places=6)
 
     def test_shape_modes(self):
@@ -273,7 +273,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_draw_tool("slot", self.layer)
         self.click(100, 100)
         self.click(140, 100)
-        self.click(120, 105)                                    # largeur : deux fois 5 mm
+        self.click(120, 105)                                    # width: twice 5 mm
         box = self.last().world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 50.0, delta=0.6)
         self.assertAlmostEqual(box.height(), 10.0, delta=0.6)
@@ -306,14 +306,14 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_draw_tool("polyline", self.layer)
         for x, y in ((40, 40), (70, 60), (100, 40)):
             self.click(x, y)
-        self.click(100, 40)                                     # même point (double-clic) : ignoré
+        self.click(100, 40)                                     # same point (double-click): ignored
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         line = self.last()
         self.assertIsInstance(line, SvgPathObject)
         sub, = path_to_subpaths(line.world_path())
         self.assertEqual(len(sub.nodes), 3)
         self.assertFalse(sub.closed)
-        self.assertTrue(all(n.handle_out is None for n in sub.nodes))   # droites
+        self.assertTrue(all(n.handle_out is None for n in sub.nodes))   # straight lines
         self.assertAlmostEqual(sub.nodes[1].x, 70.0, delta=0.6)
         self.assertAlmostEqual(sub.nodes[1].y, 60.0, delta=0.6)
 
@@ -322,14 +322,14 @@ class CanvasToolsTests(unittest.TestCase):
             self.click(x, y)
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         sub, = path_to_subpaths(self.last().world_path())
-        self.assertIsNotNone(sub.nodes[1].handle_in)            # nœud lissé, avec ses poignées
-        self.assertFalse(self.canvas.nodes.active)              # comme le trait : l'outil reste actif
+        self.assertIsNotNone(sub.nodes[1].handle_in)            # smoothed node, with its handles
+        self.assertFalse(self.canvas.nodes.active)              # like the line: the tool stays active
         self.assertEqual(self.canvas.draw_tool, "bezier")
         self.assertEqual(len(self.canvas.objects), 2)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # retour à la sélection, la courbe choisie
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Entrée : ses nœuds
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # back to selection, the curve selected
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Enter: its nodes
         self.assertTrue(self.canvas.nodes.active)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Entrée à nouveau : sortie
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # Enter again: exit
         self.assertFalse(self.canvas.nodes.active)
 
     def test_enter_cycles_drawing_selection_and_nodes(self):
@@ -340,11 +340,11 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_draw_tool("polyline", self.layer)
         for x, y in ((40, 40), (70, 60), (100, 40)):
             self.click(x, y)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # tracé terminé, l'outil reste
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # path finished, the tool stays
         self.assertEqual(self.canvas.draw_tool, "polyline")
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # sélection
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # selection
         self.assertIsNone(self.canvas.draw_tool)
-        self.assertEqual(tools[-1], None)                       # la barre suit
+        self.assertEqual(tools[-1], None)                       # the bar follows
         self.assertEqual([it.obj for it in self.canvas.items.selected()], [self.last()])
         for active in (True, False, True):
             QTest.keyClick(self.canvas, Qt.Key.Key_Return)
@@ -356,9 +356,9 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(100, 100)
         self.click(130, 100)
         self.drag(120, 100, 120, 120)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # sélection
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # selection
         self.assertIsNone(self.canvas.draw_tool)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # nœuds
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # nodes
         self.assertTrue(self.canvas.nodes.active)
         self.assertIsInstance(self.last(), SvgPathObject)
         self.assertEqual(len(self.canvas.nodes.subpaths[0].nodes), 4)
@@ -367,7 +367,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.drag(200, 100, 210, 100)
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
-        self.assertTrue(self.canvas.nodes.active)               # un cercle garde ses courbes
+        self.assertTrue(self.canvas.nodes.active)               # a circle keeps its curves
         self.assertTrue(all(n.handle_out is not None for n in self.canvas.nodes.subpaths[0].nodes))
 
     def test_nodes_button_on_a_union_keeps_its_curves(self):
@@ -388,12 +388,12 @@ class CanvasToolsTests(unittest.TestCase):
         editor.grouping.group_selection("union")
         self.canvas.scene_obj.clearSelection()
         self.canvas.item_for(self.last()).setSelected(True)
-        editor.grouping.flatten_selection()                     # « Aplatir en tracé » : un groupe garde ses objets
+        editor.grouping.flatten_selection()                     # "Flatten to path": a group keeps its objects
         editor.choose_draw_tool("nodes")
         self.assertTrue(self.canvas.nodes.active)
         subs = path_to_subpaths(self.last().world_path())
         self.assertEqual(len(subs), 1)
-        self.assertLess(len(subs[0].nodes), 10)                 # pas des dizaines de petits points
+        self.assertLess(len(subs[0].nodes), 10)                 # not dozens of tiny points
         self.assertGreaterEqual(sum(1 for n in subs[0].nodes if n.handle_out is not None), 3)
 
     def test_click_on_the_first_point_closes_the_shape(self):
@@ -416,7 +416,7 @@ class CanvasToolsTests(unittest.TestCase):
             self.click(x, y)
         tool = self.canvas.path_draw
         self.assertEqual(tool.overlay.nodes.count(), 3)
-        self.assertGreater(tool.overlay.handles.count(), 0)    # poignées de la courbe
+        self.assertGreater(tool.overlay.handles.count(), 0)    # handles of the curve
         self.move(120, 80)
         end = tool.preview_item.path().currentPosition()
         self.assertAlmostEqual(end.x(), self.canvas.mm_to_scene(120, 80).x(), delta=2)
@@ -431,7 +431,7 @@ class CanvasToolsTests(unittest.TestCase):
         from laser_studio.ui.vector_editor.context_menu import add_selection_entries
         from laser_studio.vector.bezier_path import path_to_subpaths
 
-        def build_context_menu(canvas, selected, _click):          # liste complète, celle de la recherche (F3)
+        def build_context_menu(canvas, selected, _click):          # full list, the one of the search (F3)
             menu = QMenu()
             self.addCleanup(menu.deleteLater)
             add_selection_entries(menu, canvas, selected)
@@ -453,37 +453,37 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertTrue(sub.closed)
         self.assertEqual(len(sub.nodes), 3)
         menu = build_context_menu(self.canvas, [self.canvas.item_for(self.last())], (0.0, 0.0))
-        self.assertNotIn(tr("vector.close_path"), [a.text() for a in menu.actions()])   # déjà fermée
+        self.assertNotIn(tr("vector.close_path"), [a.text() for a in menu.actions()])   # already closed
         self.canvas.document.undo()
         self.assertFalse(path_to_subpaths(self.last().world_path())[0].closed)
 
     def test_circle_in_one_gesture_and_escape(self):
         self.canvas.set_draw_tool("circle", self.layer)
-        self.drag(200, 100, 210, 100)                           # centre, puis rayon de 10 mm
+        self.drag(200, 100, 210, 100)                           # centre, then 10 mm radius
         self.assertAlmostEqual(self.last().width_mm, 20.0, delta=1.0)
         count = len(self.canvas.objects)
         self.click(250, 150)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # tracé commencé : annulé, outil gardé
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # path started: cancelled, tool kept
         self.assertEqual((len(self.canvas.objects), self.canvas.draw_tool), (count, "circle"))
-        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # rien en cours : retour à la sélection
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # nothing in progress: back to selection
         self.assertIsNone(self.canvas.draw_tool)
 
     def test_polygon_from_its_centre(self):
         from laser_studio.vector import arrange
         self.canvas.set_draw_tool("polygon", self.layer)
-        self.drag(200, 100, 200, 110)                           # centre, puis un sommet à 10 mm
+        self.drag(200, 100, 200, 110)                           # centre, then a vertex at 10 mm
         obj = self.last()
         self.assertEqual((obj.shape_type, obj.sides), ("Polygone Régulier", 6))
         self.assertAlmostEqual(obj.width_mm, 20.0, delta=1.0)
         left, bottom, right, top = arrange.group_bounds([obj])
-        self.assertAlmostEqual((left + right) / 2, 200.0, delta=0.5)        # hexagone : centré sur le 1er point
+        self.assertAlmostEqual((left + right) / 2, 200.0, delta=0.5)        # hexagon: centred on the 1st point
         self.assertAlmostEqual((bottom + top) / 2, 100.0, delta=0.5)
-        self.assertAlmostEqual(top - bottom, 20.0, delta=1.0)               # un sommet en haut, un en bas
+        self.assertAlmostEqual(top - bottom, 20.0, delta=1.0)               # one vertex at the top, one at the bottom
 
     def test_drawing_snaps_to_existing_corners(self):
         self.canvas.add_object(ShapeObject("Rectangle", 30, 20, layer_id=self.layer, x_mm=20, y_mm=20))
         self.canvas.set_draw_tool("polyline", self.layer)
-        self.click(50.6, 40.4)                                  # près du coin (50, 40)
+        self.click(50.6, 40.4)                                  # near the corner (50, 40)
         self.click(90, 40)
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         line = self.last()
@@ -496,7 +496,7 @@ class CanvasToolsTests(unittest.TestCase):
         texts = [it.text() for it in self.canvas.measure.labels if isinstance(it, QGraphicsSimpleTextItem)]
         self.assertEqual([t.split(" mm")[0] for t in texts], ["50.00"])        # 30 × 40 → 50 mm
         self.canvas.set_draw_tool(None)
-        self.assertEqual(len(self.canvas.measure.labels), 2)                   # trait + texte, gardés
+        self.assertEqual(len(self.canvas.measure.labels), 2)                   # line + text, kept
         self.canvas.measure.clear_labels()
         self.assertEqual(self.canvas.measure.labels, [])
 
@@ -521,7 +521,7 @@ class CanvasToolsTests(unittest.TestCase):
         """Contour sans remplissage (marquage, découpe) : saisi en cliquant dedans, pas seulement sur le trait."""
         item = self.canvas.add_object(ShapeObject("Rectangle", 40, 30, layer_id=self.outline, x_mm=50, y_mm=50))
         x0, y0 = item.obj.x_mm, item.obj.y_mm
-        self.assertIsNone(self.canvas.object_at(self.at(70, 65)))               # rien de cliquable au centre
+        self.assertIsNone(self.canvas.object_at(self.at(70, 65)))               # nothing clickable in the centre
         self.assertIs(self.canvas.object_enclosing(self.at(70, 65)), item)
         self.move(70, 65)
         self.assertEqual(self.vp.cursor().shape(), Qt.CursorShape.SizeAllCursor)
@@ -539,7 +539,7 @@ class CanvasToolsTests(unittest.TestCase):
     def test_a_trait_still_wins_over_an_inside(self):
         outer = self.canvas.add_object(ShapeObject("Rectangle", 100, 80, layer_id=self.outline, x_mm=20, y_mm=20))
         inner = self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=self.outline, x_mm=60, y_mm=50))
-        self.assertIs(self.canvas.object_at(self.at(60, 60)), inner)            # sur le trait de l'objet intérieur
+        self.assertIs(self.canvas.object_at(self.at(60, 60)), inner)            # on the outline of the inner object
         self.click(60, 60)
         self.assertEqual([it.obj for it in self.canvas.items.selected()], [inner.obj])
         self.assertIsNotNone(outer)
@@ -586,18 +586,18 @@ class CanvasToolsTests(unittest.TestCase):
         count = len(handles())
         a, b = mm(handles()[1]), mm(handles()[2])
         QTest.mouseDClick(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
-        self.assertEqual(len(handles()), count + 1)             # sommet ajouté sur le segment
+        self.assertEqual(len(handles()), count + 1)             # vertex added on the segment
         x, y = mm(handles()[0])
-        self.drag(x, y, x - 4, y - 3)                           # (contour fermé : sommet de départ en double)
+        self.drag(x, y, x - 4, y - 3)                           # (closed outline: start vertex duplicated)
         self.assertTrue(any(abs(hx - (x - 4)) < 0.6 and abs(hy - (y - 3)) < 0.6 for hx, hy in map(mm, handles())))
         x, y = mm(handles()[2])
         QTest.mousePress(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at(x, y))
         QTest.keyClick(self.canvas, Qt.Key.Key_Delete)
         QTest.mouseRelease(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at(x, y))
-        self.assertEqual(len(handles()), count)                 # sommet retiré
+        self.assertEqual(len(handles()), count)                 # vertex removed
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         self.assertFalse(self.canvas.nodes.active)
-        self.assertIsNone(nodes.overlay)                        # plus aucun point sur le canevas
+        self.assertIsNone(nodes.overlay)                        # no point left on the canvas
 
     def test_node_edit_keeps_the_curves(self):
         path = QPainterPath()
@@ -612,17 +612,17 @@ class CanvasToolsTests(unittest.TestCase):
             p = obj.local_path()
             return sum(p.elementAt(i).type == QPainterPath.ElementType.CurveToElement for i in range(p.elementCount()))
 
-        self.assertEqual(len(nodes.subpaths[0].nodes), 4)       # les 4 nœuds de l'ellipse, pas des dizaines
-        top = obj.world_path().pointAtPercent(0.125)            # sur la courbe, entre deux nœuds
+        self.assertEqual(len(nodes.subpaths[0].nodes), 4)       # the 4 nodes of the ellipse, not dozens
+        top = obj.world_path().pointAtPercent(0.125)            # on the curve, between two nodes
         before = obj.world_path().boundingRect()
         QTest.mouseDClick(self.vp, L, Qt.KeyboardModifier.NoModifier, self.at(top.x(), top.y()))
-        self.assertEqual((len(nodes.subpaths[0].nodes), curves()), (5, 5))  # nœud ajouté, courbe intacte
+        self.assertEqual((len(nodes.subpaths[0].nodes), curves()), (5, 5))  # node added, curve intact
         after = obj.world_path().boundingRect()
         self.assertAlmostEqual(after.width(), before.width(), delta=0.3)
         self.assertAlmostEqual(after.height(), before.height(), delta=0.3)
         x, y = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
         self.drag(x, y, x + 5, y)
-        self.assertEqual(curves(), 5)                           # le glisser d'un nœud garde les courbes
+        self.assertEqual(curves(), 5)                           # dragging a node keeps the curves
 
     def test_node_handles(self):
         path = QPainterPath()
@@ -632,20 +632,20 @@ class CanvasToolsTests(unittest.TestCase):
         obj = self.last()
         nodes = self.canvas.nodes
         nodes.enter(self.canvas.item_for(obj))
-        self.assertEqual(nodes.controls, [])                    # aucune poignée avant de choisir un nœud
+        self.assertEqual(nodes.controls, [])                    # no handle before choosing a node
         x, y = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
         self.click(x, y)
         self.assertEqual(nodes.selected, {(0, 0)})
-        self.assertEqual(len(nodes.controls), 4)                # ses deux poignées et celles de ses voisins
+        self.assertEqual(len(nodes.controls), 4)                # its two handles and those of its neighbours
         node = nodes.subpaths[0].nodes[0]
         before_in = node.handle_in
         hx, hy = self.canvas.scene_to_mm(nodes.control_scene_point(0, 0, "out"))
-        self.drag(hx, hy, hx + 3, hy + 3)                       # nœud symétrique : l'autre poignée suit
+        self.drag(hx, hy, hx + 3, hy + 3)                       # symmetric node: the other handle follows
         self.assertNotEqual(node.handle_in, before_in)
         self.assertAlmostEqual(node.handle_in[0] - node.x, node.x - node.handle_out[0], places=6)
         self.assertAlmostEqual(node.handle_in[1] - node.y, node.y - node.handle_out[1], places=6)
         width = obj.world_path().boundingRect().width()
-        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)          # le nœud choisi, la forme gardée au mieux
+        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)          # the chosen node, the shape kept as well as possible
         self.assertEqual(len(nodes.subpaths[0].nodes), 3)
         self.assertAlmostEqual(obj.world_path().boundingRect().width(), width, delta=width * 0.2)
 
@@ -660,20 +660,20 @@ class CanvasToolsTests(unittest.TestCase):
         at = [self.canvas.scene_to_mm(nodes.node_scene_point(0, vi)) for vi in range(4)]
         xs, ys = [p[0] for p in at], [p[1] for p in at]
         left = min(xs)
-        self.drag(left - 3, min(ys) - 3, left + 3, max(ys) + 3)          # cadre : les deux nœuds de gauche
+        self.drag(left - 3, min(ys) - 3, left + 3, max(ys) + 3)          # frame: the two nodes on the left
         self.assertEqual({vi for _pi, vi in nodes.selected}, {i for i, p in enumerate(at) if p[0] < left + 1})
         right = next(i for i, p in enumerate(at) if p[0] > left + 1)
-        self.click(*at[right], Qt.KeyboardModifier.ShiftModifier)        # Maj + clic : un de plus
+        self.click(*at[right], Qt.KeyboardModifier.ShiftModifier)        # Shift + click: one more
         self.assertEqual(len(nodes.selected), 3)
         before = [(n.x, n.y) for n in nodes.subpaths[0].nodes]
         grabbed = next(vi for _pi, vi in nodes.selected)
-        self.drag(*at[grabbed], at[grabbed][0] + 5, at[grabbed][1])     # ils bougent ensemble
+        self.drag(*at[grabbed], at[grabbed][0] + 5, at[grabbed][1])     # they move together
         for vi, node in enumerate(nodes.subpaths[0].nodes):
             moved = 5 if (0, vi) in nodes.selected else 0
             self.assertAlmostEqual(node.x - before[vi][0], moved, delta=0.6)
         QTest.keyClick(self.canvas, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
-        self.assertEqual(len(nodes.selected), 4)                         # Ctrl+A : tous les nœuds
-        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # plus aucun nœud : plus d'objet
+        self.assertEqual(len(nodes.selected), 4)                         # Ctrl+A: all nodes
+        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # no node left: no object left
         self.assertNotIn(obj, self.canvas.objects)
 
     def test_a_segment_is_picked_moved_and_deleted(self):
@@ -687,28 +687,28 @@ class CanvasToolsTests(unittest.TestCase):
         sub = nodes.subpaths[0]
         ends = [self.canvas.scene_to_mm(nodes.node_scene_point(0, vi)) for vi in (0, 1)]
         middle = ((ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2)
-        self.click(*middle)                                              # clic sur le trait, loin des nœuds
+        self.click(*middle)                                              # click on the line, away from the nodes
         self.assertEqual(nodes.selected_segments, {(0, 0)})
         self.assertEqual(nodes.selected, {(0, 0), (0, 1)})
-        self.assertFalse(nodes.overlay.segments.isEmpty())               # surligné
+        self.assertFalse(nodes.overlay.segments.isEmpty())               # highlighted
         before = [(n.x, n.y) for n in sub.nodes]
-        self.drag(*middle, middle[0], middle[1] + 4)                     # le segment descend, sans sauter
+        self.drag(*middle, middle[0], middle[1] + 4)                     # the segment moves down, without jumping
         moved = [(n.y - b[1]) for n, b in zip(nodes.subpaths[0].nodes, before)]
-        self.assertAlmostEqual(abs(moved[0]), 4, delta=0.6)              # (repère local : Y vers le bas)
-        self.assertAlmostEqual(moved[1], moved[0], delta=0.01)           # ses deux nœuds ensemble
+        self.assertAlmostEqual(abs(moved[0]), 4, delta=0.6)              # (local frame: Y downwards)
+        self.assertAlmostEqual(moved[1], moved[0], delta=0.01)           # its two nodes together
         self.assertAlmostEqual(moved[2], 0, delta=0.01)
         self.assertEqual(nodes.selected_segments, {(0, 0)})
-        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # le contour s'ouvre là
+        QTest.keyClick(self.canvas, Qt.Key.Key_Delete)                   # the outline opens there
         self.assertIn(obj, self.canvas.objects)
         self.assertEqual(len(nodes.subpaths), 1)
         self.assertFalse(nodes.subpaths[0].closed)
         self.assertEqual(nodes.selected_segments, set())
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
-        self.canvas.document.undo()                                      # une seule étape : le contour revient fermé
+        self.canvas.document.undo()                                      # a single step: the outline comes back closed
         from laser_studio.vector.bezier_path import path_to_subpaths
         self.assertTrue(path_to_subpaths(self.last().local_path())[0].closed)
-        # Le clic suivant (autre test) ne doit pas compter comme un double-clic avec le dernier d'ici.
+        # The next click (another test) must not count as a double-click with the last one here.
         QTest.qWait(QApplication.styleHints().mouseDoubleClickInterval() + 50)
 
     def drag_node(self, start, end, mods=Qt.KeyboardModifier.NoModifier):
@@ -739,7 +739,7 @@ class CanvasToolsTests(unittest.TestCase):
         nodes.rebuild_handles()
         near = self.canvas.snap.radius_mm() / 3
         goal = corners[0]
-        self.drag_node(start, (goal[0] + near, goal[1] + near))           # tombe sur le coin de l'autre objet
+        self.drag_node(start, (goal[0] + near, goal[1] + near))           # lands on the corner of the other object
         placed = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
         self.assertAlmostEqual(placed[0], goal[0], places=3)
         self.assertAlmostEqual(placed[1], goal[1], places=3)
@@ -749,20 +749,20 @@ class CanvasToolsTests(unittest.TestCase):
         nodes.rebuild_handles()
         self.drag_node(start, (goal[0] + near, goal[1] + near), Qt.KeyboardModifier.ControlModifier)
         placed = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
-        self.assertGreater(abs(placed[0] - goal[0]), near / 2)              # Ctrl : pas d'accroche
+        self.assertGreater(abs(placed[0] - goal[0]), near / 2)              # Ctrl: no snapping
         self.canvas.document.undo()
         nodes.enter(self.canvas.item_for(self.canvas.objects[0]))
         nodes.selected = {(0, 0)}
         nodes.rebuild_handles()
         self.drag_node(start, (start[0] + 7, start[1] + 1.3), Qt.KeyboardModifier.ShiftModifier)
         placed = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
-        self.assertAlmostEqual(placed[1], start[1], places=3)               # Maj : seulement à l'horizontale
+        self.assertAlmostEqual(placed[1], start[1], places=3)               # Shift: horizontally only
         self.assertAlmostEqual(placed[0], start[0] + 7, delta=0.6)
         QTest.keyClick(self.canvas, Qt.Key.Key_Right)
         QTest.keyClick(self.canvas, Qt.Key.Key_Up, Qt.KeyboardModifier.AltModifier)
         moved = self.canvas.scene_to_mm(nodes.node_scene_point(0, 0))
-        self.assertAlmostEqual(moved[0], placed[0] + 1, places=3)           # flèche : 1 mm
-        self.assertAlmostEqual(moved[1], placed[1] + 0.1, places=3)         # Alt : 0,1 mm, vers le haut
+        self.assertAlmostEqual(moved[0], placed[0] + 1, places=3)           # arrow: 1 mm
+        self.assertAlmostEqual(moved[1], placed[1] + 0.1, places=3)         # Alt: 0.1 mm, upwards
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
 
@@ -777,11 +777,11 @@ class CanvasToolsTests(unittest.TestCase):
         nodes.enter(self.canvas.item_for(self.last()))
         before = nodes.overlay.boundingRect()
         self.canvas.scale(0.25, 0.25)
-        self.assertEqual(nodes.overlay.boundingRect(), before)       # jamais changé sans prepareGeometryChange
+        self.assertEqual(nodes.overlay.boundingRect(), before)       # never changed without prepareGeometryChange
         self.canvas.viewport().repaint()
         QTest.qWait(20)
         after = nodes.overlay.boundingRect()
-        self.assertGreater(after.width() - before.width(), 1)         # marge recalculée pour le nouveau zoom
+        self.assertGreater(after.width() - before.width(), 1)         # margin recomputed for the new zoom
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         self.canvas.viewport().repaint()
@@ -800,30 +800,30 @@ class CanvasToolsTests(unittest.TestCase):
         middle = (a + b) / 2
         self.assertTrue(nodes.pick_at(middle))
         self.assertEqual(nodes.selected_segments, {(0, 0)})
-        self.assertIsNone(nodes.drag_index)                                # pas de glisser au clic droit
+        self.assertIsNone(nodes.drag_index)                                # no drag on right click
         self.assertTrue(nodes.start_split())
         self.assertTrue(nodes.split_wheel(120))
         self.assertTrue(nodes.split_wheel(120))
-        self.assertTrue(nodes.split_wheel(-120))                           # 2 nœuds
+        self.assertTrue(nodes.split_wheel(-120))                           # 2 nodes
         self.assertEqual(nodes.overlay.preview.count(), 2)
         self.assertIn("2", self.canvas.current_hint())
-        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)                     # annulé
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)                     # undone
         self.assertEqual((nodes.split_count, len(nodes.subpaths[0].nodes)), (0, 4))
         nodes.start_split()
         nodes.split_wheel(120)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)                     # 2 nœuds ajoutés, toujours en édition
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)                     # 2 nodes added, still editing
         self.assertTrue(nodes.active)
         sub = nodes.subpaths[0]
         self.assertEqual(len(sub.nodes), 6)
         self.assertEqual(len(nodes.selected), 2)
         xs = sorted(round(sub.nodes[vi].x - sub.nodes[0].x, 3) for _pi, vi in nodes.selected)
-        self.assertEqual(xs, [10.0, 20.0])                                 # le côté de 30 mm en trois
+        self.assertEqual(xs, [10.0, 20.0])                                 # the 30 mm side in three
         self.assertTrue(sub.closed)
-        self.canvas.document.undo()                                         # une seule étape
+        self.canvas.document.undo()                                         # a single step
         self.assertEqual(len(path_to_subpaths(self.last().local_path())[0].nodes), 4)
         nodes.enter(self.canvas.item_for(self.last()))
         nodes.pick_at(middle)
-        self.assertTrue(nodes.dissolve_selected_segments())                # ses deux nœuds retirés
+        self.assertTrue(nodes.dissolve_selected_segments())                # its two nodes removed
         self.assertEqual(len(nodes.subpaths[0].nodes), 2)
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
@@ -864,28 +864,28 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertIn((120, 124), self.places())
         key(Qt.Key.Key_Escape)
         self.assertEqual(self.places(), before)
-        self.assertTrue(nodes.active and nodes.selected)        # Échap n'a annulé que le geste
+        self.assertTrue(nodes.active and nodes.selected)        # Escape only cancelled the gesture
         key(Qt.Key.Key_G)
         self.move(150, 150)
         self.move(144, 151)
-        key(Qt.Key.Key_G)                                       # le long du bord du haut
+        key(Qt.Key.Key_G)                                       # along the top edge
         self.assertIn((114, 120), self.places())
         QTest.mousePress(self.vp, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, self.at(144, 151))
         self.assertEqual(self.places(), before)
         key(Qt.Key.Key_G)
         self.move(150, 150)
         key(Qt.Key.Key_G)
-        self.click(144, 151)                                    # le clic valide
+        self.click(144, 151)                                    # the click confirms
         self.assertIsNone(nodes.gesture)
         self.assertEqual(self.places(), (before - {(120, 120)}) | {(114, 120)})
         self.canvas.document.undo()
         box = self.last().world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 20.0, delta=0.01)
-        self.assertTrue(self.last().world_path().contains(QPointF(119, 119)))      # une seule étape
+        self.assertTrue(self.last().world_path().contains(QPointF(119, 119)))      # a single step
         nodes.enter(self.canvas.item_for(self.last()))
         nodes.select_all()
         key(Qt.Key.Key_S)
-        self.move(150, 110)                                     # à 40 mm du milieu, puis à 20 : moitié
+        self.move(150, 110)                                     # 40 mm from the middle, then 20: half
         self.move(130, 110)
         self.assertIn("50", self.canvas.current_hint())
         self.assertEqual(self.places(), {(105, 105), (115, 105), (115, 115), (105, 115)})
@@ -900,10 +900,10 @@ class CanvasToolsTests(unittest.TestCase):
         nodes = self.edit_square([(120, 120)])
         key(Qt.Key.Key_B)
         self.move(150, 150)
-        self.move(155, 150)                                     # 5 mm de part et d'autre
+        self.move(155, 150)                                     # 5 mm on either side
         self.assertEqual(len(nodes.subpaths[0].nodes), 5)
         self.assertTrue(nodes.wheel(120))
-        self.assertTrue(nodes.wheel(120))                       # trois droites par coin
+        self.assertTrue(nodes.wheel(120))                       # three straight lines per corner
         self.assertIn("3", self.canvas.current_hint())
         self.assertEqual(len(nodes.subpaths[0].nodes), 7)
         key(Qt.Key.Key_Return)
@@ -914,16 +914,16 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.document.remove(self.last())
         nodes.exit()
 
-        nodes = self.edit_square([(120, 120)])                  # Ctrl+X : le contour reste fermé
+        nodes = self.edit_square([(120, 120)])                  # Ctrl+X: the outline stays closed
         key(Qt.Key.Key_X, Qt.KeyboardModifier.ControlModifier)
         self.assertEqual((len(nodes.subpaths[0].nodes), nodes.subpaths[0].closed), (3, True))
-        key(Qt.Key.Key_X)                                       # rien de choisi : un message, pas d'outil
+        key(Qt.Key.Key_X)                                       # nothing selected: a message, no tool
         self.assertTrue(nodes.active)
         self.assertEqual(self.canvas.current_hint(), tr("hint.nodes_none"))
         nodes.exit()
         self.canvas.document.remove(self.last())
 
-        nodes = self.edit_square([(120, 120)])                  # X : le nœud part avec ses deux segments
+        nodes = self.edit_square([(120, 120)])                  # X: the node goes with its two segments
         key(Qt.Key.Key_X)
         self.assertEqual((len(nodes.subpaths[0].nodes), nodes.subpaths[0].closed), (3, False))
         nodes.exit()
@@ -967,9 +967,9 @@ class CanvasToolsTests(unittest.TestCase):
         nodes = self.edit_square([(120, 120)])
         nodes.select_all()
         QTest.keyClick(self.canvas, Qt.Key.Key_R)
-        self.assertIsNone(self.canvas.draw_tool)                # pas l'outil Rectangle
+        self.assertIsNone(self.canvas.draw_tool)                # not the Rectangle tool
         self.move(140, 110)
-        self.move(131, 131)                                     # 45° vers le haut
+        self.move(131, 131)                                     # 45° upwards
         self.click(131, 131)
         self.assertIn((110, 124), self.places())
         self.assertIn((124, 110), self.places())
@@ -984,30 +984,30 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(120, 100)
         QTest.keyClick(self.canvas, Qt.Key.Key_E)
         self.assertEqual(len(nodes.subpaths[0].nodes), 3)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # le nœud ajouté disparaît
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # the added node disappears
         self.assertEqual(self.places(), {(100, 100), (120, 100)})
         self.assertEqual(len(nodes.selected), 1)
         QTest.keyClick(self.canvas, Qt.Key.Key_E)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # pas bougé : rien d'ajouté
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # not moved: nothing added
         self.assertEqual(len(nodes.subpaths[0].nodes), 2)
         self.type_keys("ey20")
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         self.assertEqual(self.places(), {(100, 100), (120, 100), (120, 120)})
-        QTest.keyClick(self.canvas, Qt.Key.Key_F)               # un seul nœud choisi : son tracé se ferme
+        QTest.keyClick(self.canvas, Qt.Key.Key_F)               # a single node selected: its path closes
         self.assertTrue(nodes.subpaths[0].closed)
         self.assertEqual(len(nodes.selected_segments), 1)
-        QTest.keyClick(self.canvas, Qt.Key.Key_P)               # ce segment part dans un objet à lui
+        QTest.keyClick(self.canvas, Qt.Key.Key_P)               # this segment goes into an object of its own
         self.assertTrue(nodes.active)
         self.assertEqual(len(self.canvas.objects), 2)
         box = self.last().world_path().boundingRect()
         self.assertEqual([round(v) for v in (box.left(), box.top(), box.right(), box.bottom())], [100, 100, 120, 120])
         self.assertFalse(nodes.subpaths[0].closed)
-        self.canvas.document.undo()                             # une étape
+        self.canvas.document.undo()                             # one step
         self.assertEqual(len(self.canvas.objects), 1)
 
     def test_linked_split_and_proportional_keys(self):
         nodes = self.edit_square([])
-        self.move(110, 100)                                     # sur le bord du bas
+        self.move(110, 100)                                     # on the bottom edge
         QTest.keyClick(self.canvas, Qt.Key.Key_L)
         self.assertEqual(len(nodes.selected), 4)
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
@@ -1015,14 +1015,14 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(nodes.split_count, 1)
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         self.assertIn((110, 100), self.places())
-        QTest.keyClick(self.canvas, Qt.Key.Key_O)               # les voisins à 10 mm suivent à moitié, à 20 mm
+        QTest.keyClick(self.canvas, Qt.Key.Key_O)               # the neighbours at 10 mm follow by half, at 20 mm
         nodes.proportional_radius = 20.0
         self.type_keys("gy-8")
         self.assertEqual(self.places(), {(110, 92), (100, 96), (120, 96), (100, 120), (120, 120)})
         self.assertTrue(nodes.wheel(-120))
         self.assertLess(nodes.proportional_radius, 20.0)
         self.assertIsNotNone(nodes.overlay.circle)
-        QTest.keyClick(self.canvas, Qt.Key.Key_O)               # plus que le nœud choisi
+        QTest.keyClick(self.canvas, Qt.Key.Key_O)               # only the chosen node
         self.assertEqual(self.places(), {(110, 92), (100, 100), (120, 100), (100, 120), (120, 120)})
         QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
         self.assertEqual(self.places(), {(110, 100), (100, 100), (120, 100), (100, 120), (120, 120)})
@@ -1040,7 +1040,7 @@ class CanvasToolsTests(unittest.TestCase):
         QTest.keyClick(self.canvas, Qt.Key.Key_G)
         self.move(150, 150)
         self.move(160, 160)
-        nodes.exit()                                            # sortir aussi
+        nodes.exit()                                            # exit too
         self.assertAlmostEqual(self.last().world_path().boundingRect().left(), 100.0, delta=0.5)
         self.assertIsNone(nodes.gesture)
 
@@ -1058,23 +1058,23 @@ class CanvasToolsTests(unittest.TestCase):
                                              x_mm=100, y_mm=100))
         nodes = self.canvas.nodes
         nodes.enter(self.canvas.item_for(self.last()))
-        nodes.selected = {(0, 0), (0, 1)}                      # le bas du rectangle : même Y, X différents
+        nodes.selected = {(0, 0), (0, 1)}                      # the bottom of the rectangle: same Y, different X
         nodes.rebuild_handles()
         (x0, y0), (x1, _y1) = nodes.selected_positions()
-        self.assertAlmostEqual(w.x.value(), x0, places=2)      # le premier nœud
+        self.assertAlmostEqual(w.x.value(), x0, places=2)      # the first node
         self.assertAlmostEqual(w.y.value(), y0, places=2)
-        self.assertIn(MIXED_COLOR, w.x.styleSheet())           # X différents : en rouge
-        self.assertEqual(w.y.styleSheet(), "")                  # Y alignés : normal
+        self.assertIn(MIXED_COLOR, w.x.styleSheet())           # different X: in red
+        self.assertEqual(w.y.styleSheet(), "")                  # Y aligned: normal
         self.assertFalse(w.rotation.isEnabled())
-        w.x.setValue(x0 + 3)                                    # tous prennent ce X
+        w.x.setValue(x0 + 3)                                    # all take this X
         self.assertEqual([round(x, 3) for x, _y in nodes.selected_positions()], [round(x0 + 3, 3)] * 2)
         self.assertEqual(w.x.styleSheet(), "")
-        nodes.exit()                                            # retour aux propriétés de l'objet
+        nodes.exit()                                            # back to the object's properties
         self.assertTrue(w.rotation.isEnabled())
 
     def test_a_big_path_stays_quick(self):
-        # Un tracé importé peut avoir des dizaines de milliers de nœuds : un seul élément dessine tous les points,
-        # et Ctrl+A (qui montrait toutes les poignées en temps quadratique) reste immédiat.
+        # An imported path can have tens of thousands of nodes: a single item draws all the points,
+        # and Ctrl+A (which showed all the handles in quadratic time) stays immediate.
         path = QPainterPath()
         path.moveTo(0, 0)
         for i in range(1, 10000):
@@ -1089,7 +1089,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(len(nodes.overlay.chosen), 10000)
         self.assertEqual(self.canvas.scene_obj.items().count(nodes.overlay), 1)
 
-    # -- touches de modification (tools/modifiers.py)
+    # -- modifier keys (tools/modifiers.py)
 
     def drag_with(self, x1, y1, x2, y2, mods):
         QTest.mousePress(self.vp, L, mods, self.at(x1, y1))
@@ -1103,8 +1103,8 @@ class CanvasToolsTests(unittest.TestCase):
         shift = Qt.KeyboardModifier.ShiftModifier
         self.canvas.set_draw_tool("polyline", self.layer)
         self.click(40, 40)
-        self.click(80, 42, shift)                               # presque horizontal : horizontal
-        self.click(83, 90, shift)                               # presque vertical : vertical
+        self.click(80, 42, shift)                               # almost horizontal: horizontal
+        self.click(83, 90, shift)                               # almost vertical: vertical
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         a, b, c = path_to_subpaths(self.last().world_path())[0].nodes
         self.assertAlmostEqual(b.y, a.y, delta=1e-6)
@@ -1116,7 +1116,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_snap_step(5.0)
         self.canvas.set_draw_tool("polyline", self.layer)
         self.click(41.4, 38.6)                                  # -> (40, 40)
-        self.click(63.1, 71.8, Qt.KeyboardModifier.ControlModifier)   # Ctrl : pas d'accroche
+        self.click(63.1, 71.8, Qt.KeyboardModifier.ControlModifier)   # Ctrl: no snapping
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         a, b = path_to_subpaths(self.last().world_path())[0].nodes
         self.assertEqual((round(a.x, 6), round(a.y, 6)), (40, 40))
@@ -1131,14 +1131,14 @@ class CanvasToolsTests(unittest.TestCase):
         circle = self.last()
         self.assertAlmostEqual(circle.width_mm, 40.0, delta=1.0)
         self.assertAlmostEqual(circle.height_mm, circle.width_mm, places=6)
-        self.drag_with(200, 100, 220, 110, Qt.KeyboardModifier.AltModifier)   # depuis le centre
+        self.drag_with(200, 100, 220, 110, Qt.KeyboardModifier.AltModifier)   # from the centre
         ellipse = self.last()
         self.assertAlmostEqual(ellipse.width_mm, 40.0, delta=1.0)
         self.assertAlmostEqual(ellipse.x_mm + ellipse.width_mm / 2, 200.0, delta=0.5)
 
     def test_alt_draws_a_circle_from_its_edge(self):
         self.canvas.set_draw_tool("circle", self.layer)
-        self.drag_with(100, 100, 120, 100, Qt.KeyboardModifier.AltModifier)   # diamètre entre les deux points
+        self.drag_with(100, 100, 120, 100, Qt.KeyboardModifier.AltModifier)   # diameter between the two points
         circle = self.last()
         self.assertAlmostEqual(circle.width_mm, 20.0, delta=0.5)
         self.assertAlmostEqual(circle.x_mm, 100.0, delta=0.5)
@@ -1146,14 +1146,14 @@ class CanvasToolsTests(unittest.TestCase):
     def test_polygon_turns_with_the_cursor(self):
         from laser_studio.vector.bezier_path import path_to_subpaths
         self.canvas.set_draw_tool("polygon", self.layer)
-        self.drag(200, 100, 210, 100)                           # un sommet à droite du centre
+        self.drag(200, 100, 210, 100)                           # a vertex to the right of the centre
         nodes = path_to_subpaths(self.last().world_path())[0].nodes
         self.assertTrue(any(abs(n.x - 210) < 0.6 and abs(n.y - 100) < 0.6 for n in nodes))
 
     def test_shift_squares_the_rectangle(self):
         self.canvas.set_draw_tool("rect3", self.layer)
         self.click(40, 40)
-        self.click(80, 40)                                      # base de 40 mm
+        self.click(80, 40)                                      # 40 mm base
         self.drag_with(60, 50, 60, 55, Qt.KeyboardModifier.ShiftModifier)
         rect = self.last()
         self.assertAlmostEqual(rect.height_mm, rect.width_mm, places=6)
@@ -1162,10 +1162,10 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.add_object(ShapeObject("Rectangle", 30, 20, layer_id=self.layer, x_mm=20, y_mm=20))
         rect = self.last()
         self.drag_with(30, 30, 60, 34, Qt.KeyboardModifier.ShiftModifier)
-        self.assertAlmostEqual(rect.y_mm, 20.0, places=6)               # sur l'axe X seulement
+        self.assertAlmostEqual(rect.y_mm, 20.0, places=6)               # on the X axis only
         self.assertAlmostEqual(rect.x_mm, 50.0, delta=0.6)
         self.drag_with(60, 30, 60, 80, Qt.KeyboardModifier.AltModifier)
-        self.assertEqual(len(self.canvas.objects), 2)                   # une copie reste en place
+        self.assertEqual(len(self.canvas.objects), 2)                   # a copy stays in place
         copy = [o for o in self.canvas.objects if o is not rect][0]
         self.assertAlmostEqual(copy.x_mm, rect.x_mm, places=6)
         self.assertGreater(rect.y_mm, copy.y_mm + 40)
@@ -1176,14 +1176,14 @@ class CanvasToolsTests(unittest.TestCase):
         alt = Qt.KeyboardModifier.AltModifier
         self.canvas.add_object(ShapeObject("Rectangle", 40, 40, layer_id=self.layer, x_mm=10, y_mm=10))
         self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=25, y_mm=25))
-        below, above = self.canvas.objects                              # hors du pivot, au centre du cadre
+        below, above = self.canvas.objects                              # off the pivot, at the centre of the frame
         self.click(28, 27)
         self.assertEqual([i.obj for i in self.canvas.items.selected()], [above])
         self.click(28, 27, alt)
         self.assertEqual([i.obj for i in self.canvas.items.selected()], [below])
-        self.click(28, 27, alt)                                         # en boucle
+        self.click(28, 27, alt)                                         # in a loop
         self.assertEqual([i.obj for i in self.canvas.items.selected()], [above])
-        self.assertEqual(len(self.canvas.objects), 2)                   # un clic sans glisser : pas de copie
+        self.assertEqual(len(self.canvas.objects), 2)                   # a click without dragging: no copy
 
     def test_shift_click_adds_and_removes_from_the_selection(self):
         shift = Qt.KeyboardModifier.ShiftModifier
@@ -1192,11 +1192,11 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(30, 30)
         self.click(90, 30, shift)
         self.assertEqual(len(self.canvas.items.selected()), 2)
-        self.click(90, 30, shift)                                       # sans déplacer : retiré
+        self.click(90, 30, shift)                                       # without moving: removed
         self.assertEqual(len(self.canvas.items.selected()), 1)
-        self.assertEqual(self.canvas.document._undo_stack, [])          # de simples clics : rien à annuler
+        self.assertEqual(self.canvas.document._undo_stack, [])          # plain clicks: nothing to undo
 
-    # -- contrat commun des outils (tools/base.py)
+    # -- common contract of the tools (tools/base.py)
 
     def key(self, key, modifiers=Qt.KeyboardModifier.NoModifier):
         QTest.keyClick(self.canvas, key, modifiers)
@@ -1225,7 +1225,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.key(Qt.Key.Key_Backspace)
         self.assertFalse(self.canvas.gesture_in_progress())
         self.assertEqual(self.canvas.objects, [])
-        self.canvas.set_draw_tool("rect3", self.layer)              # rectangle : la base redevient à placer
+        self.canvas.set_draw_tool("rect3", self.layer)              # rectangle: the base is to be placed again
         self.click(40, 40)
         self.click(80, 40)
         self.assertIsNotNone(self.canvas.drawing.base_p1)
@@ -1239,7 +1239,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(40, 40)
         self.click(80, 60)
         QTest.mousePress(self.vp, right, Qt.KeyboardModifier.NoModifier, self.at(90, 90))
-        self.assertEqual(len(self.canvas.objects), 1)              # tracé terminé, l'outil reste
+        self.assertEqual(len(self.canvas.objects), 1)              # path finished, the tool stays
         self.assertEqual(self.canvas.draw_tool, "polyline")
         self.canvas.set_draw_tool("circle", self.layer)
         self.click(150, 100)
@@ -1247,7 +1247,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertFalse(self.canvas.gesture_in_progress())
         self.assertEqual(self.canvas.draw_tool, "circle")
         QTest.mousePress(self.vp, right, Qt.KeyboardModifier.NoModifier, self.at(160, 100))
-        self.assertIsNone(self.canvas.draw_tool)                   # rien en cours : sélection
+        self.assertIsNone(self.canvas.draw_tool)                   # nothing in progress: selection
         self.assertEqual(len(self.canvas.objects), 1)
 
     def test_double_click_finishes_a_path(self):
@@ -1273,10 +1273,10 @@ class CanvasToolsTests(unittest.TestCase):
         nodes = self.canvas.nodes
         nodes.enter(self.canvas.item_for(self.last()))
         nodes.select_all()
-        self.key(Qt.Key.Key_Escape)                                # les nœuds choisis d'abord
+        self.key(Qt.Key.Key_Escape)                                # the selected nodes first
         self.assertTrue(nodes.active)
         self.assertEqual(nodes.selected, set())
-        self.key(Qt.Key.Key_Escape)                                # puis la sortie
+        self.key(Qt.Key.Key_Escape)                                # then the exit
         self.assertFalse(nodes.active)
 
     def test_tool_letters(self):
@@ -1290,10 +1290,10 @@ class CanvasToolsTests(unittest.TestCase):
                                  "select"])
         self.assertEqual(commands, ["text"])
         self.key(Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
-        self.assertEqual(commands, ["text", "copy"])               # Ctrl+C reste « copier »
+        self.assertEqual(commands, ["text", "copy"])               # Ctrl+C stays "copy"
         self.canvas.set_draw_tool("polyline", self.layer)
         self.click(40, 40)
-        self.key(Qt.Key.Key_R)                                     # pendant un tracé : pas de changement
+        self.key(Qt.Key.Key_R)                                     # during a path: no change
         self.assertEqual(len(asked), 9)
 
     def test_hint_follows_the_tool_and_its_step(self):
@@ -1301,12 +1301,12 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.hint_changed.connect(hints.append)
         self.canvas.set_draw_tool("rect3", self.layer)
         from laser_studio.i18n import tr
-        self.assertEqual(hints[-1], tr("hint.rect3_1"))               # quelle que soit la langue (Copr : anglais)
+        self.assertEqual(hints[-1], tr("hint.rect3_1"))               # whatever the language (Copr: English)
         self.click(40, 40)
         self.click(80, 40)
         self.assertEqual(hints[-1], self.canvas.drawing.hint())
         QTest.keyClick(self.canvas, "1")
-        self.assertIn("[", self.canvas.drawing.label.item.text())  # la cote active est montrée près du curseur
+        self.assertIn("[", self.canvas.drawing.label.item.text())  # the active dimension is shown near the cursor
         self.assertIn("1", self.canvas.drawing.label.item.text())
         self.canvas.set_draw_tool(None)
         self.assertEqual(hints[-1], self.canvas.current_hint())
@@ -1321,27 +1321,27 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.add_object(line)
         QTest.keyClick(self.canvas, "k")
         self.app.processEvents()
-        self.assertEqual(self.canvas.draw_tool, None)          # la lettre passe par le contrôleur (tool_requested)
+        self.assertEqual(self.canvas.draw_tool, None)          # the letter goes through the controller (tool_requested)
         self.canvas.set_draw_tool("trim", self.layer)
-        self.move(55, 50)                                       # survol du bas, à gauche de la droite
+        self.move(55, 50)                                       # hovering the bottom, left of the line
         self.assertFalse(self.canvas.modify.preview.path().isEmpty())
         self.click(55, 50)
         trimmed = self.canvas.objects[-1]
         box = trimmed.world_path().boundingRect()
-        self.assertAlmostEqual(box.left(), 70.0, delta=0.05)    # la moitié gauche du rectangle est partie
+        self.assertAlmostEqual(box.left(), 70.0, delta=0.05)    # the left half of the rectangle is gone
         self.assertEqual(self.canvas.draw_tool, "trim")
         self.canvas.document.undo()
         self.assertEqual(self.canvas.objects[0].world_path().boundingRect().left(), 50.0)
         self.canvas.set_draw_tool("fillet", self.layer)
         QTest.keyClick(self.canvas, "3")
-        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # rayon gardé pour les clics suivants
+        QTest.keyClick(self.canvas, Qt.Key.Key_Return)          # radius kept for the next clicks
         self.assertEqual(self.canvas.modify.values["fillet"], 3.0)
-        self.click(50, 70)                                      # coin haut gauche
+        self.click(50, 70)                                      # top left corner
         rounded = [o for o in self.canvas.objects if o is not line][0]
         self.assertFalse(rounded.world_path().contains(QPointF(50.3, 69.7)))
         self.canvas.set_draw_tool("offset", self.layer)
-        self.click(90, 60)                                      # le bord droit du rectangle arrondi
-        self.move(95, 60)                                       # 5 mm à l'extérieur
+        self.click(90, 60)                                      # the right edge of the rounded rectangle
+        self.move(95, 60)                                       # 5 mm outside
         self.click(95, 60)
         box = self.canvas.objects[-1].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 50.0, delta=0.8)
@@ -1356,24 +1356,24 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_draw_tool("scissors", self.layer)
         self.assertEqual(self.canvas.draw_tool, "scissors")
         self.move(30, 20)
-        self.assertFalse(self.canvas.modify.preview.path().isEmpty())      # le trait de coupe s'affiche
+        self.assertFalse(self.canvas.modify.preview.path().isEmpty())      # the cut line is shown
         self.click(30, 20)
         self.assertEqual(len(self.canvas.objects), 2)
         widths = sorted(o.world_path().boundingRect().width() for o in self.canvas.objects)
         self.assertAlmostEqual(widths[0], 10.0, delta=0.1)
         self.assertAlmostEqual(widths[1], 50.0, delta=0.1)
         selected = self.canvas.items.selected()
-        self.assertEqual(len(selected), 1)                      # le morceau le plus court, prêt pour Suppr
+        self.assertEqual(len(selected), 1)                      # the shortest piece, ready for Delete
         self.assertAlmostEqual(selected[0].obj.world_path().boundingRect().width(), 10.0, delta=0.1)
         self.assertEqual(self.canvas.draw_tool, "scissors")
-        self.click(20, 20)                                      # sur une extrémité : rien à couper
+        self.click(20, 20)                                      # on an endpoint: nothing to cut
         self.assertEqual(len(self.canvas.objects), 2)
         self.canvas.document.undo()
         self.assertEqual(len(self.canvas.objects), 1)
         self.assertAlmostEqual(self.canvas.objects[0].world_path().boundingRect().width(), 60.0, delta=0.1)
         self.canvas.add_object(ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=60))
-        self.click(70, 60)                                      # milieu du bord bas du rectangle
-        self.assertEqual(len(self.canvas.objects), 2)           # le trait, et le rectangle ouvert (pas coupé en deux)
+        self.click(70, 60)                                      # middle of the bottom edge of the rectangle
+        self.assertEqual(len(self.canvas.objects), 2)           # the line, and the rectangle opened (not cut in two)
         opened = self.canvas.objects[-1]
         self.assertFalse(path_ops.world_subpaths(opened)[0].closed)
 
@@ -1387,22 +1387,22 @@ class CanvasToolsTests(unittest.TestCase):
         like = ShapeObject("Rectangle", 1, 1, layer_id=self.layer)
         self.canvas.add_object(path_ops.subpaths_object([Subpath([Node(20, 20), Node(80, 20)])], like))
         self.canvas.set_draw_tool("scissors", self.layer)
-        self.click(25, 20)                                      # un bout de 5 mm
-        self.click(75, 20)                                      # l'autre bout de 5 mm : le milieu fait 50 mm
+        self.click(25, 20)                                      # a 5 mm end
+        self.click(75, 20)                                      # the other 5 mm end: the middle is 50 mm
         self.assertEqual(len(self.canvas.objects), 3)
         selected = self.canvas.items.selected()
         self.assertEqual(len(selected), 1)
         self.assertAlmostEqual(selected[0].obj.world_path().boundingRect().width(), 50.0, delta=0.1)
         self.canvas.document.remove(selected[0].obj)
-        self.assertEqual(len(self.canvas.objects), 2)           # les deux bouts restent
+        self.assertEqual(len(self.canvas.objects), 2)           # the two ends remain
         for o in list(self.canvas.objects):
             self.canvas.document.remove(o)
         a = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=60)
         b = ShapeObject("Rectangle", 40, 20, layer_id=self.layer, x_mm=50, y_mm=100)
         self.canvas.add_object(GroupObject([a, b], operation=boolean_ops.GROUP))
         self.click(60, 60)
-        self.click(80, 60)                                      # la partie coupée du premier rectangle
-        self.assertEqual(len(self.canvas.objects), 3)           # plus de groupe : un objet par tracé
+        self.click(80, 60)                                      # the cut part of the first rectangle
+        self.assertEqual(len(self.canvas.objects), 3)           # no more group: one object per path
         selected = self.canvas.items.selected()
         self.assertEqual(len(selected), 1)
         self.assertAlmostEqual(selected[0].obj.world_path().boundingRect().width(), 20.0, delta=0.1)
@@ -1429,11 +1429,11 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.add_object(SvgPathObject(local_path_data=path, source_tag="g", layer_id=self.layer,
                                              x_mm=20, y_mm=60))
         self.canvas.set_draw_tool("scissors", self.layer)
-        self.click(30, 20)                                      # ouvre la première plaque
+        self.click(30, 20)                                      # opens the first plate
         counts = sorted(len(path_ops.world_subpaths(o)) for o in self.canvas.objects)
-        self.assertEqual(counts, [2, 2])                        # chaque plaque avec son trou
+        self.assertEqual(counts, [2, 2])                        # each plate with its hole
         self.assertTrue(all(holed(o, 40, 40) or holed(o, 100, 40) for o in self.canvas.objects))
-        self.click(50, 20)                                      # seconde coupe : le morceau entre les deux
+        self.click(50, 20)                                      # second cut: the piece between the two
         self.assertEqual(sorted(len(path_ops.world_subpaths(o)) for o in self.canvas.objects), [1, 2, 2])
         chosen = self.canvas.items.selected()
         self.assertEqual(len(chosen), 1)
@@ -1444,11 +1444,11 @@ class CanvasToolsTests(unittest.TestCase):
         holed_plate = SvgPathObject(local_path_data=plate(0), source_tag="g", layer_id=self.layer, x_mm=20, y_mm=60)
         shape = ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=90, y_mm=20)
         group = GroupObject([holed_plate, shape], operation=boolean_ops.GROUP)
-        group.x_mm += 10                                        # déplacé depuis le groupement
+        group.x_mm += 10                                        # moved since grouping
         self.canvas.add_object(group)
         self.click(50, 20)
         self.assertEqual(len(self.canvas.objects), 2)
-        self.assertEqual(sum(isinstance(o, ShapeObject) for o in self.canvas.objects), 1)     # toujours une forme
+        self.assertEqual(sum(isinstance(o, ShapeObject) for o in self.canvas.objects), 1)     # still a shape
         self.canvas.document.undo()
         self.assertEqual(len(self.canvas.objects), 1)
         self.assertAlmostEqual(self.canvas.objects[0].world_path().boundingRect().left(), 30.0, delta=0.01)
@@ -1461,15 +1461,15 @@ class CanvasToolsTests(unittest.TestCase):
         shift = Qt.KeyboardModifier.ShiftModifier
         like = ShapeObject("Rectangle", 1, 1, layer_id=self.layer)
         self.canvas.add_object(path_ops.subpaths_object(
-            [Subpath([Node(20, 20), Node(50, 20), Node(50, 50)])], like))      # deux segments
+            [Subpath([Node(20, 20), Node(50, 20), Node(50, 50)])], like))      # two segments
         self.canvas.set_draw_tool("scissors", self.layer)
-        self.click(30, 20, shift)                               # le premier segment, jusqu'au nœud (50, 20)
+        self.click(30, 20, shift)                               # the first segment, up to node (50, 20)
         self.assertEqual(len(self.canvas.objects), 1)
         box = self.canvas.objects[0].world_path().boundingRect()
-        self.assertAlmostEqual(box.width(), 0.0, delta=0.1)     # il ne reste que le segment vertical
+        self.assertAlmostEqual(box.width(), 0.0, delta=0.1)     # only the vertical segment is left
         self.assertAlmostEqual(box.height(), 30.0, delta=0.1)
         self.assertEqual(self.canvas.items.selected(), [])
-        self.click(50, 35, shift)                               # le dernier segment : l'objet disparaît
+        self.click(50, 35, shift)                               # the last segment: the object disappears
         self.assertEqual(len(self.canvas.objects), 0)
         self.canvas.document.undo()
         self.assertEqual(len(self.canvas.objects), 1)
@@ -1479,9 +1479,9 @@ class CanvasToolsTests(unittest.TestCase):
             self.canvas.document.remove(o)
         self.canvas.add_object(path_ops.subpaths_object([Subpath([Node(20, 20), Node(80, 20)])], like))
         self.canvas.add_object(path_ops.subpaths_object([Subpath([Node(50, 10), Node(50, 40)])], like))
-        self.click(30, 20, shift)                               # une seule ligne : retirée jusqu'au croisement
+        self.click(30, 20, shift)                               # a single line: removed up to the crossing
         widths = sorted(round(o.world_path().boundingRect().width(), 1) for o in self.canvas.objects)
-        self.assertEqual(widths, [0.0, 30.0])                   # le trait vertical, et la moitié droite
+        self.assertEqual(widths, [0.0, 30.0])                   # the vertical line, and the right half
 
     def test_region_mode_fills_the_cell_closed_by_crossing_lines(self):
         """Modifier › Région : un clic dans la case fermée par quatre traits qui se croisent y crée sa forme."""
@@ -1499,7 +1499,7 @@ class CanvasToolsTests(unittest.TestCase):
         box = self.canvas.objects[-1].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), 20.0, delta=0.3)
         self.assertAlmostEqual(box.height(), 10.0, delta=0.3)
-        self.click(45, 55)                                      # case ouverte : rien
+        self.click(45, 55)                                      # open cell: nothing
         self.assertEqual(len(self.canvas.objects), 5)
 
     def test_box_direction_lasso_and_tab(self):
@@ -1513,10 +1513,10 @@ class CanvasToolsTests(unittest.TestCase):
 
         def chosen():
             return [item.obj for item in self.canvas.selected_items_vector()]
-        self.drag(10, 10, 70, 70)                               # vers la droite : seul a est entièrement dedans
+        self.drag(10, 10, 70, 70)                               # to the right: only a is entirely inside
         self.assertEqual(chosen(), [a])
         self.canvas.scene_obj.clearSelection()
-        self.drag(70, 10, 10, 70)                               # vers la gauche : b est touché aussi
+        self.drag(70, 10, 10, 70)                               # to the left: b is touched too
         self.assertEqual(sorted(map(id, chosen())), sorted(map(id, [a, b])))
         self.canvas.scene_obj.clearSelection()
         alt = Qt.KeyboardModifier.AltModifier
@@ -1527,8 +1527,8 @@ class CanvasToolsTests(unittest.TestCase):
                                                         QPointF(self.vp.mapToGlobal(p)), Qt.MouseButton.NoButton,
                                                         L, alt))
         QTest.mouseRelease(self.vp, L, alt, self.at(55, 50))
-        self.assertEqual(chosen(), [b])                         # le lasso entoure b
-        self.assertTrue(all(o.x_mm in (20, 60) for o in (a, b)))   # rien n'a bougé ni été copié
+        self.assertEqual(chosen(), [b])                         # the lasso surrounds b
+        self.assertTrue(all(o.x_mm in (20, 60) for o in (a, b)))   # nothing moved nor was copied
         self.assertEqual(len(self.canvas.objects), 3)
         got = []
         self.canvas.command_requested.connect(got.append)
@@ -1543,13 +1543,13 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_draw_tool("text", self.layer)
         self.click(40, 60)
         self.assertTrue(self.canvas.text_typing.in_progress())
-        for ch in "Le rv":                                      # « r » et « v » : pas d'outil Rectangle / Sélection
+        for ch in "Le rv":                                      # "r" and "v": no Rectangle / Selection tool
             QTest.keyClick(self.canvas, ch)
         QTest.keyClick(self.canvas, Qt.Key.Key_Return)
         self.assertEqual(typed, [("Le rv", 40, 60)])
         self.assertEqual(self.canvas.draw_tool, "text")
         self.click(80, 60)
-        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # rien de tapé : rien de créé
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)          # nothing typed: nothing created
         self.assertEqual(len(typed), 1)
         self.assertFalse(self.canvas.text_typing.in_progress())
 
@@ -1566,16 +1566,16 @@ class CanvasToolsTests(unittest.TestCase):
         self.click(60, 50)
         (x, y), = rect.world_tab_points()
         self.assertAlmostEqual(x, 60.0, delta=0.6)
-        self.assertAlmostEqual(y, 50.0, delta=0.01)                 # sur le bord du bas
+        self.assertAlmostEqual(y, 50.0, delta=0.01)                 # on the bottom edge
         self.drag(60, 50, 75, 49)
         (x, y), = rect.world_tab_points()
         self.assertAlmostEqual(x, 75.0, delta=0.6)
-        self.assertAlmostEqual(y, 50.0, delta=0.01)                 # reste sur le contour
+        self.assertAlmostEqual(y, 50.0, delta=0.01)                 # stays on the outline
         data = extract_vector_layer_data(self.canvas.objects, self.layers)
         (_layer, paths), = [entry for entry in contour_preview(data) if entry[0]["mode"] == MODE_CUT]
-        self.assertEqual(len(paths), 1)                             # le contour s'ouvre au pont
+        self.assertEqual(len(paths), 1)                             # the outline opens at the bridge
         self.assertNotEqual(paths[0][0], paths[0][-1])
-        copy = VectorObject.from_dict(rect.to_dict())               # enregistré avec le projet
+        copy = VectorObject.from_dict(rect.to_dict())               # saved with the project
         rect.x_mm += 10
         self.assertAlmostEqual(rect.world_tab_points()[0][0], 85.0, delta=0.6)
         self.assertEqual(copy.tab_points, rect.tab_points)

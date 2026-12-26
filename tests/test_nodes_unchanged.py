@@ -28,7 +28,7 @@ class NodesUnchangedTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = support.qapp()
-        load_bundled_fonts()                    # module lancé seul : sans police, le texte n'aurait pas de tracé
+        load_bundled_fonts()                    # module run alone: without a font, the text would have no path
 
     def setUp(self):
         self.document, self.layers = VectorDocument(), LayersModel()
@@ -37,7 +37,7 @@ class NodesUnchangedTests(unittest.TestCase):
         self.canvas.resize(900, 700)
         self.editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(), dialogs=None)
         commands = self.editor.commands()
-        self.canvas.command_requested.connect(lambda name: commands[name]())                  # comme builder.py
+        self.canvas.command_requested.connect(lambda name: commands[name]())                  # like builder.py
         self.canvas.tool_requested.connect(self.editor.choose_draw_tool)
         self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)
         self.canvas.selection_changed.connect(self.editor.on_selection_for_nodes)
@@ -70,10 +70,10 @@ class NodesUnchangedTests(unittest.TestCase):
             self.nodes.exit()
 
         def click_then_leave():
-            QTest.mouseClick(self.canvas.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(5, 5))      # dans le vide
-            self.nodes.select_all()                                  # choisir des nœuds n'est pas modifier
+            QTest.mouseClick(self.canvas.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(5, 5))      # in empty space
+            self.nodes.select_all()                                  # choosing nodes is not modifying
             self.key(Qt.Key.Key_G)
-            self.key(Qt.Key.Key_Escape)                              # geste abandonné
+            self.key(Qt.Key.Key_Escape)                              # gesture abandoned
             self.key(Qt.Key.Key_Escape)
             self.key(Qt.Key.Key_Escape)
 
@@ -117,7 +117,7 @@ class NodesUnchangedTests(unittest.TestCase):
         self.nodes.select_all()
         self.nodes.nudge(1, 0)
         self.nodes.exit()
-        self.assertIs(self.document.objects[1], path)                                          # même rang
+        self.assertIs(self.document.objects[1], path)                                          # same rank
         self.assertEqual((path.id, path.name, path.layer_id, path.locked, path.construction, path.rotation_deg),
                          (self.shape.id, "Plaque", self.layer, True, True, 30))
         self.assertAlmostEqual(path.world_path().boundingRect().x(), place.x() + 1, places=4)
@@ -213,12 +213,12 @@ class NodesUnchangedTests(unittest.TestCase):
         self.assertTrue(self.editor.grouping.edit_nodes_at(group, 10, 125))
         self.nodes.exit()
         self.assertFalse(job.is_stale("G1"))
-        self.enter(self.document.object_by_id(self.shape.id))   # groupe refermé : les objets sont recréés
+        self.enter(self.document.object_by_id(self.shape.id))   # group closed again: the objects are recreated
         self.nodes.select_all()
         self.nodes.nudge(1, 0)
         self.nodes.exit()
         self.assertTrue(job.is_stale("G1"))
-        job._set_job_gcode("G2")                               # déjà un tracé : le modifier compte aussi
+        job._set_job_gcode("G2")                               # already a path: modifying it counts too
         self.enter(self.document.objects[1])
         self.assertFalse(job.is_stale("G2"))
         self.nodes.select_all()
