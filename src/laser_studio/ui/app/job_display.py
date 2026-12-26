@@ -77,25 +77,25 @@ class JobDisplay(QObject):
         self._test_matrix = test_matrix
         self._show_preview = show_preview
         self._log = log
-        # Position Y de la tête (rapportée par la machine) -> Y sur la surface : axe rotatif.
+        # Y position of the head (reported by the machine) -> Y on the surface: rotary axis.
         self._surface_y = surface_y or (lambda y: y)
         self._show_machine_panel = show_machine_panel
-        # (facteur, nombre de gravures) qui recale l'estimation sur les durées réelles, ou None (job_history).
+        # (factor, number of engravings) that recalibrates the estimate on real durations, or None (job_history).
         self._duration_factor = duration_factor
-        self._last_state = None                  # état GRBL précédent (alarme qui survient)
+        self._last_state = None                  # previous GRBL state (alarm that occurs)
         self.connection = None
-        # G-Code dessiné dans l'aperçu 2D (généré, importé ou envoyé).
+        # G-Code drawn in the 2D preview (generated, imported or sent).
         self.last_gcode_text = None
-        self._resume = None              # (job entier, décalage des lignes) d'une reprise qui démarre
-        self._acked_offset = 0           # lignes envoyées -> lignes du G-Code affiché (reprise)
-        # Gravures suivies dans leurs onglets (JobFollowController.any_active, posé par la fenêtre) : l'arrêt
-        # d'urgence de la barre d'outils reste actif pour elles, même ce panneau déconnecté.
+        self._resume = None              # (whole job, line offset) of a resume that is starting
+        self._acked_offset = 0           # sent lines -> lines of the displayed G-Code (resume)
+        # Engravings followed in their tabs (JobFollowController.any_active, set by the window): the toolbar
+        # emergency stop stays active for them, even with this panel disconnected.
         self.follows_active = lambda: False
-        # Calcul que l'utilisateur n'a pas demandé (JobController.automatic, posé par la fenêtre) : la page affichée
-        # ne change pas.
+        # Computation the user did not ask for (JobController.automatic, set by the window): the displayed page
+        # does not change.
         self.automatic = lambda: False
 
-    # -- génération du G-Code (JobController)
+    # -- G-Code generation (JobController)
 
     def generation_started(self):
         """Generation launched: progress bar, and the 2D preview is shown at once (it fills at the end, see
@@ -149,7 +149,7 @@ class JobDisplay(QObject):
         self.preview.job_stats_panel.set_stats(tr("gen.stat_lines").format(n=num_lines),
                                                tr("gen.stat_power").format(value=f"{avg_power:.1f}"),
                                                duration)
-        # « Fichier > Enregistrer le G-Code » : actif une fois le G-Code généré.
+        # "Fichier > Enregistrer le G-Code" (File > Save G-Code): active once the G-Code is generated.
         self.actions.set_gcode_export_enabled(True)
         self.plot(gcode_str)
         if not self.automatic():
@@ -178,7 +178,7 @@ class JobDisplay(QObject):
                                                tr("gen.stat_time_imported"))
         self.status_bar.set_duration(None)
         self.plot(gcode_text)
-        # « Fichier > Enregistrer le G-Code » : le G-Code importé peut être réenregistré.
+        # "Fichier > Enregistrer le G-Code": the imported G-Code can be saved again.
         self.actions.set_gcode_export_enabled(True)
         self._show_preview()
         self._log(tr("gcode.imported_from").format(path=path))
@@ -210,9 +210,9 @@ class JobDisplay(QObject):
             self.preview.show_gcode(gcode_text, self.layers.colors_by_name(),
                                     matrix_engrave=matrix.get("mode") == MATRIX_ENGRAVE)
         except Exception as e:
-            # Ne jamais laisser l'aperçu 2D silencieusement vide : si le G-Code
-            # (notamment un fichier importé d'un autre outil) contient une
-            # ligne inattendue qui fait planter l'analyse, on le signale.
+            # Never leave the 2D preview silently empty: if the G-Code
+            # (notably a file imported from another tool) contains an
+            # unexpected line that crashes the parsing, we report it.
             self._log(f"\n; ERREUR aperçu 2D : {e}")
             self.dialogs.warning(tr("gen.preview_error_title"), tr("gen.preview_error_body").format(error=e))
 
@@ -225,7 +225,7 @@ class JobDisplay(QObject):
         if self.last_gcode_text:
             self.plot(self.last_gcode_text)
 
-    # -- graveur (MachineConnection, EngraverController)
+    # -- engraver (MachineConnection, EngraverController)
 
     def connect_machine(self, connection, engraver):
         """Subscribe the display to the signals of the connection to the engraver and of its controller.
@@ -315,12 +315,12 @@ class JobDisplay(QObject):
             z: head Z in mm, or None.
         """
         self.machine_panel.set_status(state, x, y, z)
-        # Alarme qui survient : le panneau du graveur se déplie, avec son bouton « Déverrouiller ».
+        # Alarm occurring: the engraver panel unfolds, with its "Déverrouiller" (unlock) button.
         if state == "Alarm" and self._last_state != "Alarm":
             self._show_machine_panel()
         self._last_state = state
         self.status_bar.set_machine(state, x, y)
-        # Déconnecté : plus de position connue, le point de la tête disparaît de l'aperçu 2D.
+        # Disconnected: no more known position, the head dot disappears from the 2D preview.
         if state is None:
             self.preview.clear_head_position()
 
@@ -342,10 +342,10 @@ class JobDisplay(QObject):
         """
         self.machine_panel.progress_bar.setValue(0)
         self.machine_panel.progress_bar.setVisible(True)
-        self._show_machine_panel()           # gravure lancée : le panneau du graveur se déplie
+        self._show_machine_panel()           # engraving started: the engraver panel unfolds
         resume, self._resume = self._resume, None
         if resume is not None:
-            # Reprise : l'aperçu garde le job entier (le reste seul s'affichait mal) et le tracé déjà gravé.
+            # Resume: the preview keeps the whole job (the rest alone displayed badly) and the path already engraved.
             whole, self._acked_offset = resume
             self.preview.stop_simulation()
             if whole != self.last_gcode_text:

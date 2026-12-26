@@ -10,7 +10,7 @@ from laser_studio.ui.app.job_display import beep_job_done
 from laser_studio.ui.tabs.job_follow import JobFollowTab
 
 ENDED = ("finished", "cancelled", "interrupted")
-# États d'où « Reprendre depuis Graver » : USB, tout arrêt avant la fin ; Compagnon, interrompue seulement.
+# States allowing "Reprendre depuis Graver" (resume): USB, any stop before the end; Compagnon, interrupted only.
 RESUMABLE_USB = ("cancelled", "interrupted")
 RESUMABLE_COMPAGNON = ("interrupted",)
 
@@ -44,8 +44,8 @@ def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_pane
             job = follow.queue[follow.index]
             tab.set_job(follow.gcode_text, follow.index + 1, len(follow.queue), job["name"])
 
-        if follow.queue:                                 # file d'attente : un seul onglet pour toute la file
-            show_job()                                   # titre lu à l'ajout de l'onglet, ci-dessous
+        if follow.queue:                                 # queue: a single tab for the whole queue
+            show_job()                                   # title read when the tab is added, below
             follow.job_changed.connect(show_job)
             follow.job_changed.connect(refresh_title)
         tab.pause_requested.connect(follow.pause)
@@ -61,7 +61,7 @@ def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_pane
         follow.state_changed.connect(lambda state: beep_job_done() if state in ENDED else None)
 
         def finished(state):
-            if state == "finished":                      # fin propre : on la montre, « OK » libère la graveuse
+            if state == "finished":                      # clean end: we show it, "OK" frees the engraver
                 main_tabs.show(tab)
                 tab.show_done()
 
