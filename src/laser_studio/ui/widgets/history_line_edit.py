@@ -39,8 +39,8 @@ class HistoryLineEdit(QLineEdit):
             event.accept()
             return
         if event.key() == Qt.Key.Key_Down:
-            # Déjà sur la ligne « nouvelle saisie » : Bas ne doit pas effacer
-            # ce que l'utilisateur est en train de taper.
+            # Already on the "new entry" line: Down must not erase
+            # what the user is typing.
             if self._history and self._history_index < len(self._history):
                 if self._history_index < len(self._history) - 1:
                     self._history_index += 1

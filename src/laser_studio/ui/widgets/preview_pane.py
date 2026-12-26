@@ -20,10 +20,10 @@ from laser_studio.i18n import tr
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
 
-ZOOM_STEP = 1.25             # un cran de zoom (boutons, molette, Ctrl++ / Ctrl+-)
+ZOOM_STEP = 1.25             # one zoom step (buttons, wheel, Ctrl++ / Ctrl+-)
 ZOOM_MAX = 16.0
-BUSY_DELAY_MS = 150          # « Calcul de l'aperçu… » n'apparaît qu'au-delà de ce délai
-MUTED = "color: palette(placeholder-text);"     # texte discret, couleur du thème
+BUSY_DELAY_MS = 150          # "Calcul de l'aperçu…" (computing the preview) only appears past this delay
+MUTED = "color: palette(placeholder-text);"     # discreet text, theme colour
 
 
 class ZoomablePreview(QWidget):
@@ -36,8 +36,8 @@ class ZoomablePreview(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.zoom = 1.0                     # 1 : la pièce entière, cadrée
-        self.pan = QPointF()                # déplacement de la vue (px), zoom > 1 seulement
+        self.zoom = 1.0                     # 1: the whole part, framed
+        self.pan = QPointF()                # view offset (px), zoom > 1 only
         self._drag = None
 
     def zoom_in(self):
@@ -59,7 +59,7 @@ class ZoomablePreview(QWidget):
             zoom: zoom factor, brought between 1 and ZOOM_MAX.
             anchor: point in pixels that stays in place, None for the centre.
         """
-        zoom = min(max(zoom, 1.0), ZOOM_MAX)     # jamais plus petit que la pièce cadrée
+        zoom = min(max(zoom, 1.0), ZOOM_MAX)     # never smaller than the framed part
         if zoom == 1.0:
             self.pan = QPointF()
         else:
@@ -184,7 +184,7 @@ class PreviewPane(QWidget):
     def __init__(self, preview, legend=(), fit_tip="", shortcuts=None, parent=None):
         super().__init__(parent)
         self.preview = preview
-        self.busy = False                   # calcul en cours, et qui dure (au-delà de BUSY_DELAY_MS)
+        self.busy = False                   # computation running, and lasting (beyond BUSY_DELAY_MS)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self._head = QHBoxLayout()
@@ -206,12 +206,12 @@ class PreviewPane(QWidget):
         layout.addWidget(preview, 1)
         self.size_label = QLabel()
         self.size_label.setStyleSheet(MUTED)
-        self.size_label.setMinimumHeight(self.size_label.fontMetrics().height())    # vide (erreur), garde sa place
+        self.size_label.setMinimumHeight(self.size_label.fontMetrics().height())    # empty (error), keeps its room
         layout.addWidget(self.size_label)
         self._busy_timer = QTimer(self)
         self._busy_timer.setSingleShot(True)
         self._busy_timer.setInterval(BUSY_DELAY_MS)
-        # « Calcul… » seulement si le calcul dure : quelques ms ne doivent pas faire clignoter l'état
+        # "Calcul…" only if the computation lasts: a few ms must not make the state blink
         self._busy_timer.timeout.connect(lambda: self._set_busy(True))
 
     def add_tool(self, widget):

@@ -57,7 +57,7 @@ class Plate3DView(QWidget):
         self._yaw, self._pitch, self._zoom = DEFAULT_YAW, DEFAULT_PITCH, 1.0
         self._centre, self._radius = (0.0, 0.0, 0.0), 1.0
         self._drag = None
-        self._texture = None                 # (QImage, largeur mm, hauteur mm) : image raster posée sur le dessus
+        self._texture = None                 # (QImage, width mm, height mm): raster image laid on top
         self.setMinimumSize(320, 280)
 
     # ------------------------------------------------------------------
@@ -226,7 +226,7 @@ class Plate3DView(QWidget):
                     path.lineTo(screen(q))
                 path.closeSubpath()
             path.setFillRule(Qt.FillRule.OddEvenFill)
-            body = getattr(face, "kind", "body") == "body"      # les faces de la boîte n'ont pas de « kind »
+            body = getattr(face, "kind", "body") == "body"      # the faces of the box have no "kind"
             engraved = not body
             fill = QColor(*(min(255, int(c * shade)) for c in (burnt if engraved else base)))
             if engraved:
@@ -298,7 +298,7 @@ class Plate3DPanel(QWidget):
         self.view3d.setToolTip(tr("plate3d.view3d_hint"))
 
         self.combo_material = QComboBox()
-        # Le nom de matière le plus long n'impose pas sa largeur à l'aperçu (fenêtre des générateurs en 1366 x 768)
+        # The longest material name does not impose its width on the preview (generators window at 1366 x 768)
         self.combo_material.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.combo_material.setMinimumContentsLength(6)
         for key in view_3d.MATERIALS:
@@ -323,7 +323,7 @@ class Plate3DPanel(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.lbl_note = AutoHideLabel()            # ex. « Lot : l'aperçu montre le premier prénom »
+        self.lbl_note = AutoHideLabel()            # e.g. "Lot : l'aperçu montre le premier prénom" (batch preview)
         self.lbl_note.setWordWrap(True)
         self.lbl_note.setStyleSheet("color: #ffb86b;")
         layout.addWidget(self.lbl_note)

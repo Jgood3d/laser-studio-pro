@@ -11,11 +11,11 @@ class ZoomableGraphicsView(QGraphicsView):
     """Custom graphics view allowing smooth wheel zoom, smooth panning and a context menu."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._autofit = True                   # image cadrée dans la vue tant qu'on n'a pas zoomé (voir set_image)
+        self._autofit = True                   # image framed in the view as long as we have not zoomed (see set_image)
         self.scene_obj = QGraphicsScene(self)
         self.setScene(self.scene_obj)
         self.pixmap_item = QGraphicsPixmapItem()
-        # Activation du lissage pour un rendu visuel net et sans artéfacts de moiré sur le tramage
+        # Smoothing enabled for a sharp rendering without moiré artefacts on dithering
         self.pixmap_item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         self.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         self.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -30,9 +30,9 @@ class ZoomableGraphicsView(QGraphicsView):
 
         self._dragging = False
         self._last_mouse_pos = None
-        self._is_move_mode = False  # État du mode Déplacer activé via le clic droit
+        self._is_move_mode = False  # State of the Move mode enabled by right click
 
-        # Activation du menu contextuel personnalisé
+        # Custom context menu enabled
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self.show_context_menu)
 
@@ -44,9 +44,9 @@ class ZoomableGraphicsView(QGraphicsView):
         """
         pixmap = QPixmap.fromImage(qimg)
         self.pixmap_item.setPixmap(pixmap)
-        # Image entière dans la vue, à chaque nouvelle image (le tramage arrive en deux temps : aperçu réduit,
-        # puis pleine résolution) et à chaque redimensionnement, tant que l'utilisateur n'a pas zoomé lui-même.
-        # L'échelle de l'image (aperçu réduit remis à la taille de l'originale) est posée avant l'appel.
+        # Whole image in the view, on each new image (dithering arrives in two stages: reduced preview,
+        # then full resolution) and on each resize, as long as the user has not zoomed themselves.
+        # The image scale (reduced preview brought back to the size of the original) is set before the call.
         if self._autofit:
             self.setSceneRect(self.pixmap_item.sceneBoundingRect())
             self.fitInView(self.pixmap_item, Qt.AspectRatioMode.KeepAspectRatio)
@@ -104,7 +104,7 @@ class ZoomableGraphicsView(QGraphicsView):
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
             self.unsetCursor()
 
-    # Facteur d'un clic sur les loupes (ou Ctrl++ / Ctrl+-), comme dans l'éditeur vectoriel.
+    # Factor of a click on the magnifiers (or Ctrl++ / Ctrl+-), as in the vector editor.
     BUTTON_ZOOM_STEP = 1.25
 
     def zoom_in(self):
@@ -129,7 +129,7 @@ class ZoomableGraphicsView(QGraphicsView):
         Args:
             event: Qt change event.
         """
-        if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
+        if event.type() == QEvent.Type.PaletteChange:      # theme changed on the fly
             self.setBackgroundBrush(theme_color("canvas", "#808080"))
         super().changeEvent(event)
 

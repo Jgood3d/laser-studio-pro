@@ -6,8 +6,8 @@ larger than the available area hides its buttons under the edge.
 """
 from PyQt6.QtCore import QSize, Qt
 
-# Barre de titre d'une fenêtre (Windows 11, en pixels logiques), comptée au moins : avant l'affichage, le cadre
-# n'est pas connu.
+# Title bar of a window (Windows 11, in logical pixels), counted at least: before display, the frame
+# is not known.
 TITLE_BAR = 31
 
 

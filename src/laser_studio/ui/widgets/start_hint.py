@@ -37,7 +37,7 @@ class StartHint(QWidget):
         layout.setSpacing(14)
         layout.addWidget(self._label(title, "font-size: 15px;"))
         self.buttons = {}
-        self._rows = []                     # (grille, boutons) : boutons replacés selon la largeur de la zone
+        self._rows = []                     # (grid, buttons): buttons rearranged according to the width of the area
         for subtitle, entries, icon_px in rows:
             if subtitle:
                 layout.addWidget(self._label(subtitle, ""))
@@ -64,7 +64,7 @@ class StartHint(QWidget):
             button.setIconSize(QSize(icon_px, icon_px))
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)   # libellé jamais rogné
+            button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)   # label never clipped
             button.clicked.connect(lambda _checked=False, n=name: self.command.emit(n))
             buttons.append(button)
             self.buttons[name] = button
@@ -74,9 +74,9 @@ class StartHint(QWidget):
     def _arrange(self):
         """As many buttons per line as the area shows in full (at least one), balanced lines."""
         margins = self.layout().contentsMargins()
-        room = self.host.width() - 32 - margins.left() - margins.right()     # 16 px de marge autour de la carte
+        room = self.host.width() - 32 - margins.left() - margins.right()     # 16 px of margin around the card
         for grid, every in self._rows:
-            buttons = [button for button in every if not button.isHidden()] or every   # boutons masqués : hors calcul
+            buttons = [button for button in every if not button.isHidden()] or every   # hidden buttons: not counted
             spacing = grid.horizontalSpacing()
             widest = max(button.sizeHint().width() for button in buttons)
             fits = max(1, min(len(buttons), (room + spacing) // (widest + spacing)))
@@ -84,7 +84,7 @@ class StartHint(QWidget):
             columns = -(-len(buttons) // lines)
             for button in every:
                 grid.removeWidget(button)
-            # Un bouton seul (pas encore de projet récent) garde sa largeur au lieu de toute la carte.
+            # A lone button (no recent project yet) keeps its width instead of the whole card.
             align = Qt.AlignmentFlag.AlignHCenter if len(buttons) == 1 else Qt.AlignmentFlag(0)
             for index, button in enumerate(buttons):
                 grid.addWidget(button, index // columns, index % columns, align)
@@ -99,7 +99,7 @@ class StartHint(QWidget):
         self._arrange()
         self.layout().activate()
         self.adjustSize()
-        # Zone trop basse pour la carte : collée en haut, son titre et ses premiers boutons restent visibles.
+        # Area too low for the card: stuck to the top, its title and first buttons stay visible.
         self.move(max(0, (self.host.width() - self.width()) // 2), max(0, (self.host.height() - self.height()) // 2))
         self.raise_()
 

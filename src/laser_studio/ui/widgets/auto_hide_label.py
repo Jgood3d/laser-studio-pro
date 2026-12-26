@@ -10,8 +10,8 @@ class AutoHideLabel(QLabel):
 
     def __init__(self, text="", parent=None):
         super().__init__(text, parent)
-        # Ne masque que si vide : appeler setVisible(True) sur un label sans
-        # parent l'afficherait comme une fenêtre isolée avant son layout.
+        # Only hides if empty: calling setVisible(True) on a label without
+        # a parent would show it as a lone window before its layout.
         if not text:
             self.hide()
 
