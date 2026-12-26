@@ -498,6 +498,7 @@ L'aide complète s'ouvre dans votre navigateur avec la touche **F1** : chaque on
 | **F6** | Cadrer (rectangle autour du travail) |
 | **Maj+F6** | Cadrer au plus près des pièces |
 | **Ctrl+Entrée** | Envoyer au laser (comme **Lancer**) |
+| **F7** | Mettre la gravure en pause (comme **Pause**) |
 | **F8** | Reprendre le job interrompu (comme **Reprendre le job**) |
 | **F9** | Arrêt d'urgence, pour toutes les gravures |
 | **Ctrl+Z / Ctrl+Maj+Z** | Annuler / refaire |
@@ -508,6 +509,7 @@ L'aide complète s'ouvre dans votre navigateur avec la touche **F1** : chaque on
 | **Ctrl+B** | Replier ou déplier la colonne de droite (étapes **Préparer** et **Graver**) |
 | **Alt+F**, **Alt+J**, **Alt+O**, **Alt+A** | Ouvrir le menu Fichier, Job, Outils ou Aide (aussi derrière ☰ sur un petit écran) |
 | **F11** | Plein écran |
+| **Ctrl+Q** | Quitter |
 
 **Sur le canevas de Préparer**
 
@@ -518,8 +520,30 @@ L'aide complète s'ouvre dans votre navigateur avec la touche **F1** : chaque on
 | **Ctrl+G / Ctrl+Maj+G** | Grouper / dégrouper |
 | **Ctrl+)** / **Ctrl+(** | Agrandir / rétrécir de 1 mm le contour de l'objet choisi (le premier appui crée le contour) |
 | **Suppr** | Supprimer la sélection |
+| **Ctrl+C / Ctrl+X / Ctrl+V** | Copier / couper / coller (à côté de l'original) |
+| **Ctrl+Maj+V** | Coller à la même place que l'original |
+| **Ctrl+0** | Voir tout le plateau |
+| **Ctrl+L** | Simplifier le tracé (moins de nœuds) |
+| **Ctrl+Maj+C** | Convertir en tracé (texte ou forme) |
+| **Ctrl+Maj+M** | Transformer… (déplacement, échelle, rotation chiffrés) |
+| **Alt++ / Alt+- / Alt+\* / Alt+^** | Union / différence / intersection / exclusion des objets choisis |
+| **Maj+H / Maj+V / Maj+R** | Miroir gauche-droite / miroir haut-bas / quart de tour |
+| **[** / **]** | Pivoter de 15° vers la gauche / la droite |
+| **X** | Ligne de construction (jamais gravée), ou la rendre normale |
+| **Origine / Fin** | Mettre tout dessus / tout dessous |
+| **Ctrl+Alt+flèche** | Aligner sur le bord correspondant |
+| **F4** | Recapturer la caméra (image du plateau sous le dessin) |
+| **V**, **N**, **R**, **P**, **C**, **E**, **L**, **B**, **M**, **K**, **S**, **T** | Outils : sélection, nœuds, rectangle, polygone, cercle, ellipse, trait, courbe, mesure, modifier, ciseaux, texte |
 
-Survolez un bouton : son infobulle donne aussi son raccourci. Tous les raccourcis du canevas sont dans l'aide (**F1**), page « Comment graver ou découper avec une image vectorielle ».
+**Dans la fenêtre des générateurs**
+
+| Touche | Action |
+|---|---|
+| **F1** | Aide de l'outil affiché |
+| **F11** | Plein écran |
+| **Ctrl+Page suiv.** / **Ctrl+Page préc.** | Outil suivant / précédent |
+
+Survolez un bouton : son infobulle donne aussi son raccourci. Tous les raccourcis du canevas, nœuds et croquis compris, sont dans l'aide (**F1**), page « Comment graver ou découper avec une image vectorielle », section « Référence des commandes ».
 
 <!-- --8<-- [end:raccourcis] -->
 
