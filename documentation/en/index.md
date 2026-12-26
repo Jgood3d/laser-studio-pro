@@ -123,7 +123,7 @@ Laser Studio Pro drives laser engravers and cutters running **GRBL firmware** an
 **USB**: that is the case of most diode engravers on the market, the ones that work with LaserGRBL or
 with LightBurn in GRBL mode. The built-in catalog already knows models from Atomstack, Creality,
 Elegoo, Longer, Ortur, Sculpfun and xTool, among others: you choose your machine at first start, and
-its dimensions are set automatically. The team uses Elegoo Phecda 10 W and 20 W engravers, and the
+its dimensions are set automatically. The team's reference engravers are the Elegoo Phecda 10 W and 20 W, and the
 Longer Ray5 (two axes, no Z) works since version 3.0.6.
 
 Machines that do not speak GRBL (Ruida controllers of CO2 lasers, galvo lasers, recent xTool models

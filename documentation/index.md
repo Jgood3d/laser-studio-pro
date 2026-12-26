@@ -122,7 +122,8 @@ Laser Studio Pro pilote les graveurs et découpeuses laser à **firmware GRBL** 
 c'est le cas de la plupart des graveurs à diode du marché, ceux qui fonctionnent avec LaserGRBL ou
 avec LightBurn en mode GRBL. Le catalogue intégré connaît déjà, entre autres, des modèles Atomstack,
 Creality, Elegoo, Longer, Ortur, Sculpfun et xTool : la machine se choisit au premier démarrage, et
-ses dimensions se règlent toutes seules.
+ses dimensions se règlent toutes seules. Les graveurs de référence de l'équipe sont l'Elegoo Phecda
+10 W et 20 W.
 
 Les machines qui ne parlent pas GRBL (contrôleurs Ruida des lasers CO2, lasers galvo, xTool récents
 comme les S1 ou F1) ne sont pas prises en charge. Tout est expliqué dans

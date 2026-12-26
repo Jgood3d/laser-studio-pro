@@ -43,10 +43,13 @@ Ces graveurs ont été utilisés avec Laser Studio Pro par l'équipe ou par des 
 caractéristiques viennent du **catalogue des machines** intégré au logiciel, qui ne reprend que ce
 que publie le constructeur (fiche produit, manuel), avec ses sources.
 
+Les **graveurs de référence** de l'équipe sont l'**Elegoo Phecda 10 W** et l'**Elegoo Phecda 20 W** :
+c'est sur eux que Laser Studio Pro est essayé en premier.
+
 | Graveur | Zone de travail | Taille du point | Vitesse maximale | Laser | Remarques |
 |---|---|---|---|---|---|
 | **Elegoo Phecda 10 W** | 400 × 400 mm | 0,06 × 0,06 mm | X 25 000, Y 18 000 mm/min | diode 10 W, 455 nm | graveur de référence de l'équipe |
-| **Elegoo Phecda 20 W** | 400 × 400 mm | 0,07 × 0,13 mm | X 25 000, Y 18 000 mm/min | diode 20 W, 455 nm | |
+| **Elegoo Phecda 20 W** | 400 × 400 mm | 0,07 × 0,13 mm | X 25 000, Y 18 000 mm/min | diode 20 W, 455 nm | graveur de référence de l'équipe |
 | **Longer Ray5** | 400 × 400 mm (version 10 W) | 0,06 × 0,06 mm (version 10 W) | 10 000 mm/min (version 10 W) | diode, 455 nm | graveur à deux axes, sans Z : voir ci-dessous |
 
 Pour la Longer Ray5, le catalogue ne connaît que la version 10 W ; les autres versions se créent

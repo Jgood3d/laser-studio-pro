@@ -121,8 +121,8 @@ Laser Studio Pro steuert Lasergravierer und -schneider mit **GRBL-Firmware**, di
 angeschlossen sind: Das gilt für die meisten Diodengravierer im Handel, also jene, die mit LaserGRBL
 oder mit LightBurn im GRBL-Modus funktionieren. Der eingebaute Katalog kennt bereits unter anderem
 Modelle von Atomstack, Creality, Elegoo, Longer, Ortur, Sculpfun und xTool: Sie wählen Ihre Maschine
-beim ersten Start, und ihre Maße werden automatisch eingestellt. Das Team arbeitet mit Elegoo Phecda
-10 W und 20 W, und der Longer Ray5 (zwei Achsen, ohne Z) funktioniert seit Version 3.0.6.
+beim ersten Start, und ihre Maße werden automatisch eingestellt. Die Referenzgeräte des Teams sind
+die Elegoo Phecda 10 W und 20 W, und der Longer Ray5 (zwei Achsen, ohne Z) funktioniert seit Version 3.0.6.
 
 Maschinen, die kein GRBL sprechen (Ruida-Steuerungen von CO2-Lasern, Galvo-Laser, neuere
 xTool-Modelle wie S1 oder F1), werden nicht unterstützt.

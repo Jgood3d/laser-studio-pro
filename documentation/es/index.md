@@ -121,7 +121,7 @@ Laser Studio Pro controla los grabadores y cortadoras láser con **firmware GRBL
 **USB**: es el caso de la mayoría de los grabadores de diodo del mercado, los que funcionan con
 LaserGRBL o con LightBurn en modo GRBL. El catálogo integrado ya conoce, entre otros, modelos de
 Atomstack, Creality, Elegoo, Longer, Ortur, Sculpfun y xTool: la máquina se elige en el primer
-arranque y sus dimensiones se ajustan solas. El equipo trabaja con Elegoo Phecda de 10 W y 20 W, y
+arranque y sus dimensiones se ajustan solas. Los grabadores de referencia del equipo son las Elegoo Phecda de 10 W y 20 W, y
 la Longer Ray5 (dos ejes, sin Z) funciona desde la versión 3.0.6.
 
 Las máquinas que no hablan GRBL (controladores Ruida de los láseres CO2, láseres galvo, modelos
