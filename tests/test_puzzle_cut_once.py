@@ -1,12 +1,9 @@
 """Puzzle : chaque arête est découpée UNE seule fois (pas de contour fermé par pièce, qui doublait les
 arêtes internes), et un tracé ouvert n'est plus refermé par le G-Code (aller-retour)."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 
 try:
@@ -14,7 +11,6 @@ try:
     HAS_BUILD = callable(build_vector_layers_gcode) and not str(type(build_vector_layers_gcode)).endswith("MagicMock'>")
 except ImportError:
     HAS_BUILD = False
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 
 

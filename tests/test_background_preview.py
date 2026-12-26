@@ -1,17 +1,14 @@
 """BackgroundPreview (plugin_ui) : aperçu calculé dans un fil, seul le dernier changement calculé, vieux résultats
 jetés, fenêtre détruite pendant un calcul sans erreur."""
-import os
-import sys
 import threading
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6 import sip
     from PyQt6.QtCore import QObject
-    from PyQt6.QtWidgets import QApplication
 
     from laser_studio.plugin_ui import BackgroundPreview
     HAS_QT = True
@@ -32,7 +29,7 @@ def wait(app, condition, timeout=5.0):
 class BackgroundPreviewTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, delay_ms=0, parent=None):
         self.value = 0

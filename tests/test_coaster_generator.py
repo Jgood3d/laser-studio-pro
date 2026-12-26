@@ -1,9 +1,7 @@
 """Tests géométrie pure du générateur de dessous de verre (sans UI)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from PyQt6.QtWidgets import QApplication
 

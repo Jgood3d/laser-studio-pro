@@ -1,16 +1,12 @@
 """Groupe ouvert (double-clic) et édition directe des nœuds d'un objet d'un groupe : le groupe survit à la
 conversion d'une forme, à Annuler, à l'enregistrement et aux objets dessinés ; le reste du dessin est estompé."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QEvent, QPointF, Qt
     from PyQt6.QtGui import QMouseEvent, QPainterPath
-    from PyQt6.QtWidgets import QApplication
 
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
@@ -42,7 +38,7 @@ def kinds(objects):
 class OpenGroupTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.document = VectorDocument()

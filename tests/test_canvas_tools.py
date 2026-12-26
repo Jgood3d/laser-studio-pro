@@ -1,13 +1,10 @@
 """Outils de la souris du canevas vectoriel (ui/vector_editor/tools/), pilotés par de vrais événements
 souris et clavier sur un VectorCanvasView hors écran : dessin, dimensions au clavier, accroche,
 mesure, déplacement avec grille, panoramique, édition des nœuds."""
-import os
-import sys
 import time
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
@@ -28,7 +25,7 @@ L = None if VectorCanvasView is None else Qt.MouseButton.LeftButton
 class CanvasToolsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()

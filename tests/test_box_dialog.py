@@ -8,7 +8,7 @@ import time
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -20,7 +20,7 @@ except ImportError:  # PyQt6 manquant
 class BoxPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.plugin_loader import tool_plugins
         tool_plugins()                                           # textes des outils
         from laser_studio.i18n import set_language

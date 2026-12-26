@@ -2,13 +2,12 @@
 prise d'origine ou gravure en cours de lancement sur le Compagnon. Ordre forcé par des événements, sans attente au
 hasard."""
 import os
-import sys
 import tempfile
 import threading
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl.commands import SOFT_RESET
 from laser_common.grbl.connection import LaserUSBController

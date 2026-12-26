@@ -1,12 +1,8 @@
 """Onglets Aperçu 2D, Console et File d'attente : signaux et état."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QPoint, QPointF, Qt
@@ -29,7 +25,7 @@ def record(signal):
 class _TabTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, cls, *args):
         tab = cls(*args)

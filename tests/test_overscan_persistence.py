@@ -3,15 +3,14 @@
 
 import json
 import os
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QComboBox
+    from PyQt6.QtWidgets import QComboBox
     from laser_studio.controllers.machine_profiles import MachineProfilesController, ProfileFields
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.settings.grbl_config import GrblConfigPage
@@ -23,7 +22,7 @@ except ImportError:  # PyQt6 manquant
 class OverscanPersistenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def controller(self, grbl, profiles, index=0):
         combo = QComboBox()

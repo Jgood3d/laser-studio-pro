@@ -1,10 +1,7 @@
 """Cibles de l'accroche (vector/snap_targets.py) et graduations des règles (ui/vector_editor/rulers.py)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.models.vector_objects import ShapeObject

@@ -23,7 +23,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 sys.path.insert(0, os.path.join(REPO, "tools"))
 from project_files import display_name, python_files  # noqa: E402
 

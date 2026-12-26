@@ -7,12 +7,11 @@ import pathlib
 import re
 import shutil
 import subprocess
-import sys
 import unittest
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.core.version import APP_ID  # noqa: E402
 

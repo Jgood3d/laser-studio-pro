@@ -1,16 +1,13 @@
 """Raccourcis de l'éditeur vectoriel, par de vraies touches : couper, dégrouper, tout le plateau, les touches de la
 liste des objets transmises au canevas, et les lettres des outils dans leurs infobulles."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication, QLineEdit
+    from PyQt6.QtWidgets import QLineEdit
 
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
@@ -32,7 +29,7 @@ else:
 class VectorShortcutsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.document, layers = VectorDocument(), LayersModel()

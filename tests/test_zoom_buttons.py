@@ -1,10 +1,8 @@
 """Loupes « + » et « − » de la « Visualisation 2D G-Code » (boutons et Ctrl++ / Ctrl+-), icônes des
 actions d'image."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -18,7 +16,7 @@ except ImportError:  # PyQt6 / pyqtgraph manquants
 class ZoomButtonsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_preview_zooms_the_plot(self):
         tab = Preview2DTab(JobPositionBox())
@@ -43,7 +41,7 @@ class ImageActionIconsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     @staticmethod
     def _pixels(icon):

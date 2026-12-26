@@ -1,14 +1,10 @@
 """Onglet « Calques » (LayersTab) : relais du signal et accès aux calques."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QLineEdit
+    from PyQt6.QtWidgets import QLineEdit
     from laser_studio.ui.tabs.layers import LayersTab
     from laser_studio.models.layers import LayersModel
 except ImportError:  # PyQt6 manquant
@@ -19,7 +15,7 @@ except ImportError:  # PyQt6 manquant
 class LayersTabTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         manager = LayersModel()

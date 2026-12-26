@@ -1,14 +1,12 @@
 """Bloc de lancement de « Graver » : l'étape suivante (models/launch_step.py), le bouton (LaunchBox) et le
 contrôleur (LaunchController), jusqu'au graveur simulé dans la vraie fenêtre."""
 import os
-import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.models import launch_step as ls          # noqa: E402
 from laser_studio.models import machine_state as ms        # noqa: E402
@@ -83,7 +81,7 @@ class LaunchStepTests(unittest.TestCase):
 class LaunchBoxTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         from laser_studio.ui.tabs.preview_2d.launch_box import LaunchBox
@@ -193,7 +191,7 @@ class LaunchControllerTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, state=ms.READY, homed=False, gcode="G1 X1 S10"):
         from PyQt6.QtCore import QObject, pyqtSignal
@@ -549,7 +547,7 @@ class LaunchWithSimulatedEngraverTests(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp()               # préférences isolées : rien chez l'utilisateur
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": cls.tmp, "XDG_DATA_HOME": cls.tmp}):
             from laser_studio.ui.app import main_window
-            cls.app = QApplication.instance() or QApplication([])
+            cls.app = support.qapp()
             from job_fakes import start_memory_preferences
             start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
             cls.win = main_window.FullLaserStudio()

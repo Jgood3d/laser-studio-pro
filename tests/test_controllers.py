@@ -8,16 +8,12 @@ import tempfile
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # job_fakes
+import support  # noqa: F401
 
 try:
     from PIL import Image
     from job_fakes import memory_preferences
     from PyQt6.QtWidgets import (
-        QApplication,
         QComboBox,
         QFileDialog,
         QMessageBox,
@@ -43,7 +39,7 @@ SVG = (
 class _QtTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.messages = []

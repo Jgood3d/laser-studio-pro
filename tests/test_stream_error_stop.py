@@ -1,10 +1,8 @@
 """Arrêt de la machine quand GRBL renvoie une erreur pendant l'envoi (GCodeStreamerThread)."""
-import os
-import sys
 import threading
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.controllers.workers import GCodeStreamerThread

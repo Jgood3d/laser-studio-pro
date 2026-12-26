@@ -1,10 +1,8 @@
 """Aide commune des ponts (plugin_api.bridge_islands) : chaque morceau détaché d'une pièce est relié au reste par le
 trait le plus court, de la largeur demandée."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QPointF, QRectF, Qt

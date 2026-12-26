@@ -1,19 +1,17 @@
 """Parties du canevas de l'éditeur vectoriel, testées chacune seule : zone de travail et repère (sans Qt), suivi
 du document par les éléments graphiques (une scène, sans vue), raccourcis clavier (vrais événements), et le
 canevas qui replace ses objets quand le plateau change de taille."""
-import os
-import sys
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector.work_area import WorkArea, fit_scale, grid_step
 
 try:
     from PyQt6.QtCore import QEvent, QPointF, Qt
     from PyQt6.QtGui import QKeyEvent
-    from PyQt6.QtWidgets import QApplication, QGraphicsScene
+    from PyQt6.QtWidgets import QGraphicsScene
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.models.vector_objects import ShapeObject
@@ -54,7 +52,7 @@ class DocumentItemsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()
@@ -173,7 +171,7 @@ class ShortcutsTests(unittest.TestCase):
 class CanvasTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_objects_stay_on_the_bed_when_it_changes_size(self):
         # Bug : le Y d'écran d'un objet dépend de la hauteur du plateau ; un plateau agrandi laissait les objets

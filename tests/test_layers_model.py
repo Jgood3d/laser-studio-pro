@@ -1,17 +1,15 @@
 """Modèle des calques (models/layers.py) : toute modification passe par
 LayersModel, qui émet ses signaux et l'écrit dans le journal de débogage.
 Le tableau des calques (LayerManagerWidget) suit le modèle."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtGui import QFocusEvent
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from laser_studio.models.layers import LAYER_MODES, LayersModel, LaserLayer
     from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
 except ImportError:  # PyQt6 manquant
@@ -177,7 +175,7 @@ class TypedFieldLogTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_typing_a_layer_name_gives_one_log_line(self):
         model = LayersModel()
@@ -207,7 +205,7 @@ class TypedFieldLogTests(unittest.TestCase):
 class LayerTableFollowsModelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         model = LayersModel()
@@ -250,7 +248,7 @@ class LayerDetailsPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         model = LayersModel()

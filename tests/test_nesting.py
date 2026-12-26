@@ -1,14 +1,10 @@
 """Imbrication : aucune collision, espacement et marges respectés, rotations, emboîtement dans les creux."""
 import itertools
 import math
-import os
 import random
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 from laser_studio.vector import nesting as ng
 from laser_studio.vector import order as vo
 

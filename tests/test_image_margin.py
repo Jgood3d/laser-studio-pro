@@ -2,12 +2,11 @@
 il est actif ; avec un décalage du job à 0, le surbalayage ne fait plus partir la tête en X négatif."""
 import os
 import re
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio import gcode

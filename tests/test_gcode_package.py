@@ -15,7 +15,7 @@ import numpy as np
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(REPO, "src")
-sys.path.insert(0, SRC)
+import support  # noqa: F401
 
 from laser_studio.core.constants import ORIGIN_CENTER  # noqa: E402
 from laser_studio.gcode import (  # noqa: E402

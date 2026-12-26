@@ -1,11 +1,8 @@
 """Compensation du kerf des calques de découpe : décalage des contours, G-Code et réglages du calque."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.vector.kerf import compensate_kerf, offset_polygon, signed_area  # noqa: E402
 from laser_studio.vector.contour import closed_points  # noqa: E402
@@ -21,7 +18,6 @@ except ImportError:                       # PyQt6 non importable
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
 HOLE = [(10, 10), (30, 10), (30, 30), (10, 30), (10, 10)]
 L_SHAPE = [(0, 0), (20, 0), (20, 10), (10, 10), (10, 20), (0, 20), (0, 0)]
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 
 

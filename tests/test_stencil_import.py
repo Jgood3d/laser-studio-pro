@@ -3,17 +3,14 @@
 (VectorEditorController.import_stencil_export)."""
 import ast
 import os
-import sys
 import tempfile
 import types
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers import stencil_import as si
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK
@@ -36,7 +33,7 @@ def square(x, y, side=10.0):
 class RoutingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_layer_names_of_the_studio(self):
         self.assertEqual(si.kind_for_layer_name("CUT"), ("cut", None))
@@ -81,7 +78,7 @@ class RoutingTests(unittest.TestCase):
 class ImportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()

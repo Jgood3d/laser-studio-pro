@@ -1,13 +1,12 @@
 """Barre d'outils flottante des aperçus d'image (FloatingToolBar)."""
 import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QAction
-    from PyQt6.QtWidgets import QApplication, QHBoxLayout, QSplitter, QWidget
+    from PyQt6.QtWidgets import QHBoxLayout, QSplitter, QWidget
     from laser_studio.ui.widgets import FloatingToolBar
 except ImportError:  # PyQt6 manquant
     FloatingToolBar = None
@@ -17,7 +16,7 @@ except ImportError:  # PyQt6 manquant
 class FloatingToolBarTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         page = QWidget()
@@ -111,7 +110,7 @@ class FloatingToolBarTests(unittest.TestCase):
 class PaletteIconTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_bundled_icon_is_drawn_in_the_text_colour(self):
         from PyQt6.QtGui import QColor, QPalette

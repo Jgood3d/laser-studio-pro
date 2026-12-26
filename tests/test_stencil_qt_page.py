@@ -5,13 +5,12 @@ sur leurs calques, pipette), ponts manuels et guides, caisson lumineux, mes rég
 reste à côté (test_stencil_import, test_main_window)."""
 import os
 import shutil
-import sys
 import tempfile
 import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     import cv2  # noqa: F401
@@ -30,7 +29,7 @@ IMAGE = os.path.join(REPO, "src", "stencil_studio", "exemple", "girl1.png")
 class StencilPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def page(self, saved=None, canvas_picture=None):
         folder = tempfile.mkdtemp(prefix="stencil-presets-")

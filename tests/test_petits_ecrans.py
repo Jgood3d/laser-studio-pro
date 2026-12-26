@@ -18,6 +18,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+import support
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SURFACES = ((1280, 672, 1.5), (1366, 728, 1.0))
 
@@ -198,7 +200,7 @@ class SmallScreenTests(unittest.TestCase):
             import PIL  # noqa: F401
         except ImportError:
             self.skipTest("environnement : PyQt6 ou Pillow absent")
-        for width, height, ratio in SURFACES:
+        for width, height, ratio in SURFACES if support.EXHAUSTIVE else SURFACES[:1]:   # la plus étroite
             with self.subTest(surface=f"{width}x{height}"), tempfile.TemporaryDirectory() as folder:
                 screen = os.path.join(folder, "screen.json")
                 with open(screen, "w", encoding="utf-8") as f:
@@ -221,11 +223,10 @@ class SmallScreenPartsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            sys.path.insert(0, os.path.join(REPO, "src"))
-            from PyQt6.QtWidgets import QApplication
+            import PyQt6  # noqa: F401
         except ImportError:
             raise unittest.SkipTest("environnement : PyQt6 absent") from None
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_open_tools_are_grouped_behind_one_button(self):
         """Un outil ouvert : son bouton et sa croix. Dès deux : un seul « Outils (N) ▾ » dont le menu les ouvre."""

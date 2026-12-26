@@ -1,12 +1,9 @@
 """Retouches de tracés (vector/path_edit.py) : ajuster, prolonger, ciseaux, congé, chanfrein ; et « Diviser »
 (vector/boolean_ops.divide)."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import path_edit  # noqa: E402
 from laser_studio.vector.bezier_nodes import Node, Subpath, point_at  # noqa: E402

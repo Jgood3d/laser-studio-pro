@@ -1,11 +1,10 @@
 """Connexion USB façon LaserGRBL : port ouvert sans DTR ni RTS, Ctrl-X, puis « ? » jusqu'au premier état ;
 échec net si rien ne répond. Et le journal de diagnostic (Aide) qui en garde la trace."""
 import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl import connection as connection_module  # noqa: E402
 from laser_common.grbl.connection import LaserUSBController  # noqa: E402

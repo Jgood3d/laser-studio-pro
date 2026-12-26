@@ -1,16 +1,12 @@
 """Sélection traitée comme un groupe (vector/group_transform.py), texte sur contour (vector/text_follow.py)
 et menu du clic droit du canevas (ui/vector_editor/context_menu.py)."""
-import os
-import sys
 import unittest
 
 import numpy as np
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.i18n import tr
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, TextObject
@@ -39,7 +35,7 @@ def labels(menu):
 class GroupTransformTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_resize_keeps_relative_positions(self):
         a = ShapeObject("Rectangle", 10, 10, layer_id="L", x_mm=0, y_mm=0)
@@ -69,7 +65,7 @@ class GroupTransformTests(unittest.TestCase):
 class ContextMenuTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.canvas = VectorCanvasView(LayersModel())

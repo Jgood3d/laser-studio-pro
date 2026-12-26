@@ -3,14 +3,12 @@
 Vérifie les options, les champs de texte et les calques.
 """
 import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from test_library import LIBRARY, import_svg, read_model, roles, box   # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.vector.svg_import import find_variant_groups, find_texts
 except ImportError:  # PyQt6 manquant
     find_variant_groups = None
@@ -46,7 +44,7 @@ MODELS.update({
 class HomeAndBirthModelsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.ui.fonts import load_bundled_fonts
         load_bundled_fonts()
 

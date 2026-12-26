@@ -1,16 +1,12 @@
 """Fenêtre « Plein écran » (FullscreenWindow) : accueille puis rend le contenu."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
-    from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
+    from PyQt6.QtWidgets import QLabel, QPushButton
     from laser_studio.ui.widgets import FullscreenWindow
 except ImportError:  # PyQt6 manquant
     FullscreenWindow = None
@@ -20,7 +16,7 @@ except ImportError:  # PyQt6 manquant
 class FullscreenWindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         content = QLabel("contenu")

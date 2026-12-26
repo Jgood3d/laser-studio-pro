@@ -2,16 +2,13 @@
 pilotés sans aucune fenêtre : un faux EditorForms répond à la place de l'utilisateur."""
 import os
 import re
-import sys
 import unittest
 from types import SimpleNamespace
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.generators import GeneratorsController
     from laser_studio.plugin_api import piece_images
     from laser_studio.controllers.layout import LayoutController
@@ -51,7 +48,7 @@ class FakeForms:
 class GeneratorsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         # Calques créés avant make() : les tests y lisent self.cut / self.layers pour préparer leur réponse.
@@ -409,7 +406,7 @@ class GeneratorsTests(unittest.TestCase):
 class LayoutTests(GeneratorsTests.__base__):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     make = GeneratorsTests.make
 

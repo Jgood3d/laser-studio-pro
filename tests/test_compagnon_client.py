@@ -3,7 +3,6 @@
 gravure, erreurs de l'API, flux d'événements, et Compagnons mémorisés."""
 import logging
 import os
-import sys
 import tempfile
 import threading
 import time
@@ -11,7 +10,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.compagnon import known
 from laser_studio.compagnon.client import (

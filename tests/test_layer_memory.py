@@ -1,10 +1,8 @@
 """Mémoire des calques par machine (controllers/layer_memory), sans Qt."""
 
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.controllers.layer_memory import (

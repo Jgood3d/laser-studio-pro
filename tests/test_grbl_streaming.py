@@ -1,10 +1,8 @@
 """Protocole d'envoi à GRBL sans Qt ni port série (grbl/streaming.py) : lignes envoyables, comptage des
 octets du tampon de 127 octets, « ok » et classement des réponses."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl.streaming import (
     EMPTY, ERROR, OK, OTHER, STATUS, CharacterCountingStream, classify, gcode_lines,

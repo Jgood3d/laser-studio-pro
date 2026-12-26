@@ -5,13 +5,11 @@ de 60 caractères empêche de rétrécir la colonne avec le séparateur. Toute l
 dépasse LONG caractères doit donc fixer une politique de taille (ou une largeur minimale)."""
 import os
 import re
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from ui_source import ui_files, ui_source  # noqa: E402
 
 try:

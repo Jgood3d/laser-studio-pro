@@ -1,7 +1,6 @@
 """Porte-clés : plaque calculée sur une image (transformée de distance), anneau soudé à la pièce elle-même, pas de
 contour parasite ni de miette. Les tests du prénom demandent Qt (tracé du texte) ; ceux du masque, non."""
 import math
-import os
 import sys
 import time
 import unittest
@@ -9,8 +8,7 @@ import unittest
 import cv2
 import numpy as np
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.keychain import image as ki  # noqa: E402
 

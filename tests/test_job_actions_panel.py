@@ -1,14 +1,10 @@
 """Panneau des actions de job (JobActionsPanel) : signaux émis, état reçu."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QPushButton, QToolButton
+    from PyQt6.QtWidgets import QPushButton, QToolButton
     from unittest import mock
     from laser_studio.controllers.engraver import EngraverController
     from laser_studio.models.grbl import GrblConfig
@@ -25,7 +21,7 @@ class JobActionsPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         panel = JobActionsPanel()

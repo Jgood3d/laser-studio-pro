@@ -1,14 +1,11 @@
 """Gravure d'image : lignes vides sautées, chaque ligne balayée (avec son surbalayage) seulement de son
 premier à son dernier pixel gravé — sans changer les pixels gravés (rejeu de test_gcode_burn_map)."""
-import os
 import re
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # test_gcode_burn_map
+import support  # noqa: F401
 
 from test_gcode_burn_map import generate_gcode, power_map, workers
 

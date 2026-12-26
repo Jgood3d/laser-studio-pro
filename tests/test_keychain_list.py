@@ -1,11 +1,9 @@
 """Liste des porte-clés (tableau) : lignes et exemplaires, reprise des anciennes préférences, « Coller une liste »,
 import CSV, ligne choisie, préférences enregistrées."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6 import sip
@@ -26,7 +24,7 @@ except ImportError:  # pragma: no cover - sans Qt
 class KeychainRowsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_old_settings_become_rows(self):
         # Préférences d'avant la liste : un prénom par ligne dans « text », une seule image dans « image_path »
@@ -63,7 +61,7 @@ class KeychainRowsTest(unittest.TestCase):
 class KeychainListDialogTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio import plugin_loader
         plugin_loader.tool_plugins()
 
@@ -144,7 +142,7 @@ class KeychainListDialogTest(unittest.TestCase):
 class KeychainSheetPlanTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         from laser_studio_plugins.tools.keychain import build as kb

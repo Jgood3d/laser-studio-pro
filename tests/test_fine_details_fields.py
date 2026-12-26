@@ -1,12 +1,9 @@
 """Texte variable (vector/text_fields.py), ponts de pochoir (vector/boolean_ops.stencil_bridges) et détails plus
 fins que le faisceau (vector/geometry_check.py)."""
 import datetime
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL  # noqa: E402
 from laser_studio.vector import geometry_check, serial_duplicate, text_fields  # noqa: E402

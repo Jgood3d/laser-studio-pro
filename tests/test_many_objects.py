@@ -2,15 +2,11 @@
 calculs groupés (NumPy) donnent le même résultat que la méthode simple, paire par paire. On compte des appels,
 pas des millisecondes : le résultat ne dépend pas de la machine."""
 import json
-import os
 import random
-import sys
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 
 from laser_common.files import background_json
 from laser_studio.vector import bezier_nodes, path_edit
@@ -93,7 +89,7 @@ class OneAnnouncementTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers, self.document = LayersModel(), VectorDocument()
@@ -161,7 +157,7 @@ class DeferredSaveTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_same_file_whatever_changes_afterwards(self):
         document = VectorDocument()
@@ -187,7 +183,7 @@ class HeavyDrawingTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.document = VectorDocument()
@@ -261,6 +257,8 @@ class HeavyDrawingTests(unittest.TestCase):
         big = self.document.add(SvgPathObject(wavy_path(1200), x_mm=20, y_mm=150))
         item = self.canvas.item_for(big)
         self.assertGreater(item.path().elementCount(), item_module.POLYLINE_PATH_ELEMENTS)
+        for off in (self.canvas.setHorizontalScrollBarPolicy, self.canvas.setVerticalScrollBarPolicy):
+            off(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)          # une barre qui apparaît changerait la taille des images
         self.canvas.scale(8, 8)                                  # des courbes de quelques pixels, pas d'un seul
         self.canvas.centerOn(item.mapToScene(item.path().pointAtPercent(0.5)))
         big.hidden = True

@@ -1,9 +1,7 @@
 """Contrôle des tracés avant génération : doublons et tracés presque fermés (vector/path_checks.py, sans Qt)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import path_checks as pc
 

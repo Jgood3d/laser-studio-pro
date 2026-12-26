@@ -2,12 +2,10 @@
 import math
 import os
 import re
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 CLOCK = os.path.join(REPO, "src", "laser_studio", "resources", "library", "maison",
                      "horloge-personnalisable", "horloge-personnalisable.svg")
 FEET = "Pieds (épaisseur du contreplaqué)"
@@ -15,7 +13,6 @@ MARKS = "Repères des heures"
 INNER = "Décor intérieur"
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import load_bundled_fonts
     from laser_studio.vector.svg_import import find_image_slots, find_texts, find_variant_groups
     from laser_studio.vector.svg_tree_import import import_library_svg
@@ -53,7 +50,7 @@ def points(objects):
 class BundledClock(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
         cls.keys = {group.label: group.key for group in find_variant_groups(CLOCK)}
 

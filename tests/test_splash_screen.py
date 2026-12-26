@@ -1,16 +1,12 @@
 """Écran de démarrage (StartupSplash) : affichage réel avant de poursuivre,
 messages, et fenêtre principale montrée seulement une fois la durée minimale
 écoulée."""
-import os
-import sys
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from PyQt6.QtGui import QPixmap
     from laser_studio.ui.splashscreen import StartupSplash
     from laser_studio.core.constants import SPLASH_SCREEN_WIDTH
@@ -23,7 +19,7 @@ except ImportError:  # PyQt6 manquant
 class StartupSplashTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         pixmap = QPixmap(60, 30)

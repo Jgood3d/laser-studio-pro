@@ -6,13 +6,11 @@ jeu nul, le volume total de matière est exactement celui de la boîte assemblé
 les assemblages)."""
 import itertools
 import math
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support
 
 from laser_studio_plugins.tools.box import geometry as bg
 # (u, v, f) -> (x, y, z) d'un panneau : celle de l'aperçu 3D, pour vérifier la boîte telle qu'elle est montrée
@@ -169,6 +167,10 @@ def _inverse(fn):
         d = [q[i] - o[i] for i in range(3)]
         return tuple(sum(d[i] * a[i] for i in range(3)) / sum(a[i] * a[i] for i in range(3)) for a in axes)
     return inv
+
+
+# Angles d'ouverture du couvercle essayés : tous les 10° en parcours complet.
+LID_ANGLES = range(0, 111, 10) if support.EXHAUSTIVE else (0, 30, 60, 90, 110)
 
 
 def sweep_collisions(p, angles, region=14.0):
@@ -608,7 +610,7 @@ class PinnedHingeTests(unittest.TestCase):
     def test_lid_opens_to_110_degrees_without_touching_anything(self):
         for kw in ({}, dict(hinge_count=1, hinge_plates=5), dict(dividers_x=1, dividers_y=1)):
             p = self.pin(**kw)
-            self.assertEqual(sweep_collisions(p, range(0, 111, 10)), [], msg=str(kw))
+            self.assertEqual(sweep_collisions(p, LID_ANGLES), [], msg=str(kw))
 
     def test_sweep_detects_a_collision_when_the_clearance_is_missing(self):
         """Garde-fou du test d'ouverture : sans dégagement dans la paroi arrière, les anneaux la heurtent."""
@@ -837,8 +839,8 @@ class RetentionButterflyHandleTests(unittest.TestCase):
             check(self, self.pin(priority=priority, dividers_x=2, dividers_y=1, width=150, depth=110, height=70))
 
     def test_lid_opens_with_ears(self):
-        self.assertEqual(sweep_collisions(self.pin(), range(0, 111, 10)), [])
-        self.assertEqual(sweep_collisions(self.pin(hinge_style="butterfly", plate_radius=7.0), range(0, 111, 10)), [])
+        self.assertEqual(sweep_collisions(self.pin(), LID_ANGLES), [])
+        self.assertEqual(sweep_collisions(self.pin(hinge_style="butterfly", plate_radius=7.0), LID_ANGLES), [])
 
     def test_through_rod_is_limited_to_the_thickness(self):
         with self.assertRaises(bg.BoxError) as ctx:

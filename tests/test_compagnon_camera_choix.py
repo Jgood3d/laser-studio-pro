@@ -1,16 +1,12 @@
 """Caméra d'un Compagnon dans la fenêtre Caméra de Laser Studio (lot 5b) : identifiants, liste des caméras
 (webcams locales puis celles des Compagnons) et choix de la capture par CameraController.open_capture."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from job_fakes import memory_preferences
     from laser_common.camera.capture import CameraCapture, CameraDevice
     from laser_studio.compagnon.camera import remote_camera_id, split_remote_camera_id
@@ -23,7 +19,7 @@ except ImportError:  # PyQt6 ou OpenCV absent
 class CameraChoiceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)

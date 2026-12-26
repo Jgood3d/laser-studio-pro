@@ -1,10 +1,8 @@
 """Réglages de tramage (models/image_settings.py), ceux des anciens projets, leur liaison
 aux champs du panneau, et les calculs de résolution (image/resolution.py)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.image.resolution import (
     dpi_to_lmm, focal_to_lmm, lmm_to_dpi, resolution_quality,
@@ -12,7 +10,7 @@ from laser_studio.image.resolution import (
 
 try:
     from PyQt6.QtGui import QAction
-    from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QSlider
+    from PyQt6.QtWidgets import QCheckBox, QComboBox, QSlider
     from laser_studio.models.image_settings import ImageSettings, project_values
     from laser_studio.ui.binding import bind
 except ImportError:  # PyQt6 manquant
@@ -67,7 +65,7 @@ class ImageSettingsTests(unittest.TestCase):
 class BindingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_slider_checkbox_action_and_combo_follow_the_model(self):
         s = ImageSettings()

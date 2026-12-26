@@ -5,12 +5,12 @@ import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QDesktopServices, QIcon, QShortcut
-    from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QVBoxLayout
+    from PyQt6.QtWidgets import QDialog, QLineEdit, QVBoxLayout
     from laser_studio.ui.help import doc_url
     from laser_studio.i18n import tr
     from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry, PageState
@@ -40,7 +40,7 @@ def contract_page(parent):
 class GeneratorsWindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.window = GeneratorsDialog(None, [("box", "Boîte", QIcon(), fake_generator),
@@ -134,7 +134,7 @@ class GeneratorsShellTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.helped = []
@@ -263,7 +263,7 @@ class GeneratorsFormTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_cancel_reports_settings_and_a_page_refusing_its_settings_starts_fresh(self):
         from unittest import mock

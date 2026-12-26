@@ -3,11 +3,10 @@
 (core/quality.py), la copie de travail d'une grande photo ne change pas le cadre (models/session.py)."""
 import io
 import os
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     import cv2

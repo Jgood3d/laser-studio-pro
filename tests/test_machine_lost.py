@@ -1,16 +1,13 @@
 """Graveur perdu hors gravure (issue #196), avec le graveur simulé : câble débranché (le port lève une erreur),
 graveur muet (plus de réponse), puis retour des réponses."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.models import machine_state as ms
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers import machine_connection as mc
     from laser_studio.controllers.workers import StatusPollThread
     from laser_common.grbl.connection import LaserUSBController
@@ -37,7 +34,7 @@ if mc is not None:
 class MachineLostTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         usb = LaserUSBController()

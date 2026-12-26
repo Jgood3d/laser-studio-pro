@@ -1,12 +1,8 @@
 """Croquis paramétrique : calcul (vector/sketch.py), objet SketchObject, actions (controllers/sketch_actions.py) et
 édition à la souris (ui/vector_editor/tools/sketch_edit.py)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio.vector import sketch as sk  # noqa: E402
 
@@ -14,7 +10,6 @@ try:
     from PyQt6.QtCore import QPoint, Qt
     from PyQt6.QtGui import QPainterPath
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -99,7 +94,7 @@ class SolverTests(unittest.TestCase):
 class SketchEditorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()

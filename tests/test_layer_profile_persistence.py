@@ -3,15 +3,13 @@ actif, restauration au démarrage, changement de machine, actions sur les
 profils (controllers/machine_profiles.py, controllers/layer_memory.py)."""
 
 import json
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QComboBox, QInputDialog, QMessageBox
+    from PyQt6.QtWidgets import QComboBox, QInputDialog, QMessageBox
     from laser_studio.controllers import machine_profiles as mp
     from laser_studio.controllers.layer_memory import apply_saved_layers
     from laser_studio.controllers.machine_profiles import MachineProfilesController, ProfileFields
@@ -45,7 +43,7 @@ class _FakeTimer:
 class LayerProfileTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, profiles, index=0):
         self.manager = LayersModel()

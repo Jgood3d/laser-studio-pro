@@ -2,11 +2,10 @@
 (models/image_materials.py) et leur effet sur les réglages de l'image (ImageSettings)."""
 import json
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.models import image_materials as im
 

@@ -9,7 +9,7 @@ import textwrap
 import unittest
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
-sys.path.insert(0, SRC)
+import support  # noqa: F401
 TOOLS_DIR = os.path.join(SRC, "laser_studio_plugins", "tools")
 # Seuls modules de l'application qu'un plugin importe : le contrat et ses aides.
 PLUGIN_API = {"laser_studio.plugin_api", "laser_studio.plugin_ui"}

@@ -1,14 +1,11 @@
 """Estimation rapide du temps de gravure (JobController.estimate) d'une image du canevas : lignes vides sautées et
 surbalayage comptés comme à la génération (désactivé, distance fixe ou pourcentage de la largeur)."""
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from laser_studio.controllers.job import estimate_duration_text

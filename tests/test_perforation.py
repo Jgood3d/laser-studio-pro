@@ -1,13 +1,9 @@
 """Mode de calque Perforation (découpe en pointillé) : géométrie, G-Code, aperçu et réglages du calque."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 from laser_studio.vector.perforate import dashes, pattern, perforate  # noqa: E402
 

@@ -2,19 +2,15 @@
 et ses poignées, à l'édition comme à l'enregistrement du projet. Un nœud ajouté sur une courbe ne la déforme
 pas ; un projet d'avant (polygones seulement) se relit encore."""
 import math
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import bezier_nodes
 from laser_studio.vector.bezier_nodes import Node, Subpath
 
 try:
     from PyQt6.QtGui import QPainterPath
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.vector_objects import SvgPathObject, VectorObject
     from laser_studio.vector.bezier_path import path_to_subpaths, subpaths_to_path
 except ImportError:  # PyQt6 absent
@@ -174,7 +170,7 @@ class BezierNodesTests(unittest.TestCase):
 class BezierPathTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def ellipse(self):
         path = QPainterPath()

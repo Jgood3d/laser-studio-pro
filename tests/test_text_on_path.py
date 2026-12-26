@@ -1,11 +1,8 @@
 """Texte le long d'un tracé : position et rotation des lettres (sans Qt)."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 from laser_studio.vector import text_on_path as top  # noqa: E402
 
 

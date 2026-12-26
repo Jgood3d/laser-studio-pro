@@ -1,19 +1,17 @@
 """Modèles paramétriques de la bibliothèque (dimensions réglables) : le support bloc-note et stylo."""
 import os
-import sys
 import unittest
 import xml.etree.ElementTree as ET
 from unittest import mock
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from test_library import LIBRARY, import_svg, read_model, roles   # noqa: E402
 
 from laser_studio_plugins.tools.library import bloc_note, parametric   # noqa: E402
 from laser_studio_plugins.tools.library.catalog import load_catalog   # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.vector.svg_import import find_texts
 except ImportError:  # PyQt6 manquant
     find_texts = None
@@ -215,7 +213,7 @@ class ParametricCatalogTests(unittest.TestCase):
 class NotepadHolderImportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.ui.fonts import load_bundled_fonts
         load_bundled_fonts()
 
@@ -265,7 +263,7 @@ class NotepadHolderImportTests(unittest.TestCase):
 class NotepadHolderDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.ui.fonts import load_bundled_fonts
         load_bundled_fonts()
 

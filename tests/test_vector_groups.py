@@ -1,17 +1,12 @@
 """Groupes de l'éditeur vectoriel : opérations booléennes (vector/boolean_ops.py), GroupObject
 (models/vector_objects.py), ordre du document, gravure (vector/layer_data.py), canevas, contrôleur et liste
 des objets (ui/vector_editor/objects_panel.py)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QPointF
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -47,7 +42,7 @@ except ImportError:  # PyQt6 manquant : les tests sont ignorés
 class GroupModelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.big = square(10, 10, 40, layer="A")       # dessous : 10..50
@@ -168,7 +163,7 @@ class GroupModelTests(unittest.TestCase):
 class DocumentOrderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_move_up_and_down(self):
         doc = VectorDocument()
@@ -189,7 +184,7 @@ class DocumentOrderTests(unittest.TestCase):
 class EditorGroupTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()
@@ -495,7 +490,7 @@ class EditorGroupTests(unittest.TestCase):
 class ObjectsPanelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.panel = ObjectsPanel()

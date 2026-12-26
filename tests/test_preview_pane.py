@@ -1,14 +1,12 @@
 """Aides communes de la zone d'aperçu des outils (ui/widgets/preview_pane.py) : ZoomablePreview et PreviewPane."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QObject, QPointF, pyqtSignal
     from PyQt6.QtGui import QShortcut
-    from PyQt6.QtWidgets import QApplication, QCheckBox, QToolButton, QWidget
+    from PyQt6.QtWidgets import QCheckBox, QToolButton, QWidget
     from laser_studio.ui.widgets import preview_pane
     from laser_studio.ui.widgets.preview_pane import PreviewPane, ZoomablePreview
 except ImportError:  # PyQt6 manquant
@@ -19,7 +17,7 @@ except ImportError:  # PyQt6 manquant
 class ZoomablePreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.preview = ZoomablePreview()
@@ -57,7 +55,7 @@ class FakeWorker(QObject):
 class PreviewPaneTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, **kwargs):
         pane = PreviewPane(ZoomablePreview(), **kwargs)

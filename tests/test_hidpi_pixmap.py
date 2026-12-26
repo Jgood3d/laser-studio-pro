@@ -1,14 +1,10 @@
 """Images réduites nettes sur écran haute résolution
 (ui.utils.scaled_to_width_hidpi) : bannière du splash et « À propos »."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from PyQt6.QtGui import QPixmap
     from laser_studio.ui.utils import scaled_to_width_hidpi
 except ImportError:  # PyQt6 manquant
@@ -19,7 +15,7 @@ except ImportError:  # PyQt6 manquant
 class HiDpiPixmapTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.banner = QPixmap(1408, 768)
 
     def check(self, ratio, physical_width, logical_width):

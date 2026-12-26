@@ -1,13 +1,9 @@
 """Liste du calque de destination des outils (ui/widgets/layer_picker.py, prêtée par plugin_ui)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK
     from laser_studio.models.layers import LaserLayer, layer_label
     from laser_studio.plugin_ui import LayerPicker
@@ -20,7 +16,7 @@ except ImportError:  # PyQt6 manquant
 class LayerPickerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.prefs = memory_preferences(self)["UIConfig"].values

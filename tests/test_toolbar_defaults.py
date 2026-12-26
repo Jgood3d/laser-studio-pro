@@ -1,11 +1,9 @@
 """Barre d'outils réduite par défaut (lot 6) : l'ancienne barre par défaut, jamais choisie, laisse place à la
 nouvelle ; une barre personnalisée est gardée telle quelle (#190). Préférences simulées : rien n'est écrit."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.ui.app.menu import toolbar_config

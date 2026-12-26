@@ -1,15 +1,13 @@
 """Laser Studio Compagnon, caméras (lot 5a) : photo prise après la demande, capture partagée par les spectateurs,
 arrêt sans spectateur, limite de flux, caméra absente ou muette, réglages, caméra associée à une machine, et API.
 Fausse caméra qui produit des images numérotées (la valeur des pixels)."""
-import os
-import sys
 import tempfile
 import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     import cv2

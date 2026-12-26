@@ -3,16 +3,15 @@ ouvre la bonne boîte Qt, avec les bons boutons ; et aucun contrôleur n'en
 ouvre lui-même."""
 import os
 import re
-import sys
 import unittest
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTROLLERS = os.path.join(REPO, "src", "laser_studio", "controllers")
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageBox
+    from PyQt6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
     from laser_studio.ui.user_dialogs import UserDialogs
 except ImportError:  # PyQt6 manquant
     UserDialogs = None
@@ -38,7 +37,7 @@ class ControllersTests(unittest.TestCase):
 class UserDialogsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.parent = object()

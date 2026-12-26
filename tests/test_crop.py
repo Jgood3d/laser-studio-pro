@@ -1,17 +1,12 @@
 """Fenêtre de recadrage des images du canevas, CropDialog : cadre tracé, déplacé, proportions."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PIL import Image
     from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.i18n import tr
     from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog
 except ImportError:  # PyQt6 / Pillow manquants
@@ -22,7 +17,7 @@ except ImportError:  # PyQt6 / Pillow manquants
 class CropDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, box=None):
         dialog = CropDialog(Image.new("L", (400, 200), 200), box, 0.25)
@@ -73,7 +68,7 @@ class CropFormatTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, frame=None, ratio=None, box=None):
         dialog = CropDialog(Image.new("L", (self.W, self.H), 200), box, 0.1)

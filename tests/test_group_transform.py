@@ -1,11 +1,8 @@
 """Rotation et miroir d'un ensemble d'objets (vector/group_transform.py) et poignées du cadre de transformation
 (ui/vector_editor/tools/transform_frame.scale_factors)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.models.vector_objects import ShapeObject

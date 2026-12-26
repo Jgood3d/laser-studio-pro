@@ -1,11 +1,8 @@
 """Rampe de puissance par passe (calques de contour) : calcul, G-Code et réglages du calque."""
-import os
 import re
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.gcode.vector import _pass_power, build_vector_layers_gcode

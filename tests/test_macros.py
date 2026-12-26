@@ -1,13 +1,10 @@
 """Macros de l'utilisateur : fichier YAML et détection du laser (grbl/macros.py), modèle (models/macros.py),
 envoi et confirmations (controllers/macros.py)."""
 import os
-import sys
 import tempfile
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     import yaml  # noqa: F401
@@ -16,7 +13,6 @@ except ImportError:  # PyYAML manquant
     load_macros = None
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.macros import MacroController, macro_error_text
     from laser_studio.models.macros import MacrosModel
     from job_fakes import FakeDialogs
@@ -96,7 +92,7 @@ class FakeEngraver:
 class MacroControllerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -174,7 +170,7 @@ class MacroControllerTests(unittest.TestCase):
 class MacroEditorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, macros=()):
         from laser_studio.ui.dialogs.macros import MacroEditorDialog

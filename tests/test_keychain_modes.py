@@ -1,11 +1,9 @@
 """Porte-clés prénom : les trois modes (classique, 2 couches, lettres à coller) et leur passage en objets vectoriels.
 Demande Qt (contours de texte, soudure) : ignoré sans lui."""
-import os
 import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QGuiApplication, QPainterPath

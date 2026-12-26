@@ -1,13 +1,11 @@
 """Géométrie pure de la guirlande et du prénom à poser (plugin garland, layout.py), sans Qt."""
 import math
 import os
-import sys
 import unittest
 
 import numpy as np
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.garland import layout as gl  # noqa: E402
 

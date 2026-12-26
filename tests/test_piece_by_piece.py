@@ -2,20 +2,16 @@
 (vector/order.split_into_pieces, gcode/job.py), réglage enregistré dans le projet et proposé par « Dupliquer en
 série »."""
 import math
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import order as vo  # noqa: E402
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.layout import LayoutController
     from laser_studio.gcode.job import build_job_gcode
     from laser_studio.gcode.params import JobParams
@@ -115,7 +111,7 @@ class GcodeTests(unittest.TestCase):
 class ProjectAndDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_saved_in_the_project_and_off_for_an_old_project(self):
         grbl = GrblConfig()

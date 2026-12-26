@@ -1,15 +1,12 @@
 """Sens de balayage de la gravure remplie : angle des lignes (0° = horizontal, 90° = vertical, 45° = diagonale,
 angle libre) pour les calques vectoriels, l'image et les images liées. À 0° le G-Code est celui d'avant."""
 import math
-import os
 import re
-import sys
 import unittest
 
 import numpy as np
 
-SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
-sys.path.insert(0, SRC)
+import support  # noqa: F401
 
 from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT  # noqa: E402
 from laser_studio.gcode import JobParams, build_job_gcode, image_origin  # noqa: E402

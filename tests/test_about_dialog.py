@@ -1,11 +1,9 @@
 """Aide › À propos et soutien : une seule entrée du menu, une fenêtre qui regroupe présentation, support, communauté
 WhatsApp et ko-fi."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -23,7 +21,7 @@ except ImportError:  # PyQt6 manquant
 class AboutDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_help_menu_has_one_entry_for_about_and_support(self):
         actions = AppActions()

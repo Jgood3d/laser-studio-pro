@@ -1,15 +1,12 @@
 """Panneau du bas (ui/app/bottom_panel.py) : onglets, repli et dépliage, hauteur rendue ; replié à
 chaque démarrage (graveur pas encore connecté), rien de mémorisé."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
-    from PyQt6.QtWidgets import QApplication, QLabel, QSplitter
+    from PyQt6.QtWidgets import QLabel, QSplitter
     from job_fakes import memory_preferences
     from laser_studio.ui.app.bottom_panel import BottomPanel
 except ImportError:  # PyQt6 manquant
@@ -20,7 +17,7 @@ except ImportError:  # PyQt6 manquant
 class BottomPanelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.stored = memory_preferences(self)["UIConfig"].values

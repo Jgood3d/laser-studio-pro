@@ -12,14 +12,12 @@ ligne sur deux, et décalage d'un pixel en balayage droite -> gauche).
 Lancer depuis le dossier du projet :
     python -m unittest discover tests -v      (ou : pytest tests)
 """
-import os
 import re
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.controllers import workers

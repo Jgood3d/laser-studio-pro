@@ -2,14 +2,11 @@
 document et un vrai canevas hors écran, et calculs de disposition
 (vector/arrange.py). Les boîtes de dialogue sont simulées (FakeDialogs)."""
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QEvent, Qt
@@ -44,7 +41,7 @@ def _polyline(points):
 class EditorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()
@@ -320,7 +317,7 @@ class SelectionCommandsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()
@@ -542,7 +539,7 @@ class TabCommandsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab

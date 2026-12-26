@@ -1,19 +1,15 @@
 """Zone cliquable des objets de l'éditeur vectoriel : une gravure remplie répond (et se voit en gris) sur tout son
 intérieur, un contour de découpe seulement près de son trait ; un objet entouré par une découpe se sélectionne
 donc d'un clic dessus (porte-clés : le texte dans son contour)."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     import time
 
     from PyQt6.QtCore import QPointF, Qt
     from PyQt6.QtGui import QPainterPath
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.vector_objects import ShapeObject, SvgPathObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
@@ -26,7 +22,7 @@ except ImportError:  # PyQt6 absent
 class HitAreaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()

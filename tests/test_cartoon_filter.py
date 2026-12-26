@@ -1,11 +1,9 @@
 """Effet bande dessinée (image/filters.cartoon_filter), dans le traitement de l'image et ses réglages."""
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PIL import Image
@@ -89,10 +87,10 @@ class CartoonDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
+            import PyQt6  # noqa: F401
         except ImportError:
             raise unittest.SkipTest("PyQt6 non importable ici") from None
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         from laser_studio.models.image_settings import ImageSettings

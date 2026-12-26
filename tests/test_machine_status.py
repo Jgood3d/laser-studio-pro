@@ -1,13 +1,10 @@
 """État et position de la machine : MachineStateView (cadre Connexion) et
 AxisPositionRow (sous le pilotage), qui remplacent l'ancien DRO."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.machine.status import AxisPositionRow, MachineStateView
     from laser_studio.i18n import tr
 except ImportError:  # PyQt6 manquant
@@ -18,7 +15,7 @@ except ImportError:  # PyQt6 manquant
 class MachineStatusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, cls):
         widget = cls()

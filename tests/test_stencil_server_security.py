@@ -1,11 +1,9 @@
 """Serveur local de Stencil Studio (stencil_studio/server.py) : seule sa page peut l'appeler. Un autre site
 ouvert dans un navigateur n'a ni le bon nom d'hôte ni le jeton de la page."""
 import http.client
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from stencil_studio import server

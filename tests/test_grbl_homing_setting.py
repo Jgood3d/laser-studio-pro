@@ -1,12 +1,8 @@
 """« Inclure $H » décoché à la connexion quand la machine a le homing désactivé ($22=0)
 (EngraverController.check_grbl_settings, cases grisées par la fenêtre)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from laser_studio.i18n import tr

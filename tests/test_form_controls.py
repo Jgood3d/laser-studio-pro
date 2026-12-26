@@ -1,14 +1,12 @@
 """Briques des fenêtres de réglages prêtées aux plugins par plugin_ui : section repliable, choix en boutons,
 curseur lié à un champ, ligne police + Gras + Italique, onglets Plan / 3D."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QFont
-    from PyQt6.QtWidgets import QApplication, QDoubleSpinBox, QLabel, QSlider
+    from PyQt6.QtWidgets import QDoubleSpinBox, QLabel, QSlider
 
     from laser_studio.plugin_ui import TEXT_FONT, ChoiceButtons, FontRow, PlanAnd3DTabs, Section, with_slider
     from laser_studio.ui.fonts import load_bundled_fonts
@@ -21,7 +19,7 @@ except ImportError:  # pragma: no cover - sans Qt
 class FormControlsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
 
     def test_section_folds_and_signals(self):

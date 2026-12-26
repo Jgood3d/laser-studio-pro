@@ -1,16 +1,14 @@
 """Fenêtre du porte-clés : aperçu calculé en arrière-plan, ouverture sans attente, « Importer » qui reprend
 l'aperçu, fermeture pendant un calcul sans erreur."""
 import os
-import sys
 import threading
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6 import sip
-    from PyQt6.QtWidgets import QApplication
 
     from laser_studio.i18n import tr
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
@@ -26,7 +24,7 @@ except ImportError:  # pragma: no cover - sans Qt
 class KeychainDialogTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.ui.fonts import load_bundled_fonts
         load_bundled_fonts()  # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
 

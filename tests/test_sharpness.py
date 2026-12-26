@@ -1,6 +1,5 @@
 """Netteté du traitement photo : filtre pur, pipeline du worker, sauvegarde et annulation."""
 import os
-import sys
 import unittest
 
 import numpy as np
@@ -8,8 +7,7 @@ from PIL import Image
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 from ui_source import ui_source  # noqa: E402
 
 from laser_studio.image import filters as imf

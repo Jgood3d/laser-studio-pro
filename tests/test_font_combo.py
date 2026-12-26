@@ -1,16 +1,14 @@
 """Liste des polices sans fonderie : « Rubik », jamais « Rubik [NONE] » (police embarquée et même police installée
 sur le système, comme sous Fedora)."""
-import os
-import sys
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QFont, QFontMetrics
-    from PyQt6.QtWidgets import QApplication, QScrollArea, QStyleOptionViewItem, QVBoxLayout, QWidget
+    from PyQt6.QtWidgets import QScrollArea, QStyleOptionViewItem, QVBoxLayout, QWidget
 
     from laser_studio.ui.app.theme import apply_app_theme
     from laser_studio.ui.fonts import TEXT_FONT, load_bundled_fonts
@@ -24,7 +22,7 @@ except ImportError:  # pragma: no cover - sans Qt
 class FontComboTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
 
     def test_plain_family(self):

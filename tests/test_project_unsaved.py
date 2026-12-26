@@ -1,14 +1,12 @@
 """« Nouveau », « Enregistrer sous » et la question sur un projet modifié, dans la vraie fenêtre."""
 import json
 import os
-import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -23,7 +21,7 @@ class UnsavedProjectTests(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp()               # préférences isolées : rien chez l'utilisateur
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": cls.tmp, "XDG_DATA_HOME": cls.tmp}):
             from laser_studio.ui.app import main_window
-            cls.app = QApplication.instance() or QApplication([])
+            cls.app = support.qapp()
             from job_fakes import start_memory_preferences
             start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
             cls.win = main_window.FullLaserStudio()

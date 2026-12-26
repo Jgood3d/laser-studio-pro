@@ -1,17 +1,13 @@
 """Réglages des images du canevas (ImageSettingsPanel et ses pièces) et cadre
 « Position du job » (JobPositionBox) : signaux et état."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QShortcut
-    from PyQt6.QtWidgets import QAbstractButton, QApplication, QLabel, QPushButton
+    from PyQt6.QtWidgets import QAbstractButton, QLabel, QPushButton
     from laser_studio.i18n import tr
     from laser_studio.ui.machine.job_position import JobPositionBox
     from laser_studio.ui.vector_editor.image import ImageSettingsPanel
@@ -36,7 +32,7 @@ def record(signal):
 class _QtTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, cls):
         widget = cls()

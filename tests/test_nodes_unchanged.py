@@ -1,16 +1,12 @@
 """Entrer dans les nœuds d'un objet et en sortir : sans modification il reste identique ; modifié, il devient un tracé
 qui garde son nom, son rang, son calque et ses réglages, et Annuler le rend."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QPoint, Qt
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication
 
     from laser_studio.controllers.job import JobController
     from laser_studio.controllers.vector_editor import VectorEditorController
@@ -31,7 +27,7 @@ except ImportError:
 class NodesUnchangedTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()                    # module lancé seul : sans police, le texte n'aurait pas de tracé
 
     def setUp(self):
