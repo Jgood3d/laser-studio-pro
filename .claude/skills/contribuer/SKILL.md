@@ -126,8 +126,8 @@ lis la partie concernée avant de créer un fichier.
   dans une fonction (pour accélérer le démarrage, ou éviter une boucle) porte
   un commentaire qui dit pourquoi.
 - Pas de `except:` nu : attraper une exception précise.
-- Docstrings et commentaires en français, qui expliquent pourquoi plutôt que
-  ce que fait la ligne.
+- Docstrings en anglais, commentaires en français ; les commentaires expliquent
+  pourquoi plutôt que ce que fait la ligne.
 - N'en profite pas pour reformater des fichiers entiers : seul le code que tu
   touches suit ces règles, pour que les changements restent lisibles.
 

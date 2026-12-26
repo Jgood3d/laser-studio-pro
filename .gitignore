@@ -80,4 +80,6 @@ zensical-es.toml
 # Référence du code : une page par module, écrite par tools/build_docs.py (seul reference.md est versionné).
 documentation/code/*.md
 !documentation/code/reference.md
+documentation/*/code/*.md
+!documentation/*/code/reference.md
 .cache/

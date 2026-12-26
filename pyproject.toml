@@ -68,9 +68,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Docstrings exigées (D1xx) dans ces seuls paquets ; models/ et controllers/, publiés aussi dans la référence du code,
-# les rejoindront quand leurs docstrings seront écrites.
-"!src/{laser_common/**,laser_studio/plugin_api.py,laser_studio/plugin_ui.py,laser_studio/gcode/**,laser_studio/image/**,laser_studio/vector/**}" = ["D1"]
+# Docstrings exigées (D1xx) dans les paquets de src/, sauf stencil_studio (en cours de réécriture).
+"!src/{laser_common,laser_compagnon,laser_studio,laser_studio_plugins}/**" = ["D1"]
 # Textes traduits : une entrée par langue sur une ligne, même longue.
 "src/laser_studio/i18n/texts/*" = ["E501"]
 "src/laser_studio_plugins/tools/*/texts.py" = ["E501"]

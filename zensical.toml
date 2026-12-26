@@ -106,7 +106,7 @@ nav = [
   { "Contribuer" = [
     { "Contribuer au projet" = "contribuer/CONTRIBUTING.md" },
     { "Architecture du code" = "contribuer/ARCHITECTURE.md" },
-    # En français seulement (retirée du menu des traductions) ; ses pages de modules sont générées
+    # Ses pages de modules (docstrings en anglais) sont générées dans chaque langue
     # par tools/build_docs.py, et atteintes par la liste de cette page.
     { "Référence du code" = "code/reference.md" },
     { "Compiler" = "contribuer/BUILD.md" },

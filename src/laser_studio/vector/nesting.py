@@ -279,7 +279,7 @@ def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["q
     contours (list of polygons in mm) already on the sheet and not to be covered; they respect the same spacing
     as parts between themselves.
 
-    fill_voids: the voids of parts (round of an O…) receive the smaller parts. cut_flags[i][k] says whether
+    fill_voids: the voids of parts (round of an O…) receive the smaller parts. `cut_flags[i][k]` says whether
     polygon k of part i is a cutting contour (only those make voids); None: all. min_void: minimum width of a
     void, in mm. touch: after the arrangement, pushes parts against one another (to `touch_gap` mm) so that they
     share edges; parts stored in a void and those containing some do not move.
