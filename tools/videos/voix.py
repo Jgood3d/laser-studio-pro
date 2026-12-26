@@ -1,0 +1,113 @@
+"""Voix off des vidéos : synthèse des lignes « voix: » d'un scénario avec Piper (piper-tts), en WAV, avec un cache.
+
+Piper s'installe à part, hors de l'environnement du projet (voir la section « Voix off » de videos/README.md).
+Jamais la commande « piper » du PATH : sous Fedora, c'est un autre logiciel (réglage des souris, libratbag).
+
+    synthese = Synthese(modele("fr_FR-mls-medium"), 0)
+    chemin, duree = synthese("Bonjour.")       # WAV dans build/videos/voix/, refait seulement si le texte change
+
+Réglages : LSP_PIPER (exécutable), LSP_PIPER_VOIX et LSP_PIPER_LOCUTEUR (voix et numéro du locuteur quand
+l'en-tête du scénario n'en donne pas).
+"""
+import hashlib
+import json
+import os
+import subprocess
+import wave
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+DEPOT = os.path.dirname(os.path.dirname(ICI))
+CACHE = os.path.join(DEPOT, "build", "videos", "voix")
+PIPER = os.path.expanduser("~/.local/share/piper-venv/bin/piper")
+VOIX_DOSSIER = os.path.expanduser("~/.local/share/piper-voices")
+VOIX_DEFAUT = "fr_FR-mls-medium"         # 125 locuteurs (MLS, CC BY 4.0)
+# Crédit des jeux de données (clé « dataset » du .onnx.json) dont la licence demande une attribution.
+CREDITS = {"mls": "Multilingual LibriSpeech (MLS, openslr.org/94), licence CC BY 4.0"}
+DEBUT_S, FIN_S = 0.4, 0.6          # silence avant la voix (après le fondu d'entrée), puis avant le plan suivant
+
+
+class VoixIndisponible(RuntimeError):
+    pass
+
+
+def executable():
+    return os.path.expanduser(os.environ.get("LSP_PIPER") or PIPER)
+
+
+def modele(nom=None):
+    """Chemin du modèle .onnx : `nom` (en-tête « voix: »), sinon LSP_PIPER_VOIX, sinon VOIX_DEFAUT. Un nom seul
+    (« fr_FR-mls-medium ») est cherché dans ~/.local/share/piper-voices/."""
+    nom = os.path.expanduser(nom or os.environ.get("LSP_PIPER_VOIX") or VOIX_DEFAUT)
+    if not nom.endswith(".onnx"):
+        nom += ".onnx"
+    return nom if os.sep in nom else os.path.join(VOIX_DOSSIER, nom)
+
+
+def locuteur(numero=None):
+    """Numéro du locuteur : `numero` (en-tête « locuteur: »), sinon LSP_PIPER_LOCUTEUR, sinon 0."""
+    valeur = numero if numero not in (None, "") else os.environ.get("LSP_PIPER_LOCUTEUR") or 0
+    try:
+        return int(valeur)
+    except ValueError:
+        raise VoixIndisponible(f"numéro de locuteur illisible : « {valeur} »") from None
+
+
+def credit(chemin_modele, numero=0):
+    """Ligne de crédit de la voix pour la description YouTube."""
+    nom = os.path.basename(chemin_modele).removesuffix(".onnx")
+    try:
+        with open(chemin_modele + ".json", encoding="utf-8") as f:
+            config = json.load(f)
+    except (OSError, ValueError):
+        config = {}
+    ligne = f"Voix de synthèse : Piper (github.com/OHF-Voice/piper1-gpl), voix {nom}"
+    if config.get("num_speakers", 1) > 1:
+        ligne += f", locuteur {numero}"
+    jeu = config.get("dataset", "")
+    return ligne + (f" ; données : {CREDITS[jeu]}" if jeu in CREDITS else "")
+
+
+def verifier(chemin_modele, piper=None):
+    """Lève VoixIndisponible, avec quoi installer, si Piper ou la voix manquent."""
+    piper = piper or executable()
+    manque = []
+    if not os.access(piper, os.X_OK):
+        manque.append(f"Piper introuvable : {piper} (ou réglez LSP_PIPER)")
+    for chemin in (chemin_modele, chemin_modele + ".json"):
+        if not os.path.isfile(chemin):
+            manque.append(f"voix introuvable : {chemin} (ou réglez « voix: » dans l'en-tête, ou LSP_PIPER_VOIX)")
+    if manque:
+        raise VoixIndisponible("Ce scénario a une voix off, mais " + " ; ".join(manque)
+                               + ". Installation : section « Voix off » de videos/README.md.")
+
+
+def duree_wav(chemin):
+    with wave.open(chemin) as w:
+        return w.getnframes() / w.getframerate()
+
+
+def prolongement(duree_plan, duree_voix):
+    """Secondes à ajouter à un plan (image figée à la fin) pour que la voix y tienne, silences compris."""
+    return max(0.0, DEBUT_S + duree_voix + FIN_S - duree_plan)
+
+
+class Synthese:
+    """texte → (chemin du WAV, durée). Cache par empreinte du texte et de la voix : rien n'est refait sans
+    changement. `lancer` remplace subprocess.run dans les tests (faux synthétiseur)."""
+
+    def __init__(self, chemin_modele, numero=0, piper=None, cache=CACHE, lancer=subprocess.run):
+        self.modele, self.numero, self.piper = chemin_modele, numero, piper or executable()
+        self.cache, self.lancer = cache, lancer
+
+    def __call__(self, texte):
+        cle = f"{os.path.basename(self.modele)}\n{self.numero}\n{texte}"
+        empreinte = hashlib.sha256(cle.encode()).hexdigest()[:16]
+        chemin = os.path.join(self.cache, f"{empreinte}.wav")
+        if not os.path.isfile(chemin):
+            os.makedirs(self.cache, exist_ok=True)
+            provisoire = chemin + ".tmp.wav"
+            self.lancer(["nice", "-n", "19", self.piper, "--model", self.modele, "--speaker", str(self.numero),
+                         "--output_file", provisoire],
+                        input=texte.encode(), check=True, stdout=subprocess.DEVNULL)
+            os.replace(provisoire, chemin)
+        return chemin, duree_wav(chemin)

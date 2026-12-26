@@ -9,7 +9,7 @@ style: cadre
 # Comment graver une image
 
 Une photo (chouette effraie, domaine public, voir videos/medias/SOURCES.md) importée sur le canevas, réduite à
-60 mm, puis les tramages comparés côte à côte, l'image originale, le négatif et les préréglages de matériau. La
+60 mm, puis les tramages comparés côte à côte, l'image originale et le préréglage Bois clair. La
 gravure est simulée et accélérée.
 
 Durée estimée : 2 min 30 s.
@@ -37,7 +37,9 @@ gravure de docs/ (gravure-test-*.jpg). -->
 
 - cliquer au plateau 150,100 mm
 - pause 1 s
-- cliquer « Conserver le ratio »
+<!-- « Conserver le ratio » est fermé par défaut depuis #411 (préférence vector_keep_ratio) : montré, pas cliqué. -->
+- encadrer « Conserver le ratio »
+- pause 1 s
 - cliquer « 300,00 mm »
 - touche Ctrl+A
 - taper « 60 »
@@ -86,12 +88,12 @@ gravure de docs/ (gravure-test-*.jpg). -->
 
 ## 6. Le préréglage du matériau
 
-> Bois clair, ardoise, cuir… : fond, négatif, luminosité, contraste et tramage réglés d'un coup
+> Bois clair : fond clair, contraste relevé et tramage Jarvis réglés d'un coup ; le laser noircit ce qu'il brûle
 
 - cliquer « Choisir un préréglage… »
-- cliquer « Ardoise »
+- cliquer « Bois clair »
 - pause 2 s
-- encadrer « Inverser les couleurs (négatif) »
+- encadrer « Jarvis, Judice & Ninke »
 - pause 2 s
 
 ## 7. Puissance et vitesse

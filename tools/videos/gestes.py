@@ -308,9 +308,9 @@ class Gestes:
                     self.position = action.args["position"]
             if etape.texte:
                 self.marque("etape", texte=etape.texte, titre=etape.titre, numero=etape.numero,
-                            position=self.position)
+                            position=self.position, voix=etape.dit)
             else:
-                self.marque("sans_texte", titre=etape.titre, numero=etape.numero)
+                self.marque("sans_texte", titre=etape.titre, numero=etape.numero, voix=etape.dit)
             yield 600
             for action in etape.actions:
                 self.ligne = action.ligne

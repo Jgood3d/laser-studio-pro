@@ -3,7 +3,8 @@
 Les vidéos de présentation de Laser Studio Pro se tournent toutes seules à partir d'un **scénario en Markdown** :
 un outil lance l'application sur un écran virtuel, y fait les gestes du scénario avec le vrai pointeur, filme
 l'écran, puis monte la vidéo : cartes d'ouverture, de chapitre, avant/après et de fin, capture du logiciel avec le
-texte de l'étape dessous, raccourcis clavier affichés, zooms, cadres, accélérations, musique. Le résultat est prêt
+texte de l'étape dessous, raccourcis clavier affichés, zooms, cadres, accélérations, musique et voix off de
+synthèse (facultative, voir « Voix off »). Le résultat est prêt
 pour YouTube : MP4 H.264 1920 × 1080 à 30 images/s, son AAC, sous-titres `.srt` et description avec les chapitres
 minutés (`-description.txt`).
 
@@ -87,13 +88,19 @@ Entre deux lignes `---`, une clé par ligne (`clé: valeur`) :
 | `musique` | fichier audio mixé sous la vidéo (chemin relatif au scénario), facultatif |
 | `reglages` | réglages de départ à la place de `videos/reglages-neutres.ini` (chemin relatif au scénario) |
 | `style` | `cadre` (par défaut) : capture réduite sur fond sombre, texte de l'étape dessous ; `plein` : capture plein écran, texte dans un bandeau |
+| `voix` | voix de Piper pour la voix off : un nom (`fr_FR-mls-medium`, cherché dans `~/.local/share/piper-voices/`) ou le chemin d'un `.onnx` ; par défaut `LSP_PIPER_VOIX`, sinon `fr_FR-mls-medium` |
+| `locuteur` | numéro du locuteur, pour une voix à plusieurs locuteurs (`fr_FR-mls-medium` en a 125) ; par défaut `LSP_PIPER_LOCUTEUR`, sinon 0 |
 
 ### Étapes et textes
 
 - `## Titre` commence une séquence filmée ; `## 2. Titre` lui donne un numéro ;
 - les lignes `> …` sont le texte de l'étape. Style `cadre` : sous la capture, le numéro en couleur d'accent, le
-  titre en gras et ces lignes en gris (la précision). Style `plein` : ces lignes seules, dans un bandeau en bas
-  de l'image ;
+  titre en gras et ces lignes en gris (la précision), chacun sur deux lignes au plus, coupées au mot d'après la
+  largeur réelle du texte dans la police Rubik. Un texte trop long pour deux lignes est écrit plus petit (jusqu'à
+  70 %), puis coupé par « … » (le montage le signale) : `tests/test_video_scenarios.py` vérifie que tous les
+  textes des scénarios tiennent en deux lignes sans réduction. Style `plein` : ces lignes seules, dans un bandeau
+  en bas de l'image ;
+- les lignes `voix: …` sont le texte dit par la voix off au début de l'étape ou de la carte (voir « Voix off ») ;
 - `## ouverture`, `## chapitre N`, `## avant/après` et `## fin` sont des cartes (voir plus bas) ;
 - le reste (prose, `# Titre`, commentaires `<!-- … -->`) est ignoré.
 
@@ -172,6 +179,70 @@ sinon les étapes filmées ; YouTube demande au moins 10 s entre deux chapitres,
 Les noms s'écrivent en français ou en anglais, reliés par `+` : `Ctrl`, `Maj` (`Shift`), `Alt`, `Entrée`
 (`Enter`), `Échap` (`Esc`), `Tab`, `Espace`, `Retour arrière`, `Suppr`, `Haut`, `Bas`, `Gauche`, `Droite`,
 `Début`, `Fin`, `F1` à `F12`, et toute touche d'un caractère (`Z`, `4`, `+`).
+
+## Voix off
+
+Une voix de synthèse peut lire un texte au début de chaque étape et de chaque carte. Le texte est dans le
+scénario, en lignes `voix: …` (plusieurs lignes à la suite sont dites l'une après l'autre) :
+
+```markdown
+## 1. Le canevas vide
+
+> Au lancement, Laser Studio Pro s'ouvre sur l'onglet Préparer
+voix: Au démarrage, le plateau est vide.
+voix: Le logiciel vous propose alors plusieurs façons de commencer.
+
+- pause 1.5 s
+```
+
+Au montage, chaque texte devient un fichier WAV (gardé dans `build/videos/voix/`, refait seulement si le texte,
+la voix ou le locuteur changent), placé 0,4 s après le début de son étape ou de sa carte. Si la voix dure plus
+longtemps que l'étape, la dernière image de l'étape reste figée le temps qu'il faut (une carte est allongée) :
+une phrase n'est jamais coupée ni recouverte par la suivante. La musique éventuelle baisse pendant que la voix
+parle. Les sous-titres `.srt` reprennent le texte dit, et la description YouTube se termine par le crédit de la
+voix. Sans ligne `voix:`, rien ne change (piste silencieuse ou musique seule).
+
+Conseils d'écriture : des phrases courtes, au vouvoiement, qui disent ce qui se passe à l'écran sans répéter le
+texte affiché mot pour mot ; pas de sigle à épeler sans besoin. « G-Code », « GRBL », « SVG » sont lus lettre à
+lettre correctement.
+
+### Installer Piper
+
+Piper ([piper-tts](https://github.com/OHF-Voice/piper1-gpl)) s'installe dans un environnement Python à part,
+**pas** dans celui du projet :
+
+```bash
+python3 -m venv ~/.local/share/piper-venv
+~/.local/share/piper-venv/bin/pip install piper-tts
+```
+
+Attention : sous Fedora, la commande `piper` du système est un autre logiciel (réglage des souris, libratbag) ;
+les outils n'appellent donc jamais `piper` par le PATH, seulement `~/.local/share/piper-venv/bin/piper`.
+
+Puis la voix (le modèle `.onnx` et sa configuration `.onnx.json`), depuis
+[rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) :
+
+```bash
+mkdir -p ~/.local/share/piper-voices && cd ~/.local/share/piper-voices
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json
+```
+
+`fr_FR-mls-medium` (voix par défaut) a 125 locuteurs, numérotés de 0 à 124 (clé `locuteur`). Elle vient du jeu de
+données Multilingual LibriSpeech (MLS, openslr 94), sous licence CC BY 4.0 : l'attribution est obligatoire, d'où
+la ligne de crédit ajoutée d'office à la description YouTube. Pour une autre voix, voyez sa fiche
+(`MODEL_CARD`) sur piper-voices.
+
+### Réglages
+
+| Réglage | Rôle | Par défaut |
+|---|---|---|
+| `LSP_PIPER` | exécutable de Piper | `~/.local/share/piper-venv/bin/piper` |
+| `voix:` (en-tête), sinon `LSP_PIPER_VOIX` | voix : nom dans `~/.local/share/piper-voices/` ou chemin d'un `.onnx` | `fr_FR-mls-medium` |
+| `locuteur:` (en-tête), sinon `LSP_PIPER_LOCUTEUR` | numéro du locuteur | `0` |
+
+Si un scénario a des voix et que Piper ou la voix manquent, `tourner.py` s'arrête **avant** de filmer, avec ce
+qui manque et un renvoi à cette section (`montage.py` aussi, pour un remontage).
 
 ## Raccourcis affichés, à la manière de Blender
 

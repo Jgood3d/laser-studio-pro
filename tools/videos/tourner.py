@@ -30,6 +30,7 @@ DEPOT = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
 
 import lecteur                                                               # noqa: E402
+import voix                                                                  # noqa: E402
 
 LARGEUR, HAUTEUR, IMAGES_S = 1920, 1080, 30
 REGLAGES_NEUTRES = os.path.join(DEPOT, "videos", "reglages-neutres.ini")
@@ -123,6 +124,12 @@ def tourner(args):
     except lecteur.ErreurScenario as erreur:
         sys.exit(str(erreur))
     verifier_outils()
+    if any(e.dit for e in scenario.etapes) and not args.sans_montage and not args.explorer:
+        try:                               # avant de filmer : la voix manquerait seulement au montage
+            voix.verifier(voix.modele(scenario.meta["voix"]))
+            voix.locuteur(scenario.meta["locuteur"])
+        except voix.VoixIndisponible as erreur:
+            sys.exit(str(erreur))
     nom = os.path.splitext(os.path.basename(chemin))[0]
     sortie = os.path.abspath(args.sortie)
     dossier = os.path.join(sortie, f"{nom}-tournage")

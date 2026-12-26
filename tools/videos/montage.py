@@ -13,7 +13,9 @@ La vidéo est une suite de plans, montés un par un puis mis bout à bout :
   écran, texte dans un bandeau en bas (ou en haut avec « bandeau en haut »).
 Dans les séquences : badge des raccourcis clavier à la manière de Blender, cercle au clic, cadre ambré
 (« encadrer »), zooms animés (« zoomer sur », « dézoomer »), passages accélérés signalés par « ×N ».
-Musique facultative mixée sous la vidéo. Police Rubik embarquée ; rien d'autre que ffmpeg et PyQt6.
+Musique facultative mixée sous la vidéo ; voix off (lignes « voix: », synthèse Piper, voix.py) placée au début de
+son étape ou de sa carte, le plan prolongé d'une image figée si elle est plus longue, la musique baissée dessous.
+Police Rubik embarquée ; rien d'autre que ffmpeg et PyQt6 (et Piper pour la voix off).
 """
 import argparse
 import html
@@ -32,6 +34,7 @@ from PyQt6.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplica
                          QPainter, QPen, QTextDocument)
 
 import touches as noms_touches                                               # noqa: E402
+import voix                                                                  # noqa: E402
 
 RESSOURCES = os.path.join(DEPOT, "src", "laser_studio", "resources")
 W, H, FPS = 1920, 1080, 30
@@ -268,8 +271,29 @@ def image_bandeau(c, texte, chemin):
     return largeur, hauteur
 
 
+def couper(texte, px, gras, largeur, maxi=2):
+    """Texte coupé au mot en `maxi` lignes de `largeur` px au plus, mesurées dans la police Rubik du montage.
+    Renvoie (taille de police, lignes) : si `maxi` lignes ne suffisent pas, la police réduit (jusqu'à 70 %), puis la
+    dernière ligne finit par « … »."""
+    mots = texte.split()
+    for taille in range(px, int(px * 0.7) - 1, -2):
+        fm = QFontMetrics(police(taille, gras))
+        lignes = []
+        for mot in mots:
+            if lignes and fm.horizontalAdvance(f"{lignes[-1]} {mot}") <= largeur:
+                lignes[-1] += f" {mot}"
+            else:
+                lignes.append(mot)
+        if len(lignes) <= maxi and all(fm.horizontalAdvance(ligne) <= largeur for ligne in lignes):
+            return taille, lignes
+    reste = " ".join(lignes[maxi - 1:])
+    print(f"Texte trop long, coupé : « {texte} »")
+    return taille, lignes[:maxi - 1] + [fm.elidedText(reste, Qt.TextElideMode.ElideRight, int(largeur))]
+
+
 def image_legende(c, numero, titre, precision, chemin):
-    """Style cadre : texte sous la capture (numéro accent, titre gras, précision grise), sur le fond."""
+    """Style cadre : texte sous la capture (numéro accent, titre gras, précision grise), sur le fond ; titre et
+    précision sur deux lignes chacun au plus (couper)."""
     x0, largeur = CAPTURE[0], CAPTURE[2]
     img = QImage(W, H - CAPTURE[1] - CAPTURE[3], QImage.Format.Format_RGB32)
     img.fill(c.fond)
@@ -281,14 +305,19 @@ def image_legende(c, numero, titre, precision, chemin):
         p.drawText(QRectF(x, 14, 200, 100), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, numero)
         x += QFontMetrics(police(78, True)).horizontalAdvance(numero) + 28
     gauche = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-    p.setPen(c.texte)
-    p.setFont(police(44, True))
-    p.drawText(QRectF(x, 18, x0 + largeur - x, 56), gauche, titre)
-    if precision:
-        p.setPen(c.muet)
-        p.setFont(police(30))
-        p.drawText(QRectF(x, 76, x0 + largeur - x, 44), gauche, " ".join(precision.split("\n")))
-    p.end()
+    y, place = 18, x0 + largeur - x
+    for texte, px, gras, couleur, pas, avant in ((titre, 44, True, c.texte, 54, 0),
+                                                 (" ".join(precision.split("\n")), 30, False, c.muet, 40, 4)):
+        if not texte:
+            continue
+        taille, lignes = couper(texte, px, gras, place)
+        p.setPen(couleur)
+        p.setFont(police(taille, gras))
+        y += avant
+        for ligne in lignes:
+            p.drawText(QRectF(x, y, place, pas), gauche, ligne)
+            y += pas
+    p.end()                                  # au plus 18 + 2 × 54 + 4 + 2 × 40 = 210 px, sur 234
     img.save(chemin)
 
 
@@ -408,16 +437,29 @@ def segments_de(tl, debut, fin):
                     segments.append((t, e["t"], f))
                 t, f = e["t"], nf
     segments.append((t, fin, f))
-    return segments
+    return [(a, b, k, 0.0) for a, b, k in segments]
+
+
+def geler(segments, t, duree):
+    """Image figée de `duree` s au temps brut `t` (fin d'une étape dont la voix est plus longue) : le segment qui
+    contient `t` est coupé là, et sa première moitié se prolonge de `duree` (4e valeur des segments)."""
+    sortie = []
+    for a, b, k, gel in segments:
+        if a < t < b:
+            sortie += [(a, t, k, duree), (t, b, k, gel)]
+        else:
+            sortie.append((a, b, k, gel + duree if b == t else gel))
+    return sortie
 
 
 def temps_local(segments, tb):
-    """Temps du film brut → temps dans le plan (accélérations comprises)."""
+    """Temps du film brut → temps dans le plan (accélérations et images figées comprises ; à la fin d'un segment
+    figé, le temps compte le gel : ce qui commence là commence après lui)."""
     out = 0.0
-    for a, b, k in segments:
+    for a, b, k, gel in segments:
         if tb <= a:
             break
-        out += (min(tb, b) - a) / k
+        out += (min(tb, b) - a) / k + (gel if tb >= b else 0)
     return out
 
 
@@ -542,11 +584,22 @@ class Graphe:
         self.courant = nom
 
 
-def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte):
+def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, voix_de=None):
     """Plan d'une séquence filmée, du temps brut a à b. `evenements` : marques de la timeline dans [a, b].
-    `contexte` : étape et zoom en cours, d'un plan au suivant. Renvoie (chemin, durée, textes [(début, fin, texte)]
-    pour le .srt, débuts des étapes [(t, numéro, titre)] pour les chapitres)."""
+    `contexte` : étape et zoom en cours, d'un plan au suivant. `voix_de` : texte de voix off → (wav, durée).
+    Renvoie (chemin, durée, textes [(début, fin, texte)] pour le .srt, débuts des étapes [(t, numéro, titre)] pour
+    les chapitres, voix [(t, texte)] à placer)."""
+    voix_de = voix_de or {}
     segments = segments_de(evenements, a, b)
+    # Voix plus longue que son étape : image figée à la fin de l'étape, avant la suivante (jamais coupée).
+    vraies = [e for e in evenements if e["cle"] in ("etape", "sans_texte") and "titre" in e]
+    for i, e in enumerate(vraies):
+        if e.get("voix") in voix_de:
+            fin_e = vraies[i + 1]["t"] if i + 1 < len(vraies) else b
+            gel = voix.prolongement(temps_local(segments, fin_e) - temps_local(segments, e["t"]),
+                                    voix_de[e["voix"]][1])
+            if gel:
+                segments = geler(segments, fin_e, gel)
 
     def m(tb):
         return temps_local(segments, min(max(tb, a), b))
@@ -556,8 +609,10 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte):
     g.entree("-ss", f"{a:.3f}", "-i", film)
     n = len(segments)
     g.fc.append(f"[0:v]split={n}" + "".join(f"[s{i}]" for i in range(n)))
-    for i, (sa, sb, k) in enumerate(segments):
-        g.fc.append(f"[s{i}]trim=start={sa - a:.3f}:end={sb - a:.3f},setpts=(PTS-STARTPTS)/{k},fps={FPS}[t{i}]")
+    for i, (sa, sb, k, gel) in enumerate(segments):
+        fige = f",tpad=stop_mode=clone:stop_duration={gel:.3f}" if gel else ""
+        g.fc.append(f"[s{i}]trim=start={sa - a:.3f}:end={sb - a:.3f},setpts=(PTS-STARTPTS)/{k},fps={FPS}{fige}"
+                    f"[t{i}]")
     g.fc.append("".join(f"[t{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,format=rgba,settb=1/{FPS}[film]")
     g.courant = "film"
     limites = [e["t"] for e in evenements if e["cle"] in ("etape", "sans_texte")] + [b]
@@ -616,14 +671,15 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte):
             chemin = os.path.join(dossier, f"{nom}-legende-{i}.png")
             image_legende(c, e.get("numero", ""), e.get("titre", ""), texte, chemin)
             g.calque(chemin, 0, y0 + hc, debut, fin - 0.02, entree=0.2, sortie=0.2)
-            textes.append((debut, fin, " — ".join(x for x in (e.get("titre", ""), texte) if x)))
+            textes.append((debut, fin, (not e.get("suite") and e.get("voix"))
+                           or " — ".join(x for x in (e.get("titre", ""), texte) if x)))
         elif style != "cadre" and texte:
             chemin = os.path.join(dossier, f"{nom}-bandeau-{i}.png")
             lg, ht = image_bandeau(c, texte, chemin)
             y = HAUT_BANDEAU if e.get("position") == "haut" else H - MARGE_BAS - ht
             g.calque(chemin, (W - lg) / 2, y, debut, fin - 0.05)
             places.append((debut, fin, e.get("position", "bas"), ht))
-            textes.append((debut, fin, texte))
+            textes.append((debut, fin, (not e.get("suite") and e.get("voix")) or texte))
 
     # Badges des raccourcis : en bas de la capture, au-dessus du bandeau en style plein.
     touches = [(m(e["t"]), e["touches"], e.get("nom", "")) for e in evenements if e["cle"] == "touche"]
@@ -639,7 +695,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte):
                  sortie=0.3 if sortie else 0)
 
     # Passages accélérés.
-    for i, (sa, sb, k) in enumerate(s for s in segments if s[2] != 1):
+    for i, (sa, sb, k, _gel) in enumerate(s for s in segments if s[2] != 1):
         chemin = os.path.join(dossier, f"{nom}-vitesse-{i}.png")
         image_vitesse(c, k, chemin)
         x, y = (x0 + lc - 150 - 20, y0 + 20) if style == "cadre" else (W - 150 - 40, H - MARGE_BAS - 84)
@@ -648,19 +704,73 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte):
              f":color={c.ffmpeg()},format=yuv420p", "v")
     sortie = os.path.join(dossier, f"{nom}.mp4")
     encoder(g.ins, g.fc, sortie, duree)
-    return sortie, duree, textes, debuts
+    return sortie, duree, textes, debuts, [(m(e["t"]) + voix.DEBUT_S, e["voix"]) for e in vraies
+                                           if e.get("voix") in voix_de]
+
+
+def charger_polices():
+    for f in ("Rubik-Regular.ttf", "Rubik-Bold.ttf"):
+        QFontDatabase.addApplicationFont(os.path.join(RESSOURCES, "fonts", f))
+
+
+def voix_du_film(tl, titre):
+    """Synthèse des voix off de la timeline : ({texte: (wav, durée)}, ligne de crédit), ({}, None) sans voix.
+    Quitte avec un message clair si Piper ou la voix manquent."""
+    textes = sorted({e["voix"] for e in tl if e.get("voix")})
+    if not textes:
+        return {}, None
+    modele = voix.modele(titre.get("voix"))
+    try:
+        voix.verifier(modele)
+        numero = voix.locuteur(titre.get("locuteur"))
+    except voix.VoixIndisponible as erreur:
+        sys.exit(str(erreur))
+    synthese = voix.Synthese(modele, numero)
+    print(f"Voix off : {len(textes)} textes ({os.path.basename(modele)}, locuteur {numero})")
+    return {t: synthese(t) for t in textes}, voix.credit(modele, numero)
+
+
+def audio(musique, places, total):
+    """Entrées et filtres de la piste son : musique (baissée sous la voix), voix off placées [(t, wav)], ou
+    silence."""
+    if not places:
+        if musique:
+            return ["-stream_loop", "-1", "-i", musique], ["-map", "1:a", "-af", (
+                f"aformat=sample_rates=48000:channel_layouts=stereo,volume=0.35,afade=t=in:d=1,"
+                f"afade=t=out:st={max(0, total - 2.5):.3f}:d=2.5")]
+        return ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"], ["-map", "1:a"]
+    ins, fc, n = [], [], 1
+    if musique:
+        ins += ["-stream_loop", "-1", "-i", musique]
+        fc.append(f"[1:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.35,afade=t=in:d=1,"
+                  f"afade=t=out:st={max(0, total - 2.5):.3f}:d=2.5[mus]")
+        n += 1
+    for i, (t, wav) in enumerate(places):
+        ins += ["-i", wav]
+        fc.append(f"[{n + i}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={round(t * 1000)}:all=1"
+                  f"[v{i}]")
+    fc.append("".join(f"[v{i}]" for i in range(len(places)))
+              + f"amix=inputs={len(places)}:normalize=0:duration=longest,apad[voix]")
+    if musique:
+        fc += ["[voix]asplit[voix1][voix2]",
+               "[mus][voix1]sidechaincompress=threshold=0.02:ratio=10:attack=20:release=600[sous]",
+               "[sous][voix2]amix=inputs=2:normalize=0:duration=first[a]"]
+    else:
+        fc.append("[voix]anull[a]")
+    return ins, ["-filter_complex", ";".join(fc), "-map", "[a]"]
 
 
 # ---------------------------------------------------------------- montage complet
 def monter(film_dir, sortie, musique=None, theme=None):
     qapp = QGuiApplication.instance() or QGuiApplication([])          # noqa: F841 (garde l'application en vie)
-    for f in ("Rubik-Regular.ttf", "Rubik-Bold.ttf"):
-        QFontDatabase.addApplicationFont(os.path.join(RESSOURCES, "fonts", f))
+    charger_polices()
     dossier = os.path.join(film_dir, "montage")
     os.makedirs(dossier, exist_ok=True)
     with open(os.path.join(film_dir, "timeline.json"), encoding="utf-8") as f:
         tl = json.load(f)
     titre, plans = plans_de(tl)
+    voix_de, credit = voix_du_film(tl, titre)
+    places = []                                                       # voix off [(t, wav)] dans la vidéo
     style, langue = titre.get("style", "plein"), titre.get("langue", "fr")
     c = Couleurs(style, theme or titre.get("theme"))
     film = os.path.join(film_dir, "brut.mkv")
@@ -669,15 +779,21 @@ def monter(film_dir, sortie, musique=None, theme=None):
         nom = f"plan-{i:02}"
         if plan[0] == "carte":
             carte = plan[1]
+            dit = carte.get("voix")
+            if dit in voix_de:                                        # carte allongée pour que la voix y tienne
+                carte = dict(carte, duree=float(carte["duree"]) + voix.prolongement(float(carte["duree"]),
+                                                                                    voix_de[dit][1]))
+                places.append((debut + voix.DEBUT_S, voix_de[dit][0]))
             chemin, duree = plan_carte(c, carte, dossier, nom)
             libelle = " ".join(x for x in (carte.get("numero", ""), carte.get("titre", "").replace("*", "")) if x)
             if carte["genre"] in ("ouverture", "chapitre"):
                 reperes_cartes.append((debut, libelle or titre["texte"]))
-            if libelle:
-                srt.append((debut, debut + duree - 0.1, libelle))
+            if dit or libelle:
+                srt.append((debut, debut + duree - 0.1, dit or libelle))
         else:
-            chemin, duree, textes, debuts = plan_film(c, film, plan[3], plan[1], plan[2], style, langue, dossier,
-                                                     nom, contexte)
+            chemin, duree, textes, debuts, dits = plan_film(c, film, plan[3], plan[1], plan[2], style, langue,
+                                                            dossier, nom, contexte, voix_de)
+            places += [(debut + t, voix_de[texte][0]) for t, texte in dits]
             srt += [(debut + a, debut + b, t) for a, b, t in textes]
             reperes_etapes += [(debut + t, f"{n}. {ti}" if n else ti) for t, n, ti in debuts]
         clips.append(chemin)
@@ -697,19 +813,16 @@ def monter(film_dir, sortie, musique=None, theme=None):
         f.write(f"\n{mots['chapitres']}\n")
         f.writelines(f"{minute(t)} {texte}\n" for t, texte in chapitres(reperes))
         f.write(f"\nLaser Studio Pro — {mots['libre'].lower()} : https://{DEPOT_URL}\n")
+        if credit:
+            f.write(f"{credit}\n")
 
     liste = os.path.join(dossier, "plans.txt")
     with open(liste, "w", encoding="utf-8") as f:
         f.writelines(f"file '{chemin}'\n" for chemin in clips)
-    if musique:
-        audio = ["-stream_loop", "-1", "-i", musique]
-        filtre = ["-af", (f"aformat=sample_rates=48000:channel_layouts=stereo,volume=0.35,afade=t=in:d=1,"
-                          f"afade=t=out:st={max(0, total - 2.5):.3f}:d=2.5")]
-    else:
-        audio, filtre = ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"], []
-    print(f"durée {total:.1f} s, {len(plans)} plans")
+    ins_audio, filtre = audio(musique, places, total)
+    print(f"durée {total:.1f} s, {len(plans)} plans, {len(places)} voix")
     subprocess.run(["nice", "-n", "19", "ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", liste,
-                    *audio, "-map", "0:v", "-map", "1:a", *filtre, "-t", f"{total:.3f}", "-c:v", "copy",
+                    *ins_audio, "-map", "0:v", *filtre, "-t", f"{total:.3f}", "-c:v", "copy",
                     "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", sortie], check=True)
 
 
