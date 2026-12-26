@@ -57,7 +57,17 @@ __all__ = [
 
 
 def __getattr__(name):
-    """Lent module (LENT_MODULES), imported on first request."""
+    """Lent module (LENT_MODULES), imported on first request.
+
+    Args:
+        name: attribute requested on this module.
+
+    Returns:
+        The lent module.
+
+    Raises:
+        AttributeError: `name` is not a lent module.
+    """
     if name in LENT_MODULES:
         return importlib.import_module(LENT_MODULES[name])
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -165,12 +175,22 @@ class ToolContext:
     def import_objects(self, objects, keep_position=False):
         """Place the parts in the editor in one undo step and return the created items (empty list if the user gives
         up). `keep_position`: they already have their place, do not move them.
+
+        Args:
+            objects: editor objects to place.
+            keep_position: keep their coordinates.
+
+        Returns:
+            The created canvas items.
         """
         return self.editor.import_objects(objects, keep_position=keep_position)
 
     def image_frame(self):
         """(x, y, width, height) in mm of the canvas image (selected, or the only one); None if there is none or if it
         is unreadable (logged).
+
+        Returns:
+            (x, y, width, height) in mm, or None.
         """
         try:
             return self._image_frame()
@@ -181,6 +201,12 @@ class ToolContext:
     def image_picture(self, max_px=1024):
         """Copy (QImage, at most `max_px` px on a side) of the image of image_frame(), or None (no image, or
         unreadable: logged).
+
+        Args:
+            max_px: longest side of the copy, in pixels.
+
+        Returns:
+            The `QImage`, or None.
         """
         try:
             return self.editor.images.picture(max_px)
@@ -191,20 +217,38 @@ class ToolContext:
     def image_object(self, path):
         """Image object (RasterObject) of the file `path`, not yet placed: pass it to import_objects. None if the file
         is unreadable (the error is displayed).
+
+        Args:
+            path: image file.
+
+        Returns:
+            The `RasterObject`, or None.
         """
         return self.editor.importer.image_file_object(path)
 
     def sheet_default(self):
-        """(width, height) in mm of the proposed sheet: the last one entered, otherwise the bed."""
+        """(width, height) in mm of the proposed sheet: the last one entered, otherwise the bed.
+
+        Returns:
+            (width, height) in mm.
+        """
         return self.layout.sheet_default()
 
     def remember_sheet(self, width, height):
-        """Keep the sheet size (mm) for the next windows, nesting included."""
+        """Keep the sheet size (mm) for the next windows, nesting included.
+
+        Args:
+            width: sheet width in mm.
+            height: sheet height in mm.
+        """
         self.layout.remember_sheet(width, height)
 
     def job_offset(self):
         """(X, Y) of "Position du job" (job position) in mm, or None when the application does not allow reading and
         changing it.
+
+        Returns:
+            (x, y) in mm, or None.
         """
         if self._job_offset is None or self._set_job_offset is None:
             return None
@@ -212,22 +256,42 @@ class ToolContext:
         return float(x), float(y)
 
     def set_job_offset(self, x, y):
-        """Change "Position du job" (job position) (mm). Only call it if job_offset() does not return None."""
+        """Change "Position du job" (job position) (mm). Only call it if job_offset() does not return None.
+
+        Args:
+            x: X offset in mm.
+            y: Y offset in mm.
+        """
         self._set_job_offset(x, y)
 
     def select(self, items):
-        """Select these canvas items, and only them."""
+        """Select these canvas items, and only them.
+
+        Args:
+            items: canvas items.
+        """
         self.editor.canvas.scene_obj.clearSelection()
         for item in items:
             item.setSelected(True)
 
     def nest(self, items):
-        """Select the items and open the nesting window."""
+        """Select the items and open the nesting window.
+
+        Args:
+            items: canvas items to nest.
+        """
         self.select(items)
         self.layout.open_nesting()
 
     def layer_for_role(self, role):
-        """Identifier of the layer of role `role` ("cut", "engrave", "mark"), otherwise of the default SVG layer."""
+        """Identifier of the layer of role `role` ("cut", "engrave", "mark"), otherwise of the default SVG layer.
+
+        Args:
+            role: "cut", "engrave" or "mark".
+
+        Returns:
+            The layer identifier.
+        """
         return self.editor.layers.layer_for_role(role).id
 
 
@@ -235,13 +299,27 @@ class ToolContext:
 
 
 def font_choice(dialog):
-    """Choice of a window with text: settings, font and layers (keychain, coaster, garland)."""
+    """Choice of a window with text: settings, font and layers (keychain, coaster, garland).
+
+    Args:
+        dialog: tool window offering `params`, `font_options`, `cut_layer_id`, `engrave_layer_id` and `settings`.
+
+    Returns:
+        Namespace with `params`, `font`, `cut_layer`, `engrave_layer` and `settings`.
+    """
     return SimpleNamespace(params=dialog.params(), font=dialog.font_options(), cut_layer=dialog.cut_layer_id(),
                            engrave_layer=dialog.engrave_layer_id(), settings=dialog.settings())
 
 
 def sheet_choice(dialog):
-    """Like font_choice, plus the job position and the sheet (keychain, coaster)."""
+    """Like font_choice, plus the job position and the sheet (keychain, coaster).
+
+    Args:
+        dialog: as for `font_choice`, plus `job_offset`, `sheet_entries` and `sheet_gap`.
+
+    Returns:
+        The namespace of `font_choice` with `job_offset`, `sheet_entries` and `gap`.
+    """
     choice = font_choice(dialog)
     choice.job_offset, choice.sheet_entries, choice.gap = (dialog.job_offset(), dialog.sheet_entries(),
                                                            dialog.sheet_gap())
@@ -251,6 +329,14 @@ def sheet_choice(dialog):
 def place_at_job_offset(ctx, choice, place):
     """Call `place()` (true if the placing happened) with "Position du job" (job position) set to `choice.job_offset`:
     the raster image and the cut take it into account. Cancelled or refused, the position gets its value back.
+
+    Args:
+        ctx: the `ToolContext`.
+        choice: choice of the window; its `job_offset` is optional.
+        place: function without arguments that places the objects.
+
+    Returns:
+        What `place()` returned.
     """
     previous = ctx.job_offset()
     wanted = getattr(choice, "job_offset", None)
@@ -268,6 +354,12 @@ def raster_algo(choice):
     """Dithering algorithm chosen in the tool; "Par défaut" (default) (""): the last one chosen by the user, as for an
     imported image. Read from `choice.raster_algo`, otherwise `choice.params.raster_algo` or
     `choice.settings["raster_algo"]`.
+
+    Args:
+        choice: choice of the tool window.
+
+    Returns:
+        The algorithm name.
     """
     # Import ici : comme les autres aides de ce module, rien n'est chargé avant le premier outil.
     from laser_studio.controllers.image_object_actions import remembered_algorithm
@@ -286,6 +378,19 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
     part as well as each part of a sheet or a batch. None if the image is unreadable (the error is displayed).
     `algo`: dithering specific to each RasterObject (see raster_algo). `brightness` / `contrast` (−100…+100): tones
     applied to the source before cutting per part.
+
+    Args:
+        ctx: the `ToolContext`.
+        path: image file.
+        crop_px: area of the image used, in pixels.
+        box: (x, y, width, height) in mm where that area is placed.
+        layer_id: layer of the images.
+        algo: dithering algorithm, "" for the default one.
+        brightness: −100…+100.
+        contrast: −100…+100.
+
+    Returns:
+        The function `raster_for`, or None if the image is unreadable.
     """
     # Importés ici : numpy, PIL et les modèles ne sont chargés qu'au premier outil qui grave une image.
     import math
@@ -345,6 +450,12 @@ def subject_mask(rgb):
     """AI background removal of an RGB image (numpy array h × w × 3): (0/1 mask of the subject or None, reason if the
     AI is missing, "" otherwise). U2-Net model of Stencil Studio, onnxruntime optional; mask None: subject not
     found.
+
+    Args:
+        rgb: RGB image as an h × w × 3 array.
+
+    Returns:
+        (mask or None, reason why the AI is missing or "").
     """
     try:
         from stencil_studio import subject_ai       # charge onnxruntime à la première demande
@@ -356,7 +467,11 @@ def subject_mask(rgb):
 
 
 def image_file_filter():
-    """Filter of the file chooser window: the images the import of the editor can open."""
+    """Filter of the file chooser window: the images the import of the editor can open.
+
+    Returns:
+        The translated file filter.
+    """
     # Import ici : le contrôleur d'import charge numpy ; rien n'est chargé avant le premier outil
     from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
     return tr("image.files_filter").format(patterns=" ".join(f"*{ext}" for ext in IMAGE_EXTENSIONS))
@@ -367,6 +482,15 @@ def image_file_preview(path, bed_w, bed_h, max_px=1024):
     size ToolContext.image_object (the image import of the editor) will give it on a bed of `bed_w` × `bed_h` mm.
     Made for a separate thread (a large photo reads in a few tenths of a second): QImage only, no widget. Raise an
     exception if the file is unreadable.
+
+    Args:
+        path: image file.
+        bed_w: bed width in mm.
+        bed_h: bed height in mm.
+        max_px: longest side of the preview, in pixels.
+
+    Returns:
+        (grayscale `QImage`, (width, height) in mm).
     """
     # Importés ici : PIL et QtGui ne sont chargés qu'au premier outil qui montre une image
     from PyQt6.QtGui import QImage
@@ -383,19 +507,50 @@ def image_file_preview(path, bed_w, bed_h, max_px=1024):
 def path_object(points, closed, tag, layer_id, shift_x=0.0, shift_y=0.0):
     """A path (points in mm, Y upwards) -> editor object, shifted by (shift_x, shift_y); None if it is reduced to a
     point. `tag`: origin of the object ("puzzle:edge"…).
+
+    Args:
+        points: (x, y) points in mm.
+        closed: close the path.
+        tag: origin of the object.
+        layer_id: layer of the object.
+        shift_x: X shift in mm.
+        shift_y: Y shift in mm.
+
+    Returns:
+        The editor object, or None.
     """
     from laser_studio.vector.importers import _path_object   # Qt : chargé à la première pièce
     return _path_object(points, closed, tag, layer_id, shift_x, shift_y)
 
 
 def merge_path_objects(objects, tag):
-    """A single object gathering the paths of `objects` (same layer), or None."""
+    """A single object gathering the paths of `objects` (same layer), or None.
+
+    Args:
+        objects: path objects of one layer.
+        tag: origin of the merged object.
+
+    Returns:
+        The merged object, or None.
+    """
     from laser_studio.vector.svg_extract import _merge_path_objects   # Qt : chargé à la première pièce
     return _merge_path_objects(objects, source_tag=tag)
 
 
 def text_object(text, layer_id, font_family="Arial", size_mm=5.0, bold=False, italic=False):
-    """An editable text of the editor, placed at the origin (position it afterwards, for instance with center_group)."""
+    """An editable text of the editor, placed at the origin (position it afterwards, for instance with center_group).
+
+    Args:
+        text: content.
+        layer_id: layer of the object.
+        font_family: font family name.
+        size_mm: text size in mm.
+        bold: bold face.
+        italic: italic face.
+
+    Returns:
+        The `TextObject`.
+    """
     from laser_studio.models.vector_objects import TextObject   # Qt : chargé à la première pièce
     return TextObject(text=text, font_family=font_family, size_mm=size_mm, bold=bold, italic=italic,
                       layer_id=layer_id, x_mm=0.0, y_mm=0.0)
@@ -404,6 +559,15 @@ def text_object(text, layer_id, font_family="Arial", size_mm=5.0, bold=False, it
 def center_group(objects, cx, cy, width_mm=0.0):
     """Optionally scale the objects to width `width_mm` (proportions kept), then centre their frame on (cx, cy), in
     mm. The objects are modified in place and returned.
+
+    Args:
+        objects: editor objects.
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        width_mm: width to reach in mm, 0 to keep the size.
+
+    Returns:
+        The same objects.
     """
     from laser_studio.vector.importers import center_group as center   # Qt : chargé à la première pièce
     return center(objects, cx, cy, width_mm)
@@ -412,6 +576,14 @@ def center_group(objects, cx, cy, width_mm=0.0):
 def svg_file_objects(path, layer_id, bed_h_mm):
     """The SVG file `path` read like the "Importer" (import) button, its visible part merged into one path on
     `layer_id`: [object], or [] if it is empty.
+
+    Args:
+        path: SVG file.
+        layer_id: layer of the object.
+        bed_h_mm: bed height in mm.
+
+    Returns:
+        A list with the merged object, or empty.
     """
     from laser_studio.vector.importers import svg_file_objects as read   # Qt : chargé à la première pièce
     return read(path, layer_id, bed_h_mm)
@@ -421,6 +593,13 @@ def stencil_export_objects(ctx, path):
     """The SVG or DXF exported by Stencil Studio as editor objects, sorted into the layers like an export of the web
     page (CUT, FRAME, ENGRAVE; LAYER_n: layer created if needed), not yet placed: (objects, summary message). Pass
     them to `ctx.import_objects`. Raise an error if the file is unreadable or empty.
+
+    Args:
+        ctx: the `ToolContext`.
+        path: SVG or DXF file of Stencil Studio.
+
+    Returns:
+        (objects, summary message).
     """
     from laser_studio.controllers.stencil_import import import_summary   # Qt : chargé à la première pose
     objects, stats = ctx.editor.importer.stencil_objects(path)
@@ -428,7 +607,11 @@ def stencil_export_objects(ctx, path):
 
 
 def user_data_dir():
-    """User data folder, for the files of a tool (presets…)."""
+    """User data folder, for the files of a tool (presets…).
+
+    Returns:
+        The folder path.
+    """
     from laser_studio.core.paths import get_autosave_dir
     return get_autosave_dir()
 
@@ -436,6 +619,17 @@ def user_data_dir():
 def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0, closed=True):
     """Several closed contours (mm, Y upwards) -> ONE editor object (even-odd fill: a contour inside another is a
     hole), or None. `closed=False`: open paths, left as they are.
+
+    Args:
+        polygons: list of contours, each a list of (x, y) points in mm.
+        tag: origin of the object.
+        layer_id: layer of the object.
+        shift_x: X shift in mm.
+        shift_y: Y shift in mm.
+        closed: close the contours.
+
+    Returns:
+        The editor object, or None.
     """
     from laser_studio.vector.importers import _compound_path_object   # Qt : chargé à la première pièce
     return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y, closed)
@@ -444,6 +638,12 @@ def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0, clos
 def group_piece_image(objects, start, raster, only_plate=False):
     """Group the objects of a part (objects[start:], modified in place) with its raster image: the part, its engraving
     and its image move together. `only_plate`: only the first plate takes the image.
+
+    Args:
+        objects: objects of the parts, modified in place.
+        start: index of the first object of the part.
+        raster: image object of the part.
+        only_plate: only the first plate takes the image.
     """
     from laser_studio.vector.importers import group_piece_image as group   # Qt : chargé à la première pièce
     group(objects, start, raster, only_plate)
@@ -453,13 +653,27 @@ def bridge_islands(path, width):
     """Connect to the rest of the part (QPainterPath) each detached piece (dot of an i, accent, hyphen…) with the
     shortest stroke, of width `width` in the unit of the path: nothing falls off when cutting. To call on the whole
     part, before the ears, holes and notches.
+
+    Args:
+        path: `QPainterPath` of the part.
+        width: width of the bridges, in the unit of the path.
+
+    Returns:
+        The connected path.
     """
     from laser_studio.vector.path_ops import bridge_islands as bridge   # Qt : chargé au premier usage
     return bridge(path, width)
 
 
 def polygon_path(points):
-    """Closed QPainterPath of the polygon, always counterclockwise ("winding" fill)."""
+    """Closed QPainterPath of the polygon, always counterclockwise ("winding" fill).
+
+    Args:
+        points: vertices of the polygon.
+
+    Returns:
+        The `QPainterPath`.
+    """
     from laser_studio.vector.path_ops import polygon_path as path   # Qt : chargé au premier usage
     return path(points)
 
@@ -467,30 +681,72 @@ def polygon_path(points):
 def text_path(text, family, cap_height_mm, bold=False, italic=False, letter_spacing=100.0, line_spacing=1.15):
     """Outline of the text in mm (QPainterPath, Y upwards, lines centred on x = 0, baseline of the first one at y = 0)
     whose "H" measures `cap_height_mm`: the common rule of "Hauteur du texte" (text height). Cached.
+
+    Args:
+        text: content, one line per newline.
+        family: font family name.
+        cap_height_mm: height of the "H" in mm.
+        bold: bold face.
+        italic: italic face.
+        letter_spacing: in percent of the normal spacing.
+        line_spacing: line pitch as a factor.
+
+    Returns:
+        The `QPainterPath`.
     """
     from laser_studio.vector.text_outline import text_path as path   # Qt : chargé au premier usage
     return path(text, family, cap_height_mm, bold, italic, letter_spacing, line_spacing)
 
 
 def cap_height_ratio(family, bold=False, italic=False):
-    """Height of the "H" of the font relative to its size (about 0.7): used to convert an old height."""
+    """Height of the "H" of the font relative to its size (about 0.7): used to convert an old height.
+
+    Args:
+        family: font family name.
+        bold: bold face.
+        italic: italic face.
+
+    Returns:
+        The ratio.
+    """
     from laser_studio.vector.text_outline import cap_height_ratio as ratio   # Qt : chargé au premier usage
     return ratio(family, bold, italic)
 
 
 def parse_names(text):
-    """One line = one copy (one first name): empty lines ignored, leading and trailing spaces removed."""
+    """One line = one copy (one first name): empty lines ignored, leading and trailing spaces removed.
+
+    Args:
+        text: one name per line.
+
+    Returns:
+        The list of names.
+    """
     from laser_studio.vector.serial_duplicate import parse_names as parse   # chargé au premier usage
     return parse(text)
 
 
 def missing_glyphs(text, family, bold=False, italic=False):
-    """Characters of the text that the font cannot draw (emoji…): they will be missing from the engraving."""
+    """Characters of the text that the font cannot draw (emoji…): they will be missing from the engraving.
+
+    Args:
+        text: content to check.
+        family: font family name.
+        bold: bold face.
+        italic: italic face.
+
+    Returns:
+        The missing characters.
+    """
     from laser_studio.vector.text_outline import missing_glyphs as missing   # Qt : chargé au premier usage
     return missing(text, family, bold, italic)
 
 
 def ui_preferences():
-    """Interface preferences (get_int, set…), for a tool setting kept from one session to the next."""
+    """Interface preferences (get_int, set…), for a tool setting kept from one session to the next.
+
+    Returns:
+        The preferences object.
+    """
     from laser_studio.core.preferences import ui_preferences as preferences   # Qt : chargé au premier usage
     return preferences()

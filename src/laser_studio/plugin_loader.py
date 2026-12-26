@@ -21,7 +21,15 @@ TOOLS_PACKAGE = "laser_studio_plugins.tools"
 
 
 def discover(package_name, plugin_type):
-    """The `plugin_type` plugins found in the subfolders of the `package_name` package, sorted by `order`."""
+    """The `plugin_type` plugins found in the subfolders of the `package_name` package, sorted by `order`.
+
+    Args:
+        package_name: dotted name of the package to search.
+        plugin_type: class of the plugins wanted.
+
+    Returns:
+        A tuple of plugins.
+    """
     package = importlib.import_module(package_name)
     found = {}
     for module in pkgutil.iter_modules(package.__path__):
@@ -49,10 +57,21 @@ def discover(package_name, plugin_type):
 
 @cache
 def tool_plugins():
-    """The vector editor tools, in display order (searched once only)."""
+    """The vector editor tools, in display order (searched once only).
+
+    Returns:
+        A tuple of `ToolPlugin`.
+    """
     return discover(TOOLS_PACKAGE, ToolPlugin)
 
 
 def tool_plugin(key):
-    """The tool `key`, or None."""
+    """The tool `key`, or None.
+
+    Args:
+        key: key of the tool.
+
+    Returns:
+        The `ToolPlugin`, or None.
+    """
     return next((tool for tool in tool_plugins() if tool.key == key), None)
