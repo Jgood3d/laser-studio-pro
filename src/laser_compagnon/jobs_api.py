@@ -19,7 +19,11 @@ CHECK_ERRORS = ("Refusée si la machine n'est pas prête : machine_not_connected
 
 
 def manager():
-    """Job manager of the application."""
+    """Job manager of the application.
+
+    Returns:
+        The `JobManager` of the running application.
+    """
     return current_app.extensions["compagnon_jobs"]
 
 
@@ -108,7 +112,18 @@ class StopAllOut(Schema):
 @jobs.output(JobOut, status_code=201)
 @jobs.doc(summary="Lance la gravure d'un fichier enregistré", description=CHECK_ERRORS)
 def start_job(machine_id, json_data):
-    """Engrave a saved file."""
+    """Engrave a saved file.
+
+    Args:
+        machine_id: identifier of the machine.
+        json_data: validated request body with "file_id".
+
+    Returns:
+        The progress of the engraving.
+
+    Raises:
+        HTTPError: unknown file or machine not available.
+    """
     return _run(manager().start, machine_id, json_data["file_id"]).summary()
 
 
@@ -119,7 +134,18 @@ def start_job(machine_id, json_data):
 @jobs.doc(summary="Envoie un G-Code et le grave en un appel",
           description="Le fichier est enregistré (comme POST /files) puis gravé. " + CHECK_ERRORS)
 def upload_and_start(machine_id, form_and_files_data):
-    """Save a G-Code file and engrave it."""
+    """Save a G-Code file and engrave it.
+
+    Args:
+        machine_id: identifier of the machine.
+        form_and_files_data: validated form, see `files_api.store_upload()`.
+
+    Returns:
+        The progress of the engraving.
+
+    Raises:
+        HTTPError: unknown machine, refused file or engraving refused.
+    """
     _run(manager().registry.get, machine_id)                # machine inconnue : rien n'est enregistré
     record = store_upload(form_and_files_data)
     return _run(manager().start, machine_id, record["id"]).summary()
@@ -130,7 +156,17 @@ def upload_and_start(machine_id, form_and_files_data):
 @jobs.output(JobOut)
 @jobs.doc(summary="Gravure en cours : avancement", responses={404: "Aucune gravure en cours (no_current_job)"})
 def current_job(machine_id):
-    """Return the progress of the running engraving."""
+    """Return the progress of the running engraving.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The progress of the engraving.
+
+    Raises:
+        HTTPError: unknown machine or no engraving running.
+    """
     return _run(manager().current, machine_id).summary()
 
 
@@ -140,7 +176,17 @@ def current_job(machine_id):
 @jobs.doc(summary="Pause (feed hold)", description="Possible pour tout client, quelle que soit la personne qui a "
                                                    "lancé la gravure.")
 def pause_job(machine_id):
-    """Pause the engraving."""
+    """Pause the engraving.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The progress of the engraving.
+
+    Raises:
+        HTTPError: no engraving running.
+    """
     return _run(manager().pause, machine_id).summary()
 
 
@@ -149,7 +195,17 @@ def pause_job(machine_id):
 @jobs.output(JobOut)
 @jobs.doc(summary="Reprise après une pause")
 def resume_job(machine_id):
-    """Resume after a pause."""
+    """Resume after a pause.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The progress of the engraving.
+
+    Raises:
+        HTTPError: no engraving running.
+    """
     return _run(manager().resume, machine_id).summary()
 
 
@@ -159,7 +215,17 @@ def resume_job(machine_id):
 @jobs.doc(summary="Annule proprement la gravure",
           description="Pause, attente de l'arrêt complet, puis reset : laser coupé, position conservée.")
 def cancel_job(machine_id):
-    """Cancel the engraving."""
+    """Cancel the engraving.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The progress of the engraving.
+
+    Raises:
+        HTTPError: no engraving running.
+    """
     return _run(manager().cancel, machine_id).summary()
 
 
@@ -172,7 +238,18 @@ def cancel_job(machine_id):
                       "si ses réglages lus disent qu'elle n'a pas de prise d'origine ($22) (homing_required). "
                       + CHECK_ERRORS)
 def resume_from(machine_id, job_id):
-    """Resume an interrupted engraving."""
+    """Resume an interrupted engraving.
+
+    Args:
+        machine_id: identifier of the machine.
+        job_id: identifier of the interrupted engraving.
+
+    Returns:
+        The progress of the new engraving.
+
+    Raises:
+        HTTPError: the engraving cannot be resumed.
+    """
     return _run(manager().resume_from, machine_id, job_id).summary()
 
 
@@ -182,7 +259,17 @@ def resume_from(machine_id, job_id):
 @jobs.doc(summary="Arrêt d'urgence d'une machine",
           description="Reset immédiat : laser coupé tout de suite, position probablement perdue. Jamais refusé.")
 def emergency_stop(machine_id):
-    """Emergency stop of a machine."""
+    """Emergency stop of a machine.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The "machine_id" and "sent", False if the machine is disconnected.
+
+    Raises:
+        HTTPError: unknown machine.
+    """
     return {"machine_id": machine_id, "sent": _run(manager().emergency_stop, machine_id)}
 
 
@@ -191,7 +278,11 @@ def emergency_stop(machine_id):
 @jobs.output(StopAllOut)
 @jobs.doc(summary="Arrêt d'urgence de toutes les machines")
 def emergency_stop_all():
-    """Emergency stop of all machines."""
+    """Emergency stop of all machines.
+
+    Returns:
+        Under "machines", whether the reset was sent, by machine identifier.
+    """
     return {"machines": manager().emergency_stop_all()}
 
 
@@ -201,7 +292,11 @@ def emergency_stop_all():
 @jobs.doc(summary="Historique des gravures, les plus récentes d'abord",
           description="Paramètre facultatif « machine » : une seule machine.")
 def list_jobs():
-    """Return the history."""
+    """Return the history.
+
+    Returns:
+        Under "jobs", the history, filtered by the query parameter "machine".
+    """
     return {"jobs": manager().history.all(request.args.get("machine"))}
 
 
@@ -212,7 +307,11 @@ def list_jobs():
           description="Les gravures en cours sont gardées, les fichiers G-Code aussi. Les journaux des gravures "
                       "effacées sont supprimés ; une gravure interrompue effacée ne peut plus être reprise.")
 def clear_jobs():
-    """Clear the history."""
+    """Clear the history.
+
+    Returns:
+        Under "removed", the number of deleted engravings.
+    """
     return {"removed": manager().clear_history()}
 
 
@@ -220,7 +319,17 @@ def clear_jobs():
 @jobs.auth_required(auth)
 @jobs.doc(summary="Journal d'une gravure", responses={200: {"description": "text/plain"}})
 def job_log(job_id):
-    """Return the log of an engraving."""
+    """Return the log of an engraving.
+
+    Args:
+        job_id: identifier of the engraving.
+
+    Returns:
+        The log as text.
+
+    Raises:
+        HTTPError: unknown engraving or no log.
+    """
     path = _run(manager().log_path, job_id)
     try:
         return send_file(path, mimetype="text/plain")

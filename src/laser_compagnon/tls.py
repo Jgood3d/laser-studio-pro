@@ -20,13 +20,30 @@ class TlsError(RuntimeError):
 
 
 def default_paths(tls_dir):
-    """(certificate path, key path) in `tls_dir`."""
+    """(certificate path, key path) in `tls_dir`.
+
+    Args:
+        tls_dir: directory of the certificate.
+
+    Returns:
+        The pair (certificate path, key path).
+    """
     return os.path.join(tls_dir, CERT_FILE), os.path.join(tls_dir, KEY_FILE)
 
 
 def ensure_certificate(cert_path, key_path):
     """Create the certificate and its key if neither exists; returns True if they have just been created. One
     without the other is an error: recreating one would change the fingerprint known to the clients.
+
+    Args:
+        cert_path: path of the certificate.
+        key_path: path of the private key.
+
+    Returns:
+        True if both were just created.
+
+    Raises:
+        TlsError: only one of the two files exists.
     """
     has_cert, has_key = os.path.exists(cert_path), os.path.exists(key_path)
     if has_cert and has_key:
@@ -50,7 +67,14 @@ def _write(path, data, mode):
 
 
 def generate_certificate(hostname):
-    """(PEM certificate, PEM key) self signed for `hostname` (and hostname.local, mDNS name)."""
+    """(PEM certificate, PEM key) self signed for `hostname` (and hostname.local, mDNS name).
+
+    Args:
+        hostname: host name of the machine.
+
+    Returns:
+        The pair (certificate, key) as PEM bytes.
+    """
     from cryptography import x509                        # import local : seul ce cas en a besoin
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -75,7 +99,17 @@ def generate_certificate(hostname):
 
 
 def fingerprint(cert_path):
-    """SHA-256 fingerprint of the certificate, "AB:CD:…" (the one browsers show)."""
+    """SHA-256 fingerprint of the certificate, "AB:CD:…" (the one browsers show).
+
+    Args:
+        cert_path: path of the PEM certificate.
+
+    Returns:
+        The SHA-256 fingerprint "AB:CD:…".
+
+    Raises:
+        TlsError: unreadable certificate.
+    """
     try:
         with open(cert_path, encoding="ascii") as f:
             der = ssl.PEM_cert_to_DER_cert(f.read())
@@ -86,7 +120,18 @@ def fingerprint(cert_path):
 
 
 def server_context(cert_path, key_path):
-    """TLS context of the server: TLS 1.2 and 1.3 only."""
+    """TLS context of the server: TLS 1.2 and 1.3 only.
+
+    Args:
+        cert_path: path of the certificate.
+        key_path: path of the private key.
+
+    Returns:
+        The `ssl.SSLContext`.
+
+    Raises:
+        TlsError: unreadable certificate or key.
+    """
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     try:

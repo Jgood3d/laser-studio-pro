@@ -13,7 +13,11 @@ files = APIBlueprint("files", __name__, url_prefix=API_PREFIX, tag="Fichiers")
 
 
 def store():
-    """File store of the application."""
+    """File store of the application.
+
+    Returns:
+        The `FileStore` of the running application.
+    """
     return current_app.extensions["compagnon_files"]
 
 
@@ -81,7 +85,11 @@ class FilePatch(Schema):
 @files.output(FilesOut)
 @files.doc(summary="Fichiers enregistrés, les plus récents d'abord")
 def list_files():
-    """List the saved files."""
+    """List the saved files.
+
+    Returns:
+        The JSON body with the "files", most recent first.
+    """
     return {"files": store().all()}
 
 
@@ -94,12 +102,33 @@ def list_files():
            responses={400: "Pas du G-Code, miniature invalide, empreinte différente (checksum_mismatch)",
                       413: "Fichier trop gros (file_too_large)", 507: "Plus de place (storage_full)"})
 def upload_file(form_and_files_data):
-    """Save an uploaded G-Code file."""
+    """Save an uploaded G-Code file.
+
+    Args:
+        form_and_files_data: validated form, see `store_upload()`.
+
+    Returns:
+        The information of the saved file.
+
+    Raises:
+        HTTPError: the file is refused.
+    """
     return store_upload(form_and_files_data)
 
 
 def store_upload(data):
-    """Save the file of a FileUploadIn form; returns its information (also used by POST /machines/{m}/gcode)."""
+    """Save the file of a FileUploadIn form; returns its information (also used by POST /machines/{m}/gcode).
+
+    Args:
+        data: FileUploadIn form, "file" and the optional "thumbnail", "name", "sha256",
+            "estimated_seconds", "material", "mode" and "machine".
+
+    Returns:
+        The information of the saved file.
+
+    Raises:
+        HTTPError: the file is refused.
+    """
     upload = data["file"]
     thumbnail = data.get("thumbnail")
     info = {k: data.get(k) for k in ("estimated_seconds", "material", "mode", "machine")}
@@ -112,7 +141,17 @@ def store_upload(data):
 @files.output(FileOut)
 @files.doc(summary="Informations d'un fichier", responses={404: "Fichier inconnu (file_not_found)"})
 def get_file(file_id):
-    """Return the information of a file."""
+    """Return the information of a file.
+
+    Args:
+        file_id: identifier of the file.
+
+    Returns:
+        The information of the file.
+
+    Raises:
+        HTTPError: unknown file.
+    """
     return _run(store().get, file_id)
 
 
@@ -122,7 +161,18 @@ def get_file(file_id):
 @files.output(FileOut)
 @files.doc(summary="Renomme un fichier ou change sa matière")
 def update_file(file_id, json_data):
-    """Rename a file or change its material."""
+    """Rename a file or change its material.
+
+    Args:
+        file_id: identifier of the file.
+        json_data: validated request body, "name" and "material", both optional.
+
+    Returns:
+        The updated information.
+
+    Raises:
+        HTTPError: unknown file or empty name.
+    """
     return _run(store().update, file_id, json_data.get("name"), json_data.get("material"))
 
 
@@ -131,7 +181,17 @@ def update_file(file_id, json_data):
 @files.output({}, status_code=204)
 @files.doc(summary="Supprime un fichier", responses={409: "Fichier en cours de gravure (file_in_use)"})
 def delete_file(file_id):
-    """Delete a file."""
+    """Delete a file.
+
+    Args:
+        file_id: identifier of the file.
+
+    Returns:
+        An empty body.
+
+    Raises:
+        HTTPError: unknown file or file being engraved.
+    """
     _run(store().delete, file_id)
     return ""
 
@@ -140,7 +200,17 @@ def delete_file(file_id):
 @files.auth_required(auth)
 @files.doc(summary="Télécharge le G-Code", responses={200: {"description": "G-Code (text/plain)"}})
 def file_content(file_id):
-    """Download the G-Code."""
+    """Download the G-Code.
+
+    Args:
+        file_id: identifier of the file.
+
+    Returns:
+        The G-Code as an attachment.
+
+    Raises:
+        HTTPError: unknown file.
+    """
     record = _run(store().get, file_id)
     return send_file(_run(store().content_path, file_id), mimetype="text/plain", as_attachment=True,
                      download_name=f"{record['name']}.gcode")
@@ -151,5 +221,15 @@ def file_content(file_id):
 @files.doc(summary="Miniature PNG", responses={200: {"description": "image/png"},
                                                404: "Pas de miniature (no_thumbnail)"})
 def file_thumbnail(file_id):
-    """Return the thumbnail."""
+    """Return the thumbnail.
+
+    Args:
+        file_id: identifier of the file.
+
+    Returns:
+        The PNG response.
+
+    Raises:
+        HTTPError: unknown file or no thumbnail.
+    """
     return send_file(_run(store().thumbnail_path, file_id), mimetype="image/png")

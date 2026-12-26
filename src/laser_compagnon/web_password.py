@@ -35,11 +35,22 @@ class WebPassword:
         self._lock = threading.Lock()
 
     def is_set(self):
-        """True if a password is set."""
+        """True if a password is set.
+
+        Returns:
+            True if a password is set.
+        """
         return os.path.exists(self.path)
 
     def set(self, password):
-        """Set the password; ValueError if too short."""
+        """Set the password; ValueError if too short.
+
+        Args:
+            password: new password, at least `MIN_LENGTH` characters.
+
+        Raises:
+            ValueError: password too short.
+        """
         if len(password) < MIN_LENGTH:
             raise ValueError(f"mot de passe trop court ({MIN_LENGTH} caractères au moins)")
         salt = secrets.token_bytes(16)
@@ -48,11 +59,22 @@ class WebPassword:
         atomic_write_text(self.path, json.dumps(record))
 
     def locked(self):
-        """True while login by password is blocked."""
+        """True while login by password is blocked.
+
+        Returns:
+            True while login by password is blocked.
+        """
         return self.clock() < self._locked_until
 
     def check(self, password):
-        """True if `password` is the right one; false also during the block, or without a password set."""
+        """True if `password` is the right one; false also during the block, or without a password set.
+
+        Args:
+            password: password typed.
+
+        Returns:
+            True if it is right ; always False while blocked or without password.
+        """
         with self._lock:
             if self.locked() or not self.is_set():
                 return False

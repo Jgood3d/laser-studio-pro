@@ -18,7 +18,11 @@ class MacroStore:
         self._lock = threading.Lock()
 
     def macros(self):
-        """Saved macros ([] without file)."""
+        """Saved macros ([] without file).
+
+        Returns:
+            The list of macros, empty without file.
+        """
         try:
             with open(self.path, encoding="utf-8") as f:
                 return load_macros(f.read())
@@ -26,19 +30,43 @@ class MacroStore:
             return []
 
     def listing(self):
-        """Macros for the API: their index (identifier), their fields, and whether they turn on the laser."""
+        """Macros for the API: their index (identifier), their fields, and whether they turn on the laser.
+
+        Returns:
+            The list of dictionaries with "id" (index), the fields of the macro and "fires_laser".
+        """
         return [{"id": index, **macro_to_dict(macro), "fires_laser": macro.fires_laser}
                 for index, macro in enumerate(self.macros())]
 
     def get(self, index):
-        """Macro of this index."""
+        """Macro of this index.
+
+        Args:
+            index: position in the list, from 0.
+
+        Returns:
+            The macro.
+
+        Raises:
+            MachineError: no macro at this index.
+        """
         macros = self.macros()
         if not 0 <= index < len(macros):
             raise MachineError("macro_not_found", f"macro inconnue : {index}", 404)
         return macros[index]
 
     def replace(self, entries):
-        """Replace the whole list (like the editor of Laser Studio); MachineError if a macro is invalid."""
+        """Replace the whole list (like the editor of Laser Studio); MachineError if a macro is invalid.
+
+        Args:
+            entries: list of dictionaries of the macros, the complete new list.
+
+        Returns:
+            The new `listing()`.
+
+        Raises:
+            MachineError: a macro is invalid.
+        """
         try:
             macros = [macro_from_dict(entry, index) for index, entry in enumerate(entries, 1)]
         except MacroError as e:

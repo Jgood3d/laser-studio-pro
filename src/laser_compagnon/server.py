@@ -38,7 +38,20 @@ class _Server(BaseApplication):
 
 
 def server_options(host, port, cert, key, announce=None, on_exit=None, on_worker_exit=None):
-    """Settings of Gunicorn (dictionary), separate to be checked without starting a server."""
+    """Settings of Gunicorn (dictionary), separate to be checked without starting a server.
+
+    Args:
+        host: listening address.
+        port: listening port.
+        cert: path of the certificate.
+        key: path of the private key.
+        announce: called when the server is ready, or None.
+        on_exit: called when the server exits, or None.
+        on_worker_exit: called when the worker exits, or None.
+
+    Returns:
+        The dictionary of Gunicorn settings.
+    """
     return {
         "bind": f"{host}:{port}",
         "workers": 1,
@@ -56,5 +69,16 @@ def server_options(host, port, cert, key, announce=None, on_exit=None, on_worker
 
 
 def run_gunicorn(app, host, port, cert, key, announce=None, on_exit=None, on_worker_exit=None):
-    """Run Gunicorn in the foreground until the service stops (SIGTERM, SIGINT)."""
+    """Run Gunicorn in the foreground until the service stops (SIGTERM, SIGINT).
+
+    Args:
+        app: WSGI application.
+        host: listening address.
+        port: listening port.
+        cert: path of the certificate.
+        key: path of the private key.
+        announce: called when the server is ready, or None.
+        on_exit: called when the server exits, or None.
+        on_worker_exit: called when the worker exits, or None.
+    """
     _Server(app, server_options(host, port, cert, key, announce, on_exit, on_worker_exit)).run()
