@@ -17,13 +17,13 @@ class SkeletonizeTests(unittest.TestCase):
     def test_a_thick_diagonal_stroke_becomes_one_polyline(self):
         mask = stroke([(20, 30), (180, 150)], 9)
         skel = _skeletonize(mask)
-        self.assertFalse((skel & (mask == 0)).any())          # reste dans le trait
+        self.assertFalse((skel & (mask == 0)).any())          # stays in the line
         self.assertEqual(len(_skeleton_to_polylines(skel, 3)), 1)
 
     def test_a_bent_stroke_stays_in_one_piece(self):
         mask = stroke([(20, 20), (100, 170), (180, 40)], 7)
         skel = _skeletonize(mask)
-        self.assertEqual(cv2.connectedComponents(skel.astype(np.uint8), connectivity=8)[0], 2)  # fond + trait
+        self.assertEqual(cv2.connectedComponents(skel.astype(np.uint8), connectivity=8)[0], 2)  # background + line
         self.assertEqual(len(_skeleton_to_polylines(skel, 3)), 1)
 
     def test_no_pixel_has_two_four_connected_neighbours_forming_a_step(self):

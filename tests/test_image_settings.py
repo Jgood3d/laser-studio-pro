@@ -13,7 +13,7 @@ try:
     from PyQt6.QtWidgets import QCheckBox, QComboBox, QSlider
     from laser_studio.models.image_settings import ImageSettings, project_values
     from laser_studio.ui.binding import bind
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     ImageSettings = None
 
 
@@ -22,7 +22,7 @@ class ResolutionTests(unittest.TestCase):
         self.assertAlmostEqual(dpi_to_lmm(254), 10.0)
         self.assertAlmostEqual(lmm_to_dpi(10), 254.0)
         self.assertAlmostEqual(focal_to_lmm(0.08), 12.5)
-        self.assertAlmostEqual(focal_to_lmm(0), 10.0)            # spot non réglé : 0,1 mm
+        self.assertAlmostEqual(focal_to_lmm(0), 10.0)            # spot not set: 0.1 mm
 
     def test_quality_levels(self):
         cases = {50: "image.quality_too_fine", 12: "image.quality_fine", 10: "image.quality_fine_ok",
@@ -39,10 +39,10 @@ class ImageSettingsTests(unittest.TestCase):
         s = ImageSettings()
         s.choose_material("dark")
         self.assertEqual((s.material_bg, s.invert), ("dark", True))
-        s.update(invert=False)                    # la case reste modifiable à part
+        s.update(invert=False)                    # the box stays separately editable
         s.choose_material("light")
         self.assertEqual((s.material_bg, s.invert), ("light", False))
-        s.update(material_bg="bois")              # valeur inconnue : ignorée
+        s.update(material_bg="bois")              # unknown value: ignored
         self.assertEqual(s.material_bg, "light")
 
     def test_old_projects(self):
@@ -50,13 +50,13 @@ class ImageSettingsTests(unittest.TestCase):
                                  "as_is": True})
         self.assertEqual((values["brightness"], values["gamma"], values["algorithm"], values["material_bg"],
                           values["as_is"]), (10, 150, "Atkinson", "dark", True))
-        values = project_values({"invert": True})          # plus ancien : matière déduite du négatif
+        values = project_values({"invert": True})          # older: material deduced from the negative
         self.assertEqual((values["material_bg"], values["brightness"], values["algorithm"], values["as_is"]),
                          ("dark", 0, "Floyd-Steinberg", False))
 
     def test_as_is_is_sent_to_the_processing(self):
         s = ImageSettings()
-        self.assertFalse(s.as_is)                                  # décoché par défaut
+        self.assertFalse(s.as_is)                                  # unticked by default
         s.update(as_is=True)
         self.assertTrue(s.processing_params()["as_is"])
 

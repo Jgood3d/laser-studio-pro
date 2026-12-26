@@ -27,8 +27,8 @@ class KeychainTextureTests(unittest.TestCase):
         image, x, y, w, h = plate_texture.keychain_texture(self.result())
         self.assertEqual((x, y, w, h), (2.0, 3.0, 40.0, 20.0))
         self.assertEqual(image.size, (120, 60))
-        self.assertEqual(image.getpixel((0, 0)), 255)             # bordure complétée de blanc
-        self.assertEqual(image.getpixel((60, 30)), 0)             # l'image
+        self.assertEqual(image.getpixel((0, 0)), 255)             # border padded with white
+        self.assertEqual(image.getpixel((60, 30)), 0)             # the image
 
     def test_not_raster_gives_nothing(self):
         self.assertIsNone(plate_texture.keychain_texture(self.result(engrave="vector")))

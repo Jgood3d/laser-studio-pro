@@ -29,10 +29,10 @@ class CutContoursTests(unittest.TestCase):
         xs, ys = segments(outer)
         hx, hy = segments(hole)
         open_line = segments([(0, 0), (10, 0), (10, 5)])
-        # Deux passes : chaque contour figure deux fois.
+        # Two passes: each outline appears twice.
         layer = (xs + hx + xs + hx + open_line[0], ys + hy + ys + hy + open_line[1])
         contours = cut_contours([layer])
-        self.assertEqual(len(contours), 2)                            # contour et trou, une fois chacun
+        self.assertEqual(len(contours), 2)                            # outline and hole, once each
         widths = sorted(round(max(x for x, _ in c) - min(x for x, _ in c)) for c in contours)
         self.assertEqual(widths, [4, 80])
 

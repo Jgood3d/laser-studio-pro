@@ -7,7 +7,7 @@ import support  # noqa: F401
 try:
     from PyQt6.QtGui import QPixmap
     from laser_studio.ui.utils import scaled_to_width_hidpi
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     scaled_to_width_hidpi = None
 
 
@@ -29,7 +29,7 @@ class HiDpiPixmapTests(unittest.TestCase):
         self.check(1.0, 600, 600)
 
     def test_high_resolution_screen_keeps_the_same_apparent_size(self):
-        self.check(2.0, 1200, 600)    # 1200 px réels, 600 px à l'écran
+        self.check(2.0, 1200, 600)    # 1200 real px, 600 px on screen
         self.check(1.5, 900, 600)
 
     def test_ratio_below_one_is_ignored(self):

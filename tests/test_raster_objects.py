@@ -47,14 +47,14 @@ class RasterObjectsTests(unittest.TestCase):
 
     def test_preview_on_a_material_is_dark_on_light_wood_and_light_on_slate(self):
         from laser_studio.gcode.preview import PREVIEW_MATERIALS
-        gray = np.array([[0, 255]], np.uint8)          # un pixel brûlé à fond, un pixel intact
+        gray = np.array([[0, 255]], np.uint8)          # one pixel fully burnt, one pixel intact
         alpha = np.full(gray.shape, 255, np.uint8)
         for key, lighter_burn in (("wood", False), ("slate", True)):
             preset = PREVIEW_MATERIALS[key]
             bgra = preview_bgra(gray, alpha, material=preset)
             burnt, intact = bgra[0, 0], bgra[0, 1]
-            self.assertEqual(tuple(intact[2::-1]), preset["material_rgb"])      # le fond de la matière
-            self.assertEqual(tuple(burnt[2::-1]), preset["burn_rgb"])           # la brûlure
+            self.assertEqual(tuple(intact[2::-1]), preset["material_rgb"])      # the material background
+            self.assertEqual(tuple(burnt[2::-1]), preset["burn_rgb"])           # the burn
             self.assertEqual(burnt[3], 255)
             self.assertEqual(int(burnt[:3].sum()) > int(intact[:3].sum()), lighter_burn, key)
 
@@ -75,7 +75,7 @@ class RasterObjectsTests(unittest.TestCase):
         item = RasterItem(gray, np.full(gray.shape, 255, np.uint8), 6, 4, (1, 0, 0, -1, 5, 5))
         text = build_job_gcode(None, params, None, raster_items=[item])[0]
         text = "\n".join(text) if isinstance(text, list) else text
-        self.assertIn("G1 X28 S300", text)          # moitié gauche (3 mm) de l'image posée à X = 25
+        self.assertIn("G1 X28 S300", text)          # left half (3 mm) of the image placed at X = 25
         self.assertNotIn("X31", text)
 
 

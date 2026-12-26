@@ -9,13 +9,13 @@ try:
     from PIL import Image
     from laser_studio.image.dithering import comparison_thumbnails, process_image
     from laser_studio.image.filters import cartoon_filter, cartoon_radius_px
-except ImportError:  # numpy, scipy ou Pillow manquant
+except ImportError:  # numpy, scipy or Pillow missing
     cartoon_filter = None
 
 
 def line_image():
     arr = np.full((120, 120), 200, np.float32)
-    arr[55:65, :] = 70                               # un trait sombre horizontal
+    arr[55:65, :] = 70                               # a dark horizontal line
     return arr
 
 
@@ -28,9 +28,9 @@ class CartoonFilterTests(unittest.TestCase):
 
     def test_flat_areas_are_kept_and_the_line_turns_black(self):
         out = cartoon_filter(line_image(), 8, 20)
-        self.assertEqual(out[10, 60], 200)                                   # fond loin du trait
-        self.assertLess(out[56, 60], 10)                                     # trait noirci
-        self.assertEqual(line_image()[56, 60], 70)                           # entrée intacte
+        self.assertEqual(out[10, 60], 200)                                   # background far from the line
+        self.assertLess(out[56, 60], 10)                                     # line darkened
+        self.assertEqual(line_image()[56, 60], 70)                           # input intact
 
     def test_more_black_with_a_higher_percentage(self):
         photo = np.random.default_rng(1).uniform(0, 255, (150, 150)).astype(np.float32)
@@ -76,7 +76,7 @@ class CartoonSettingsTests(unittest.TestCase):
         self.assertEqual(settings.processing_params()["cartoon_r"], 15)
         values = project_values({"cartoon_r": 15, "cartoon_k": 35})
         self.assertEqual((values["cartoon_radius"], values["cartoon_black"]), (15, 35))
-        values = project_values({"bright": 0})                    # ancien projet sans effet BD
+        values = project_values({"bright": 0})                    # old project without comic effect
         self.assertEqual((values["cartoon_radius"], values["cartoon_black"]), (0, 20))
 
 
@@ -102,19 +102,19 @@ class CartoonDialogTests(unittest.TestCase):
         from laser_studio.ui.vector_editor.image.cartoon_dialog import DEFAULT_RADIUS, CartoonFilterDialog
         from PyQt6 import sip
         dialog = CartoonFilterDialog(self.settings)
-        # Supprimée à la fermeture (WA_DeleteOnClose) : nettoyage seulement si elle existe encore.
+        # Deleted on close (WA_DeleteOnClose): cleanup only if it still exists.
         self.addCleanup(lambda: None if sip.isdeleted(dialog) else dialog.deleteLater())
         return dialog, DEFAULT_RADIUS
 
     def test_window_is_independent(self):
         from PyQt6.QtCore import Qt
         dialog, _default = self.dialog()
-        self.assertFalse(dialog.isModal())            # une fenêtre modale serait accrochée à la principale (GNOME)
+        self.assertFalse(dialog.isModal())            # a modal window would be attached to the main one (GNOME)
         self.assertTrue(dialog.testAttribute(Qt.WidgetAttribute.WA_DeleteOnClose))
 
     def test_opening_applies_the_effect_and_sliders_follow_live(self):
         dialog, default = self.dialog()
-        self.assertEqual(self.settings.cartoon_radius, default)            # aperçu dès l'ouverture
+        self.assertEqual(self.settings.cartoon_radius, default)            # preview as soon as it opens
         dialog.radius.slider.setValue(30)
         dialog.black.slider.setValue(45)
         self.assertEqual((self.settings.cartoon_radius, self.settings.cartoon_black), (30, 45))
@@ -136,9 +136,9 @@ class CartoonDialogTests(unittest.TestCase):
         asked = []
         panel.filter_requested.connect(asked.append)
         self.assertEqual(panel.filter_combo.currentData(), FILTER_NONE)
-        self.settings.update(cartoon_radius=10)                            # projet ouvert, Ctrl+Z…
+        self.settings.update(cartoon_radius=10)                            # project opened, Ctrl+Z…
         self.assertEqual(panel.filter_combo.currentData(), FILTER_CARTOON)
-        self.assertEqual(asked, [])                                        # pas une demande de l'utilisateur
+        self.assertEqual(asked, [])                                        # not a request from the user
         panel.filter_combo.activated.emit(panel.filter_combo.findData(FILTER_CARTOON))
         self.assertEqual(asked, [FILTER_CARTOON])
 

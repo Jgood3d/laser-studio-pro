@@ -8,7 +8,7 @@ try:
     import numpy as np
     from PyQt6.QtWidgets import QLabel, QPushButton
     from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog
-except ImportError:  # PyQt6, numpy manquants
+except ImportError:  # PyQt6, numpy missing
     DitherComparisonDialog = None
 
 
@@ -34,7 +34,7 @@ class DitherComparisonDialogTests(unittest.TestCase):
         )
 
     def test_an_ampersand_shows_as_is(self):
-        # « & » seul serait pris pour un raccourci clavier : « Jarvis, Judice _Ninke ».
+        # A "&" alone would be taken for a keyboard shortcut, hence "Jarvis, Judice _Ninke".
         dialog = self.make(["Jarvis, Judice & Ninke"])
         self.assertEqual(dialog.findChildren(QPushButton)[0].text(), "Jarvis, Judice && Ninke")
 

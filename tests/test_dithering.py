@@ -37,7 +37,7 @@ class ProcessImageTests(unittest.TestCase):
         """Réglages neutres : image inchangée ; luminosité, contraste, gamma et netteté changent chacun le
         résultat."""
         rng = np.random.default_rng(0)
-        raw = Image.fromarray(rng.integers(40, 216, (20, 40), dtype=np.uint8))   # déjà à la taille de gravure
+        raw = Image.fromarray(rng.integers(40, 216, (20, 40), dtype=np.uint8))   # already at engraving size
         neutral = dict(PARAMS, algo=dithering.GRAYSCALE, sharp=0)
         arr, _ = dithering.process_image(raw, neutral)
         np.testing.assert_array_equal(arr, np.array(raw))
@@ -51,9 +51,9 @@ class AsIsTests(unittest.TestCase):
 
     def setUp(self):
         rng = np.random.default_rng(1)
-        self.dots = (rng.random((20, 30)) > 0.5).astype(np.uint8) * 255           # tramage binaire
+        self.dots = (rng.random((20, 30)) > 0.5).astype(np.uint8) * 255           # binary dithering
         self.img = Image.fromarray(self.dots)
-        # 1 pixel = 1 ligne : 30 px sur 3 mm à 10 lignes/mm.
+        # 1 pixel = 1 line: 30 px over 3 mm at 10 lines/mm.
         self.params = dict(PARAMS, w_mm=3.0, h_mm=2.0, lmm=10.0, as_is=True, bright=80, contrast=-50, gamma=250,
                            sharp=100, algo="Atkinson")
 
@@ -63,7 +63,7 @@ class AsIsTests(unittest.TestCase):
         np.testing.assert_array_equal(np.array(image), self.dots)
 
     def test_size_is_rounded_not_truncated(self):
-        # 30 px / 3,0000001 mm donne 9,9999997 lignes/mm : int() perdrait un pixel.
+        # 30 px / 3.0000001 mm gives 9.9999997 lines/mm: int() would lose a pixel.
         params = dict(self.params, w_mm=30 / 9.9999997, lmm=9.9999997, h_mm=20 / 9.9999997)
         arr, _ = dithering.process_image(self.img, params)
         self.assertEqual(arr.shape, (20, 30))
@@ -83,9 +83,9 @@ class AsIsTests(unittest.TestCase):
 
     def test_is_binary(self):
         self.assertTrue(dithering.is_binary(self.img))
-        self.assertTrue(dithering.is_binary(Image.new("L", (10, 10), 250)))             # presque blanc
+        self.assertTrue(dithering.is_binary(Image.new("L", (10, 10), 250)))             # almost white
         gradient = Image.fromarray(np.tile(np.linspace(0, 255, 64), (8, 1)).astype(np.uint8))
-        self.assertFalse(dithering.is_binary(gradient))                                  # photo en gris
+        self.assertFalse(dithering.is_binary(gradient))                                  # photo in grey
 
 
 if __name__ == "__main__":

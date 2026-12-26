@@ -41,7 +41,7 @@ class SharpenFilterTests(unittest.TestCase):
         img = blurred_edge()
         strengths = [edge_strength(imf.sharpen_image(img, a)) for a in (0, 20, 50, 100)]
         self.assertEqual(strengths, sorted(strengths))
-        self.assertGreater(strengths[-1], strengths[0] * 1.1)          # +19 % mesuré à 100 pour un contour de 8 px
+        self.assertGreater(strengths[-1], strengths[0] * 1.1)          # +19 % measured at 100 for an 8 px outline
 
     def test_flat_image_stays_flat(self):
         flat = Image.new("L", (40, 40), 128)
@@ -82,7 +82,7 @@ class WorkerPipelineTests(unittest.TestCase):
         raw = blurred_edge()
         base = self.run_worker(raw)
         np.testing.assert_array_equal(base, self.run_worker(raw, sharp=0))
-        self.assertNotIn("sharp", self.params())        # anciens appels sans la clé : toujours acceptés
+        self.assertNotIn("sharp", self.params())        # old calls without the key: still accepted
 
     def test_sharpness_increases_edge_contrast_in_the_final_array(self):
         raw = blurred_edge()
@@ -120,7 +120,7 @@ class IntegrationSourceTests(unittest.TestCase):
         """Le curseur est lié au modèle ImageSettings (sharpness), qui sert au traitement ; l'image du canevas
         le garde dans ses réglages, repris par la comparaison des algorithmes."""
         self.assertIn('(self.sharpness_slider, "sharpness")', self.src("ui/vector_editor/image/settings_panel.py"))
-        self.assertIn('v["sharpness"]', self.src("controllers/image_object_actions.py"))          # comparaison
+        self.assertIn('v["sharpness"]', self.src("controllers/image_object_actions.py"))          # comparison
         self.assertIn("sharpen_image(Image.fromarray", self.src("image/dithering.py"))
         from laser_studio.models.image_settings import ImageSettings
         settings = ImageSettings()
@@ -130,7 +130,7 @@ class IntegrationSourceTests(unittest.TestCase):
     def test_old_projects_keep_it_with_a_default(self):
         from laser_studio.models.image_settings import project_values
         self.assertEqual(project_values({"sharp": 25})["sharpness"], 25)
-        self.assertEqual(project_values({})["sharpness"], 0)             # ancien projet sans netteté
+        self.assertEqual(project_values({})["sharpness"], 0)             # old project without sharpness
 
 
 if __name__ == "__main__":

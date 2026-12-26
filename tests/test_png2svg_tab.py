@@ -6,7 +6,7 @@ import support  # noqa: F401
 
 try:
     from laser_studio.ui.tabs.png2svg import Png2SvgTab
-except ImportError:  # PyQt6, potrace... manquants
+except ImportError:  # PyQt6, potrace... missing
     Png2SvgTab = None
 
 
@@ -69,7 +69,7 @@ class Png2SvgTabTests(unittest.TestCase):
         self.addCleanup(self.app.setStyleSheet, saved_style)
         apply_app_theme(self.app, "new_dusk")
         for code in ("fr", "en", "de", "es"):
-            with mock.patch.object(language, "_current_lang", code):     # rien d'écrit dans les préférences
+            with mock.patch.object(language, "_current_lang", code):     # nothing written to the preferences
                 tab = self.make()
             tab.resize(1366, 700)
             tab.show()
@@ -80,7 +80,7 @@ class Png2SvgTabTests(unittest.TestCase):
             tab.close()
 
     def test_no_fullscreen_button_in_the_tab(self):
-        # Plein écran : celui de la barre d'outils principale.
+        # Full screen: that of the main toolbar.
         tab = self.make()
         self.assertFalse(hasattr(tab, "fullscreen_requested"))
 

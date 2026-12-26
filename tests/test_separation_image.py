@@ -13,7 +13,7 @@ try:
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from job_fakes import FakeDialogs, memory_preferences
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     SeparationImage = None
 
 
@@ -45,7 +45,7 @@ class SeparationImageTests(unittest.TestCase):
         box = obj.world_path().boundingRect()
         self.assertEqual((round(box.x(), 6), round(box.y(), 6), box.width()), (5.0, 0.0, 40.0))
         self.assertTrue(self.image.mirror_h)
-        self.assertEqual(self.image.lines_mm(), 10.0)                   # focale 0,1 mm
+        self.assertEqual(self.image.lines_mm(), 10.0)                   # 0.1 mm focal
 
     def test_next_tone_updates_the_same_image_in_place(self):
         obj = self.image.show(self.tone(), 40.0, 20.0)
@@ -62,8 +62,8 @@ class SeparationImageTests(unittest.TestCase):
     def test_black_layer_follows_the_image_settings(self):
         obj = self.image.show(self.tone(0), 10.0, 5.0)
         engraved = self.image.engraved()
-        self.assertEqual(engraved.shape, (50, 100))                    # 10 lignes/mm
-        self.assertTrue((engraved == 255).all())                       # noir en négatif : rien n'est gravé
+        self.assertEqual(engraved.shape, (50, 100))                    # 10 lines/mm
+        self.assertTrue((engraved == 255).all())                       # black in negative: nothing is engraved
         obj.settings = {k: v for k, v in obj.settings.items() if k != "invert"}
         self.assertTrue((self.image.engraved() == 0).all())
 
@@ -72,7 +72,7 @@ class SeparationImageTests(unittest.TestCase):
         self.image.engraved_changed.connect(lambda: engraved.append(1))
         self.image.resolution_changed.connect(lambda: resolution.append(1))
         obj = self.image.show(self.tone(), 40.0, 20.0)
-        self.assertEqual((len(engraved), resolution), (1, []))          # ajoutée : calque noir à refaire
+        self.assertEqual((len(engraved), resolution), (1, []))          # added: black layer to redo
         self.document.notify_changed([obj])
         self.assertEqual((len(engraved), resolution), (2, []))
         obj.settings = {**obj.settings, "lines_mm": 5.0}
@@ -81,12 +81,12 @@ class SeparationImageTests(unittest.TestCase):
 
     def test_close_tone_updates_are_one_undo_step(self):
         self.image.show(self.tone(), 40.0, 20.0)
-        for value in (100, 150, 200):                                   # curseur glissé dans la Séparation
+        for value in (100, 150, 200):                                   # slider dragged in Separation
             self.image.show(self.tone(value), 40.0, 20.0)
         self.document.undo()
-        restored = self.document.objects[0]                             # l'annulation recrée les objets
-        self.assertEqual(restored.image_arrays()[0][0, 0], 60)          # première tonalité retrouvée
-        self.assertIs(self.image.current(), restored)                   # et reconnue : pas de seconde image
+        restored = self.document.objects[0]                             # undo recreates the objects
+        self.assertEqual(restored.image_arrays()[0][0, 0], 60)          # first tone found again
+        self.assertIs(self.image.current(), restored)                   # and recognised: no second image
         self.image.show(self.tone(90), 40.0, 20.0)
         self.assertEqual(len(self.document.objects), 1)
 
@@ -101,8 +101,8 @@ class SeparationImageTests(unittest.TestCase):
         self.addCleanup(set_language, "fr")
         obj = self.image.show(self.tone(), 40.0, 20.0)
         self.assertEqual((obj.name, obj.tool_mark), ("Separation", "separation"))
-        obj.name = "Mon vitrail"                                         # renommée : retrouvée par sa marque
-        copy = RasterObject.from_dict(obj.to_dict())                     # annuler / refaire, projet relu
+        obj.name = "Mon vitrail"                                         # renamed: found by its mark
+        copy = RasterObject.from_dict(obj.to_dict())                     # undo / redo, project read back
         self.document.remove(obj)
         self.document.add(copy)
         self.assertIs(self.image.current(), copy)
@@ -110,20 +110,20 @@ class SeparationImageTests(unittest.TestCase):
     def test_image_of_an_old_project_is_found_by_its_french_name(self):
         sent = self.image.show(self.tone(), 40.0, 20.0)
         old = RasterObject.from_dict(sent.to_dict())
-        del old.__dict__["tool_mark"]                                    # d'avant la marque
+        del old.__dict__["tool_mark"]                                    # from before the mark
         old.name = LEGACY_SEPARATION_NAME
         self.document.remove(sent)
         self.document.add(old)
         self.assertIs(self.image.current(), old)
-        again = self.image.show(self.tone(90), 40.0, 20.0)               # mise à jour sur place, puis marquée
+        again = self.image.show(self.tone(90), 40.0, 20.0)               # updated in place, then marked
         self.assertIs(again, old)
         self.assertEqual(old.tool_mark, "separation")
 
     def test_black_layer_task_works_on_a_copy(self):
         obj = self.image.show(self.tone(0), 10.0, 5.0)
         task = self.image.engraved_task()
-        obj.settings = {k: v for k, v in obj.settings.items() if k != "invert"}   # changée après la prise
-        self.assertTrue((task() == 255).all())                           # la copie : négatif, rien de gravé
+        obj.settings = {k: v for k, v in obj.settings.items() if k != "invert"}   # changed after the taking
+        self.assertTrue((task() == 255).all())                           # the copy: negative, nothing engraved
         self.assertTrue((self.image.engraved() == 0).all())
 
 

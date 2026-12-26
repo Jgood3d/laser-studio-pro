@@ -16,7 +16,7 @@ try:
     from laser_studio.i18n.texts.image import TEXTS
     from laser_studio.models.separation import FRAMING_STRETCH, SeparationSettings
     from laser_studio.ui.tabs.separation import SeparationTab
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     SeparationTab = None
 
 
@@ -45,7 +45,7 @@ class SeparationTabTests(unittest.TestCase):
         self.assertEqual(self.settings.plate_w, 120.0)
         self.settings.update(saturation=210, diffusion=40)
         self.assertEqual(tab.saturation_spin.value(), 210)
-        self.assertAlmostEqual(tab.diffusion_spin.value(), 0.40)       # mm, deux décimales
+        self.assertAlmostEqual(tab.diffusion_spin.value(), 0.40)       # mm, two decimals
         tab.framing_choice.setCurrentIndex(FRAMING_STRETCH)
         self.assertEqual(self.settings.framing, FRAMING_STRETCH)
         tab.gain_spin.setValue(5)
@@ -54,8 +54,8 @@ class SeparationTabTests(unittest.TestCase):
     def test_sliders_have_a_field_and_choices_are_buttons(self):
         tab = self.make()
         sliders = tab.findChildren(QSlider)
-        self.assertEqual(len(sliders), 8)                               # zoom, x, y, gain, saturation, clarté…
-        self.assertFalse(tab.findChildren(QTabWidget))                  # aperçus dans un PreviewPane
+        self.assertEqual(len(sliders), 8)                               # zoom, x, y, gain, saturation, clarity…
+        self.assertFalse(tab.findChildren(QTabWidget))                  # previews in a PreviewPane
         self.assertEqual(tab.preview_choice.count(), 4)
         self.assertEqual(tab.support_choice.count(), 3)
 
@@ -86,13 +86,13 @@ class SeparationTabTests(unittest.TestCase):
 
     def test_sections_fold_and_their_state_is_a_setting(self):
         tab = self.make()
-        self.assertFalse(tab.sections["crop"].is_expanded())            # repliée d'office
+        self.assertFalse(tab.sections["crop"].is_expanded())            # folded by default
         tab.sections["black"].header.click()
         self.assertEqual(self.settings.collapsed_sections(), {"crop", "black"})
 
     def test_footer_and_no_horizontal_scrollbar(self):
         tab = self.make()
-        self.assertFalse(tab.export_button.isEnabled())                 # pas d'image
+        self.assertFalse(tab.export_button.isEnabled())                 # no image
         tab.set_source(1.5, "photo.jpg", (300, 200))
         self.assertTrue(tab.export_button.isEnabled())
         self.assertEqual(tab.file_label.text(), "photo.jpg")
@@ -107,7 +107,7 @@ class SeparationTabTests(unittest.TestCase):
         tab = self.make()
         changed = record(tab.preview_tab_changed)
         tab.show_preview(0, Image.new("RGB", (40, 20), "red"))
-        self.assertIsNone(tab.preview.image)                            # Simulation affichée
+        self.assertIsNone(tab.preview.image)                            # Simulation displayed
         tab.preview_choice.setCurrentIndex(0)
         self.assertEqual(changed, [(0,)])
         self.assertEqual(tab.preview.image.width(), 40)

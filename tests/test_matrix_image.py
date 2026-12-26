@@ -22,7 +22,7 @@ def _moves(lines):
 
 class CropBoxTests(unittest.TestCase):
     def test_zone_centree_a_l_echelle_reelle(self):
-        # Image de 200 x 100 px représentant 100 mm de large : 2 px/mm ; zone 15 x 15 mm = 30 px.
+        # Image of 200 x 100 px representing 100 mm in width: 2 px/mm; 15 x 15 mm area = 30 px.
         box, w_mm, h_mm = mi.crop_box_px(200, 100, 100.0, 15.0, 15.0, 0.5, 0.5)
         self.assertEqual(box, (85, 35, 115, 65))
         self.assertEqual((w_mm, h_mm), (15.0, 15.0))
@@ -37,7 +37,7 @@ class CropBoxTests(unittest.TestCase):
         box, w_mm, h_mm = mi.crop_box_px(200, 100, 100.0, 150.0, 80.0, 0.5, 0.5)
         self.assertEqual(box, (0, 0, 200, 100))
         self.assertEqual(w_mm, 100.0)
-        self.assertEqual(h_mm, 50.0)      # l'image fait 100 x 50 mm
+        self.assertEqual(h_mm, 50.0)      # the image is 100 x 50 mm
 
     def test_rectangle_non_carre(self):
         box, w_mm, h_mm = mi.crop_box_px(200, 100, 100.0, 20.0, 10.0, 0.5, 0.5)
@@ -70,18 +70,18 @@ class ToGrayTests(unittest.TestCase):
 
 class TileGcodeTests(unittest.TestCase):
     def test_ligne_vide_sautee_et_alternance_aller_retour(self):
-        arr = np.array([[0, 0, 255, 255],      # ligne du haut : 2 pixels brûlés à gauche
-                        [255, 255, 255, 255],  # vide : sautée
-                        [255, 255, 0, 0]],     # ligne du bas : 2 pixels brûlés à droite
+        arr = np.array([[0, 0, 255, 255],      # top row: 2 burnt pixels on the left
+                        [255, 255, 255, 255],  # empty: skipped
+                        [255, 255, 0, 0]],     # bottom row: 2 burnt pixels on the right
                        dtype=np.uint8)
         lines, seconds, samples = mi.tile_raster_gcode(
             arr, x0=10.0, y0=20.0, w_mm=4.0, h_mm=3.0, speed=1000, power_pct=50.0,
             s_max=1000, laser_cmd="M3")
-        self.assertEqual((lines[0], lines.count("M5")), ("M3 S0", 1))   # laser allumé une fois, éteint à la fin
-        # Ligne du haut (y=2) : Y = 20 + 2 = 22, aller : 10 -> 12 à S500 (50 % de 1000).
+        self.assertEqual((lines[0], lines.count("M5")), ("M3 S0", 1))   # laser switched on once, off at the end
+        # Top row (y=2): Y = 20 + 2 = 22, forward: 10 -> 12 at S500 (50 % of 1000).
         self.assertIn("G0 X10 Y22", lines)
         self.assertIn("G1 X12 F1000 S500", lines)
-        # Ligne du bas (y=0) : Y = 20, retour : démarre à droite (14) et va jusqu'à 12.
+        # Bottom row (y=0): Y = 20, return: starts on the right (14) and goes to 12.
         self.assertIn("G0 X14 Y20 S0", lines)
         self.assertIn("G1 X12 S500", lines)
         self.assertEqual(samples, [50.0, 50.0])
@@ -99,7 +99,7 @@ class TileGcodeTests(unittest.TestCase):
         lines, _, _ = mi.tile_raster_gcode(
             arr, 0.0, 0.0, 2.0, 2.0, 600, 100.0, 1000, "M3", scan_offset=0.1)
         starts = [x for cmd, x in _moves(lines) if cmd == "G0"]
-        # Aller : le pixel brûlé commence à X=0 ; retour : décalé de 0,1 mm, il part du bord droit.
+        # Forward: the burnt pixel starts at X=0; return: shifted by 0.1 mm, it starts from the right edge.
         self.assertEqual(starts, [0.0, 1.1])
 
     def test_niveaux_de_gris_puissance_proportionnelle(self):
@@ -107,10 +107,10 @@ class TileGcodeTests(unittest.TestCase):
         lines, _, samples = mi.tile_raster_gcode(
             arr, 0.0, 0.0, 3.0, 1.0, 600, 100.0, 1000, "M3", grayscale=True)
         text = "\n".join(lines)
-        self.assertIn("S1000", text)                  # noir : pleine puissance
-        self.assertIn("S498", text)                   # gris moyen : ~50 %
-        self.assertEqual(len(samples), 2)             # le blanc (255) ne grave pas
-        self.assertNotIn("X3.000 F600 S0", text)      # la ligne s'arrête au dernier pixel gravé
+        self.assertIn("S1000", text)                  # black: full power
+        self.assertIn("S498", text)                   # mid grey: ~50 %
+        self.assertEqual(len(samples), 2)             # white (255) does not engrave
+        self.assertNotIn("X3.000 F600 S0", text)      # the row stops at the last engraved pixel
 
     def test_image_vide(self):
         self.assertEqual(mi.tile_raster_gcode(np.zeros((0, 0)), 0, 0, 1, 1, 600, 50, 1000, "M3"),

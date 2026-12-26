@@ -61,13 +61,13 @@ class CameraLiveTests(unittest.TestCase):
         forms.camera_live(feed)
         window = forms._camera_live
         self.assertIn("Webcam", window.windowTitle())
-        self.assertFalse(window.chk_undistort.isEnabled())           # objectif pas calibré
+        self.assertFalse(window.chk_undistort.isEnabled())           # lens not calibrated
         self.assertTrue(self.wait(lambda: window._pixmap is not None))
         self.assertIn("64 × 48", window.lbl_status.text())
-        forms.camera_live(feed)                                       # déjà ouverte : pas de seconde fenêtre
+        forms.camera_live(feed)                                       # already open: no second window
         self.assertIs(forms._camera_live, window)
         window.close()
-        self.assertTrue(self.wait(lambda: capture.closed))            # caméra fermée avec la fenêtre
+        self.assertTrue(self.wait(lambda: capture.closed))            # camera closed with the window
 
     def test_errors_are_shown(self):
         for capture in (FakeCapture(opens=False), FakeCapture(frames=2)):

@@ -11,7 +11,7 @@ from laser_studio.models import image_materials as im
 
 try:
     from laser_studio.models.image_settings import ImageSettings
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     ImageSettings = None
 
 
@@ -26,7 +26,7 @@ class LibraryTests(unittest.TestCase):
         for key, preset in im.BUILTIN.items():
             self.assertEqual(set(preset), set(im.PRESET_FIELDS), key)
             self.assertEqual(preset["invert"], preset["material_bg"] == "dark", key)
-            self.assertEqual(im.clean(preset), preset, key)          # valeurs dans les bornes, algorithme connu
+            self.assertEqual(im.clean(preset), preset, key)          # values within bounds, known algorithm
 
     def test_every_builtin_material_has_a_matching_2d_preview(self):
         """Chaque préréglage d'image a ses couleurs d'aperçu (même clé), comme chaque profil matériau fourni."""
@@ -45,7 +45,7 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(key, "user:Mon bois")
         self.assertEqual(lib.get(key)["contrast"], 40)
         self.assertEqual(lib.user_names(), ["Mon bois"])
-        self.assertEqual(im.ImageMaterials(self.path).get(key)["algorithm"], "Stucki")   # relu depuis le fichier
+        self.assertEqual(im.ImageMaterials(self.path).get(key)["algorithm"], "Stucki")   # read back from the file
         self.assertTrue(lib.delete_user(key))
         self.assertIsNone(lib.get(key))
         self.assertFalse(lib.delete_user(key))
@@ -54,10 +54,10 @@ class LibraryTests(unittest.TestCase):
         lib = im.ImageMaterials(self.path)
         before = dict(im.BUILTIN["wood"])
         key = lib.save_user("wood", {"material_bg": "dark", "contrast": -50})
-        self.assertEqual(key, "user:wood")                       # une matière à soi, d'un autre type de clé
+        self.assertEqual(key, "user:wood")                       # a material of one's own, with another kind of key
         self.assertEqual(im.BUILTIN["wood"], before)
         self.assertEqual(lib.get("wood"), before)
-        self.assertFalse(lib.delete_user("wood"))                # une matière fournie ne se supprime pas
+        self.assertFalse(lib.delete_user("wood"))                # a supplied material cannot be deleted
 
     def test_empty_name_and_unwritable_file_change_nothing(self):
         lib = im.ImageMaterials(self.path)
@@ -93,35 +93,35 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(s.material, "slate")
         for name, value in im.BUILTIN["slate"].items():
             self.assertEqual(s.get(name), value, name)
-        self.assertTrue(s.mirror_h)                              # le miroir n'est pas touché
+        self.assertTrue(s.mirror_h)                              # the mirror is not touched
         self.assertIn("material", changes)
 
     def test_no_material_is_chosen_at_first_and_dark_light_are_not_materials(self):
         s = ImageSettings()
         self.assertEqual(s.material, "")
         s.update(material="slate")
-        s.update(material="light")                               # ancienne valeur (liste d'avant) : « aucune »
+        s.update(material="light")                               # old value (previous list): "none"
         self.assertEqual(s.material, "")
 
     def test_choose_material_without_preset_only_sets_background_and_negative(self):
         s = ImageSettings()
         s.choose_material("slate", im.BUILTIN["slate"])
-        s.choose_material("dark")                                # comportement historique, plus dans la liste
+        s.choose_material("dark")                                # historical behaviour, no longer in the list
         self.assertEqual((s.material, s.material_bg, s.invert), ("", "dark", True))
         s.choose_material("light")
         self.assertEqual((s.material, s.material_bg, s.invert), ("", "light", False))
-        s.choose_material("user:disparue")                       # matière de l'utilisateur introuvable
+        s.choose_material("user:disparue")                       # user material not found
         self.assertEqual((s.material, s.material_bg), ("user:disparue", "light"))
 
     def test_background_changed_from_elsewhere_resets_the_list(self):
         s = ImageSettings()
         s.choose_material("wood", im.BUILTIN["wood"])
         s.update(brightness=30)
-        self.assertEqual(s.material, "wood")                     # tons modifiés : la matière reste affichée
-        s.update(material_bg="dark")                             # ex. la Séparation (verre peint)
+        self.assertEqual(s.material, "wood")                     # modified tones: the material stays displayed
+        s.update(material_bg="dark")                             # e.g. Separation (painted glass)
         self.assertEqual(s.material, "")
         s.choose_material("slate", im.BUILTIN["slate"])
-        s.update(material_bg="dark")                             # même fond : la matière reste
+        s.update(material_bg="dark")                             # same background: the material stays
         self.assertEqual(s.material, "slate")
 
     def test_current_settings_become_a_user_material(self):
@@ -139,9 +139,9 @@ class SettingsTests(unittest.TestCase):
         from laser_studio.models.image_settings import project_values
         values = project_values({"material": "user:Mon bois", "material_bg": "light", "contrast": 20})
         self.assertEqual((values["material"], values["contrast"]), ("user:Mon bois", 20))
-        values = project_values({"invert": True})                # projet d'avant les matières nommées
+        values = project_values({"invert": True})                # project from before named materials
         self.assertEqual((values["material"], values["material_bg"]), ("", "dark"))
-        self.assertNotIn("material", ImageSettings().processing_params())   # n'est pas un paramètre du traitement
+        self.assertNotIn("material", ImageSettings().processing_params())   # is not a processing parameter
 
 
 if __name__ == "__main__":
