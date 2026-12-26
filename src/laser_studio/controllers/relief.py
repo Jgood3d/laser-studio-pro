@@ -22,9 +22,9 @@ from laser_studio.i18n import tr
 from laser_studio.image import relief as engine
 from laser_studio.image.size import natural_size_mm
 
-# Taille maximale (px, côté le plus long) de la grille de l'aperçu : au-delà, inutile et lent.
+# Maximum size (px, longest side) of the preview grid: beyond that, useless and slow.
 PREVIEW_MAX_PX = 1200
-# Délai (ms) avant le calcul de l'aperçu : plusieurs changements rapprochés, un seul calcul.
+# Delay (ms) before computing the preview: several close changes, a single computation.
 PREVIEW_DELAY_MS = 150
 
 
@@ -56,8 +56,8 @@ class ReliefController(QObject):
         self._keep_ratio = keep_ratio
         self._tab_title = tab_title
         self.source = None
-        self._subject = None                # (image, masque du sujet) : voir _subject_mask
-        # Vrai pendant que le contrôleur pose lui-même la taille : la règle des proportions ne doit pas la corriger.
+        self._subject = None                # (image, subject mask): see _subject_mask
+        # True while the controller sets the size itself: the proportion rule must not correct it.
         self._applying_size = False
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -66,7 +66,7 @@ class ReliefController(QObject):
         settings.changed.connect(self._settings_changed)
         job.relief_cell_applied.connect(self.apply_cell)
 
-    # -- état
+    # -- state
 
     def has_image(self):
         """True if a source image is loaded.
@@ -76,7 +76,7 @@ class ReliefController(QObject):
         """
         return self.source is not None
 
-    # -- image source
+    # -- source image
 
     def open_image(self):
         """Ask for an image and load it (load_path)."""
@@ -166,7 +166,7 @@ class ReliefController(QObject):
         else:
             self._apply_size(value / aspect, value)
 
-    # -- aperçu
+    # -- preview
 
     def _settings_changed(self, _changes):
         self.schedule_preview()
@@ -198,7 +198,7 @@ class ReliefController(QObject):
         if max_px is not None:
             lines_mm = min(lines_mm, max_px / max(s.width_mm, s.height_mm))
         grid = engine.resample(self.source, s.width_mm, s.height_mm, lines_mm)
-        keep = None                                     # points à graver (le sujet et sa marge), None : tous
+        keep = None                                     # points to engrave (the subject and its margin), None: all
         if s.ignore_background:
             keep = engine.fit_mask(self._subject_mask(), grid.size, s.background_margin_mm * lines_mm)
         black, white = s.black_point, s.white_point
@@ -212,7 +212,7 @@ class ReliefController(QObject):
             levels = engine.to_levels(grid, s.levels, invert=s.invert, gamma=s.gamma,
                                       smoothing_px=s.smoothing_mm * lines_mm)
         if keep is not None:
-            levels[~keep] = 0                           # le fond reste à la surface
+            levels[~keep] = 0                           # the background stays at the surface
         return levels
 
     def _subject_mask(self):
@@ -248,7 +248,7 @@ class ReliefController(QObject):
         try:
             params = self.job.relief_params(self.settings)
             return relief_estimate(level_map, params, self.settings.passes_per_level)[1]
-        except Exception:  # réglages pas encore calculables : le temps estimé n'est alors pas affiché
+        except Exception:  # settings not computable yet: the estimated time is then not displayed
             return -1.0
 
     # -- G-Code
@@ -284,7 +284,7 @@ class ReliefController(QObject):
                                                      width=s.width_mm, height=s.height_mm), "")
         return True
 
-    # -- matrice de test en relief
+    # -- relief test matrix
 
     def apply_cell(self, speed, power):
         """Speed (mm/min) and power (%) of a cell of the relief test matrix clicked in the 2D preview.

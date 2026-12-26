@@ -18,8 +18,8 @@ def _kind(obj):
 
 def _size(obj):
     try:
-        return group_transform.group_bounds([obj])[2:]           # (largeur, hauteur)
-    except Exception:   # objet sans tracé calculable
+        return group_transform.group_bounds([obj])[2:]           # (width, height)
+    except Exception:   # object without computable path
         return None
 
 
@@ -55,7 +55,7 @@ def is_open(obj):
     """
     try:
         return any(not sub.closed for sub in path_ops.world_subpaths(obj))
-    except Exception:   # objet sans tracé (image) : pas un contour
+    except Exception:   # object without path (image): not a contour
         return False
 
 

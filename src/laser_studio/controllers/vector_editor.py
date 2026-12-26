@@ -48,9 +48,9 @@ from laser_studio.vector.serial_apply import object_bounds
 from laser_studio.vector.serial_duplicate import union_bounds
 
 log = get_logger()
-# Pas de rotation de [ et ] (degrés).
+# Rotation step of [ and ] (degrees).
 ROTATE_STEP_DEG = 15.0
-# Marque posée dans le presse-papiers du système par Ctrl+C dans l'éditeur.
+# Mark put in the system clipboard by Ctrl+C in the editor.
 CLIPBOARD_MARK = "application/x-laser-studio-objects"
 
 
@@ -88,8 +88,8 @@ class VectorEditorController(QObject):
         self.dialogs = dialogs
         self.forms = forms
         self._overscan_margin = overscan_margin
-        self._last_nudge_time = -1e9          # flèches : pressions rapprochées = une seule étape d'annulation
-        self._last_text_edit = (None, None, -1e9)   # (texte, réglages, heure) de la dernière saisie (set_text_…)
+        self._last_nudge_time = -1e9          # arrows: close presses = a single undo step
+        self._last_text_edit = (None, None, -1e9)   # (text, settings, time) of the last input (set_text_…)
         self.importer = VectorImporter(self)
         self.exporter = VectorExporter(self)
         self.grouping = GroupingActions(self)
@@ -122,7 +122,7 @@ class VectorEditorController(QObject):
         if show and objects:
             self.properties_changed.emit(objects[0])
 
-    # -- outils
+    # -- tools
 
     def commands(self):
         """Action of the commands of the tab (VectorEditorTab.command) specific to the editor; generators, layout
@@ -146,13 +146,13 @@ class VectorEditorController(QObject):
             "text_resync": self.text_follow.resync_selected,
             "undo": canvas.document.undo, "redo": canvas.document.redo, "zoom_in": canvas.navigation.zoom_in,
             "zoom_out": canvas.navigation.zoom_out,
-            # Le cadre de la sélection garde sa taille à l'écran : il suit le nouveau zoom.
+            # The selection frame keeps its size on screen: it follows the new zoom.
             "zoom_plate": lambda: (canvas.navigation.show_plate(), canvas.frame.sync()),
             "zoom_fit": lambda: (canvas.navigation.show_all(canvas.items.all()), canvas.frame.sync()),
             "to_path": self.paths.to_path_selection,
             "outline_grow": lambda: self.paths.outline_step(OUTLINE_STEP_MM),
             "outline_shrink": lambda: self.paths.outline_step(-OUTLINE_STEP_MM),
-            "text": lambda: self.choose_draw_tool("text"),             # T : taper sur le canevas
+            "text": lambda: self.choose_draw_tool("text"),             # T: tap on the canvas
             "distribute_h": lambda: self.distribute("h"), "distribute_v": lambda: self.distribute("v"),
             "distribute_gap_h": lambda: self.distribute_with_gap("h"),
             "distribute_gap_v": lambda: self.distribute_with_gap("v"),
@@ -194,9 +194,9 @@ class VectorEditorController(QObject):
         })
         for criterion in SIMILAR:
             commands[f"select_same_{criterion}"] = lambda criterion=criterion: selection.select_similar(criterion)
-        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # boutons et Alt++, Alt+-… : un seul tracé
+        for operation in boolean_ops.BOOLEAN_OPERATIONS:               # buttons and Alt++, Alt+-…: a single path
             commands[operation] = lambda operation=operation: self.grouping.fuse_selection(operation)
-            # Maj + bouton : groupe combiné, modifiable (objets d'origine gardés)
+            # Shift + button: combined group, editable (original objects kept)
             commands[f"{operation}_group"] = lambda operation=operation: self.grouping.group_selection(operation)
         for edge in ("left", "center_h", "right", "top", "middle_v", "bottom"):
             commands[f"align_{edge}"] = lambda edge=edge: self.align(edge)
@@ -236,7 +236,7 @@ class VectorEditorController(QObject):
         if self.canvas.nodes.active:
             self.canvas.nodes.exit()
         if self.canvas.sketch.active and not self.canvas.sketch.accepts(tool):
-            self.canvas.sketch.exit()                   # outil qui ne dessine pas en croquis : on en sort
+            self.canvas.sketch.exit()                   # tool that does not draw in a sketch: we leave it
         resolved = None if tool in (None, "select") else tool
         if resolved and not self.require_layers():
             resolved = None
@@ -268,7 +268,7 @@ class VectorEditorController(QObject):
         """
         self.canvas.set_draw_tool(None)
         selected = self.canvas.selected_items_vector()
-        self.canvas.nodes.waiting = False            # la conversion change la sélection : pas d'attente à ce moment-là
+        self.canvas.nodes.waiting = False            # the conversion changes the selection: no waiting at that moment
         if len(selected) == 1 and path_ops.opens_directly(selected[0].obj) and self.canvas.nodes.enter(selected[0]):
             self.status.emit(tr("vector.nodes_hint"))
             return
@@ -381,7 +381,7 @@ class VectorEditorController(QObject):
             self.properties_changed.emit(None)
         return self.add_objects(objects, show, snapshot=False)
 
-    # -- insérer, modifier
+    # -- insert, modify
 
     def insert_text(self, x_mm=None, y_mm=None):
         """Insert a text. If x_mm/y_mm are given (right click on the canvas), the dialog box is prefilled with this
@@ -393,7 +393,7 @@ class VectorEditorController(QObject):
         """
         if not self.require_layers():
             return
-        # Aperçu en direct : le texte est posé sur le canevas avant d'ouvrir la boîte, et retiré si on annule.
+        # Live preview: the text is placed on the canvas before opening the dialog, and removed if cancelled.
         engrave = self.layers.engrave_layer()
         layer = engrave if engrave is not None else self.layers.layers[0]
         obj = TextObject(text=tr("vector.dlg.text_default"), layer_id=layer.id,
@@ -406,7 +406,7 @@ class VectorEditorController(QObject):
             item.refresh()
             canvas.select_objects([obj])
         else:
-            # Annulé : l'objet de l'aperçu et l'étape d'annulation prise juste avant disparaissent.
+            # Cancelled: the preview object and the undo step taken just before disappear.
             self.document.remove(obj)
             self.document.drop_last_snapshot()
             canvas.follow_handle.sync()
@@ -449,11 +449,11 @@ class VectorEditorController(QObject):
         """
         item = self.canvas.item_for(obj)
         if isinstance(obj, SketchObject):
-            self.canvas.sketch.enter(obj)               # croquis : contraintes et cotes (Échap ou Entrée pour sortir)
+            self.canvas.sketch.enter(obj)               # sketch: constraints and dimensions (Esc or Enter to leave)
             return
         if isinstance(obj, SvgPathObject):
             nodes = self.canvas.nodes
-            # Déjà en édition de ce tracé : le double-clic sur un sommet ne la relance pas.
+            # Already editing this path: double-clicking a vertex does not restart it.
             if not (nodes.active and nodes.target_item is item) and nodes.enter(item):
                 self.status.emit(tr("vector.nodes_hint"))
             return
@@ -468,17 +468,17 @@ class VectorEditorController(QObject):
         """
         canvas = self.canvas
         if isinstance(obj, TextObject):
-            # La boîte remet le texte dans son état d'origine avant d'appliquer : l'annulation est prise entre les deux.
+            # The dialog puts the text back in its original state before applying: the undo is taken between the two.
             if self.forms.text(self.layers, obj, on_preview=lambda: (item.refresh(), canvas.follow_handle.sync()),
                                before_apply=canvas.push_undo_snapshot):
                 item.refresh()
                 self.properties_changed.emit(obj)
             canvas.follow_handle.sync()
         elif isinstance(obj, GroupObject):
-            # Un groupe n'a pas de boîte : il s'ouvre, ses objets se modifient un par un (Échap le referme).
+            # A group has no dialog: it opens, its objects are edited one by one (Esc closes it).
             self.grouping.enter_group(obj)
         elif isinstance(obj, RasterObject):
-            # Une image liée n'a pas de boîte : elle se place avec sa pièce.
+            # A linked image has no dialog: it is placed with its part.
             self.status.emit(tr("objects.raster_edit_hint"))
         elif isinstance(obj, SvgPathObject):
             if self.forms.svg_properties(self.layers, obj, tr("vector.svg_properties"),
@@ -488,7 +488,7 @@ class VectorEditorController(QObject):
         else:
             self.status.emit(tr("objects.shape_edit_hint"))
 
-    # -- sélection
+    # -- selection
 
     def rotate_selected(self):
         """Rotate each selected object by 90° on itself (button, right click). Undoable."""
@@ -575,7 +575,7 @@ class VectorEditorController(QObject):
         if objects:
             self.canvas.push_undo_snapshot()
         self.document.remove_all(objects)
-        self.canvas.nodes.exit()                # après : sortir referme le groupe de l'objet édité
+        self.canvas.nodes.exit()                # after: leaving closes the group of the edited object
         if not objects:
             return
         self.properties_changed.emit(None)
@@ -730,7 +730,7 @@ class VectorEditorController(QObject):
             if layer_id == IGNORED_LAYER_ID:
                 obj.set_ignored(True)
             else:
-                obj.set_layer(layer_id)        # un groupe passe tous ses objets sur ce calque
+                obj.set_layer(layer_id)        # a group moves all its objects to this layer
 
     def move_selection_to(self, left_mm, bottom_mm, rotation_deg):
         """Move the selected object or group: bottom-left corner of the whole at (left_mm, bottom_mm); a lone object
@@ -831,7 +831,7 @@ class VectorEditorController(QObject):
             shape = self.resize_selected_shape(width_mm, height_mm, anchor_id)
             return [shape] if shape is not None else []
         left, bottom, right, top = arrange.group_bounds(objects)
-        # Un côté nul (trait horizontal ou vertical) ne s'étire pas : facteur 1.
+        # A zero side (horizontal or vertical line) does not stretch: factor 1.
         factor_x = width_mm / (right - left) if right - left > 1e-6 else 1.0
         factor_y = height_mm / (top - bottom) if top - bottom > 1e-6 else 1.0
         if abs(factor_x - 1.0) < 1e-9 and abs(factor_y - 1.0) < 1e-9:

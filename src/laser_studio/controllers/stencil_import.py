@@ -25,12 +25,12 @@ from laser_studio.models.layers import DEFAULT_LAYER_COLORS, LaserLayer
 _LAYER_N_RE = re.compile(r"^layer[_\s-]*(\d+)$", re.IGNORECASE)
 _MODE_OF_KIND = {"cut": MODE_CUT, "mark": MODE_MARK, "engrave": MODE_FILL}
 _LABEL_OF_KIND = {"cut": "layers.mode.cut", "mark": "layers.mode.mark", "engrave": "layers.mode.fill"}
-# Groupe d'une plaque dans l'export SVG de Stencil : <g id="LAYER_n" … stroke="#rrggbb" …>.
+# Group of a plate in the Stencil SVG export: <g id="LAYER_n" … stroke="#rrggbb" …>.
 _LAYER_COLOR = re.compile(r'<g\s[^>]*?id="LAYER_(\d+)"[^>]*?\sstroke="(#[0-9a-fA-F]{6})"')
 _LAYER_STROKE = re.compile(r'(<g\s[^>]*?id="LAYER_\d+"[^>]*?\sstroke=")#[0-9a-fA-F]{6}')
-# Réglages d'une plaque créée sans calque Découpe à imiter : valeurs « découpe » de LayersModel.
+# Settings of a plate created without a Cutting layer to imitate: "cut" values of LayersModel.
 DEFAULT_CUT_SETTINGS = (90.0, 250, 1)
-# Pas de remplissage d'une plaque sans focale connue ni calque lié à la focale.
+# Fill interval of a plate without known focal nor layer linked to the focal.
 DEFAULT_LINE_INTERVAL = 0.10
 
 
@@ -158,7 +158,7 @@ def route_tree(objects, layers_model, default_id, focal=None, colors=None):
                 leaves.append(obj)
             return
         groups.append(obj)
-        # Une Différence (gravure creusée par du blanc) porte le nom de sa forme, pas celui d'un calque.
+        # A Difference (engraving hollowed by white) takes the name of its shape, not that of a layer.
         name = group_name if obj.is_boolean() else (getattr(obj, "name", "") or "").strip() or group_name
         for child in children:
             collect(child, name)
@@ -166,7 +166,7 @@ def route_tree(objects, layers_model, default_id, focal=None, colors=None):
     for obj in objects:
         collect(obj, "")
     stats = route_objects(leaves, layers_model, default_id, focal, colors)
-    for group in reversed(groups):          # les sous-groupes d'abord, puis ceux qui les contiennent
+    for group in reversed(groups):          # the subgroups first, then those containing them
         group.child_ignored_changed()
     return stats
 

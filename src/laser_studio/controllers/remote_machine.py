@@ -16,7 +16,7 @@ from laser_studio.i18n import tr
 
 log = get_logger()
 
-REMOTE_PREFIX = "compagnon:"           # port d'une machine d'un Compagnon : « compagnon:<id Compagnon>/<id machine> »
+REMOTE_PREFIX = "compagnon:"           # port of a Compagnon machine: "compagnon:<Compagnon id>/<machine id>"
 RETRY_SECONDS = 2.0
 
 
@@ -60,7 +60,7 @@ def split_remote_port(port):
     return (compagnon_id, machine_id) if compagnon_id and machine_id else None
 
 
-# Refus qui disent quoi faire (code de l'API -> clé de texte) ; les autres affichent le message du Compagnon.
+# Refusals that say what to do (API code -> text key); the others display the Compagnon message.
 REFUSAL_KEYS = {"forbidden": "remote.admin_only", "homing_required": "remote.homing_required",
                 "already_resumed": "remote.already_resumed"}
 
@@ -97,10 +97,10 @@ class RemoteMachine(QObject):
         self.machine_id = machine_id
         self.label = label
         self._listening = False
-        self._last_stop = object()                    # remplacé à chaque arrêt demandé : annule ce qui attend
-        self._generation = 0                          # un ancien flux (après close puis open) est ignoré
+        self._last_stop = object()                    # replaced at every requested stop: cancels what is waiting
+        self._generation = 0                          # an old stream (after close then open) is ignored
 
-    # --- ouverture
+    # --- opening
 
     def open(self, connect=True):
         """Connect the machine (blocking, a few seconds at most) and start following its state; return its state.
@@ -132,7 +132,7 @@ class RemoteMachine(QObject):
         """
         self._listening = False
         self._generation += 1
-        self.client.close_events()                    # le thread du flux s'arrête tout de suite
+        self.client.close_events()                    # the stream thread stops right away
         if disconnect:
             self.run(lambda: self.client.disconnect_machine(self.machine_id), report=False)
 
@@ -148,7 +148,7 @@ class RemoteMachine(QObject):
             log.warning("Compagnon : réglages de %s illisibles", self.machine_id, exc_info=True)
             return {}
 
-    # --- commandes
+    # --- commands
 
     def run(self, action, on_success=None, report=True):
         """Run `action()` (API call) in the background; a refusal becomes the failed signal.
@@ -166,7 +166,7 @@ class RemoteMachine(QObject):
                 if report:
                     self.failed.emit(refusal_text(e))
                 return
-            except Exception as e:                    # jamais une erreur muette dans un thread
+            except Exception as e:                    # never a silent error in a thread
                 log.exception("Compagnon : erreur inattendue")
                 if report:
                     self.failed.emit(tr("remote.refused").format(message=e))
@@ -234,7 +234,7 @@ class RemoteMachine(QObject):
         def task():
             try:
                 record = self.client.upload(gcode.encode("utf-8"), name=name, **info)
-                if self._last_stop is not since:          # arrêt d'urgence pendant l'envoi du fichier
+                if self._last_stop is not since:          # emergency stop during the file upload
                     on_refused(tr("laser.interrupted"))
                     return
                 on_started(self.client.start_job(self.machine_id, record["id"]))
@@ -297,7 +297,7 @@ class RemoteMachine(QObject):
         self._last_stop = object()
         self.run(lambda: self.client.emergency_stop(self.machine_id))
 
-    # --- flux d'événements
+    # --- event stream
 
     def _listen(self, generation):
         lost = False
@@ -308,7 +308,7 @@ class RemoteMachine(QObject):
                         return
                     self._dispatch(event_type, data)
                     if lost:
-                        # Flux retrouvé : une gravure a pu se terminer pendant la coupure, sans job.finished reçu.
+                        # Stream recovered: an engraving may have ended during the drop, with no job.finished received.
                         lost = False
                         self._resync_last_job()
             except CompagnonError as e:
