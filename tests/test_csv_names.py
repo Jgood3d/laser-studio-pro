@@ -68,15 +68,6 @@ class CsvNamesTests(unittest.TestCase):
         self.assertEqual(cn.parse_table(""), [])
         self.assertEqual(cn.parse_table("\n\n"), [])
 
-    def test_read_names_file(self):
-        import tempfile
-        with tempfile.NamedTemporaryFile("wb", suffix=".csv", delete=False) as f:
-            f.write("Prénom;Ville\nLéa;Reims\nLéa;Metz\nTom;Nancy\n".encode())
-        try:
-            self.assertEqual(cn.read_names_file(f.name, unique=True)[0], ["Léa", "Tom"])
-        finally:
-            os.unlink(f.name)
-
 
 if __name__ == "__main__":
     unittest.main()

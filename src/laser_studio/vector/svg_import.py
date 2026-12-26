@@ -724,19 +724,6 @@ def _fit_text(obj, box, bed_h_mm):
 
 # -- fiche détail de la bibliothèque
 
-def document_size_mm(path):
-    """(largeur, hauteur) du document en mm (attributs width / height, sinon
-    viewBox en px), ou None."""
-    root = _parse(path)
-    width = _length_mm(root.attrib.get("width"))
-    height = _length_mm(root.attrib.get("height"))
-    if width and height:
-        return width, height
-    vb = _numbers(root.attrib.get("viewBox"))
-    if len(vb) == 4 and vb[2] > 0 and vb[3] > 0:
-        return vb[2] * UNIT_MM["px"], vb[3] * UNIT_MM["px"]
-    return None
-
 
 def _set_style(elem, props):
     """Remplace des propriétés de l'attribut style de `elem`."""

@@ -715,9 +715,6 @@ class LibraryDetails(QWidget):
         if kind in self._tab_kinds:
             self.tabs.setCurrentIndex(self._tab_kinds.index(kind))
 
-    def displayed_image(self):
-        return self.preview.image
-
     def _render_svg(self):
         """Le fichier SVG lui-même, avec les options et les textes choisis (onglet « Fichier SVG »)."""
         svg_path = self._svg_path()

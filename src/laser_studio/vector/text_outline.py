@@ -45,12 +45,6 @@ def cap_height_ratio(family, bold=False, italic=False):
         return _cap_height(family, bool(bold), bool(italic)) / TEXT_REF_PX
 
 
-def font_cap_height(font):
-    """Hauteur du « H » de `font`, dans ses unités (pixels de sa taille)."""
-    size = font.pixelSize() if font.pixelSize() > 0 else font.pointSizeF()
-    return cap_height_ratio(font.family(), font.bold(), font.italic()) * size
-
-
 @lru_cache(maxsize=256)
 def _text_path(text, family, cap_height_mm, bold, italic, letter_spacing, line_spacing):
     lines = [line.strip() for line in text.splitlines() if line.strip()]

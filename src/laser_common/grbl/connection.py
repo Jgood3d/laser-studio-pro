@@ -165,9 +165,8 @@ class LaserUSBController:
             # Identification du firmware et de la carte ([VER:…], [OPT:…], [Machine:…] chez Longer).
             self.send_command("$I")
             return True
-        except Exception as e:
+        except Exception:
             log.exception("USB : échec de connexion à %s", port)
-            print(f"Erreur connexion : {e}")
             if self.ser is not None:
                 try:
                     self.ser.close()
@@ -273,4 +272,4 @@ class LaserUSBController:
                     self.ser.write(raw_bytes)
                     self.ser.flush()
                 except Exception as e:
-                    print(f"Erreur envoi commande temps réel : {e}")
+                    log.warning("USB : commande temps réel non envoyée : %s", e)

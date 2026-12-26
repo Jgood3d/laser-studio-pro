@@ -33,7 +33,7 @@ try:
         BURN_COLOR, MATERIAL_COLOR, item_image, render_artwork,
     )
     from laser_studio.vector.svg_import import (
-        document_size_mm, find_variant_groups, parse_transform, role_of_label,
+        find_variant_groups, parse_transform, role_of_label,
         TextChange, find_texts, svg_preview,
     )
     from laser_studio.vector.svg_tree_import import import_library_svg as import_svg
@@ -280,10 +280,9 @@ class SvgImportTests(unittest.TestCase):
         p = t.map(1.0, 1.0)
         self.assertEqual(p, (12.0, 2.0))
 
-    def test_rounded_rect_and_document_size(self):
+    def test_rounded_rect(self):
         path = self.file(cut('<rect width="30" height="18" ry="4" fill="none" stroke="red"/>'),
                          w="30mm", h="18mm", vb="0 0 30 18")
-        self.assertEqual(document_size_mm(path), (30.0, 18.0))
         self.assertEqual(len(read_model(path)), 1)
 
     def test_strokes_are_engraved_with_their_width(self):

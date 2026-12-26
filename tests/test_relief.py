@@ -7,7 +7,7 @@ from PIL import Image
 from laser_studio.gcode import JobParams, MATRIX_RELIEF, relief_gcode
 from laser_studio.gcode.relief import (
     CUT_ELLIPSE, CUT_RECT, CUT_SILHOUETTE, HATCH_CROSS, HATCH_REVERSE, HATCH_ROTATE, HATCH_SAME, relief_cut_polygon,
-    relief_estimate, relief_pass_count,
+    relief_estimate,
 )
 from laser_studio.gcode.test_matrix import LABELS_OFFSET_X, build_test_matrix_gcode
 from laser_studio.models.layer_modes import MODE_CUT
@@ -53,7 +53,6 @@ class GcodeTests(unittest.TestCase):
         levels[:, :2] = 3
         text = relief_gcode(levels, _params()).gcode
         self.assertEqual(text.count("; --- GRAVURE EN RELIEF : PASSE"), 3)
-        self.assertEqual(relief_pass_count(levels, 2), 6)
         self.assertEqual(relief_gcode(levels, _params(), passes_per_level=2).gcode.count("PASSE"), 6)
 
     def test_empty_layers_skipped_and_flat_map_has_no_pass(self):

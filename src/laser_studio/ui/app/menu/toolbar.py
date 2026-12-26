@@ -100,10 +100,6 @@ class AppToolBar(QToolBar):
         self.rebuild(cleaned)
         return cleaned
 
-    def current_action_ids(self):
-        """Identifiants actuellement affichés (hors widgets fixes)."""
-        return load_toolbar_actions()
-
     # -- widgets fixes
 
     def _more_menu(self):

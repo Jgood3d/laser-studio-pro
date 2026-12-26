@@ -38,17 +38,6 @@ def path_to_polylines(path):
     return polylines
 
 
-def polylines_to_path(polylines):
-    path = QPainterPath()
-    for pts in polylines:
-        if len(pts) < 2:
-            continue
-        path.moveTo(pts[0])
-        for p in pts[1:]:
-            path.lineTo(p)
-    return path
-
-
 def world_path_to_svg_object(world_path, layer_id, source_tag="segment"):
     """Crée un SvgPathObject ancré sur le bbox monde d'un petit tracé."""
     bbox = world_path.boundingRect()
