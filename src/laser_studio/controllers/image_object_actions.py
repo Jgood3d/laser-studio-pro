@@ -31,6 +31,9 @@ KEPT_BY_RESET = ("crop", "lines_mm")
 def remembered_algorithm():
     """Last dithering algorithm chosen by the user (list or comparison), if it still exists; otherwise the default
     one. It is that of the images imported or made by a tool.
+
+    Returns:
+        The name of the algorithm.
     """
     algorithm = ui_preferences().get(ALGORITHM_SETTING, "")
     return algorithm if algorithm in ALGORITHMS else DEFAULT_ALGORITHM
@@ -41,6 +44,17 @@ def legacy_image_object(gray, frame, values, lines_mm, layer_id, encoded=None):
     at its frame `frame` (x, y, width, height in mm, canvas coordinates), with its settings `values`
     (ImageSettings: to_dict), its resolution `lines_mm`, on the layer `layer_id`. Its mirrors become those of the
     object. `encoded`: encode_image(gray) already done (in a separate thread).
+
+    Args:
+        gray: grayscale image as a uint8 array.
+        frame: (x, y, width, height) in mm.
+        values: settings of the image.
+        lines_mm: resolution in lines per mm.
+        layer_id: identifier of the layer.
+        encoded: image already encoded, or None.
+
+    Returns:
+        The image object.
     """
     from laser_studio.gcode.raster_objects import encode_image   # import ici : comme RasterObject.set_image
     x, y, width, height = frame
@@ -66,13 +80,20 @@ class ImageObjectActions:
         self.material = ""          # préréglage proposé par le matériau du projet (follow_material)
 
     def selected(self):
-        """The image selected alone, or None."""
+        """The image selected alone, or None.
+
+        Returns:
+            The image object, or None.
+        """
         objects = self.editor.selected_objects()
         return objects[0] if len(objects) == 1 and isinstance(objects[0], RasterObject) else None
 
     def _image_or_only_one(self):
         """The selected image, otherwise the only image of the drawing; None if there is none (or several, none
         chosen).
+
+        Returns:
+            The image object, or None.
         """
         image = self.selected()
         if image is None:
@@ -83,6 +104,9 @@ class ImageObjectActions:
     def frame(self):
         """(x, y, width, height) in mm, on the canvas, of the selected image, otherwise of the only image of the
         drawing; None if there is none (or several, none chosen). Used to fit the puzzle on the image.
+
+        Returns:
+            The tuple (x, y, width, height) in mm, or None.
         """
         image = self._image_or_only_one()
         if image is None:
@@ -94,6 +118,12 @@ class ImageObjectActions:
         """Copy of the image of `frame()`, laid as on the canvas (rotated, mirrored) in this frame: the top of the
         QImage is the top of the frame, at most `max_px` px per side, transparent outside the image (mask,
         corners of a rotated image). Stored pixels, without the photo settings. None if there is no image.
+
+        Args:
+            max_px: maximum size per side in pixels.
+
+        Returns:
+            The `QImage`, or None.
         """
         image = self._image_or_only_one()
         if image is None:
@@ -124,7 +154,14 @@ class ImageObjectActions:
 
     @staticmethod
     def values(obj):
-        """Settings of `obj` with the names of ImageSettings (plus `lines_mm`), default values included."""
+        """Settings of `obj` with the names of ImageSettings (plus `lines_mm`), default values included.
+
+        Args:
+            obj: image object.
+
+        Returns:
+            Values by setting name.
+        """
         values = {**DEFAULTS, **EXTRA_FIELDS,
                   **{k: v for k, v in obj.settings.items() if k in DEFAULTS or k in EXTRA_FIELDS}}
         values.update(algorithm=obj.algo or remembered_algorithm(), mirror_h=bool(obj.mirror_h),
@@ -134,6 +171,12 @@ class ImageObjectActions:
     def set_properties(self, **values):
         """Settings of the selected image, entered in the properties panel (names of ImageSettings; `algorithm` is
         its dithering, the mirrors those of the object). Return the modified image, or None.
+
+        Args:
+            values: settings to change, by name.
+
+        Returns:
+            The modified image, or None.
         """
         obj = self.selected()
         if obj is None:
@@ -152,6 +195,9 @@ class ImageObjectActions:
     def warn_if_not_binary(self, obj):
         """An image to engrave as is ("already dithered") that is not black and white: it will be thresholded, which
         the status bar says.
+
+        Args:
+            obj: image object.
         """
         gray, _alpha = obj.cropped_arrays()
         if not is_binary(Image.fromarray(gray)):
@@ -180,7 +226,11 @@ class ImageObjectActions:
         obj.y_mm += before.y() - after.y()
 
     def mirror(self, axis):
-        """Buttons "Miroir horizontal" (horizontal mirror, `axis` "h") and "Miroir vertical" (vertical mirror, "v")."""
+        """Buttons "Miroir horizontal" (horizontal mirror, `axis` "h") and "Miroir vertical" (vertical mirror, "v").
+
+        Args:
+            axis: "h" or "v".
+        """
         obj = self.selected()
         if obj is None:
             return
@@ -189,7 +239,11 @@ class ImageObjectActions:
             self._flip(obj, key, not getattr(obj, key))
 
     def rotate(self, clockwise):
-        """Rotate left / right by a quarter turn, in place."""
+        """Rotate left / right by a quarter turn, in place.
+
+        Args:
+            clockwise: True to turn clockwise.
+        """
         obj = self.selected()
         if obj is None:
             return
@@ -228,6 +282,13 @@ class ImageObjectActions:
     def follows_material(self, obj, key):
         """True if the image `obj` has not been adjusted by hand since the material `key` was given to it: its
         material settings are exactly those of `key` (or the neutral ones).
+
+        Args:
+            obj: image object.
+            key: key of the preset, empty for none.
+
+        Returns:
+            True if it was not adjusted by hand.
         """
         values = self.values(obj)
         return all(values[name] == value for name, value in project_material_fields(key).items())
@@ -236,6 +297,13 @@ class ImageObjectActions:
         """The material of the project now offers the preset `key` ("": none), given to imported images. `retune`:
         choice of the user, the images never retouched go from the old preset to this one; otherwise (project
         opened, machine profile), the preset is only remembered. Return the changed images.
+
+        Args:
+            key: key of the preset, empty for none.
+            retune: False to only remember it.
+
+        Returns:
+            The changed images.
         """
         old, self.material = self.material, key
         return self.apply_project_material(old, key) if retune and old != key else []
@@ -244,6 +312,13 @@ class ImageObjectActions:
         """Project material changed from `old` to `new`: the images that followed `old` (never adjusted by hand)
         take `new`; the others keep their settings. No undo step: the material itself cannot be undone. Return
         the changed images.
+
+        Args:
+            old: previous preset.
+            new: new preset.
+
+        Returns:
+            The changed images.
         """
         changed = [obj for obj in self._rasters() if self.follows_material(obj, old)]
         fields = project_material_fields(new)
@@ -256,7 +331,11 @@ class ImageObjectActions:
     # -- recadrage
 
     def crop_source(self):
-        """(whole image as PIL, current frame or None, mm per pixel) for the crop window, or None."""
+        """(whole image as PIL, current frame or None, mm per pixel) for the crop window, or None.
+
+        Returns:
+            The tuple (PIL image, frame or None, mm per pixel), or None.
+        """
         obj = self.selected()
         if obj is None:
             return None
@@ -281,6 +360,9 @@ class ImageObjectActions:
     def crop(self, box):
         """Crop the selected image to `box` (left, top, right, bottom, in pixels of the whole image), or restore it
         whole (None). The kept pixels stay at their place on the bed, at the same scale.
+
+        Args:
+            box: (left, top, right, bottom) in pixels, None for the whole image.
         """
         obj = self.selected()
         if obj is None:
@@ -313,7 +395,11 @@ class ImageObjectActions:
     # -- tramage
 
     def comparison(self):
-        """[(algorithm, dithered array)] of the selected image with its settings, or None."""
+        """[(algorithm, dithered array)] of the selected image with its settings, or None.
+
+        Returns:
+            The pairs (algorithm, dithered array), or None.
+        """
         obj = self.selected()
         if obj is None:
             return None
@@ -340,14 +426,25 @@ class ImageObjectActions:
             self.editor.properties_changed.emit(obj)
 
     def commands(self):
-        """Commands of the image buttons (VectorEditorTab.command)."""
+        """Commands of the image buttons (VectorEditorTab.command).
+
+        Returns:
+            Functions by command name.
+        """
         return {"image_crop": self.open_crop, "image_rotate_left": lambda: self.rotate(False),
                 "image_rotate_right": lambda: self.rotate(True), "image_mirror_h": lambda: self.mirror("h"),
                 "image_mirror_v": lambda: self.mirror("v"), "image_reset": self.reset,
                 "image_compare": self.compare}
 
     def choose_algorithm(self, algorithm):
-        """Algorithm chosen by the user (list or comparison): applied and remembered for later."""
+        """Algorithm chosen by the user (list or comparison): applied and remembered for later.
+
+        Args:
+            algorithm: name of the algorithm.
+
+        Returns:
+            The modified image, or None.
+        """
         obj = self.set_properties(algorithm=algorithm)
         if algorithm:
             ui_preferences().set(ALGORITHM_SETTING, algorithm)
@@ -358,6 +455,9 @@ class ImageObjectActions:
     def matrix_image(self):
         """(cropped image as PIL, width in mm) of the selected image, otherwise of the only image of the drawing; or
         None.
+
+        Returns:
+            The pair (PIL image, width in mm), or None.
         """
         obj = self._image_or_only_one()
         if obj is None:
@@ -368,13 +468,20 @@ class ImageObjectActions:
     def matrix_settings(self):
         """Settings of this same image in the format of ImageProcessingWorker; without image, the neutral settings
         and the remembered algorithm.
+
+        Returns:
+            The processing parameters.
         """
         obj = self._image_or_only_one()
         values = self.values(obj) if obj is not None else {**DEFAULTS, "algorithm": remembered_algorithm()}
         return processing_params(values)
 
     def pixel_resolution(self):
-        """Lines/mm which make one pixel of the image one engraving line (image engraved as is), or None."""
+        """Lines/mm which make one pixel of the image one engraving line (image engraved as is), or None.
+
+        Returns:
+            The resolution, or None.
+        """
         obj = self.selected()
         if obj is None or obj.width_mm <= 0:
             return None
