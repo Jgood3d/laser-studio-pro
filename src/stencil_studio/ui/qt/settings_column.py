@@ -24,6 +24,8 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox,
 
 from laser_studio.plugin_ui import Alert, ChoiceButtons, Section, with_slider
 
+from ...spec import decimals
+
 # Rubriques : (clé, titre (catalogue de la page), groupes de réglages de la page, ouverte au départ). « render »
 # porte les boutons du rendu et du style (posés par la page) ; « solidity » porte aussi « thicken_necks » ; « box »
 # garde tous ses réglages, avancés compris (sa rubrique est déjà repliée), et ses boutons d'import posés par la page.
@@ -59,10 +61,6 @@ def normalize(text):
     """Text made comparable for the search: lower case, without accents (norm of the web page)."""
     decomposed = unicodedata.normalize("NFD", str(text or "").lower())
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-
-
-def _decimals(step):
-    return 0 if step == int(step) else len(f"{step:.6g}".split(".")[1])
 
 
 class SettingsColumn(QWidget):
@@ -117,7 +115,8 @@ class SettingsColumn(QWidget):
         if kind in ("range", "number"):
             factor = 100 if item.get("fmt") == "pct" else 1
             value = widget.value() / factor
-            return round(value, 6) if isinstance(widget, QDoubleSpinBox) else int(value)
+            # champ entier d'un pourcentage (marge…) : 3 % vaut 0,03, pas 0
+            return int(value) if isinstance(widget, QSpinBox) and factor == 1 else round(value, 6)
         if kind == "select":
             return widget.currentData()
         if kind == "check":
@@ -176,6 +175,7 @@ class SettingsColumn(QWidget):
             if key in self.resets:
                 changed = self.is_modified(key, state.get(key, self.items[key].get("def")))
                 self.resets[key].setVisible(changed)
+                self.resets[key].setEnabled(key not in disabled)     # réglage grisé : son ↺ aussi
                 modified[self._rubric[key]] |= changed and show
         if query and self._expanded_before_search is None:
             self._expanded_before_search = self.expanded()
@@ -284,14 +284,14 @@ class SettingsColumn(QWidget):
         if kind in ("range", "number"):
             factor = 100 if item.get("fmt") == "pct" else 1
             step = float(item.get("step", 1) or 1) * factor
-            decimals = _decimals(step) if kind == "range" else max(_decimals(step), 1)
-            if decimals == 0 and kind == "range":
+            places = decimals(step) if kind == "range" else max(decimals(step), 1)
+            if places == 0 and kind == "range":
                 widget = QSpinBox()
                 widget.setRange(round(float(item.get("min", 0)) * factor), round(float(item.get("max", 100)) * factor))
                 widget.setSingleStep(max(1, round(step)))
             else:
                 widget = QDoubleSpinBox()
-                widget.setDecimals(decimals)
+                widget.setDecimals(places)
                 widget.setRange(float(item.get("min", -1e9)) * factor, float(item.get("max", 1e9)) * factor)
                 widget.setSingleStep(step)
             unit = {"mm": "mm", "pct": "%"}.get(item.get("fmt"), item.get("unit", ""))

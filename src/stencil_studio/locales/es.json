@@ -630,5 +630,10 @@
  "Saves the box or the flexibility test alone, in SVG or DXF.": "Guarda la caja o la prueba de flexibilidad sola, en SVG o DXF.",
  "Save these settings under a name, delete them, or keep them in a file": "Guardar estos ajustes con un nombre, eliminarlos o conservarlos en un archivo",
  "Export my settings...": "Exportar mis ajustes...",
- "Import my settings...": "Importar mis ajustes..."
+ "Import my settings...": "Importar mis ajustes...",
+ "This file holds the settings of one plate: open it with \"Load settings\".": "Este archivo contiene los ajustes de una placa: ábralo con «Cargar ajustes».",
+ "This file holds no saved settings.": "Este archivo no contiene ajustes guardados.",
+ "This file is not a settings file of Stencil Studio.": "Este archivo no es un archivo de ajustes de Stencil Studio.",
+ "Cannot read this file: {msg}": "No se puede leer este archivo: {msg}",
+ "Nothing to save: the computation gave no file for this box or this test.": "Nada que guardar: el cálculo no ha dado ningún archivo para esta caja o esta prueba."
 }

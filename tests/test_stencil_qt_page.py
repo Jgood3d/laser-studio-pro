@@ -182,6 +182,10 @@ class StencilPageTests(unittest.TestCase):
         self.assertNotIn("img_mm", column.resets)                         # NO_RESET, comme la page
         column.widgets["thicken_necks"].setChecked(False)                  # réglage propre à la version Qt
         self.assertFalse(column.resets["thicken_necks"].isHidden())
+        self.assertEqual(column.value("margin"), DEFAULT_SETTINGS["margin"])   # pourcentage en champ entier
+        column.widgets["threshold"].setValue(90)                           # seuil automatique : réglage grisé
+        self.assertFalse(column.resets["threshold"].isHidden())
+        self.assertFalse(column.resets["threshold"].isEnabled())           # son ↺ aussi
 
     def test_saved_settings_come_back_and_bad_values_are_ignored(self):
         page = self.page()
@@ -451,10 +455,15 @@ class StencilPageTests(unittest.TestCase):
         self.assertEqual(other.preset_combo.findData("Grand"), 0)
         other.apply_preset("Grand")
         self.assertEqual(other.state["size_mm"], 150)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("[1, 2]")
-        self.assertFalse(other.read_presets(path))                         # pas un fichier de réglages
-        self.assertEqual(other.page_state.level, "error")
+        for content, message in (("[1, 2]", "aucun réglage enregistré"),          # pas des réglages
+                                 ("{pas du json", "Impossible de lire"),
+                                 ('{"format": "laser-stencil-studio", "S": {}}', "Charger les réglages")):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(content)
+            self.assertFalse(other.read_presets(path))
+            self.assertEqual(other.page_state.level, "error")
+            self.assertIn(message, other.page_state.status)                # dit pourquoi
+        self.assertEqual(sorted(other.presets.load()), ["Grand"])          # rien n'a changé
 
     def test_settings_file_in_the_format_of_the_web_page(self):
         import json
@@ -482,6 +491,38 @@ class StencilPageTests(unittest.TestCase):
         self.assertNotIn("inconnu", other.state)
         self.assertEqual(other.state["ring_mm"], DEFAULT_SETTINGS["ring_mm"])
         self.assertFalse(other.apply_settings({"S": "pas un dictionnaire"}))
+
+    def test_settings_file_subject_box_bounds_and_wrong_files(self):
+        page = self.page()
+        page.open_path(IMAGE)
+        box = {"x": 0.3, "y": 0.2, "w": 0.4, "h": 0.5}
+        page.source_view.subject_box = dict(box)
+        folder = tempfile.mkdtemp(prefix="stencil-settings-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "reglages.json")
+        self.assertTrue(page.write_settings(path))
+        other = self.page()
+        other.open_path(IMAGE)
+        self.assertTrue(other.open_settings(path))
+        self.assertEqual(other.source_view.subject_box, box)                 # aller-retour du rectangle du sujet
+        # Hors bornes : ramené dans les bornes ; choix inconnu : valeur de départ ; l'état égale le champ.
+        self.assertTrue(other.apply_settings({"S": {"size_mm": 5000, "threshold": -3, "margin": 0.0349,
+                                                    "shape": "triangle", "style": "inconnu"}}))
+        state, column = other.state, other.column
+        self.assertEqual((state["size_mm"], state["threshold"], state["margin"]), (400, 0, 0.03))
+        self.assertEqual(state["shape"], DEFAULT_SETTINGS["shape"])
+        self.assertEqual(state["style"], "")
+        for key in ("size_mm", "threshold", "margin", "shape"):
+            self.assertEqual(state[key], column.value(key), key)
+        for content, message in (("{pas du json", "Impossible de lire"),
+                                 ('{"Grand": {"size_mm": 150}}', "pas un fichier de réglages")):   # mes réglages
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(content)
+            self.assertFalse(other.open_settings(path))
+            self.assertEqual(other.page_state.level, "error")
+            self.assertIn(message, other.page_state.status)
+        self.assertFalse(other.open_settings(os.path.join(folder, "absent.json")))
+        self.assertEqual(state["size_mm"], 400)                             # rien n'a changé
 
     def test_image_of_the_canvas(self):
         self.assertFalse(self.page().canvas_button.isEnabled())       # pas d'image sur le canevas
@@ -536,13 +577,20 @@ class StencilPageTests(unittest.TestCase):
         page.open_path(IMAGE)
         page.tabs.setCurrentIndex(2)
         self.assertFalse(page.material_combo.isHidden())                   # vue Plaque : matière et lumière
-        for view in ("material", "original", "overlay"):
+        images = {}
+        for view in ("render", "material", "original", "overlay"):
             page.render_view.clear()
             page.render_views.setCurrentIndex(page.render_views.findData(view))
             self.settle(page)
             self.assertIsNotNone(page.render_view.image, view)
-            self.assertTrue(page.material_combo.isHidden())                # rien à y choisir
-            self.assertTrue(page.backlight_check.isHidden())
+            images[view] = page.render_view.image
+            if view != "render":
+                self.assertTrue(page.material_combo.isHidden())            # rien à y choisir
+                self.assertTrue(page.backlight_check.isHidden())
+        for view in ("material", "original", "overlay"):
+            self.assertNotEqual(images[view], images["render"], view)      # pas la plaque en bois
+        self.assertNotEqual(images["material"], images["original"])
+        self.assertNotEqual(images["overlay"], images["original"])         # le résultat par-dessus la photo
         self.assertEqual(page.settings()["render_view"], "overlay")
 
     def test_hanging_loop_and_text_on_the_ring(self):
@@ -560,8 +608,12 @@ class StencilPageTests(unittest.TestCase):
 
     def test_qr_code_needs_no_photo(self):
         page = self.page()
+        column = page.column
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("qr"))
         self.assertTrue(page.service.session.has_image())                  # page blanche, comme la page web
+        form, row = column._rows["qr_text"]
+        self.assertTrue(form.isRowVisible(row))                            # ses réglages tout de suite
+        self.assertTrue(column.sections["solidity"].isHidden())
         self.wait_preview(page)
 
 
