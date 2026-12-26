@@ -18,9 +18,10 @@ RADIUS_MAX = 50          # 5 mm
 
 
 class CartoonFilterDialog(QDialog):
-    """`settings` : ImageSettings (champs cartoon_radius et cartoon_black)."""
+    """`settings` : ImageSettings (champs cartoon_radius et cartoon_black).
+    `clears` : réglages d'un autre filtre, mis à 0 à l'ouverture (un seul filtre à la fois) et remis par « Annuler »."""
 
-    def __init__(self, settings, parent=None):
+    def __init__(self, settings, parent=None, clears=("charcoal_radius",)):
         super().__init__(parent)
         self.setWindowTitle(tr("img.cartoon_title"))
         # Fenêtre indépendante : ni modale (GNOME l'accrocherait à la fenêtre principale), ni gardée après
@@ -28,7 +29,8 @@ class CartoonFilterDialog(QDialog):
         self.setModal(False)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._settings = settings
-        self._before = (settings.cartoon_radius, settings.cartoon_black)
+        self._before = {name: getattr(settings, name) for name in ("cartoon_radius", "cartoon_black", *clears)}
+        self._clears = dict.fromkeys(clears, 0)
         layout = QFormLayout(self)
         intro = QLabel(tr("img.cartoon_intro"))
         intro.setWordWrap(True)
@@ -51,10 +53,10 @@ class CartoonFilterDialog(QDialog):
         self._apply()                        # aperçu avec l'effet dès l'ouverture
 
     def _apply(self, *_args):
-        self._settings.update(cartoon_radius=self.radius.slider.value(), cartoon_black=self.black.slider.value())
+        self._settings.update(cartoon_radius=self.radius.slider.value(), cartoon_black=self.black.slider.value(),
+                              **self._clears)
 
     def reject(self):
         """Annuler : l'image revient aux réglages d'avant l'ouverture."""
-        radius, black = self._before
-        self._settings.update(cartoon_radius=radius, cartoon_black=black)
+        self._settings.update(**self._before)
         super().reject()

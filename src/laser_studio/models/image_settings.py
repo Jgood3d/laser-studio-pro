@@ -1,4 +1,4 @@
-"""Réglages de tramage d'une image : luminosité, contraste, gamma, netteté, effet bande dessinée, négatif,
+"""Réglages de tramage d'une image : luminosité, contraste, gamma, netteté, effets bande dessinée et fusain, négatif,
 matière, miroirs, algorithme. Une image du canevas les garde dans `RasterObject.settings` ; ce modèle les montre
 dans le panneau des propriétés (ui/binding.py), qui renvoie les changements à l'image sélectionnée.
 
@@ -19,6 +19,9 @@ PROJECT_KEYS = {
     "sharpness": "sharp",
     "cartoon_radius": "cartoon_r",
     "cartoon_black": "cartoon_k",
+    "charcoal_radius": "charcoal_r",
+    "charcoal_black": "charcoal_k",
+    "charcoal_smudge": "charcoal_s",
     "invert": "invert",
     "material_bg": "material_bg",
     "material": "material",
@@ -32,7 +35,8 @@ PROJECT_KEYS = {
 
 def processing_params(values):
     """Réglages `values` (noms de ImageSettings) au format des paramètres de ImageProcessingWorker
-    (bright, contrast, gamma, sharp, cartoon_r, cartoon_k, invert, mirror_h, mirror_v, algo)."""
+    (bright, contrast, gamma, sharp, cartoon_r, cartoon_k, charcoal_r, charcoal_k, charcoal_s, invert, mirror_h,
+    mirror_v, algo)."""
     return {key: values[name] for name, key in PROJECT_KEYS.items() if name not in ("material_bg", "material")}
 
 class ImageSettings(SettingsModel):
@@ -43,6 +47,9 @@ class ImageSettings(SettingsModel):
     - cartoon_radius : rayon du masque de l'effet bande dessinée, en dixièmes
       de mm (0 = pas d'effet, 50 = 5 mm) ; cartoon_black : pourcentage de noir
       (0 à 100) ;
+    - charcoal_radius : rayon du trait de l'effet fusain, en dixièmes de mm (0 = pas d'effet) ; charcoal_black :
+      noirceur du trait (0 à 100) ; charcoal_smudge : estompage, part des tons de la photo gardée (0 à 100).
+      Un seul filtre à la fois : celui de la liste « Appliquer un filtre » ;
     - invert : négatif ; material_bg : "dark" (fond noir) ou "light" (fond
       clair) ; choisir une matière coche ou décoche le négatif (voir
       choose_material), qui reste modifiable à part ;
@@ -63,6 +70,9 @@ class ImageSettings(SettingsModel):
         "sharpness": (int, 0),
         "cartoon_radius": (int, 0),
         "cartoon_black": (int, 20),
+        "charcoal_radius": (int, 0),
+        "charcoal_black": (int, 60),
+        "charcoal_smudge": (int, 30),
         "invert": (bool, False),
         "material_bg": (str, "light"),
         "material": (str, ""),

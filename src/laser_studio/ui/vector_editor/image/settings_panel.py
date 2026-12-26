@@ -22,6 +22,7 @@ from laser_studio.ui.widgets import SliderWithButtons
 # Filtres de la liste « Appliquer un filtre ».
 FILTER_NONE = ""
 FILTER_CARTOON = "cartoon"
+FILTER_CHARCOAL = "charcoal"
 
 
 class ImageSettingsPanel(QWidget):
@@ -48,7 +49,8 @@ class ImageSettingsPanel(QWidget):
     # Résolution réellement utilisée, en lignes/mm (voir ResolutionBox).
     resolution_changed = pyqtSignal(float)
     configure_focal_requested = pyqtSignal()
-    # Filtre choisi dans la liste « Appliquer un filtre » par l'utilisateur : FILTER_NONE ou FILTER_CARTOON.
+    # Filtre choisi dans la liste « Appliquer un filtre » par l'utilisateur : FILTER_NONE, FILTER_CARTOON ou
+    # FILTER_CHARCOAL.
     filter_requested = pyqtSignal(str)
     undo_requested = pyqtSignal()
     redo_requested = pyqtSignal()
@@ -85,9 +87,10 @@ class ImageSettingsPanel(QWidget):
         ):
             bind(widget, settings, field)
         # Liste des filtres : affiche « Effet BD » tant que l'effet est actif (projet ouvert, annuler…).
-        settings.changed.connect(lambda changes: self.show_filter(settings.cartoon_radius > 0)
-                                 if "cartoon_radius" in changes else None)
-        self.show_filter(settings.cartoon_radius > 0)
+        settings.changed.connect(lambda changes: self.show_filter(settings.cartoon_radius > 0,
+                                                                  settings.charcoal_radius > 0)
+                                 if "cartoon_radius" in changes or "charcoal_radius" in changes else None)
+        self.show_filter(settings.cartoon_radius > 0, settings.charcoal_radius > 0)
         combo = self.material_combo
         bind(combo, settings, "material",
              to_widget=self._material_index,
@@ -135,15 +138,17 @@ class ImageSettingsPanel(QWidget):
         self.filter_combo = QComboBox()
         self.filter_combo.addItem(tr("img.filter_none"), FILTER_NONE)
         self.filter_combo.addItem(tr("img.filter_cartoon"), FILTER_CARTOON)
+        self.filter_combo.addItem(tr("img.filter_charcoal"), FILTER_CHARCOAL)
         self.filter_combo.setToolTip(tr("img.filter_tip"))
         # activated : choix de l'utilisateur, même s'il reprend le filtre déjà actif (pour le régler).
         self.filter_combo.activated.connect(lambda index: self.filter_requested.emit(self.filter_combo.itemData(index)))
         return self.filter_combo
 
-    def show_filter(self, cartoon_active):
+    def show_filter(self, cartoon_active, charcoal_active=False):
         """Filtre affiché dans la liste, sans émettre de demande."""
         blocked = self.filter_combo.blockSignals(True)
-        self.filter_combo.setCurrentIndex(self.filter_combo.findData(FILTER_CARTOON if cartoon_active else FILTER_NONE))
+        name = FILTER_CARTOON if cartoon_active else FILTER_CHARCOAL if charcoal_active else FILTER_NONE
+        self.filter_combo.setCurrentIndex(self.filter_combo.findData(name))
         self.filter_combo.blockSignals(blocked)
 
     def _material_combo(self):

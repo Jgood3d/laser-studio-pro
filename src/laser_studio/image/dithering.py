@@ -4,7 +4,7 @@
 
 `params` : w_mm, h_mm, lmm (taille et résolution de gravure), mirror_h,
 mirror_v, bright, contrast, gamma (× 100), sharp, cartoon_r (dixièmes de mm),
-cartoon_k (% de noir), invert et algo, au format
+cartoon_k (% de noir), charcoal_r / charcoal_k / charcoal_s (fusain), invert et algo, au format
 de ImageSettings.processing_params complété par la taille. Le calcul tourne
 dans un thread (controllers/workers.ImageProcessingWorker) ; la comparaison des
 algorithmes (comparison_thumbnails) est assez rapide pour le thread de
@@ -16,7 +16,8 @@ import numpy as np
 from PIL import Image, ImageEnhance
 
 from laser_common.cancel import checkpoint
-from laser_studio.image.filters import cartoon_detail_px, cartoon_filter, cartoon_radius_px, sharpen_image
+from laser_studio.image.filters import (cartoon_detail_px, cartoon_filter, cartoon_radius_px, charcoal_filter,
+                                        sharpen_image)
 
 # numba n'est importé qu'au premier tramage par diffusion d'erreur (_numba_diffuse) : l'importer coûtait 0,1 s au
 # démarrage de l'application.
@@ -234,7 +235,8 @@ def apply_tone_array(arr, brightness=0, contrast=0):
 # Réglages photo d'une image du canevas (RasterObject.settings) qui changent ses tons : nom -> valeur neutre.
 # Mêmes noms et unités que models/image_settings.ImageSettings.
 IMAGE_SETTINGS = {"brightness": 0, "contrast": 0, "gamma": 100, "sharpness": 0, "cartoon_radius": 0,
-                  "cartoon_black": 20, "invert": False, "as_is": False}
+                  "cartoon_black": 20, "charcoal_radius": 0, "charcoal_black": 60, "charcoal_smudge": 30,
+                  "invert": False, "as_is": False}
 
 
 def apply_settings(gray, settings, px_per_mm):
@@ -249,6 +251,8 @@ def apply_settings(gray, settings, px_per_mm):
         return (255 - gray) if values["invert"] else gray
     arr = _adjust_tones(Image.fromarray(gray), values["brightness"], values["contrast"], values["gamma"] / 100.0)
     arr = _cartoon(arr, {"cartoon_r": values["cartoon_radius"], "cartoon_k": values["cartoon_black"]}, px_per_mm)
+    arr = _charcoal(arr, {"charcoal_r": values["charcoal_radius"], "charcoal_k": values["charcoal_black"],
+                          "charcoal_s": values["charcoal_smudge"]}, px_per_mm)
     if values["sharpness"] > 0:
         sharpened = sharpen_image(Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), values["sharpness"],
                                   px_per_mm)
@@ -320,6 +324,7 @@ def process_image(raw_image, params):
 
     # Effet bande dessinée : sur les tons réglés, avant la netteté (qui accentue ses traits).
     arr = _cartoon(arr, params, lmm)
+    arr = _charcoal(arr, params, lmm)                    # l'un ou l'autre : la liste des filtres n'en garde qu'un
 
     # Netteté : après les réglages de tons, juste avant l'inversion et le tramage.
     sharp = float(params.get('sharp', 0) or 0)
@@ -371,16 +376,29 @@ def _cartoon(arr, params, px_per_mm):
                           cartoon_detail_px(px_per_mm))
 
 
-def comparison_thumbnails(raw_image, brightness, contrast, gamma, sharpness, invert, cartoon=None):
+def _charcoal(arr, params, px_per_mm):
+    """Effet fusain de `params` (charcoal_r en dixièmes de mm, charcoal_k et charcoal_s en %), à `px_per_mm`."""
+    radius_mm = float(params.get('charcoal_r', 0) or 0) / 10.0
+    if radius_mm <= 0 or not px_per_mm:
+        return arr
+    return charcoal_filter(arr, radius_mm * float(px_per_mm), params.get('charcoal_k', 60),
+                           params.get('charcoal_s', 30), cartoon_detail_px(px_per_mm))
+
+
+def comparison_thumbnails(raw_image, brightness, contrast, gamma, sharpness, invert, cartoon=None, charcoal=None):
     """[(algorithme, tableau tramé)] : une vignette de `raw_image` par algorithme de
     COMPARED_ALGORITHMS, avec les réglages de tons actuels (gamma × 100).
     `cartoon` : (cartoon_r, cartoon_k, largeur de gravure en mm) pour appliquer l'effet bande
-    dessinée à l'échelle de la vignette. Calculé sur une miniature basse résolution : quasi instantané."""
+    dessinée à l'échelle de la vignette ; `charcoal` : (charcoal_r, charcoal_k, charcoal_s, largeur de gravure en
+    mm) pour l'effet fusain. Calculé sur une miniature basse résolution : quasi instantané."""
     img = raw_image.copy()
     img.thumbnail((THUMBNAIL_SIZE, THUMBNAIL_SIZE), Image.Resampling.LANCZOS)
     arr = _adjust_tones(img, brightness, contrast, gamma / 100.0)
     if cartoon is not None and cartoon[2] > 0:
         arr = _cartoon(arr, {'cartoon_r': cartoon[0], 'cartoon_k': cartoon[1]}, img.width / cartoon[2])
+    if charcoal is not None and charcoal[3] > 0:
+        arr = _charcoal(arr, {'charcoal_r': charcoal[0], 'charcoal_k': charcoal[1], 'charcoal_s': charcoal[2]},
+                        img.width / charcoal[3])
     if sharpness > 0:
         arr = np.array(sharpen_image(Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), sharpness),
                        dtype=np.float32)

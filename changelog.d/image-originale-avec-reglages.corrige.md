@@ -1,0 +1,1 @@
+Gravure d'image : « Afficher l'originale » montre de nouveau l'effet des réglages de la photo (luminosité, contraste, gamma, netteté) et, désormais, du filtre Effet BD ou Fusain ; seuls le négatif et le tramage sont laissés de côté.
