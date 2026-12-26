@@ -1,6 +1,6 @@
-"""Éditeur vectoriel complet : canevas (vue du document), onglet (VectorEditorTab), logique
-(VectorEditorController, GeneratorsController, LayoutController), bibliothèque de modèles et panneau des
-propriétés, reliés. Les contrôleurs ouvrent leurs fenêtres par un seul EditorForms.
+"""Complete vector editor: canvas (view of the document), tab (VectorEditorTab), logic (VectorEditorController,
+GeneratorsController, LayoutController), model library and properties panel, connected together. The controllers
+open their windows through a single EditorForms.
 
     editor = build_vector_editor(document, layers, machine, dialogs, parent, image_frame=..., status=...)
     window.main_tabs_view.addTab(editor.tab, ...)
@@ -29,7 +29,7 @@ PRELOAD_DELAY_MS = 3000
 
 @dataclass
 class VectorEditor:
-    """Objets de l'éditeur vectoriel construits par build_vector_editor."""
+    """Objects of the vector editor built by build_vector_editor."""
     tab: VectorEditorTab
     canvas: VectorCanvasView
     controller: VectorEditorController
@@ -39,9 +39,10 @@ class VectorEditor:
 
 
 def _connect_objects_panel(panel, document, canvas, layers, controller):
-    """Liste des objets à droite du canevas : suit le document et la sélection du canevas ; ses boutons
-    passent par le contrôleur de l'éditeur. La liste est remplie une fois par tour de boucle d'événements
-    (un groupement retire et ajoute plusieurs objets d'un coup)."""
+    """Object list to the right of the canvas: follows the document and the selection of the canvas; its buttons go
+    through the controller of the editor. The list is filled once per turn of the event loop (a grouping removes
+    and adds several objects at once).
+    """
     timer = QTimer(panel)
     timer.setSingleShot(True)
     timer.setInterval(0)
@@ -84,8 +85,9 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
 
 
 def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal, library):
-    """Réglages et barre d'une image du canevas : le panneau ImageSettingsPanel (matières, filtre,
-    résolution, « telle quelle ») sur l'image sélectionnée, et la barre de l'image qui la suit."""
+    """Settings and bar of a canvas image: the ImageSettingsPanel (materials, filter, resolution, "as is") on the
+    selected image, and the image bar which follows it.
+    """
     panel = tab.properties_widgets.image_row
     images = controller.images
     connect_settings_actions(panel, properties.image_settings, library, dialogs, parent)
@@ -101,7 +103,7 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
                             if "focal" in fields else None)
 
     def as_is_clicked(checked):
-        """« Image déjà tramée » : un pixel de l'image = une ligne de gravure."""
+        """"Image déjà tramée" (already dithered image): one pixel of the image = one engraving line."""
         lines_mm = images.pixel_resolution() if checked else None
         if lines_mm:
             panel.resolution_box.mode_combo.setCurrentIndex(RESOLUTION_LMM)
@@ -126,14 +128,14 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
 def build_vector_editor(document, layers, machine, dialogs, parent, *, image_frame, status, show_tab,
                         overscan_margin=lambda width_mm: 0.0, job_offset=None,
                         set_job_offset=None, grbl=None, configure_focal=None, materials=None):
-    """Éditeur de `document` (VectorDocument) sur les calques de `layers` ; plateau de `machine`.
-    `image_frame()` : cadre de l'image du canevas (puzzle) ; `status(texte)` : barre
-    d'état ; `show_tab(onglet)` : affiche l'onglet (après un import, un générateur) ;
-    `overscan_margin(largeur_mm)` : marge de surbalayage devant un dessin importé ;
-    `job_offset()` / `set_job_offset(x, y)` : lisent et changent « Position du job » (décalage X / Y en mm), que la
-    fenêtre du porte-clés propose de régler. `grbl` : GrblConfig (travail pièce par pièce, réglé par la
-    duplication en série). `configure_focal()` : bouton de la focale des réglages d'une image ; `materials` :
-    ImageMaterials (matières des images)."""
+    """Editor of `document` (VectorDocument) on the layers of `layers`; bed of `machine`. `image_frame()`: frame of
+    the canvas image (puzzle); `status(text)`: status bar; `show_tab(tab)`: shows the tab (after an import, a
+    generator); `overscan_margin(width_mm)`: overscan margin in front of an imported drawing; `job_offset()` /
+    `set_job_offset(x, y)`: read and change "Position du job" (job position, X / Y offset in mm), which the
+    keychain window offers to set. `grbl`: GrblConfig (part by part work, set by serial duplication).
+    `configure_focal()`: focal button of the settings of an image; `materials`: ImageMaterials (materials of the
+    images).
+    """
     canvas = VectorCanvasView(layers, document=document)
     forms = EditorForms(parent)
     controller = VectorEditorController(document, canvas, layers, machine, dialogs, parent, forms=forms,

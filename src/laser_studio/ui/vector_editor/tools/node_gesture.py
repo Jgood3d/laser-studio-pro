@@ -1,15 +1,16 @@
-"""Gestes au clavier de l'édition des nœuds, comme dans Blender : une touche lance le geste, la souris le règle sans
-bouton enfoncé, clic ou Entrée valide, clic droit ou Échap annule.
+"""Keyboard gestures of node editing, as in Blender: a key starts the gesture, the mouse sets it without button
+held, click or Enter validates, right click or Esc cancels.
 
-- G (« move ») : les nœuds choisis suivent la souris ; G encore (« slide ») : ils glissent le long du tracé ;
-- S (« scale ») : ils se rapprochent ou s'éloignent de leur milieu ; R (« rotate ») : ils tournent autour ;
-- X ou Y pendant G ou S : un seul axe (la même touche le libère) ;
-- B (« bevel ») : les coins choisis sont coupés, la molette règle le nombre de segments ;
-- une valeur tapée remplace la souris : mm (G, B), facteur (S : « S X 0 » aligne), degrés (R) ;
-- O : déplacement proportionnel, les nœuds voisins suivent de moins en moins jusqu'au rayon réglé à la molette.
+- G ("move"): the chosen nodes follow the mouse; G again ("slide"): they slide along the path;
+- S ("scale"): they come closer to or move away from their middle; R ("rotate"): they turn around it;
+- X or Y during G or S: a single axis (the same key frees it);
+- B ("bevel"): the chosen corners are cut, the wheel sets the number of segments;
+- a typed value replaces the mouse: mm (G, B), factor (S: "S X 0" aligns), degrees (R);
+- O: proportional editing, the neighbouring nodes follow less and less up to the radius set with the wheel.
 
-Chaque mouvement repart des nœuds de départ ; l'étape d'annulation n'est posée qu'à la validation. Les touches sont
-lues par NodeEditor.key, le calcul est dans vector/bezier_nodes.py et vector/path_edit.py."""
+Each move starts again from the starting nodes; the undo step is only taken at validation. Keys are read by
+NodeEditor.key, the computation is in vector/bezier_nodes.py and vector/path_edit.py.
+"""
 import math
 from dataclasses import replace
 
@@ -32,8 +33,9 @@ def _copy(sub):
 
 
 class NodeGesture:
-    """`editor` : NodeEditor, dont les nœuds choisis sont pris au départ ; `kind` : "move", "scale", "rotate" ou
-    "bevel"."""
+    """`editor`: NodeEditor, whose chosen nodes are taken at the start; `kind`: "move", "scale", "rotate" or
+    "bevel".
+    """
 
     def __init__(self, editor, kind):
         self.editor = editor
@@ -53,13 +55,14 @@ class NodeGesture:
         self.shift = False
 
     def _take_start(self):
-        """Copie des sous-tracés que le geste peut changer : tous en déplacement proportionnel."""
+        """Copy of the subpaths the gesture may change: all of them with proportional editing."""
         editor = self.editor
         touched = range(len(editor.subpaths)) if editor.proportional else {pi for pi, _vi in self.selected}
         self.start = {pi: _copy(editor.subpaths[pi]) for pi in touched}
         self._distances = None      # {nœud non choisi: distance (mm) au nœud choisi le plus proche}
 
     def hint(self):
+        """Hint of the gesture, with its current value."""
         degrees = -math.degrees(self.turn) if self.fields.value(0) is None else self.fields.value(0)
         text = tr(f"hint.nodes_{self.kind}").format(
             count=self.segments, percent=round(self.factor * 100), degrees=f"{degrees:.1f}")
@@ -69,13 +72,13 @@ class NodeGesture:
         return f"[{shown}] {text}" if shown else text
 
     def spreads(self):
-        """Les nœuds voisins suivent-ils ? (déplacement proportionnel)"""
+        """Do the neighbouring nodes follow? (proportional editing)"""
         return self.editor.proportional and self.kind in PROPORTIONAL_KINDS
 
     # -- réglages
 
     def key(self, event):
-        """Touche pendant le geste : axe, valeur tapée, G G, O. Les autres ne font rien."""
+        """Key during the gesture: axis, typed value, G G, O. The others do nothing."""
         key, plain = event.key(), not event.modifiers() & ~(Qt.KeyboardModifier.KeypadModifier
                                                             | Qt.KeyboardModifier.ShiftModifier)
         if not plain or event.isAutoRepeat() and key != Qt.Key.Key_Backspace:
@@ -93,12 +96,13 @@ class NodeGesture:
             self.update()
 
     def toggle_axis(self, axis):
+        """Lock the move or scale on `axis`, or free it."""
         if self.kind in ("move", "scale"):
             self.axis = None if self.axis == axis else axis
             self.update()
 
     def toggle_slide(self):
-        """G pendant G : le long du tracé, ou libre à nouveau."""
+        """G during G: along the path, or free again."""
         if self.kind in ("move", "slide"):
             self.kind, self.axis = "slide" if self.kind == "move" else "move", None
             self.fields.reset()
@@ -106,6 +110,7 @@ class NodeGesture:
             self.update()
 
     def toggle_proportional(self):
+        """Switch proportional editing on or off during the gesture."""
         if self.kind in PROPORTIONAL_KINDS:
             self.restore()
             self.editor.show_gesture(self.start)
@@ -114,7 +119,7 @@ class NodeGesture:
             self.update()
 
     def wheel(self, delta):
-        """Molette : droites par coin du biseau, ou rayon du déplacement proportionnel. Vrai si elle est traitée."""
+        """Wheel: lines per corner of the bevel, or radius of proportional editing. True if handled."""
         if not delta:
             return False
         if self.kind == "bevel":
@@ -128,6 +133,7 @@ class NodeGesture:
         return True
 
     def move(self, scene_pos, shift=False):
+        """Set the gesture from the mouse position."""
         if self.origin is None:
             self.origin = self.mouse = scene_pos
         if self.kind == "rotate":
@@ -140,21 +146,23 @@ class NodeGesture:
     # -- application
 
     def restore(self):
-        """Les nœuds et le choix du départ, dans l'éditeur."""
+        """The nodes and choice of the start, in the editor."""
         editor = self.editor
         for pi, sub in self.start.items():
             editor.subpaths[pi] = _copy(sub)
         editor.selected, editor.selected_segments = set(self.selected), set(self.selected_segments)
 
     def update(self):
+        """Apply the gesture again from the starting nodes."""
         self.restore()
         if self.mouse is not None or self.fields.value(0) is not None:
             getattr(self, f"_{self.kind}")()
         self.editor.show_gesture(self.start)
 
     def weights(self):
-        """{nœud: part du mouvement qu'il suit} : 1 pour les nœuds choisis ; en déplacement proportionnel, les
-        autres suivent de moins en moins jusqu'au rayon (courbe douce, comme dans Blender)."""
+        """{node: share of the move it follows}: 1 for the chosen nodes; with proportional editing, the others
+        follow less and less up to the radius (smooth curve, as in Blender).
+        """
         result = dict.fromkeys(self.selected, 1.0)
         if not self.spreads():
             return result
@@ -174,7 +182,7 @@ class NodeGesture:
         return result
 
     def _apply(self, place):
-        """Chaque nœud, poignées comprises, va en place(x, y, part) (scène)."""
+        """Each node, handles included, goes to place(x, y, share) (scene)."""
         editor = self.editor
 
         def moved(point, part):
@@ -190,7 +198,7 @@ class NodeGesture:
                 node.handle_out = before.handle_out and moved(before.handle_out, part)
 
     def pivot(self):
-        """Milieu des nœuds choisis au départ (scène)."""
+        """Middle of the nodes chosen at the start (scene)."""
         points = [self._scene_point(*key) for key in self.selected]
         return QPointF(sum(p.x() for p in points) / len(points), sum(p.y() for p in points) / len(points))
 
@@ -199,14 +207,14 @@ class NodeGesture:
         return self.editor.local_to_scene(QPointF(node.x, node.y))
 
     def _grabbed(self, keys):
-        """Le nœud de `keys` le plus proche du départ de la souris : c'est lui qu'elle mène."""
+        """The node of `keys` closest to the start of the mouse: it is the one the mouse leads."""
         def distance(key):
             p = self._scene_point(*key)
             return math.hypot(p.x() - self.origin.x(), p.y() - self.origin.y())
         return min(sorted(keys), key=distance)
 
     def _target(self, key):
-        """Où la souris mène le nœud `key` (scène)."""
+        """Where the mouse leads the node `key` (scene)."""
         return self._scene_point(*key) + self.mouse - self.origin
 
     def _move(self):

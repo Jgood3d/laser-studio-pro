@@ -1,23 +1,22 @@
-"""Outil « Modifier » (lettre K, comme le menu Modifier de Fusion) : retouches des tracés au clic, l'outil reste
-actif. Au survol, ce qui va changer s'affiche en rouge ; le clic l'applique (une étape d'annulation).
+""""Modifier" (modify) tool (letter K, like the Modify menu of Fusion): retouching of paths on click, the tool stays
+active. On hover, what will change is shown in red; the click applies it (one undo step).
 
-- ajuster (« trim ») : retire le morceau de contour entre les deux croisements qui encadrent le clic ;
-- prolonger (« extend ») : allonge l'extrémité la plus proche jusqu'au contour suivant ;
-- congé (« fillet ») et chanfrein (« chamfer ») : arrondit ou coupe le coin le plus proche (Maj : tous les coins
-  du contour), au rayon ou à la distance tapés au clavier ;
-- décaler (« offset ») : un clic choisit l'objet, la souris règle la distance (ou on la tape), un second clic
-  ou Entrée ajoute le contour décalé ;
-- pont (« tab ») : un clic sur un contour fermé y pose un pont de maintien (calque de découpe), un clic sur un
-  pont le retire, le glisser le déplace le long du contour (VectorObject.world_tab_points) ;
-- région (« region ») : un clic dans une zone fermée par des traits qui se croisent y crée la forme de cette zone
-  (vector/region_fill.py), sur le calque des formes dessinées ;
-- ciseaux (« scissors ») : coupe un tracé au point cliqué (sans intersection requise) ; un ouvert devient deux
-  objets séparés, un fermé s'ouvre en ce point. Après une seconde coupe, le morceau compris entre les deux coupes
-  est déjà sélectionné : Suppr pour l'enlever, sans dégrouper. Les trous restent avec leur forme. Maj + clic :
-  retire directement le segment cliqué, jusqu'au nœud ou au croisement le plus proche de chaque côté (comme
-  Ajuster de Fusion 360).
+- trim ("ajuster"): remove the piece of outline between the two crossings around the click;
+- extend ("prolonger"): lengthen the closest end to the next outline;
+- fillet ("congé") and chamfer ("chanfrein"): round or cut the closest corner (Shift: all corners of the
+  outline), with the radius or distance typed on the keyboard;
+- offset ("décaler"): a click chooses the object, the mouse sets the distance (or it is typed), a second click or
+  Enter adds the offset outline;
+- tab ("pont"): a click on a closed outline puts a holding tab there (cutting layer), a click on a tab removes
+  it, dragging it moves it along the outline (VectorObject.world_tab_points);
+- region ("région"): a click in an area closed by crossing lines creates the shape of this area
+  (vector/region_fill.py), on the layer of drawn shapes;
+- scissors ("ciseaux"): cut a path at the clicked point (no intersection needed); an open one becomes two
+  separate objects, a closed one opens at this point. After a second cut, the piece between the two cuts is
+  already selected: Delete removes it, without ungrouping. Holes stay with their shape. Shift + click: directly
+  remove the clicked segment, up to the closest node or crossing on each side (like Trim in Fusion 360).
 
-La géométrie est dans vector/path_edit.py ; l'objet retouché devient un tracé (path_ops.subpaths_object).
+The geometry is in vector/path_edit.py; the retouched object becomes a path (path_ops.subpaths_object).
 """
 import math
 
@@ -43,7 +42,7 @@ PREVIEW_COLOR = "#ff4d4d"
 
 
 def _scissors_cursor():
-    """Curseur en forme de ciseaux (aperçu clair du mode actif)."""
+    """Cursor shaped as scissors (clear preview of the active mode)."""
     size = 32
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
@@ -65,7 +64,7 @@ def _scissors_cursor():
 
 
 class ModifyTool(CanvasTool):
-    """`canvas` : VectorCanvasView."""
+    """`canvas`: VectorCanvasView."""
 
     def __init__(self, canvas):
         super().__init__(canvas)
@@ -87,12 +86,13 @@ class ModifyTool(CanvasTool):
     # -- contrat des outils (tools/base.py)
 
     def set_mode(self, mode):
+        """Change the modification mode (None if unknown), abandoning the current gesture."""
         self.cancel()
         self.mode = mode if mode in MODIFY_TOOLS else None
         self.fields.reset([FIELDS[self.mode]] if self.mode in FIELDS else [])
 
     def tool_cursor(self):
-        """Curseur propre au mode actif (ciseaux), ou None : la croix habituelle des outils."""
+        """Cursor specific to the active mode (scissors), or None: the usual cross of the tools."""
         if self.mode != "scissors":
             return None
         if self._cursor is None:
@@ -100,9 +100,11 @@ class ModifyTool(CanvasTool):
         return self._cursor
 
     def in_progress(self):
+        """True if an offset, a tab drag or a typed value is in progress."""
         return self.offset_target is not None or self.fields.typed() or self.tab_drag is not None
 
     def cancel(self):
+        """Abandon the gesture in progress."""
         self._last_cut = None
         self.offset_target = None
         self.tab_drag = None
@@ -111,6 +113,7 @@ class ModifyTool(CanvasTool):
         self.label.hide()
 
     def commit(self):
+        """Validate the offset, or keep the typed radius or distance."""
         if self.mode == "offset" and self.offset_target is not None:
             return self._apply_offset()
         if self.fields.typed():                 # rayon ou distance tapés : gardés pour les clics suivants
@@ -123,17 +126,20 @@ class ModifyTool(CanvasTool):
         return False
 
     def undo_step(self):
+        """Remove the last typed character, otherwise abandon the gesture."""
         if not self.fields.backspace():
             self.cancel()
         self._update(self.cursor)
 
     def key(self, event):
+        """Typed radius or distance; True if the key is taken."""
         if self.mode not in FIELDS or not (event.text() and self.fields.type(event.text())):
             return False
         self._update(self.cursor)
         return True
 
     def hint(self):
+        """Hint of the active mode."""
         if self.mode is None:
             return ""
         if self.mode == "offset":
@@ -145,13 +151,14 @@ class ModifyTool(CanvasTool):
         return text
 
     def invalidate(self, *_args):
-        """Le document a changé : contours à relire au prochain survol."""
+        """The document changed: outlines to be read again at the next hover."""
         self._entries = None
         self._regions = None
 
     # -- contours du dessin
 
     def entries(self):
+        """The modifiable outlines of the document (cached)."""
         if self._entries is None:
             self._entries = []
             for item in self.canvas.items.all():
@@ -165,7 +172,7 @@ class ModifyTool(CanvasTool):
         return self._entries
 
     def _others(self, obj, index):
-        """Polylignes de tous les contours, sauf le sous-tracé `index` de `obj`."""
+        """Polylines of all outlines, except the subpath `index` of `obj`."""
         return [line for other, _subs, lines in self.entries() for k, line in enumerate(lines)
                 if not (other is obj and k == index)]
 
@@ -174,11 +181,11 @@ class ModifyTool(CanvasTool):
         return PICK_PX / (self.canvas.px_per_mm * scale)
 
     def _fixed(self, obj):
-        """Verrouillé, ou hors du groupe ouvert : sert de limite, mais ne se retouche pas."""
+        """Locked, or outside the open group: serves as a limit, but is not retouched."""
         return obj.is_locked() or self.canvas.document.is_outside(obj)
 
     def _nearest(self, pos):
-        """(objet, n° du sous-tracé, u, distance) du contour modifiable le plus proche de `pos` (mm), ou None."""
+        """(object, subpath number, u, distance) of the modifiable outline closest to `pos` (mm), or None."""
         best = None
         for obj, subs, _lines in self.entries():
             if self._fixed(obj):
@@ -192,7 +199,7 @@ class ModifyTool(CanvasTool):
     # -- ce que le clic changerait
 
     def plan(self, pos, all_corners=False):
-        """(objet, nouveaux sous-tracés, aperçu [sous-tracés]) du clic en `pos` (mm), ou None."""
+        """(object, new subpaths, preview [subpaths]) of the click at `pos` (mm), or None."""
         hit = self._nearest(pos)
         if hit is None:
             return None
@@ -238,8 +245,9 @@ class ModifyTool(CanvasTool):
         return None
 
     def _plan_segment_removal(self, obj, subs, k, sub, u):
-        """Ciseaux + Maj : retire le segment (droite ou courbe) sous u, jusqu'au nœud ou au croisement le plus
-        proche de chaque côté, comme « Ajuster » de Fusion 360. Même résultat que plan()."""
+        """Scissors + Shift: remove the segment (line or curve) under u, up to the closest node or crossing on each
+        side, like "Trim" in Fusion 360. Same result as plan().
+        """
         end = sub.segment_count()
         if end < 1:
             return None
@@ -254,7 +262,7 @@ class ModifyTool(CanvasTool):
     # -- ponts de maintien
 
     def _tab_at(self, pos):
-        """(objet, n° du pont) du pont posé près de `pos` (mm), ou None."""
+        """(object, tab number) of the tab set close to `pos` (mm), or None."""
         for obj, _subs, _lines in self.entries():
             if self._fixed(obj):
                 continue
@@ -264,7 +272,7 @@ class ModifyTool(CanvasTool):
         return None
 
     def _tab_spot(self, pos, only=None):
-        """(objet, point) du contour fermé le plus proche de `pos` où poser un pont (de `only` s'il est donné)."""
+        """(object, point) of the closed outline closest to `pos` where to set a tab (of `only` if it is given)."""
         best = None
         for obj, subs, _lines in self.entries():
             if self._fixed(obj) or (only is not None and obj is not only):
@@ -305,7 +313,7 @@ class ModifyTool(CanvasTool):
         self.canvas.document.notify_changed([obj])
 
     def release(self, event):
-        """Fin d'un glisser de pont : un simple clic sur un pont le retire. True si l'événement est pris."""
+        """End of a tab drag: a plain click on a tab removes it. True if the event is taken."""
         if self.tab_drag is None or event.button() != Qt.MouseButton.LeftButton:
             return False
         obj, index, moved = self.tab_drag
@@ -320,7 +328,7 @@ class ModifyTool(CanvasTool):
         return True
 
     def _preview_tabs(self, pos):
-        """Les ponts déjà posés, et l'endroit où un clic en poserait un."""
+        """The tabs already set, and the place where a click would set one."""
         radius = self._tolerance() * 0.5
         path = QPainterPath()
         for obj, _subs, _lines in self.entries():
@@ -332,6 +340,7 @@ class ModifyTool(CanvasTool):
         self._show_path(path)
 
     def move(self, event):
+        """Drag the tab being held, or preview what a click would do."""
         if self.canvas.draw_tool not in MODIFY_TOOLS:
             return False
         pos = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
@@ -342,6 +351,7 @@ class ModifyTool(CanvasTool):
         return True
 
     def press(self, event):
+        """Apply the active mode at the clicked point."""
         pos = self.canvas.scene_to_mm(self.canvas.mapToScene(event.position().toPoint()))
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         event.accept()
@@ -392,21 +402,22 @@ class ModifyTool(CanvasTool):
         self.invalidate()
 
     def _subpath_length(self, sub):
-        """Longueur approximative d'un sous-tracé (mm), pour choisir le morceau le plus court."""
+        """Approximate length of a subpath (mm), to choose the shortest piece."""
         total = 0.0
         for _u0, a, _u1, b in path_edit.pieces(sub):   # (u0, point0, u1, point1)
             total += math.hypot(b[0] - a[0], b[1] - a[1])
         return total
 
     def _touches(self, sub, point):
-        """`sub` (ouvert) a-t-il une extrémité sur `point` (mm) ?"""
+        """Does `sub` (open) have an end on `point` (mm)?"""
         if point is None or not sub.nodes:
             return False
         return any(math.hypot(n.x - point[0], n.y - point[1]) <= CUT_MATCH_MM for n in (sub.nodes[0], sub.nodes[-1]))
 
     def _released(self, obj, cut):
-        """Ciseaux sur un groupe : (objets du groupe rendus à leur place, celui qui porte le contour `cut`, ses
-        sous-tracés), pour ne retoucher que cet objet. Un groupe combiné (union…) ou un autre objet reste entier."""
+        """Scissors on a group: (objects of the group given back to their place, the one carrying the outline `cut`,
+        its subpaths), to retouch this object only. A combined group (union…) or another object stays whole.
+        """
         others = []
         while isinstance(obj, GroupObject) and not obj.is_boolean():
             children, owner = obj.released_children(), None
@@ -421,14 +432,14 @@ class ModifyTool(CanvasTool):
         return others, obj, path_ops.world_subpaths(obj)
 
     def _replace_cut(self, obj, subs, parts=(), previous_cut=None, removal=False):
-        """Remplace `obj` par ce que les ciseaux en laissent. Seul le contour coupé se sépare : ses trous (et le
-        contour dont il est lui-même un trou) restent avec lui dans un même objet, et les autres contours de
-        l'objet gardent le leur. Un groupe rend ses objets, seul celui qui est coupé change.
+        """Replace `obj` with what the scissors leave of it. Only the cut outline separates: its holes (and the
+        outline of which it is itself a hole) stay with it in one object, and the other outlines of the object
+        keep theirs. A group gives back its objects, only the cut one changes.
 
-        `parts` : les morceaux que la coupe vient de produire. Quand ils sont deux, un seul est sélectionné, à part,
-        prêt pour Suppr : celui qui est compris entre la coupe précédente (`previous_cut`) et celle-ci, sinon le plus
-        court. `removal` : un segment vient d'être retiré (Maj), l'objet disparaît s'il ne reste rien et rien n'est
-        sélectionné.
+        `parts`: the pieces the cut has just produced. When there are two, only one is selected, apart, ready for
+        Delete: the one between the previous cut (`previous_cut`) and this one, otherwise the shortest.
+        `removal`: a segment has just been removed (Shift), the object disappears if nothing remains and nothing
+        is selected.
         """
         canvas = self.canvas
         before = next(s for o, s, _l in self.entries() if o is obj)
@@ -454,7 +465,7 @@ class ModifyTool(CanvasTool):
         self.invalidate()
 
     def _region_path(self, pos):
-        """Tracé de la zone fermée sous `pos` (mm), vide hors d'une zone fermée."""
+        """Path of the closed area under `pos` (mm), empty outside a closed area."""
         if self._regions is None:
             self._regions = RegionMap([line for _obj, _subs, lines in self.entries() for line in lines])
         path = QPainterPath()

@@ -1,13 +1,13 @@
-"""Raccourcis clavier du canevas, traduits en intentions : commande de l'éditeur (« undo », « group »…), zoom,
-déplacement fin au clavier. Le canevas demande la traduction, le contrôleur exécute (command_requested,
+"""Keyboard shortcuts of the canvas, translated into intents: editor command ("undo", "group"…), zoom, fine move
+from the keyboard. The canvas asks for the translation, the controller executes (command_requested,
 nudge_requested).
 
-    command = key_command(event)            # "copy", "delete"… ou None
-    list_forwards(event)                    # touche que la liste des objets laisse au canevas
-    zoom_direction(event)                   # +1, -1 ou 0
-    arrow_nudge(event)                      # (dx, dy, maj, alt) ou None
-    command_shortcut("group")               # « Ctrl+G »
-    with_shortcut("Grouper", "group")       # « Grouper (Ctrl+G) » : infobulle du bouton
+    command = key_command(event)            # "copy", "delete"… or None
+    list_forwards(event)                    # key the object list leaves to the canvas
+    zoom_direction(event)                   # +1, -1 or 0
+    arrow_nudge(event)                      # (dx, dy, shift, alt) or None
+    command_shortcut("group")               # "Ctrl+G"
+    with_shortcut("Grouper", "group")       # "Grouper (Ctrl+G)": tooltip of the button
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
@@ -71,12 +71,12 @@ def _control(event):
 
 
 def is_control(event):
-    """Vrai avec Ctrl sans Alt (AltGr, sous Windows, est Ctrl+Alt : il tape un caractère)."""
+    """True with Ctrl without Alt (AltGr, under Windows, is Ctrl+Alt: it types a character)."""
     return _control(event) and not event.modifiers() & Qt.KeyboardModifier.AltModifier
 
 
 def _only(event, *wanted):
-    """Vrai si les modificateurs de `event` sont exactement `wanted` (pavé numérique mis à part)."""
+    """True if the modifiers of `event` are exactly `wanted` (keypad aside)."""
     expected = Qt.KeyboardModifier.NoModifier
     for modifier in wanted:
         expected |= modifier
@@ -84,7 +84,7 @@ def _only(event, *wanted):
 
 
 def key_command(event):
-    """Commande de l'éditeur d'un raccourci clavier, ou None."""
+    """Editor command of a keyboard shortcut, or None."""
     control, alt, shift = (Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.AltModifier,
                            Qt.KeyboardModifier.ShiftModifier)
     if is_control(event) and event.key() in PAREN_COMMANDS:
@@ -117,15 +117,17 @@ def key_command(event):
 
 
 def list_forwards(event):
-    """Touche que la liste des objets laisse au canevas : une commande ou un zoom avec Ctrl ou Alt, et Suppr. Les
-    autres lui restent (flèches, Origine et Fin, Ctrl+A, lettres qui cherchent un nom)."""
+    """Key the object list leaves to the canvas: a command or a zoom with Ctrl or Alt, and Delete. The others stay
+    with it (arrows, Home and End, Ctrl+A, letters searching a name).
+    """
     modified = event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
     return bool(event.key() in PLAIN_COMMANDS or modified and (key_command(event) or zoom_direction(event)))
 
 
 def command_shortcut(command):
-    """Raccourci de la commande ou de l'outil `command` tel que l'affiche la plateforme (« Ctrl+G », « Suppr »…),
-    ou "" : l'infobulle du bouton le montre, d'après la même table que le clavier."""
+    """Shortcut of the command or tool `command` as the platform shows it ("Ctrl+G", "Del"…), or "": the tooltip of
+    the button shows it, from the same table as the keyboard.
+    """
     sequences = [QKeySequence(standard) for standard, name in STANDARD_COMMANDS if name == command]
     sequences += [QKeySequence(Qt.KeyboardModifier.ControlModifier.value | key.value)
                   for key, name in CONTROL_COMMANDS.items() if name == command]
@@ -154,8 +156,9 @@ def command_shortcut(command):
 
 
 def with_shortcut(tooltip, command):
-    """Infobulle `tooltip` suivie du raccourci de `command` entre parenthèses, s'il en a un et qu'elle ne le
-    donne pas déjà."""
+    """Tooltip `tooltip` followed by the shortcut of `command` in brackets, if it has one and does not already give
+    it.
+    """
     shortcut = command_shortcut(command) if command else ""
     if shortcut and f"({shortcut})" not in tooltip:
         return f"{tooltip} ({shortcut})"
@@ -163,7 +166,7 @@ def with_shortcut(tooltip, command):
 
 
 def zoom_direction(event):
-    """+1 pour Ctrl++ (ou Ctrl+=), -1 pour Ctrl+-, sur la rangée du haut ou le pavé numérique ; 0 sinon."""
+    """+1 for Ctrl++ (or Ctrl+=), -1 for Ctrl+-, on the top row or the keypad; 0 otherwise."""
     if event.matches(QKeySequence.StandardKey.ZoomIn):
         return 1
     if event.matches(QKeySequence.StandardKey.ZoomOut):
@@ -177,8 +180,9 @@ def zoom_direction(event):
 
 
 def tool_key(event):
-    """Outil choisi par sa lettre (« select », « rect »…), « text » pour T, ou None (autre touche, ou avec un
-    modificateur : Ctrl+C reste « copier »)."""
+    """Tool chosen by its letter ("select", "rect"…), "text" for T, or None (other key, or with a modifier: Ctrl+C
+    stays "copy").
+    """
     if event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier != Qt.KeyboardModifier.NoModifier:
         return None
     if event.key() == TEXT_KEY:
@@ -187,7 +191,7 @@ def tool_key(event):
 
 
 def arrow_nudge(event):
-    """Flèche : (dx, dy, Maj enfoncée, Alt enfoncée) du déplacement fin, ou None pour une autre touche."""
+    """Arrow: (dx, dy, Shift pressed, Alt pressed) of the fine move, or None for another key."""
     direction = ARROWS.get(event.key())
     if direction is None:
         return None

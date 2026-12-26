@@ -1,8 +1,8 @@
-"""Outil Texte (T) : un clic sur le canevas ouvre une zone de saisie à cet endroit, on tape directement. Entrée,
-Échap ou un clic ailleurs terminent (Maj+Entrée : nouvelle ligne) ; le texte devient un objet texte, réglé ensuite
-d'un double-clic (fenêtre Texte : police, arc, texte sur un tracé).
+"""Text tool (T): a click on the canvas opens an input area at that place, one types directly. Enter, Esc or a click
+elsewhere finishes (Shift+Enter: new line); the text becomes a text object, adjusted afterwards with a double
+click (Text window: font, arc, text on a path).
 
-Pendant la saisie, le canevas laisse les touches à la zone de saisie (lettres d'outils, Espace et Suppr compris).
+While typing, the canvas leaves the keys to the input area (tool letters, Space and Delete included).
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFont
@@ -16,23 +16,26 @@ EDITOR_COLOR = "#ffcc66"
 
 
 class TextTypingTool(CanvasTool):
-    """`canvas` : VectorCanvasView ; le texte fini part par son signal text_typed(texte, x_mm, y_mm)."""
+    """`canvas`: VectorCanvasView; the finished text goes through its signal text_typed(text, x_mm, y_mm)."""
 
     def __init__(self, canvas):
         super().__init__(canvas)
         self.editor = None             # QGraphicsTextItem de la saisie en cours
 
     def in_progress(self):
+        """True while text is being typed."""
         return self.editor is not None
 
     def hint(self):
+        """Hint of the Text tool."""
         return tr("hint.text_2") if self.editor is not None else tr("hint.text_1")
 
     def cancel(self):
-        """Échap termine la saisie en gardant ce qui est tapé (rien de tapé : rien n'est créé)."""
+        """Esc ends the input keeping what is typed (nothing typed: nothing is created)."""
         self.commit()
 
     def commit(self):
+        """Finish the input and emit the typed text, if any."""
         if self.editor is None:
             return False
         editor, self.editor = self.editor, None
@@ -46,11 +49,12 @@ class TextTypingTool(CanvasTool):
         return True
 
     def undo_step(self):
-        """Retour arrière : laissé à la zone de saisie (handle_key) ; n'arrive pas ici pendant la frappe."""
+        """Backspace: left to the input area (handle_key); does not get here while typing."""
 
     def handle_key(self, event):
-        """Touche pendant la saisie : Entrée termine (Maj+Entrée : nouvelle ligne), Échap termine ; le reste va à la
-        zone de saisie. True si la touche est prise ici."""
+        """Key while typing: Enter finishes (Shift+Enter: new line), Esc finishes; the rest goes to the input area.
+        True if the key is taken here.
+        """
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) \
                 and not event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
             self.commit()
@@ -61,8 +65,9 @@ class TextTypingTool(CanvasTool):
         return False
 
     def press(self, event):
-        """Clic : dans la zone de saisie, le curseur y va (Qt) ; ailleurs, la saisie se termine, ou commence ici.
-        True si le clic est pris."""
+        """Click: in the input area, the cursor goes there (Qt); elsewhere, the input ends, or starts here. True if
+        the click is taken.
+        """
         canvas = self.canvas
         scene_pos = canvas.mapToScene(event.position().toPoint())
         if self.editor is not None:

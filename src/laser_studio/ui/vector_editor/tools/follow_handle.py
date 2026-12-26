@@ -1,5 +1,6 @@
-"""Poignée d'un texte posé sur un contour : un rond affiché sur le texte sélectionné, qu'on fait glisser pour
-déplacer le texte le long de son contour (point du contour le plus proche de la souris)."""
+"""Handle of a text laid on an outline: a dot shown on the selected text, dragged to move the text along its outline
+(point of the outline closest to the mouse).
+"""
 from PyQt6.QtCore import Qt, QPointF
 from PyQt6.QtGui import QBrush, QColor, QPen
 from PyQt6.QtWidgets import QGraphicsEllipseItem, QGraphicsItem
@@ -13,7 +14,7 @@ HIT_PX = 14
 
 
 class FollowHandle:
-    """`canvas` : VectorCanvasView."""
+    """`canvas`: VectorCanvasView."""
 
     def __init__(self, canvas):
         self.canvas = canvas
@@ -23,7 +24,7 @@ class FollowHandle:
         self._undo_pushed = False
 
     def _text_item(self):
-        """L'élément texte sélectionné s'il suit un contour (et seul), sinon None."""
+        """The selected text item if it follows an outline (and alone), otherwise None."""
         items = self.canvas.selected_items_vector()
         if len(items) == 1 and follows_a_path(items[0].obj) and not items[0].obj.vertical:
             return items[0]
@@ -45,7 +46,7 @@ class FollowHandle:
         self.handle = None
 
     def sync(self):
-        """Crée, déplace ou retire la poignée selon la sélection (un texte posé sur un contour)."""
+        """Create, move or remove the handle according to the selection (a text laid on an outline)."""
         item = self._text_item()
         if item is None:
             self._remove()
@@ -68,6 +69,7 @@ class FollowHandle:
         self.handle.setPos(self._scene_pos(item))
 
     def hit(self, view_pos):
+        """True if `view_pos` is on the handle."""
         if self.handle is None:
             return False
         center = self.canvas.mapFromScene(self.handle.pos())
@@ -76,7 +78,7 @@ class FollowHandle:
     # -- événements
 
     def press(self, event):
-        """Clic gauche sur la poignée : début du glissé. Renvoie True si l'événement est traité."""
+        """Left click on the handle: start of the drag. Return True if the event is handled."""
         if not self.hit(event.position().toPoint()):
             return False
         self.dragging = True
@@ -85,6 +87,7 @@ class FollowHandle:
         return True
 
     def move(self, event):
+        """Drag the text while the button is held; True if the event is handled."""
         if not (self.dragging and event.buttons() & Qt.MouseButton.LeftButton):
             return False
         self.drag(event.position().toPoint())
@@ -92,6 +95,7 @@ class FollowHandle:
         return True
 
     def release(self, event):
+        """End the drag; True if the event is handled."""
         if not (self.dragging and event.button() == Qt.MouseButton.LeftButton):
             return False
         self.dragging = False
@@ -100,7 +104,7 @@ class FollowHandle:
         return True
 
     def drag(self, view_pos):
-        """Le texte suit la souris le long de son contour (point le plus proche)."""
+        """The text follows the mouse along its outline (closest point)."""
         item = self.item
         if item is None:
             return

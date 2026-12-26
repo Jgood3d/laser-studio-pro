@@ -1,4 +1,4 @@
-"""Bouton « Buy me a coffee » : ouvre la page ko-fi du projet."""
+""""Buy me a coffee" button: opens the ko-fi page of the project."""
 
 from PyQt6.QtCore import QSize, Qt, QUrl
 from PyQt6.QtGui import QDesktopServices, QIcon
@@ -12,9 +12,9 @@ ICON_FILENAME = "buy_me_a_coffee.png"
 
 
 class BuyMeACoffeeButton(QPushButton):
-    """Bouton rond et plat, à l'icône de tasse, qui ouvre la page ko-fi.
+    """Round flat button, with the cup icon, which opens the ko-fi page.
 
-    Sans l'image (ressource absente), il affiche « ☕ » :
+    Without the image (missing resource), it shows "☕":
 
         toolbar.addWidget(BuyMeACoffeeButton(icon_size=24))
     """
@@ -41,5 +41,5 @@ class BuyMeACoffeeButton(QPushButton):
 
     @staticmethod
     def open_kofi_page():
-        """Ouvre la page ko-fi dans le navigateur."""
+        """Open the ko-fi page in the browser."""
         QDesktopServices.openUrl(QUrl(KOFI_URL))

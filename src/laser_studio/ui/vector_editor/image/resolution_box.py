@@ -1,5 +1,4 @@
-"""Résolution de la gravure d'une image : en lignes/mm, en DPI, ou calée
-sur la focale du laser."""
+"""Resolution of the engraving of an image: in lines/mm, in DPI, or fitted on the focal of the laser."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
@@ -24,21 +23,19 @@ RESOLUTION_LMM, RESOLUTION_DPI, RESOLUTION_FOCAL = 0, 1, 2
 
 
 class ResolutionBox(QWidget):
-    """Mode de saisie, puis la page du mode (lignes/mm, DPI ou focale), et
-    l'avis sur l'écart entre les lignes (`quality_label`, masqué s'il est
-    vide).
+    """Input mode, then the page of the mode (lines/mm, DPI or focal), and the notice about the spacing between
+    lines (`quality_label`, hidden if empty).
 
-    Les champs restent d'accord entre eux : des DPI saisis donnent les
-    lignes/mm, des lignes/mm saisies donnent les DPI, et en mode focale les
-    lignes/mm suivent la taille du spot (set_focal, apply_focal). Chaque
-    changement de la résolution réelle émet resolution_changed :
+    The fields stay consistent with each other: typed DPI give the lines/mm, typed lines/mm give the DPI, and in
+    focal mode the lines/mm follow the spot size (set_focal, apply_focal). Each change of the real resolution
+    emits resolution_changed:
 
         box = ResolutionBox()
         box.set_focal(machine.focal)
         box.resolution_changed.connect(image.schedule_processing)
 
-    `lines_per_mm_spin` fait foi : c'est la résolution utilisée par le
-    tramage, quel que soit le mode. Démarre calée sur la focale.
+    `lines_per_mm_spin` is authoritative: it is the resolution used by dithering, whatever the mode. Starts
+    fitted on the focal.
     """
 
     # Résolution réellement utilisée (lignes/mm), quel que soit le mode de saisie.
@@ -96,19 +93,21 @@ class ResolutionBox(QWidget):
     # -- résolution
 
     def lines_per_mm(self):
+        """Current resolution, in lines/mm."""
         return self.lines_per_mm_spin.value()
 
     def set_lines_per_mm(self, lmm):
-        """Lignes/mm saisies (projet ouvert) : DPI et avis suivent, comme une saisie."""
+        """Lines/mm entered (project opened): DPI and notice follow, as for a typed value."""
         self.lines_per_mm_spin.setValue(lmm)
 
     def saved_state(self):
-        """(mode, DPI, lignes/mm) à mémoriser pour le prochain démarrage (voir restore_state)."""
+        """(mode, DPI, lines/mm) to remember for the next startup (see restore_state)."""
         return self.mode_combo.currentIndex(), self.dpi_spin.value(), self.lines_per_mm()
 
     def restore_state(self, mode, dpi, lmm):
-        """Réglages mémorisés par saved_state (None : valeur gardée ; valeur illisible : ignorée). Les
-        champs sont remplis sans signal, puis refresh() recalcule tout d'après le mode."""
+        """Settings remembered by saved_state (None: value kept; unreadable value: ignored). The fields are filled
+        without signal, then refresh() recomputes everything according to the mode.
+        """
         for value, spin in ((lmm, self.lines_per_mm_spin), (dpi, self.dpi_spin)):
             if value is not None:
                 try:
@@ -126,18 +125,19 @@ class ResolutionBox(QWidget):
         self.refresh()
 
     def set_focal(self, focal):
-        """Taille du spot laser (mm) : sert au mode focale et à l'avis sur
-        l'écart entre les lignes. Ne recalcule rien (voir apply_focal)."""
+        """Size of the laser spot (mm): used by the focal mode and the notice about the spacing between lines.
+        Recomputes nothing (see apply_focal).
+        """
         self._focal = focal
 
     def refresh(self):
-        """Recalcule tout d'après le mode affiché (démarrage, réglages restaurés)."""
+        """Recompute everything according to the displayed mode (startup, restored settings)."""
         self.apply_mode(self.mode_combo.currentIndex())
 
     def apply_mode(self, index):
-        """Mode de saisie choisi : sa page s'affiche, et les lignes/mm sont
-        recalculées d'après lui (DPI affichés, focale) ; en mode lignes/mm,
-        la valeur saisie fait foi."""
+        """Input mode chosen: its page is shown, and the lines/mm are recomputed according to it (displayed DPI,
+        focal); in lines/mm mode, the typed value is authoritative.
+        """
         self.stack.setCurrentIndex(index)
         if index == RESOLUTION_DPI:
             self._on_dpi_typed(self.dpi_spin.value())
@@ -148,10 +148,10 @@ class ResolutionBox(QWidget):
             self._resolution_updated()
 
     def apply_focal(self):
-        """Lignes/mm calées sur la taille du spot (lignes/mm = 1 / focale), DPI
-        équivalents, et rappel de la focale sur la page du mode focale. La
-        focale est une caractéristique du laser : elle s'applique quel que
-        soit le mode affiché."""
+        """Lines/mm fitted on the spot size (lines/mm = 1 / focal), equivalent DPI, and reminder of the focal on the
+        page of the focal mode. The focal is a characteristic of the laser: it applies whatever the displayed
+        mode.
+        """
         focal = self._focal if self._focal and self._focal > 0 else 0.1
         lmm = self._set_lines_per_mm(focal_to_lmm(focal))
         self._sync_dpi(lmm)
@@ -160,7 +160,7 @@ class ResolutionBox(QWidget):
         self._resolution_updated()
 
     def _on_dpi_typed(self, dpi):
-        """DPI saisis : lignes/mm correspondants (voir image.resolution)."""
+        """Typed DPI: corresponding lines/mm (see image.resolution)."""
         self._set_lines_per_mm(dpi_to_lmm(dpi))
         self._resolution_updated()
 
@@ -169,7 +169,7 @@ class ResolutionBox(QWidget):
         self._resolution_updated()
 
     def _set_lines_per_mm(self, lmm):
-        """Lignes/mm (bornées au champ), sans signal du champ. Renvoie la valeur posée."""
+        """Lines/mm (bounded to the field), without signal of the field. Return the value set."""
         spin = self.lines_per_mm_spin
         lmm = clamp(lmm, spin.minimum(), spin.maximum())
         spin.blockSignals(True)
@@ -183,14 +183,14 @@ class ResolutionBox(QWidget):
         self.dpi_spin.blockSignals(False)
 
     def _resolution_updated(self):
-        """Avis sur l'écart entre les lignes, puis resolution_changed."""
+        """Notice about the spacing between lines, then resolution_changed."""
         self._update_quality()
         self.resolution_changed.emit(self.lines_per_mm())
 
     def _update_quality(self):
-        """Avis affiché seulement pour un écart trop fin par rapport au spot
-        (risque de surgravure ou de brûlure), en multiples de la focale (seuils
-        dans image.resolution) ; rien tant que la focale n'est pas connue."""
+        """Notice shown only for a spacing too fine compared with the spot (risk of over engraving or burning), in
+        multiples of the focal (thresholds in image.resolution); nothing as long as the focal is unknown.
+        """
         quality = resolution_quality(self._focal, self.lines_per_mm()) if self._focal else None
         if quality is None or quality[1] >= WARN_BELOW_RATIO:
             self.quality_label.setText("")

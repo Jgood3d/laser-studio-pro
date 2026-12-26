@@ -1,6 +1,7 @@
-"""Déplacement de la vue et des objets : panoramique au bouton du milieu ou avec Espace maintenu, déplacement
-groupé de la sélection à la souris (Maj ou Ctrl + clic ajoute ou retire un objet ; Maj : sur un axe ; Alt : laisse
-une copie ; Ctrl : sans la grille), calé sur la grille magnétique si elle est active."""
+"""Moving the view and the objects: panning with the middle button or with Space held, grouped move of the selection
+with the mouse (Shift or Ctrl + click adds or removes an object; Shift: along one axis; Alt: leaves a copy; Ctrl:
+without the grid), fitted on the magnetic grid if it is active.
+"""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmapCache
 
@@ -15,7 +16,7 @@ DRAG_CACHE_KB = 128 * 1024
 
 
 class MoveTool:
-    """`canvas` : VectorCanvasView (grille : canvas.snap_enabled, canvas.snap_step_mm)."""
+    """`canvas`: VectorCanvasView (grid: canvas.snap_enabled, canvas.snap_step_mm)."""
 
     def __init__(self, canvas):
         self.canvas = canvas
@@ -37,6 +38,7 @@ class MoveTool:
     # -- panoramique (bouton du milieu)
 
     def press_pan(self, event):
+        """Start panning with the middle button; True if the event is handled."""
         if event.button() != Qt.MouseButton.MiddleButton:
             return False
         self.pan_last_pos = event.position().toPoint()
@@ -45,7 +47,7 @@ class MoveTool:
         return True
 
     def space_pan(self, held):
-        """Espace maintenu : la vue suit la souris, sans bouton et sans lâcher le geste en cours."""
+        """Space held: the view follows the mouse, without button and without dropping the gesture in progress."""
         self.space_held = held
         self.pan_last_pos = None
         if held:
@@ -54,6 +56,7 @@ class MoveTool:
             self.canvas.setCursor(Qt.CursorShape.CrossCursor if self.canvas.draw_tool else Qt.CursorShape.ArrowCursor)
 
     def move_pan(self, event):
+        """Pan the view; True if the event is handled."""
         if self.space_held:
             if self.pan_last_pos is None:
                 self.pan_last_pos = event.position().toPoint()
@@ -69,6 +72,7 @@ class MoveTool:
         return True
 
     def release_pan(self, event):
+        """End the panning of the middle button; True if the event is handled."""
         if event.button() != Qt.MouseButton.MiddleButton:
             return False
         self.pan_last_pos = None
@@ -79,10 +83,11 @@ class MoveTool:
     # -- déplacement de la sélection
 
     def press_select(self, event):
-        """Clic gauche sans outil : sélection de l'objet cliqué et début du déplacement groupé. Renvoie
-        True si l'événement est traité (sinon : cadre de sélection de Qt). Maj ou Ctrl + clic ajoute l'objet à la
-        sélection ; sur un objet déjà choisi, il est retiré au relâchement, s'il n'a pas été déplacé (Maj + glisser
-        déplace alors toute la sélection sur un axe)."""
+        """Left click without tool: selection of the clicked object and start of the grouped move. Return True if
+        the event is handled (otherwise: Qt rubber band). Shift or Ctrl + click adds the object to the selection;
+        on an already chosen object, it is removed on release, if it was not moved (Shift + drag then moves the
+        whole selection along one axis).
+        """
         canvas = self.canvas
         item_at = canvas.object_at(event.position().toPoint())
         if item_at is None:
@@ -120,8 +125,9 @@ class MoveTool:
         return True
 
     def move_drag(self, event):
-        """Déplacement groupé des objets sélectionnés, depuis leur place de départ : Maj sur un seul axe, Alt laisse
-        une copie à la place de départ, Ctrl sans la grille magnétique. Renvoie True si l'événement est traité."""
+        """Grouped move of the selected objects, from their starting place: Shift along one axis, Alt leaves a copy
+        at the starting place, Ctrl without the magnetic grid. Return True if the event is handled.
+        """
         if not (self.drag_items and event.buttons() & Qt.MouseButton.LeftButton
                 and self.drag_last_scene_pos is not None):
             return False
@@ -160,8 +166,9 @@ class MoveTool:
         return True
 
     def _align(self, dx_mm, dy_mm, event):
-        """Lignes d'alignement : la sélection déplacée se cale sur les bords et centres des autres objets (pas
-        avec Ctrl, ni si « Alignement » est décoché dans l'accroche). Renvoie le déplacement recalé."""
+        """Alignment lines: the moved selection is fitted on the edges and centres of the other objects (not with
+        Ctrl, nor if "Alignment" is unticked in the snapping menu). Return the fitted move.
+        """
         snap = self.canvas.snap
         if modifiers.ctrl(event) or snap_targets.ALIGN not in snap.kinds or not self.other_boxes:
             snap.hide()
@@ -190,8 +197,9 @@ class MoveTool:
         return dx_mm + ddx, dy_mm + ddy
 
     def _leave_copies(self):
-        """Alt + glisser : une copie de chaque objet reste à sa place de départ, les objets choisis se déplacent
-        (même étape d'annulation que le déplacement)."""
+        """Alt + drag: a copy of each object stays at its starting place, the chosen objects move (same undo step as
+        the move).
+        """
         self.duplicated = True
         for item in self.drag_items:
             copy = clone_object(item.obj, offset_mm=0.0)
@@ -199,7 +207,7 @@ class MoveTool:
             self.canvas.document.add(copy)
 
     def _keep_drawings(self, keep):
-        """Images des dessins lourds gardées pendant le glisser : ceux déplacés, et ceux qu'ils survolent."""
+        """Images of heavy drawings kept during the drag: those moved, and those they fly over."""
         if keep and self.cache_limit is None:
             self.cache_limit = QPixmapCache.cacheLimit()
             QPixmapCache.setCacheLimit(max(DRAG_CACHE_KB, self.cache_limit))
@@ -210,8 +218,9 @@ class MoveTool:
             self.cache_limit = None
 
     def release_drag(self, event):
-        """Fin du déplacement : chaque objet déplacé est annoncé (canvas.object_moved). Un Maj/Ctrl + clic sans
-        déplacement sur un objet déjà choisi le retire de la sélection."""
+        """End of the move: each moved object is announced (canvas.object_moved). A Shift/Ctrl + click without move
+        on an already chosen object removes it from the selection.
+        """
         if event.button() != Qt.MouseButton.LeftButton or not self.drag_items:
             return False
         moved_items = list(self.drag_items) if self.moved else []

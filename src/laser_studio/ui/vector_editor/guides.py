@@ -1,8 +1,8 @@
-"""Guides du canevas : lignes d'aide verticales ou horizontales tirées d'une règle (rulers.py), ou inclinées
-(clic droit > « Ajouter un guide… »), qui accrochent le dessin (tools/snapping.py). Un guide se déplace à la
-souris ; relâché hors du plateau, il est retiré ; un double-clic dessus permet de taper sa position et son angle.
-Les guides vivent dans le document (VectorDocument.guides, géométrie dans vector/guide_lines.py) : enregistrés
-dans le projet, jamais gravés."""
+"""Guides of the canvas: vertical or horizontal help lines pulled from a ruler (rulers.py), or tilted (right click >
+"Add a guide…"), which snap the drawing (tools/snapping.py). A guide is moved with the mouse; released off the
+bed, it is removed; a double click on it lets one type its position and angle. Guides live in the document
+(VectorDocument.guides, geometry in vector/guide_lines.py): saved in the project, never engraved.
+"""
 from PyQt6.QtCore import QLineF, Qt
 from PyQt6.QtGui import QColor, QPen
 from PyQt6.QtWidgets import QGraphicsLineItem
@@ -14,7 +14,7 @@ HIT_PX = 5
 
 
 class GuideLines:
-    """`canvas` : VectorCanvasView (document.guides, scene_to_mm / mm_to_scene)."""
+    """`canvas`: VectorCanvasView (document.guides, scene_to_mm / mm_to_scene)."""
 
     def __init__(self, canvas):
         self.canvas = canvas
@@ -44,6 +44,7 @@ class GuideLines:
         return line
 
     def redraw(self):
+        """Draw the guide lines again from the document."""
         scene = self.canvas.scene_obj
         for line in self.lines:
             try:
@@ -56,15 +57,16 @@ class GuideLines:
         self.lines = [self._line(guide, dashed=guide == self.preview) for guide in guides]
 
     def show_preview(self, orientation, value_mm):
-        """Guide tiré d'une règle, suivi en pointillés jusqu'au relâchement (None : retiré)."""
+        """Guide pulled from a ruler, followed as a dotted line until release (None: removed)."""
         self.preview = None if value_mm is None else (orientation, value_mm)
         self.redraw()
 
     def on_plate(self, scene_pos):
+        """True if the scene position is on the bed."""
         return self.canvas.grid.bounds().contains(scene_pos)
 
     def at(self, view_pos):
-        """N° du guide sous `view_pos` (coordonnées de la vue), ou None."""
+        """Number of the guide under `view_pos` (view coordinates), or None."""
         canvas = self.canvas
         pos = canvas.scene_to_mm(canvas.mapToScene(view_pos))
         px_per_mm = canvas.px_per_mm * max(abs(canvas.transform().m11()), 1e-6)
@@ -76,6 +78,7 @@ class GuideLines:
     # -- glisser un guide posé
 
     def press(self, event):
+        """Start dragging the guide under the mouse; True if there is one."""
         index = self.at(event.position().toPoint())
         if index is None:
             return False
@@ -84,6 +87,7 @@ class GuideLines:
         return True
 
     def move(self, event):
+        """Move the dragged guide; True if a guide is being dragged."""
         if self.dragged is None:
             return False
         self.canvas.document.move_guide(self.dragged, self.canvas.scene_to_mm(
@@ -92,6 +96,7 @@ class GuideLines:
         return True
 
     def release(self, event):
+        """Drop the dragged guide (removed if off the bed); True if one was being dragged."""
         if self.dragged is None:
             return False
         index, self.dragged = self.dragged, None
@@ -101,7 +106,7 @@ class GuideLines:
         return True
 
     def hover(self, event):
-        """Curseur de déplacement au-dessus d'un guide ; True si choisi ici."""
+        """Move cursor above a guide; True if chosen here."""
         index = self.at(event.position().toPoint())
         if index is None:
             return False

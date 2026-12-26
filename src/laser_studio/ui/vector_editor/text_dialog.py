@@ -1,4 +1,4 @@
-"""Boîte d'insertion et de modification d'un texte (TextInsertDialog)."""
+"""Box for inserting and modifying a text (TextInsertDialog)."""
 import math
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
@@ -22,17 +22,18 @@ from laser_studio.ui.widgets.screen_fit import title_bar_height
 
 
 class TextInsertDialog(QDialog):
-    """Boîte de dialogue façon LightBurn pour insérer/éditer un objet texte."""
+    """LightBurn like dialog box to insert/edit a text object."""
 
     # Position d'un texte sur un cercle selon le côté choisi (degrés, 90 = haut, 270 = bas).
     _ARC_SIDE_DEG = {"top": 90.0, "bottom": 270.0, "left": 180.0, "right": 0.0}
 
     def __init__(self, layer_manager: LayersModel, text_obj: TextObject = None, parent=None, on_preview=None,
                  is_new=False):
-        """`on_preview` : appelé après chaque réglage d'un texte déjà posé, pour redessiner l'objet pendant
-        que la boîte est ouverte (aperçu en direct). L'objet est remis dans son état d'origine à la
-        fermeture : l'appelant applique ensuite `get_object()` si la boîte est acceptée.
-        `is_new` : le texte vient d'être posé sur le canevas pour l'aperçu (il n'existait pas avant la boîte)."""
+        """`on_preview`: called after each setting of an already placed text, to redraw the object while the box is
+        open (live preview). The object is put back into its original state on closing: the caller then applies
+        `get_object()` if the box is accepted. `is_new`: the text has just been placed on the canvas for the
+        preview (it did not exist before the box).
+        """
         super().__init__(parent)
         self.setWindowTitle(tr("vector.dlg.text_title_new") if (text_obj is None or is_new)
                             else tr("vector.dlg.text_title_edit"))
@@ -234,7 +235,7 @@ class TextInsertDialog(QDialog):
         self._set_position(side)
 
     def _set_position(self, side):
-        """Place le texte du côté voulu : sur le tracé (fraction de sa longueur) ou sur le cercle (angle)."""
+        """Place the text on the wanted side: on the path (fraction of its length) or on the circle (angle)."""
         self._syncing = True
         try:
             if self._has_follow:
@@ -246,7 +247,7 @@ class TextInsertDialog(QDialog):
         self._sync_place_combo()
 
     def _sync_place_combo(self):
-        """Le choix de la liste suit la position : « position libre » si elle ne correspond à aucun côté."""
+        """The choice of the list follows the position: "free position" if it matches no side."""
         if self._has_follow:
             side = place_for_fraction(self._follow_points, self.spin_follow_pos.value() / 100.0)
         else:
@@ -265,7 +266,7 @@ class TextInsertDialog(QDialog):
     # -- Aperçu en direct --------------------------------------------------------------------------------
 
     def _wire_live_preview(self):
-        """Chaque réglage redessine le texte sur le canevas, sans attendre « OK »."""
+        """Each setting redraws the text on the canvas, without waiting for "OK"."""
         self._position_spin().valueChanged.connect(self._on_position_edited)
         if self._on_preview is None:
             return
@@ -292,7 +293,7 @@ class TextInsertDialog(QDialog):
     # -- Étaler le texte ---------------------------------------------------------------------------------
 
     def _spread_text(self):
-        """Règle l'espacement des lettres pour que le texte couvre la part du cercle ou du contour demandée."""
+        """Set the letter spacing so that the text covers the requested share of the circle or outline."""
         if self.editing is None:
             return
         obj = self.get_object()
@@ -376,7 +377,7 @@ class TextInsertDialog(QDialog):
             self._reload_presets()
 
     def showEvent(self, event):
-        """Aperçu en direct : la boîte se range sur le côté droit de la fenêtre pour laisser voir le texte."""
+        """Live preview: the box goes to the right side of the window to let the text be seen."""
         super().showEvent(event)
         parent = self.parentWidget()
         if self._on_preview is None or parent is None or getattr(self, "_placed", False):
@@ -394,8 +395,9 @@ class TextInsertDialog(QDialog):
             pass
 
     def done(self, result):
-        """À la fermeture, remet le texte dans son état d'origine : le texte a été modifié pour l'aperçu, et
-        l'appelant enregistre l'annulation (Ctrl+Z) puis applique `get_object()` seulement si on accepte."""
+        """On closing, put the text back into its original state: the text was modified for the preview, and the
+        caller records the undo (Ctrl+Z) then applies `get_object()` only if accepted.
+        """
         if self._original_state is not None:
             self.editing.__dict__.clear()
             self.editing.__dict__.update(self._original_state)
@@ -404,8 +406,9 @@ class TextInsertDialog(QDialog):
         super().done(result)
 
     def _on_arc_side_changed(self):
-        """Passer d'extérieur à intérieur déplace le texte du haut vers le bas du cercle, tant que
-        l'angle est encore celui par défaut de l'autre côté."""
+        """Switching from outside to inside moves the text from the top to the bottom of the circle, as long as the
+        angle is still the default one of the other side.
+        """
         inside = bool(self.combo_arc_side.currentData())
         if not self._place_touched and abs(self.spin_arc_center.value() - default_center_deg(not inside)) < 1e-6:
             self._syncing = True
@@ -413,9 +416,10 @@ class TextInsertDialog(QDialog):
             self._syncing = False
 
     def _on_follow_reverse_toggled(self, inside):
-        """Mettre le texte de l'autre côté du trait le fait lire à l'envers à l'endroit où il était (le haut
-        des lettres vise le centre) : tant que la position est encore celle par défaut de l'autre côté, on
-        l'amène au bas du contour (ou au haut en décochant), où il se lit à l'endroit."""
+        """Putting the text on the other side of the line makes it read upside down where it was (the top of the
+        letters aims at the centre): as long as the position is still the default one of the other side, it is
+        brought to the bottom of the outline (or to the top when unticking), where it reads the right way up.
+        """
         points = self._follow_points
         if not points or self._place_touched:
             return
@@ -438,6 +442,7 @@ class TextInsertDialog(QDialog):
             self.combo_place.setEnabled(on)
 
     def get_object(self) -> TextObject:
+        """Text object built from the fields (the edited one, or a new one)."""
         layer_id = self.combo_layer.currentData()
         if self.editing:
             obj = self.editing

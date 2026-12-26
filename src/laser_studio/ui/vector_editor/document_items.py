@@ -1,18 +1,19 @@
-"""Correspondance entre les objets d'un VectorDocument et leurs éléments graphiques dans une scène Qt : un
-élément par objet, créé, redessiné ou retiré quand le document le signale, empilé dans l'ordre du document
-(le dernier objet au-dessus), et la sélection exprimée en objets. Sans vue : testable avec une simple scène.
+"""Correspondence between the objects of a VectorDocument and their graphics items in a Qt scene: one item per
+object, created, redrawn or removed when the document reports it, stacked in document order (the last object on
+top), and the selection expressed in objects. Without view: testable with a plain scene.
 
     items = DocumentItems(document, scene, make_item=lambda obj: VectorGraphicsItem(obj, layers, canvas))
     document.add(obj)
-    items.item_for(obj)          # son VectorGraphicsItem
-    items.select([obj])          # sélection exacte, sans signal de la scène
+    items.item_for(obj)          # its VectorGraphicsItem
+    items.select([obj])          # exact selection, without signal of the scene
 """
 from laser_studio.ui.vector_editor.item import VectorGraphicsItem
 
 
 class DocumentItems:
-    """Éléments graphiques des objets de `document` dans `scene` ; `make_item(objet)` crée l'élément d'un
-    objet (il n'est pas encore dans la scène)."""
+    """Graphics items of the objects of `document` in `scene`; `make_item(object)` creates the item of an object (it
+    is not in the scene yet).
+    """
 
     def __init__(self, document, scene, make_item):
         self.document = document
@@ -30,27 +31,28 @@ class DocumentItems:
     # -- lecture
 
     def item_for(self, obj):
-        """Élément graphique de `obj`, ou None."""
+        """Graphics item of `obj`, or None."""
         return self._items.get(id(obj))
 
     def all(self):
-        """Éléments de tous les objets, dans l'ordre du document."""
+        """Items of all objects, in document order."""
         return [self._items[id(obj)] for obj in self.document.objects if id(obj) in self._items]
 
     def selected(self):
-        """Éléments sélectionnés (les fonds de la scène ne comptent pas)."""
+        """Selected items (the backgrounds of the scene do not count)."""
         return [item for item in self.scene.selectedItems() if isinstance(item, VectorGraphicsItem)]
 
     def selected_object(self):
-        """(élément, objet) du premier élément sélectionné, ou (None, None)."""
+        """(item, object) of the first selected item, or (None, None)."""
         selected = self.selected()
         return (selected[0], selected[0].obj) if selected else (None, None)
 
     # -- sélection et affichage
 
     def select(self, objects):
-        """Sélectionne exactement `objects`, sans que la scène émette selectionChanged à chaque élément
-        (l'appelant prévient une seule fois). Renvoie les objets sélectionnés, dans l'ordre du document."""
+        """Select exactly `objects`, without the scene emitting selectionChanged at each item (the caller notifies
+        once). Return the selected objects, in document order.
+        """
         wanted = {id(obj) for obj in objects}
         blocked = self.scene.blockSignals(True)
         try:
@@ -65,13 +67,15 @@ class DocumentItems:
         return [obj for obj in self.document.objects if id(obj) in wanted]
 
     def select_all_active(self):
-        """Ctrl+A : tous les objets, sauf les masqués ou ignorés (ils se sélectionnent depuis la liste),
-        et ceux hors du groupe ouvert. La scène prévient une seule fois, pas à chaque objet."""
+        """Ctrl+A: all objects, except hidden or ignored ones (they are selected from the list), and those outside
+        the open group. The scene notifies once, not at each object.
+        """
         self._set_selected([item for item in self.all() if not (item.inactive or item.outside)], True)
 
     def _deselect(self, objects):
-        """Des objets vont être retirés d'un coup : désélectionnés avant, en une fois ; sinon chaque retrait
-        ferait refaire le cadre, le panneau et la liste."""
+        """Objects are about to be removed at once: deselected first, in one go; otherwise each removal would
+        rebuild the frame, the panel and the list.
+        """
         self._set_selected([item for item in map(self.item_for, objects) if item is not None], False)
 
     def _set_selected(self, items, selected):
@@ -86,7 +90,7 @@ class DocumentItems:
             self.scene.selectionChanged.emit()
 
     def refresh(self, objects=None):
-        """Redessine les éléments de `objects` (tous par défaut) : objets modifiés, calque recoloré."""
+        """Redraw the items of `objects` (all by default): modified objects, recoloured layer."""
         for obj in self.document.objects if objects is None else objects:
             item = self.item_for(obj)
             if item is not None:
@@ -114,7 +118,7 @@ class DocumentItems:
                 pass
 
     def _reset(self):
-        """Tout le document a changé (annuler, refaire, charger) : de nouveaux éléments."""
+        """The whole document changed (undo, redo, load): new items."""
         for item in list(self._items.values()):
             self.scene.removeItem(item)
         self._items = {}

@@ -1,6 +1,6 @@
-"""Écran de démarrage de Laser Studio Pro.
+"""Startup screen of Laser Studio Pro.
 
-Utilisation (main.py) :
+Usage (main.py):
 
     from laser_studio.ui.splashscreen import StartupSplash
 

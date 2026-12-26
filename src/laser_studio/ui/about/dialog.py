@@ -1,5 +1,5 @@
-"""Fenêtre « À propos et soutien » : présentation du logiciel (bannière, version, description, licence), puis trois
-cartes pour écrire au support, rejoindre la communauté WhatsApp et soutenir le projet sur ko-fi.
+""""À propos et soutien" (about and support) window: presentation of the software (banner, version, description,
+licence), then three cards to write to the support, join the WhatsApp community and support the project on ko-fi.
 
     AboutDialog(window, on_documentation=forms.help).exec()
 """
@@ -28,7 +28,7 @@ BADGE_STYLE = ("background: palette(highlight); color: palette(highlighted-text)
 
 
 def _label(text, *, bold=False, scale=1.0, muted=False):
-    """Texte replié ; `scale` : taille par rapport à la police du système, pour suivre une grande police."""
+    """Wrapped text; `scale`: size relative to the system font, to follow a large font."""
     label = QLabel(text)
     label.setWordWrap(True)
     font = label.font()
@@ -41,7 +41,7 @@ def _label(text, *, bold=False, scale=1.0, muted=False):
 
 
 def _image(filename, size, accessible_name=""):
-    """Image carrée de `size` px ; absente (paquet incomplet), un QLabel vide : le texte et le bouton suffisent."""
+    """Square image of `size` px; missing (incomplete package), an empty QLabel: the text and the button are enough."""
     label = QLabel()
     label.setAccessibleName(accessible_name)
     path = find_resource(filename)
@@ -52,8 +52,9 @@ def _image(filename, size, accessible_name=""):
 
 
 class AboutDialog(QDialog):
-    """Fenêtre « À propos et soutien », à ouvrir avec exec(). `on_documentation()` ouvre la documentation (lien du
-    bas) ; sans elle, le lien n'est qu'un texte."""
+    """"À propos et soutien" window, to open with exec(). `on_documentation()` opens the documentation (link at the
+    bottom); without it, the link is only text.
+    """
 
     MIN_WIDTH = 800
     BANNER_HEIGHT = 170
@@ -102,7 +103,7 @@ class AboutDialog(QDialog):
     # -- haut de la fenêtre
 
     def _banner_label(self):
-        """La bannière en bandeau (le milieu de l'image), ou un message en rouge si elle est introuvable."""
+        """The banner as a strip (the middle of the image), or a message in red if it cannot be found."""
         screen_owner = self.parentWidget() or self
         banner = AboutBannerPixmap(self.width_px, screen_owner.devicePixelRatioF())
         label = QLabel()
@@ -122,7 +123,7 @@ class AboutDialog(QDialog):
 
     @staticmethod
     def _identity():
-        """Nom du logiciel et badge de version."""
+        """Name of the software and version badge."""
         row = QHBoxLayout()
         row.setSpacing(12)
         row.addWidget(_label("Laser Studio Pro", bold=True, scale=1.5))
@@ -136,7 +137,7 @@ class AboutDialog(QDialog):
 
     @staticmethod
     def _card(title, text, *widgets):
-        """Carte : titre, texte, puis `widgets` (le dernier, son bouton, reste en bas)."""
+        """Card: title, text, then `widgets` (the last one, its button, stays at the bottom)."""
         card = QFrame()
         card.setObjectName("aboutCard")
         # Largeur ignorée : les trois cartes se partagent la place à parts égales, quel que soit leur texte.
@@ -189,7 +190,7 @@ class AboutDialog(QDialog):
     # -- bas de la fenêtre
 
     def _footer(self):
-        """Renvoi vers la documentation et bouton Fermer."""
+        """Link to the documentation and Close button."""
         row = QHBoxLayout()
         if self._on_documentation is not None:
             text = tr("dialog.about.doc_hint").format(
@@ -207,11 +208,11 @@ class AboutDialog(QDialog):
     # -- actions
 
     def copy_address(self):
-        """Copie l'adresse du support dans le presse-papiers et le dit dans une bulle."""
+        """Copy the support address to the clipboard and say so in a bubble."""
         QApplication.clipboard().setText(SUPPORT_EMAIL)
         QToolTip.showText(QCursor.pos(), tr("dialog.about.copied"), self.copy_button)
 
     @staticmethod
     def open_url(url):
-        """Ouvre `url` (page web ou e-mail) avec l'application du système."""
+        """Open `url` (web page or e-mail) with the application of the system."""
         QDesktopServices.openUrl(QUrl(url))

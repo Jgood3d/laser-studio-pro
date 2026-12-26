@@ -1,21 +1,22 @@
-"""Canevas de l'éditeur vectoriel (VectorCanvasView) : la vue du VectorDocument. Il assemble ses parties et
-aiguille les événements de la souris et du clavier vers elles :
+"""Canvas of the vector editor (VectorCanvasView): the view of the VectorDocument. It assembles its parts and routes
+mouse and keyboard events to them:
 
-- work_area (vector/work_area.py) : plateau, échelle et repère mm <-> scène, sans Qt ;
-- grid, camera (scene_layers.py) : le plateau gradué et l'image de la caméra, sous les objets ;
-- items (document_items.py) : un élément graphique par objet du document, et la sélection ;
-- navigation (navigation.py) : zoom et cadrage ;
-- les outils de la souris (tools/) : dessin, mesure, nœuds, déplacement, accroche, poignée des textes ;
-- les raccourcis clavier (shortcuts.py), traduits en demandes.
+- work_area (vector/work_area.py): bed, scale and mm <-> scene coordinates, without Qt;
+- grid, camera (scene_layers.py): the graduated bed and the camera image, under the objects;
+- items (document_items.py): one graphics item per object of the document, and the selection;
+- navigation (navigation.py): zoom and framing;
+- the mouse tools (tools/): drawing, measure, nodes, moving, snapping, handle of the texts;
+- the keyboard shortcuts (shortcuts.py), translated into requests.
 
-C'est une vue : les opérations sur les objets (grouper, dupliquer, supprimer, copier, coller, déplacer au
-clavier, calque, taille, texte sur contour…) sont faites par VectorEditorController. Le clavier et le clic
-droit les demandent par signaux (command_requested, nudge_requested, layer_requested…), que
-ui/vector_editor/builder.py branche sur le contrôleur.
+It is a view: the operations on objects (group, duplicate, delete, copy, paste, move from the keyboard, layer,
+size, text on outline…) are done by VectorEditorController. The keyboard and the right click ask for them through
+signals (command_requested, nudge_requested, layer_requested…), which ui/vector_editor/builder.py connects to the
+controller.
 
-Repère « machine » : origine en bas à gauche, Y vers le haut. Le passage au repère Qt (Y vers le bas) est
-calculé pour la grille et pour chaque objet (VectorGraphicsItem.refresh), jamais par un retournement de la
-vue : fitInView() peut annuler silencieusement un retournement posé sur une QGraphicsView."""
+"Machine" coordinates: origin at the bottom left, Y upwards. The switch to Qt coordinates (Y downwards) is
+computed for the grid and for each object (VectorGraphicsItem.refresh), never by flipping the view: fitInView()
+can silently cancel a flip set on a QGraphicsView.
+"""
 import math
 import time
 
@@ -64,7 +65,7 @@ OVERLAY_COLOR = "#3d8bfd"
 OVERLAY_FILL = "#403d8bfd"
 
 class VectorCanvasView(QGraphicsView):
-    """Vue d'édition : plateau en mm, objets déplaçables à la souris, colorés selon leur calque."""
+    """Editing view: bed in mm, objects movable with the mouse, coloured according to their layer."""
 
     selection_changed = pyqtSignal(object)  # VectorObject ou None
     object_moved = pyqtSignal(object)       # VectorObject déplacé à la souris
@@ -160,26 +161,31 @@ class VectorCanvasView(QGraphicsView):
 
     @property
     def px_per_mm(self):
+        """Scale of the work area, in pixels per mm."""
         return self.work_area.px_per_mm
 
     @property
     def work_w_mm(self):
+        """Width of the bed, in mm."""
         return self.work_area.width_mm
 
     @property
     def work_h_mm(self):
+        """Height of the bed, in mm."""
         return self.work_area.height_mm
 
     # Bouton « Afficher l'originale » de la barre de l'image : les images sans réglages ni tramage.
     original_images = False
 
     def show_original_images(self, on):
+        """Show the images as originals (True) or as they will be engraved."""
         self.original_images = bool(on)
         self.items.refresh()
 
     def set_work_area(self, w_mm, h_mm, fit=True):
-        """Plateau de `w_mm` × `h_mm` (taille de la machine) : grille redessinée, objets replacés dans le
-        nouveau repère, vue cadrée sur le plateau si `fit`."""
+        """Bed of `w_mm` × `h_mm` (machine size): grid drawn again, objects placed again in the new coordinates,
+        view framed on the bed if `fit`.
+        """
         resized = (w_mm, h_mm) != (self.work_area.width_mm, self.work_area.height_mm)
         self.work_area = WorkArea(w_mm, h_mm, self.work_area.px_per_mm)
         self.grid.show(self.work_area)
@@ -193,15 +199,15 @@ class VectorCanvasView(QGraphicsView):
         self.guides.redraw()                           # les guides traversent tout le plateau
 
     def scene_to_mm(self, scene_pos):
-        """Point de la scène Qt (Y vers le bas) -> (x, y) en mm machine (origine bas-gauche, Y vers le haut)."""
+        """Point of the Qt scene (Y downwards) -> (x, y) in machine mm (origin bottom left, Y upwards)."""
         return self.work_area.to_mm(scene_pos.x(), scene_pos.y())
 
     def mm_to_scene(self, x_mm, y_mm):
-        """Millimètres machine (Y vers le haut) -> point de la scène Qt (Y vers le bas)."""
+        """Machine millimetres (Y upwards) -> point of the Qt scene (Y downwards)."""
         return QPointF(*self.work_area.to_scene(x_mm, y_mm))
 
     def show_overlay(self, world_path=None):
-        """Aperçu d'un résultat (bouton booléen survolé) : contour bleu par-dessus le dessin ; None l'efface."""
+        """Preview of a result (hovered boolean button): blue outline over the drawing; None erases it."""
         if world_path is None or world_path.isEmpty():
             if self._overlay is not None:
                 self._overlay.hide()
@@ -218,31 +224,31 @@ class VectorCanvasView(QGraphicsView):
         self._overlay.show()
 
     def set_camera_background(self, image_bgr, bed_w_mm, bed_h_mm):
-        """Image de la caméra redressée sur le plateau de `bed_w_mm` × `bed_h_mm` (CameraLayer.show)."""
+        """Camera image rectified on the bed of `bed_w_mm` × `bed_h_mm` (CameraLayer.show)."""
         self.camera.show(image_bgr, bed_w_mm, bed_h_mm, self.work_area)
 
     def set_snap_enabled(self, enabled):
-        """Grille magnétique (case de la barre de l'éditeur) : déplacements calés sur la grille."""
+        """Magnetic grid (box of the editor bar): moves fitted on the grid."""
         self.snap_enabled = bool(enabled)
         self.viewport().update()
 
     def set_snap_step(self, step_mm):
-        """Pas de la grille magnétique, en mm."""
+        """Step of the magnetic grid, in mm."""
         self.snap_step_mm = float(step_mm)
         self.viewport().update()
 
     def set_grid_kind(self, kind):
-        """Grille magnétique carrée, isométrique ou polaire (snap_targets.GRID_KINDS)."""
+        """Square, isometric or polar magnetic grid (snap_targets.GRID_KINDS)."""
         self.grid_kind = kind if kind in snap_targets.GRID_KINDS else "square"
         self.viewport().update()
 
     def grid_point(self, x_mm, y_mm):
-        """Nœud de la grille magnétique le plus proche (la grille polaire tourne autour du centre du plateau)."""
+        """Closest node of the magnetic grid (the polar grid turns around the centre of the bed)."""
         return snap_targets.grid_point((x_mm, y_mm), self.snap_step_mm, self.grid_kind,
                                        (self.work_w_mm / 2, self.work_h_mm / 2))
 
     def _draw_magnetic_grid(self, painter, rect):
-        """Nœuds de la grille isométrique ou polaire, à peine visibles (la carrée suit les graduations)."""
+        """Nodes of the isometric or polar grid, barely visible (the square one follows the graduations)."""
         step = self.snap_step_mm
         zoom = abs(self.transform().m11()) * self.px_per_mm
         if not self.snap_enabled or self.grid_kind == "square" or step <= 0 or step * zoom < MIN_GRID_PX:
@@ -280,6 +286,7 @@ class VectorCanvasView(QGraphicsView):
         painter.restore()
 
     def drawForeground(self, painter, rect):
+        """Draw the foreground, with the magnetic grid; the rulers follow zoom and scrolling."""
         super().drawForeground(painter, rect)
         self._draw_magnetic_grid(painter, rect)
         # Zoom ou défilement changé depuis le dernier dessin : les règles suivent (les deux passent par ici).
@@ -290,6 +297,7 @@ class VectorCanvasView(QGraphicsView):
             self.view_changed.emit()
 
     def changeEvent(self, event):
+        """Take up the colours of the theme again when the palette changes."""
         # Thème changé à la volée : fond et grille reprennent ses couleurs.
         if event.type() == QEvent.Type.PaletteChange:
             self.setBackgroundBrush(theme_color("canvas", "#1c1c1c"))
@@ -297,6 +305,7 @@ class VectorCanvasView(QGraphicsView):
         super().changeEvent(event)
 
     def showEvent(self, event):
+        """Frame the bed once the view is shown for the first time."""
         super().showEvent(event)
         if not self._shown:
             # Le plateau est cadré à sa création, quand la vue n'a pas encore sa taille : recadré une fois affichée.
@@ -304,10 +313,12 @@ class VectorCanvasView(QGraphicsView):
             self.navigation.request_recenter()
 
     def resizeEvent(self, event):
+        """Tell the navigation the view was resized."""
         super().resizeEvent(event)
         self.navigation.view_resized()
 
     def wheelEvent(self, event):
+        """Wheel: number of nodes of a node gesture if one is running, otherwise zoom or scrolling."""
         if self.nodes.wheel(event.angleDelta().y()):   # Biseau, Diviser le segment : nombre de nœuds
             self.refresh_hint()
             return
@@ -324,17 +335,18 @@ class VectorCanvasView(QGraphicsView):
 
     @property
     def objects(self):
-        """Objets du document (lecture ; pour modifier, passer par self.document)."""
+        """Objects of the document (read; to modify, go through self.document)."""
         return self.document.objects
 
     def add_object(self, obj: VectorObject):
-        """Ajoute `obj` au document ; renvoie son élément graphique."""
+        """Add `obj` to the document; return its graphics item."""
         self.document.add(obj)
         return self.items.item_for(obj)
 
     def add_drawn(self, obj):
-        """Forme terminée par un outil de dessin : ajoutée (une étape d'annulation) et sélectionnée ; pendant
-        l'édition d'un croquis, ses traits rejoignent le croquis à la place (tools/sketch_edit.py)."""
+        """Shape finished by a drawing tool: added (one undo step) and selected; while editing a sketch, its lines
+        join the sketch instead (tools/sketch_edit.py).
+        """
         if self.sketch.active:
             self.sketch.absorb(obj)
             return
@@ -344,23 +356,24 @@ class VectorCanvasView(QGraphicsView):
         item.setSelected(True)
 
     def item_for(self, obj):
-        """Élément graphique de `obj`, ou None."""
+        """Graphics item of `obj`, or None."""
         return self.items.item_for(obj)
 
     def selected_items_vector(self):
-        """Éléments graphiques sélectionnés."""
+        """Selected graphics items."""
         return self.items.selected()
 
     def object_at(self, view_pos):
-        """Élément d'objet sous `view_pos` (coordonnées de la vue), le plus haut, ou None : le cadre de
-        transformation et les repères des outils sont traversés."""
+        """Object item under `view_pos` (view coordinates), the topmost, or None: the transform frame and the marks
+        of the tools are gone through.
+        """
         return next((it for it in QGraphicsView.items(self, view_pos) if isinstance(it, VectorGraphicsItem)), None)
 
     def object_enclosing(self, view_pos):
-        """Objet dont un contour fermé entoure `view_pos` (le plus petit s'il y en a plusieurs), ou None : pour
-        saisir par l'intérieur un objet dont aucun trait n'est sous la souris. Les objets qui couvrent plus de
-        la moitié du plateau sont ignorés, pour qu'un grand contour (la planche) ne cache pas la sélection au
-        cadre."""
+        """Object of which a closed outline surrounds `view_pos` (the smallest if several), or None: to grab from
+        inside an object none of whose strokes is under the mouse. Objects covering more than half of the bed are
+        ignored, so that a large outline (the sheet) does not hide rubber band selection.
+        """
         scene_pos = self.mapToScene(view_pos)
         probe = QRectF(scene_pos.x() - 1, scene_pos.y() - 1, 2, 2)
         plate = self.work_w_mm * self.work_h_mm * self.px_per_mm ** 2
@@ -377,23 +390,24 @@ class VectorCanvasView(QGraphicsView):
         return best
 
     def objects_at(self, view_pos):
-        """Éléments d'objets sous `view_pos`, du plus haut au plus bas (Alt + clic : celui du dessous)."""
+        """Object items under `view_pos`, from top to bottom (Alt + click: the one below)."""
         return [it for it in QGraphicsView.items(self, view_pos) if isinstance(it, VectorGraphicsItem)]
 
     def first_selected(self):
-        """Objet choisi en premier dans la sélection en cours (référence de l'alignement), ou None."""
+        """Object chosen first in the current selection (alignment reference), or None."""
         return self._selection_order[0].obj if self._selection_order else None
 
     def select_objects(self, objects):
-        """Sélectionne exactement `objects` (choisis dans la liste des objets) ; renvoie ceux sélectionnés."""
+        """Select exactly `objects` (chosen in the object list); return those selected."""
         selected = self.items.select(objects)
         self._on_selection_changed()
         return selected
 
     def push_undo_snapshot(self):
-        """À appeler AVANT toute action qui modifie les objets (ajout, suppression, déplacement,
-        redimensionnement…), pour pouvoir revenir en arrière (VectorDocument.push_snapshot). Un geste des nœuds
-        pas encore validé est abandonné : l'étape garde le vrai tracé."""
+        """To call BEFORE any action which modifies the objects (adding, deleting, moving, resizing…), to be able to
+        go back (VectorDocument.push_snapshot). A node gesture not validated yet is abandoned: the step keeps the
+        real path.
+        """
         self.nodes.cancel_gesture()
         self.document.push_snapshot()
 
@@ -424,11 +438,12 @@ class VectorCanvasView(QGraphicsView):
     # -- outil de la souris
 
     def set_draw_tool(self, tool, layer_id=None):
-        """Active un outil : None/'select', 'rect', 'circle', 'ellipse', 'bezier', 'polyline', 'measure'.
+        """Activate a tool: None/'select', 'rect', 'circle', 'ellipse', 'bezier', 'polyline', 'measure'.
 
-        rect : 3 points (base en 2 clics, puis profondeur) ; circle : du centre vers le rayon ; ellipse :
-        d'un coin du cadre à l'autre. Cercle et ellipse se tracent d'un seul geste (clic-glisser) ou en
-        2 clics."""
+        rect: 3 points (base in 2 clicks, then depth); circle: from the centre to the radius; ellipse: from one
+        corner of the frame to the other. Circle and ellipse are drawn in one gesture (click and drag) or in 2
+        clicks.
+        """
         self.text_typing.commit()                      # changer d'outil termine le texte en cours
         self.drawing.cancel_preview()
         self.path_draw.cancel()
@@ -449,7 +464,7 @@ class VectorCanvasView(QGraphicsView):
         self.refresh_hint()
 
     def active_tool(self):
-        """L'outil de la souris actif (tools/base.py, CanvasTool), ou None en sélection."""
+        """The active mouse tool (tools/base.py, CanvasTool), or None in selection."""
         if self._draw_tool in SHAPE_TOOLS:
             return self.drawing
         if self._draw_tool in PATH_TOOLS:
@@ -463,11 +478,12 @@ class VectorCanvasView(QGraphicsView):
         return None
 
     def gesture_in_progress(self):
+        """True if the active tool has a gesture in progress."""
         tool = self.active_tool()
         return tool is not None and tool.in_progress()
 
     def current_hint(self):
-        """Indice affiché sous le canevas : celui de l'outil actif, des nœuds, ou de la sélection."""
+        """Hint shown under the canvas: that of the active tool, of the nodes, or of the selection."""
         if self.nodes.active:
             return self.nodes.hint()
         if self.sketch.active and not self._draw_tool:
@@ -476,6 +492,7 @@ class VectorCanvasView(QGraphicsView):
         return tool.hint() if tool is not None else tr("hint.select")
 
     def refresh_hint(self):
+        """Recompute the hint and emit hint_changed if it differs."""
         hint = self.current_hint()
         if hint != self._hint:
             self._hint = hint
@@ -483,13 +500,13 @@ class VectorCanvasView(QGraphicsView):
 
     @property
     def draw_tool(self):
-        """Outil de la souris actif : None (sélection), 'rect', 'circle', 'ellipse', 'bezier', 'polyline',
-        'measure'."""
+        """Active mouse tool: None (selection), 'rect', 'circle', 'ellipse', 'bezier', 'polyline', 'measure'."""
         return self._draw_tool
 
     # -- souris : chaque outil traite ses événements, dans cet ordre de priorité
 
     def mousePressEvent(self, event):
+        """Route a mouse press to the tools (Ctrl: no snapping)."""
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)   # Ctrl : sans accroche
         self._press(event)
         self.refresh_hint()
@@ -561,6 +578,7 @@ class VectorCanvasView(QGraphicsView):
         super().mousePressEvent(event)                 # sélection rectangulaire par cliquer-glisser
 
     def mouseMoveEvent(self, event):
+        """Report the cursor position and route the move to the tools."""
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         self.cursor_moved.emit(*self.scene_to_mm(self.mapToScene(event.position().toPoint())))
         if self.moving.move_pan(event) or self.follow_handle.move(event) or self.frame.move(event) \
@@ -583,6 +601,7 @@ class VectorCanvasView(QGraphicsView):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        """Route the mouse release to the tools."""
         self.snap.suspended = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         if self.follow_handle.release(event) or self.measure.release(event) or self.frame.release(event) \
                 or self.guides.release(event) or self.selecting.release(event):
@@ -619,6 +638,7 @@ class VectorCanvasView(QGraphicsView):
         super().mouseReleaseEvent(event)
 
     def mouseDoubleClickEvent(self, event):
+        """Double click: finish a path being drawn, or edit the clicked object."""
         if event.button() == Qt.MouseButton.LeftButton and self._draw_tool in PATH_TOOLS:
             self.path_draw.press(event)                # double-clic : le point, puis le tracé est terminé
             if len(self.path_draw.points) >= 2:
@@ -638,6 +658,7 @@ class VectorCanvasView(QGraphicsView):
     # -- clavier
 
     def keyPressEvent(self, event):
+        """Handle the key if it concerns the canvas, otherwise let the view do it."""
         if self._handle_key(event):
             event.accept()
         else:
@@ -645,6 +666,7 @@ class VectorCanvasView(QGraphicsView):
         self.refresh_hint()
 
     def focusNextPrevChild(self, next_child):
+        """Keep Tab on the canvas while drawing or with a selection."""
         # Pendant un tracé, Tab passe d'une cote à l'autre au lieu de quitter le canevas ; avec une sélection, il
         # passe à l'objet suivant (Échap vide la sélection : Tab quitte alors le canevas).
         if self.gesture_in_progress() or (self.items.selected() and not self.nodes.active):
@@ -652,6 +674,7 @@ class VectorCanvasView(QGraphicsView):
         return super().focusNextPrevChild(next_child)
 
     def keyReleaseEvent(self, event):
+        """Releasing Space ends the keyboard panning."""
         if event.key() == Qt.Key.Key_Space and not event.isAutoRepeat() and self.moving.space_held:
             self.moving.space_pan(False)
             event.accept()
@@ -659,9 +682,9 @@ class VectorCanvasView(QGraphicsView):
         super().keyReleaseEvent(event)
 
     def _handle_key(self, event):
-        """Traite la touche si elle concerne le canevas ; True si c'est le cas. Mêmes touches pour tous les
-        outils (tools/base.py) : Échap annule le geste puis quitte l'outil, Entrée valide, Retour arrière et
-        Ctrl+Z retirent le dernier point."""
+        """Handle the key if it concerns the canvas; True if so. Same keys for all tools (tools/base.py): Esc
+        cancels the gesture then leaves the tool, Enter validates, Backspace and Ctrl+Z remove the last point.
+        """
         if self.text_typing.in_progress():
             return self.text_typing.handle_key(event)  # le reste va à la zone de saisie (QGraphicsView)
         key = event.key()
@@ -766,14 +789,15 @@ class VectorCanvasView(QGraphicsView):
     # -- menu du clic droit
 
     def open_merge_menu(self):
-        """M en édition des nœuds : où réunir les deux nœuds choisis."""
+        """M in node editing: where to merge the two chosen nodes."""
         menu = build_merge_menu(self)
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         menu.popup(QCursor.pos())
 
     def contextMenuEvent(self, event):
-        """Clic droit : sur la sélection (ou un objet), ses actions ; dans le vide, « Ajouter une forme » à
-        l'endroit cliqué ; en édition des nœuds, celles du nœud ou du segment cliqué."""
+        """Right click: on the selection (or an object), its actions; in empty space, "Add a shape" at the clicked
+        place; in node editing, those of the clicked node or segment.
+        """
         if time.monotonic() < self._context_menu_blocked_until:
             return                                     # le clic droit vient d'annuler un outil de dessin
         if self.sketch.active:

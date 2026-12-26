@@ -1,17 +1,18 @@
-"""Édition d'un croquis paramétrique (SketchObject, vector/sketch.py) sur le canevas, comme l'édition des nœuds :
-double-clic sur le croquis pour y entrer, Échap ou Entrée pour en sortir.
+"""Editing of a parametric sketch (SketchObject, vector/sketch.py) on the canvas, like node editing: double click on
+the sketch to enter, Esc or Enter to leave.
 
-- Les traits libres sont bleus ; ceux que les contraintes tiennent entièrement prennent la couleur du dessin (noir sur
-  fond clair), comme dans Fusion. Les contraintes s'affichent en petits signes (H, V, ∥, ⊥, =, milieu, point fixé),
-  les cotes en clair à côté de leur trait.
-- Un clic choisit un point, un trait ou un cercle (Maj : en ajoute) ; glisser un point, un trait ou un cercle le
-  déplace et le croquis se recalcule à chaque mouvement, contraintes tenues. Un point fixé ne bouge pas.
-- Les contraintes et les cotes se posent sur le choix depuis le clavier (Maj + lettre : les lettres seules gardent
-  les outils de dessin) ou le clic droit : la vue émet la commande (canvas.command_requested, « sketch_horizontal »…),
-  controllers/sketch_actions.py l'applique. Double-clic sur une cote : la modifier (canvas.sketch_dimension_requested).
-- Dessiner dans le croquis : les outils de SKETCH_TOOLS (trait, rectangle, polygone, cercle) restent utilisables ; la
-  forme tracée n'est pas un nouvel objet, ses traits rejoignent le croquis (absorb), raccrochés aux points touchés,
-  avec horizontal, vertical et perpendiculaire posés d'office.
+- Free lines are blue; those the constraints hold entirely take the drawing colour (black on light background),
+  as in Fusion. Constraints show as small signs (H, V, ∥, ⊥, =, midpoint, fixed point), dimensions in clear
+  beside their line.
+- A click chooses a point, a line or a circle (Shift: adds); dragging a point, a line or a circle moves it and
+  the sketch is recomputed at each move, constraints held. A fixed point does not move.
+- Constraints and dimensions are set on the selection from the keyboard (Shift + letter: the letters alone keep
+  the drawing tools) or the right click: the view emits the command (canvas.command_requested,
+  "sketch_horizontal"…), controllers/sketch_actions.py applies it. Double click on a dimension: modify it
+  (canvas.sketch_dimension_requested).
+- Drawing inside the sketch: the tools of SKETCH_TOOLS (line, rectangle, polygon, circle) remain usable; the
+  drawn shape is not a new object, its lines join the sketch (absorb), attached to the touched points, with
+  horizontal, vertical and perpendicular set automatically.
 """
 import math
 
@@ -53,7 +54,7 @@ def _pen(color, width):
 
 
 class SketchOverlay(QGraphicsItem):
-    """Dessin du croquis édité, par-dessus tout, en coordonnées de la scène ; textes à taille fixe à l'écran."""
+    """Drawing of the edited sketch, above everything, in scene coordinates; texts of fixed size on screen."""
 
     def __init__(self, editor):
         super().__init__()
@@ -64,8 +65,10 @@ class SketchOverlay(QGraphicsItem):
         self.zoom = None                # zoom de la vue au dernier calcul du cadre
 
     def update_shape(self, rect):
-        """Cadre recalculé (traits ou zoom changés). Qt exige prepareGeometryChange avant tout changement du
-        cadre : sans lui, l'index de la scène garde l'ancien et plante au dessin une fois l'élément détruit."""
+        """Frame recomputed (lines or zoom changed). Qt requires prepareGeometryChange before any change of the
+        frame: without it, the index of the scene keeps the old one and crashes on drawing once the item is
+        destroyed.
+        """
         self.prepareGeometryChange()
         views = self.scene().views() if self.scene() is not None else []
         self.zoom = abs(views[0].transform().m11()) if views else 1.0
@@ -74,9 +77,11 @@ class SketchOverlay(QGraphicsItem):
         self.update()
 
     def boundingRect(self):
+        """Frame computed by update_shape."""
         return self._rect
 
     def paint(self, painter, option, widget=None):
+        """Draw the lines, points, constraint signs and dimensions of the sketch."""
         editor = self.editor
         obj = editor.obj
         if obj is None:
@@ -117,7 +122,7 @@ class SketchOverlay(QGraphicsItem):
 
 
 class SketchEditor:
-    """`canvas` : VectorCanvasView. `active` : un croquis en cours d'édition (`obj_id`)."""
+    """`canvas`: VectorCanvasView. `active`: a sketch being edited (`obj_id`)."""
 
     def __init__(self, canvas):
         self.canvas = canvas
@@ -141,9 +146,11 @@ class SketchEditor:
 
     @property
     def obj(self):
+        """Edited sketch object, or None."""
         return self.canvas.document.object_by_id(self.obj_id) if self.active else None
 
     def enter(self, obj):
+        """Start editing the sketch `obj`; False if it is not a sketch."""
         if not isinstance(obj, SketchObject):
             return False
         canvas = self.canvas
@@ -160,10 +167,11 @@ class SketchEditor:
         return True
 
     def accepts(self, tool):
-        """Vrai si l'outil `tool` dessine dans le croquis ouvert (None : le choix à la souris)."""
+        """True if the tool `tool` draws inside the open sketch (None: mouse choice)."""
         return tool in (None, "select") or tool in SKETCH_TOOLS
 
     def exit(self):
+        """Leave the sketch; left empty, it is removed."""
         if not self.active:
             return
         obj = self.obj
@@ -176,7 +184,7 @@ class SketchEditor:
         self.canvas.sketch_mode_changed.emit(False)
 
     def escape(self):
-        """Échap : d'abord le choix est vidé, ensuite on sort du croquis."""
+        """Esc: first the choice is emptied, then the sketch is left."""
         if self.chosen:
             self.chosen = set()
             self.overlay.update()
@@ -192,7 +200,7 @@ class SketchEditor:
             self.refresh()
 
     def refresh(self):
-        """Recalcule les couleurs (degrés de liberté) et redessine ; dit l'état dans la barre du bas."""
+        """Recompute the colours (degrees of freedom) and redraw; say the state in the bottom bar."""
         obj = self.obj
         if obj is None:
             return
@@ -219,11 +227,13 @@ class SketchEditor:
     # -- repères
 
     def scene_point(self, i, sketch=None):
+        """Scene position of the point `i` of the sketch."""
         obj = self.obj
         x, y = (sketch or obj.sketch)["points"][i]
         return self.canvas.mm_to_scene(*obj.sketch_to_world(x, y))
 
     def scene_length(self, mm):
+        """Length in scene units of `mm` millimetres."""
         return mm * self.canvas.px_per_mm
 
     def _sketch_at(self, view_pos):
@@ -231,8 +241,9 @@ class SketchEditor:
         return self.obj.world_to_sketch(x, y)
 
     def labels(self, to_device):
-        """[(texte, position à l'écran, couleur)] des signes de contraintes et des cotes ; garde la zone de chaque
-        cote pour le double-clic (`_dimension_boxes`)."""
+        """[(text, screen position, colour)] of the constraint signs and dimensions; keeps the area of each
+        dimension for the double click (`_dimension_boxes`).
+        """
         obj = self.obj
         sketch = obj.sketch
         params = self.canvas.document.parameters
@@ -243,7 +254,7 @@ class SketchEditor:
             return to_device.map(self.scene_point(i))
 
         def beside(a, b, rank):
-            """Position à côté du milieu de [a b], décalée d'un cran par signe déjà posé sur ce trait."""
+            """Position beside the middle of [a b], shifted by one notch per sign already set on this line."""
             mid = (a + b) / 2
             dx, dy = b.x() - a.x(), b.y() - a.y()
             length = math.hypot(dx, dy) or 1.0
@@ -288,7 +299,7 @@ class SketchEditor:
     # -- souris
 
     def hit(self, view_pos):
-        """Référence sous `view_pos` (vue) : un point d'abord, puis un trait, puis un cercle ; None sinon."""
+        """Reference under `view_pos` (view): a point first, then a line, then a circle; None otherwise."""
         obj = self.obj
         sketch = obj.sketch
         to_view = self.canvas.mapFromScene
@@ -312,6 +323,7 @@ class SketchEditor:
         return None
 
     def press(self, event):
+        """Choose the clicked element (Shift: add) and start its drag."""
         ref = self.hit(event.position().toPoint())
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         if ref is None:
@@ -337,6 +349,7 @@ class SketchEditor:
         self.canvas.push_undo_snapshot()
 
     def move(self, event):
+        """Move the dragged element, the constraints held."""
         if self._drag is None or not (event.buttons() & Qt.MouseButton.LeftButton):
             return False
         start_sketch, start_points, origin = self._drag
@@ -353,6 +366,7 @@ class SketchEditor:
         return True
 
     def release(self, event):
+        """End the drag."""
         if self._drag is None:
             return
         self._drag = None
@@ -364,7 +378,7 @@ class SketchEditor:
             self.canvas.document.drop_last_snapshot()        # un simple clic : rien à annuler
 
     def double_click(self, event):
-        """Double-clic sur une cote : la modifier. True si l'événement est pris (en édition, toujours)."""
+        """Double click on a dimension: modify it. True if the event is taken (always, while editing)."""
         if not self.active or self.canvas.draw_tool:
             return False
         pos = QPointF(event.position().toPoint())
@@ -375,7 +389,7 @@ class SketchEditor:
         return True
 
     def key(self, event):
-        """Touches des contraintes (KEYS) : True si la touche est prise."""
+        """Constraint keys (KEYS): True if the key is taken."""
         modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
         if modifiers & ~Qt.KeyboardModifier.ShiftModifier:
             return False
@@ -386,8 +400,9 @@ class SketchEditor:
         return True
 
     def absorb(self, obj):
-        """Forme `obj` (pas encore dans le document) tracée pendant l'édition : ses traits droits et cercles rejoignent
-        le croquis (une étape d'annulation). False si elle a des courbes : rien n'est ajouté, un message le dit."""
+        """Shape `obj` (not in the document yet) drawn during editing: its straight lines and circles join the
+        sketch (one undo step). False if it has curves: nothing is added, a message says so.
+        """
         target = self.obj
         circle = isinstance(obj, ShapeObject) and obj.shape_type == "Ellipse" \
             and abs(obj.width_mm - obj.height_mm) < 1e-6
@@ -412,7 +427,7 @@ class SketchEditor:
         return True
 
     def chosen_refs(self):
-        """Le choix, dans un ordre stable : points, traits, cercles."""
+        """The choice, in a stable order: points, lines, circles."""
         return sorted(self.chosen, key=lambda ref: ("plc".index(ref[0]), ref[1]))
 
 

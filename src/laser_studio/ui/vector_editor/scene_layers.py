@@ -1,11 +1,11 @@
-"""Fonds de la scène du canevas, sous les objets : le plateau et sa grille graduée (WorkAreaLayer), l'image de
-la caméra posée sur le plateau (CameraLayer). Chacun possède ses éléments graphiques et sait les remplacer ou
-les retirer ; la géométrie vient de vector.work_area.WorkArea.
+"""Backgrounds of the canvas scene, under the objects: the bed and its graduated grid (WorkAreaLayer), the camera
+image laid on the bed (CameraLayer). Each owns its graphics items and knows how to replace or remove them; the
+geometry comes from vector.work_area.WorkArea.
 
     grid = WorkAreaLayer(scene)
-    grid.show(WorkArea(300, 200))        # plateau, graduations, repères chiffrés
+    grid.show(WorkArea(300, 200))        # bed, graduations, numbered marks
     camera = CameraLayer(scene)
-    camera.show(image_bgr, 300, 200, area)   # photo redressée, à l'échelle du plateau de la caméra
+    camera.show(image_bgr, 300, 200, area)   # rectified photo, at the scale of the bed of the camera
 """
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QImage, QPen, QPixmap, QTransform
@@ -31,8 +31,9 @@ def _cosmetic_pen(color):
 
 
 class WorkAreaLayer:
-    """Plateau (cadre) et grille graduée : graduations secondaires, principales chiffrées le long des bords
-    bas et gauche, et l'origine (coin bas-gauche). Couleurs du thème, relues à chaque show()."""
+    """Bed (frame) and graduated grid: secondary graduations, main ones numbered along the bottom and left edges,
+    and the origin (bottom-left corner). Theme colours, read again at each show().
+    """
 
     def __init__(self, scene):
         self.scene = scene
@@ -40,7 +41,7 @@ class WorkAreaLayer:
         self.rect_item = None
 
     def show(self, area):
-        """Remplace le plateau et la grille par ceux de `area` (WorkArea)."""
+        """Replace the bed and the grid with those of `area` (WorkArea)."""
         self.clear()
         rect = QRectF(0, 0, area.width_px, area.height_px)
         self.rect_item = QGraphicsRectItem(rect)
@@ -52,12 +53,13 @@ class WorkAreaLayer:
         self._draw_grid(area)
 
     def clear(self):
+        """Remove the bed and the grid from the scene."""
         for item in self.items + ([self.rect_item] if self.rect_item is not None else []):
             self.scene.removeItem(item)
         self.items, self.rect_item = [], None
 
     def bounds(self):
-        """Rectangle du plateau dans la scène, ou un rectangle nul avant le premier show()."""
+        """Rectangle of the bed in the scene, or a null rectangle before the first show()."""
         return self.rect_item.sceneBoundingRect() if self.rect_item is not None else QRectF()
 
     def _draw_grid(self, area):
@@ -92,9 +94,10 @@ class WorkAreaLayer:
 
 
 class CameraLayer:
-    """Image de la caméra, déjà redressée sur le plateau (haut de l'image = Y max), posée sous la grille et
-    sous les objets à l'échelle du plateau, pour placer ce qu'on grave sur la vraie matière. La souris la
-    traverse : elle ne gêne ni la sélection ni les outils."""
+    """Camera image, already rectified on the bed (top of the image = Y max), laid under the grid and under the
+    objects at the scale of the bed, to place what is engraved on the real material. The mouse goes through it:
+    it hinders neither selection nor tools.
+    """
 
     MIN_OPACITY = 0.05
 
@@ -104,8 +107,9 @@ class CameraLayer:
         self.opacity = 0.7
 
     def show(self, image_bgr, bed_w_mm, bed_h_mm, area):
-        """Pose `image_bgr` (BGR ou niveaux de gris, numpy) sur le plateau de `bed_w_mm` × `bed_h_mm` vu par la
-        caméra, dans le repère de `area` (WorkArea) ; une image vide retire la précédente."""
+        """Lay `image_bgr` (BGR or grayscale, numpy) on the bed of `bed_w_mm` × `bed_h_mm` seen by the camera, in
+        the coordinates of `area` (WorkArea); an empty image removes the previous one.
+        """
         import cv2   # ici : OpenCV n'est chargé qu'au premier fond caméra
         import numpy as np
         self.clear()
@@ -127,6 +131,7 @@ class CameraLayer:
         self.item = item
 
     def clear(self):
+        """Remove the camera image from the scene."""
         item, self.item = self.item, None
         if item is not None:
             try:
@@ -135,7 +140,7 @@ class CameraLayer:
                 pass
 
     def set_opacity(self, value):
-        """Opacité de l'image, de MIN_OPACITY à 1."""
+        """Opacity of the image, from MIN_OPACITY to 1."""
         self.opacity = max(self.MIN_OPACITY, min(1.0, float(value)))
         if self.item is not None:
             try:

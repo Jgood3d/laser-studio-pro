@@ -1,10 +1,10 @@
-"""Fenêtre « Fusain » d'une image du canevas : rayon du trait, noirceur et estompage.
+""""Fusain" (charcoal) window of a canvas image: stroke radius, darkness and smudging.
 
-Chaque mouvement d'un curseur met à jour le modèle (ImageSettings), donc l'aperçu tramé, en direct.
-« Annuler » remet les réglages d'avant l'ouverture (et le filtre qui était actif) ; « OK » garde l'effet.
+Each move of a slider updates the model (ImageSettings), hence the dithered preview, live. "Cancel" restores the
+settings from before opening (and the filter which was active); "OK" keeps the effect.
 
     dialog = CharcoalFilterDialog(image_settings, window)
-    dialog.show()        # non modale : se déplace seule, sans entraîner la fenêtre principale
+    dialog.show()        # not modal: moves alone, without dragging the main window
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel
@@ -19,8 +19,9 @@ FIELDS = ("charcoal_radius", "charcoal_black", "charcoal_smudge")
 
 
 class CharcoalFilterDialog(QDialog):
-    """`settings` : ImageSettings (champs charcoal_radius, charcoal_black et charcoal_smudge).
-    `clears` : réglages d'un autre filtre, mis à 0 à l'ouverture (un seul filtre à la fois) et remis par « Annuler »."""
+    """`settings`: ImageSettings (fields charcoal_radius, charcoal_black and charcoal_smudge). `clears`: settings of
+    another filter, set to 0 at opening (only one filter at a time) and restored by "Cancel".
+    """
 
     def __init__(self, settings, parent=None, clears=("cartoon_radius",)):
         super().__init__(parent)
@@ -61,6 +62,6 @@ class CharcoalFilterDialog(QDialog):
                               charcoal_smudge=self.smudge.slider.value(), **self._clears)
 
     def reject(self):
-        """Annuler : l'image revient aux réglages d'avant l'ouverture."""
+        """Cancel: the image goes back to the settings from before opening."""
         self._settings.update(**self._before)
         super().reject()

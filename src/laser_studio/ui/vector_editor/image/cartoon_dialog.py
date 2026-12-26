@@ -1,10 +1,10 @@
-"""Fenêtre « Effet BD » d'une image du canevas : rayon du masque et pourcentage de noir.
+""""Effet BD" (comic book effect) window of a canvas image: mask radius and percentage of black.
 
-Chaque mouvement d'un curseur met à jour le modèle (ImageSettings), donc l'aperçu tramé, en direct.
-« Annuler » remet les réglages d'avant l'ouverture ; « OK » garde l'effet.
+Each move of a slider updates the model (ImageSettings), hence the dithered preview, live. "Cancel" restores the
+settings from before opening; "OK" keeps the effect.
 
     dialog = CartoonFilterDialog(image_settings, window)
-    dialog.show()        # non modale : se déplace seule, sans entraîner la fenêtre principale
+    dialog.show()        # not modal: moves alone, without dragging the main window
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel
@@ -18,8 +18,9 @@ RADIUS_MAX = 50          # 5 mm
 
 
 class CartoonFilterDialog(QDialog):
-    """`settings` : ImageSettings (champs cartoon_radius et cartoon_black).
-    `clears` : réglages d'un autre filtre, mis à 0 à l'ouverture (un seul filtre à la fois) et remis par « Annuler »."""
+    """`settings`: ImageSettings (fields cartoon_radius and cartoon_black). `clears`: settings of another filter,
+    set to 0 at opening (only one filter at a time) and restored by "Cancel".
+    """
 
     def __init__(self, settings, parent=None, clears=("charcoal_radius",)):
         super().__init__(parent)
@@ -57,6 +58,6 @@ class CartoonFilterDialog(QDialog):
                               **self._clears)
 
     def reject(self):
-        """Annuler : l'image revient aux réglages d'avant l'ouverture."""
+        """Cancel: the image goes back to the settings from before opening."""
         self._settings.update(**self._before)
         super().reject()

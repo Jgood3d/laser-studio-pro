@@ -1,10 +1,11 @@
-"""Touches de modification, les mêmes pour tous les outils (comme Inkscape, Illustrator, Figma) :
+"""Modifier keys, the same for all tools (like Inkscape, Illustrator, Figma):
 
-- Maj contraint : carré, cercle, angle par pas de ANGLE_STEP, déplacement sur un seul axe ;
-- Alt part du centre (rectangle, ellipse) ou d'un bord (cercle, polygone), et duplique en déplaçant ;
-- Ctrl coupe l'accroche (extrémités et grille) le temps du geste ; Ctrl ou Maj + clic ajoute à la sélection.
+- Shift constrains: square, circle, angle in ANGLE_STEP steps, move along a single axis;
+- Alt starts from the centre (rectangle, ellipse) or an edge (circle, polygon), and duplicates when moving;
+- Ctrl cuts snapping (ends and grid) for the time of the gesture; Ctrl or Shift + click adds to the selection.
 
-Elles sont relues à chaque mouvement de la souris : appuyer ou relâcher pendant un geste change l'aperçu."""
+They are read again at each mouse move: pressing or releasing during a gesture changes the preview.
+"""
 import math
 
 from PyQt6.QtCore import QPointF, Qt
@@ -14,19 +15,22 @@ ANGLE_STEP = 15.0
 
 
 def shift(event):
+    """True if Shift is held."""
     return bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
 
 
 def alt(event):
+    """True if Alt is held."""
     return bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
 
 
 def ctrl(event):
+    """True if Ctrl is held."""
     return bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
 
 
 def snap_angle(start, end, step_deg=ANGLE_STEP):
-    """`end` tourné autour de `start` jusqu'au multiple de `step_deg` le plus proche, à la même distance."""
+    """`end` rotated around `start` to the closest multiple of `step_deg`, at the same distance."""
     dx, dy = end.x() - start.x(), end.y() - start.y()
     length = math.hypot(dx, dy)
     if length == 0:
@@ -37,5 +41,5 @@ def snap_angle(start, end, step_deg=ANGLE_STEP):
 
 
 def along_axis(dx, dy):
-    """Déplacement (dx, dy) ramené sur l'axe où il est le plus grand (Maj pendant un déplacement)."""
+    """Move (dx, dy) brought back to the axis where it is largest (Shift during a move)."""
     return (dx, 0.0) if abs(dx) >= abs(dy) else (0.0, dy)

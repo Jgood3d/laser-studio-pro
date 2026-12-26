@@ -1,4 +1,4 @@
-"""Liste « Matière » des réglages d'une image du canevas."""
+""""Matière" (material) list of the settings of a canvas image."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QComboBox
@@ -8,15 +8,16 @@ from laser_studio.models.image_materials import BUILTIN, USER_PREFIX
 
 
 class MaterialComboBox(QComboBox):
-    """Matière : les matières fournies, puis celles de l'utilisateur (clé \"user:<nom>\"). Tant qu'aucune
-    n'est choisie, la liste affiche un texte d'invite (aucune entrée « sans matière »).
+    """Material: the supplied materials, then those of the user (key "user:<name>"). As long as none is chosen, the
+    list shows a prompt text (no "without material" entry).
 
-    Elle ne fait que choisir ; liée au modèle ImageSettings (material), qui pose les réglages de la matière
-    quand l'utilisateur la choisit (ImageSettings.choose_material ; les champs restent modifiables).
+    It only chooses; bound to the ImageSettings model (material), which sets the settings of the material when
+    the user chooses it (ImageSettings.choose_material; the fields remain editable).
 
         combo = MaterialComboBox()
-        combo.activated.connect(lambda _i: settings.choose_material(combo.material(), library.get(combo.material())))
-        combo.set_materials([\"Mon bois\"])
+        combo.activated.connect(lambda _i: settings.choose_material(combo.material(),
+        library.get(combo.material())))
+        combo.set_materials(["Mon bois"])
     """
 
     # Matière choisie : sa clé.
@@ -41,8 +42,9 @@ class MaterialComboBox(QComboBox):
         )
 
     def set_materials(self, user_names):
-        """Remet la liste : matières fournies, puis les matières `user_names` de l'utilisateur. Sans signal ;
-        la matière affichée est gardée si elle existe encore, sinon le texte d'invite revient."""
+        """Fill the list again: supplied materials, then the materials `user_names` of the user. Without signal; the
+        displayed material is kept if it still exists, otherwise the prompt text comes back.
+        """
         current = self.currentData()
         blocked = self.blockSignals(True)
         self.clear()
@@ -61,5 +63,5 @@ class MaterialComboBox(QComboBox):
         self.blockSignals(blocked)
 
     def material(self):
-        """Clé de la matière choisie (\"\" si aucune)."""
+        """Key of the chosen material ("" if none)."""
         return self.currentData() or ""

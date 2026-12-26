@@ -1,11 +1,11 @@
-"""Commandes de l'éditeur vectoriel pour la recherche d'action (F3) : leur nom, l'endroit où elles se trouvent, leur
-raccourci, et pourquoi elles sont impossibles en ce moment. Les noms viennent des tables des barres d'outils
-(tab.py) ; seules les commandes du clic droit et du clavier sont nommées ici. tests/test_action_search.py échoue
-si une commande de l'éditeur n'est ni ici ni dans INTERNAL.
+"""Commands of the vector editor for the action search (F3): their name, where they are found, their shortcut, and
+why they are impossible right now. The names come from the tables of the toolbars (tab.py); only the commands of
+the right click and of the keyboard are named here. tests/test_action_search.py fails if a command of the editor
+is neither here nor in INTERNAL.
 
     state = EditorState(canvas, align_reference="selection")
     for name, (key, place) in COMMANDS.items():
-        state.why(name)                      # "" : possible ; sinon la raison, traduite
+        state.why(name)                      # "": possible; otherwise the reason, translated
 """
 from PyQt6.QtGui import QGuiApplication
 
@@ -97,21 +97,22 @@ ALIGN = {"align_center", *(entry[0] for entry in tab.ALIGN_ACTIONS if entry)} - 
 
 
 def label(name):
-    """Nom affiché de la commande `name`."""
+    """Displayed name of the command `name`."""
     return tr(COMMANDS[name][0])
 
 
 def place(name):
+    """Translated place where the command `name` is found, as a list of labels."""
     return [tr(key) for key in COMMANDS[name][1]]
 
 
 def shortcut(name):
-    """Raccourci de la commande, d'après les tables du clavier ; "" si elle n'en a pas."""
+    """Shortcut of the command, according to the keyboard tables; "" if it has none."""
     return node_shortcut(name) or sketch_shortcut(name) or command_shortcut(name)
 
 
 class EditorState:
-    """Ce que l'éditeur permet à un instant : sélection, édition des nœuds, croquis, clic droit."""
+    """What the editor allows at a given moment: selection, node editing, sketch, right click."""
 
     def __init__(self, canvas, align_reference):
         self.canvas = canvas
@@ -120,12 +121,12 @@ class EditorState:
         self.align_reference = align_reference
 
     def why(self, name):
-        """Pourquoi la commande `name` est impossible en ce moment, ou ""."""
+        """Why the command `name` is impossible right now, or ""."""
         reason = self._reason(name)
         return tr(f"search.why.{reason}") if reason else ""
 
     def why_image(self):
-        """Pour ce qui agit sur une image du canevas, choisie seule."""
+        """For what acts on a canvas image, chosen alone."""
         return "" if len(self.selected) == 1 and isinstance(self.selected[0], RasterObject) else tr(
             "search.why.no_image")
 
