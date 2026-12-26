@@ -19,14 +19,6 @@ Windows, macOS y Linux.
 
 ![La etapa Preparar: una foto tramada sobre la mesa, lista para grabar (interfaz en francés)](images/screenshots/04-onglet-preparer.png)
 
-!!! info "El resto de la documentación está en francés por ahora"
-
-    Esta página de inicio y la [página de instalación](installation.md) están traducidas. La guía
-    del usuario, la ayuda detallada y las páginas de las herramientas solo están disponibles
-    [en francés](https://jgood3d.github.io/laser-studio-pro/) por el momento; la función de
-    traducción de su navegador funciona bien con ellas. El programa en sí está completamente
-    disponible en español (**Archivo › Ajustes… › Idioma y tema**).
-
 ## Lo que puede hacer
 
 <div class="grid cards" markdown>
@@ -140,7 +132,7 @@ recientes de xTool como el S1 o el F1) no son compatibles.
 
 En el programa, la tecla **F1** abre esta documentación.
 
-## ¿Por qué Laser Studio Pro es gratuito, y lo seguirá siendo?
+## ¿Por qué Laser Studio Pro es gratuito, y lo seguirá siendo? { #gratuit }
 
 Laser Studio Pro ha sido desarrollado por apasionados del grabado láser para apasionados del grabado
 láser, y porque el programa de referencia, LaserGRBL, ya no evoluciona desde principios de 2025.

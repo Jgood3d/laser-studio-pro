@@ -65,10 +65,13 @@ docs/guide/*.pdf
 documentation/guide/images/
 documentation/images/
 documentation/en/images/
+documentation/en/*/images/
 documentation/en/stylesheets/
 documentation/de/images/
+documentation/de/*/images/
 documentation/de/stylesheets/
 documentation/es/images/
+documentation/es/*/images/
 documentation/es/stylesheets/
 zensical-hors-ligne.toml
 zensical-en.toml

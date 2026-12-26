@@ -19,14 +19,6 @@ Windows, macOS and Linux.
 
 ![The Prepare step: a dithered photo on the bed, ready to engrave](images/screenshots/en/04-prepare.png)
 
-!!! info "The rest of the documentation is in French for now"
-
-    This home page and the [installation page](installation.md) are translated. The user guide,
-    the detailed help and the tool pages are only available
-    [in French](https://jgood3d.github.io/laser-studio-pro/) for the moment; your browser's
-    translation feature works well on them. The software itself is fully available in English
-    (**File › Settings… › Language and theme**).
-
 ## What you can do
 
 <div class="grid cards" markdown>
@@ -140,7 +132,7 @@ such as the S1 or F1) are not supported.
 
 In the software, the **F1** key opens this documentation.
 
-## Why is Laser Studio Pro free, and will it stay free?
+## Why is Laser Studio Pro free, and will it stay free? { #gratuit }
 
 Laser Studio Pro was built by laser engraving enthusiasts for laser engraving enthusiasts, and because
 the reference software, LaserGRBL, has not evolved since early 2025.

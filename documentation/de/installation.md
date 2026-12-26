@@ -206,11 +206,10 @@ sich unter **Datei › Einstellungen… › Sprache und Design** ändern (Deutsc
 oder Spanisch). Das Fenster **Erste Schritte** führt Sie dann: Gravierer im Katalog wählen,
 verbinden, Referenzfahrt ausführen und eine Rahmenfahrt ausprobieren.
 
-Die ausführliche Anleitung zum ersten Start gibt es vorerst
-[auf Französisch](https://jgood3d.github.io/laser-studio-pro/guide/premier-demarrage/).
+Die ausführliche Anleitung zum ersten Start finden Sie unter [Erster Start](guide/premier-demarrage.md).
 
 ## Der Compagnon (Raspberry Pi)
 
 Der Compagnon, mit dem Sie aus der Ferne über einen Raspberry Pi (oder einen PC) gravieren, der am
 Gravierer angeschlossen ist, wird separat installiert: siehe die
-[Seite des Compagnon](https://jgood3d.github.io/laser-studio-pro/compagnon/) (auf Französisch).
+[Seite des Compagnon](compagnon.md).

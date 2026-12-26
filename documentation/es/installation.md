@@ -204,11 +204,9 @@ La interfaz sigue el idioma de su sistema (si no, el inglés); se puede cambiar 
 **Primeros pasos** le guía después: elegir su grabador en el catálogo, conectarse, hacer un homing y
 probar un encuadre.
 
-La guía detallada del primer arranque está por ahora
-[en francés](https://jgood3d.github.io/laser-studio-pro/guide/premier-demarrage/).
+La guía detallada del primer arranque está en [Primer inicio](guide/premier-demarrage.md).
 
 ## El Compagnon (Raspberry Pi)
 
 El Compagnon, que permite grabar a distancia desde una Raspberry Pi (o un PC) conectada al grabador,
-se instala aparte: vea la [página del Compagnon](https://jgood3d.github.io/laser-studio-pro/compagnon/)
-(en francés).
+se instala aparte: vea la [página del Compagnon](compagnon.md).

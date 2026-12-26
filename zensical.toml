@@ -6,7 +6,9 @@
 # voir config_hors_ligne() dans tools/build_docs.py avant de changer ces lignes.
 #
 # Traductions : documentation/en/, de/ et es/, construites à part par tools/build_docs.py (voir LANGUES),
-# avec cette configuration adaptée (config_langue) : « nav » et « exclude_docs » y sont retirés.
+# avec cette configuration adaptée (config_langue) : « exclude_docs » y est retiré, et les titres de « nav »
+# y sont traduits (TITRES_MENU) : un titre ajouté ou changé ici doit l'être aussi dans TITRES_MENU, et chaque
+# page du menu doit exister dans les trois langues.
 #
 # L'accueil (index.md, qui sert aussi de page de téléchargement), l'installation et les pages de l'aide
 # (documentation/aide/, ouvertes par F1 et le bouton « ? » des outils) sont écrites ici.

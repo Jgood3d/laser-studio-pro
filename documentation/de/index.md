@@ -19,14 +19,6 @@ zum fertigen Werkstück: alles in einem einzigen Programm, unter Windows, macOS 
 
 ![Laser Studio Pro mit deutscher Oberfläche](images/screenshots/31-interface-en-allemand.png)
 
-!!! info "Die übrige Dokumentation ist vorerst auf Französisch"
-
-    Diese Startseite und die [Installationsseite](installation.md) sind übersetzt. Die
-    Benutzeranleitung, die ausführliche Hilfe und die Seiten der Werkzeuge gibt es im Moment nur
-    [auf Französisch](https://jgood3d.github.io/laser-studio-pro/); die Übersetzungsfunktion Ihres
-    Browsers leistet dort gute Dienste. Das Programm selbst ist vollständig auf Deutsch verfügbar
-    (**Datei › Einstellungen… › Sprache und Design**).
-
 ## Was Sie damit machen können
 
 <div class="grid cards" markdown>
@@ -141,7 +133,7 @@ xTool-Modelle wie S1 oder F1), werden nicht unterstützt.
 
 Im Programm öffnet die Taste **F1** diese Dokumentation.
 
-## Warum ist Laser Studio Pro kostenlos, und bleibt es das?
+## Warum ist Laser Studio Pro kostenlos, und bleibt es das? { #gratuit }
 
 Laser Studio Pro wurde von Begeisterten der Lasergravur für Begeisterte der Lasergravur entwickelt,
 auch weil die Referenzsoftware LaserGRBL seit Anfang 2025 nicht mehr weiterentwickelt wird.

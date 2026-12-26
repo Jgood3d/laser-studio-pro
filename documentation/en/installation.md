@@ -197,11 +197,9 @@ your system's language (English otherwise); it can be changed in **File › Sett
 theme** (English, French, German or Spanish). The **First steps** window then guides you to choose your machine and connect: choose your
 engraver in the catalog, connect, home the machine, and try a framing.
 
-The detailed guide of the first start is [in French](https://jgood3d.github.io/laser-studio-pro/guide/premier-demarrage/)
-for now.
+The detailed guide of the first start is in [First start](guide/premier-demarrage.md).
 
 ## The Compagnon (Raspberry Pi)
 
 The Compagnon, which lets you engrave remotely from a Raspberry Pi (or a PC) connected to the
-engraver, installs separately: see the [Compagnon page](https://jgood3d.github.io/laser-studio-pro/compagnon/)
-(in French).
+engraver, installs separately: see the [Compagnon page](compagnon.md).
