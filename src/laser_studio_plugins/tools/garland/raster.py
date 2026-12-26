@@ -14,10 +14,10 @@ from PIL import Image, ImageOps
 
 from . import layout as gl
 
-MIN_PPM = 4.0                 # pixels par mm
+MIN_PPM = 4.0                 # pixels per mm
 MAX_PPM = 20.0
 MAX_PIXELS = 36_000_000
-ART_KINDS = ("letter", "word")        # pièces qui reçoivent l'image (ni les pieds ni les socles plats)
+ART_KINDS = ("letter", "word")        # parts that receive the image (neither the feet nor the flat stands)
 
 
 def flatten_gray(path: str, invert: bool = False, brightness: int = 0, contrast: int = 0) -> Image.Image:
@@ -103,7 +103,7 @@ def piece_mask(contours: Sequence[gl.Polygon], box: tuple[float, float, float, f
     for contour in contours:
         pts = np.array([[(x - box[0]) * ppm, (box[3] - y) * ppm] for x, y in contour], np.float64)
         one = np.zeros((h, w), np.uint8)
-        # 4 bits de sous-pixel pour un bord net
+        # 4 sub-pixel bits for a sharp edge
         cv2.fillPoly(one, [np.round(pts * 16).astype(np.int32)], 255, lineType=cv2.LINE_8, shift=4)
         mask ^= one
     return mask
@@ -169,7 +169,7 @@ def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0,
                 refs[i] = union
 
     zoom = zoom_pct / 100.0
-    scales = []                                           # mm par pixel de l'image, par pièce
+    scales = []                                           # mm per image pixel, per part
     for ref in refs:
         scales.append(zoom * max((ref[2] - ref[0]) / iw, (ref[3] - ref[1]) / ih))
     density = 1.0 / min(scales) if min(scales) > 0 else 0.0
@@ -179,17 +179,17 @@ def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0,
     canvas = np.full((full_h, full_w), 255, np.uint8)
 
     for piece, box, ref, scale in zip(pieces, boxes, refs, scales):
-        # zone de la pièce, alignée sur la grille de pixels de l'ensemble
+        # area of the part, aligned on the pixel grid of the whole set
         px0, px1 = int(math.floor(box[0] * ppm)), int(math.ceil(box[2] * ppm))
         py0, py1 = int(math.floor((height - box[3]) * ppm)), int(math.ceil((height - box[1]) * ppm))
         px0, py0, px1, py1 = max(px0, 0), max(py0, 0), min(px1, full_w), min(py1, full_h)
         pw, ph = px1 - px0, py1 - py0
         if pw < 1 or ph < 1:
             continue
-        zone = (px0 / ppm, height - py1 / ppm, px1 / ppm, height - py0 / ppm)       # mm, Y vers le haut
+        zone = (px0 / ppm, height - py1 / ppm, px1 / ppm, height - py0 / ppm)       # mm, Y upwards
         cx = (ref[0] + ref[2]) / 2.0 + dx_pct / 100.0 * (ref[2] - ref[0])
         cy = (ref[1] + ref[3]) / 2.0 + dy_pct / 100.0 * (ref[3] - ref[1])
-        # cadre de l'image, en mm, puis son intersection avec la zone de la pièce
+        # image frame, in mm, then its intersection with the part area
         fx0, fx1 = cx - iw * scale / 2.0, cx + iw * scale / 2.0
         fy0, fy1 = cy - ih * scale / 2.0, cy + ih * scale / 2.0
         ix0, ix1 = max(zone[0], fx0), min(zone[2], fx1)
@@ -207,11 +207,11 @@ def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0,
         mask = piece_mask(piece.cut, zone, ppm, (pw, ph))
         if margin_mm > 0:
             k = max(1, int(round(margin_mm * ppm)))
-            padded = cv2.copyMakeBorder(mask, k, k, k, k, cv2.BORDER_CONSTANT, value=0)    # le bord de la zone compte
+            padded = cv2.copyMakeBorder(mask, k, k, k, k, cv2.BORDER_CONSTANT, value=0)    # the edge of the area counts
             padded = cv2.erode(padded, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))
             mask = padded[k:-k, k:-k]
         patch[mask == 0] = 255
-        # deux pièces voisines partagent parfois une colonne de pixels : on ne garde que le plus sombre (gravé)
+        # two neighbouring parts sometimes share a column of pixels: only the darkest is kept (engraved)
         region = canvas[py0:py1, px0:px1]
         np.minimum(region, patch, out=region)
     return Image.fromarray(canvas, "L"), width, height
@@ -252,6 +252,6 @@ def piece_rasters(result: gl.GarlandResult, image: Image.Image, width_mm: float,
         mask = piece_mask(piece.cut, zone, ppm, (pw, ph))
         gray[mask == 0] = 255
         if not (gray < 255).any():
-            continue                    # rien à graver dans cette pièce (image hors de la lettre)
+            continue                    # nothing to engrave in this part (image outside the letter)
         out[index] = (gray, mask, zone[0], zone[1], pw / ppm, ph / ppm)
     return out

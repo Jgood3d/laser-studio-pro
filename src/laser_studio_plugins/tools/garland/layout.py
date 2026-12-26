@@ -23,7 +23,7 @@ from collections.abc import Sequence
 
 from laser_studio.plugin_api import plate_shapes
 
-# Communs avec les autres outils de plaques (vector/plate_shapes.py).
+# Shared with the other plate tools (vector/plate_shapes.py).
 circle_poly, star_polygon = plate_shapes.circle, plate_shapes.star_polygon
 point_in_polygon, rounded_rect = plate_shapes.point_in_polygon, plate_shapes.rounded_rect
 
@@ -38,9 +38,9 @@ DECOR_LAYOUTS = ("single", "pattern", "fill")
 DECOR_SCOPES = ("letter", "line")
 DECOR_MODES = ("engrave", "cut")
 
-# Plus petite largeur de matière que le laser tient proprement dans du contreplaqué (mm).
+# Smallest material width the laser holds cleanly in plywood (mm).
 MIN_WALL_MM = 1.6
-# Plus petit motif (rayon, mm) qu'on grave ou qu'on perce dans une lettre.
+# Smallest pattern (radius, mm) engraved or pierced in a letter.
 MIN_MOTIF_R_MM = 1.0
 MAX_LINES = 6
 MAX_CHARS = 80
@@ -60,52 +60,52 @@ class GarlandParams:
     """Input parameters of a garland or of a standing name."""
 
     mode: str = "garland"
-    text: str = "Joyeux\nNoël"                 # une ligne de texte par ligne de guirlande
-    text_height_mm: float = 50.0               # hauteur des majuscules
-    letter_gap_mm: float = 4.0                 # écart entre deux lettres (pièces distinctes)
-    line_gap_mm: float = 6.0                   # écart entre deux lignes
-    outline_mm: float = 0.0                    # contour épaissi autour des lettres (0 : lettres telles quelles)
-    bridge_parts: bool = True                  # relie les morceaux détachés (points, accents, tiret)
+    text: str = "Joyeux\nNoël"                 # one line of text per garland line
+    text_height_mm: float = 50.0               # capital height
+    letter_gap_mm: float = 4.0                 # gap between two letters (separate parts)
+    line_gap_mm: float = 6.0                   # gap between two lines
+    outline_mm: float = 0.0                    # thickened outline around the letters (0: letters as they are)
+    bridge_parts: bool = True                  # links detached pieces (dots, accents, hyphen)
 
-    # Guirlande
-    holes: int = 2                             # trous d'accroche par lettre : 0, 1 ou 2
-    hole_style: str = "ears"                   # ears : oreille au-dessus de la lettre ; inside : trou dans la lettre
+    # Garland
+    holes: int = 2                             # hanging holes per letter: 0, 1 or 2
+    hole_style: str = "ears"                   # ears: ear above the letter; inside: hole inside the letter
     hole_d_mm: float = 4.0
-    hole_wall_mm: float = 2.5                  # matière autour du trou
+    hole_wall_mm: float = 2.5                  # material around the hole
 
-    # Prénom à poser
+    # Name to stand up
     socle: str = "cross"                       # none | cross | base | notch
-    joined: bool = True                        # un mot = une pièce (embase commune) ; sinon une lettre = une pièce
-    plinth_bar: bool = True                    # socle plat : barre sous chaque lettre ; sinon tenon dans la lettre
-    thickness_mm: float = 3.0                  # épaisseur du contreplaqué
-    clearance_mm: float = 0.1                  # jeu ajouté à la largeur des fentes
-    plinth_h_mm: float = 9.0                   # hauteur de l'embase sous les lettres
-    notch_depth_mm: float = 5.0                # profondeur de l'encoche (dans l'embase) et de la fente du pied
-    foot_width_mm: float = 40.0                # profondeur du pied (vers l'avant / l'arrière)
+    joined: bool = True                        # one word = one part (common plinth); otherwise one letter = one part
+    plinth_bar: bool = True                    # flat stand: bar under each letter; otherwise tenon in the letter
+    thickness_mm: float = 3.0                  # plywood thickness
+    clearance_mm: float = 0.1                  # clearance added to the slot width
+    plinth_h_mm: float = 9.0                   # height of the plinth under the letters
+    notch_depth_mm: float = 5.0                # depth of the notch (in the plinth) and of the foot slot
+    foot_width_mm: float = 40.0                # depth of the foot (front / back)
     foot_height_mm: float = 14.0
-    feet_per_piece: int = 2                    # pieds par pièce (1 ou 2 : à 2, la pièce tient dans les deux sens)
-    foot_every_mm: float = 80.0                # un pied de plus tous les ... mm sur un mot long
-    plate_depth_mm: float = 40.0               # socle plat : profondeur
-    plate_margin_mm: float = 8.0               # socle plat : débord de chaque côté
+    feet_per_piece: int = 2                    # feet per part (1 or 2: with 2, the part holds both ways)
+    foot_every_mm: float = 80.0                # one more foot every ... mm on a long word
+    plate_depth_mm: float = 40.0               # flat stand: depth
+    plate_margin_mm: float = 8.0               # flat stand: overhang on each side
 
-    # Dessin dans les lettres
+    # Drawing inside the letters
     decor: str = "none"
     decor_layout: str = "single"
     decor_mode: str = "engrave"
     decor_size_mm: float = 12.0
     decor_gap_mm: float = 4.0
-    decor_margin_mm: float = 2.0               # matière gardée entre le dessin et le bord de la lettre
+    decor_margin_mm: float = 2.0               # material kept between the drawing and the letter edge
     decor_svg: str = ""
-    decor_image: str = ""                      # image à vectoriser (comme les porte-clés et les dessous de verre)
-    decor_invert: bool = False                 # image : prendre le clair pour le dessin
-    decor_brightness: int = 0                  # luminosité de la gravure (−100…+100), comme ImageSettings
-    decor_contrast: int = 0                    # contraste de la gravure (−100…+100)
-    # Disposition « fill » (SVG ou image) : le dessin recouvre la lettre (ou toute la ligne) et se coupe à son bord.
-    decor_zoom_pct: float = 100.0              # 100 : juste de quoi recouvrir ; plus : agrandi, ça dépasse (rogné)
-    decor_scope: str = "letter"                # letter : l'image recouvre chaque lettre ; line : toute la ligne
-    decor_dx_pct: float = 0.0                  # décalage de l'image, en % de la zone recouverte
+    decor_image: str = ""                      # image to vectorise (like keychains and coasters)
+    decor_invert: bool = False                 # image: take the light areas as the drawing
+    decor_brightness: int = 0                  # brightness of the engraving (−100…+100), like ImageSettings
+    decor_contrast: int = 0                    # contrast of the engraving (−100…+100)
+    # "fill" layout (SVG or image): the drawing covers the letter (or the whole line) and is cut at its edge.
+    decor_zoom_pct: float = 100.0              # 100: just enough to cover; more: enlarged, it sticks out (trimmed)
+    decor_scope: str = "letter"                # letter: the image covers each letter; line: the whole line
+    decor_dx_pct: float = 0.0                  # image offset, as % of the covered area
     decor_dy_pct: float = 0.0
-    # Image « fill » gravée en raster (niveaux de gris, tramée au moment du job), pas vectorisée.
+    # "fill" image engraved as raster (greyscale, dithered at job time), not vectorised.
     decor_raster: bool = False
 
     def lines(self) -> list[str]:
@@ -206,7 +206,7 @@ def _validate_stand(p: GarlandParams) -> None:
     if p.socle == "base" and not p.plinth_bar and p.joined:
         raise GarlandError("bar_joined")
     if p.socle == "notch":
-        # Encoche dans chaque lettre, sans barre : une lettre = une pièce, posée sur ses pieds en croix.
+        # Notch in each letter, without bar: one letter = one part, set on its cross feet.
         if p.joined:
             raise GarlandError("notch_joined")
         if not 2.0 <= p.notch_depth_mm <= max(2.0, 0.5 * p.text_height_mm):
@@ -220,7 +220,7 @@ def _validate_stand(p: GarlandParams) -> None:
         raise GarlandError("plinth", value=p.plinth_h_mm)
     if p.socle == "cross":
         if not 2.0 <= p.notch_depth_mm <= p.plinth_h_mm - MIN_WALL_MM:
-            # L'encoche reste dans l'embase, avec au moins une épaisseur de matière au-dessus.
+            # The notch stays in the plinth, with at least one thickness of material above.
             raise GarlandError("notch_depth", value=p.notch_depth_mm, max=p.plinth_h_mm - MIN_WALL_MM)
         if p.foot_height_mm < p.notch_depth_mm + 3.0:
             raise GarlandError("foot_height", value=p.foot_height_mm, min=p.notch_depth_mm + 3.0)
@@ -256,7 +256,7 @@ def split_suggestion(text: str) -> tuple[int, int] | None:
     return best
 
 
-# -- résultat --------------------------------------------------------------------------------------------------
+# -- result ---------------------------------------------------------------------------------------------
 
 
 @dataclass
@@ -279,9 +279,9 @@ class GarlandResult:
     pieces: list[GarlandPiece]
     width: float
     height: float
-    # Ficelle (aperçu seulement) : un trait ((x0, y), (x1, y)) par ligne de guirlande.
+    # String (preview only): one line ((x0, y), (x1, y)) per garland line.
     strings: list[tuple[Point, Point]] = field(default_factory=list)
-    # Avertissements non bloquants : « no_hole:E » = aucune place pour un trou dans cette lettre.
+    # Non-blocking warnings: "no_hole:E" = no room for a hole in this letter.
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -295,7 +295,7 @@ class GarlandResult:
         return [c for piece in self.pieces for c in piece.engrave]
 
 
-# -- polygones simples -----------------------------------------------------------------------------------------
+# -- simple polygons ------------------------------------------------------------------------------------
 
 
 def rect_poly(x0: float, y0: float, x1: float, y1: float) -> Polygon:
@@ -355,7 +355,7 @@ def foot_polygon(width: float, height: float, slot_w: float, depth: float, corne
     pts += [(right, height), (right, height - depth), (left, height - depth), (left, height)]
     pts += arc_points(r, height - r, r, 90, 180, 5) if r else [(0.0, height)]
     pts += arc_points(r, r, r, 180, 270, 5)[:-1] if r else []
-    # Sans arrondi : (0, 0) est le premier point ; avec arrondi, l'arc bas-gauche l'a déjà fourni.
+    # Without rounding: (0, 0) is the first point; with rounding, the bottom-left arc already provided it.
     return _dedupe(pts)
 
 
@@ -399,7 +399,7 @@ def bounds_of(polys: Sequence[Sequence[Point]]) -> tuple[float, float, float, fl
     return min(xs), min(ys), max(xs), max(ys)
 
 
-# -- positions : trous, pieds, tenons --------------------------------------------------------------------------
+# -- positions: holes, feet, tenons ---------------------------------------------------------------------
 
 
 def hole_xs(x0: float, x1: float, count: int, ear_r: float) -> list[float]:
@@ -527,7 +527,7 @@ def tenon_length(unit_w: float, count: int) -> float:
     return max(6.0, min(24.0, 0.3 * unit_w if count == 1 else 0.12 * unit_w))
 
 
-# -- contours : extérieurs, trous, sommet ----------------------------------------------------------------------
+# -- outlines: outer, holes, top ------------------------------------------------------------------------
 
 
 def _bbox_area(poly: Sequence[Point]) -> float:
@@ -733,11 +733,11 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
     x0, y0, x1, y1 = box
     ppmm = min(10.0, 1000.0 / max(x1 - x0, y1 - y0, 1.0))
     mask = np.zeros((int((y1 - y0) * ppmm) + 3, int((x1 - x0) * ppmm) + 3), np.uint8)
-    for contour in contours:                 # pair-impair, comme la découpe : chaque contour inverse la matière
+    for contour in contours:                 # odd-even, like the cut: each outline inverts the material
         layer = np.zeros_like(mask)
         cv2.fillPoly(layer, [np.round((np.asarray(contour) - (x0, y0)) * ppmm).astype(np.int32) + 1], 1)
         mask ^= layer
-    # Distance au bord, moins un pixel de sûreté (le bord rastérisé est à un demi-pixel près).
+    # Distance to the edge, minus one safety pixel (the rasterised edge is within half a pixel).
     depth = (cv2.distanceTransform(mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE).ravel() - 1.0) / ppmm
     rows, cols = np.indices(mask.shape)
     px, py = x0 + (cols.ravel() - 1) / ppmm, y0 + (rows.ravel() - 1) / ppmm
@@ -749,7 +749,7 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
             need = hole_r + margin
             cost = np.where(depth >= need, (px - target) ** 2 + 4.0 * (py - y_target) ** 2, np.inf)
             best = np.argpartition(cost, min(20, cost.size - 1))[:20]
-            for k in best[np.argsort(cost[best])]:     # le plus proche visé qui tient au calcul exact
+            for k in best[np.argsort(cost[best])]:     # the nearest targeted one that holds under the exact computation
                 if not np.isfinite(cost[k]):
                     break
                 if depth_at(segs, px[k:k + 1], py[k:k + 1])[0] >= need:
@@ -764,7 +764,7 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
     return spots
 
 
-# -- motifs ----------------------------------------------------------------------------------------------------
+# -- patterns -------------------------------------------------------------------------------------------
 
 
 def heart_polygon(cx: float, cy: float, size: float, n: int = 48) -> Polygon:

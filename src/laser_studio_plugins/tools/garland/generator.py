@@ -29,20 +29,20 @@ from .layout import GarlandError, GarlandParams, GarlandPiece, GarlandResult
 
 __all__ = ["GarlandError", "GarlandParams", "GarlandResult", "build_garland"]
 
-U = 20.0                      # unités Qt par mm
-TEXT_REF_PX = 200             # taille de référence du texte (pixels) : grande, pour des courbes précises
-SPACE_RATIO = 0.4             # largeur d'un espace, en hauteur de lettre
-# Qt soude mal deux contours qui se touchent par un bord ou un sommet exactement au même endroit (un trait fantôme
-# reste, ou la soudure rate). L'embase déborde donc des lettres, monte franchement dedans, et on ne rogne les
-# jambages qu'au-dessus de son bord bas : jamais deux bords confondus.
-PLINTH_OVERLAP_MM = 1.5       # l'embase monte dans les lettres pour les souder, même rondes en bas
-PLINTH_OVERHANG_MM = 1.0      # elle déborde de chaque côté du mot (ou de la lettre)
-PLINTH_CLIP_MM = 1.0          # les jambages sont rognés à cette hauteur au-dessus du bas de l'embase
-BODY_NECK_DEPTH_MM = 1.0      # le cou d'une oreille s'enfonce de ce qu'il faut dans la lettre
-THIN_MM = 1.2                 # passage plus fin : « lettres fines », il risque de casser à la découpe
+U = 20.0                      # Qt units per mm
+TEXT_REF_PX = 200             # reference size of the text (pixels): large, for precise curves
+SPACE_RATIO = 0.4             # width of a space, as a fraction of letter height
+# Qt badly welds two outlines that touch along an edge or a vertex at exactly the same place (a ghost line
+# remains, or the weld fails). So the plinth extends beyond the letters, goes well up into them, and the
+# descenders are only trimmed above its bottom edge: never two coincident edges.
+PLINTH_OVERLAP_MM = 1.5       # the plinth goes up into the letters to weld them, even round-bottomed ones
+PLINTH_OVERHANG_MM = 1.0      # it extends on each side of the word (or letter)
+PLINTH_CLIP_MM = 1.0          # descenders are trimmed at this height above the bottom of the plinth
+BODY_NECK_DEPTH_MM = 1.0      # the neck of an ear sinks as needed into the letter
+THIN_MM = 1.2                 # thinner passage: "thin letters", it may break when cutting
 
 
-# -- Qt : chemins ----------------------------------------------------------------------------------------------
+# -- Qt: paths -------------------------------------------------------------------------------------------
 
 
 def _poly_path(points) -> QPainterPath:
@@ -111,7 +111,7 @@ def _halo(path: QPainterPath, margin_mm: float) -> QPainterPath:
     return stroker.createStroke(path)
 
 
-# -- lettres ---------------------------------------------------------------------------------------------------
+# -- letters --------------------------------------------------------------------------------------------
 
 
 class _Item:
@@ -239,7 +239,7 @@ def _letter_body(ch: str, family: str, bold: bool, italic: bool, height: float, 
         The tuple (`QPainterPath` in Qt units, bridges or None, thin flag), or (None, None, False).
     """
     cap = _cap_height(family, bold, italic)
-    scale = height / (cap or float(TEXT_REF_PX) * 0.7) * U          # unités Qt par pixel de référence
+    scale = height / (cap or float(TEXT_REF_PX) * 0.7) * U          # Qt units per reference pixel
     body = _transformed(_glyph(ch, _font(family, bold, italic)), QTransform(scale, 0, 0, scale, 0, 0))
     if body.isEmpty():
         return None, None, False
@@ -272,9 +272,9 @@ def _is_thin(body: QPainterPath) -> bool:
     ppmm = min(5.0, 1000.0 / max(x1 - x0, y1 - y0, 1.0))
     radius = int(round(THIN_MM / 2.0 * ppmm))
     if radius < 2:
-        return False                     # lettre de plus de 300 mm : ses traits sont larges
+        return False                     # letter over 300 mm: its strokes are wide
     mask = np.zeros((int((y1 - y0) * ppmm) + 3, int((x1 - x0) * ppmm) + 3), np.uint8)
-    for contour in contours:             # pair-impair, comme la découpe : chaque contour inverse la matière
+    for contour in contours:             # odd-even, like the cut: each outline inverts the material
         layer = np.zeros_like(mask)
         cv2.fillPoly(layer, [np.round((np.asarray(contour) - (x0, y0)) * ppmm).astype(np.int32) + 1], 1)
         mask ^= layer
@@ -288,7 +288,7 @@ def _is_thin(body: QPainterPath) -> bool:
     return parts(cv2.erode(mask, disk)) > parts(mask)
 
 
-# -- dessin dans les lettres -----------------------------------------------------------------------------------
+# -- drawing inside the letters -------------------------------------------------------------------------
 
 
 class _Motif(NamedTuple):
@@ -305,7 +305,7 @@ class _Motif(NamedTuple):
 
 def _svg_unit_path(file_path: str) -> _Motif:
     """The SVG drawing, centred on (0, 0), scaled so that half of its diagonal is 1."""
-    # Importés ici : l'import SVG tire tout l'éditeur vectoriel, inutile sans motif SVG.
+    # Imported here: the SVG import pulls in the whole vector editor, useless without an SVG pattern.
     from laser_studio.plugin_api import vector_objects
     IGNORED_LAYER_ID = vector_objects.IGNORED_LAYER_ID
     from laser_studio.plugin_api import svg_import
@@ -326,7 +326,7 @@ def _svg_unit_path(file_path: str) -> _Motif:
     return _Motif(path, rect.width(), rect.height(), 0.0, 0.0)
 
 
-IMAGE_MAX_PX = 700            # l'image est réduite à cette taille avant le tracé
+IMAGE_MAX_PX = 700            # the image is reduced to this size before tracing
 
 
 def _image_unit_path(file_path: str, invert: bool) -> _Motif:
@@ -352,7 +352,7 @@ def _image_unit_path(file_path: str, invert: bool) -> _Motif:
 
     try:
         rgba = np.array(Image.open(file_path).convert("RGBA"))
-    except Exception as e:                                    # fichier absent, illisible, format inconnu
+    except Exception as e:                                    # missing or unreadable file, unknown format
         raise GarlandError("image_unreadable", file=file_path, reason=str(e)) from e
     h, w = rgba.shape[:2]
     if max(h, w) > IMAGE_MAX_PX:
@@ -360,7 +360,7 @@ def _image_unit_path(file_path: str, invert: bool) -> _Motif:
         rgba = cv2.resize(rgba, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA)
         h, w = rgba.shape[:2]
     mask = object_mask(rgba, invert=invert)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))        # poussières
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))        # specks
     found, _ = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     path = QPainterPath()
     path.setFillRule(Qt.FillRule.OddEvenFill)
@@ -369,18 +369,18 @@ def _image_unit_path(file_path: str, invert: bool) -> _Motif:
         if len(contour) < 3 or cv2.contourArea(contour) < 6.0:
             continue
         pts = contour.reshape(-1, 2)
-        path.moveTo(float(pts[0][0]), float(h - pts[0][1]))             # Y vers le haut
+        path.moveTo(float(pts[0][0]), float(h - pts[0][1]))             # Y upwards
         for x, y in pts[1:]:
             path.lineTo(float(x), float(h - y))
         path.closeSubpath()
     unit = _normalised_unit(path, file_path)
-    # Le cadre de l'image entière, dans les mêmes unités que le tracé (utile pour recouvrir une lettre).
+    # The frame of the whole image, in the same units as the trace (useful to cover a letter).
     raw = path.boundingRect()
     k = unit.boundingRect().width() / raw.width() if raw.width() > 0 else 1.0
     return _Motif(unit, w * k, h * k, (w / 2.0 - raw.center().x()) * k, (h / 2.0 - raw.center().y()) * k)
 
 
-_MOTIFS: dict = {}            # (fonction, fichier, date, options) -> _Motif : le fichier n'est relu que s'il change
+_MOTIFS: dict = {}            # (function, file, date, options) -> _Motif: the file is only re-read if it changes
 
 
 def _cached_motif(read, file_path: str, *options) -> _Motif:
@@ -402,7 +402,7 @@ def _cached_motif(read, file_path: str, *options) -> _Motif:
     try:
         stamp = os.path.getmtime(file_path)
     except OSError:
-        return read(file_path, *options)          # fichier absent : l'erreur traduite vient de `read`
+        return read(file_path, *options)          # missing file: the translated error comes from `read`
     key = (read.__name__, file_path, stamp, options)
     if key not in _MOTIFS:
         if len(_MOTIFS) >= 8:
@@ -459,7 +459,7 @@ def _decor(body: QPainterPath, params: GarlandParams, svg: _Motif | None, avoid=
     if params.decor_layout == "fill":
         ref = ref_box if (ref_box is not None and params.decor_scope == "line") else _bbox(body)
         ref_w, ref_h = ref[2] - ref[0], ref[3] - ref[1]
-        k = params.decor_zoom_pct / 100.0 * max(ref_w / svg.frame_w, ref_h / svg.frame_h)       # mm par unité
+        k = params.decor_zoom_pct / 100.0 * max(ref_w / svg.frame_w, ref_h / svg.frame_h)       # mm per unit
         cx = (ref[0] + ref[2]) / 2.0 + params.decor_dx_pct / 100.0 * ref_w
         cy = (ref[1] + ref[3]) / 2.0 + params.decor_dy_pct / 100.0 * ref_h
         motifs.append(_transformed(svg.path, QTransform(k * U, 0, 0, k * U, (cx - svg.frame_cx * k) * U,
@@ -476,7 +476,7 @@ def _decor(body: QPainterPath, params: GarlandParams, svg: _Motif | None, avoid=
     else:
         gap = params.decor_gap_mm
         if params.decor_mode == "cut":
-            gap = max(gap, gl.MIN_WALL_MM)       # ajouré : une cloison plus fine casserait à la découpe
+            gap = max(gap, gl.MIN_WALL_MM)       # openwork: a thinner wall would break when cutting
         pitch = params.decor_size_mm + gap
         for cx, cy in gl.tile_centers(gl.bounds_of(polys), pitch):
             motif = _motif_path(params.decor, cx, cy, params.decor_size_mm, svg)
@@ -484,7 +484,7 @@ def _decor(body: QPainterPath, params: GarlandParams, svg: _Motif | None, avoid=
                 motifs.append(motif)
     if not motifs:
         return None, []
-    # `united` et non addPath : un dessin SVG ou image suit la règle pair-impair, les autres le sens des contours.
+    # `united` and not addPath: an SVG or image drawing follows the odd-even rule, the others the outline direction.
     region = motifs[0].simplified()
     for motif in motifs[1:]:
         region = region.united(motif.simplified())
@@ -496,7 +496,7 @@ def _decor(body: QPainterPath, params: GarlandParams, svg: _Motif | None, avoid=
     return None, _contours(region)
 
 
-# -- pièces ----------------------------------------------------------------------------------------------------
+# -- parts ----------------------------------------------------------------------------------------------
 
 
 def _piece(kind: str, label: str, shape: QPainterPath, engrave, bridges=()) -> GarlandPiece:
@@ -528,7 +528,7 @@ def _ear_shape(body: QPainterPath, box, line_top: float, params: GarlandParams):
         attach = gl.attach_point(outers, x, box[0], box[2]) or (x, box[3])
         shape = shape.united(_poly_path(gl.circle_poly(x, cy, ear_r, 48)))
         neck = _stroke_line((x, cy), (attach[0], attach[1] - BODY_NECK_DEPTH_MM), 1.8 * ear_r)
-        # Un cou plus large que la lettre (gros trou, petite lettre) ne descend pas sous elle, dans la ligne du dessous.
+        # A neck wider than the letter (big hole, small letter) does not go below it, into the line below.
         neck = neck.intersected(_poly_path(gl.rect_poly(min(x, attach[0]) - ear_r, box[1], max(x, attach[0]) + ear_r,
                                                         cy + ear_r)))
         shape = shape.united(neck)
@@ -553,7 +553,7 @@ def _garland(lines: list[list[_Item]], params: GarlandParams, svg):
     ears = params.holes > 0 and params.hole_style == "ears"
     inside = params.holes > 0 and params.hole_style == "inside"
     ear_h = (2.0 * hole_r + 1.5 * params.hole_wall_mm) if ears else 0.0
-    pitch = 1.3 * height + 2.0 * params.outline_mm + ear_h + params.line_gap_mm     # le contour épaissi déborde
+    pitch = 1.3 * height + 2.0 * params.outline_mm + ear_h + params.line_gap_mm     # the thickened outline overflows
     pieces: list[GarlandPiece] = []
     strings = []
     warnings: list[str] = []
@@ -566,8 +566,8 @@ def _garland(lines: list[list[_Item]], params: GarlandParams, svg):
             if item.body is None:
                 cursor += SPACE_RATIO * height
                 continue
-            # L'écart se compte depuis les oreilles quand elles débordent de la lettre (i, l, j étroits, gros trou) :
-            # deux oreilles voisines ne se touchent jamais.
+            # The gap is counted from the ears when they stick out of the letter (narrow i, l, j, big hole):
+            # two neighbouring ears never touch.
             xs = gl.hole_xs(0.0, item.width, params.holes, ear_r) if ears else []
             left = min([0.0] + [x - ear_r for x in xs])
             right = max([item.width] + [x + ear_r for x in xs])
@@ -742,7 +742,7 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
     height = params.text_height_mm
     slot_w = params.slot_w_mm
     socle = params.socle
-    flat = socle == "notch" or (socle == "base" and not params.plinth_bar)      # lettre au bas plat, sans barre
+    flat = socle == "notch" or (socle == "base" and not params.plinth_bar)      # flat-bottomed letter, without bar
     has_plinth = not flat and (params.joined or socle != "none")
     plinth_h = params.plinth_h_mm if has_plinth else 0.0
     if socle in ("cross", "notch"):
@@ -752,7 +752,7 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
     pitch = 1.3 * height + 2.0 * params.outline_mm + plinth_h + params.line_gap_mm
     pieces: list[GarlandPiece] = []
     feet: list[gl.Polygon] = []
-    plates = []                         # (x0, x1, [(x centre du tenon, longueur)]) par ligne
+    plates = []                         # (x0, x1, [(x centre of the tenon, length)]) per line
     for index, items in enumerate(lines):
         y_base = -index * pitch
         units = _unit_layout(items, params, per_piece)
@@ -778,21 +778,21 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
                 if motifs is not None:
                     cut_motifs.append(motifs)
                 if flat:
-                    # Bas plat posé sur la ligne : l'encoche ou le tenon s'y appuie (jambages y, g, j coupés).
+                    # Flat bottom set on the line: the notch or tenon rests on it (descenders y, g, j cut).
                     clip = gl.rect_poly(x0 - 50.0, y_base + PLINTH_CLIP_MM, x1 + 50.0, y_base + 4 * height)
                     body = body.intersected(_poly_path(clip))
                 elif has_plinth:
-                    # Un jambage (y, j, g…) ne dépasse pas sous l'embase : le dessous reste droit pour les encoches.
+                    # A descender (y, j, g…) does not go below the plinth: the underside stays straight for the notches.
                     clip = gl.rect_poly(x0 - 50.0, bottom + PLINTH_CLIP_MM, x1 + 50.0, y_base + 4 * height)
                     body = body.intersected(_poly_path(clip))
-                # `united` (jamais addPath) : les contours d'une police et ceux d'un rectangle n'ont pas le même
-                # sens, et en addPath la partie commune s'annule au lieu de se souder : les lettres se détachent.
+                # `united` (never addPath): the outlines of a font and those of a rectangle do not have the same
+                # direction, and with addPath the common part cancels out instead of welding: the letters come apart.
                 shape = body.simplified() if shape is None else shape.united(body.simplified())
             if has_plinth:
                 shape = shape.united(_poly_path(gl.rect_poly(x0, bottom, x1, y_base + PLINTH_OVERLAP_MM)))
             shape = shape.simplified()
             if params.bridge_parts and not flat:
-                # Sur la pièce entière, avant les encoches : un trait d'union ou une apostrophe tient à l'embase.
+                # On the whole part, before the notches: a hyphen or an apostrophe holds onto the plinth.
                 shape = _bridged(shape, params, bridges)
             if socle == "notch":
                 shape = _notch_letter(shape, x0, x1, y_base + PLINTH_CLIP_MM, params, per_piece, feet)
@@ -813,8 +813,8 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
                         x - length / 2.0, bottom - params.thickness_mm, x + length / 2.0, bottom + 0.5)))
                     tenons.append((x, length))
             if params.bridge_parts and flat:
-                # Sans embase, un signe posé haut (trait d'union seul) n'a que le talon de son encoche ou de son
-                # tenon pour le tenir : on le relie après.
+                # Without plinth, a sign placed high (hyphen alone) only has the heel of its notch or of its
+                # tenon to hold it: it is linked afterwards.
                 shape = _bridged(shape, params, bridges)
             for motifs in cut_motifs:
                 shape = shape.subtracted(motifs)
@@ -861,7 +861,7 @@ def _add_supports(pieces: list[GarlandPiece], feet, plates, params: GarlandParam
         slots = [gl.rect_poly(x - (length + params.clearance_mm) / 2.0, cursor_y + (depth - params.slot_w_mm) / 2.0,
                               x + (length + params.clearance_mm) / 2.0, cursor_y + (depth + params.slot_w_mm) / 2.0)
                  for x, length in tenons]
-        outline = gl.rounded_rect(x0, cursor_y, x1 - x0, depth, 3.0, 6)[:-1]     # contour ouvert, comme les autres
+        outline = gl.rounded_rect(x0, cursor_y, x1 - x0, depth, 3.0, 6)[:-1]     # open outline, like the others
         pieces.append(GarlandPiece("plate", "socle", [outline] + slots))
         cursor_y -= gap_x
 
@@ -901,8 +901,8 @@ def build_garland(params: GarlandParams, family: str = "Sans Serif", bold: bool 
     lines = [_letter_items(line, font_key, params, missing) for line in params.lines()]
     letters = [item for items in lines for item in items if item.body is not None]
     if not letters:
-        # Rien à dessiner alors que le texte n'est pas vide : la police ne donne aucun contour (Rubik italique
-        # de Fedora), ou aucun des caractères n'y existe (émoji seul).
+        # Nothing to draw although the text is not empty: the font gives no outline (Fedora's Rubik
+        # italic), or none of the characters exists in it (emoji alone).
         raise GarlandError("font_unreadable" if not _cap_height(*font_key) else "missing_only",
                            chars=" ".join(missing))
     thin = []
@@ -912,7 +912,7 @@ def build_garland(params: GarlandParams, family: str = "Sans Serif", bold: bool 
             thin.append(item.ch)
     svg = None
     if params.decor_raster:
-        # L'image est gravée en raster (voir raster.py) : les pièces n'ont que leur découpe.
+        # The image is engraved as raster (see raster.py): the parts only have their cut.
         params = dataclasses.replace(params, decor="none")
     if params.decor == "svg":
         svg = _cached_motif(_svg_unit_path, params.decor_svg)
