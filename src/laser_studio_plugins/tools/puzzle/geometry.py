@@ -79,9 +79,9 @@ class PuzzleParams:
         style="Classique",
         cut_layer_id=None,
         seed=None,
-        tab_depth=0.22,      # profondeur / longueur côté
-        tab_span=0.34,       # largeur zone / longueur côté
-        neck_width=0.45,     # largeur col / largeur tête  (0.35–0.55)
+        tab_depth=0.22,      # depth / side length
+        tab_span=0.34,       # zone width / side length
+        neck_width=0.45,     # neck width / head width  (0.35–0.55)
         pos_random=0.60,
         jitter=0.10,
         **_extra,
@@ -101,7 +101,7 @@ class PuzzleParams:
         self.neck_width = float(neck_width)
         self.pos_random = float(pos_random)
         self.jitter = float(jitter)
-        # alias rétrocompat
+        # backward compatibility alias
         self.tab_size = self.tab_depth
         self.tab_width = self.tab_span
         self.head_bulge = 1.0 / max(0.3, self.neck_width)
@@ -130,14 +130,14 @@ def validate_params(params: PuzzleParams):
     min_side = min(piece_w, piece_h)
     if min_side < 3.0:
         raise PuzzleError("piece_too_small", side=min_side, minimum=3.0)
-    # tab_depth est déjà un ratio dans generate_jigsaw_edge (depth = length * tab_depth)
+    # tab_depth is already a ratio in generate_jigsaw_edge (depth = length * tab_depth)
     if params.tab_depth > 0.40:
         raise PuzzleError("tab_too_deep", value=params.tab_depth, maximum=0.40)
     if params.tab_span < 0.15 or params.tab_span > 0.55:
         raise PuzzleError("tab_span", value=params.tab_span)
     if not (0.25 <= params.neck_width <= 0.70):
         raise PuzzleError("neck_width", value=params.neck_width)
-    # kerf ne doit pas manger toute la pièce
+    # the kerf must not eat the whole piece
     if params.kerf > 0 and params.kerf >= min_side * 0.25:
         raise PuzzleError("kerf_too_large", value=params.kerf, side=min_side)
     return piece_w, piece_h
@@ -189,7 +189,7 @@ def _unique_edges(H_edges, V_edges) -> list[list[Point]]:
     return [list(e) for row in H_edges for e in row] + [list(e) for row in V_edges for e in row]
 
 
-SEED_MAX = 9999           # graine tirée dans 0..SEED_MAX : courte, lisible si on l'affiche un jour
+SEED_MAX = 9999           # seed drawn in 0..SEED_MAX: short, readable if shown one day
 
 
 def new_seed() -> int:
@@ -201,7 +201,7 @@ def new_seed() -> int:
     return random.randrange(SEED_MAX + 1)
 
 
-GRID_MIN, GRID_MAX = 2, 50       # colonnes et lignes proposées par la fenêtre
+GRID_MIN, GRID_MAX = 2, 50       # columns and rows offered by the window
 
 
 def grid_for_count(count: int, width: float, height: float) -> tuple[int, int]:
@@ -227,9 +227,9 @@ def grid_for_count(count: int, width: float, height: float) -> tuple[int, int]:
     return min(((nx, ny) for nx in range(GRID_MIN, GRID_MAX + 1) for ny in range(GRID_MIN, GRID_MAX + 1)), key=cost)
 
 
-# « Irrégularité » (un seul curseur, 0..1) règle les deux tirages des ergots : leur décalage le long du côté
-# (pos_random = irrégularité) et leur variation de taille (jitter = irrégularité / 6). Les valeurs par défaut
-# d'avant (0,60 et 0,10) font 60 %.
+# "Irrégularité" (Irregularity; a single slider, 0..1) sets both random draws of the tabs: their offset along the side
+# (pos_random = irregularity) and their size variation (jitter = irregularity / 6). The previous
+# default values (0.60 and 0.10) make 60 %.
 JITTER_PER_IRREGULARITY = 1 / 6
 
 
@@ -243,7 +243,7 @@ def irregularity_params(irregularity: float) -> tuple[float, float]:
         The pair (pos_random, jitter) of `PuzzleParams`.
     """
     irregularity = max(0.0, min(1.0, float(irregularity)))
-    # Arrondi : 60 % redonne exactement l'ancien 0,10 (0,6 / 6 = 0,0999…), donc le même puzzle qu'avant
+    # Rounding: 60 % gives back exactly the old 0.10 (0.6 / 6 = 0.0999…), hence the same puzzle as before
     return irregularity, round(irregularity * JITTER_PER_IRREGULARITY, 9)
 
 
@@ -295,7 +295,7 @@ def build_puzzle(params: PuzzleParams, with_pieces: bool = True) -> PuzzleResult
             pos_random=getattr(params, "pos_random", 0.60),
             jitter_amt=getattr(params, "jitter", 0.10),
         )
-    # Fermeture des pièces (aperçu) ; le kerf ne s'applique qu'au contour extérieur (voir apply_kerf)
+    # Closing the pieces (preview); the kerf only applies to the outer outline (see apply_kerf)
     for piece in result.pieces:
         piece.cut = _close_contour(piece.cut)
     return apply_kerf(result, params.kerf)
@@ -313,11 +313,11 @@ def _straight(p0: Point, p1: Point, n: int = 4) -> list[Point]:
     return [(_lerp(p0[0], p1[0], i / n), _lerp(p0[1], p1[1], i / n)) for i in range(n + 1)]
 
 
-CURVE_STEPS = 14          # points par segment de Bézier (3 segments par ergot)
-MAX_TAB_DEPTH = 0.30      # hauteur maximale d'un ergot, en fraction de la plus petite dimension d'une pièce
+CURVE_STEPS = 14          # points per Bézier segment (3 segments per tab)
+MAX_TAB_DEPTH = 0.30      # maximum height of a tab, as a fraction of the smallest dimension of a piece
 
 
-_BEZIER_COEFS = {}         # steps -> coefficients de Bernstein, calculés une fois (mêmes flottants qu'avant)
+_BEZIER_COEFS = {}         # steps -> Bernstein coefficients, computed once (same floats as before)
 
 
 def _bezier(p0, p1, p2, p3, steps):
@@ -402,15 +402,15 @@ def generate_jigsaw_edge(
     ux, uy = dx / length, dy / length
     nx, ny = -uy * tab_sign, ux * tab_sign
 
-    s = (knob_unit or length) / length       # ergot dimensionné sur knob_unit
+    s = (knob_unit or length) / length       # tab sized on knob_unit
     size = max(0.75, min(1.25, 1.0 + jitter))
-    # Hauteur effective de la tête (variation de taille comprise), plafonnée : au-delà, un ergot
-    # horizontal et un ergot vertical voisins finissent par se toucher.
+    # Effective height of the head (size variation included), capped: beyond it, a horizontal tab
+    # and a neighbouring vertical tab end up touching.
     depth = min(max(0.10, min(0.40, tab_depth)) * size, MAX_TAB_DEPTH)
-    t = (depth / 2.5) * s                                    # la tête monte à 2,5 t
-    b = 2.0 * t * (max(0.18, min(0.50, tab_span)) / 0.34)    # demi-largeur (contrôle) de la tête
-    a = t * (max(0.30, min(0.65, neck_width)) / 0.45)        # demi-largeur du col
-    a = min(a, 0.80 * b)                                     # le col reste plus étroit que la tête
+    t = (depth / 2.5) * s                                    # the head rises to 2.5 t
+    b = 2.0 * t * (max(0.18, min(0.50, tab_span)) / 0.34)    # half-width (control) of the head
+    a = t * (max(0.30, min(0.65, neck_width)) / 0.45)        # half-width of the neck
+    a = min(a, 0.80 * b)                                     # the neck stays narrower than the head
     c0 = max(0.35, min(0.65, t_mid))
 
     p = [
@@ -469,9 +469,9 @@ def generate_classic_jigsaw_puzzle(
     h_jit = [[rng.uniform(-1, 1) * jitter_amt for _ in range(max(0, cols - 1))] for _ in range(rows)]
     v_jit = [[rng.uniform(-1, 1) * jitter_amt for _ in range(cols)] for _ in range(max(0, rows - 1))]
 
-    # Plus l'ergot est profond, moins on peut le décaler vers un coin : un ergot horizontal et un ergot
-    # vertical voisins se feraient face dans le même coin. À profondeur maximale les ergots restent
-    # centrés ; seuls leur taille et leur sens varient.
+    # The deeper the tab, the less it can be shifted towards a corner: a horizontal tab and a
+    # neighbouring vertical tab would face each other in the same corner. At maximum depth the tabs stay
+    # centred; only their size and direction vary.
     deep = min(tab_depth * (1.0 + max(0.0, jitter_amt)), MAX_TAB_DEPTH)
     room = 1.0 - max(0.0, min(1.0, (deep - 0.18) / 0.12))
 

@@ -15,8 +15,8 @@ def request(ctx, saved):
         The arguments of `PuzzleGeneratorDialog`: (layers, bed width in mm, bed height in mm, saved,
         image frame (x, y, width, height) in mm or None, `ctx.image_picture` or None without image).
     """
-    # Cadre de l'image du canevas (sélectionnée, ou la seule) : le puzzle se cale dessus. L'image elle-même n'est
-    # copiée que si l'aperçu la montre (la fonction, pas l'image : la fenêtre des générateurs ouvre toutes les pages).
+    # Frame of the canvas image (selected, or the only one): the puzzle aligns on it. The image itself is only
+    # copied if the preview shows it (the function, not the image: the generators window opens every page).
     frame = ctx.image_frame()
     return ctx.layers, ctx.bed_w, ctx.bed_h, saved, frame, ctx.image_picture if frame else None
 
@@ -32,7 +32,7 @@ def build(ctx, choice):
     """
     params = choice.params
     try:
-        # Le puzzle de l'aperçu, déjà calculé ; sinon le même, refait (les pièces fermées ne servent pas ici)
+        # The preview's puzzle, already computed; otherwise the same one, rebuilt (closed pieces are not needed here)
         result = getattr(choice, "result", None) or geometry.build_puzzle(params, with_pieces=False)
     except geometry.PuzzleError as e:
         ctx.dialogs.warning(tr("puzzle.title"), generator_error_text("puzzle", e))
@@ -46,15 +46,15 @@ def build(ctx, choice):
         return
     image_path = getattr(choice, "image_path", None)
     if image_path:
-        # Photo choisie dans la fenêtre : un objet image comme l'import d'image, en (0, 0) comme dans l'aperçu,
-        # sous la découpe. Les deux sont posés d'un coup (une seule étape d'annulation) et placés ensemble comme
-        # une image importée.
+        # Photo chosen in the window: an image object like the image import, at (0, 0) as in the preview,
+        # under the cut. Both are placed at once (a single undo step) and positioned together like
+        # an imported image.
         raster = ctx.image_object(image_path)
         if raster is None:
             return
         objects.insert(0, raster)
-    # Sans photo : position choisie dans la fenêtre du puzzle (par défaut calée sur l'image du canevas) gardée,
-    # sauf si l'utilisateur le place à côté des objets présents.
+    # Without a photo: position chosen in the puzzle window (by default aligned on the canvas image) kept,
+    # unless the user places it next to the objects present.
     if not ctx.import_objects(objects, keep_position=not image_path):
         return
     ctx.dialogs.notify(tr("puzzle.done").format(
@@ -82,8 +82,8 @@ def to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
         if result.outline else None
     if outline is not None:
         objects.append(outline)
-    # Toutes les arêtes en un seul tracé construit d'un coup (1,6 à 1,8 fois plus rapide qu'un objet par arête
-    # fusionné ensuite).
+    # All the edges in a single path built at once (1.6 to 1.8 times faster than one object per edge
+    # merged afterwards).
     edges = compound_path_object(result.edges, "puzzle:edges", layer_id, offset_x_mm, offset_y_mm, closed=False) \
         if result.edges else None
     if edges is not None:

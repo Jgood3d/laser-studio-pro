@@ -15,8 +15,8 @@ def request(ctx, saved):
     Returns:
         The arguments of the window: (layers, saved, job position or None, default sheet size).
     """
-    # Position du job actuelle : sans elle (None), la fenêtre n'affiche pas le champ. La feuille : celle où la série
-    # sera rangée, montrée dans l'aperçu « Série ».
+    # Current job position: without it (None), the window does not show the field. The sheet: the one where the series
+    # will be arranged, shown in the "Série" (Series) preview.
     return ctx.layers, saved, ctx.job_offset(), ctx.sheet_default()
 
 
@@ -29,7 +29,7 @@ def build(ctx, choice):
         choice: choice of the window: `params`, `font` (family, bold, italic), layers and
             `sheet_entries` (series, or None).
     """
-    from . import generator as coaster_generator   # à la première utilisation (polices)
+    from . import generator as coaster_generator   # on first use (fonts)
 
     entries = getattr(choice, "sheet_entries", None)
     if not entries:
@@ -130,8 +130,8 @@ def place(ctx, result, choice):
     """
     raster_for = None
     if result.engrave == "raster" and result.image_box and result.image_path:
-        # Image plein format de la pièce (ou de la planche) : logo placé dans image_box, hors découpe blanchi.
-        # Chaque pièce en reçoit sa part, liée à elle.
+        # Full-size image of the part (or of the sheet): logo placed in image_box, whitened outside the cut.
+        # Each part receives its share, linked to it.
         bx, by, bw, bh = result.image_box
         already_full = (abs(bx) < 0.05 and abs(by) < 0.05
                         and abs(bw - result.width) < 1.0 and abs(bh - result.height) < 1.0)
@@ -143,7 +143,7 @@ def place(ctx, result, choice):
         except Exception as e:
             ctx.dialogs.warning(tr("coaster.title"), str(e))
             return False
-        # compose_piece_raster a déjà appliqué les tons ; sur l'image source, on les applique ici.
+        # compose_piece_raster has already applied the tones; on the source image, they are applied here.
         tone_b = result.brightness if already_full else 0
         tone_c = result.contrast if already_full else 0
         raster_for = piece_images(ctx, img_path, full_crop, full_box, choice.engrave_layer,

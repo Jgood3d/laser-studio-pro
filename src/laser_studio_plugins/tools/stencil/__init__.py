@@ -13,7 +13,7 @@ from .texts import TEXTS
 
 
 def _dialog(parent, saved, picture=None):
-    from stencil_studio.ui.qt import StencilPage   # OpenCV et calcul du Studio : à la première ouverture
+    from stencil_studio.ui.qt import StencilPage   # OpenCV and the Studio computation: on first opening
     return StencilPage(parent, saved=saved, canvas_picture=picture)
 
 

@@ -25,7 +25,7 @@ TEXTS = {
         "de": "Ausgeschnittenes Puzzle-Gitter erzeugen (Teile mit Nasen)",
         "es": "Crear una rejilla de puzzle recortada (piezas con lengüetas)",
     },
-    # --- Générateur de Puzzle ---
+    # --- Puzzle generator ---
     "puzzle.title": {
         "fr": "Générateur de puzzle",
         "en": "Puzzle generator",
@@ -96,7 +96,7 @@ TEXTS = {
         "es": "No hay ninguna imagen. Elija una con «Elegir una imagen…», o seleccione una imagen del lienzo antes "
               "de abrir el puzzle.",
     },
-    # Image choisie dans la fenêtre du puzzle : montrée sous la découpe, importée avec elle
+    # Image chosen in the puzzle window: shown under the cut, imported with it
     "puzzle.choose_image": {
         "fr": "Choisir une image…",
         "en": "Choose an image…",
@@ -139,7 +139,7 @@ TEXTS = {
         "de": "An das Bild angepasst",
         "es": "Ajustado a la imagen",
     },
-    # Sections repliables de la fenêtre
+    # Collapsible sections of the window
     "puzzle.section.size": {
         "fr": "Taille du puzzle",
         "en": "Puzzle size",
@@ -288,7 +288,7 @@ TEXTS = {
         "de": "Y-Position (mm):",
         "es": "Posición Y (mm):",
     },
-    # Forme des ergots, en % du plus petit côté d'une pièce (clés = celles des réglages)
+    # Shape of the tabs, in % of the smallest side of a piece (keys = those of the settings)
     "puzzle.tab_depth": {
         "fr": "Taille des ergots (%) :",
         "en": "Tab size (%):",
