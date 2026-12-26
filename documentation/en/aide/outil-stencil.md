@@ -53,7 +53,7 @@ the top and bottom of the border (round, oval and rectangular shapes); the borde
 
 ## Light box { #caisson-lumineux }
 
-The folded **Lightbox** section prepares the box that lights the plate from behind: front, diffuser, frames
+The folded **Light box** section prepares the box that lights the plate from behind: front, diffuser, frames
 and back, or finger-jointed walls that follow the shape.
 
 - **Add the parts of the light box to the import**: the parts are placed to the right of the plate, on the

@@ -30,7 +30,7 @@ Die Darstellung **Reliefbild in Schichten** schneidet mehrere Platten zum Stapel
 hinten, ist voll; die folgenden sind immer stärker durchbrochen. Passlöcher helfen beim Ausrichten: Der Rand
 verbreitert sich von selbst, um sie aufzunehmen.
 
-Um die Platten nach Farbe zu trennen (Abschnitt **Details**, „Platten trennen nach“: „Dominanten Farben“),
+Um die Platten nach Farbe zu trennen (Abschnitt **Details**, „Platten trennen nach“: „Dominante Farben“),
 können Sie mit der **Farbpipette** die Farben durch Klicken auf das Foto wählen (höchstens acht). Klicken Sie
 auf die Farbe einer Platte, um sie zu ändern; die Pfeile ändern die Reihenfolge der Platten. **Esc** beendet
 die Pipette.
@@ -40,7 +40,7 @@ sie nacheinander schneiden.
 
 ## Manuelle Stege und Hilfspunkte { #ponts-manuels-et-guides }
 
-Im Reiter **Schablone** hält **Manuelle Stege** einen Teil fest, den die Berechnung abtrennt: Ziehen Sie einen
+Im Reiter **Schablone** hält **Manueller Steg** einen Teil fest, den die Berechnung abtrennt: Ziehen Sie einen
 kleinen Strich quer über den Schnitt. Ziehen Sie einen Steg, um ihn zu verschieben, klicken Sie darauf, um
 ihn zu entfernen. **Manuelle Stege löschen** entfernt sie alle.
 
