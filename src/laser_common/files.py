@@ -113,6 +113,8 @@ class BackgroundFileWriter:
         self._running = False
 
     def submit(self, path, produce):
+        """Demande l'écriture de `path` ; `produce()`, appelée dans le thread d'écriture, renvoie le texte. Remplace
+        une demande en attente sur le même chemin."""
         with self._cond:
             self._pending[path] = (produce, self._generation.get(path, 0))
             if not self._running:
@@ -121,6 +123,7 @@ class BackgroundFileWriter:
             self._cond.notify_all()
 
     def discard(self, path):
+        """Annule les écritures de `path` (en attente ou en cours) et supprime le fichier."""
         with self._cond:
             self._generation[path] = self._generation.get(path, 0) + 1
             self._pending.pop(path, None)
@@ -133,10 +136,12 @@ class BackgroundFileWriter:
                 pass
 
     def wait_idle(self, timeout=None):
+        """Attend la fin des écritures ; faux si `timeout` (secondes) expire avant."""
         with self._cond:
             return self._cond.wait_for(lambda: not self._pending and not self._busy, timeout)
 
     def pop_error(self, path):
+        """Dernière erreur d'écriture de `path`, puis l'oublie ; None s'il n'y en a pas."""
         with self._cond:
             return self._errors.pop(path, None)
 

@@ -57,6 +57,7 @@ def simulation_speed():
 
 
 def simulation_enabled():
+    """Vrai si le graveur simulé est demandé (variable LASER_STUDIO_SIMULATION)."""
     return simulation_speed() is not None
 
 
@@ -109,11 +110,14 @@ class SimulatedGrblSerial:
     # --- interface pyserial -------------------------------------------------------------
     @property
     def in_waiting(self):
+        """Octets de réponse prêts à lire."""
         with self._lock:
             self._advance()
             return len(self._out)
 
     def write(self, data):
+        """Reçoit les octets comme GRBL : commandes temps réel traitées tout de suite, lignes mises en file. Lève
+        OSError si le port est fermé."""
         if not self.is_open:
             raise OSError("port simulé fermé")
         with self._lock:
@@ -141,6 +145,7 @@ class SimulatedGrblSerial:
         return len(data)
 
     def readline(self):
+        """Prochaine ligne de réponse ; b"" si rien n'arrive avant `timeout` ou si le port est fermé."""
         deadline = time.monotonic() + (self.timeout if self.timeout is not None else 1e9)
         while True:
             with self._lock:
@@ -155,6 +160,7 @@ class SimulatedGrblSerial:
             time.sleep(0.005)
 
     def read(self, size=1):
+        """Au plus `size` octets déjà reçus, sans attendre."""
         with self._lock:
             self._advance()
             data = bytes(self._out[:size])
@@ -162,6 +168,7 @@ class SimulatedGrblSerial:
             return data
 
     def reset_input_buffer(self):
+        """Jette les réponses pas encore lues."""
         with self._lock:
             self._advance()
             self._out.clear()
@@ -170,6 +177,7 @@ class SimulatedGrblSerial:
         pass
 
     def close(self):
+        """Ferme le port simulé."""
         self.is_open = False
 
     # --- état et rapports ---------------------------------------------------------------

@@ -57,6 +57,7 @@ class MachineLimits:
                    junction_deviation=value("$11", base.junction_deviation))
 
     def to_dict(self):
+        """Les limites sous forme de dictionnaire {champ: valeur}."""
         return dict(self.__dict__)
 
 

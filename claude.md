@@ -1,24 +1,47 @@
-# Instructions pour Claude (CLI / Code) - Laser Studio Pro
+# Laser Studio Pro — guide des assistants IA
 
-## Contexte du Projet
-Application PyQt6 open-source en Python dédiée à la gravure laser, la découpe et la vectorisation d'images.
+Application de bureau (Python, PyQt6) pour piloter un graveur laser GRBL : gravure d'images, découpe et gravure
+vectorielles, générateurs de pièces (boîte, puzzle, porte-clés…). Le **Compagnon** est un service web qui pilote le
+graveur sur le réseau ; **Stencil Studio** fabrique des pochoirs, seul ou depuis l'application.
 
-## Architecture des Modules
-- `laser_studio_pro.py` : Point d'entrée principal de l'application graphique.
-- `dxf_import.py` & `ui/widgets/zoomable_graphics_view.py` : Gestion de l'affichage vectoriel et des formats CAO.
-- `box_generator.py` & `ui/dialogs/box_generator/` : Génération automatisée de boîtes et boîtiers de montage.
-- `controllers/image.py` & `image/dithering.py` (tramage sans Qt), `image/filters.py` : Traitement de l'image à graver ; `image/vectorize.py` : vectorisation PNG/SVG.
-- `controllers/engraver.py` & `grbl/commands.py` (communication) ; `gcode/` (génération sans Qt) & `controllers/job.py` : Communication et génération de G-code.
+## Arborescence
 
-## Bonnes pratiques
-- Avant toute modification, suivre le skill `contribuer` (`.claude/skills/contribuer/SKILL.md`) : dépôt mis à jour (git pull), code dans `src/`, découpage modèle / vue / contrôleur (pas de nouveau mixin), PEP 8, documentation à jour, vérifications avant le commit.
-- Assurer la portabilité multi-plateforme (Linux Mint / Windows).
+```
+main.py                    point d'entrée (ajoute src/ au chemin)
+src/laser_studio/          l'application (controllers/, models/, ui/, gcode/, image/, vector/, camera/,
+                           compagnon/, core/, i18n/, resources/)
+src/laser_common/          partagé avec le Compagnon, sans Qt (grbl/, gcode/, camera/)
+src/laser_compagnon/       le Compagnon (serveur et page web)
+src/laser_studio_plugins/  les outils de l'éditeur vectoriel, un dossier chacun dans tools/
+src/stencil_studio/        Stencil Studio
+tests/  tools/  packaging/  documentation/
+```
 
-## Processus de Build & Déploiement
-- **Scripts Batch (`packaging/windows/build.bat`) :** Utilisés pour packager l'application PyQt6 avec PyInstaller en s'assurant que toutes les dépendances binaires (OpenCV, PyQt6) et les fichiers de traduction (`en`, `fr`, `de`, `es`) sont inclus.
-- **Installateurs :** Utilisation d'Inno Setup pour les packages Windows.
-- **Optimisation Linux :** Création d'archives ou de paquets portables pour un démarrage rapide sous Linux Mint.
+## Modèle / vue / contrôleur
 
-## Stratégie de Versioning
-- Suivi strict des versions de Laser Studio Pro (ex: version actuelle autour de v2.5.0).
-- Documentation des modifications majeures dans les commits et les releases GitHub (nouvelles fonctionnalités de découpe, modes stencils, etc.).
+- `models/` : les données et leurs signaux, sans widget.
+- `ui/` : affiche le modèle et émet des signaux, sans calcul métier ni accès au port série.
+- `controllers/` : relient les deux, sans construire de widget.
+- `gcode/`, `image/`, `vector/`, `camera/`, `laser_common/` : calcul, testable sans écran (exceptions Qt notées
+  dans `ARCHITECTURE.md`).
+- Un plugin n'importe de l'application que `laser_studio.plugin_api` et `plugin_ui`.
+- Pas de nouveau mixin. Tout texte affiché passe par `tr()`, dans les quatre langues (fr, en, de, es).
+
+## Vérifications avant un commit
+
+```bash
+ruff check src tools tests main.py
+QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict
+python tools/check_translations.py
+python tools/check_ui_attributes.py
+```
+
+Une nouveauté ou correction visible va dans un fragment de `changelog.d/` (voir son `README.md`), pas dans
+`CHANGELOG.md`.
+
+## Pour en savoir plus
+
+- `ARCHITECTURE.md` : rôle de chaque dossier et fichier.
+- `CONTRIBUTING.md` : structure, signaux, développement.
+- `.claude/skills/` : règles à suivre (`contribuer` pour toute modification, `plugins` pour les outils, `publier`,
+  `orchestrer`).

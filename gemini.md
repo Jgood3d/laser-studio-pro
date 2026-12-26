@@ -1,24 +1,47 @@
-# Laser Studio Pro & Stencil Studio - Instructions pour Gemini CLI
+# Laser Studio Pro — guide des assistants IA
 
-## Vue d'ensemble du projet
-Laser Studio Pro (LSP) est une application bureau open-source développée en Python (PyQt6 et OpenCV) pour le pilotage, la découpe et la gravure laser. Elle intègre des modules de vectorisation (PNG vers SVG), de génération de boîtes paramétriques (`box_generator.py`) et Stencil Studio.
+Application de bureau (Python, PyQt6) pour piloter un graveur laser GRBL : gravure d'images, découpe et gravure
+vectorielles, générateurs de pièces (boîte, puzzle, porte-clés…). Le **Compagnon** est un service web qui pilote le
+graveur sur le réseau ; **Stencil Studio** fabrique des pochoirs, seul ou depuis l'application.
 
-## Stack Technique
-- **Langage :** Python 3.12+
-- **Interface Graphique :** PyQt6 (`ui/widgets/zoomable_graphics_view.py`, `ui/dialogs/box_generator/`)
-- **Traitement d'image :** OpenCV, Pillow (`controllers/image.py`, `image/dithering.py`, `image/filters.py`)
-- **Contrôle Laser / G-code :** `controllers/engraver.py`, `grbl/commands.py`, `gcode/` (génération sans Qt), `controllers/job.py`
-- **Build / Packaging :** PyInstaller, scripts batch (`packaging/windows/build.bat`)
+## Arborescence
 
-## Commandes clés
-- Lancer l'application : `python laser_studio_pro.py`
-- Compiler l'exécutable : `packaging/windows/build.bat`
+```
+main.py                    point d'entrée (ajoute src/ au chemin)
+src/laser_studio/          l'application (controllers/, models/, ui/, gcode/, image/, vector/, camera/,
+                           compagnon/, core/, i18n/, resources/)
+src/laser_common/          partagé avec le Compagnon, sans Qt (grbl/, gcode/, camera/)
+src/laser_compagnon/       le Compagnon (serveur et page web)
+src/laser_studio_plugins/  les outils de l'éditeur vectoriel, un dossier chacun dans tools/
+src/stencil_studio/        Stencil Studio
+tests/  tools/  packaging/  documentation/
+```
 
-## Scripts de Build et Packaging
-- **Compilation Windows (PyInstaller) :** `packaging/windows/build.bat` automatise la création de l'exécutable standalone et l'intégration des assets graphiques.
-- **Gestion Linux / AppImage :** Scripts shell (`.sh`) et configuration AppImage pour optimiser le lancement sous Linux Mint.
-- **Inno Setup :** Utilisation de scripts de setup pour générer les installateurs Windows automatisés.
+## Modèle / vue / contrôleur
 
-## Gestion des Versions et du Code
-- **Versioning :** Respect du versionnement sémantique (ex: v2.5.0 pour l'intégration des modes de découpe et de la light box).
-- **Dépôt Git :** Synchronisation régulière avec GitHub, gestion des branches et résolution des conflits de dépendances Python/OpenCV.
+- `models/` : les données et leurs signaux, sans widget.
+- `ui/` : affiche le modèle et émet des signaux, sans calcul métier ni accès au port série.
+- `controllers/` : relient les deux, sans construire de widget.
+- `gcode/`, `image/`, `vector/`, `camera/`, `laser_common/` : calcul, testable sans écran (exceptions Qt notées
+  dans `ARCHITECTURE.md`).
+- Un plugin n'importe de l'application que `laser_studio.plugin_api` et `plugin_ui`.
+- Pas de nouveau mixin. Tout texte affiché passe par `tr()`, dans les quatre langues (fr, en, de, es).
+
+## Vérifications avant un commit
+
+```bash
+ruff check src tools tests main.py
+QT_QPA_PLATFORM=offscreen python tools/run_tests.py --strict
+python tools/check_translations.py
+python tools/check_ui_attributes.py
+```
+
+Une nouveauté ou correction visible va dans un fragment de `changelog.d/` (voir son `README.md`), pas dans
+`CHANGELOG.md`.
+
+## Pour en savoir plus
+
+- `ARCHITECTURE.md` : rôle de chaque dossier et fichier.
+- `CONTRIBUTING.md` : structure, signaux, développement.
+- `.claude/skills/` : règles à suivre (`contribuer` pour toute modification, `plugins` pour les outils, `publier`,
+  `orchestrer`).

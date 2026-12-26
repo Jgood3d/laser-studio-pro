@@ -55,6 +55,8 @@ class CameraCapture:
         self._cap: cv2.VideoCapture | None = None
 
     def open(self) -> bool:
+        """Ouvre la caméra (sans effet si elle l'est déjà) et demande la résolution voulue, que la webcam peut ne
+        pas suivre. Faux si elle ne s'ouvre pas."""
         if self._cap is not None and self._cap.isOpened():
             return True
         self._cap = cv2.VideoCapture(self.index, cv2.CAP_ANY)
@@ -72,6 +74,7 @@ class CameraCapture:
         return True
 
     def close(self) -> None:
+        """Libère la caméra ; sans effet si elle est déjà fermée."""
         if self._cap is not None:
             self._cap.release()
             self._cap = None
@@ -86,9 +89,11 @@ class CameraCapture:
 
     @property
     def is_open(self) -> bool:
+        """Vrai si la caméra est ouverte."""
         return self._cap is not None and self._cap.isOpened()
 
     def size(self) -> tuple[int, int]:
+        """(largeur, hauteur) en pixels réellement obtenus ; (0, 0) si la caméra est fermée."""
         if not self.is_open:
             return (0, 0)
         w = int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)

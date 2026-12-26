@@ -137,6 +137,7 @@ class GcodeStreamer:
         self._last_sent_emit = now
 
     def stop(self):
+        """Demande l'arrêt de l'envoi ; run() ne le comptera pas comme une fin propre."""
         log.info("Streamer : arrêt demandé par l'utilisateur")
         self.is_running = False
         self._stopped_by_user = True
@@ -415,13 +416,16 @@ class StatusPoller:
         self._last_port_check = time.monotonic()
 
     def stop(self):
+        """Termine la boucle de run()."""
         self.is_running = False
 
     def pause(self):
+        """Suspend le sondage (pendant un envoi, qui tient le port)."""
         log.debug("StatusPoll : pause")
         self._paused = True
 
     def resume(self):
+        """Reprend le sondage, compteur de demandes sans réponse remis à zéro."""
         log.debug("StatusPoll : reprise")
         self._missed = 0
         self._paused = False
@@ -460,6 +464,8 @@ class StatusPoller:
         return self.usb.port_present()
 
     def run(self):
+        """Sonde toutes les `interval_sec` secondes, jusqu'à stop() ou la perte du port. Bloquant : à lancer dans un
+        thread."""
         while self.is_running:
             if not self._paused and not self.poll_once():
                 break

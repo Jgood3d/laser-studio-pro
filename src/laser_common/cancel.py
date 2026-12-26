@@ -30,6 +30,7 @@ def cancellable(wanted):
 
 
 def checkpoint():
+    """Lève Cancelled si l'arrêt est demandé dans ce thread ; sans effet hors d'un bloc cancellable."""
     wanted = getattr(_local, "wanted", None)
     if wanted is not None and wanted():
         raise Cancelled

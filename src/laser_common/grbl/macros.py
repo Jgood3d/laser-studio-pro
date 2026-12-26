@@ -43,6 +43,8 @@ class MacroError(ValueError):
 
 @dataclass
 class Macro:
+    """Bouton G-Code de l'utilisateur. `confirm` : demander avant l'envoi ; `machines` : profils où elle apparaît
+    (vide : tous)."""
     name: str
     gcode: tuple = ()
     tooltip: str = ""
@@ -51,6 +53,7 @@ class Macro:
 
     @property
     def fires_laser(self):
+        """Vrai si la macro peut allumer le laser (voir la fonction fires_laser)."""
         return fires_laser(self.gcode)
 
     def shown_for(self, profile_name):
@@ -145,6 +148,7 @@ _Dumper.add_representer(str, _str_representer)
 
 
 def macro_to_dict(macro):
+    """Macro sous la forme écrite dans le fichier YAML, sans les champs laissés par défaut."""
     entry = {"name": macro.name}
     if macro.tooltip:
         entry["tooltip"] = macro.tooltip

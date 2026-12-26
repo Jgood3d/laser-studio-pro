@@ -124,6 +124,8 @@ class LaserUSBController:
         return any(info.device == port for info in serial.tools.list_ports.comports())
 
     def is_connected(self):
+        """Vrai si le port série est ouvert (sous Windows, il peut le rester après un débranchement : voir
+        port_present)."""
         return bool(self.ser and self.ser.is_open)
 
     # Attente maximale d'une première réponse de GRBL à la connexion : une carte ESP32 (Grbl_ESP32, FluidNC)
@@ -199,6 +201,7 @@ class LaserUSBController:
         return False
 
     def disconnect(self):
+        """Ferme le port et oublie l'état et la position connus de la machine."""
         log.info("USB : déconnexion")
         with self._lock:
             if self.ser and self.ser.is_open:
