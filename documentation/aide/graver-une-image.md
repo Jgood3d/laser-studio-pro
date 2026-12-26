@@ -40,10 +40,25 @@ de la **supprimer**.
 
 **Recadrer** (même barre) ouvre l'image entière :
 tracez le cadre à garder, déplacez-le en glissant à l'intérieur,
-redimensionnez-le par ses coins et ses bords (**Garder les proportions** au
-choix). L'image garde sa place et son échelle : seul ce qui est hors du cadre disparaît. Le cadre reste
-modifiable : rouvrez **Recadrer** pour l'élargir, ou cliquez sur **Toute
-l'image** pour revenir à l'image complète.
+redimensionnez-le par ses coins et ses bords. La taille du cadre s'affiche en
+pixels et en millimètres pendant que vous le réglez. L'image garde sa place et son échelle : seul ce
+qui est hors du cadre disparaît. Le cadre reste modifiable : rouvrez **Recadrer** pour l'élargir, ou
+cliquez sur **Toute l'image** pour revenir à l'image complète (et au format **Libre**).
+
+La liste **Format** verrouille les proportions du cadre :
+
+| Format | Cadre |
+|---|---|
+| **Libre** | Sans contrainte (par défaut). |
+| **Proportions de l'image** | Le rapport largeur / hauteur de l'image. |
+| **Carré 1:1**, **5:4**, **4:3**, **3:2** (photo 10 × 15), **16:9** | Le rapport indiqué. |
+| **Personnalisé…** | Deux nombres à saisir, par exemple 7 et 5 pour du 7:5. |
+
+Choisir un format place aussitôt le plus grand cadre possible, centré sur l'image. Le format reste
+verrouillé quand vous tracez, déplacez ou redimensionnez le cadre : il ne sort jamais de l'image
+et ne se déforme pas. Quand vous tirez un coin ou un bord, le coin ou le bord opposé reste en place ;
+le cadre s'arrête au bord de l'image en gardant son format. **Pivoter le format** passe de paysage
+à portrait (4:3 devient 3:4, 16:9 devient 9:16).
 
 ## Le préréglage d'image
 
@@ -79,14 +94,12 @@ zone commune est gravée deux fois. Les réglages du calque se modifient dans l'
 | Contraste  | Écarte les clairs et les sombres : l'image devient plus franche |
 | Gamma      | Éclaircit ou assombrit les tons moyens, sans toucher au noir et au blanc |
 | Netteté    | Accentue les contours : visages, petits détails et textes ressortent mieux. Au-delà de 60, des halos peuvent apparaître |
-| Appliquer un filtre | **Effet BD** : noircit le bord des traits pour donner un effet bande dessinée. Une fenêtre s'ouvre avec deux curseurs, et l'aperçu les suit en direct : **Rayon du masque** (en mm sur la pièce : petit rayon, traits fins ; grand rayon, traits épais et aplats noirs) et **Pourcentage de noir** (plus haut, plus de noir autour des traits). **OK** garde l'effet, **Annuler** remet l'image d'avant. **Fusain** : transforme l'image en dessin au fusain, avec trois curseurs : **Rayon du trait** (en mm sur la pièce : petit rayon, traits fins et détaillés ; grand rayon, traits larges et simplifiés), **Noirceur** (bas, crayon pâle ; haut, fusain gras et très noir) et **Estompage** (la part des tons de la photo qui remplit les ombres, comme un fusain passé au doigt ; 0 %, les traits seuls sur fond blanc). Un seul filtre à la fois : en choisir un arrête l'autre. Choisir à nouveau le filtre actif permet de le régler, « Aucun » le retire |
+| Appliquer un filtre | **Effet BD** : noircit le bord des traits pour donner un effet bande dessinée. Une fenêtre s'ouvre avec deux curseurs, et l'aperçu les suit en direct : **Rayon du masque** (en mm sur la pièce : petit rayon, traits fins ; grand rayon, traits épais et aplats noirs) et **Pourcentage de noir** (plus haut, plus de noir autour des traits). **OK** garde l'effet, **Annuler** remet l'image d'avant. Choisir à nouveau « Effet BD » permet de le régler, « Aucun » le retire |
 
 Chaque réglage s'annule avec **Ctrl+Z** et se refait avec **Ctrl+Y**.
 **Réinitialiser** (barre du canevas) remet les réglages à zéro, en gardant
 le recadrage et la résolution. Le bouton **Afficher l'originale** montre les
-images du canevas avec leurs réglages de photo (luminosité, contraste, gamma,
-netteté et filtre Effet BD ou Fusain), mais sans le négatif ni le tramage : on
-voit ce que les réglages changent à la photo. Un second clic revient au rendu
+images du canevas sans réglages ni tramage ; un second clic revient au rendu
 tramé. C'est un aperçu, la gravure n'en dépend pas.
 
 ## Graver une image déjà tramée (Image-R, GIMP…)

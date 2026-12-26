@@ -91,6 +91,22 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertNotIn("crop", self.image.settings)
         self.assertEqual((self.image.width_mm, self.image.x_mm), (80.0, 10.0))
 
+    def test_a_format_crop_is_one_undo_step(self):
+        """Recadrage à un format (ici 1:1 sur l'image de 40 × 20 px) : annulé puis rétabli d'un coup."""
+        from PIL import Image
+        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog
+        dialog = CropDialog(Image.new("L", (40, 20), 0))
+        self.addCleanup(dialog.close)
+        dialog.format_combo.setCurrentIndex(dialog.format_combo.findData("1:1"))
+        box = dialog.box()
+        self.assertEqual(box[2] - box[0], box[3] - box[1])
+        self.images.crop(box)
+        self.assertEqual(self.image.settings["crop"], list(box))
+        self.document.undo()
+        self.assertNotIn("crop", self.document.objects[0].settings)
+        self.document.redo()
+        self.assertEqual(self.document.objects[0].settings["crop"], list(box))
+
     def test_reset_keeps_crop_resolution_and_algorithm(self):
         self.image.settings = {"brightness": 20, "crop": [0, 0, 20, 20], "lines_mm": 8.0}
         self.image.mirror_v = True
@@ -153,7 +169,10 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertGreater(pixels.mean(), 200)
 
     def test_compare_chooses_the_algorithm(self):
+        shown = []
+        self.editor.properties_changed.connect(shown.append)       # le panneau se remet à jour (liste Algorithme)
         self.images.compare()
+        self.assertEqual(shown, [self.image])
         self.assertIn("Atkinson", self.forms.compared)
         self.assertEqual(self.image.algo, "Atkinson")
         self.assertEqual(self.preferences["UIConfig"].values.get("image_algorithm"), "Atkinson")
@@ -210,7 +229,7 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.canvas.select_objects([])
         self.assertFalse(tab.image_actions["image_crop"].isVisible())
 
-    def test_show_original_ignores_the_negative(self):
+    def test_show_original_ignores_the_settings(self):
         from laser_studio.gcode.preview import PREVIEW_MATERIALS
 
         def rgb(image):
@@ -226,25 +245,6 @@ class ImageObjectActionsTests(unittest.TestCase):
         image = item._images[0][0]
         # en négatif, il ne brûle plus : le fond de la matière sombre, aux couleurs échangées (voir _preview_colors)
         self.assertEqual(rgb(image), PREVIEW_MATERIALS["acrylic_black"]["burn_rgb"])
-
-    def test_show_original_keeps_the_photo_adjustments_and_the_filter(self):
-        """L'originale montre l'effet des tons et du filtre (sans négatif ni tramage), pour les régler à l'œil."""
-        gradient = np.tile(np.linspace(40, 215, 40).astype(np.uint8), (20, 1))   # des gris, que les réglages bougent
-        gradient[5:15, 15:25] = 20                                               # un motif sombre : des contours
-        self.image.set_image(gradient)
-
-        def picture(settings):
-            self.image.settings = settings
-            self.canvas.show_original_images(True)
-            image = self.canvas.item_for(self.image)._images[0][0]
-            self.canvas.show_original_images(False)
-            return hash(image.constBits().asstring(image.sizeInBytes()))
-
-        plain = picture({})
-        self.assertNotEqual(plain, picture({"brightness": 60}))
-        self.assertNotEqual(plain, picture({"charcoal_radius": 10, "charcoal_black": 60, "charcoal_smudge": 0}))
-        self.assertNotEqual(plain, picture({"cartoon_radius": 50, "cartoon_black": 40}))
-        self.assertEqual(plain, picture({"invert": True}))              # le négatif n'y est pas
 
     def test_negative_shows_an_inverted_picture_whatever_the_material(self):
         """Le négatif se voit : l'image est inversée par rapport à la photo, sur une matière claire comme sur une

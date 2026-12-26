@@ -317,7 +317,13 @@ class ImageObjectActions:
         """Bouton « Comparer les algorithmes » : une vignette par tramage ; un clic choisit l'algorithme."""
         thumbnails = self.comparison()
         if thumbnails is not None:
-            self.editor.forms.dither_comparison(thumbnails, self.choose_algorithm)
+            self.editor.forms.dither_comparison(thumbnails, self._choose_from_comparison)
+
+    def _choose_from_comparison(self, algorithm):
+        """Vignette cliquée : l'algorithme est appliqué, et le panneau le montre (sa liste n'a pas changé seule)."""
+        obj = self.choose_algorithm(algorithm)
+        if obj is not None:
+            self.editor.properties_changed.emit(obj)
 
     def commands(self):
         """Commandes des boutons de l'image (VectorEditorTab.command)."""
@@ -328,9 +334,10 @@ class ImageObjectActions:
 
     def choose_algorithm(self, algorithm):
         """Algorithme choisi par l'utilisateur (liste ou comparaison) : appliqué et mémorisé pour la suite."""
-        self.set_properties(algorithm=algorithm)
+        obj = self.set_properties(algorithm=algorithm)
         if algorithm:
             ui_preferences().set(ALGORITHM_SETTING, algorithm)
+        return obj
 
     # -- matrice de test à partir d'une image
 
