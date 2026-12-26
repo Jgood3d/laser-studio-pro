@@ -236,6 +236,35 @@ TEXTS = {
     "img.crop_size": {
         "fr": "{w} × {h} px", "en": "{w} × {h} px", "de": "{w} × {h} px", "es": "{w} × {h} px",
     },
+    "img.crop_format": {
+        "fr": "Format :", "en": "Format:", "de": "Format:", "es": "Formato:",
+    },
+    "img.crop_format_free": {
+        "fr": "Libre", "en": "Free", "de": "Frei", "es": "Libre",
+    },
+    "img.crop_format_image": {
+        "fr": "Proportions de l'image", "en": "Image proportions", "de": "Bildproportionen",
+        "es": "Proporciones de la imagen",
+    },
+    "img.crop_format_square": {
+        "fr": "Carré 1:1", "en": "Square 1:1", "de": "Quadrat 1:1", "es": "Cuadrado 1:1",
+    },
+    "img.crop_format_photo": {
+        "fr": "3:2 (photo 10 × 15)", "en": "3:2 (4 × 6 in photo)", "de": "3:2 (Foto 10 × 15)",
+        "es": "3:2 (foto 10 × 15)",
+    },
+    "img.crop_format_custom": {
+        "fr": "Personnalisé…", "en": "Custom…", "de": "Benutzerdefiniert…", "es": "Personalizado…",
+    },
+    "img.crop_rotate": {
+        "fr": "Pivoter le format", "en": "Rotate the format", "de": "Format drehen", "es": "Girar el formato",
+    },
+    "img.crop_rotate_tip": {
+        "fr": "Passe de paysage à portrait : 4:3 devient 3:4, 16:9 devient 9:16.",
+        "en": "Switches between landscape and portrait: 4:3 becomes 3:4, 16:9 becomes 9:16.",
+        "de": "Wechselt zwischen Quer- und Hochformat: 4:3 wird 3:4, 16:9 wird 9:16.",
+        "es": "Pasa de horizontal a vertical: 4:3 pasa a ser 3:4, 16:9 pasa a ser 9:16.",
+    },
     # --- Filtres : effet bande dessinée ---
     "img.filter": {
         "fr": "Appliquer un filtre :", "en": "Apply a filter:", "de": "Filter anwenden:", "es": "Aplicar un filtro:",
