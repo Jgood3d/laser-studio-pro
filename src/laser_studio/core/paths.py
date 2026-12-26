@@ -32,14 +32,18 @@ def get_autosave_dir():
     TOUJOURS accessible en écriture, contrairement à get_app_dir() qui peut
     être en lecture seule une fois l'app installée (ex : Program Files sous
     Windows sans droits administrateur). Créé automatiquement s'il n'existe
-    pas encore."""
+    pas encore. Avec un dossier de réglages à part (--config-dir), son
+    sous-dossier data/."""
+    # Import ici : core/paths.py reste sans Qt pour qui n'a pas besoin des données de l'utilisateur.
+    from laser_studio.core.preferences import config_dir
+    folder = config_dir()
     if sys.platform == "win32":
         base = os.environ.get("APPDATA") or os.path.expanduser("~")
     elif sys.platform == "darwin":
         base = os.path.expanduser("~/Library/Application Support")
     else:
         base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    path = os.path.join(base, "LaserStudioPro")
+    path = os.path.join(folder, "data") if folder else os.path.join(base, "LaserStudioPro")
     try:
         os.makedirs(path, exist_ok=True)
     except OSError:

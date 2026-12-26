@@ -1,0 +1,190 @@
+# Vidéos de présentation
+
+Les vidéos de présentation de Laser Studio Pro se tournent toutes seules à partir d'un **scénario en Markdown** :
+un outil lance l'application sur un écran virtuel, y fait les gestes du scénario avec le vrai pointeur, filme
+l'écran, puis monte la vidéo : cartes d'ouverture, de chapitre, avant/après et de fin, capture du logiciel avec le
+texte de l'étape dessous, raccourcis clavier affichés, zooms, cadres, accélérations, musique. Le résultat est prêt
+pour YouTube : MP4 H.264 1920 × 1080 à 30 images/s, son AAC, sous-titres `.srt` et description avec les chapitres
+minutés (`-description.txt`).
+
+- `videos/scenarios/` : les scénarios (`.md`), un par vidéo ;
+- `videos/reglages-neutres.ini` : les réglages de départ de l'application pendant un tournage ;
+- `tools/videos/` : les outils (`tourner.py` qui fait tout, `lecteur.py`, `touches.py`, `pilote.py`,
+  `gestes.py`, `montage.py`) ;
+- les vidéos produites vont dans `build/videos/` (ignoré par git) : elles ne vont **jamais** dans le dépôt.
+
+## Prérequis
+
+Sous Linux, en plus de l'environnement Python du projet :
+
+- **Xvfb** (écran virtuel) : `sudo dnf install xorg-x11-server-Xvfb` (Fedora) ou `sudo apt install xvfb` ;
+- **xdotool** (clics et touches) : `sudo dnf install xdotool` ou `sudo apt install xdotool` ;
+- **ffmpeg** (film et montage) : `sudo dnf install ffmpeg` (RPM Fusion) ou `sudo apt install ffmpeg`.
+
+Le tournage n'utilise jamais votre écran ni vos réglages : l'application tourne sur un écran virtuel (`:99` par
+défaut), avec un dossier de réglages neuf (option `--config-dir` de l'application), supprimé à la fin.
+
+## Tourner une vidéo
+
+```bash
+python tools/videos/tourner.py videos/scenarios/graver-un-rectangle.md
+```
+
+La vidéo arrive dans `build/videos/graver-un-rectangle.mp4`, avec `graver-un-rectangle.srt` et
+`graver-un-rectangle-description.txt` (titre, chapitres « 0:00 … » à coller dans YouTube, lien du dépôt). Un
+scénario qui n'a que des cartes se monte sans rien filmer. Options :
+
+| Option | Rôle |
+|---|---|
+| `--sortie DOSSIER` | dossier des vidéos (par défaut `build/videos/`) |
+| `--ecran :98` | autre écran virtuel, si `:99` est déjà pris |
+| `--sans-montage` | filmer seulement (film brut et timeline dans `build/videos/<nom>-tournage/`) |
+| `--explorer` | capture de l'écran et liste des widgets visibles au démarrage, pour écrire un scénario |
+| `--delai 300` | durée maximale du tournage, en secondes |
+
+Pour remonter sans retourner (changer la musique ou le thème) :
+
+```bash
+python tools/videos/montage.py build/videos/graver-un-rectangle-tournage build/videos/essai.mp4 --musique musique.ogg
+```
+
+En cas d'erreur, le tournage s'arrête avec le numéro de ligne du scénario ; `erreur.png` (capture de l'écran) et
+`widgets-erreur.txt` (widgets visibles et leur texte) sont dans le dossier du tournage.
+
+## Format d'un scénario
+
+```markdown
+---
+titre: Graver un rectangle en 1 minute
+sous-titre: Laser Studio Pro · démonstration en mode simulation
+langue: fr
+simulation: 20
+---
+
+## Créer des formes
+
+> 1. Créer des formes : « Dessiner texte et formes »
+
+- cliquer « Dessiner texte et formes »
+- outil Rectangle
+- tracer de 100,130 à 200,70 mm
+- touche Ctrl+Z
+```
+
+### En-tête
+
+Entre deux lignes `---`, une clé par ligne (`clé: valeur`) :
+
+| Clé | Rôle |
+|---|---|
+| `titre` | titre d'ouverture (obligatoire) |
+| `sous-titre` | sous le titre |
+| `langue` | langue de l'application et des noms de touches : `fr` (par défaut), `en`, `de`, `es` |
+| `simulation` | vitesse du graveur simulé (`LASER_STUDIO_SIMULATION`, 20 par défaut) |
+| `theme` | thème de l'application et des incrustations (`new_dusk` par défaut, voir `ui/app/theme.py`) |
+| `musique` | fichier audio mixé sous la vidéo (chemin relatif au scénario), facultatif |
+| `reglages` | réglages de départ à la place de `videos/reglages-neutres.ini` (chemin relatif au scénario) |
+| `style` | `cadre` (par défaut) : capture réduite sur fond sombre, texte de l'étape dessous ; `plein` : capture plein écran, texte dans un bandeau |
+
+### Étapes et textes
+
+- `## Titre` commence une séquence filmée ; `## 2. Titre` lui donne un numéro ;
+- les lignes `> …` sont le texte de l'étape. Style `cadre` : sous la capture, le numéro en couleur d'accent, le
+  titre en gras et ces lignes en gris (la précision). Style `plein` : ces lignes seules, dans un bandeau en bas
+  de l'image ;
+- `## ouverture`, `## chapitre N`, `## avant/après` et `## fin` sont des cartes (voir plus bas) ;
+- le reste (prose, `# Titre`, commentaires `<!-- … -->`) est ignoré.
+
+### Actions
+
+Une action par ligne `- …`. Les libellés s'écrivent entre guillemets « », **tels qu'ils s'affichent**, dans la
+langue du scénario (un retour à la ligne du bouton devient une espace). Les coordonnées sont en mm sur le plateau,
+avec un point pour les décimales (la virgule sépare X et Y).
+
+| Action | Effet |
+|---|---|
+| `cliquer « libellé »` | clic sur le bouton, la carte, l'onglet, l'élément de liste ou l'entrée de menu ouvert qui porte ce libellé |
+| `cliquer menu « Outils » › « Générateurs » › « Boîte »` | ouvre le menu de la barre puis chaque sous-menu, et clique la dernière entrée |
+| `cliquer au plateau X,Y mm` | clic en un point du plateau de l'éditeur vectoriel (premier point d'une forme…) |
+| `onglet Configurer` | change d'onglet (Préparer, Configurer, Graver, ou un onglet par son texte) |
+| `outil Rectangle` | choisit un outil de l'éditeur par son nom (texte ou infobulle du bouton) |
+| `tracer de X,Y à X,Y mm` | clic-glisser sur le plateau |
+| `taper « texte »` | tape le texte au clavier (cotes d'une forme, nom…) |
+| `touche Ctrl+Z` | envoie un raccourci ; affiché dans un badge (voir plus bas) |
+| `sélectionner le calque « Découpe »` | choisit la ligne de ce calque dans un tableau (onglet Configurer) |
+| `survoler « libellé »` | amène le pointeur sur l'élément, sans cliquer |
+| `survoler le plateau X,Y mm` | amène le pointeur sur un point du plateau |
+| `pause N s` | attend N secondes (`pause 1.5 s`) |
+| `attendre « libellé » visible` | attend que l'élément apparaisse (60 s au plus) |
+| `accélérer ×N` / `vitesse normale` | la suite est accélérée N fois au montage (signalé par « ×N »), jusqu'à `vitesse normale` |
+| `graver jusqu'à la fin` | sur l'onglet Graver : Connecter, Origine, Cadrer, Lancer, confirmation, compte à rebours, suivi de la gravure, boîte de fin fermée ; un texte incrusté par étape |
+| `zoomer sur « libellé »` | zoom avant animé sur l'élément (position donnée par l'application), jusqu'à `dézoomer` |
+| `dézoomer` | retour animé à l'écran entier |
+| `encadrer « libellé »` | cadre ambré arrondi autour de l'élément, jusqu'à l'étape suivante |
+| `bandeau en haut` / `bandeau en bas` | place le bandeau de texte de cette étape et des suivantes (en haut pour ne pas cacher le bas de l'écran) |
+| `python module:fonction` | échappatoire, rare : appelle `fonction(gestes)` d'un module placé à côté du scénario (voir `tools/videos/gestes.py`) |
+
+Une action inconnue, un libellé introuvable à l'écran ou une touche inconnue arrêtent le tournage avec le numéro
+de ligne du `.md`. Le lecteur se vérifie sans écran : `tests/test_video_scenarios.py` lit tous les scénarios.
+
+### Cartes
+
+Une carte est un plan monté, sans rien filmer, sur fond sombre (police Rubik, accent bleu-vert, précisions en
+gris). Les chemins des images sont relatifs au scénario ; une image absente donne une carte sans image, texte au
+milieu (le montage le signale). Le titre d'une carte peut mettre des mots *entre étoiles* en couleur d'accent.
+
+| Titre | Carte | Lignes possibles |
+|---|---|---|
+| `## ouverture : Une image *en couleur*` | titre gras sur la moitié gauche, sous-titre gris (`>`), photo sur la moitié droite avec un zoom lent | `image chemin`, `durée N s` (4 s) |
+| `## chapitre 2 : Exporter` | grand numéro en accent, titre, précision (`>`) ; texte d'un côté, photo de l'autre | `image chemin`, `image à gauche` (à droite par défaut), `durée N s` (3 s) |
+| `## avant/après` | deux photos et leurs légendes, un rideau glisse de l'une à l'autre | `avant « légende » chemin`, `après « légende » chemin` (obligatoires), `durée N s` (5 s) |
+| `## fin` | bannière de Laser Studio Pro, « Gratuit et open source », adresse du dépôt | `durée N s` (4 s) ; `## fin : autre texte` et `>` remplacent les deux lignes |
+
+Sans carte d'ouverture, la vidéo commence par une ouverture faite de l'en-tête (titre, sous-titre), sans image.
+Les chapitres de la description YouTube sont les cartes d'ouverture et de chapitre s'il y en a au moins trois,
+sinon les étapes filmées ; YouTube demande au moins 10 s entre deux chapitres, les plus serrés sont sautés.
+
+```markdown
+## ouverture : Graver un rectangle *en 1 minute*
+> Au laser, avec Laser Studio Pro
+- image photos/rectangle.jpg
+
+## 4. Les réglages du calque
+> Le rectangle est sur le calque Découpe : puissance, vitesse, passes
+- onglet Configurer
+- sélectionner le calque « Découpe »
+- zoomer sur « Découpe »
+- pause 2.5 s
+- dézoomer
+
+## avant/après
+- avant « La gravure seule » ../../docs/result-black-layer.jpg
+- après « Avec la couleur » ../../docs/result-ambient.jpg
+
+## fin
+```
+
+### Touches
+
+Les noms s'écrivent en français ou en anglais, reliés par `+` : `Ctrl`, `Maj` (`Shift`), `Alt`, `Entrée`
+(`Enter`), `Échap` (`Esc`), `Tab`, `Espace`, `Retour arrière`, `Suppr`, `Haut`, `Bas`, `Gauche`, `Droite`,
+`Début`, `Fin`, `F1` à `F12`, et toute touche d'un caractère (`Z`, `4`, `+`).
+
+## Raccourcis affichés, à la manière de Blender
+
+Chaque `touche …` (et chaque `taper « … »`, en un bloc) affiche un badge en bas de la capture (au-dessus du
+bandeau en style `plein`) : les touches en « keycaps »
+(`Ctrl` `+` `Z`), dans la langue du scénario (Ctrl, Maj, Entrée, Échap en français ; Ctrl, Shift, Enter, Esc
+en anglais), suivies du nom de l'action quand l'application le connaît (« Ctrl + Z · Annuler »). Le badge
+apparaît en fondu et disparaît après 1,5 s ; des touches rapprochées s'empilent (trois au plus, la plus récente
+en bas, les précédentes estompées), une même touche répétée devient « ×2 ».
+
+Un clic sur un bouton ou une entrée de menu qui a un raccourci clavier affiche aussi ce raccourci
+(« F5 · Générer », « R · Rectangle ») : les spectateurs apprennent les raccourcis en regardant.
+
+## Réglages pendant le tournage
+
+L'application démarre avec un dossier de réglages neuf (`--config-dir`), où `videos/reglages-neutres.ini` est
+copié comme `UIConfig.ini` (format INI de Qt : clés de `[General]`, sous-clés dans leur section, par exemple
+`[first_steps]` `show_at_launch=false`). La langue et le thème de l'en-tête passent devant. Rien n'est lu ni
+écrit dans les réglages de la personne qui tourne la vidéo.

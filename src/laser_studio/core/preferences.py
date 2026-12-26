@@ -17,7 +17,15 @@ une chaîne au lieu d'un nombre, ou une chaîne seule au lieu d'une liste.
 
 Tests : `with in_memory():` remplace les vrais fichiers par des dictionnaires,
 sans rien écrire chez l'utilisateur.
+
+Dossier de réglages à part : avec `--config-dir DOSSIER` (ou la variable
+`LASER_STUDIO_CONFIG_DIR`), les trois fichiers sont des .ini de ce dossier, sur
+tous les systèmes (ni base de registre, ni plist), et les données (sauvegarde
+automatique, préréglages, journaux…) vont dans son sous-dossier data/ (voir
+core/paths.py). Un dossier vide donne un premier démarrage neutre, sans toucher
+aux réglages habituels.
 """
+import os
 from contextlib import contextmanager
 
 from PyQt6.QtCore import QSettings
@@ -27,6 +35,9 @@ UI_CONFIG = "UIConfig"
 MACHINE_CONFIG = "MachineConfig"
 APP_CONFIG = "AppConfig"          # réglages par défaut de l'application ; un nom explicite, car QSettings() sans
                                    # nom d'application ne mémorise rien (la caméra et les préréglages se perdaient)
+
+CONFIG_DIR_ENV = "LASER_STUDIO_CONFIG_DIR"
+CONFIG_DIR_OPTION = "--config-dir"
 
 _TRUE = (True, "true", "True", "1", 1)
 
@@ -91,6 +102,30 @@ class Preferences:
         self.store.sync()
 
 
+def config_dir():
+    """Dossier de réglages à part (--config-dir ou LASER_STUDIO_CONFIG_DIR), ou None : emplacements habituels."""
+    path = os.environ.get(CONFIG_DIR_ENV, "").strip()
+    return os.path.abspath(os.path.expanduser(path)) if path else None
+
+
+def take_config_dir_option(argv):
+    """Retire « --config-dir DOSSIER » (ou « --config-dir=DOSSIER ») de `argv`, modifié sur place, et le retient
+    dans LASER_STUDIO_CONFIG_DIR : une seule source de vérité, héritée par les processus lancés ensuite. Renvoie
+    le dossier, ou None sans l'option. À appeler avant la première lecture d'un réglage."""
+    for i, arg in enumerate(argv[1:], 1):
+        if arg == CONFIG_DIR_OPTION and i + 1 < len(argv):
+            path = argv[i + 1]
+            del argv[i:i + 2]
+        elif arg.startswith(CONFIG_DIR_OPTION + "="):
+            path = arg.split("=", 1)[1]
+            del argv[i]
+        else:
+            continue
+        os.environ[CONFIG_DIR_ENV] = path
+        return config_dir()
+    return None
+
+
 # Magasins en mémoire actifs (in_memory), par fichier ; None : vrais fichiers.
 _memory = None
 
@@ -98,7 +133,11 @@ _memory = None
 def _preferences(application):
     if _memory is not None:
         return Preferences(_memory.setdefault(application, MemoryStore()))
-    store = QSettings(ORGANIZATION, application)
+    folder = config_dir()
+    if folder:
+        store = QSettings(os.path.join(folder, application + ".ini"), QSettings.Format.IniFormat)
+    else:
+        store = QSettings(ORGANIZATION, application)
     return Preferences(store)
 
 
