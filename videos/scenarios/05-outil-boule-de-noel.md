@@ -16,6 +16,8 @@ Durée estimée : 2 min.
 ## ouverture : Des *boules de Noël* au prénom
 
 > Un prénom par boule, des motifs, une série en un clic
+voix: Préparons des boules de Noël au prénom.
+voix: Toute une série, en un seul clic.
 - image ../../docs/shot-christmas-bauble.png
 
 <!-- Photo à fournir : une boule de Noël gravée et découpée. -->
@@ -23,6 +25,7 @@ Durée estimée : 2 min.
 ## 1. Ouvrir le générateur
 
 > Outils › Générateurs › Boule de Noël…
+voix: Le générateur de boules de Noël est dans le menu Outils.
 
 - cliquer menu « Outils » › « Générateurs » › « Boule de Noël… »
 - pause 2 s
@@ -30,6 +33,8 @@ Durée estimée : 2 min.
 ## 2. Le prénom
 
 > Un prénom par ligne : une boule par prénom, 100 au plus
+voix: Écrivez un prénom par ligne.
+voix: Chaque prénom donne sa propre boule.
 
 - cliquer « Un prénom par ligne »
 - touche Ctrl+A
@@ -41,6 +46,8 @@ Durée estimée : 2 min.
 ## 3. Découpé ou gravé
 
 > Le prénom est découpé (soudé à l'anneau) ou gravé sur une bande
+voix: Le prénom peut être découpé, soudé à l'anneau.
+voix: Ou bien gravé sur une bande.
 
 - cliquer « Gravé sur une bande »
 - pause 2 s
@@ -52,6 +59,7 @@ Durée estimée : 2 min.
 ## 4. L'accroche
 
 > Anneau, bouchon ou capuchon pour la ficelle
+voix: Choisissez l'accroche pour la ficelle : anneau, bouchon ou capuchon.
 
 - cliquer « Capuchon »
 - pause 2 s
@@ -61,6 +69,7 @@ Durée estimée : 2 min.
 ## 5. Le motif
 
 > Flocons, étoiles, sapins… suspendus, en haut, en bas
+voix: Ajoutez un motif : des flocons, des étoiles, des sapins.
 
 - cliquer « Flocons »
 - cliquer « Sapins »
@@ -71,6 +80,7 @@ Durée estimée : 2 min.
 ## 6. Le remplissage
 
 > Rayures, treillis, tricot, vagues ou feuilles
+voix: Et pour finir, un remplissage : rayures, tricot, vagues ou feuilles.
 
 - cliquer « Aucun »
 - cliquer « Tricot »
@@ -79,6 +89,8 @@ Durée estimée : 2 min.
 ## 7. Importer la série
 
 > « Poser 2 boules » : une boule par prénom, rangées sur la feuille
+voix: On pose la série.
+voix: Une boule par prénom, bien rangées sur la feuille.
 
 - cliquer « Poser »
 - pause 2 s
@@ -86,3 +98,5 @@ Durée estimée : 2 min.
 - pause 2 s
 
 ## fin
+
+voix: Laser Studio Pro est gratuit et open source. À vous de graver !
