@@ -11,6 +11,8 @@ KOFI_URL = "https://ko-fi.com/jb3dlaser"
 # documentation/aide/outil-boite.md est servie à DOC_URL + "aide/outil-boite/".
 DOC_URL = "https://jgood3d.github.io/laser-studio-pro/"
 HELP_HOME = "aide/"
+# Langues traduites du site : chacune servie dans son dossier (DOC_URL + "en/aide/…") ; le français à la racine.
+DOC_LANGUAGES = ("en", "de", "es")
 
 # Adresse du support (fenêtre « À propos et soutien »).
 SUPPORT_EMAIL = "laserstudiopro.support@proton.me"

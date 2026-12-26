@@ -260,7 +260,7 @@ laser-studio-pro/
 │   │       ├── binding.py            # liaison champ ↔ modèle
 │   │       ├── utils.py              # icônes dessinées, images haute résolution
 │   │       ├── about/ / buy_me_a_coffee/   # « À propos et soutien » (menu Aide), bouton ko-fi
-│   │       ├── help/                 # open_documentation(page) : ouvre une page du site de documentation (DOC_URL) dans le navigateur (F1, Aide › Documentation, aide des outils)
+│   │       ├── help/                 # open_documentation(page) : ouvre une page du site de documentation (DOC_URL) dans le navigateur, dans la langue de l'interface (doc_url : dossier en/, de/ ou es/ du site, DOC_LANGUAGES) (F1, Aide › Documentation, aide des outils)
 │   │       ├── splashscreen/         # écran de démarrage (StartupSplash)
 │   │       ├── statusbar/            # barre d'état (StatusBar : messages, progression, indice de l'outil de l'éditeur sur petit écran : set_hint)
 │   │       ├── app/                  # coque de la fenêtre
