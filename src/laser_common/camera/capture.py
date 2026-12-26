@@ -117,7 +117,7 @@ class CameraCapture:
         """Read a BGR frame. Return (False, None) on failure.
 
         Returns:
-            (ok, frame): the BGR frame, or (False, None) if the camera is closed or the read fails.
+            The pair (ok, frame): the BGR frame, or (False, None) if the camera is closed or the read fails.
         """
         if not self.is_open:
             return False, None

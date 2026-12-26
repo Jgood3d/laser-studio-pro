@@ -84,7 +84,7 @@ def _segments(gcode_text, limits):
         limits: `MachineLimits` of the machine.
 
     Returns:
-        (lengths, speeds, accels, ux, uy, dwell_total): five arrays, one value per move, and the pauses in seconds.
+        The tuple (lengths, speeds, accels, ux, uy, dwell_total): five arrays (one value per move) and the pauses in s.
     """
     x = y = 0.0
     absolute = True
