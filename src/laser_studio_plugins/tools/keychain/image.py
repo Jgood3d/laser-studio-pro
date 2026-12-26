@@ -38,22 +38,22 @@ log = get_logger()
 Point = tuple[float, float]
 Polygon = list[Point]
 
-PX_PER_MM = 20.0                    # résolution du masque (0,05 mm)
-MAX_CANVAS_PX = 6000                # garde-fou mémoire
-SIMPLIFY_MM = 0.03                  # tolérance de simplification des contours
-MIN_ISLAND_MM2 = 0.5                # en dessous, une tache du masque est du bruit
+PX_PER_MM = 20.0                    # mask resolution (0.05 mm)
+MAX_CANVAS_PX = 6000                # memory safeguard
+SIMPLIFY_MM = 0.03                  # outline simplification tolerance
+MIN_ISLAND_MM2 = 0.5                # below this, a blob of the mask is noise
 RING_POSITIONS = ("Gauche", "Droite", "Haut", "Aucun")
 ENGRAVE_MODES = ("vector", "raster", "none")
 SHAPES = ("silhouette", "envelope", "rectangle", "rounded", "ellipse")
 MASK_SOURCES = ("auto", "ai", "ai_text")
-VECTOR_CACHE_MAX = 8                # vectorisations récentes (aperçu live : anneau / offset ne revectorisent pas)
+VECTOR_CACHE_MAX = 8                # recent vectorisations (live preview: ring / offset do not re-vectorise)
 _VECTOR_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
-# Image lue et masque de l'objet (détourage IA compris), gardés d'un cran à l'autre : bouger l'anneau, le décalage
-# ou la bordure ne relit plus l'image et ne refait plus le détourage. Clé : fichier (chemin, date, taille) et
-# réglages qui changent le masque. Les entrées d'un même fichier partagent l'image lue et le détourage IA.
+# Image read and object mask (AI cutout included), kept from one step to the next: moving the ring, the offset
+# or the border no longer re-reads the image nor redoes the cutout. Key: file (path, date, size) and
+# settings that change the mask. Entries of the same file share the read image and the AI cutout.
 MASK_CACHE_MAX = 4
 _MASK_CACHE: OrderedDict[tuple, dict] = OrderedDict()
-_MASK_LOCK = threading.Lock()            # l'aperçu calcule dans un fil, « Importer » dans celui de l'interface
+_MASK_LOCK = threading.Lock()            # the preview computes in a thread, "Importer" (Import) in the interface one
 
 
 def clear_image_cache() -> None:
@@ -76,40 +76,40 @@ class ImageKeychainParams:
     """Input parameters of an image keychain."""
 
     image_path: str = ""
-    height_mm: float = 30.0           # hauteur de l'image dans la pièce
-    margin_mm: float = 3.0            # bordure autour de l'objet
+    height_mm: float = 30.0           # image height in the part
+    margin_mm: float = 3.0            # border around the object
     ring_position: str = "Gauche"
     ring_outer_d: float = 9.0
     ring_hole_d: float = 4.0
     ring_overlap_mm: float = 2.0
-    bridge_isolated: bool = True      # relier les îlots détachés au plus gros
-    shape: str = "silhouette"         # contour : silhouette de l'objet, enveloppe convexe, ou cadre de l'image
-    corner_mm: float = 5.0            # rayon des angles (shape "rounded")
-    # silhouette : alpha / contraste ("auto"), détourage IA ("ai"), ou IA + tout ce qui
+    bridge_isolated: bool = True      # link detached islands to the largest one
+    shape: str = "silhouette"         # outline: object silhouette, convex hull, or image frame
+    corner_mm: float = 5.0            # corner radius (shape "rounded")
+    # silhouette: alpha / contrast ("auto"), AI cutout ("ai"), or AI + everything that
     mask_source: str = "auto"
-                                      # tranche sur le fond ("ai_text" : garde le texte fin que l'IA oublie)
-    threshold: int = 0                # seuil de contraste 1-254 (0 : automatique, Otsu)
-    smooth_mm: float = 0.0            # lissage de la silhouette (arrondit pointes et creux)
-    invert: bool = False              # fond sombre / objet clair
-    offset_x_mm: float = 0.0          # décalage de l'image dans la découpe (mm, vers la droite)
-    offset_y_mm: float = 0.0          # idem, vers le haut
-    brightness: int = 0               # luminosité de la gravure (−100…+100), comme ImageSettings
-    contrast: int = 0                 # contraste de la gravure (−100…+100)
+                                      # stands out from the background ("ai_text": keeps thin text the AI misses)
+    threshold: int = 0                # contrast threshold 1-254 (0: automatic, Otsu)
+    smooth_mm: float = 0.0            # smoothing of the silhouette (rounds tips and hollows)
+    invert: bool = False              # dark background / light object
+    offset_x_mm: float = 0.0          # image offset in the cut (mm, to the right)
+    offset_y_mm: float = 0.0          # same, upwards
+    brightness: int = 0               # brightness of the engraving (−100…+100), like ImageSettings
+    contrast: int = 0                 # contrast of the engraving (−100…+100)
     engrave: str = "vector"
-    vectorize: object | None = None   # image.vectorize.ConversionSettings (None = réglages par défaut)
+    vectorize: object | None = None   # image.vectorize.ConversionSettings (None = default settings)
 
 
 @dataclass
 class ImageKeychainGeometry:
     """Geometry of an image keychain: contours, size, raster box and crop."""
 
-    base_contours: list[Polygon]      # contour extérieur d'abord, puis le trou d'anneau : calque Découpe
-    art_contours: list[Polygon]       # gravure vectorielle (vide en raster / sans gravure)
+    base_contours: list[Polygon]      # outer outline first, then the ring hole: Cut layer
+    art_contours: list[Polygon]       # vector engraving (empty for raster / no engraving)
     width: float
     height: float
-    image_box: tuple[float, float, float, float]   # x, y, largeur, hauteur (mm) de l'image raster dans la pièce
-    crop_px: tuple[int, int, int, int] = (0, 0, 0, 0)   # même zone dans l'image source : gauche, haut, droite, bas
-                                                         # (déborde de l'image : le blanc complète)
+    image_box: tuple[float, float, float, float]   # x, y, width, height (mm) of the raster image in the part
+    crop_px: tuple[int, int, int, int] = (0, 0, 0, 0)   # same area in the source image: left, top, right, bottom
+                                                         # (sticks out of the image: white fills it)
     image_path: str = ""
     engrave: str = "vector"
     warnings: list[str] = field(default_factory=list)
@@ -157,7 +157,7 @@ def _load_rgba(path: str) -> np.ndarray:
     except FileNotFoundError as e:
         log.warning("Porte-clés : image introuvable : %s (%s)", path, e)
         raise KeychainImageError("image_missing", name=os.path.basename(path)) from e
-    except Exception as e:                                   # illisible, format inconnu
+    except Exception as e:                                   # unreadable, unknown format
         log.warning("Porte-clés : image illisible : %s (%s)", path, e)
         raise KeychainImageError("image_unreadable", name=os.path.basename(path)) from e
 
@@ -176,7 +176,7 @@ def ai_mask(rgba: np.ndarray) -> np.ndarray:
         KeychainImageError: ai_unavailable or ai_failed.
     """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
-    rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)   # aplati sur fond blanc
+    rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)   # flattened on a white background
     m, missing = subject_mask(rgb)
     if missing:
         raise KeychainImageError("ai_unavailable", reason=missing)
@@ -200,12 +200,12 @@ def background_contrast_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarra
         The uint8 mask.
     """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
-    rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.float32)      # aplati sur blanc
+    rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.float32)      # flattened on white
     border = np.concatenate([rgb[0, :], rgb[-1, :], rgb[:, 0], rgb[:, -1]])
     bg = np.median(border, axis=0)
     dist = np.abs(rgb - bg).max(axis=2)
     mask = np.where(dist > tolerance, 255, 0).astype(np.uint8)
-    return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))      # recolle l'anticrénelage
+    return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))      # glues the antialiasing back
 
 
 def thin_feature_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
@@ -222,7 +222,7 @@ def thin_feature_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    k = max(5, int(max(gray.shape) * 0.02) | 1)                       # plus large que le trait, plus fin que le fond
+    k = max(5, int(max(gray.shape) * 0.02) | 1)                       # wider than the stroke, finer than the background
     se = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
     hat = cv2.max(cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, se), cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, se))
     mask = np.where(hat > tolerance, 255, 0).astype(np.uint8)
@@ -276,8 +276,8 @@ def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams, cache: dict | None =
     if p.mask_source == "ai":
         return ai
     if p.mask_source == "ai_text":
-        # L'IA (U2-Net à 320 px) perd les traits fins : on lui ajoute ce qui tranche sur le fond. Si le fond est
-        # chargé (photo), le contraste couvrirait tout : on ne l'ajoute alors que s'il reste raisonnable.
+        # The AI (U2-Net at 320 px) loses thin strokes: what stands out from the background is added. On a busy one
+        # (photo), the contrast would cover everything: it is then only added if it stays reasonable.
         extra = background_contrast_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold))
         if p.invert:
             extra = cv2.bitwise_not(extra)
@@ -285,7 +285,7 @@ def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams, cache: dict | None =
                                thin_feature_mask(rgba, 40 if p.threshold <= 0 else int(p.threshold)))
         return cv2.bitwise_or(ai, extra)
     binary_fn = None
-    if p.vectorize is not None and p.engrave == "vector":    # même seuillage que la vectorisation de la gravure
+    if p.vectorize is not None and p.engrave == "vector":    # same thresholding as the engraving vectorisation
         from laser_studio.plugin_api import vectorize
         _binary_mask = vectorize._binary_mask
         settings = p.vectorize
@@ -316,7 +316,7 @@ def _image_and_mask(p: ImageKeychainParams, need_mask: bool) -> tuple[np.ndarray
         KeychainImageError: unreadable image, or failed AI cut out.
     """
     fkey = _file_key(p.image_path)
-    if fkey is None:                                         # fichier absent : _load_rgba donne l'erreur claire
+    if fkey is None:                                         # missing file: _load_rgba gives the clear error
         rgba = _load_rgba(p.image_path)
         return rgba, _subject_mask(rgba, p) if need_mask else None
     binary = repr(p.vectorize) if p.vectorize is not None and p.engrave == "vector" else None
@@ -375,7 +375,7 @@ def _frame_shape(mask: np.ndarray, p: ImageKeychainParams, ox: int, oy: int, iw_
         cv2.rectangle(mask, (x0, y0), (x1, y1), 255, -1)
     elif p.shape == "rounded":
         _rounded_rect(mask, x0, y0, x1, y1, int(round(p.corner_mm * PX_PER_MM)))
-    else:                                                    # ellipse qui contient le cadre de l'image
+    else:                                                    # ellipse that contains the image frame
         axes = (int(round(iw_px / 2.0 * math.sqrt(2.0))) + m, int(round(ih_px / 2.0 * math.sqrt(2.0))) + m)
         cv2.ellipse(mask, (ox + iw_px // 2, oy + ih_px // 2), axes, 0, 0, 360, 255, -1)
 
@@ -402,7 +402,7 @@ def fill_voids(mask: np.ndarray) -> np.ndarray:
     flood = inv.copy()
     h, w = mask.shape
     ff = np.zeros((h + 2, w + 2), np.uint8)
-    cv2.floodFill(flood, ff, (0, 0), 0)                      # le fond relié au bord disparaît, restent les vides
+    cv2.floodFill(flood, ff, (0, 0), 0)                      # background connected to the edge disappears, voids remain
     return cv2.bitwise_or(mask, flood)
 
 
@@ -438,7 +438,7 @@ def bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
         return mask
     main = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
     piece = np.where(labels == main, 255, 0).astype(np.uint8)
-    dist = cv2.distanceTransform(cv2.bitwise_not(piece), cv2.DIST_L2, cv2.DIST_MASK_3)   # distance à la pièce
+    dist = cv2.distanceTransform(cv2.bitwise_not(piece), cv2.DIST_L2, cv2.DIST_MASK_3)   # distance to the part
     edge = np.vstack([c.reshape(-1, 2) for c in cv2.findContours(piece, cv2.RETR_EXTERNAL,
                                                                   cv2.CHAIN_APPROX_NONE)[0]])
     out = mask.copy()
@@ -449,8 +449,8 @@ def bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
         ys, xs = np.nonzero(labels[y:y + h, x:x + w] == i)
         ys, xs = ys + y, xs + x
         d = dist[ys, xs]
-        # Parmi les points les plus proches (à un pixel près), celui du milieu de l'îlot : pas de pont en bosse sur
-        # un bord quand deux mots se font face sur toute leur hauteur.
+        # Among the closest points (within one pixel), the one in the middle of the island: no bumpy bridge on
+        # an edge when two words face each other over their whole height.
         near = np.flatnonzero(d <= d.min() + 1.0)
         k = near[int(np.argmin((xs[near] - cents[i][0]) ** 2 + (ys[near] - cents[i][1]) ** 2))]
         start = np.array([xs[k], ys[k]])
@@ -471,25 +471,25 @@ def weld_ring(base: np.ndarray, position: str, r_out: float, r_in: float, overla
         r_in: radius of its hole in pixels.
         overlap: depth the ring bites into the part, in pixels.
     """
-    m = base.T if position == "Haut" else base               # « Haut » : en haut de l'image, colonnes <-> lignes
+    m = base.T if position == "Haut" else base               # "Haut" (Top): at the top of the image, columns <-> rows
     if position == "Droite":
-        m = m[:, ::-1]                                       # « Droite » : même calcul, image retournée
+        m = m[:, ::-1]                                       # "Droite" (Right): same computation, image flipped
     rows = np.flatnonzero(m.any(axis=1))
     c = (rows[0] + rows[-1]) / 2.0
     band = np.arange(max(0, math.ceil(c - r_out)), min(m.shape[0], math.floor(c + r_out) + 1))
     sub = m[band]
     hit = sub.any(axis=1)
-    if hit.any():                                            # premier contact de l'anneau qui avance vers la pièce
+    if hit.any():                                            # first contact of the ring moving towards the part
         dy = band[hit] - c
         u = float(np.min(sub[hit].argmax(axis=1) - np.sqrt(np.maximum(r_out * r_out - dy * dy, 0.0)))) + overlap
-    else:                                                    # rien en face (ne devrait pas arriver) : contre le cadre
+    else:                                                    # nothing facing (should not happen): against the frame
         u = float(np.flatnonzero(m.any(axis=0))[0]) - r_out + overlap
     if position == "Droite":
         u = m.shape[1] - 1 - u
     cx, cy = (c, u) if position == "Haut" else (u, c)
     center = (int(round(cx)), int(round(cy)))
     cv2.circle(base, center, int(round(r_out)), 255, -1)
-    base[:] = fill_voids(base)                               # vide éventuel entre l'anneau et la pièce
+    base[:] = fill_voids(base)                               # possible void between the ring and the part
     cv2.circle(base, center, int(round(r_in)), 0, -1)
 
 
@@ -542,8 +542,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     width_mm = p.height_mm * iw / ih
 
     ring = p.ring_position != "Aucun"
-    pad_mm = p.margin_mm + (p.ring_outer_d if ring else 0.0) + 2.0   # place pour la bordure et l'anneau
-    if p.shape == "ellipse":                                         # l'ellipse déborde du cadre de l'image
+    pad_mm = p.margin_mm + (p.ring_outer_d if ring else 0.0) + 2.0   # room for the border and the ring
+    if p.shape == "ellipse":                                         # the ellipse sticks out of the image frame
         pad_mm += (math.sqrt(2.0) - 1.0) * max(width_mm, p.height_mm) / 2.0
     canvas_w_mm, canvas_h_mm = width_mm + 2 * pad_mm, p.height_mm + 2 * pad_mm
     cw, ch = int(round(canvas_w_mm * PX_PER_MM)), int(round(canvas_h_mm * PX_PER_MM))
@@ -554,9 +554,9 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     ox = oy = int(round(pad_mm * PX_PER_MM))
     base = np.zeros((ch, cw), np.uint8)
     if p.shape in ("silhouette", "envelope"):
-        # Masque de l'objet à la taille voulue, posé au centre du canevas
+        # Object mask at the wanted size, placed at the centre of the canvas
         mask_small = cv2.resize(subject, (iw_px, ih_px), interpolation=cv2.INTER_AREA)
-        # « ai_text » : seuil bas, sinon un trait fin réduit par INTER_AREA tombe sous 128 et disparaît
+        # "ai_text": low threshold, otherwise a thin stroke reduced by INTER_AREA falls below 128 and vanishes
         mask_small = np.where(mask_small >= (24 if p.mask_source == "ai_text" else 128), 255, 0).astype(np.uint8)
         obj = np.zeros((ch, cw), np.uint8)
         obj[oy:oy + ih_px, ox:ox + iw_px] = mask_small
@@ -564,7 +564,7 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
         if not obj.any():
             raise KeychainImageError("image_empty")
 
-        # Bordure -> vides comblés -> (enveloppe) -> îlots reliés -> lissage
+        # Border -> voids filled -> (hull) -> islands linked -> smoothing
         base = grow(obj, p.margin_mm * PX_PER_MM)
         base = fill_voids(base)
         if p.shape == "envelope":
@@ -595,8 +595,8 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
     def shift(polys):
         return [[(x - min_x, y - min_y) for x, y in poly] for poly in polys]
 
-    # Gravure vectorielle : même vectorisation que l'onglet PNG -> SVG, recalée dans le repère de la pièce.
-    # Cache : bouger l'anneau / le décalage ne revectorise pas (seuls fichier, hauteur, tons, réglages vectorize).
+    # Vector engraving: same vectorisation as the PNG -> SVG tab, realigned in the part frame.
+    # Cache: moving the ring / offset does not re-vectorise (only file, height, tones, vectorize settings).
     art: list[Polygon] = []
     warnings: list[str] = []
     if p.engrave == "vector":
@@ -605,7 +605,7 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
         from laser_studio.plugin_api import vectorize
         ConversionSettings, convert_image_to_svg = vectorize.ConversionSettings, vectorize.convert_image_to_svg
         s = p.vectorize if isinstance(p.vectorize, ConversionSettings) else ConversionSettings()
-        if s.centerline:                                     # les lignes ouvertes ne se gravent pas en remplissage
+        if s.centerline:                                     # open lines are not engraved as fills
             warnings.append("centerline_ignored")
         s = ConversionSettings(**{**s.__dict__, "mode": "bw", "render_mode": "fill", "centerline": False,
                                   "output_height_mm": p.height_mm, "output_width_mm": None,
@@ -622,7 +622,7 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
             _VECTOR_CACHE.move_to_end(cache_key)
             raw, out_w, out_h = cached
         else:
-            # tons de gravure (luminosité / contraste) avant vectorisation ; le masque de découpe reste inchangé
+            # engraving tones (brightness / contrast) before vectorisation; the cut mask stays unchanged
             art_src = apply_tone_array(rgba, bright, contrast)
             svg = convert_image_to_svg(art_src, s)
             raw = svg_closed_polygons(svg.svg_text)
@@ -635,11 +635,11 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
                for poly in raw]
         art = shift(art)
 
-    # Zone raster = la pièce entière, en pixels de l'image source (k pixels par mm). Elle déborde de l'image (bordure,
-    # anneau) : le contrôleur complète de blanc. Le cadre est recalculé d'après les pixels entiers retenus.
+    # Raster area = the whole part, in source image pixels (k pixels per mm). It sticks out of the image (border,
+    # ring): the controller fills with white. The frame is recomputed from the retained whole pixels.
     k = iw / width_mm
     max_x, max_y = max(xs), max(ys)
-    dx, dy = p.offset_x_mm, p.offset_y_mm                    # l'image glisse de (dx, dy) dans la découpe
+    dx, dy = p.offset_x_mm, p.offset_y_mm                    # the image slides by (dx, dy) in the cut
     crop = (int(round((min_x - pad_mm - dx) * k)), int(round((canvas_h_mm - max_y - pad_mm + dy) * k)),
             int(round((max_x - pad_mm - dx) * k)), int(round((canvas_h_mm - min_y - pad_mm + dy) * k)))
     box_x = crop[0] / k + pad_mm + dx - min_x
@@ -675,7 +675,7 @@ def build_image_keychain(p: ImageKeychainParams):
 
     try:
         g = image_keychain_geometry(p)
-    except KeychainImageError as e:                          # même type d'erreur que le porte-clés prénom
+    except KeychainImageError as e:                          # same error type as the name keychain
         raise KeychainError(e.code, **e.info) from e
     result = KeychainResult(base_contours=g.base_contours, text_contours=g.art_contours,
                             width=g.width, height=g.height)

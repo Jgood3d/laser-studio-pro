@@ -9,8 +9,8 @@ from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from laser_studio.plugin_api import tr
 
-MAX_COPIES = 50              # exemplaires d'une ligne (l'ancien champ « × » allait jusque-là)
-VALUE, COPIES = 0, 1         # colonnes
+MAX_COPIES = 50              # copies of a line (the old "×" field went up to that)
+VALUE, COPIES = 0, 1         # columns
 
 
 def split_lines(text):
@@ -46,7 +46,7 @@ def rows_from_settings(saved, source):
     key = "names" if source == "text" else "images"
     stored = saved.get(key)
     if isinstance(stored, list):
-        # Préférences écrites à la main ou abîmées : une ligne illisible est ignorée, pas une erreur
+        # Preferences written by hand or damaged: an unreadable line is ignored, not an error
         return [[str(row[0]).strip(), _copies(row[1])] for row in stored
                 if isinstance(row, (list, tuple)) and len(row) == 2 and str(row[0]).strip()]
     if source == "text":
@@ -63,7 +63,7 @@ class KeychainRows(QAbstractTableModel):
         self.source = source
         self._rows = [[value, _copies(copies)] for value, copies in rows]
 
-    # -- lecture -------------------------------------------------------------------------------------------------
+    # -- reading ----------------------------------------------------------------------------------------------
     def rows(self):
         """Copy of the rows [[value, copies]], for the preferences.
 
@@ -99,7 +99,7 @@ class KeychainRows(QAbstractTableModel):
         """
         return self._rows[row][0] if 0 <= row < len(self._rows) else ""
 
-    # -- changements ---------------------------------------------------------------------------------------------
+    # -- changes ----------------------------------------------------------------------------------------------
     def add(self, values, copies=1):
         """Add one row per value, at the end; returns the number of the first one.
 
@@ -138,7 +138,7 @@ class KeychainRows(QAbstractTableModel):
         """
         self.setData(self.index(row, COPIES), copies)
 
-    # -- QAbstractTableModel -------------------------------------------------------------------------------------
+    # -- QAbstractTableModel ----------------------------------------------------------------------------------
     def rowCount(self, parent=None):
         """Number of rows.
 
@@ -218,7 +218,7 @@ class KeychainRows(QAbstractTableModel):
             The item flags.
         """
         flags = super().flags(index)
-        # Une image se choisit avec « Ajouter », pas en tapant son chemin
+        # An image is chosen with "Ajouter" (Add), not by typing its path
         if index.column() == COPIES or self.source == "text":
             flags |= Qt.ItemFlag.ItemIsEditable
         return flags

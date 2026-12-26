@@ -29,8 +29,8 @@ log = get_logger()
 
 Polygon = list[tuple[float, float]]
 
-MAX_COPIES = 200                  # garde-fou : exemplaires au total
-DEFAULT_GAP_MM = 2.0              # écart entre pièces
+MAX_COPIES = 200                  # safeguard: total copies
+DEFAULT_GAP_MM = 2.0              # gap between parts
 
 
 class SheetError(ValueError):
@@ -47,7 +47,7 @@ class SheetEntry:
     """One model of the board and its number of copies."""
 
     label: str
-    result: object                  # KeychainResult d'un seul porte-clés
+    result: object                  # KeychainResult of a single keychain
     copies: int = 1
 
 
@@ -55,14 +55,14 @@ class SheetEntry:
 class SheetPlan:
     """Result of the arrangement of a board."""
 
-    result: object                  # KeychainResult « en lot » : pièces posées, coordonnées de la planche
+    result: object                  # "batch" KeychainResult: parts placed, sheet coordinates
     width: float = 0.0
     height: float = 0.0
-    image: Image.Image | None = None      # image raster composite (L), None si aucune gravure raster
-    ppm: float = 0.0                         # pixels par mm de l'image composite
+    image: Image.Image | None = None      # composite raster image (L), None if no raster engraving
+    ppm: float = 0.0                         # pixels per mm of the composite image
     placed: int = 0
-    unplaced: list[str] = field(default_factory=list)   # libellés des exemplaires sans place
-    entries: list[SheetEntry] = field(default_factory=list)   # les modèles rangés (repris à la pose)
+    unplaced: list[str] = field(default_factory=list)   # labels of the copies with no room
+    entries: list[SheetEntry] = field(default_factory=list)   # the arranged templates (reused when placing)
     warnings: list[str] = field(default_factory=list)
 
 
@@ -137,7 +137,7 @@ def _clone(res, fn):
 def _flatten_gray(path: str):
     try:
         return sr.flatten_gray(path)
-    except sr.UnreadableImage as e:                          # fichier absent, illisible
+    except sr.UnreadableImage as e:                          # missing or unreadable file
         log.warning("Porte-clés, planche : image illisible : %s (%s)", path, e.detail)
         raise SheetError("image_unreadable", name=os.path.basename(path)) from e
 
@@ -175,7 +175,7 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
     if not nested.placements:
         raise SheetError("nothing_fits", w=sheet_w, h=sheet_h)
 
-    # Pièces posées (coordonnées de la feuille), puis recalage : coin bas-gauche de l'ensemble en (0, 0)
+    # Parts placed (sheet coordinates), then realignment: bottom-left corner of the whole at (0, 0)
     posed = []
     for pl in nested.placements:
         label, res = units[pl.index]
@@ -192,19 +192,19 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
     shift = (min_x, min_y)
 
     out_pieces = []
-    raster_jobs = []                                         # (pièce d'origine, placement, matrice)
+    raster_jobs = []                                         # (source part, placement, matrix)
     for pl, _, res in posed:
         def fn(pt, pl=pl):
             x, y = pl.apply(pt)
             return (x - min_x, y - min_y)
         piece = _clone(res, fn)
         if sr.is_raster(res):
-            piece.text_contours = []                         # rien à vectoriser : la gravure est dans l'image
+            piece.text_contours = []                         # nothing to vectorise: the engraving is in the image
             raster_jobs.append((res, pl, sr.placement_matrix(pl, shift)))
         out_pieces.append(piece)
 
     all_cut = [poly for piece in out_pieces for poly in _cut_polygons(piece)]
-    # Le mode des pièces (2 couches, lettres à coller) : pour la légende de l'aperçu et le message après la pose
+    # The mode of the parts (2 layers, letters to glue): for the preview legend and the message after placing
     plan = SheetPlan(result=SheetKeychain(base_contours=all_cut, text_contours=[], width=width, height=height,
                                            pieces=out_pieces,
                                            two_layers=any(piece.two_layers for piece in out_pieces),
@@ -218,7 +218,7 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
         result.engrave = "raster"
         result.image_box = (0.0, 0.0, width, height)
         result.crop_px = (0, 0, plan.image.width, plan.image.height)
-        result.image_path = ""                               # renseigné par save_image()
+        result.image_path = ""                               # filled in by save_image()
     return plan
 
 
@@ -244,7 +244,7 @@ def save_image(plan: SheetPlan, folder: str | None = None) -> str:
     if plan.image is None:
         return ""
     if folder is None:
-        path = sr.save_temp(plan.image, "planche_porte_cles.png")      # supprimée à la fermeture
+        path = sr.save_temp(plan.image, "planche_porte_cles.png")      # deleted on close
     else:
         path = os.path.join(folder, "planche_porte_cles.png")
         plan.image.save(path)
