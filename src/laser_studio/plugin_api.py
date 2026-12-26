@@ -50,7 +50,8 @@ __all__ = [
     "compound_path_object", "font_choice", "format_numbers", "generator_error_text", "get_current_language",
     "get_logger",
     "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
-    "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "svg_file_objects",
+    "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "subject_mask",
+    "svg_file_objects",
     "text_object", "tr", "ui_preferences", "user_data_dir", *LENT_MODULES,
     "cap_height_ratio", "missing_glyphs", "parse_names", "text_path",
 ]
@@ -316,6 +317,18 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
         return raster
 
     return raster_for
+
+
+def subject_mask(rgb):
+    """Détourage IA d'une image RGB (tableau numpy h × w × 3) : (masque 0/1 du sujet ou None, raison si l'IA
+    manque, "" sinon). Modèle U2-Net de Stencil Studio, onnxruntime facultatif ; masque None : sujet introuvable."""
+    try:
+        from stencil_studio import subject_ai       # charge onnxruntime à la première demande
+    except Exception as e:                           # paquet absent (installation partielle)
+        return None, str(e)
+    if not subject_ai.has_runtime():
+        return None, "onnxruntime"
+    return subject_ai.mask(rgb), ""
 
 
 def image_file_filter():

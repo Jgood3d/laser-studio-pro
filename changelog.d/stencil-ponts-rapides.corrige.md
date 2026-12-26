@@ -1,0 +1,2 @@
+**Stencil Studio calcule plus vite.** Les ponts se placent deux à trois fois plus vite (même nombre de ponts, mêmes détails retirés, aucun morceau qui tombe) et une grande photo n'est plus recadrée depuis l'original à chaque réglage : un aperçu passe de 0,6 à 0,3 s environ, et de 0,9 à 0,3 s pour une photo de 6 000 px. Profite aussi à la version actuelle du Studio.
+Code : `stencil_studio/core/plate.py`, `stencil_studio/models/session.py`. Tests : `test_stencil_fabrication.py`.

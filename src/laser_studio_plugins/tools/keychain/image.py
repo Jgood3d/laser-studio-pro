@@ -31,7 +31,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from laser_studio.plugin_api import get_logger, image_masks
+from laser_studio.plugin_api import get_logger, image_masks, subject_mask
 object_mask, svg_closed_polygons = image_masks.object_mask, image_masks.svg_closed_polygons
 
 log = get_logger()
@@ -160,17 +160,13 @@ def _load_rgba(path: str) -> np.ndarray:
 
 
 def ai_mask(rgba: np.ndarray) -> np.ndarray:
-    """Masque du sujet (255 = sujet) par le détourage IA de Stencil Studio (onnxruntime, facultatif). Pour une photo
-    ou une illustration au fond chargé, où le contraste seul ne sépare rien."""
-    try:
-        from stencil_studio import subject_ai
-    except Exception as e:                                   # paquet absent
-        raise KeychainImageError("ai_unavailable", reason=str(e)) from e
-    if not subject_ai.has_runtime():
-        raise KeychainImageError("ai_unavailable", reason="onnxruntime")
+    """Masque du sujet (255 = sujet) par le détourage IA commun (plugin_api.subject_mask, onnxruntime facultatif).
+    Pour une photo ou une illustration au fond chargé, où le contraste seul ne sépare rien."""
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)   # aplati sur fond blanc
-    m = subject_ai.mask(rgb)
+    m, missing = subject_mask(rgb)
+    if missing:
+        raise KeychainImageError("ai_unavailable", reason=missing)
     if m is None:
         raise KeychainImageError("ai_failed")
     return np.where(m > 0, 255, 0).astype(np.uint8)

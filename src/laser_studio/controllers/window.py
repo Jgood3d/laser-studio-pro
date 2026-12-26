@@ -11,6 +11,7 @@ construites toutes ses parties, et branche elle-même le menu et la barre d'outi
 qu'il fait ouvrir. Il ne construit aucune fenêtre : `forms` (ui/app/window_forms.py) les ouvre pour lui.
 """
 
+import json
 from types import SimpleNamespace
 
 from PyQt6.QtCore import QObject
@@ -26,6 +27,9 @@ from stencil_studio.controllers.studio import StencilStudioController
 log = get_logger()
 
 # Pages réunies dans la fenêtre « Paramètres » (liste des catégories à gauche), dans cet ordre.
+# Préférences de la version Qt de Stencil Studio : réglages de la page (JSON), taille de la fenêtre.
+STENCIL_QT_SETTINGS = "stencil_qt/settings"
+STENCIL_QT_GEOMETRY = "stencil_qt/geometry"
 SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "camera", "compagnon", "appearance", "power", "toolbar")
 
 
@@ -69,6 +73,20 @@ class WindowController(QObject):
                 dialogs=self.dialogs, parent=self)
             self.stencil_studio.export_ready.connect(self.vector.controller.importer.import_stencil_export)
         return self.stencil_studio
+
+    def open_stencil_qt(self):
+        """« Outils > Stencil Studio (nouvelle version) » : la page Qt du Studio ; ses contours arrivent dans l'éditeur
+        vectoriel comme un export de la page web. Réglages et taille de la fenêtre gardés d'une ouverture à l'autre."""
+        prefs = ui_preferences()
+        try:
+            saved = json.loads(prefs.get(STENCIL_QT_SETTINGS) or "null")
+        except (TypeError, ValueError):            # réglages illisibles : la page repart de ses valeurs de départ
+            saved = None
+        path, settings, geometry = self.forms.stencil_qt(saved, prefs.get(STENCIL_QT_GEOMETRY))
+        prefs.set(STENCIL_QT_SETTINGS, json.dumps(settings))
+        prefs.set(STENCIL_QT_GEOMETRY, geometry)
+        if path:
+            self.vector.controller.importer.import_stencil_export(path)
 
     def change_theme(self, theme_name):
         """Bascule de thème à la volée et mémorise le code.

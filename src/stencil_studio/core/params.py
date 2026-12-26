@@ -130,6 +130,7 @@ class Params:
     lp_focus: float = 0.35         # low poly : 0 = sommets uniformes, 1 = très serrés sur les détails
     lp_seed: int = 1              # low poly : variante du semis de sommets
     line_break_mm: float = 30.0   # lignes : longueur max d'une fente avant un pont (0 = fentes continues)
+    thicken_necks: bool = False   # élargit les attaches plus fines que le plus petit détail (version Qt : oui)
 
     @classmethod
     def unknown_keys(cls, d):
@@ -174,3 +175,4 @@ class Result:
     layer_colors: object = None  # multicouche couleur : (r, g, b) de chaque plaque
     layer_boxes: object = None   # multicouche : (x0, y0, w, h) de chaque tuile sur la planche
     layer_polys: object = None  # multicouche : [(nom, contours mm)] sur la planche de découpe
+    removed: object = None      # pochoir : détails retirés par le nettoyage (masque), voir quality.py
