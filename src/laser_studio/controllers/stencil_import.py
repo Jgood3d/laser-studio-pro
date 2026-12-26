@@ -39,7 +39,14 @@ def _norm(s):
 
 
 def kind_for_layer_name(name):
-    """('cut' | 'mark' | 'engrave' | 'multi', detail): detail = plate number for 'multi', otherwise None."""
+    """('cut' | 'mark' | 'engrave' | 'multi', detail): detail = plate number for 'multi', otherwise None.
+
+    Args:
+        name: name of the layer in the file.
+
+    Returns:
+        The pair (kind, plate number or None).
+    """
     n = _norm(name).strip()
     if not n:
         return "cut", None
@@ -58,7 +65,15 @@ def kind_for_layer_name(name):
 
 
 def pick_layer(layers, kind):
-    """First LSP layer matching `kind` ('cut' | 'mark' | 'engrave'), or None."""
+    """First LSP layer matching `kind` ('cut' | 'mark' | 'engrave'), or None.
+
+    Args:
+        layers: layers of the application.
+        kind: "cut", "mark" or "engrave".
+
+    Returns:
+        The layer, or None.
+    """
     cands = [layer for layer in layers if layer.mode == _MODE_OF_KIND[kind]]
     if kind == "mark":
         named = [layer for layer in cands if "cadr" in _norm(layer.name)]
@@ -67,7 +82,14 @@ def pick_layer(layers, kind):
 
 
 def layer_key_from_source_tag(tag):
-    """Logical layer name from source_tag (dxf:CUT, svg:FRAME, CUT…)."""
+    """Logical layer name from source_tag (dxf:CUT, svg:FRAME, CUT…).
+
+    Args:
+        tag: source tag of an imported object.
+
+    Returns:
+        The layer name.
+    """
     tag = str(tag or "")
     if ":" in tag:
         prefix, name = tag.split(":", 1)
@@ -83,6 +105,15 @@ def ensure_multi_layer(layers_model, index, focal=None, color=None):
     focal of the machine, link to the focal enabled (like "+ Layer"); failing that that of a layer already linked
     to the focal, otherwise 0.10 mm. Colour: `color` (that of the plate in Stencil), otherwise a colour of the
     palette. The created layer is ephemeral (never remembered in the machine profile).
+
+    Args:
+        layers_model: layer model.
+        index: number of the plate.
+        focal: focal of the machine, or None.
+        color: colour of the layer, None for one of the palette.
+
+    Returns:
+        The layer.
     """
     name = f"LAYER_{index}"
     for layer in layers_model.layers:
@@ -106,6 +137,16 @@ def route_tree(objects, layers_model, default_id, focal=None, colors=None):
     """Like route_objects, for the tree of an imported SVG (vector/svg_tree_import.py): each path is stored
     according to the name of its closest group (CUT, FRAME, ENGRAVE, LAYER_n), then each group takes the layer of
     its objects. Objects hidden in the file ("Ignored" layer) stay there.
+
+    Args:
+        objects: tree of imported objects.
+        layers_model: layer model.
+        default_id: identifier of the default layer.
+        focal: focal of the machine, or None.
+        colors: colours of the plates by number, or None.
+
+    Returns:
+        The statistics, as returned by route_objects().
     """
     leaves, groups = [], []
 
@@ -134,6 +175,16 @@ def route_objects(objects, layers_model, default_id, focal=None, colors=None):
     """Set obj.layer_id according to obj.source_tag (`colors`: {n: colour} of the LAYER_n plates, see
     svg_layer_colors). Return the statistics: {"counts": {cut, mark, engrave, multi}, "missing_modes": [...],
     "multi_created": [names]}.
+
+    Args:
+        objects: imported objects.
+        layers_model: layer model.
+        default_id: identifier of the default layer.
+        focal: focal of the machine, or None.
+        colors: colours of the plates by number, or None.
+
+    Returns:
+        The statistics with `counts`, `missing_modes` and `multi_created`.
     """
     counts = {"cut": 0, "mark": 0, "engrave": 0, "multi": 0}
     missing = set()
@@ -163,6 +214,12 @@ def route_objects(objects, layers_model, default_id, focal=None, colors=None):
 def svg_layer_colors(path):
     """Colour of each plate of an SVG export of Stencil Studio: {n: "#rrggbb"} read on the groups <g id="LAYER_n"
     stroke="…">. Empty if the file is unreadable or has none.
+
+    Args:
+        path: path of the SVG export.
+
+    Returns:
+        Colour by plate number.
     """
     try:
         with open(path, encoding="utf-8") as handle:
@@ -176,6 +233,12 @@ def neutral_plate_strokes(path):
     """Temporary copy of the SVG export `path` where the LAYER_n plates have a black stroke, or None if it has none.
     Their colour (Stencil eyedropper) is used for the layer (svg_layer_colors); read as is, a light plate (beige,
     white, yellow) would be taken for white, which hollows out the engraving, and would disappear.
+
+    Args:
+        path: path of the SVG export.
+
+    Returns:
+        The path of the copy, or None.
     """
     try:
         with open(path, encoding="utf-8") as handle:
@@ -192,7 +255,15 @@ def neutral_plate_strokes(path):
 
 
 def import_summary(path, stats):
-    """Status bar message after the import of `path` (stats of route_objects, or None)."""
+    """Status bar message after the import of `path` (stats of route_objects, or None).
+
+    Args:
+        path: imported file.
+        stats: routing statistics, or None.
+
+    Returns:
+        The message.
+    """
     name = os.path.basename(path)
     if not stats:
         return tr("stencil.imported").format(name=name)
@@ -210,7 +281,11 @@ def import_summary(path, stats):
 
 
 def remove_temporary_export(path):
-    """Delete the exported file if it is in a temporary folder (download from the Studio page)."""
+    """Delete the exported file if it is in a temporary folder (download from the Studio page).
+
+    Args:
+        path: path of the exported file.
+    """
     norm = path.replace("\\", "/").lower()
     if ("/tmp" in norm or "temp" in norm or "stencil" in norm) and os.path.isfile(path):
         try:

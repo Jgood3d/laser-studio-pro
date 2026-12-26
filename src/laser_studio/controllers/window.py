@@ -62,6 +62,9 @@ class WindowController(QObject):
     def stencil(self):
         """Controller of Stencil Studio, created at the first request. Its SVG / DXF exports arrive in the vector
         editor, stored into the layers (VectorImporter.import_stencil_export).
+
+        Returns:
+            The Stencil Studio controller.
         """
         if self.stencil_studio is None:
             self.stencil_studio = StencilStudioController(
@@ -74,6 +77,9 @@ class WindowController(QObject):
         """Switch theme on the fly and remember the code.
 
         Possible codes: dark, light, dusk, warm.
+
+        Args:
+            theme_name: theme code.
         """
         theme_name = normalize_theme_name(theme_name)
         ui_preferences().set("app_theme", theme_name)
@@ -85,17 +91,29 @@ class WindowController(QObject):
             self.stencil_studio.set_theme(page_colors(theme_name))
 
     def select_language(self, lang_code):
-        """Language chosen in the menu: applied at the next startup."""
+        """Language chosen in the menu: applied at the next startup.
+
+        Args:
+            lang_code: language code.
+        """
         set_language(lang_code)
         self.actions.set_language(lang_code)
         self.dialogs.info(tr("menu.language.restart_title"), tr("menu.language.restart_body"))
 
     def show_documentation(self, page=HELP_HOME):
-        """Open the online documentation on `page` (link relative to the site), in the browser."""
+        """Open the online documentation on `page` (link relative to the site), in the browser.
+
+        Args:
+            page: link relative to the documentation site.
+        """
         self.forms.help(page)
 
     def show_main_tab(self, name):
-        """Show the central tab registered under `name` (sent by the Tools menu); unknown name: nothing."""
+        """Show the central tab registered under `name` (sent by the Tools menu); unknown name: nothing.
+
+        Args:
+            name: registered name of the tab.
+        """
         tab = self._main_tabs.get(name)
         if tab is not None:
             self.tabs.show(tab)
@@ -103,12 +121,19 @@ class WindowController(QObject):
     def run_in_vector_editor(self, command):
         """Show the "Graver une image vectorielle" (engrave a vector image) tab, then launch `command` (SVG / DXF
         import, box, puzzle, Christmas bauble generator).
+
+        Args:
+            command: function without argument.
         """
         self.tabs.show(self.vector.tab)
         command()
 
     def camera_controller(self):
-        """The Camera controller (created once), connected to the background of the vector editor."""
+        """The Camera controller (created once), connected to the background of the vector editor.
+
+        Returns:
+            The camera controller.
+        """
         # Importé ici : OpenCV n'est chargé qu'à la première utilisation.
         from laser_studio.controllers.camera import CameraController
 
@@ -146,6 +171,9 @@ class WindowController(QObject):
         """Capture the camera and put the image as background of the vector editor, with the thickness and offset
         correction set (see camera_background_settings): no question. Return True if the image is laid (False if
         the camera is not ready).
+
+        Returns:
+            True if the image is laid.
         """
         camera = self.camera_controller()
         profile = camera.profile
@@ -158,6 +186,13 @@ class WindowController(QObject):
     def _camera_background_posted(self, camera, posted):
         """After a background is laid: settings applied in the View menu, and the message of the laying (thickness,
         corrected offset) in the status bar, to see that the correction is taken into account.
+
+        Args:
+            camera: camera controller.
+            posted: result of the laying of the background.
+
+        Returns:
+            True if the image is laid.
         """
         if posted:
             self.vector.tab.set_camera_correction(camera.overlay_summary())
@@ -168,6 +203,9 @@ class WindowController(QObject):
         """"Réglages du fond caméra" (camera background settings): thickness of the object, correction of the X / Y
         offset and presets per thickness, remembered; then the background is refreshed to see the effect. Return
         True if the image is laid (False if cancelled).
+
+        Returns:
+            True if the image is laid.
         """
         camera = self.camera_controller()
         profile = camera.profile
@@ -189,7 +227,11 @@ class WindowController(QObject):
         return self._camera_background_posted(camera, posted)
 
     def set_camera_background_enabled(self, enabled):
-        """"Fond caméra" (camera background) switch of the vector editor: capture and show, or remove the image."""
+        """"Fond caméra" (camera background) switch of the vector editor: capture and show, or remove the image.
+
+        Args:
+            enabled: state of the switch.
+        """
         if enabled:
             if not self.refresh_camera_background():
                 # Pas de caméra prête : l'interrupteur revient sur « éteint ».
@@ -211,6 +253,9 @@ class WindowController(QObject):
         """Open (or bring to the front) a settings window: "Settings" on the "Engraver settings" page
         (kind="machine_params") or "GRBL Configuration" (kind="grbl"), or the "Test Matrix" (kind="test_matrix"),
         a tool in its own window. Created at the first request, then reused.
+
+        Args:
+            kind: key of the page, unknown keys are ignored.
         """
         if kind not in self.settings_pages:
             return                     # page pas (encore) construite
@@ -252,6 +297,9 @@ class WindowController(QObject):
     def machine_focal_changed(self, focal):
         """The focal is a physical characteristic of the laser: any change in the Machine Settings readjusts the
         default resolution of images and the quality of the fill step of the layers.
+
+        Args:
+            focal: new focal of the laser.
         """
         self.placement.follow_focal(focal)
         self.pages.layers.refresh_focal_quality()

@@ -57,20 +57,35 @@ class PathActions:
                                                              obj)) for obj in self._targets()])
 
     def simplify_selection(self):
-        """Fewer nodes, within path_cleanup.SIMPLIFY_MM (Ctrl+L, as in Inkscape; to be repeated)."""
+        """Fewer nodes, within path_cleanup.SIMPLIFY_MM (Ctrl+L, as in Inkscape; to be repeated).
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         return self._each_subpath(path_cleanup.simplify)
 
     def smooth_selection(self):
-        """Smooth the chosen paths."""
+        """Smooth the chosen paths.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         return self._each_subpath(path_cleanup.smooth)
 
     def reverse_selection(self):
-        """Reverse the direction of the chosen paths."""
+        """Reverse the direction of the chosen paths.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         return self._each_subpath(path_cleanup.reverse)
 
     def close_gaps_selection(self):
         """Join the almost joined ends of the chosen paths (even if they are separate objects, like a DXF imported
         stroke by stroke): a single path, on the layer of the first one. Says how many gaps are closed.
+
+        Returns:
+            A list with the new path, empty if nothing was done.
         """
         objects = self._targets()
         if not objects:
@@ -93,7 +108,11 @@ class PathActions:
         return [new]
 
     def stroke_outline_selection(self):
-        """"Contour du trait" (stroke outline): a stroke (open or closed) becomes the surface of its width."""
+        """"Contour du trait" (stroke outline): a stroke (open or closed) becomes the surface of its width.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         objects = self._targets()
         if not objects:
             return []
@@ -108,6 +127,9 @@ class PathActions:
         """"Ponts de pochoir" (stencil bridges): the inside of closed letters (O, A, B…) and of any shape with a
         hole stays linked to the stencil by a bar of material. A text becomes a path; an object without island
         does not change.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
         """
         objects = [obj for obj in self.editor.selected_objects() if path_ops.can_offset(obj)]
         if not objects:
@@ -130,6 +152,9 @@ class PathActions:
         """"Décaler le contour…" (offset the outline): each chosen outline receives `copies` offset outlines, at
         `distance`, 2 × `distance`… (positive: outwards, negative: inwards), on the same layer. The original
         remains; a single undo step; the new outlines are selected.
+
+        Returns:
+            The outlines created, empty if nothing was done.
         """
         objects = [obj for obj in self.editor.selected_objects() if path_ops.can_offset(obj)]
         if not objects:
@@ -161,6 +186,9 @@ class PathActions:
         the cutting layer (the object remains, on its layer). A vector object is surrounded by its shape, holes
         filled (like the base of a keychain); an image, by its silhouette or a rectangle with square corners. A
         single undo step; the created outlines are selected.
+
+        Returns:
+            The outlines created, empty if nothing was done.
         """
         editor = self.editor
         objects = [obj for obj in editor.selected_objects() if path_ops.can_cut_around(obj)]
@@ -202,6 +230,14 @@ class PathActions:
     def _surrounding_path(obj, margin, shape):
         """(world outline at `margin` mm around `obj`, True); for an image with no spotted subject, the rectangle
         and False.
+
+        Args:
+            obj: object to surround.
+            margin: distance in mm.
+            shape: chosen shape for images.
+
+        Returns:
+            The pair (outline, False only for a silhouette that was not found).
         """
         if not isinstance(obj, RasterObject):
             return path_ops.offset_path(obj.world_path(), margin, outer=True), True
@@ -217,6 +253,9 @@ class PathActions:
         """"Convertir en tracé" (convert to path): each chosen text or shape becomes a path with editable nodes, at
         the same place (position, rotation, mirrors, layer, name); the holes of the letters remain holes. One
         undo step.
+
+        Returns:
+            The paths, empty if nothing was converted.
         """
         self.editor.canvas.nodes.exit()
         return self._replace([(obj, path_ops.as_path(obj)) for obj in self.editor.selected_objects()
@@ -228,6 +267,12 @@ class PathActions:
         `outline_mm`: the total offset); the next ones, the object or its outline chosen, recompute it from the
         original object, without accumulating roundings. At 0, the outline disappears; a shrink which leaves
         nothing is refused. Presses close together make only one undo step.
+
+        Args:
+            step: growth of the outline in mm, negative to shrink.
+
+        Returns:
+            The outlines shown.
         """
         editor, document = self.editor, self.editor.document
         pairs, seen = [], set()

@@ -75,7 +75,11 @@ class ProjectController:
         self._saved = None
 
     def set_name(self, name):
-        """Name of the project, entered at the top of the window."""
+        """Name of the project, entered at the top of the window.
+
+        Args:
+            name: name of the project.
+        """
         self.name = name.strip()
         self._show_name(self.name, self.path)
 
@@ -90,6 +94,12 @@ class ProjectController:
     def data(self, encode_image=True):
         """Project as a dictionary, ready for JSON. encode_image=False leaves "raw_image_b64" at None: the PNG +
         base64 encoding, by far the slowest, is then done by the caller (see autosave).
+
+        Args:
+            encode_image: False to leave the image to the caller.
+
+        Returns:
+            The dictionary.
         """
         data, image = self._capture()
         data["project_name"] = self.name
@@ -100,7 +110,14 @@ class ProjectController:
 
     @staticmethod
     def encode_image(image):
-        """PNG of `image`, as base64 text."""
+        """PNG of `image`, as base64 text.
+
+        Args:
+            image: PIL image.
+
+        Returns:
+            The base64 text.
+        """
         buffer = BytesIO()
         image.save(buffer, format="PNG")
         return base64.b64encode(buffer.getvalue()).decode("utf-8")
@@ -110,6 +127,15 @@ class ProjectController:
         """Grayscale image, from its PNG in base64. Its size is read in the header before any decoding: a project
         received from a third party cannot saturate memory with a giant image (PIL only refuses beyond twice
         Image.MAX_IMAGE_PIXELS).
+
+        Args:
+            text: PNG in base64.
+
+        Returns:
+            The PIL image in grayscale.
+
+        Raises:
+            ValueError: the image is too large.
         """
         image = Image.open(BytesIO(base64.b64decode(text)))
         if image.width * image.height > MAX_PROJECT_IMAGE_PIXELS:
@@ -124,7 +150,11 @@ class ProjectController:
         return {key: hashlib.sha1(json.dumps(value, sort_keys=True).encode()).digest() for key, value in data.items()}
 
     def mark_saved(self, data=None):
-        """The current content (or `data`, what has just been written) is the reference: project not modified."""
+        """The current content (or `data`, what has just been written) is the reference: project not modified.
+
+        Args:
+            data: content just written, None for the current one.
+        """
         try:
             self._saved = self._fingerprint(self.data() if data is None else data)
         except Exception:
@@ -132,7 +162,11 @@ class ProjectController:
             self._saved = None
 
     def is_modified(self):
-        """What would be saved differs from what was last saved. When in doubt, true."""
+        """What would be saved differs from what was last saved. When in doubt, true.
+
+        Returns:
+            True if modified.
+        """
         try:
             current = self._fingerprint(self.data())
         except Exception:
@@ -145,6 +179,9 @@ class ProjectController:
     def confirm_leave(self):
         """Before replacing or closing the project: if it is modified, offer to save it. False: touch nothing
         (Cancel, or save cancelled or failed).
+
+        Returns:
+            False if the project must be left untouched.
         """
         self._finish_edits()
         if not self.is_modified():
@@ -153,7 +190,11 @@ class ProjectController:
         return self.save() if answer else answer is not None
 
     def new(self):
-        """"Nouveau" (new): empty project; the machine, layers and materials remain. False if refused."""
+        """"Nouveau" (new): empty project; the machine, layers and materials remain. False if refused.
+
+        Returns:
+            False if refused.
+        """
         if not self.confirm_leave():
             return False
         self._clear()
@@ -167,6 +208,9 @@ class ProjectController:
         """Ctrl+S: save the project without question, in the folder of its file, under the name entered at the top
         of the window (changing this name is the way to rename). An old .json project is written as .lsp beside
         it, the original stays intact. Never saved: the box of save_as. True if it was saved.
+
+        Returns:
+            True if saved.
         """
         if not self.path:
             return self.save_as()
@@ -181,6 +225,9 @@ class ProjectController:
     def save_as(self):
         """"Enregistrer sous" (save as), or Enter in the project name: the save box, with this name offered. True if
         it was saved (False: cancelled or error, the name and file of the project did not change).
+
+        Returns:
+            True if saved.
         """
         if self.path:     # le nom saisi, dans le dossier du projet (un ancien .json : en .lsp, à côté)
             default = os.path.join(os.path.dirname(self.path), (self.name or os.path.splitext(
@@ -221,6 +268,12 @@ class ProjectController:
     def open_path(self, path):
         """Open the project `path` ("Recent projects" menu, file dropped or received from the system...), after the
         question if the current project is modified. Return True if it is opened.
+
+        Args:
+            path: path of the project.
+
+        Returns:
+            True if opened.
         """
         if not self.confirm_leave() or not self._load(path):
             return False

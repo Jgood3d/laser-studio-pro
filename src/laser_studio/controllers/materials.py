@@ -88,6 +88,13 @@ def material_look(name, material):
     """Colours of the preview of "Graver" (engrave) for the profile `name`: {"material_rgb", "burn_rgb"}. Those of
     the profile (chosen by the user, or imported: an unreadable colour is ignored), otherwise those of the
     preview material of a supplied profile, otherwise the light background.
+
+    Args:
+        name: name of the material profile.
+        material: material dictionary, or None.
+
+    Returns:
+        The RGB tuples `material_rgb` and `burn_rgb`.
     """
     preset = PREVIEW_MATERIALS[PROFILE_PREVIEW.get(name, DEFAULT_PREVIEW_MATERIAL)]
     look = {}
@@ -102,6 +109,13 @@ def image_preset(name, material):
     supplied profile, even recoloured (colours only change the preview). User profile: neutral settings (""),
     unless its burn is lighter than its material (the laser lightens, as on black acrylic): the black acrylic
     preset, which puts the photo in negative so that it comes out the right way round.
+
+    Args:
+        name: name of the material profile.
+        material: material dictionary, or None.
+
+    Returns:
+        The key of the preset, empty for neutral settings.
     """
     if name in PROFILE_PREVIEW:
         return PROFILE_PREVIEW[name]
@@ -119,6 +133,12 @@ def _luma(rgb):
 def capture_material_layers(layer_manager):
     """Settings of each layer to remember in a material (key "layers"), with the role (base layers), the identifier
     and the name of the layer to find it again.
+
+    Args:
+        layer_manager: layers of the application.
+
+    Returns:
+        One dictionary per layer that is not ephemeral.
     """
     return [
         {"role": getattr(layer, "role", None), "id": layer.id, "name": layer.name,
@@ -148,6 +168,12 @@ def _material_has_meaningful_cut(material):
     Materials such as Slate (pass_c=0) are considered without cutting: the existing cut layers must not be
     overwritten, nor zeros saved. Even after complete_material (which puts 90/2 defaults in layers), the flat
     pass_c=0 keeps priority.
+
+    Args:
+        material: material dictionary, or None.
+
+    Returns:
+        True if it can cut.
     """
     if not material:
         return False
@@ -169,6 +195,12 @@ def complete_material(material):
     Old material (sp_e / pw_e / sp_c / pw_c / pass_c): engraving takes sp_e / pw_e, cutting sp_c / pw_c / pass_c
     (default values if 0 pass: material which is not cut), marking its default values. Missing base entry:
     default values. The other entries (added layers) are kept.
+
+    Args:
+        material: material dictionary, or None.
+
+    Returns:
+        The completed copy.
     """
     from laser_studio.models.layers import BASE_LAYER_ROLES
     if not material:
@@ -209,6 +241,13 @@ def apply_material_to_layers(layer_manager, material):
 
     If the material still has the flat keys (sp_e/pw_e/sp_c/...), they prevail for the engrave/cut base layers
     (reliable for the DEFAULT and _job_settings profiles).
+
+    Args:
+        layer_manager: layers of the application.
+        material: material dictionary, or None.
+
+    Returns:
+        True if a layer changed.
     """
     material = material or {}
     has_cut = _material_has_meaningful_cut(material)
@@ -297,15 +336,27 @@ class MaterialsController:
         layers of the project or of the profile prevail. Each material is completed with the three base layers
         (complete_material). `block_signals`: kept for compatibility, the drop-down list is always filled without
         emitting signals.
+
+        Args:
+            materials: materials by name.
+            block_signals: unused.
         """
         self.model.set_materials(materials)
 
     def current_look(self):
-        """Colours of the preview of "Graver" (engrave) for the chosen material (material_look)."""
+        """Colours of the preview of "Graver" (engrave) for the chosen material (material_look).
+
+        Returns:
+            The RGB tuples `material_rgb` and `burn_rgb`.
+        """
         return material_look(self.model.current, self.model.current_material())
 
     def current_image_preset(self):
-        """Image preset offered by the chosen material (image_preset)."""
+        """Image preset offered by the chosen material (image_preset).
+
+        Returns:
+            The key of the preset, empty for neutral settings.
+        """
         return image_preset(self.model.current, self.model.current_material())
 
     # -- modèle -> liste déroulante
@@ -343,11 +394,19 @@ class MaterialsController:
     # -- actions de la page
 
     def apply_selected(self, *_args):
-        """Apply the settings of the material chosen in the list."""
+        """Apply the settings of the material chosen in the list.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         self.choose(self._combo.currentData())
 
     def choose(self, name):
-        """Choose the material `name` and apply its settings (list of Configure, or that of Prepare)."""
+        """Choose the material `name` and apply its settings (list of Configure, or that of Prepare).
+
+        Args:
+            name: name of the material, unknown names are ignored.
+        """
         if name in self.model.materials:
             self.model.select(name)
             self._apply_settings(self.model.get(name))
@@ -355,6 +414,9 @@ class MaterialsController:
     def store_current_settings(self):
         """Save the current settings into the chosen material (called at each layer change), keeping its colours.
         Return True if it changed.
+
+        Returns:
+            True if the material changed.
         """
         name = self.model.current
         if name is None:

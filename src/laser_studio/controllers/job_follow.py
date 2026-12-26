@@ -72,6 +72,9 @@ class _Follow(QObject):
     def _next_job(self):
         """Job of the queue finished cleanly: move to the next (G-Code, total, progress); False if there is none
         left.
+
+        Returns:
+            False if the queue is finished.
         """
         if self.index + 1 >= len(self.queue):
             return False
@@ -122,13 +125,22 @@ class JobFollow(_Follow):
     def start(self, stream_text, name, **info):
         """Send `stream_text` (what the machine receives) to the Compagnon and launch its engraving; `info`:
         thumbnail, estimated_seconds.
+
+        Args:
+            stream_text: G-Code sent to the machine.
+            name: name of the file on the Compagnon.
+            info: `thumbnail` and `estimated_seconds`.
         """
         self.remote.open(connect=False)
         self.remote.start_job(stream_text, name, on_started=self._started.emit, on_refused=self._refused.emit,
                               **info)
 
     def attach(self, job):
-        """Follow the engraving `job` (Compagnon summary) already running on the machine, instead of launching one."""
+        """Follow the engraving `job` (Compagnon summary) already running on the machine, instead of launching one.
+
+        Args:
+            job: summary of the engraving given by the Compagnon.
+        """
         self.job_id = job.get("id")
         self._offset = resumed_offset(job, self.gcode_text)
         log.info("Suivi : gravure %s déjà en cours sur %s", self.job_id, self.port)
@@ -173,6 +185,9 @@ class JobFollow(_Follow):
     def _on_status(self, machine):
         """Machine state (snapshot, machine.state): its engraving is no longer ours while no job.finished arrived
         (finished before the stream opened): its history record is read again.
+
+        Args:
+            machine: state of the machine.
         """
         if self.job_id is None or not self.active or "job" not in machine:
             return
@@ -237,7 +252,11 @@ class LocalJobFollow(_Follow):
         connection.log.connect(self.log)
 
     def start(self, stream_text):
-        """Send `stream_text` (what the machine receives); the preview keeps `gcode_text`."""
+        """Send `stream_text` (what the machine receives); the preview keeps `gcode_text`.
+
+        Args:
+            stream_text: G-Code sent to the machine.
+        """
         if self._recorder is not None:
             self._recorder.job_started(self.gcode_text, resumed_from_line=self._start_line)
         self._set_state(RUNNING)
@@ -300,6 +319,13 @@ class JobFollowController(QObject):
         """`remote_factory(port)` -> RemoteMachine (CompagnonController.remote_for); `upload_info(gcode)` ->
         {thumbnail, estimated_seconds} attached to the sent file; `recorder_factory(connection)` ->
         JobHistoryRecorder of a USB engraving (history), or None.
+
+        Args:
+            remote_factory: gives the remote machine of a port.
+            dialogs: dialogs of the application.
+            upload_info: gives the thumbnail and estimated duration of a G-Code.
+            recorder_factory: gives the history recorder of a USB connection, or None.
+            parent: Qt parent.
         """
         super().__init__(parent)
         self._remote_factory = remote_factory
@@ -317,6 +343,15 @@ class JobFollowController(QObject):
         """Launch `gcode_text` (or `stream_text`, G-Code converted for the machine) on the machine `port` of a
         Compagnon and open its follow tab; `queue`: [(name, G-Code, machine text)] of a job queue, whose first
         job is this one. Return the JobFollow.
+
+        Args:
+            port: port of the Compagnon machine.
+            gcode_text: G-Code of the job.
+            stream_text: G-Code converted for the machine, or None.
+            queue: list of (name, G-Code, machine text), or None.
+
+        Returns:
+            The follower.
         """
         follow = JobFollow(self._remote_factory(port), port, gcode_text, parent=self,
                            queue=self._queue(queue, self._upload_info))
@@ -330,6 +365,19 @@ class JobFollowController(QObject):
         """Launch `gcode_text` (or `stream_text`) on the USB engraver whose serial link `connection`
         (MachineConnection.hand_over) holds, and open its follow tab; `offset`, `start_line`: resume
         (LocalJobFollow); `queue`: job queue, as for launch. Return the LocalJobFollow.
+
+        Args:
+            connection: serial connection of the engraver.
+            port: serial port.
+            label: name shown.
+            gcode_text: G-Code of the job.
+            stream_text: G-Code converted for the machine, or None.
+            offset: lines already engraved, for a resume.
+            start_line: line of the resume, or None.
+            queue: job queue, or None.
+
+        Returns:
+            The follower.
         """
         recorder = self._recorder_factory(connection) if self._recorder_factory is not None else None
         follow = LocalJobFollow(connection, port, label, gcode_text, recorder=recorder, offset=offset,
@@ -348,6 +396,9 @@ class JobFollowController(QObject):
     def follow_running_jobs(self, running):
         """Open a tab for each running engraving of `running` ([(port, job summary)],
         CompagnonController.running_jobs) which has none yet: at the startup of Laser Studio.
+
+        Args:
+            running: pairs (port, job summary).
         """
         for port, job in running:
             self.follow_running(port, job)
@@ -357,6 +408,11 @@ class JobFollowController(QObject):
         before Laser Studio was opened, or from another computer). Without `gcode_text`, the G-Code of the
         engraving is first downloaded from the Compagnon (in the background). Nothing if the machine already has
         its tab.
+
+        Args:
+            port: port of the Compagnon machine.
+            job: summary of the running engraving.
+            gcode_text: its G-Code, None to download it.
         """
         if port in self.busy_ports() or port in self._pending or not job.get("file_id"):
             return
@@ -394,21 +450,39 @@ class JobFollowController(QObject):
         self.opened.emit(follow)
 
     def busy_ports(self):
-        """Ports of the machines whose follow tab is open."""
+        """Ports of the machines whose follow tab is open.
+
+        Returns:
+            The set of ports.
+        """
         return {follow.port for follow in self.follows}
 
     def any_active(self):
-        """True if at least one followed engraving is not finished."""
+        """True if at least one followed engraving is not finished.
+
+        Returns:
+            True if one is not finished.
+        """
         return any(follow.active for follow in self.follows)
 
     def local_active(self):
-        """True if a followed USB engraving is not finished: this computer sends its lines (no sleep)."""
+        """True if a followed USB engraving is not finished: this computer sends its lines (no sleep).
+
+        Returns:
+            True if a USB engraving is not finished.
+        """
         return any(follow.active and follow.local for follow in self.follows)
 
     def close(self, follow):
         """Close the tab of `follow`; the machine becomes available again. Engraving not finished: on a Compagnon,
         after confirmation (it goes on there); over USB, refused (this computer sends its lines: stop it first).
         Return True if the tab can close.
+
+        Args:
+            follow: follower of the tab.
+
+        Returns:
+            True if the tab can close.
         """
         if follow.active and follow.local:
             self.dialogs.warning(tr("follow.close_title"), tr("follow.close_local_running"))
