@@ -27,7 +27,7 @@ from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
-# Aperçus, dans l'ordre des boutons (index de controllers.separation.PREVIEWS).
+# Previews, in button order (index of controllers.separation.PREVIEWS).
 PREVIEW_KEYS = (
     "sep.tab_original",
     "sep.tab_engraving",
@@ -35,7 +35,7 @@ PREVIEW_KEYS = (
     "sep.tab_simulation",
 )
 PREVIEW_SIMULATION = 3
-# Rubriques repliables : clé gardée dans les réglages (collapsed), titre.
+# Collapsible sections: key kept in the settings (collapsed), title.
 SECTIONS = (
     ("plate", "sep.plate_title"),
     ("crop", "sep.crop_title"),
@@ -43,7 +43,7 @@ SECTIONS = (
     ("color", "sep.color_layer_title"),
     ("backlight", "sep.backlight_title"),
 )
-COLUMN_SCREEN_RATIO = 0.35       # colonne de réglages : au plus cette part de l'écran (478 px à 1366 px)
+COLUMN_SCREEN_RATIO = 0.35       # settings column: at most this share of the screen (478 px at 1366 px)
 
 
 def _muted(key):
@@ -62,24 +62,24 @@ class SeparationTab(QWidget):
     which the controller is subscribed (builder.py).
     """
 
-    # Page de l'aide en ligne (F1 sur l'onglet).
+    # Online help page (F1 on the tab).
     HELP_PAGE = "aide/outil-separation/"
 
     load_requested = pyqtSignal()
-    # Chemin d'une image déposée sur l'onglet.
+    # Path of an image dropped on the tab.
     image_dropped = pyqtSignal(str)
     gain_test_requested = pyqtSignal()
     export_requested = pyqtSignal()
     reset_requested = pyqtSignal()
-    # « Ramener au format A4 » de l'alerte du PDF.
+    # "Ramener au format A4" (bring back to A4) of the PDF alert.
     fit_a4_requested = pyqtSignal()
-    # Aperçu affiché (index de PREVIEW_KEYS).
+    # Displayed preview (index of PREVIEW_KEYS).
     preview_tab_changed = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.settings = None
-        self._previews = {}          # dernière image (QImage) de chaque aperçu
+        self._previews = {}          # last image (QImage) of each preview
         self._has_image = False
         self._busy = False
         self._engrave_dpi = 0
@@ -241,7 +241,7 @@ class SeparationTab(QWidget):
         self._refresh_state()
         return row
 
-    # -- modèle et contrôleur
+    # -- model and controller
 
     def bind_settings(self, settings):
         """Bind the fields of the tab to the `settings` settings (SeparationSettings).
@@ -333,7 +333,7 @@ class SeparationTab(QWidget):
             image: PIL image of the preview.
         """
         w, h = image.size
-        # QImage lit `data` sans le copier : il doit vivre jusqu'au copy().
+        # QImage reads `data` without copying it: it must live until the copy().
         if image.mode == "L":
             data = image.tobytes()
             qimg = QImage(data, w, h, w, QImage.Format.Format_Grayscale8).copy()
@@ -350,7 +350,7 @@ class SeparationTab(QWidget):
         self.preview.set_image(None)
 
     def _preview_chosen(self, index):
-        # L'image déjà calculée s'affiche tout de suite ; le contrôleur la refait si elle n'est plus à jour.
+        # The already computed image is shown right away; the controller redoes it if it is no longer up to date.
         self.preview.set_image(self._previews.get(index))
         self.preview_tab_changed.emit(index)
 
@@ -397,7 +397,7 @@ class SeparationTab(QWidget):
             tr("sep.size_line"), w=float(s.plate_w), h=float(s.plate_h), ew=engrave[0], eh=engrave[1],
             dpi=self._engrave_dpi, pw=printed[0], ph=printed[1]))
 
-    # -- glisser-déposer
+    # -- drag and drop
 
     def dragEnterEvent(self, event):
         """Accept dragged files.

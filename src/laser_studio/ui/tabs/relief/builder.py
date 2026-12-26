@@ -28,13 +28,13 @@ def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
     """
     tab = ReliefTab()
     settings = ReliefSettings(parent)
-    # Lignes/mm : celles du placement (d'après la focale du profil machine), reprises
-    # à chaque changement, comme la matrice de test.
+    # Lines/mm: those of the placement (from the focal of the machine profile), taken up
+    # on each change, like the test matrix.
     settings.update(lines_mm=placement.lines_mm)
     placement.changed.connect(
         lambda changes: settings.update(lines_mm=changes["lines_mm"]) if "lines_mm" in changes else None)
     tab.bind_settings(settings)
-    tab.position_box.bind_placement(placement)          # origine et décalage X / Y : ceux du job
+    tab.position_box.bind_placement(placement)          # X / Y origin and offset: those of the job
     relief = ReliefController(settings, job, machine, dialogs, keep_ratio=tab.keep_ratio_check.isChecked,
                               tab_title=tr("relief.tab_title"), parent=parent)
     tab.load_requested.connect(relief.open_image)
@@ -46,6 +46,6 @@ def build_relief_tab(job, placement, machine, dialogs, image_actions, parent):
     relief.preview_ready.connect(tab.show_relief)
     image_actions.add(
         tab, has_image=relief.has_image, confirm_clear=True,
-        rotate=lambda clockwise: relief.rotate_image(-90 if clockwise else 90),   # PIL : positif = antihoraire
+        rotate=lambda clockwise: relief.rotate_image(-90 if clockwise else 90),   # PIL: positive = counterclockwise
         clear=relief.clear)
     return tab, relief
