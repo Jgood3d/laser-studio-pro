@@ -141,27 +141,50 @@ class Panel:
     faces: dict = field(default_factory=dict)   # faces portées en plus : {"top": (u0, v0, u1, v1)} (repère local)
 
     def placed(self):
-        """Cutting contour in bed coordinates (mm)."""
+        """Cutting contour in bed coordinates (mm).
+
+        Returns:
+            The list of (x, y) points in mm.
+        """
         return [(px + self.x, py + self.y) for px, py in self.cut]
 
     def placed_holes(self):
-        """Cutting holes in bed coordinates (mm)."""
+        """Cutting holes in bed coordinates (mm).
+
+        Returns:
+            The list of holes, each a list of (x, y) points.
+        """
         return [[(px + self.x, py + self.y) for px, py in hole] for hole in self.holes]
 
     def bounds(self):
-        """(xmin, ymin, xmax, ymax) of the placed contour."""
+        """(xmin, ymin, xmax, ymax) of the placed contour.
+
+        Returns:
+            The tuple (xmin, ymin, xmax, ymax) in mm.
+        """
         xs = [p[0] for p in self.placed()]
         ys = [p[1] for p in self.placed()]
         return min(xs), min(ys), max(xs), max(ys)
 
     def placed_slits(self):
-        """Hinge slits (open segments) in bed coordinates (mm)."""
+        """Hinge slits (open segments) in bed coordinates (mm).
+
+        Returns:
+            The list of slits, each a list of two (x, y) points.
+        """
         return [[(px + self.x, py + self.y) for px, py in slit] for slit in self.slits]
 
     def face_center(self, face=None):
         """Centre of the face (bed reference), to place a decoration there.
 
         `face` designates a face carried by this panel (see `faces`); otherwise the whole panel.
+
+        Args:
+            face: name of a face carried by this panel; None or another name gives the centre of the whole
+                panel.
+
+        Returns:
+            The pair (x, y) in mm.
         """
         if face in self.faces:
             u0, v0, u1, v1 = self.faces[face]
@@ -190,6 +213,9 @@ class BoxResult:
     def face_panels(self):
         """{face: object with face_center()}: one panel per face, including the faces carried by another panel (the
         hinged lid is part of the back wall).
+
+        Returns:
+            A dictionary {face name: object with `face_center()`}.
         """
         out = {panel.name: panel for panel in self.panels}
         for panel in self.panels:
@@ -224,13 +250,23 @@ class BoxDecor:
     dy: float = 0.0
 
     def to_dict(self):
-        """Plain values, for the settings kept as JSON."""
+        """Plain values, for the settings kept as JSON.
+
+        Returns:
+            A new dictionary of the attributes.
+        """
         return dict(vars(self))
 
     @classmethod
     def from_dict(cls, data):
         """Decoration read back from the settings: a BoxDecor, or a dictionary whose unknown or wrongly typed keys
         are ignored; None if it is unreadable or without known face.
+
+        Args:
+            data: `BoxDecor` or dictionary of its attributes.
+
+        Returns:
+            The decoration (`data` itself if it is already one), or None.
         """
         if isinstance(data, cls):
             return data
@@ -250,7 +286,15 @@ class BoxDecor:
 # Validation et nombre de doigts
 # ----------------------------------------------------------------------
 def odd_finger_count(length, target):
-    """Largest ODD number of segments of width >= target within `length` (at least 1)."""
+    """Largest ODD number of segments of width >= target within `length` (at least 1).
+
+    Args:
+        length: length to divide in mm.
+        target: minimum segment width in mm.
+
+    Returns:
+        The odd number of segments.
+    """
     n = int(length // target)
     if n % 2 == 0:
         n -= 1
@@ -261,6 +305,12 @@ def inner_height_extra(p):
     """Material (mm) between the outer height and the usable space: the bottom, and what closes the top. Open box:
     the bottom alone; laid lid: the plate and its rim; sliding: the plate, placed at the bottom of its groove,
     and the top of the walls above it.
+
+    Args:
+        p: `BoxParams`.
+
+    Returns:
+        The height in mm.
     """
     t = p.thickness
     return {"none": t, "lip": 3 * t, "sliding": 3 * t + p.clearance}.get(lid_kind(p), 2 * t)
@@ -269,6 +319,12 @@ def inner_height_extra(p):
 def resolve_outer_dimensions(p):
     """Outer dimensions (X, Y, Z). With inner dimensions, the typed height is the space really usable under the lid
     (see inner_height_extra).
+
+    Args:
+        p: `BoxParams`.
+
+    Returns:
+        The tuple (X, Y, Z) in mm.
     """
     t = p.thickness
     if p.dimensions == "inner":
@@ -277,22 +333,51 @@ def resolve_outer_dimensions(p):
 
 
 def lid_kind(p):
-    """Effective lid type: "none" if the box is open."""
+    """Effective lid type: "none" if the box is open.
+
+    Args:
+        p: `BoxParams`.
+
+    Returns:
+        One of `LID_TYPES`.
+    """
     return p.lid_type if p.lid else "none"
 
 
 def short_wall(kind):
-    """Wall lower than the others: the front (sliding lid) or the back (hinge)."""
+    """Wall lower than the others: the front (sliding lid) or the back (hinge).
+
+    Args:
+        kind: lid type, as given by `lid_kind`.
+
+    Returns:
+        "front", "back", or None if all walls have the same height.
+    """
     return {"sliding": "front", "hinged": "back"}.get(kind)
 
 
 def hinge_radius(p):
-    """Radius (neutral line) of the quarter circle that the hinge describes once bent."""
+    """Radius (neutral line) of the quarter circle that the hinge describes once bent.
+
+    Args:
+        p: `BoxParams`.
+
+    Returns:
+        The radius in mm.
+    """
     return 2.0 * p.hinge_length / math.pi
 
 
 def wall_heights(p, H):
-    """(height of the walls, height of the low wall). Except for a sliding or hinged lid, equal."""
+    """(height of the walls, height of the low wall). Except for a sliding or hinged lid, equal.
+
+    Args:
+        p: `BoxParams`.
+        H: outer height of the box in mm.
+
+    Returns:
+        The pair (height of the walls, height of the low wall) in mm.
+    """
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
     if kind in ("lip", "pinned"):
@@ -306,7 +391,15 @@ def wall_heights(p, H):
 
 
 def lid_length(p, D):
-    """Length of the plate of a hinged lid: from the arc to the front face."""
+    """Length of the plate of a hinged lid: from the arc to the front face.
+
+    Args:
+        p: `BoxParams`.
+        D: outer depth of the box in mm.
+
+    Returns:
+        The length in mm.
+    """
     return D - p.thickness / 2.0 - hinge_radius(p)
 
 
@@ -326,6 +419,12 @@ class PinGeometry:
 def pin_geometry(p):
     """Dimensions of a pin hinge (independent of the box). The rod is at half thickness of the lid, above the middle
     of the back wall.
+
+    Args:
+        p: `BoxParams`.
+
+    Returns:
+        A `PinGeometry`, dimensions in mm.
     """
     t, cl = p.thickness, p.clearance
     r_hole = (p.pin_diameter + cl) / 2.0
@@ -340,6 +439,13 @@ def pin_geometry(p):
 def pin_hinge_columns(p, W):
     """[[(x0, fixed)] per hinge]: left edge of each plate; fixed = plate of the box (otherwise of the lid). The
     plates are contiguous and alternate; the hinges spread over equal parts of the width.
+
+    Args:
+        p: `BoxParams`.
+        W: outer width of the box in mm.
+
+    Returns:
+        One list of (x0 in mm, fixed) per hinge.
     """
     t, k, n = p.thickness, int(p.hinge_plates), int(p.hinge_count)
     out = []
@@ -352,6 +458,17 @@ def pin_hinge_columns(p, W):
 def _disk_stub_outline(cu, cv, radius, half_w, length, direction):
     """Counterclockwise contour of the union of a disc (centre cu, cv) and of a tab of width 2 x half_w which leaves
     the centre downwards ("down") or forwards, -u ("left"), over `length` mm.
+
+    Args:
+        cu: U of the disc centre in mm.
+        cv: V of the disc centre in mm.
+        radius: disc radius in mm.
+        half_w: half width of the tab in mm.
+        length: length of the tab from the centre in mm.
+        direction: "down" or "left".
+
+    Returns:
+        The list of (u, v) points, counterclockwise.
     """
     h = math.sqrt(radius * radius - half_w * half_w)
     a0 = math.atan2(-h, half_w)
@@ -376,6 +493,13 @@ def _circle(cu, cv, radius, clockwise):
 def offset_polygon(poly, d):
     """Offset a counterclockwise contour by `d` mm outwards (d < 0: inwards), sharp corners included (corner at the
     meeting point of the two offset sides).
+
+    Args:
+        poly: counterclockwise list of (x, y) points in mm.
+        d: offset in mm, negative inwards.
+
+    Returns:
+        The offset contour, with the same number of points.
     """
     n = len(poly)
     out = []
@@ -423,6 +547,18 @@ def _butterfly_stub_outline(cu, cv, radius, body, half_w, length, direction):
     """Counterclockwise contour of the union of the butterfly (inscribed in the circle of `radius`) and of a tab,
     same convention as _disk_stub_outline. The "reach" function is star shaped around the axis: the contour of
     the union is the maximum of the reaches.
+
+    Args:
+        cu: U of the centre in mm.
+        cv: V of the centre in mm.
+        radius: radius of the circle around the butterfly in mm.
+        body: minimum reach around the centre in mm.
+        half_w: half width of the tab in mm.
+        length: length of the tab from the centre in mm.
+        direction: "down" or "left".
+
+    Returns:
+        The list of (u, v) points, counterclockwise.
     """
     corners = [math.atan2(-length, half_w), math.atan2(-length, -half_w)]
     steps = int(round(360.0 / _BUTTERFLY_STEP_DEG))
@@ -463,6 +599,20 @@ def _ear_outline(outline, side, wall_top, axis_u, axis_v, ear):
     """Contour of a left or right wall with its ear: a disc of radius `ear` centred on the axis of the rod, placed
     on the top of the wall at the back corner (it sticks out a little above the lid and behind the box). `side`:
     "left" (back at u = 0) or "right" (back at u = width of the wall).
+
+    Args:
+        outline: contour of the wall.
+        side: "left" or "right".
+        wall_top: V of the top of the wall in mm.
+        axis_u: U of the rod axis in mm.
+        axis_v: V of the rod axis in mm.
+        ear: radius of the ear in mm.
+
+    Returns:
+        The new contour.
+
+    Raises:
+        BoxError: the top back corner is not found.
     """
     drop = wall_top - axis_v                                   # < 0 : le dessus de la paroi est sous l'axe
     chord = math.sqrt(ear * ear - drop * drop)
@@ -486,6 +636,17 @@ def _rounded_hinge_corner(outline, side, wall_top, floor, radius, t):
     from (back, floor) up to the top of the wall, `wall_top`. `side`: "left" (back at u = 0) or "right" (back at
     u = width of the wall). Contour unchanged if the corner does not exist or if the curve does not reach the
     top.
+
+    Args:
+        outline: contour of the wall.
+        side: "left" or "right".
+        wall_top: V of the top of the wall in mm.
+        floor: height of the back wall in mm.
+        radius: hinge radius in mm.
+        t: thickness in mm.
+
+    Returns:
+        The new contour, or `outline` itself if there is nothing to round.
     """
     big = radius + t / 2.0
     rise = wall_top - floor                                    # = radius - t / 2 : hauteur de l'arc sous le dessus
@@ -516,6 +677,19 @@ def _rounded_hinge_corner(outline, side, wall_top, floor, radius, t):
 def _insert_arc(poly, cu, cv, radius, edge):
     """Insert into the counterclockwise contour `poly` an arc of circle (centre cu, cv) which cuts into a straight
     edge: "bottom": lower edge, the arc goes up into the material; "top": upper edge, the arc goes down.
+
+    Args:
+        poly: counterclockwise contour.
+        cu: U of the circle centre in mm.
+        cv: V of the circle centre in mm.
+        radius: circle radius in mm.
+        edge: "bottom" or "top".
+
+    Returns:
+        The new contour.
+
+    Raises:
+        BoxError: no straight edge is cut by the circle.
     """
     n = len(poly)
     for i in range(n):
@@ -550,13 +724,30 @@ def _insert_arc(poly, cu, cv, radius, edge):
 def _add_handle(panel, cu, cv, radius, edge, kerf):
     """Half circle notch at the edge ("bottom" or "top") of the panel; it grows by kerf / 2 on the empty side: the
     cutting line, offset outside the material, runs on a smaller circle.
+
+    Args:
+        panel: `Panel` whose `outline` and `cut` are replaced.
+        cu: U of the notch centre in mm.
+        cv: V of the notch centre in mm.
+        radius: nominal notch radius in mm.
+        edge: "bottom" or "top".
+        kerf: width of the laser line in mm.
     """
     panel.outline = _insert_arc(panel.outline, cu, cv, radius, edge)
     panel.cut = _insert_arc(panel.cut, cu, cv, radius - kerf / 2.0, edge)
 
 
 def handle_limit(p, W, D):
-    """(minimum radius, maximum radius) of the opening notch of the lid."""
+    """(minimum radius, maximum radius) of the opening notch of the lid.
+
+    Args:
+        p: `BoxParams`.
+        W: outer width in mm.
+        D: outer depth in mm.
+
+    Returns:
+        The pair (minimum radius, maximum radius) in mm.
+    """
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
     width = W - cl if kind == "sliding" else W
@@ -566,7 +757,16 @@ def handle_limit(p, W, D):
 
 
 def top_face_size(p, W, D):
-    """(width, depth) of the visible face of the top."""
+    """(width, depth) of the visible face of the top.
+
+    Args:
+        p: `BoxParams`.
+        W: outer width in mm.
+        D: outer depth in mm.
+
+    Returns:
+        The pair (width, depth) in mm.
+    """
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
     if kind == "pinned":
@@ -579,7 +779,16 @@ def top_face_size(p, W, D):
 
 
 def motif_limit(p, W, D):
-    """(minimum, maximum) span of the engraved butterfly: it stays away from the notch and from the hinge notches."""
+    """(minimum, maximum) span of the engraved butterfly: it stays away from the notch and from the hinge notches.
+
+    Args:
+        p: `BoxParams`.
+        W: outer width in mm.
+        D: outer depth in mm.
+
+    Returns:
+        The pair (minimum, maximum) span in mm.
+    """
     fw, fh = top_face_size(p, W, D)
     front = p.handle_radius + 2.0 if p.handle and lid_kind(p) in HANDLE_LIDS else 3.0
     rear = pin_geometry(p).arm + p.clearance + 2.0 if lid_kind(p) == "pinned" else 3.0
@@ -587,7 +796,16 @@ def motif_limit(p, W, D):
 
 
 def butterfly_motif(cx, cy, size):
-    """Closed contours of the engraved butterfly (span `size`) centred on (cx, cy): the wings and the body."""
+    """Closed contours of the engraved butterfly (span `size`) centred on (cx, cy): the wings and the body.
+
+    Args:
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        size: wing span in mm.
+
+    Returns:
+        Two closed contours (wings, body), lists of (x, y) points.
+    """
     R = size / 2.0
     body = 0.16 * R
     wings = []
@@ -620,7 +838,20 @@ def _fit_width(loops, cx, cy, size):
 
 
 def motif_loops(shape, cx, cy, size):
-    """Closed contours of the engraved motif `shape` (width `size`) centred on (cx, cy)."""
+    """Closed contours of the engraved motif `shape` (width `size`) centred on (cx, cy).
+
+    Args:
+        shape: "butterfly", "leaf", "star" or "mandala".
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        size: width of the motif in mm.
+
+    Returns:
+        A list of contours, each a list of (x, y) points.
+
+    Raises:
+        BoxError: unknown shape.
+    """
     if shape == "butterfly":
         return butterfly_motif(cx, cy, size)
     R = size / 2.0
@@ -647,7 +878,15 @@ def motif_loops(shape, cx, cy, size):
 
 
 def magnet_layout(p, W):
-    """(side of the square plates, [x of the centre of each magnet]): spread over equal parts of the width."""
+    """(side of the square plates, [x of the centre of each magnet]): spread over equal parts of the width.
+
+    Args:
+        p: `BoxParams`.
+        W: outer width in mm.
+
+    Returns:
+        The pair (side of the plates in mm, list of X of the magnet centres).
+    """
     n = int(p.magnet_count)
     return p.magnet_diameter + 2 * p.thickness, [W * (2 * i + 1) / (2.0 * n) for i in range(n)]
 
@@ -655,6 +894,14 @@ def magnet_layout(p, W):
 def _magnet_plates(p, W, H):
     """Two square plates per magnet, drilled at the diameter of the magnet: one glued under the lid, the other on
     the inner face of the front, just below. The magnets are glued into the holes, facing each other.
+
+    Args:
+        p: `BoxParams`.
+        W: outer width in mm.
+        H: outer height in mm.
+
+    Returns:
+        The list of `Panel`, a lid plate and a wall plate per magnet.
     """
     cl, k = p.clearance, p.kerf / 2.0
     s, xs = magnet_layout(p, W)
@@ -670,12 +917,28 @@ def _magnet_plates(p, W, H):
 
 
 def foot_inset(p):
-    """Inset of the feet from the outer edge of the box (mm)."""
+    """Inset of the feet from the outer edge of the box (mm).
+
+    Args:
+        p: `BoxParams`.
+
+    Returns:
+        The inset in mm.
+    """
     return p.thickness + 2.0
 
 
 def foot_origins(p, W, D):
-    """[(x, y)] of the lower left corner of each of the 4 feet."""
+    """[(x, y)] of the lower left corner of each of the 4 feet.
+
+    Args:
+        p: `BoxParams`.
+        W: outer width in mm.
+        D: outer depth in mm.
+
+    Returns:
+        The list of the 4 (x, y) corners in mm.
+    """
     a, s = foot_inset(p), p.foot_size
     return [(a, a), (W - a - s, a), (a, D - a - s), (W - a - s, D - a - s)]
 
@@ -695,6 +958,14 @@ def _foot_plates(p):
 def _label_spot(panel, size, text):
     """Centre (bed reference) of a number engraved on `panel`, or None if there is no room: a free rectangle (away
     from the contour, the holes and the zone of the hinge slits), preferably towards the bottom left.
+
+    Args:
+        panel: `Panel` to number.
+        size: height of the digits in mm.
+        text: number to engrave.
+
+    Returns:
+        The pair (x, y) in mm, or None.
     """
     w, h, m = 0.7 * size * len(text) + 1.0, size, 1.5
     xs, ys = [q[0] for q in panel.cut], [q[1] for q in panel.cut]
@@ -736,6 +1007,14 @@ def hinge_slits(width, v0, length):
 
     Rows parallel to the bending axis; every other row is offset by half a period, so that the material between
     the slits twists instead of breaking.
+
+    Args:
+        width: width of the hinge zone in mm.
+        v0: V of the start of the zone in mm.
+        length: length of the zone in mm.
+
+    Returns:
+        A list of slits [(u0, v), (u1, v)].
     """
     usable = width - 2 * HINGE_MARGIN
     n = max(1, round((usable + HINGE_BRIDGE) / (HINGE_SEGMENT + HINGE_BRIDGE)))
@@ -757,7 +1036,15 @@ def hinge_slits(width, v0, length):
 
 
 def divider_top(p, H):
-    """Z of the top of the dividers: they stay under the lid."""
+    """Z of the top of the dividers: they stay under the lid.
+
+    Args:
+        p: `BoxParams`.
+        H: outer height in mm.
+
+    Returns:
+        The Z of the top in mm.
+    """
     t, cl = p.thickness, p.clearance
     return {"none": H, "finger": H - t, "lip": H - 2 * t, "sliding": H - 2 * t - cl,
             "hinged": H - t, "pinned": H - t}[lid_kind(p)]
@@ -787,7 +1074,17 @@ def _validate_magnets(p, W, D):
 
 
 def validate(p):
-    """Check the parameters; raises BoxError."""
+    """Check the parameters; raises BoxError.
+
+    Args:
+        p: `BoxParams` to check.
+
+    Returns:
+        The tuple (W, D, H, target finger width) in mm, W, D and H being outer dimensions.
+
+    Raises:
+        BoxError: a parameter is invalid; its `code` and `info` say which.
+    """
     if p.thickness <= 0:
         raise BoxError("thickness", value=p.thickness)
     if p.kerf < 0 or p.kerf >= p.thickness:
@@ -945,6 +1242,16 @@ def rectilinear_loops(rects, removals=()):
 
     The plane is cut into cells along all the coordinates in play, the filled cells are kept, then their border
     is followed: a method without special cases for corners, where two edges meet.
+
+    Args:
+        rects: rectangles (x0, y0, x1, y1) of material.
+        removals: rectangles taken away.
+
+    Returns:
+        A list of contours, outer ones counterclockwise, holes clockwise.
+
+    Raises:
+        BoxError: nothing remains, or an outline is open or pinched.
     """
     # Toutes les coordonnées sont arrondies (1e-9 mm) : sans cela, deux valeurs censées
     # être égales (ex. 100 et 11 x 9,0909…) diffèrent de 1e-14 et créent des cellules
@@ -993,7 +1300,14 @@ def rectilinear_loops(rects, removals=()):
 
 
 def polygon_area(poly):
-    """Signed area of a polygon (positive: counterclockwise)."""
+    """Signed area of a polygon (positive: counterclockwise).
+
+    Args:
+        poly: list of (x, y) points, not repeated at the end.
+
+    Returns:
+        The signed area in mm².
+    """
     s = 0.0
     for i in range(len(poly)):
         x0, y0 = poly[i - 1]
@@ -1024,6 +1338,15 @@ def _tab_intervals(start, end, target, t):
     """Tabs within [start, end]: equal segments, odd (>= 3), one tab every other segment.
 
     The two end segments stay empty (>= t): a tab never touches another part nor the edge.
+
+    Args:
+        start: start of the range in mm.
+        end: end of the range in mm.
+        target: wanted segment width in mm.
+        t: material thickness in mm.
+
+    Returns:
+        The list of (start, end) of the tabs, empty if the range is under 3 thicknesses.
     """
     length = end - start
     if length < 3 * t - _EPS:
@@ -1046,7 +1369,17 @@ def _free_intervals(length, excluded):
 
 
 def compartment_widths(total, n, t, ratios=()):
-    """Widths of the n+1 compartments (equal, or proportional to `ratios`)."""
+    """Widths of the n+1 compartments (equal, or proportional to `ratios`).
+
+    Args:
+        total: outer dimension in mm.
+        n: number of dividers.
+        t: thickness in mm.
+        ratios: relative widths (n + 1 values), empty for equal ones.
+
+    Returns:
+        The list of the n + 1 widths in mm.
+    """
     room = (total - 2 * t) - n * t
     if not ratios:
         return [room / (n + 1)] * (n + 1)
@@ -1057,6 +1390,15 @@ def compartment_widths(total, n, t, ratios=()):
 def divider_positions(total, n, t, ratios=()):
     """Position (lower corner) of the n dividers within [0, total]: equal compartments between the walls, or
     proportional to `ratios` (n + 1 values).
+
+    Args:
+        total: outer dimension in mm.
+        n: number of dividers.
+        t: thickness in mm.
+        ratios: relative widths (n + 1 values), empty for equal ones.
+
+    Returns:
+        The list of the n positions in mm.
     """
     widths = compartment_widths(total, n, t, ratios)
     out, cursor = [], t
@@ -1151,7 +1493,17 @@ def _hinged_back(p, a, wall_top, D, removals):
 
 
 def build_box(p):
-    """Compute the panels of the box (without layout: see layout_panels)."""
+    """Compute the panels of the box (without layout: see layout_panels).
+
+    Args:
+        p: `BoxParams`.
+
+    Returns:
+        The `BoxResult`.
+
+    Raises:
+        BoxError: invalid parameters (see `validate`).
+    """
     W, D, H, target = validate(p)
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
@@ -1288,7 +1640,13 @@ def build_box(p):
 
 
 def layout_panels(result, gap=3.0, max_width=0.0):
-    """Lay the panels in rows (the tallest first), from (0, 0)."""
+    """Lay the panels in rows (the tallest first), from (0, 0).
+
+    Args:
+        result: `BoxResult`: panel positions and `width`, `height` are set in place.
+        gap: space between panels in mm.
+        max_width: row width limit in mm, 0 for a single row.
+    """
     items = []
     for panel in result.panels:
         xs = [q[0] for q in panel.cut]
@@ -1308,7 +1666,15 @@ def layout_panels(result, gap=3.0, max_width=0.0):
 
 
 def describe(result):
-    """Readable summary: number of panels, fingers per axis, footprint."""
+    """Readable summary: number of panels, fingers per axis, footprint.
+
+    Args:
+        result: `BoxResult`.
+
+    Returns:
+        A dictionary with the keys panels (names), fingers (per axis) and footprint (width, height in
+        mm).
+    """
     return {
         "panels": [p.name for p in result.panels],
         "fingers": dict(result.finger_counts),

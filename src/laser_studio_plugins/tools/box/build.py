@@ -11,24 +11,55 @@ SHEET_MARGIN_MM = 20.0          # marge laissée autour de la planche sur le pla
 
 
 def request(ctx, saved):
-    """Arguments of the window: layers, bed size and saved settings."""
+    """Arguments of the window: layers, bed size and saved settings.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        saved: settings remembered from the last window, or None.
+
+    Returns:
+        The arguments of the window: (layers, bed width in mm, bed height in mm, saved).
+    """
     return ctx.layers, ctx.bed_w, ctx.bed_h, saved
 
 
 def fits_bed(result, bed_w, bed_h):
-    """Does the board fit on the bed, margin included?"""
+    """Does the board fit on the bed, margin included?
+
+    Args:
+        result: `BoxResult` after layout.
+        bed_w: bed width in mm.
+        bed_h: bed height in mm.
+
+    Returns:
+        True if the layout fits within the bed less `SHEET_MARGIN_MM`.
+    """
     return (result.width <= bed_w - SHEET_MARGIN_MM + 1e-6
             and result.height <= bed_h - SHEET_MARGIN_MM + 1e-6)
 
 
 def missing_faces(result, decors):
-    """Decorations placed on a face that the box does not have (top of an open box): they will not be engraved."""
+    """Decorations placed on a face that the box does not have (top of an open box): they will not be engraved.
+
+    Args:
+        result: computed `BoxResult`.
+        decors: list of `BoxDecor`.
+
+    Returns:
+        The decorations whose face does not exist on this box.
+    """
     faces = result.face_panels()
     return [decor for decor in decors if decor.face not in faces]
 
 
 def build(ctx, choice):
-    """The panels (one object per part, cutting layer) and the text / SVG decoration (engraving layer)."""
+    """The panels (one object per part, cutting layer) and the text / SVG decoration (engraving layer).
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `params`, `cut_layer`, `engrave_layer`, `decors` (dictionaries or
+            `BoxDecor`) and `result` (box of the preview or None).
+    """
     result = getattr(choice, "result", None)          # l'aperçu déjà calculé, s'il est à jour
     if result is None:
         try:
@@ -71,6 +102,15 @@ def box_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
     """[(panel, object)]: a single object per panel, which gathers its cutting contour, its holes (divider slots)
     and its hinge slits (open strokes), placed according to the computed layout. The cut goes through the inner
     contours before the outer one (gcode/vector.py).
+
+    Args:
+        result: computed `BoxResult`.
+        layer_id: cutting layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of pairs (panel, editor object).
     """
     out = []
     for panel in result.panels:
@@ -86,7 +126,17 @@ def box_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def motif_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Engraved contours of the butterfly (one closed object per contour)."""
+    """Engraved contours of the butterfly (one closed object per contour).
+
+    Args:
+        result: computed `BoxResult`.
+        layer_id: engraving layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects, empty without motif.
+    """
     out = []
     for loop in result.motif:
         obj = path_object(loop, True, "box:motif", layer_id, offset_x_mm, offset_y_mm)
@@ -96,7 +146,17 @@ def motif_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def index_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Engraved part numbers: a text centred on each spot found by the generator."""
+    """Engraved part numbers: a text centred on each spot found by the generator.
+
+    Args:
+        result: computed `BoxResult`.
+        layer_id: engraving layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of text objects, empty without part numbers.
+    """
     out = []
     for text, x, y, size in result.index:
         out += center_group([text_object(text, layer_id, size_mm=size)], x + offset_x_mm, y + offset_y_mm)
@@ -104,7 +164,19 @@ def index_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def decor_to_objects(decor, panel, layer_id, bed_h_mm, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Decoration objects (text or SVG, grouped by default) centred on the face `panel` of the box."""
+    """Decoration objects (text or SVG, grouped by default) centred on the face `panel` of the box.
+
+    Args:
+        decor: `BoxDecor` of kind text or svg.
+        panel: object with `face_center()`, the face to decorate.
+        layer_id: engraving layer.
+        bed_h_mm: bed height in mm, used to read the SVG.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects, empty for a blank text.
+    """
     fx, fy = panel.face_center()
     cx, cy = fx + offset_x_mm + decor.dx, fy + offset_y_mm + decor.dy
     if decor.kind == "svg":

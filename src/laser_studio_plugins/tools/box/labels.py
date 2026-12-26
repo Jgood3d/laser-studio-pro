@@ -14,7 +14,14 @@ LID_LABEL_KEYS = {
 
 
 def panel_label(name):
-    """Displayed name of a panel: "Front face", "Divider X2", "Rim"…"""
+    """Displayed name of a panel: "Front face", "Divider X2", "Rim"…
+
+    Args:
+        name: internal panel name, such as front, lip, foot2_1 or divider_x1.
+
+    Returns:
+        The translated name, or `name` itself if unknown.
+    """
     if name in FACE_LABEL_KEYS:
         return tr(FACE_LABEL_KEYS[name])
     if name == "lip":

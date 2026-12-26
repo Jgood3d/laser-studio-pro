@@ -27,7 +27,19 @@ _ZONE_SLICES = 10                       # tranches de la zone courbe de la charn
 # Placement d'un panneau (u, v, f) -> (x, y, z) ; f = 0..1 dans l'épaisseur
 # ----------------------------------------------------------------------
 def panel_mapping(name, p, result):
-    """Function (u, v, f) -> (x, y, z) of the panel `name`, box closed."""
+    """Function (u, v, f) -> (x, y, z) of the panel `name`, box closed.
+
+    Args:
+        name: panel name.
+        p: `BoxParams`.
+        result: `BoxResult` of these parameters.
+
+    Returns:
+        A function (u, v, f) giving (x, y, z) in mm, f going from 0 to 1 through the thickness.
+
+    Raises:
+        KeyError: unknown panel name.
+    """
     W, D, H = result.outer
     t, cl = p.thickness, p.clearance
     kind = bg.lid_kind(p)
@@ -122,7 +134,14 @@ class LivingHinge:
         self.start = self.wall_top + self.length             # v du début du couvercle
 
     def centre(self, s):
-        """(y, z, heading) of the point at abscissa s on the mean line (heading: angle of the tangent from +Y)."""
+        """(y, z, heading) of the point at abscissa s on the mean line (heading: angle of the tangent from +Y).
+
+        Args:
+            s: abscissa along the mean line in mm, from the top of the back wall.
+
+        Returns:
+            The tuple (y in mm, z in mm, heading in radians).
+        """
         psi0 = math.pi / 2.0
         k = self.bend / self.length
         psi = psi0 + k * s
@@ -132,7 +151,15 @@ class LivingHinge:
                 self.wall_top + (math.cos(psi0) - math.cos(psi)) / k, psi)
 
     def point(self, v, f):
-        """(y, z) of the point of the back wall placed at (v, f), for v >= the start of the zone."""
+        """(y, z) of the point of the back wall placed at (v, f), for v >= the start of the zone.
+
+        Args:
+            v: height on the unfolded back panel in mm.
+            f: position through the thickness, 0..1.
+
+        Returns:
+            The pair (y, z) in mm.
+        """
         t = self.t
         if v <= self.wall_top + 1e-12:
             return self.y0 + (f - 0.5) * t, v
@@ -145,7 +172,11 @@ class LivingHinge:
         return y + (f - 0.5) * t * nx, z + (f - 0.5) * t * nz
 
     def lid_transform(self):
-        """Rigid motion which brings the reference of the closed lid to its open position."""
+        """Rigid motion which brings the reference of the closed lid to its open position.
+
+        Returns:
+            The pair of functions (for a point (x, y, z), for a direction vector).
+        """
         y_end, z_end, _ = self.centre(self.length)
         y_closed = LivingHinge.__new__(LivingHinge)
         y_closed.__dict__.update(self.__dict__)
@@ -261,6 +292,12 @@ _MIN_GRAIN_AREA = 60.0                  # mm² : sous cette taille (tranches), l
 def extent(faces):
     """(centre (x, y, z), radius) of a sphere containing all faces: passed to the view, the scale no longer changes
     when the view is rotated, the lid opened or the box exploded.
+
+    Args:
+        faces: faces of the 3D model.
+
+    Returns:
+        The pair (centre (x, y, z), radius) in mm; radius 1 at the origin without any face.
     """
     pts = [q for face in faces for q in face.points]
     if not pts:
@@ -275,6 +312,13 @@ def grain_lines(face, grain):
     """Grain of a face of the box, for Plate3DView: [(3D point, 3D point, opacity 0..255)], lines parallel to the
     longest side of the face (the wood fibre follows the length of the board), a bit irregular. Nothing for an
     edge or a plain material.
+
+    Args:
+        face: face with `points` and `normal`.
+        grain: grain strength of the material, 0 or less for none.
+
+    Returns:
+        A list of (3D point, 3D point, opacity) segments.
     """
     pts = face.points
     if grain <= 0.0 or len(pts) < 3:
@@ -305,6 +349,14 @@ def grain_lines(face, grain):
 def explode_faces(faces, centre, amount):
     """Move each part `amount` mm away from the centre of the box, along the dominant axis of its position (the
     dividers, which stay in the centre, do not move).
+
+    Args:
+        faces: faces of the closed box.
+        centre: centre (x, y, z) of the box in mm.
+        amount: distance in mm; 0 or less changes nothing.
+
+    Returns:
+        The list of faces moved apart.
     """
     if amount <= 0.0:
         return faces
@@ -338,6 +390,15 @@ def explode_faces(faces, centre, amount):
 def build_faces(p, result, open_deg=0.0, explode=0.0):
     """All faces of the assembled box; `open_deg` opens the lid (pin or living hinge); `explode` (0..1) spreads the
     parts to see the assembly.
+
+    Args:
+        p: `BoxParams`.
+        result: `BoxResult` of these parameters.
+        open_deg: opening angle of the lid in degrees.
+        explode: spread of the parts, 0..1.
+
+    Returns:
+        The list of 3D faces.
     """
     faces = _build_closed_or_open(p, result, open_deg)
     if explode > 0.0:

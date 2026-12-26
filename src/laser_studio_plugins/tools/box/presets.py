@@ -26,17 +26,35 @@ BUILTIN = {
 
 
 def default_path():
-    """Path of the file of the user presets."""
+    """Path of the file of the user presets.
+
+    Returns:
+        The path of the JSON file in the user data folder.
+    """
     return os.path.join(user_data_dir(), PRESET_FILE)
 
 
 def clean(settings):
-    """Settings without what depends on the project (layers, decorations)."""
+    """Settings without what depends on the project (layers, decorations).
+
+    Args:
+        settings: settings of the window.
+
+    Returns:
+        A new dictionary without the keys tied to the project.
+    """
     return {k: v for k, v in dict(settings).items() if k not in _PROJECT_KEYS}
 
 
 def load_user(path=None):
-    """{name: settings} read from the file; empty if the file is missing or damaged."""
+    """{name: settings} read from the file; empty if the file is missing or damaged.
+
+    Args:
+        path: preset file, None for the default one.
+
+    Returns:
+        A dictionary {name: settings}, empty if the file is missing or damaged.
+    """
     path = path or default_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -49,7 +67,16 @@ def load_user(path=None):
 
 
 def save_user(name, settings, path=None):
-    """Save (or replace) the preset `name`; returns False if the name is empty or the write fails."""
+    """Save (or replace) the preset `name`; returns False if the name is empty or the write fails.
+
+    Args:
+        name: preset name, surrounding spaces removed.
+        settings: settings of the window.
+        path: preset file, None for the default one.
+
+    Returns:
+        True if the preset is written.
+    """
     name = name.strip()
     if not name:
         return False
@@ -60,7 +87,15 @@ def save_user(name, settings, path=None):
 
 
 def delete_user(name, path=None):
-    """Delete the preset `name`; False if it does not exist or the write fails."""
+    """Delete the preset `name`; False if it does not exist or the write fails.
+
+    Args:
+        name: preset name.
+        path: preset file, None for the default one.
+
+    Returns:
+        True if the preset is deleted.
+    """
     path = path or default_path()
     data = load_user(path)
     if name not in data:
