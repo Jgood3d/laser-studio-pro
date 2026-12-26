@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(REPO, "tools", "videos"))
 
 import lecteur  # noqa: E402
 import touches  # noqa: E402
+import voix  # noqa: E402
 
 try:
     import montage  # noqa: E402  (PyQt6 : seulement ses calculs de temps et de plans sont testés ici)
@@ -173,8 +174,150 @@ class MontageTests(unittest.TestCase):
     def test_accelerated_time(self):
         tl = [{"t": 2, "cle": "accel", "facteur": 4}, {"t": 6, "cle": "normal"}]
         segments = montage.segments_de(tl, 0, 10)
-        self.assertEqual(segments, [(0, 2, 1.0), (2, 6, 4.0), (6, 10, 1.0)])
+        self.assertEqual(segments, [(0, 2, 1.0, 0), (2, 6, 4.0, 0), (6, 10, 1.0, 0)])
         self.assertAlmostEqual(montage.temps_local(segments, 10), 2 + 1 + 4)
+
+    def test_frozen_frame_lengthens_the_plan_where_the_step_ends(self):
+        segments = montage.geler(montage.segments_de([{"t": 2, "cle": "accel", "facteur": 4}], 0, 10), 6, 3)
+        self.assertEqual(segments, [(0, 2, 1.0, 0), (2, 6, 4.0, 3), (6, 10, 4.0, 0)])
+        self.assertAlmostEqual(montage.temps_local(segments, 5.9), 2 + 3.9 / 4)      # avant le gel
+        self.assertAlmostEqual(montage.temps_local(segments, 6), 2 + 1 + 3)           # l'étape suivante, après
+        self.assertAlmostEqual(montage.temps_local(segments, 10), 2 + 1 + 3 + 1)
+        fin = montage.geler([(0, 10, 1.0, 0)], 10, 2)                                 # gel à la fin du plan
+        self.assertEqual(fin, [(0, 10, 1.0, 2)])
+        self.assertAlmostEqual(montage.temps_local(fin, 10), 12)
+
+    def test_voice_and_music_mix(self):
+        ins, sortie = montage.audio(None, [], 10)
+        self.assertIn("anullsrc=r=48000:cl=stereo", ins)                             # sans voix : inchangé
+        ins, sortie = montage.audio("musique.ogg", [(1.5, "a.wav"), (6, "b.wav")], 10)
+        self.assertEqual(ins, ["-stream_loop", "-1", "-i", "musique.ogg", "-i", "a.wav", "-i", "b.wav"])
+        graphe = sortie[sortie.index("-filter_complex") + 1]
+        self.assertIn("[2:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay=1500:all=1", graphe)
+        self.assertIn("sidechaincompress", graphe)                                    # musique baissée sous la voix
+        self.assertEqual(sortie[-2:], ["-map", "[a]"])
+
+
+@unittest.skipIf(montage is None, "PyQt6 non importable ici")
+class CouperTests(unittest.TestCase):
+    """Texte sous la capture (style cadre) sur deux lignes au plus, mesuré dans la police Rubik du montage."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt6.QtGui import QGuiApplication
+        cls.app = QGuiApplication.instance() or QGuiApplication(["essai"])
+        montage.charger_polices()
+
+    def test_long_text_wraps_on_two_lines_within_the_width(self):
+        from PyQt6.QtGui import QFontMetrics
+        texte = ("Au lancement, Laser Studio Pro s'ouvre sur l'onglet Préparer : le canevas vide propose par quoi "
+                 "commencer")
+        taille, lignes = montage.couper(texte, 30, False, 1200)
+        self.assertEqual((taille, len(lignes)), (30, 2))
+        self.assertEqual(" ".join(lignes), texte)                                    # coupé au mot, rien perdu
+        fm = QFontMetrics(montage.police(30))
+        self.assertTrue(all(fm.horizontalAdvance(ligne) <= 1200 for ligne in lignes))
+        self.assertEqual(montage.couper("Court", 30, False, 1200), (30, ["Court"]))
+
+    def test_too_long_text_shrinks_then_is_cut(self):
+        taille, lignes = montage.couper("mot " * 60, 30, False, 1200)
+        self.assertLess(taille, 30)
+        self.assertEqual(len(lignes), 2)
+        self.assertTrue(lignes[-1].endswith("…"))
+
+    def test_every_caption_of_the_repository_fits_without_shrinking(self):
+        from PyQt6.QtGui import QFontMetrics
+        dossier = os.path.join(REPO, "videos", "scenarios")
+        for nom in sorted(f for f in os.listdir(dossier) if f.endswith(".md")):
+            scenario = lecteur.lire_fichier(os.path.join(dossier, nom))
+            if scenario.meta["style"] != "cadre":
+                continue
+            for etape in (e for e in scenario.etapes if e.genre == "logiciel"):
+                place = montage.CAPTURE[2] - (QFontMetrics(montage.police(78, True)).horizontalAdvance(etape.numero)
+                                              + 28 if etape.numero else 0)
+                with self.subTest(f"{nom}, ligne {etape.ligne}"):
+                    self.assertEqual(montage.couper(etape.titre, 44, True, place)[0], 44)
+                    self.assertEqual(montage.couper(" ".join(etape.textes), 30, False, place)[0], 30)
+
+
+class VoixTests(unittest.TestCase):
+    """Voix off : lignes « voix: », réglages de Piper, cache de la synthèse, prolongement, sans Piper ni ffmpeg."""
+
+    def test_voice_lines_of_steps_and_cards(self):
+        scenario = lecteur.lire("---\ntitre: Essai\nvoix: fr_FR-upmc-medium\n---\n"
+                                "## ouverture : Essai\nvoix: Bonjour.\n"
+                                "## 1. Étape\n> Texte affiché\nvoix : Première phrase.\nVoix: Seconde phrase.\n"
+                                "- pause 1 s\n## 2. Muette\n- pause 1 s\n")
+        ouverture, etape, muette = scenario.etapes
+        self.assertEqual(etape.dit, "Première phrase. Seconde phrase.")
+        self.assertEqual(etape.texte, "Texte affiché")
+        self.assertEqual(muette.dit, "")
+        self.assertEqual(lecteur.carte(ouverture)["voix"], "Bonjour.")
+        self.assertEqual(lecteur.marque_titre(scenario.meta)["voix"], "fr_FR-upmc-medium")
+        with self.assertRaises(lecteur.ErreurScenario):
+            lecteur.lire("---\ntitre: Essai\nlocuteur: dix\n---\n## Étape\n")
+        with self.assertRaises(lecteur.ErreurScenario) as erreur:
+            lecteur.lire(EN_TETE + "## Étape\nvoix:\n")
+        self.assertEqual(erreur.exception.ligne, 5)
+        with self.assertRaises(lecteur.ErreurScenario):
+            lecteur.lire(EN_TETE + "voix: trop tôt\n## Étape\n")
+
+    def test_model_and_executable_settings(self):
+        ancien = {k: os.environ.pop(k, None) for k in ("LSP_PIPER", "LSP_PIPER_VOIX", "LSP_PIPER_LOCUTEUR")}
+        try:
+            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-mls-medium.onnx"))
+            self.assertEqual(voix.locuteur(), 0)
+            os.environ["LSP_PIPER_LOCUTEUR"] = "12"
+            self.assertEqual((voix.locuteur(), voix.locuteur("3")), (12, 3))         # l'en-tête passe devant
+            self.assertTrue(voix.executable().endswith("/piper-venv/bin/piper"))   # jamais « piper » du PATH
+            os.environ.update(LSP_PIPER="/opt/piper/piper", LSP_PIPER_VOIX="fr_FR-tom-medium")
+            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-tom-medium.onnx"))
+            self.assertEqual(voix.modele("/voix/autre.onnx"), "/voix/autre.onnx")   # l'en-tête passe devant
+            self.assertEqual(voix.executable(), "/opt/piper/piper")
+        finally:
+            for k, v in ancien.items():
+                os.environ.pop(k, None)
+                if v is not None:
+                    os.environ[k] = v
+
+    def test_missing_piper_gives_a_clear_message(self):
+        with self.assertRaises(voix.VoixIndisponible) as erreur:
+            voix.verifier("/nulle/part/fr_FR-siwis-medium.onnx", piper="/nulle/part/piper")
+        message = str(erreur.exception)
+        self.assertIn("Piper introuvable : /nulle/part/piper", message)
+        self.assertIn("/nulle/part/fr_FR-siwis-medium.onnx", message)
+        self.assertIn("« Voix off » de videos/README.md", message)
+
+    def test_synthesis_is_cached_and_plans_are_lengthened(self):
+        import tempfile
+        import wave
+        appels = []
+
+        def faux_piper(commande, input, **_kw):
+            appels.append((commande, input.decode()))
+            with wave.open(commande[commande.index("--output_file") + 1], "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(22050)
+                w.writeframes(b"\0\0" * 22050 * 2)                                   # 2 s
+        with tempfile.TemporaryDirectory() as cache:
+            synthese = voix.Synthese("/voix/fr.onnx", piper="/bin/piper", cache=cache, lancer=faux_piper)
+            chemin, duree = synthese("Bonjour.")
+            self.assertAlmostEqual(duree, 2.0)
+            self.assertEqual(synthese("Bonjour."), (chemin, duree))                   # depuis le cache
+            synthese("Au revoir.")
+        self.assertEqual([texte for _c, texte in appels], ["Bonjour.", "Au revoir."])
+        self.assertEqual(appels[0][0][3:], ["/bin/piper", "--model", "/voix/fr.onnx", "--speaker", "0",
+                                            "--output_file", appels[0][0][-1]])
+        with tempfile.TemporaryDirectory() as dossier:
+            modele = os.path.join(dossier, "fr_FR-mls-medium.onnx")
+            with open(modele + ".json", "w", encoding="utf-8") as f:
+                f.write('{"dataset": "mls", "num_speakers": 125}')
+            ligne = voix.credit(modele, 7)
+        self.assertIn("fr_FR-mls-medium, locuteur 7", ligne)
+        self.assertIn("CC BY 4.0", ligne)
+        self.assertAlmostEqual(voix.prolongement(10, 2), 0)
+        self.assertAlmostEqual(voix.prolongement(2, 2), voix.DEBUT_S + voix.FIN_S)
 
     def test_zoom_view_stays_on_screen(self):
         z, cx, cy = montage.vue_zoom({"x": 1800, "y": 20, "w": 100, "h": 30})

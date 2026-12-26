@@ -7,7 +7,8 @@ sans Qt ni écran : les tests la vérifient, le pilote (pilote.py) joue ce qu'el
         etape.titre, etape.texte, [(a.verbe, a.args, a.ligne) for a in etape.actions]
 
 Format (détails et exemple dans videos/README.md) : en-tête YAML simple entre deux lignes « --- », une étape par
-titre « ## », le texte incrusté en lignes « > », les actions en lignes « - » avec un vocabulaire fixe (ACTIONS).
+titre « ## », le texte incrusté en lignes « > », la voix off en lignes « voix: », les actions en lignes « - »
+avec un vocabulaire fixe (ACTIONS).
 Une étape dont le titre commence par « ouverture », « chapitre N », « avant/après » ou « fin » est une carte du
 montage (CARTES, actions CARTE_ACTIONS), pas une séquence filmée. « ## 2. Titre » : étape numérotée.
 Toute action inconnue, tout libellé ou toute touche illisible lève ErreurScenario avec le numéro de ligne.
@@ -20,7 +21,8 @@ import touches as noms_touches
 
 # Clés de l'en-tête : nom → valeur par défaut (None : facultative ; ... : obligatoire).
 EN_TETE = {"titre": ..., "sous-titre": "", "langue": "fr", "simulation": 20.0, "theme": None, "musique": None,
-           "reglages": None, "style": "cadre"}
+           "reglages": None, "style": "cadre", "voix": None,
+           "locuteur": None}
 STYLES = ("cadre", "plein")       # capture réduite, texte dessous (cadre) ; capture plein écran et bandeau (plein)
 LANGUES = ("fr", "en", "de", "es")
 
@@ -68,6 +70,7 @@ CARTES = {"ouverture": 4.0, "chapitre": 3.0, "avant-apres": 5.0, "fin": 4.0}
 # reste une étape filmée).
 _CARTE = re.compile(r"(?P<genre>ouverture|chapitre|avant\s*[/-]\s*après|fin)(?:\s+(?P<numero>\d+))?\s*"
                     r"(?::\s*(?P<titre>.*))?$", re.IGNORECASE)
+_VOIX = re.compile(r"voix\s*:\s*(?P<texte>.*)$", re.IGNORECASE)   # « voix: … » : texte dit par la voix off
 _NUMERO = re.compile(r"(?P<numero>\d+)\s*[.)]\s+(?P<titre>.+)$")
 _CHEMIN = r"(?:[«\"]\s*(?P<{0}>[^»\"]+?)\s*[»\"]|(?P<{0}_nu>\S+))"
 CARTE_ACTIONS = (
@@ -103,6 +106,7 @@ class Etape:
     ligne: int
     textes: list = field(default_factory=list)
     actions: list = field(default_factory=list)
+    voix: list = field(default_factory=list)
     genre: str = "logiciel"          # « logiciel » (séquence filmée) ou une carte de CARTES
     numero: str = ""
 
@@ -110,6 +114,11 @@ class Etape:
     def texte(self):
         """Texte incrusté de l'étape (lignes « > » mises bout à bout, une ligne du bandeau chacune)."""
         return "\n".join(self.textes)
+
+    @property
+    def dit(self):
+        """Texte de la voix off (lignes « voix: » mises bout à bout), ou « »."""
+        return " ".join(self.voix)
 
 
 @dataclass
@@ -163,6 +172,8 @@ def _en_tete(lignes, fichier):
                 valeur = _nombre(valeur)
             except ValueError:
                 raise ErreurScenario(ligne, f"vitesse de simulation illisible : « {valeur} »", fichier) from None
+        if cle == "locuteur" and not valeur.isdigit():
+            raise ErreurScenario(ligne, f"numéro de locuteur illisible : « {valeur} »", fichier)
         if cle == "style" and valeur not in STYLES:
             raise ErreurScenario(ligne, f"style inconnu : « {valeur} » ({', '.join(STYLES)})", fichier)
         if cle == "langue" and valeur not in LANGUES:
@@ -247,7 +258,8 @@ def _etape(titre, ligne):
 def marque_titre(meta):
     """Marque « titre » de la timeline : ce que le montage doit savoir de l'en-tête."""
     return {"texte": meta["titre"], "sous_titre": meta["sous-titre"], "langue": meta["langue"],
-            "theme": meta["theme"], "style": meta["style"]}
+            "theme": meta["theme"], "style": meta["style"], "voix": meta["voix"],
+            "locuteur": meta["locuteur"]}
 
 
 def filme(scenario):
@@ -261,7 +273,8 @@ def carte(etape, dossier=""):
     def chemin(c):
         return os.path.abspath(os.path.join(dossier, os.path.expanduser(c)))
     donnees = {"genre": etape.genre, "titre": etape.titre, "numero": etape.numero, "texte": etape.texte,
-               "duree": CARTES[etape.genre], "image": None, "cote": "droite", "avant": None, "apres": None}
+               "voix": etape.dit, "duree": CARTES[etape.genre], "image": None, "cote": "droite", "avant": None,
+               "apres": None}
     for action in etape.actions:
         a = action.args
         if action.verbe == "image":
@@ -288,6 +301,13 @@ def lire(texte, fichier=None):
             continue
         if ligne.startswith("## "):
             etapes.append(_etape(ligne[3:].strip(), i))
+        elif _VOIX.match(ligne):
+            if not etapes:
+                raise ErreurScenario(i, "voix avant le premier titre d'étape « ## »", fichier)
+            texte_voix = _VOIX.match(ligne).group("texte").strip()
+            if not texte_voix:
+                raise ErreurScenario(i, "ligne « voix: » vide", fichier)
+            etapes[-1].voix.append(texte_voix)
         elif ligne.startswith((">", "- ")):
             if not etapes:
                 raise ErreurScenario(i, "texte ou action avant le premier titre d'étape « ## »", fichier)
