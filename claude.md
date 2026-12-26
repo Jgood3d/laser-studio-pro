@@ -27,6 +27,15 @@ tests/  tools/  packaging/  documentation/
 - Un plugin n'importe de l'application que `laser_studio.plugin_api` et `plugin_ui`.
 - Pas de nouveau mixin. Tout texte affiché passe par `tr()`, dans les quatre langues (fr, en, de, es).
 
+## Langue
+
+- Le code est en anglais : noms (fonctions, classes, variables, constantes), docstrings au style Google
+  (`Args:`, `Returns:`, `Raises:`), commentaires, tests compris.
+- Restent en français : les textes affichés (dans les quatre langues par `tr()`), la documentation du site, les
+  messages de commit et les descriptions de MR.
+- Un nom français existant ne se renomme que dans un changement dédié, jamais s'il est enregistré chez
+  l'utilisateur (projet, réglages) ou s'il fait partie de l'API des plugins.
+
 ## Vérifications avant un commit
 
 ```bash
