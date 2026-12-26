@@ -71,7 +71,14 @@ def _control(event):
 
 
 def is_control(event):
-    """True with Ctrl without Alt (AltGr, under Windows, is Ctrl+Alt: it types a character)."""
+    """True with Ctrl without Alt (AltGr, under Windows, is Ctrl+Alt: it types a character).
+
+    Args:
+        event: Qt key event.
+
+    Returns:
+        True with Ctrl and without Alt.
+    """
     return _control(event) and not event.modifiers() & Qt.KeyboardModifier.AltModifier
 
 
@@ -84,7 +91,14 @@ def _only(event, *wanted):
 
 
 def key_command(event):
-    """Editor command of a keyboard shortcut, or None."""
+    """Editor command of a keyboard shortcut, or None.
+
+    Args:
+        event: Qt key event.
+
+    Returns:
+        The name of the editor command, or None.
+    """
     control, alt, shift = (Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.AltModifier,
                            Qt.KeyboardModifier.ShiftModifier)
     if is_control(event) and event.key() in PAREN_COMMANDS:
@@ -119,6 +133,12 @@ def key_command(event):
 def list_forwards(event):
     """Key the object list leaves to the canvas: a command or a zoom with Ctrl or Alt, and Delete. The others stay
     with it (arrows, Home and End, Ctrl+A, letters searching a name).
+
+    Args:
+        event: Qt key event.
+
+    Returns:
+        True if the object list leaves the key to the canvas.
     """
     modified = event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
     return bool(event.key() in PLAIN_COMMANDS or modified and (key_command(event) or zoom_direction(event)))
@@ -127,6 +147,12 @@ def list_forwards(event):
 def command_shortcut(command):
     """Shortcut of the command or tool `command` as the platform shows it ("Ctrl+G", "Del"…), or "": the tooltip of
     the button shows it, from the same table as the keyboard.
+
+    Args:
+        command: name of a command or tool.
+
+    Returns:
+        The shortcut as the platform writes it, or "".
     """
     sequences = [QKeySequence(standard) for standard, name in STANDARD_COMMANDS if name == command]
     sequences += [QKeySequence(Qt.KeyboardModifier.ControlModifier.value | key.value)
@@ -158,6 +184,13 @@ def command_shortcut(command):
 def with_shortcut(tooltip, command):
     """Tooltip `tooltip` followed by the shortcut of `command` in brackets, if it has one and does not already give
     it.
+
+    Args:
+        tooltip: text of the tooltip.
+        command: command name, or None.
+
+    Returns:
+        The tooltip followed by the shortcut in brackets when there is one.
     """
     shortcut = command_shortcut(command) if command else ""
     if shortcut and f"({shortcut})" not in tooltip:
@@ -166,7 +199,14 @@ def with_shortcut(tooltip, command):
 
 
 def zoom_direction(event):
-    """+1 for Ctrl++ (or Ctrl+=), -1 for Ctrl+-, on the top row or the keypad; 0 otherwise."""
+    """+1 for Ctrl++ (or Ctrl+=), -1 for Ctrl+-, on the top row or the keypad; 0 otherwise.
+
+    Args:
+        event: Qt key event.
+
+    Returns:
+        +1 to zoom in, -1 to zoom out, 0 for another key.
+    """
     if event.matches(QKeySequence.StandardKey.ZoomIn):
         return 1
     if event.matches(QKeySequence.StandardKey.ZoomOut):
@@ -182,6 +222,12 @@ def zoom_direction(event):
 def tool_key(event):
     """Tool chosen by its letter ("select", "rect"…), "text" for T, or None (other key, or with a modifier: Ctrl+C
     stays "copy").
+
+    Args:
+        event: Qt key event.
+
+    Returns:
+        The name of the tool chosen by the letter, or None.
     """
     if event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier != Qt.KeyboardModifier.NoModifier:
         return None
@@ -191,7 +237,14 @@ def tool_key(event):
 
 
 def arrow_nudge(event):
-    """Arrow: (dx, dy, Shift pressed, Alt pressed) of the fine move, or None for another key."""
+    """Arrow: (dx, dy, Shift pressed, Alt pressed) of the fine move, or None for another key.
+
+    Args:
+        event: Qt key event.
+
+    Returns:
+        The tuple (dx, dy, Shift pressed, Alt pressed), or None for another key.
+    """
     direction = ARROWS.get(event.key())
     if direction is None:
         return None

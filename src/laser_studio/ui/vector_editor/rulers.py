@@ -14,7 +14,14 @@ CURSOR_COLOR = "#ff5050"
 
 
 def major_step(px_per_mm):
-    """Step (mm) of the numbered graduations for `px_per_mm` screen pixels per mm."""
+    """Step (mm) of the numbered graduations for `px_per_mm` screen pixels per mm.
+
+    Args:
+        px_per_mm: screen pixels per mm.
+
+    Returns:
+        The step in mm between numbered graduations.
+    """
     return next((s for s in MAJOR_STEPS if s * px_per_mm >= MAJOR_MIN_PX), MAJOR_STEPS[-1])
 
 
@@ -36,7 +43,12 @@ class Ruler(QWidget):
         canvas.cursor_moved.connect(self.show_cursor)
 
     def show_cursor(self, x_mm, y_mm):
-        """Mark the cursor position on the ruler."""
+        """Mark the cursor position on the ruler.
+
+        Args:
+            x_mm: X of the cursor in mm.
+            y_mm: Y of the cursor in mm.
+        """
         self.cursor_mm = x_mm if self.horizontal else y_mm
         self.update()
 
@@ -48,7 +60,11 @@ class Ruler(QWidget):
         return point.x() + origin.x() if self.horizontal else point.y() + origin.y()
 
     def paintEvent(self, _event):
-        """Draw the graduations and the cursor mark."""
+        """Draw the graduations and the cursor mark.
+
+        Args:
+            _event: Qt paint event.
+        """
         painter = QPainter(self)
         palette = self.palette()
         painter.fillRect(self.rect(), palette.window())
@@ -103,20 +119,32 @@ class Ruler(QWidget):
         return (y if self.horizontal else x), inside
 
     def mousePressEvent(self, event):
-        """Start pulling a guide."""
+        """Start pulling a guide.
+
+        Args:
+            event: Qt mouse event.
+        """
         if event.button() == Qt.MouseButton.LeftButton:
             self._dragging = True
             event.accept()
 
     def mouseMoveEvent(self, event):
-        """Preview the guide being pulled."""
+        """Preview the guide being pulled.
+
+        Args:
+            event: Qt mouse event.
+        """
         if not self._dragging:
             return
         value, inside = self._guide_value(event.globalPosition().toPoint())
         self.canvas.guides.show_preview("h" if self.horizontal else "v", value if inside else None)
 
     def mouseReleaseEvent(self, event):
-        """Set the guide where it is released, if above the canvas."""
+        """Set the guide where it is released, if above the canvas.
+
+        Args:
+            event: Qt mouse event.
+        """
         if not self._dragging:
             return
         self._dragging = False

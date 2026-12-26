@@ -41,7 +41,11 @@ class WorkAreaLayer:
         self.rect_item = None
 
     def show(self, area):
-        """Replace the bed and the grid with those of `area` (WorkArea)."""
+        """Replace the bed and the grid with those of `area` (WorkArea).
+
+        Args:
+            area: WorkArea to draw.
+        """
         self.clear()
         rect = QRectF(0, 0, area.width_px, area.height_px)
         self.rect_item = QGraphicsRectItem(rect)
@@ -59,7 +63,11 @@ class WorkAreaLayer:
         self.items, self.rect_item = [], None
 
     def bounds(self):
-        """Rectangle of the bed in the scene, or a null rectangle before the first show()."""
+        """Rectangle of the bed in the scene, or a null rectangle before the first show().
+
+        Returns:
+            The rectangle of the bed in scene coordinates, null before the first `show()`.
+        """
         return self.rect_item.sceneBoundingRect() if self.rect_item is not None else QRectF()
 
     def _draw_grid(self, area):
@@ -109,6 +117,12 @@ class CameraLayer:
     def show(self, image_bgr, bed_w_mm, bed_h_mm, area):
         """Lay `image_bgr` (BGR or grayscale, numpy) on the bed of `bed_w_mm` × `bed_h_mm` seen by the camera, in
         the coordinates of `area` (WorkArea); an empty image removes the previous one.
+
+        Args:
+            image_bgr: numpy image, BGR or grayscale ; None or empty only removes the previous one.
+            bed_w_mm: bed width in mm.
+            bed_h_mm: bed height in mm.
+            area: WorkArea giving the scene coordinates.
         """
         import cv2   # ici : OpenCV n'est chargé qu'au premier fond caméra
         import numpy as np
@@ -140,7 +154,11 @@ class CameraLayer:
                 pass
 
     def set_opacity(self, value):
-        """Opacity of the image, from MIN_OPACITY to 1."""
+        """Opacity of the image, from MIN_OPACITY to 1.
+
+        Args:
+            value: opacity, kept between `MIN_OPACITY` and 1.
+        """
         self.opacity = max(self.MIN_OPACITY, min(1.0, float(value)))
         if self.item is not None:
             try:

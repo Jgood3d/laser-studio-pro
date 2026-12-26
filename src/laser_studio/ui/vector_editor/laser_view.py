@@ -50,7 +50,12 @@ class LaserView:
         return item
 
     def show(self, paths, issues):
-        """`paths`: sections [(x, y)…] in mm, in execution order; `issues`: [(world QPainterPath, code)]."""
+        """`paths`: sections [(x, y)…] in mm, in execution order; `issues`: [(world QPainterPath, code)].
+
+        Args:
+            paths: sections, each a list of (x, y) points in mm, in execution order.
+            issues: list of (QPainterPath in mm, problem code).
+        """
         self.clear()
         to_scene = self._to_scene()
         pen = QPen(QColor(PATH_COLOR), 1.2, Qt.PenStyle.DashLine)

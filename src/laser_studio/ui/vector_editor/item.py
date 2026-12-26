@@ -35,6 +35,12 @@ def _preview_material(settings):
     """Key of the preset of gcode.preview.PREVIEW_MATERIALS used as background of the preview of an image: that of
     the chosen material (same key as in "Matière" (material): light wood, slate…), otherwise a light or black
     background according to the set background (user material, no material chosen).
+
+    Args:
+        settings: dictionary of the settings of the image.
+
+    Returns:
+        The key of the preset in `PREVIEW_MATERIALS`.
     """
     key = settings.get("material", "")
     if key in PREVIEW_MATERIALS:
@@ -48,6 +54,12 @@ def _preview_colors(key):
     where the laser lightens (`lightens`), therefore has its two colours swapped: without this the inversion of
     its tones (negative of dark materials) would cancel out with the light burn and the preview would look like
     the photo, showing nothing of the negative.
+
+    Args:
+        key: key of `PREVIEW_MATERIALS`.
+
+    Returns:
+        The preset, material and burn colours swapped when the laser lightens the material.
     """
     preset = PREVIEW_MATERIALS[key]
     if preset["lightens"]:
@@ -68,6 +80,12 @@ class VectorGraphicsItem(QGraphicsPathItem):
                  on_double_click=None):
         """`canvas`: what gives the scale and the height of the bed (px_per_mm, work_h_mm), read at each refresh();
         `on_double_click()`: called on double click (modify the object).
+
+        Args:
+            obj: object to draw.
+            layer_manager: LayersModel giving the layer of the object.
+            canvas: gives `px_per_mm` and `work_h_mm`, read at each refresh.
+            on_double_click: called without argument on double click, or None.
         """
         super().__init__()
         self.obj = obj
@@ -94,25 +112,41 @@ class VectorGraphicsItem(QGraphicsPathItem):
 
     # Survol : l'objet qu'un clic choisirait s'éclaire, avec l'outil de sélection seulement.
     def hoverEnterEvent(self, event):
-        """Highlight the item under the mouse."""
+        """Highlight the item under the mouse.
+
+        Args:
+            event: Qt hover event.
+        """
         self.hovered = True
         self.update()
         super().hoverEnterEvent(event)
 
     def hoverLeaveEvent(self, event):
-        """Remove the highlight when the mouse leaves."""
+        """Remove the highlight when the mouse leaves.
+
+        Args:
+            event: Qt hover event.
+        """
         self.hovered = False
         self.update()
         super().hoverLeaveEvent(event)
 
     def mouseDoubleClickEvent(self, event):
-        """Call the double click callback (modify the object)."""
+        """Call the double click callback (modify the object).
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._on_double_click is not None:
             self._on_double_click()
         super().mouseDoubleClickEvent(event)
 
     def set_outside(self, outside):
-        """Outside the open group: dimmed, and the mouse goes through it."""
+        """Outside the open group: dimmed, and the mouse goes through it.
+
+        Args:
+            outside: True if the object is outside the open group.
+        """
         if outside != self.outside:
             self.outside = outside
             self.setOpacity(OUTSIDE_OPACITY if outside else 1.0)
@@ -186,6 +220,9 @@ class VectorGraphicsItem(QGraphicsPathItem):
         Gesture finished, normal drawing: no memory used nor outdated image (colour, theme, selection). shortcut:
         a rotated object is redrawn (Qt only keeps rotations of 90°), to revisit if heavy rotated drawings stay
         slow to drag.
+
+        Args:
+            keep: True during a drag, False once the gesture is over.
         """
         heavy = self._images or self.path().elementCount() > HEAVY_PATH_ELEMENTS
         keep = keep and heavy and self.obj.rotation_deg % 90 == 0
@@ -267,6 +304,12 @@ class VectorGraphicsItem(QGraphicsPathItem):
         """Click: near a line (within HIT_TOLERANCE_PX on screen, whatever the zoom) or inside a filled engraving,
         each path with its rule (a letter hole stays empty). A cutting outline therefore does not hide what it
         surrounds: a text inside is selected with a click on its letters.
+
+        Args:
+            point: point in the coordinates of the item.
+
+        Returns:
+            True if the point clicks the object ; always False when inactive or locked.
         """
         if self.inactive or self.locked:
             return False
@@ -277,6 +320,12 @@ class VectorGraphicsItem(QGraphicsPathItem):
         """True if `scene_point` is inside a closed outline of the object (holes included), even without fill: used
         to grab the object from inside to move it, when nothing else is clicked (contains only keeps the
         neighbourhood of the lines).
+
+        Args:
+            scene_point: point of the Qt scene.
+
+        Returns:
+            True if the point is inside a closed outline ; always False when inactive or locked.
         """
         if self.inactive or self.locked:
             return False
@@ -291,6 +340,9 @@ class VectorGraphicsItem(QGraphicsPathItem):
         """Same area as contains, for the rubber band and collisions: lines and insides side by side ("non zero"
         rule, without union: the Qt union can run for minutes on a path of tens of thousands of nodes and freeze
         the application).
+
+        Returns:
+            The clickable QPainterPath, empty when inactive or locked.
         """
         area = QPainterPath()
         if self.inactive or self.locked:
@@ -303,7 +355,11 @@ class VectorGraphicsItem(QGraphicsPathItem):
         return area
 
     def boundingRect(self):
-        """Bounding rectangle of the path with its pen, the images and the ghost, without the click margin."""
+        """Bounding rectangle of the path with its pen, the images and the ghost, without the click margin.
+
+        Returns:
+            The QRectF in the coordinates of the item.
+        """
         # Le tracé et son trait, comme avant : QGraphicsPathItem le tirerait de shape(), élargie de la marge de
         # clic, et l'objet paraîtrait plus grand (cadre de sélection, place sur le plateau).
         half_pen = self.pen().widthF() / 2
@@ -312,7 +368,13 @@ class VectorGraphicsItem(QGraphicsPathItem):
         return rect.united(self._ghost.boundingRect()) if self._ghost is not None else rect
 
     def paint(self, painter, option, widget=None):
-        """Draw the object; dimmed and without selection highlight outside the open group."""
+        """Draw the object; dimmed and without selection highlight outside the open group.
+
+        Args:
+            painter: Qt painter.
+            option: Qt style option.
+            widget: widget being painted, or None.
+        """
         if self.inactive:
             if self.isSelected() and self._ghost is not None:
                 ghost = QPen(QColor("#9a9a9a"), 1.2, Qt.PenStyle.DashLine)
@@ -349,6 +411,12 @@ class VectorGraphicsItem(QGraphicsPathItem):
 def _draw_path(painter, path, pen, brush):
     """drawPath; for a very large path, faster: the filled inside as is, then the line as polylines, flattened at
     the screen scale (a curve stays smooth whatever the zoom).
+
+    Args:
+        painter: Qt painter.
+        path: QPainterPath to draw.
+        pen: pen of the line.
+        brush: brush of the inside.
     """
     if path.elementCount() <= POLYLINE_PATH_ELEMENTS or not pen.isCosmetic() or pen.style() != Qt.PenStyle.SolidLine:
         painter.setPen(pen)
@@ -371,6 +439,12 @@ def _draw_path(painter, path, pen, brush):
 def _highlight_selected(painter, rect, pen_width, text_brush):
     """Selection frame of QGraphicsPathItem (qt_graphicsItem_highlightSelected): a contrasting solid line, then a
     dotted line of the text colour.
+
+    Args:
+        painter: Qt painter.
+        rect: bounding rectangle of the item.
+        pen_width: width of the pen of the item.
+        text_brush: brush of the text colour of the theme.
     """
     unit = painter.transform().mapRect(QRectF(0, 0, 1, 1))
     if max(unit.width(), unit.height()) < 1e-12:

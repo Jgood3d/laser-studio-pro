@@ -33,6 +33,13 @@ class TextInsertDialog(QDialog):
         open (live preview). The object is put back into its original state on closing: the caller then applies
         `get_object()` if the box is accepted. `is_new`: the text has just been placed on the canvas for the
         preview (it did not exist before the box).
+
+        Args:
+            layer_manager: LayersModel of the document.
+            text_obj: text to edit, None for a new one.
+            parent: parent widget.
+            on_preview: called after each setting of `text_obj` for the live preview.
+            is_new: True if the text was just placed on the canvas.
         """
         super().__init__(parent)
         self.setWindowTitle(tr("vector.dlg.text_title_new") if (text_obj is None or is_new)
@@ -377,7 +384,11 @@ class TextInsertDialog(QDialog):
             self._reload_presets()
 
     def showEvent(self, event):
-        """Live preview: the box goes to the right side of the window to let the text be seen."""
+        """Live preview: the box goes to the right side of the window to let the text be seen.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         parent = self.parentWidget()
         if self._on_preview is None or parent is None or getattr(self, "_placed", False):
@@ -397,6 +408,9 @@ class TextInsertDialog(QDialog):
     def done(self, result):
         """On closing, put the text back into its original state: the text was modified for the preview, and the
         caller records the undo (Ctrl+Z) then applies `get_object()` only if accepted.
+
+        Args:
+            result: dialog result code.
         """
         if self._original_state is not None:
             self.editing.__dict__.clear()
@@ -419,6 +433,9 @@ class TextInsertDialog(QDialog):
         """Putting the text on the other side of the line makes it read upside down where it was (the top of the
         letters aims at the centre): as long as the position is still the default one of the other side, it is
         brought to the bottom of the outline (or to the top when unticking), where it reads the right way up.
+
+        Args:
+            inside: True when the text is put on the other side of the line.
         """
         points = self._follow_points
         if not points or self._place_touched:
@@ -442,7 +459,11 @@ class TextInsertDialog(QDialog):
             self.combo_place.setEnabled(on)
 
     def get_object(self) -> TextObject:
-        """Text object built from the fields (the edited one, or a new one)."""
+        """Text object built from the fields (the edited one, or a new one).
+
+        Returns:
+            The edited TextObject updated from the fields, or a new one.
+        """
         layer_id = self.combo_layer.currentData()
         if self.editing:
             obj = self.editing

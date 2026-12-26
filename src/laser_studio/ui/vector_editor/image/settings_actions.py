@@ -15,6 +15,13 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
     """Materials and filter of the panel `settings` (ImageSettingsPanel) bound to `image_settings` (ImageSettings):
     list of materials (`library`: ImageMaterials), "+" / "−" buttons, "Apply a filter". Used for the images of
     the vector editor (`parent`: parent of the windows).
+
+    Args:
+        settings: ImageSettingsPanel.
+        image_settings: ImageSettings model.
+        library: ImageMaterials holding the materials of the user.
+        dialogs: UserDialogs used to ask the user.
+        parent: parent widget of the dialogs.
     """
     # Matière choisie par l'utilisateur (pas par programme) : pose ses réglages de correction de l'image
     # (fond, négatif, tons, netteté, algorithme).

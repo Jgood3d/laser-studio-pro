@@ -44,6 +44,9 @@ class MaterialComboBox(QComboBox):
     def set_materials(self, user_names):
         """Fill the list again: supplied materials, then the materials `user_names` of the user. Without signal; the
         displayed material is kept if it still exists, otherwise the prompt text comes back.
+
+        Args:
+            user_names: names of the materials of the user.
         """
         current = self.currentData()
         blocked = self.blockSignals(True)
@@ -63,5 +66,9 @@ class MaterialComboBox(QComboBox):
         self.blockSignals(blocked)
 
     def material(self):
-        """Key of the chosen material ("" if none)."""
+        """Key of the chosen material ("" if none).
+
+        Returns:
+            The key of the chosen material (user materials are prefixed by `USER_PREFIX`), "" if none.
+        """
         return self.currentData() or ""

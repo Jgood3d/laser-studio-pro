@@ -54,5 +54,9 @@ class GroupResizeDialog(QDialog):
         self._updating = False
 
     def size_mm(self):
-        """(width, height) entered, in mm."""
+        """(width, height) entered, in mm.
+
+        Returns:
+            The entered (width, height) in mm.
+        """
         return self.spin_w.value(), self.spin_h.value()

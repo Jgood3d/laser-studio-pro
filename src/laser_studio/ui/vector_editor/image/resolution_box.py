@@ -93,20 +93,37 @@ class ResolutionBox(QWidget):
     # -- résolution
 
     def lines_per_mm(self):
-        """Current resolution, in lines/mm."""
+        """Current resolution, in lines/mm.
+
+        Returns:
+            The current resolution in lines/mm.
+        """
         return self.lines_per_mm_spin.value()
 
     def set_lines_per_mm(self, lmm):
-        """Lines/mm entered (project opened): DPI and notice follow, as for a typed value."""
+        """Lines/mm entered (project opened): DPI and notice follow, as for a typed value.
+
+        Args:
+            lmm: resolution in lines/mm.
+        """
         self.lines_per_mm_spin.setValue(lmm)
 
     def saved_state(self):
-        """(mode, DPI, lines/mm) to remember for the next startup (see restore_state)."""
+        """(mode, DPI, lines/mm) to remember for the next startup (see restore_state).
+
+        Returns:
+            The tuple (mode index, DPI, lines/mm).
+        """
         return self.mode_combo.currentIndex(), self.dpi_spin.value(), self.lines_per_mm()
 
     def restore_state(self, mode, dpi, lmm):
         """Settings remembered by saved_state (None: value kept; unreadable value: ignored). The fields are filled
         without signal, then refresh() recomputes everything according to the mode.
+
+        Args:
+            mode: index of the input mode, None to keep it.
+            dpi: resolution in DPI, None to keep it.
+            lmm: resolution in lines/mm, None to keep it.
         """
         for value, spin in ((lmm, self.lines_per_mm_spin), (dpi, self.dpi_spin)):
             if value is not None:
@@ -127,6 +144,9 @@ class ResolutionBox(QWidget):
     def set_focal(self, focal):
         """Size of the laser spot (mm): used by the focal mode and the notice about the spacing between lines.
         Recomputes nothing (see apply_focal).
+
+        Args:
+            focal: size of the laser spot in mm.
         """
         self._focal = focal
 
@@ -137,6 +157,9 @@ class ResolutionBox(QWidget):
     def apply_mode(self, index):
         """Input mode chosen: its page is shown, and the lines/mm are recomputed according to it (displayed DPI,
         focal); in lines/mm mode, the typed value is authoritative.
+
+        Args:
+            index: input mode, `RESOLUTION_DPI`, `RESOLUTION_FOCAL` or the lines/mm mode.
         """
         self.stack.setCurrentIndex(index)
         if index == RESOLUTION_DPI:

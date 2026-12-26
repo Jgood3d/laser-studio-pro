@@ -51,7 +51,11 @@ class MedalTextDialog(QDialog):
             self.accept()
 
     def values(self):
-        """Arguments of VectorCanvasView.make_medal_texts."""
+        """Arguments of VectorCanvasView.make_medal_texts.
+
+        Returns:
+            The keyword arguments of `VectorCanvasView.make_medal_texts`.
+        """
         return dict(top_text=self.edit_top.text(), bottom_text=self.edit_bottom.text(),
                     font_family=self.combo_font.currentFont().family(), size_mm=self.spin_size.value(),
                     margin_mm=self.spin_margin.value(), layer_id=self.combo_layer.currentData(),

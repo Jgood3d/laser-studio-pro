@@ -176,6 +176,14 @@ COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
 def _grouped(entries, actions, make_menu):
     """Actions of the edit bar, those of a group (EDIT_GROUPS) replaced by the menu button of the group, at the
     place of its first tool; make_menu(group) creates the action of the button. None = separator.
+
+    Args:
+        entries: entries of the edit bar, None for a separator.
+        actions: QAction of each entry.
+        make_menu: creates the menu button action of a group.
+
+    Returns:
+        The actions of the bar, those of a group replaced by its menu button.
     """
     group_of = {name: group for group, (_key, _icon, names) in EDIT_GROUPS.items() for name in names}
     result, menus = [], {}
@@ -321,6 +329,15 @@ class VectorEditorTab(QWidget):
     def _action(self, text, tooltip, command=None, icon_name=None):
         """Action of the toolbars: `text`, tooltip `tooltip`, Breeze icon in the theme colour; emits
         command(`command`) if it is given.
+
+        Args:
+            text: label.
+            tooltip: tooltip, completed with the shortcut.
+            command: name emitted by the `command` signal, or None.
+            icon_name: name of the theme icon, or None.
+
+        Returns:
+            The new QAction.
         """
         action = QAction(text, self)
         action.setToolTip(with_shortcut(tooltip, command))           # le raccourci là où on le cherche
@@ -336,6 +353,9 @@ class VectorEditorTab(QWidget):
     def _image_actions(self):
         """Buttons for the selected image: crop, rotate, mirrors, reset, delete, compare algorithms, show the
         original (without settings nor dithering).
+
+        Returns:
+            The actions of the image bar, None marking a separator.
         """
         self.image_actions = {}
         actions = []
@@ -359,7 +379,15 @@ class VectorEditorTab(QWidget):
         return [*actions, self.show_original_action]
 
     def eventFilter(self, watched, event):
-        """Refit the edit bar on resize, and forward to the canvas the keys the object list leaves to it."""
+        """Refit the edit bar on resize, and forward to the canvas the keys the object list leaves to it.
+
+        Args:
+            watched: watched object.
+            event: Qt event.
+
+        Returns:
+            True if the event was consumed.
+        """
         if event.type() == QEvent.Type.Resize and watched is self.edit_toolbar:
             self._fit_edit_bar()
         # hasFocus : pendant qu'un nom se tape, les touches qui remontent du champ ne touchent pas au dessin.
@@ -379,6 +407,9 @@ class VectorEditorTab(QWidget):
     def enable_combine(self, _obj=None):
         """Boolean buttons enabled from two chosen objects (or a group, whose operation they change); "Divide" asks
         for two objects.
+
+        Args:
+            _obj: argument of the connected signal, not used.
         """
         objects = [item.obj for item in self.canvas.selected_items_vector()]
         one_group = len(objects) == 1 and isinstance(objects[0], GroupObject)
@@ -386,13 +417,20 @@ class VectorEditorTab(QWidget):
             self.edit_actions[name].setEnabled(len(objects) >= 2 or (one_group and name != "divide"))
 
     def show_image_toolbar(self, visible):
-        """Image actions: shown when an image is selected alone (VectorPropertiesPanel)."""
+        """Image actions: shown when an image is selected alone (VectorPropertiesPanel).
+
+        Args:
+            visible: True when an image is selected alone.
+        """
         self._image_shown = bool(visible)
         self.update_edit_bar()
 
     def update_edit_bar(self, *_args):
         """The edit bar follows the selection: nothing chosen, an image, a shape or a text, several objects. The
         import buttons only remain on an empty canvas.
+
+        Args:
+            _args: arguments of the connected signals, not used.
         """
         objects = [item.obj for item in self.canvas.selected_items_vector()]
         n, image = len(objects), getattr(self, "_image_shown", False)
@@ -454,6 +492,9 @@ class VectorEditorTab(QWidget):
     def _align_menu(self):
         """"⋯" button of alignment: align on the selection, the first chosen object or the bed; distribute with a
         typed gap.
+
+        Returns:
+            The "⋯" action with its alignment menu.
         """
         button = self._action("⋯", tr("ui.vector_align_more_tip"))
         menu = QMenu(self)
@@ -479,6 +520,9 @@ class VectorEditorTab(QWidget):
     def _top_row(self):
         """Import (empty canvas), the edit bar, then "View" on the right: snapping, laser view, camera. Full screen
         is that of the main toolbar.
+
+        Returns:
+            The layout of the top row.
         """
         row = QHBoxLayout()
         row.setSpacing(4)
@@ -580,7 +624,12 @@ class VectorEditorTab(QWidget):
         return row
 
     def show_materials(self, names, current):
-        """Material profiles `names`, `current` chosen (without emitting material_chosen)."""
+        """Material profiles `names`, `current` chosen (without emitting material_chosen).
+
+        Args:
+            names: names of the material profiles.
+            current: name of the chosen one.
+        """
         combo = self.material_combo
         blocked = combo.blockSignals(True)
         combo.clear()
@@ -701,6 +750,9 @@ class VectorEditorTab(QWidget):
     def _properties_box(self):
         """Properties of the selection, under the object list: description, position, rotation, layer; size (with
         "keep the ratio") and anchor (shapes only). Hidden without selection; filled by VectorPropertiesPanel.
+
+        Returns:
+            The QGroupBox of the properties of the selection.
         """
         box = QGroupBox(tr("ui.selection_props_box"))
         form = QVBoxLayout(box)
@@ -864,7 +916,11 @@ class VectorEditorTab(QWidget):
     # -- état
 
     def show_camera_background(self, shown):
-        """Tick or untick the "Camera background" switch, without emitting a request."""
+        """Tick or untick the "Camera background" switch, without emitting a request.
+
+        Args:
+            shown: state of the "Camera background" switch.
+        """
         blocked = self.camera_toggle.blockSignals(True)
         self.camera_toggle.setChecked(shown)
         self.camera_toggle.blockSignals(blocked)
@@ -872,6 +928,9 @@ class VectorEditorTab(QWidget):
     def set_camera_correction(self, summary):
         """Current camera background settings ("5 mm · X +2.25 · Y +1.7") in the View menu and the tooltips: what is
         applied shows without opening the window again.
+
+        Args:
+            summary: text of the current camera background settings.
         """
         self.camera_settings.setText(f"{tr('ui.vector_camera_settings')}  ({summary})")
         for action, key in ((self.camera_refresh, "ui.vector_camera_refresh_tip"),
@@ -880,13 +939,21 @@ class VectorEditorTab(QWidget):
             action.setToolTip(f"{tip}\n{summary}")
 
     def show_nodes_toolbar(self, active):
-        """Node bar visible during node editing (canvas.nodes_mode_changed)."""
+        """Node bar visible during node editing (canvas.nodes_mode_changed).
+
+        Args:
+            active: True during node editing.
+        """
         self.nodes_toolbar.setVisible(active)
         if active:
             self.nodes_toolbar.place()
 
     def show_hint(self, text):
-        """Hint of the active tool (VectorCanvasView.hint_changed): in the status bar, or under the canvas."""
+        """Hint of the active tool (VectorCanvasView.hint_changed): in the status bar, or under the canvas.
+
+        Args:
+            text: translated hint.
+        """
         self.hint_label.setText(text)
         self._publish_hint()
 
@@ -899,17 +966,29 @@ class VectorEditorTab(QWidget):
         self.hint_shown.emit(self.hint_label.text() if in_status_bar and self.isVisible() else "")
 
     def showEvent(self, event):
-        """Publish the hint again when the tab is shown."""
+        """Publish the hint again when the tab is shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         self._publish_hint()
 
     def hideEvent(self, event):
-        """Withdraw the hint from the status bar when the tab is hidden."""
+        """Withdraw the hint from the status bar when the tab is hidden.
+
+        Args:
+            event: Qt hide event.
+        """
         super().hideEvent(event)
         self.hint_shown.emit("")
 
     def show_sketch_mode(self, on):
-        """Press the Sketch button if a sketch is open, without emitting a request."""
+        """Press the Sketch button if a sketch is open, without emitting a request.
+
+        Args:
+            on: True if a sketch is open.
+        """
         self._sketch_on = bool(on)
         blocked = self.sketch_button.blockSignals(True)
         self.sketch_button.setChecked(self._sketch_on)
@@ -918,6 +997,9 @@ class VectorEditorTab(QWidget):
     def show_draw_tool(self, tool):
         """Tick the button of the mouse tool `tool` (None: selection; a mode ticks its button, which will take it
         again), without emitting a request.
+
+        Args:
+            tool: name of the mouse tool, None for selection.
         """
         family = next((name for name, modes in TOOL_VARIANTS.items() if tool in modes), tool)
         if family in self.draw_modes:

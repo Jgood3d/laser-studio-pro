@@ -38,7 +38,14 @@ MAX_TEXT_CHARS = 28
 
 
 def object_label(obj):
-    """Displayed name: that given by the user, otherwise what the object is."""
+    """Displayed name: that given by the user, otherwise what the object is.
+
+    Args:
+        obj: object of the document.
+
+    Returns:
+        The name given by the user, otherwise a description of the object.
+    """
     name = (getattr(obj, "name", "") or "").strip()
     if name:
         return name
@@ -63,6 +70,13 @@ def object_label(obj):
 def operation_icon(palette, operation):
     """Two overlapping squares, the surface kept by `operation` filled; "divide": the three regions, in alternating
     shades.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        operation: boolean operation, or "divide".
+
+    Returns:
+        The icon of the operation.
     """
     a, b = QPainterPath(), QPainterPath()
     a.addRect(QRectF(3, 3, 18, 18))
@@ -87,7 +101,14 @@ def operation_icon(palette, operation):
 
 
 def modify_icon(palette):
-    """Modify tool: a rounded corner (fillet), its former tip dotted."""
+    """Modify tool: a rounded corner (fillet), its former tip dotted.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+
+    Returns:
+        The icon of the Modify tool.
+    """
     def draw(painter, color):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         corner = QPainterPath()
@@ -105,7 +126,14 @@ def modify_icon(palette):
 
 
 def scissors_icon(palette):
-    """Scissors tool: two crossed blades, two rings, and a dotted cutting line."""
+    """Scissors tool: two crossed blades, two rings, and a dotted cutting line.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+
+    Returns:
+        The icon of the Scissors tool.
+    """
     def draw(painter, color):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(color, 2.4))
@@ -121,7 +149,15 @@ def scissors_icon(palette):
 
 
 def eye_icon(palette, open_eye):
-    """Open eye (object shown) or crossed out (hidden)."""
+    """Open eye (object shown) or crossed out (hidden).
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        open_eye: True for a shown object, False for a hidden one.
+
+    Returns:
+        The eye icon.
+    """
     def draw(painter, color):
         painter.setPen(QPen(color, 2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -139,7 +175,15 @@ def eye_icon(palette, open_eye):
 
 
 def lock_icon(palette, locked):
-    """Closed padlock (locked object) or open and pale (free)."""
+    """Closed padlock (locked object) or open and pale (free).
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        locked: True for the closed padlock.
+
+    Returns:
+        The padlock icon.
+    """
     def draw(painter, color):
         shade = QColor(color)
         if not locked:
@@ -158,7 +202,15 @@ def lock_icon(palette, locked):
 
 
 def ignore_icon(palette, ignored):
-    """Laser head: its beam for an engraved object, crossed out in red for an ignored one."""
+    """Laser head: its beam for an engraved object, crossed out in red for an ignored one.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        ignored: True for an object that is not engraved.
+
+    Returns:
+        The laser head icon.
+    """
     def draw(painter, color):
         head = QColor(color)
         if ignored:
@@ -309,6 +361,9 @@ class ObjectsPanel(QWidget):
     def context_menu(self):
         """Right click menu for the selection: group and boolean operations (at least 2 objects, or a group whose
         operation is changed), ungroup. None if there is nothing to offer.
+
+        Returns:
+            The QMenu for the selection, or None if there is nothing to offer.
         """
         objects = self.selected_objects()
         one_group = len(objects) == 1 and isinstance(objects[0], GroupObject)
@@ -337,6 +392,10 @@ class ObjectsPanel(QWidget):
     def show_objects(self, objects, layer_of):
         """Fill the list: `objects` from bottom to top (document order), shown from top to bottom; `layer_of(id)`
         gives the layer (name, colour) or None.
+
+        Args:
+            objects: objects of the document, bottom to top.
+            layer_of: returns the layer of a layer identifier, or None.
         """
         selected = {id(o) for o in self.selected_objects()}
         self._updating = True
@@ -405,7 +464,11 @@ class ObjectsPanel(QWidget):
         return item
 
     def show_selection(self, objects):
-        """Select in the list the objects chosen on the canvas."""
+        """Select in the list the objects chosen on the canvas.
+
+        Args:
+            objects: objects selected on the canvas.
+        """
         self._updating = True
         try:
             self._select_rows({id(o) for o in objects})
@@ -416,6 +479,9 @@ class ObjectsPanel(QWidget):
     def _select_rows(self, wanted):
         """Choose exactly the document objects whose id() is in `wanted`, in one go and by runs of neighbouring
         rows: row by row, Qt reads again each time everything already chosen.
+
+        Args:
+            wanted: set of `id()` of the document objects to select.
         """
         model, selection, first = self.tree.model(), QItemSelection(), None
         count = self.tree.topLevelItemCount()
@@ -435,7 +501,11 @@ class ObjectsPanel(QWidget):
         self.tree.header().setMinimumSectionSize(self.tree.iconSize().width())
 
     def selected_entries(self):
-        """[(group or None, object)] of the selected rows, from top to bottom."""
+        """[(group or None, object)] of the selected rows, from top to bottom.
+
+        Returns:
+            The list of (group or None, object) of the selected rows, top to bottom.
+        """
         entries = []
         for item in self.tree.selectedItems():
             entries.append((item.data(0, PARENT_ROLE), item.data(0, OBJECT_ROLE)))
@@ -444,6 +514,9 @@ class ObjectsPanel(QWidget):
     def keep_inner_rows(self, objects):
         """List rebuilt: the rows of `objects` (chosen before) which are in a chosen group become chosen again,
         instead of that of the group; otherwise a second action would apply to the whole group.
+
+        Args:
+            objects: objects selected before the list was rebuilt.
         """
         wanted = {id(obj) for obj in objects}
         self._updating = True
@@ -464,7 +537,11 @@ class ObjectsPanel(QWidget):
         self._update_buttons()
 
     def selected_objects(self):
-        """Chosen document objects: an object of a group gives the group at the top of the stack."""
+        """Chosen document objects: an object of a group gives the group at the top of the stack.
+
+        Returns:
+            The selected top-level objects of the document, without duplicates.
+        """
         objects, seen = [], set()
         for item in self.tree.selectedItems():
             target = item.data(0, TOP_ROLE)
