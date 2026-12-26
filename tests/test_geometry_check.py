@@ -16,11 +16,11 @@ def square(x, y, size, mode=MODE_CUT):
 
 class ObjectIssuesTests(unittest.TestCase):
     def test_each_problem_names_its_object(self):
-        entries = [square(10, 10, 20), square(20, 20, 20),             # se croisent
-                   square(100, 100, 10), square(100, 100, 10),         # le second est en double
-                   square(290, 10, 20),                                # dépasse du plateau
-                   {"mode": MODE_FILL, "polylines": [[(0, 0), (5, 5)]], "box": (0, 0, 5, 5)},   # trait à remplir
-                   square(40, 10, 10), square(50, 10, 10)]             # jointifs : pas un croisement
+        entries = [square(10, 10, 20), square(20, 20, 20),             # cross each other
+                   square(100, 100, 10), square(100, 100, 10),         # the second is a duplicate
+                   square(290, 10, 20),                                # goes beyond the plate
+                   {"mode": MODE_FILL, "polylines": [[(0, 0), (5, 5)]], "box": (0, 0, 5, 5)},   # line to fill
+                   square(40, 10, 10), square(50, 10, 10)]             # touching: not a crossing
         self.assertEqual(object_issues(entries, 300, 200),
                          [(0, "crossing"), (1, "crossing"), (3, "duplicate"), (4, "outside"), (5, "open_fill")])
 
@@ -38,11 +38,11 @@ class ContourPreviewTests(unittest.TestCase):
         (got_layer, paths), = contour_preview(data, safe_cut_order=True)
         self.assertIs(got_layer, layer)
         xs = [x for x, _y in paths[0]]
-        self.assertAlmostEqual(min(xs), 10.5, places=3)               # le trou d'abord, kerf vers l'intérieur
-        self.assertEqual(len(paths), 3)                               # le contour extérieur : 2 tronçons (ponts)
+        self.assertAlmostEqual(min(xs), 10.5, places=3)               # the hole first, kerf inwards
+        self.assertEqual(len(paths), 3)                               # the outer outline: 2 runs (tabs)
         self.assertAlmostEqual(min(x for path in paths[1:] for x, _y in path), -0.5, places=3)
         fill = {"fill": {"layer": {"name": "G", "mode": MODE_FILL}, "polygons": [outer]}}
-        self.assertEqual(contour_preview(fill), [])                   # un remplissage n'a pas de contour suivi
+        self.assertEqual(contour_preview(fill), [])                   # a fill has no followed outline
 
 
 if __name__ == "__main__":

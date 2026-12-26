@@ -18,7 +18,7 @@ try:
     from laser_studio.models.layer_modes import MODE_CUT, MODE_MARK
     from laser_studio.models.layers import LaserLayer, LayersModel, validated_settings
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -35,7 +35,7 @@ class TabGeometryTests(unittest.TestCase):
         runs = cut_runs(SQUARE, 4, 1.0)
         self.assertEqual(len(runs), 4)
         self.assertAlmostEqual(sum(length(r) for r in runs), 160.0 - 4 * 1.0, places=6)
-        # Un pont au milieu de chaque côté.
+        # A tab in the middle of each side.
         centres = sorted(((a[-1][0] + b[0][0]) / 2, (a[-1][1] + b[0][1]) / 2)
                          for a, b in zip(runs, runs[1:] + runs[:1]))
         self.assertEqual([(round(x, 6), round(y, 6)) for x, y in centres],
@@ -44,8 +44,8 @@ class TabGeometryTests(unittest.TestCase):
     def test_tab_gap_has_the_requested_width(self):
         runs = cut_runs(SQUARE, 1, 2.0)
         self.assertEqual(len(runs), 1)
-        # Un seul pont : le tronçon coupé fait le contour moins la largeur du pont, et ses deux extrémités
-        # sont à au plus 2 mm l'une de l'autre (à vol d'oiseau : le pont peut passer un angle).
+        # A single tab: the cut run is the outline minus the tab width, and its two ends
+        # are at most 2 mm apart (as the crow flies: the tab may go round a corner).
         self.assertAlmostEqual(length(runs[0]), 158.0, places=6)
         start, end = runs[0][0], runs[0][-1]
         self.assertLessEqual(math.hypot(end[0] - start[0], end[1] - start[1]), 2.0 + 1e-9)
@@ -56,10 +56,10 @@ class TabGeometryTests(unittest.TestCase):
         self.assertFalse(is_closed(path))
 
     def test_tiny_contour_gets_fewer_tabs_or_none(self):
-        tiny = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]            # périmètre 4 mm
+        tiny = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]            # 4 mm perimeter
         self.assertEqual(effective_count(perimeter(tiny), 4, 0.5), 2)
         self.assertEqual(effective_count(perimeter(tiny), 4, 3.0), 0)
-        self.assertEqual(cut_runs(tiny, 4, 3.0), [tiny])           # rien à poser : tracé d'origine
+        self.assertEqual(cut_runs(tiny, 4, 3.0), [tiny])           # nothing to place: original path
 
     def test_zero_settings_change_nothing(self):
         self.assertEqual(cut_runs(SQUARE, 0, 1.0), [SQUARE])
@@ -72,8 +72,8 @@ class TabGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(sum(length(r) for r in runs), perimeter(circle) - 3 * 0.5, places=2)
 
     def test_run_crossing_the_start_point_is_not_split(self):
-        # 3 ponts centrés à 1/6, 1/2 et 5/6 du périmètre : le tronçon qui contient le point de départ
-        # (abscisse 0) reste d'un seul tenant.
+        # 3 tabs centred at 1/6, 1/2 and 5/6 of the perimeter: the run containing the start point
+        # (abscissa 0) stays in one piece.
         runs = cut_runs(SQUARE, 3, 1.0)
         self.assertEqual(len(runs), 3)
         spans_start = [r for r in runs if (0.0, 0.0) in [(round(x, 9), round(y, 9)) for x, y in r]]
@@ -111,7 +111,7 @@ class TabGcodeTests(unittest.TestCase):
 
     def test_holes_get_no_tabs_but_outer_contours_do(self):
         runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE, HOLE], tabs=True, tab_count=2, tab_width=1.0)))
-        self.assertEqual(len(runs), 3)                                     # trou entier + 2 tronçons
+        self.assertEqual(len(runs), 3)                                     # whole hole + 2 runs
         whole = [r for r in runs if abs(length(r) - 80.0) < 1e-6]
         self.assertEqual(len(whole), 1)
 
@@ -141,7 +141,7 @@ class TabGcodeTests(unittest.TestCase):
     def test_safe_cut_order_keeps_inner_contours_first(self):
         gcode = _build(_data(MODE_CUT, [SQUARE, HOLE], tabs=True, tab_count=2, tab_width=1.0), safe_cut_order=True)
         runs = _cut_runs_of(gcode)
-        self.assertAlmostEqual(length(runs[0]), 80.0)                      # le trou d'abord, en entier
+        self.assertAlmostEqual(length(runs[0]), 80.0)                      # the hole first, in full
 
 
 @unittest.skipUnless(HAS_MODEL, "modèle des calques non importable ici")
@@ -199,7 +199,7 @@ class TabPreviewTests(unittest.TestCase):
     def test_several_passes_and_pieces_stay_separate(self):
         other = [(60, 0), (100, 0), (100, 40), (60, 40), (60, 0)]
         runs = cut_runs(SQUARE, 3, 1.0) + cut_runs(other, 3, 1.0)
-        contours = cut_contours([_segments(runs + runs)])                 # deux passes
+        contours = cut_contours([_segments(runs + runs)])                 # two passes
         self.assertEqual(len(contours), 2)
 
     def test_contour_without_tabs_is_unchanged(self):

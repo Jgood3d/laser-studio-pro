@@ -36,7 +36,7 @@ class ObjectTreeTests(unittest.TestCase):
     def test_ancestors_from_the_top_of_the_stack(self):
         self.assertEqual(object_tree.ancestors(self.top, self.c), [self.outer, self.inner])
         self.assertEqual(object_tree.ancestors(self.top, self.b), [self.outer])
-        self.assertEqual(object_tree.ancestors(self.top, self.a), [])               # en haut de la pile
+        self.assertEqual(object_tree.ancestors(self.top, self.a), [])               # top of the stack
         self.assertEqual(object_tree.ancestors(self.top, Obj("absent")), [])
 
     def test_refresh_ancestors_returns_the_top_object(self):
@@ -50,7 +50,7 @@ class ObjectTreeTests(unittest.TestCase):
         self.assertEqual(self.outer.children, [self.inner])
 
     def test_an_emptied_group_is_removed_from_its_parent(self):
-        changed, removed = object_tree.remove_from_group(self.top, self.c)     # inner se vide
+        changed, removed = object_tree.remove_from_group(self.top, self.c)     # inner gets emptied
         self.assertEqual((changed, removed), (self.outer, None))
         self.assertEqual(self.outer.children, [self.b])
 
@@ -64,7 +64,7 @@ try:
     from PyQt6.QtWidgets import QApplication
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from laser_studio.controllers.vector_editor import VectorEditorController
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorEditorController = None
 
 

@@ -12,7 +12,7 @@ try:
     from laser_studio.models.layer_modes import MODE_CUT, MODE_MARK
     from laser_studio.models.layers import LaserLayer, LayersModel, validated_settings
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -39,7 +39,7 @@ class OffsetTests(unittest.TestCase):
         self.assertAlmostEqual(area(offset_polygon(clockwise, 0.1)), 40.2 ** 2)
 
     def test_concave_corner_is_joined_exactly(self):
-        # Contour à angles droits : aire = A + P·d + d²·(angles convexes − angles rentrants) = 300 + 8 + 0,04.
+        # Right-angled outline: area = A + P·d + d²·(convex angles − reflex angles) = 300 + 8 + 0.04.
         self.assertAlmostEqual(area(offset_polygon(L_SHAPE, 0.1)), 308.04)
         self.assertAlmostEqual(area(offset_polygon(L_SHAPE, -0.1)), 292.04)
 
@@ -51,10 +51,10 @@ class OffsetTests(unittest.TestCase):
     def test_sharp_corner_is_bevelled_not_spiked(self):
         spike = [(0, 0), (30, 0), (0, 3), (0, 0)]
         shifted = offset_polygon(spike, 0.1)
-        self.assertGreater(len(shifted), 4)                      # le sommet très aigu est biseauté
+        self.assertGreater(len(shifted), 4)                      # the very sharp vertex is bevelled
         self.assertGreater(area(shifted), area(spike))
-        # Un coude complet ferait une pointe de plusieurs mm (angle d'environ 6°) : le biseau la limite à 2 fois
-        # le décalage au-delà du sommet d'origine.
+        # A full elbow would make a spike of several mm (angle of about 6°): the bevel limits it to 2 times
+        # the offset beyond the original vertex.
         self.assertLess(max(x for x, _ in shifted), 30 + 2 * 0.1 + 1e-9)
 
     def test_detail_thinner_than_the_offset_is_refused(self):
@@ -63,7 +63,7 @@ class OffsetTests(unittest.TestCase):
 
     def test_degenerate_input_is_refused(self):
         self.assertIsNone(offset_polygon([(0, 0), (1, 1)], 0.1))
-        self.assertIsNone(offset_polygon([(0, 0), (5, 0), (10, 0), (0, 0)], 0.1))     # aire nulle
+        self.assertIsNone(offset_polygon([(0, 0), (5, 0), (10, 0), (0, 0)], 0.1))     # zero area
 
 
 class CompensationTests(unittest.TestCase):
@@ -118,7 +118,7 @@ class KerfGcodeTests(unittest.TestCase):
     def test_kerf_shifts_the_cut_paths(self):
         gcode = _build(_data(MODE_CUT, [SQUARE, HOLE], kerf=True, kerf_width=0.2))
         runs = _cut_runs_of(gcode)
-        self.assertEqual(sorted(round(length(r), 3) for r in runs), [79.2, 160.8])    # trou 19,8 · pièce 40,2
+        self.assertEqual(sorted(round(length(r), 3) for r in runs), [79.2, 160.8])    # hole 19.8 · piece 40.2
         self.assertTrue(any("Compensation du kerf : 0.2 mm (2 contours" in line for line in gcode))
 
     def test_unchecked_kerf_keeps_the_width_but_changes_nothing(self):

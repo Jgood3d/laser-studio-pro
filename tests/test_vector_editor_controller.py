@@ -21,7 +21,7 @@ try:
     from laser_studio.vector import arrange, boolean_ops
     from laser_studio.i18n import tr
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorEditorController = None
 
 
@@ -70,7 +70,7 @@ class EditorTests(unittest.TestCase):
     def bounds(self, obj):
         return arrange.group_bounds([obj])
 
-    # -- tout supprimer
+    # -- delete all
 
     def test_delete_all_confirmed_is_one_undo_step(self):
         self.add(rect(0, 0), rect(50, 0), rect(100, 0))
@@ -91,7 +91,7 @@ class EditorTests(unittest.TestCase):
         self.editor.delete_all()
         self.assertEqual(self.dialogs.calls, [])
 
-    # -- alignement, répartition
+    # -- alignment, distribution
 
     def test_align_left_and_undo(self):
         a, b = self.add(rect(10, 0), rect(60, 30))
@@ -118,14 +118,14 @@ class EditorTests(unittest.TestCase):
         gap_bc = self.bounds(c)[0] - self.bounds(b)[2]
         self.assertAlmostEqual(gap_ab, gap_bc)
 
-    # -- panneau des propriétés : position, calque, taille
+    # -- properties panel: position, layer, size
 
     def test_move_selection_moves_the_group_corner(self):
         a, b = self.add(rect(10, 10), rect(50, 40))
         self.select(a, b)
         self.editor.move_selection_to(0.0, 0.0, 45.0)
         self.assertEqual(arrange.group_bounds([a, b])[:2], (0.0, 0.0))
-        self.assertEqual((a.rotation_deg, b.rotation_deg), (0.0, 0.0))   # pas de rotation de groupe
+        self.assertEqual((a.rotation_deg, b.rotation_deg), (0.0, 0.0))   # no group rotation
         self.assertTrue(self.document.can_undo())
 
     def test_move_single_object_also_rotates(self):
@@ -140,7 +140,7 @@ class EditorTests(unittest.TestCase):
         self.select(a)
         self.editor.set_selected_layer(L1)
         self.assertEqual(a.layer_id, L1)
-        self.editor.set_selected_layer(L1)                       # même calque : pas d'étape en plus
+        self.editor.set_selected_layer(L1)                       # same layer: no extra step
         self.assertEqual(len(self.document._undo_stack), 1)
 
     def test_resize_with_anchor_keeps_the_corner(self):
@@ -162,12 +162,12 @@ class EditorTests(unittest.TestCase):
         self.assertFalse(self.document.can_undo())
 
     def test_resize_selection_scales_the_whole_selection(self):
-        a, b = self.add(rect(10, 10), rect(40, 30))                 # encombrement 50 × 30, coin (10, 10)
+        a, b = self.add(rect(10, 10), rect(40, 30))                 # 50 × 30 bounding box, corner (10, 10)
         self.select(a, b)
         self.assertCountEqual(self.editor.resize_selection(100.0, 30.0), [a, b])
-        self.assertEqual(arrange.group_bounds([a, b]), (10.0, 10.0, 110.0, 40.0))   # coin bas-gauche fixe
-        self.assertEqual((b.x_mm, b.width_mm, b.height_mm), (70.0, 40.0, 10.0))     # position relative gardée
-        self.assertEqual(self.editor.resize_selection(100.0, 30.0), [])            # même taille : rien
+        self.assertEqual(arrange.group_bounds([a, b]), (10.0, 10.0, 110.0, 40.0))   # bottom-left corner fixed
+        self.assertEqual((b.x_mm, b.width_mm, b.height_mm), (70.0, 40.0, 10.0))     # relative position kept
+        self.assertEqual(self.editor.resize_selection(100.0, 30.0), [])            # same size: nothing
         self.assertEqual(len(self.document._undo_stack), 1)
 
     def test_resize_selection_of_a_shape_uses_its_own_size(self):
@@ -177,10 +177,10 @@ class EditorTests(unittest.TestCase):
         self.assertEqual((a.width_mm, a.height_mm, a.x_mm, a.y_mm), (40.0, 25.0, 10.0, 10.0))
 
     def test_resize_selection_keeps_a_flat_side(self):
-        a, b = self.add(rect(0, 10, h=0.0), rect(30, 10, h=0.0))        # deux traits sur la même ligne
+        a, b = self.add(rect(0, 10, h=0.0), rect(30, 10, h=0.0))        # two lines on the same row
         self.select(a, b)
         self.editor.resize_selection(100.0, 5.0)
-        self.assertEqual((a.height_mm, b.height_mm), (0.0, 0.0))        # pas d'étirement infini
+        self.assertEqual((a.height_mm, b.height_mm), (0.0, 0.0))        # no infinite stretch
         self.assertEqual(b.x_mm, 60.0)
 
     def test_set_text_properties(self):
@@ -188,16 +188,16 @@ class EditorTests(unittest.TestCase):
         self.select(text)
         self.assertIs(self.editor.set_text_properties(size_mm=20.0, bold=True, letter_spacing_mm=1.5), text)
         self.assertEqual((text.size_mm, text.bold, text.letter_spacing_mm), (20.0, True, 1.5))
-        self.assertEqual(len(self.document._undo_stack), 1)                # une étape pour le tout
-        self.assertIsNone(self.editor.set_text_properties(size_mm=20.0))    # même valeur : rien
+        self.assertEqual(len(self.document._undo_stack), 1)                # one step for the whole
+        self.assertIsNone(self.editor.set_text_properties(size_mm=20.0))    # same value: nothing
         self.editor.set_text_properties(size_mm=2.0)
-        self.editor.set_text_properties(size_mm=25.0)                       # « 2 » puis « 25 » : une étape
+        self.editor.set_text_properties(size_mm=25.0)                       # "2" then "25": one step
         self.assertEqual(len(self.document._undo_stack), 2)
-        self.assertIsNone(self.editor.set_text_properties(text=""))         # texte vide refusé
-        self.assertIsNone(self.editor.set_text_properties(rotation_deg=45.0))   # pas un réglage du texte
+        self.assertIsNone(self.editor.set_text_properties(text=""))         # empty text refused
+        self.assertIsNone(self.editor.set_text_properties(rotation_deg=45.0))   # not a text setting
         self.assertEqual((text.text, text.rotation_deg), ("ABC", 0.0))
 
-    # -- rotation, absence de sélection, calques
+    # -- rotation, no selection, layers
 
     def test_rotate_without_selection_says_so(self):
         self.editor.rotate_selected()
@@ -242,9 +242,9 @@ class EditorTests(unittest.TestCase):
         self.editor.importer.import_file(path)
         (obj,) = self.document.objects
         self.assertIsInstance(obj, RasterObject)
-        self.assertAlmostEqual(obj.width_mm, 25.4, places=1)            # 96 px à 96 DPI = 1 pouce
+        self.assertAlmostEqual(obj.width_mm, 25.4, places=1)            # 96 px at 96 DPI = 1 inch
         self.assertEqual(obj.name, "photo.png")
-        self.assertAlmostEqual(obj.lines_mm(), 10.0)                      # focale de 0,1 mm : 10 lignes/mm
+        self.assertAlmostEqual(obj.lines_mm(), 10.0)                      # 0.1 mm focal: 10 lines/mm
         self.assertEqual(obj.layer_id, self.layers.layer_for_role("engrave").id)
 
     def test_photo_larger_than_the_bed_is_reduced_and_it_is_said(self):
@@ -264,7 +264,7 @@ class EditorTests(unittest.TestCase):
     def test_image_settings_are_one_undo_step_per_slider(self):
         from PIL import Image
         from job_fakes import memory_preferences
-        memory_preferences(self)                                        # dernier algorithme : celui par défaut
+        memory_preferences(self)                                        # last algorithm: the default one
         path = os.path.join(tempfile.mkdtemp(), "photo.png")
         Image.new("L", (40, 20), 128).save(path)
         self.editor.importer.import_file(path)
@@ -272,12 +272,12 @@ class EditorTests(unittest.TestCase):
         self.select(obj)
         obj.settings = {}
         images = self.editor.images
-        for value in (10, 20, 30):                                      # un curseur glissé
+        for value in (10, 20, 30):                                      # a dragged slider
             images.set_properties(brightness=value)
         images.set_properties(algorithm="Atkinson")
         self.assertEqual((obj.settings, obj.algo), ({"brightness": 30}, "Atkinson"))
-        self.assertIsNone(images.set_properties(brightness=30))         # rien ne change
-        images.set_properties(brightness=0)                             # valeur neutre : rien d'enregistré
+        self.assertIsNone(images.set_properties(brightness=30))         # nothing changes
+        images.set_properties(brightness=0)                             # neutral value: nothing recorded
         self.assertEqual(obj.settings, {})
         self.document.undo()
         self.document.undo()
@@ -326,7 +326,7 @@ class SelectionCommandsTests(unittest.TestCase):
         self.addCleanup(self.canvas.deleteLater)
         self.editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(),
                                              FakeDialogs(), forms=FakeForms())
-        self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)       # comme builder.py
+        self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)       # like builder.py
         self.canvas.selection_changed.connect(self.editor.on_selection_for_nodes)
 
     def add(self, *objects):
@@ -344,19 +344,19 @@ class SelectionCommandsTests(unittest.TestCase):
         nodes = self.canvas.nodes
         self.assertTrue(nodes.active)
         self.assertIs(nodes.target_item.obj, traced)
-        self.editor.edit_object(traced)                              # double-clic sur un sommet : pas relancé
+        self.editor.edit_object(traced)                              # double-click on a vertex: not restarted
         self.assertEqual(hints, [tr("vector.nodes_hint")])
         self.canvas.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier))
         self.assertFalse(nodes.active)
-        self.assertEqual(self.document.objects, [traced])            # tracé inchangé, rien à annuler
+        self.assertEqual(self.document.objects, [traced])            # path unchanged, nothing to undo
         self.assertFalse(self.document.can_undo())
 
     def test_node_bar_commands(self):
-        traced = self.traced()                                       # rectangle : quatre coins durs
+        traced = self.traced()                                       # rectangle: four corner nodes
         commands = self.editor.commands()
         hints = []
         self.editor.status.connect(hints.append)
-        commands["node_smooth"]()                                    # pas en édition des nœuds : on le dit
+        commands["node_smooth"]()                                    # not in node editing: we say so
         self.assertEqual(hints, [tr("vector.nodes_pick_node")])
         self.editor.edit_object(traced)
         nodes = self.canvas.nodes
@@ -364,22 +364,22 @@ class SelectionCommandsTests(unittest.TestCase):
         commands["node_smooth"]()
         corner = nodes.subpaths[0].nodes[1]
         self.assertEqual(corner.kind, "smooth")
-        self.assertIsNotNone(corner.handle_in)                       # coin arrondi : poignées créées
+        self.assertIsNotNone(corner.handle_in)                       # rounded corner: handles created
         path = traced.local_path()
         self.assertTrue(any(path.elementAt(i).type == QPainterPath.ElementType.CurveToElement
                             for i in range(path.elementCount())))
-        commands["segment_line"]()                                   # les deux segments du coin : droites
+        commands["segment_line"]()                                   # both segments of the corner: straight lines
         self.assertIsNone(nodes.subpaths[0].segment(0)[1])
         self.assertIsNone(nodes.subpaths[0].segment(1)[1])
         steps = len(self.document._undo_stack)
         commands["segment_curve"]()
         self.assertIsNotNone(nodes.subpaths[0].segment(1)[1])
-        self.assertEqual(len(self.document._undo_stack), steps + 1)  # un bouton : une étape d'annulation
+        self.assertEqual(len(self.document._undo_stack), steps + 1)  # one button: one undo step
         nodes.select_all()
-        commands["node_auto"]()                                      # tous les nœuds choisis à la fois
+        commands["node_auto"]()                                      # all selected nodes at once
         self.assertEqual({n.kind for n in nodes.subpaths[0].nodes}, {"auto"})
         nodes.selected = {(0, 0), (0, 1)}
-        commands["segment_line"]()                                   # le seul segment entre les deux
+        commands["segment_line"]()                                   # the only segment between the two
         self.assertIsNone(nodes.subpaths[0].segment(0)[1])
         self.assertIsNotNone(nodes.subpaths[0].segment(1)[1])
 
@@ -394,23 +394,23 @@ class SelectionCommandsTests(unittest.TestCase):
         tools = []
         self.editor.draw_tool_changed.connect(tools.append)
         self.canvas.select_objects([traced])
-        self.editor.choose_draw_tool("nodes")                      # tracé sélectionné : ses nœuds tout de suite
+        self.editor.choose_draw_tool("nodes")                      # path selected: its nodes right away
         self.assertTrue(self.canvas.nodes.active)
         self.canvas.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Enter, Qt.KeyboardModifier.NoModifier))
-        self.assertEqual(tools[-1], None)                            # Entrée : retour à la flèche
-        self.editor.edit_object(traced)                              # double-clic : le bouton se coche aussi
+        self.assertEqual(tools[-1], None)                            # Enter: back to the arrow
+        self.editor.edit_object(traced)                              # double-click: the button gets checked too
         self.assertEqual(tools[-1], "nodes")
-        self.editor.choose_draw_tool(None)                           # bouton Sélection : sortie
+        self.editor.choose_draw_tool(None)                           # Selection button: exit
         self.assertFalse(self.canvas.nodes.active)
 
     def test_nodes_button_waits_for_a_path(self):
         traced = self.traced()
         shape, = self.add(TextObject("ABC", layer_id="L1"))
         self.canvas.select_objects([shape])
-        self.editor.choose_draw_tool("nodes")                      # un texte n'est pas converti en tracé
+        self.editor.choose_draw_tool("nodes")                      # a text is not converted into a path
         self.assertFalse(self.canvas.nodes.active)
         self.assertIn(shape, self.document.objects)
-        self.canvas.select_objects([traced])                       # clic sur un tracé : ses nœuds
+        self.canvas.select_objects([traced])                       # click on a path: its nodes
         self.assertTrue(self.canvas.nodes.active)
         self.assertIs(self.canvas.nodes.target_item.obj, traced)
 
@@ -418,7 +418,7 @@ class SelectionCommandsTests(unittest.TestCase):
         text, = self.add(TextObject("ABC", layer_id="L1"))
         shown = []
         self.editor.properties_changed.connect(shown.append)
-        self.editor.edit_object(text)                                # FakeForms.text : boîte validée
+        self.editor.edit_object(text)                                # FakeForms.text: dialog accepted
         self.assertEqual(shown, [text])
         self.assertFalse(self.canvas.nodes.active)
 
@@ -429,19 +429,19 @@ class SelectionCommandsTests(unittest.TestCase):
         a, = self.add(rect(0, 0))
         self.canvas.select_objects([a])
         self.editor.copy_selected()
-        image = QImage(96, 48, QImage.Format.Format_RGB32)          # 96 px à 96 DPI : 25,4 mm de large
+        image = QImage(96, 48, QImage.Format.Format_RGB32)          # 96 px at 96 DPI: 25.4 mm wide
         image.fill(QColor("black"))
-        clipboard.setImage(image)                                      # copiée ailleurs, après le Ctrl+C
+        clipboard.setImage(image)                                      # copied elsewhere, after the Ctrl+C
         pasted, = self.editor.paste_clipboard()
         self.assertIsInstance(pasted, RasterObject)
         self.assertEqual(pasted.name, tr("vector.pasted_image"))
         self.assertAlmostEqual(pasted.width_mm, 25.4, places=1)
         self.assertEqual(self.editor.selected_objects(), [pasted])
-        self.document.undo()                                           # une étape d'annulation
+        self.document.undo()                                           # one undo step
         a, = self.document.objects
         self.assertIsInstance(a, ShapeObject)
         self.canvas.select_objects([a])
-        self.editor.copy_selected()                                    # Ctrl+C dans l'éditeur reprend la main
+        self.editor.copy_selected()                                    # Ctrl+C in the editor takes over again
         pasted, = self.editor.paste_clipboard()
         self.assertIsInstance(pasted, ShapeObject)
 
@@ -451,7 +451,7 @@ class SelectionCommandsTests(unittest.TestCase):
         self.editor.copy_selected()
         pasted = self.editor.paste_clipboard()
         self.assertEqual(len(self.document.objects), 2)
-        self.assertEqual(self.editor.selected_objects(), pasted)              # la copie collée est choisie
+        self.assertEqual(self.editor.selected_objects(), pasted)              # the pasted copy is selected
         copies = self.editor.duplicate_selected()
         self.assertEqual(len(self.document.objects), 3)
         self.canvas.select_objects(copies)
@@ -463,7 +463,7 @@ class SelectionCommandsTests(unittest.TestCase):
     def test_explode_and_basic_shape(self):
         a, = self.add(rect(0, 0))
         self.canvas.select_objects([a])
-        self.assertEqual(len(self.editor.grouping.explode_selection()), 4)               # un rectangle : 4 segments
+        self.assertEqual(len(self.editor.grouping.explode_selection()), 4)               # a rectangle: 4 segments
         shape = self.editor.add_basic_shape("Cercle", 50.0, 50.0, size_mm=10.0)
         self.assertEqual((shape.shape_type, shape.x_mm, shape.y_mm), ("Ellipse", 45.0, 45.0))
         self.assertEqual(self.editor.selected_objects(), [shape])
@@ -472,13 +472,13 @@ class SelectionCommandsTests(unittest.TestCase):
         poly, = self.add(ShapeObject(ShapeObject.POLYGON, 20.0, 20.0, sides=6, layer_id="L1"))
         self.canvas.select_objects([poly])
         self.editor.set_selected_sides(7)
-        self.editor.set_selected_sides(8)                            # clics rapprochés : une seule étape
+        self.editor.set_selected_sides(8)                            # clicks close together: a single step
         self.assertEqual(poly.sides, 8)
         self.document.undo()
         self.assertEqual(self.document.objects[0].sides, 6)
         a, = self.add(rect(0, 0))
         self.canvas.select_objects([a])
-        self.editor.set_selected_sides(5)                            # pas un polygone : rien ne change
+        self.editor.set_selected_sides(5)                            # not a polygon: nothing changes
         self.assertEqual(a.sides, 6)
 
     def test_double_click_on_a_shape_points_to_the_properties(self):
@@ -494,7 +494,7 @@ class SelectionCommandsTests(unittest.TestCase):
         self.editor.forms.resize = (100.0, 20.0)
         self.editor.resize_group()
         self.assertEqual((round(b.x_mm, 6), round(b.width_mm, 6)), (60.0, 40.0))
-        self.editor.forms.resize = None                                      # annulé : rien ne change
+        self.editor.forms.resize = None                                      # cancelled: nothing changes
         self.editor.resize_group()
         self.assertEqual(round(b.width_mm, 6), 40.0)
 
@@ -506,7 +506,7 @@ class SelectionCommandsTests(unittest.TestCase):
         self.assertIs(self.editor.text_follow.follow(), text)
         self.assertEqual(text.follow_guide_id, ring.id)
         ring.x_mm += 10
-        self.assertEqual(self.editor.text_follow.resync_linked([ring]), 1)            # le texte suit le contour
+        self.assertEqual(self.editor.text_follow.resync_linked([ring]), 1)            # the text follows the outline
         self.canvas.select_objects([ring])
         self.editor.forms.medal_values = dict(top_text="HAUT", bottom_text="BAS", font_family="DejaVu Sans",
                                               size_mm=4, margin_mm=1, layer_id="L1")
@@ -525,7 +525,7 @@ class ArrangeTests(unittest.TestCase):
         a, b, c = rect(0, 0), rect(0, 50), rect(0, 60)
         moves = {id(o): d for o, d in arrange.distribute_offsets([c, a, b], "v")}
         self.assertEqual((moves[id(a)], moves[id(c)]), (0.0, 0.0))
-        self.assertAlmostEqual(moves[id(b)], -20.0)              # écart de 20 mm de part et d'autre
+        self.assertAlmostEqual(moves[id(b)], -20.0)              # 20 mm gap on either side
 
     def test_resize_without_anchor_keeps_the_origin(self):
         a = rect(10, 10)
@@ -561,11 +561,11 @@ class TabCommandsTests(unittest.TestCase):
         self.assertAlmostEqual(a.rotation_deg, 15.0)
         commands["lock"]()
         self.assertTrue(a.is_locked())
-        commands["mirror_v"]()                                    # verrouillé : plus transformé
+        commands["mirror_v"]()                                    # locked: no longer transformed
         self.assertFalse(a.mirror_v)
         commands["unlock_all"]()
         self.assertFalse(a.is_locked())
-        self.canvas.document.undo()                                # chaque action : une étape d'annulation
+        self.canvas.document.undo()                                # each action: one undo step
         self.assertTrue(self.canvas.objects[0].is_locked())
 
     def test_construction_and_shape_settings(self):
@@ -578,7 +578,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual((star.corner_radius_mm, star.sides), (1.5, 7))
         commands["construction"]()
         self.assertTrue(star.is_construction())
-        self.assertEqual(star.engraving_parts(), [])               # jamais gravée
+        self.assertEqual(star.engraving_parts(), [])               # never engraved
         commands["construction"]()
         self.assertFalse(star.is_construction())
 
@@ -590,14 +590,14 @@ class TabCommandsTests(unittest.TestCase):
         for obj in (a, b):
             self.canvas.add_object(obj)
         self.canvas.select_objects([a])
-        self.assertFalse(self.tab.edit_actions["union"].isEnabled())     # un seul objet : rien à combiner
+        self.assertFalse(self.tab.edit_actions["union"].isEnabled())     # a single object: nothing to combine
         self.canvas.select_objects([a, b])
         self.assertTrue(self.tab.edit_actions["divide"].isEnabled())
         commands["divide"]()
-        self.assertEqual(len(self.canvas.objects), 3)                    # trois régions
+        self.assertEqual(len(self.canvas.objects), 3)                    # three regions
         self.canvas.document.undo()
         self.canvas.select_objects(list(self.canvas.objects))
-        commands["union_group"]()                                        # Maj + bouton : groupe modifiable
+        commands["union_group"]()                                        # Shift + button: editable group
         group, = self.canvas.objects
         self.assertTrue(group.is_boolean())
         commands["flatten"]()
@@ -619,7 +619,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(fused.kind, "svg_path")
         self.assertEqual(fused.layer_id, bottom)
         self.assertAlmostEqual(fused.world_path().boundingRect().width(), 15.0, places=3)
-        self.canvas.document.undo()                                       # une seule étape
+        self.canvas.document.undo()                                       # a single step
         self.assertEqual(len(self.canvas.objects), 2)
         self.canvas.select_objects(list(self.canvas.objects))
         commands["difference"]()
@@ -628,7 +628,7 @@ class TabCommandsTests(unittest.TestCase):
         far = ShapeObject("Rectangle", 5, 5, layer_id=bottom, x_mm=50, y_mm=50)
         self.canvas.add_object(far)
         self.canvas.select_objects([cut, far])
-        self.assertIsNone(commands["intersection"]())                     # rien en commun : rien ne change
+        self.assertIsNone(commands["intersection"]())                     # nothing in common: nothing changes
         self.assertEqual(len(self.canvas.objects), 2)
 
     def test_path_retouches_replace_the_path_in_one_undo_step(self):
@@ -647,7 +647,7 @@ class TabCommandsTests(unittest.TestCase):
         self.dialogs.number = 2.0
         commands["stroke_outline"]()
         band, = self.canvas.objects
-        self.assertAlmostEqual(band.world_path().boundingRect().height(), 12.0, places=1)   # trait de 2 mm
+        self.assertAlmostEqual(band.world_path().boundingRect().height(), 12.0, places=1)   # 2 mm line
 
     def test_close_gaps_joins_separate_lines(self):
         from laser_studio.vector import path_ops
@@ -660,7 +660,7 @@ class TabCommandsTests(unittest.TestCase):
         self.dialogs.number = 0.5
         self.editor.commands()["close_gaps"]()
         joined, = self.canvas.objects
-        self.assertTrue(path_ops.can_offset(joined))                     # contour fermé
+        self.assertTrue(path_ops.can_offset(joined))                     # closed outline
 
     def test_punch_cut_with_line_and_open_group(self):
         from laser_studio.vector import boolean_ops, path_ops
@@ -673,18 +673,18 @@ class TabCommandsTests(unittest.TestCase):
             self.canvas.add_object(obj)
         self.canvas.select_objects([plate, hole])
         commands["punch"]()
-        pierced, = self.canvas.objects                                    # l'outil disparaît
-        self.assertEqual(len(path_ops._tuples(pierced.world_path())), 2)  # contour et trou
+        pierced, = self.canvas.objects                                    # the tool disappears
+        self.assertEqual(len(path_ops._tuples(pierced.world_path())), 2)  # outline and hole
         line = path_ops.world_path_to_svg_object(_polyline([(4, -5), (4, 25)]), layer, "path")
         self.canvas.add_object(line)
         self.canvas.select_objects([pierced, line])
         pieces = commands["cut_with_line"]()
         self.assertEqual(len(pieces), 2)
-        self.assertEqual(len(self.canvas.objects), 3)                     # deux morceaux et le trait
+        self.assertEqual(len(self.canvas.objects), 3)                     # two pieces and the line
         self.canvas.select_objects(pieces)
         commands["union_group"]()
         group = next(o for o in self.canvas.objects if isinstance(o, GroupObject))
-        self.editor.edit_object(group)                                    # double-clic : le groupe s'ouvre
+        self.editor.edit_object(group)                                    # double-click: the group opens
         self.assertFalse(any(isinstance(o, GroupObject) for o in self.canvas.objects))
         self.assertEqual(len(self.canvas.objects), 3)
         self.canvas.scene_obj.clearSelection()
@@ -704,11 +704,11 @@ class TabCommandsTests(unittest.TestCase):
         self.canvas.show_overlay = lambda path=None, show=self.canvas.show_overlay: (shown.append(path), show(path))
         with mock.patch.object(boolean_ops, "combine", wraps=boolean_ops.combine) as combine:
             grouping.preview_operation("union")
-            grouping.preview_operation("")                                # la souris ne fait que passer
+            grouping.preview_operation("")                                # the mouse only passes by
             self.assertFalse(grouping.preview_timer.isActive())
             combine.assert_not_called()
             grouping.preview_operation("union")
-            grouping.preview_timer.timeout.emit()                         # elle s'arrête sur le bouton
+            grouping.preview_timer.timeout.emit()                         # it stops on the button
             combine.assert_called_once()
             self.assertTrue(self.canvas._overlay.isVisible())
             self.assertAlmostEqual(shown[-1].boundingRect().width(), 15.0, places=3)
@@ -730,7 +730,7 @@ class TabCommandsTests(unittest.TestCase):
                 self.editor.grouping.preview_timer.timeout.emit()
                 self.assertEqual(combine.call_count + divide.call_count, computed)
             self.assertEqual(len(messages), 2)
-            self.canvas.select_objects(objects[:20])                      # moins d'objets : l'aperçu revient
+            self.canvas.select_objects(objects[:20])                      # fewer objects: the preview comes back
             self.editor.grouping.preview_operation("exclusion")
             self.editor.grouping.preview_timer.timeout.emit()
             self.assertEqual(combine.call_count, 2)
@@ -740,7 +740,7 @@ class TabCommandsTests(unittest.TestCase):
         square = ShapeObject("Rectangle", 10, 10, layer_id=layer, x_mm=0, y_mm=0)
         self.canvas.add_object(square)
         self.canvas.select_objects([square])
-        self.dialogs.values = [20.0, 0.0, 50.0, 0.0, 0.0, 2]          # 2 copies, 20 mm à droite, moitié de taille
+        self.dialogs.values = [20.0, 0.0, 50.0, 0.0, 0.0, 2]          # 2 copies, 20 mm to the right, half size
         copies = self.editor.commands()["transform"]()
         self.assertEqual(len(self.canvas.objects), 3)
         widths = [round(o.world_path().boundingRect().width(), 2) for o in copies]
@@ -748,7 +748,7 @@ class TabCommandsTests(unittest.TestCase):
         self.canvas.document.undo()
         square = self.canvas.objects[0]
         self.canvas.select_objects([square])
-        self.canvas.measure.last_length = 5.0                          # la mesure prise sur le canevas
+        self.canvas.measure.last_length = 5.0                          # the measurement taken on the canvas
         self.dialogs.number = 20.0
         self.assertTrue(self.editor.commands()["scale_by_measure"]())
         self.assertAlmostEqual(square.world_path().boundingRect().width(), 40.0, places=3)
@@ -757,10 +757,10 @@ class TabCommandsTests(unittest.TestCase):
         self.dialogs.values = [10.0, 20.0, 30.0]
         self.editor.transforms.edit_guide(-1, 0.0, 0.0)
         self.assertEqual(self.canvas.document.guides, [("a", 10.0, 20.0, 30.0)])
-        self.dialogs.values = [0.0, 15.0, 0.0]                         # angle 0 : devient horizontal
+        self.dialogs.values = [0.0, 15.0, 0.0]                         # angle 0: becomes horizontal
         self.editor.transforms.edit_guide(0, 0.0, 0.0)
         self.assertEqual(self.canvas.document.guides, [("h", 15.0)])
-        self.canvas.document.set_guides([["a", 0, 0, 45], ["v", 5]])          # tel qu'enregistré dans le projet
+        self.canvas.document.set_guides([["a", 0, 0, 45], ["v", 5]])          # as saved in the project
         self.assertEqual(self.canvas.document.guides, [("a", 0.0, 0.0, 45.0), ("v", 5.0)])
 
     def test_offset_makes_several_copies(self):
@@ -786,7 +786,7 @@ class TabCommandsTests(unittest.TestCase):
         for obj in (a, b, c, line):
             self.canvas.add_object(obj)
 
-        def chosen():                                               # l'ordre de la scène n'est pas fixe
+        def chosen():                                               # the scene order is not fixed
             return {id(obj) for obj in self.editor.selected_objects()}
         self.canvas.select_objects([a])
         commands["select_same_size"]()
@@ -795,7 +795,7 @@ class TabCommandsTests(unittest.TestCase):
         self.assertEqual(chosen(), {id(c), id(line)})
         commands["select_open"]()
         self.assertEqual(chosen(), {id(line)})
-        commands["select_next"]()                                   # Tab : le suivant, en revenant au premier
+        commands["select_next"]()                                   # Tab: the next one, wrapping to the first
         self.assertEqual(chosen(), {id(a)})
         commands["raise_top"]()
         self.assertIs(self.canvas.objects[-1], a)
@@ -810,7 +810,7 @@ class TabCommandsTests(unittest.TestCase):
         from laser_studio.controllers.laser_view import LaserViewController
         from laser_studio.models.layer_modes import MODE_CUT
         cut = next(layer for layer in self.layers.layers if layer.mode == MODE_CUT)
-        for x in (10, 10):                                              # le même carré deux fois
+        for x in (10, 10):                                              # the same square twice
             self.canvas.add_object(ShapeObject("Rectangle", 20, 20, layer_id=cut.id, x_mm=x, y_mm=10))
         laser = LaserViewController(self.editor, None)
         messages = []
@@ -818,7 +818,7 @@ class TabCommandsTests(unittest.TestCase):
         laser.set_enabled(True)
         self.assertEqual([code for _obj, code in laser.issues], ["duplicate"])
         self.assertIs(laser.issues[0][0], self.canvas.objects[1])
-        self.assertTrue(self.canvas.laser_view.items)                   # tracés, numéros, flèches, cerne rouge
+        self.assertTrue(self.canvas.laser_view.items)                   # paths, numbers, arrows, red halo
         self.assertIn("1", messages[-1])
         laser.set_enabled(False)
         self.assertEqual(self.canvas.laser_view.items, [])
@@ -831,8 +831,8 @@ class TabCommandsTests(unittest.TestCase):
         parts = [self.editor.commands(), GeneratorsController(self.editor, layout, forms=None).commands(),
                  layout.commands()]
         names = [name for part in parts for name in part]
-        self.assertEqual(len(names), len(set(names)))                  # aucune commande traitée deux fois
-        # Les boutons de l'onglet, plus les commandes du clavier et du clic droit du canevas.
+        self.assertEqual(len(names), len(set(names)))                  # no command handled twice
+        # The buttons of the tab, plus the keyboard and right-click commands of the canvas.
         keyboard = {"copy", "cut", "zoom_plate", "paste", "group", "ungroup", "resize", "close_path",
                     "mirror_h", "mirror_v",
                     "rotate_step_ccw", "rotate_step_cw", "lock", "unlock_all", "construction", "flatten", "weld",
@@ -844,15 +844,15 @@ class TabCommandsTests(unittest.TestCase):
                     "select_same_size"}
         keyboard |= {f"sketch_{name}" for name in ("horizontal", "vertical", "parallel", "perpendicular", "equal",
                                                    "midpoint", "fix", "make", "edit", "dimension", "unconstrain",
-                                                   "parameters", "exit", "curves_refused", "new")}   # croquis
-        # Maj + bouton booléen : groupe combiné modifiable
+                                                   "parameters", "exit", "curves_refused", "new")}   # sketch
+        # Shift + boolean button: editable combined group
         keyboard |= {f"{operation}_group" for operation in ("union", "difference", "intersection", "exclusion")}
-        # Clic droit de l'édition des nœuds, aussi dans la recherche d'action (F3)
+        # Right click of node editing, also in the action search (F3)
         keyboard |= {"segment_delete", "segment_dissolve", "segment_split", "node_cut", "node_dissolve", "node_link",
                      "node_separate", "node_merge_center", "node_merge_first", "node_merge_last", "nodes_exit",
                      "text_resync"}
-        keyboard |= {"delete_all", "zoom_in", "zoom_out"}              # clic droit dans le vide
-        self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # « library » : page des générateurs
+        keyboard |= {"delete_all", "zoom_in", "zoom_out"}              # right click in empty space
+        self.assertEqual(sorted(set(COMMANDS) | keyboard), sorted(names))   # "library": generators page
         self.assertTrue(all(callable(action) for part in parts for action in part.values()))
 
     def test_buttons_emit_their_command(self):
@@ -860,13 +860,13 @@ class TabCommandsTests(unittest.TestCase):
         self.tab.command.connect(got.append)
         self.tab.top_buttons["import"].click()
         next(a for a in self.tab.edit_toolbar.actions() if a.text() == tr("ui.vector_generators")).trigger()
-        self.tab.edit_actions["nesting"].trigger()                      # dans le menu « Disposer »
+        self.tab.edit_actions["nesting"].trigger()                      # in the "Arrange" menu
         self.tab.edit_actions["rotate"].trigger()
         self.assertEqual(got, ["import", "generators", "nesting", "rotate"])
 
     def test_rare_tools_are_grouped_in_named_menus(self):
-        # Barre d'édition : les outils plus rares sont dans « Disposer », « Combiner » et « Tracés et textes »,
-        # chacun avec son nom écrit dans le menu.
+        # Edit bar: the rarer tools are in "Arrange", "Combine" and "Paths and texts",
+        # each with its name written in the menu.
         bar = self.tab.edit_toolbar
         buttons = [a for a in bar.actions() if not a.isSeparator()]
         arrange, paths = self.tab.group_actions["arrange"], self.tab.group_actions["paths"]
@@ -876,8 +876,8 @@ class TabCommandsTests(unittest.TestCase):
         self.assertIn(arrange, buttons)
         self.assertEqual([a.text() for a in arrange.menu().actions()],
                          [self.tab.edit_actions[n].text() for n in ("serial", "circular", "nesting", "jig")])
-        self.assertEqual(len(paths.menu().actions()), 6)             # dont Décaler, Découper autour
-        self.assertFalse(any(a.text().startswith("🧩") for a in arrange.menu().actions()))   # pas d'emoji
+        self.assertEqual(len(paths.menu().actions()), 6)             # including Offset, Cut around
+        self.assertFalse(any(a.text().startswith("🧩") for a in arrange.menu().actions()))   # no emoji
         self.assertEqual(bar.widgetForAction(arrange).popupMode(), QToolButton.ToolButtonPopupMode.InstantPopup)
         self.assertEqual(arrange.toolTip(), tr("vector.group_arrange_tip"))
 
@@ -887,7 +887,7 @@ class TabCommandsTests(unittest.TestCase):
         self.tab.draw_buttons["circle"].trigger()
         self.assertEqual(self.canvas.draw_tool, "circle")
         self.assertEqual([k for k, a in self.tab.draw_buttons.items() if a.isChecked()], ["circle"])
-        self.layers.layers.clear()                              # sans calque : outil refusé, sélection cochée
+        self.layers.layers.clear()                              # no layer: tool refused, selection checked
         self.tab.draw_buttons["polyline"].trigger()
         self.assertIsNone(self.canvas.draw_tool)
         self.assertEqual([k for k, a in self.tab.draw_buttons.items() if a.isChecked()], [None])

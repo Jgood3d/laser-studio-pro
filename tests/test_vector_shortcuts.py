@@ -38,7 +38,7 @@ class VectorShortcutsTests(unittest.TestCase):
         self.tab = VectorEditorTab(self.canvas)
         self.addCleanup(self.tab.deleteLater)
         commands = self.editor.commands()
-        self.canvas.command_requested.connect(lambda name: commands[name]())        # comme builder.py
+        self.canvas.command_requested.connect(lambda name: commands[name]())        # like builder.py
         self.canvas.tool_requested.connect(self.editor.choose_draw_tool)
         _connect_objects_panel(self.tab.objects_panel, self.document, self.canvas, layers, self.editor)
         self.tree = self.tab.objects_panel.tree
@@ -84,7 +84,7 @@ class VectorShortcutsTests(unittest.TestCase):
         self.key(Qt.Key.Key_G, CONTROL_SHIFT)
         self.assertEqual([obj.kind for obj in self.document.objects], ["shape", "shape"])
         self.canvas.select_objects(self.document.objects)
-        self.key(Qt.Key.Key_D, CONTROL_SHIFT)                  # Ctrl+Maj+D n'est pas Ctrl+D
+        self.key(Qt.Key.Key_D, CONTROL_SHIFT)                  # Ctrl+Shift+D is not Ctrl+D
         self.assertEqual(len(self.document.objects), 2)
 
     def test_nodes_keep_their_keys(self):
@@ -101,7 +101,7 @@ class VectorShortcutsTests(unittest.TestCase):
         self.assertEqual((len(nodes.subpaths[0].nodes), self.document.clipboard), (3, None))
 
     def test_plate_fits_the_view_from_every_zero_key(self):
-        self.add(10)                                           # la sélection ne change rien : c'est le plateau
+        self.add(10)                                           # the selection changes nothing: it is the plate
         viewport = self.canvas.viewport().rect()
         for key, modifiers in ((Qt.Key.Key_0, CONTROL), (Qt.Key.Key_Agrave, CONTROL), (Qt.Key.Key_0, CONTROL_SHIFT),
                                (Qt.Key.Key_0, CONTROL | Qt.KeyboardModifier.KeypadModifier)):
@@ -137,7 +137,7 @@ class VectorShortcutsTests(unittest.TestCase):
         self.assertEqual([obj.kind for obj in self.document.objects], ["group"])
         self.key(Qt.Key.Key_Z, CONTROL, self.tree)
         self.canvas.select_objects(self.document.objects[:1])
-        self.key(Qt.Key.Key_X, widget=self.tree)               # une lettre seule cherche un nom dans la liste
+        self.key(Qt.Key.Key_X, widget=self.tree)               # a single letter searches for a name in the list
         self.assertFalse(self.document.objects[0].is_construction())
         self.key(Qt.Key.Key_Delete, widget=self.tree)
         self.assertEqual([obj.x_mm for obj in self.document.objects], [60])
@@ -171,11 +171,11 @@ class VectorShortcutsTests(unittest.TestCase):
         first, _second = self.list_with_groups()
         steps = len(self.document._undo_stack)
         self.pick(first.child(0))
-        self.assertEqual(self.tree.selectedItems(), [first.child(0)])           # et non la ligne du groupe
-        self.key(Qt.Key.Key_X, CONTROL, self.tree)                              # ne coupe pas tout le groupe
+        self.assertEqual(self.tree.selectedItems(), [first.child(0)])           # and not the group's row
+        self.key(Qt.Key.Key_X, CONTROL, self.tree)                              # does not cut the whole group
         self.key(Qt.Key.Key_Delete, widget=self.tree)
-        self.assertEqual(self.counts(), [2, 1])                                 # « first » : le dessus de la pile
-        self.key(Qt.Key.Key_Delete, widget=self.tree)                           # second appui : plus rien de choisi
+        self.assertEqual(self.counts(), [2, 1])                                 # "first": the top of the stack
+        self.key(Qt.Key.Key_Delete, widget=self.tree)                           # second press: nothing left selected
         self.assertEqual((self.counts(), len(self.document._undo_stack)), ([2, 1], steps + 1))
         self.key(Qt.Key.Key_Z, CONTROL, self.tree)
         self.assertEqual(self.counts(), [2, 2])
@@ -196,7 +196,7 @@ class VectorShortcutsTests(unittest.TestCase):
         self.assertEqual(self.document.objects, [kept])
         self.document.undo()
         self.assertEqual(self.counts(), [2, 2])
-        # Tous les objets d'un groupe : le groupe vidé disparaît.
+        # All the objects of a group: the emptied group disappears.
         self.app.processEvents()
         self.tree.expandAll()
         first = self.tree.topLevelItem(0)

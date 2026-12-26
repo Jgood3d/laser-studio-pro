@@ -19,7 +19,7 @@ try:
     from laser_studio.models.layer_modes import MODE_CUT, MODE_MARK
     from laser_studio.models.layers import LaserLayer, LayersModel, validated_settings
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -80,22 +80,22 @@ class LeadGeometryTests(unittest.TestCase):
         self.assertIsNotNone(led)
         arc_in, arc_out = led[:6], led[-6:]
         self.assertTrue(all(not inside(p, SQUARE) for p in arc_in + arc_out))
-        self.assertEqual(led[6], (0, 0))                          # le contour garde son départ
+        self.assertEqual(led[6], (0, 0))                          # the outline keeps its start
         self.assertEqual(led[-7], (0, 0))
 
     def test_arc_is_tangent_to_the_contour(self):
         led = lead_path(SQUARE, 0, 1.0, _edges([SQUARE]))
-        (x0, y0), (x1, y1) = led[5], led[6]                      # dernier pas de l'arc d'entrée
+        (x0, y0), (x1, y1) = led[5], led[6]                      # last step of the lead-in arc
         angle = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        self.assertLess(abs(angle), 20.0)                         # arrive presque dans le sens du côté
-        (x0, y0), (x1, y1) = led[-7], led[-6]                    # premier pas de l'arc de sortie
+        self.assertLess(abs(angle), 20.0)                         # arrives almost in the direction of the side
+        (x0, y0), (x1, y1) = led[-7], led[-6]                    # first step of the lead-out arc
         self.assertLess(abs(math.degrees(math.atan2(y1 - y0, x1 - x0))), 20.0)
 
     def test_arc_has_the_requested_radius(self):
         led = lead_path(SQUARE, 0, 2.0, _edges([SQUARE]))
-        self.assertAlmostEqual(led[0][0], -2.0)                  # début de l'arc d'entrée, R derrière le départ
+        self.assertAlmostEqual(led[0][0], -2.0)                  # start of the lead-in arc, R behind the start
         self.assertAlmostEqual(led[0][1], -2.0)
-        self.assertAlmostEqual(length(led[:7]), math.pi * 2.0 / 2, delta=0.05)     # quart de cercle
+        self.assertAlmostEqual(length(led[:7]), math.pi * 2.0 / 2, delta=0.05)     # quarter circle
 
     def test_direction_of_travel_does_not_change_the_side(self):
         clockwise = list(reversed(SQUARE))
@@ -107,17 +107,17 @@ class LeadGeometryTests(unittest.TestCase):
         led = lead_path(HOLE, 1, 1.0, edges)
         self.assertIsNotNone(led)
         self.assertTrue(all(inside(p, HOLE) for p in led[:6] + led[-6:]))
-        # Au coin d'un trou l'arc sortirait du trou : le contour est repris du milieu de son plus long côté.
+        # At a hole corner the arc would leave the hole: the outline restarts from the middle of its longest side.
         self.assertEqual(led[6], (20.0, 10.0))
 
     def test_radius_is_reduced_when_a_neighbour_is_close(self):
-        # À 0,6 mm de la pièce de gauche, un arc de 2 mm ne passe pas, un de 0,5 mm passe.
+        # 0.6 mm from the left piece, a 2 mm arc does not fit, a 0.5 mm one does.
         left = [(-10.6, 0), (-0.6, 0), (-0.6, 10), (-10.6, 10), (-10.6, 0)]
         piece = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
-        mid_start = [(0, 5), (0, 10), (10, 10), (10, 0), (0, 0), (0, 5)]      # départ sur le côté gauche
+        mid_start = [(0, 5), (0, 10), (10, 10), (10, 0), (0, 0), (0, 5)]      # start on the left side
         led = lead_path(mid_start, 0, 2.0, _edges([left, piece]))
         self.assertIsNotNone(led)
-        self.assertAlmostEqual(led[0][0], -0.5)                  # rayon ramené de 2 à 0,5 mm
+        self.assertAlmostEqual(led[0][0], -0.5)                  # radius reduced from 2 to 0.5 mm
         self.assertAlmostEqual(led[0][1], 4.5)
         self.assertTrue(all(not inside(p, left) for p in led))
 
@@ -171,7 +171,7 @@ class LeadGcodeTests(unittest.TestCase):
         gcode = _build(_data(MODE_CUT, [SQUARE], lead=True, lead_radius=1.0))
         run = _cut_runs_of(gcode)[0]
         self.assertEqual(run[0], (-1.0, -1.0))
-        self.assertGreater(length(run), 160.0 + 2.5)               # contour + deux quarts de cercle de ~1,57 mm
+        self.assertGreater(length(run), 160.0 + 2.5)               # outline + two quarter circles of ~1.57 mm
         self.assertTrue(any("Arcs d'entrée/sortie : rayon 1 mm (1 contours)" in line for line in gcode))
 
     def test_unchecked_lead_keeps_its_radius_but_changes_nothing(self):
@@ -192,21 +192,21 @@ class LeadGcodeTests(unittest.TestCase):
     def test_lead_follows_the_kerf_shifted_contour(self):
         gcode = _build(_data(MODE_CUT, [SQUARE], lead=True, lead_radius=1.0, kerf=True, kerf_width=0.2))
         run = _cut_runs_of(gcode)[0]
-        self.assertEqual(run[0], (-1.1, -1.1))                     # contour décalé de 0,1 : départ à (−0,1 ; −0,1)
+        self.assertEqual(run[0], (-1.1, -1.1))                     # outline offset by 0.1: start at (−0.1; −0.1)
 
     def test_every_pass_has_its_arcs_but_starts_elsewhere(self):
         runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE], lead=True, lead_radius=1.0, passes=2)))
         self.assertEqual(len(runs), 2)
-        self.assertNotEqual(runs[0][0], runs[1][0])                # départ décalé : pas de brûlure cumulée
-        self.assertAlmostEqual(length(runs[0]), length(runs[1]), places=6)   # mais même longueur : arcs aux deux passes
+        self.assertNotEqual(runs[0][0], runs[1][0])                # shifted start: no cumulated burn
+        self.assertAlmostEqual(length(runs[0]), length(runs[1]), places=6)   # but same length: arcs on both passes
 
     def test_passes_start_at_different_points_without_lead(self):
         runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE], passes=3)))
         self.assertEqual(len(runs), 3)
-        self.assertEqual(len({r[0] for r in runs}), 3)             # trois départs différents
+        self.assertEqual(len({r[0] for r in runs}), 3)             # three different starts
         for run in runs:
-            self.assertEqual(run[0], run[-1])                      # chaque passe referme son contour
-            self.assertAlmostEqual(length(run), 160.0, places=6)   # et coupe tout le contour, une fois
+            self.assertEqual(run[0], run[-1])                      # each pass closes its outline
+            self.assertAlmostEqual(length(run), 160.0, places=6)   # and cuts the whole outline, once
 
     def test_single_pass_keeps_its_start(self):
         runs = _cut_runs_of(_build(_data(MODE_CUT, [SQUARE], passes=1)))
@@ -230,8 +230,8 @@ class LeadGcodeTests(unittest.TestCase):
 
     def test_marking_passes_keep_their_start(self):
         runs = _cut_runs_of(_build(_data(MODE_MARK, [SQUARE], passes=2)))
-        self.assertEqual(runs[0][0], (0.0, 0.0))                   # le marquage n'est pas décalé : les deux passes
-        self.assertEqual(runs[-1][-1], (0.0, 0.0))                 # s'enchaînent au même point
+        self.assertEqual(runs[0][0], (0.0, 0.0))                   # marking is not offset: both passes
+        self.assertEqual(runs[-1][-1], (0.0, 0.0))                 # chain at the same point
         self.assertAlmostEqual(sum(length(r) for r in runs), 320.0, places=6)
 
     def test_contour_without_room_is_reported(self):
@@ -247,7 +247,7 @@ class LeadGcodeTests(unittest.TestCase):
     def test_inner_contours_are_still_cut_first(self):
         gcode = _build(_data(MODE_CUT, [SQUARE, HOLE], lead=True, lead_radius=1.0), safe_cut_order=True)
         first = _cut_runs_of(gcode)[0]
-        self.assertTrue(inside(first[0], HOLE))                    # le trou d'abord : l'arc d'entrée est dans le trou
+        self.assertTrue(inside(first[0], HOLE))                    # the hole first: the lead-in arc is inside the hole
 
 
 def _segments(runs):
