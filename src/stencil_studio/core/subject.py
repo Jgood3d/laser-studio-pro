@@ -99,7 +99,7 @@ def detect_face(rgb):
         pass
     ycc = cv2.cvtColor(small, cv2.COLOR_RGB2YCrCb)
     skin = ((ycc[..., 1] >= 135) & (ycc[..., 1] <= 175) & (ycc[..., 2] >= 80) & (ycc[..., 2] <= 125)).astype(np.uint8)
-    if skin.mean() < 0.01:      # image en niveaux de gris ou sans teinte chair
+    if skin.mean() < 0.01:      # greyscale image or without skin tone
         return None
     k = max(3, sw // 80) | 1
     skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
@@ -117,7 +117,7 @@ def detect_face(rgb):
     if best is None:
         return None
     x, y, bw, bh = best
-    bh = min(bh, int(bw * 1.3))        # le cou et les épaules sont aussi de la peau : on garde un rectangle de visage
+    bh = min(bh, int(bw * 1.3))        # neck and shoulders are skin too: a face rectangle is kept
     return (x / sw, y / sh, bw / sw, bh / sh)
 
 
@@ -163,7 +163,7 @@ def auto_subject(rgb, valid=None):
     bg = np.median(lab[bm], axis=0)
     dist = np.linalg.norm(lab - bg, axis=2)
     if np.percentile(dist[bm], 90) > 18:
-        return None                                        # fond non uni
+        return None                                        # background not uniform
     d8 = np.clip(dist * 2.5, 0, 255).astype(np.uint8)
     thr = max(30.0, otsu_value(d8.ravel()) * 0.8)
     m = (d8 > thr).astype(np.uint8)
@@ -177,8 +177,8 @@ def auto_subject(rgb, valid=None):
             seed = (x, y)
             break
     if seed is not None:
-        cv2.floodFill(inv, ff, seed, 2)                     # fond relié au bord
-        m = (inv != 2).astype(np.uint8)                     # tout le reste = sujet (trous comblés)
+        cv2.floodFill(inv, ff, seed, 2)                     # background connected to the edge
+        m = (inv != 2).astype(np.uint8)                     # all the rest = subject (holes filled)
     n, lbl, st, _ = cv2.connectedComponentsWithStats(m, 8)
     if n <= 1:
         return None

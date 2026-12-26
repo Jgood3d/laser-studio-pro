@@ -42,7 +42,7 @@ def svg_string(polys_mm, w_mm, h_mm, frame=None, marks=None, layers=None, colors
     Returns:
         The SVG document as text.
     """
-    if layers:       # multicouche : une couleur par couche (LSP crée un calque par couleur)
+    if layers:       # multilayer: one colour per layer (LSP creates a layer per colour)
         return _layers_svg(layers, w_mm, h_mm, frame, colors, marks)
     parts = []
     for q in polys_mm:

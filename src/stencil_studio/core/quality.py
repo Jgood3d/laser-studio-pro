@@ -13,8 +13,8 @@ Part of the Stencil Studio computation (see `core/__init__.py`); no interface.
 import cv2
 import numpy as np
 
-REMOVED_RGB = (255, 140, 0)      # orange : détails retirés par le nettoyage
-THIN_RGB = (40, 120, 255)        # bleu : attaches plus fines que le plus petit détail
+REMOVED_RGB = (255, 140, 0)      # orange: details removed by the cleanup
+THIN_RGB = (40, 120, 255)        # blue: attachments thinner than the smallest detail
 
 
 def _disk(d):
@@ -81,7 +81,7 @@ def report(res, p):
     if res.removed is not None:
         out["removed_mm2"] = round(float(res.removed.sum()) / ppm ** 2, 1)
     thin = thin_mask(res.mat, ppm, p.min_feature_mm)
-    # longueur ≈ surface / largeur moyenne (moitié du plus petit détail, à peu près)
+    # length ≈ area / mean width (half the smallest detail, roughly)
     out["thin_mm"] = round(float(thin.sum()) / max(1.0, 0.5 * p.min_feature_mm * ppm) / ppm, 1)
     if not p.loose and not p.keep_islands:
         out["falling"] = max(0, cv2.connectedComponents((res.mat > 0).astype(np.uint8), connectivity=8)[0] - 2)
@@ -107,6 +107,6 @@ def paint(image, res, p):
         out[res.removed > 0] = REMOVED_RGB
     thin = thin_mask(res.mat, ppm, p.min_feature_mm)
     thin[res.bridges > 0] = 0
-    thin = cv2.dilate(thin, _disk(max(3, ppm * 0.6)))     # élargi à l'écran : une attache fine se voit de loin
+    thin = cv2.dilate(thin, _disk(max(3, ppm * 0.6)))     # widened on screen: a thin attachment is seen from afar
     out[thin > 0] = THIN_RGB
     return out

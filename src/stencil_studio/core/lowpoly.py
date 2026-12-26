@@ -82,7 +82,7 @@ def _geo_seeds(dom, gray, p, area):
             if a < 0.003 * area or a > 0.5 * area:
                 continue
             for q in cv2.approxPolyDP(c, eps * 0.8, True).reshape(-1, 2):
-                if er[q[1], q[0]]:                     # déjà sur la silhouette : pas de doublon
+                if er[q[1], q[0]]:                     # already on the silhouette: no duplicate
                     pts.append((float(q[0]), float(q[1])))
     return pts
 
@@ -128,19 +128,19 @@ def lowpoly_mask(rgb, p, domain, ppm, guides=None):
     ref = float(np.percentile(mag[dom], 95)) + 1e-6
     dens = np.clip(mag / ref, 0, 1) ** 0.8
     foc = float(np.clip(p.lp_focus, 0, 1))
-    rad = 1.0 - 0.7 * foc * dens                       # rayon relatif : petit près des détails
+    rad = 1.0 - 0.7 * foc * dens                       # relative radius: small near details
     rad = cv2.GaussianBlur(rad.astype(np.float32), (0, 0), max(1.0, 0.8 * ppm))
     ys, xs = np.nonzero(dom)
     area = float(len(xs))
     n = max(12, int(p.lp_points))
     s = np.sqrt(area / n)
-    k = float(np.sqrt(0.696 * np.mean(1.0 / rad[dom] ** 2) * area / n))   # rayon moyen du semis
+    k = float(np.sqrt(0.696 * np.mean(1.0 / rad[dom] ** 2) * area / n))   # mean radius of the seeding
     if p.lp_geo:
         seeds = _geo_seeds(dom, gray, p, area)
     else:
         seeds = _contour_points(dom, 0.9 * k)
     g_edges = []
-    if guides:         # sommets et arêtes posés à la main (fractions de l'image)
+    if guides:         # vertices and edges placed by hand (fractions of the image)
         for q in (guides.get("pts") or [])[:300]:
             seeds.append((float(q[0]) * (w - 1), float(q[1]) * (h - 1)))
         for s4 in (guides.get("edges") or [])[:300]:
@@ -148,14 +148,14 @@ def lowpoly_mask(rgb, p, domain, ppm, guides=None):
             b = np.array([float(s4[2]) * (w - 1), float(s4[3]) * (h - 1)])
             g_edges.append((a, b))
             L = float(np.hypot(*(b - a)))
-            for j in range(0, max(1, int(L // (0.9 * k))) + 1):    # sommets le long de l'arête : le maillage la suit
+            for j in range(0, max(1, int(L // (0.9 * k))) + 1):    # vertices along the edge: the mesh follows it
                 seeds.append(tuple(a + (b - a) * min(1.0, j * 0.9 * k / max(L, 1e-6))))
             seeds.append(tuple(b))
     rng = np.random.default_rng(int(p.lp_seed) * 7919 + 13)
     dom_xy = np.stack([xs, ys], 1)
     inner = _poisson_points(dom_xy, rad, k, seeds, rng, min(30000, 30 * n))
     pts = np.array(seeds + inner, float)
-    # points hors du domaine (contour) ramenés dans l'image
+    # points outside the domain (outline) brought back into the image
     pts[:, 0] = np.clip(pts[:, 0], 0, w - 1)
     pts[:, 1] = np.clip(pts[:, 1], 0, h - 1)
     if len(pts) < 4:
@@ -176,7 +176,7 @@ def lowpoly_mask(rgb, p, domain, ppm, guides=None):
     mask = np.zeros((h, w), np.uint8)
     if len(tri) == 0:
         return mask, len(pts), 0
-    # ton moyen de chaque facette (étiquettes raster + moyenne)
+    # mean tone of each facet (raster labels + average)
     lab = np.zeros((h, w), np.int32)
     for i in range(len(tri)):
         cv2.fillConvexPoly(lab, np.round(P[i] * 16).astype(np.int32), i + 1, cv2.LINE_8, 4)
@@ -185,10 +185,10 @@ def lowpoly_mask(rgb, p, domain, ppm, guides=None):
     tone = np.where(cnt > 0, sm / np.maximum(cnt, 1), 255.0)
     style = p.lp_style if p.lp_style in ("wire", "solid", "shade") else "shade"
     th = max(1, int(round(max(p.lp_beam_mm, p.min_feature_mm + 0.2) * ppm)))
-    th = max(max(1, int(round((p.min_feature_mm + 0.2) * ppm))), min(th, int(round(0.3 * s))))   # poutres jamais plus larges que 30 % d'une facette : le maillage reste ajouré
+    th = max(max(1, int(round((p.min_feature_mm + 0.2) * ppm))), min(th, int(round(0.3 * s))))   # beams never wider than 30 % of a facet: the mesh stays openwork
     if style == "solid":
         gd = gray[dom]
-        if float(gd.std()) < 14.0:                  # sujet d'un seul ton (silhouette) : maillage seul
+        if float(gd.std()) < 14.0:                  # single-tone subject (silhouette): mesh only
             sel = np.zeros(len(tri), bool)
         else:
             thr = _dark_threshold(gd, p.invert) + float(p.lp_level) * 2.55
@@ -199,7 +199,7 @@ def lowpoly_mask(rgb, p, domain, ppm, guides=None):
         lo, hi = np.percentile(tone, [3, 97])
         L = np.clip((tone - lo) / max(1e-6, hi - lo), 0, 1)
         if not p.invert:
-            L = L                                 # clair -> grand trou ; sombre -> facette pleine
+            L = L                                 # light -> large hole; dark -> solid facet
         else:
             L = 1 - L
         a = np.hypot(*(P[:, 1] - P[:, 0]).T)
@@ -207,16 +207,16 @@ def lowpoly_mask(rgb, p, domain, ppm, guides=None):
         c3 = np.hypot(*(P[:, 0] - P[:, 2]).T)
         sp = (a + b + c3) / 2
         ar = np.sqrt(np.maximum(sp * (sp - a) * (sp - b) * (sp - c3), 1e-9))
-        r_in = ar / np.maximum(sp, 1e-6)           # rayon du cercle inscrit
+        r_in = ar / np.maximum(sp, 1e-6)           # radius of the inscribed circle
         fmax = np.clip(1 - (th / 2.0) / np.maximum(r_in, 1e-6), 0, 1)
         sc = fmax * L
-        min_hole = max(1.0, 0.6 * ppm)              # trou plus petit que ~0,6 mm : facette pleine
+        min_hole = max(1.0, 0.6 * ppm)              # hole smaller than about 0.6 mm: solid facet
         for i in range(len(tri)):
             cv2.fillPoly(mask, [np.round(P[i] * 16).astype(np.int32)], 1, shift=4)
             if sc[i] * r_in[i] >= min_hole / 2:
                 hp = cen[i] + (P[i] - cen[i]) * sc[i]
                 cv2.fillPoly(mask, [np.round(hp * 16).astype(np.int32)], 0, shift=4)
-    # arêtes uniques en poutres arrondies
+    # unique edges as rounded beams
     edges = set()
     for a, b, c2 in tri:
         for e in ((a, b), (b, c2), (c2, a)):
@@ -224,7 +224,7 @@ def lowpoly_mask(rgb, p, domain, ppm, guides=None):
     for a, b in edges:
         cv2.line(mask, tuple(np.round(pts[a] * 16).astype(int)), tuple(np.round(pts[b] * 16).astype(int)),
                  1, th, cv2.LINE_8, 4)
-    for a, b in g_edges:       # arêtes guidées : toujours dessinées en poutre pleine, même si le maillage les coupe
+    for a, b in g_edges:       # guided edges: always drawn as a full beam, even if the mesh cuts them
         cv2.line(mask, tuple(np.round(a * 16).astype(int)), tuple(np.round(b * 16).astype(int)), 1, th, cv2.LINE_8, 4)
     for x, y in pts[np.unique(tri)]:
         cv2.circle(mask, (int(round(x * 16)), int(round(y * 16))), int(round(th * 16 / 2)), 1, -1, cv2.LINE_8, 4)

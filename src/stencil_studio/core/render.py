@@ -16,7 +16,7 @@ def _engrave_preview(res):
     up = cv2.resize(res.engrave, (W, H), interpolation=cv2.INTER_NEAREST)
     g = np.where(res.sheet > 0, up, 255).astype(np.uint8)
     out = np.stack([g, g, g], -1)
-    out[(res.mat == 0) & (res.sheet > 0)] = (232, 232, 232)      # parties découpées (œillet, lettres)
+    out[(res.mat == 0) & (res.sheet > 0)] = (232, 232, 232)      # cut parts (eyelet, letters)
     ppm = W / res.w_mm
     cv2.polylines(out, [np.round(q * ppm).astype(np.int32).reshape(-1, 1, 2) for q in res.polys_mm], True, (230, 40, 40), 1)
     return out
@@ -40,7 +40,7 @@ def render_engrave(res, material="wood_light"):
     noise = _grain(H, W, 0.10 if kind == "wood" else 0.015)
     plate = np.array(base_rgb, np.float32)[None, None, :] * (1.0 + noise[..., None])
     a = cv2.resize(255 - res.engrave, (W, H), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
-    a = cv2.GaussianBlur(a, (0, 0), max(0.6, 0.12 * W / res.w_mm))   # léger étalement du point brûlé
+    a = cv2.GaussianBlur(a, (0, 0), max(0.6, 0.12 * W / res.w_mm))   # slight spread of the burnt dot
     a = np.clip(a * 0.92, 0, 1)[..., None]
     piece = plate * (1 - a) + mark[None, None, :] * a
     solid = (res.mat > 0)
@@ -71,11 +71,11 @@ def render_layer_stack(res, material="wood_light"):
     out = np.full((H, W, 3), (226, 226, 230), np.float32)
     cols = res.layer_colors
     s0 = max(2, int(0.005 * big))
-    bev = max(1.2, 0.0035 * big)                       # largeur du biseau (px)
-    lx, ly = -0.7071, -0.7071                           # direction de la lumière (vers le haut à gauche)
+    bev = max(1.2, 0.0035 * big)                       # bevel width (px)
+    lx, ly = -0.7071, -0.7071                           # light direction (towards the top left)
     for i, m in enumerate(mats):
         mf = m.astype(np.float32)
-        off = int(round(s0 * (1.0 + 0.5 * min(i, 4))))   # plus la plaque est en avant, plus l'ombre s'allonge
+        off = int(round(s0 * (1.0 + 0.5 * min(i, 4))))   # the farther forward the plate, the longer the shadow
         sh = cv2.GaussianBlur(np.roll(np.roll(mf, off, 0), off, 1), (0, 0), max(1.0, 0.004 * big) * (1.0 + 0.25 * min(i, 4)))
         out *= (1.0 - 0.55 * sh)[..., None]
         if cols:
@@ -84,7 +84,7 @@ def render_layer_stack(res, material="wood_light"):
             col = np.clip(base * (0.6 + 0.4 * (i / max(1, n - 1))), 0, 255)
         solid = m > 0
         out[solid] = col
-        # biseau : dégradé du masque lissé ; arête tournée vers la lumière = plus claire, opposée = plus sombre
+        # bevel: gradient of the smoothed mask; edge facing the light = lighter, opposite = darker
         g = cv2.GaussianBlur(mf, (0, 0), bev)
         gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
         gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
@@ -107,13 +107,13 @@ def _sheet_mask(shape, h, w):
     return np.ones((h, w), np.uint8)
 
 
-# Matériaux (couleur de base, type) et couleurs de lumière pour l'aperçu réaliste
+# Materials (base colour, type) and light colours for the realistic preview
 MATERIALS = {
-    "wood_light": ((222, 184, 135), "wood"),   # bois clair (bouleau, pin)
-    "wood_dark": ((92, 58, 38), "wood"),       # bois foncé (noyer)
+    "wood_light": ((222, 184, 135), "wood"),   # light wood (birch, pine)
+    "wood_dark": ((92, 58, 38), "wood"),       # dark wood (walnut)
     "black": ((24, 24, 27), "flat"),
     "gray": ((118, 121, 126), "flat"),
-    "slate": ((58, 64, 72), "flat"),           # ardoise
+    "slate": ((58, 64, 72), "flat"),           # slate
     "white": ((235, 235, 232), "flat"),
 }
 
@@ -156,16 +156,16 @@ def render_realistic(res, material="wood_light", backlight=False, light="warm"):
     base = np.array(base_rgb, np.float32)[None, None, :] * (1.0 + noise[..., None])
     hf = holes.astype(np.float32)
     rim = cv2.GaussianBlur(hf, (0, 0), max(1.0, 0.25 * ppm))
-    plate = base * (1.0 - 0.28 * rim[..., None])                 # léger creux autour des trous
+    plate = base * (1.0 - 0.28 * rim[..., None])                 # slight hollow around the holes
     if backlight:
         lc = np.array(LIGHTS.get(light, LIGHTS["warm"]), np.float32)[None, None, :]
         glow = cv2.GaussianBlur(hf, (0, 0), max(2.0, 0.9 * ppm))
-        plate = plate * 0.55 + lc * glow[..., None] * 0.35        # pièce plus sombre, lumière qui déborde
+        plate = plate * 0.55 + lc * glow[..., None] * 0.35        # darker part, overflowing light
         soft = cv2.GaussianBlur(hf, (0, 0), max(1.0, 0.4 * ppm))
         hole_col = lc * (0.90 + 0.10 * soft[..., None])
         bg = (22, 24, 28)
     else:
-        hole_col = np.array((226, 222, 214), np.float32)[None, None, :] * 0.80   # papier diffuseur éteint
+        hole_col = np.array((226, 222, 214), np.float32)[None, None, :] * 0.80   # diffuser paper off
         bg = (46, 48, 53)
     out = np.where(holes[..., None], hole_col, plate)
     out = np.where(sheet[..., None], out, np.array(bg, np.float32)[None, None, :])
@@ -217,7 +217,7 @@ def render_view(res, view, style=None):
             import lightbox
         st = style or {}
         return lightbox.render_assembled(res, st.get("params") or Params(), st)
-    if res.marks is not None and res.layers is None and view in ("result", "material", "overlay", "render"):   # QR gravé : plaque + modules gravés
+    if res.marks is not None and res.layers is None and view in ("result", "material", "overlay", "render"):   # engraved QR: plate + engraved modules
         st = style or {}
         if view == "render":
             out = render_realistic(res, st.get("material", "wood_light"), bool(st.get("backlight")), st.get("light", "warm"))

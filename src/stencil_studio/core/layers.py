@@ -12,7 +12,7 @@ from .tones import tone_gray
 from .colors import color_classes
 
 
-LAYER_COLORS = ["#ff3b30", "#34c759", "#0a84ff", "#ff9f0a", "#bf5af2", "#64d2ff", "#ffd60a", "#ff375f"]   # couleurs des calques de LSP
+LAYER_COLORS = ["#ff3b30", "#34c759", "#0a84ff", "#ff9f0a", "#bf5af2", "#64d2ff", "#ffd60a", "#ff375f"]   # colours of the LSP layers
 
 
 def _layer_domain(rgb, p, subject, valid):
@@ -47,7 +47,7 @@ def parse_picks(txt):
                 pass
     if len(out) <= 1:
         return out[:8]
-    # dédoublonne les pipettes trop proches (même aplat cliqué deux fois / AA)
+    # deduplicates eyedropper picks too close (same flat area clicked twice / AA)
     lab = cv2.cvtColor(np.array([out], np.uint8), cv2.COLOR_RGB2LAB).reshape(-1, 3).astype(np.float32)
     keep = []
     for i, c in enumerate(out):
@@ -82,7 +82,7 @@ def layers_masks_color(rgb, p, subject, valid, dom=None, meta=None):
     except ValueError:
         order = []
     if sorted(order) != list(range(n)):
-        order = list(range(n))                              # du plus sombre (fond) au plus clair (devant)
+        order = list(range(n))                              # from darkest (back) to lightest (front)
         if p.ml_invert:
             order = order[::-1]
     rank = np.zeros(n, np.int32)
@@ -90,7 +90,7 @@ def layers_masks_color(rgb, p, subject, valid, dom=None, meta=None):
         rank[cid] = pos
     pr = rank[labels]
     masks = []
-    for i in range(n):                                     # plaque i : pleine là où la couleur est au même niveau ou devant
+    for i in range(n):                                     # plate i: solid where the colour is at the same level or in front
         solid = (pr >= i) | (dom == 0)
         masks.append(solid.astype(np.uint8))
     colors = [cols[cid] for cid in order]
@@ -157,5 +157,5 @@ def _layer_engraving(gray, region, p, ppm):
     det = cv2.morphologyEx(det, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     n, lbl, st, _ = cv2.connectedComponentsWithStats(det, 8)
     keep = np.zeros(n, np.uint8)
-    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= max(6, int((0.6 * ppm) ** 2))     # on ignore les points de moins de ~0,6 mm
+    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= max(6, int((0.6 * ppm) ** 2))     # dots under about 0.6 mm are ignored
     return keep[lbl]

@@ -78,7 +78,7 @@ def qr_masks(h, w, p, ppm):
     M = qr_matrix(qr_payload(p), p.qr_ec)
     n = M.shape[0]
     side = float(p.qr_side_mm) * ppm
-    qzm = 2.0                                           # marge ajourée du mode « cut » (en modules)
+    qzm = 2.0                                           # openwork margin of "cut" mode (in modules)
     need = side * (n + 2 * qzm) / n
     lim = 0.96 * min(h, w)
     if need > lim:
@@ -123,7 +123,7 @@ def qr_scan_check(img_black, geo):
     h, w = img_black.shape
     x0, y0, S, n = geo["x0"], geo["y0"], geo["S"], geo["n"]
     cell = S / n
-    crop = img_black[y0:y0 + S, x0:x0 + S]           # seulement les modules : les ponts de la marge ne comptent pas
+    crop = img_black[y0:y0 + S, x0:x0 + S]           # modules only: the margin bridges do not count
     f = max(1, int(np.ceil(10.0 / max(cell, 1e-6))))
     pic = np.where(crop > 0, 0, 255).astype(np.uint8)
     pic = cv2.copyMakeBorder(pic, int(4 * cell), int(4 * cell), int(4 * cell), int(4 * cell), cv2.BORDER_CONSTANT, value=255)

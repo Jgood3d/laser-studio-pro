@@ -37,22 +37,22 @@ def layers_result(rgb, p, subject=None, valid=None):
         each plate.
     """
     t0 = time.time()
-    # Trous de repérage : la bordure s'élargit d'elle-même pour les porter (diamètre + 2 mm), comme pour le texte
-    # de l'anneau ; sinon le relief en couches s'ouvrait sur une erreur (bordure de 4 mm, trous de 3 mm).
+    # Alignment holes: the border widens by itself to carry them (diameter + 2 mm), as for the ring text;
+    # otherwise the layered relief opened on an error (4 mm border, 3 mm holes).
     if p.ml_pins and p.shape != "none" and effective_ring(p) < p.ml_pin_mm + 2.0:
         p = replace(p, ring_mm=p.ml_pin_mm + 2.0)
     h, w = rgb.shape[:2]
     colors, corder = None, None
     color_meta = {}
     dom = _layer_domain(rgb, p, subject, valid)
-    # Logo / aplat : analyser TOUTE l'image (y compris bandes rouges en bordure),
-    # quel que soit ml_bg (front ou plaque à part).
+    # Logo / flat art: analyse the WHOLE image (including red bands at the edge),
+    # whatever ml_bg is (front or separate plate).
     if (p.ml_sep == "color" and subject is None
             and (parse_picks(p.ml_picks) or is_flat_image(fill_outside(rgb, valid), valid))):
         dom = np.ones((h, w), np.uint8) if valid is None else valid.astype(np.uint8)
     use_color = (p.ml_sep == "color")
     picks = parse_picks(p.ml_picks)
-    # Image ombrée / photo sans pipette : bascule vers les tons (meilleur relief)
+    # Shaded image / photo without eyedropper: switch to tones (better relief)
     if use_color and not picks and is_shaded_image(fill_outside(rgb, valid), valid):
         use_color = False
         color_meta["ml_sep_fallback"] = "tone"
@@ -63,13 +63,13 @@ def layers_result(rgb, p, subject=None, valid=None):
         masks = layers_masks(rgb, p, subject, valid, dom)
     front = masks[-1].copy()
     own_bg = p.ml_bg in ("own", "image")
-    if own_bg:       # plaque de fond à part, pleine ; toutes les autres sont percées hors du sujet
+    if own_bg:       # separate back plate, solid; all the others are pierced outside the subject
         masks = [np.ones((h, w), np.uint8)] + [(m & (dom > 0)).astype(np.uint8) for m in masks]
         try:
             bgc = tuple(int(str(p.ml_bg_color).lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
         except ValueError:
             bgc = (232, 220, 200)
-        if p.ml_bg == "image":      # couleur réelle du fond de l'image (médiane hors sujet)
+        if p.ml_bg == "image":      # actual background colour of the image (median outside the subject)
             out = fill_outside(rgb, valid)[dom == 0]
             if len(out) > 50:
                 bgc = tuple(int(v) for v in np.median(out, axis=0))
@@ -81,9 +81,9 @@ def layers_result(rgb, p, subject=None, valid=None):
     nm = len(masks)
 
     def _plate_params(i):
-        # Une plaque posée sur une plaque pleine n'a pas besoin de ponts : ses îlots se collent derrière.
-        # Plaque de devant : ponts conservés (sauf « pièces libres »). Plaques intermédiaires : libres,
-        # sinon le pont d'une couleur de milieu (ex. rouge) se voit comme un trait entre les formes de devant.
+        # A plate laid on a solid plate needs no bridges: its islands are glued behind.
+        # Front plate: bridges kept (unless "loose pieces"). Middle plates: loose,
+        # otherwise the bridge of a middle colour (e.g. red) shows as a line between the front shapes.
         if i == 0:
             return pl
         if p.ml_pieces or (p.ml_mid_loose and i < nm - 1):
@@ -155,11 +155,11 @@ def layers_result(rgb, p, subject=None, valid=None):
             hh_, ww_ = em.shape
             pad_l, pad_t = (W2 - ww_) // 2 if W2 > ww_ else 0, (H2 - hh_) // 2 if H2 > hh_ else 0
             emp[:hh_, :ww_] = em[:H2, :W2]
-            if outs[-1].mat.shape != em.shape:      # languette d'œillet : tout est décalé de la marge ajoutée
+            if outs[-1].mat.shape != em.shape:      # eyelet tab: everything is shifted by the added margin
                 dy, dx = H2 - hh_, W2 - ww_
                 emp = np.zeros((H2, W2), np.uint8)
                 emp[dy:, dx:] = em if (dy >= 0 and dx >= 0) else emp[dy:, dx:]
-            emp &= (outs[-1].mat > 0).astype(np.uint8)       # seulement sur la matière réellement présente de la plaque de devant
+            emp &= (outs[-1].mat > 0).astype(np.uint8)       # only on the material actually present on the front plate
             marks = np.zeros((TH, TW), np.uint8)
             marks[fb[1]:fb[1] + H2, fb[0]:fb[0] + W2] = emp
             kk = ppm / 12.0
@@ -242,11 +242,11 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
         raw = raw & valid
     if subject is not None:
         raw = raw & subject
-        if p.outline_mm > 0 and p.output != "lowpoly":  # contour plein : la silhouette reste lisible même si le sujet est clair
+        if p.outline_mm > 0 and p.output != "lowpoly":  # solid outline: the silhouette stays readable even if the subject is light
             k = max(1, int(round(p.outline_mm * ppm)))
             inner = cv2.erode(subject, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))
             raw = raw | (subject & (1 - inner))
-    if abs(p.grow_mm) >= 0.05:  # épaissit / amincit tous les traits
+    if abs(p.grow_mm) >= 0.05:  # thickens / thins all the lines
         r = max(1, int(round(abs(p.grow_mm) * ppm / 2)))
         ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
         raw = cv2.dilate(raw, ker) if p.grow_mm > 0 else cv2.erode(raw, ker)
@@ -255,7 +255,7 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
     mat1, anchor = apply_shape(mat0, p.shape, ring_mm, ppm)
     mat1, pad, tab, dinfo = decorate(mat1, shape_inside(p.shape, h, w), p, ppm, ring_mm)
     sheet = _sheet_mask(p.shape, h, w)
-    if any(pad):  # l'œillet dépasse du cadre : tout est agrandi de la même marge
+    if any(pad):  # the eyelet sticks out of the frame: everything is enlarged by the same margin
         rgb, gray = _pad_img(rgb, pad, (255, 255, 255)), _pad_img(gray, pad, 255)
         mat0, sheet = _pad_img(mat0, pad), _pad_img(sheet, pad)
         if marks is not None:
@@ -266,7 +266,7 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
             subject = _pad_img(subject, pad)
         if anchor is not None:
             anchor = (anchor[0] + pad[0], anchor[1] + pad[1])
-    base_sheet = sheet.copy()      # forme seule, sans la languette de l'œillet (pour le caisson)
+    base_sheet = sheet.copy()      # shape alone, without the eyelet tab (for the lightbox)
     if tab is not None:
         sheet = sheet | tab
     if p.thicken_necks and p.output != "qr":
@@ -289,7 +289,7 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
             mat = mat | miss
             lp_info["loose_pieces"] = nloose
             dropped = 0
-    if manual:      # ponts posés à la main : segments (x1, y1, x2, y2) en fractions du résultat
+    if manual:      # bridges placed by hand: segments (x1, y1, x2, y2) as fractions of the result
         mh, mw = mat.shape
         th = max(2, int(round(p.bridge_mm * ppm)))
         extra = np.zeros_like(mat)
@@ -312,9 +312,9 @@ def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_over
         marks_polys = [q / ppm for q in extract_contours(marks, 0.0, 0.3 * k)]
     if qr_geo is not None:
         try:
-            if p.qr_mode == "cut":      # noir = ce qui paraît sombre : matière (ou trous si polarité inversée)
+            if p.qr_mode == "cut":      # black = what looks dark: material (or holes if polarity inverted)
                 dark = (1 - mat) if p.qr_invert else mat
-            else:                       # gravure : zones gravées sombres (ou la plaque non gravée si inversé)
+            else:                       # engraving: dark engraved areas (or the plate not engraved if inverted)
                 dark = (1 - marks) if p.qr_invert else marks
             lp_info["qr_scan"] = qr_scan_check(dark, qr_geo)
         except Exception:
