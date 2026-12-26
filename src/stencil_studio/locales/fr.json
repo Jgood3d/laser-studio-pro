@@ -626,5 +626,14 @@
  "Strips to cut in your real material to choose the walls that bend best (finger joints).": "Bandes à découper dans votre vraie matière pour choisir les parois qui se courbent le mieux (assemblage à créneaux).",
  "Uses the image placed on the canvas of the editor.": "Reprend l'image posée sur le canevas de l'éditeur.",
  "click to change it with the picker": "cliquez pour la changer à la pipette",
- "{n} colours picked; number of plates: {p}": "{n} couleurs choisies ; nombre de plaques : {p}"
+ "{n} colours picked; number of plates: {p}": "{n} couleurs choisies ; nombre de plaques : {p}",
+ "Saves the box or the flexibility test alone, in SVG or DXF.": "Enregistre le caisson ou le test de flexibilité seuls, en SVG ou en DXF.",
+ "Save these settings under a name, delete them, or keep them in a file": "Enregistrer ces réglages sous un nom, les supprimer, ou les garder dans un fichier",
+ "Export my settings...": "Exporter mes réglages...",
+ "Import my settings...": "Importer mes réglages...",
+ "This file holds the settings of one plate: open it with \"Load settings\".": "Ce fichier contient les réglages d'une plaque : ouvrez-le avec « Charger les réglages ».",
+ "This file holds no saved settings.": "Ce fichier ne contient aucun réglage enregistré.",
+ "This file is not a settings file of Stencil Studio.": "Ce fichier n'est pas un fichier de réglages de Stencil Studio.",
+ "Cannot read this file: {msg}": "Impossible de lire ce fichier : {msg}",
+ "Nothing to save: the computation gave no file for this box or this test.": "Rien à enregistrer : le calcul n'a rendu aucun fichier pour ce caisson ou ce test."
 }

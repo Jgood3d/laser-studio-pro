@@ -626,5 +626,14 @@
  "Strips to cut in your real material to choose the walls that bend best (finger joints).": "Streifen zum Schneiden in Ihrem echten Material, um die Wände zu wählen, die sich am besten biegen (Fingerzinken).",
  "Uses the image placed on the canvas of the editor.": "Verwendet das Bild auf der Arbeitsfläche des Editors.",
  "click to change it with the picker": "klicken, um sie mit der Pipette zu ändern",
- "{n} colours picked; number of plates: {p}": "{n} Farben gewählt; Anzahl der Platten: {p}"
+ "{n} colours picked; number of plates: {p}": "{n} Farben gewählt; Anzahl der Platten: {p}",
+ "Saves the box or the flexibility test alone, in SVG or DXF.": "Speichert die Box oder den Flexibilitätstest allein, als SVG oder DXF.",
+ "Save these settings under a name, delete them, or keep them in a file": "Diese Einstellungen unter einem Namen speichern, löschen oder in einer Datei aufbewahren",
+ "Export my settings...": "Meine Einstellungen exportieren...",
+ "Import my settings...": "Meine Einstellungen importieren...",
+ "This file holds the settings of one plate: open it with \"Load settings\".": "Diese Datei enthält die Einstellungen einer Platte: Öffnen Sie sie mit „Einstellungen laden“.",
+ "This file holds no saved settings.": "Diese Datei enthält keine gespeicherten Einstellungen.",
+ "This file is not a settings file of Stencil Studio.": "Diese Datei ist keine Einstellungsdatei von Stencil Studio.",
+ "Cannot read this file: {msg}": "Diese Datei kann nicht gelesen werden: {msg}",
+ "Nothing to save: the computation gave no file for this box or this test.": "Nichts zu speichern: Die Berechnung hat für diese Box oder diesen Test keine Datei ergeben."
 }

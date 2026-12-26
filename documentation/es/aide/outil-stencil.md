@@ -23,6 +23,20 @@ La versión anterior sigue en el menú **Herramientas › Stencil Studio**, sin 
    caja de luz montada; **Caja** muestra sus piezas para cortar.
 5. Haga clic en **Importar**.
 
+## Ajustes, vistas y estadísticas { #réglages-vues-et-statistiques }
+
+- El campo **Buscar un ajuste…**, encima de los ajustes, solo deja los que tienen la palabra buscada en su
+  nombre o su ayuda (sin tener en cuenta los acentos) y abre sus secciones; vacíelo para volver a la vista
+  anterior.
+- Un ajuste cambiado muestra **↺** a la derecha de su campo: un clic lo devuelve a su valor de partida. Su
+  sección lleva un **•**.
+- Cada resultado tiene su estilo listo para usar en la sección **Resultado** (trama de puntos, líneas, low
+  poly, código QR, relieve en capas); **Estándar** devuelve los ajustes que cambia ese estilo.
+- La pestaña **Representación** ofrece también **Material**, **Original** y **Superposición** (la foto
+  bajo el resultado), para comprobar el cálculo.
+- Bajo las pestañas, las estadísticas completas del último cálculo: contornos, puentes, piezas quitadas,
+  umbral, parte del sujeto, duración y, en sus vistas, el resumen de la caja.
+
 ## Relieve en capas { #relief-en-couches }
 
 El resultado **Relieves en capas** corta varias placas para apilar y pegar: la primera, al fondo, es maciza;
@@ -64,12 +78,19 @@ fondo, o paredes con uniones de dedos que siguen la forma.
   las paredes que mejor se curvan.
 - **Guardar la plantilla del difusor (PDF)…**: el difusor a tamaño real, para imprimir al 100 % (sin
   escalar) y trasladar su contorno a la lámina difusora.
+- **Exportar**: las piezas de la caja o la prueba de flexibilidad solas, en SVG o DXF, guardadas en un
+  archivo sin pasar por el editor.
 
 ## Mis ajustes { #mes-réglages }
 
 En la sección **Resultado**, **Mis ajustes** guarda sus ajustes con un nombre (botón **⋯**, **Guardar
 como…**) para recuperarlos más tarde; **⋯**, **Eliminar** borra los ajustes elegidos. El encuadre y el
 sujeto, propios de cada imagen, no se guardan.
+
+**⋯**, **Exportar mis ajustes…** los escribe todos en un archivo, para guardarlos o compartirlos; **Importar
+mis ajustes…** añade los de un archivo así (también exportado desde la versión anterior de Stencil Studio).
+**Guardar ajustes** y **Cargar ajustes** guardan en un archivo los ajustes de una placa con su encuadre y su
+sujeto; las dos versiones de Stencil Studio los vuelven a leer.
 
 ## En el editor { #dans-léditeur }
 

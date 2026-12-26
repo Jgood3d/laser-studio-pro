@@ -29,6 +29,23 @@ inchangée.
    lumineux monté ; **Caisson** montre ses pièces à découper.
 5. Cliquez sur **Importer**.
 
+## Réglages, vues et statistiques
+
+- Le champ **Rechercher un réglage…**, au-dessus des réglages, ne garde que
+  ceux dont le nom ou l'aide contient le mot cherché (sans tenir compte des
+  accents) et ouvre leurs rubriques ; videz-le pour revenir à l'affichage
+  d'avant.
+- Un réglage changé montre **↺** à droite de son champ : un clic le remet à
+  sa valeur de départ. Sa rubrique porte un **•**.
+- Chaque rendu a son style prêt à l'emploi dans la rubrique **Rendu** (trame
+  de points, lignes, low poly, code QR, relief en couches) ; **Standard**
+  remet les réglages que ce style change.
+- L'onglet **Rendu** propose aussi **Matière**, **Original** et
+  **Superposition** (la photo sous le résultat), pour vérifier le calcul.
+- Sous les onglets, les statistiques complètes du dernier calcul : contours,
+  ponts, pièces supprimées, seuil, part du sujet, durée, et le résumé du
+  caisson dans ses vues.
+
 ## Relief en couches
 
 Le rendu **Reliefs en couches** découpe plusieurs plaques à empiler et à coller : la
@@ -79,6 +96,8 @@ créneaux qui suivent la forme.
 - **Enregistrer le gabarit du diffuseur (PDF)…** : le diffuseur en taille
   réelle, à imprimer à 100 % (sans mise à l'échelle) pour reporter son
   contour sur la feuille diffusante.
+- **Exporter** : les pièces du caisson ou le test de flexibilité seuls, en
+  SVG ou en DXF, enregistrés dans un fichier sans passer par l'éditeur.
 
 ## Mes réglages
 
@@ -86,6 +105,13 @@ Dans la rubrique **Rendu**, **Mes réglages** garde vos réglages sous un nom
 (bouton **⋯**, **Enregistrer sous…**) pour les rappeler plus tard ; **⋯**,
 **Supprimer** efface les réglages choisis. Le cadre et le sujet, propres à
 chaque image, ne sont pas enregistrés.
+
+**⋯**, **Exporter mes réglages…** les écrit tous dans un fichier, à garder ou
+à partager ; **Importer mes réglages…** ajoute ceux d'un tel fichier (aussi
+exporté depuis la version précédente de Stencil Studio). **Enregistrer les
+réglages** et **Charger les réglages** gardent dans un fichier les réglages
+d'une plaque avec son cadre et son sujet ; les deux versions de Stencil
+Studio les relisent.
 
 ## Dans l'éditeur
 

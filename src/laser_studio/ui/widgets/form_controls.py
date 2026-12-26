@@ -11,6 +11,7 @@ from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.font_combo import FontComboBox
 
 SPIN_WIDTH = 104             # champ à droite d'un curseur (px)
+MODIFIED_MARK = "  \u2022"   # après le titre d'une section dont un réglage est modifié
 
 
 class Section(QWidget):
@@ -52,6 +53,12 @@ class Section(QWidget):
         self.header.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
         self.body.setVisible(expanded)
         self.toggled.emit(expanded)
+
+    def set_modified(self, modified):
+        """Adds « • » after the title when one of the section's settings differs from its starting value, removes it
+        otherwise (optional: a tool that never calls it keeps a plain title)."""
+        title = self.header.text().removesuffix(MODIFIED_MARK)
+        self.header.setText(title + MODIFIED_MARK if modified else title)
 
 
 class ChoiceButtons(QWidget):

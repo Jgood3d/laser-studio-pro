@@ -10,13 +10,21 @@ check : case ; text : champ ; color : bouton couleur). Les rubriques et l'ordre 
     column.changed.connect(lambda key, value: ...)
     column.show_mode("halftone", state)      # lignes de ce mode, grisées / masquées selon les autres réglages
     column.set_value("rot", 15)              # sans émettre changed
+    column.set_filter("pont")                # recherche : lignes trouvées seulement, leurs rubriques dépliées
+
+Un réglage modifié montre ↺ à droite de son champ (le remet à sa valeur de départ) et sa rubrique un « • »,
+comme la page web (markModified).
 """
+import unicodedata
+
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QLineEdit, QPushButton, QSpinBox,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QHBoxLayout, QLineEdit,
+                             QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
 from laser_studio.plugin_ui import Alert, ChoiceButtons, Section, with_slider
+
+from ...spec import decimals
 
 # Rubriques : (clé, titre (catalogue de la page), groupes de réglages de la page, ouverte au départ). « render »
 # porte les boutons du rendu et du style (posés par la page) ; « solidity » porte aussi « thicken_necks » ; « box »
@@ -49,8 +57,10 @@ QT_ITEMS = (
 SHORT_CHOICE = 14            # au-delà (caractères), un choix à 2 ou 3 options reste une liste
 
 
-def _decimals(step):
-    return 0 if step == int(step) else len(f"{step:.6g}".split(".")[1])
+def normalize(text):
+    """Text made comparable for the search: lower case, without accents (norm of the web page)."""
+    decomposed = unicodedata.normalize("NFD", str(text or "").lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 class SettingsColumn(QWidget):
@@ -67,6 +77,12 @@ class SettingsColumn(QWidget):
         self._rows = {}                   # clé -> (formulaire, widget de la ligne)
         self._group = {}                  # clé -> groupe de la page (None : réglage de la version Qt)
         self._rubric = {}                 # clé -> rubrique
+        self.resets = {}                  # clé -> bouton ↺, visible quand le réglage est modifié
+        self._search_text = {}            # clé -> libellé, bulle et rubrique, normalisés pour la recherche
+        self.query = ""
+        self._mode, self._state = "stencil", {}
+        self._expanded_before_search = None     # rubriques dépliées avant la recherche, rendues quand elle est vidée
+        self._titles = {}
         self.sections = {}
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 6, 0)
@@ -75,6 +91,7 @@ class SettingsColumn(QWidget):
         for key, title, _groups, expanded in RUBRICS:
             section = Section(tr(title), expanded)
             self.sections[key] = section
+            self._titles[key] = tr(title)
             layout.addWidget(section)
         # Alertes en tête de leur rubrique : visibles sans défiler ; celle du rendu est posée par la page.
         self.alerts = {key: Alert(self.sections[key].form) for key in ("details", "solidity")}
@@ -98,7 +115,8 @@ class SettingsColumn(QWidget):
         if kind in ("range", "number"):
             factor = 100 if item.get("fmt") == "pct" else 1
             value = widget.value() / factor
-            return round(value, 6) if isinstance(widget, QDoubleSpinBox) else int(value)
+            # champ entier d'un pourcentage (marge…) : 3 % vaut 0,03, pas 0
+            return int(value) if isinstance(widget, QSpinBox) and factor == 1 else round(value, 6)
         if kind == "select":
             return widget.currentData()
         if kind == "check":
@@ -133,11 +151,15 @@ class SettingsColumn(QWidget):
 
     def show_mode(self, mode, state):
         """Lignes du mode `mode` (groupes et lignes propres à un mode), grisées ou masquées selon les autres réglages
-        (spec.row_states) ; une rubrique sans ligne visible disparaît (sauf Image et Rendu)."""
+        (spec.row_states) ; une rubrique sans ligne visible disparaît (sauf Image et Rendu, hors recherche). Avec une
+        recherche (set_filter), seules les lignes trouvées restent, et leurs rubriques se déplient."""
+        self._mode, self._state = mode, state
+        query = normalize(self.query.strip())
         shown_groups = {g["g"] for g in self.spec.groups_for(mode)}
         disabled, hidden = self.spec.row_states(state)
         custom = state.get("aspect") == "custom" and state.get("shape") != "circle"
         visible = {key: False for key in self.sections}
+        modified = {key: False for key in self.sections}
         for key, (form, row) in self._rows.items():
             group = self._group[key]
             show = (group is None or (group in shown_groups and self.spec.row_shown(key, mode))) and key not in hidden
@@ -145,19 +167,41 @@ class SettingsColumn(QWidget):
                 show = show and custom                     # format personnalisé seulement
             if key == "thicken_necks":
                 show = mode in ("stencil", "lowpoly")
+            show = show and query in self._search_text[key]
             form.setRowVisible(row, show)
             self.widgets[key].setEnabled(key not in disabled)
             if show:
                 visible[self._rubric[key]] = True
+            if key in self.resets:
+                changed = self.is_modified(key, state.get(key, self.items[key].get("def")))
+                self.resets[key].setVisible(changed)
+                self.resets[key].setEnabled(key not in disabled)     # réglage grisé : son ↺ aussi
+                modified[self._rubric[key]] |= changed and show
+        if query and self._expanded_before_search is None:
+            self._expanded_before_search = self.expanded()
+        elif not query and self._expanded_before_search is not None:
+            self.set_expanded(self._expanded_before_search)
+            self._expanded_before_search = None
         for key, section in self.sections.items():
-            section.setVisible(key in ("image", "render") or visible[key])
+            section.setVisible(visible[key] or (key in ("image", "render") and not query))
+            section.set_modified(modified[key])
+            if query and visible[key]:
+                section.set_expanded(True)
         if "zoom" in self.widgets:                         # au-delà de 1 : seulement en placement libre ou tourné
             free = bool(state.get("free")) or float(state.get("rot") or 0) != 0
             factor = 100 if self.items["zoom"].get("fmt") == "pct" else 1
             self.widgets["zoom"].setMaximum(round((10 if free else 1) * factor))
 
+    def set_filter(self, query):
+        """Search in the settings (label, tooltip and rubric, case and accents ignored): only the matching rows stay
+        and their rubrics unfold; an empty `query` folds the rubrics back as they were before the search."""
+        self.query = query or ""
+        self.show_mode(self._mode, self._state)
+
     def expanded(self):
-        """{rubrique: dépliée} : gardé dans les réglages de la page."""
+        """{rubrique: dépliée} : gardé dans les réglages de la page (pendant une recherche, l'état d'avant)."""
+        if self._expanded_before_search is not None:
+            return dict(self._expanded_before_search)
         return {key: section.is_expanded() for key, section in self.sections.items()}
 
     def set_expanded(self, states):
@@ -175,12 +219,19 @@ class SettingsColumn(QWidget):
         form = self.sections[rubric].form
         widget = self._widget(item)
         tip = item.get("tip") or self.spec.tips.get(key)
+        field = with_slider(widget, self._scale(item)) if item["t"] == "range" else widget
+        row = QWidget()                          # le champ et son ↺ (réglage modifié : le remettre)
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(2)
+        line.addWidget(field, 1)
+        reset = self._reset_button(key)
+        if reset is not None:
+            line.addWidget(reset)
         if item["t"] == "check":
             widget.setText(self.tr(item.get("label", key)))
-            row = widget
-            form.addRow(widget)
+            form.addRow(row)
         else:
-            row = with_slider(widget, self._scale(item)) if item["t"] == "range" else widget
             form.addRow(self.tr(item.get("label", key)), row)
             label = form.labelForField(row)
             if label is not None:
@@ -189,8 +240,38 @@ class SettingsColumn(QWidget):
                     label.setToolTip(self.tr(tip))
         if tip:
             widget.setToolTip(self.tr(tip))
+        self._search_text[key] = normalize(" ".join((self.tr(item.get("label", key)), self.tr(tip or ""),
+                                                     self._titles[rubric])))
         self.widgets[key] = widget
         self._rows[key] = (form, row)
+
+    def _reset_button(self, key):
+        """↺ of the setting `key` (none for NO_RESET): shown only when the setting is modified, puts it back to its
+        starting value."""
+        if key in self.spec.no_reset:
+            return None
+        button = QToolButton()
+        button.setText("\u21BA")
+        button.setAutoRaise(True)
+        button.setToolTip(self.tr("Reset this setting"))
+        button.setAccessibleName(button.toolTip())
+        policy = button.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)        # la ligne ne bouge pas quand ↺ apparaît
+        button.setSizePolicy(policy)
+        button.setVisible(False)
+        button.clicked.connect(lambda _c=False, k=key: self._reset(k))
+        self.resets[key] = button
+        return button
+
+    def _reset(self, key):
+        self.set_value(key, self.items[key].get("def"))
+        self.changed.emit(key, self.value(key))
+
+    def is_modified(self, key, value):
+        """True if the setting `key` differs from its starting value (isMod of the web page)."""
+        if self._group[key] is not None:
+            return self.spec.is_modified(key, value)
+        return value != self.items[key].get("def")              # réglage propre à la version Qt
 
     @staticmethod
     def _scale(item):
@@ -203,14 +284,14 @@ class SettingsColumn(QWidget):
         if kind in ("range", "number"):
             factor = 100 if item.get("fmt") == "pct" else 1
             step = float(item.get("step", 1) or 1) * factor
-            decimals = _decimals(step) if kind == "range" else max(_decimals(step), 1)
-            if decimals == 0 and kind == "range":
+            places = decimals(step) if kind == "range" else max(decimals(step), 1)
+            if places == 0 and kind == "range":
                 widget = QSpinBox()
                 widget.setRange(round(float(item.get("min", 0)) * factor), round(float(item.get("max", 100)) * factor))
                 widget.setSingleStep(max(1, round(step)))
             else:
                 widget = QDoubleSpinBox()
-                widget.setDecimals(decimals)
+                widget.setDecimals(places)
                 widget.setRange(float(item.get("min", -1e9)) * factor, float(item.get("max", 1e9)) * factor)
                 widget.setSingleStep(step)
             unit = {"mm": "mm", "pct": "%"}.get(item.get("fmt"), item.get("unit", ""))

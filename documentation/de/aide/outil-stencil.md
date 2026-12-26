@@ -24,6 +24,20 @@ Die vorherige Version bleibt unverändert im Menü **Werkzeuge › Stencil Studi
    Schichten oder den montierten Leuchtkasten; **Box** zeigt seine Teile zum Schneiden.
 5. Klicken Sie auf **Importieren**.
 
+## Einstellungen, Ansichten und Statistiken { #réglages-vues-et-statistiques }
+
+- Das Feld **Einstellung suchen…** über den Einstellungen behält nur die, deren Name oder Hilfe das gesuchte
+  Wort enthält (ohne Rücksicht auf Akzente), und öffnet ihre Abschnitte; leeren Sie es, um zur vorherigen
+  Anzeige zurückzukehren.
+- Eine geänderte Einstellung zeigt **↺** rechts neben ihrem Feld: Ein Klick setzt sie auf ihren Startwert
+  zurück. Ihr Abschnitt trägt einen **•**.
+- Jede Darstellung hat ihren fertigen Stil im Abschnitt **Darstellung** (Punktraster, Linien, Low Poly,
+  QR-Code, Reliefbild in Schichten); **Standard** setzt die Einstellungen zurück, die dieser Stil ändert.
+- Der Reiter **Darstellung** bietet auch **Material**, **Original** und **Überlagerung** (das Foto unter
+  dem Ergebnis), um die Berechnung zu prüfen.
+- Unter den Reitern stehen die vollständigen Statistiken der letzten Berechnung: Konturen, Stege, entfernte
+  Teile, Schwelle, Anteil des Motivs, Dauer und in seinen Ansichten die Zusammenfassung des Leuchtkastens.
+
 ## Reliefbild in Schichten { #relief-en-couches }
 
 Die Darstellung **Reliefbild in Schichten** schneidet mehrere Platten zum Stapeln und Kleben: Die erste,
@@ -66,12 +80,20 @@ Front, Diffusor, Rahmen und Rückwand, oder Wände mit Zinken, die der Form folg
   wählen, die sich am besten biegen.
 - **Diffusorschablone speichern (PDF)…**: der Diffusor in Originalgröße, zum Drucken bei 100 % (ohne
   Skalierung), um seine Kontur auf die Streufolie zu übertragen.
+- **Exportieren**: die Teile des Leuchtkastens oder der Flexibilitätstest allein, als SVG oder DXF, in
+  eine Datei gespeichert, ohne Umweg über den Editor.
 
 ## Meine Einstellungen { #mes-réglages }
 
 Im Abschnitt **Darstellung** bewahrt **Meine Einstellungen** Ihre Einstellungen unter einem Namen auf
 (Schaltfläche **⋯**, **Speichern unter…**), um sie später wieder aufzurufen; **⋯**, **Löschen** entfernt die
 gewählten Einstellungen. Ausschnitt und Motiv, die zu jedem Bild gehören, werden nicht gespeichert.
+
+**⋯**, **Meine Einstellungen exportieren…** schreibt sie alle in eine Datei, zum Aufbewahren oder Teilen;
+**Meine Einstellungen importieren…** fügt die einer solchen Datei hinzu (auch aus der vorherigen Version von
+Stencil Studio exportiert). **Einstellungen speichern** und **Einstellungen laden** bewahren die
+Einstellungen einer Platte mit ihrem Rahmen und ihrem Motiv in einer Datei auf; beide Versionen von Stencil
+Studio lesen sie wieder ein.
 
 ## Im Editor { #dans-léditeur }
 

@@ -3,7 +3,8 @@
 directly: the list says what the application commits to keeping.
 
 import_names(window): asks for a CSV and the column, returns the list of first names (or None); add_csv_button
-makes it a button under a "one first name per line" field. Section (collapsible form, toggled signal),
+makes it a button under a "one first name per line" field. Section (collapsible form, toggled signal, "•" after
+the title through set_modified),
 ChoiceButtons (exclusive choice as buttons, read like a QComboBox) and with_slider(field) (slider next to a numeric
 field), Alert(form) (amber alert under a section, with the button that fixes it) and FontRow(settings) (font + Bold
 + Italic, "font", "bold", "italic" keys): the bricks of a settings column. PlanAnd3DTabs(plan, 3D view, build):

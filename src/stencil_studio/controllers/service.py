@@ -17,6 +17,7 @@ import numpy as np
 
 from .. import core, lightbox, subject_ai
 from ..core import quality
+from ..models.presets import SETTINGS_FORMAT
 
 GRAB_SIZE = 700  # résolution interne de GrabCut (px, grand côté)
 
@@ -32,6 +33,45 @@ def parse_sbox(raw):
     if w < 0.02 or h < 0.02:
         return None
     return (round(x, 4), round(y, 4), round(w, 4), round(h, 4))
+
+
+class SettingsFileError(ValueError):
+    """Not a settings file of Stencil Studio; the message is the English text of the Stencil catalogue."""
+
+
+def write_settings_file(path, state, frame, box, lang):
+    """Settings, frame and subject box of a plate written to `path` in the format of the web page (saveSettings),
+    read back by both versions. Raises OSError."""
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"format": SETTINGS_FORMAT, "S": state, "F": frame, "B": box, "lang": lang}, f,
+                  ensure_ascii=False, indent=2)
+
+
+def read_settings_file(path):
+    """parse_settings of the JSON file `path`. Raises OSError, ValueError (unreadable JSON) or SettingsFileError."""
+    with open(path, encoding="utf-8") as f:
+        return parse_settings(json.load(f))
+
+
+def parse_settings(data):
+    """Settings file of the web page or of the Qt page (applySettings) -> {"S": settings (keys still to check),
+    "F": frame {cx, cy, w} or None, "B": subject box (only if the key is there and valid)}. Raises
+    SettingsFileError when `data` is not such a file (« Mes réglages » exported, for example)."""
+    if (not isinstance(data, dict) or not isinstance(data.get("S"), dict)
+            or data.get("format", SETTINGS_FORMAT) != SETTINGS_FORMAT):
+        raise SettingsFileError("This file is not a settings file of Stencil Studio.")
+    out = {"S": data["S"], "F": None}
+    frame = data.get("F")
+    if isinstance(frame, dict):
+        try:
+            out["F"] = {"cx": float(frame.get("cx") or 0.5), "cy": float(frame.get("cy") or 0.5),
+                        "w": float(frame.get("w") or 1)}
+        except (TypeError, ValueError):      # cadre illisible : celui de l'image reste
+            pass
+    box = data.get("B")
+    if "B" in data and (box is None or parse_sbox(box)):
+        out["B"] = box
+    return out
 
 
 def parse_manual(raw):

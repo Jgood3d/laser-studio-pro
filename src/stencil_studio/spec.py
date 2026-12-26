@@ -17,6 +17,14 @@ from . import settings_spec
 from .models.frame import is_full
 
 
+COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def decimals(step):
+    """Decimals shown by a field whose step is `step` (0.05 -> 2, 1 -> 0)."""
+    return 0 if step == int(step) else len(f"{step:.6g}".split(".")[1])
+
+
 @dataclass
 class Spec:
     groups: list          # [{"g": nom du groupe, "items": [réglage, ...]}]
@@ -68,6 +76,27 @@ class Spec:
             except (TypeError, ValueError):
                 return True
         return value != default
+
+    def clean(self, key, value):
+        """`value` made valid for the setting `key`, as its field shows it: a number is brought back between its
+        bounds and rounded like its field (percentages included), an unknown choice or colour takes the starting
+        value, a text is cut to its maximum length. The type is checked by the caller."""
+        item = self.item(key)
+        kind = item["t"]
+        if kind in ("range", "number"):
+            factor = 100 if item.get("fmt") == "pct" else 1
+            step = float(item.get("step", 1) or 1) * factor
+            places = decimals(step) if kind == "range" else max(decimals(step), 1)
+            value = min(float(item.get("max", 1e9)), max(float(item.get("min", -1e9)), float(value)))
+            value = round(round(value * factor, places) / factor, 6)
+            return int(value) if isinstance(item.get("def"), int) and value == int(value) else value
+        if kind == "select":
+            return value if value in [opt[0] for opt in item.get("opts", [])] else item.get("def")
+        if kind == "color":
+            return value if COLOR_RE.fullmatch(str(value)) else item.get("def")
+        if kind == "text" and item.get("maxlen"):
+            return value[:int(item["maxlen"])]
+        return value
 
     def presets_for(self, mode):
         """Styles proposés dans « Partir d'un style » pour `mode` (PRESET_MODE), dans l'ordre de la liste."""

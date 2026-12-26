@@ -2,15 +2,19 @@
 `settings()`, `reset_settings()`, « Importer » = `accept()`), faite pour être posée telle quelle dans la fenêtre des
 générateurs : c'est la page de l'outil « stencil » (laser_studio_plugins/tools/stencil/).
 
-À gauche, la colonne de réglages (settings_column.py) : Image, Rendu (rendu et style en boutons, style choisi
-d'office d'après l'image), Forme et taille, Détails, Solidité (alerte avec correction), puis les rubriques repliées.
-À droite, trois onglets : Photo (cadre et sujet, vue reprise de la branche feat/stencil ; pipette des couleurs du
-relief en couches), Pochoir (résultat ; détails retirés en orange, attaches fragiles en bleu, ponts en rouge ; ponts
-manuels et guides du low poly tracés à la souris) et Rendu (bois, rétroéclairage, plaques empilées, caisson).
+À gauche, la recherche dans les réglages puis la colonne de réglages (settings_column.py) : Image, Rendu (rendu et
+style en boutons, style choisi d'office d'après l'image ; les autres rendus ont leur style de la page web), Forme et
+taille, Détails, Solidité (alerte avec correction), puis les rubriques repliées. À droite, trois onglets : Photo (cadre
+et sujet, vue reprise de la branche feat/stencil ; pipette des couleurs du relief en couches), Pochoir (résultat ;
+détails retirés en orange, attaches fragiles en bleu, ponts en rouge ; ponts manuels et guides du low poly tracés à la
+souris) et Rendu (bois, rétroéclairage, plaques empilées, caisson ; matière, original et superposition pour vérifier
+le calcul) ; dessous, les statistiques complètes du dernier calcul.
 
 Rubrique repliée « Caisson lumineux » : ses pièces et le test de souplesse s'ajoutent à l'import, posés à droite de la
-plaque dans le même SVG ; le gabarit du diffuseur s'enregistre en PDF (document à imprimer, pas des contours).
-« Mes réglages » : réglages enregistrés sous un nom (fichier JSON du dossier de données de l'utilisateur).
+plaque dans le même SVG, ou s'enregistrent seuls (SVG, DXF) ; le gabarit du diffuseur s'enregistre en PDF (document à
+imprimer, pas des contours). « Mes réglages » : réglages enregistrés sous un nom (fichier JSON du dossier de données
+de l'utilisateur), exportés ou importés ; son menu ⋯ enregistre et charge aussi un fichier de réglages au format de
+la page web (réglages, cadre, sujet).
 
 Le calcul (controllers/service.py, le même que la page web) tourne en arrière-plan (BackgroundPreview) : 640 px
 pendant un geste (curseur, cadre), 1 200 px au repos. « Importer » écrit les contours dans un SVG temporaire
@@ -27,7 +31,7 @@ import tempfile
 from PyQt6.QtCore import QBuffer, QIODevice, Qt, QTimer
 from PyQt6.QtGui import QImage, QKeySequence, QPainter, QPalette, QShortcut
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QInputDialog,
-                             QLabel, QMenu, QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
+                             QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
                              QVBoxLayout, QWidget)
 
 from laser_studio.plugin_api import format_numbers, get_current_language, user_data_dir
@@ -36,14 +40,15 @@ from laser_studio.plugin_ui import (Alert, BackgroundPreview, ChoiceButtons, Pag
 
 from ... import core, lightbox
 from ... import spec as spec_module
-from ...controllers.service import StudioService
+from ...controllers.service import (SettingsFileError, StudioService, parse_settings, read_settings_file,
+                                      write_settings_file)
 from ...core.colors import guess_style
 from ...core.export import side_by_side_svg
 from ...core.quality import REMOVED_RGB, THIN_RGB
 from ...i18n import load_catalog
 from ...models import frame as frame_model
 from ...models.history import History, snapshot
-from ...models.presets import PresetsStore
+from ...models.presets import PresetsFileError, PresetsStore
 from ...models.session import StudioSession
 from .layer_colors import LayerColorsPanel, merge_picks, pick_color, picks_list
 from .previews import ImagePreview, ResultView, to_qimage
@@ -53,7 +58,8 @@ from .stats import stats_message
 
 # Rendus proposés, dans cet ordre (la gravure de photo reste dans la page web : l'onglet image de LSP la fait mieux).
 MODES = ("stencil", "halftone", "lines", "lowpoly", "layers", "qr")
-# Styles du pochoir en boutons ; « » : réglages de départ.
+# Styles du pochoir en boutons ; « » : réglages de départ. Les autres rendus ont leur style de la page web
+# (spec.presets_for), sous les mêmes boutons.
 STENCIL_STYLES = ("", "portrait", "lineart", "cartoon", "silhouette")
 STYLE_LABELS = {"": "Standard", "portrait": "Portrait", "lineart": "Line art", "cartoon": "Cartoon",
                 "silhouette": "Silhouette"}
@@ -70,10 +76,20 @@ THIN_WEB_MM = 0.8                 # trame, lignes : en dessous, matière entre d
 BRIDGE_RGB = (230, 40, 40)
 IMAGE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"
 BRIDGE_MODES = ("stencil", "qr", "lowpoly")      # rendus où l'on pose des ponts manuels (comme la page web)
-# Vues de l'onglet Rendu : (vue du calcul, libellé). « box » : pas pour le relief en couches.
-RENDER_VIEWS = (("render", "Plate"), ("assembled", "Assembled"), ("box", "Box"))
+# Vues de l'onglet Rendu : (vue du calcul, libellé). « box » : pas pour le relief en couches. Matière, original et
+# superposition (photo sous le résultat) : pour vérifier le calcul, comme les vues de la page web.
+RENDER_VIEWS = (("render", "Plate"), ("assembled", "Assembled"), ("box", "Box"), ("material", "Material"),
+                ("original", "Original"), ("overlay", "Overlay"))
+LOOK_VIEWS = ("render", "assembled")             # vues où la matière et la lumière choisies se voient
 CANVAS_PX = 2400                  # image du canevas : grand côté (celui de la copie de travail du calcul)
 PRESETS_FILE = "stencil_presets.json"
+# Fichiers du caisson enregistrés seuls (menu « Exporter » de la page web) : (clé du fichier rendu par le calcul,
+# libellé, demande « what », suffixe du nom, filtre).
+BOX_FILES = (("box_svg", "Export box (SVG)", "box", "_box.svg", "SVG (*.svg)"),
+             ("box_dxf", "Export box (DXF)", "box", "_box.dxf", "DXF (*.dxf)"),
+             ("flex_svg", "Flexibility test (SVG)", "flextest", "_flex_test.svg", "SVG (*.svg)"),
+             ("flex_dxf", "Flexibility test (DXF)", "flextest", "_flex_test.dxf", "DXF (*.dxf)"),
+             ("diffuser_pdf", "Save the diffuser template (PDF)...", "box", "_diffuser.pdf", "PDF (*.pdf)"))
 
 
 def _default_settings():
@@ -137,6 +153,14 @@ class StencilPage(QDialog):
         scroll.setWidget(self.column)
         scroll.setMinimumWidth(340)
         fit_scroll_width(scroll)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(self.tr_("Search a setting..."))
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.column.set_filter)
+        left = QVBoxLayout()
+        left.setContentsMargins(0, 0, 0, 0)
+        left.addWidget(self.search)
+        left.addWidget(scroll, 1)
         self.tabs = QTabWidget()
         self.tabs.addTab(self._photo_tab(), self.tr_("Photo"))
         self.tabs.addTab(self._stencil_tab(), self.tr_("Stencil"))
@@ -144,8 +168,17 @@ class StencilPage(QDialog):
         self.tabs.currentChanged.connect(self._tab_changed)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 4, 0, 0)
-        layout.addWidget(scroll)
-        layout.addWidget(self.tabs, 1)
+        # Statistiques complètes du dernier calcul sous les onglets (le pied n'en garde que l'essentiel).
+        self.stats_label = QLabel()
+        self.stats_label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.stats_label.setWordWrap(True)
+        self.stats_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        right.addWidget(self.tabs, 1)
+        right.addWidget(self.stats_label)
+        layout.addLayout(left)
+        layout.addLayout(right, 1)
 
         self.worker = BackgroundPreview(self._prepare, self._deliver, delay_ms=140, parent=self)
         for pane in (self.stencil_pane, self.render_pane):
@@ -211,6 +244,18 @@ class StencilPage(QDialog):
         self.style_buttons.currentIndexChanged.connect(
             lambda _i: self.apply_style(self.style_buttons.currentData()))
         form.addRow(self.tr_("Style"), self.style_buttons)
+        # Autres rendus : leur style prédéfini de la page web (« Partir d'un style »), ou « Standard ».
+        preset_labels = dict(self.spec.item("preset")["opts"])
+        self.mode_styles = {}
+        for mode in MODES[1:]:
+            buttons = ChoiceButtons(columns=2)
+            buttons.addItem(self.tr_("Standard"), "")
+            for name in self.spec.presets_for(mode):
+                buttons.addItem(self.tr_(preset_labels[name]), name)
+            buttons.currentIndexChanged.connect(
+                lambda _i, m=mode, b=buttons: self.apply_style(b.currentData(), m))
+            form.addRow(self.tr_("Style"), buttons)
+            self.mode_styles[mode] = buttons
         self.style_auto = QLabel()
         self.style_auto.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.style_auto.setWordWrap(True)
@@ -220,12 +265,17 @@ class StencilPage(QDialog):
         self.preset_combo.activated.connect(lambda i: self.apply_preset(self.preset_combo.itemData(i)))
         more = QToolButton()
         more.setText("\u22ef")
-        more.setToolTip(self.tr_("Save these settings under a name, or delete saved settings"))
+        more.setToolTip(self.tr_("Save these settings under a name, delete them, or keep them in a file"))
         more.setAccessibleName(more.toolTip())
         more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = QMenu(more)
         menu.addAction(self.tr_("Save as..."), self._ask_save_preset)
         self.delete_preset_action = menu.addAction(self.tr_("Delete"), self._ask_delete_preset)
+        menu.addAction(self.tr_("Export my settings..."), self.export_presets)
+        menu.addAction(self.tr_("Import my settings..."), self.import_presets)
+        menu.addSeparator()
+        menu.addAction(self.tr_("Save settings"), self.save_settings)
+        menu.addAction(self.tr_("Load settings"), self.load_settings)
         menu.aboutToShow.connect(lambda: self.delete_preset_action.setEnabled(bool(self.preset_combo.currentData())))
         more.setMenu(menu)
         row = QWidget()
@@ -258,8 +308,19 @@ class StencilPage(QDialog):
             form.addRow(check)
         self.pdf_button = QPushButton(self.tr_("Save the diffuser template (PDF)..."))
         self.pdf_button.setToolTip(self.tr_("Diffuser at actual size: print at 100 % (no scaling)"))
-        self.pdf_button.clicked.connect(self.save_diffuser_pdf)
-        form.addRow(self.pdf_button)
+        self.pdf_button.clicked.connect(lambda: self.save_file("diffuser_pdf"))
+        self.files_button = QPushButton(self.tr_("Export"))
+        self.files_button.setToolTip(self.tr_("Saves the box or the flexibility test alone, in SVG or DXF."))
+        menu = QMenu(self.files_button)
+        for key, label, _what, _suffix, _filter in BOX_FILES[:4]:
+            menu.addAction(self.tr_(label), lambda k=key: self.save_file(k))
+        self.files_button.setMenu(menu)
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self.pdf_button, 1)
+        line.addWidget(self.files_button)
+        form.addRow(row)
 
     def _photo_tab(self):
         tab = QWidget()
@@ -333,7 +394,7 @@ class StencilPage(QDialog):
         self.render_views = ChoiceButtons(columns=len(RENDER_VIEWS))
         for view, label in RENDER_VIEWS:
             self.render_views.addItem(self.tr_(label), view)
-        self.render_views.currentIndexChanged.connect(lambda _i: self.worker.run_now())
+        self.render_views.currentIndexChanged.connect(self._render_view_changed)
         self.render_pane.add_tool(self.render_views)
         self.material_combo = QComboBox()
         for value, label in self.spec.item("material")["opts"]:
@@ -417,20 +478,26 @@ class StencilPage(QDialog):
         self.page_state.update(import_text=self.tr_("Import the plate and the box") if extra else "")
 
     def _restore_values(self, values):
-        """Réglages gardés : seulement les clés connues, du même type que leur valeur de départ."""
+        """Réglages venus d'ailleurs (gardés, enregistrés, fichier) : seulement les clés connues, du même type que leur
+        valeur de départ, ramenés dans leurs bornes par spec.clean (ce que leur champ montre)."""
         if not isinstance(values, dict):
             return
+        spec_keys = {item["k"] for item in self.spec.items()}
         for key, default in DEFAULT_SETTINGS.items():
             value = values.get(key)
             if value is None:
                 continue
-            if isinstance(default, bool) or isinstance(default, str):
-                if type(value) is type(default):
-                    self.state[key] = value
-            elif isinstance(default, (int, float)) and isinstance(value, (int, float)) and not isinstance(value, bool):
-                self.state[key] = value
+            if isinstance(default, (bool, str)):
+                if type(value) is not type(default):
+                    continue
+            elif not (isinstance(default, (int, float)) and isinstance(value, (int, float))
+                      and not isinstance(value, bool)):
+                continue
+            self.state[key] = self.spec.clean(key, value) if key in spec_keys else value
         if self.state.get("output") not in MODES:
             self.state["output"] = "stencil"
+        if self.state.get("style") not in self.spec.presets:
+            self.state["style"] = ""
 
     # -- image
 
@@ -517,8 +584,7 @@ class StencilPage(QDialog):
         if key in FRAME_KEYS and key != "zoom":
             self.source_view.refresh_frame()
         if key == "output" and value == "qr" and not self.service.session.has_image():
-            self._blank_image()
-            return
+            self._blank_image()                         # puis les lignes du code QR, comme pour les autres rendus
         self._sync_zoom()
         self._refresh()
         self.schedule()
@@ -530,20 +596,22 @@ class StencilPage(QDialog):
             self.state[key] = value
             self.column.set_value(key, value)
 
-    def apply_style(self, style):
-        """Style du pochoir : ses réglages remplacent les actuels ; « Standard » remet les réglages de départ que
-        les styles changent."""
+    def apply_style(self, style, mode="stencil"):
+        """Style `style` of the rendering `mode` (presets of the web page): its settings replace the current ones;
+        « Standard » ("") puts back the starting values of the settings that the styles of this rendering change."""
         if style:
             values = self.spec.presets.get(style, {})
         else:
-            keys = {k for name in STENCIL_STYLES if name for k in self.spec.presets[name]}
+            names = STENCIL_STYLES if mode == "stencil" else self.spec.presets_for(mode)
+            keys = {k for name in names if name for k in self.spec.presets[name]} - {"output"}
             values = {k: DEFAULT_SETTINGS[k] for k in keys if k in DEFAULT_SETTINGS}
         for key, value in values.items():
             self.state[key] = value
             self.column.set_value(key, value)
         self.state["style"] = style
-        self.state["output"] = "stencil"
+        self.state["output"] = mode
         self.source_view.refresh_frame()
+        self._sync_zoom()
         self._refresh()
         self.schedule()
 
@@ -564,6 +632,10 @@ class StencilPage(QDialog):
             blocked = widget.blockSignals(True)
             widget.setCurrentIndex(max(0, widget.findData(value)))
             widget.blockSignals(blocked)
+        for buttons in self.mode_styles.values():
+            blocked = buttons.blockSignals(True)
+            buttons.setCurrentIndex(max(0, buttons.findData(self.state.get("style", ""))))
+            buttons.blockSignals(blocked)
         blocked = self.backlight_check.blockSignals(True)
         self.backlight_check.setChecked(bool(self.state.get("backlight")))
         self.backlight_check.blockSignals(blocked)
@@ -578,6 +650,8 @@ class StencilPage(QDialog):
         self.column.show_mode(mode, self.state)
         form = self.column.sections["render"].form
         form.setRowVisible(self.style_buttons, mode == "stencil")
+        for other, buttons in self.mode_styles.items():
+            form.setRowVisible(buttons, other == mode)
         form.setRowVisible(self.style_auto, mode == "stencil" and bool(self.style_auto.text()))
         isolate = bool(self.state.get("isolate"))
         for index, (tool, _label, only) in enumerate(TOOLS):
@@ -587,7 +661,7 @@ class StencilPage(QDialog):
             self.source_view.tool = "move"
         if mode == "layers":                                    # le caisson se fait sur une plaque, pas un empilement
             self.column.sections["box"].setVisible(False)
-        self.light_combo.setVisible(bool(self.state.get("backlight")))
+        self._render_tools()
         index = self.render_views.findData("box")
         self.render_views.button(index).setVisible(mode != "layers")
         if mode == "layers" and self.render_views.currentIndex() == index:
@@ -596,6 +670,17 @@ class StencilPage(QDialog):
         self._refresh_colors()
         self._import_text()
         self._legend()
+
+    def _render_view_changed(self, _index):
+        self._render_tools()
+        self.worker.run_now()
+
+    def _render_tools(self):
+        """Matière, rétroéclairage et couleur de la lumière : seulement dans les vues où ils se voient."""
+        look = self.render_views.currentData() in LOOK_VIEWS
+        self.material_combo.setVisible(look)
+        self.backlight_check.setVisible(look)
+        self.light_combo.setVisible(look and bool(self.state.get("backlight")))
 
     def _legend(self):
         tr = self.tr_
@@ -792,8 +877,9 @@ class StencilPage(QDialog):
 
     def _show_stats(self, stats):
         tr = self.tr_
-        warnings, _parts = stats_message(stats, self.state, self.source_view.subject_box, self.spec.box_messages,
-                                         tr)
+        warnings, details = stats_message(stats, self.state, self.source_view.subject_box, self.spec.box_messages,
+                                          tr, core.VERSION)
+        self.stats_label.setText(" · ".join(str(part) for part in details) if stats else "")
         self.column.alerts["render"].show_alert(warnings)
         self._quality_alert(stats)
         parts = []
@@ -967,40 +1053,48 @@ class StencilPage(QDialog):
             self.image_path = ""                               # rien à rouvrir : l'image n'est pas un fichier
             self.image_label.setText(f"{self.tr_('Canvas image')}\n{flat.width()} × {flat.height()} px")
 
-    # -- caisson lumineux : diffuseur en PDF
+    # -- caisson lumineux : fichiers enregistrés seuls (diffuseur en PDF, pièces, test de souplesse)
 
-    def save_diffuser_pdf(self):
-        """Gabarit du diffuseur en taille réelle, en PDF : un document à imprimer, pas des contours à découper."""
+    def save_file(self, key):
+        """Asks where to save the file `key` of BOX_FILES, then writes it (see write_file)."""
         if not self.service.session.has_image():
             self.page_state.update(status=self.tr_("Choose an image to start."), level="")
             return
-        name = os.path.splitext(self.service.session.name or "stencil")[0] + "_diffuser.pdf"
-        path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Save the diffuser template (PDF)..."),
-                                                    os.path.join(os.path.dirname(self.image_path), name),
-                                                    "PDF (*.pdf)")
+        _key, label, _what, suffix, file_filter = next(f for f in BOX_FILES if f[0] == key)
+        name = os.path.splitext(self.service.session.name or "stencil")[0] + suffix
+        path, _filter = QFileDialog.getSaveFileName(self, self.tr_(label),
+                                                    os.path.join(os.path.dirname(self.image_path), name), file_filter)
         if path:
-            self.write_diffuser_pdf(path)
+            self.write_file(key, path)
 
-    def write_diffuser_pdf(self, path):
-        """Écrit le PDF du diffuseur dans `path` ; vrai s'il est écrit (sinon, la raison dans le pied)."""
+    def write_file(self, key, path):
+        """Writes the file `key` of BOX_FILES (box parts, flexibility test, diffuser PDF) to `path`, computed at
+        the export resolution; returns True if written, otherwise the reason is shown in the footer."""
+        what = next(f[2] for f in BOX_FILES if f[0] == key)
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             req = self._request(REST_PX, "result")
-            req["what"] = "box"
-            pdf = self.service.export_result(req).get("diffuser_pdf")
-            if pdf:
+            req["what"] = what
+            content = self.service.export_result(req).get(key)
+            if content:
                 with open(path, "wb") as f:
-                    f.write(pdf)
+                    f.write(content if isinstance(content, bytes) else content.encode("utf-8"))
         except Exception as error:      # calcul ou écriture en échec : message dans le pied
             self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return False
         finally:
             QApplication.restoreOverrideCursor()
-        if not pdf:
-            self.page_state.update(status=self.tr_("No diffuser in this box: tick the diffuser sheet."), level="")
+        name = os.path.basename(path)
+        if not content:
+            message = ("No diffuser in this box: tick the diffuser sheet." if key == "diffuser_pdf"
+                       else "Nothing to save: the computation gave no file for this box or this test.")
+            self.page_state.update(status=self.tr_(message), level="")
             return False
-        self.page_state.update(status=self.tr_("Diffuser saved: {name}. Print it at 100 % (no scaling).",
-                                               name=os.path.basename(path)), level="")
+        if key == "diffuser_pdf":
+            self.page_state.update(status=self.tr_("Diffuser saved: {name}. Print it at 100 % (no scaling).",
+                                                   name=name), level="")
+        else:
+            self.page_state.update(status=self.tr_("Saved: {name}", name=name), level="")
         return True
 
     # -- mes réglages enregistrés
@@ -1032,6 +1126,10 @@ class StencilPage(QDialog):
         if not isinstance(values, dict):
             return
         self._restore_values({k: v for k, v in values.items() if k not in self.spec.preset_skip})
+        self._show_state()
+
+    def _show_state(self):
+        """Settings changed all at once (saved settings, settings file): column, frame and preview follow."""
         for key, value in self.state.items():
             self.column.set_value(key, value)
         self.source_view.refresh_frame()
@@ -1050,6 +1148,105 @@ class StencilPage(QDialog):
             return False
         self._fill_presets()
         return True
+
+    def export_presets(self):
+        path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Export my settings..."), "laser_presets.json",
+                                                    "JSON (*.json)")
+        if path:
+            self.write_presets(path)
+
+    def write_presets(self, path):
+        """Writes all « My settings » to `path` (PresetsStore.export_to); returns True if written."""
+        try:
+            self.presets.export_to(path)
+        except OSError as error:
+            self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
+            return False
+        self.page_state.update(status=self.tr_("Saved: {name}", name=os.path.basename(path)), level="")
+        return True
+
+    def import_presets(self):
+        path, _filter = QFileDialog.getOpenFileName(self, self.tr_("Import my settings..."), "", "JSON (*.json)")
+        if path:
+            self.read_presets(path)
+
+    def read_presets(self, path):
+        """Adds the settings of an exported file to « My settings » (PresetsStore.import_from); returns True if
+        read, otherwise says why in the footer."""
+        try:
+            names = self.presets.import_from(path)
+        except PresetsFileError as error:               # un autre genre de fichier : lequel ouvrir à la place
+            self.page_state.update(status=self.tr_(str(error)), level="error")
+            return False
+        except (OSError, ValueError) as error:          # fichier illisible : rien n'est changé
+            self.page_state.update(status=self.tr_("Cannot read this file: {msg}", msg=str(error)), level="error")
+            return False
+        self._fill_presets(select=names[0] if len(names) == 1 else None)
+        self.page_state.update(status=self.tr_("Saved: {name}", name=", ".join(names)), level="")
+        return True
+
+    # -- fichier de réglages (au format de la page web : « Enregistrer les réglages », « Charger les réglages »)
+
+    def save_settings(self):
+        """Asks where to save the settings file, then writes it (see write_settings)."""
+        name = os.path.splitext(self.service.session.name or "stencil")[0] + "_settings.json"
+        path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Save settings"),
+                                                    os.path.join(os.path.dirname(self.image_path), name),
+                                                    "JSON (*.json)")
+        if path:
+            self.write_settings(path)
+
+    def write_settings(self, path):
+        """Writes the settings, the frame and the subject box to `path` (service.write_settings_file); returns True
+        if written."""
+        try:
+            write_settings_file(path, self.state, self.source_view.frame(), self.source_view.subject_box,
+                                get_current_language())
+        except OSError as error:        # dossier en lecture seule, disque plein : message dans le pied
+            self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
+            return False
+        self.page_state.update(status=self.tr_("Saved: {name}", name=os.path.basename(path)), level="")
+        return True
+
+    def load_settings(self):
+        path, _filter = QFileDialog.getOpenFileName(self, self.tr_("Load settings"), os.path.dirname(self.image_path),
+                                                    "JSON (*.json)")
+        if path:
+            self.open_settings(path)
+
+    def open_settings(self, path):
+        """Applies the settings file `path`; returns True if applied, otherwise says why in the footer (another kind
+        of file, unreadable file) and changes nothing."""
+        try:
+            settings = read_settings_file(path)
+        except SettingsFileError as error:
+            self.page_state.update(status=self.tr_(str(error)), level="error")
+            return False
+        except (OSError, ValueError) as error:
+            self.page_state.update(status=self.tr_("Cannot read this file: {msg}", msg=str(error)), level="error")
+            return False
+        self._apply_parsed_settings(settings)
+        return True
+
+    def apply_settings(self, data):
+        """Settings of a file saved by the web page or by this page (dictionary already read); returns True if
+        applied, False if `data` is not a settings file."""
+        try:
+            settings = parse_settings(data)
+        except SettingsFileError:
+            return False
+        self._apply_parsed_settings(settings)
+        return True
+
+    def _apply_parsed_settings(self, settings):
+        """Known settings with values of the right type; the frame and the subject box only with an image open."""
+        self._restore_values(settings["S"])
+        if self.service.session.has_image():
+            if settings["F"]:
+                self.source_view.set_frame(settings["F"])
+            if "B" in settings:
+                self.source_view.subject_box = settings["B"]
+        self._show_state()
 
     def _ask_save_preset(self):
         current = self.preset_combo.currentData() or ""
