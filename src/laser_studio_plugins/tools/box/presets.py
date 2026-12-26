@@ -10,9 +10,9 @@ from laser_studio.plugin_api import user_data_dir
 PRESET_FILE = "box_presets.json"
 _PROJECT_KEYS = ("cut_layer", "engrave_layer", "decors")
 
-# Préréglages fournis : clé -> réglages (le nom affiché vient des traductions `box.preset_<clé>`).
+# Built-in presets: key -> settings (the name shown comes from the `box.preset_<key>` translations).
 BUILTIN = {
-    # la boîte d'une page neuve : le reste vient des réglages par défaut de la fenêtre
+    # the box of a new page: the rest comes from the window's default settings
     "simple": {"dimensions": "outer", "width": 100.0, "depth": 70.0, "height": 50.0, "thickness": 3.0,
                "lid_type": "finger"},
     "jewelry": {"dimensions": "outer", "width": 120.0, "depth": 80.0, "height": 50.0, "thickness": 3.0,

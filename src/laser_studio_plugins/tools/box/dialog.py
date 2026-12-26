@@ -37,8 +37,8 @@ from .geometry import BoxDecor
 from .labels import FACE_LABEL_KEYS, LID_LABEL_KEYS, panel_label
 from .preview import ENGRAVE_COLOR, BoxPreview
 
-# Réglages remis par « Réinitialiser » (ceux d'une boîte neuve ; tests/test_box_dialog.py le vérifie). Les
-# décors, les calques et la matière de l'aperçu 3D restent.
+# Settings restored by "Réinitialiser" (Reset) (those of a new box; tests/test_box_dialog.py checks it). The
+# decorations, layers and the 3D preview material stay.
 DEFAULTS = {
     "dimensions": "outer", "width": 100.0, "depth": 70.0, "height": 50.0, "thickness": 3.0, "kerf": 0.1,
     "finger_width": 0.0, "clearance": 0.1, "gap": 3.0, "lid_type": "finger", "hinge_length": 20.0,
@@ -48,13 +48,13 @@ DEFAULTS = {
     "motif_size": 30.0, "engrave_index": False, "index_size": 4.0, "dividers_x": 0, "dividers_y": 0,
     "ratios_x": [], "ratios_y": [], "feet": False, "foot_size": 15.0, "foot_layers": 2,
 }
-# Un préréglage ne remet pas ces réglages, qui viennent de la matière et du graveur (sauf s'il les donne).
+# A preset does not restore these settings, which come from the material and the engraver (unless it gives them).
 MATERIAL_KEYS = ("kerf", "clearance", "finger_width", "gap")
 LIDS = ("none", "finger", "lip", "sliding", "hinged", "pinned")
 SECTIONS = ("box", "material", "lid", "dividers", "engrave", "feet", "layers")
 DEFAULT_FOLDED = ("dividers", "engrave", "feet", "layers")
 
-# Réglage <-> champ : une seule table pour la lecture (params, settings), les préréglages et « Réinitialiser ».
+# Setting <-> field: a single table for reading (params, settings), presets and "Réinitialiser" (Reset).
 SPINS = {
     "width": "spin_x", "depth": "spin_y", "height": "spin_z", "thickness": "spin_thickness", "kerf": "spin_kerf",
     "finger_width": "spin_finger", "clearance": "spin_clearance", "gap": "spin_gap", "hinge_length": "spin_hinge",
@@ -70,7 +70,7 @@ CHOICES = {"dimensions": "combo_mode", "lid_type": "combo_lid", "hinge_style": "
            "motif_shape": "combo_motif", "material": "combo_material"}
 RATIOS = {"ratios_x": "edit_ratio_x", "ratios_y": "edit_ratio_y"}
 
-# Code d'erreur -> champ en cause (fonction de `info` quand il dépend d'un axe).
+# Error code -> field at fault (function of `info` when it depends on an axis).
 _AXIS = {"X": "spin_x", "Y": "spin_y", "Z": "spin_z"}
 ERROR_FIELDS = {
     "thickness": "spin_thickness", "kerf": "spin_kerf", "clearance": "spin_clearance",
@@ -153,23 +153,23 @@ class BoxGeneratorDialog(QDialog):
     def __init__(self, parent, layers, bed_w_mm, bed_h_mm, initial=None):
         super().__init__(parent)
         self.setWindowTitle(tr("box.title"))
-        # Pas de boutons à elle : « Importer », « Réinitialiser » et l'état sont dans le pied de la fenêtre des
-        # générateurs, qui lit page_state.
+        # No buttons of its own: "Importer", "Réinitialiser" and the status are in the footer of the generators
+        # window, which reads page_state.
         self.page_state = PageState(self, reset_tip=tr("box.reset_tip"))
         self._layers = list(layers)
         self._bed_w = float(bed_w_mm)
         self._bed_h = float(bed_h_mm)
         saved = initial if isinstance(initial, dict) else {}
         self._decors = []                   # [BoxDecor]
-        self._decor_index = -1              # décor choisi (modifié par l'éditeur sous la liste)
-        self._shown = (None, None)          # (clé des réglages, BoxResult) de l'aperçu affiché
-        self._built = {}                    # dernière boîte calculée dans le fil : {"key", "result"}
-        self._faces_key = None              # réglages de la vue 3D affichée
-        self._extent = (None, None)         # (clé, étendue) de la vue 3D : calculée une fois par boîte
+        self._decor_index = -1              # selected decoration (edited by the editor below the list)
+        self._shown = (None, None)          # (settings key, BoxResult) of the preview shown
+        self._built = {}                    # last box computed in the thread: {"key", "result"}
+        self._faces_key = None              # settings of the 3D view shown
+        self._extent = (None, None)         # (key, extent) of the 3D view: computed once per box
         self._error_text = ""
         self._error_field = None
-        self._preset_file = None            # None : fichier par défaut du dossier utilisateur
-        self._loading = True                # pas de calcul pendant la construction
+        self._preset_file = None            # None: default file in the user folder
+        self._loading = True                # no computation during construction
 
         root = QHBoxLayout(self)
         left = QVBoxLayout()
@@ -204,7 +204,7 @@ class BoxGeneratorDialog(QDialog):
         root.addLayout(left, 3)
         root.addLayout(self._build_preview_column(), 4)
 
-        # Erreur sous le champ en cause : la raison, et la correction quand elle est sûre
+        # Error below the field at fault: the reason, and the fix when it is safe
         self.error_box = QWidget()
         error_row = QHBoxLayout(self.error_box)
         error_row.setContentsMargins(0, 0, 0, 2)
@@ -216,7 +216,7 @@ class BoxGeneratorDialog(QDialog):
         error_row.addWidget(self.lbl_field_error, 1)
         error_row.addWidget(self.btn_fix)
         self.error_box.hide()
-        self._fix = None                    # (champ, valeur) proposés par « Mettre … »
+        self._fix = None                    # (field, value) offered by "Mettre …" (Set …)
 
         self._worker = BackgroundPreview(self._prepare_preview, self._show_preview, 180, self)
         self._worker3d = BackgroundPreview(self._prepare_3d, self._show_3d, 0, self)
@@ -228,7 +228,7 @@ class BoxGeneratorDialog(QDialog):
         self._connect_changes()
         self._loading = False
         self._changed()
-        self._worker.run_now()              # la page s'ouvre sans attendre le calcul
+        self._worker.run_now()              # the page opens without waiting for the computation
 
     # ------------------------------------------------------------------
     # Construction
@@ -236,7 +236,7 @@ class BoxGeneratorDialog(QDialog):
     def _build_presets_row(self):
         self.combo_preset = QComboBox()
         self.combo_preset.setPlaceholderText(tr("box.preset_placeholder"))
-        self.combo_preset.activated.connect(self._preset_chosen)      # choix à la main seulement
+        self.combo_preset.activated.connect(self._preset_chosen)      # manual choice only
         self.btn_presets = QToolButton()
         self.btn_presets.setText("⋯")
         self.btn_presets.setToolTip(tr("box.preset_more_tip"))
@@ -271,7 +271,7 @@ class BoxGeneratorDialog(QDialog):
         self.spin_kerf = _spin(0.0, 2.0, 0.1, decimals=2, step=0.01)
         self.spin_kerf.setToolTip(tr("box.kerf_tip"))
         form.addRow(tr("box.kerf"), self.spin_kerf)
-        # Réglages fins : repliés, rarement changés
+        # Fine settings: folded, rarely changed
         self.fine = Section(tr("box.section.fine"), False)
         form.addRow(self.fine)
         self.spin_finger = _spin(0.0, 200, 0.0)
@@ -293,14 +293,14 @@ class BoxGeneratorDialog(QDialog):
         form.addRow(self.combo_lid)
         self.lbl_lid = _muted()
         form.addRow(self.lbl_lid)
-        # Charnière vivante
+        # Living hinge
         self.spin_hinge = _spin(5.0, bg.MAX_HINGE, 20.0)
         self.spin_hinge.setToolTip(tr("box.hinge_length_tip"))
         form.addRow(tr("box.hinge_length"), self.spin_hinge)
-        # Charnière à axe : plaques percées empilées autour d'une tige
+        # Pin hinge: pierced plates stacked around a rod
         self.spin_hinge_count = int_spin(1, bg.MAX_HINGES, 2)
         self.spin_hinge_plates = int_spin(3, 9, 3)
-        self.spin_hinge_plates.setSingleStep(2)                       # toujours impair : 3, 5, 7, 9
+        self.spin_hinge_plates.setSingleStep(2)                       # always odd: 3, 5, 7, 9
         self.spin_hinge_plates.setToolTip(tr("box.hinge_plates_tip"))
         self.combo_style = ChoiceButtons()
         self.combo_style.addItem(tr("box.hinge_style_round"), "round")
@@ -322,7 +322,7 @@ class BoxGeneratorDialog(QDialog):
         form.addRow(tr("box.plate_radius"), self.spin_plate_radius)
         form.addRow(self.chk_through)
         form.addRow(tr("box.pin_fit"), self.spin_fit)
-        # Aimants (couvercles à charnière) : paires et diamètre sur une ligne
+        # Magnets (hinged lids): pairs and diameter on one line
         self.chk_magnets = QCheckBox(tr("box.magnets"))
         self.chk_magnets.setToolTip(tr("box.magnets_tip"))
         self.spin_magnet_n = int_spin(1, bg.MAX_MAGNETS, 2)
@@ -332,7 +332,7 @@ class BoxGeneratorDialog(QDialog):
         self.magnet_row = _row(self.spin_magnet_n, QLabel(tr("box.magnet_pairs")), self.spin_magnet_d)
         form.addRow(self.chk_magnets)
         form.addRow("", self.magnet_row)
-        # Encoche d'ouverture (pas avec le couvercle à doigts)
+        # Finger notch (not with the finger lid)
         self.chk_handle = QCheckBox(tr("box.handle"))
         self.chk_handle.setToolTip(tr("box.handle_tip"))
         self.spin_handle = _spin(1.0, 100.0, 10.0, decimals=1, step=0.5)
@@ -354,7 +354,7 @@ class BoxGeneratorDialog(QDialog):
         form.addRow(tr("box.ratios_y"), self.edit_ratio_y)
 
     def _build_engrave_section(self, form):
-        # Décors : face, liste modifiable sur place, éditeur du décor choisi
+        # Decorations: face, list editable in place, editor of the selected decoration
         self.combo_face = QComboBox()
         for face in bg.FACE_NAMES:
             self.combo_face.addItem(tr(FACE_LABEL_KEYS[face]), face)
@@ -398,7 +398,7 @@ class BoxGeneratorDialog(QDialog):
         self.btn_add_svg = QPushButton(tr("box.decor_add_svg"))
         self.btn_add_svg.clicked.connect(lambda: self.add_decor("svg"))
         form.addRow(_row(self.btn_add_text, self.btn_add_svg))
-        # Gravure automatique : motif sur le dessus, numéro de chaque pièce
+        # Automatic engraving: motif on top, number of each part
         self.chk_motif = QCheckBox(tr("box.motif"))
         self.chk_motif.setToolTip(tr("box.motif_tip"))
         self.combo_motif = QComboBox()
@@ -447,7 +447,7 @@ class BoxGeneratorDialog(QDialog):
         self.preview.face_clicked.connect(self._face_clicked)
         self.preview.decor_clicked.connect(self._select_decor)
         self.preview.decor_moved.connect(self._decor_moved)
-        # Vue 3D : celle des plaques (rotation, molette, matière, export PNG), ordre de dessin de la boîte
+        # 3D view: the one of the plates (rotation, wheel, material, PNG export), box drawing order
         self.view3d = Plate3DView(order=box_3d.visible_faces, grain=box_3d.grain_lines)
         self.view3d.setToolTip(tr("plate3d.view3d_hint"))
         self.slider_open = QSlider(Qt.Orientation.Horizontal)
@@ -487,11 +487,11 @@ class BoxGeneratorDialog(QDialog):
         lay_3d.addLayout(controls)
         self.tabs_preview = PlanAnd3DTabs(self.pane, page_3d, lambda: self._worker3d.run_now())
         right.addWidget(self.tabs_preview, 1)
-        self.lbl_provide = QLabel()                    # « À prévoir : 1 tige… »
+        self.lbl_provide = QLabel()                    # "À prévoir : 1 tige…" (To provide: 1 rod…)
         self.lbl_provide.setWordWrap(True)
-        self.lbl_warning = QLabel()                    # planche trop grande, décor sur une face absente
+        self.lbl_warning = QLabel()                    # sheet too large, decoration on a missing face
         self.lbl_warning.setWordWrap(True)
-        self.lbl_warning.setProperty("warning", True)   # ambre du thème
+        self.lbl_warning.setProperty("warning", True)   # theme amber
         right.addWidget(self.lbl_provide)
         right.addWidget(self.lbl_warning)
         return right
@@ -515,7 +515,7 @@ class BoxGeneratorDialog(QDialog):
         self.combo_decor_font.currentFontChanged.connect(self._decor_edited)
 
     # ------------------------------------------------------------------
-    # Réglages
+    # Settings
     # ------------------------------------------------------------------
     def params(self):
         """Parameters of the box (BoxParams) read from the fields.
@@ -528,7 +528,7 @@ class BoxGeneratorDialog(QDialog):
         kind = self.combo_lid.currentData()
         values.update(
             dimensions=self.combo_mode.currentData(), lid=kind != "none",
-            lid_type="finger" if kind == "none" else kind,       # valeur neutre pour une boîte ouverte
+            lid_type="finger" if kind == "none" else kind,       # neutral value for an open box
             hinge_style=self.combo_style.currentData(), motif_shape=self.combo_motif.currentData(),
             ratios_x=_parse_ratios(self.edit_ratio_x.text()), ratios_y=_parse_ratios(self.edit_ratio_y.text()),
             max_width=max(self._bed_w - 20.0, 0.0))
@@ -549,7 +549,7 @@ class BoxGeneratorDialog(QDialog):
         out.update({key: getattr(self, name).isChecked() for key, name in CHECKS.items()})
         out.update({key: getattr(self, name).currentData() for key, name in CHOICES.items()})
         out.update({key: list(_parse_ratios(getattr(self, name).text())) for key, name in RATIOS.items()})
-        out["lid"] = out["lid_type"] != "none"            # lu par les versions d'avant les types de couvercle
+        out["lid"] = out["lid_type"] != "none"            # read by versions from before lid types
         out.update(cut_layer=self.cut_layer_id(), engrave_layer=self.engrave_layer_id(),
                    decors=[decor.to_dict() for decor in self._decors],
                    folded_sections=[key for key, section in self.sections.items() if not section.is_expanded()])
@@ -613,7 +613,7 @@ class BoxGeneratorDialog(QDialog):
         return list(self._decors)
 
     # ------------------------------------------------------------------
-    # Préréglages : appliqués dès qu'on les choisit ; « ⋯ » pour enregistrer ou supprimer les siens
+    # Presets: applied as soon as chosen; "⋯" to save or delete your own
     # ------------------------------------------------------------------
     def _fill_presets(self, select=None):
         self.combo_preset.clear()
@@ -692,7 +692,7 @@ class BoxGeneratorDialog(QDialog):
             self._fill_presets()
 
     # ------------------------------------------------------------------
-    # Un réglage a changé
+    # A setting has changed
     # ------------------------------------------------------------------
     def _changed(self, *_args):
         if self._loading:
@@ -725,11 +725,11 @@ class BoxGeneratorDialog(QDialog):
         feet = self.sections["feet"].form
         for widget in (self.spin_foot_size, self.spin_foot_layers):
             feet.setRowVisible(widget, self.chk_feet.isChecked())
-        openable = kind in box_3d.OPENABLE_LIDS                       # le couvercle s'ouvre dans l'aperçu 3D
+        openable = kind in box_3d.OPENABLE_LIDS                       # the lid opens in the 3D preview
         self.slider_open.setVisible(openable)
         self.lbl_open.setVisible(openable)
         if hasattr(self, "scroll"):
-            fit_scroll_width(self.scroll)                             # les réglages affichés changent de largeur
+            fit_scroll_width(self.scroll)                             # the settings shown change width
 
     def _section_summary(self, key):
         """Summary of a folded section, next to its title ("Compartments · 2 dividers")."""
@@ -759,7 +759,7 @@ class BoxGeneratorDialog(QDialog):
             section.header.setText(title if section.is_expanded() else f"{title}  ·  {self._section_summary(key)}")
 
     # ------------------------------------------------------------------
-    # Aperçu, calculé dans un fil à part
+    # Preview, computed in a separate thread
     # ------------------------------------------------------------------
     def _prepare_preview(self):
         """Interface thread: read the settings and return the computation to run in the preview thread."""
@@ -776,7 +776,7 @@ class BoxGeneratorDialog(QDialog):
         """Result of the thread (key, box), or the error of the settings, given back to the interface thread."""
         if error is not None:
             if not isinstance(error, bg.BoxError):
-                raise error                       # pas une erreur de saisie : un bogue
+                raise error                       # not an input error: a bug
             self._shown = (None, None)
             self._error_text = error_message(error)
             self.preview.set_error(self._error_text)
@@ -808,7 +808,7 @@ class BoxGeneratorDialog(QDialog):
             return None
         params, open_deg, explode = self.params(), self.slider_open.value(), self.slider_explode.value() / 100.0
         if repr(params) != key:
-            return None                           # réglages changés : la boîte suivante relancera la vue
+            return None                           # settings changed: the next box will restart the view
         extent_key, extent = self._extent
 
         def job():
@@ -885,7 +885,7 @@ class BoxGeneratorDialog(QDialog):
         self.lbl_warning.setText("\n".join(warnings))
 
     # ------------------------------------------------------------------
-    # Erreur sous le champ en cause
+    # Error below the field at fault
     # ------------------------------------------------------------------
     def _mark_error(self, error):
         """Frame the field at fault in red, write the reason under it with "Set to …" when the fix is safe, and
@@ -921,7 +921,7 @@ class BoxGeneratorDialog(QDialog):
     @staticmethod
     def _set_error_property(widget, on):
         widget.setProperty("error", on)
-        widget.style().unpolish(widget)          # le thème relit la propriété
+        widget.style().unpolish(widget)          # the theme re-reads the property
         widget.style().polish(widget)
 
     def _place_error_box(self, field):
@@ -983,7 +983,7 @@ class BoxGeneratorDialog(QDialog):
             self._worker.run_now()
 
     # ------------------------------------------------------------------
-    # Décors : liste modifiable, face choisie dans la liste ou dans l'aperçu
+    # Decorations: editable list, face chosen in the list or in the preview
     # ------------------------------------------------------------------
     def add_decor(self, kind):
         """"+ Text" / "+ SVG image…": a decoration on the chosen face, at once in the list.

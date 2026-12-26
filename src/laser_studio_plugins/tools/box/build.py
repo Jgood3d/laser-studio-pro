@@ -7,7 +7,7 @@ from laser_studio.plugin_api import (
 from . import geometry
 from .labels import panel_label
 
-SHEET_MARGIN_MM = 20.0          # marge laissée autour de la planche sur le plateau (comme la disposition)
+SHEET_MARGIN_MM = 20.0          # margin left around the sheet on the bed (same as the layout)
 
 
 def request(ctx, saved):
@@ -60,7 +60,7 @@ def build(ctx, choice):
         choice: choice of the window: `params`, `cut_layer`, `engrave_layer`, `decors` (dictionaries or
             `BoxDecor`) and `result` (box of the preview or None).
     """
-    result = getattr(choice, "result", None)          # l'aperçu déjà calculé, s'il est à jour
+    result = getattr(choice, "result", None)          # the preview already computed, if up to date
     if result is None:
         try:
             result = geometry.build_box(choice.params)
@@ -70,15 +70,15 @@ def build(ctx, choice):
     offset = GENERATOR_OFFSET_MM
     panels = box_to_objects(result, choice.cut_layer, offset, offset)
     decors = [d for d in (geometry.BoxDecor.from_dict(d) for d in choice.decors) if d is not None]
-    by_name = result.face_panels()          # y compris le couvercle d'une charnière (porté par l'arrière)
+    by_name = result.face_panels()          # including the lid of a hinge (carried by the back)
     decor_objects, notes = [], []
     for decor in decors:
         panel = by_name.get(decor.face)
         if panel is None:
-            continue                       # face absente (ex. dessus d'une boîte ouverte) : dit plus bas
+            continue                       # missing face (e.g. top of an open box): reported below
         try:
             decor_objects += decor_to_objects(decor, panel, choice.engrave_layer, ctx.bed_h, offset, offset)
-        except Exception as e:             # SVG illisible… : les pièces sont tout de même posées
+        except Exception as e:             # unreadable SVG…: the parts are placed anyway
             notes.append(tr("box.decor_error").format(error=e))
     decor_objects += motif_to_objects(result, choice.engrave_layer, offset, offset)
     decor_objects += index_to_objects(result, choice.engrave_layer, offset, offset)
@@ -90,7 +90,7 @@ def build(ctx, choice):
     message = format_numbers(tr("box.done"), count=len(panels), decor=len(decor_objects),
                              w=float(result.width), h=float(result.height))
     if not fits_bed(result, ctx.bed_w, ctx.bed_h):
-        # La planche dépasse : l'import reste permis ; les pièces sont sélectionnées, prêtes pour l'imbrication.
+        # The sheet overflows: import is still allowed; the parts are selected, ready for nesting.
         select = getattr(ctx, "select", None)
         if select is not None:
             select(items)

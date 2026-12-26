@@ -14,17 +14,17 @@ from laser_studio.plugin_api import view_3d
 
 from . import geometry as bg
 
-# Communs avec les aperçus des plaques (vector/view_3d.py), gardés sous ces noms pour la fenêtre et les tests.
+# Shared with the plate previews (vector/view_3d.py), kept under these names for the window and the tests.
 Face, MATERIALS, DEFAULT_MATERIAL = view_3d.Face, view_3d.MATERIALS, view_3d.DEFAULT_MATERIAL
 project_point, view_gradient, visible_faces = view_3d.project_point, view_3d.view_gradient, view_3d.visible_faces
 
 OPENABLE_LIDS = ("hinged", "pinned")
 MAX_OPEN_DEG = 110.0
-_ZONE_SLICES = 10                       # tranches de la zone courbe de la charnière vivante
+_ZONE_SLICES = 10                       # slices of the curved zone of the living hinge
 
 
 # ----------------------------------------------------------------------
-# Placement d'un panneau (u, v, f) -> (x, y, z) ; f = 0..1 dans l'épaisseur
+# Placing a panel (u, v, f) -> (x, y, z); f = 0..1 within the thickness
 # ----------------------------------------------------------------------
 def panel_mapping(name, p, result):
     """Function (u, v, f) -> (x, y, z) of the panel `name`, box closed.
@@ -61,18 +61,18 @@ def panel_mapping(name, p, result):
         return lambda u, v, f: (u, v, H - t + f * t)
     if name == "lip":
         return lambda u, v, f: (t + half + u, t + half + v, H - 2 * t + f * t)
-    if name.startswith("hinge"):                        # plaque de charnière à axe : plan YZ
+    if name.startswith("hinge"):                        # pin hinge plate: YZ plane
         i, j = (int(x) - 1 for x in name[len("hinge"):].split("_"))
         x0 = bg.pin_hinge_columns(p, W)[i][j][0]
         return lambda u, v, f: (x0 + f * t, u, v)
-    if name.startswith("magnet_"):                      # plaques d'aimant : plan XY
+    if name.startswith("magnet_"):                      # magnet plates: XY plane
         side, number = name[len("magnet_"):].rstrip("0123456789"), int(name[len("magnet_"):].lstrip("lidwa"))
         size, xs = bg.magnet_layout(p, W)
         x0 = xs[number - 1] - size / 2.0
         if side == "lid":
             return lambda u, v, f: (x0 + u, t + half + v, H - 2 * t + f * t)
         return lambda u, v, f: (x0 + u, t + v, H - 3 * t + f * t)
-    if name.startswith("foot"):                         # pieds : plaques empilées sous le fond (z < 0)
+    if name.startswith("foot"):                         # feet: plates stacked under the bottom (z < 0)
         i, layer = (int(x) for x in name[len("foot"):].split("_"))
         x0, y0 = bg.foot_origins(p, W, D)[i - 1]
         return lambda u, v, f: (x0 + u, y0 + v, -layer * t + f * t)
@@ -117,7 +117,7 @@ def _rotation(axis, degrees):
 
 
 # ----------------------------------------------------------------------
-# Charnière vivante : la zone de charnière se courbe (longueur constante)
+# Living hinge: the hinge zone bends (constant length)
 # ----------------------------------------------------------------------
 class LivingHinge:
     """Mean line of the hinge zone, in the (y, z) plane: starts from the top of the back wall, heading +Z, and turns
@@ -130,8 +130,8 @@ class LivingHinge:
         self.length = p.hinge_length
         self.wall_top = bg.wall_heights(p, H)[1]
         self.y0 = D - self.t / 2.0
-        self.bend = math.radians(90.0 - open_deg)            # courbure totale ; 0 = tout droit
-        self.start = self.wall_top + self.length             # v du début du couvercle
+        self.bend = math.radians(90.0 - open_deg)            # total curvature; 0 = straight
+        self.start = self.wall_top + self.length             # v of the start of the lid
 
     def centre(self, s):
         """(y, z, heading) of the point at abscissa s on the mean line (heading: angle of the tangent from +Y).
@@ -165,7 +165,7 @@ class LivingHinge:
             return self.y0 + (f - 0.5) * t, v
         s = min(v - self.wall_top, self.length)
         y, z, psi = self.centre(s)
-        extra = max(0.0, v - self.start)                      # suite à plat : le couvercle
+        extra = max(0.0, v - self.start)                      # the rest is flat: the lid
         y += extra * math.cos(psi)
         z += extra * math.sin(psi)
         nx, nz = math.cos(psi - math.pi / 2.0), math.sin(psi - math.pi / 2.0)
@@ -182,7 +182,7 @@ class LivingHinge:
         y_closed.__dict__.update(self.__dict__)
         y_closed.bend = math.pi / 2.0
         y_c, z_c, _ = y_closed.centre(self.length)
-        phi = self.bend - math.pi / 2.0                       # = -ouverture
+        phi = self.bend - math.pi / 2.0                       # = -opening
         c, s = math.cos(phi), math.sin(phi)
         ty = y_end - (y_c * c - z_c * s)
         tz = z_end - (y_c * s + z_c * c)
@@ -199,7 +199,7 @@ class LivingHinge:
 
 
 # ----------------------------------------------------------------------
-# Géométrie plane
+# Plane geometry
 # ----------------------------------------------------------------------
 def _clip_loop(loop, v0, v1):
     """Closed contour clipped to v0 <= v <= v1 (Sutherland-Hodgman). May be empty."""
@@ -261,7 +261,7 @@ def _faces_of_slice(panel, fn, v0, v1, after, after_vec):
             faces.append(Face([place(u, v, f) for u, v in clipped[0]],
                               [[place(u, v, f) for u, v in h] for h in holes],
                               tuple(sign * c for c in thick), panel.name))
-    for loop in loops:                                          # matière à gauche du sens de parcours
+    for loop in loops:                                          # material on the left of the direction of travel
         for i, a in enumerate(loop):
             b = loop[(i + 1) % len(loop)]
             seg = _clip_segment(a, b, v0, v1)
@@ -273,7 +273,7 @@ def _faces_of_slice(panel, fn, v0, v1, after, after_vec):
             if length < 1e-9:
                 continue
             mu, mv = (au + bu) / 2.0, (av + bv) / 2.0
-            nu, nv = dv / length, -du / length                  # normale sortante de la matière
+            nu, nv = dv / length, -du / length                  # outward normal of the material
             o = place(mu, mv, 0.5)
             p2 = place(mu + 0.05 * nu, mv + 0.05 * nv, 0.5)
             normal = _unit((p2[0] - o[0], p2[1] - o[1], p2[2] - o[2]))
@@ -283,10 +283,10 @@ def _faces_of_slice(panel, fn, v0, v1, after, after_vec):
 
 
 # ----------------------------------------------------------------------
-# Modèle complet
+# Complete model
 # ----------------------------------------------------------------------
-_GRAIN_STEP = 2.2                       # écart des lignes du veinage (mm)
-_MIN_GRAIN_AREA = 60.0                  # mm² : sous cette taille (tranches), le veinage ne se verrait pas
+_GRAIN_STEP = 2.2                       # spacing of the grain lines (mm)
+_MIN_GRAIN_AREA = 60.0                  # mm²: below this size (slices), the grain would not show
 
 
 def extent(faces):
@@ -333,7 +333,7 @@ def grain_lines(face, grain):
     u0, u1, w0, w1 = min(us), max(us), min(ws), max(ws)
     if (u1 - u0) * (w1 - w0) < _MIN_GRAIN_AREA:
         return []
-    depth = sum(pts[0][i] * n[i] for i in range(3))                 # plan de la face
+    depth = sum(pts[0][i] * n[i] for i in range(3))                 # plane of the face
 
     def point(u, w):
         return tuple(along[i] * u + across[i] * w + n[i] * depth for i in range(3))
