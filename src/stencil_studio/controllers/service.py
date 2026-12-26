@@ -1,10 +1,11 @@
-"""Calcul de Stencil Studio, commun aux deux interfaces : l'API web (controllers/api.py) et la fenêtre Qt
-(ui/qt/). Il reçoit les demandes sous forme de dictionnaires (réglages, cadre, sujet…) et renvoie des
-résultats bruts : image d'aperçu en tableau RGB, fichiers en texte ou en octets.
+"""Computation of Stencil Studio, shared by both interfaces: the web API and the Qt window.
+
+The web API is `controllers/api.py`, the Qt window `ui/qt/`. Requests are dictionaries (settings, frame,
+subject…) and the results are raw: preview image as an RGB array, files as text or bytes.
 
     service = StudioService(StudioSession())
     service.load_image(data, "photo.jpg")
-    service.preview_result({"params": {...}, "frame": {...}, "seq": 1, "view": "result"})   # image : ndarray
+    service.preview_result({"params": {...}, "frame": {...}, "seq": 1, "view": "result"})   # image: ndarray
     service.export_result({"params": {...}, "frame": {...}})                               # svg, dxf, png…
 """
 import json
@@ -23,7 +24,14 @@ GRAB_SIZE = 700  # résolution interne de GrabCut (px, grand côté)
 
 
 def parse_sbox(raw):
-    """Rectangle du sujet {x,y,w,h} en fractions de l'image -> tuple valide ou None."""
+    """Validate the rectangle of the subject.
+
+    Args:
+        raw: Dictionary `{x, y, w, h}` in fractions of the image, or None.
+
+    Returns:
+        The tuple (x, y, w, h) clipped to the image, or None if invalid or under 2 % of a side.
+    """
     try:
         x, y, w, h = (float(raw[k]) for k in ("x", "y", "w", "h"))
     except (TypeError, KeyError, ValueError):
@@ -40,23 +48,55 @@ class SettingsFileError(ValueError):
 
 
 def write_settings_file(path, state, frame, box, lang):
-    """Settings, frame and subject box of a plate written to `path` in the format of the web page (saveSettings),
-    read back by both versions. Raises OSError."""
+    """Write the settings, frame and subject box of a plate in the format of the web page (`saveSettings`).
+
+    The file is read back by both versions.
+
+    Args:
+        path: File to write.
+        state: Settings of the page.
+        frame: Frame `{cx, cy, w}`.
+        box: Subject box `{x, y, w, h}`, or None.
+        lang: Language of the interface.
+
+    Raises:
+        OSError: The file cannot be written.
+    """
     with open(path, "w", encoding="utf-8") as f:
         json.dump({"format": SETTINGS_FORMAT, "S": state, "F": frame, "B": box, "lang": lang}, f,
                   ensure_ascii=False, indent=2)
 
 
 def read_settings_file(path):
-    """parse_settings of the JSON file `path`. Raises OSError, ValueError (unreadable JSON) or SettingsFileError."""
+    """Read a settings file with `parse_settings`.
+
+    Args:
+        path: JSON file.
+
+    Returns:
+        The result of `parse_settings`.
+
+    Raises:
+        OSError: The file cannot be read.
+        ValueError: Unreadable JSON, or `SettingsFileError` for another kind of file.
+    """
     with open(path, encoding="utf-8") as f:
         return parse_settings(json.load(f))
 
 
 def parse_settings(data):
-    """Settings file of the web page or of the Qt page (applySettings) -> {"S": settings (keys still to check),
-    "F": frame {cx, cy, w} or None, "B": subject box (only if the key is there and valid)}. Raises
-    SettingsFileError when `data` is not such a file (« Mes réglages » exported, for example)."""
+    """Check the content of a settings file of the web page or of the Qt page (`applySettings`).
+
+    Args:
+        data: Decoded JSON.
+
+    Returns:
+        A dictionary: `S`, the settings (keys still to check); `F`, the frame `{cx, cy, w}` or None; `B`, the
+        subject box or None, only if the key is in the file and valid.
+
+    Raises:
+        SettingsFileError: `data` is not such a file (exported saved settings, for example).
+    """
     if (not isinstance(data, dict) or not isinstance(data.get("S"), dict)
             or data.get("format", SETTINGS_FORMAT) != SETTINGS_FORMAT):
         raise SettingsFileError("This file is not a settings file of Stencil Studio.")
@@ -75,7 +115,14 @@ def parse_settings(data):
 
 
 def parse_manual(raw):
-    """Ponts manuels [[x1,y1,x2,y2], ...] (fractions 0..1 du résultat) -> liste valide."""
+    """Validate the hand placed bridges.
+
+    Args:
+        raw: List of [x1, y1, x2, y2] in fractions 0..1 of the result, or None.
+
+    Returns:
+        At most 400 valid segments, clipped to 0..1.
+    """
     out = []
     for seg in (raw or [])[:400]:
         try:
@@ -88,7 +135,14 @@ def parse_manual(raw):
 
 
 def parse_guides(raw):
-    """Guides low poly {pts:[[x,y]], edges:[[x1,y1,x2,y2]]} (fractions 0..1) -> dict valide ou None."""
+    """Validate the guides of the low poly mesh.
+
+    Args:
+        raw: Dictionary `{pts: [[x, y]], edges: [[x1, y1, x2, y2]]}` in fractions 0..1.
+
+    Returns:
+        The dictionary of the valid guides, or None if there is none.
+    """
     if not isinstance(raw, dict):
         return None
 
@@ -107,16 +161,24 @@ def parse_guides(raw):
 
 
 def version_info(req):
-    """Infos de version renvoyées à l'interface (détecte les fichiers de versions mélangées)."""
+    """Version information sent back to the interface (detects files of mixed versions).
+
+    Args:
+        req: Request of the interface.
+
+    Returns:
+        A dictionary: `version` of the computation and `ignored`, the settings it does not know.
+    """
     return {"version": core.VERSION, "ignored": core.Params.unknown_keys(req.get("params"))}
 
 
 class StudioService:
-    """Calcul de Stencil Studio sur l'image de la session, sans interface : appelé par l'API web
-    (controllers/api.py, qui met les résultats en forme pour la page) et par la fenêtre Qt.
+    """Computation of Stencil Studio on the image of the session, without interface.
 
-    Un seul calcul à la fois (verrou) ; un aperçu dépassé par une demande plus récente n'est pas calculé
-    (« stale ») ; le dernier résultat est gardé en cache tant que la demande ne change pas."""
+    Called by the web API (`controllers/api.py`, which formats the results for the page) and by the Qt window.
+    One computation at a time (lock); a preview overtaken by a newer request is not computed ("stale"); the last
+    result stays cached as long as the request does not change.
+    """
 
     def __init__(self, session):
         self.session = session
@@ -129,19 +191,43 @@ class StudioService:
     # -- image et repères (appelés sous self.lock par le serveur)
 
     def load_image(self, data, name):
+        """Load a new photo and forget the cached result.
+
+        Args:
+            data: Content of the image file.
+            name: Name of the file.
+        """
         self.session.load_image(data, name)
         self.cache.sig = self.cache.subj_key = None
 
     def set_hints(self, png_bytes):
+        """Replace the painted marks (subject / background).
+
+        Args:
+            png_bytes: PNG of the marks painted over the displayed image.
+        """
         self.session.set_hints(png_bytes)
 
     # -- calcul
 
     def subject_mask(self, box, margin, shape_hw, moving, sbox=None, rot=0.0, ai=False):
-        """Masque du sujet (0/1) pour le cadre `box`.
-        - avec repères peints et/ou rectangle du sujet : calculé UNE fois sur la photo entière
-          (le cadre peut bouger sans recalcul) ;
-        - sans rien : calculé sur le cadre (rectangle de recherche = cadre moins la marge)."""
+        """Mask (0/1) of the subject for the frame `box`.
+
+        With painted marks or a subject rectangle it is computed once on the whole photo (the frame can move without
+        computing again); otherwise it is computed on the frame (search rectangle = frame minus the margin).
+
+        Args:
+            box: Frame (left, top, right, bottom) in px of the photo.
+            margin: Margin of the search rectangle, as a fraction of the frame, clamped to 0..0.4.
+            shape_hw: (height, width) of the framed image.
+            moving: True while the frame is being dragged: no slow computation.
+            sbox: Rectangle of the subject in fractions of the photo (see `parse_sbox`), or None.
+            rot: Rotation of the frame in degrees.
+            ai: True to try the neural network when nothing was drawn.
+
+        Returns:
+            The uint8 mask of size `shape_hw`, or None if it would be slow and `moving` is True.
+        """
         s, cache = self.session, self.cache
         m = max(0.0, min(0.4, margin))
         has_hints = s.has_hints()
@@ -193,7 +279,15 @@ class StudioService:
         return (up > 127).astype(np.uint8)
 
     def compute(self, req, work):
-        """Résultat (core.Result) de la demande `req` à la résolution `work`, depuis le cache si inchangée."""
+        """Result of a request, from the cache if unchanged.
+
+        Args:
+            req: Request: `params`, `frame`, `isolate`, `margin`, `moving`, `box`, `mbr`, `lpg`.
+            work: Long side in px of the computed image.
+
+        Returns:
+            The `core.Result`.
+        """
         s, cache = self.session, self.cache
         p = core.Params.from_dict(req.get("params"))
         fr = req.get("frame", {})
@@ -232,9 +326,18 @@ class StudioService:
     # -- demandes de l'interface
 
     def preview_result(self, req):
-        """Aperçu de la demande `req` : {"seq", "image" (tableau RGB), "stats", "version", "ignored"}, ou
-        {"stale": True} si une demande plus récente est arrivée entre-temps. Avec « quality » : bilan de
-        fabrication dans stats["quality"], et sur la vue « result » détails retirés et attaches fragiles en couleur."""
+        """Preview of a request.
+
+        With `quality`, the manufacturing summary is in `stats["quality"]` and, on the "result" view, the removed
+        details and fragile links are coloured.
+
+        Args:
+            req: Request of `compute`, plus `seq` (increasing number), `work`, `view`, `style` and `quality`.
+
+        Returns:
+            `{"seq", "image" (RGB array), "stats", "version", "ignored"}`, or `{"stale": True}` if a newer request
+            arrived meanwhile.
+        """
         seq = int(req.get("seq", 0))
         with self._meta:
             self._latest = max(self._latest, seq)
@@ -258,6 +361,11 @@ class StudioService:
             return {"seq": seq, "image": image, "stats": stats, **version_info(req)}
 
     def face(self):
+        """Look for the main face of the photo.
+
+        Returns:
+            `{"face": [x, y, w, h]}` in fractions of the image, `{"face": None}` if none, or `{"error": "no image"}`.
+        """
         with self.lock:
             if self.session.disp_rgb is None:
                 return {"error": "no image"}
@@ -265,9 +373,15 @@ class StudioService:
             return {"face": list(f) if f else None}
 
     def export_result(self, req):
-        """Fichiers de la demande `req`, bruts : svg et dxf (texte), stats, name ; png (octets) et svg_image
-        pour une gravure ; flex_* (test de flexibilité, what="flextest") ; box_*, diffuser_svg et
-        diffuser_pdf (octets) pour le caisson lumineux (what="box")."""
+        """Raw files of a request.
+
+        Args:
+            req: Request of `compute`, plus `work`, `what` ("box", "flextest" or nothing) and `lang`.
+
+        Returns:
+            A dictionary: `svg` and `dxf` (text), `stats`, `name`; `png` (bytes) and `svg_image` for an engraving;
+            `flex_*` for "flextest"; `box_*`, `diffuser_svg` and `diffuser_pdf` (bytes) for "box".
+        """
         with self.lock:
             res = self.compute(req, int(req.get("work", 1200)))
             params = core.Params.from_dict(req.get("params"))

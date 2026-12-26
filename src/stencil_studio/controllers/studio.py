@@ -1,15 +1,14 @@
-"""Stencil Studio dans Laser Studio Pro : ouverture de la fenêtre du Studio
-(chargée au premier clic), repli dans un processus séparé ou dans le
-navigateur, thème suivi à chaud.
+"""Stencil Studio in Laser Studio Pro: opening of the Studio window and theme followed live.
+
+The window is loaded at the first click, with a fallback to a separate process or to the web browser.
 
     studio = StencilStudioController(window, theme=current_colors, language="fr", dialogs=dialogs)
     studio.export_ready.connect(vector_editor.importer.import_stencil_export)
     action.triggered.connect(studio.open)
 
-Le contrôleur ne connaît rien de LSP : il reçoit ses couleurs
-(`theme()` -> dict, voir ui/themes.py), sa langue et ses boîtes de
-dialogue (`dialogs.info` / `dialogs.warning`), et annonce chaque export
-SVG / DXF par `export_ready(chemin)`.
+The controller knows nothing of Laser Studio Pro: it receives its colours (`theme()` -> dictionary, see
+`ui/themes.py`), its language and its dialog boxes (`dialogs.info` / `dialogs.warning`), and announces each
+SVG / DXF export with `export_ready(path)`.
 """
 import json
 import os
@@ -32,14 +31,21 @@ LATE_WEBENGINE_ERRORS = ("ShareOpenGLContexts", "QtWebEngineWidgets must be impo
 
 
 def _server():
-    """Module du serveur, importé au premier clic : il charge OpenCV, SciPy, NumPy..., que le démarrage
-    de LSP n'attend pas. Le modèle IA, lui, se charge au premier détourage (subject_ai.mask)."""
+    """Server module, imported at the first click.
+
+    It loads OpenCV, SciPy, NumPy..., which the startup of the application does not wait for. The AI model is
+    loaded at the first cut-out (`subject_ai.mask`).
+    """
     from .. import server
     return server
 
 
 def diagnostic():
-    """Informations pour un rapport de bug quand QtWebEngine ne se charge pas."""
+    """Information for a bug report when QtWebEngine does not load.
+
+    Returns:
+        A few lines of text: version, Python, import state of QtWebEngine and folder of the Studio.
+    """
     from .. import core
     main = getattr(sys.modules.get("__main__"), "__file__", "?")
     return (f"Studio {core.VERSION} | compilé : {bool(getattr(sys, 'frozen', False))} | Python {sys.version.split()[0]}\n"
@@ -50,8 +56,11 @@ def diagnostic():
 
 
 class StencilStudioController(QObject):
-    """`window` : fenêtre parente ; `theme()` : couleurs actuelles de la page ;
-    `language` : langue du message de chargement ; `dialogs` : messages."""
+    """Opens the Stencil Studio window and reports its exports.
+
+    `window` is the parent window; `theme()` returns the current colours of the page; `language` is that of the
+    loading message; `dialogs` shows the messages. The signal `export_ready` carries the path of an exported file.
+    """
 
     export_ready = pyqtSignal(str)
 
@@ -84,11 +93,16 @@ class StencilStudioController(QObject):
         return dlg
 
     def set_theme(self, colors):
-        """LSP a changé de thème : la page suit."""
+        """Follow a theme change of the application.
+
+        Args:
+            colors: Colours of the new theme (see `ui/themes.py`).
+        """
         if self.dialog is not None:
             self.dialog.set_theme(colors)
 
     def shutdown(self):
+        """Stop the local server, if started."""
         if self._server is None:
             return
         srv, self._server = self._server[0], None
@@ -98,7 +112,7 @@ class StencilStudioController(QObject):
     # -- ouverture
 
     def open(self):
-        """« Outils > Stencil Studio » : crée la fenêtre au premier appel, puis la réaffiche."""
+        """"Tools > Stencil Studio": create the window at the first call, then show it again."""
         if not dialog_module.HAVE_WEBENGINE:
             self._open_without_webengine()
             return
@@ -122,8 +136,11 @@ class StencilStudioController(QObject):
             dlg.load(self._url())
 
     def _open_without_webengine(self):
-        """QtWebEngine indisponible dans LSP : fenêtre séparée si Qt l'a seulement refusé (importé trop
-        tard), sinon le navigateur, avec l'explication."""
+        """Open the Studio when QtWebEngine is unavailable.
+
+        In a separate window if Qt only refused it (imported too late), otherwise in the web browser, with the
+        explanation.
+        """
         if self._process is not None and self._process.state() != QProcess.ProcessState.NotRunning:
             return                    # déja ouverte
         err = dialog_module.WEBENGINE_ERROR or "?"
@@ -146,7 +163,11 @@ class StencilStudioController(QObject):
             f"Raison : {err}\n\n{hint}\n\n--- Diagnostic (à me transmettre) ---\n{diagnostic()}")
 
     def _open_external(self):
-        """Le Studio dans son propre processus (sa propre fenêtre Qt) ; ses exports reviennent par export_ready."""
+        """Start the Studio in its own process (its own Qt window); its exports come back through `export_ready`.
+
+        Returns:
+            True if the process started within 5 s.
+        """
         package_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         proc = QProcess(self)
         proc.setWorkingDirectory(os.path.dirname(package_dir))

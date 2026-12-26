@@ -1,2 +1,1 @@
-"""Modèles de Stencil Studio : données de la session de travail et réglages
-mémorisés, sans interface ni serveur."""
+"""Models of Stencil Studio: data of the working session and saved settings, without interface or server."""
