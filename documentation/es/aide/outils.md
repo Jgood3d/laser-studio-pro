@@ -66,8 +66,28 @@ propio texto (lista de nombres, archivo CSV, número): véase [Grabar una serie]
 
 El **Anidado automático** (menú **Disponer** de la barra de edición, arriba del lienzo del editor vectorial)
 coloca las piezas lo más juntas posible en la plancha, para ahorrar material. Tiene en cuenta la forma real
-de las piezas: una pieza pequeña puede meterse en el hueco de una grande. Ajuste el tamaño de la plancha, la
-separación entre piezas y las rotaciones permitidas.
+de las piezas: una pieza pequeña puede meterse en el hueco de una grande. Los contornos que están dentro de
+una pieza (agujeros, detalles grabados) se quedan con ella y giran con ella. Las piezas se colocan de la más
+grande a la más pequeña, abajo a la izquierda primero; **Ctrl+Z** deshace la operación.
+
+Los ajustes de la ventana:
+
+- **Piezas a colocar**: **La selección** o **Todos los objetos** (de las capas activas);
+- **Ancho de la hoja**, **Alto de la hoja** y su **esquina inferior izquierda** (X, Y): la hoja que se
+  llena, que puede ser solo una parte de la mesa;
+- **Separación entre piezas** (2 mm al principio) y **Margen en el borde de la hoja** (3 mm);
+- **Rotaciones permitidas**: ninguna, 0° y 90°, cuartos de vuelta, o cada 45° (más posibilidades de
+  colocar las piezas, pero más lento);
+- **Precisión de la cuadrícula**: rápida (2 mm), normal (1 mm) o precisa (0,5 mm, más lenta); más fina,
+  aprieta más las piezas;
+- **Colocar las piezas pequeñas en los huecos de las letras (O, D, A…)**: el hueco de una pieza cortada
+  recibe las piezas más pequeñas que caben en él, antes que la hoja. Solo cuentan los contornos de corte;
+  **Hueco mínimo** deja libre un hueco demasiado estrecho (el agujero de un llavero);
+- **Piezas contiguas: colocarlas borde con borde (aristas comunes)**: tras colocarlas, cada pieza se
+  empuja contra sus vecinas; dos piezas de bordes rectos comparten entonces una arista, cortada una sola
+  vez si **Cortar una sola vez las aristas comunes** está marcado (*Archivo › Ajustes › Configuración
+  GRBL*). **Separación de piezas contiguas**: 0 mm sin compensación del kerf, si no el ancho del kerf,
+  para que cada pieza conserve sus medidas.
 
 ### Plantilla de colocación
 

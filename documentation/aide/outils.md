@@ -75,11 +75,30 @@ avec son propre texte (liste de prénoms, fichier CSV, numéro) : voir [Graver u
 
 ### Imbrication automatique
 
-**Imbrication auto** (menu **Disposer** de la barre d'édition, en haut du canevas de l'éditeur vectoriel) place les pièces au plus serré sur la
-plaque, pour économiser la matière. Il tient compte de la forme réelle des
-pièces : une petite pièce peut se loger dans le creux d'une grande. Réglez
-la taille de la feuille, l'écart entre les pièces et les rotations
-autorisées.
+**Imbrication auto** (menu **Disposer** de la barre d'édition, en haut du canevas de l'éditeur vectoriel)
+place les pièces au plus serré sur la plaque, pour économiser la matière. Il tient compte de la forme
+réelle des pièces : une petite pièce peut se loger dans le creux d'une grande. Les contours qui sont à
+l'intérieur d'une pièce (trous, détails gravés) restent avec elle et tournent avec elle. Les pièces sont
+placées de la plus grande à la plus petite, en bas à gauche d'abord ; **Ctrl+Z** annule l'opération.
+
+Les réglages de la fenêtre :
+
+- **Pièces à placer** : **La sélection** ou **Tous les objets** (des calques actifs) ;
+- **Largeur de la feuille**, **Hauteur de la feuille** et son **Coin bas-gauche** (X, Y) : la plaque à
+  remplir, qui peut n'être qu'une partie du plateau ;
+- **Écart entre les pièces** (2 mm au départ) et **Marge au bord de la feuille** (3 mm) ;
+- **Rotations autorisées** : aucune, 0° et 90°, les quarts de tour, ou tous les 45° (plus de chances de
+  caser les pièces, mais plus long) ;
+- **Précision de la grille** : rapide (2 mm), normale (1 mm) ou précise (0,5 mm, plus lent) ; plus fine,
+  elle serre davantage les pièces ;
+- **Ranger les petites pièces dans les vides des lettres (O, D, A…)** : le creux d'une pièce découpée
+  reçoit les pièces plus petites qui y tiennent, avant la feuille. Seuls les contours de découpe
+  comptent ; **Vide minimal** laisse libre un creux trop étroit (le trou d'accroche d'un porte-clés) ;
+- **Pièces jointives : les ranger bord à bord (arêtes communes)** : après le rangement, chaque pièce est
+  poussée contre ses voisines ; deux pièces à bords droits partagent alors une arête, coupée une seule
+  fois si **Couper une seule fois les arêtes communes** est coché (*Fichier › Paramètres › Configuration
+  GRBL*). **Écart des pièces jointives** : 0 mm sans compensation du kerf, sinon la largeur du kerf,
+  pour que chaque pièce garde ses cotes.
 
 ### Gabarit de placement
 

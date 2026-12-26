@@ -92,7 +92,34 @@ Rechtsklick auf die Leiste, **Werkzeugleiste anpassen…**, öffnet ebenfalls di
 
 **Werkzeuge › Testmatrix** hat ein eigenes Fenster: Es graviert ein Raster aus Quadraten, jedes mit einer
 anderen Leistung und Geschwindigkeit (oder einer Anzahl Durchgänge), um die Einstellungen für ein Material
-zu finden. Siehe [Die Einstellungen für ein Material finden](../guide/trouver-les-reglages.md). Ihr Modus **Relief**
-dient der [Reliefgravur](gravure-en-relief.md#geschwindigkeit-leistung-und-tiefe-pro-durchgang-finden).
+zu finden. Das Vorgehen Schritt für Schritt steht in
+[Die Einstellungen für ein Material finden](../guide/trouver-les-reglages.md); hier die Einstellungen im
+Einzelnen.
 
 ![Das Fenster Testmatrix](../images/screenshots/14-page-matrice-de-test.png)
+
+- **Testmodus**: **Gravur** (die Quadrate werden Zeile für Zeile gefüllt), **Schneiden** (ein Umriss pro
+  Quadrat) oder **Relief** (jedes Quadrat ist eine Treppe von Tiefen, für die
+  [Reliefgravur](gravure-en-relief.md#geschwindigkeit-leistung-und-tiefe-pro-durchgang-finden)).
+- **Matrix-Versatz X** und **Matrix-Versatz Y**: wo das Raster auf der Arbeitsfläche beginnt.
+- **Minimale Leistung**, **Maximale Leistung** und **Leistungsschritt**: die getesteten Leistungen, eine
+  pro Spalte (Gravur und Relief). Beim Schneiden eine **Einzelleistung** für alle Quadrate, und stattdessen
+  ändern sich die Durchgänge: **Minimale Durchgänge**, **Maximale Durchgänge** und **Durchgangsschritt**.
+- **Minimale Geschwindigkeit**, **Maximale Geschwindigkeit** und **Geschwindigkeitsschritt**: die
+  getesteten Geschwindigkeiten, eine pro Zeile.
+- **Quadratgröße** und **Abstand** zwischen den Quadraten.
+- **Linien pro mm (Gravur)**: der Abstand der Füllinien, aus dem Fokus des Lasers übernommen (mit seinem
+  DPI-Gegenwert).
+- **Laserbefehl** (**M4 dynamisch** oder **M3 konstant**) und **$H einbeziehen (Referenzfahrt am Start)**.
+- Im **Relief**: **Treppenstufen** (die Anzahl der Stufen jedes Quadrats); **Feines Relief (um eine
+  Einstellung)** ersetzt die Bereiche durch eine Starteinstellung (**Startgeschwindigkeit**,
+  **Startleistung**), Plus-Minus-Bereiche (**Geschwindigkeitsbereich**, **Leistungsbereich**) und die
+  **Breite eines Bandes**.
+- **Test mit einem Bild** (nur Gravur): Jedes Quadrat graviert ein Stück Ihres Bildes mit seinen
+  Einstellungen statt einer Vollfläche. **Bild auswählen …** oder **Geladenes Bild** (das auf der
+  Arbeitsfläche ausgewählte Bild oder das einzige dort), **Reale Bildbreite**, **Negativ (Farben
+  invertieren)** und der gravierte Ausschnitt (**Ausschnitt: Breite**, **Ausschnitt: Höhe**, in der
+  Vorschau zu platzieren): Die Größe der Quadrate wird die dieses Ausschnitts.
+
+**TESTMATRIX GENERIEREN** berechnet das Raster, mit seinen Werten beschriftet, und öffnet den Schritt
+**Gravieren**.

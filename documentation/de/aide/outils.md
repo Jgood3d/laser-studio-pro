@@ -66,8 +66,29 @@ eigenem Text (Namensliste, CSV-Datei, Nummer): siehe [Eine Serie gravieren](seri
 
 **Auto-Anordnung** (Menü **Anordnen** der Bearbeitungsleiste oben über der Arbeitsfläche des Vektoreditors)
 platziert die Teile so dicht wie möglich auf der Platte, um Material zu sparen. Sie berücksichtigt die echte
-Form der Teile: Ein kleines Teil kann in die Höhlung eines großen passen. Stellen Sie die Größe der Platte,
-den Abstand zwischen den Teilen und die erlaubten Drehungen ein.
+Form der Teile: Ein kleines Teil kann in die Höhlung eines großen passen. Die Umrisse innerhalb eines Teils
+(Löcher, gravierte Details) bleiben bei ihm und drehen sich mit. Die Teile werden vom größten zum kleinsten
+platziert, zuerst unten links; **Strg+Z** macht den Vorgang rückgängig.
+
+Die Einstellungen des Fensters:
+
+- **Zu platzierende Teile**: **Die Auswahl** oder **Alle Objekte** (der aktiven Ebenen);
+- **Blattbreite**, **Blatthöhe** und seine **untere linke Ecke** (X, Y): das zu füllende Blatt, das auch
+  nur ein Teil der Arbeitsfläche sein kann;
+- **Abstand zwischen den Teilen** (anfangs 2 mm) und **Rand am Blattrand** (3 mm);
+- **Erlaubte Drehungen**: keine, 0° und 90°, Vierteldrehungen oder alle 45° (bessere Chancen, die Teile
+  unterzubringen, aber langsamer);
+- **Rasterfeinheit**: schnell (2 mm), normal (1 mm) oder genau (0,5 mm, langsamer); feiner packt sie die
+  Teile dichter;
+- **Kleine Teile in den Hohlräumen der Buchstaben unterbringen (O, D, A…)**: Der Hohlraum eines
+  geschnittenen Teils nimmt die kleineren Teile auf, die hineinpassen, vor dem Blatt. Nur Schnittumrisse
+  zählen; **Minimaler Hohlraum** lässt einen zu engen Hohlraum frei (das Aufhängeloch eines
+  Schlüsselanhängers);
+- **Aneinanderliegende Teile: Kante an Kante anordnen (gemeinsame Kanten)**: Nach dem Anordnen wird jedes
+  Teil gegen seine Nachbarn geschoben; zwei Teile mit geraden Kanten teilen sich dann eine Kante, die nur
+  einmal geschnitten wird, wenn **Gemeinsame Kanten nur einmal schneiden** angekreuzt ist (*Datei ›
+  Einstellungen › GRBL-Konfiguration*). **Abstand aneinanderliegender Teile**: 0 mm ohne
+  Kerf-Kompensation, sonst die Kerf-Breite, damit jedes Teil seine Maße behält.
 
 ### Platzierungsschablone
 

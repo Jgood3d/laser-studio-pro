@@ -89,7 +89,31 @@ barre, **Personnaliser la barre d'outils…**, ouvre aussi cette page.
 
 **Outils › Matrice de test** a sa propre fenêtre : elle grave une grille de carrés, chacun avec une
 puissance et une vitesse différentes (ou un nombre de passes), pour trouver les réglages d'une matière.
-Voir [Trouver les réglages pour une matière](../guide/trouver-les-reglages.md). Son mode **Relief**
-sert à la [gravure en relief](gravure-en-relief.md#trouver-la-vitesse-la-puissance-et-la-profondeur-par-passe).
+La marche à suivre pas à pas est dans [Trouver les réglages pour une matière](../guide/trouver-les-reglages.md) ;
+voici le détail des réglages.
 
 ![La fenêtre Matrice de test](../images/screenshots/14-page-matrice-de-test.png)
+
+- **Mode de test** : **Gravure** (les carrés sont remplis ligne par ligne), **Découpe** (un contour par
+  carré) ou **Relief** (chaque carré est un escalier de profondeurs, pour la
+  [gravure en relief](gravure-en-relief.md#trouver-la-vitesse-la-puissance-et-la-profondeur-par-passe)).
+- **Décalage X de la matrice** et **Décalage Y de la matrice** : où la grille commence sur le plateau.
+- **Puissance minimale**, **Puissance maximale** et **Pas de puissance** : les puissances essayées, une
+  par colonne (gravure et relief). En découpe, une **Puissance unique** pour tous les carrés, et ce sont
+  les passes qui varient : **Passes minimum**, **Passes maximum** et **Pas des passes**.
+- **Vitesse minimale**, **Vitesse maximale** et **Pas de vitesse** : les vitesses essayées, une par ligne.
+- **Taille d'un carré** et **Espacement** entre les carrés.
+- **Lignes par mm (gravure)** : l'écart des lignes de remplissage, repris de la focale du laser (avec son
+  équivalent en DPI).
+- **Commande laser** (**M4 dynamique** ou **M3 fixe**) et **Inclure $H (prise d'origine au départ)**.
+- En **Relief** : **Paliers de l'escalier** (le nombre de marches de chaque carré) ; **Relief affiné
+  (autour d'un réglage)** remplace les plages par un réglage de départ (**Vitesse de départ**,
+  **Puissance de départ**), des écarts en plus ou en moins (**Écart de vitesse**, **Écart de
+  puissance**) et la **Largeur d'une bande**.
+- **Test à partir d'une image** (gravure seulement) : chaque carré grave un morceau de votre image, avec
+  ses réglages, au lieu d'un aplat. **Choisir une image…** ou **Image chargée** (l'image sélectionnée sur
+  le canevas, ou la seule du canevas), **Largeur réelle de l'image**, **Négatif (inverser les
+  couleurs)**, et la zone gravée (**Zone : largeur**, **Zone : hauteur**, à placer sur l'aperçu) : la
+  taille des carrés devient celle de cette zone.
+
+**GÉNÉRER MATRICE DE TEST** calcule la grille, étiquetée avec ses valeurs, et ouvre l'étape **Graver**.
