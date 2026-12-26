@@ -92,6 +92,20 @@ class StencilPageTests(unittest.TestCase):
         with open(accepted[0], encoding="utf-8") as f:
             self.assertIn("<svg", f.read())
 
+    def test_complete_statistics_under_the_tabs(self):
+        from stencil_studio import core
+        page = self.page()
+        page.open_path(IMAGE)
+        self.wait_preview(page)
+        text = page.stats_label.text()
+        for part in ("Contours :", "Ponts :", "Pièces supprimées :", "Seuil :", "Calculé à", f"v{core.VERSION}"):
+            self.assertIn(part, text)
+        self.assertNotIn("Seuil", page.page_state.status)                  # le pied garde l'essentiel
+        page.tabs.setCurrentIndex(2)
+        page.render_views.setCurrentIndex(page.render_views.findData("box"))
+        self.settle(page)
+        self.assertIn("Caisson", page.stats_label.text())                  # résumé du caisson
+
     def test_rubrics_follow_the_rendering(self):
         page = self.page()
         page.open_path(IMAGE)
@@ -502,6 +516,64 @@ class StencilPageTests(unittest.TestCase):
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("qr"))
         self.assertTrue(page.service.session.has_image())                  # page blanche, comme la page web
         self.wait_preview(page)
+
+
+class StencilHelpersTests(unittest.TestCase):
+    """Fonctions sans fenêtre de la page : statistiques et couleurs de la pipette, comme la page web."""
+
+    def test_stats_like_the_page(self):
+        from stencil_studio.ui.qt.stats import stats_message
+        tr = lambda text, **kw: text.format(**kw)                       # noqa: E731
+        warnings, parts = stats_message({"holes": 12, "dots_across": 40, "length_mm": 980.4, "w_mm": 100, "h_mm": 80,
+                                         "subject_pct": 20.0, "text_scaled": True}, {}, None, {}, tr, "1")
+        self.assertEqual(parts, ["Holes: 12", "Grid: 40 dots across", "Subject: 20.0 %", "Cut length: 980 mm",
+                                 "Size: 100.0 x 80.0 mm", "v1"])
+        self.assertEqual(len(warnings), 2)                              # texte réduit, masque trop petit
+        _warnings, parts = stats_message({"contours": 5, "linked": 2, "dropped": 1, "threshold": 127.6,
+                                          "px": [800, 1200], "seconds": 0.4}, {}, None, {}, tr)
+        self.assertIn("Threshold: 128", parts)
+        self.assertIn("Computed at 1200 px", parts)
+
+    @unittest.skipIf(StencilPage is None, "environnement : OpenCV ou PyQt6 non importables ici")
+    def test_colour_helpers_like_the_page(self):
+        import numpy as np
+        from stencil_studio.ui.qt.layer_colors import merge_picks, pick_color, picks_list
+        self.assertEqual(merge_picks(["#ff0000", "#fe0101", "#00ff00", "bad"]), ["#ff0000", "#00ff00"])   # proches
+        self.assertEqual(len(merge_picks([f"#{i:02x}0000" for i in range(0, 250, 40)] * 2)), 7)
+        rgb = np.zeros((20, 20, 3), np.uint8)
+        rgb[:, :10] = (200, 10, 10)
+        self.assertEqual(pick_color(rgb, 4, 10), "#c80a0a")              # médiane 7 × 7
+        self.assertIsNone(pick_color(rgb, 30, 10))                       # hors de la photo
+        self.assertEqual(picks_list("#ff0000, oups,#00FF00"), ["#ff0000", "#00FF00"])
+
+
+@unittest.skipIf(StencilPage is None, "environnement : OpenCV ou PyQt6 non importables ici")
+class LayerColorsPanelTests(unittest.TestCase):
+    """Plaques du relief en couches : pastilles et flèches sur des rangées qui passent à la ligne (une rangée unique
+    élargissait la colonne de réglages)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = support.qapp()
+
+    def make(self):
+        from stencil_studio.ui.qt.layer_colors import LayerColorsPanel
+        panel = LayerColorsPanel(lambda text, **kw: text.format(**kw) if kw else text)
+        self.addCleanup(panel.deleteLater)
+        palette = ["#000000", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff"]
+        panel.show_colors(["#123456"] * 8, 7, palette, list(range(7)))
+        return panel
+
+    def test_seven_plates_fit_in_the_settings_column(self):
+        self.assertLess(self.make().minimumSizeHint().width(), 300)       # colonne de 340 px
+
+    def test_an_arrow_moves_its_own_plate_once_per_preview(self):
+        panel = self.make()
+        orders = []
+        panel.order_changed.connect(orders.append)
+        panel.arrows[1].click()                                            # ▶ sous la plaque 1
+        self.assertEqual(orders, ["1,0,2,3,4,5,6"])
+        self.assertFalse(any(arrow.isEnabled() for arrow in panel.arrows))  # jusqu'à la palette suivante
 
 
 if __name__ == "__main__":

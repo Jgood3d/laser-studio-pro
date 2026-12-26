@@ -163,8 +163,17 @@ class StencilPage(QDialog):
         self.tabs.currentChanged.connect(self._tab_changed)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 4, 0, 0)
+        # Statistiques complètes du dernier calcul sous les onglets (le pied n'en garde que l'essentiel).
+        self.stats_label = QLabel()
+        self.stats_label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.stats_label.setWordWrap(True)
+        self.stats_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        right.addWidget(self.tabs, 1)
+        right.addWidget(self.stats_label)
         layout.addLayout(left)
-        layout.addWidget(self.tabs, 1)
+        layout.addLayout(right, 1)
 
         self.worker = BackgroundPreview(self._prepare, self._deliver, delay_ms=140, parent=self)
         for pane in (self.stencil_pane, self.render_pane):
@@ -857,8 +866,9 @@ class StencilPage(QDialog):
 
     def _show_stats(self, stats):
         tr = self.tr_
-        warnings, _parts = stats_message(stats, self.state, self.source_view.subject_box, self.spec.box_messages,
-                                         tr)
+        warnings, details = stats_message(stats, self.state, self.source_view.subject_box, self.spec.box_messages,
+                                          tr, core.VERSION)
+        self.stats_label.setText(" · ".join(str(part) for part in details) if stats else "")
         self.column.alerts["render"].show_alert(warnings)
         self._quality_alert(stats)
         parts = []
